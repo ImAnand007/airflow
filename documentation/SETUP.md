@@ -37,20 +37,21 @@ For the live agent, `.venv/bin/python -m runtime --doctor` checks Accessibility 
 available language packs, provider environment variables and the default microphone. It does not
 check trained model packs or Screen Recording permission.
 
-The first launch requests the permissions the feature needs. Accessibility, Microphone and browser
-automation are requested when their features are used. Input Monitoring is mandatory for the
-safety shortcuts (the hold-to-talk key and double Escape), and Screen Recording is optional:
-Freefall reads image controls only when it is granted. The menu presents any missing permission and
-opens the matching System Settings pane. When you start from a terminal, macOS asks for the
-terminal; when you start from the app, it asks for "Freefall". If "Freefall" does not appear on its
-own in System Settings, add it with the plus button from `~/Applications/Freefall.app`.
+Onboarding requires three permissions: Microphone, Accessibility and Input Monitoring (mandatory
+for the safety shortcuts, the hold-to-talk key and double Escape). The menu presents any missing
+one of the three and opens the matching System Settings pane. Screen Recording and browser
+automation are optional and requested on demand: screen pixels are read only when Screen Recording
+is granted, and macOS asks for browser automation when the core first controls a browser. When you
+start from a terminal, macOS asks for the terminal; when you start from the app, it asks for
+"Freefall". If "Freefall" does not appear on its own in System Settings, add it with the plus
+button from `~/Applications/Freefall.app`.
 
 If the hold key does not start listening, grant
 [Input Monitoring](https://support.apple.com/guide/mac-help/mchl4cedafb6/mac) to the app or
 terminal you launch from and restart. A missing hold hotkey prevents listening instead of reverting
 to always listening.
 
-## Offline rehearsal without trained packs
+## Offline rehearsal
 
 A clean checkout can run the offline demo from above, the full test suite and the offline challenge
 runner with no models, microphone, network, browser or real Mac actions:
@@ -71,10 +72,10 @@ for the draft wording probe, and `--json` for machine-readable output. See
 
 ## Model packs and install paths
 
-The project's own trained packs are not in the repository and are not publicly released: the
-selector (`models/selector`), packed prefilter (`models/prefilter`) and 8-bit speech pack
-(`models/stt`). The first offline check is `make demo` above; it needs no models. The model paths
-are distinct:
+The trained packs needed for the live local agent are not in the repository: the selector
+(`models/selector`), packed prefilter (`models/prefilter`) and 8-bit speech pack (`models/stt`).
+Provide existing local packs or install packs from a verified release index when one is present.
+The first offline check is `make demo` above; it needs no models. The model paths are distinct:
 
 - **Pre-existing local packs:** a non-empty `models/<name>` folder is used directly by the runtime
   and is never downloaded or overwritten. `tools/packaging/install_models.py` prints
@@ -96,11 +97,10 @@ are distinct:
 - **Local archives without `gh`:** `.venv/bin/python tools/packaging/install_models.py --archives
   FOLDER` uses the same index and archive verification from a folder of downloaded `.tar.xz`
   archives, with no `gh` or network call. One of `--archives` or `--download` is required.
-- **Absent release index:** this checkout does not contain `data/models.release.json`. In a clean
-  checkout, `tools/scripts/setup_models.sh` therefore stops at the trained-pack step with the
-  missing-index error from `install_models.py` before reaching its public Hugging Face step, and
-  `--download` fails before invoking `gh`. A draft app release or local `make dmg` build does not
-  publish the packs or an index.
+- **Missing release index:** without `data/models.release.json`, `tools/scripts/setup_models.sh`
+  stops at the trained-pack step with the missing-index error from `install_models.py` before
+  reaching its public Hugging Face step, and `--download` fails before invoking `gh`. A draft app
+  release or local `make dmg` build does not publish the packs or an index.
 - **Runtime light-build fetch:** `runtime/models.py` fetches missing lock-listed files (`selector`,
   `prefilter` and `stt` from `data/models.lock.json`) from `data/models.yaml` `base_url` or
   `FREEFALL_MODELS_URL` into `~/Library/Application Support/Freefall/models/<name>` (or
@@ -141,16 +141,19 @@ commands above still work. Alternative explicit brains:
 
 The typed dry run still reads the front window through Accessibility and constructs a brain, so it
 needs Accessibility permission and an available selector or an explicit working `--brain`; without
-the unpublished trained selector it fails closed. `--dry-run` shows the plan and acts on nothing,
-but it is not a clean-clone check; use the offline demo above for that. With speech, hold right
-Option while speaking by default. Releasing the activation key finishes dictation. Double Escape
-stops the current command; Ctrl+C quits the terminal core.
+the trained selector it fails closed. `--dry-run` shows the plan and acts on nothing, but it is not
+a clean-clone check; use the offline demo above for that. A typed `--text` without `--dry-run` also
+installs and requires the Input Monitoring guards (double Escape and stop-on-input), like the live
+agent. With speech, hold right Option while speaking by default. Releasing the activation key
+finishes dictation. Double Escape stops the current command; Ctrl+C quits the terminal core.
 
 Current runtime flags:
 
 - `--lang auto` or a code in `data/lang` (`es`, `en`).
-- `--text "command"` or `--audio file.wav`: run one command and exit.
-- `--dry-run`: plan and check without acting; requires Accessibility and a brain.
+- `--text "command"` or `--audio file.wav`: run one command and exit; without `--dry-run`, requires
+  the healthy stop guards.
+- `--dry-run`: plan and check without acting; requires Accessibility and a brain, and skips the
+  stop guards.
 - `--brain mlx|openrouter|local`: local selector, cloud planner or local llama.cpp server.
 - `--stt multilingual|per_language`: speech model selection.
 - `--confirm dialog|deny`: ask in a dialog for final actions, or always refuse them.
@@ -190,20 +193,31 @@ development only. The menu shows permissions still missing.
 
 ### Swift menu bar client against a checkout
 
-From `clients/macos`, with the core environment installed at the repository root:
+From the repository root, once model packs are present:
 
 ```sh
-export FREEFALL_CORE_DIR="$(cd ../.. && pwd)"
-export FREEFALL_CORE_PYTHON="$FREEFALL_CORE_DIR/.venv/bin/python"
-swift run Freefall
+make app-plan
+make dev-app
 ```
 
-Both paths must be absolute. The client locates the installed runtime under
-`~/Library/Application Support/Freefall/runtime` when these overrides are unset; the overrides take
-precedence and point it directly at the checkout. It runs the interpreter with `-m runtime.server`.
-`clients/macos/scripts/build-app.sh` assembles and ad hoc signs `clients/macos/build/Freefall.app`
-from the client sources. `swift build` and `swift test` build and test the client; `swift run
-FreefallSnapshots` renders UI snapshots without a screen or core.
+`make app-plan` prints the build, sign and launch plan without building or launching; `make dev-app`
+builds and launches the development app under `clients/macos/build/development/Freefall.app`
+against the checkout core. See [LOCAL_APP.md](LOCAL_APP.md) for prerequisites, first launch,
+limits and offline mode. For an offline launch, pass `--offline` to the launcher:
+`python3 tools/checks/dev_launch.py --offline` sets the Hugging Face offline variables,
+`FREEFALL_MODELS_OFFLINE=1` and `FREEFALL_CLOUD=0` in the launched app, so missing packs fail
+closed and cloud planning stays off; it is not process network isolation.
+
+Production builds prefer an installed core under `~/Library/Application Support/Freefall` over
+`FREEFALL_CORE_DIR` and `FREEFALL_CORE_PYTHON`; the overrides apply only when no installed core is
+usable. The development app always uses the explicit checkout variables `FREEFALL_CORE_DIR` and
+`FREEFALL_CORE_PYTHON` (both absolute paths) and never falls back to an installed core. It starts
+with `FREEFALL_SETUP_URL` and `CHE_SETUP_URL` omitted, so setup asset downloads are skipped; do
+not set either variable to an empty string, since an empty value is treated as an invalid address
+rather than as unset. `clients/macos/scripts/build-app.sh` assembles and ad hoc
+signs `clients/macos/build/Freefall.app` from the client sources. `swift build` and `swift test`
+build and test the client; `swift run FreefallSnapshots` renders UI snapshots without a screen or
+core.
 
 ## Local checks and tool prerequisites
 
@@ -306,10 +320,10 @@ development and release tool, not a consumer installer path:
   unsigned images are for development only, are not accepted by Gatekeeper as a public download,
   and may ask for permissions again after a rebuild. A public release requires signing,
   notarization and published models; see [RELEASING.md](RELEASING.md).
-- The app inside the image starts the installed runtime or checkout unless a setup URL serves a
-  verified manifest. The current repository cannot publish that manifest with models until the
-  trained packs are published. A clean checkout can still verify its own unsigned build with
-  `tools/packaging/verification.py` without `--require-signed`.
+- The app inside the image prefers an installed core when present and otherwise falls back to a
+  checkout, unless a setup URL serves a verified manifest. The current repository cannot publish
+  that manifest with models until the trained packs are published. A clean checkout can still
+  verify its own unsigned build with `tools/packaging/verification.py` without `--require-signed`.
 
 ## What is deliberately left out of the repository
 

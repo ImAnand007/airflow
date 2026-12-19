@@ -111,21 +111,41 @@ or network. The test suite also uses fakes only. See [setup](documentation/SETUP
 and development checks.
 
 For the live agent, `.venv/bin/python -m runtime --doctor` checks Accessibility permission,
-language packs, provider environment variables and the default microphone. The first run asks for
-Accessibility, Input Monitoring, Microphone, Screen Recording, and browser automation permissions.
+language packs, provider environment variables and the default microphone. Onboarding requires
+three permissions: Microphone, Accessibility and Input Monitoring (for the hold-to-talk key and
+double Escape). Screen Recording and browser automation are optional and requested on demand:
+screen pixels are read only when Screen Recording is granted, and macOS asks for browser
+automation when the core first controls a browser. The menu shows any missing permission and opens
+the matching System Settings pane.
+
 A typed `--dry-run` still requires Accessibility permission and a working brain (the trained
 selector or an explicit `--brain`), because it reads the front window and builds a planner before
-planning without acting; it is not a clean-clone smoke test. `tools/packaging/build_app.py` builds
-the menu bar app; `tools/scripts/local_brain.sh` starts a local llama.cpp planner for `--brain
-local` (needs `llama.cpp` and downloads Qwen3.5-2B); and from `clients/macos/`, `swift build` and
-`swift test` build and test the client.
+planning without acting; it is not a clean-clone smoke test. A typed `--text` without `--dry-run`
+also installs and requires the Input Monitoring guards (double Escape and stop-on-input), like the
+live agent. `tools/packaging/build_app.py` builds the menu bar app; `tools/scripts/local_brain.sh`
+starts a local llama.cpp planner for `--brain local` (needs `llama.cpp` and downloads Qwen3.5-2B).
+
+For the Swift menu bar client against a checkout, run from the repository root once model packs
+are present:
+
+```sh
+make app-plan
+make dev-app
+```
+
+`make app-plan` prints the build and launch plan without building or launching; `make dev-app`
+builds and launches the development app against the checkout core. See
+[LOCAL_APP.md](documentation/LOCAL_APP.md) for prerequisites, first launch and offline mode
+(`python3 tools/checks/dev_launch.py --offline`, which disables model hub and pack downloads and
+the cloud planner in the launched app). `clients/macos/` also builds and tests the client with
+`swift build` and `swift test`.
 
 **Model packs and setup limits:** A clean clone can install the Python environment, run the
-offline demo and run tests, but it cannot yet reproduce a working local agent end to end. The
-project's own trained packs are not in the repository and not publicly released: the selector
-(`models/selector`), packed prefilter (`models/prefilter`), and 8-bit speech pack (`models/stt`).
-Without the trained selector, the default path and `--brain mlx` fail closed instead of calling the
-cloud.
+offline demo and run tests, but the trained packs needed for the live local agent are not in the
+repository: the selector (`models/selector`), packed prefilter (`models/prefilter`), and 8-bit
+speech pack (`models/stt`). Provide existing local packs or install packs from a verified release
+index when one is present. Without the trained selector, the default path and `--brain mlx` fail
+closed instead of calling the cloud.
 
 - **Pre-existing local packs:** a non-empty `models/<name>` folder is used directly and is never
   overwritten by the installer. `tools/scripts/setup_models.sh` skips its trained-pack step when
@@ -134,11 +154,11 @@ cloud.
   `data/models.release.json` index. For each missing pack, `install_models.py --download` downloads
   its `<slug>-<sha8>.tar.xz` archive (not `.tgz`) from the tag in the index with
   `gh release download`, using the repository `gh` resolves from the checkout, then checks the
-  archive's byte size and SHA-256 before safe extraction without clobbering local files. This
-  checkout has no `data/models.release.json`, so no trained-pack release is published or
-  downloadable here; a clean checkout's `tools/scripts/setup_models.sh` stops at that step before
-  the public model fetch. `install_models.py --archives FOLDER` installs the same verified `.tar.xz`
-  archives from a local folder without `gh` or network access.
+  archive's byte size and SHA-256 before safe extraction without clobbering local files. Without
+  that index, `install_models.py` fails with a missing-index error before running `gh`, and
+  `tools/scripts/setup_models.sh` stops at that step before the public model fetch.
+  `install_models.py --archives FOLDER` installs the same verified `.tar.xz` archives from a local
+  folder without `gh` or network access.
 - **Runtime light-build fetch:** `runtime/models.py` can fetch the lock-listed files from
   `data/models.yaml` `base_url` or `FREEFALL_MODELS_URL` with per-file size and SHA-256 checks.
   `base_url` is empty, so no fetch address is configured by default and `build_app.py --light` is
