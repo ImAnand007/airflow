@@ -38,7 +38,7 @@ import threading
 import time
 
 from . import capacity
-from . import ground, groundboard, lang as L
+from . import ground, groundboard, lang as L, ocrprivacy
 from .axtree import Element, Snapshot
 from .coordinates import DEFAULT_GRID, _is_number, parse_point
 from .host.recognition import (available, focused_frame as focused_frame, grab, read_text,
@@ -103,9 +103,13 @@ def elements_from_text(found: list[tuple[str, list[float]]], frame: list[float],
 
 def augment(snap: Snapshot, grab=grab, read=read_text, allowed=available) -> int:
     """Add what can be read in the front window to the snapshot. Returns how many elements were
-    added (0 when the screen may not be looked at, or there is no window)."""
+    added (0 when the screen may not be looked at, the window is private or sensitive, or there
+    is no window)."""
     pid = (snap.app or {}).get("pid")
     if not pid or snap.stats.get("vision") is not None or not allowed():
+        return 0
+    if ocrprivacy.has_sensitive_snapshot(snap):
+        snap.stats["vision"] = {"added": 0, "ms": 0.0}
         return 0
     configuration = settings()
     t0 = time.perf_counter()
@@ -113,8 +117,15 @@ def augment(snap: Snapshot, grab=grab, read=read_text, allowed=available) -> int
     if image is None:
         snap.stats["vision"] = {"added": 0, "ms": 0.0}
         return 0
+    if not allowed():
+        return 0
     found = read(image, configuration["languages"], configuration["min_confidence"],
                  configuration["max_words_per_line"])
+    if not allowed():
+        return 0
+    if ocrprivacy.has_sensitive_reading(found, snap):
+        snap.stats["vision"] = {"added": 0, "ms": round((time.perf_counter() - t0) * 1e3, 1)}
+        return 0
     known = {L.fold(e.label) for e in snap.elements if e.label and e.kind != "menu"}
     new = elements_from_text(found, frame, known, len(snap.elements) + 1, configuration["max_elements"])
     snap.add(new)
