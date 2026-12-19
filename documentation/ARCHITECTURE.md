@@ -1,0 +1,94 @@
+# Architecture and repository map
+
+This document explains how Freefall is laid out today, what each folder does, and the planned
+shape of the cross-platform work. Product decisions are in [STARTUP.md](STARTUP.md); the
+measurements are in [RESEARCH.md](RESEARCH.md).
+
+## Main flow
+
+```
+mic -> transcription/ (partial transcripts) -> runtime/live.py (LiveCommand)
+        -> runtime/fast.py (Router: rules, no model) -> action lines
+        -> action/ (prefilter + small model, for what the rules cannot do) -> action lines
+        -> runtime/vision.py (window text from pixels, when the tree has nothing) -> action lines
+        -> runtime/planner.py (cloud planner, or local server, only what is left) -> action lines
+        -> runtime/executor.py (Executor: macOS Accessibility) -> runtime/safety.py (confirmation gate)
+```
+
+The contract between every decider and the executor is `runtime/actions.py` (`Action` and action
+lines). The screen contract is `runtime/axtree.py` (`Snapshot` and `Element`). Whatever picks the
+next action, execution and the confirmation gate stay on the Mac.
+
+## Repository layout
+
+| Folder | What it is | Notes |
+|---|---|---|
+| `runtime/` | Core agent: live loop, rules, accessibility tree, executor, safety, memory, planner, permissions, vision and overlay bridge | Main package. macOS-specific code still lives here (executor, tree, vision, apps, keys); `runtime/host/` holds the platform protocols and the macOS host. |
+| `action/` | Local selector: multilingual prefilter, prompt, output validation, MLX selector and trigger | Trigger weights are loaded from `action/weights/`. |
+| `transcription/` | Streaming speech recognition (Parakeet MLX, Moonshine/Earlybird, language identification, second pass) | Models are downloaded to `models/`. |
+| `desktop/application/` | macOS menu bar app (controller and menu) | Desktop UI. |
+| `desktop/overlay/` | On-screen overlay (drawings, rings, arrows) and its client | Runs as a separate process. |
+| `clients/macos/` | Native macOS client in Swift: menu bar app, settings, overlay and setup | Talks to the core over the JSON-lines protocol. |
+| `protocol/` | Core-client wire protocol schema and shared fixtures | Read by the core tests and every client's tests. |
+| `site/` | Project website source | |
+| `media/` | First-run onboarding clip source | Rendered clips are copied into the client and site. |
+| `data/` | Versioned data: language packs (`lang/`), sites, apps, safety rules, prompts and splits | Contains no user data. |
+| `training/` | Data generation, training and evaluation for the selector, prefilter and trigger | `training/remote/` runs on rented GPUs. |
+| `benchmark/` | End-to-end benchmark and human voice recording | Outputs go to `benchmark/out/` (ignored). |
+| `tools/scripts/` | Model installation, local brain and remote pod scripts | |
+| `tools/packaging/` | App build (`build_app.py`) and native launcher | Signed installers per operating system are future work. |
+| `vendor/` | Third-party code vendored unchanged | Own licenses and notices; see [THIRD_PARTY.md](THIRD_PARTY.md). |
+| `tests/` | Suite with fakes only (no real Mac, network, microphone or apps) | `.venv/bin/python -m pytest -q` |
+| `documentation/` | Working documentation, strategy, audits and decisions | See [README.md](README.md). |
+
+## Platform boundary and planned work
+
+`runtime/host/` is the operating-system boundary. `runtime/host/base.py` defines one
+`typing.Protocol` per capability (screen reader, input, apps, browser, guards, pixels, clipboard,
+speech, permissions, secrets and audio), and `runtime/host/mac.py` is the only implementation
+today. Engine modules must not import macOS frameworks, MLX or torch when imported. Windows (UI
+Automation) and Linux (AT-SPI2) hosts are future work; the porting plan and the remaining modules
+to move behind the boundary are in [PORTING.md](PORTING.md).
+
+Not in the repository yet:
+
+- `routes/`: versioned local routines with recorder, compiler, runner, healer and store. A
+  `RouteRunner` will execute a versioned route and verify the effect of each step, without a VLM
+  except on deviation.
+- An optional worker swarm where a `Machine` is a local host or a VM, Xvfb or sandbox instance.
+- A separate paid edition under `proprietary/` with its own license.
+
+## Looking at the screen: one picture per turn
+
+Everything is done on control names without a picture, which is what keeps the agent fast. With
+`look.enabled` on (`data/fast.yaml`; off as shipped, and `FREEFALL_LOOK=1` or `0` overrides it for
+one run), the cloud planner receives a picture for a single turn, at most 16 per request. This
+happens when what is in front has no names inside (the drawing surface of a page, a window that is
+a single image, or a window that describes almost nothing about itself), or when the planner asks
+with the `look` line. The picture is taken while the person is still speaking, on its own thread,
+and used only if the app has reported no change since; otherwise it is taken in the turn that
+needs it (`runtime/live.py`, `runtime/session.py`). It shows that surface or the whole window, one
+pixel per point, with red rulers on the top and left edges that count points from the top-left
+corner and a faint line every 50 points. The planner acts on a point with `press #N x y`,
+`open #N x y`, `menu #N x y` or `drag #N x1 y1 x2 y2` (`runtime/look.py`, `runtime/executor.py`).
+
+A turn that can only be seen (one clause about a surface with no names, not a task) receives the
+short instructions in `data/prompts/sight.txt` and, from the tree, only what the picture shows.
+Any other turn with a picture receives the planner's full instructions (`runtime/session.py`,
+`runtime/planner.py`). A click on a point has no control name to judge it by, so the safety rules
+judge it with the words read on this Mac at that point (`runtime/pointwords.py`): a fresh capture
+of the window is read in a region of 240 x 84 points around the point at the accurate recognition
+level. The picture is never taken for private apps or sites (the built-in list and the user's
+own), and a local planner never receives it (`runtime/session.py`).
+
+## Conventions
+
+- Python 3.12+, type hints, small functions, short docstrings on public functions and comments
+  only when they explain a non-obvious reason (see [CODE.md](CODE.md)). No dead code, TODOs or
+  placeholders.
+- Words and patterns per language live in `data/lang/<code>.yaml` with both `es` and `en` complete
+  (Rioplatense voseo and infinitives included).
+- Nothing the user says, sees or types leaves the machine without consent; there is no telemetry.
+- Sending, deleting, paying, typing into password fields and terminals are decided by
+  `runtime/safety.py`, never by a model.
+- Tests always use fakes; no new dependencies without approval.

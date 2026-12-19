@@ -1,0 +1,445 @@
+# Changelog
+
+All notable changes to Freefall are documented in this file. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use
+[Semantic Versioning](https://semver.org/). Third-party assets and licenses are listed in
+[documentation/THIRD_PARTY.md](THIRD_PARTY.md).
+
+## [Unreleased]
+
+### Hold-to-talk microphone (2026-12-18)
+
+With the hold-to-talk key, the core used to open the microphone at startup and keep capturing, so
+the macOS microphone indicator stayed on. The device is now opened without capturing and starts on
+key press (`runtime/heldmic.py`). Measured on an M3 Pro: first audio arrives about 50 ms after the
+key goes down; on release one more block is captured as before, then capture stops. CoreAudio
+confirms the process is not capturing while the key is up. Always-listening modes (no key or wake
+phrase) keep the microphone open.
+
+### Full live benchmark (2026-12-18)
+
+Measured on an M3 Pro with Chrome as the default browser, outside fullscreen:
+
+| Battery | Result | Median |
+|---|---|---|
+| 50 spoken commands (es) | 49/50; first action 191 ms (p90 414 ms) | n/a |
+| App tasks | es 35/36, en 36/36 | 3.0 s |
+| Web tasks | es 53/54, en 51/54 | 2.4 s and 2.2 s |
+| Sight tasks (look enabled) | es 33/36, en 32/36 | 1.3 s |
+| Written sight clicks | 10/10; 214 ms | n/a |
+| Difficult interfaces (es) | 9, 12, 8 and 12 of 28 in four runs of the same code | 3.5 to 3.9 s |
+| Background (es) | 11/13 with Finder tasks before browser tasks; 9/13 in their own order | 0.9 s |
+
+- **Browser fullscreen.** The window image was the toolbar instead of the page, so sight mode
+  scored 0/36 until the fix (`runtime/vision.py: window_of`).
+- **Navigating in a background window.** The browser window was looked up by a number the browser
+  does not know, so it never loaded a page. It is now found by position and title. Chrome comes to
+  the front by itself when a page is loaded (0.2 to 0.3 s later); the front window is restored
+  when the page finishes loading, and those tasks ask for "one step forward" rather than "none".
+- **Dictation.** The local model dropped the article that starts dictated text; it is restored
+  (`runtime/dictated.py`).
+- **Loops.** A loop is the same step three times on a screen that says the same thing; pressing
+  the same button while the screen changes is the task continuing.
+- **Enter.** Enter on a focused button, link or menu item on a page is judged as the click it is.
+- **Battery.** It takes the browser out of fullscreen after each task, and a task can declare which
+  question kinds its user answers yes to (`user_says_yes`): a sign-in task accepts typing the
+  password.
+- **Background via accessibility.** In a background window, "select all" and "copy" act on the
+  field that has the keyboard, a keyboard shortcut selects the matching menu command, and an app
+  already running that command is not opened again (asking the system again brought it to the
+  front and did not return).
+- **"Mark option X".** In Spanish, "marcá" was treated as a pointing word and drew an arrow; it is
+  now a press.
+- **Live repetition.** "Scrolleá hacia abajo hasta que te diga basta" ("scroll down until I tell
+  you enough") ran 5 scrolls in 5.1 s and stopped on the stop signal (the one triggered by double
+  Escape).
+- **Still failing.** Interfaces: sliders, dropdown lists, tabs, page menus (the focused item is not
+  visible) and drags inside pages. Background: naming a new folder in Finder (it does not take keys
+  while in the background). After background browser tasks, Chrome returns to the front and the
+  next task cannot be prepared. Double Escape sent by a script did not stop a repetition; voice
+  stop ("pará", "stop") has not been tested with a microphone yet.
+
+### Long tasks, voice stop and repeat-until-said (2026-12-17)
+
+- **Long tasks.** A request the planner marks with `long` (a whole game, every item of a list) may
+  run up to 300 turns, 30 minutes or 1 dollar (`data/fast.yaml: long_task`) instead of 16 turns.
+  The planner may write `wait` when there is nothing to do yet, and after a click on an image point
+  its next turn sees what happened. A request that repeats the same click or drag three times in a
+  row ends.
+- **Voice stop.** While a command runs, the microphone keeps being read. In a long phase (a planner
+  task, a repetition), a spoken stop phrase ("pará", "basta", "stop") stops it like double Escape.
+  Not tested with a real microphone.
+- **Repeat until told.** "Scrolleá hasta que te diga" / "scroll down until I say stop": a scroll or
+  key repeats (every 0.6 s, at most 300 s) until told to stop (`data/fast.yaml: repeat`).
+- **First live test.** On a chess website against the computer, the drag moved a piece and the
+  planner repeated the same drag without seeing that the move was done. A full game was not played:
+  the planner model does not read a board well from an image.
+- **Clicking what a page draws.** In a window that names its controls, a click on a drawn element
+  with no accessible name (a piece, an image) is no longer questioned; a point nothing responds to
+  still is.
+
+### Product name and data locations (2026-12-17)
+
+The product is called Freefall in messages, the menu bar, documentation, `pyproject.toml` and the
+assembled app (`~/Applications/Freefall.app`). The Python package layout does not change.
+Environment variables use the `FREEFALL_*` prefix, and the Swift client targets use the same name
+(`Freefall`, `FreefallProtocol`, `FreefallCore`, `FreefallUI`, `FreefallSetup`). User files
+(settings, memory, plans, `me.yaml`, downloaded models) live under
+`~/Library/Application Support/Freefall/`; secrets are stored in the login keychain under the
+service `freefall`; the protocol schema is `protocol/freefall-protocol.v1.json`. Covered by tests.
+
+### Sight mode: a picture for one turn (2026-12-17)
+
+- **Picture for one turn.** Everything runs on control names without a picture, which keeps it
+  fast. With `data/fast.yaml: look.enabled` on (off by default; `FREEFALL_LOOK=1` enables it for a
+  run), the cloud planner receives a picture for one turn (at most 16 per request): when what is in
+  front has no names inside (a page's drawing surface, a window that is one image, a window that
+  describes almost nothing about itself) or when the planner asks with the `look` line. The picture
+  is taken while the person is still speaking and used if the app reported no change since. It
+  shows that surface or the whole window, one pixel per point, with red rulers on the top and left
+  edges counting points from the top-left corner and a faint line every 50 points; the planner acts
+  on it with `press #N x y`, `open #N x y`, `menu #N x y` or `drag #N x1 y1 x2 y2`. A turn working
+  only by sight gets the short instructions in `data/prompts/sight.txt` instead of the full planner
+  prompt.
+- **Point rules.** A click on a point has no control name to judge it by, so safety rules judge it
+  by the words read on this Mac at that point (`runtime/pointwords.py`) over the same picture the
+  planner saw. The picture is never taken for private apps or sites, and a local planner never
+  receives it. Covered by tests.
+- **Sight task set.** `data/eval/sight_tasks.yaml` (now 36 tasks; the first run used 15) covers
+  pages whose entire interface is drawn on one canvas: press a drawn button, press an icon without
+  text, drag a box to a zone, type in a drawn field and press OK, press a button when it appears.
+  The first run scored 13/15 in Spanish (median 1.5 s per task); after stopping the local selector
+  from being asked what only sight can see, 15/15 in Spanish (median 1.4 s) and 15/15 in English
+  (median 1.8 s). The first two failures were the local selector pressing a browser button for
+  "apretá la cruz negra" ("press the black cross") and a drag starting beside the box.
+- **One sight click.** Ten instructions on the drawn buttons page were 10/10 correct at each stage:
+  about 890 ms at first; median 834 ms with the short instructions; 826 ms without pointer
+  animation; and median 704 ms (minimum 570 ms) with the picture taken while the person speaks, no
+  pause after the click, and the rules judging the picture the planner saw. Of those 704 ms, the
+  planner's first line took 636 ms median (minimum 507 ms), reading the words under the point took
+  32 ms, and the click took 25 ms.
+- **Capture cost.** Taking the picture dropped from 160 ms to 16 ms by cropping and scaling inside
+  Core Graphics before any conversion (`benchmark/look_capture.py`, synthetic 3024x1964 image,
+  median of 20); live, `look.take` with window capture took 63 ms. The picture does not slow the
+  model: the planner's first line with the picture attached took a median of 643 ms against 781 ms
+  without it (4 runs each, same request, 785 more prompt tokens). The planner placed a new box
+  under an existing one from the picture alone.
+- **Who sees.** The planner's own model does the seeing: with its full instructions it wrote its
+  first line in 540 ms and placed a new box under an existing one; `claude-haiku-5.5` took 1370 ms
+  and wrote prose before its lines; `gpt-6-luna` answered only `done`. With a two-line pointing
+  request, `claude-haiku-5.5` was exact (0 to 4 points off, 631 to 762 ms for the whole response),
+  while the planner's model was 14 to 67 points off with rulers alone (7/10 within 40) and 5 to 45
+  points off with the faint lines every 50 (9/10 within 40). Scale the picture to 60% and the
+  planner answered in the scaled picture's coordinates, the wrong place, so the picture stays one
+  pixel per point. Provider routing: `:nitro` 548 ms median to first line (minimum 450), default
+  routing 557 ms, `sort: latency` 701 ms, and single providers 761 to 2178 ms (8 runs each,
+  round-robin).
+- **Rules on a point click, live.** A drawn "Enviar" button was rejected as sending, "Pagar" as
+  payment and "Eliminar" as deletion; "Cancelar" was pressed. Words are read in a 240 x 84 point
+  region at the exact level: median 15 ms against 24 ms for 300 x 88, with 624 of 624 words read;
+  the fast level takes 6.5 ms but reads C as G in some fonts ("Close" as "Glose"). The recognizer's
+  first read in a process took 238 ms and later reads 16 to 22 ms, so it loads when the first
+  picture is taken.
+- **Third-party comparison.** For comparison, third-party figures published on 2026-12-17 for a
+  system that streams the screen to its model continuously: 0.78 s from typed instruction to click,
+  and 0.56 to 0.62 s for that author's own reconstruction of the loop; 2.9 to 3.5 s for a loop
+  requesting a capture every turn. Those are third-party figures on different tasks and another
+  machine.
+- **Not verified.** A window that is a single image (a mirrored phone on the Mac) was not tested;
+  whether such an app accepts clicks posted by another program is unknown.
+
+### Sight mode measurements and review (2026-12-17)
+
+After an independent code review the same day:
+
+- A drag between two points is also judged by the rules: ending where it started is a click and is
+  judged as one; otherwise it is judged at the release point (before, it was not judged, and the
+  planner used that drag to click).
+- `open #N x y` (double click on a point) is judged as a click.
+- What cannot be read is not pressed blindly: without screen-recording permission, or in a window
+  that is a single image with no word or name at that point, the action asks. A point outside the
+  window fails.
+- All words around the point are judged, not only the longest; without words, the accessibility
+  name is used.
+- After a yes, the point is read again; if it changed, the click does not happen. The picture the
+  planner saw is no longer reused for judging.
+- A surface is never pressed without naming a point.
+- No picture is taken of a private place or while the user is speaking; with `cloud_sees: controls`
+  no picture is sent; with a window pinned in the background the picture is of that window.
+- An element's picture no longer shifts when the element extends past its window.
+- With look off, `look` is not offered to the planner.
+- Live after these changes: 10/10 clicks were right; drawn "Enviar", "Pagar" and "Eliminar" were
+  stopped, and "Cancelar" was pressed.
+- A request resolved by looking is planned while the sentence is still being spoken (`draft.sight`):
+  measured with sentences spoken by the Mac synthesizer, median from end of sentence to click fell
+  from 1100 ms to 985 ms, and to 915 ms in the 9 of 15 sentences whose plan arrived early (best
+  514 ms); 12/15 were right both ways. With the early sentence close used by the product, the
+  median is 792 ms against 833 ms, and 725 ms on early sentences (best 503 ms). An early plan is
+  kept if the final sentence changes the verb by one or two letters, and a spare connection opens
+  while it is made: without it, the next call to a discarded plan took 563 ms to first word instead
+  of 354 ms.
+- Anything with drawn words is pressed by a rule, without a model: the surface is read on the Mac
+  (65 ms) and clicked where the requested word is. Live: median click at 124 ms (minimum 115),
+  10/10 right, against 704 to 895 ms through the planner with a picture. It does not need look
+  enabled, and nothing leaves the Mac. An icon or shape without words still needs the picture.
+- A sweep of 65 inexpensive image-capable models (`benchmark/eye.py`): 11 point exactly; the fastest
+  of those is the model the planner already uses (492 to 522 ms for the whole response).
+- Interface task addresses were checked against the pages: 10 of 12 contain what the check
+  expects; the other two are built in the browser and could not be verified without opening them.
+
+### Speech model with many voices and screen labels (2026-12-17)
+
+- **Command-word bias stays at 2, now measured with 44 voices.** On 352 sentences (8 per speaker)
+  from the 44 Buenos Aires voices of OpenSLR SLR61 (CC BY-SA 4.0, stored outside the repository),
+  speech that is not a command (`training/eval_voices.py`): with no bias, 78 of 3154 words were
+  wrong (2.47%), per-speaker median 1.9%, worst 13.1%; with 2, 78, 1.5% and 13.1%; with 2.5, 80;
+  with 3, 82. At every value one word from the list is invented (0.32 per 1,000 words), the same
+  as with no bias. On the 51 reference recordings (one speaker): with no bias 14.3% and 46 commands
+  heard; with 2, 13.4% and 48; with 2.5 and 3, 12.5% and 48. 2 is the largest value at which many
+  voices do not get worse; it costs about 6 ms per update.
+- **Front-window labels while speaking.** The speech model also favours the names shown in the
+  front window (buttons, rows, tabs, visible links; never a password field, field contents, a link
+  to another site or a menu-bar item). Up to 64 labels, listed in 5 ms, before the first partial.
+  There is synthetic evidence only, because no recording has a screen: with the app or site name
+  moved from the fixed list to the screen, the 26 recordings that name one score the same as with
+  the fixed list; in the 25 in-app commands and 352 many-voice sentences, 63 invented labels
+  changed no transcript.
+
+### Lighter models (2026-12-17)
+
+The selector ships in 6 bits and the shortlist encoder in 8. Measured on 150 unseen commands per
+language: the 6-bit selector loses no case in either language (94.0% es / 89.3% en; the two changed
+English answers were already wrong in the 8-bit one), drops from 645 MB to 496 MB, from 2478 MB of
+memory to 2032 MB, and decides in 101/104 ms against 107/108. The 8-bit encoder loses no case
+either (94.0% / 89.3%, winning one English case): 150 MB against 252 MB, shortlist matches in 236
+of 300 screens (top-32 Jaccard 0.987, largest cosine difference 3.6e-4 over 1383 real labels) and
+takes the same time (582 against 596 ms per screen of 531 labels). Together: 1395 MB of models
+against 1647 MB, and 1551 MB of memory against 2094 MB in the same run.
+`tools/scripts/pack_models.py` quantizes the prefilter and regenerates `data/models.lock.json` with
+the same speech-to-text model (byte-identical); the torch fallback encoder rejects a packed
+prefilter instead of loading it wrong. Not used: the 5-bit selector (loses 1 English case and 3
+Spanish), 4-bit (3 and 2), mixed 4/6 (2 and 1) and mixed 3/6 (drops to 65.3% / 79.3%); nor the
+6-bit encoder (loses 1 English case against 8 bits).
+
+### Running without torch (2026-12-17)
+
+- **The product no longer needs torch.** The shortlist encoder (`multilingual-e5-small`) runs on
+  MLX over the same weights: the selector stays the same (94.0% es / 89.3% en on 150 unseen
+  commands; shortlist answer 97.6% / 96.9%) and a decision is not slower (101 ms against 106 ms
+  median). Pointing at an icon with the vision model is unavailable without torch and says so once;
+  the window's text is still read by the system OCR, which needs nothing. `torch` and
+  `transformers` leave the dependencies and remain in the optional `full` and `train` groups; the
+  server and the default configuration start without them (`tests/test_host.py`).
+- **Second hearing without torch, with Cohere Transcribe 2 Nano on MLX.** On the 51 recordings, each
+  heard whole: it recovers the 3 sentences the first model did not understand, 51 of 51 understood,
+  12.5% of words wrong, 54 ms per hearing; Whisper alone gets 2 of 3, 50 of 51, 13.4%, 659 ms;
+  today's hearing gets 13.0% and 1313 ms. Since Cohere through the whole product loses one command
+  that the two small models recover, the default stays the same and Cohere is used by a runtime
+  without torch.
+- **Speech model packed once in 8 bits** (`models/stt`, 749 MB, `tools/scripts/pack_models.py`) and
+  loaded directly: 101 ms against 223 ms to download 2.5 GB and reduce it at startup, with the 51
+  transcripts and their partials identical. License CC BY 4.0 (NVIDIA), attributed in
+  [documentation/THIRD_PARTY.md](THIRD_PARTY.md).
+
+### Background work (2026-12-17)
+
+A command keeps working in its app even if the user switches windows: at the start it pins the
+command's app and window (`runtime/target.py`), then reads and presses their controls through
+accessibility and delivers keys to that process (`CGEventPostToPid`). A page opens in the command's
+browser window through AppleScript without bringing it to the front. A click, drag, right click,
+wheel scroll or window move needs the window in front: it is brought forward only for that action
+and the result says "brought to the front for this", or fails with "this needs the window in
+front" (`data/fast.yaml: background.bring_forward`). If the window closes, the command stops and
+says so. Typing or clicking in another app no longer stops the command; doing so in the command's
+app does, and double Escape stops everything. **Off by default** (`background.enabled`): with the
+setting off every action sends exactly the same events as before. Covered by tests; not yet run
+live.
+
+### Accounts and login (2026-12-17)
+
+Asking to sign in or create an account is a task sent entirely to the planner in any language
+(`data/lang/*.yaml: account_words`), and pressing the control that creates an account or signs in
+with an identity ("Create account", "Continue as Ada", "Continue with Google") asks for
+confirmation as `credentials`, with the label in the question (`risk_labels.account`). The planner
+receives how to sign in (fill user name and password, use Google or Apple when asked, never invent
+a password) and how to create an account (fill what is known, say what is missing, do not invent
+it). Four new web tasks carry the `account` tag (the-internet, saucedemo, demoqa). Covered by tests;
+not yet run live.
+
+### Personal data and spoken passwords (2026-12-17)
+
+User data (`me.yaml`) and a password spoken aloud never leave the Mac. The user edits
+`~/Library/Application Support/Freefall/me.yaml` with flat fields (`name`, `email`, `username`,
+...), and the planner writes `{me.email}`; the executor fills the value locally when typing. A
+password spoken aloud is masked to `{secret.N}` as soon as it is transcribed, so rules, models,
+reports and logs never see it, and it is written only into a password field. Covered by tests; not
+yet run live.
+
+### Planning while speaking (2026-12-17)
+
+A task is planned while the person is still speaking: at the end of the sentence, if the final
+words are the same, the plan that has already arrived runs without asking again; one word more or
+less returns to the normal path. It is not planned in private places, in a dry run, without a cloud
+planner, with the setting off, after a fast action, or when `planner_conversation` is on. Covered
+by tests; not yet measured live, so it is **off by default** (`data/fast.yaml: draft.enabled`).
+
+### Live run in Chrome (2026-12-17, afternoon)
+
+- **Session-level input.** Keys and clicks enter at the session level (`data/fast.yaml: input.tap`).
+  A launcher restarted after an update had a hardware-level keyboard interceptor, so most of what
+  the agent typed there never arrived (3 of 8 events): the folder was created but not named, the
+  document was written but not saved, and each step was reported as done.
+- **36 tasks in Chrome** (previously always Safari): Spanish 92% (33/36), median 2.7 s, p90 5.3 s;
+  English 89% (32/36), median 2.6 s, p90 5.2 s. Both languages fail on sorting in eBay and Mercado
+  Libre (the sites send the sorted address to their home page) and on a search starting from
+  DuckDuckGo.
+- **New web task set** (`data/eval/web_tasks.yaml`): 50 tasks in both languages before the four
+  `account` tasks were added (54 total). In Spanish, 76% (38/50) passed on the first try, median
+  2.1 s; after the fixes below, 88% (44/50), median 1.6 s, p90 4.4 s.
+- **Web rules fixed from the run:** the nth result of a search engine is the page its URL and title
+  lead to, and the nth result of a Wikipedia search is an article (`data/sites.yaml: result_links,
+  result_skip`); "search this page for word X" searches the page; "play X on YouTube" plays it;
+  "lower the video volume" uses the Mac volume keys in one step.
+- **Player state before keys.** Pause, resume, mute, unmute and fullscreen need a state: the page
+  key is pressed only if the player is not already in that state (`player_states`). Before, "mute
+  the video" on a video the browser had started muted turned the sound on. Covered by tests; not
+  yet run live, as with matched results.
+- **Chrome sign-in prompt.** Chrome's "Sign in with Google" prompt no longer blinds the agent. On
+  sites that show it, the prompt takes the keyboard and was the window being read (two buttons, no
+  address). In a browser, the main window is now read (`runtime/axtree.py: _MainWindowBackend`).
+- **Unresponsive results are clicked.** DuckDuckGo results receive an accessibility press and do
+  not navigate: if the address did not change, the link is clicked.
+- **Page note length.** A note carrying a page's text previously held only its first 4000
+  characters. Asked for a repository's stars, the planner read, did not find the number and read
+  again: 14 calls, 28 s, no answer. With the whole page (12000 chars) it answers in one call
+  (reproduced with what the planner saw: 0.55 s).
+- **Live checks after these fixes:** the second DuckDuckGo result (2.5 s), the subreddit (4.0 s),
+  pause, resume, mute, unmute and fullscreen by state (0.7 to 1.2 s), and search and sort on eBay
+  (2.9 s) and Mercado Libre (1.1 s). There was no full run afterwards: the percentages above are
+  from before these fixes.
+- **Still slow.** A request to search the web for a company and open its site takes 9.6 s. Profile:
+  3.5 s in five readings of the results page (0.7 s each), 1.4 s in fixed waits, 1.3 s by the
+  planner, and 3.0 s unaccounted for.
+
+### Core, macOS client and planner providers (2026-12-17, midday)
+
+- **Core and client separated.** The Python core speaks a protocol over standard input and output
+  (`python -m runtime.server`, `runtime/wire.py`, [documentation/PROTOCOL.md](PROTOCOL.md), with
+  schema and shared examples in `protocol/`). The macOS client is a Swift package (`clients/macos/`:
+  `FreefallProtocol`, `FreefallCore`, `FreefallUI`, `FreefallSetup` and the `Freefall` app): menu
+  bar, screen overlay, confirmation prompt, settings and first run. The bundle weighed 960 KB. Both
+  sides test against the same examples, and a test starts the real core from Swift.
+- **Subscription plans as planner** (`runtime/providers/`): Claude or ChatGPT through the program
+  already signed in, or an API key. The account is chosen, never the model. Measured: key (DeepSeek)
+  0.55 s to first line; Claude (Sonnet, low effort) 2.7 s; ChatGPT (gpt-reserve, low effort) about
+  5.6 s.
+- **Model-free web rules:** video controls through the page's keys (pause, mute, fullscreen,
+  forward, next, captions and more) and a person's profile or channel on a site ("search X's
+  profile on GitHub", "go to the profile of @x on X").
+- **"Again"** for things harmless to repeat, and **window arrangement** (`window
+  left|right|full|center`).
+- Models load concurrently at startup (4.85 to 4.22 s), and the planner connection opens when the
+  person starts speaking.
+- The task benchmark opens its own window in the user's browser and closes it when finished.
+- **Fixed:** "open the first video" opened Prime Video (a site name one letter away).
+
+### Performance, memory and packaging (2026-12-17, afternoon)
+
+No full live run yet for these changes:
+
+- **App notifications instead of re-reads** (`runtime/screencache.py`, `runtime/session.py`):
+  between plan steps, wait for the app to stop reporting changes (accessibility notifications) and
+  then read its window once. The observer in `runtime/ready.py` had never started (pyobjc rejected
+  the callback); it now starts.
+- **Lighter voice model:** the speech model in 8 bits and without tokens from other alphabets
+  (`data/stt.yaml`: `bits`, `scripts`). Measured on the 51 reference recordings: from 17.1% to 14.3%
+  of words wrong alone, 40 ms per pass (previously 84), about 1020 MB (previously 1494), with no
+  Cyrillic.
+- **Optional Cohere Transcribe 2 Nano voice engine** (`transcription/cohere.py`, MLX, no torch):
+  10.2 to 10.7% alone and 1180 MB, but inside the product it performs worse than the default
+  (13.8 to 15.7% against 11.4%), so it is not the default.
+- **Selector:** one GPU trip per token; 103 to 105 ms per decision (previously 118 to 120) with the
+  same answers.
+- **Memory:** prefilter on CPU and a bounded MLX reserve; 2200 MB at startup (4988 in the morning).
+  After `memory.idle_release_s` (600 s) without commands, models are released and return when the
+  person starts speaking (0.5 to 0.6 s each).
+- **Light build** (`build_app.py --light`, `runtime/models.py`): the app carries the list of its
+  models and downloads them on first launch. Where the models are published is still to be defined.
+- **Planner conversation** (`runtime/conversation.py`, `planner_conversation`): each round only
+  appends; in a replay against the provider, 96% of tokens came from its cache. It lowers cost, not
+  time to first line. Enabled by default for compatible cloud planners.
+- `python -m training.eval_stt` measures a speech engine over the recordings.
+- **Also changed:** benchmarks open pages in the system default browser (previously Safari named),
+  and the planner is told which browser the person uses. The installed app installs only what the
+  running code requires (9 fewer packages, 16 MB).
+
+### Gestures and layout test (2026-12-17, morning)
+
+- **Gestures:** `menu #N` opens an element's own menu (the one a secondary click shows) through
+  accessibility, and its items are listed while it is open; `select_text "words"` selects exactly
+  that span of text and verifies it stayed selected. With that, one word can be made bold, a phrase
+  replaced, a link address copied or an archive compressed. Four new tasks in the benchmark
+  (`--tags gestures`) and the `file_matches` check.
+- `tests/test_layout.py`: paths built by hand point to files that exist.
+
+### Repository layout and Trash safety (2026-12-17, morning)
+
+- Folders were renamed to descriptive names: `action/`, `transcription/`, `benchmark/`, `desktop/`,
+  `documentation/`, `vendor/` and `tools/`.
+- **Security:** on Latin American Spanish macOS, the Trash is called "Basurero" and its command is
+  "Transferir al basurero"; neither was recognised, so pressing that item or dropping a file on the
+  Dock Trash did not ask for confirmation. Both now ask.
+- After the folder change: the sentence-end detector could not find its weights (and the product ran
+  without it silently); benchmark results were written outside the ignored folder; the packager
+  warned that the selector was missing; several web addresses had changed (including the Bluesky
+  search).
+
+### Task mode, memory and host layer (night of 2026-12-16 to 2026-12-17)
+
+- **Task mode:** a multi-step request goes entirely to the planner (`task_markers`, question
+  verbs); a plan whose lines name no elements runs straight through with a single query. New verbs:
+  `copy_page` and `open #N`, besides `copy`, `paste`, `back`, `tab`, `read` and `answer`. Live task
+  benchmark: `python -m benchmark.tasks`.
+- **Responses** in the overlay (`answer` action).
+- **Plan memory** (`runtime/plancache.py`): where a request naming a stable place ended is
+  remembered on the Mac, and the next such request goes there directly; "eso estuvo mal" ("that was
+  wrong") forgets it.
+- **Model-free rules:** arithmetic (`runtime/mathrule.py`), sorting by price on Mercado Libre, eBay
+  and Amazon, media and volume keys, back/forward/tabs, bare domains, "a video of X", and brand
+  names as a Spanish speech recognizer writes them.
+- `runtime/treediff.py` (diff between two screen reads, used by the planner conversation),
+  `runtime/host/` and [documentation/PORTING.md](PORTING.md), `runtime/cloud.py` (cloud as a stored
+  choice).
+- Benchmark: p95 and per-stage times (`benchmark/run.py: stages`); development trace
+  `FREEFALL_TRACE`.
+- **Fixed:** reading a page could crash a Safari tab process, because names are now requested only
+  for what is on screen; scrolling went to the window under the pointer and now targets the front
+  window; a second Save with the dialog open hung TextEdit, and an unresponsive app is reported;
+  Finder rows carry the file name, select themselves and drag by name; text typed outside a text
+  field goes key by key (Calculator took only one character); "which app is in front" is reliable
+  from any thread; the first result is no longer an ad, and on a video site a result is a video; a
+  page on the same site does not count as reaching the requested home page; a thread race when
+  looking up system functions (`KeyError: CGEventGetIntegerValueField`); the local selector prompt
+  returned to the text it was trained with and is fixed by a test; the large voice model is
+  released after three minutes unused.
+
+### Initial documentation and tooling
+
+- Initial governance: [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md),
+  [PRIVACY.md](PRIVACY.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), issue and pull request
+  templates, `CODEOWNERS`, this changelog and cross-platform CI.
+- [documentation/ARCHITECTURE.md](ARCHITECTURE.md) with the repository map and target contracts;
+  [documentation/README.md](README.md) as the documentation index; [ROADMAP.md](ROADMAP.md).
+- `Makefile` shortcuts: `setup`, `test`, `doctor`, `dry-run`, `app`, `bench`, `clean`.
+- Secondary documentation moved from the root to `documentation/` (`RESEARCH`, `DECISIONS`, `LATER`,
+  `COSTS`, `SETUP`, `THIRD_PARTY`, `ADDING_A_LANGUAGE`) with updated links.
+- `pyproject.toml`: macOS dependencies (`pyobjc-*`, `parakeet-mlx`, `mlx-lm`) marked by platform so
+  `uv sync` works on Linux and Windows.
+- `tools/packaging/build_app.py`: the model copy uses APFS clone on macOS and `shutil.copytree`
+  elsewhere.
+- `.gitignore` cleaned up (duplicate entries and tool caches).
+
+## [0.1.0] - 2026-12-16
+
+First version of the local voice agent for macOS: rule cascade, local selector, pixel VLM, optional
+planner, executor with safety gate and benchmark.

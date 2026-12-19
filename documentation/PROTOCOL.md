@@ -1,0 +1,121 @@
+# The core and its clients
+
+Freefall is two programs. The **core** (Python, in this repository's `runtime/`, `action/`, and
+`transcription/`) hears, decides, and acts. A **client** is the part a person sees on one operating
+system: the menu bar item, first-run screens, settings, and the layer that shows what was heard and
+what is about to be touched. The macOS client lives in `clients/macos/` and is written in Swift. A
+client for another system speaks the same protocol and needs nothing else from the core.
+
+The contract is this document, the examples in `protocol/fixtures/messages.json`, and the schema in
+`protocol/freefall-protocol.v1.json`. The examples fall into five groups: what a client sends
+(`client_to_core`), what the core sends (`core_to_client`), records of an unknown type that are
+skipped (`ignored`), records of a known type with an unknown field that are read as if the field
+were absent (`tolerated`, where `record` is read `as` the other), and records that must be refused
+(`rejected`). The core's tests and every client's tests read the same examples, so a change one side
+does not understand fails a test on that side.
+
+## Transport
+
+- The client starts the core as its child (`python -m runtime.server`) and talks to it over the
+  child's standard input and output. There is no socket, no port, and no file another program could
+  open, so there is nothing to authenticate.
+- Each record is one JSON object on one line, encoded as UTF-8 and ended by `\n`. A record is at
+  most 1 MiB.
+- The core's standard output carries records and nothing else. Logs go to standard error.
+- Both sides ignore records whose `type` they do not know and fields they do not know. That is how a
+  newer core and an older client keep working together.
+- A malformed record, a wrong `v`, or an invalid field value is refused; the `rejected` examples
+  must fail on both sides.
+- When the client closes its end of the pipe, the core stops all work and exits. When the core
+  exits, the client shows that it stopped and never acts on a half-read record.
+
+Every record has `v` (the protocol version, the integer `1`) and `type`.
+
+## From the client to the core
+
+| type | fields | meaning |
+|---|---|---|
+| `hello` | `client` (string), `client_version` (string) | Handshake. The core answers `ready`. |
+| `start` | | Begin listening the way the settings say: held key, wake phrase, or always. |
+| `stop` | | Stop listening and stop any command in progress. |
+| `cancel` | | Stop the current command and keep listening (the stop button). |
+| `say` | `text` (string), `lang` (optional string) | A request typed instead of spoken. |
+| `settings_set` | `changes` (object: any of `language`, `activation`, `hold_key`, `cloud`, `account`, `background`, `show_targets`, `look`) | Change settings. The core answers `settings`. |
+| `privacy_add` | `kind` (`app` or `site`), `value` (string) | Keep an app (bundle ID) or a site (host name) off the cloud. The core answers `settings`, or `error` when the value is neither. |
+| `privacy_remove` | `kind`, `value` | Remove one of the person's own entries. The core answers `settings`, or `error` when the value is neither. |
+| `history_clear` | | Forget what was learned from past requests: stored plans, the last run, and the decision log. The core answers `history_cleared`. |
+| `profile_reload` | | Read the person's data file again after it is saved. |
+| `confirm_reply` | `id` (string), `accept` (boolean) | The person's answer to a `confirm_request`. |
+| `permissions_check` | | Request a fresh `permissions` record. |
+| `quit` | | Stop and exit. The core answers `bye`. |
+
+Settings values: `language` is a language pack code or `auto`; `activation` is `hold`, `wake`, or
+`always`; `hold_key` is a key name from `data/activation.yaml`; `cloud` is `auto` or `off`;
+`account` is `auto`, `claude`, `chatgpt`, `key` (OpenRouter), `gemini`, `vercel`, or `none`. Send
+the account and cloud choice together. The core answers with the resulting settings; an unknown
+language or key name is left unchanged. Credentials never travel in a protocol record. See
+[Accounts, budgets and usage](INTELLIGENCE.md).
+
+`background` keeps commands working in their window while another app is in front; `show_targets`
+shows the pointer glide and the ring over what is about to be touched; `look` gives the cloud
+planner a picture of the front surface or window for turns that cannot be resolved from control
+names, never for a private app or site. `settings` also carries `private_apps` and
+`private_sites`: the person's own entries only, never the built-in list.
+
+## From the core to the client
+
+| type | fields | meaning |
+|---|---|---|
+| `ready` | `core_version`, `settings` (object), `languages` (array of codes), `accounts` (object: `claude`, `chatgpt`, `key` availability flags, each boolean; the macOS client checks all five connections separately) | The answer to `hello`. |
+| `state` | `value`: `loading`, `idle`, `listening`, `thinking`, `acting`, or `stopped`; optional `private` (boolean: what is in front is on the never-to-the-cloud list) and `background` (`{"app": name}`: the command works on a window that is not in front) | What the core is doing. |
+| `transcript` | `text`, `lang`, `final` (boolean) | What was heard so far. A password field in front masks the text. |
+| `action` | `line` (the action line's verb), `status`; optional `description` (one short sentence in the interface language), `app` (the app it acted in), `step` and `of` (its number and the total when the plan's length is known), `count` (how many times a repetition ran) | One step and how it came out. |
+| `answer` | `text`, `lang` | The response to show until dismissed or its reading time expires. |
+| `confirm_request` | `id`, `question`, `risk` (`send`, `delete`, `pay`, `credentials`, `terminal`, `install`, `model`), `timeout_s`; optional `detail` (what the question is about: the control and the app) | Something that needs a yes. No `confirm_reply` in time counts as no. |
+| `confirm_closed` | `id`, `reason` (`answered`, `timeout`, `cancelled`) | The question is over; remove it from the screen. |
+| `overlay` | `op`: `ring` (`frame`, `label`, `ms`), `draw` (`shape`, `frame`, `label`, optional `ms`), `note` (`text`, optional `frame`, optional `ms`), or `clear` | What to show over the screen. `frame` is `[x, y, width, height]` in global points with origin at the top left. See "Marks" below. |
+| `download` | `name`, `done`, `total` (bytes) | Models being fetched on first start. `done == total` ends it. |
+| `permissions` | `accessibility`, `microphone`, `screen_recording`, `automation`, each `granted`, `denied`, or `unknown` | What macOS allows the app; `automation` carries the input monitoring state. |
+| `settings` | `settings` (object) | The settings after a change. |
+| `history_cleared` | `entries` (integer) | The answer to `history_clear`: how many stored entries were removed. |
+| `level` | `value` (number from 0 to 1) | The microphone's loudness while the core listens, about twelve times a second. Never the audio. |
+| `looked` | `app` (the app whose window was pictured), `surface` (boolean: the picture shows a drawing surface of a page, not the whole window) | Sent each time a picture of the screen is given to the cloud planner; a client shows it. Never the picture or the window's text. |
+| `warning` | `message` | Something the person should know; the core goes on. |
+| `error` | `message`, `fatal` (boolean) | Something failed. The core exits after a fatal error. |
+| `bye` | | The last record before the core exits on `quit`. |
+
+## Marks
+
+What the core asks a client to show over the screen, so the person can follow it and so it can
+point things out instead of doing them. None of it takes the pointer or the keyboard: the layer is
+click-through.
+
+- `ring`: the element about to be touched, for `ms` milliseconds.
+- `draw`: a mark on an element's frame. `shape` is `circle`, `box`, `underline`, `highlight` (a
+  translucent band over it), `arrow` (pointing at it, with the label at the tail), or `text` (with
+  the label beside it). `label` may be empty.
+- `note`: a short text in a bubble. With a `frame` it sits beside that element; without one it sits
+  where the client shows what was heard.
+- `ms`: how long a `draw` or a `note` stays, in milliseconds. Without it the client uses its own
+  default: six seconds for a drawing and five for a note. Marks add up until they expire or are
+  cleared; the macOS client keeps the newest 24 marks and four notes.
+- `clear`: every mark and note goes away now.
+
+A shape a client does not know is drawn as `box`, so a newer core still points at the right place
+on an older client.
+
+## What never crosses
+
+Audio, the contents of the screen, and anything typed stay on the core side of the protocol. A
+picture of the screen is given to the cloud planner only when `look` is on, and it goes from the
+core to the planner, never to a client: the client is only told that one was sent (`looked`). The
+shipped default in `data/fast.yaml: look.enabled` is off. A client is shown what was heard and
+which step ran, never what a window holds. The confirmation gate is the core's: a client shows the
+question and returns the answer; it cannot approve what was not asked.
+
+## Changing the protocol
+
+Add a field or a record type and both sides keep working, because unknown fields and types are
+ignored. Update the schema and shared examples with the change. Changing what an existing field
+means, or removing one, requires a new version: bump `v`, add
+`protocol/freefall-protocol.v2.json`, and keep the old examples passing until no client needs them.
