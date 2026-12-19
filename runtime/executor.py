@@ -1749,6 +1749,11 @@ class Executor:
             return Result(FAILED, a.line(), "an element read from the pixels has no menu that can be read")
         if not self._point_at(el, snap):
             return Result(STOPPED, a.line())
+        is_copy_action = copyguard.is_copy_action(a, el, snap)
+        if is_copy_action:
+            refused = self._copy_refused(a, el, snap)
+            if refused is not None:
+                return refused
         changed = self._verify_target(el, snap, a.line()) or pasteguard.dispatch_refused(self, a, risk, el, snap)
         if changed is not None:
             return changed
@@ -1773,6 +1778,8 @@ class Executor:
         if asked is None:
             if pasteguard.is_paste_action(a, el, snap):
                 return Result(FAILED, a.line(), "a paste menu cannot be shown by a click; nothing was clicked")
+            if is_copy_action:
+                return Result(FAILED, a.line(), "a copy or cut menu cannot be shown by a click; nothing was clicked")
             if not (el.frame and el.frame[2] > 0 and el.frame[3] > 0):
                 return Result(FAILED, a.line(), "the element has no menu and no place to click")
             x, y = self._grip(el)
