@@ -7,6 +7,7 @@ import time
 from dataclasses import dataclass
 from typing import Callable, Iterator, Protocol, Sequence
 
+from .child_environment import planner_environment
 from .linepipe import ByteReader, LinePipe
 
 RESULT_WAIT_IN_SECONDS = 5.0
@@ -189,5 +190,5 @@ class Subprocess:
 
 
 def subprocess_runner(argv: Sequence[str], cwd: str, timeout_in_seconds: float) -> Process:
-    """Run a planner program with the environment Freefall was started with, in its own directory."""
-    return Subprocess(argv, cwd, dict(os.environ), timeout_in_seconds)
+    """Run a planner program with only the allowlisted session environment, in its own directory."""
+    return Subprocess(argv, cwd, planner_environment(os.environ), timeout_in_seconds)
