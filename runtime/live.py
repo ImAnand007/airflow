@@ -1731,14 +1731,13 @@ class LiveCommand:
         if (origin and snap.binding and destination and destination != origin.url
                 and snap.binding.url == destination and snap.binding.window == origin.window):
             self._player_origin = snap.binding
-        res = self._press_result(el, snap, lang, outward)
+        is_row_open = (not el.in_web and el.kind in ("row", "cell") and step.intent in ("open", "play")
+                       and bool(el.frame) and el.frame[2] > 0 and el.frame[3] > 0)
+        if is_row_open:
+            res = self.ex.run(parse_line(f"open #{el.id}"), snap, lang)
+        else:
+            res = self._press_result(el, snap, lang, outward)
         self._player_destination = el.href if res.status == DONE and el.in_web else ""
-        if res.status == DONE and not el.in_web and el.kind in ("row", "cell") and step.intent in ("open", "play") \
-                and el.frame and el.frame[2] > 0 and el.frame[3] > 0 \
-                and not command_target.is_target_behind(self.session.reader):
-            # Pressing a row selects it; opening or playing it is a double click, as with the mouse.
-            from . import host
-            host.current().input.click(el.frame[0] + min(el.frame[2] / 2, 120.0), el.frame[1] + el.frame[3] / 2, count=2)
         return self._result_report(step, lang, t0, res, f"result {n}: {el.label[:50]}", _CATEGORY_RESULT)
 
     @staticmethod

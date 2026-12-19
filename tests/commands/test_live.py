@@ -459,19 +459,19 @@ def test_the_nth_row_is_chosen_on_a_fresh_read_not_on_one_kept_from_before(monke
 
     lc.finish(text, "en")
 
-    assert ex.ran == ["press #1"] and fake_host.clicks == [(100.0, 10.0, 2)]
+    assert ex.ran == ["open #1"] and fake_host.clicks == []
 
 
 def test_a_no_to_the_nth_result_ends_the_command(monkeypatch):
     song_list(monkeypatch)
     text = "open the first one and open maps"
     lc, ex, _ = make({text: [(0, "open", BRAIN, None, "open the first one", 1), (1, "open", READY, MAPS, "open maps")]},
-                     statuses={"press #1": REFUSED})
+                     statuses={"open #1": REFUSED})
     monkeypatch.setattr(lc, "_front_url", lambda: None)
 
     rep = lc.finish(text, "en")
 
-    assert ex.ran == ["press #1"] and rep.refused and lc.halted == "the user said no"
+    assert ex.ran == ["open #1"] and rep.refused and lc.halted == "the user said no"
 
 
 def test_a_no_to_the_result_a_play_opens_ends_the_command(monkeypatch):
@@ -479,13 +479,13 @@ def test_a_no_to_the_result_a_play_opens_ends_the_command(monkeypatch):
     url = 'open_url "https://www.youtube.com/results?search_query=shakira"'
     text = "play shakira and open maps"
     lc, ex, _ = make({text: [(0, "play", READY, url, "play shakira", 0, "", 1), (1, "open", READY, MAPS, "open maps")]},
-                     statuses={"press #1": REFUSED})
+                     statuses={"open #1": REFUSED})
     monkeypatch.setattr(lc, "_settle", lambda: "")
     monkeypatch.setattr(lc, "_front_url", lambda: None)
 
     rep = lc.finish(text, "en")
 
-    assert MAPS not in ex.ran and rep.refused
+    assert [line for line in ex.ran if line != url] == ["open #1"] and rep.refused and lc.halted == "the user said no"
 
 
 def test_a_no_to_a_control_found_by_looking_does_not_scroll_and_ask_again(monkeypatch):
