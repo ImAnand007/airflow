@@ -7,11 +7,19 @@ on:
     paths:
       - "clients/macos/**"
       - "protocol/**"
+      - "tools/checks/VerifyOfflineSetup.swift"
+      - "tools/checks/offline_fixture.py"
+      - "tools/checks/smoke_offline_setup.py"
+      - "tools/checks/verify_offline_dmg.py"
       - ".github/workflows/swift.yml"
   pull_request:
     paths:
       - "clients/macos/**"
       - "protocol/**"
+      - "tools/checks/VerifyOfflineSetup.swift"
+      - "tools/checks/offline_fixture.py"
+      - "tools/checks/smoke_offline_setup.py"
+      - "tools/checks/verify_offline_dmg.py"
       - ".github/workflows/swift.yml"
   workflow_call:
 
@@ -90,3 +98,7 @@ jobs:
       - name: Build the production executable
         if: matrix.mode == 'production-release'
         run: swift build -c release --product Freefall
+      - name: Smoke the offline setup verification harness
+        if: matrix.mode == 'production-release'
+        working-directory: .
+        run: python3 -m tools.checks.smoke_offline_setup
