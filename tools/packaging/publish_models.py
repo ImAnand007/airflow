@@ -14,7 +14,7 @@ from collections.abc import Callable, Sequence
 if not __package__:
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from tools.packaging.archives import archive_entries, digest_and_size
+from tools.packaging.archives import FIXED_MTIME, archive_entries, digest_and_size
 from tools.packaging.build_manifest import title_for
 from tools.packaging.release import ROOT
 
@@ -45,7 +45,15 @@ def write_tar(folder: str, tar_path: str) -> str:
     """An uncompressed tar of a model folder's contents, at the root of the archive."""
     with tarfile.open(tar_path, "w", format=tarfile.PAX_FORMAT) as tar:
         for full, arcname in archive_entries(folder):
-            tar.add(full, arcname=arcname, recursive=False)
+            info = tar.gettarinfo(full, arcname=arcname)
+            info.mtime = FIXED_MTIME
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            if info.isreg():
+                with open(full, "rb") as file:
+                    tar.addfile(info, file)
+            else:
+                tar.addfile(info)
     return tar_path
 
 

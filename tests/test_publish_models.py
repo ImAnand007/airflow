@@ -73,6 +73,44 @@ def test_the_archive_holds_the_model_at_its_root(tmp_path):
     assert names == ["nested", "nested/config.json", "weights.bin"]
 
 
+def test_the_tar_is_reproducible_across_host_timestamps(tmp_path):
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    for folder, timestamp in ((first, 1_000_000), (second, 2_000_000)):
+        (folder / "nested").mkdir(parents=True)
+        (folder / "weights.bin").write_bytes(b"weights")
+        (folder / "nested" / "config.json").write_text("{}")
+        os.symlink("weights.bin", folder / "weights-link")
+        for path in folder.rglob("*"):
+            if not path.is_symlink():
+                os.utime(path, (timestamp, timestamp))
+
+    first_tar = publish_models.write_tar(str(first), str(tmp_path / "first.tar"))
+    second_tar = publish_models.write_tar(str(second), str(tmp_path / "second.tar"))
+
+    assert pathlib.Path(first_tar).read_bytes() == pathlib.Path(second_tar).read_bytes()
+
+
+def test_the_tar_strips_build_host_metadata_and_keeps_safe_links(tmp_path):
+    folder = tmp_path / "selector"
+    folder.mkdir()
+    (folder / "weights.bin").write_bytes(b"weights")
+    os.symlink("weights.bin", folder / "weights-link")
+
+    tar_path = publish_models.write_tar(str(folder), str(tmp_path / "selector.tar"))
+
+    with tarfile.open(tar_path) as tar:
+        members = {member.name: member for member in tar.getmembers()}
+
+    assert sorted(members) == ["weights-link", "weights.bin"]
+    for member in members.values():
+        assert member.mtime == 0
+        assert member.uid == 0 and member.gid == 0
+        assert member.uname == "" and member.gname == ""
+    assert members["weights-link"].issym()
+    assert members["weights-link"].linkname == "weights.bin"
+
+
 def test_the_dry_run_prints_every_command_and_writes_nothing(tmp_path, capsys):
     run = FakeRun()
     release_file = tmp_path / "models.release.json"
