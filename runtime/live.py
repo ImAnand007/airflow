@@ -54,7 +54,7 @@ from .repetition import HALTED, TOLD_TO_STOP, Repetition, pacing_from, repeat_un
 from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
 from .routing import Target
 from .sightclaim import Ahead, SightClaim
-from . import localdraft, look, marks, me, negation, plancontext, proper, surface, surfacewords
+from . import draftprivacy, localdraft, look, marks, me, negation, plancontext, proper, surface, surfacewords
 from . import screenwords
 from . import target as command_target
 from .voice_preparation import VoicePreparation
@@ -523,7 +523,8 @@ class LiveCommand:
         if snap is None or self.cloud is None or self.ex.dry_run or not look.is_enabled() or not look.is_needed(snap):
             return None
         from . import privacy
-        if not getattr(self.cloud.brain, "sees_content", True) or privacy.is_private(self.site, (snap.app or {}).get("bundle_id")):
+        if (not getattr(self.cloud.brain, "sees_content", True) or self._private_front()
+                or privacy.is_private(self.site, (snap.app or {}).get("bundle_id"))):
             return None                       # a place that is the person's own is never pictured, not even to be thrown away
         heard = self._heard_front()
         if heard is None:
@@ -559,7 +560,8 @@ class LiveCommand:
         sight = self._sight
         snap = self.pre_snap
         ahead = sight.take_ahead()
-        if ahead is None or snap is None or self.submitted or self.brain_reports:
+        if (ahead is None or snap is None or self.submitted or self.brain_reports
+                or not draftprivacy.snapshot_may_stand(snap, self.session.reader)):
             return None
         taken, (watch, mark) = ahead
         if watch.changed_since(mark) or not self._is_sight_live(sight):
@@ -591,18 +593,13 @@ class LiveCommand:
         """Whether the read taken when speech began is still the screen in front: the same accessible
         app and window, its watch alive with no change, and no action of Freefall's since."""
         from . import axtree
-        return plancontext.read_is_current(
-            self.pre_snap,
-            self.pre_read,
-            self.session.reader,
-            axtree.actions_count(),
-        )
+        return plancontext.read_is_current(self.pre_snap, self.pre_read, self.session.reader, axtree.actions_count())
 
     def _pre_read_usable(self) -> bool:
         """Whether the read taken when speech began may still be handed to the session as its first
         read: it must still stand on the accessible app and window, with a live watch and no action
         of Freefall's since."""
-        return self._pre_read_stands()
+        return self._pre_read_stands() and draftprivacy.snapshot_browser_matches(self.pre_snap, self.session.reader)
 
     def should_close(self, text: str, lang: str, quiet_ms: float) -> bool:
         """End the utterance early: after a short pause, when the rules cannot finish the command
@@ -1379,12 +1376,7 @@ class LiveCommand:
 
     def _private_front(self) -> bool:
         """Whether what is in front must stay on the Mac (a bank, a government site, mail...)."""
-        from . import privacy
-        try:
-            bundle = (self.session.reader.front() or {}).get("bundle_id")
-        except Exception:  # noqa: BLE001
-            bundle = None
-        return privacy.is_private(self._front_url(), bundle)
+        return draftprivacy.is_private_front(self.session.reader, self._front_url)
 
     def private_in_front(self) -> bool:
         """Whether the front place is on the never-to-the-cloud list, for the state record."""
@@ -1486,13 +1478,16 @@ class LiveCommand:
     def _escalate(self, step, local, lang: str, t0: float, done: list, forbid: tuple, permit=None, learn: bool = True):
         """The same clause, given to the cloud planner on the screen as it is now. What the local
         brain already did stays done and is told to the planner."""
+        if self._private_front() or getattr(step, "is_private", False):
+            return local
         learning = learn and self.plans is not None and not self.ex.dry_run and not local.executed
         place, start_url = self._place() if learning else ("", None)
         app = self._bundle() if learning else ""
         given = dict(history=done + local.executed, forbid=forbid, permit=permit,
                      max_rounds=int(config().get("task_rounds", 16)))
         seen = getattr(local, "seen", None)
-        if not local.actions and plancontext.seen_is_current(seen, self.session.reader):
+        if (not local.actions and plancontext.seen_is_current(seen, self.session.reader)
+                and draftprivacy.snapshot_may_stand(seen[0], self.session.reader)):
             # The local brain read this screen a moment ago and did nothing, and the app has not
             # reported a change since before that read: the planner is given the same read. On a
             # heavy page a read is 0.7 s (measured live, a page of search results).
@@ -1502,7 +1497,8 @@ class LiveCommand:
                 and self.submitted == 0 and not self.brain_reports):
             draft = self.drafter.take(step.text, same_but_the_verb if getattr(self, "drafted_by_sight", False) else None)
             if draft is not None and self.draft_ticket is not None and self.revision.is_current(self.draft_ticket) \
-                    and self._is_pre_read_current():
+                    and self._is_pre_read_current() \
+                    and draftprivacy.snapshot_may_stand(draft.snap, self.session.reader):
                 self.draft_used = True
                 given.update(first_snap=draft.snap, first_plan=draft.lines())
         if step.intent not in ("task", "answer") and self._only_by_sight(step, given.get("first_snap") or self.pre_snap):
@@ -1838,7 +1834,8 @@ class LiveCommand:
         drafts_by_sight = bool(by_sight and settings.get("sight"))
         text_draft = settings.get("enabled") and not config().get("planner_conversation")
         wanted = drafts_by_sight or (text_draft and self.router.is_task(steps, text, lang))
-        if not wanted or self._private_front() or any(step.is_private for step in steps):
+        if (not wanted or self._private_front() or any(step.is_private for step in steps)
+                or not draftprivacy.snapshot_may_stand(self.pre_snap, self.session.reader)):
             return                 # asked last: it reads the front window, and most sentences are not tasks
         sight = self._sight
         if drafts_by_sight and (not self._is_sight_live(sight) or sight.is_claimed):
@@ -1867,7 +1864,9 @@ class LiveCommand:
                     return []
                 with self._context_lock:
                     snap = self.pre_snap
-                if snap is None or not self.local_drafts.is_current(generation):
+                if (snap is None or draftprivacy.is_private_snapshot(snap)
+                        or not self.local_drafts.is_current(generation)
+                        or self._private_front() or not self._pre_read_usable()):
                     return []
                 if hasattr(brain, "min_confidence"):
                     brain.min_confidence = self._selector_confidence(step)
@@ -1950,7 +1949,8 @@ class LiveCommand:
                         or not settings.get("sight" if by_sight else "enabled")
                         or (not by_sight and config().get("planner_conversation"))
                         or (by_sight and not self.picture_request.screen.is_enabled())
-                        or self._private_front() or ocrprivacy.has_sensitive_snapshot(snap)):
+                        or self._private_front() or ocrprivacy.has_sensitive_snapshot(snap)
+                        or not draftprivacy.snapshot_may_stand(snap, self.session.reader)):
                     return False
                 if not by_sight:
                     return True

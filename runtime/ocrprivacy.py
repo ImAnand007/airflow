@@ -13,12 +13,10 @@ _FRAGMENT_GAP = rf"[\W_]{{0,{_MAXIMUM_FRAGMENT_GAP}}}+"
 
 
 def is_private_page(snapshot: Snapshot) -> bool:
-    """Whether the snapshot belongs to a private app or site."""
-    app = snapshot.app or {}
-    binding = snapshot.binding
-    url = binding.url if binding is not None else ""
+    """Whether the snapshot belongs to a private app or site, or an unreadable browser page."""
+    from .draftprivacy import is_private_snapshot
 
-    return privacy.is_private(url, app.get("bundle_id"))
+    return is_private_snapshot(snapshot)
 
 
 def has_sensitive_snapshot(snapshot: Snapshot) -> bool:
