@@ -47,39 +47,69 @@ execution and the confirmation gate stay on the Mac; OS calls use `runtime/host/
 `runtime/host/` is the operating-system boundary. `runtime/host/base.py` defines one
 `typing.Protocol` per capability (screen reader, input, apps, browser, guards, pixels, clipboard,
 permissions, secrets and audio), `runtime/host/schema.py` ties them into the `Host` object, and
-`runtime/host/mac.py` is the only implementation today. There is no speech protocol or speech
-output in the host: speech recognition uses the streaming backend interface in
-`transcription/base.py`, and answers are text only. [PORTING.md](PORTING.md) holds the full
-porting plan, per-platform alternatives and the remaining host work.
+`runtime/host/mac.py` is the only implementation today. `runtime/host/__init__.py` selects the
+macOS host on `darwin` and raises `NotImplementedError` for Windows and Linux; those platforms are
+not implemented or supported. There is no speech capability in the host and no speech output:
+speech recognition uses the streaming backend interface in `transcription/base.py`, each backend
+loads its model runtime lazily, and answers are text only. [PORTING.md](PORTING.md) holds the full
+porting plan and remaining host work.
+
+`runtime/host/levels.py` holds the framework-free recognition-level policy (`ui`, `fast`,
+`accurate`, their label protocols and `recognize_levels`), re-exported by
+`runtime/host/recognition.py`; host interfaces import it without loading the macOS recognition
+adapter. `runtime/host/dialog.py` is the macOS confirmation presenter: it passes the question and
+language-pack labels as arguments to a fixed `osascript` script, takes an injectable runner, and
+fails closed unless the exact explicit approval is returned. `runtime/safety.py` holds the
+deterministic risk rules, `Confirmer` protocol and stop flag, with no platform call.
+
+`host.Guards` builds the double-Escape stop watcher, takeover watcher, hold key and secure-input
+query; `runtime/guards.py` installs the stop and takeover watchers through it and refuses execution
+if either cannot start or loses health. `runtime/activation.py` keeps hold, wake and always
+settings, press state and wake phrases portable. The macOS event bridge, event taps and hold
+bridge are in `runtime/host/events.py`, `runtime/host/taps.py` and `runtime/host/hold.py`.
+`runtime/keys.py`, `runtime/layout.py` and `runtime/scroll.py` use injectable event, layout and
+wheel bridges; the macOS Carbon keyboard adapter is `runtime/host/carbon.py`, and `host.Input` is
+implemented in `runtime/host/mac.py`.
 
 Portable logic imports no macOS framework, MLX or torch at module load time, and tests pass
-fakes through the interfaces instead of mocking modules. This core includes the action,
-language-pack, listening and routing logic (`runtime/actions.py`, `runtime/lang.py`,
-`runtime/pack.py`, `runtime/listening.py`), the capture-gating and picture modules
-(`runtime/picturebudget.py`, `runtime/picturescreen.py`, `runtime/localcapture.py`,
-`runtime/look.py`, `runtime/pictureencoding.py`), the crop geometry and recognition policy
-(`runtime/host/crop.py`, `recognize_levels` and `the_focused` in `runtime/host/recognition.py`),
-the pure grounding helpers (`runtime/coordinates.py`, `runtime/ground.py`), the memory store and
-policy (`runtime/memory.py`, `runtime/mem.py`, `runtime/capacity.py`; default paths, the
-physical-memory probe and MLX hooks stay platform-specific), and the keyboard layout and input
-seam (`runtime/layout.py`, `runtime/host/events.py`) with injectable providers.
+fakes through the interfaces instead of mocking modules. The core command path (`runtime/live.py`,
+`runtime/session.py`, `runtime/service.py`, `runtime/server.py`, `runtime/fast.py`,
+`runtime/listening.py`) reaches platform work through `runtime/host/` or the seams below and
+imports no platform framework. Portable modules also include the action, language-pack and
+listening logic (`runtime/actions.py`, `runtime/lang.py`, `runtime/pack.py`), the deterministic
+safety and guard policy (`runtime/safety.py`, `runtime/guards.py`, `runtime/activation.py`), the
+capture-gating and picture modules (`runtime/picturebudget.py`, `runtime/picturescreen.py`,
+`runtime/localcapture.py`, `runtime/look.py`, `runtime/pictureencoding.py`), the crop geometry and
+recognition policy (`runtime/host/crop.py`, `runtime/host/levels.py`; `the_focused` in
+`runtime/host/recognition.py`), the pure grounding helpers (`runtime/coordinates.py`,
+`runtime/ground.py`), the memory store and policy (`runtime/memory.py`, `runtime/mem.py`,
+`runtime/capacity.py`; default paths, the physical-memory probe and MLX hooks stay
+platform-specific), and the keyboard helpers with injectable event and layout providers
+(`runtime/keys.py`, `runtime/layout.py`, `runtime/host/events.py`).
+
+`runtime/permissions.py` keeps injectable checks and askers with `True`, `False` or `None` status;
+unknown is never treated as granted, and `missing` lists only names known to be missing. Its macOS
+framework calls and System Settings panes stay lazy behind `host.Permissions`.
 `runtime/vision.py`, `runtime/pointwords.py` and `runtime/surfacewords.py` import cleanly and
 take injected capture and OCR functions; their default backends are served by
 `runtime/host/recognition.py` and `runtime/host/crop.py`.
-`tests/test_host.py` checks framework-free imports in a fresh interpreter.
+`tests/test_host.py`, `tests/test_host_levels.py`, `tests/test_host_dialog.py` and
+`tests/test_host_contract.py` check framework-free imports, neutral recognition levels,
+fail-closed confirmation behavior and the typed host contract.
 
-macOS imports remain lazy and unavoidable inside the host adapters (`runtime/host/mac.py`,
-`recognition.py`, `events.py`, `taps.py`, `carbon.py`) and, until they move behind the host, in
-the modules that still call platform APIs directly: `runtime/axtree.py` and
-`runtime/executor.py` (accessibility, Foundation, `open`, `osascript`), `runtime/keys.py` and
-`runtime/layout.py` (locale and active keyboard layout), `runtime/scroll.py`, `runtime/stop.py`,
-`runtime/takeover.py` and `runtime/activation.py` (Quartz taps and wheel),
-`runtime/secure.py` (Carbon secure-input state and `defaults`), `runtime/apps.py`,
-`runtime/permissions.py`, `runtime/secrets.py`, `runtime/clipboard.py`, `runtime/target.py`,
-`runtime/mac_windows.py`, `runtime/ready.py` (accessibility notifications), `runtime/pixels.py`
-and the default graphics in `runtime/host/crop.py`, `runtime/vision.py`'s optional torch pointer
-backend and `runtime/pointwords.py`'s AX fallback hit test, and `runtime/safety.py`'s
-`DialogConfirmer`. The rest of `runtime/` consumes these through plain data and fakes.
+macOS imports remain lazy inside the platform modules under `runtime/host/` (`mac.py`,
+`recognition.py`, `events.py`, `taps.py`, `hold.py`, `carbon.py`, `crop.py`, `pointer.py`,
+`text.py`, `dialog.py`) and, until they move behind the host, in the modules that still call
+platform APIs directly: `runtime/axtree.py` and `runtime/executor.py` (accessibility, Foundation,
+`open`, `osascript`), `runtime/keys.py` and `runtime/layout.py` (lazy Foundation locale lookups
+and ANSI keycodes; the Carbon adapter is `runtime/host/carbon.py`), `runtime/scroll.py` (Quartz
+wheel and `AXScrollToVisible`), `runtime/secure.py` (Carbon secure-input state and `defaults`),
+`runtime/apps.py`, `runtime/permissions.py`, `runtime/secrets.py`, `runtime/clipboard.py`,
+`runtime/target.py`, `runtime/mac_windows.py`, `runtime/ready.py` (accessibility notifications),
+`runtime/pixels.py`, the AX helpers in `runtime/backgroundedit.py` and `runtime/finderguard.py`,
+the default graphics in `runtime/host/crop.py`, `runtime/vision.py`'s optional torch pointer
+backend and `runtime/pointwords.py`'s AX fallback hit test. The rest of `runtime/` consumes these
+through plain data and fakes.
 
 ## Module seams and responsibilities
 
@@ -143,10 +173,10 @@ Two modules share the word and have different jobs:
 - `runtime/host/recognition.py` is the macOS capture and OCR backend. Its framework imports
   (Quartz, ApplicationServices, Vision, AppKit) are lazy inside functions. `use_screen_access`
   installs a one-way denial gate checked before availability checks, window lookups and capture,
-  so tests and a revoked permission fail closed without loading frameworks. `recognize_levels`
-  is pure policy (`ui` tries fast then accurate, `fast` and `accurate` run alone, any other level
-  raises) and takes an injected pass; `recognize_lines` takes an injected decoder and reader;
-  `the_focused` is pure selection logic.
+  so tests and a revoked permission fail closed without loading frameworks. `runtime/host/levels.py`
+  holds the pure policy (`ui` tries fast then accurate, `fast` and `accurate` run alone, any other
+  level raises) and label protocols, re-exported by `recognition.py`;
+  `recognize_lines` takes an injected decoder and reader; `the_focused` is pure selection logic.
 - `runtime/vision.py` exposes `augment` and `point_at` with injectable `grab`, `read`, `allowed`,
   `reader`, `locate`, `nameless` and `prepare`; when the default grab is selected it goes through
   `localcapture` gating. The pointer model loads torch and transformers lazily and only from
