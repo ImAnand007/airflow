@@ -8,7 +8,7 @@ from runtime.binding import Binding
 from runtime.live import LiveCommand
 from runtime.session import Report
 
-from tests.commands.test_live import FakeExecutor, FakeRouter, FakeSession
+from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
 
 APP = {"bundle_id": "com.apple.Notes", "name": "Notes", "pid": 1}
 OTHER_APP = {"bundle_id": "com.apple.Safari", "name": "Safari", "pid": 2}

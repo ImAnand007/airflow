@@ -4,7 +4,7 @@ import pytest
 
 from runtime import preferences
 from tests.commands.test_claimcurrent import LateFuture, RecordingBrain, TEXT, make_command, wait_until
-from tests.commands.test_live import Watch
+from tests.support.live_board import Watch
 from tests.commands.test_textdraft_owner import TextBrain, release_draft, start_text_draft, text_command
 
 

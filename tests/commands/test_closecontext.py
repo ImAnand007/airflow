@@ -5,7 +5,7 @@ from runtime import localdraft, look, me
 from runtime.axtree import Snapshot
 from runtime.live import LiveCommand
 
-from tests.commands.test_live import FakeExecutor, FakeRouter, FakeSession
+from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
 
 
 class Watch:

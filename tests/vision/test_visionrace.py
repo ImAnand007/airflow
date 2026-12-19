@@ -10,7 +10,7 @@ from runtime import look, pipeline
 from runtime.axtree import Element, Snapshot
 from runtime.picturebudget import PictureBudget
 from runtime.picturescreen import PictureScreen
-from tests.vision.test_look_capture import BOARD, WINDOW, WINDOW_NUMBER, PictureReader, WindowPixels
+from tests.support.vision_capture import BOARD, WINDOW, WINDOW_NUMBER, PictureReader, WindowPixels
 
 APP = {"name": "Chrome", "bundle_id": "com.google.Chrome", "pid": 7}
 TIMEOUT_IN_SECONDS = 2.0

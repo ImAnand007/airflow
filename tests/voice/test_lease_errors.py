@@ -7,7 +7,7 @@ import pytest
 from runtime.command_owner import CommandOwner
 from runtime.listening import listen
 from runtime.phase import LongPhase
-from tests.commands.test_live import Key, Script, Speech, WakeWord
+from tests.support.live_audio import Key, Script, Speech, WakeWord
 
 
 class RecordingStop:

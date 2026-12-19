@@ -227,7 +227,7 @@ def test_a_kept_read_is_as_old_as_the_moment_its_read_began():
 
 
 def test_a_second_look_at_an_unchanged_screen_for_a_rule_line_costs_no_call():
-    from tests.commands.test_live import make
+    from tests.support.live_fakes import make
     reader, ax, reads, _ = setup()
     lc, _, session = make({})
     session.reader, session.watches = reader, reads

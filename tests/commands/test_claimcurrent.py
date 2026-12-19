@@ -12,8 +12,9 @@ from runtime.fast import BRAIN
 from runtime.live import LiveCommand
 from runtime.planner import Call
 from runtime.revision import DRAFT_CLAUSE
-from tests.commands.test_live import BoardReader, BoardScreen, FakeExecutor, FakeRouter, FakeSession, Watch
-from tests.vision.test_picturescreen import Pixels
+from tests.support.live_board import BoardReader, BoardScreen, Watch
+from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
+from tests.support.vision_pixels import Pixels
 
 TEXT = "press the black cross"
 OTHER = "press the blue cross"

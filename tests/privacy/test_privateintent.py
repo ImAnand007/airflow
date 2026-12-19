@@ -5,7 +5,7 @@ from runtime.executor import DONE
 from runtime.fast import BRAIN, READY, Router, Step
 from runtime.live import LiveCommand
 from runtime.plancache import PlanCache
-from tests.commands.test_live import Cloud, FakeExecutor, FakeSession, action
+from tests.support.live_fakes import Cloud, FakeExecutor, FakeSession, action
 
 
 class FakeRouter:

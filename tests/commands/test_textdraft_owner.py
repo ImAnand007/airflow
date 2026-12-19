@@ -13,7 +13,7 @@ from runtime.fast import BRAIN
 from runtime.live import LiveCommand
 from runtime.planner import Call
 from runtime.revision import DRAFT_CLAUSE
-from tests.commands.test_live import FakeExecutor, FakeRouter, FakeSession
+from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
 from tests.support.local_draft_fakes import SNAP, WINDOW_NUMBER, arm
 
 TEXT = "copy the title and paste it in a new note"

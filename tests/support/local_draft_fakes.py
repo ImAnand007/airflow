@@ -9,7 +9,7 @@ from runtime.binding import Binding
 from runtime.executor import DONE, FAILED
 from runtime.live import LiveCommand
 
-from tests.commands.test_live import FakeExecutor, FakeRouter, FakeSession
+from .live_fakes import FakeExecutor, FakeRouter, FakeSession
 
 NOTES = 'open_app "Notes"'
 SNAP = Snapshot(app={"bundle_id": "com.apple.Notes", "name": "Notes", "pid": 1}, window="Notes",

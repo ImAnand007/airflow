@@ -8,7 +8,8 @@ import pytest
 from runtime.fast import READY
 from runtime.live import LiveCommand, listen
 from runtime.partial_confidence import partial_confidence
-from tests.commands.test_live import FakeExecutor, FakeRouter, FakeSession, Script
+from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
+from tests.support.live_audio import Script
 from transcription.base import Update
 
 

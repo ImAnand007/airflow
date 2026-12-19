@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from runtime.fast import READY
 from runtime.live import listen
-from tests.commands.test_live import NOTES, Script, make
+from tests.support.live_audio import NOTES, Script
+from tests.support.live_fakes import make
 from transcription.base import Update
 
 

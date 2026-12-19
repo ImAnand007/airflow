@@ -1,6 +1,7 @@
 from runtime.fast import READY
 from runtime.live import listen
-from tests.commands.test_live import Key, NOTES, OPEN, Script, Speech, WakeWord, make
+from tests.support.live_audio import Key, NOTES, OPEN, Script, Speech, WakeWord
+from tests.support.live_fakes import make
 
 
 class RecordingSecond:

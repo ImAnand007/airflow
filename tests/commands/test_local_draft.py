@@ -10,7 +10,7 @@ from runtime import axtree, localdraft
 from runtime.fast import BRAIN
 from runtime.live import LiveCommand
 
-from tests.commands.test_live import FakeExecutor, FakeRouter
+from tests.support.live_fakes import FakeExecutor, FakeRouter
 
 from tests.support.local_draft_fakes import (SNAP, WINDOW_NUMBER, DraftSession, Expanded, Replanned, Screen, Selector, Trigger, Watch,
                                arm, install_screen, make, speak)

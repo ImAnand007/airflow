@@ -6,7 +6,7 @@ import pytest
 from runtime.fast import BRAIN
 from runtime.live import LiveCommand
 
-from tests.commands.test_live import FakeExecutor, FakeRouter
+from tests.support.live_fakes import FakeExecutor, FakeRouter
 
 from tests.support.local_draft_fakes import SNAP, DraftSession, Selector, Trigger, arm, install_screen
 

@@ -15,7 +15,8 @@ from runtime.measurement import Measurement
 from runtime.measurement.local import PointerCall
 from runtime.metrics import Event, Store
 from runtime.planner import Call
-from tests.commands.test_live import FakeExecutor, FakeRouter, FakeSession, Sentences, sentence
+from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
+from tests.support.live_audio import Sentences, sentence
 
 
 class MemoryRecorder:

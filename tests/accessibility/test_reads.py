@@ -3,7 +3,8 @@ import types
 
 from runtime.axtree import Element, Snapshot
 
-from tests.commands.test_live import BOARD, BOARD_APP, BoardReader, arm_pre_read, make
+from tests.support.live_board import BOARD, BOARD_APP, BoardReader, arm_pre_read
+from tests.support.live_fakes import make
 
 
 class Watch:

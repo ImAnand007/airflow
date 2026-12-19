@@ -15,7 +15,7 @@ from runtime.executor import DONE, REFUSED, Result
 from runtime.planner import BrainError, Call
 from runtime.safety import StopFlag
 from runtime.session import Session
-from tests.commands.test_live import arm_pre_read, prepare_board
+from tests.support.live_board import arm_pre_read, prepare_board
 from tests.commands.test_session import Brain, Reader
 
 NOTES_APP = {"bundle_id": "com.apple.Notes", "name": "Notes", "pid": 1}
@@ -320,7 +320,7 @@ class ScriptedBrain:
 
 
 def planned_live(monkeypatch, brain=None, table=None, settings=None, **executor_options):
-    from tests.commands.test_live import Cloud, FakeExecutor, FakeRouter, FakeSession
+    from tests.support.live_fakes import Cloud, FakeExecutor, FakeRouter, FakeSession
     from runtime.live import LiveCommand
 
     text = TEXT
@@ -472,7 +472,7 @@ def test_no_draft_is_made_in_a_dry_run(monkeypatch):
 
 
 def test_no_draft_is_made_without_a_cloud_session(monkeypatch):
-    from tests.commands.test_live import FakeExecutor, FakeRouter, FakeSession
+    from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
     from runtime.live import LiveCommand
 
     table = {TEXT: [(0, "none", BRAIN, None, TEXT)]}

@@ -11,7 +11,7 @@ from runtime.executor import DONE
 from runtime.intelligence.connection import Connection
 from runtime.live import LiveCommand
 from runtime.plancache import VERSION, PlanCache
-from tests.commands.test_live import FakeExecutor, FakeRouter, FakeSession
+from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
 
 
 @pytest.fixture

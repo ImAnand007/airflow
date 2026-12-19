@@ -14,7 +14,7 @@ from runtime.executor import DONE, FAILED, REFUSED, Executor, Result
 from runtime.planner import Call
 from runtime.safety import AllowAll, DenyAll, StopFlag
 from runtime.session import Session
-from tests.vision.test_look_capture import BOARD, PictureReader, WindowPixels, picture_request, render
+from tests.support.vision_capture import BOARD, PictureReader, WindowPixels, picture_request, render
 
 WINDOW = [0.0, 0.0, 800.0, 600.0]
 

@@ -5,7 +5,7 @@ import types
 from runtime import axtree
 from runtime.axtree import Element, Snapshot
 
-from tests.commands.test_live import make
+from tests.support.live_fakes import make
 
 DDG = "https://duckduckgo.com/?q=OpenStreetMap&ia=web"
 # What DuckDuckGo showed for "OpenStreetMap" in Chrome on 17 Dec 2026, in the order of the page:
@@ -102,7 +102,7 @@ def test_a_name_no_result_has_is_left_to_whoever_can_read_the_page(monkeypatch):
 
 def test_the_named_result_is_found_on_a_fresh_read_not_on_one_kept_from_before(monkeypatch):
     from runtime.fast import Router
-    from tests.commands.test_live import kept_before_scrolling
+    from tests.support.live_reuse import kept_before_scrolling
     lc, ex, session = make({})
     lc.router = Router()
     kept_before_scrolling(session, page(OPENAI_LINKS[2:], "duckduckgo.com"))        # the OpenAI result was #1 then

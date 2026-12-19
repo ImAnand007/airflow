@@ -4,28 +4,19 @@ import threading
 import time
 
 import pytest
-from PIL import Image
 
-from runtime import axtree, live as live_mod, localdraft, look, target
+from runtime import axtree, live as live_mod
 from runtime.axtree import Element, Snapshot
-from runtime.binding import Binding
 from runtime.executor import DONE, FAILED, REFUSED, Result
 from runtime.fast import BRAIN, READY, Step
 from runtime.live import LiveCommand, listen
-from runtime.picturescreen import PictureScreen
-from runtime.safety import StopFlag
-from runtime.session import Report
-from tests.vision.test_picturescreen import Pixels
+from tests.support.live_audio import Key, NOTES, OPEN, Script, Sentences, Speech, WakeWord, sentence
+from tests.support.live_board import prepare_board
+from tests.support.live_fakes import Cloud, FakeExecutor, FakeRouter, FakeSession, FinishedCloud, action, make
+from tests.support.live_fakes import screen as screen
+from tests.support.live_reuse import kept_before_scrolling
 
-NOTES, MAPS = 'open_app "Notes"', 'open_app "Maps"'
-
-
-class FakeReader:
-    def front(self):
-        return {"name": "Notes", "path": "/Applications/Notes.app"}
-
-    def pump(self, seconds):
-        time.sleep(min(seconds, 0.01))
+MAPS = 'open_app "Maps"'
 
 
 class FakeInput:
@@ -48,87 +39,6 @@ def fake_host():
     host.set_host(fake)
     yield fake.input
     host.set_host(None)
-
-
-class FakeExecutor:
-    def __init__(self, statuses=None, gate=None, dry_run=False, front=True):
-        self.stop, self.dry_run, self.browser, self.last_opened = StopFlag(), dry_run, None, None
-        self.statuses, self.gate, self.front, self.ran = statuses or {}, gate, front, []
-
-    def run(self, action, snap, lang, wait=True):
-        if self.gate is not None:
-            self.gate.wait(5)
-        line = action.line()
-        self.ran.append(line)
-        if line.startswith("open_app"):
-            self.last_opened = "/Applications/Notes.app"
-        return Result(self.statuses.get(line, DONE), line)
-
-    def wait_front(self, path, timeout=4.0):
-        return self.front
-
-
-class FakeSession:
-    def __init__(self, actions=()):
-        self.reader, self.brain, self.calls, self.actions = FakeReader(), object(), [], list(actions)
-        self.planned = []                         # [(snapshot, [lines])] of the plans it was handed
-
-    looks, seen_actions = 0, ()
-
-    def handle(self, transcript, lang, t0=None, history=None, first_snap=None, forbid=(), look=False, permit=None,
-               max_rounds=None, first_plan=None, sight=False, first_picture=None):
-        self.pictures = getattr(self, "pictures", []) + [first_picture]
-        rep = Report(lang=lang, transcript=transcript)
-        if first_plan is not None:
-            actions = list(first_plan)
-            self.planned.append((first_snap, [a.line() for a in actions]))
-            rep.actions = [{"line": a.line(), "status": DONE, "detail": "", "fallback": None, "risk": None,
-                            "ms": 1.0, "t": 5.0} for a in actions]
-            return rep
-        if look:                                  # the second try, reading the window's pixels
-            self.looks += 1
-            rep.actions = [dict(a) for a in self.seen_actions]
-            return rep
-        self.calls.append((transcript, list(history or [])))
-        rep.actions = [dict(a) for a in self.actions]
-        return rep
-
-
-class FakeRouter:
-    """parse(text) answers from a table: the rules themselves are tested elsewhere."""
-    _memory = None
-
-    def __init__(self, table):
-        self.table = table
-
-    def parse(self, text, lang, final=False, quiet_ms=0.0, site=None):
-        return [Step(*s) for s in self.table.get(text, [])]
-
-    def language(self, text, code):
-        return code
-
-    def is_task(self, steps, text, code):
-        return getattr(self, "tasks", False)
-
-    def task_like(self, text, code):
-        return False
-
-
-@pytest.fixture(autouse=True)
-def screen(monkeypatch):
-    """Every read of the screen gives the same small window."""
-    els = [Element(id=i, role="AXButton", kind="button", label=f"b{i}") for i in range(1, 6)]
-    snap = Snapshot(app={"bundle_id": "com.apple.Notes", "name": "Notes"}, window="Notes", elements=els)
-    monkeypatch.setattr(axtree, "capture", lambda *a, **k: snap)
-    from runtime import vision
-    monkeypatch.setattr(vision, "point_at", lambda *a, **k: None)      # no vision model in these tests
-    monkeypatch.setattr(live_mod, "config", lambda: {"soft_close_ms": 160, "min_word_confidence": 0.85, "scroll_search_pages": 0})
-    return snap
-
-
-def make(table, **kw):
-    ex, session = FakeExecutor(**{k: v for k, v in kw.items() if k != "actions"}), FakeSession(kw.get("actions", ()))
-    return LiveCommand(session, ex, router=FakeRouter(table), log=lambda *_: None), ex, session
 
 
 def test_a_clause_for_the_brain_waits_for_the_action_before_it_and_the_window_settles():
@@ -272,14 +182,6 @@ def test_a_command_acted_on_is_closed_even_when_the_last_decode_is_empty():
 
 
 # ------------------------------------------------------------------ the cloud behind the local brain
-def action(line, status=DONE):
-    return {"line": line, "status": status, "detail": "", "fallback": None, "risk": None, "ms": 1.0, "t": 5.0}
-
-
-class Cloud(FakeSession):
-    pass
-
-
 @pytest.fixture(autouse=True)
 def no_decision_log(monkeypatch):
     monkeypatch.setattr(LiveCommand, "_note", lambda self, note, route, r: None)
@@ -369,67 +271,6 @@ def test_a_stop_during_a_command_keeps_the_rest_from_running():
 
 
 # ------------------------------------------------------------------ who the sentence is for
-class Script:
-    """An endpointer that follows a script, one event per chunk."""
-    quiet_ms, speech_end_time = 0.0, None
-
-    def __init__(self, events):
-        self.it, self.in_speech = iter(events), False
-
-    def feed(self, chunk):
-        ev = next(self.it, None)
-        self.in_speech = True if ev == "start" else False if ev == "end" else self.in_speech
-        return ev
-
-    def close(self):
-        return "end"
-
-    def reset(self):
-        pass
-
-
-class Speech:
-    """A backend whose partials and final text are given."""
-    def __init__(self, partials, final):
-        self.partials, self.final = list(partials), final
-
-    def stream(self):
-        return self
-
-    def feed(self, chunk):
-        from transcription.base import Update
-        text = self.partials.pop(0) if self.partials else None
-        return [Update(time=1.0, text=text, lang="es", words=[("x", 0.99)])] if text else []
-
-    def finish(self):
-        from transcription.base import Update
-        return Update(time=1.0, text=self.final, lang="es", words=[])
-
-
-class Key:
-    """An activation in hold mode whose key follows a script, one state per chunk."""
-    mode, cancelled = "hold", False
-
-    def __init__(self, states):
-        self.states = iter(states)
-        self.now = False
-
-    @property
-    def open(self):
-        self.now = next(self.states, self.now)
-        return self.now
-
-    def text(self, text, lang):
-        return text
-
-
-class WakeWord:
-    mode, open, cancelled = "wake", True, False
-
-    def text(self, text, lang):
-        return text[4:].strip() if text.lower().startswith("che") else None
-
-
 def hear(events, partials, final, activation, table, chunks=6):
     lc, ex, session = make(table)
     started = []
@@ -437,9 +278,6 @@ def hear(events, partials, final, activation, table, chunks=6):
     reports = list(listen([b"x"] * chunks, Speech(partials, final), lc, "es", activation=activation,
                           endpointer_factory=lambda: Script(events)))
     return reports, ex, started
-
-
-OPEN = {"abrí notas": [(0, "open", READY, NOTES, "abrí notas")]}
 
 
 def test_holding_the_key_is_the_command_and_the_release_ends_it():
@@ -608,30 +446,6 @@ def song_list(monkeypatch):
     monkeypatch.setattr(axtree, "capture", lambda *a, **k: snap)
     monkeypatch.setattr(live_mod, "config", lambda: {"soft_close_ms": 160, "min_word_confidence": 0.85,
                                                      "scroll_search_pages": 0, "result_wait_s": 0.0})   # a list, not a page
-
-
-class KeptReads:
-    """App watches that hold a read from before the list moved, and would give it again."""
-    def __init__(self, kept):
-        self.kept = kept
-
-    def fresh(self, pid, window=None):
-        return self.kept
-
-    def watch(self, pid):
-        raise AssertionError("nothing is read through the watches here")
-
-    def store(self, pid, snapshot, mark=None):
-        raise AssertionError("nothing is read through the watches here")
-
-
-def kept_before_scrolling(session, snap):
-    """The session hears the front app and keeps `snap` as its last read, still good by every condition."""
-    from runtime import reuse
-    snap.stats[reuse.READ_UNDER] = reuse.conditions_now()
-    session.watches = KeptReads(snap)
-    session._listen = lambda snap, front=False: (object(), 1)
-    session.reader.front = lambda: {"name": "Music", "pid": 42}
 
 
 def test_the_nth_row_is_chosen_on_a_fresh_read_not_on_one_kept_from_before(monkeypatch, fake_host):
@@ -899,15 +713,6 @@ def test_a_stopping_service_does_not_clear_stop_on_a_new_utterance():
 
 
 # ------------------------------------------------------------------ a request asked before, in the same place
-class FinishedCloud(Cloud):
-    """A cloud planner that looked again after its steps and said there is nothing left to do."""
-
-    def handle(self, *a, **kw):
-        rep = super().handle(*a, **kw)
-        rep.finished = True
-        return rep
-
-
 def remembering(tmp_path, cloud_actions, text="go to my profile", remembers=True, urls=("https://github.com/", "https://github.com/octocat")):
     from runtime.plancache import PlanCache
     table = {text: [(0, "other", BRAIN, None, text)]}
@@ -1183,29 +988,6 @@ def test_a_held_key_hands_the_screen_read_at_the_press_to_the_stream():
     assert stream.preferred == [["Bariloche"]]
 
 
-BOARD_APP = {"name": "Chrome", "bundle_id": "com.google.Chrome", "pid": 7}
-BOARD = Binding("board", (0,), "drawing", "https://example.org/board")
-BOARD_WINDOW_NUMBER = 7
-READ_MARK = 4
-
-
-def drawn_page() -> Snapshot:
-    return Snapshot(app=BOARD_APP.copy(), window="Board", elements=[
-        Element(1, "AXImage", "canvas", "drawing surface 1200 wide 700 high", frame=[0.0, 100.0, 1200.0, 700.0], in_web=True),
-        *[Element(i, "AXButton", "button", name, frame=[10.0 * i, 10.0, 30.0, 30.0]) for i, name in enumerate(("Reload", "Share", "This button also zooms the window"), 2)]])
-
-
-def arm_pre_read(command: LiveCommand, snapshot: Snapshot, reader, watch) -> None:
-    """Make the snapshot the read taken when speech began, with its app watch and focused window."""
-    heard = (watch, READ_MARK)
-    actions_before = axtree.actions_count()
-    window = target.window_of(reader, int(snapshot.app["pid"]))
-    command.session.reader = reader
-    command.pre_snap = snapshot
-    command.pre_heard = (heard, actions_before)
-    command.pre_read = localdraft.record(snapshot, heard, actions_before, (window, window))
-
-
 @pytest.mark.parametrize("said, asked_locally", [("press the black cross", 0), ("press the pause button", 0), ("press share", 1)])
 def test_what_can_only_be_seen_is_not_asked_of_the_selector(monkeypatch, request, said, asked_locally):
     monkeypatch.setenv("FREEFALL_LOOK", "1")
@@ -1217,78 +999,6 @@ def test_what_can_only_be_seen_is_not_asked_of_the_selector(monkeypatch, request
     lc.finish(said, "en")
 
     assert len(session.calls) == asked_locally and len(cloud.calls) == 1
-
-
-class Watch:
-    def __init__(self, changed, pid=BOARD_APP["pid"]):
-        self.changed, self.pid, self.alive = changed, pid, True
-
-    def changed_since(self, mark):
-        return self.changed
-
-    def has_reported(self, mark):
-        return self.alive and mark > 0
-
-
-class BoardAccessibility:
-    def app_element(self, pid: int) -> int:
-        """Identify the simulated browser process."""
-        return pid
-
-    def attr_raw(self, handle: object, name: str) -> object:
-        """Expose the focused window and its document."""
-        return {
-            (BOARD_APP["pid"], "AXFocusedWindow"): BOARD.window,
-            (BOARD.window, "AXChildren"): [BOARD.page],
-        }[handle, name]
-
-    def attr(self, handle: object, name: str) -> object:
-        """Match the exact pixel window and page URL."""
-        return {
-            (BOARD.window, "AXWindowNumber"): BOARD_WINDOW_NUMBER,
-            (BOARD.window, "AXDocument"): BOARD.url,
-            (BOARD.page, "AXURL"): BOARD.url,
-        }[handle, name]
-
-
-class BoardReader(FakeReader):
-    ax = BoardAccessibility()
-
-    def actual_front(self) -> dict[str, object]:
-        """Report the browser that owns the drawing."""
-        return BOARD_APP.copy()
-
-    front = actual_front
-
-
-class BoardScreen(PictureScreen):
-    def read(self) -> Snapshot:
-        """Supply a fresh synthetic accessibility read for each request check."""
-        snapshot = drawn_page()
-        snapshot.binding = BOARD
-
-        return snapshot
-
-
-def prepare_board(command: LiveCommand, request: pytest.FixtureRequest, words: str = "Draw") -> Watch:
-    """Capture the pinned board through the command's own picture request."""
-    request.addfinalizer(command.close)
-    reader, watch = BoardReader(), Watch(False)
-    command.session.reader = reader
-    command.session._listen = lambda snapshot, front=False: (watch, READ_MARK)
-    assert target.pin_window(reader) is not None
-
-    pixels = Pixels(words)
-    pixels.frame = [0.0, 0.0, 1200.0, 800.0]
-    pixels.image = Image.new("RGB", (1200, 800))
-    screen = BoardScreen(reader, look.is_enabled, lambda: pixels)
-    command.picture_request.screen = screen
-    snapshot = screen.read()
-    arm_pre_read(command, snapshot, reader, watch)
-    command.pre_sight = command._see_ahead(snapshot)
-    assert command.pre_sight is not None
-
-    return watch
 
 
 @pytest.mark.parametrize("changed", [False, True])
@@ -1311,37 +1021,6 @@ def test_the_picture_taken_while_the_user_spoke_is_used_only_if_the_app_reported
 
 
 # ------------------------------------------------------------------ heard while a command runs
-class Sentences:
-    """A backend whose streams hear, in turn, the given sentences; every decode is the whole sentence."""
-
-    def __init__(self, *texts):
-        self.texts, self.streams = list(texts), 0
-
-    def stream(self):
-        text = self.texts[self.streams] if self.streams < len(self.texts) else ""
-        self.streams += 1
-        return SaidStream(text)
-
-
-class SaidStream:
-    def __init__(self, text):
-        self.text = text
-
-    def feed(self, chunk):
-        from transcription.base import Update
-        return [Update(time=1.0, text=self.text, lang="es", words=[("x", 0.99)])]
-
-    def finish(self):
-        from transcription.base import Update
-        return Update(time=1.0, text=self.text, lang="es", words=[])
-
-
-def sentence(loud_chunks: int = 3, quiet_chunks: int = 7):
-    """One sentence as audio: a few loud chunks, then the silence that ends it."""
-    import numpy as np
-    return [np.full(1280, 0.2, dtype=np.float32)] * loud_chunks + [np.zeros(1280, dtype=np.float32)] * quiet_chunks
-
-
 def opening(table):
     lc, ex, session = make(table)
     lc.speech_started = lambda: None

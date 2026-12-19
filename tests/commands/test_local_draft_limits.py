@@ -8,7 +8,8 @@ from runtime.axtree import Element
 from runtime.fast import BRAIN, READY
 from runtime.live import LiveCommand
 
-from tests.commands.test_live import Cloud, drawn_page, FakeExecutor, FakeRouter, FakeSession
+from tests.support.live_fakes import Cloud, FakeExecutor, FakeRouter, FakeSession
+from tests.support.live_board import drawn_page
 
 from tests.support.local_draft_fakes import NOTES, SNAP, SPARSE, Selector, Trigger, arm, install_screen, make, speak
 
