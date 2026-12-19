@@ -111,9 +111,28 @@ the app it embeds and uses no signing identity. It is never signed or notarized 
 build; it does not replace the release workflow or its Developer ID signed image.
 
 The embedded installer only removes the payload download from setup, so setup itself uses the
-bundled payload offline. After setup Freefall keeps its normal behavior: the offline image does not
-disable cloud planning, model hub access or other network features, and it is not an offline
-runtime switch or sandbox.
+bundled payload offline. Launching the app from a bundled payload sets
+`FREEFALL_MODELS_OFFLINE=1`, `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1` and
+`HF_HUB_DISABLE_TELEMETRY=1` on the Python child process. Missing required project packs then fail
+closed instead of being fetched, libraries that honor the Hugging Face offline variables do not
+download models, and Hugging Face Hub telemetry is disabled.
+
+That launch environment does not set `FREEFALL_CLOUD=0`, so it does not disable the opt-in cloud
+planner or ordinary network actions. Cloud planning stays off until the user enables it. To keep
+planning local, choose **Only on this Mac** in **Settings > Intelligence** (saved as `"cloud":
+false`), or start the core with `FREEFALL_CLOUD=0`, which forces local planning for one run even
+after consent is saved. Looking is off by default and needs explicit consent; leave **Look at the
+screen when it has to** off in **Settings > General**, or set `FREEFALL_LOOK=0`, to prevent screen
+pictures from being sent when cloud planning is enabled. These controls do not isolate the
+network: the offline image is not an offline runtime switch or sandbox, and opening a browser or
+app can still use the network. For a checkout run, `tools/checks/dev_launch.py --offline` also sets
+`FREEFALL_CLOUD=0` on its child, but it is still not process network isolation.
+
+The optional pointer model is not part of the offline DMG. Its runtime archive excludes `torch`,
+and the pointer model (default `inclusionAI/UI-Venus-1.5-2B`, or `Hcompany/Holo-3.1-0.8B` when
+selected) loads only from local files with `local_files_only=True` and is never downloaded at
+locate time. Pointing at an unnamed icon stands down when the pointer or `torch` is absent, while
+reading window text with macOS Vision is unchanged.
 
 ## Optional verification
 

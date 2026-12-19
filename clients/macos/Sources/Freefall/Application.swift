@@ -134,7 +134,7 @@ import SwiftUI
 
     private func launch() {
         let home = FileManager.default.homeDirectoryForCurrentUser
-        let environment = CoreLocator.childEnvironment(ProcessInfo.processInfo.environment, home: home)
+        let environment = guide.setup.source.coreEnvironment(ProcessInfo.processInfo.environment, home: home)
         do {
             let launch = try CoreLocator.locate(environment: environment, home: home)
             let session = CoreSession(transport: try ProcessTransport(launch, environment: environment))
@@ -189,5 +189,16 @@ import SwiftUI
             await session?.quit()
             app.terminate(nil)
         }
+    }
+}
+
+extension Source {
+    var isBundledPayload: Bool {
+        if case .payload = self { return true }
+        return false
+    }
+
+    func coreEnvironment(_ inherited: [String: String], home: URL) -> [String: String] {
+        CoreLocator.childEnvironment(inherited, home: home, isBundledPayload: isBundledPayload)
     }
 }

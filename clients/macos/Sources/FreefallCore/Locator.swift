@@ -106,7 +106,8 @@ public enum CoreLocator {
     }
 
     /// Direct both generations of the child to the same local profile during migration.
-    package static func childEnvironment(_ environment: [String: String], home: URL) -> [String: String] {
+    package static func childEnvironment(_ environment: [String: String], home: URL,
+                                         isBundledPayload: Bool = false) -> [String: String] {
         var variables = normalized(environment)
         variables["FREEFALL_REQUIRE_ACCOUNT_CHOICE"] = "1"
         variables["PATH"] = ToolPaths.directories(environment: environment, home: home).joined(separator: ":")
@@ -127,6 +128,12 @@ public enum CoreLocator {
                 }
             }
         }
+        if isBundledPayload {
+            for name in ["FREEFALL_MODELS_OFFLINE", "HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE",
+                         "HF_HUB_DISABLE_TELEMETRY"] {
+                variables[name] = "1"
+            }
+        }
         let profile = variables["FREEFALL_ME"] ?? profile(home).path
         variables["FREEFALL_ME"] = profile
         variables["CHE_ME"] = profile
@@ -145,8 +152,10 @@ public enum CoreLocator {
         // a megabyte and not the packages.
         let core = runtime.deletingLastPathComponent().appending(path: "core")
         let directories = [core, runtime.appending(path: "freefall"), runtime, runtime.appending(path: "che")]
-        return ["bin/python3", "python/bin/python3", "venv/bin/python"].flatMap { path in
-            directories.map { Launch(executable: runtime.appending(path: path), directory: $0) }
+        return directories.flatMap { directory in
+            ["bin/python3", "python/bin/python3", "venv/bin/python"].map { path in
+                Launch(executable: runtime.appending(path: path), directory: directory)
+            }
         }
     }
 
