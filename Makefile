@@ -4,7 +4,7 @@
 VERSION := $(shell sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)
 export FREEFALL_SETUP_URL ?= https://github.com/galfrevn/frx/releases/download/v$(VERSION)
 
-.PHONY: help setup demo test doctor dry-run app app-plan dev-app bench clean ci lint swift-test site-check dmg-plan dmg
+.PHONY: help setup demo test doctor dry-run app app-plan dev-app bench clean ci lint swift-test site-check dmg-plan dmg offline-dmg-plan offline-dmg
 
 help: ## Show the available targets
 	@awk 'BEGIN {FS = ":.*## "}; /^[a-zA-Z0-9_.-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -65,3 +65,12 @@ dmg-plan: ## Print the disk image build plan without signing
 dmg: ## Build the disk image with the configured signing options
 	uv run --locked --group release python tools/packaging/build_dmg.py \
 		--release "$(VERSION)"
+
+offline-dmg-plan: ## Print the offline disk image build plan without building or signing
+	@test -n "$$PAYLOAD" || { echo "PAYLOAD is required: export PAYLOAD=/path/to/payload" >&2; exit 1; }
+	.venv/bin/python tools/packaging/build_offline.py --payload "$$PAYLOAD" --release "$(VERSION)" --dry-run
+
+offline-dmg: ## Build the offline disk image from a local payload folder
+	@test -n "$$PAYLOAD" || { echo "PAYLOAD is required: export PAYLOAD=/path/to/payload" >&2; exit 1; }
+	uv run --locked --group release python tools/packaging/build_offline.py \
+		--payload "$$PAYLOAD" --release "$(VERSION)"
