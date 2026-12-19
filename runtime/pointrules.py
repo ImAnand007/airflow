@@ -4,7 +4,7 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
-from . import ground, groundboard, pointwords, surface
+from . import ground, groundboard, pointclipboard, pointwords, surface
 from .actions import Action
 from .snapshot import Element, Snapshot
 from .safety import Risk, classify
@@ -75,6 +75,11 @@ def judge(action: Action, snapshot: Snapshot, element: Element, reader: object,
         observations.append(Evidence(point, under.readable, under.words, live_name, anchor or ""))
 
     found = tuple(observations)
+    if action.verb in pointclipboard.POINT_VERBS:
+        evidence = [(place.point, place.label) for place in found]
+        if pointclipboard.has_clipboard_control(snapshot, element, evidence):
+            return Judged(failure=pointclipboard.REFUSAL)
+
     labels = getattr(under, "labels", [])
     square = groundboard.destination(frame, labels, (points[-1], found[-1].label)) if frame else None
     if square is not None and not square.is_grounded:
