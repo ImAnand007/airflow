@@ -1,17 +1,17 @@
 from __future__ import annotations
 
 import os
-import queue
-import secrets
 import sys
 import threading
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
 from typing import IO
 
 from . import version, wire
-from .safety import Confirmer, Risk
+from .command_queue import Command, CommandQueue, signal_stop
 from .service import HIDDEN_TEXT, mask_transcript
+from .typed_command import COMMAND_BUSY_MESSAGE as COMMAND_BUSY_MESSAGE
+from .typed_command import TypedCommandCallbacks, TypedCommandRunner
+from .wire_confirm import WireConfirmer
 
 CORE_VERSION = version.CORE_VERSION
 
@@ -25,60 +25,6 @@ def reserve_stdout() -> IO[str]:
     duplicate = os.dup(1)
     os.dup2(2, 1)
     return os.fdopen(duplicate, "w", encoding="utf-8", newline="\n")
-
-
-@dataclass
-class _Question:
-    answered: threading.Event
-    accepted: bool = False
-    cancelled: bool = False
-
-
-class WireConfirmer(Confirmer):
-    """Carries the safety question to the client and the answer back, on the same gateway."""
-
-    def __init__(self, send: Callable[[object], None], timeout: float = 30.0) -> None:
-        self._send = send
-        self.timeout = timeout
-        self._lock = threading.Lock()
-        self._pending: dict[str, _Question] = {}
-
-    def ask(self, question: str, risk: Risk, lang_code: str) -> bool:
-        """Send a confirm_request and wait for its confirm_reply, then always send confirm_closed."""
-        from .describe import confirmation_detail
-        question_id = f"c-{secrets.token_hex(4)}"
-        pending = _Question(threading.Event())
-        with self._lock:
-            self._pending[question_id] = pending
-        self._send(wire.ConfirmRequest(question_id, question, risk.kind, self.timeout,
-                                       confirmation_detail(risk, lang_code)))
-        replied = pending.answered.wait(self.timeout)
-        with self._lock:
-            self._pending.pop(question_id, None)
-        self._send(wire.ConfirmClosed(question_id, _close_reason(replied, pending)))
-        return replied and not pending.cancelled and pending.accepted
-
-    def deliver(self, question_id: str, accepted: bool) -> None:
-        """The person's answer; a reply for an id nobody is waiting on is dropped."""
-        with self._lock:
-            pending = self._pending.get(question_id)
-        if pending is not None:
-            pending.accepted = accepted
-            pending.answered.set()
-
-    def cancel_pending(self) -> None:
-        """Every question still up is a no (the client left, or a stop arrived)."""
-        with self._lock:
-            pending = list(self._pending.values())
-        for question in pending:
-            question.cancelled = True
-            question.answered.set()
-
-
-def _close_reason(replied: bool, pending: _Question) -> str:
-    if pending.cancelled:
-        return "cancelled"
-    return "answered" if replied else "timeout"
 
 
 class OverlayBridge:
@@ -238,13 +184,14 @@ class Server:
         self._presence = presence
         self._secure_input = secure_input
         self._send_lock = threading.Lock()
-        self._confirmer = WireConfirmer(self._send, confirm_timeout)
+        self._confirmer = WireConfirmer(self._send, confirm_timeout, is_stopped=self._is_stopped)
         self._overlay = OverlayBridge(self._send)
         self._service = None
+        self._service_lock = threading.Lock()
         self._built = False
         self._warned = 0
         self._quit = False
-        self._say_jobs: queue.Queue = queue.Queue()
+        self._say_jobs = CommandQueue()
         self._worker = threading.Thread(target=self._work, name="freefall-say", daemon=True)
 
     def serve(self) -> int:
@@ -308,6 +255,7 @@ class Server:
         elif isinstance(record, wire.PermissionsCheck):
             self._permissions_check()
         elif isinstance(record, wire.Quit):
+            self._cancel()
             self._send(wire.Bye())
             self._quit = True
 
@@ -320,6 +268,7 @@ class Server:
         self._flush_warnings()
 
     def _stop(self) -> None:
+        self._cancel()
         if self._service is not None:
             self._service.stop()
         self._send(self._state("stopped"))
@@ -370,20 +319,24 @@ class Server:
         return private, app
 
     def _cancel(self) -> None:
+        self._say_jobs.cancel()
+        signal_stop(self._service)
         self._confirmer.cancel_pending()
-        self._stop_flag()
 
-    def _stop_flag(self) -> None:
-        flag = getattr(self._service, "stop_flag", None) if self._service is not None else None
-        if flag is not None:
-            flag.set()
+    def _is_stopped(self) -> bool:
+        """Whether the current service's stop flag is set; a service without one is not stopped."""
+        stop_flag = getattr(self._service, "stop_flag", None)
+        if stop_flag is None:
+            return False
+
+        return bool(stop_flag.is_set())
 
     def _say(self, record: wire.Say) -> None:
         """Queue a typed request; a hidden transcript is not a command that can be repeated."""
         if HIDDEN_TEXT in record.text:
             return
         detector = self._detect_language if self._detect_language is not None else _detect_language
-        self._say_jobs.put((record.text, record.lang or detector(record.text)))
+        self._say_jobs.put(record.text, record.lang or detector(record.text))
 
     def _permissions_check(self) -> None:
         if self._permissions is not None:
@@ -408,35 +361,42 @@ class Server:
         return self._accounts
 
     def _ensure_service(self) -> None:
-        if self._service is None:
-            self._service = self._service_factory(lang=self._settings.read().language, brain=None,
-                                                  on_event=self._on_event, confirm=self._confirmer,
-                                                  overlay=self._overlay)
+        with self._service_lock:
+            if self._service is not None or self._say_jobs.is_closed():
+                return
+
+            service = self._service_factory(
+                lang=self._settings.read().language, brain=None,
+                on_event=self._on_event, confirm=self._confirmer, overlay=self._overlay)
+            if not self._say_jobs.is_closed():
+                self._service = service
+                return
+
+        signal_stop(service)
+        try:
+            service.close()
+        except Exception as error:  # noqa: BLE001  the core is exiting: a service that will not close must not stop it
+            self._log(f"closing the service failed: {_error_category(error)}")
 
     def _work(self) -> None:
-        while True:
-            job = self._say_jobs.get()
-            if job is None:
-                return
-            try:
-                self._run_command(*job)
-            except Exception as error:  # noqa: BLE001  a request that fails is reported, never fatal
-                self._send(wire.Error(_error_category(error), False))
+        self._say_jobs.work(
+            self._run_command,
+            lambda error: self._send(wire.Error(_error_category(error), False)))
 
-    def _run_command(self, text: str, lang: str) -> None:
+    def _run_command(self, text: str, lang: str, generation: int | None = None) -> None:
+        generation = self._say_jobs.generation() if generation is None else generation
         if HIDDEN_TEXT in text:
             return
-        self._ensure_service()
-        self._service.build()
+        if not self._say_jobs.run_when_current(generation, self._ensure_service):
+            signal_stop(self._service)
+            return
+        if not self._say_jobs.run_when_current(generation, self._service.build):
+            return
         self._built = True
         self._flush_warnings()
-        live = self._service.live
-        live.deliberate = True
-        self._service.stop_flag.clear()
-        live.start()
-        live.last_site = None
-        live.speech_started()
-        self._send_final_transcript(live.finish(text, lang), text, lang)
+        callbacks = TypedCommandCallbacks(self._send, self._send_final_transcript, self._log)
+        runner = TypedCommandRunner(self._say_jobs, self._service.live, callbacks)
+        runner.run(Command(text, lang, generation), getattr(self._service, "stop_flag", None))
 
     def _send_final_transcript(self, report, text: str, lang: str) -> None:
         final = self._final_transcript(report, text)
@@ -500,15 +460,21 @@ class Server:
             self._warned += 1
 
     def _shutdown(self) -> None:
-        self._confirmer.cancel_pending()
-        self._stop_flag()
-        if self._service is not None:
-            try:
-                self._service.close()
-            except Exception as error:  # noqa: BLE001  the core is exiting: a service that will not close must not stop it
-                self._log(f"closing the service failed: {_error_category(error)}")
-        self._say_jobs.put(None)
+        self._cancel()
+        self._say_jobs.close()
         self._worker.join(2.0)
+        if not self._service_lock.acquire(blocking=False):
+            return
+
+        service = self._service
+        self._service_lock.release()
+        if service is None:
+            return
+
+        try:
+            service.close()
+        except Exception as error:  # noqa: BLE001  the core is exiting: a service that will not close must not stop it
+            self._log(f"closing the service failed: {_error_category(error)}")
 
     def _send(self, record: object) -> None:
         text = wire.encode(record)
