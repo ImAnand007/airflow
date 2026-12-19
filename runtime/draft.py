@@ -57,6 +57,7 @@ class Draft:
         self._error: Exception | None = None
         self._abandoned = False
         self._closed = False
+        self._stopped = False
         self._changed = threading.Condition()
 
     @property
@@ -83,17 +84,19 @@ class Draft:
             return not self._abandoned and not self._failed and bool(self._actions or not self._done)
 
     def attach(self, generator: Iterator[Action]) -> None:
-        """Keep the planner's generator so dropping the draft can end its stream."""
+        """Keep the planner's generator so it is closed by the thread that drives it."""
         with self._changed:
             self._generator = generator
-            abandoned = self._abandoned
-        if abandoned:
-            self.close_generator()
+
+    def should_stream(self) -> bool:
+        """Whether the planner's generator should yield another line."""
+        with self._changed:
+            return not self._stopped
 
     def add(self, action: Action) -> bool:
-        """Keep one line; False when the draft was abandoned while it was arriving."""
+        """Keep one line; False when the draft stopped consuming lines."""
         with self._changed:
-            if self._abandoned:
+            if self._stopped:
                 return False
             self._actions.append(action)
             self._changed.notify_all()
@@ -103,6 +106,7 @@ class Draft:
         """The planner finished streaming its plan."""
         with self._changed:
             self._done = True
+            self._stopped = True
             self._changed.notify_all()
 
     def fail(self, error: Exception) -> None:
@@ -111,31 +115,29 @@ class Draft:
             self._failed = True
             self._error = error
             self._done = True
+            self._stopped = True
             self._changed.notify_all()
 
     def abandon(self) -> None:
-        """Drop the draft and close its stream; a reader waiting for more lines ends."""
+        """Drop the draft; a reader waiting for more lines ends."""
         with self._changed:
             self._abandoned = True
             self._done = True
+            self._stopped = True
             self._changed.notify_all()
-        self.close_generator()
 
     def close_generator(self) -> None:
-        """Close the planner's generator; it may be running in the drafter's thread."""
+        """Close the planner's generator from the thread that drives it."""
         with self._changed:
             generator = self._generator
-        if generator is None:
-            return
-        close = getattr(generator, "close", None)
-        if close is None:
-            self.mark_closed()
-            return
+            self._generator = None
         try:
-            close()
-        except ValueError:
-            return                          # executing right now: the drafter closes it when next() returns
-        self.mark_closed()
+            if generator is not None:
+                close = getattr(generator, "close", None)
+                if close is not None:
+                    close()
+        finally:
+            self.mark_closed()
 
     def mark_closed(self) -> None:
         """Note that the planner's generator is closed."""
@@ -143,20 +145,55 @@ class Draft:
             self._closed = True
             self._changed.notify_all()
 
+    def _stop_consuming(self) -> None:
+        with self._changed:
+            self._stopped = True
+            self._changed.notify_all()
+
+    def _line_at(self, index: int) -> Action | None:
+        with self._changed:
+            while index >= len(self._actions) and not self._done:
+                self._changed.wait()
+            if index >= len(self._actions):
+                if self._error is not None:
+                    raise self._error
+                return None
+            return self._actions[index]
+
     def lines(self) -> Iterator[Action]:
         """The lines as they arrive; blocks for the rest of a plan still streaming."""
-        index = 0
-        while True:
-            with self._changed:
-                while index >= len(self._actions) and not self._done:
-                    self._changed.wait()
-                if index >= len(self._actions):
-                    if self._error is not None:
-                        raise self._error
-                    return
-                action = self._actions[index]
-                index += 1
-            yield action
+        return _Lines(self)
+
+
+class _Lines:
+    def __init__(self, draft: Draft) -> None:
+        self._draft = draft
+        self._index = 0
+        self._is_closed = False
+
+    def __iter__(self) -> _Lines:
+        return self
+
+    def __next__(self) -> Action:
+        if self._is_closed:
+            raise StopIteration
+        action = self._draft._line_at(self._index)
+        if action is None:
+            self.close()
+            raise StopIteration
+        self._index += 1
+        if action.verb == "done":
+            self.close()
+        return action
+
+    def close(self) -> None:
+        if self._is_closed:
+            return
+        self._is_closed = True
+        self._draft._stop_consuming()
+
+    def __del__(self) -> None:
+        self.close()
 
 
 class Drafter:
@@ -210,21 +247,30 @@ class Drafter:
 
     def _run(self, draft: Draft, plan: _PLAN) -> None:
         """Stream one plan into its draft, on this daemon thread."""
-        if draft.is_abandoned:
+        if not draft.should_stream():
             draft.mark_closed()
             return
         try:
             generator = iter(plan())
             draft.attach(generator)
-            while not draft.is_abandoned:
-                try:
-                    action = next(generator)
-                except StopIteration:
-                    draft.finish()
-                    return
-                if not draft.add(action):
-                    return
+            self._stream(draft, generator)
         except Exception as error:  # noqa: BLE001  a planner failure makes the draft unusable, never the command
             draft.fail(error)
         finally:
             draft.close_generator()
+
+    @staticmethod
+    def _next_line(generator: Iterator[Action]) -> Action | None:
+        try:
+            return next(generator)
+        except StopIteration:
+            return None
+
+    def _stream(self, draft: Draft, generator: Iterator[Action]) -> None:
+        while draft.should_stream():
+            action = self._next_line(generator)
+            if action is None or not draft.add(action):
+                break
+            if action.verb == "done":
+                break
+        draft.finish()
