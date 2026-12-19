@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import os
 import re
-import urllib.parse
 
+from . import hosts
 from . import lang as L
 from .actions import Action, parse_line
 from .safety import Risk
@@ -63,5 +63,9 @@ def _name(action: Action) -> str:
 def _host(url: str | None) -> str:
     if not url:
         return ""
-    host = urllib.parse.urlparse(url if "://" in url else "https://" + url).hostname or ""
-    return host[4:] if host.startswith("www.") else host
+    try:
+        host = hosts.canonical_url_host(url)
+    except ValueError:
+        return ""
+
+    return hosts.match_key(host)
