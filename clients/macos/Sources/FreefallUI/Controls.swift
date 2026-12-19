@@ -1,11 +1,16 @@
 import SwiftUI
 
+func makeToggleAnimation(reduceMotion: Bool) -> Animation? {
+    reduceMotion ? nil : Design.toggleCurve
+}
+
 /// The capsule switch the design draws, with the label it needs for assistive use.
 struct Flip: View {
     let on: Bool
     let label: String
     let action: () -> Void
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduced
     private var palette: Palette { Palette(scheme) }
 
     var body: some View {
@@ -24,7 +29,7 @@ struct Flip: View {
         }
         .buttonStyle(.plain)
         .frame(width: Design.control, height: Design.control)
-        .animation(Design.toggleCurve, value: on)
+        .animation(makeToggleAnimation(reduceMotion: reduced), value: on)
         .accessibilityLabel(label)
         .accessibilityValue(on ? "1" : "0")
     }

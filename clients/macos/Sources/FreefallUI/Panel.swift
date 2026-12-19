@@ -19,6 +19,7 @@ package enum PanelState: Equatable {
 package struct Panel: View {
     let guide: Guide
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduced
     private var strings: Strings { guide.strings }
     private var palette: Palette { Palette(scheme) }
     private var status: CoreStatus { guide.status }
@@ -121,7 +122,9 @@ package struct Panel: View {
                             color: Design.shade.opacity(Design.Alpha.thumb), radius: Design.thumbShadow.radius,
                             y: Design.thumbShadow.y
                         ).padding(Design.Space.caption)
-                    }.frame(width: Design.control, height: Design.control).animation(Design.toggleCurve, value: on)
+                    }.frame(width: Design.control, height: Design.control).animation(
+                        makeToggleAnimation(reduceMotion: reduced), value: on
+                    )
                 }.accessibilityLabel(strings.text(on ? .stop : .start))
             }
         }

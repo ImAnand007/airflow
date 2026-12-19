@@ -157,6 +157,7 @@ package struct Bubble: View {
             if let dismiss {
                 Button(action: dismiss) { Image(systemName: "xmark.circle") }
                     .buttonStyle(Press(height: Design.chipHeight))
+                    .accessibilityLabel(dismissLabel)
             }
         case .acting(let text, let count), .background(let text, let count):
             if case .acting = message { Glyph.pointer.foregroundStyle(palette.muted) } else { Logo(Design.logoWidth) }
@@ -180,6 +181,8 @@ package struct Bubble: View {
         case .question: EmptyView()
         }
     }
+
+    var dismissLabel: String { strings.intelligence(.close) }
 
     /// What was pictured for the planner, while the bubble thinks or acts.
     var lookedLine: String? {
