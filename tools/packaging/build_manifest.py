@@ -204,9 +204,9 @@ def published_models(root: str) -> list[dict] | None:
         return list(json.load(file)["items"])
 
 
-def models_items(root: str, folder: str) -> list[dict]:
+def models_items(root: str, folder: str, local_models: bool = False) -> list[dict]:
     """The model items: the published ones as they are, else the archives found in the folder."""
-    published = published_models(root)
+    published = None if local_models else published_models(root)
     if published is not None:
         return published
     items: list[dict] = []
@@ -223,10 +223,10 @@ def models_items(root: str, folder: str) -> list[dict]:
     return items
 
 
-def build_manifest(root: str, folder: str, release: str) -> dict:
+def build_manifest(root: str, folder: str, release: str, local_models: bool = False) -> dict:
     """The manifest of a release folder: the runtime, the core, then the models."""
     items = [runtime_item(folder), core_item(folder, release)]
-    items.extend(models_items(root, folder))
+    items.extend(models_items(root, folder, local_models))
     return {"version": 1, "release": release, "items": items}
 
 
@@ -238,12 +238,14 @@ def write_manifest(document: dict, out: str) -> str:
     return out
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None, root: str = ROOT) -> int:
     parser = argparse.ArgumentParser(prog="python tools/packaging/build_manifest.py",
                                      description="Write manifest.json for a release folder.")
     parser.add_argument("--folder", required=True, help="release folder holding the archives")
     parser.add_argument("--release", default=release_version())
     parser.add_argument("--models", default=None, help="folder of model folders to archive first")
+    parser.add_argument("--local-models", action="store_true",
+                        help="list local model archives instead of published model addresses")
     parser.add_argument("--out", default=None, help="manifest path (default: <folder>/manifest.json)")
     arguments = parser.parse_args(argv)
 
@@ -256,7 +258,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if arguments.models:
             for archive in pack_models(os.path.abspath(arguments.models), folder):
                 print(f"packed   {archive}")
-        document = build_manifest(ROOT, folder, arguments.release)
+        document = build_manifest(root, folder, arguments.release, local_models=arguments.local_models)
     except FileNotFoundError as error:
         print(error, file=sys.stderr)
         return 1

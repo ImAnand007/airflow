@@ -24,10 +24,14 @@ overwritten.
 
 ## Preparing the payload
 
-Prepare the runtime, core and model packs in advance. Building the runtime needs the standalone
-Python and locked packages, and provisioning the model packs needs the local weights. Those
-prerequisites can require network access when they are built or downloaded; they are separate
-from the embedded first-run installer.
+Prepare the runtime, core and model packs in advance. Building the runtime needs a real CPython
+3.12 managed by `uv`, separate from the Python version used by the development shell or `.venv`,
+and the locked packages; provisioning the model packs needs the local weights.
+`tools/packaging/build_runtime.py` resolves the managed interpreter with `uv python find 3.12`
+(its default `--python 3.12`), copies it whole, and installs the locked packages into it; install
+a managed Python 3.12 with `uv python install 3.12` if needed. Those prerequisites can require
+network access when they are built or downloaded; they are separate from the embedded first-run
+installer.
 
 The payload is assembled with the existing packaging commands. Replace `0.2.0` with the release
 string from `pyproject.toml`.
@@ -44,26 +48,32 @@ mkdir -p "$PAYLOAD"
     --out "$PAYLOAD" --release "$RELEASE" --runtime "$PAYLOAD/runtime"
 
 .venv/bin/python tools/packaging/build_manifest.py \
-    --folder "$PAYLOAD" --release "$RELEASE" --models models
+    --folder "$PAYLOAD" --release "$RELEASE" --models models --local-models
 ```
 
 Place the trusted `models/selector`, `models/prefilter` and `models/stt` folders under `models/`
-before the manifest command. `build_manifest.py --models models` archives every model folder into
-the payload and records relative URLs, sizes and SHA-256 digests.
+before the manifest command. `build_manifest.py --models models --local-models` archives every
+model folder into the payload and records relative URLs, sizes and SHA-256 digests.
 
-The manifest step requires one `runtime-*.tar.xz` and the single `core-<release>.tar.xz`. Without
-`data/models.release.json`, it matches each model to exactly one archive named `<slug>.tar.xz` or
+`--local-models` is opt-in and intended for a trusted offline build. It makes `build_manifest.py`
+ignore `data/models.release.json` even when that file exists in the checkout, match the local
+model archives instead, and write relative archive names. It leaves the checkout, including
+`data/models.release.json`, untouched.
+
+Without `--local-models`, `build_manifest.py` keeps the normal release behavior. If
+`data/models.release.json` exists, it copies those published model entries verbatim, with their
+absolute remote URLs, instead of matching local model entries. An offline payload needs relative
+URLs only, so the plan step rejects a manifest with remote URLs. Do not edit tracked lock or
+release files to work around that; pass `--local-models` for the offline payload.
+
+The manifest step requires one `runtime-*.tar.xz` and the single `core-<release>.tar.xz`. With
+local model matching, it matches each model to exactly one archive named `<slug>.tar.xz` or
 `<slug>-<digest>.tar.xz`, where `<digest>` has at least eight hexadecimal characters; two matching
 archives are refused with both names in the error, while overlapping slugs such as `selector` and
 `selector-extra` stay apart. Packing a model writes `<slug>-<first eight hex digits of its
 SHA-256>.tar.xz` and leaves any older archive in place, so remove a stale archive before rebuilding
 the manifest for that model. A required model with no archive fails the manifest step; an optional
 model with no archive is left out.
-
-If `data/models.release.json` exists in the checkout, `build_manifest.py` copies its absolute
-remote model URLs instead of the local model entries. An offline payload needs relative URLs only,
-so such a manifest is rejected by the plan step. Do not edit tracked lock or release files to work
-around that.
 
 ## Building and limits
 
