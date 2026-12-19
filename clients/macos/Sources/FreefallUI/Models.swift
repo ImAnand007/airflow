@@ -25,6 +25,14 @@ struct Models: View {
             }
     }
 
+    private var canCheckForUpdates: Bool {
+        switch guide.setup.source {
+        case .folder: true
+        case .development: guide.modelSamples != nil
+        default: false
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
@@ -43,13 +51,15 @@ struct Models: View {
                     }
                 }
             }
-            if guide.setup.source != .development || guide.modelSamples != nil {
-                if guide.setup.allDone {
+            if guide.setup.allDone {
+                if canCheckForUpdates {
                     Button(guide.strings.copy(.updates), action: guide.setup.checkForUpdates)
                         .buttonStyle(Press()).padding(.top, Design.Space.section)
                 } else {
-                    Strip(guide: guide)
+                    Text(guide.progress.title).foregroundStyle(Palette(scheme).muted)
                 }
+            } else if guide.setup.source != .development || guide.modelSamples != nil {
+                Strip(guide: guide)
             } else {
                 Text(guide.progress.title).foregroundStyle(Palette(scheme).muted)
             }
