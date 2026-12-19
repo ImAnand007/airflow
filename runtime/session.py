@@ -8,7 +8,7 @@ import time
 from collections.abc import Callable
 from dataclasses import replace
 
-from . import axtree, dictated, historyprivacy, longtask, look as looking, me, vision
+from . import axtree, dictated, historyprivacy, longtask, look as looking, me, replanwait, vision
 from . import environment, preferences, privacy, researchnote
 from .noteproof import NoteProof
 
@@ -182,10 +182,13 @@ class Session(SessionFront):
         research_public_invalid_only = True
         research_exhausted = False
         research_touched_private = False
+        replan_wait = replanwait.ReplanWait(self.settle_s, _waits() if cloud else {})
         conversation = self._conversation(cloud and not blind)
         try:
             while rounds < budget.rounds or proof is not None or (progress and progress.awaiting_effect):
                 rounds += 1
+                round_wait = replanwait.RoundState()
+                rejections_before = research_rejections
                 if self.ex.stop.is_set():
                     rep.stopped = True
                     break
@@ -437,6 +440,7 @@ class Session(SessionFront):
                             history.append(f"look   -> {looking.TURNED_OFF}")
                         else:
                             asked_to_look = True          # what it got is told when the picture is taken, or cannot be
+                        round_wait.read_only_replan = True
                         replan = True
                         break
                     if action.verb == "read":                 # the brain wants the content of what is in front
@@ -448,6 +452,7 @@ class Session(SessionFront):
                                 and not front.is_private and self._is_browser((snap.app or {}).get("bundle_id"))
                                 and self._is_web_url(front.url) and len(read_results) == 2 and read_results[1]):
                             research.read(read_results[1:])
+                        round_wait.read_only_replan = True
                         replan = True
                         break
                     if is_stale(action, bound, self.generation) and not is_same_element(reply.snapshot, snap, action):
@@ -477,6 +482,10 @@ class Session(SessionFront):
                         if not proof.prepare(self.reader, snap, action.text or ""):
                             rep.error = research.failure()
                             break
+                    if cloud:
+                        is_browser = self._is_browser((snap.app or {}).get("bundle_id"))
+                        round_wait.record_action(action, heard, is_browser=is_browser,
+                                                 requires_proof=proof is not None)
                     res = self.ex.run(action, snap, lang)
                     if research and res.status == DONE:
                         research.applied(action)
@@ -588,7 +597,8 @@ class Session(SessionFront):
                 if rounds >= budget.rounds and progress and not progress.awaiting_effect:
                     rep.error = UNVERIFIED
                     break
-                self.reader.pump(self.settle_s)          # let the window settle before reading it again
+                replan_wait.finish_round(self.reader, round_wait, cloud=cloud,
+                                         research_rejected=research_rejections > rejections_before)
         except BrainError as error:
             if self.ex.stop.is_set():
                 rep.stopped = True
