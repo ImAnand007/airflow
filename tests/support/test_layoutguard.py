@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from runtime import layout
 
 if TYPE_CHECKING:
-    from conftest import _FixedKeyboardLayout
+    from tests.conftest import _FixedKeyboardLayout
 
 
 class _EmptyLayout:

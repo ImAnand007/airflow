@@ -11,7 +11,7 @@ from runtime.actions import parse_line
 from runtime.executor import FAILED
 
 if TYPE_CHECKING:
-    from conftest import _FixedKeyboardLayout
+    from tests.conftest import _FixedKeyboardLayout
 
 
 class RussianLayout:

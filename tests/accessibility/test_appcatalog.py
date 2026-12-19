@@ -8,7 +8,7 @@ from runtime import apps, fast, host
 from runtime.host import appcatalog
 
 if TYPE_CHECKING:
-    from conftest import _FakeAppCatalog
+    from tests.conftest import _FakeAppCatalog
 
 
 class _Catalog:
