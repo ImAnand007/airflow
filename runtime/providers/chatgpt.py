@@ -12,6 +12,9 @@ from .program import ProgramBrain, ProgramProvider, json_event
 
 STRICT_FLAGS = ("--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral",
                 "--ignore-rules", "--ignore-user-config", "--color", "never", "--json")
+MAX_TRACKED_MESSAGES = 128
+INCONSISTENT_MESSAGE_ERROR = "codex sent an inconsistent message"
+EXCESSIVE_MESSAGES_ERROR = "codex sent too many messages"
 
 
 class ChatGptParser:
@@ -42,12 +45,27 @@ class ChatGptParser:
         if message.get("type") != "agent_message" or not isinstance(text, str):
             return ""
 
-        key = str(message.get("id") or "")
-        previous = self._seen.get(key, "")
-        delta = text[len(previous):] if text.startswith(previous) else text
-        self._seen[key] = text
+        return self._message_delta(str(message.get("id") or ""), text)
 
-        return delta
+    def _message_delta(self, message_id: str, text: str) -> str:
+        previous = self._seen.get(message_id)
+        if previous is None:
+            if len(self._seen) >= MAX_TRACKED_MESSAGES:
+                raise BrainError(EXCESSIVE_MESSAGES_ERROR)
+
+            self._seen[message_id] = text
+
+            return text
+
+        if text == previous:
+            return ""
+
+        if not text.startswith(previous):
+            raise BrainError(INCONSISTENT_MESSAGE_ERROR)
+
+        self._seen[message_id] = text
+
+        return text[len(previous):]
 
 
 class ChatGptProvider(ProgramProvider):
