@@ -204,6 +204,7 @@ class Watch:
 
 class Command(LiveCommand):
     def __init__(self, screen: Screen) -> None:
+        self._closed = False
         self.cloud = PlanningSession()
         self.session = PlanningSession()
         self.ex = self.cloud.ex
