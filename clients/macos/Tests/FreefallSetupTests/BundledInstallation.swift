@@ -36,13 +36,13 @@ private struct BundledFixture {
     }
 }
 
-private func requiredLayout() -> [ArchivePlan] {
+private func requiredLayout(coreServerContents: String = "synthetic server\n") -> [ArchivePlan] {
     [
         ArchivePlan(id: "runtime", name: "runtime.tar.xz",
                     files: [ArchiveFile(path: "bin/python3", contents: "synthetic interpreter\n",
                                         isExecutable: true)]),
         ArchivePlan(id: "core", name: "core.tar.xz",
-                    files: [ArchiveFile(path: "runtime/server.py", contents: "synthetic server\n"),
+                    files: [ArchiveFile(path: "runtime/server.py", contents: coreServerContents),
                             ArchiveFile(path: "VERSION", contents: "1.0.0\n"),
                             ArchiveFile(path: "data/models.lock.json", contents: #"{"models":{}}"# + "\n")]),
         ArchivePlan(id: "models/selector", name: "selector.tar.xz",
@@ -113,21 +113,15 @@ private func manifestItem(id: String, url: String, bytes: Int, digest: String) -
     """
 }
 
-private func makeRequiredPayload(in fixture: BundledFixture, corrupting corruptedID: String? = nil) throws
-    -> [String: String] {
+private func writeManifest(in fixture: BundledFixture) throws -> [String: String] {
     var digests: [String: String] = [:]
     var items: [String] = []
 
     for plan in requiredLayout() {
-        var contents = try makeArchive(plan, in: fixture)
-        if plan.id == corruptedID {
-            contents = Data("synthetic corrupt archive\n".utf8)
-            try contents.write(to: fixture.payload.appending(path: plan.name))
-        }
-
-        let digest = payloadDigest(contents)
+        let archive = try Data(contentsOf: fixture.payload.appending(path: plan.name))
+        let digest = payloadDigest(archive)
         digests[plan.id] = digest
-        items.append(manifestItem(id: plan.id, url: plan.name, bytes: contents.count, digest: digest))
+        items.append(manifestItem(id: plan.id, url: plan.name, bytes: archive.count, digest: digest))
     }
 
     let document = """
@@ -135,6 +129,19 @@ private func makeRequiredPayload(in fixture: BundledFixture, corrupting corrupte
     """
     try Data(document.utf8).write(to: fixture.payload.appending(path: "manifest.json"))
     return digests
+}
+
+private func makeRequiredPayload(in fixture: BundledFixture, corrupting corruptedID: String? = nil) throws
+    -> [String: String] {
+    for plan in requiredLayout() {
+        _ = try makeArchive(plan, in: fixture)
+        if plan.id == corruptedID {
+            try Data("synthetic corrupt archive\n".utf8)
+                .write(to: fixture.payload.appending(path: plan.name))
+        }
+    }
+
+    return try writeManifest(in: fixture)
 }
 
 private func expectInstalledFile(_ path: String, in root: URL, isExecutable: Bool = false) throws {
@@ -213,5 +220,58 @@ private func inode(of url: URL) throws -> Int {
         #expect(!FileManager.default.fileExists(atPath: fixture.install.appending(path: "models").path))
         let runtimeDigest = try #require(digests["runtime"])
         #expect(try installedDigests(in: fixture.install) == ["runtime": runtimeDigest])
+    }
+
+    @Test func refreshedBundledCoreReinstallsCoreAndReusesUnchangedItems() async throws {
+        let fixture = try BundledFixture()
+        defer { fixture.remove() }
+        let initialDigests = try makeRequiredPayload(in: fixture)
+        let unchangedPlans = requiredLayout().filter { $0.id != "core" }
+        let initialArchives = try Dictionary(uniqueKeysWithValues: unchangedPlans.map { plan in
+            (plan.id, try Data(contentsOf: fixture.payload.appending(path: plan.name)))
+        })
+        let firstSetup = Setup(source: Source.payload(fixture.payload, release: fixture.release),
+                               root: fixture.install)
+
+        await firstSetup.start()?.value
+
+        #expect(firstSetup.failure == nil && firstSetup.allDone)
+        #expect(try installedDigests(in: fixture.install) == initialDigests)
+        let receipt = fixture.install.appending(path: "installed.json")
+        let initialReceiptInode = try inode(of: receipt)
+        let unchangedPaths = unchangedPlans.map(\.id) + installedPaths.filter { !$0.hasPrefix("core/") }
+        let unchangedInodes = try Dictionary(uniqueKeysWithValues: unchangedPaths.map { path in
+            (path, try inode(of: fixture.install.appending(path: path)))
+        })
+        let oldCoreInode = try inode(of: fixture.install.appending(path: "core/runtime/server.py"))
+        let refreshedPlan = try #require(
+            requiredLayout(coreServerContents: "synthetic refreshed server\n").first { $0.id == "core" }
+        )
+        let refreshedArchive = try makeArchive(refreshedPlan, in: fixture)
+        let refreshedDigests = try writeManifest(in: fixture)
+        let refreshedSetup = Setup(source: Source.payload(fixture.payload, release: fixture.release),
+                                   root: fixture.install)
+
+        await refreshedSetup.start()?.value
+
+        #expect(refreshedSetup.failure == nil && refreshedSetup.requiredDone && refreshedSetup.allDone)
+        #expect(refreshedSetup.transfers.map(\.phase) == Array(repeating: Phase.done, count: 5))
+        #expect(refreshedDigests["core"] != initialDigests["core"])
+        #expect(refreshedDigests["core"] == payloadDigest(refreshedArchive))
+        for plan in unchangedPlans {
+            #expect(try Data(contentsOf: fixture.payload.appending(path: plan.name)) == initialArchives[plan.id])
+            #expect(refreshedDigests[plan.id] == initialDigests[plan.id])
+        }
+        #expect(try installedDigests(in: fixture.install) == refreshedDigests)
+        #expect(try inode(of: receipt) != initialReceiptInode)
+        let refreshedServer = fixture.install.appending(path: "core/runtime/server.py")
+        #expect(try String(contentsOf: refreshedServer, encoding: .utf8) == "synthetic refreshed server\n")
+        #expect(try inode(of: refreshedServer) != oldCoreInode)
+        #expect(try String(contentsOf: fixture.install.appending(path: "core/VERSION"),
+                           encoding: .utf8) == "1.0.0\n")
+        for path in unchangedPaths {
+            let originalInode = try #require(unchangedInodes[path])
+            #expect(try inode(of: fixture.install.appending(path: path)) == originalInode)
+        }
     }
 }
