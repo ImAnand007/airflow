@@ -1,9 +1,10 @@
 import threading
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
+from string import printable
 
 import pytest
 
-from runtime import screencache
+from runtime import layout, screencache
 from runtime.host import events, recognition
 
 
@@ -52,6 +53,31 @@ class _BlockedKeyboard:
         self._block("CGEventPostToPid")
 
 
+def _fixed_keymap() -> dict[str, layout.Stroke]:
+    keymap: dict[str, layout.Stroke] = {}
+    for character in printable:
+        if not character.isprintable():
+            continue
+
+        strokes = layout.phone_strokes(character)
+        if len(strokes) == 1:
+            stroke = strokes[0]
+            keymap[character] = layout.Stroke(stroke.keycode, stroke.modifiers)
+
+    return keymap
+
+
+class _FixedKeyboardLayout:
+    def __init__(self) -> None:
+        self._keymap = _fixed_keymap()
+        self.reads = 0
+
+    def active_keymap(self) -> Mapping[str, layout.Stroke]:
+        """Return the fixed US keymap and count reads."""
+        self.reads += 1
+        return self._keymap
+
+
 class _InactiveObserver:
     heard = 0
     last_at = 0.0
@@ -79,6 +105,26 @@ def _session_capture_guard() -> Iterator[_DeniedScreen]:
     finally:
         if not recognition.is_screen_access_denied():
             pytest.fail("screen access guard was removed during the test session")
+
+
+@pytest.fixture(scope="session")
+def _session_layout_guard() -> Iterator[_FixedKeyboardLayout]:
+    guard = _FixedKeyboardLayout()
+    layout.use(guard)
+    try:
+        yield guard
+    finally:
+        layout.use(guard)
+
+
+@pytest.fixture(autouse=True)
+def layout_guard(_session_layout_guard: _FixedKeyboardLayout) -> Iterator[_FixedKeyboardLayout]:
+    """Keep the deterministic keyboard layout selected in every test."""
+    layout.use(_session_layout_guard)
+    try:
+        yield _session_layout_guard
+    finally:
+        layout.use(_session_layout_guard)
 
 
 @pytest.fixture(scope="session")
