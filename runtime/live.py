@@ -2213,7 +2213,8 @@ class LiveCommand:
             self.acted.get(i, True) for i in self.fired if self.fired.get(i) == "@brain")
         clean = every_clause_did_something and not self.risky and not rep.error and not rep.refused and not rep.misfires
         if self.ex.stop.is_set():
-            clean = False
+            self.last_run = None
+            return
         lines: list[str] = []
         has_ids = False
         for action in sorted(rep.actions, key=lambda a: a.get("t", 0.0)):
@@ -2232,6 +2233,9 @@ class LiveCommand:
             if parsed is not None and parsed.target is not None:
                 has_ids = True
             lines.append(line)
+        if self.ex.stop.is_set():
+            self.last_run = None
+            return
         self.last_run = _Run(tuple(lines), time.monotonic(), has_ids, clean,
                              self.sent_bundle_id or "")
 
@@ -2244,19 +2248,25 @@ class LiveCommand:
 
     def _count_uses(self, lang: str) -> None:
         """A taught name counts as used once per command, and only when its action happened."""
-        if self.memory is None or self.ex.dry_run:
+        if self.memory is None or self.ex.dry_run or self.ex.stop.is_set():
             return
         done = {line for line, status, *_ in self.results if status == DONE}
-        for i, name in self.remembered.items():
-            if self.fired.get(i) in done:
-                try:
-                    self.memory.note_use(name, self.router.language(self.fired_text[i], lang))
-                except OSError as e:
-                    self.notify("error", message=f"the memory could not be saved: {e}")
+        for index, name in self.remembered.items():
+            if self.fired.get(index) not in done or self.ex.stop.is_set():
+                continue
+
+            self._count_use(name, self.fired_text[index], lang)
+
+    def _count_use(self, name: str, line: str, lang: str) -> None:
+        try:
+            code = self.router.language(line, lang)
+            if not self.ex.stop.is_set():
+                self.memory.note_use(name, code)
+        except OSError as e:
+            self.notify("error", message=f"the memory could not be saved: {e}")
 
     def _taught(self, text: str, lang: str, rep: LiveReport) -> bool:
-        """"Cuando digo calendario abrí Google Calendar", "olvidate de calendario": a sentence that
-        teaches or un-teaches a name is remembered, not executed. A dry run remembers nothing."""
+        """Remember or forget a taught name instead of executing the sentence. A dry run remembers nothing."""
         if self.memory is None or self.fired:
             return False
         from . import memory as M
@@ -2265,13 +2275,15 @@ class LiveCommand:
         teaches = name is None and M.parse_teach(text, code) is not None
         if name is None and not teaches:
             return False
+        if self.ex.stop.is_set():
+            return False
         try:
             if self.ex.dry_run:
                 line, status = (f'forget "{name}"' if name is not None else "remember"), "dry_run"
             elif name is not None:
                 line, status = f'forget "{name}"', DONE if self.memory.forget(name, code) else "failed"
             else:
-                target = self.memory.teach(text, code, self.router.resolve)
+                target = self.memory.teach(text, code, self._resolve_unless_stopped)
                 if target is None:
                     return False                                  # it names nothing we can open: not a lesson
                 line, status = "remember: " + target, DONE
@@ -2283,6 +2295,10 @@ class LiveCommand:
         from .session import public_action_line
         self.notify("action", line=public_action_line(line), status=status)
         return True
+
+    def _resolve_unless_stopped(self, target: str, target_code: str) -> str | None:
+        line = self.router.resolve(target, target_code)
+        return None if self.ex.stop.is_set() else line
 
     def _negated(self, held: negation.Guard, rep: LiveReport) -> bool:
         """Stop pending actions and clarify what already happened."""
