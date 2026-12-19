@@ -45,10 +45,13 @@ next action, execution and the confirmation gate stay on the Mac.
 
 `runtime/host/` is the operating-system boundary. `runtime/host/base.py` defines one
 `typing.Protocol` per capability (screen reader, input, apps, browser, guards, pixels, clipboard,
-speech, permissions, secrets and audio), and `runtime/host/mac.py` is the only implementation
-today. Engine modules must not import macOS frameworks, MLX or torch when imported. Windows (UI
-Automation) and Linux (AT-SPI2) hosts are future work; the porting plan and the remaining modules
-to move behind the boundary are in [PORTING.md](PORTING.md).
+permissions, secrets and audio), `runtime/host/schema.py` ties them into the `Host` object, and
+`runtime/host/mac.py` is the only implementation today. There is no speech protocol or speech
+output in the host: speech recognition uses the streaming backend interface in
+`transcription/base.py`, and answers are text only. Engine modules must not import macOS
+frameworks, MLX or torch when imported. Windows (UI Automation) and Linux (AT-SPI2) hosts are future
+work; the porting plan and the remaining modules to move behind the boundary are in
+[PORTING.md](PORTING.md).
 
 Not in the repository yet:
 
@@ -60,26 +63,39 @@ Not in the repository yet:
 
 ## Looking at the screen: one picture per turn
 
-Everything is done on control names without a picture, which is what keeps the agent fast. With
-`look.enabled` on (`data/fast.yaml`; off as shipped, and `FREEFALL_LOOK=1` or `0` overrides it for
-one run), the cloud planner receives a picture for a single turn, at most 16 per request. This
-happens when what is in front has no names inside (the drawing surface of a page, a window that is
-a single image, or a window that describes almost nothing about itself), or when the planner asks
-with the `look` line. The picture is taken while the person is still speaking, on its own thread,
-and used only if the app has reported no change since; otherwise it is taken in the turn that
-needs it (`runtime/live.py`, `runtime/session.py`). It shows that surface or the whole window, one
-pixel per point, with red rulers on the top and left edges that count points from the top-left
-corner and a faint line every 50 points. The planner acts on a point with `press #N x y`,
-`open #N x y`, `menu #N x y` or `drag #N x1 y1 x2 y2` (`runtime/look.py`, `runtime/executor.py`).
+Everything is done on control names without a picture, which is what keeps the agent fast. Looking
+is off as shipped (`data/fast.yaml: look.enabled`); a saved choice in the app wins, and
+`FREEFALL_LOOK=1` or `0` overrides both for one run (`runtime/look.py`, `runtime/preferences.py`).
+When it is on, a cloud planner that receives content (`cloud_sees: content`) gets one picture on a
+turn, at most 16 per request shared with sight drafts; a local planner, dry runs and
+`cloud_sees: controls` never receive one. A picture is taken when what is in front has no names
+inside (the drawing surface of a page, a window that is a single image, or a window that describes
+almost nothing about itself), when the planner asks with the `look` line, or on the turn after a
+click on a point. It is taken while the person is still speaking, on its own thread, only when the
+app is watched and not private, and used only if the app has reported no change since; otherwise
+it is taken in the turn that needs it (`runtime/live.py`, `runtime/session.py`). Pictures are
+refused for private apps and sites (the built-in list and the user's own) and for reads with
+protected fields, sensitive text, card numbers or other sensitive content; consent is checked
+again, and the exact foreground app, window and document are verified before capture and before
+each single-use send. Sensitive words visible only in the pixels also reject the picture, and
+revoking consent blocks capture and sending (`runtime/look.py`, `runtime/picturebudget.py`,
+`runtime/picturescreen.py`). The picture shows that surface or the whole window, one pixel per
+point, with red rulers on the top and left edges that count points from the top-left corner and a
+faint line every 50 points. The planner acts on a point with `press #N x y`, `open #N x y`,
+`menu #N x y` or `drag #N x1 y1 x2 y2` (`runtime/look.py`, `runtime/executor.py`). Unless
+overridden, a picture turn uses the planner's own model: an active escalation does not apply to it,
+and on OpenRouter `FREEFALL_LOOK_MODEL` or `look.model` (or an authorized visual route) can choose
+another model (`runtime/look.py`, `runtime/planner.py`).
 
 A turn that can only be seen (one clause about a surface with no names, not a task) receives the
 short instructions in `data/prompts/sight.txt` and, from the tree, only what the picture shows.
 Any other turn with a picture receives the planner's full instructions (`runtime/session.py`,
-`runtime/planner.py`). A click on a point has no control name to judge it by, so the safety rules
-judge it with the words read on this Mac at that point (`runtime/pointwords.py`): a fresh capture
-of the window is read in a region of 240 x 84 points around the point at the accurate recognition
-level. The picture is never taken for private apps or sites (the built-in list and the user's
-own), and a local planner never receives it (`runtime/session.py`).
+`runtime/planner.py`). A click or drag on a point has no control name to judge it by, so the safety
+rules judge it with what is read on this Mac at that point (`runtime/pointrules.py`, using
+`runtime/pointwords.py`): a fresh capture of the window is read in a region of 240 x 84 points
+around the point at the accurate recognition level, using every text found or the accessibility
+name when there are no words; a drag is judged at its destination, and an unreadable or unnamed
+point asks first (a page's own drawing surface keeps its own rule).
 
 ## Conventions
 

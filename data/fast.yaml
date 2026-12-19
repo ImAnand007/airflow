@@ -112,20 +112,24 @@ scroll_search_pages: 3
 # (runtime/conversation.py): what was already sent is served from the provider's cache, and from
 # the second round on only what changed on the screen is sent. On by default for the compatible
 # cloud planners (a planner whose call is handed a `conversation`); an incompatible one is asked
-# one message per round as before, and a text draft is not made on top of the exchange.
+# one message per round as before, and a text draft is not made on top of the exchange. A sight
+# draft is its own call with the picture and is still made (draft.sight).
 planner_conversation: true
 
 # Planning a task while the person is still speaking (runtime/draft.py): the plan is used at the
 # end of the sentence only when the final words are the same ones it was asked with. quiet_ms: a
 # silence that counts as a settled sentence, or the same words in two updates in a row. max_calls:
 # how many times the planner may be asked per utterance; words that change abandon the older plan.
-# With planner_conversation: true no drafts are made: a draft is a separate call, not part of it.
-# Off until it is measured with a voice on the Mac: it has tests, and no live run yet.
+# This switch is for text task drafts only; with planner_conversation: true they are not made (a
+# sight draft is its own call and stays). Off as shipped: it has tests and no live voice run yet.
 draft:
   enabled: false
-  # The same for words that can only be worked on by seeing the screen (runtime/look.py), which
-  # happens only with looking on. Measured 17 Dec 2026 with sentences spoken by the Mac's own
-  # synthesiser on the drawn icons page (benchmark/sight_speech.py, 15 sentences each way, in turn):
+  # A sight draft for words that can only be worked on by seeing the screen (runtime/look.py):
+  # its own switch, independent of enabled and planner_conversation. It runs only with looking
+  # consent on, a cloud planner that sees content (cloud_sees: content), a non-private front, and
+  # an unchanged verified picture from the shared 16-picture budget. Measured 17 Dec 2026 with the
+  # Mac's own synthesiser on the drawn icons page (benchmark/sight_speech.py, 15 sentences each
+  # way, in turn):
   # from the end of speech to the click, median 985 ms with it against 1100 ms without; the 9
   # sentences whose plan was made while they were spoken, 915 ms (best 514); 12 of 15 right both ways.
   # A second run, with a plan kept when only the verb settled a letter away and a spare connection
@@ -138,7 +142,9 @@ draft:
   # Deciding a clause the rules leave to the local selector while the person is still speaking
   # (runtime/live.py): the selector is asked on a thread of its own, on the screen read when speech
   # began, and its answer is used where the clause would be asked anyway, only if the words and the
-  # screen are unchanged. The listening thread is never held and the end of the sentence never waits:
+  # screen are unchanged. Its own switch, independent of enabled and planner_conversation, and it
+  # runs only on a non-private front with a live app watch and no earlier action of the utterance.
+  # The listening thread is never held and the end of the sentence never waits:
   # at most `local_most` questions are asked per utterance, one per distinct clause, and only an
   # answer already finished is reused. The latency gain still needs a live measurement.
   local: true
@@ -237,14 +243,21 @@ long_task:
 
 # What a cloud planner is shown of the window in front: "content" (texts and rows too) or
 # "controls" (only the names of buttons, links and fields). Banks, government sites, mail,
-# messages, password managers and terminals are never shown, whatever this says.
+# messages, password managers and terminals are never shown, whatever this says. Only "content"
+# allows a picture of the screen.
 cloud_sees: content
 # Seeing the screen (runtime/look.py). Everything is done on the names of controls, with no picture:
-# that is what makes it fast. With this on, the planner is given a picture for one turn, and only
-# then: when what is in front has no names in it (a whiteboard, a window that is one picture, a window
-# that says almost nothing about itself), or when the planner asks with `look`. The picture is of the page's drawing surface or of the window, and it goes to the cloud
-# planner, so it is off as shipped. The user turns it on in the app's settings (saved with the
-# other preferences); FREEFALL_LOOK=1 or 0 decides it for one run, over both.
+# that is what makes it fast. With this on, a cloud planner in content mode (cloud_sees: content)
+# gets one picture on a turn, at most 16 per request shared with sight drafts, and only then: when
+# what is in front has no names in it (a whiteboard, a window that is one picture, a window that
+# says almost nothing about itself), when the planner asks with `look`, or on the turn after a
+# click on a point. The picture is of the page's drawing surface or of the window and goes to the
+# cloud planner, so it is off as shipped. A local planner, a dry run, a private app or site, a
+# read with sensitive content or protected fields, a changed window/document or revoked consent
+# all block capture or sending; the picture is checked again before it is sent. A picture turn
+# uses the planner's own model unless look.model or FREEFALL_LOOK_MODEL overrides it on OpenRouter.
+# The user turns it on in the app's settings (saved with the other preferences);
+# FREEFALL_LOOK=1 or 0 decides it for one run, over both preferences and the shipped default.
 look:
   enabled: false
 # "Abrí esto", "paste it here": the element under the pointer when the word was said is the one
