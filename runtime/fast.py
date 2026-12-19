@@ -656,16 +656,12 @@ class Router:
     @staticmethod
     def _starts_verb(p: _Pack, tokens: list[str], start: int, end: int) -> bool:
         """Whether a verb phrase begins at this position within the clause."""
-        return any(
-            start + len(phrase) <= end and tuple(tokens[start:start + len(phrase)]) == phrase
-            for phrase, _ in p.verbs
-        )
+        return p.verb_index.starts_within(tokens, start, end)
 
     @staticmethod
     def _verb(p: _Pack, tok: list[str], start: int) -> tuple[str, int]:
         """The intent and length of the verb phrase at this position, direct or composed."""
-        direct = next(((len(phrase), name) for phrase, name in p.verbs
-                       if tuple(tok[start:start + len(phrase)]) == phrase), None)
+        direct = p.verb_index.find(tok, start)
         candidates = [candidate for candidate in
                       (direct, Router._open_request(p, tok, start), Router._wanted_open(p, tok, start))
                       if candidate is not None]
@@ -701,8 +697,7 @@ class Router:
     @staticmethod
     def _is_video_clause(p: _Pack, tokens: list[str]) -> bool:
         """Whether the clause carries a video frame, so a later conjunction stays in its subject."""
-        return any(tuple(tokens[i:i + len(phrase)]) == phrase
-                   for phrase in p.video_prefixes for i in range(len(tokens) - len(phrase) + 1))
+        return p.video_prefix_index.occurs_in(tokens)
 
     def clauses(self, text: str, code: str) -> list[tuple[str, int, list[str], list[str], str]]:
         """[(intent, verb length, folded tokens, raw tokens, text after the verb)] in spoken order."""
@@ -714,7 +709,6 @@ class Router:
         in_quotation = [quoted.is_inside(quoted_ranges, match.start(), match.end()) for match in found]
         # a token right after a pause the speech model wrote down (". " or ", ")
         after_pause = [i > 0 and bool(re.search(r"[.,;!?]", text[found[i - 1].end():found[i].start()])) for i in range(len(found))]
-        verbs = [v for v, _ in p.verbs]
         parts: list[tuple[int, int]] = []
         start = i = 0
         while i < len(tok):
@@ -736,7 +730,7 @@ class Router:
                 parts.append((start, i))
                 start = i = i + n
             elif i > start and after_pause[i] and not in_quotation[i] \
-                    and (_starts(tok, i, verbs) or self._starts_scroll(p, tok[i:])
+                    and (self._starts_verb(p, tok, i, len(tok)) or self._starts_scroll(p, tok[i:])
                          or self._starts_window(p, tok[i:])
                          or self._starts_player(p, tok[i:])) \
                     and not self._only_fillers(p, tok[start:i]) \
@@ -768,7 +762,7 @@ class Router:
             if intent == "none" and a < b and verb_at == a:
                 # The verb as a speech recogniser can leave it ("abr la calculadora", "habrí notas"):
                 # one letter missing, added or changed still names the verb, where a verb is expected.
-                near = next((name for phrase, name in p.verbs if len(phrase) == 1 and _near(tok[a], phrase[0])), None)
+                near = p.verb_index.find_near(tok[a], _near)
                 if near is not None:
                     intent, vlen = near, 1
             leading_site = ""
@@ -1248,15 +1242,22 @@ class Router:
         """The language whose pack understands the command's verb: the detected one when it
         does, else the first other pack that does (language detection on three words is often
         wrong, and a brand name can pull it anywhere)."""
-        cl = self.clauses(text, code)
-        if not cl or cl[0][0] != "none":
-            return code
+        resolved_code, _ = self._language_and_clauses(text, code)
+        return resolved_code
+
+    def _language_and_clauses(
+        self, text: str, code: str
+    ) -> tuple[str, list[tuple[str, int, list[str], list[str], str]]]:
+        """The language for the command and the clauses already parsed with its pack."""
+        clauses = self.clauses(text, code)
+        if not clauses or clauses[0][0] != "none":
+            return code, clauses
         for other in L.available():
             if other != code:
-                oc = self.clauses(text, other)
-                if oc and oc[0][0] != "none":
-                    return other
-        return code
+                other_clauses = self.clauses(text, other)
+                if other_clauses and other_clauses[0][0] != "none":
+                    return other, other_clauses
+        return code, clauses
 
     def task_like(self, text: str, code: str) -> bool:
         """Whether these words ask for more than one thing on the screen in front: a question to
@@ -1379,8 +1380,8 @@ class Router:
         a line that may repeat."""
         if parse_goal(text, code) is not None or routing.phrases(code).is_game(text):
             return [Step(0, "goal", BRAIN if final else WAIT, None, text)]
-        code = self.language(text, code)
-        steps = self._parse(text, code, final, quiet_ms, site)
+        code, clauses = self._language_and_clauses(text, code)
+        steps = self._parse(text, code, final, quiet_ms, site, clauses=clauses)
         return [self._repeating(step, code, site, final or step.index < len(steps) - 1) for step in steps]
 
     def _repeating(self, step: Step, code: str, site: str | None, closed: bool) -> Step:
@@ -1410,12 +1411,20 @@ class Router:
 
         return Step(step.index, resolved[0].intent, READY, line, said, repeat=True)
 
-    def _parse(self, text: str, code: str, final: bool, quiet_ms: float, site: str | None) -> list[Step]:
+    def _parse(
+        self,
+        text: str,
+        code: str,
+        final: bool,
+        quiet_ms: float,
+        site: str | None,
+        clauses: list[tuple[str, int, list[str], list[str], str]] | None = None,
+    ) -> list[Step]:
         p = self.pack(code)
         context = playback.PlaybackContext(p, _SITES)
         if not final and self._dictates(p, [L.fold(token) for token in _TOKEN.findall(text)]):
             return [Step(0, "none", WAIT, None, text)]
-        cl = self.clauses(text, code)
+        cl = self.clauses(text, code) if clauses is None else clauses
         requests = [p.controls.request(_control_words(p, tokens)) for _, _, tokens, _, _ in cl]
         has_control_request = len(cl) == 1 and bool(requests[0])
         if final and not has_control_request:

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from . import lang as L
+from .phrases import PhraseIndex
 from .searchsites import (named_site_search as named_site_search, site_tokens as site_tokens,
                           split_named_site as split_named_site)
 
@@ -67,6 +68,30 @@ def bare(word: str) -> str:
 
 def starts(tokens: list[str], start: int, phrases: Sequence[tuple[str, ...]]) -> int:
     """Length of the longest phrase found at tokens[start:], 0 when none."""
+    if isinstance(phrases, PhraseIndex):
+        return phrases.width_at(tokens, start)
+    if start < 0:
+        return _negative_start_width(tokens, start, phrases)
+    if start >= len(tokens):
+        return 0
+
+    first = tokens[start]
+    token_count = len(tokens)
+    for phrase in phrases:
+        if not phrase:
+            return 0
+        if phrase[0] != first:
+            continue
+        width = len(phrase)
+        if width == 1:
+            return 1
+        if start + width <= token_count and tuple(tokens[start:start + width]) == phrase:
+            return width
+
+    return 0
+
+
+def _negative_start_width(tokens: list[str], start: int, phrases: Sequence[tuple[str, ...]]) -> int:
     for phrase in phrases:
         if tuple(tokens[start:start + len(phrase)]) == phrase:
             return len(phrase)

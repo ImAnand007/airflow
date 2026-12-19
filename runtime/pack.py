@@ -5,8 +5,10 @@ from dataclasses import dataclass
 
 from . import lang as L
 from . import routing
+from .phrases import PhraseIndex
 from .playback import TOKEN as _TOKEN, starts as _starts
 from .scrollgrammar import ScrollGrammar
+from .verbindex import VerbIndex, VideoPrefixIndex
 
 _SCROLL: dict | None = None
 
@@ -27,9 +29,9 @@ def scroll_phrases(read: Callable[[], dict]) -> dict:
     return _SCROLL
 
 
-def _phrases(items) -> list[tuple]:
+def _phrases(items) -> PhraseIndex:
     out = {tuple(L.fold(str(p)).split()) for p in items or []}
-    return sorted((p for p in out if p), key=len, reverse=True)
+    return PhraseIndex(sorted((p for p in out if p), key=len, reverse=True))
 
 
 def _content(toks: list[str], fillers, articles) -> tuple:
@@ -133,6 +135,7 @@ class _Pack:
         known_verbs = {phrase for phrase, _ in self.verbs}
         self.verbs.extend((phrase, "other") for phrase in self.media_verbs if phrase not in known_verbs)
         self.verbs.sort(key=lambda x: len(x[0]), reverse=True)
+        self.verb_index = VerbIndex(self.verbs)
         self.folder_words = {L.fold(str(w)) for w in f.get("folder_words") or []}
         self.app_words = {L.fold(str(w)) for w in f.get("app_words") or []}
         self.page_words = _phrases(f.get("page_words"))
@@ -142,6 +145,7 @@ class _Pack:
         self.want_words = _phrases(f.get("want_words"))
         self.open_states = {L.fold(str(w)) for w in f.get("open_state_words") or []}
         self.video_prefixes = _phrases(f.get("video_prefixes"))
+        self.video_prefix_index = VideoPrefixIndex(self.video_prefixes)
         self.media_words = {L.fold(str(w)) for w in f.get("media_words") or []}
         self.media_suffixes = _phrases(f.get("media_suffixes"))
         self.search_suffixes = _phrases(f.get("search_suffixes"))
