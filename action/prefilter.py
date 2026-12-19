@@ -1,22 +1,18 @@
-"""Shortlist the elements a command could be about, before any language model reads them.
+"""Shortlist the elements a command could be about, before a language model reads them.
 
     pre = Prefilter()
     ids = pre.top(snapshot, "sort by name", k=32)      # element ids, in screen order
 
-Element labels and the command are embedded with a small multilingual model
-(intfloat/multilingual-e5-small, MIT, 118M parameters) and ranked by cosine similarity, plus a
-small bonus for shared words. The command can be in one language and the labels in another.
-The encoder runs on MLX (action/mlx_encoder.py); torch (action/torch_encoder.py) is only the
-fallback for a machine that has it and no MLX. Label embeddings are cached by text, so a screen
-costs about 50 ms the first time and almost nothing afterwards. Measured on screens never seen
-(training.eval_selector prints it): the right element is among the top 32 for about 96% of
-Spanish and 91% of English commands.
+Labels and commands are embedded with multilingual-e5-small and ranked by cosine similarity.
+The encoder runs on MLX with torch as a fallback, and labels are cached by digest.
 """
 from __future__ import annotations
 
 import gc
+import hashlib
 import re
 import threading
+from collections.abc import Callable
 
 import numpy as np
 
@@ -31,22 +27,66 @@ CACHE_MAX = 20000               # labels kept in memory
 CACHE_EVICT = 5000              # oldest labels dropped once the cache passes CACHE_MAX
 
 
-def gather_cached(cache: dict[str, np.ndarray], texts: list[str], embed, prefix: str,
-                  max_size: int = CACHE_MAX, evict: int = CACHE_EVICT, dim: int = DIM) -> np.ndarray:
+def _identity(text: str) -> str:
+    return text
+
+
+def _digest_label(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _drop(cache: dict[str, np.ndarray], cache_keys: list[str]) -> None:
+    for cache_key in cache_keys:
+        del cache[cache_key]
+
+
+def _drop_unused(cache: dict[str, np.ndarray], used: set[str], amount: int) -> None:
+    unused = [cache_key for cache_key in cache if cache_key not in used]
+    _drop(cache, unused[:amount])
+
+
+def _drop_new_labels(cache: dict[str, np.ndarray], cached_hits: set[str], amount: int) -> None:
+    removable = [cache_key for cache_key in cache if cache_key not in cached_hits]
+    _drop(cache, removable[:amount])
+
+
+def gather_cached(
+    cache: dict[str, np.ndarray],
+    texts: list[str],
+    embed: Callable[[list[str], str], np.ndarray],
+    prefix: str,
+    max_size: int = CACHE_MAX,
+    evict: int = CACHE_EVICT,
+    dim: int = DIM,
+    key: Callable[[str], str] = _identity,
+) -> np.ndarray:
     """One vector per text, in order, embedding and caching only the missing ones.
 
-    The vectors this call needs are gathered before any key is evicted. Eviction used to run
-    between embedding and stacking, so a screen holding the oldest cached label next to a new
-    one could raise `KeyError` on its own input. Only keys this call does not use are dropped.
+    Requested vectors are gathered before eviction, and the cache stays within `max_size`.
     """
-    new = [t for t in dict.fromkeys(texts) if t not in cache]
-    for t, e in zip(new, embed(new, prefix)):
-        cache[t] = e
-    out = np.stack([cache[t] for t in texts]) if texts else np.zeros((0, dim), dtype=np.float32)
+    cache_keys = [key(text) for text in texts]
+    missing: dict[str, str] = {}
+    for text, cache_key in zip(texts, cache_keys):
+        if cache_key not in cache and cache_key not in missing:
+            missing[cache_key] = text
+
+    if missing:
+        vectors = embed(list(missing.values()), prefix)
+        for cache_key, vector in zip(missing, vectors):
+            cache[cache_key] = np.array(vector, copy=True)
+
+    if texts:
+        out = np.stack([cache[cache_key] for cache_key in cache_keys])
+    else:
+        out = np.zeros((0, dim), dtype=np.float32)
+
     if len(cache) > max_size:
-        used = set(texts)
-        for t in [k for k in cache if k not in used][:evict]:
-            del cache[t]
+        used = set(cache_keys)
+        _drop_unused(cache, used, max(evict, len(cache) - max_size))
+        if len(cache) > max_size:
+            _drop_new_labels(cache, used - set(missing), len(cache) - max_size)
+        if len(cache) > max_size:
+            _drop(cache, list(cache)[:len(cache) - max_size])
     return out
 
 
@@ -111,10 +151,11 @@ class Prefilter:
         return self.ensure().embed(texts, prefix)
 
     def labels(self, texts: list[str]) -> np.ndarray:
+        """Return one vector per label in order, caching vectors by label digest."""
         # One at a time: a screen being embedded ahead of time (runtime/live.py primes the page it
         # just waited for) is finished, not repeated, by the decision that needs it.
         with self._labels_lock:
-            return gather_cached(self.cache, texts, self._embed, "passage: ")
+            return gather_cached(self.cache, texts, self._embed, "passage: ", key=_digest_label)
 
     def top(self, snap: Snapshot, command: str, k: int = 32, keep: tuple = ()) -> list[int]:
         """Ids of the k elements closest to the command, plus `keep` and the focused element,
