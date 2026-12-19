@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import platform
+import re
 import shlex
 import shutil
 import stat
@@ -28,6 +29,9 @@ MOUNT_NAME, HOME_NAME, TEMPORARY_NAME = "mount", "home", "tmp"
 MODULE_CACHE_NAME, BINARY_NAME = "module-cache", "verify"
 COMMAND_TIMEOUT_IN_SECONDS = 900.0
 HARNESS_ENVIRONMENT = {"FREEFALL_CLOUD": "0", "HF_HUB_OFFLINE": "1", "FREEFALL_MODELS_OFFLINE": "1"}
+METRIC_NAMES = ("cold_pass_milliseconds", "second_pass_milliseconds", "total_bytes", "installed_bytes")
+MAX_METRIC_DIGITS = 19
+METRIC_LINE = re.compile(rf"^({'|'.join(METRIC_NAMES)})=([0-9]{{1,{MAX_METRIC_DIGITS}}})$", re.MULTILINE)
 Runner = Callable[..., subprocess.CompletedProcess[str]]
 
 
@@ -99,14 +103,11 @@ def _harness_sources(root: Path) -> tuple[list[Path], str | None]:
     if problems[0] is not None or problems[1] is not None:
         return [], problems[0] or problems[1]
 
-    sources: list[Path] = []
-    for entry in sorted(directory.iterdir()):
-        if entry.suffix != ".swift":
-            continue
+    sources = [entry for entry in sorted(directory.iterdir()) if entry.suffix == ".swift"]
+    for entry in sources:
         problem = _path_problem(entry, root, False)
         if problem is not None:
             return [], problem
-        sources.append(entry)
     if not sources:
         return [], f"no Swift setup sources found in {directory}"
     return [*sources, harness], None
@@ -117,38 +118,46 @@ def _create_workspace(context: Context) -> Path:
     try:
         os.chmod(root, WORKSPACE_MODE)
         for name in (MOUNT_NAME, HOME_NAME, TEMPORARY_NAME, MODULE_CACHE_NAME):
-            directory = root / name
-            directory.mkdir(mode=WORKSPACE_MODE)
-            os.chmod(directory, WORKSPACE_MODE)
+            (root / name).mkdir(mode=WORKSPACE_MODE)
+            os.chmod(root / name, WORKSPACE_MODE)
     except OSError:
         shutil.rmtree(root, ignore_errors=True)
         raise
     return root
 
 
-def run_command(context: Context, command: Sequence[str], environment: Mapping[str, str] | None = None) -> str | None:
-    """Run one command without a shell and report any timeout or failure."""
+def run_command(context: Context, command: Sequence[str],
+                environment: Mapping[str, str] | None = None) -> tuple[str | None, str]:
+    """Run one command without a shell and return any failure and standard output."""
     arguments = list(command)
     try:
-        completed = context.run(
-            arguments, shell=False, check=False, capture_output=True, text=True,
-            env=None if environment is None else dict(environment), timeout=context.timeout_in_seconds,
-        )
+        completed = context.run(arguments, shell=False, check=False, capture_output=True, text=True,
+                                env=None if environment is None else dict(environment),
+                                timeout=context.timeout_in_seconds)
     except subprocess.TimeoutExpired:
-        return f"timed out after {context.timeout_in_seconds:g} seconds: {shlex.join(arguments)}"
+        return f"timed out after {context.timeout_in_seconds:g} seconds: {shlex.join(arguments)}", ""
     except OSError as error:
-        return f"could not run {shlex.join(arguments)}: {error}"
+        return f"could not run {shlex.join(arguments)}: {error}", ""
     if completed.returncode != 0:
-        detail = (completed.stderr or completed.stdout or "").strip()
+        detail = (completed.stderr or "").strip()
         suffix = f": {detail}" if detail else ""
-        return f"{shlex.join(arguments)} failed with status {completed.returncode}{suffix}"
-    return None
+        return f"{shlex.join(arguments)} failed with status {completed.returncode}{suffix}", ""
+    return None, completed.stdout or ""
+
+
+def verification_metrics(output: str) -> list[str]:
+    """Return sanitized aggregate metric lines from harness output."""
+    matches = METRIC_LINE.findall(output)
+    readings = dict(matches)
+    if len(matches) != len(readings) or len(readings) != len(METRIC_NAMES):
+        return []
+    return [f"{name}={readings[name]}" for name in METRIC_NAMES]
 
 
 def _release(context: Context, workspace: Path, is_attached: bool) -> list[str]:
     mountpoint = workspace / MOUNT_NAME
     if is_attached or context.is_mounted(mountpoint):
-        problem = run_command(context, [HDIUTIL, "detach", str(mountpoint)])
+        problem, _ = run_command(context, [HDIUTIL, "detach", str(mountpoint)])
         if problem is not None:
             return [problem, f"workspace kept because detach failed: {workspace}"]
     if context.is_mounted(mountpoint):
@@ -186,59 +195,53 @@ def _compile_command(workspace: Path, sources: Sequence[Path]) -> list[str]:
 
 def harness_environment(workspace: Path) -> dict[str, str]:
     """Return the offline environment restricted to the temporary workspace."""
-    environment = dict(HARNESS_ENVIRONMENT)
-    environment["HOME"] = str(workspace / HOME_NAME)
-    environment["TMPDIR"] = str(workspace / TEMPORARY_NAME)
-    return environment
+    return {**HARNESS_ENVIRONMENT, "HOME": str(workspace / HOME_NAME),
+            "TMPDIR": str(workspace / TEMPORARY_NAME)}
 
 
-def _mounted_problems(context: Context, workspace: Path, sources: Sequence[Path]) -> list[str]:
-    mountpoint = workspace / MOUNT_NAME
-    app, problem = _validated_mounted_app(mountpoint)
+def _mounted_problems(context: Context, workspace: Path, sources: Sequence[Path]) -> tuple[list[str], list[str]]:
+    app, problem = _validated_mounted_app(workspace / MOUNT_NAME)
     if app is None or problem is not None:
-        return [problem or f"unexpected path: {APP_NAME} is missing"]
+        return [problem or f"unexpected path: {APP_NAME} is missing"], []
 
-    problem = run_command(context, [CODESIGN, "--verify", "--strict", str(app)])
-    if problem is not None:
-        return [problem]
-
-    problem = run_command(context, _compile_command(workspace, sources))
-    if problem is not None:
-        return [problem]
+    for command in ([CODESIGN, "--verify", "--strict", str(app)], _compile_command(workspace, sources)):
+        problem, _ = run_command(context, command)
+        if problem is not None:
+            return [problem], []
 
     binary = workspace / BINARY_NAME
     try:
         info = os.lstat(binary)
     except OSError:
-        return [f"the compiled verification tool was not created: {binary}"]
+        return [f"the compiled verification tool was not created: {binary}"], []
     if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode) or binary.resolve().parent != workspace.resolve():
-        return [f"unexpected path for the compiled verification tool: {binary}"]
+        return [f"unexpected path for the compiled verification tool: {binary}"], []
 
     command = [str(binary), str(app)]
-    problem = run_command(context, command, harness_environment(workspace))
-    return [] if problem is None else [problem]
+    problem, output = run_command(context, command, harness_environment(workspace))
+    return ([problem] if problem is not None else []), verification_metrics(output)
 
 
-def _verify_image(context: Context, image: Path, sources: Sequence[Path]) -> list[str]:
+def _verify_image(context: Context, image: Path, sources: Sequence[Path]) -> tuple[list[str], list[str]]:
     try:
         workspace = _create_workspace(context)
     except OSError as error:
-        return [f"could not create temporary workspace: {error}"]
-    problem = run_command(context, [HDIUTIL, "verify", str(image)])
-    if problem is not None:
-        return [problem, *_release(context, workspace, False)]
+        return [f"could not create temporary workspace: {error}"], []
+    problem, _ = run_command(context, [HDIUTIL, "verify", str(image)])
     mountpoint = workspace / MOUNT_NAME
     attach = [HDIUTIL, "attach", str(image), "-readonly", "-nobrowse", "-noautoopen",
               "-mountpoint", str(mountpoint)]
-    problem = run_command(context, attach)
+    if problem is None:
+        problem, _ = run_command(context, attach)
     if problem is not None:
-        return [problem, *_release(context, workspace, False)]
+        return [problem, *_release(context, workspace, False)], []
     problems: list[str] = []
+    metrics: list[str] = []
     try:
-        problems.extend(_mounted_problems(context, workspace, sources))
+        problems, metrics = _mounted_problems(context, workspace, sources)
     finally:
         problems.extend(_release(context, workspace, True))
-    return problems
+    return problems, metrics
 
 
 def format_plan(image: Path, sources: Sequence[Path], workspace: Path) -> str:
@@ -250,15 +253,13 @@ def format_plan(image: Path, sources: Sequence[Path], workspace: Path) -> str:
                  "-mountpoint", str(mountpoint)],
                 [CODESIGN, "--verify", "--strict", str(app)], _compile_command(workspace, sources),
                 [str(workspace / BINARY_NAME), str(app)], [HDIUTIL, "detach", str(mountpoint)]]
-    lines = [*(shlex.join(command) for command in commands), "environment:"]
-    lines.extend(f"  {name}={shlex.quote(value)}" for name, value in harness_environment(workspace).items())
-    return "\n".join(lines)
+    return "\n".join([*(shlex.join(command) for command in commands), "environment:",
+                      *(f"  {name}={shlex.quote(value)}" for name, value in harness_environment(workspace).items())])
 
 
 def report(problems: Sequence[str]) -> int:
     """Print every verification problem and return the failure status."""
-    for problem in problems:
-        print(f"verify-offline-dmg: {problem}", file=sys.stderr)
+    sys.stderr.write("".join(f"verify-offline-dmg: {problem}\n" for problem in problems))
     return 1
 
 
@@ -279,8 +280,7 @@ def main(argv: Sequence[str] | None = None, *, context: Context | None = None) -
     if active.host.macos_version < MINIMUM_MACOS_VERSION:
         problems.append("this check requires macOS 14 or later")
     sources, source_problem = _harness_sources(active.root)
-    if source_problem is not None:
-        problems.append(source_problem)
+    problems += [source_problem] if source_problem is not None else []
     if problems:
         return report(problems)
 
@@ -289,10 +289,10 @@ def main(argv: Sequence[str] | None = None, *, context: Context | None = None) -
         print(format_plan(image, sources, parent / PLAN_WORKSPACE_NAME))
         return 0
 
-    problems = _verify_image(active, image, sources)
+    problems, metrics = _verify_image(active, image, sources)
     if problems:
         return report(problems)
-    print(f"verified offline image: {image}")
+    print(*metrics, f"verified offline image: {image}", sep="\n")
     return 0
 
 
