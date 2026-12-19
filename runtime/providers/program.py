@@ -131,13 +131,17 @@ class ProgramBrain:
                     yield from actions
                 if waiting is not None and parser.finished:
                     break
-            for action in lines.finish():
-                call.ms_first_line = self._first_line(call, started)
-                yield action
             if waiting is None:
                 result = process.result()
                 if result.returncode != 0:
+                    self._cut(call, lines)
                     raise BrainError(f"{self.name} exited with {result.returncode}: {result.stderr.strip()[:200]}")
+            elif not parser.finished:
+                self._cut(call, lines)
+                raise BrainError(f"{self.name} ended before it finished")
+            for action in lines.finish():
+                call.ms_first_line = self._first_line(call, started)
+                yield action
             if not call.text.strip():
                 raise BrainError(f"{self.name} returned an empty answer")
         except TimeoutError as error:
@@ -146,6 +150,12 @@ class ProgramBrain:
             process.stop()
             call.ms_total = round((time.perf_counter() - started) * 1e3, 1)
             call.errors = lines.errors
+
+    @staticmethod
+    def _cut(call: Call, lines: LineStream) -> None:
+        call.cut = True
+        if lines.buf.strip():
+            lines.errors.append("unfinished line not run")
 
     @staticmethod
     def _first_line(call: Call, started: float) -> float | None:
