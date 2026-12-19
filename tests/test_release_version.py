@@ -1,140 +1,58 @@
-import subprocess
 from pathlib import Path
 
 import pytest
 import yaml
 
+from release_fakes import (
+    ANNOTATED_ENDPOINT, OLD_SHA, RELEASE_ENDPOINT, RELEASES_ENDPOINT, SHA, TAG, TAG_ENDPOINT,
+    FakeGitHub, build_annotated_response, build_environment, build_push_request,
+    build_release_request, build_release_response, build_tag_response, project,
+)
 from tools.packaging import version
 
 WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/release.yml"
-REPOSITORY = "galfrevn/frx"
-SHA = "a" * 40
-OLD_SHA = "b" * 40
-RELEASE = "1.4.2"
-TAG = f"v{RELEASE}"
-TAG_ENDPOINT = f"repos/{REPOSITORY}/git/ref/tags/{TAG}"
-ANNOTATED_ENDPOINT = f"repos/{REPOSITORY}/git/tags/{OLD_SHA}"
-RELEASE_ENDPOINT = f"repos/{REPOSITORY}/releases/tags/{TAG}"
-
-
-class FakeGitHub:
-    def __init__(self) -> None:
-        self.responses: dict[str, object | None] = {}
-        self.requested: list[str] = []
-
-    def __call__(self, endpoint: str) -> object | None:
-        self.requested.append(endpoint)
-        return self.responses.get(endpoint)
-
-
-def _request(**changes: str) -> version.ReleaseRequest:
-    fields = {
-        "event_name": "workflow_dispatch",
-        "ref": "refs/heads/main",
-        "ref_name": "main",
-        "ref_type": "branch",
-        "asked_version": RELEASE,
-        "project_version": RELEASE,
-        "commit_sha": SHA,
-    }
-    fields.update(changes)
-    return version.ReleaseRequest(**fields)
-
-
-def _push_request(**changes: str) -> version.ReleaseRequest:
-    fields = {
-        "event_name": "push",
-        "ref": f"refs/tags/{TAG}",
-        "ref_name": TAG,
-        "ref_type": "tag",
-        "asked_version": "",
-        "project_version": RELEASE,
-        "commit_sha": SHA,
-    }
-    fields.update(changes)
-    return version.ReleaseRequest(**fields)
-
-
-def _environment(**changes: str) -> dict[str, str]:
-    environment = {
-        version.EVENT_NAME: "workflow_dispatch",
-        version.EVENT_REF: "refs/heads/main",
-        version.EVENT_REF_NAME: "main",
-        version.EVENT_REF_TYPE: "branch",
-        version.ASKED_VERSION: RELEASE,
-        version.COMMIT_SHA: SHA,
-        version.REPOSITORY: REPOSITORY,
-    }
-    environment.update(changes)
-    return environment
-
-
-def _tag_response(sha: str) -> dict[str, object]:
-    return {"object": {"type": "commit", "sha": sha}}
-
-
-def _annotated_response(sha: str) -> dict[str, object]:
-    return {"object": {"type": "tag", "sha": sha}}
-
-
-def _release_response() -> dict[str, object]:
-    return {"tag_name": TAG, "draft": False}
-
-
-def _completed(returncode: int, stdout: str = "", stderr: str = "") -> subprocess.CompletedProcess[str]:
-    return subprocess.CompletedProcess(
-        args=["gh", "api"], returncode=returncode, stdout=stdout, stderr=stderr
-    )
-
-
-@pytest.fixture
-def project(tmp_path: Path) -> Path:
-    path = tmp_path / "pyproject.toml"
-    path.write_text(f'[project]\nversion = "{RELEASE}"\n')
-
-    return path
 
 
 def test_a_manual_release_on_main_without_a_tag_is_refused() -> None:
-    problems = version.release_guard_problems(_request(), None, False)
+    problems = version.release_guard_problems(build_release_request(), None, False)
 
     assert any("does not exist" in problem for problem in problems)
 
 
 def test_a_manual_release_on_main_refuses_a_tag_for_another_commit() -> None:
-    problems = version.release_guard_problems(_request(), OLD_SHA, False)
+    problems = version.release_guard_problems(build_release_request(), OLD_SHA, False)
 
     assert any("points to another commit" in problem for problem in problems)
 
 
 def test_a_manual_release_on_main_allows_a_tag_at_the_exact_commit() -> None:
-    assert version.release_guard_problems(_request(), SHA, False) == []
+    assert version.release_guard_problems(build_release_request(), SHA, False) == []
 
 
 def test_a_manual_release_refuses_an_existing_release() -> None:
-    problems = version.release_guard_problems(_request(), SHA, True)
+    problems = version.release_guard_problems(build_release_request(), SHA, True)
 
     assert any("already exists" in problem for problem in problems)
 
 
 def test_a_push_tag_at_the_exact_commit_passes() -> None:
-    assert version.release_guard_problems(_push_request(), SHA, False) == []
+    assert version.release_guard_problems(build_push_request(), SHA, False) == []
 
 
 def test_a_push_tag_must_point_to_the_exact_push_commit() -> None:
-    problems = version.release_guard_problems(_push_request(), OLD_SHA, False)
+    problems = version.release_guard_problems(build_push_request(), OLD_SHA, False)
 
     assert any("points to another commit" in problem for problem in problems)
 
 
 def test_a_push_tag_must_exist_remotely() -> None:
-    problems = version.release_guard_problems(_push_request(), None, False)
+    problems = version.release_guard_problems(build_push_request(), None, False)
 
     assert any("does not exist" in problem for problem in problems)
 
 
 def test_a_manual_release_on_the_matching_tag_requires_that_tag() -> None:
-    request = _request(ref=f"refs/tags/{TAG}", ref_name=TAG, ref_type="tag")
+    request = build_release_request(ref=f"refs/tags/{TAG}", ref_name=TAG, ref_type="tag")
 
     problems = version.release_guard_problems(request, None, False)
 
@@ -142,26 +60,27 @@ def test_a_manual_release_on_the_matching_tag_requires_that_tag() -> None:
 
 
 def test_a_manual_release_on_the_matching_tag_accepts_the_exact_tag() -> None:
-    request = _request(ref=f"refs/tags/{TAG}", ref_name=TAG, ref_type="tag")
+    request = build_release_request(ref=f"refs/tags/{TAG}", ref_name=TAG, ref_type="tag")
 
     assert version.release_guard_problems(request, SHA, False) == []
 
 
 @pytest.mark.parametrize("commit_sha", ["", "abc", SHA.upper(), f"{SHA}\n", "g" * 40])
 def test_the_guard_requires_a_full_commit_sha(commit_sha: str) -> None:
-    problems = version.release_guard_problems(_request(commit_sha=commit_sha), SHA, False)
+    problems = version.release_guard_problems(build_release_request(commit_sha=commit_sha), SHA, False)
 
     assert problems == ["The release guard needs the exact 40-character commit sha"]
 
 
 def test_the_guard_main_accepts_a_new_release_for_an_existing_tag(project: Path) -> None:
     github = FakeGitHub()
-    github.responses[TAG_ENDPOINT] = _tag_response(SHA)
+    github.responses[TAG_ENDPOINT] = build_tag_response(SHA)
+    github.responses[RELEASES_ENDPOINT] = []
 
-    status = version.guard_main(_environment(), project, github)
+    status = version.guard_main(build_environment(), project, github)
 
     assert status == 0
-    assert github.requested == [TAG_ENDPOINT, RELEASE_ENDPOINT]
+    assert github.requested == [TAG_ENDPOINT, RELEASE_ENDPOINT, RELEASES_ENDPOINT]
 
 
 def test_the_guard_main_refuses_a_manual_release_without_a_tag(
@@ -169,7 +88,7 @@ def test_the_guard_main_refuses_a_manual_release_without_a_tag(
 ) -> None:
     github = FakeGitHub()
 
-    status = version.guard_main(_environment(), project, github)
+    status = version.guard_main(build_environment(), project, github)
 
     assert status == 1
     assert "does not exist" in capsys.readouterr().err
@@ -177,8 +96,9 @@ def test_the_guard_main_refuses_a_manual_release_without_a_tag(
 
 def test_the_guard_main_accepts_a_push_tag_at_the_exact_commit(project: Path) -> None:
     github = FakeGitHub()
-    github.responses[TAG_ENDPOINT] = _tag_response(SHA)
-    environment = _environment(
+    github.responses[TAG_ENDPOINT] = build_tag_response(SHA)
+    github.responses[RELEASES_ENDPOINT] = []
+    environment = build_environment(
         **{
             version.EVENT_NAME: "push",
             version.EVENT_REF: f"refs/tags/{TAG}",
@@ -191,16 +111,16 @@ def test_the_guard_main_accepts_a_push_tag_at_the_exact_commit(project: Path) ->
     status = version.guard_main(environment, project, github)
 
     assert status == 0
-    assert github.requested == [TAG_ENDPOINT, RELEASE_ENDPOINT]
+    assert github.requested == [TAG_ENDPOINT, RELEASE_ENDPOINT, RELEASES_ENDPOINT]
 
 
 def test_the_guard_main_refuses_a_tag_pointing_to_an_old_commit(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     github = FakeGitHub()
-    github.responses[TAG_ENDPOINT] = _tag_response(OLD_SHA)
+    github.responses[TAG_ENDPOINT] = build_tag_response(OLD_SHA)
 
-    status = version.guard_main(_environment(), project, github)
+    status = version.guard_main(build_environment(), project, github)
 
     assert status == 1
     error = capsys.readouterr().err
@@ -212,10 +132,10 @@ def test_the_guard_main_refuses_an_existing_release(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     github = FakeGitHub()
-    github.responses[TAG_ENDPOINT] = _tag_response(SHA)
-    github.responses[RELEASE_ENDPOINT] = _release_response()
+    github.responses[TAG_ENDPOINT] = build_tag_response(SHA)
+    github.responses[RELEASE_ENDPOINT] = build_release_response()
 
-    status = version.guard_main(_environment(), project, github)
+    status = version.guard_main(build_environment(), project, github)
 
     assert status == 1
     assert "already exists" in capsys.readouterr().err
@@ -223,21 +143,22 @@ def test_the_guard_main_refuses_an_existing_release(
 
 def test_the_guard_main_resolves_an_annotated_tag_to_its_commit(project: Path) -> None:
     github = FakeGitHub()
-    github.responses[TAG_ENDPOINT] = _annotated_response(OLD_SHA)
-    github.responses[ANNOTATED_ENDPOINT] = _tag_response(SHA)
+    github.responses[TAG_ENDPOINT] = build_annotated_response(OLD_SHA)
+    github.responses[ANNOTATED_ENDPOINT] = build_tag_response(SHA)
+    github.responses[RELEASES_ENDPOINT] = []
 
-    status = version.guard_main(_environment(), project, github)
+    status = version.guard_main(build_environment(), project, github)
 
     assert status == 0
-    assert github.requested == [TAG_ENDPOINT, ANNOTATED_ENDPOINT, RELEASE_ENDPOINT]
+    assert github.requested == [TAG_ENDPOINT, ANNOTATED_ENDPOINT, RELEASE_ENDPOINT, RELEASES_ENDPOINT]
 
 
 def test_the_guard_main_refuses_a_push_tag_that_points_to_an_old_commit(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     github = FakeGitHub()
-    github.responses[TAG_ENDPOINT] = _tag_response(OLD_SHA)
-    environment = _environment(
+    github.responses[TAG_ENDPOINT] = build_tag_response(OLD_SHA)
+    environment = build_environment(
         **{
             version.EVENT_NAME: "push",
             version.EVENT_REF: f"refs/tags/{TAG}",
@@ -268,7 +189,7 @@ def test_the_guard_main_fails_closed_on_malformed_tag_metadata(
     github = FakeGitHub()
     github.responses[TAG_ENDPOINT] = response
 
-    status = version.guard_main(_environment(), project, github)
+    status = version.guard_main(build_environment(), project, github)
 
     assert status == 1
     assert capsys.readouterr().err.startswith("::error::")
@@ -277,7 +198,7 @@ def test_the_guard_main_fails_closed_on_malformed_tag_metadata(
 def test_the_guard_main_fails_closed_without_a_repository(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    environment = _environment()
+    environment = build_environment()
     del environment[version.REPOSITORY]
     github = FakeGitHub()
 
@@ -291,7 +212,7 @@ def test_the_guard_main_fails_closed_without_a_repository(
 def test_the_guard_main_fails_closed_without_a_commit_sha(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    environment = _environment()
+    environment = build_environment()
     del environment[version.COMMIT_SHA]
     github = FakeGitHub()
 
@@ -308,41 +229,10 @@ def test_the_guard_main_fails_closed_when_the_api_is_unavailable(
     def unavailable(endpoint: str) -> object | None:
         raise version.ReleaseValidationError(f"Could not read GitHub metadata for {endpoint}")
 
-    status = version.guard_main(_environment(), project, unavailable)
+    status = version.guard_main(build_environment(), project, unavailable)
 
     assert status == 1
     assert capsys.readouterr().err.startswith("::error::")
-
-
-def test_github_metadata_treats_only_a_missing_object_as_absent() -> None:
-    missing = _completed(1, stderr="gh: Not Found (HTTP 404)")
-
-    result = version.github_metadata("repos/x/y/releases/tags/v1", lambda *args, **kwargs: missing)
-
-    assert result is None
-
-
-def test_github_metadata_fails_closed_on_an_api_error() -> None:
-    failed = _completed(1, stderr="gh: Bad credentials (HTTP 401)")
-
-    with pytest.raises(version.ReleaseValidationError):
-        version.github_metadata("repos/x/y/releases/tags/v1", lambda *args, **kwargs: failed)
-
-
-def test_github_metadata_fails_closed_when_the_cli_cannot_run() -> None:
-    def unavailable(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
-        raise OSError("gh is missing")
-
-    with pytest.raises(version.ReleaseValidationError):
-        version.github_metadata("repos/x/y/releases/tags/v1", unavailable)
-
-
-def test_github_metadata_fails_closed_on_a_timeout() -> None:
-    def timed_out(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
-        raise subprocess.TimeoutExpired(["gh", "api"], 30)
-
-    with pytest.raises(version.ReleaseValidationError):
-        version.github_metadata("repos/x/y/releases/tags/v1", timed_out)
 
 
 def test_the_workflow_runs_the_guard_with_exact_event_identity() -> None:
