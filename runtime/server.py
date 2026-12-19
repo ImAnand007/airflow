@@ -260,14 +260,14 @@ class Server:
         try:
             record = wire.decode(line)
         except wire.WireError as error:
-            self._log(f"skipping a line that cannot be decoded: {line!r} ({error})")
+            self._log(f"skipping a line that cannot be decoded: {_error_category(error)}")
             return
         if record is None:
             return
         try:
             self._dispatch(record)
         except Exception as error:  # noqa: BLE001  a handler that fails is reported, never fatal here
-            self._send(wire.Error(f"{type(error).__name__}: {error}", False))
+            self._send(wire.Error(_error_category(error), False))
 
     def _dispatch(self, record: object) -> None:
         if isinstance(record, wire.Hello):
@@ -415,7 +415,7 @@ class Server:
             try:
                 self._run_command(*job)
             except Exception as error:  # noqa: BLE001  a request that fails is reported, never fatal
-                self._send(wire.Error(f"{type(error).__name__}: {error}", False))
+                self._send(wire.Error(_error_category(error), False))
 
     def _run_command(self, text: str, lang: str) -> None:
         self._ensure_service()
@@ -472,7 +472,7 @@ class Server:
             try:
                 self._service.close()
             except Exception as error:  # noqa: BLE001  the core is exiting: a service that will not close must not stop it
-                self._log(f"closing the service failed: {error}")
+                self._log(f"closing the service failed: {_error_category(error)}")
         self._say_jobs.put(None)
         self._worker.join(2.0)
 
@@ -483,7 +483,7 @@ class Server:
                 self._writer.write(text + "\n")
                 self._writer.flush()
         except (BrokenPipeError, ValueError, OSError) as error:
-            self._log(f"the record stream is closed: {error}")
+            self._log(f"the record stream is closed: {_error_category(error)}")
             self._quit = True
 
     def _log(self, message: str) -> None:
@@ -491,6 +491,11 @@ class Server:
             print(message, file=self._error_writer, flush=True)
         except Exception:  # noqa: BLE001  a log that cannot be written must not stop the core
             pass
+
+
+def _error_category(error: BaseException) -> str:
+    """The exception class name, safe to report without its message."""
+    return type(error).__name__
 
 
 def _text(value) -> str:

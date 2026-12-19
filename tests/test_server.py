@@ -452,7 +452,8 @@ def test_a_handler_that_raises_becomes_an_error_and_the_core_goes_on():
         harness.pipe.feed({"v": 1, "type": "permissions_check"})
         harness.records.wait_for(lambda r: isinstance(r, wire.Permissions))
 
-    assert error.fatal is False and "on fire" in error.message
+    assert error.fatal is False and "RuntimeError" in error.message
+    assert "on fire" not in error.message
 
 
 def test_a_line_that_cannot_be_decoded_is_logged_and_skipped():
@@ -463,7 +464,8 @@ def test_a_line_that_cannot_be_decoded_is_logged_and_skipped():
         bye = harness.records.wait_for(lambda r: isinstance(r, wire.Bye))
 
     assert bye is not None
-    assert "this is not a record" in harness.errors.getvalue()
+    assert "cannot be decoded" in harness.errors.getvalue()
+    assert "this is not a record" not in harness.errors.getvalue()
 
 
 # ------------------------------------------------------------------ quit
