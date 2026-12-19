@@ -10,6 +10,7 @@ import gc
 import os
 import threading
 import time
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -20,6 +21,22 @@ from .local import is_hugging_face_offline, resolve_model_source
 from .scripts import apply_script_mask
 
 QUANTIZATION_GROUP_SIZE = 64
+
+
+def _is_digital_silence(audio: np.ndarray) -> bool:
+    """Whether every sample of the audio is exactly zero."""
+    return not np.any(audio)
+
+
+@dataclass
+class _EmptyDecode:
+    text: str = ""
+    sentences: list = field(default_factory=list)
+
+    @property
+    def tokens(self) -> list:
+        """No tokens are heard in digital silence."""
+        return []
 
 
 class ParakeetRedecode(Backend):
@@ -47,7 +64,7 @@ class ParakeetRedecode(Backend):
         self._hot = hot_words_for(lang, languages) if self._bonus else []
         self.bias_joint: BiasedJoint | None = None
         self.ensure()
-        self.decode(np.zeros(SR // 2, dtype=np.float32))          # warm up
+        self._decode_with_model(np.zeros(SR // 2, dtype=np.float32))          # warm up
 
     def _build(self):
         """Load the packed weights when installed, else a local model folder or the published weights."""
@@ -88,6 +105,13 @@ class ParakeetRedecode(Backend):
         return None if self.bias_joint is None else self.bias_joint.prepare(words)
 
     def decode(self, audio: np.ndarray, screen: HotList | None = None):
+        """Decode the audio so far; a completely zero window has no words."""
+        if _is_digital_silence(audio):
+            return _EmptyDecode()
+
+        return self._decode_with_model(audio, screen)
+
+    def _decode_with_model(self, audio: np.ndarray, screen: HotList | None = None):
         model = self.ensure()
         if self.bias_joint is not None:
             self.bias_joint.reset(screen)
