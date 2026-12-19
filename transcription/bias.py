@@ -43,11 +43,11 @@ class HotWords:
         matched = set()
         for node in state:
             end = self._walk(node, folded)
-            if end is not None:
+            if end is not None and end != 0:
                 matched.add(end)
         if starts_word:
             end = self._walk(0, folded.lstrip())
-            if end is not None:
+            if end is not None and end != 0:
                 matched.add(end)
         return frozenset(matched)
 
