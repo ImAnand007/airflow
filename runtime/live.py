@@ -29,7 +29,7 @@ from concurrent.futures import CancelledError, Future
 from dataclasses import dataclass, field
 from typing import NamedTuple
 
-from .actions import VERBS, Action, parse_line
+from .actions import VERBS, Action, ParseError, parse_line
 from .activity import Activity, Page
 from .answerrequest import AnswerRequest
 from .axtree import Snapshot
@@ -66,6 +66,11 @@ class _ActionResult(NamedTuple):
     t1: float
 
 _WORDS = re.compile(r"\w+")
+_URL_IN_TEXT = re.compile(r"https?://[^\s)\]}>\"']+")
+_CATEGORY_ACTION = "action"
+_CATEGORY_BUTTON = "button"
+_CATEGORY_RESULT = "result"
+_CATEGORY_NAMED_RESULT = "named result"
 _PLAYER_SIZE_LINES = ("key player.fullscreen", "key player.windowed")
 _PLAYER_TRANSITION_SECONDS = 2.0
 _PRE_SIGHT_DRAFT_WAIT_IN_SECONDS = 0.5
@@ -157,6 +162,31 @@ def _app_name(path: str) -> str:
     """The app name of a bundle path ("/Applications/Safari.app" becomes "Safari")."""
     name = path.rsplit("/", 1)[-1]
     return name[:-4] if name.endswith(".app") else name
+
+
+def _action_verb(line: str) -> str:
+    """The verb of an action line, or a stable category when it cannot be parsed."""
+    try:
+        action = parse_line(line or "")
+    except ParseError:
+        return _CATEGORY_ACTION
+    return action.verb if action is not None else _CATEGORY_ACTION
+
+
+def _first_failed_result(results: list[_ActionResult]) -> _ActionResult | None:
+    """The first action result that did not come out done, if any."""
+    return next((result for result in results if result.status != DONE), None)
+
+
+def _failure_summary(result: _ActionResult) -> str:
+    """A failed action as its verb and status, without its arguments or detail."""
+    return f"{_action_verb(result.line)} -> {result.status}"
+
+
+def _safe_error_message(error: str) -> str:
+    """An error safe to show: no quoted payload or web address."""
+    from .session import redact_line
+    return _URL_IN_TEXT.sub('"…"', redact_line(error or ""))
 
 
 def _write_decision(note: dict) -> None:
@@ -933,10 +963,9 @@ class LiveCommand:
         if self.submitted == 0 or self.ex.dry_run:
             return True
         self._drain()
-        failed = next((f"{line} -> {status}: {detail}" for line, status, detail, *_ in self.results
-                       if status != DONE), "")
-        if failed:
-            self.halted = f"the step before the window did not happen ({failed})"
+        failed = _first_failed_result(self.results)
+        if failed is not None:
+            self.halted = f"the step before the window did not happen ({_failure_summary(failed)})"
             return False
         asked = self._app_the_request_opened()
         if asked is None:
@@ -1002,10 +1031,9 @@ class LiveCommand:
             return "its window was closed"
         if self.ex.dry_run:
             return ""
-        failed = next((f"{line} -> {status}: {detail}" for line, status, detail, *_ in self.results
-                       if status != DONE), "")
-        if failed:
-            return f"an earlier step did not happen ({failed})"
+        failed = _first_failed_result(self.results)
+        if failed is not None:
+            return f"an earlier step did not happen ({_failure_summary(failed)})"
         import functools
         from . import axtree, ready
         if self.ex.last_opened and not self.ex.wait_front(self.ex.last_opened, timeout=8.0):
@@ -1221,8 +1249,8 @@ class LiveCommand:
             self._button_document = document if page.identity() is not None else None
 
         if not result.ok and result.status != REFUSED:
-            self.halted = result.detail or "the button could not be pressed"
-        self.brain_reports.append(self._result_report(step, lang, started, result, result.detail))
+            self.halted = _safe_error_message(result.detail) or "the button could not be pressed"
+        self.brain_reports.append(self._result_report(step, lang, started, result, result.detail, _CATEGORY_BUTTON))
         return True
 
     @staticmethod
@@ -1494,7 +1522,7 @@ class LiveCommand:
                 self.plans.forget(plan.request, plan.place, plan.lang, plan.app)
                 if len(rep.actions) == 1 and res.status != "refused":
                     return False                  # nothing happened yet: ask as if it had never been remembered
-                self.halted = f"a remembered step did not happen ({line.split(' ')[0]} -> {res.status})"
+                self.halted = f"a remembered step did not happen ({_action_verb(line)} -> {res.status})"
                 break
             if len(lines) > 1:
                 self.session.reader.pump(0.35)
@@ -1645,7 +1673,7 @@ class LiveCommand:
                 self.halted = "the user said no"
                 break
             if not res.ok:
-                self.halted = f"a step of the task did not happen ({line.split(' ')[0]} -> {res.status}: {res.detail})"
+                self.halted = f"a step of the task did not happen ({_action_verb(line)} -> {res.status})"
                 break
             if self.ex.dry_run:
                 continue
@@ -1755,7 +1783,7 @@ class LiveCommand:
                 host.current().input.click(el.frame[0] + min(el.frame[2] / 2, 120.0), el.frame[1] + el.frame[3] / 2)
         return res
 
-    def _result_report(self, step, lang: str, t0: float, res, detail: str):
+    def _result_report(self, step, lang: str, t0: float, res, detail: str, category: str = _CATEGORY_ACTION):
         from .session import Report
         rep = Report(lang=lang, transcript=step.text)
         rep.actions.append({"line": res.action, "status": res.status, "detail": detail, "fallback": res.fallback,
@@ -1766,7 +1794,7 @@ class LiveCommand:
         if res.status == REFUSED:
             rep.refused = True
             self.refused, self.halted = True, "the user said no"      # a no ends the whole command
-        self.log(f"  {res.status:8s} {res.action}   [{detail}]")
+        self.log(f"  {res.status:8s} {_action_verb(res.action)}   [{category}]")
         return rep
 
     def _nth_result(self, step, lang: str, t0: float):
@@ -1804,7 +1832,7 @@ class LiveCommand:
             # Pressing a row selects it; opening or playing it is a double click, as with the mouse.
             from . import host
             host.current().input.click(el.frame[0] + min(el.frame[2] / 2, 120.0), el.frame[1] + el.frame[3] / 2, count=2)
-        return self._result_report(step, lang, t0, res, f"result {n}: {el.label[:50]}")
+        return self._result_report(step, lang, t0, res, f"result {n}: {el.label[:50]}", _CATEGORY_RESULT)
 
     @staticmethod
     def _site_name(href: str) -> str:
@@ -1834,7 +1862,7 @@ class LiveCommand:
         if el is None:
             return None
         res = self._press_result(el, snap, lang, outward)
-        return self._result_report(step, lang, t0, res, f"the result of {self._site_name(el.href)}")
+        return self._result_report(step, lang, t0, res, f"the result of {self._site_name(el.href)}", _CATEGORY_NAMED_RESULT)
 
     def update(self, text: str, lang: str, quiet_ms: float = 0.0, last_conf: float = 1.0, fresh: bool = True) -> None:
         """A partial transcript. fresh: it is a new decode, not the last one seen again while
@@ -2084,6 +2112,7 @@ class LiveCommand:
     def finish(self, text: str, lang: str, t_end: float | None = None) -> LiveReport:
         """Run a completed command and count its outcome once across all return paths."""
         report = self._finish(text, lang, t_end)
+        report.error = _safe_error_message(report.error)
         if self.measurement is not None and text.strip():
             self.measurement.finish(report, self.ex.stop.is_set())
         return report
@@ -2161,7 +2190,7 @@ class LiveCommand:
             rep.cloud_calls += r.cloud_calls
             rep.cost_usd = round(rep.cost_usd + r.cost_usd, 6)
             rep.error = rep.error or r.error
-        rep.error = rep.error or self.halted
+        rep.error = _safe_error_message(rep.error or self.halted)
         rep.answer = " ".join(self.answers)
         rep.finished = True
         rep.local_drafted = self.local_drafted
@@ -2234,7 +2263,7 @@ class LiveCommand:
         rep.fast_actions = 1
         self.notify("action", line=line.split(" ")[0], status=res.status)
         if not res.ok:
-            rep.error = res.detail or f"the reply could not be shown ({res.status})"
+            rep.error = _safe_error_message(res.detail) or f"the reply could not be shown ({res.status})"
         return True
 
     def _repeat(self, text: str, lang: str) -> list[Step] | None:
