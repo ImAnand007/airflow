@@ -1133,8 +1133,7 @@ class Executor:
         return Result(DONE, a.line(), "clicked on the point", fallback="pixel", risk=risk.kind if risk else None)
 
     def _do_open(self, a, el, snap, risk) -> Result:
-        """What a double click does: open a file or a folder, play a song, enter an item. Rows and
-        cells of a list are double-clicked; anything else is pressed."""
+        """Double click a row or cell; open anything else with a press."""
         if a.start is not None:
             return self._do_point(a, el, snap, risk)
         if el.seen and not seencheck.has_usable_frame(el):
@@ -1142,15 +1141,16 @@ class Executor:
         if (copydispatch.is_explicit_copy(a, el, snap) or el.kind not in ("row", "cell")
                 or el.in_web or not (el.frame and el.frame[2] > 0 and el.frame[3] > 0)):
             return self._do_press(a, el, snap, risk)
-        self._point_at(el, snap)
-        if self.stop.is_set():
+        if not self._point_at(el, snap) or self.stop.is_set():
             return Result(STOPPED, a.line())
         allowed = self._pointer_allowed(a.line())
         if allowed is not None:
             return allowed
-        changed = self._verify_target(el, snap, a.line())
+        changed = self._verify_target(el, snap, a.line()) or pasteguard.dispatch_refused(self, a, risk, el, snap)
         if changed is not None:
             return changed
+        if risk is not None and not self._same_selection(snap):
+            return Result(STALE, a.line(), "the selection changed before the open")
         changed = self._seen_dispatch_changed(a, snap, a.line())
         if changed is not None:
             return changed
