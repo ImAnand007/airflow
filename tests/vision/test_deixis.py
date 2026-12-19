@@ -276,9 +276,9 @@ def test_a_pointing_sentence_runs_the_resolved_line_on_the_screen_it_was_resolve
     live, executor, session, notes = live_command(Still(600.0, 130.0))
     live.pointing.begin()
     live.pointing.hear(heard(*OPEN_THIS))
-
-    report = live.finish("abrí esto", "es")
     resolved_snapshot = live.pre_snap
+    report = live.finish("abrí esto", "es")
+    assert live.pre_snap is None
     live.close()
 
     assert [line for line, _ in executor.ran] == ["open #2"]

@@ -5,16 +5,8 @@
     live.update(text, lang, quiet_ms)        # every partial transcript: fires what the rules resolve
     report = live.finish(text, lang, t_end)  # end of speech: the rest, then the brain if needed
 
-Actions run on a worker thread, in order, so listening never waits for an app to open. Each
-clause is acted on once. When the final transcript no longer leads to an action that already
-ran, that is a misfire: the corrected clause runs if nothing was built on the wrong one, and
-otherwise the rest of the command is not run (it would act on the wrong screen).
-
-A clause that needs the screen waits for what came before it: the queued actions, the app
-in front, the page the command navigated to. When one of those did not happen the command
-stops there and says why, rather than act on whatever is in front.
-
-`listen` drives this from an audio source and a speech backend.
+Actions run on a worker thread, in order, so listening never waits for an app to open. A clause that
+needs the screen waits for earlier actions. If one fails, the command stops and explains why.
 """
 from __future__ import annotations
 
@@ -150,7 +142,7 @@ class LiveCommand:
         if self._closed:
             return
         self._closed = True
-        self._begin_context()
+        self._change_context()
         self._preparation.close()
         self._close_sight()
         self.picture_request.close()
@@ -207,6 +199,8 @@ class LiveCommand:
     def cancel(self) -> None:
         """Close an utterance that produced no command: unstarted work is cancelled, running work
         is awaited, and inputs are released before the next command resets command-local state."""
+        with self._context_lock:
+            generation = self._context_generation
         self._close_sight()
         self.picture_request.close()
         self.drafter.drop()
@@ -216,21 +210,21 @@ class LiveCommand:
             future.cancel()
         self._drain()
         self._release()
+        self._change_context(generation)
         if self.measurement is not None:
             requested = self._heard_request or bool(self.fired)
             self.measurement.cancel(requested, sum(action.status == DONE for action in self.results))
         self.notify("state", value="idle")
 
-    def _begin_context(self) -> int:
-        """Start a new command context and return its generation; older speculative reads become stale."""
+    def _change_context(self, generation: int | None = None) -> int:
+        """Start a new context, or end `generation` if it is current, and return the resulting generation."""
         with self._context_lock:
+            if generation is not None and generation != self._context_generation:
+                return self._context_generation
             self._context_generation += 1
-            self.pre_snap = None
-            self.pre_names = ()
-            self.pre_heard = (None, 0)
-            self.pre_read = None
-            self.drafted_by_sight = False
-            self._lesson_allowed = False
+            self.pre_snap = self.pre_read = None
+            self.pre_names, self.pre_heard = (), (None, 0)
+            self.drafted_by_sight = self._lesson_allowed = False
             return self._context_generation
 
     def _is_context_current(self, generation: int) -> bool:
@@ -241,7 +235,7 @@ class LiveCommand:
     def start(self) -> None:
         """Reset command state before the first partial or typed request."""
         self._close_sight()
-        self._begin_context()
+        self._change_context()
         self._drain()                         # every action of the previous command has finished
         self._release()
         self.drafter.drop()
@@ -433,7 +427,7 @@ class LiveCommand:
         now and pre-compute its part of the prompt, so the decision only pays for the command's words."""
         if self._closed:
             return
-        generation = self._begin_context()
+        generation = self._change_context()
         self._reset_sight()
         self.vault = self._vault_factory()
         self._hand_vault()
@@ -926,7 +920,6 @@ class LiveCommand:
         failed = _first_failed_result(self.results)
         if failed is not None:
             return f"an earlier step did not happen ({_failure_summary(failed)})"
-        import functools
         from . import axtree, ready
         if self.ex.last_opened and not self.ex.wait_front(self.ex.last_opened, timeout=8.0):
             return "the app that was opened did not come to the front"
@@ -1322,7 +1315,6 @@ class LiveCommand:
             names = {fold(n) for n, path in apps.index().items() if path == found[0]} | {fold(action.text or "")}
             return any(len(n) >= 3 and f" {n} " in said for n in names)
         if action.verb == "open_url":
-            from .fast import config
             url = (action.text or "").rstrip("/")
             return any(len(n) >= 3 and f" {n} " in said for n, u in config()["sites"].items() if u.rstrip("/") == url)
         return False
@@ -2009,11 +2001,16 @@ class LiveCommand:
 
     def finish(self, text: str, lang: str, t_end: float | None = None) -> LiveReport:
         """Run a completed command and count its outcome once across all return paths."""
-        report = self._finish(text, lang, t_end)
-        report.error = _safe_error_message(report.error)
-        if self.measurement is not None and text.strip():
-            self.measurement.finish(report, self.ex.stop.is_set())
-        return report
+        with self._context_lock:
+            generation = self._context_generation
+        try:
+            report = self._finish(text, lang, t_end)
+            report.error = _safe_error_message(report.error)
+            if self.measurement is not None and text.strip():
+                self.measurement.finish(report, self.ex.stop.is_set())
+            return report
+        finally:
+            self._change_context(generation)
 
     def _finish(self, text: str, lang: str, t_end: float | None) -> LiveReport:
         text = self._corrected(self._masked(text, lang), lang)
