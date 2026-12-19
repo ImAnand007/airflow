@@ -72,10 +72,15 @@ The [Makefile](../Makefile) is the local entry point; [SETUP.md](SETUP.md) lists
   summary cases in `tests/benchmarks/test_quality.py` free of platform imports.
 - `make swift-test` runs `swift test --package-path clients/macos`. CI also runs it with
   `--parallel` and with `-Xswiftc -DFREEFALL_DEVELOPMENT`, then builds the production executable
-  with `swift build -c release --product Freefall`; see `.github/workflows/swift.yml`.
+  with `swift build -c release --product Freefall`. In that `production-release` CI mode only, CI
+  also runs `python3 -m tools.checks.smoke_offline_setup` from the repository root. On an Apple
+  Silicon Mac with macOS 14 or later you can run the same smoke command locally; it needs no disk
+  image. See `.github/workflows/swift.yml` and
+  [OFFLINE_IMAGE.md](OFFLINE_IMAGE.md#offline-setup-smoke-check).
 - App and packaging targets: `make app-plan` and `make dev-app` for the local Swift app;
   `make dmg-plan` and `make dmg` for disk images; `make offline-dmg-plan` and `make offline-dmg`
-  for offline images. See [LOCAL_APP.md](LOCAL_APP.md), [RELEASING.md](RELEASING.md) and
+  with exported `PAYLOAD`, and `make verify-offline-dmg` with exported `IMAGE`, for local offline
+  images. See [LOCAL_APP.md](LOCAL_APP.md), [RELEASING.md](RELEASING.md) and
   [OFFLINE_IMAGE.md](OFFLINE_IMAGE.md).
 
 ## Repository structure

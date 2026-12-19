@@ -193,6 +193,11 @@ variable in the environment to point the app elsewhere.
 Neither target replaces the release workflow. Use the five commands above to build the engine,
 core and manifest for a complete local release folder.
 
+For a local offline disk image with an embedded payload, export `PAYLOAD` and use
+`make offline-dmg-plan` or `make offline-dmg`; see [OFFLINE_IMAGE.md](OFFLINE_IMAGE.md). Offline
+images are local, ad hoc signed and need no tag, published model release or release workflow, and
+they are never attached to a draft release.
+
 ## Pinned release tooling
 
 The release workflow does not use the project environment for packaging. It pins uv to 0.13.10
@@ -284,10 +289,11 @@ GitHub release metadata that `preflight` checks.
 
 This checkout does not contain `data/models.release.json`, so `preflight` currently blocks the
 release workflow and no draft can be created by this workflow until the owner publishes the model
-packs and commits that file. The disk image carries only the Swift client; first launch needs a
-published release's `manifest.json`, runtime, core and every required model, all reachable from the
-app's `FreefallSetupURL`. A local `make dmg` build or a draft release is not a standalone
-installation.
+packs and commits that file. The release disk image carries only the Swift client; first launch
+needs a published release's `manifest.json`, runtime, core and every required model, all reachable
+from the app's `FreefallSetupURL`. A local `make dmg` build or a draft release is not a standalone
+installation. For a self-contained local image that embeds the payload, see
+[OFFLINE_IMAGE.md](OFFLINE_IMAGE.md); it needs no published model release.
 
 ## Signing credentials and secrets
 
@@ -455,6 +461,11 @@ A local build without a notary profile skips notarization. An ad hoc signature i
 only. The release workflow requires the certificate and notary credentials and staples both the app
 and the disk image. The client verifies each downloaded archive's byte count and SHA-256 against
 the manifest before installation, and records the installed digest in `installed.json`.
+
+The local offline disk image has a separate opt-in temporary check, `make verify-offline-dmg` with
+exported `IMAGE`, and a harness smoke check, `python3 -m tools.checks.smoke_offline_setup` on an
+Apple Silicon Mac with macOS 14 or later. Neither replaces the release verification above; see
+[OFFLINE_IMAGE.md](OFFLINE_IMAGE.md#optional-verification).
 
 ## Clean install and update checks
 
