@@ -67,7 +67,8 @@ enum Copy: Hashable {
     case name, email, username, phone, current, updates, version, aboutHint, fileError, finished, download
     case launchAtLogin, background, showTargets, look, backgroundHint, showTargetsHint, lookHint
     case addPrivate, privateApp, privateSite, add, remove, privateHint, privatePlaceholder
-    case history, historyHint, clearHistory, cleared(Int), nothingCleared, privatePage, continuesIn(String)
+    case history, historyHint, clearHistory, clearingHistory, clearHistoryFailed, cleared(Int), nothingCleared
+    case privatePage, continuesIn(String)
     case stepOf(Int, Int), lookedAt(String)
 
     static var allCases: [Copy] {
@@ -85,7 +86,8 @@ enum Copy: Hashable {
          .phone, .current, .updates, .version, .aboutHint, .fileError, .finished, .download,
          .launchAtLogin, .background, .showTargets, .look, .backgroundHint, .showTargetsHint, .lookHint,
          .addPrivate, .privateApp, .privateSite, .add, .remove, .privateHint, .privatePlaceholder,
-         .history, .historyHint, .clearHistory, .cleared(0), .nothingCleared, .privatePage, .continuesIn(""),
+         .history, .historyHint, .clearHistory, .clearingHistory, .clearHistoryFailed, .cleared(0),
+         .nothingCleared, .privatePage, .continuesIn(""),
          .stepOf(1, 2), .lookedAt("Figma"), .lookedAt("")]
     }
 
@@ -229,6 +231,9 @@ enum Copy: Hashable {
         case .historyHint:
             ("Kept on this Mac to repeat what you already did. Replay is optional.", "Se guarda en esta Mac para repetir lo que ya hiciste. Repetir es opcional.")
         case .clearHistory: ("Clear", "Borrar")
+        case .clearingHistory: ("Clearing…", "Borrando…")
+        case .clearHistoryFailed:
+            ("Could not clear history. Try again.", "No se pudo borrar el historial. Volvé a intentar.")
         case .cleared(let entries):
             (entries == 1 ? "1 entry cleared" : "\(entries) entries cleared",
              entries == 1 ? "1 entrada borrada" : "\(entries) entradas borradas")

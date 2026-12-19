@@ -160,7 +160,13 @@ import Observation
 
     /// Forget what was learnt from past requests.
     public func clearHistory() async {
-        await session?.clearHistory()
+        guard let session, status.historyClear != .clearing else { return }
+
+        status.beginHistoryClear()
+        guard await session.clearHistory() else {
+            status.resetHistoryClear()
+            return
+        }
     }
 
     /// Read the person's data file again after the editor saved it.

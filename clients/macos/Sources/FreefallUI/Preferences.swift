@@ -91,16 +91,28 @@ package struct Preferences: View {
                 addPrivate
                 SettingRow(title: strings.copy(.history), hint: strings.copy(.historyHint)) {
                     HStack(spacing: Design.Space.group) {
-                        if let summary = guide.status.historyCleared {
-                            Text(summary.entries == 0 ? strings.copy(.nothingCleared)
-                                 : strings.copy(.cleared(summary.entries)))
-                                .figtree(Design.TypeSize.caption).foregroundStyle(palette.muted)
-                        }
+                        historyStatus
                         Button(strings.copy(.clearHistory), action: clearHistory)
                             .buttonStyle(Press(height: Design.compactButton))
+                            .disabled(guide.status.historyClear == .clearing)
                     }
                 }
             }
+        }
+    }
+
+    @ViewBuilder private var historyStatus: some View {
+        switch guide.status.historyClear {
+        case .idle:
+            EmptyView()
+        case .clearing:
+            Text(strings.copy(.clearingHistory)).figtree(Design.TypeSize.caption).foregroundStyle(palette.muted)
+        case .failed:
+            Text(strings.copy(.clearHistoryFailed)).figtree(Design.TypeSize.caption).foregroundStyle(palette.failure)
+        case .cleared(let summary):
+            Text(summary.entries == 0 ? strings.copy(.nothingCleared)
+                 : strings.copy(.cleared(summary.entries)))
+                .figtree(Design.TypeSize.caption).foregroundStyle(palette.muted)
         }
     }
 

@@ -60,7 +60,14 @@ public actor CoreSession {
     /// Drop one of the person's own entries.
     public func removePrivate(_ entry: PrivacyEntry) async { await send(.privacyRemove(entry)) }
     /// Forget what was learnt from past requests.
-    public func clearHistory() async { await send(.historyClear) }
+    @discardableResult
+    public func clearHistory() async -> Bool {
+        guard !ended, status.historyClear != .clearing else { return false }
+
+        status.beginHistoryClear()
+        await send(.historyClear)
+        return true
+    }
     /// Read the person's data file again.
     public func reloadProfile() async { await send(.profileReload) }
     /// Refresh privacy access.

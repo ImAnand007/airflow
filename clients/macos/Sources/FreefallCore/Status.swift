@@ -42,6 +42,18 @@ public struct Timed<Content: Sendable & Equatable>: Sendable, Equatable {
 private let markLimit = 24
 private let noteLimit = 4
 
+/// Progress of a history clear request.
+public enum HistoryClearState: Sendable, Equatable {
+    /// No request is running and no result is shown.
+    case idle
+    /// Waiting for the core's answer.
+    case clearing
+    /// Cleared entries from the latest successful request.
+    case cleared(HistorySummary)
+    /// The latest request was refused or failed.
+    case failed
+}
+
 /// Latest known state of one child process.
 public struct CoreStatus: Sendable, Equatable {
     /// Capabilities from the initial handshake.
@@ -92,8 +104,13 @@ public struct CoreStatus: Sendable, Equatable {
     public private(set) var error: Failure?
     /// Local connection failure.
     public private(set) var issue: SessionIssue?
-    /// How much history the last clear forgot.
-    public private(set) var historyCleared: HistorySummary?
+    /// Progress of the latest history clear request.
+    public private(set) var historyClear: HistoryClearState = .idle
+    /// How much history the latest successful clear forgot.
+    public var historyCleared: HistorySummary? {
+        guard case .cleared(let summary) = historyClear else { return nil }
+        return summary
+    }
     /// The last picture of the screen the cloud planner was given during the current command.
     public private(set) var looked: Looked?
 
@@ -128,7 +145,7 @@ public struct CoreStatus: Sendable, Equatable {
             level = loudness.value
             levelUntil = now + .milliseconds(400)
         case .historyCleared(let summary):
-            historyCleared = summary
+            historyClear = .cleared(summary)
             clearLastRequest()
         case .looked(let picture): looked = picture
         case .confirmRequest(let question):
@@ -142,7 +159,11 @@ public struct CoreStatus: Sendable, Equatable {
         case .error(let failure):
             error = failure
             errorUntil = now + .seconds(6)
-            if failure.fatal { finish(nil) }
+            if failure.fatal {
+                finish(nil)
+            } else if historyClear == .clearing {
+                historyClear = .failed
+            }
         case .bye: finish(nil)
         }
     }
@@ -197,6 +218,14 @@ public struct CoreStatus: Sendable, Equatable {
         deadline = nil
     }
 
+    package mutating func beginHistoryClear() {
+        historyClear = .clearing
+    }
+
+    package mutating func resetHistoryClear() {
+        historyClear = .idle
+    }
+
     /// Clears the visible answer once the person dismisses it.
     package mutating func dismissAnswer(id: UInt64) -> Bool {
         guard id == answerID, answer != nil else { return false }
@@ -219,6 +248,7 @@ public struct CoreStatus: Sendable, Equatable {
         notes.removeAll()
         downloads.removeAll()
         answer = nil
+        historyClear = .idle
     }
 
     private mutating func annotate(_ overlay: Overlay, at now: ContinuousClock.Instant) {
