@@ -57,8 +57,8 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
       command (the phrase is removed). Until the phrase is heard nothing is shown or prepared.
     - always, or None: every sentence is a command.
 
-    second (stt.second.SecondOpinion): when nothing was acted on and the rules find no verb they
-    know in the final transcript, the sentence's audio is heard again by a per-language model.
+    second (stt.second.SecondOpinion): when an accepted command was not acted on and the rules
+    find no verb they know in its final transcript, its audio is heard again by a per-language model.
 
     While a command is carried out the source is still read. What is read then is kept and heard
     once the command ends, in order, as if it had been read then; but while the command is in a
@@ -66,7 +66,8 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
 
     endpointer_factory makes the utterance endpointer; tests pass a scripted one, the real
     Endpointer is the default."""
-    from .audio import SR, Endpointer, LevelMeter, capture_time, stream_origin, unstamped
+    from .audio import SR, Endpointer, LevelMeter, stream_origin
+    from .holdbuffer import HoldBuffer
     from collections import deque
     hold = activation is not None and activation.mode == "hold"
     meant = (lambda text, lang: activation.text(text, lang)) if activation is not None else (lambda text, lang: text)
@@ -84,57 +85,19 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
     last_raw_text, last_raw_lang = "", default_lang   # last non-empty decode, in case the final one is blank
     stream_error = ""
     screen_limits = screenwords.configured_limits()
-    chunks = iter(source)
-    held_back: deque = deque()            # (capture time, samples, key down) read while a command ran
-    source_ended = False
-    source_failure: BaseException | None = None
-
-    def read(raw) -> tuple:
-        """One chunk off the source: when it was captured, its samples, and in hold mode whether
-        the key was down when it was read."""
-        return capture_time(raw), unstamped(raw), (activation.open if hold else None)
-
-    def heard_in_order():
-        """The chunks to hear, in the order they were read: first those read while a command ran,
-        then what the source raised meanwhile, then the source itself."""
-        nonlocal source_failure
-        while True:
-            while held_back:
-                yield held_back.popleft()
-            if source_failure is not None:
-                failure, source_failure = source_failure, None
-                raise failure
-            if source_ended:
-                return
-            try:
-                raw = next(chunks)
-            except StopIteration:
-                return
-            yield read(raw)
+    held = HoldBuffer(source, hold, lambda: activation.open)
 
     def finish_while_listening(command: str, lang: str, t_end):
         """live.finish on a thread of its own, while this thread goes on reading the source: what is
         read is kept for after the command, or heard for a stop in a long phase. start() and
         update() are only called from the loop below, never while this runs."""
-        nonlocal source_ended, source_failure
         finished: Future = Future()
         threading.Thread(target=_finish_into, args=(finished, functools.partial(live.finish, command, lang, t_end)),
                          name="command", daemon=True).start()
         stop_listener = StopListener(backend, live.long_running, live.ex.stop)
         while not finished.done():
-            try:
-                raw = next(chunks)
-            except StopIteration:
-                source_ended = True
+            if not held.read_during_command(stop_listener, live.ex.stop):
                 break
-            except BaseException as failure:  # noqa: BLE001  raised once the command has ended, where it was read
-                source_failure = failure
-                if not isinstance(failure, Exception):
-                    live.ex.stop.set()            # the process is being interrupted: the command ends now
-                break
-            heard = read(raw)
-            if not stop_listener.hear(heard[1], heard[2]):
-                held_back.append(heard)
         return finished.result()
 
     def accept() -> None:
@@ -173,15 +136,16 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
             # Acted on a partial: the command still has to be closed with the words that started it.
             text, lang = last_raw_text, last_raw_lang
         lang = lang or default_lang
-        if second is not None and text and not live.fired:
-            better = second.better(audio, text, lang)
-            if better is not None:
-                text, lang = better
+        typing = hold and activation.cancelled and not live.fired   # a shortcut, not a request
         command = meant(text, lang) if text else None
-        typing = hold and activation is not None and activation.cancelled and not live.fired   # a shortcut, not a request
         if command is not None and not accepted and not typing:
             accepted = True
             accept()
+        if second is not None and accepted and command and not typing and not live.fired:
+            better = second.better(audio, text, lang)
+            if better is not None:
+                text, lang = better
+                command = meant(text, lang) if text else None
         report = None
         if accepted and command and not typing:
             if measurement is not None and isinstance(decoding, SpeechTiming):
@@ -203,9 +167,31 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
         return report
 
     pressed = False                       # hold mode: the key is down and the command has been prepared
+    current_epoch: int | None = None
 
     try:
-        for captured_at, chunk, is_open in heard_in_order():
+        for item in held.heard_in_order():
+            while True:
+                captured_at, chunk, is_open, epoch = item
+                if not hold or epoch is None or epoch == current_epoch:
+                    break
+                current_epoch = epoch
+                pre.clear()
+                if stream is not None:
+                    report = close_utterance(stream_error, finish_while_listening)
+                    stream_error = ""
+                    if report is not None:
+                        yield report
+                    if once:
+                        return
+                    continue
+                if active:
+                    active, pressed = False, False
+                    live.cancel()
+                elif pressed:
+                    pressed = False
+                    live.notify("state", value="idle")
+                break
             ev = ep.feed(chunk)
             if active or pressed:
                 live.notify("level", value=meter.level(chunk))

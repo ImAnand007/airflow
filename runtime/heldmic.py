@@ -13,6 +13,18 @@ from .audio import CHUNK, SR, CapturedChunk, stamped
 CHUNK_SECONDS = CHUNK / SR
 STALLED_AFTER_SECONDS = 1.0
 SWITCH_JOIN_SECONDS = 2.0
+OWNERSHIP_ATTRIBUTE = "captured_ownership"
+
+
+def mark_ownership(chunk: CapturedChunk, epoch: int, is_held: bool) -> CapturedChunk:
+    """Tag a chunk with the press epoch and whether the key was held when it was captured."""
+    setattr(chunk, OWNERSHIP_ATTRIBUTE, (epoch, is_held))
+    return chunk
+
+
+def capture_ownership(chunk: object) -> tuple[int, bool] | None:
+    """The epoch and held state recorded when a chunk was captured, or None when unknown."""
+    return getattr(chunk, OWNERSHIP_ATTRIBUTE, None)
 
 
 class InputStream(Protocol):
@@ -54,6 +66,7 @@ class HeldMic:
         self._heard: queue.Queue[CapturedChunk | None] = queue.Queue()
         self._changed = threading.Event()
         self._capturing = threading.Event()
+        self._epoch = 0
         self._was_let_go = False
         self._closed = False
         self._stream = open_input(self._capture)
@@ -85,18 +98,22 @@ class HeldMic:
 
         if heard is not None:
             return heard
-        return stamped(np.zeros(CHUNK, dtype=np.float32), self._clock())
+        silence = stamped(np.zeros(CHUNK, dtype=np.float32), self._clock())
+        return mark_ownership(silence, self._epoch, self._key.open)
 
     def _pressed(self) -> None:
         """Runs on the key watcher's thread, so it only leaves word and returns."""
+        self._epoch += 1
         if not self._capturing.is_set():
             self._capturing.set()
             self._heard.put(None)
         self._changed.set()
 
     def _capture(self, samples: np.ndarray) -> None:
-        self._heard.put(stamped(samples, self._clock()))
-        if not self._key.open:
+        is_held = self._key.open
+        chunk = mark_ownership(stamped(samples, self._clock()), self._epoch, is_held)
+        self._heard.put(chunk)
+        if not is_held:
             self._was_let_go = True
             self._changed.set()
 
