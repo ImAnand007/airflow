@@ -110,8 +110,8 @@ def take(snap: Snapshot, grab: Callable[[int], tuple[object, list[float] | None]
     if context is None or not allowed():
         return None
 
-    rendered = _render(snap, context, grab)
-    if rendered is None:
+    rendered = _render(snap, context, lambda pid: grab(pid) if allowed() else (None, None))
+    if rendered is None or not allowed():
         return None
 
     picture, added = rendered
@@ -221,6 +221,9 @@ class PictureRequest:
 
     def _take_captured(self, snapshot: Snapshot, context: PictureContext,
                        changed: Callable[[], bool] | None) -> tuple[Picture, Element | None] | None:
+        if not self._is_allowed(changed):
+            return None
+
         screen = self.screen
         started = time.perf_counter()
         captured = screen.capture(context)
@@ -228,9 +231,12 @@ class PictureRequest:
             return None
 
         shown, is_added = _shown(snapshot, captured.frame)
+        if not self._is_allowed(changed):
+            return None
+
         prepared, is_safe = pipeline.overlap(
             lambda: self.prepare(captured.image, captured.frame, shown, started),
-            lambda: screen.is_safe_text(captured),
+            lambda: self._is_allowed(changed) and screen.is_safe_text(captured),
         )
         if not is_safe or not self._matches(context, changed):
             return None
@@ -240,7 +246,7 @@ class PictureRequest:
     def _take_grabbed(self, snapshot: Snapshot, context: PictureContext,
                       changed: Callable[[], bool] | None) -> tuple[Picture, Element | None] | None:
         def grab(pid: int) -> tuple[object, list[float] | None]:
-            if pid != context.pid or self._closed:
+            if pid != context.pid or not self._is_allowed(changed):
                 return None, None
 
             image, frame = self.screen.grab(context)
@@ -261,7 +267,7 @@ class PictureRequest:
             if context is None or not self._matches(context, changed):
                 return None
 
-            if self._closed or not self.budget.count():
+            if self._closed or not self.budget.count() or not self._is_allowed(changed):
                 return None
 
             if isinstance(self.screen, CapturedScreen):
@@ -269,7 +275,7 @@ class PictureRequest:
             else:
                 taken = self._take_grabbed(snapshot, context, changed)
 
-            if taken is None:
+            if taken is None or not self._is_allowed(changed):
                 return None
 
             picture, added = taken
