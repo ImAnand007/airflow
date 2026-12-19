@@ -4,6 +4,7 @@ from string import printable
 
 import pytest
 
+from clipboard_guard import ClipboardGuard, guarded_clipboard
 from runtime import host, layout, screencache
 from runtime.host import appcatalog, devices, events, recognition, taps
 
@@ -200,6 +201,13 @@ def _session_layout_guard() -> Iterator[_FixedKeyboardLayout]:
         yield guard
     finally:
         layout.use(guard)
+
+
+@pytest.fixture(autouse=True)
+def clipboard_guard() -> Iterator[ClipboardGuard]:
+    """Keep a fake clipboard selected in every test."""
+    with guarded_clipboard() as guard:
+        yield guard
 
 
 @pytest.fixture(autouse=True)

@@ -242,8 +242,11 @@ class Clipboard(Protocol):
     def get(self) -> str | None:
         """The clipboard's text, or None."""
 
-    def set(self, text: str) -> None:
-        """Replace the clipboard's contents with `text`."""
+    def set(self, text: str) -> bool:
+        """Replace the clipboard's contents with `text`; False when that failed."""
+
+    def change_count(self) -> int | None:
+        """A token that changes when the clipboard contents change, or None."""
 
 
 class Permissions(Protocol):

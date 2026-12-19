@@ -2,44 +2,85 @@
 
     get()             -> the text that is on the clipboard now ("" when there is none)
     set("hola")       -> True when the text was written
+    change_count()    -> a token that changes when the clipboard changes, or None
 
-AppKit is imported inside the functions, so this module imports anywhere and the engine stays
-independent of the operating system; a test hands in a fake pasteboard instead.
-
-Text only: an image or a file on the clipboard reads as "", because every action line that uses
-it carries or produces text. Nothing here raises: a clipboard that cannot be read is an empty
-one, and one that cannot be written says so, so the executor can report it as a failed action
-instead of a crash.
+Without an explicit pasteboard the platform host owns the clipboard. Nothing here raises: an
+unreadable clipboard is an empty one, and one that cannot be written says so.
 """
 from __future__ import annotations
+
+from typing import Any
 
 # The plain-text pasteboard type. It is written as its literal value, not read from AppKit, so
 # asking for the text does not need the framework when a pasteboard was injected.
 TEXT_TYPE = "public.utf8-plain-text"
 
 
-def _pasteboard(pasteboard=None):
-    """The injected pasteboard, or the system one (AppKit is imported here, not at the top)."""
-    if pasteboard is not None:
-        return pasteboard
-    from AppKit import NSPasteboard
-    return NSPasteboard.generalPasteboard()
-
-
-def get(pasteboard=None) -> str:
-    """The text on the clipboard, or "" when there is none or it cannot be read."""
+def _read_pasteboard(pasteboard: Any) -> str:
     try:
-        text = _pasteboard(pasteboard).stringForType_(TEXT_TYPE)
+        text = pasteboard.stringForType_(TEXT_TYPE)
         return str(text or "")
     except Exception:  # noqa: BLE001  an unreadable clipboard is an empty one
         return ""
 
 
-def set(text: str, pasteboard=None) -> bool:
-    """Put `text` on the clipboard, replacing what was there. False when that failed."""
+def _write_pasteboard(pasteboard: Any, text: str) -> bool:
     try:
-        board = _pasteboard(pasteboard)
-        board.clearContents()
-        return bool(board.setString_forType_(text, TEXT_TYPE))
+        pasteboard.clearContents()
+        return bool(pasteboard.setString_forType_(text, TEXT_TYPE))
     except Exception:  # noqa: BLE001  a clipboard that cannot be written says so
         return False
+
+
+def _coerce_change_count(value: object) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return None
+
+    return value
+
+
+def _read_change_count(pasteboard: Any) -> int | None:
+    try:
+        value = pasteboard.changeCount()
+    except Exception:  # noqa: BLE001  a pasteboard that cannot report its revision is unavailable
+        return None
+
+    return _coerce_change_count(value)
+
+
+def get(pasteboard: Any = None) -> str:
+    """The text on the clipboard, or "" when there is none or it cannot be read."""
+    if pasteboard is not None:
+        return _read_pasteboard(pasteboard)
+
+    try:
+        from . import host
+        return str(host.current().clipboard.get() or "")
+    except Exception:  # noqa: BLE001  an unreadable clipboard is an empty one
+        return ""
+
+
+def set(text: str, pasteboard: Any = None) -> bool:
+    """Put `text` on the clipboard, replacing what was there. False when that failed."""
+    if pasteboard is not None:
+        return _write_pasteboard(pasteboard, text)
+
+    try:
+        from . import host
+        return bool(host.current().clipboard.set(text))
+    except Exception:  # noqa: BLE001  a clipboard that cannot be written says so
+        return False
+
+
+def change_count(pasteboard: Any = None) -> int | None:
+    """A token that changes when the clipboard contents change, or None when unreadable."""
+    if pasteboard is not None:
+        return _read_change_count(pasteboard)
+
+    try:
+        from . import host
+        value = host.current().clipboard.change_count()
+    except Exception:  # noqa: BLE001  a clipboard that cannot report its revision is unavailable
+        return None
+
+    return _coerce_change_count(value)

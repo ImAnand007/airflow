@@ -12,6 +12,7 @@ from typing import Any
 from . import pointer
 from .base import (Apps, Audio, Browser, Clipboard, Guards, Input, Permissions, Pixels,
                    ScreenReader, Secrets)
+from .clipboard import MacClipboard
 from .levels import UI_LEVEL
 
 
@@ -246,20 +247,6 @@ class _MacPixels:
         return pointer.pointer_fitted_picture(image, frame, size)
 
 
-class _MacClipboard:
-    """`Clipboard` over the macOS pasteboard (AppKit). No engine caller yet."""
-
-    def get(self) -> str | None:
-        from AppKit import NSPasteboard, NSPasteboardTypeString
-        return NSPasteboard.generalPasteboard().stringForType_(NSPasteboardTypeString)
-
-    def set(self, text: str) -> None:
-        from AppKit import NSPasteboard, NSPasteboardTypeString
-        board = NSPasteboard.generalPasteboard()
-        board.clearContents()
-        board.setString_forType_(text, NSPasteboardTypeString)
-
-
 class _MacPermissions:
     """`Permissions` over `runtime/permissions.py`."""
 
@@ -313,7 +300,7 @@ class MacHost:
         self.browser: Browser = _MacBrowser()
         self.guards: Guards = _MacGuards()
         self.pixels: Pixels = _MacPixels()
-        self.clipboard: Clipboard = _MacClipboard()
+        self.clipboard: Clipboard = MacClipboard()
         self.permissions: Permissions = _MacPermissions()
         self.secrets: Secrets = _MacSecrets()
         self.audio: Audio = _MacAudio()
