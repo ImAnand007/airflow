@@ -1373,9 +1373,12 @@ class LiveCommand:
         """Nothing with a name answered the request, in the tree or in the window's text. A local
         vision model is shown the window and asked where the thing is; when its point lands on a
         control without a name, that control is pressed (through the same gate as any press)."""
-        from . import axtree, vision
+        from . import axtree, ground, ocrprivacy, vision
         try:
             snap = axtree.capture(self.session.reader, menus=False)
+            if (snap.scope or getattr(step, "is_private", False)
+                    or ocrprivacy.has_sensitive_snapshot(snap) or self._private_front()):
+                return
             if self.measurement is None:
                 el = vision.point_at(snap, self.session.reader, step.text)
             else:
@@ -1385,8 +1388,16 @@ class LiveCommand:
             return
         if el is None or self.ex.stop.is_set():
             return
+        if not isinstance(el.id, int) or isinstance(el.id, bool) or el.id <= 0 or snap.get(el.id) is not None:
+            return
+        if not ground.is_frame(el.frame):
+            return
+        center = (round(el.frame[2] / 2), round(el.frame[3] / 2))
+        if not ground.relative(el.frame, center).is_grounded:
+            return
         snap.add([el])
-        res = self.ex.run(parse_line(f"press #{el.id}"), snap, lang)
+        line = f"press #{el.id} {center[0]} {center[1]}"
+        res = self.ex.run(parse_line(line), snap, lang)
         r.actions.append({"line": res.action, "status": res.status, "detail": "pointed at on the screen", "fallback": res.fallback,
                           "risk": res.risk, "ms": res.ms, "label": res.label, "app": res.app,
                           "t": round((time.perf_counter() - t0) * 1e3 - res.ms, 1)})

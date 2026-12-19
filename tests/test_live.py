@@ -597,7 +597,7 @@ def test_an_icon_found_by_looking_is_pressed_when_nothing_with_a_name_answered(m
     monkeypatch.setattr(vision, "point_at", lambda snap, reader, text: icon)
     lc, session, cloud = with_cloud([], [])
     rep = lc.finish("add the cheapest to the cart", "en")
-    assert lc.ex.ran == ["press #99"] and len(cloud.calls) == 1
+    assert lc.ex.ran == ["press #99 12 12"] and len(cloud.calls) == 1
     assert rep.actions[-1]["detail"] == "pointed at on the screen"
 
 
@@ -680,12 +680,12 @@ def test_a_no_to_a_control_found_by_looking_does_not_scroll_and_ask_again(monkey
     monkeypatch.setattr(vision, "point_at", lambda snap, reader, text: icon)
     monkeypatch.setattr(live_mod, "config", lambda: PAGES)
     table = {"open my channel": [(0, "other", BRAIN, None, "open my channel")]}
-    ex, session = FakeExecutor(statuses={"press #99": REFUSED}), FakeSession()
+    ex, session = FakeExecutor(statuses={"press #99 12 12": REFUSED}), FakeSession()
     lc = LiveCommand(session, ex, router=FakeRouter(table), log=lambda *_: None)
 
     rep = lc.finish("open my channel", "en")
 
-    assert ex.ran == ["press #99"] and rep.refused and lc.halted == "the user said no"
+    assert ex.ran == ["press #99 12 12"] and rep.refused and lc.halted == "the user said no"
 
 
 def test_a_no_to_the_enter_that_sends_a_search_ends_the_command():

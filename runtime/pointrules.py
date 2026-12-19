@@ -45,6 +45,9 @@ class Judged:
 def judge(action: Action, snapshot: Snapshot, element: Element, reader: object,
           read: ReadPoint | None = None, lang: str = "en") -> Judged:
     """What the rules say of a click (press, open), a secondary click (menu) or a drag on points."""
+    if element is None or snapshot.get(action.target) is not element:
+        return Judged(failure=ground.explain("no_bounds", lang))
+
     start = ground.relative(element.frame, action.start)
     end = ground.relative(element.frame, action.end) if action.end is not None else None
     missed = start if not start.is_grounded else end
@@ -101,7 +104,10 @@ def _classify(action: Action, snapshot: Snapshot, found: tuple[Evidence, ...]) -
     if not words and element.seen:
         return Judged(risk=Risk("send", "", ask=UNSEEN), snapshot=snapshot, found=found)
     named = _named(snapshot, element, words) if words else snapshot
-    return Judged(risk=classify(Action("press", target=action.target), named), snapshot=named, found=found)
+    risk = classify(Action("press", target=action.target), named)
+    if risk is None and named is not snapshot:
+        risk = classify(Action("press", target=action.target), snapshot)
+    return Judged(risk=risk, snapshot=named, found=found)
 
 
 def _a_drop(action: Action, snapshot: Snapshot, found: tuple[Evidence, ...]) -> Judged:
