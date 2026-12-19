@@ -128,9 +128,19 @@ class MLXSelector:
                 self.net = self._build()
             return self.net
 
+    def _clear_transient_state(self) -> None:
+        previous = getattr(self, "last", None)
+        model = getattr(self, "model", getattr(previous, "model", ""))
+        self.last = Call(provider=self.provider, model=model)
+        prefilter = getattr(self, "pre", None)
+        cache = getattr(prefilter, "cache", None)
+        if cache is not None:
+            cache.clear()
+
     def release(self) -> bool:
         """Drop the network and its static prompt cache. False when there was nothing to let go."""
         with self._lock:
+            self._clear_transient_state()
             if self.net is None:
                 return False
             self.net = None
@@ -139,17 +149,23 @@ class MLXSelector:
             self.mx.clear_cache()
             return True
 
+    def clear_history(self) -> None:
+        """Forget the last call and the prefilter's label cache without unloading the model."""
+        with self._lock:
+            self._clear_transient_state()
+
     def _encode(self, text: str) -> list[int]:
         return self.tok.encode(text, add_special_tokens=False)
 
     def prime(self, snap: Snapshot | None) -> float:
         """Embed the screen's labels ahead of time (called when speech starts). Milliseconds."""
-        self.ensure()
-        if snap is None:
-            return 0.0
-        t0 = time.perf_counter()
-        self.pre.labels([f"{e.kind} {e.label}" for e in snap.elements if e.label])
-        return round((time.perf_counter() - t0) * 1e3, 1)
+        with self._lock:
+            self.ensure()
+            if snap is None:
+                return 0.0
+            t0 = time.perf_counter()
+            self.pre.labels([f"{e.kind} {e.label}" for e in snap.elements if e.label])
+            return round((time.perf_counter() - t0) * 1e3, 1)
 
     def _decode_tokens(self, step: Callable[[mx.array], mx.array], first_input: mx.array
                        ) -> Iterator[tuple[int, float]]:

@@ -185,8 +185,7 @@ class LiveCommand:
         self._pending: list[Future] = []      # one completion future per action handed to the worker
         self._closed = False
         self.revision = Revision(executor.stop)   # bumped when the words change: older work never runs
-        # Set while a cloud plan or a repetition runs: then, and only then, `listen` hears the audio
-        # read during the command for a spoken stop.
+        # Set while a cloud plan or a repetition runs: `listen` hears audio for a spoken stop.
         self.long_running = LongPhase()
         for planner_session in (session, cloud):
             if planner_session is not None:
@@ -219,13 +218,17 @@ class LiveCommand:
             self.measurement.close()
 
     def clear_history(self) -> int:
-        """Forget the learnt plans, the last run "again" repeats and the decision log."""
+        """Forget the learnt plans, selector state, the last run "again" repeats and the decision log."""
         from . import environment
         from .plancache import clear_stored_plans
 
         self.activity.clear()
         self._button_document = None
         self._last_player_size = None
+        brain = getattr(self.session, "brain", None)
+        if hasattr(brain, "clear_history"):
+            with self._selector_lock:
+                brain.clear_history()
         plans_path = getattr(self, "plans_path", "")
         if self.plans is not None:
             entries = self.plans.clear()
@@ -308,8 +311,7 @@ class LiveCommand:
         self.fired: dict[int, str] = {}       # clause index -> action line ("@brain" when the brain handled it)
         self.fired_text: dict[int, str] = {}  # clause index -> the words it was fired on
         self.remembered: dict[int, str] = {}  # clause index -> the taught name it came from
-        self.results: list[_ActionResult] = []   # a new list per command,
-        #                                       so a late job of the previous command writes to its own
+        self.results: list[_ActionResult] = []   # one per command: a late job writes to its own list
         self.submitted = 0                    # actions handed to the worker by this command
         self.prev: dict = {}                  # clause index -> what the previous decode led to (line, or its words)
         self.acted: dict[int, bool] = {}      # clause index -> the brain did something for it
@@ -1119,8 +1121,6 @@ class LiveCommand:
                 "needed": getattr(brain, "min_confidence", None), "local_did": not self._nothing_done(r)}
         if self._beyond_local(step, r):
             # The cloud planner first, when it may be asked: it is the quickest way to an answer.
-            # (In the owner's test the two local retries that used to come before it were what
-            # made a request that needed the cloud feel slow.)
             r = self._escalate(step, r, lang, t0, done, forbid, named)
             route = "cloud"
         settled = route == "cloud" and (r.finished or bool(getattr(r, "answer", "")))
