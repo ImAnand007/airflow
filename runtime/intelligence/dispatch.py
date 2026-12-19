@@ -6,10 +6,11 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from ..actions import Action
+from ..errors import Interrupted
 from ..snapshot import Snapshot
 from ..planner import BrainError, Call, ChatBrain
 from ..providers.base import Brain
-from ..revision import Revision
+from ..revision import Revision, Ticket
 from .budget import Allowance
 from .feedback import verified_outcome
 from .policy import ROUTING_MODELS, VISUAL_MODELS, Policy
@@ -58,7 +59,7 @@ class Dispatch:
         ticket = revision.ticket() if revision else None
         yielded = False
         try:
-            for action in self._attempt(self.primary, request):
+            for action in self._attempt(self.primary, request, ticket):
                 yielded = True
                 yield action
             return
@@ -73,7 +74,7 @@ class Dispatch:
         backup = self.controls.backup()
         if not self.sees_content and backup.sees_content:
             raise BrainError("The backup would receive additional window content")
-        yield from self._attempt(backup, request)
+        yield from self._attempt(backup, request, ticket)
 
     def _route(self, brain: ChatBrain, request: Request) -> None:
         if request.picture and brain.model in ROUTING_MODELS and brain.model not in VISUAL_MODELS:
@@ -89,21 +90,23 @@ class Dispatch:
         if request.conversation:
             request.conversation.select_model(brain.selected_model or brain.escalated or brain.model)
 
-    def _attempt(self, provider: Brain, request: Request) -> Iterator[Action]:
-        if not self.controls.current():
-            raise BrainError("The active account changed")
+    def _attempt(self, provider: Brain, request: Request, ticket: Ticket | None) -> Iterator[Action]:
+        self._check_current(ticket)
         # Drafts can overlap. Each stream owns its own Call and vault reference.
         brain = copy(provider)
         brain.vault = self.vault
         if isinstance(brain, ChatBrain):
             brain.log_usage = False
+            brain.guard = lambda: self._check_current(ticket)
             if provider is self.primary and brain.provider == "openrouter":
                 self._route(brain, request)
         stream = request.stream(brain)
         month = self.controls.allowance.reserve(self.controls.policy) if isinstance(brain, ChatBrain) else None
-        if not self.controls.current():
+        try:
+            self._check_current(ticket)
+        except BrainError:
             self.controls.allowance.settle(month, 0.0)
-            raise BrainError("The active account changed")
+            raise
         self.controls.measurement.sent()
         pending: list[Action] = []
         outcome = "interrupted"
@@ -113,9 +116,12 @@ class Dispatch:
                 if month or action.verb == "done" or pending:
                     pending.append(action)
                 else:
-                    self._check_current()
+                    self._check_current(ticket)
                     yield action
             outcome = "error" if brain.last.cut or brain.last.errors else "ok"
+        except Interrupted:
+            outcome = "interrupted"
+            raise
         except BrainError as error:
             outcome = {401: "auth", 403: "auth", 402: "quota", 429: "quota"}.get(error.status_code, "error")
             raise
@@ -131,14 +137,17 @@ class Dispatch:
 
         # A terminal line and budget-limited requests wait for the final usage chunk.
         for action in pending:
-            self._check_current()
+            self._check_current(ticket)
             yield action
             if action.verb == "done":
                 return
 
-    def _check_current(self) -> None:
+    def _check_current(self, ticket: Ticket | None = None) -> None:
         if not self.controls.current():
-            raise BrainError("The active account changed")
+            raise Interrupted("The active account changed")
+        revision = self.controls.revision
+        if ticket is not None and revision is not None and not revision.is_current(ticket):
+            raise Interrupted("The request changed")
 
 
 class VisualDispatch(Dispatch):

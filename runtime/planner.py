@@ -1,19 +1,22 @@
 from __future__ import annotations
 
-import os
 import time
+from collections.abc import Callable, Iterator
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from functools import lru_cache
-from typing import TYPE_CHECKING, Callable, Iterator, TextIO
+from typing import TYPE_CHECKING
 
 import httpx
 
 from . import environment, local_endpoint, me
 from .actions import Action
+from .axtree import Snapshot, untrusted_text
 from .completions import StreamFailure, actions_from_stream
-from .axtree import ROOT, Snapshot, untrusted_text
+from .errors import BrainError, Interrupted
+from .interruption import guarded_lines
 from .pagetext import MAX_CHARS as NOTE_CHARS   # a note is at most a whole page's text; it was cut at 4000, a third of one
+from .prompt import LOOK_FIRST as LOOK_FIRST, LOOK_LINE as LOOK_LINE, _read_prompt_file as _read_prompt_file
+from .prompt import system_prompt
 from .usage_log import USAGE_LOG, Trace, usage_row, write_usage
 
 if TYPE_CHECKING:
@@ -35,14 +38,6 @@ DEFAULT_ROUTING = "default"
 NITRO_SUFFIX = ":nitro"
 
 
-class BrainError(RuntimeError):
-    status_code: int | None = None
-
-    def __init__(self, message: str, status_code: int | None = None) -> None:
-        super().__init__(message)
-        self.status_code = status_code
-
-
 @dataclass
 class Call:
     provider: str = ""
@@ -62,27 +57,6 @@ class Call:
     effective_route: str = DEFAULT_ROUTING
     has_picture: bool = False
     cut: bool = False                 # the reply ended before the model did: its unfinished last line was not run
-
-
-LOOK_LINE = "look "
-LOOK_FIRST = " With no picture, look first."
-
-
-@lru_cache(maxsize=8)
-def _read_prompt_file(path: str, signature: tuple[int, int, int],
-                      read_file: Callable[..., TextIO] = open) -> str:
-    with read_file(path, encoding="utf-8") as prompt_file:
-        return prompt_file.read().strip()
-
-
-def system_prompt() -> str:
-    """The planner's instructions, without the look line when looking is off."""
-    info = os.stat(path := os.path.join(ROOT, "data", "prompts", "planner.txt"))
-    text = _read_prompt_file(path, (info.st_ino, info.st_mtime_ns, info.st_size))
-    from . import look
-    if look.is_enabled():
-        return text
-    return "\n".join(line for line in text.split("\n") if not line.startswith(LOOK_LINE)).replace(LOOK_FIRST, "")
 
 
 def screen_text(snap: Snapshot | None, private: bool, values: bool) -> str:
@@ -132,6 +106,7 @@ class ChatBrain:
     route: str = ""
     limited_reasoning: bool = False
     selected_model: str | None = None
+    guard: Callable[[], None] | None = None
 
     def __init__(self, provider: str | None = None, model: str | None = None, base_url: str | None = None,
                  api_key: str | None = None, timeout: float = 30.0, temperature: float = 0.0, max_tokens: int = 700,
@@ -278,18 +253,39 @@ class ChatBrain:
             headers["Authorization"] = f"Bearer {self.api_key}"
         t0 = time.perf_counter()
         trace = Trace.start(body["messages"])
+        interrupted = False
+        delivered: list[str] = []
         try:
             with self.http.stream("POST", self.base_url + "/chat/completions", json=body, headers=headers) as response:
                 if response.status_code != 200:
                     raise BrainError(f"{self.provider} HTTP {response.status_code}", response.status_code)
-                yield from actions_from_stream(response.iter_lines(), call, t0)
+                lines = response.iter_lines()
+                if self.guard is not None:
+                    lines = guarded_lines(lines, self.guard)
+                for action in actions_from_stream(lines, call, t0):
+                    if conversation is not None:
+                        delivered.append(action.line())
+                    yield action
         except StreamFailure as failure:
             raise BrainError(f"{self.provider} stream failed", failure.status_code) from None
         except httpx.HTTPError as error:
             raise BrainError(f"{self.provider}: {type(error).__name__}") from None
+        except Interrupted:
+            interrupted = True
+            raise
+        except GeneratorExit:
+            interrupted = True
+            if conversation is not None and delivered:
+                try:
+                    if self.guard is not None:
+                        self.guard()
+                    conversation.answered("\n".join(delivered))
+                except Interrupted:
+                    return
+            raise
         finally:
             call.ms_total = round((time.perf_counter() - t0) * 1e3, 1)
-            if conversation is not None and call.text:
+            if conversation is not None and call.text and not interrupted:
                 conversation.answered(call.text)
             trace.answer(call.text)
             if self.log_usage:
