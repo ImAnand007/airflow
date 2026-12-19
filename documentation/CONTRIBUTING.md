@@ -34,8 +34,9 @@ currently targets macOS. Before opening a pull request, read [AGENTS.md](../AGEN
 
 - Pick an open issue from the active milestone in [ROADMAP.md](ROADMAP.md), starting with `p0`.
 - Create a branch named `feat/<issue>-<slug>` or `fix/<issue>-<slug>`.
-- Set up the environment with `uv sync` and run the full suite with the project interpreter:
-  `.venv/bin/python -m pytest -q`.
+- Set up the environment with `make setup` (`uv sync --locked`), then run the Python suite with
+  `make test` (`.venv/bin/python -m pytest -q`). A focused run takes test paths, for example
+  `.venv/bin/python -m pytest -q tests/test_safety.py`.
 - Keep one concern per commit and check `git diff --staged` before committing. Every bug fix gets a
   test that fails before the fix.
 - Update [README.md](../README.md) for user-visible behavior changes, record new measurements in
@@ -43,6 +44,27 @@ currently targets macOS. Before opening a pull request, read [AGENTS.md](../AGEN
   architecture decisions.
 - Open a pull request explaining what changed, why and how it was tested, and link the issue it
   closes. Do not add co-author or AI attribution lines.
+
+## Checks
+
+The [Makefile](../Makefile) is the local entry point; [SETUP.md](SETUP.md) lists the prerequisites.
+`make ci` runs `lint`, `test`, `swift-test` and `site-check`.
+
+- `make lint` runs `actionlint`, `shellcheck` on `clients/macos/scripts/build-app.sh`, Python
+  bytecode compilation and source size checks. It does not run Ruff: the GitHub `quality` workflow
+  runs pinned Ruff 0.17.8 (`ruff check`, configured in `pyproject.toml`) plus link checks,
+  whitespace checks and `bash -n` over every tracked shell script.
+- `make test` runs the full pytest suite on macOS and Linux. On pushes to `main`, the Windows CI job
+  runs only the portable logic subset listed under `windows-logic` in
+  `.github/workflows/python.yml`. Keep `runtime/pack.py`, `runtime/listening.py` and the quality
+  summary cases in `tests/test_quality.py` free of platform imports.
+- `make swift-test` runs `swift test --package-path clients/macos`. CI also runs it with
+  `--parallel` and with `-Xswiftc -DFREEFALL_DEVELOPMENT`, then builds the production executable
+  with `swift build -c release --product Freefall`; see `.github/workflows/swift.yml`.
+- App and packaging targets: `make app-plan` and `make dev-app` for the local Swift app;
+  `make dmg-plan` and `make dmg` for disk images; `make offline-dmg-plan` and `make offline-dmg`
+  for offline images. See [LOCAL_APP.md](LOCAL_APP.md), [RELEASING.md](RELEASING.md) and
+  [OFFLINE_IMAGE.md](OFFLINE_IMAGE.md).
 
 ## Repository structure
 

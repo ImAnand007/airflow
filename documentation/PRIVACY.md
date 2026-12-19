@@ -308,9 +308,12 @@ Freefall does not include telemetry or analytics. Its own network paths are acco
 key verification when the user chooses them, the explicit cloud planner (including its keyless
 connection warm-up), and fetching missing model files during setup or first start. Subscription
 planners run the provider's own program, which makes its own network requests under its terms.
-Opening a browser or app, or running setup scripts, can also use the network. `--offline` disables
-model downloads and cloud planning for one run; it is not a firewall or OS-level network
-isolation.
+Opening a browser or app, or running setup scripts, can also use the network. Passing `--offline`
+to `tools/checks/dev_launch.py` adds the Hugging Face offline variables, `FREEFALL_MODELS_OFFLINE=1`
+and `FREEFALL_CLOUD=0` only to the launched child environment: model hub and project pack
+downloads are disabled, missing required packs fail closed, and cloud planning stays local.
+Existing local packs are still used. It is not process network isolation, a firewall or OS-level
+network isolation. The `runtime` command has no `--offline` switch.
 
 ## Your rights
 

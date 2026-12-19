@@ -57,7 +57,11 @@ porting plan and remaining host work.
 `runtime/host/levels.py` holds the framework-free recognition-level policy (`ui`, `fast`,
 `accurate`, their label protocols and `recognize_levels`), re-exported by
 `runtime/host/recognition.py`; host interfaces import it without loading the macOS recognition
-adapter. `runtime/host/dialog.py` is the macOS confirmation presenter: it passes the question and
+adapter. `runtime/host/window_script.py` owns browser-window scripting: it builds AppleScript for
+current-tab navigation and Chromium loading checks, runs scripts through `/usr/bin/osascript` with
+an injectable runner and timeout, and resolves the browser scripting kind from `data/fast.yaml`
+with lazy Foundation; `runtime/executor.py` uses it for browser navigation and background tab
+loading. `runtime/host/dialog.py` is the macOS confirmation presenter: it passes the question and
 language-pack labels as arguments to a fixed `osascript` script, takes an injectable runner, and
 fails closed unless the exact explicit approval is returned. `runtime/safety.py` holds the
 deterministic risk rules, `Confirmer` protocol and stop flag, with no platform call.
@@ -98,16 +102,17 @@ take injected capture and OCR functions; their default backends are served by
 fail-closed confirmation behavior and the typed host contract.
 
 macOS imports remain lazy inside the platform modules under `runtime/host/` (`mac.py`,
-`recognition.py`, `events.py`, `taps.py`, `hold.py`, `carbon.py`, `crop.py`, `pointer.py`,
-`text.py`, `dialog.py`) and, until they move behind the host, in the modules that still call
-platform APIs directly: `runtime/axtree.py` and `runtime/executor.py` (accessibility, Foundation,
-`open`, `osascript`), `runtime/keys.py` and `runtime/layout.py` (lazy Foundation locale lookups
-and ANSI keycodes; the Carbon adapter is `runtime/host/carbon.py`), `runtime/scroll.py` (Quartz
-wheel and `AXScrollToVisible`), `runtime/secure.py` (Carbon secure-input state and `defaults`),
+`recognition.py`, `window_script.py`, `events.py`, `taps.py`, `hold.py`, `carbon.py`, `crop.py`,
+`pointer.py`, `text.py`, `dialog.py`) and, until they move behind the host, in the modules that
+still call platform APIs directly: `runtime/axtree.py` and `runtime/executor.py` (accessibility,
+AppKit, Foundation, `open`; browser scripts go through `runtime/host/window_script.py`),
+`runtime/keys.py` and `runtime/layout.py` (lazy Foundation locale lookups and ANSI keycodes; the
+Carbon adapter is `runtime/host/carbon.py`), `runtime/scroll.py` (Quartz wheel and
+`AXScrollToVisible`), `runtime/secure.py` (Carbon secure-input state and `defaults`),
 `runtime/apps.py`, `runtime/permissions.py`, `runtime/secrets.py`, `runtime/clipboard.py`,
 `runtime/target.py`, `runtime/mac_windows.py`, `runtime/ready.py` (accessibility notifications),
 `runtime/pixels.py`, the AX helpers in `runtime/backgroundedit.py` and `runtime/finderguard.py`,
-the default graphics in `runtime/host/crop.py`, `runtime/vision.py`'s optional torch pointer
+the default graphics in `runtime/host/crop.py`, `runtime/pointermodel.py`'s optional torch pointer
 backend and `runtime/pointwords.py`'s AX fallback hit test. The rest of `runtime/` consumes these
 through plain data and fakes.
 
@@ -179,8 +184,9 @@ Two modules share the word and have different jobs:
   `recognize_lines` takes an injected decoder and reader; `the_focused` is pure selection logic.
 - `runtime/vision.py` exposes `augment` and `point_at` with injectable `grab`, `read`, `allowed`,
   `reader`, `locate`, `nameless` and `prepare`; when the default grab is selected it goes through
-  `localcapture` gating. The pointer model loads torch and transformers lazily and only from
-  local files.
+  `localcapture` gating. `runtime/pointermodel.py` owns pointer-model selection and profile and
+  loads torch and transformers lazily and only from local files; `runtime/pointerimage.py`
+  prepares and resizes the picture through the host's pixels.
 - `runtime/pixels.py` validates a window number in `grab_window(window_number, graphics)` and
   takes a `WindowGraphics` adapter; its crop and RGB helpers import Quartz lazily.
   `runtime/host/crop.py` has pure frame clipping and point-to-pixel geometry with an injectable
@@ -196,6 +202,11 @@ Two modules share the word and have different jobs:
 
 - `runtime/snapshot.py` defines the portable `Snapshot` and `Element` schema, `quote_field` and the
   escaped text/private forms; `runtime/axtree.py` re-exports them and owns the Mac-only AX read.
+- `runtime/site_catalog.py` and `runtime/site_urls.py` own site data and URL building: the
+  catalogue loads `data/fast.yaml` and `data/sites.yaml` once into folded site names, search and
+  player tables, private host and bundle indexes, browser apps, host-to-site map and search roots;
+  `site_urls` derives site search, people, handle, sort, fact and player key helpers from those
+  tables. `runtime/fast.py` re-exports both.
 - `runtime/searchgrammar.py` is pure: it takes a language `_Pack`, folded and raw tokens and
   `SearchRoots`, and returns match lengths, intents, site mentions, sort order and split decisions.
 - `runtime/reconcile.py` is pure: it compares final `Step` entries with `FiredClauses` (fired line,

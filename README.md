@@ -125,12 +125,14 @@ screen pixels are read only when Screen Recording is granted, and macOS asks for
 automation when the core first controls a browser. The menu shows any missing permission and opens
 the matching System Settings pane.
 
-A typed `--dry-run` still requires Accessibility permission and a working brain (the trained
-selector or an explicit `--brain`), because it reads the front window and builds a planner before
-planning without acting; it is not a clean-clone smoke test. A typed `--text` without `--dry-run`
-also installs and requires the Input Monitoring guards (double Escape and stop-on-input), like the
-live agent. `tools/packaging/build_app.py` builds the menu bar app; `tools/scripts/local_brain.sh`
-starts a local llama.cpp planner for `--brain local` (needs `llama.cpp` and downloads Qwen3.5-2B).
+A typed `--dry-run` still requires Accessibility permission and a local brain (the trained
+selector or a local `--brain`), because it reads the front window and builds a planner before
+planning without acting; remote `--brain` values are rejected, and `--brain local` is accepted only
+for a trusted local endpoint. It is not a clean-clone smoke test. A typed `--text` without
+`--dry-run` also installs and requires the Input Monitoring guards (double Escape and stop-on-input),
+like the live agent. `tools/packaging/build_app.py` builds the menu bar app;
+`tools/scripts/local_brain.sh` starts a local llama.cpp planner for `--brain local` (needs
+`llama.cpp` and downloads Qwen3.5-2B).
 
 For the Swift menu bar client against a checkout, run from the repository root once model packs
 are present:
@@ -143,8 +145,9 @@ make dev-app
 `make app-plan` prints the build and launch plan without building or launching; `make dev-app`
 builds and launches the development app against the checkout core. See
 [LOCAL_APP.md](documentation/LOCAL_APP.md) for prerequisites, first launch and offline mode
-(`python3 tools/checks/dev_launch.py --offline`, which disables model hub and pack downloads and
-the cloud planner in the launched app). `clients/macos/` also builds and tests the client with
+(`python3 tools/checks/dev_launch.py --offline`, which sets the offline variables only in the
+launched child, disabling model hub and project pack downloads and the cloud planner there; missing
+required packs fail closed). `clients/macos/` also builds and tests the client with
 `swift build` and `swift test`.
 
 Source users can also build an optional local [offline disk image](documentation/OFFLINE_IMAGE.md)
@@ -159,17 +162,21 @@ index when one is present. Without the trained selector, the default path and `-
 closed instead of calling the cloud.
 
 - **Pre-existing local packs:** a non-empty `models/<name>` folder is used directly and is never
-  overwritten by the installer. `tools/scripts/setup_models.sh` skips its trained-pack step when
-  `models/selector`, `models/prefilter` and `models/stt` exist as non-empty folders with weights.
+  overwritten by the installer. `tools/scripts/setup_models.sh` rejects symlinks, non-directory
+  folders and partial packs or folders with no weight file, then runs its trained-pack step if any
+  of `models/selector`, `models/prefilter` and `models/stt` is missing or empty, or if
+  `data/models.release.json` exists. It skips that step only when all three exist as non-empty
+  folders with weights and the release index is absent. When it runs, `install_models.py` reports
+  existing non-empty packs as present and installs only missing ones.
 - **Verified automatic install:** `tools/packaging/install_models.py` installs only from a valid
   `data/models.release.json` index. For each missing pack, `install_models.py --download` downloads
   its `<slug>-<sha8>.tar.xz` archive (not `.tgz`) from the tag in the index with
   `gh release download`, using the repository `gh` resolves from the checkout, then checks the
   archive's byte size and SHA-256 before safe extraction without clobbering local files. Without
-  that index, `install_models.py` fails with a missing-index error before running `gh`, and
-  `tools/scripts/setup_models.sh` stops at that step before the public model fetch.
-  `install_models.py --archives FOLDER` installs the same verified `.tar.xz` archives from a local
-  folder without `gh` or network access.
+  that index, `install_models.py` fails with a missing-index error before running `gh`; when
+  `setup_models.sh` invokes that step without the index, it stops there before the public model
+  fetch. `install_models.py --archives FOLDER` installs the same verified `.tar.xz` archives from
+  a local folder without `gh` or network access.
 - **Runtime light-build fetch:** `runtime/models.py` can fetch the lock-listed files from
   `data/models.yaml` `base_url` or `FREEFALL_MODELS_URL` with per-file size and SHA-256 checks.
   `base_url` is empty, so no fetch address is configured by default and `build_app.py --light` is
@@ -178,8 +185,9 @@ closed instead of calling the cloud.
   index. When `setup_models.sh` reaches that step, it fetches the public default speech model, the
   per-language speech models and the configured pointer model. At runtime the default speech model
   can be downloaded on demand when the packed speech pack is absent or does not match the 8-bit
-  setting; the pointer model and optional second-hearing models load only from the local Hugging
-  Face cache.
+  setting; the pointer model loads only from the local Hugging Face cache, and optional
+  second-hearing models use a complete installed model folder in Freefall's models root when
+  present, then fall back to the local Hugging Face cache, without downloading at runtime.
 
 ## Architecture
 
