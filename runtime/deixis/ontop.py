@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from ..axtree import Element, Snapshot
+from ..snapshot import Element, Snapshot
 from .limits import ANCESTORS_CHECKED
 
 

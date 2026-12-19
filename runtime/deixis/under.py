@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..axtree import Element, Snapshot
+from ..snapshot import Element, Snapshot
 from ..pointer import PointerSample
 from .limits import MARGIN_WEIGHT, MINIMUM_DWELL_IN_SECONDS
 from .schema import Dwelled, Span, Window

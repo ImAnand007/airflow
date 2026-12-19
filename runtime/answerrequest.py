@@ -7,7 +7,7 @@ from . import wordchoice
 from .actions import Action
 from .answerevidence import check_answer, repair, visible_rows
 from .answerlanguage import matches, phrases, settings
-from .axtree import Snapshot
+from .snapshot import Snapshot
 from .employment import asks_workplace, workplace_reply
 from .lang import fold
 from .risklabels import is_protected, is_terminal

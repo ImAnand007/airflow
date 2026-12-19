@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from benchmark.vision_scene import TruthLabel, score_visible_labels
-from runtime.axtree import Element
+from runtime.snapshot import Element
 
 
 @dataclass(frozen=True)

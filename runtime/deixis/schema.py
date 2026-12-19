@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..axtree import Element, Snapshot
+from ..snapshot import Element, Snapshot
 from .enums import Deed
 
 

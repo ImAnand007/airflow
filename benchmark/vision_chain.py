@@ -12,7 +12,7 @@ from benchmark import paired
 from benchmark.tally import tally_scene
 from benchmark.vision_scene import SCALES, Scene, build_scene, snapshot_for
 from runtime import vision
-from runtime.axtree import Element, Snapshot
+from runtime.snapshot import Element, Snapshot
 from runtime.host.recognition import UI_LEVEL, read_text
 
 LANGUAGES = ("es-ES", "en-US")

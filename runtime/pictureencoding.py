@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from . import pixels, rulers
-from .axtree import Element
+from .snapshot import Element
 
 if TYPE_CHECKING:
     from PIL import Image

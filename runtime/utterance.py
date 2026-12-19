@@ -11,7 +11,7 @@ from .hush import StopListener
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from .axtree import Snapshot
+    from .snapshot import Snapshot
     from .holdbuffer import HoldBuffer
     from .hush import SpeechBackend
     from .live import LiveCommand, LiveReport

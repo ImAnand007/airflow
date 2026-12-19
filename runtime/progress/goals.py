@@ -9,7 +9,7 @@ from pathlib import Path
 import yaml
 
 from ..actions import Action
-from ..axtree import Snapshot
+from ..snapshot import Snapshot
 from ..lang import ROOT
 from ..rows import ListTraversal, RowChange, is_forward_scroll, list_rows
 from .controls import (ControlExpectation, ControlRules, ControlVerdict, compile_control_rules,

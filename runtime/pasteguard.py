@@ -7,7 +7,7 @@ from typing import Protocol
 from . import clipboard
 from . import lang as L
 from .actions import Action
-from .axtree import Element, Snapshot
+from .snapshot import Element, Snapshot
 from .consent import Consent, Risk, action_fingerprint
 from .result import DONE, FAILED, REFUSED, STALE, STOPPED, Result
 from .safety import is_paste_key

@@ -4,7 +4,7 @@ import time
 from typing import Protocol
 
 from ..actions import Action, parse_line
-from ..axtree import Snapshot
+from ..snapshot import Snapshot
 from ..executor import REFUSED, STOPPED, Result
 from .schema import Pointed
 

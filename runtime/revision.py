@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from .actions import Action
-from .axtree import Element, Snapshot
+from .snapshot import Element, Snapshot
 from .consent import focus_matches, selection_matches
 from .safety import StopFlag
 

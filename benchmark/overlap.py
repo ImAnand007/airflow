@@ -12,7 +12,7 @@ from PIL import Image
 
 from benchmark import frames
 from runtime import look, pipeline
-from runtime.axtree import Element
+from runtime.snapshot import Element
 
 SIMULATED_OCR_MS = 65.0
 SIMULATED_OCR_SECONDS = SIMULATED_OCR_MS / 1000.0

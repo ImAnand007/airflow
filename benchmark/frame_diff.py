@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 
 from benchmark import frames
 from runtime import look
-from runtime.axtree import Element
+from runtime.snapshot import Element
 
 IDENTICAL = "identical"
 ONE_CHANGE = "one-change"

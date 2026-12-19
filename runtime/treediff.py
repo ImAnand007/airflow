@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 
-from runtime.axtree import Element, Snapshot, quote_field
+from runtime.snapshot import Element, Snapshot, quote_field
 
 Identity = tuple[str, str, str, bool]
 

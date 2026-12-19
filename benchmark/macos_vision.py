@@ -12,7 +12,7 @@ from benchmark.retina import (DARK_CONTRAST, FONT_SIZE_IN_POINTS, LIGHT_CONTRAST
                               MAX_FONT_SIZE_IN_POINTS, MIN_FONT_SIZE_IN_POINTS, SCALE,
                               SyntheticWindow, build_window, validate_rendering)
 from runtime import look, pipeline, surface
-from runtime.axtree import Element
+from runtime.snapshot import Element
 from runtime.host import recognition
 
 LANGUAGES = ("es-ES", "en-US")

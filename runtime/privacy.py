@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 
 from . import hosts, lang, preferences
-from .axtree import Snapshot
+from .snapshot import Snapshot
 
 _BUNDLE = re.compile(r"^[a-z0-9-]+(?:\.[a-z0-9-]+)+$")
 

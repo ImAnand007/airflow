@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from .actions import Action
-from .axtree import Element, Snapshot
+from .snapshot import Element, Snapshot
 from .consent import Risk
 from .risklabels import is_protected, is_terminal, is_trash, label_risk, matches
 

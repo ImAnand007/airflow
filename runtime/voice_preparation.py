@@ -4,7 +4,7 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from .axtree import Snapshot
+from .snapshot import Snapshot
 
 Prime = Callable[[Snapshot], object]
 PrimeRunner = Callable[[Prime, Snapshot, int, int], None]

@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 from functools import partial
 
 from runtime.actions import Action
-from runtime.axtree import Element, Snapshot
+from runtime.snapshot import Element, Snapshot
 
 from .schema import Challenge, Decision
 

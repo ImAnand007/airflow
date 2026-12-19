@@ -2,7 +2,7 @@ from collections.abc import Iterator
 from dataclasses import replace
 
 from runtime.actions import TREE_CHANGING, Action, ParseError, parse_line
-from runtime.axtree import Snapshot
+from runtime.snapshot import Snapshot
 from runtime.executor import DONE, FAILED, REFUSED, Result
 from runtime.fast import config
 from runtime.planner import BrainError

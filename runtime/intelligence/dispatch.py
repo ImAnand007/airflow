@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from ..actions import Action
-from ..axtree import Snapshot
+from ..snapshot import Snapshot
 from ..planner import BrainError, Call, ChatBrain
 from ..providers.base import Brain
 from ..revision import Revision

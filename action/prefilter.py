@@ -17,7 +17,7 @@ from collections.abc import Callable
 import numpy as np
 
 from runtime import environment
-from runtime.axtree import Snapshot
+from runtime.snapshot import Snapshot
 from runtime.lang import fold
 
 MODEL = "intfloat/multilingual-e5-small"

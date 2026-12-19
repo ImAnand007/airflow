@@ -4,7 +4,7 @@ from collections import deque
 from typing import TYPE_CHECKING
 
 from ..actions import Action, TREE_CHANGING
-from ..axtree import Snapshot
+from ..snapshot import Snapshot
 from ..longtask import MAX_REPEATS, RECENT_ACTIONS, is_looping
 from ..look import Picture
 from .goals import Goal, Outcome, is_rejected

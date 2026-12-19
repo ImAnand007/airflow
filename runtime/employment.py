@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from functools import cache
 
 from .answerlanguage import matches, phrases, settings
-from .axtree import Snapshot
+from .snapshot import Snapshot
 from .lang import fold
 
 _COMPANY = re.compile(r"[\w][\w &'’+.,-]{0,79}")

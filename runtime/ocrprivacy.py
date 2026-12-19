@@ -4,7 +4,7 @@ import math
 from collections.abc import Sequence
 
 from . import privacy
-from .axtree import Snapshot
+from .snapshot import Snapshot
 
 
 def is_private_page(snapshot: Snapshot) -> bool:

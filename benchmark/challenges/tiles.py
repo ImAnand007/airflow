@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from random import Random
 
 from runtime.actions import Action
-from runtime.axtree import Snapshot
+from runtime.snapshot import Snapshot
 
 SIDE = 4
 DIRECTIONS = ("left", "right", "up", "down")

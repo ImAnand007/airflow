@@ -7,7 +7,7 @@ from .binding import Accessibility
 from .localdraft import PreRead, Watch
 
 if TYPE_CHECKING:
-    from .axtree import Snapshot
+    from .snapshot import Snapshot
 
 
 class Reader(Protocol):

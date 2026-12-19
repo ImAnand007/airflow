@@ -7,7 +7,7 @@ import time
 from typing import Callable, Iterator, Protocol
 
 from ..actions import Action, LineStream
-from ..axtree import Snapshot
+from ..snapshot import Snapshot
 from ..planner import BrainError, Call, system_prompt, user_message
 from .catalogue import ProgramSettings
 from .process import Process, Runner, subprocess_runner

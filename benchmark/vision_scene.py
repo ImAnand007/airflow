@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from PIL import Image, ImageDraw, ImageFont
 
 from benchmark import frames, retina
-from runtime.axtree import Element, Snapshot
+from runtime.snapshot import Element, Snapshot
 from runtime.lang import fold
 
 SCALES = (2, 1)

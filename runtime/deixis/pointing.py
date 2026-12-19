@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from ..axtree import Snapshot
+from ..snapshot import Snapshot
 from ..pointer import PointerRecorder
 from .clauses import ClauseRouter, deictic_clauses
 from .heard import heard_from, tokens_of

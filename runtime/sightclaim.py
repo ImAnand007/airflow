@@ -5,7 +5,7 @@ from threading import Lock
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
-    from .axtree import Snapshot
+    from .snapshot import Snapshot
     from .look import Picture, PictureRequest
 
 

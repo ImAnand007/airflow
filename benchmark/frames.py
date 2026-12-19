@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass
 from PIL import Image, ImageDraw
 
 from runtime import look, surface
-from runtime.axtree import Element
+from runtime.snapshot import Element
 
 WINDOW_WIDTH_IN_POINTS = 1512
 WINDOW_HEIGHT_IN_POINTS = 982

@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import privacy
-from .axtree import Element, Snapshot
+from .snapshot import Element, Snapshot
 from .lang import fold
 from .routing import Request, Target
 

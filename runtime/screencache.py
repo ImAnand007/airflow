@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from runtime import ready
-from runtime.axtree import Snapshot
+from runtime.snapshot import Snapshot
 
 DEAF = "deaf"
 SILENT = "silent"

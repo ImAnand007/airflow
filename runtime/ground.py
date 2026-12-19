@@ -9,7 +9,7 @@ from typing import TypeGuard
 
 import yaml
 
-from .axtree import Snapshot
+from .snapshot import Snapshot
 
 # A place on the screen is acted on only when it can be trusted: two finite coordinates, inside the
 # window it was read from and inside the element it was named on, and a name anchor the point can be

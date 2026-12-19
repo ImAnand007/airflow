@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from runtime.actions import Action
-from runtime.axtree import Snapshot
+from runtime.snapshot import Snapshot
 
 
 class Surface(Protocol):

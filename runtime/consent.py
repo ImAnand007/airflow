@@ -6,7 +6,7 @@ import threading
 from dataclasses import dataclass
 
 from .actions import Action
-from .axtree import Element, Snapshot
+from .snapshot import Element, Snapshot
 
 
 @dataclass(frozen=True)

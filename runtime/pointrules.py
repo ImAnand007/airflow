@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 
 from . import ground, groundboard, pointwords, surface
 from .actions import Action
-from .axtree import Element, Snapshot
+from .snapshot import Element, Snapshot
 from .safety import Risk, classify
 
 # A click or a drag on a point has no control's name to be judged by. Before it is made, the point

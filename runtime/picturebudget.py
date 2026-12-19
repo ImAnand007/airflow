@@ -9,7 +9,7 @@ import yaml
 from vendor.opendive.mac.tree import MAX_TEXT
 
 from . import privacy
-from .axtree import Snapshot
+from .snapshot import Snapshot
 from .binding import Binding
 from .fast import config
 from .longtask import MOST_PICTURES

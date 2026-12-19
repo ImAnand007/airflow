@@ -6,7 +6,7 @@ import weakref
 from collections.abc import Callable, Iterator
 
 from .actions import Action
-from .axtree import Snapshot
+from .snapshot import Snapshot
 from .lang import fold
 
 _WORDS = re.compile(r"\w+")

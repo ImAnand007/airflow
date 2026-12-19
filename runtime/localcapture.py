@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .axtree import Snapshot
+from .snapshot import Snapshot
 from .host import Pixels
 from .picturescreen import PictureScreen, Reader
 

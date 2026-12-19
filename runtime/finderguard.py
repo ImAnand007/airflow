@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from .axtree import Element
+from .snapshot import Element
 from .deixis.ontop import HitTester
 from .droprisk import grip
 

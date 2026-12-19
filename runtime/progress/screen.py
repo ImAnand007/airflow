@@ -5,7 +5,7 @@ from dataclasses import dataclass, field, replace
 from io import BytesIO
 
 from .. import controlaction, widget
-from ..axtree import Snapshot
+from ..snapshot import Snapshot
 from ..longtask import signature
 from ..look import Picture
 

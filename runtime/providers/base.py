@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Iterator, Protocol, runtime_checkable
 
 from ..actions import Action
-from ..axtree import Snapshot
+from ..snapshot import Snapshot
 from ..planner import Call
 
 

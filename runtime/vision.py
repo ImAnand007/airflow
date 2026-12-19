@@ -7,7 +7,7 @@ import time
 
 from . import capacity, pointermodel
 from . import ground, groundboard, lang as L, localcapture, nameless as nameless_lookup, ocrprivacy, pointerimage
-from .axtree import Element, Snapshot
+from .snapshot import Element, Snapshot
 from .coordinates import DEFAULT_GRID as DEFAULT_GRID, parse_point
 from .host.recognition import (available, focused_frame as focused_frame, grab, read_text,
                                the_focused as the_focused, to_pil as to_pil,

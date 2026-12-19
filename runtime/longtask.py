@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .axtree import Snapshot
+from .snapshot import Snapshot
 
 WAITED = "wait   -> waited {n} time(s): nothing new yet"
 LENGTHENED = "long   -> this request may go on for up to {rounds} turns"

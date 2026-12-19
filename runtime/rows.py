@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 
 from .actions import Action
-from .axtree import Snapshot
+from .snapshot import Snapshot
 from .lang import fold
 
 ROW_KINDS = frozenset({"row", "cell"})

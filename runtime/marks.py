@@ -10,7 +10,7 @@ from typing import Protocol
 
 from . import lang as L
 from .actions import Action
-from .axtree import Snapshot
+from .snapshot import Snapshot
 
 _WORDS = re.compile(r"\w+")
 _POINT_VERBS = ("press", "open", "focus")

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from enum import Enum, auto
 
-from ..axtree import Element, Snapshot
+from ..snapshot import Element, Snapshot
 from ..controls import CHOICE_ROLES, short_kind
 from ..lang import fold
 

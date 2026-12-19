@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 from .actions import Action
-from .axtree import Snapshot
+from .snapshot import Snapshot
 from .fast import BRAIN, Router, Step
 from .lang import fold
 from . import target as command_target

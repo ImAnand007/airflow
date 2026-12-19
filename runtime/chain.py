@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from .actions import Action
-from .axtree import Element, Snapshot
+from .snapshot import Element, Snapshot
 from .revision import is_same_one
 
 

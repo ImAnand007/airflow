@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from .answerlanguage import Phrases, Policy, matches, phrases, settings
-from .axtree import Snapshot
+from .snapshot import Snapshot
 from .lang import fold
 
 Source = Literal['snapshot', 'read', 'picture', 'advice', 'none']
