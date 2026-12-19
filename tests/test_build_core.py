@@ -78,6 +78,14 @@ def test_the_core_check_reads_ready_from_the_core(tmp_path):
     assert fake.kwargs["input"].startswith('{"v":1,"type":"hello"')
 
 
+def test_the_core_check_does_not_write_bytecode(tmp_path):
+    fake = FakeRun(stdout='{"v":1,"type":"ready","core_version":"0.2.0"}\n')
+
+    build_core.check_core("/runtime/bin/python3", str(tmp_path), run=fake)
+
+    assert "-B" in fake.argv
+
+
 def test_the_core_check_fails_when_the_core_writes_no_ready(tmp_path):
     ok, _output = build_core.check_core("/runtime/bin/python3", str(tmp_path),
                                         run=FakeRun(returncode=1, stderr="ImportError"))

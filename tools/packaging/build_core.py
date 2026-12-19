@@ -51,7 +51,7 @@ def write_version(core: str, release: str) -> None:
 def check_core(python: str, core: str,
                run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> tuple[bool, str]:
     """Ask the built core for `ready`; the build fails when it does not answer."""
-    completed = run([python, "-m", "runtime.server"], input=HELLO,
+    completed = run([python, "-B", "-m", "runtime.server"], input=HELLO,
                     capture_output=True, text=True, timeout=600, cwd=core)
     if completed.returncode != 0:
         return False, completed.stderr.strip()[-2000:]

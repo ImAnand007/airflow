@@ -1,4 +1,6 @@
+import hashlib
 import os
+import plistlib
 import stat
 import subprocess
 import tarfile
@@ -8,10 +10,51 @@ import pytest
 from tools.packaging import archives, build_runtime, macho, pruning
 
 MACHO_MAGIC = b"\xcf\xfa\xed\xfe"
+IDENTITY = "Developer ID Application: Private Person (ABCDE12345)"
 
 
 def make_macho(path):
     path.write_bytes(MACHO_MAGIC + b"payload")
+
+
+class FakeCommandRun:
+    def __init__(self, prefix, version="3.12.11", uv_version="uv 0.13.10"):
+        self.prefix = str(prefix)
+        self.version = version
+        self.uv_version = uv_version
+        self.commands = []
+
+    def __call__(self, command, **kwargs):
+        self.commands.append(list(command))
+        if list(command)[:3] == ["uv", "python", "find"]:
+            output = os.path.join(self.prefix, "bin", "python3.12") + "\n"
+            return subprocess.CompletedProcess(command, 0, output, "")
+        if list(command)[:2] == ["uv", "--version"]:
+            return subprocess.CompletedProcess(command, 0, self.uv_version + "\n", "")
+        if list(command)[:2] == ["uv", "export"]:
+            output = "numpy==2.2.6 \\\n    --hash=sha256:abc\n"
+            return subprocess.CompletedProcess(command, 0, output, "")
+        if len(command) > 2 and command[1] == "-c" and "platform" in command[2]:
+            return subprocess.CompletedProcess(command, 0, self.version + "\n", "")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+
+def make_python_prefix(folder):
+    prefix = folder.resolve()
+    (prefix / "bin").mkdir(parents=True)
+    (prefix / "bin" / "python3").write_text("")
+    (prefix / "bin" / "python3.12").write_text("")
+    return prefix
+
+
+def fake_file_contents():
+    names = (build_runtime.LOCK_FILE, *build_runtime.RUNTIME_PACKAGING_FILES)
+    return {name: name + "\n" for name in names}
+
+
+def key_with_contents(contents, version="3.12.11"):
+    return build_runtime.runtime_key(version, ("torch",),
+                                     read_text=lambda path: contents[os.path.basename(path)])
 
 
 # ---------------------------------------------------------------- the build key
@@ -27,6 +70,89 @@ def test_the_same_inputs_give_the_same_key():
 
 def test_a_different_python_version_is_a_different_key():
     assert build_runtime.runtime_key("3.12", ("torch",)) != build_runtime.runtime_key("3.13", ("torch",))
+
+
+def test_a_different_python_patch_version_is_a_different_key():
+    assert build_runtime.runtime_key("3.12.10", ("torch",)) != \
+        build_runtime.runtime_key("3.12.11", ("torch",))
+
+
+def test_hashing_the_interpreter_uses_its_binary_contents(tmp_path):
+    prefix = make_python_prefix(tmp_path / "python")
+    (prefix / "bin" / "python3").write_bytes(b"standalone interpreter")
+
+    assert build_runtime.hash_interpreter_executable(str(prefix)) == \
+        hashlib.sha256(b"standalone interpreter").hexdigest()
+
+
+def test_the_same_interpreter_bytes_in_different_folders_give_the_same_key(tmp_path):
+    first = make_python_prefix(tmp_path / "one")
+    second = make_python_prefix(tmp_path / "two")
+    (first / "bin" / "python3").write_bytes(b"standalone interpreter")
+    (second / "bin" / "python3").write_bytes(b"standalone interpreter")
+
+    first_hash = build_runtime.hash_interpreter_executable(str(first))
+    second_hash = build_runtime.hash_interpreter_executable(str(second))
+
+    assert first_hash == second_hash
+    assert build_runtime.runtime_key("3.12.11", ("torch",), interpreter_fingerprint=first_hash) == \
+        build_runtime.runtime_key("3.12.11", ("torch",), interpreter_fingerprint=second_hash)
+
+
+def test_a_different_interpreter_build_is_a_different_key():
+    assert build_runtime.runtime_key("3.12.11", ("torch",), interpreter_fingerprint="first") != \
+        build_runtime.runtime_key("3.12.11", ("torch",), interpreter_fingerprint="second")
+
+
+def test_a_different_uv_version_is_a_different_key():
+    assert build_runtime.runtime_key("3.12.11", ("torch",), uv_version="uv 0.13.10") != \
+        build_runtime.runtime_key("3.12.11", ("torch",), uv_version="uv 0.14.0")
+
+
+def test_read_uv_version_uses_the_injected_runner():
+    fake = FakeRun(stdout="uv 0.13.10 (abc)\n")
+
+    assert build_runtime.read_uv_version(run=fake) == "uv 0.13.10 (abc)"
+    assert fake.argv == ["uv", "--version"]
+
+
+def test_read_uv_version_rejects_a_failed_command():
+    fake = FakeRun(returncode=1, stderr="uv is missing")
+
+    with pytest.raises(RuntimeError, match="uv is missing"):
+        build_runtime.read_uv_version(run=fake)
+
+
+def test_changing_the_entitlements_changes_the_key():
+    contents = fake_file_contents()
+    original = key_with_contents(contents)
+    contents["runtime.entitlements"] += "<changed/>\n"
+
+    assert key_with_contents(contents) != original
+
+
+def test_the_runtime_entitlements_allow_microphone_capture():
+    with open(os.path.join(build_runtime.PACKAGING, "runtime.entitlements"), "rb") as file:
+        entitlements = plistlib.load(file)
+
+    assert entitlements.get("com.apple.security.device.audio-input") is True
+
+
+@pytest.mark.parametrize("script", [name for name in build_runtime.RUNTIME_PACKAGING_FILES
+                                    if name != "runtime.entitlements"])
+def test_changing_a_runtime_packaging_script_changes_the_key(script):
+    contents = fake_file_contents()
+    original = key_with_contents(contents)
+    contents[script] += "# changed\n"
+
+    assert key_with_contents(contents) != original
+
+
+def test_the_signing_identity_does_not_change_the_key(monkeypatch):
+    original = build_runtime.runtime_key("3.12.11", ("torch",))
+    monkeypatch.setenv("FREEFALL_SIGN_IDENTITY", IDENTITY)
+
+    assert build_runtime.runtime_key("3.12.11", ("torch",)) == original
 
 
 def test_leaving_a_package_out_is_a_different_key():
@@ -51,12 +177,46 @@ def test_naming_a_package_that_is_already_left_out_changes_nothing():
         build_runtime.runtime_key("3.12", build_runtime.effective_excludes([]))
 
 
-def test_the_key_flag_prints_twelve_hex_characters_and_builds_nothing(capsys):
-    code = build_runtime.main(["--key"])
+def test_the_key_flag_prints_twelve_hex_characters_and_builds_nothing(tmp_path, capsys):
+    prefix = make_python_prefix(tmp_path / "python")
+    code = build_runtime.main(["--key"], run=FakeCommandRun(prefix))
 
     printed = capsys.readouterr().out.strip()
+    fingerprint = build_runtime.hash_interpreter_executable(str(prefix))
+    expected = build_runtime.runtime_key("3.12.11", build_runtime.effective_excludes([]),
+                                         interpreter_fingerprint=fingerprint, uv_version="uv 0.13.10")
     assert code == 0 and len(printed) == build_runtime.KEY_LENGTH
     assert all(character in "0123456789abcdef" for character in printed)
+    assert printed == expected
+
+
+def test_the_key_flag_uses_the_interpreter_contents_and_uv_version_once(tmp_path, capsys):
+    prefix = make_python_prefix(tmp_path / "python")
+    binary = prefix / "bin" / "python3"
+    binary.write_bytes(b"first build")
+    fake = FakeCommandRun(prefix)
+
+    assert build_runtime.main(["--key"], run=fake) == 0
+    first = capsys.readouterr().out.strip()
+    binary.write_bytes(b"second build")
+    assert build_runtime.main(["--key"], run=fake) == 0
+    second = capsys.readouterr().out.strip()
+    assert build_runtime.main(["--key"], run=FakeCommandRun(prefix, uv_version="uv 0.14.0")) == 0
+    third = capsys.readouterr().out.strip()
+
+    assert len({first, second, third}) == 3
+    assert [command for command in fake.commands if command[:2] == ["uv", "--version"]] == \
+        [["uv", "--version"], ["uv", "--version"]]
+
+
+def test_the_key_flag_does_not_print_the_signing_identity(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("FREEFALL_SIGN_IDENTITY", IDENTITY)
+    prefix = make_python_prefix(tmp_path / "python")
+
+    build_runtime.main(["--key"], run=FakeCommandRun(prefix))
+
+    printed = capsys.readouterr().out.strip()
+    assert IDENTITY not in printed and len(printed) == build_runtime.KEY_LENGTH
 
 
 def test_building_without_a_folder_says_so(capsys):
@@ -235,6 +395,61 @@ def test_without_an_identity_nothing_is_signed(tmp_path, monkeypatch):
     assert build_runtime.sign_runtime(str(tmp_path), None) == []
 
 
+def test_preparing_a_runtime_leaves_it_unsigned_even_with_a_signing_identity(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("FREEFALL_SIGN_IDENTITY", IDENTITY)
+    prefix = make_python_prefix(tmp_path / "python")
+    signed = []
+    work = tmp_path / "dist"
+
+    code = build_runtime.main(["--out", str(work), "--prepare"], run=FakeCommandRun(prefix),
+                              sign=lambda runtime, identity: signed.append(identity) or [])
+
+    assert code == 0 and signed == []
+    assert (work / "runtime" / "bin" / "python3").is_file()
+    assert list(work.glob("runtime-*.tar.xz")) == []
+    assert IDENTITY not in capsys.readouterr().out
+
+
+def test_packaging_signs_the_prepared_runtime_without_printing_the_identity(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("FREEFALL_SIGN_IDENTITY", IDENTITY)
+    prefix = make_python_prefix(tmp_path / "python")
+    work = tmp_path / "dist"
+    runtime = work / "runtime"
+    (runtime / "bin").mkdir(parents=True)
+    (runtime / "bin" / "python3").write_text("")
+    signed = []
+
+    def sign(runtime_path, identity):
+        signed.append((runtime_path, identity))
+        return [os.path.join(runtime_path, "bin", "python3")]
+
+    code = build_runtime.main(["--out", str(work), "--package"],
+                              run=FakeCommandRun(prefix), sign=sign)
+    output = capsys.readouterr().out
+    fingerprint = build_runtime.hash_interpreter_executable(str(prefix))
+    key = build_runtime.runtime_key("3.12.11", build_runtime.effective_excludes([]),
+                                    interpreter_fingerprint=fingerprint, uv_version="uv 0.13.10")
+
+    assert code == 0 and signed == [(str(runtime), IDENTITY)]
+    assert (work / f"runtime-{key}-macos-arm64.tar.xz").is_file()
+    assert IDENTITY not in output and "signed   1 Mach-O files" in output
+
+
+def test_packaging_without_a_signing_identity_fails_before_signing(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("FREEFALL_SIGN_IDENTITY", raising=False)
+    prefix = make_python_prefix(tmp_path / "python")
+    work = tmp_path / "dist"
+    (work / "runtime" / "bin").mkdir(parents=True)
+    (work / "runtime" / "bin" / "python3").write_text("")
+    signed = []
+
+    code = build_runtime.main(["--out", str(work), "--package"], run=FakeCommandRun(prefix),
+                              sign=lambda runtime, identity: signed.append(identity) or [])
+
+    assert code == 1 and signed == []
+    assert "--package needs FREEFALL_SIGN_IDENTITY" in capsys.readouterr().err
+
+
 # ---------------------------------------------------------------- the import check
 
 
@@ -289,6 +504,21 @@ def test_resolve_python_reads_the_path_uv_prints(tmp_path):
     assert prefix == "/Users/someone/.local/share/uv/python/cpython-3.12-macos-aarch64-none"
 
 
+def test_read_python_version_returns_the_exact_patch_number(tmp_path):
+    prefix = make_python_prefix(tmp_path / "python")
+    fake = FakeRun(stdout="3.12.11\n")
+
+    assert build_runtime.read_python_version(str(prefix), run=fake) == "3.12.11"
+
+
+def test_read_python_version_rejects_a_version_without_a_patch(tmp_path):
+    prefix = make_python_prefix(tmp_path / "python")
+    fake = FakeRun(stdout="3.12\n")
+
+    with pytest.raises(RuntimeError, match="patch"):
+        build_runtime.read_python_version(str(prefix), run=fake)
+
+
 def test_the_export_prunes_every_excluded_package():
     fake = FakeRun(stdout="mlx-whisper==0.4.3 \\\n    --hash=sha256:abc\n")
 
@@ -301,6 +531,16 @@ def test_the_export_prunes_every_excluded_package():
         "--no-header", "--no-annotate", "--format", "requirements-txt",
     ]
     assert "--override" not in fake.argv
+    assert fake.kwargs["cwd"] == build_runtime.ROOT
+
+
+def test_the_export_does_not_depend_on_the_invocation_folder(tmp_path, monkeypatch):
+    fake = FakeRun(stdout="numpy==2.2.6\n")
+    monkeypatch.chdir(tmp_path)
+
+    build_runtime.export_requirements((), run=fake)
+
+    assert fake.kwargs["cwd"] == build_runtime.ROOT
 
 
 def test_the_export_without_exclusions_prunes_nothing():
@@ -347,6 +587,17 @@ def test_an_export_failure_stops_the_installation(tmp_path):
 
     with pytest.raises(RuntimeError, match="lock file missing"):
         build_runtime.install_packages(str(runtime), run=fake)
+
+
+def test_the_import_check_does_not_write_bytecode(tmp_path):
+    runtime = tmp_path / "runtime"
+    (runtime / "bin").mkdir(parents=True)
+    (runtime / "bin" / "python3").write_text("")
+    fake = FakeRun()
+
+    build_runtime.check_imports(str(runtime), ("mlx_whisper",), run=fake)
+
+    assert fake.argv[1] == "-B"
 
 
 def test_a_module_the_product_needs_that_does_not_import_fails_the_build(tmp_path):

@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -28,6 +29,16 @@ KEY_LENGTH = 12
 KEY_SEPARATOR = "\x00"
 LOCK_FILE = "uv.lock"
 REQUIREMENTS_FILE = "requirements.txt"
+RUNTIME_PACKAGING_FILES = (
+    "build_runtime.py",
+    "pruning.py",
+    "macho.py",
+    "archives.py",
+    "interpreter.py",
+    "release.py",
+    "runtime.entitlements",
+)
+PYTHON_VERSION_PATTERN = re.compile(r"\d+\.\d+\.\d+")
 PRUNE_FLAG = "--prune"
 EXPORT_FILTERS = ("--frozen", "--no-dev", "--no-emit-project")
 EXPORT_OPTIONS = ("--no-header", "--no-annotate", "--format", "requirements-txt")
@@ -39,28 +50,34 @@ def effective_excludes(without: Sequence[str]) -> tuple[str, ...]:
     return tuple(dict.fromkeys(RUNTIME_EXCLUDES + tuple(without)))
 
 
-def runtime_key(python_version: str, excluded: Sequence[str]) -> str:
-    """Twelve hex characters that identify what a runtime build would hold.
+def _read_text(path: str) -> str:
+    with open(path, encoding="utf-8") as file:
+        return file.read()
 
-    The lock file, the interpreter version, the packages left out, the prune rules, the
+
+def runtime_key(python_version: str, excluded: Sequence[str],
+                read_text: Callable[[str], str] = _read_text,
+                interpreter_fingerprint: str = "", uv_version: str = "") -> str:
+    """Twelve hex characters that identify what an unsigned runtime build would hold.
+
+    The lock file, the exact interpreter patch version and executable fingerprint, the uv
+    version, the packages left out, every runtime packaging script and its entitlements, the
     imports the product needs and the installation recipe: a change to any of them is a
     different runtime.
     """
     ingredients = [
-        _text(os.path.join(ROOT, LOCK_FILE)),
+        read_text(os.path.join(ROOT, LOCK_FILE)),
         python_version,
+        interpreter_fingerprint,
+        uv_version,
         "\n".join(sorted(canonicalize_name(name) for name in excluded)),
-        _text(os.path.join(PACKAGING, "pruning.py")),
+        *(f"{name}\n{read_text(os.path.join(PACKAGING, name))}" for name in RUNTIME_PACKAGING_FILES),
         "\n".join(PRODUCT_IMPORTS),
         "\n".join(EXPORT_FILTERS + (PRUNE_FLAG,) + EXPORT_OPTIONS + INSTALL_FLAGS),
         f"MACOSX_DEPLOYMENT_TARGET={DEPLOYMENT_TARGET}",
+        f"ARCH_PLATFORM={ARCH_PLATFORM}",
     ]
     return hashlib.sha256(KEY_SEPARATOR.join(ingredients).encode("utf-8")).hexdigest()[:KEY_LENGTH]
-
-
-def _text(path: str) -> str:
-    with open(path, encoding="utf-8") as file:
-        return file.read()
 
 
 def resolve_python(version: str, run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> str:
@@ -70,6 +87,39 @@ def resolve_python(version: str, run: Callable[..., subprocess.CompletedProcess]
         raise RuntimeError(f"uv python find {version} found no interpreter: {completed.stderr.strip()}")
     executable = os.path.realpath(completed.stdout.strip().splitlines()[0])
     return os.path.dirname(os.path.dirname(executable))
+
+
+def read_python_version(prefix: str,
+                        run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> str:
+    """The exact interpreter version, including its patch number, reported by the resolved CPython."""
+    executable = python_executable(prefix)
+    completed = run([executable, "-c", "import platform; print(platform.python_version())"],
+                    capture_output=True, text=True)
+    version = completed.stdout.strip().splitlines()[0] if completed.stdout.strip() else ""
+
+    if completed.returncode != 0 or PYTHON_VERSION_PATTERN.fullmatch(version) is None:
+        detail = completed.stderr.strip() or completed.stdout.strip()
+        raise RuntimeError(f"{executable} did not report a Python patch version: {detail}")
+
+    return version
+
+
+def hash_interpreter_executable(prefix: str) -> str:
+    """The SHA-256 of the standalone interpreter binary, independent of its path."""
+    with open(python_executable(prefix), "rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def read_uv_version(run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> str:
+    """The version of uv that builds the runtime, read through the injected runner."""
+    completed = run(["uv", "--version"], capture_output=True, text=True)
+    version = completed.stdout.strip().splitlines()[0] if completed.stdout.strip() else ""
+
+    if completed.returncode != 0 or not version:
+        detail = completed.stderr.strip() or completed.stdout.strip()
+        raise RuntimeError(f"uv --version did not report its version: {detail}")
+
+    return version
 
 
 def copy_python(source: str, runtime: str) -> None:
@@ -95,7 +145,7 @@ def export_requirements(excluded: Sequence[str] = (),
         command += [PRUNE_FLAG, canonicalize_name(name)]
     command += list(EXPORT_OPTIONS)
 
-    completed = run(command, capture_output=True, text=True)
+    completed = run(command, capture_output=True, text=True, cwd=ROOT)
     if completed.returncode != 0:
         raise RuntimeError(f"the requirements could not be exported:\n{completed.stderr[-1200:]}")
     return completed.stdout
@@ -137,7 +187,7 @@ def check_imports(runtime: str, modules: Sequence[str] = PRODUCT_IMPORTS,
               "        importlib.import_module(name)\n"
               "    except Exception as error:\n"
               "        print(f'{name}: {type(error).__name__}: {error}')\n")
-    completed = run([python_executable(runtime), "-c", script, *modules], capture_output=True, text=True,
+    completed = run([python_executable(runtime), "-B", "-c", script, *modules], capture_output=True, text=True,
                     timeout=600, cwd=runtime)
     failures = [line for line in completed.stdout.splitlines() if line.strip()]
     if completed.returncode != 0:
@@ -153,54 +203,82 @@ def sign_runtime(runtime: str, identity: str | None) -> list[str]:
     return macho.sign_tree(runtime, signature)
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None,
+         run: Callable[..., subprocess.CompletedProcess] = subprocess.run,
+         sign: Callable[[str, str | None], list[str]] = sign_runtime) -> int:
     parser = argparse.ArgumentParser(prog="python tools/packaging/build_runtime.py",
                                      description="Build the release runtime folder and its archive.")
     parser.add_argument("--out", help="folder for `runtime/` and its archive, outside the repository")
-    parser.add_argument("--key", action="store_true", help="print the build key and build nothing")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--key", action="store_true", help="print the build key and build nothing")
+    modes.add_argument("--prepare", action="store_true", help="build the unsigned runtime folder and stop")
+    modes.add_argument("--package", action="store_true",
+                       help="sign the prepared runtime folder and write its archive")
     parser.add_argument("--python", default=DEFAULT_PYTHON, help="the standalone CPython uv should find")
-    parser.add_argument("--without", action="append", default=[], help="a package to leave out, with what only it needs")
+    parser.add_argument("--without", action="append", default=[],
+                        help="a package to leave out, with what only it needs")
     arguments = parser.parse_args(argv)
 
     excluded = effective_excludes(arguments.without)
-    key = runtime_key(arguments.python, excluded)
+    if not arguments.key and not arguments.out:
+        print("a folder is needed: --out", file=sys.stderr)
+        return 1
+
+    try:
+        prefix = resolve_python(arguments.python, run=run)
+        python_version = read_python_version(prefix, run=run)
+        interpreter_fingerprint = hash_interpreter_executable(prefix)
+        uv_version = read_uv_version(run=run)
+    except (OSError, RuntimeError) as error:
+        print(f"the interpreter could not be resolved: {error}", file=sys.stderr)
+        return 1
+
+    key = runtime_key(python_version, excluded, interpreter_fingerprint=interpreter_fingerprint,
+                      uv_version=uv_version)
     if arguments.key:
         print(key)
         return 0
 
-    if not arguments.out:
-        print("a folder is needed: --out", file=sys.stderr)
-        return 1
-
     work = os.path.abspath(arguments.out)
     os.makedirs(work, exist_ok=True)
     runtime = os.path.join(work, "runtime")
-    try:
-        copy_python(resolve_python(arguments.python), runtime)
-        install_packages(runtime, excluded)
-    except (OSError, RuntimeError) as error:
-        print(f"the runtime could not be built: {error}", file=sys.stderr)
-        return 1
+    if not arguments.package:
+        try:
+            copy_python(prefix, runtime)
+            install_packages(runtime, excluded, run=run)
+        except (OSError, RuntimeError) as error:
+            print(f"the runtime could not be built: {error}", file=sys.stderr)
+            return 1
 
-    removed = pruning.prune_tree(runtime)
-    print(f"key      {key}")
-    print(f"pruned   {len(removed)} entries out of {runtime}")
+        removed = pruning.prune_tree(runtime)
+        print(f"key      {key}")
+        print(f"pruned   {len(removed)} entries out of {runtime}")
 
-    broken = check_imports(runtime)
-    if broken:
-        print("the built runtime cannot import what the product needs:", file=sys.stderr)
-        print("\n".join(broken), file=sys.stderr)
-        return 1
-    print(f"imports  {len(PRODUCT_IMPORTS)} modules the product needs load from the built runtime")
+        broken = check_imports(runtime, run=run)
+        if broken:
+            print("the built runtime cannot import what the product needs:", file=sys.stderr)
+            print("\n".join(broken), file=sys.stderr)
+            return 1
+        print(f"imports  {len(PRODUCT_IMPORTS)} modules the product needs load from the built runtime")
+
+    if arguments.prepare:
+        return 0
 
     identity = os.environ.get("FREEFALL_SIGN_IDENTITY")
+    if arguments.package and not identity:
+        print("--package needs FREEFALL_SIGN_IDENTITY", file=sys.stderr)
+        return 1
+    if arguments.package and not os.path.isdir(runtime):
+        print(f"no prepared runtime at {runtime}", file=sys.stderr)
+        return 1
+
     try:
-        signed = sign_runtime(runtime, identity)
+        signed = sign(runtime, identity)
     except macho.SigningError as error:
         print(f"signing failed: {error}", file=sys.stderr)
         return 1
     if identity:
-        print(f"signed   {len(signed)} Mach-O files with {identity}")
+        print(f"signed   {len(signed)} Mach-O files")
     else:
         print("unsigned FREEFALL_SIGN_IDENTITY is not set: the Mach-O files are left as they are")
 
