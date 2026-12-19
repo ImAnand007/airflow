@@ -1166,11 +1166,17 @@ class Executor:
         refused = self._copy_refused(a, el, snap)
         if refused is not None:
             return refused
+        if self.stop.is_set():
+            return Result(STOPPED, a.line())
         changed = self._verify_target(el, snap, a.line()) or pasteguard.dispatch_refused(self, a, risk, el, snap)
         if changed is not None:
             return changed
+        if self.stop.is_set():
+            return Result(STOPPED, a.line())
         if risk is not None and not self._same_selection(snap):
             return Result(STALE, a.line(), "the selection changed before the press")
+        if self.stop.is_set():
+            return Result(STOPPED, a.line())
         if not el.seen and el.role in ("AXRow", "AXCell") and not el.in_web and not is_copy_action:
             # A row of a native list: pressing it selects it (in Finder, AXPress would open the
             # file). Opening is `open #N`.
@@ -1198,6 +1204,8 @@ class Executor:
         refused = self._copy_refused(a, el, snap)
         if refused is not None:
             return refused
+        if self.stop.is_set():
+            return Result(STOPPED, a.line())
         AS = self.reader.ax.AS
         err = AS.AXUIElementPerformAction(el.handle, "AXPress")
         err = err[0] if isinstance(err, tuple) else err
@@ -1209,6 +1217,8 @@ class Executor:
             return Result(DONE, a.line(), "sent; the app did not answer in time", risk=risk.kind if risk else None)
         if err == AX_INVALID_ELEMENT:
             return Result(STALE, a.line(), "the element is gone")
+        if self.stop.is_set():
+            return Result(STOPPED, a.line())
         if (err == AX_ACTION_UNSUPPORTED and el.role in ("AXRow", "AXCell")
                 and not is_paste_action and not is_copy_action):
             if self.reader.ax.set_attr(el.handle, "AXSelected", True) == 0:
