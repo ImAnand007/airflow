@@ -701,4 +701,7 @@ answers:
   no_answer: "no podría decirlo"
 # Voice activation phrases: the phrase the user talks to the agent with.
 # `che` is already used as a filler, so the spellings the recogniser tries also appear.
-wake: ["che", "ché", "chè", "che compu", "oye che", "hola che"]
+# The free fall spellings cover spaced transcripts of the branded phrases; the bare product
+# name never wakes it.
+wake: ["che", "ché", "chè", "che compu", "oye che", "hola che",
+       "hola freefall", "hola free fall", "oye freefall", "oye free fall"]

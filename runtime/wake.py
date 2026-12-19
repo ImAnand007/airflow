@@ -27,22 +27,22 @@ class Wake:
         phrases = self._every_phrase()
         if not phrases:
             return None
+
         folded, where = _fold_with_map(text)
         start = next((i for i, c in enumerate(folded) if c.isalnum()), None)
         if start is None:
             return None
-        for phrase in sorted(phrases, key=lambda p: len(L.fold(str(p)).strip()), reverse=True):
-            folded_phrase = L.fold(str(phrase)).strip()
-            if not folded_phrase:
+
+        ordered = sorted(phrases, key=lambda p: len(L.fold(str(p)).strip()), reverse=True)
+        for phrase in ordered:
+            end = _match_phrase(folded, start, _phrase_words(phrase))
+            if end is None:
                 continue
-            end = start + len(folded_phrase)
-            if folded[start:end] != folded_phrase:
-                continue
-            if end < len(folded) and folded[end].isalnum():
-                continue
+
             rest = text[where[end - 1] + 1:]
             cut = next((i for i, c in enumerate(rest) if c.isalnum()), len(rest))
             return rest[cut:]
+
         return None
 
     def _every_phrase(self) -> list[str]:
@@ -50,6 +50,57 @@ class Wake:
         for phrases in self._phrases.values():
             out.extend(p for p in phrases if p not in out)
         return out
+
+
+def _match_phrase(folded: str, start: int, words: list[str]) -> int | None:
+    """End index in `folded` when the phrase's words match from `start`, else None."""
+    if not words:
+        return None
+
+    position = start
+    for word_index, word in enumerate(words):
+        if word_index > 0:
+            position = _skip_separators(folded, position)
+        if position is None or not _word_starts_at(folded, position, word):
+            return None
+        position += len(word)
+
+    return position
+
+
+def _word_starts_at(folded: str, position: int, word: str) -> bool:
+    end = position + len(word)
+    if not folded.startswith(word, position):
+        return False
+    return end == len(folded) or not folded[end].isalnum()
+
+
+def _skip_separators(folded: str, position: int) -> int | None:
+    start = position
+    while position < len(folded) and _is_phrase_separator(folded[position]):
+        position += 1
+    if position == start:
+        return None
+    return position
+
+
+def _phrase_words(phrase: str) -> list[str]:
+    words: list[str] = []
+    current: list[str] = []
+    for character in L.fold(str(phrase)):
+        if not _is_phrase_separator(character):
+            current.append(character)
+            continue
+        if current:
+            words.append("".join(current))
+            current = []
+    if current:
+        words.append("".join(current))
+    return words
+
+
+def _is_phrase_separator(character: str) -> bool:
+    return character == "," or character.isspace()
 
 
 def _fold_with_map(text: str) -> tuple[str, list[int]]:

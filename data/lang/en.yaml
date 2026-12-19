@@ -623,5 +623,7 @@ answers:
   repaired: "Correcting: "
   no_answer: "I could not say"
 # Voice activation phrases: the phrase the user opens a command with. The recogniser spellings
-# of "hey che" are included because that word is not in its dictionary.
-wake: ["hey che", "computer", "hey computer", "hey chay", "hey shay", "hey chey"]
+# of "hey che" are included because that word is not in its dictionary. The free fall spelling
+# covers spaced transcripts of the branded phrase; the bare product name never wakes it.
+wake: ["hey che", "computer", "hey computer", "hey chay", "hey shay", "hey chey",
+       "hey freefall", "hey free fall"]
