@@ -178,7 +178,16 @@ the timings, and mode percentiles pool both scenes. Interpret label counts again
 truth: expected labels absent from the accessibility tree are matched only when their center
 lands in the truth box after case and accent folding; matching text elsewhere is `wrong_position`,
 absent text is `missing` and extras are `unmatched`; the accessibility-known label must not be
-duplicated. In every mode `privacy_checked` and `privacy_suppressed` should both be 4: denied
+duplicated. Per-scene JSON also reports three aggregate OCR diagnostics over the measured runs:
+`readings_without_labels`, `readings_with_labels_without_added_elements` and
+`readings_with_added_elements`. Each measured run falls into one count: the reader returned no
+labels (or was not called), returned labels but `vision.augment` added no elements (for example
+because labels were already in the accessibility tree, filtered out, or suppressed), or returned
+labels and added elements. These are run counts, not label scores: `matched`, `missing`, `unmatched`
+and `wrong_position` count labels across frames, so missing expected labels does not mean the reader
+returned nothing. The counters are not privacy results; only the separate synthetic
+`privacy_checked` and `privacy_suppressed` probes cover privacy paths. In every mode
+`privacy_checked` and `privacy_suppressed` should both be 4: denied
 looking, a private Mail bundle, a password window title and a synthetic sensitive OCR label each
 add no elements (only the sensitive-reading case grabs and reads once before suppression). These
 are synthetic controls, not live permissions or private apps. Compare only on the same Mac, OS,
