@@ -31,18 +31,22 @@ runs:
         CERTIFICATE: ${{ inputs.certificate }}
         CERTIFICATE_PASSWORD: ${{ inputs.certificate-password }}
       run: |
+        certificate_file="$RUNNER_TEMP/certificate.p12"
+        trap 'rm -f "$certificate_file"' EXIT
         keychain="$RUNNER_TEMP/release.keychain-db"
         password="$(uuidgen)"
+        umask 077
         security create-keychain -p "$password" "$keychain"
         security set-keychain-settings -lut 21600 "$keychain"
         security unlock-keychain -p "$password" "$keychain"
-        printf '%s' "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
-        security import "$RUNNER_TEMP/certificate.p12" -P "$CERTIFICATE_PASSWORD" -t cert -f pkcs12 \
+        printf '%s' "$CERTIFICATE" | base64 --decode > "$certificate_file"
+        security import "$certificate_file" -P "$CERTIFICATE_PASSWORD" -t cert -f pkcs12 \
           -T /usr/bin/codesign -k "$keychain"
-        rm "$RUNNER_TEMP/certificate.p12"
         security set-key-partition-list -S apple-tool:,apple: -k "$password" "$keychain" > /dev/null
-        security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
-        identity="$(security find-identity -v -p codesigning "$keychain" | awk -F'"' '/Developer ID Application/ {print $2; exit}')"
+        security list-keychains -d user -s "$keychain" \
+          /Library/Keychains/System.keychain /System/Library/Keychains/SystemRootCertificates.keychain
+        identity="$(security find-identity -v -p codesigning "$keychain" \
+          | awk -F'"' '/Developer ID Application/ {print $2; exit}')"
         test -n "$identity"
         echo "FREEFALL_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
         echo "FREEFALL_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
@@ -54,10 +58,13 @@ runs:
         NOTARY_KEY_ID: ${{ inputs.notary-key-id }}
         NOTARY_ISSUER: ${{ inputs.notary-issuer }}
       run: |
-        printf '%s' "$NOTARY_KEY" | base64 --decode > "$RUNNER_TEMP/notary.p8"
-        xcrun notarytool store-credentials freefall-release --key "$RUNNER_TEMP/notary.p8" \
-          --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER"
-        rm "$RUNNER_TEMP/notary.p8"
+        notary_file="$RUNNER_TEMP/notary.p8"
+        trap 'rm -f "$notary_file"' EXIT
+        keychain="${FREEFALL_KEYCHAIN:-$RUNNER_TEMP/release.keychain-db}"
+        umask 077
+        printf '%s' "$NOTARY_KEY" | base64 --decode > "$notary_file"
+        xcrun notarytool store-credentials freefall-release --key "$notary_file" \
+          --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER" --keychain "$keychain"
         echo "FREEFALL_NOTARY_PROFILE=freefall-release" >> "$GITHUB_ENV"
     - name: Say what the build will be
       shell: bash
