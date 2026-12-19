@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from .audio_stop import StopMark, authorize_stop, capture_stop
 from .command_owner import VoiceLease
 from .measurement.local import SpeechTiming
-from . import screenwords
+from . import replay_audio, screenwords
 from .partial_confidence import partial_confidence
 from .utterance import RunningCommand, level_meter as _level_meter, prefer_screen_words
 
@@ -42,7 +42,7 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
     utterance_stop: StopMark | None = None  # stop state captured at this utterance's first chunk or key
     voiced = None                         # when the last voiced chunk of this utterance arrived
     pre: deque = deque(maxlen=4)          # audio just before speech was detected: the first sounds of the command
-    audio: list = []
+    replay = replay_audio.ReplayAudio(second is not None)
     last_raw_text, last_raw_lang = "", default_lang   # last non-empty decode, in case the final one is blank
     stream_error = ""
     screen_limits = screenwords.configured_limits()
@@ -121,15 +121,15 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
             command = meant(text, lang) if text else None
             if command is not None and not accepted and not typing and not is_rejected:
                 accepted = accept()
-            if second is not None and accepted and command and not typing and not live.fired:
-                better = second.better(audio, text, lang)
+            if second is not None and accepted and command and not typing and not live.fired and replay.is_available:
+                better = second.better(replay.chunks, text, lang)
                 if better is not None:
                     text, lang = better
                     command = meant(text, lang) if text else None
             if accepted and command and not typing:
                 voice.hear(u)
                 if measurement is not None and isinstance(decoding, SpeechTiming):
-                    measurement.model(decoding.event(sum(map(len, audio)) / SR, bool(error)))
+                    measurement.model(decoding.event(replay.samples / SR, bool(error)))
                 try:
                     report = (finish or command_runner.finish)(command, lang, voiced or ep.speech_end_time)
                 except Exception as exc:  # noqa: BLE001  finish must not leave the worker or inputs behind
@@ -150,6 +150,7 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
         finally:
             accepted, active, last, is_rejected = False, False, None, False
             last_raw_text, last_raw_lang = "", default_lang
+            replay.release()
             try:
                 voice.finish()
             except BaseException:
@@ -237,7 +238,7 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
                 # The pointer is read only while the sentence is open; its origin is when the first audio was captured.
                 voice.stream_started(stream_origin(captured_at, [*pre, chunk]))
                 stream_error, last_raw_text, last_raw_lang = "", "", default_lang
-                audio = list(pre)                     # this sentence's audio, kept until it ends, for a second hearing
+                replay.begin(pre)                     # this sentence's audio, kept until it ends, for a second hearing
                 if not hold:
                     utterance_stop = item_stop or capture_stop(live.ex.stop)
                 if hold:
@@ -254,7 +255,7 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
                         stream.feed(old)
                 pre.clear()
             voiced = ep.speech_end_time or voiced
-            audio.append(chunk)
+            replay.append(chunk)
             fresh = False
             try:
                 with decoding:
