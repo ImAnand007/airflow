@@ -3,42 +3,7 @@
     open_app "Spotify"
     press #12
     type #7 "Spinetta"
-    type "Spinetta"
-    key cmd+l
-    open_url "https://..."
-    open_path "~/Downloads"
-    draw circle #12 "acá"
-    note "Te escucho."
-    note #12 "Este botón exporta"
-    erase
-    scroll down
-    scroll #12
     drag #12 #30
-    drag #12 0 120
-    copy
-    copy #12
-    copy "text"
-    copy_page
-    open #12
-    paste
-    paste #12
-    select all
-    select_text "palabra"
-    select_text #12 "palabra"
-    menu #12
-    back
-    forward
-    tab new
-    tab close
-    tab next
-    tab previous
-    focus #12
-    read
-    answer "text"
-    window left
-    window right
-    window full
-    window center
     confirm "¿Mando el mail a Franco?"
     done
 
@@ -49,6 +14,8 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field, replace
+
+from .linestream import MAX_ERROR_LENGTH, MAX_ERRORS, MAX_LINE_LENGTH, LineBuffer
 
 VERBS = ("open_app", "press", "type", "key", "open_url", "open_path", "draw", "note", "erase", "scroll", "drag",
          "copy", "copy_page", "paste", "select", "back", "forward", "tab", "focus", "read", "answer", "open",
@@ -148,9 +115,17 @@ def _unescape(s: str) -> str:
     return re.sub(r"\\(.)", r"\1", s)
 
 
+def _line_excerpt(raw: str) -> str:
+    limit = MAX_ERROR_LENGTH // 10
+    return repr(raw) if len(raw) <= limit else repr(raw[:limit]) + "..."
+
+
 def parse_line(line: str) -> Action | None:
     """One line -> Action. Blank lines, comments and markdown fences give None."""
     raw = line.rstrip("\n")
+    if len(raw) > MAX_LINE_LENGTH:
+        raise ParseError(f"action line too long: exceeds {MAX_LINE_LENGTH} characters")
+    shown = _line_excerpt(raw)
     s = raw.strip()
     if not s or s.startswith(("#", "```", "//")):
         return None
@@ -167,7 +142,7 @@ def parse_line(line: str) -> Action | None:
         return Action(m["verb"], target=int(m["target"]), start=(int(m["x"]), int(m["y"])), raw=raw)
     m = _LINE.match(s)
     if not m or m["verb"] not in VERBS:
-        raise ParseError(f"not an action line: {raw!r}")
+        raise ParseError(f"not an action line: {shown}")
     verb = m["verb"]
     target = int(m["target"]) if m["target"] is not None else None
     text = _unescape(m["text"]) if m["text"] is not None else None
@@ -176,19 +151,19 @@ def parse_line(line: str) -> Action | None:
     if verb == "key":
         combo = bare or text
         if not combo or target is not None:
-            raise ParseError(f"key needs a combo: {raw!r}")
+            raise ParseError(f"key needs a combo: {shown}")
         return Action("key", text=combo.lower().replace(" ", ""), raw=raw)
     if verb == "scroll":
         # Exactly one of a direction word or a #N target: "scroll down" or "scroll #12".
         if text is not None and bare is not None:
-            raise ParseError(f"scroll takes one direction, not two: {raw!r}")
+            raise ParseError(f"scroll takes one direction, not two: {shown}")
         direction = (bare or text or "").strip().lower()
         if target is not None:
             if direction or shape is not None:
-                raise ParseError(f"scroll takes a direction or #N, not both: {raw!r}")
+                raise ParseError(f"scroll takes a direction or #N, not both: {shown}")
             return Action("scroll", target=target, raw=raw)
         if not direction or shape is not None or direction not in DIRECTIONS:
-            raise ParseError(f"scroll needs one of {', '.join(DIRECTIONS)} or #N: {raw!r}")
+            raise ParseError(f"scroll needs one of {', '.join(DIRECTIONS)} or #N: {shown}")
         return Action("scroll", text=direction, raw=raw)
     if verb in ("select", "tab", "window"):
         # A bare word, never a quoted one: the syntax is exactly `select all` / `tab next` /
@@ -196,63 +171,63 @@ def parse_line(line: str) -> Action | None:
         word = (bare or "").strip().lower()
         words = {"select": SELECT_WORDS, "tab": TAB_WORDS, "window": WINDOW_WORDS}[verb]
         if target is not None or text is not None or shape is not None or word not in words:
-            raise ParseError(f"{verb} takes one of {', '.join(words)}: {raw!r}")
+            raise ParseError(f"{verb} takes one of {', '.join(words)}: {shown}")
         return Action(verb, text=word, raw=raw)
     if bare is not None:
-        raise ParseError(f"unexpected text in {raw!r}")
+        raise ParseError(f"unexpected text in {shown}")
     if verb in ("open_app", "open_url", "open_path", "confirm", "answer"):
         if not text or target is not None:
-            raise ParseError(f"{verb} needs one quoted argument: {raw!r}")
+            raise ParseError(f"{verb} needs one quoted argument: {shown}")
     elif verb == "copy":
         # Plain `copy` copies the selection; otherwise exactly one of a #N or a text.
         if target is not None and text is not None:
-            raise ParseError(f"copy takes #N or one quoted text, not both: {raw!r}")
+            raise ParseError(f"copy takes #N or one quoted text, not both: {shown}")
         if text is not None and not text:
-            raise ParseError(f"copy needs a text or #N: {raw!r}")
+            raise ParseError(f"copy needs a text or #N: {shown}")
     elif verb == "paste":
         if text is not None:
-            raise ParseError(f"paste takes no text: {raw!r}")
+            raise ParseError(f"paste takes no text: {shown}")
     elif verb == "open":
         # `open #N`: what a double click does to an item of a list (a file, a folder, a song).
         if target is None or text is not None:
-            raise ParseError(f"open needs #N: {raw!r}")
+            raise ParseError(f"open needs #N: {shown}")
     elif verb == "copy_page":
         if target is not None or text is not None:
-            raise ParseError(f"copy_page takes nothing: {raw!r}")
+            raise ParseError(f"copy_page takes nothing: {shown}")
     elif verb == "focus":
         if target is None or text is not None:
-            raise ParseError(f"focus needs #N: {raw!r}")
+            raise ParseError(f"focus needs #N: {shown}")
     elif verb == "menu":
         # `menu #N`: what a secondary click does, the element's own menu. Its items are in the
         # next screen.
         if target is None or text is not None:
-            raise ParseError(f"menu needs #N: {raw!r}")
+            raise ParseError(f"menu needs #N: {shown}")
     elif verb == "select_text":
         # `select_text "words"`: select exactly those words in the text that has the keyboard,
         # or in #N. What comes next (a key, a type, a copy) acts on them.
         if not text:
-            raise ParseError(f"select_text needs a quoted text: {raw!r}")
+            raise ParseError(f"select_text needs a quoted text: {shown}")
     elif verb == "press":
         if target is None or text is not None:
-            raise ParseError(f"press needs #N: {raw!r}")
+            raise ParseError(f"press needs #N: {shown}")
     elif verb == "type":
         if text is None:
-            raise ParseError(f"type needs a quoted text: {raw!r}")
+            raise ParseError(f"type needs a quoted text: {shown}")
     elif verb == "draw":
         if shape is None or target is None:
-            raise ParseError(f"draw needs a shape and #N: {raw!r}")
+            raise ParseError(f"draw needs a shape and #N: {shown}")
     elif verb == "note":
         # A bubble on its own, or beside an element: `note "text"` / `note #N "text"`.
         if not text:
-            raise ParseError(f"note needs a quoted text: {raw!r}")
+            raise ParseError(f"note needs a quoted text: {shown}")
     elif verb == "drag":
         # The two valid shapes are read above; anything reaching here is malformed.
-        raise ParseError(f"drag needs #A #B, #A dx dy or #A x1 y1 x2 y2: {raw!r}")
+        raise ParseError(f"drag needs #A #B, #A dx dy or #A x1 y1 x2 y2: {shown}")
     elif verb in ("done", "wait", "back", "forward", "read", "erase", "look", "long"):
         if target is not None or text is not None:
-            raise ParseError(f"{verb} takes no arguments: {raw!r}")
+            raise ParseError(f"{verb} takes no arguments: {shown}")
     if shape and verb != "draw":
-        raise ParseError(f"unexpected shape in {raw!r}")
+        raise ParseError(f"unexpected shape in {shown}")
     return Action(verb, target=target, text=text, shape=shape, raw=raw)
 
 
@@ -270,37 +245,54 @@ def parse(text: str) -> list[Action]:
 
 
 class LineStream:
-    """Feed text deltas; get the actions of each line as soon as its newline arrives.
+    """Feed text deltas; get the actions of each line as soon as its newline arrives."""
 
-    Each action carries its position among the lines of this stream, so a reply that a provider
-    sends again from its start (after a retry) repeats positions and runs once (runtime/revision.py).
-    """
-
-    def __init__(self):
-        self.buf = ""
+    def __init__(self) -> None:
+        self._line = LineBuffer()
         self.errors: list[str] = []
         self.emitted = 0
 
+    @property
+    def buf(self) -> str:
+        """The text of the unfinished line."""
+        return self._line.text
+
     def feed(self, delta: str) -> list[Action]:
-        self.buf += delta
-        out = []
-        while "\n" in self.buf:
-            line, self.buf = self.buf.split("\n", 1)
-            self._take(line, out)
+        """Consume one text delta and return the actions of the lines it completes."""
+        out: list[Action] = []
+        start = 0
+        while (newline := delta.find("\n", start)) >= 0:
+            self._append(delta, start, newline)
+            self._end_line(out)
+            start = newline + 1
+        self._append(delta, start, len(delta))
         return out
 
     def finish(self) -> list[Action]:
+        """End the stream, returning the action of its last line if it is complete."""
         out: list[Action] = []
-        line, self.buf = self.buf, ""
-        self._take(line, out)
+        self._end_line(out)
         return out
 
-    def _take(self, line: str, out: list) -> None:
+    def _append(self, delta: str, start: int, end: int) -> None:
+        if not self._line.append(delta, start, end):
+            self._record_error(f"action line too long: exceeds {MAX_LINE_LENGTH} characters")
+
+    def _end_line(self, out: list[Action]) -> None:
+        line = self._line.take_line()
+        if line is not None:
+            self._take(line, out)
+
+    def _take(self, line: str, out: list[Action]) -> None:
         try:
-            a = parse_line(line)
-        except ParseError as e:
-            self.errors.append(str(e))
+            action = parse_line(line)
+        except ParseError as error:
+            self._record_error(str(error))
             return
-        if a is not None:
-            out.append(a.at(self.emitted))
+        if action is not None:
+            out.append(action.at(self.emitted))
             self.emitted += 1
+
+    def _record_error(self, message: str) -> None:
+        if len(self.errors) < MAX_ERRORS:
+            self.errors.append(message[:MAX_ERROR_LENGTH])
