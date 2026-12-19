@@ -104,8 +104,9 @@ def test_generic_head_nouns_and_multiword_fillers_are_dropped():
     assert st("open the notes application", "en", final=True) == [(READY, 'open_app "Notes"')]
     assert st("start the music app", "en", final=True) == [(READY, 'open_app "Music"')]
     # "applications" is a folder name, not a generic head noun: the folder word still works
-    if os.path.isdir("/Applications"):
-        assert st("open the applications folder", "en", final=True) == [(READY, 'open_path "/Applications"')]
+    applications = Router(is_folder=lambda path: path == "/Applications")
+    assert [(s.status, s.line) for s in applications.parse("open the applications folder", "en", final=True)] == [
+        (READY, 'open_path "/Applications"')]
 
 
 def test_settings_aliases_a_browser_alias_and_a_spoken_domain():

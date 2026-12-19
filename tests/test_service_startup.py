@@ -106,7 +106,8 @@ def test_the_untrained_selector_warning_reaches_the_service():
     service.brain_name = "local"
     service.is_selector_trained = False
 
-    service._load_models()
+    with capacity_policy(8):
+        service._load_models()
 
     assert any("trained selector is not installed" in warning for warning in service.warnings)
 
