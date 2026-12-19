@@ -31,7 +31,56 @@ import Observation
     package var loginItem: (any LoginItem)?
     package var launchAtLogin = false
     package var canPractice: Bool { !status.isReady || status.state == .stopped }
-    package var granted: Bool { microphone && accessibility && inputMonitoring }
+    package var nativeGranted: Bool { microphone && accessibility && inputMonitoring }
+    package var granted: Bool {
+        isPermissionGranted(.microphone) && isPermissionGranted(.accessibility)
+            && isPermissionGranted(.inputMonitoring)
+    }
+    package var missingPermissions: [Permission] {
+        let kinds: [PermissionKind] = [.accessibility, .microphone, .inputMonitoring]
+        return kinds.compactMap { kind -> Permission? in
+            guard !isPermissionGranted(kind) else { return nil }
+            return Permission(kind: kind, granted: false, needsSettings: permissionNeedsSettings(kind))
+        }
+    }
+    package var permissionRelaunchHint: String {
+        if strings.spanish {
+            return "Después de cambiar un permiso en Ajustes del Sistema > Privacidad y seguridad, "
+                + "cerrá y volvé a abrir Freefall."
+        }
+        return "After changing a permission in System Settings > Privacy & Security, quit and reopen Freefall."
+    }
+
+    /// Whether the native client and the latest core check both allow a permission.
+    package func isPermissionGranted(_ kind: PermissionKind) -> Bool {
+        guard isNativelyGranted(kind) else { return false }
+        guard let access = coreAccess(for: kind) else { return true }
+        return access == .granted
+    }
+
+    /// Whether only System Settings can change the microphone.
+    package func permissionNeedsSettings(_ kind: PermissionKind) -> Bool {
+        guard kind == .microphone else { return false }
+        if !microphone && microphoneNeedsSettings { return true }
+        return coreAccess(for: .microphone) == .denied
+    }
+
+    private func isNativelyGranted(_ kind: PermissionKind) -> Bool {
+        switch kind {
+        case .microphone: microphone
+        case .accessibility: accessibility
+        case .inputMonitoring: inputMonitoring
+        }
+    }
+
+    private func coreAccess(for kind: PermissionKind) -> Permissions.Access? {
+        guard let permissions = status.permissions else { return nil }
+        switch kind {
+        case .microphone: return permissions.microphone
+        case .accessibility: return permissions.accessibility
+        case .inputMonitoring: return permissions.automation
+        }
+    }
 
     package func needsWelcome(previouslyShown: Bool) -> Bool {
         !previouslyShown || !granted
@@ -147,7 +196,7 @@ import Observation
 
     /// Wait for native approval so the headless child never caches a first-launch denial.
     package func refreshPermissions() async {
-        guard granted, connected, let session else {
+        guard nativeGranted, connected, let session else {
             checkedPermissions = false
             return
         }

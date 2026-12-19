@@ -184,9 +184,18 @@ public struct MenuModel: Sendable {
         }
     }
 
+    private static func hasMissingRequiredPermission(_ permissions: Permissions?) -> Bool {
+        guard let permissions else { return false }
+        return permissions.accessibility != .granted || permissions.microphone != .granted
+            || permissions.automation != .granted
+    }
+
     private static func activity(_ status: CoreStatus, strings: Strings) -> (String, Strings.Label) {
         if let issue = status.issue {
             return ("exclamationmark.triangle", issue == .invalidRecord ? .invalid : .disconnected)
+        }
+        if hasMissingRequiredPermission(status.permissions) {
+            return ("exclamationmark.triangle", .refresh)
         }
         switch status.state {
         case .loading: return ("hourglass", .loading)

@@ -56,19 +56,7 @@ package struct Panel: View {
 
     private var model: MenuModel { MenuModel(status, strings: strings) }
 
-    private var requests: [Permission] {
-        var missing: [Permission] = []
-        if !guide.accessibility {
-            missing.append(Permission(kind: .accessibility, granted: false, needsSettings: false))
-        }
-        if !guide.microphone {
-            missing.append(Permission(kind: .microphone, granted: false, needsSettings: guide.microphoneNeedsSettings))
-        }
-        if !guide.inputMonitoring {
-            missing.append(Permission(kind: .inputMonitoring, granted: false, needsSettings: false))
-        }
-        return missing
-    }
+    private var requests: [Permission] { guide.missingPermissions }
 
     @ViewBuilder private var missingPermissions: some View {
         if !requests.isEmpty {
@@ -76,6 +64,7 @@ package struct Panel: View {
                 ForEach(requests.indices, id: \.self) { index in
                     permissionRow(requests[index])
                 }
+                Text(guide.permissionRelaunchHint).figtree(Design.TypeSize.caption).foregroundStyle(palette.muted)
             }
         }
     }
@@ -94,7 +83,7 @@ package struct Panel: View {
     private var statusLine: String {
         if state == .downloading { return guide.progress.title }
         if let failure = guide.failure { return strings.text(failure) }
-        if status.state == .stopped && !guide.granted { return strings.text(.refresh) }
+        if !guide.granted && (status.state == .stopped || status.state == .idle) { return strings.text(.refresh) }
         if let error = status.error { return error.message }
         if state == .working, let action = status.action, let place = workingPlace(action) { return place }
         if status.state == .idle { return strings.text(.idle) }
