@@ -7,6 +7,7 @@ baseline. Word confidence is the product of the token confidences.
 from __future__ import annotations
 
 import gc
+import os
 import threading
 import time
 
@@ -15,6 +16,7 @@ import numpy as np
 from . import langid
 from .base import SR, Backend, Update
 from .bias import BiasedJoint, HotList, apply_hotword_bias, hot_words_for
+from .local import is_hugging_face_offline, resolve_model_source
 from .scripts import apply_script_mask
 
 QUANTIZATION_GROUP_SIZE = 64
@@ -48,17 +50,19 @@ class ParakeetRedecode(Backend):
         self.decode(np.zeros(SR // 2, dtype=np.float32))          # warm up
 
     def _build(self):
-        """Load the weights: the project's own packed 8-bit artifact when it is installed, else the
-        published weights reduced to `bits` exactly as the first load did."""
+        """Load the packed weights when installed, else a local model folder or the published weights."""
         folder = packed_folder(self._bits)
         if folder is not None:
             from . import packed
             model = packed.load(folder, self._bits)
-            apply_script_mask(model, self._scripts)
         else:
-            model = self._from_pretrained(self._model_id)
+            source = resolve_model_source(
+                self._model_id,
+                is_offline=is_hugging_face_offline(os.environ),
+            )
+            model = self._from_pretrained(source)
             _quantize_model(model, self._bits)
-            apply_script_mask(model, self._scripts)
+        apply_script_mask(model, self._scripts)
         self.bias_joint = apply_hotword_bias(model, self._hot, self._bonus)
         return model
 
