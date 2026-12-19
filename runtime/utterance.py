@@ -52,13 +52,17 @@ class RunningCommand:
         Returns:
             The report from `live.finish`, or the exception it raised.
         """
+        stop_flag = self._live.ex.stop
+        self._held.observe_stop(stop_flag)
         finished: Future[LiveReport] = Future()
         threading.Thread(target=_finish_into,
                          args=(finished, functools.partial(self._live.finish, command, lang, t_end)),
                          name="command", daemon=True).start()
-        stop_listener = StopListener(self._backend, self._live.long_running, self._live.ex.stop)
-        while not finished.done():
-            if not self._held.read_during_command(stop_listener, self._live.ex.stop):
-                break
-
-        return finished.result()
+        stop_listener = StopListener(self._backend, self._live.long_running, stop_flag)
+        try:
+            while not finished.done():
+                if not self._held.read_during_command(stop_listener, stop_flag):
+                    break
+            return finished.result()
+        finally:
+            self._held.observe_stop(stop_flag)
