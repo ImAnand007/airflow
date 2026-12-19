@@ -1,4 +1,4 @@
-{"type": "thread.started", "thread_id": "01a284ba-4744-7ec3-af16-72d8df63ab47"}
+{"type": "thread.started", "thread_id": "thread_placeholder_0001"}
 {"type": "turn.started"}
-{"type": "item.completed", "item": {"id": "item_0", "type": "agent_message", "text": "select all\ntype \"la casa es muy grande\"\nselect_text \"muy\"\nkey cmd+b\nkey cmd+s"}}
+{"type": "item.completed", "item": {"id": "item_placeholder_0001", "type": "agent_message", "text": "select all\ntype \"la casa es muy grande\"\nselect_text \"muy\"\nkey cmd+b\nkey cmd+s"}}
 {"type": "turn.completed", "usage": {"input_tokens": 15373, "cached_input_tokens": 0, "cache_write_input_tokens": 0, "output_tokens": 144, "reasoning_output_tokens": 115}}
