@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import os
+import threading
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 
 import yaml
 
@@ -102,12 +105,13 @@ def hot_words_for(lang: str, languages: list[str] | None) -> list[str]:
 
 
 class HotList:
-    def __init__(self, hot: HotWords, surfaces: list[tuple[str, bool]], bonus: float):
+    def __init__(self, hot: HotWords, surfaces: Sequence[tuple[str, bool]], bonus: float):
         self.hot = hot
         self.surfaces = surfaces
         self.bonus = bonus
         self.tokens = hot.interesting(surfaces)
         self._values: dict[frozenset[int], list[float]] = {}
+        self._screen_bias: dict[tuple[frozenset[int], frozenset[int]], object] = {}
 
     def values_for(self, state: frozenset[int]) -> list[float]:
         """The bonus of every token in `state`, computed once per state."""
@@ -117,6 +121,16 @@ class HotList:
             self._values[state] = values
 
         return values
+
+
+def prepare_hot_list(words: list[str], surfaces: Sequence[tuple[str, bool]], bonus: float) -> HotList | None:
+    """A hot list for one utterance (the labels on screen), its first bonus already computed."""
+    if not words:
+        return None
+
+    hot_list = HotList(HotWords(words), surfaces, bonus)
+    hot_list.values_for(frozenset())
+    return hot_list
 
 
 class BiasedJoint:
@@ -129,28 +143,27 @@ class BiasedJoint:
         self.state: frozenset[int] = frozenset()
         self.screen_state: frozenset[int] = frozenset()
         self._bias: dict[frozenset[int], object] = {}
-        self._screen_bias: dict[tuple[frozenset[int], frozenset[int]], object] = {}
+        self._lock = threading.Lock()
 
     def prepare(self, words: list[str]) -> HotList | None:
         """A hot list for one utterance (the labels on screen), its first bonus already computed."""
-        if not words:
-            return None
-
-        hot_list = HotList(HotWords(words), self.surfaces, self.bonus)
-        hot_list.values_for(frozenset())
-        return hot_list
+        return prepare_hot_list(words, self.surfaces, self.bonus)
 
     def reset(self, screen: HotList | None = None) -> None:
-        """Start a new decode with no token emitted yet, keeping the state vectors.
-
-        The vectors depend only on the state, and every re-decode of the audio heard so far walks
-        the same states again: the static ones are kept for ever, those of `screen` while it lasts.
-        """
+        """Start a new decode with no token emitted yet, keeping the static cache warm."""
         self.state = frozenset()
         self.screen_state = frozenset()
-        if screen is not self.screen:
-            self.screen = screen
-            self._screen_bias = {}
+        self.screen = screen
+
+    @contextmanager
+    def use_screen(self, screen: HotList | None) -> Iterator[None]:
+        """Serialize one decode and detach the screen when it ends, even on error."""
+        with self._lock:
+            self.reset(screen)
+            try:
+                yield
+            finally:
+                self.reset()
 
     def __call__(self, encoder_output, predictor_output):
         import mlx.core as mx
@@ -172,12 +185,12 @@ class BiasedJoint:
             return self._static_bias_for(output)
 
         key = (self.state, self.screen_state)
-        bias = self._screen_bias.get(key)
+        bias = self.screen._screen_bias.get(key)
         if bias is None:
             import mlx.core as mx
             screen_values = self._as_array(self.screen.values_for(self.screen_state), output)
             bias = mx.maximum(self._static_bias_for(output), screen_values)
-            self._screen_bias[key] = bias
+            self.screen._screen_bias[key] = bias
 
         return bias
 

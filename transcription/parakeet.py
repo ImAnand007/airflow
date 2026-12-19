@@ -1,9 +1,4 @@
-"""One multilingual model: Parakeet TDT 0.6B v3 (CC BY 4.0) through parakeet-mlx (Apache 2.0).
-
-Streaming by re-decoding: every `hop_ms` the whole audio heard so far is decoded again on the
-GPU (70-100 ms for up to 2.5 s on an M3 Pro). The same idea as Earlybird's `ParakeetRedecode`
-baseline. Word confidence is the product of the token confidences.
-"""
+"""Parakeet TDT 0.6B v3 through parakeet-mlx, re-decoding all audio heard on every hop."""
 from __future__ import annotations
 
 import gc
@@ -16,7 +11,7 @@ import numpy as np
 
 from . import langid
 from .base import SR, Backend, Update
-from .bias import BiasedJoint, HotList, apply_hotword_bias, hot_words_for
+from .bias import BiasedJoint, HotList, apply_hotword_bias, hot_words_for, prepare_hot_list
 from .local import is_complete_model_folder, is_hugging_face_offline, resolve_model_source
 from .quantize import quantize_model as _quantize_model
 from .scripts import apply_script_mask
@@ -62,6 +57,7 @@ class ParakeetRedecode(Backend):
         self.lang, self.languages = lang, languages
         self._hot = hot_words_for(lang, languages) if self._bonus else []
         self.bias_joint: BiasedJoint | None = None
+        self._surfaces: tuple[tuple[str, bool], ...] | None = None
         self.ensure()
         self._decode_with_model(np.zeros(SR // 2, dtype=np.float32))          # warm up
 
@@ -72,22 +68,26 @@ class ParakeetRedecode(Backend):
             from . import packed
             model = packed.load(folder, self._bits)
         else:
-            source = resolve_model_source(
-                self._model_id,
-                is_offline=is_hugging_face_offline(os.environ),
-            )
+            source = resolve_model_source(self._model_id, is_offline=is_hugging_face_offline(os.environ))
             model = self._from_pretrained(source)
             _quantize_model(model, self._bits)
         apply_script_mask(model, self._scripts)
-        self.bias_joint = apply_hotword_bias(model, self._hot, self._bonus)
         return model
 
-    def ensure(self):
+    def _ensure_locked(self) -> tuple[object, BiasedJoint | None]:
+        if self.model is None:
+            model = self._build()
+            bias = apply_hotword_bias(model, self._hot, self._bonus)
+            self._surfaces = None if bias is None else tuple(bias.surfaces)
+            self.bias_joint = bias
+            self.model = model
+        return self.model, self.bias_joint
+
+    def ensure(self) -> object:
         """Load the weights if they were let go, and return the model."""
         with self._lock:
-            if self.model is None:
-                self.model = self._build()
-            return self.model
+            model, _ = self._ensure_locked()
+            return model
 
     def release(self) -> bool:
         """Drop the weights and MLX's cached buffers. False when there was nothing to let go."""
@@ -95,13 +95,18 @@ class ParakeetRedecode(Backend):
             if self.model is None:
                 return False
             self.model = None
+            self.bias_joint = None
             gc.collect()
             self.mx.clear_cache()
             return True
 
     def prepare_screen_words(self, words: list[str]) -> HotList | None:
         """The labels on screen as one utterance's hot list; None when the bias is off."""
-        return None if self.bias_joint is None else self.bias_joint.prepare(words)
+        surfaces = self._surfaces
+        if surfaces is None:
+            return None
+
+        return prepare_hot_list(words, surfaces, self._bonus)
 
     def decode(self, audio: np.ndarray, screen: HotList | None = None):
         """Decode the audio so far; a completely zero window has no words."""
@@ -110,10 +115,16 @@ class ParakeetRedecode(Backend):
 
         return self._decode_with_model(audio, screen)
 
-    def _decode_with_model(self, audio: np.ndarray, screen: HotList | None = None):
-        model = self.ensure()
-        if self.bias_joint is not None:
-            self.bias_joint.reset(screen)
+    def _decode_with_model(self, audio: np.ndarray, screen: HotList | None = None) -> object:
+        with self._lock:
+            model, bias = self._ensure_locked()
+        if bias is None:
+            return self._generate(model, audio)
+
+        with bias.use_screen(screen):
+            return self._generate(model, audio)
+
+    def _generate(self, model: object, audio: np.ndarray) -> object:
         mel = self.get_logmel(self.mx.array(audio), model.preprocessor_config)
         return model.generate(mel)[0]
 
@@ -122,13 +133,7 @@ class ParakeetRedecode(Backend):
 
 
 class _Stream:
-    """Re-decode the audio heard so far on every hop.
-
-    The rolling buffer is capped at `max_seconds`, but the hop test counts absolute samples
-    (`total`), never the buffer length: once the buffer is full its length stops growing and a
-    length-based test would freeze the stream. Audio that leaves the buffer keeps its decoded
-    words as a committed prefix, so a later update is the prefix joined to the re-decode.
-    """
+    """Re-decode the audio heard so far on every hop."""
     def __init__(self, b: ParakeetRedecode):
         if b.max_samples <= 0:
             raise ValueError("max_samples must be positive")
@@ -150,9 +155,7 @@ class _Stream:
         while offset < len(chunk):
             piece_size = min(len(chunk) - offset, self.b.max_samples)
             overflow = max(0, len(self.audio) + piece_size - self.b.max_samples)
-            should_decode_before_trim = (
-                overflow > 0 and self.start + overflow > self.decoded_at
-            )
+            should_decode_before_trim = overflow > 0 and self.start + overflow > self.decoded_at
             if should_decode_before_trim:
                 updates.append(self._decode())
 
@@ -206,12 +209,7 @@ class _Stream:
         return self.last
 
     def _timed_words(self, decoded) -> list[list]:
-        """[word, confidence, start sample, end sample, timed] for each word of one decode, the samples
-        counted from the start of the stream. Parakeet TDT aligns every token to the encoder frames
-        it was emitted on (parakeet_mlx AlignedToken: start, duration, end), so a word starts where
-        its first token starts and ends where its last one ends. A token with no start of its own
-        (a model that only reports where words end) starts where the word before it ended, and the
-        word is marked as not timed."""
+        """[word, confidence, start sample, end sample, timed] for each word, samples from stream start."""
         words: list = []
         for token in (token for sentence in decoded.sentences for token in sentence.tokens):
             raw = getattr(token, "confidence", None)   # a real 0.0 is certain, not missing
@@ -247,6 +245,19 @@ class _ScreenStream(_Stream):
     def prefer(self, words: list[str]) -> None:
         """Favour these words (the labels of the window in front) for the rest of this utterance."""
         self.screen = self.b.prepare_screen_words(words)
+
+    def feed(self, chunk) -> list[Update]:
+        try:
+            return super().feed(chunk)
+        except Exception:
+            self.screen = None
+            raise
+
+    def finish(self) -> Update:
+        try:
+            return super().finish()
+        finally:
+            self.screen = None
 
     def _decode_audio(self):
         return self.b.decode(self.audio, self.screen)
