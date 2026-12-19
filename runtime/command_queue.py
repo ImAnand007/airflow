@@ -24,6 +24,7 @@ class CommandQueue:
     def __init__(self) -> None:
         self._condition = threading.Condition()
         self._jobs: deque[Command] = deque()
+        self._in_flight = 0
         self._generation = 0
         self._closed = False
 
@@ -31,6 +32,11 @@ class CommandQueue:
         """Whether no typed command is waiting."""
         with self._condition:
             return not self._jobs
+
+    def is_busy(self) -> bool:
+        """Whether a typed command is waiting or being carried out."""
+        with self._condition:
+            return bool(self._jobs) or self._in_flight > 0
 
     def put(self, text: str, lang: str) -> None:
         """Queue one command under the current cancellation generation."""
@@ -47,7 +53,9 @@ class CommandQueue:
                 self._condition.wait()
             if self._closed:
                 return None
-            return self._jobs.popleft()
+            command = self._jobs.popleft()
+            self._in_flight += 1
+            return command
 
     def work(self, execute: Callable[[str, str, int], None], report: Callable[[Exception], None]) -> None:
         """Run queued commands until close, reporting failures of still-current ones."""
@@ -64,8 +72,14 @@ class CommandQueue:
                 if self.is_current(generation):
                     report(error.with_traceback(None))
                 continue
+            finally:
+                self._complete()
+                command = None
 
-            command = None
+    def _complete(self) -> None:
+        with self._condition:
+            if self._in_flight > 0:
+                self._in_flight -= 1
 
     def cancel(self) -> int:
         """Forget every waiting command and advance the cancellation generation."""

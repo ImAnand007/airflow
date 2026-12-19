@@ -8,6 +8,7 @@ from typing import IO
 
 from . import version, wire
 from .command_queue import Command, CommandQueue, signal_stop
+from .historyclear import handle_history_clear
 from .service import HIDDEN_TEXT, mask_transcript
 from .state_events import StateEvents
 from .typed_command import COMMAND_BUSY_MESSAGE as COMMAND_BUSY_MESSAGE
@@ -248,7 +249,7 @@ class Server:
         elif isinstance(record, wire.PrivacyRemove):
             self._change_privacy(record.kind, record.value, add=False)
         elif isinstance(record, wire.HistoryClear):
-            self._send(wire.HistoryCleared(self._clear_history()))
+            self._clear_history()
         elif isinstance(record, wire.ProfileReload):
             from . import me
             me.reload()
@@ -293,15 +294,11 @@ class Server:
             return
         self._send(wire.SettingsChanged(settings))
 
-    def _clear_history(self) -> int:
-        """Forget what was learnt from past requests: plans, "again" and the decision log."""
+    def _clear_history(self) -> None:
+        """Clear history while holding the live session through the acknowledgment."""
         live = getattr(self._service, "live", None)
-        clear = getattr(live, "clear_history", None)
-        if clear is not None:
-            return clear()
-        from .history import clear_decisions
-        from .plancache import PlanCache
-        return PlanCache().clear() + clear_decisions()
+        is_busy = self._say_jobs.is_busy() or (self._service is not None and live is None)
+        handle_history_clear(live, self._send, is_busy=is_busy)
 
     def _state(self, value: str) -> wire.State:
         """A state record, with whether the front place is private and where else work goes on."""
