@@ -42,35 +42,31 @@ Ideas and work in Freefall that are intentionally deferred past the first Mac re
    same held-out set before it replaces anything. The selector's prompt is pinned by
    `tests/test_selector_prompt.py`; a new model brings its own prompt and its own pin.
 
-## Release 2: delegated tasks, faster than OpenAI Skydive
+## Release 2: delegated multi-step tasks
 
 The first release drives the screen: open, touch, type, scroll, one spoken step at a time. The
-second release should do what the OpenAI Skydive demo shows, with DeepSeek V4.1 Flash in the
-cloud as the brain, and do it faster. From that demo, in scope: answer a question about what is
-on screen ("what's going on during that review?", "what should I prioritize?"); change things
-that need several steps ("move the crit to tomorrow"); read a page and write from it (a recipe
-into a list of ingredients); carry a task across apps (a screenshot or a short screen recording
-attached to an email, with the message written for the user); multi-step shopping; edits in
-creative tools. Out of scope: sound triggers such as a finger snap. Writing code: the agent
-should know how to hand the work to specialised development tools and use them as a last resort
-rather than write code itself.
+second release should handle delegated multi-step tasks with an optional cloud planner such as
+DeepSeek V4.1 Flash, while execution stays local. Goals to validate: answer a question about
+what is on screen ("what's going on during that review?", "what should I prioritize?"); change
+things that need several steps ("move the crit to tomorrow"); read a page and write from it (a
+recipe into a list of ingredients); carry a task across apps (a screenshot or a short screen
+recording attached to an email, with the message written for the user); multi-step shopping;
+edits in creative tools. Out of scope: sound triggers such as a finger snap. Writing code: the
+agent should know how to hand the work to specialised development tools and use them as a last
+resort rather than write code itself.
 
-Where the speed has to come from, based on the sources reviewed in [RESEARCH.md](RESEARCH.md)
-section 7:
+Where the speed has to come from, as engineering goals tied to validation (see
+[RESEARCH.md](RESEARCH.md) section 7):
 
-- **The cloud plans, this Mac acts.** OpenAI Skydive pays a model round trip per step. Here the
-  planner should stream a short list of intents ("open the mail from Lia", "press the link") and
-  the local selector should ground and execute each as its line arrives (about 120 ms per
-  decision), while the planner is still writing the next one. One round trip per task, not per
-  click.
+- **The cloud plans, this Mac acts.** The planner should stream a short list of intents ("open the
+  mail from Lia", "press the link") and the local selector should ground and execute each as its
+  line arrives (about 120 ms per decision), while the planner is still writing the next one. One
+  round trip per task, not per click. Validate with time to first action and planner round count.
 - **No screenshot round trip** for what the accessibility tree already says; pixels only for what
-  it does not. A third-party teardown estimates 17x to 26x from removing that round trip rather
-  than from a faster model; its numbers are illustrative, and the reported whole-task gain is
-  about 5.5x because the app's own response time is included.
-- **Send the difference, not the screen**: after each step, only what changed in the tree, as
-  public analyses of OpenAI Skydive describe for its accessibility channel. The runtime already
-  has per-task planner conversations using `runtime/treediff.py`; confirm the token savings for
-  every supported planner.
+  it does not. Validate the latency saved on each platform.
+- **Send the difference, not the screen**: after each step, only what changed in the tree. The
+  runtime already has per-task planner conversations using `runtime/treediff.py`; confirm the
+  token savings for every supported planner.
 - **A warm, cached prefix**: instructions and screen first, the command last, so only a few tokens
   are new per call; this is already the planner prompt order. Provider route choice matters: an
   early measurement was 442 ms against 1013 ms, and later routing tests measured a 548 ms median
@@ -94,9 +90,9 @@ spend.
 
 ## Product direction
 
-The goal is to drive the Mac by voice the way OpenAI Skydive does: open a program or a page and
-use it, in one window, with the pointer visibly going to what is touched. Not a set of
-disconnected shortcuts.
+Taking inspiration from voice-driven desktop agents such as OpenAI Skydive, the goal is to drive
+the Mac by voice: open a program or a page and use it, in one window, with the pointer visibly
+going to what is touched. Not a set of disconnected shortcuts.
 
 - **Preference memory.** "Open the calendar" should open Google Calendar for someone who uses
   that instead of the Mac's Calendar. Aliases can already be taught by voice and kept on the Mac;

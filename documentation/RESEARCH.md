@@ -140,29 +140,25 @@ Planning estimate from 2026-12-16, not a quote. Actual spending is logged in [CO
 | Selector LoRA, 0.6B-2B | 1-3 GPU hours, or overnight on this Mac if MLX training fits | US$0-3 |
 | Planner while developing | US$0.15 per M input | under US$2 |
 
-## 7. OpenAI Skydive: public lessons
+## 7. Engineering goals from public lessons
 
-Read in public analyses of OpenAI Skydive; not confirmed by OpenAI and not run here.
+OpenAI Skydive is inspiration for a voice-driven desktop agent, not a source of internals to
+copy. Each design choice below is Freefall's own and is tied to a local measurement or test:
 
-- **Accessibility channel.** Skydive keeps an accessibility-tree channel next to its video: it
-  enables accessibility in Electron and Chromium apps, compresses the tree (flattens containers,
-  prunes what is not visible, ties titles to controls) and sends the model only the difference from
-  the previous tree. Physical mouse or keyboard input makes it release held keys, drop queued
-  actions and look again. It asks the system whether secure input (a password field) is active
-  before typing, turns off "double space makes a period" while it types, drops actions computed
-  for a stale screen, and times every step in 12 stages.
-- **Latency.** A step has five stages: capture, reading the context, decoding, dispatch and waiting
-  for the app. Decoding is the small one, so the reported 17x to 26x cannot come from a faster
-  model: it comes from removing the screenshot round trip. The 26x figure is a reaction time
-  (screen changed to click); on whole tasks the reported gain is about 5.5x because the app's own
-  response time is inside the measurement.
-- **Adopted here.** The accessibility-first base; tree diffs in incremental planner conversations
-  (`runtime/treediff.py`, `runtime/conversation.py`); stopping when the user touches the mouse or
-  keyboard (`runtime/takeover.py`); the system secure-input check (`runtime/secure.py`); and both
-  numbers in reporting: time to the first action and time until the command is done.
-- **Perceived frame rate.** One public analysis states that Skydive streams 30 frames per second
-  but perceives about 3 to 5 distinct frames per second. The figures were in an image and were not
-  verified; no change was made from them.
+- **Accessibility channel and tree diffs.** Prefer the accessibility tree to pixels: flatten
+  containers, prune invisible nodes, tie titles to controls, and send only what changed since the
+  previous tree. Tree diffs are used in incremental planner conversations
+  (`runtime/treediff.py`, `runtime/conversation.py`). Validate token savings and task success for
+  every supported planner before enabling by default.
+- **User takeover.** Stop when the user touches the mouse or keyboard (`runtime/takeover.py`).
+  Validate with competing-input tests.
+- **Secure input.** Ask the system whether secure input is active before typing
+  (`runtime/secure.py`). Validate with deny-path tests and fake hosts.
+- **Stale actions.** Drop actions computed for a screen that has since changed. Validate with
+  stale-snapshot tests.
+- **Latency reporting.** Measure time to the first action and time until the command is done
+  separately, including the app's own response time. Validate with the benchmark suite on each
+  platform rather than with cross-product speed ratios.
 
 ## 8. What the first human recordings showed (2026-12-16)
 

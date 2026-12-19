@@ -8,13 +8,11 @@ measurements and open work live in those documents and in [AUDIT.md](AUDIT.md).
 
 ## 0. Summary for a five-minute decision
 
-- **Reference point.** OpenAI Skydive is the clearest public reference for a voice-driven desktop
-  agent, and the comparison below is meant as inspiration, not as a clone target. As reported in
-  December 2026, it launched on 14 December inside ChatGPT for Mac (macOS 26+, Apple Silicon), uses
-  a cloud model (GPT-6.1 Terra as reported) with live video and voice, starts at US$100 per month,
-  is not offered in the EEA, United Kingdom or Switzerland on Pro plans, and has no documented
-  Spanish support.
-- **Where Freefall wins, in order of strength:**
+- **Reference point.** OpenAI Skydive is public inspiration for the category of a voice-driven
+  desktop agent. Freefall is independent and follows its own architecture and constraints. This
+  strategy focuses on Freefall's local, multilingual and cross-platform path; product claims are
+  goals to validate unless marked as current in [NEXT.md](NEXT.md) or [AUDIT.md](AUDIT.md).
+- **Freefall's goals, in order of strength:**
   1. **Truly local and free.** No audio or video leaves the machine on the local path, no weekly
      quota, modest hardware, and macOS, Windows and Linux.
   2. **Multilingual as a first-class citizen.** Rioplatense Spanish, Spain Spanish and English
@@ -37,33 +35,30 @@ measurements and open work live in those documents and in [AUDIT.md](AUDIT.md).
 - **Swarms do not contradict "local" if they are optional.** One local instance is the product;
   many instances in virtual machines are a QA and bulk-automation tool for teams, sold separately.
 
-## 1. Reference point: OpenAI Skydive (December 2026)
+## 1. Reference point and validation goals
 
-Claims about OpenAI Skydive below are as reported in public material available at the time and
-should be re-verified before external use.
+OpenAI Skydive is inspiration for the product category, not a specification or a comparison
+target. Freefall does not base its design on public claims about another product's internals,
+pricing or availability. Each goal below is tied to local measurements and validation.
 
-| Dimension | Reported reality | Freefall opportunity |
+| Goal | Freefall approach | Validation |
 |---|---|---|
-| Scope | ChatGPT app for macOS 26+, Apple Silicon; Windows "soon" | Mac Intel, Windows, Linux and 8 GB machines (cross-platform planned) |
-| Model | GPT-6.1 Terra (as reported) in the cloud with continuous desktop video and audio | Pixels and audio stay on the machine; zero marginal cost on the local path |
-| Price | Pro US$100/200/500 per month; Business Premium US$100 per user; credits per second; 5-25 hours per week by plan | Free local core; no quota; paid tiers optional (proposed) |
-| Countries | Pro outside EEA/UK/CH; Spain excluded; Business Premium available globally | Worldwide, including Spain and Latin America, with local payment methods (planned) |
-| Languages | No documented Spanish voice or commands; documentation in English only | `es` pack with voseo, tuteo and infinitives, `es-AR`/`es-ES`, phrase-level language switching |
-| Speed | Vendor reports 17x/26x faster than prior computer use and OSWorld 2.1 around 2 minutes versus around 11 minutes | Measured local baseline: rules avoid models, selector decisions around 101 ms on an M3 Pro, speech updates 84-88 ms; page waits and fallback dominate |
-| Safety | Reported pause before send/delete, but not before submitting a form or approving a purchase; no per-app blocklist or audit logs | Deterministic safety gate outside the model, confirmation tied to the exact action, local audit trail (planned), consent and private lists (in progress) |
-| Privacy | Video and audio are not stored but are transmitted; enterprise reviewers cite this as a blocker | Audit-friendly open source, no telemetry, explicit egress; private apps and sites stay local |
-| Experience | Fast and slow modes, custom cursor, "show me where", on-screen drawing, interruptible | "Show me how" overlay and arrows, undo, honest background mode (planned) |
-| Cost | Reported weekly quotas consumed quickly; background listening consumes quota | Predictable cost: US$0 on the local path |
+| Local first | Pixels, audio and transcripts stay on the machine on the local path; cloud is explicit and opt-in | Privacy tests and egress review against [PRIVACY.md](PRIVACY.md) |
+| Cross-platform | One contract layer for accessibility, capture, input and secure fields; macOS first, Windows and Linux planned | Fake-backend tests on all three platforms and a task suite per OS |
+| Predictable cost | Rules and local models handle the main path; no quota on local use | Measured cost per task, local against opt-in cloud |
+| Multilingual | Language packs with voseo, tuteo, infinitives and regional variants | Word error rate and rule agreement per language and variant |
+| Visible trust | Deterministic safety gate, confirmation bound to the exact action, planned audit and undo | Adversarial safety tests and per-effect confirmation cases |
+| Honest experience | "Show me how" assist, interruptible speech and honest background limits | Task completion, human interventions and p95 latency on each platform |
 
-**Conclusion.** Freefall does not need to beat a frontier model. It wins on what a cloud-first
-product cannot be: local, inexpensive, universal, multilingual, auditable and reliable.
+The goal is not to match another product feature by feature, but to make the local path reliable
+end to end and to publish the measurements that show it.
 
 ### 1.1 Market context
 
 - Desktop agents and "record everything" products validate demand, but recording alone has not
   sustained consumer businesses. Value lies in completing tasks and saving hours.
-- Cloud computer-use products across major vendors validate the category and leave room for a
-  local, private, multilingual and modest-hardware alternative.
+- The category is established; Freefall's room is a local, private, multilingual and
+  modest-hardware alternative.
 - Investors fund computer-use projects, but the space is crowded with generic cloud agents.
   Differentiation has to be local, private or vertical.
 - The Latin American SaaS market is large and AI adoption is growing, but do not build a pitch on
@@ -106,8 +101,7 @@ screen forever". It is the local, multilingual operating system for repetitive d
 
 ### 3.1 Speed: one cloud round trip per task, not per click
 
-OpenAI Skydive reportedly pays a video round trip per step. Freefall's architecture can avoid
-that if it is finished:
+Freefall's architecture aims to reduce model round trips per task if it can be finished:
 
 - **Rules without a model** (`runtime/fast.py`): app, folder and site opens are common tasks
   resolved without inference. Grow rule coverage and publish real measurements from the end of
@@ -137,10 +131,10 @@ that if it is finished:
 
 | Feature | Concrete design | Why it matters |
 |---|---|---|
-| Risk classification | `runtime/safety.py` classifies the real effect (read, write, submit, delete, pay, terminal, secure field) using app and focus context; a three-color UI makes it visible (planned) | OpenAI Skydive reportedly pauses before send/delete but not before forms or purchases; Freefall treats every risky effect through the gate |
+| Risk classification | `runtime/safety.py` classifies the real effect (read, write, submit, delete, pay, terminal, secure field) using app and focus context; a three-color UI makes it visible (planned) | Every risky effect passes through the rules gate, never a model |
 | Exact approval | Dialog naming recipient, subject, body or amount; consent bound to the action state and invalidated if the target changes; refusal ends the request | Prevents transferable approval and stale consent; hardening tracked in [AUDIT.md](AUDIT.md) |
-| Undo (planned) | Restore point before each action: file snapshot when possible, form text, inverse action where the app offers one; visible "undo last" stack | No mainstream consumer agent has solved it; strong demo and safety story |
-| Local audit trail (planned) | Encrypted SQLite database (key in Keychain, DPAPI or secret-service), per-action record with optional capture, reason and outcome, configurable retention and audit export | Enterprises and regulated sectors need it; cloud-first products do not offer it |
+| Undo (planned) | Restore point before each action: file snapshot when possible, form text, inverse action where the app offers one; visible "undo last" stack | Validate restore-point and inverse-action behavior with fake backends and a clear demo |
+| Local audit trail (planned) | Encrypted SQLite database (key in Keychain, DPAPI or secret-service), per-action record with optional capture, reason and outcome, configurable retention and audit export | Useful for enterprises and regulated sectors; validate encryption, retention and export tests |
 | Prompt-injection defense | Screen text and AX labels are data, never instructions: structural separation, only user voice and keyboard express intent, restricted verbs and IDs, abstain on uncertain context | Visual injection is a documented attack; this is a category requirement |
 | Secure fields | Detect password and secure fields on all three platforms; blur cards before capture or model use; never store sensitive input | Demonstrable privacy and compliance |
 
@@ -161,7 +155,7 @@ that if it is finished:
 then say "enter client X's invoice" and Freefall runs it on the desktop, asking for confirmation
 before issuing the invoice.
 
-### 3.4 Multilingual support: the moat OpenAI Skydive is unlikely to build
+### 3.4 Multilingual support from language packs
 
 - **Data.** The existing 51 single-speaker Spanish recordings are evaluation-only (around 13.4%
   word error rate and 88% rule agreement after language fixes, not a population estimate). A
@@ -415,7 +409,7 @@ the first paying customer. Validate willingness to pay with 20-30 interviews bef
 - Percentage of commands resolved without a model and Routes executed without cloud.
 - Human interventions per 100 runs; unsafe attempts blocked.
 - Weekly active Routes per user; estimated time saved.
-- Cost per task (local near US$0) versus cloud credits (OpenAI Skydive).
+- Cost per task on the local path (near US$0) versus any opt-in cloud fallback.
 - Four-week retention and referrals in Latin America; time from demo to first repeated voice task.
 
 ## 8. Strategic roadmap (90 days, 6 months, 12 months)
@@ -466,8 +460,8 @@ enterprise services.
 
 | Risk | Early signal | Mitigation |
 |---|---|---|
-| OpenAI adds Windows, more languages and lower prices | Roadmap announcements | Differentiation is not only price: local and auditable privacy, voice Routes, Latin America, modest hardware; build community and multilingual data quickly |
-| Other local agents copy features | Releases from competing local agents | Execution speed, language quality, local Routes and safety; open the Route format as a standard |
+| Cloud-first alternatives add platforms, more languages or lower pricing | Roadmap announcements | Focus on local and auditable privacy, voice Routes, Latin America and modest hardware; build community and multilingual data quickly |
+| Other local agents add similar features | Feature overlap in the local-agent space | Execution speed, language quality, local Routes and safety; open the Route format as a standard |
 | "Local" is slow or does not run on 8 GB | p95 over 5 s on CPU | 2B/UI-Venus models, window cropping, native OCR, rules-and-accessibility-only mode, per-hardware benchmark suite |
 | Wayland/macOS block silent control | Portals denied | Be honest: silent mode through accessibility actions, isolation through VMs/Xvfb, clear per-compositor guide |
 | Subscription fallback prohibited by terms | Policy changes from Anthropic or OpenAI | Decoupled adapter, own API keys as default, never credentials; review quarterly |
@@ -491,7 +485,7 @@ enterprise services.
 
 ## External references (consulted 2026-12-16)
 
-**OpenAI Skydive (inspiration and comparison):**
+**OpenAI Skydive (inspiration):**
 
 - https://openai.com/index/meet-skydive/
 - https://help.openai.com/articles/20001745
