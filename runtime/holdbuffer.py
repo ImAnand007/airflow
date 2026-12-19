@@ -4,10 +4,11 @@ from collections import deque
 from collections.abc import Callable, Iterable, Iterator
 from typing import Protocol
 
-from .audio import capture_time, unstamped
+from .audio import MAX_QUEUED_CHUNKS, capture_time, unstamped
 from .audio_stop import StopMark, StopTracker, capture_stop
 from .heldmic import capture_ownership, capture_press
 from .holdstate import HoldPress
+from .replay_gap import ReplayGap
 
 HeardChunk = tuple[float | None, object, bool | None, int | None, HoldPress | None]
 
@@ -32,6 +33,7 @@ class HoldBuffer:
         self._stop_tracker = StopTracker()
         self._last_stop_mark: StopMark | None = None
         self._failure: BaseException | None = None
+        self._gap_recovery: ReplayGap | None = None
 
     @property
     def current_stop_mark(self) -> StopMark | None:
@@ -58,7 +60,11 @@ class HoldBuffer:
                 return
 
             self._last_stop_mark = None
-            yield self._read(raw)
+            heard = self._read(raw)
+            if self._discard_for_gap(heard):
+                continue
+
+            yield heard
 
     def observe_stop(self, stop_flag: StopSetting) -> None:
         """Discard buffered chunks when the stop flag changes."""
@@ -83,15 +89,74 @@ class HoldBuffer:
         mark = capture_stop(stop_flag)
         self._track_stop(stop_flag)
         heard = self._read(raw)
-        if stop_listener.hear(heard[1], heard[2]):
-            self._track_stop(stop_flag)
+        is_heard_for_stop = stop_listener.hear(heard[1], heard[2])
+        has_just_stopped = self._track_stop(stop_flag)
+        if is_heard_for_stop or has_just_stopped:
+            self._update_gap_recovery(heard)
             return True
 
-        if self._track_stop(stop_flag):
+        if self._gap_recovery is not None:
+            self._update_gap_recovery(heard)
+            return True
+
+        if len(self._held_back) >= MAX_QUEUED_CHUNKS:
+            self._handle_overflow(heard, mark)
             return True
 
         self._held_back.append((heard, mark))
         return True
+
+    def _discard_for_gap(self, heard: HeardChunk) -> bool:
+        if self._gap_recovery is None:
+            return False
+
+        self._update_gap_recovery(heard)
+        return True
+
+    def _update_gap_recovery(self, heard: HeardChunk) -> None:
+        if self._gap_recovery is None:
+            return
+
+        if self._gap_recovery.is_safe_boundary(heard[1], heard[2]):
+            self._gap_recovery = None
+
+    def _handle_overflow(self, heard: HeardChunk, mark: StopMark) -> None:
+        fresh, detector, has_boundary = self._split_after_last_boundary()
+        if detector.is_safe_boundary(heard[1], heard[2]):
+            self._held_back.clear()
+            return
+
+        if has_boundary:
+            fresh.append((heard, mark))
+            self._held_back = deque(fresh[-MAX_QUEUED_CHUNKS:])
+            return
+
+        self._held_back.clear()
+        self._gap_recovery = detector
+
+    def _split_after_last_boundary(self) -> tuple[list[tuple[HeardChunk, StopMark]], ReplayGap, bool]:
+        detector = ReplayGap(self._is_hold)
+        fresh: list[tuple[HeardChunk, StopMark]] = []
+        has_boundary = False
+        for buffered in self._held_back:
+            detector, is_boundary = self._scan_buffered(buffered, detector, fresh)
+            has_boundary = has_boundary or is_boundary
+
+        return fresh, detector, has_boundary
+
+    def _scan_buffered(
+        self,
+        buffered: tuple[HeardChunk, StopMark],
+        detector: ReplayGap,
+        fresh: list[tuple[HeardChunk, StopMark]],
+    ) -> tuple[ReplayGap, bool]:
+        heard, mark = buffered
+        if not detector.is_safe_boundary(heard[1], heard[2]):
+            fresh.append((heard, mark))
+            return detector, False
+
+        fresh.clear()
+        return ReplayGap(self._is_hold), True
 
     def _track_stop(self, stop_flag: StopSetting) -> bool:
         has_just_stopped = self._stop_tracker.observe(stop_flag)
