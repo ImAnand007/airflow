@@ -208,6 +208,7 @@ class LiveCommand:
         self._close_sight()
         self.picture_request.close()
         self.drafter.drop()
+        self.local_drafts.reset()
         self._preparation.invalidate()
         for future in list(self._pending):
             future.cancel()
@@ -1854,16 +1855,23 @@ class LiveCommand:
             self.draft_ticket = ticket
             self._spare_connection()
 
-    def _ask_selector(self, step, lang: str) -> list:
+    def _ask_selector(self, step, lang: str, generation: int) -> list:
         """The local selector's answer for one clause, decided on the screen read when speech began.
         The lock keeps it from running at the same time as the selector's own priming on its thread
-        (runtime/live.py: `_prime_later`): that priming also runs on the model's backend."""
+        (runtime/live.py: `_prime_later`): that priming also runs on the model's backend. A request
+        that waited for the lock is dropped when its utterance generation is no longer current."""
         brain = self.session.brain
         try:
             with self._selector_lock:
+                if not self.local_drafts.is_current(generation):
+                    return []
+                with self._context_lock:
+                    snap = self.pre_snap
+                if snap is None or not self.local_drafts.is_current(generation):
+                    return []
                 if hasattr(brain, "min_confidence"):
                     brain.min_confidence = self._selector_confidence(step)
-                return list(brain.plan(lang, step.text, self.pre_snap, []))
+                return list(brain.plan(lang, step.text, snap, []))
         except Exception:  # noqa: BLE001  a selector that fails is no answer, never a reason to stop listening
             return []
 

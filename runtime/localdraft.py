@@ -152,7 +152,7 @@ class Host(Protocol):
 
     def _clause_forbid(self, step: Step) -> tuple: ...
 
-    def _ask_selector(self, step: Step, language: str) -> list: ...
+    def _ask_selector(self, step: Step, language: str, generation: int) -> list: ...
 
 
 class LocalDrafts:
@@ -209,13 +209,13 @@ class LocalDrafts:
                 self._lock.notify_all()
 
     def _ask_and_keep(self, step: Step, language: str, key: str, generation: int) -> None:
-        if not self._current(generation):
+        if not self.is_current(generation):
             return
         with self._inference:
-            if not self._current(generation):
+            if not self.is_current(generation):
                 return
-            lines = self._host._ask_selector(step, language)
-        if not self._current(generation) or not self._still_wanted() or not self._would_run(step, lines):
+            lines = self._host._ask_selector(step, language, generation)
+        if not self.is_current(generation) or not self._still_wanted() or not self._would_run(step, lines):
             return
         self._keep(key, step, language, lines, generation)
 
@@ -230,7 +230,8 @@ class LocalDrafts:
                 return
             self._kept[key] = LocalDraft(step.text, language, tuple(lines))
 
-    def _current(self, generation: int) -> bool:
+    def is_current(self, generation: int) -> bool:
+        """Whether `generation` is still the current utterance's draft generation."""
         with self._lock:
             return generation == self._generation
 
