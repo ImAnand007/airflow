@@ -140,6 +140,35 @@ def test_validate_entries_returns_the_uncompressed_byte_total(tmp_path: Path) ->
     assert total == sum(len(content) for content, _ in files.values())
 
 
+def test_validate_entries_rejects_an_optional_model_with_only_empty_regular_files(tmp_path: Path) -> None:
+    files = {"model.bin": (b"", REGULAR), "README": (b"", REGULAR)}
+    path = tmp_path / "optional.tar.xz"
+    path.write_bytes(archive_bytes(files))
+
+    with pytest.raises(ValueError, match="zero uncompressed bytes"):
+        validate_entries(path, "models/whisper")
+
+
+def test_validate_entries_preserves_the_empty_required_file_diagnostic(tmp_path: Path) -> None:
+    files = archive_files("models/selector")
+    files["config.json"] = (b"", REGULAR)
+    path = tmp_path / "selector.tar.xz"
+    path.write_bytes(archive_bytes(files))
+
+    with pytest.raises(ValueError, match="models/selector archive has an empty config.json"):
+        validate_entries(path, "models/selector")
+
+
+def test_validate_entries_accepts_a_mixed_archive_with_an_empty_extra_file(tmp_path: Path) -> None:
+    files = {"model.bin": (b"weights", REGULAR), "README": (b"", REGULAR)}
+    path = tmp_path / "mixed.tar.xz"
+    path.write_bytes(archive_bytes(files))
+
+    total = validate_entries(path, "models/whisper")
+
+    assert total == len(b"weights")
+
+
 def test_stage_payload_returns_sizes_for_every_declared_destination(payload: PayloadFixture) -> None:
     destination = payload.root / "staged"
 

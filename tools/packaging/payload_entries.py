@@ -121,6 +121,8 @@ class ArchiveScan:
             raise ValueError("archive contains no files")
         self._check_symlinks()
         self._check_required()
+        if self.uncompressed_bytes == 0:
+            raise ValueError("archive has zero uncompressed bytes")
 
     def _check_symlinks(self) -> None:
         for name, target in self.symlinks.items():
