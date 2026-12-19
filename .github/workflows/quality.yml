@@ -18,6 +18,8 @@ jobs:
     name: quality
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      ACTIONLINT_VERSION: v1.7.12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,10 +30,33 @@ jobs:
         with:
           version: "0.17.8"
           args: check
+      - name: Restore the actionlint build cache
+        id: actionlint-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/actionlint-go-mod
+            ${{ runner.temp }}/actionlint-go-build
+          key: actionlint-${{ runner.os }}-${{ runner.arch }}-${{ env.ACTIONLINT_VERSION }}
       - name: Check the workflow files
+        env:
+          GOMODCACHE: ${{ runner.temp }}/actionlint-go-mod
+          GOCACHE: ${{ runner.temp }}/actionlint-go-build
         run: |
-          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          go install github.com/rhysd/actionlint/cmd/actionlint@"$ACTIONLINT_VERSION"
           "$(go env GOPATH)/bin/actionlint"
+      - name: Save the actionlint build cache
+        if: >-
+          github.repository == 'galfrevn/frx' &&
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          steps.actionlint-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/actionlint-go-mod
+            ${{ runner.temp }}/actionlint-go-build
+          key: actionlint-${{ runner.os }}-${{ runner.arch }}-${{ env.ACTIONLINT_VERSION }}
       - name: Check links
         run: python3 tools/checks/links.py
       - name: Check whitespace in pull requests
