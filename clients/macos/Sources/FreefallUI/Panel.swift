@@ -41,7 +41,8 @@ package struct Panel: View {
                 VStack(spacing: 0) {
                     row(.language, strings.name(settings.language), tab: 0)
                     row(.planner, guide.accountTitle(guide.selectedPlanner), tab: 1)
-                    row(.key, strings.name(settings.holdKey), tab: 0)
+                    row(.activation, strings.name(settings.activation), tab: 0,
+                        detail: strings.activationDetail(settings))
                 }
                 divider
                 switches(settings)
@@ -223,16 +224,21 @@ package struct Panel: View {
                 palette.shade.opacity(Design.Alpha.recessed), in: RoundedRectangle(cornerRadius: Design.cardRadius))
     }
 
-    private func row(_ label: Strings.Label, _ selection: String, tab: Int) -> some View {
+    private func row(_ label: Strings.Label, _ selection: String, tab: Int, detail: String? = nil) -> some View {
         Button {
             guide.tab = tab
             guide.showSettings?()
         } label: {
-            HStack(spacing: Design.Space.compact) {
-                Text(strings.text(label))
-                Spacer()
-                Text(selection).foregroundStyle(palette.muted)
-                Glyph.chevron.foregroundStyle(palette.muted)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: Design.Space.compact) {
+                    Text(strings.text(label))
+                    Spacer()
+                    Text(selection).foregroundStyle(palette.muted)
+                    Glyph.chevron.foregroundStyle(palette.muted)
+                }
+                if let detail {
+                    Text(detail).figtree(Design.TypeSize.caption).foregroundStyle(palette.muted).lineLimit(1)
+                }
             }.figtree(Design.TypeSize.row).frame(minHeight: Design.menuRowHeight).contentShape(Rectangle())
         }
     }
@@ -268,5 +274,15 @@ package struct Panel: View {
                 Spacer(minLength: 0)
             }.figtree(Design.TypeSize.row).frame(minHeight: Design.menuRowHeight).contentShape(Rectangle())
         }
+    }
+}
+
+extension Strings {
+    func activationDetail(_ settings: FreefallProtocol.Settings) -> String {
+        let destination = "\(text(.settings)) > \(copy(.general))"
+        let action = settings.activation == .hold
+            ? text(.holdHint(name(settings.holdKey)))
+            : (spanish ? "Escucha continua" : "Listening continuously")
+        return "\(action) · \(destination)"
     }
 }
