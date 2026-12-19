@@ -75,7 +75,7 @@ const en: Record<Graph["id"], Words> = {
       fast: ["rules · local model", "decided on your mac using control names"],
       press: ["pressed", "first rule action 41 ms live (81 ms offline) after speech ends · selector decision 0.1 s, 0.34 s to act after speech ends (live median)"],
       bare: ["nothing has a name", "a whiteboard, a canvas, a window that is one picture"],
-      written: ["it has words on it", "a drawn button that says Pause, a box that says Voz"],
+      written: ["it has words on it", "a drawn button that says Pause, a box that says Voice"],
       read: ["read on your mac", "your mac reads a 1512 x 784 surface in 65 ms and clicks the match · 0.12 s after the instruction on the drawn-buttons test page"],
       picture: ["one picture", "with Look on in content mode, API and gateway planners that accept images can receive one screenshot per turn when names are missing or it asks to look · up to 16 per request; subscriptions stay text-only"],
       planner: ["planner", "it reads a place off the picture · first line in about 0.6 s in limited tests (not a guarantee)"],
