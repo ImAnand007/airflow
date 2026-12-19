@@ -169,7 +169,7 @@ class ArchiveScan:
             raise ValueError(f"{archive_label} archive has an empty {required}")
 
 
-def validate_entries(path: Path, destination: str) -> None:
+def validate_entries(path: Path, destination: str) -> int:
     """Validate a payload archive's entries without extracting them.
 
     Caps are 100000 members, 4 GiB uncompressed, 1024-byte paths, 255-byte components and 1 MiB of
@@ -178,6 +178,9 @@ def validate_entries(path: Path, destination: str) -> None:
     Args:
         path: Path of the .tar.xz archive to inspect.
         destination: Payload destination such as runtime, core or models/<slug>.
+
+    Returns:
+        Total uncompressed bytes of the archive entries.
 
     Raises:
         ValueError: If the archive is invalid, unsafe or incomplete.
@@ -197,6 +200,7 @@ def validate_entries(path: Path, destination: str) -> None:
         raise ValueError("invalid or malformed .tar.xz archive") from error
 
     scan.finish()
+    return scan.uncompressed_bytes
 
 
 def _validate_destination(destination: str) -> None:

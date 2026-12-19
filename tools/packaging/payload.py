@@ -21,6 +21,7 @@ STREAM_BLOCK_BYTES = 1 << 20
 ARCHIVE_KIND = "archive"
 MODEL_DESTINATION_PREFIX = "models/"
 REQUIRED_DESTINATIONS = frozenset({"runtime", "core", "models/selector", "models/prefilter", "models/stt"})
+STAGED_DIRECTORY_MODE, STAGED_FILE_MODE = 0o755, 0o644
 DOCUMENT_KEYS = frozenset({"version", "release", "items"})
 ARCHIVE_KEYS = frozenset({"id", "kind", "url", "sha256", "bytes", "unpack_to", "required", "title"})
 TITLE_LANGUAGES = ("es", "en")
@@ -48,22 +49,26 @@ def validate_payload(source: Path, release: str) -> None:
         validate_entries(archive_path, archive.destination)
 
 
-def stage_payload(source: Path, destination: Path, release: str) -> None:
-    """Copy manifest.json and declared archives into a fresh destination."""
+def stage_payload(source: Path, destination: Path, release: str) -> dict[str, int]:
+    """Copy manifest.json and declared archives into a fresh destination and return bytes by destination."""
     raw_manifest = _read_manifest(source)
     archives = _validate_manifest(raw_manifest, release)
     _ensure_fresh_destination(destination)
     staging_directory = _make_staging_directory(destination)
+    sizes: dict[str, int] = {}
     try:
         (staging_directory / MANIFEST_NAME).write_bytes(raw_manifest)
         for archive in archives:
             _copy_archive(source, staging_directory, archive)
-            validate_entries(staging_directory / archive.archive_name, archive.destination)
+            sizes[archive.destination] = validate_entries(
+                staging_directory / archive.archive_name, archive.destination)
         _ensure_fresh_destination(destination)
+        _finalize_staging_permissions(staging_directory, archives)
         os.rename(staging_directory, destination)
     except Exception:
         shutil.rmtree(staging_directory)
         raise
+    return sizes
 
 
 def _read_manifest(source: Path) -> bytes:
@@ -178,8 +183,7 @@ def _is_supported_destination(destination: str) -> bool:
         return True
     if not destination.startswith(MODEL_DESTINATION_PREFIX):
         return False
-    slug = destination[len(MODEL_DESTINATION_PREFIX):]
-    return SLUG_PATTERN.fullmatch(slug) is not None
+    return SLUG_PATTERN.fullmatch(destination[len(MODEL_DESTINATION_PREFIX):]) is not None
 
 
 def _validate_title(raw: object, field: str) -> None:
@@ -200,9 +204,10 @@ def _validate_archive_collection(archives: tuple[Archive, ...]) -> None:
         _remember_unique(archive_names, archive.archive_name, "archive name")
         _remember_unique(destinations, archive.destination, "destination")
     present = {archive.destination for archive in archives if archive.is_required}
-    missing = REQUIRED_DESTINATIONS - present
-    if missing:
-        raise ValueError("missing required archives: " + ", ".join(sorted(missing)))
+    if present != REQUIRED_DESTINATIONS:
+        raise ValueError(
+            f"missing required archives: {sorted(REQUIRED_DESTINATIONS - present)}, "
+            f"unexpected required archives: {sorted(present - REQUIRED_DESTINATIONS)}")
     if sum(archive.declared_bytes for archive in archives) > MAXIMUM_INT64:
         raise ValueError("manifest archive bytes exceed Int64")
 
@@ -287,3 +292,9 @@ def _make_staging_directory(destination: Path) -> Path:
         return Path(tempfile.mkdtemp(prefix=f".{destination.name}.", dir=destination.parent))
     except OSError as error:
         raise ValueError("cannot create staging directory") from error
+
+
+def _finalize_staging_permissions(staging_directory: Path, archives: tuple[Archive, ...]) -> None:
+    for name in (MANIFEST_NAME, *(archive.archive_name for archive in archives)):
+        os.chmod(staging_directory / name, STAGED_FILE_MODE)
+    os.chmod(staging_directory, STAGED_DIRECTORY_MODE)

@@ -4,6 +4,11 @@ import Observation
 protocol SetupSource: Sendable {
     func manifest() async throws -> Manifest
     func fetch(_ item: Manifest.Item, to destination: URL, progress: @Sendable (Phase) async -> Void) async throws
+    func unpackedSizes() async throws -> [String: Int64]?
+}
+
+extension SetupSource {
+    func unpackedSizes() async throws -> [String: Int64]? { nil }
 }
 
 extension Fetcher: SetupSource {}
@@ -29,6 +34,7 @@ extension Fetcher: SetupSource {}
     private var task: Task<Void, Never>?
     private var extras: Set<String>?
     private var selected: [Transfer] { transfers.filter { includes($0.item) } }
+    private var payloadSizes: [String: Int64] = [:]
     private var rate = Rate()
     private var lastUpdate = ContinuousClock.now
     var capacity: (URL) throws -> Int64 = { root in
@@ -152,6 +158,7 @@ extension Fetcher: SetupSource {}
             let ordered = items.filter(\.required) + items.filter { !$0.required }
             transfers = ordered.map { Transfer(item: $0) }
         }
+        payloadSizes = hasBundledPayload ? try await origin.unpackedSizes() ?? [:] : [:]
         let recorded = try installer.installed()
         extras?.formUnion(recorded.keys)
         current = nil
@@ -177,8 +184,10 @@ extension Fetcher: SetupSource {}
         }
         guard let first = pending.first else { return }
         current = first
-        let needed = pending.reduce(Int64.zero) { $0 + remainingBytes(transfers[$1]) }
-        let missing = needed - (try capacity(installer.root))
+        let needed = pending.reduce(Int64.zero) { total, index in
+            addingClamped(total, preflightBytes(transfers[index]))
+        }
+        let missing = spaceShortfall(needed, capacity: try capacity(installer.root))
         if missing > 0 { throw SetupIssue.space(missing) }
 
         for index in pending {
@@ -191,6 +200,26 @@ extension Fetcher: SetupSource {}
     private func remainingBytes(_ transfer: Transfer) -> Int64 {
         if hasBundledPayload { return transfer.item.bytes }
         return transfer.item.bytes - transfer.bytes
+    }
+
+    private func preflightBytes(_ transfer: Transfer) -> Int64 {
+        let compressed = remainingBytes(transfer)
+        guard hasBundledPayload, let uncompressed = payloadSizes[transfer.item.unpackTo] else {
+            return compressed
+        }
+
+        return addingClamped(compressed, uncompressed)
+    }
+
+    private func addingClamped(_ first: Int64, _ second: Int64) -> Int64 {
+        let (sum, overflow) = first.addingReportingOverflow(second)
+        return overflow ? Int64.max : sum
+    }
+
+    private func spaceShortfall(_ needed: Int64, capacity: Int64) -> Int64 {
+        guard needed > capacity else { return 0 }
+        let (difference, overflow) = needed.subtractingReportingOverflow(capacity)
+        return overflow ? Int64.max : difference
     }
 
     private func download(_ index: Int, using origin: any SetupSource) async throws {

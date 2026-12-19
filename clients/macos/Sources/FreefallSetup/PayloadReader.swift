@@ -11,6 +11,7 @@ struct PayloadReader: SetupSource {
     ]
     private static let archiveNameCharacters: Set<Character> =
         Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._+-")
+    private static let sizesFilename = "sizes.json"
     private static let manifestByteLimit = 1024 * 1024
     private static let chunkSize = 64 * 1024
     private static let temporaryAttempts = 8
@@ -36,6 +37,16 @@ struct PayloadReader: SetupSource {
         try validate(decoded)
 
         return decoded
+    }
+
+    func unpackedSizes() async throws -> [String: Int64]? {
+        try Task.checkCancellation()
+        let manifest = try await manifest()
+        let root = try openRoot(failure: .manifest)
+        defer { _ = close(root) }
+
+        guard let data = try readSizesData(root: root) else { return nil }
+        return try PayloadSizes.decode(data, for: manifest)
     }
 
     func fetch(_ item: Manifest.Item, to destination: URL,
@@ -119,6 +130,24 @@ struct PayloadReader: SetupSource {
         }
 
         return try readLimited(descriptor, limit: Self.manifestByteLimit, failure: .manifest)
+    }
+
+    private func readSizesData(root: Int32) throws -> Data? {
+        let descriptor = openat(root, Self.sizesFilename,
+                                O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        guard descriptor >= 0 else {
+            guard errno == ENOENT else { throw SetupIssue.manifest }
+            return nil
+        }
+        defer { _ = close(descriptor) }
+
+        var info = stat()
+        guard fstat(descriptor, &info) == 0, isRegular(info),
+              info.st_size >= 0, info.st_size <= Int64(PayloadSizes.byteLimit) else {
+            throw SetupIssue.manifest
+        }
+
+        return try readLimited(descriptor, limit: PayloadSizes.byteLimit, failure: .manifest)
     }
 
     private func readLimited(_ descriptor: Int32, limit: Int, failure: SetupIssue) throws -> Data {

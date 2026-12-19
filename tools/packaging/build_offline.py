@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import plistlib
 import shlex
@@ -24,10 +25,12 @@ BUNDLED_PAYLOAD_KEY = "FreefallBundledPayload"
 PAYLOAD_COMPONENTS = ("Contents", "Resources", "Payload")
 SETTINGS_NAME = "dmg-settings.py"
 BACKGROUND_NAME = "background.png"
+SIZES_NAME = "sizes.json"
+STAGED_FILE_MODE = 0o644
 TEMP_PREFIX = "freefall-offline-"
 STAGING_PREFIX = ".freefall-offline-"
 PayloadValidator = Callable[[Path, str], None]
-PayloadStager = Callable[[Path, Path, str], None]
+PayloadStager = Callable[[Path, Path, str], dict[str, int] | None]
 Runner = Callable[..., subprocess.CompletedProcess[str]]
 BackgroundDrawer = Callable[[str], str]
 Linker = Callable[[Path, Path], None]
@@ -129,10 +132,24 @@ def prepare_app(request: OfflineRequest, dependencies: OfflineDependencies, work
         raise FileExistsError(f"the payload destination already exists: {payload_destination}")
 
     payload_destination.parent.mkdir(parents=True, exist_ok=True)
-    dependencies.stage(request.payload, payload_destination, request.release)
+    bytes_by_destination = dependencies.stage(request.payload, payload_destination, request.release)
+    if bytes_by_destination is not None:
+        write_payload_sizes(payload_destination, bytes_by_destination)
     write_offline_info_plist(app_copy / "Contents" / "Info.plist", request.release)
 
     return app_copy
+
+
+def write_payload_sizes(payload_destination: Path, bytes_by_destination: dict[str, int]) -> None:
+    """Write sizes.json exclusively beside a staged manifest without replacing it."""
+    sizes_path = payload_destination / SIZES_NAME
+    contents = json.dumps(bytes_by_destination, separators=(",", ":"), sort_keys=True)
+    try:
+        with open(sizes_path, "x", encoding="utf-8") as file:
+            file.write(contents)
+        os.chmod(sizes_path, STAGED_FILE_MODE)
+    except FileExistsError as error:
+        raise FileExistsError(f"refusing to overwrite {sizes_path}") from error
 
 
 def sign_and_verify(app_copy: Path, runner: Runner) -> None:

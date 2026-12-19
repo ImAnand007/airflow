@@ -1,8 +1,9 @@
 # Offline disk image
 
 The offline disk image is a local disk image whose first-run installer embeds a release payload.
-It lets a Mac install Freefall without downloading the runtime, core or model archives during
-setup. It is built from local artifacts only, never from a public release.
+It lets setup install the required runtime, core and model archives from the bundled payload
+instead of downloading them; optional models in the payload stay waiting until selected. It is
+built from local artifacts only, never from a public release.
 
 ## Requirements
 
@@ -14,9 +15,10 @@ export PAYLOAD="$PWD/dist/offline-0.2.0"
 ```
 
 The payload must hold the runtime archive, the core archive, the `selector`, `prefilter` and `stt`
-model archives, and `manifest.json`. `make offline-dmg-plan` runs the builder in dry-run mode: it
-validates those embedded local archive inputs and prints the planned commands without building,
-signing or overwriting anything. `make offline-dmg` builds the image only when
+model archives, and `manifest.json`; any extra model archives must be optional.
+`make offline-dmg-plan` runs the builder in dry-run mode: it validates those embedded local archive
+inputs and prints the planned commands without building, signing or overwriting anything.
+`make offline-dmg` builds the image only when
 `dist/Freefall-<release>-offline.dmg` does not already exist; an existing image is never
 overwritten.
 
@@ -49,6 +51,15 @@ Place the trusted `models/selector`, `models/prefilter` and `models/stt` folders
 before the manifest command. `build_manifest.py --models models` archives every model folder into
 the payload and records relative URLs, sizes and SHA-256 digests.
 
+The manifest step requires one `runtime-*.tar.xz` and the single `core-<release>.tar.xz`. Without
+`data/models.release.json`, it matches each model to exactly one archive named `<slug>.tar.xz` or
+`<slug>-<digest>.tar.xz`, where `<digest>` has at least eight hexadecimal characters; two matching
+archives are refused with both names in the error, while overlapping slugs such as `selector` and
+`selector-extra` stay apart. Packing a model writes `<slug>-<first eight hex digits of its
+SHA-256>.tar.xz` and leaves any older archive in place, so remove a stale archive before rebuilding
+the manifest for that model. A required model with no archive fails the manifest step; an optional
+model with no archive is left out.
+
 If `data/models.release.json` exists in the checkout, `build_manifest.py` copies its absolute
 remote model URLs instead of the local model entries. An offline payload needs relative URLs only,
 so such a manifest is rejected by the plan step. Do not edit tracked lock or release files to work
@@ -67,12 +78,33 @@ and quote the exported `PAYLOAD` in the shell.
 
 Both targets trust the payload folder selected by `PAYLOAD` as local input and do not fetch remote
 artifacts. Validation checks integrity and shape, not authenticity: `manifest.json` must be a
-regular file of at most 1 MiB with relative flat `.tar.xz` names and the required `runtime`,
-`core`, `models/selector`, `models/prefilter` and `models/stt` archives. Every declared archive
-must be a regular file whose compressed bytes match the manifest size and SHA-256, and the digest
-is checked again while staging. Each archive must also stay within 100000 entries and 4 GiB
-uncompressed, use safe relative paths and bounded symlinks, and include the required core paths.
-The dry-run plan validates the payload and prints commands without writing a disk image.
+regular file of at most 1 MiB with relative flat `.tar.xz` names and exactly the required
+`runtime`, `core`, `models/selector`, `models/prefilter` and `models/stt` archives; extra model
+destinations must be optional. Ids, destinations and archive names must be unique (compared
+case-insensitively). Every declared archive must be a regular file whose compressed bytes match
+the manifest size and SHA-256, and the digest is checked again while staging. Each archive must
+also stay within 100000 entries and 4 GiB uncompressed, use safe relative paths, allow symlinks
+only in the runtime archive and only to a regular sibling, reject setuid or setgid entries, and
+include the required nonempty files and an executable runtime interpreter. The dry-run plan
+validates the payload and prints commands without writing a disk image.
+
+`stage_payload` copies only `manifest.json` and the declared archives into a fresh staging
+directory, sets the directory to mode `0755` and those files to `0644` before renaming it into
+place, leaves the source payload and its permissions unchanged, and refuses an existing
+destination. After staging, the offline builder writes `sizes.json` beside the embedded
+`manifest.json` (never in the source `PAYLOAD`), a compact sorted JSON object mapping each declared
+destination to its validated uncompressed byte total. It is created exclusively with mode `0644`;
+an existing file is refused, and no file is written when staging returns no sizes.
+
+Setup treats `sizes.json` as optional: a missing file keeps older payloads compatible and preflight
+reserves compressed bytes only. When present, it must be a regular non-symlink file of at most
+1 MiB with exactly one positive integer entry per manifest destination, each at most 4 GiB;
+malformed content fails with a manifest issue. Before installing the required items and before
+installing selected optional items, setup checks available capacity for important usage on the
+installation volume. For each pending item it reserves the manifest's compressed bytes plus, when
+`sizes.json` lists the destination, that uncompressed size, saturating sums at the signed 64-bit
+maximum. Unselected optional items wait and are not counted. If capacity is short, setup fails
+with a space issue reporting the shortfall.
 
 The offline builder produces a fresh `dist/Freefall-<release>-offline.dmg` only. It ad hoc signs
 the app it embeds and uses no signing identity. It is never signed or notarized as a distribution
@@ -86,8 +118,10 @@ runtime switch or sandbox.
 ## Optional verification
 
 The offline setup check can be compiled locally with Swift and run against the mounted offline app.
-It requires an Apple Silicon Mac with macOS 14 or later and at least 2 GB of free space on the
-volume holding the system temporary directory; larger payloads need proportionally more space.
+It requires an Apple Silicon Mac with macOS 14 or later and enough available capacity for important
+usage on the volume holding the system temporary directory for the required items: their compressed
+bytes plus, when `sizes.json` is present, their declared uncompressed bytes. Optional models stay
+waiting and are not counted.
 
 ```sh
 swiftc -swift-version 6 -parse-as-library -package-name Freefall \
@@ -103,10 +137,10 @@ creates a private `freefall-offline-verify-<UUID>` directory (mode `0700`) under
 temporary directory and runs `Setup` twice against that installation root. The first, cold pass
 installs the required payload items into the temporary directory; optional models stay waiting.
 The second pass checks that the installed receipt and layout are reused without reinstalling. On
-success it prints `cold_pass_milliseconds`, `second_pass_milliseconds`, `total_bytes` (declared
-bytes of the required items) and `installed_bytes` (regular-file bytes installed after the first
-pass, excluding symlinks), then removes the temporary directory. On failure it attempts cleanup and
-prints `verification failed: <code>` with a non-zero exit status.
+success it prints `cold_pass_milliseconds`, `second_pass_milliseconds`, `total_bytes` (sum of the
+required items' manifest compressed bytes) and `installed_bytes` (regular-file bytes installed
+after the first pass, excluding symlinks), then removes the temporary directory. On failure it
+attempts cleanup and prints `verification failed: <code>` with a non-zero exit status.
 
 The check reads `Info.plist` and the bundled payload only. It never launches `Freefall.app` or
 executes the installed runtime or model programs, although `Setup` uses `/usr/bin/tar` to unpack
