@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO
 
+from tools.packaging.payload_entries import validate_entries
+
 MANIFEST_NAME = "manifest.json"
 MANIFEST_VERSION = 1
 MAXIMUM_MANIFEST_BYTES = 1 << 20
@@ -42,7 +44,8 @@ def validate_payload(source: Path, release: str) -> None:
     raw_manifest = _read_manifest(source)
     archives = _validate_manifest(raw_manifest, release)
     for archive in archives:
-        _verify_archive(source, archive)
+        archive_path = _verify_archive(source, archive)
+        validate_entries(archive_path, archive.destination)
 
 
 def stage_payload(source: Path, destination: Path, release: str) -> None:
@@ -55,6 +58,7 @@ def stage_payload(source: Path, destination: Path, release: str) -> None:
         (staging_directory / MANIFEST_NAME).write_bytes(raw_manifest)
         for archive in archives:
             _copy_archive(source, staging_directory, archive)
+            validate_entries(staging_directory / archive.archive_name, archive.destination)
         _ensure_fresh_destination(destination)
         os.rename(staging_directory, destination)
     except Exception:
@@ -223,7 +227,7 @@ def _source_archive(source: Path, archive: Archive) -> Path:
     return path
 
 
-def _verify_archive(source: Path, archive: Archive) -> None:
+def _verify_archive(source: Path, archive: Archive) -> Path:
     path = _source_archive(source, archive)
     hasher = hashlib.sha256()
     read_bytes = 0
@@ -238,6 +242,7 @@ def _verify_archive(source: Path, archive: Archive) -> None:
         raise ValueError(f"archive {archive.archive_name} size does not match manifest")
     if hasher.hexdigest() != archive.sha256:
         raise ValueError(f"archive {archive.archive_name} digest does not match manifest")
+    return path
 
 
 def _copy_archive(source: Path, staging_directory: Path, archive: Archive) -> None:
