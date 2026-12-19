@@ -10,7 +10,6 @@ from types import SimpleNamespace
 import pytest
 
 from runtime import axtree, executor, keys
-from runtime import live as live_mod
 from runtime import target as command_target
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
@@ -698,18 +697,16 @@ def test_a_closed_target_window_reaches_the_report_of_the_command(enabled):
     lc.close()
 
 
-def test_a_result_is_not_clicked_over_another_app(enabled, hands, monkeypatch):
+def test_a_result_is_not_clicked_over_another_app(enabled, hands):
     reader = FakeReader(other=MUSIC)
     pin(reader)
     reader.ax.front_pid = NOTES["pid"]                     # the command starts in its app
     lc = LiveCommand(FakeSession(reader), FakeExecutor(), router=FakeRouter({}), log=lambda *_: None)
     reader.ax.front_pid = MUSIC["pid"]                     # and the user goes to another one
-    monkeypatch.setattr(lc, "_front_url", lambda: "https://example.com")
-    monkeypatch.setattr(live_mod, "config", lambda: {"result_press_wait_s": 0.0})
     link = Element(id=1, role="AXLink", kind="link", label="un resultado", frame=[10.0, 10.0, 100.0, 20.0],
                    in_web=True, href="https://example.org")
 
-    lc._press_result(link, snapshot(NOTES, link), "en", True)
+    lc._press_result(link, snapshot(NOTES, link), "en")
 
     assert hands.clicks == []
     lc.close()

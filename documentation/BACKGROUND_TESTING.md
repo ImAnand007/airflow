@@ -166,8 +166,9 @@ action or falls back to the same action without the background, never tries and 
   the app the user was in gets the front back and the pointer goes back where the user left it
   (`runtime/handback.py`); not when the user went to a third app meanwhile, and the pointer not
   when the user's hand moved it.
-- **The result clicks of the live path.** A result that did not take its press, and a row that is
-  opened with a double click, are not clicked while the target is behind (`runtime/live.py`).
+- **The result clicks of the live path.** Opening or playing a native row is routed through the
+  executor's `open #N`, with the same bring-forward or refusal rules; no extra direct click follows
+  an external web link press when its address does not change (`runtime/live.py`).
 - **The glide and the ring.** The pointer animation and the target ring are not drawn when the
   target is not in front: they would be drawn over another app (`runtime/executor.py`,
   `_point_at`).

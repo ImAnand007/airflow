@@ -1674,21 +1674,9 @@ class LiveCommand:
                 links.append(e)
         return links, outward
 
-    def _press_result(self, el, snap, lang: str, outward: bool):
-        """Press a result. Some pages take the press and go nowhere (DuckDuckGo's results in
-        Chrome, seen live): when the address has not moved after a result that leaves the page
-        was pressed, the link is clicked where it is, as a hand would."""
-        before = self._front_url() if el.in_web and outward else None
-        res = self.ex.run(parse_line(f"press #{el.id}"), snap, lang)
-        if res.status == DONE and before and el.frame and el.frame[2] > 0 and el.frame[3] > 0 and not self.ex.dry_run:
-            deadline = time.monotonic() + config().get("result_press_wait_s", 0.6)
-            while time.monotonic() < deadline and self._front_url() == before:
-                self.session.reader.pump(0.1)
-            if self._front_url() == before and not self.ex.stop.is_set() \
-                    and not command_target.is_target_behind(self.session.reader):
-                from . import host
-                host.current().input.click(el.frame[0] + min(el.frame[2] / 2, 120.0), el.frame[1] + el.frame[3] / 2)
-        return res
+    def _press_result(self, el, snap, lang: str):
+        """Press a result once through its accessibility element, without a follow-up pointer click."""
+        return self.ex.run(parse_line(f"press #{el.id}"), snap, lang)
 
     def _result_report(self, step, lang: str, t0: float, res, detail: str, category: str = _CATEGORY_ACTION):
         from .session import Report
@@ -1707,11 +1695,11 @@ class LiveCommand:
     def _nth_result(self, step, lang: str, t0: float):
         """"The first one", "the second video": press the nth result of the page in front. Results
         are the links of the page's main region, in screen order (not the header's or the menu's)."""
-        n, links, snap, outward = step.ordinal, [], None, False
+        n, links, snap = step.ordinal, [], None
         deadline = time.monotonic() + config().get("result_wait_s", 6.0)
         while not self.ex.stop.is_set():                       # a page takes seconds to show its results
             snap = self._read_fresh()
-            links, outward = self._result_links(snap, self._front_url(), n)
+            links, _ = self._result_links(snap, self._front_url(), n)
             if len(links) >= max(n, 1) or time.monotonic() > deadline:
                 break
             self.session.reader.pump(0.3)
@@ -1736,7 +1724,7 @@ class LiveCommand:
         if is_row_open:
             res = self.ex.run(parse_line(f"open #{el.id}"), snap, lang)
         else:
-            res = self._press_result(el, snap, lang, outward)
+            res = self._press_result(el, snap, lang)
         self._player_destination = el.href if res.status == DONE and el.in_web else ""
         return self._result_report(step, lang, t0, res, f"result {n}: {el.label[:50]}", _CATEGORY_RESULT)
 
@@ -1763,11 +1751,11 @@ class LiveCommand:
         if not said:
             return None
         snap = self._read_fresh()
-        links, outward = self._result_links(snap, self._front_url(), 1)
+        links, _ = self._result_links(snap, self._front_url(), 1)
         el = next((e for e in links if self._site_name(e.href) in said), None)
         if el is None:
             return None
-        res = self._press_result(el, snap, lang, outward)
+        res = self._press_result(el, snap, lang)
         return self._result_report(step, lang, t0, res, f"the result of {self._site_name(el.href)}", _CATEGORY_NAMED_RESULT)
 
     def update(self, text: str, lang: str, quiet_ms: float = 0.0, last_conf: float = 1.0, fresh: bool = True) -> None:
