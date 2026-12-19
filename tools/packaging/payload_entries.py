@@ -97,6 +97,8 @@ class ArchiveScan:
     def _record_content(self, member: tarfile.TarInfo, name: str) -> None:
         if member.size < 0:
             raise ValueError("archive entry has an invalid size")
+        if (member.isdir() or member.issym()) and member.size != 0:
+            raise ValueError("archive entry has a nonzero declared size")
         self.uncompressed_bytes += member.size
         if self.uncompressed_bytes > MAXIMUM_UNCOMPRESSED_BYTES:
             raise ValueError("archive exceeds the 4 GiB uncompressed limit")
