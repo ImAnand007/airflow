@@ -8,12 +8,12 @@ import Testing
     let variables = CoreLocator.childEnvironment([:], home: home)
     #expect(variables["FREEFALL_ME"] == "/home/Library/Application Support/Freefall/me.yaml")
     #expect(variables["CHE_ME"] == variables["FREEFALL_ME"])
-    let legacy = try CoreLocator.locate(environment: [:], home: home) {
+    let legacy = try CoreLocator.locateProduction(environment: [:], home: home) {
         $0.directory.path == "/home/Library/Application Support/che/runtime/che"
     }
     #expect(legacy.executable.path.hasSuffix("che/runtime/bin/python3"))
     let overrides = ["CHE_CORE_DIR": "/old", "CHE_CORE_PYTHON": "/python", "FREEFALL_CORE_DIR": "/new"]
-    let checkout = try CoreLocator.locate(environment: overrides, home: home) { $0.executable.path == "/python" }
+    let checkout = try CoreLocator.locateProduction(environment: overrides, home: home) { $0.executable.path == "/python" }
     #expect(checkout.directory.path == "/new")
 }
 
@@ -69,19 +69,106 @@ import Testing
 @Test func installationsTakePrecedenceOverCheckout() throws {
     let environment = ["FREEFALL_CORE_DIR": "/repo", "FREEFALL_CORE_PYTHON": "/env/python"]
     let home = URL(filePath: "/home")
-    let current = try CoreLocator.locate(environment: environment, home: home) { _ in true }
+    let current = try CoreLocator.locateProduction(environment: environment, home: home) { _ in true }
     #expect(current.executable.path == "/home/Library/Application Support/Freefall/runtime/bin/python3")
-    let checkout = try CoreLocator.locate(environment: environment, home: home) { $0.directory.path == "/repo" }
+    let checkout = try CoreLocator.locateProduction(environment: environment, home: home) { $0.directory.path == "/repo" }
     #expect(checkout.executable.path == "/env/python")
     #expect(checkout.directory.path == "/repo")
-    let installed = try CoreLocator.locate(environment: environment, home: home) {
+    let installed = try CoreLocator.locateProduction(environment: environment, home: home) {
         !$0.executable.path.hasSuffix("python3")
     }
     #expect(installed.directory.path == "/home/Library/Application Support/Freefall/core")
     #expect(installed.executable.path == "/home/Library/Application Support/Freefall/runtime/venv/bin/python")
     #expect(throws: CoreLocator.LookupError.self) {
-        try CoreLocator.locate(environment: [:], home: home) { _ in false }
+        try CoreLocator.locateProduction(environment: [:], home: home) { _ in false }
     }
+}
+
+@Test func productionLookupKeepsInstalledPrecedence() throws {
+    let home = URL(filePath: "/home")
+    let overrides = ["FREEFALL_CORE_DIR": "/repo", "FREEFALL_CORE_PYTHON": "/env/python"]
+
+    let installed = try CoreLocator.locateProduction(environment: overrides, home: home) { _ in true }
+
+    #expect(installed.executable.path == "/home/Library/Application Support/Freefall/runtime/bin/python3")
+    #expect(installed.directory.path == "/home/Library/Application Support/Freefall/core")
+}
+
+@Test func productionLookupAcceptsLegacyEnvironmentAliases() throws {
+    let home = URL(filePath: "/home")
+    let aliases = ["CHE_CORE_DIR": "/old", "CHE_CORE_PYTHON": "/legacy/python"]
+
+    let checkout = try CoreLocator.locateProduction(environment: aliases, home: home) {
+        $0.directory.path == "/old"
+    }
+
+    #expect(checkout.executable.path == "/legacy/python")
+    #expect(checkout.directory.path == "/old")
+}
+
+@Test func developmentLookupUsesTheExplicitCheckoutPaths() throws {
+    let environment = ["FREEFALL_CORE_DIR": "/repo", "FREEFALL_CORE_PYTHON": "/env/python"]
+
+    let launch = try CoreLocator.locateDevelopment(environment: environment) { _ in true }
+
+    #expect(launch.executable.path == "/env/python")
+    #expect(launch.directory.path == "/repo")
+}
+
+@Test func developmentLookupRejectsMissingEnvironmentVariables() {
+    #expect(throws: CoreLocator.LookupError.self) {
+        try CoreLocator.locateDevelopment(environment: [:]) { _ in true }
+    }
+    #expect(throws: CoreLocator.LookupError.self) {
+        try CoreLocator.locateDevelopment(environment: ["FREEFALL_CORE_DIR": "/repo"]) { _ in true }
+    }
+    #expect(throws: CoreLocator.LookupError.self) {
+        try CoreLocator.locateDevelopment(environment: ["FREEFALL_CORE_PYTHON": "/env/python"]) { _ in true }
+    }
+}
+
+@Test func developmentLookupRejectsLegacyEnvironmentAliases() {
+    let environment = ["CHE_CORE_DIR": "/old", "CHE_CORE_PYTHON": "/legacy/python"]
+
+    #expect(throws: CoreLocator.LookupError.self) {
+        try CoreLocator.locateDevelopment(environment: environment) { _ in true }
+    }
+}
+
+@Test func developmentLookupRejectsRelativePaths() {
+    #expect(throws: CoreLocator.LookupError.self) {
+        try CoreLocator.locateDevelopment(
+            environment: ["FREEFALL_CORE_DIR": "repo", "FREEFALL_CORE_PYTHON": "/env/python"]
+        ) { _ in true }
+    }
+    #expect(throws: CoreLocator.LookupError.self) {
+        try CoreLocator.locateDevelopment(
+            environment: ["FREEFALL_CORE_DIR": "/repo", "FREEFALL_CORE_PYTHON": "env/python"]
+        ) { _ in true }
+    }
+}
+
+@Test func developmentLookupRejectsAnUnusableCheckoutWithoutFallback() {
+    let environment = ["FREEFALL_CORE_DIR": "/repo", "FREEFALL_CORE_PYTHON": "/env/python"]
+
+    #expect(throws: CoreLocator.LookupError.self) {
+        try CoreLocator.locateDevelopment(environment: environment) { $0.directory.path != "/repo" }
+    }
+}
+
+@Test func theCompileFlagSelectsTheLookupPolicy() throws {
+    let home = URL(filePath: "/home")
+    let environment = ["FREEFALL_CORE_DIR": "/repo", "FREEFALL_CORE_PYTHON": "/env/python"]
+
+    let launch = try CoreLocator.locate(environment: environment, home: home) { _ in true }
+
+#if FREEFALL_DEVELOPMENT
+    #expect(launch.executable.path == "/env/python")
+    #expect(launch.directory.path == "/repo")
+#else
+    #expect(launch.executable.path == "/home/Library/Application Support/Freefall/runtime/bin/python3")
+    #expect(launch.directory.path == "/home/Library/Application Support/Freefall/core")
+#endif
 }
 
 private func readyLine() throws -> Data {
@@ -191,7 +278,7 @@ private func readyLine() throws -> Data {
 
 @Test func aReleaseRunsItsInterpreterOnTheCodeBesideIt() throws {
     let home = URL(filePath: "/home")
-    let release = try CoreLocator.locate(environment: [:], home: home) { _ in true }
+    let release = try CoreLocator.locateProduction(environment: [:], home: home) { _ in true }
     #expect(release.executable.path == "/home/Library/Application Support/Freefall/runtime/bin/python3")
     #expect(release.directory.path == "/home/Library/Application Support/Freefall/core")
 }

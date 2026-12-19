@@ -36,7 +36,7 @@ private func makeServer(in directory: URL) throws {
         "FREEFALL_CORE_PYTHON": checkout.appending(path: ".venv/bin/python").path,
     ]
 
-    let launch = try CoreLocator.locate(environment: environment, home: home)
+    let launch = try CoreLocator.locateProduction(environment: environment, home: home)
 
     #expect(launch.directory.path == support.appending(path: "core").path)
     #expect(launch.executable.path == interpreter.path)
@@ -56,7 +56,7 @@ private func makeServer(in directory: URL) throws {
         "FREEFALL_CORE_PYTHON": checkout.appending(path: ".venv/bin/python").path,
     ]
 
-    let launch = try CoreLocator.locate(environment: environment, home: home)
+    let launch = try CoreLocator.locateProduction(environment: environment, home: home)
 
     #expect(launch.directory.path == checkout.path)
     #expect(launch.executable.path == checkout.appending(path: ".venv/bin/python").path)
@@ -68,7 +68,7 @@ private func makeServer(in directory: URL) throws {
     try makeExecutable(at: CoreLocator.support(home).appending(path: "runtime/bin/python3"))
 
     #expect(throws: CoreLocator.LookupError.self) {
-        try CoreLocator.locate(environment: [:], home: home)
+        try CoreLocator.locateProduction(environment: [:], home: home)
     }
 }
 
@@ -83,7 +83,7 @@ private func makeServer(in directory: URL) throws {
     try makeServer(in: support.appending(path: "core"))
 
     #expect(throws: CoreLocator.LookupError.self) {
-        try CoreLocator.locate(environment: [:], home: home)
+        try CoreLocator.locateProduction(environment: [:], home: home)
     }
 }
 
@@ -97,7 +97,7 @@ private func makeServer(in directory: URL) throws {
     try makeExecutable(at: interpreter)
     try makeServer(in: legacy.appending(path: "che"))
 
-    let launch = try CoreLocator.locate(environment: [:], home: home)
+    let launch = try CoreLocator.locateProduction(environment: [:], home: home)
 
     #expect(launch.directory.path == legacy.appending(path: "che").path)
     #expect(launch.executable.path == interpreter.path)
@@ -112,7 +112,7 @@ private func makeServer(in directory: URL) throws {
     try makeExecutable(at: interpreter)
     try makeServer(in: runtime)
 
-    let launch = try CoreLocator.locate(environment: [:], home: home)
+    let launch = try CoreLocator.locateProduction(environment: [:], home: home)
 
     #expect(launch.directory.path == runtime.path)
     #expect(launch.executable.path == interpreter.path)
@@ -129,7 +129,7 @@ private func makeServer(in directory: URL) throws {
     try FileManager.default.createDirectory(at: module, withIntermediateDirectories: true)
     try Data("print('ready')\n".utf8).write(to: module.appending(path: "__main__.py"))
 
-    let launch = try CoreLocator.locate(environment: [:], home: home)
+    let launch = try CoreLocator.locateProduction(environment: [:], home: home)
 
     #expect(launch.directory.path == support.appending(path: "core").path)
     #expect(launch.executable.path == interpreter.path)

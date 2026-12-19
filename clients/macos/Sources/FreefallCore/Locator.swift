@@ -28,6 +28,16 @@ public enum CoreLocator {
     /// Finds the first usable launch in the given environment.
     public static func locate(environment: [String: String], home: URL,
                               usable: (Launch) -> Bool = installed) throws -> Launch {
+#if FREEFALL_DEVELOPMENT
+        return try locateDevelopment(environment: environment, usable: usable)
+#else
+        return try locateProduction(environment: environment, home: home, usable: usable)
+#endif
+    }
+
+    /// Production lookup: installed runtimes first, then environment overrides.
+    package static func locateProduction(environment: [String: String], home: URL,
+                                         usable: (Launch) -> Bool = installed) throws -> Launch {
         // Remove legacy paths and environment aliases once the Python installer has migrated.
         let roots = [support(home), home.appending(path: "Library/Application Support/che")]
         for root in roots {
@@ -36,12 +46,41 @@ public enum CoreLocator {
         }
 
         let environment = normalized(environment)
-        if let python = environment["FREEFALL_CORE_PYTHON"], let root = environment["FREEFALL_CORE_DIR"],
-           python.hasPrefix("/"), root.hasPrefix("/") {
-            let checkout = Launch(executable: URL(filePath: python), directory: URL(filePath: root))
-            if usable(checkout) { return checkout }
+        guard let python = environment["FREEFALL_CORE_PYTHON"],
+              let root = environment["FREEFALL_CORE_DIR"] else {
+            throw LookupError.missingRuntime
         }
-        throw LookupError.missingRuntime
+
+        return try checkout(python: python, root: root, usable: usable)
+    }
+
+    /// Development lookup: both explicit Freefall variables and no installed fallback.
+    package static func locateDevelopment(environment: [String: String],
+                                          usable: (Launch) -> Bool = installed) throws -> Launch {
+        guard let python = environment["FREEFALL_CORE_PYTHON"],
+              let root = environment["FREEFALL_CORE_DIR"] else {
+            throw LookupError.missingRuntime
+        }
+
+        return try checkout(python: python, root: root, usable: usable)
+    }
+
+    private static func checkout(python: String, root: String,
+                                 usable: (Launch) -> Bool) throws -> Launch {
+        guard isAbsolute(python), isAbsolute(root) else {
+            throw LookupError.missingRuntime
+        }
+
+        let launch = Launch(executable: URL(filePath: python), directory: URL(filePath: root))
+        guard usable(launch) else {
+            throw LookupError.missingRuntime
+        }
+
+        return launch
+    }
+
+    private static func isAbsolute(_ path: String) -> Bool {
+        path.hasPrefix("/") && !path.contains("\0")
     }
 
     /// Location for new installations and preferences.

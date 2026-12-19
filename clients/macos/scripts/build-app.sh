@@ -1,24 +1,46 @@
 #!/bin/sh
 set -eu
 
+development=0
+defer_signing=0
+for argument in "$@"; do
+    case "$argument" in
+        --development) development=1 ;;
+        --defer-signing) defer_signing=1 ;;
+        *)
+            echo "unknown argument: $argument" >&2
+            exit 2
+            ;;
+    esac
+done
+
 cd "$(dirname "$0")/.."
-swift build -c release --product Freefall
-bin=$(swift build -c release --show-bin-path)
-bundle=build/Freefall.app
+if [ "$development" -eq 1 ]; then
+    swift build -c release --product Freefall --scratch-path build/development/swift -Xswiftc -DFREEFALL_DEVELOPMENT
+    bin=$(swift build -c release --product Freefall --scratch-path build/development/swift \
+        -Xswiftc -DFREEFALL_DEVELOPMENT --show-bin-path)
+    bundle=build/development/Freefall.app
+    bundle_identifier=app.freefall.mac.dev
+else
+    swift build -c release --product Freefall
+    bin=$(swift build -c release --show-bin-path)
+    bundle=build/Freefall.app
+    bundle_identifier=app.freefall.mac
+fi
 mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
 cp -R Resources/Providers Resources/Fonts Resources/Onboarding Resources/AppIcon.icns "$bundle/Contents/Resources/"
 install -m 755 "$bin/Freefall" "$bundle/Contents/MacOS/Freefall"
 
-cat > "$bundle/Contents/Info.plist" <<'PLIST'
+cat > "$bundle/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key><string>Freefall</string>
-    <key>CFBundleIdentifier</key><string>app.freefall.mac</string>
+    <key>CFBundleIdentifier</key><string>$bundle_identifier</string>
     <key>CFBundleURLTypes</key>
     <array><dict>
-        <key>CFBundleURLName</key><string>app.freefall.mac.authorization</string>
+        <key>CFBundleURLName</key><string>$bundle_identifier.authorization</string>
         <key>CFBundleURLSchemes</key><array><string>freefall</string></array>
     </dict></array>
     <key>CFBundleName</key><string>Freefall</string>
@@ -39,6 +61,11 @@ cat > "$bundle/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-if [ "${1:-}" != "--defer-signing" ]; then
+if [ "$development" -eq 1 ]; then
+    if [ "$defer_signing" -eq 0 ]; then
+        /usr/bin/codesign --force --sign - "$bundle"
+        /usr/bin/codesign --verify --strict "$bundle"
+    fi
+elif [ "$defer_signing" -eq 0 ]; then
     python3 ../../tools/packaging/signing.py
 fi
