@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
-from . import axtree, host, privacy, target
+from . import axtree, host, ocrprivacy, target
 from .axtree import Snapshot
 from .binding import Accessibility
 from .picturebudget import PictureContext
@@ -29,6 +29,7 @@ class Captured:
     image: object
     frame: list[float]
     pixels: host.Pixels
+    number: int | None = None
 
 
 @runtime_checkable
@@ -93,7 +94,7 @@ class PictureScreen:
 
         return number, selected[1].copy()
 
-    def capture(self, context: PictureContext) -> Captured | None:
+    def capture(self, source: Snapshot | PictureContext) -> Captured | None:
         """Capture the verified window after its pre and post provenance checks."""
         pixels = self.pixels()
         grab_window = getattr(pixels, "grab_window", None)
@@ -102,7 +103,7 @@ class PictureScreen:
         if not self.is_enabled() or not pixels.available():
             return None
 
-        selected = self._selected(context, pixels)
+        selected = self._selected(source, pixels)
         if not selected:
             return None
 
@@ -113,15 +114,38 @@ class PictureScreen:
         except NotImplementedError:
             return None
 
-        if image is None or not self.is_enabled() or self._selected(context, pixels) != selected:
+        if image is None or not self.is_enabled() or self._selected(source, pixels) != selected:
             return None
 
-        return Captured(image, frame, pixels)
+        return Captured(image, frame, pixels, number)
+
+    def is_current(self, source: Snapshot | PictureContext, selected: tuple[int, list[float]]) -> bool:
+        """Whether the same app, binding, pin, window number and frame are still selected."""
+        return self._selected(source, self.pixels()) == selected
 
     def is_safe_text(self, captured: Captured) -> bool:
-        """Whether the captured frame reads as non-empty, non-sensitive text."""
-        words = captured.pixels.read_text(captured.image)
-        return bool(words) and not privacy.is_sensitive_text("\n".join(text for text, _ in words))
+        """Whether the captured frame reads as well-formed, non-empty, non-sensitive text.
+
+        Args:
+            captured: Verified window frame checked on the immutable captured image.
+
+        Returns:
+            Whether accurate finds readable safe text and fast finds no sensitive labels.
+        """
+        try:
+            accurate = captured.pixels.read_text(captured.image, level="accurate")
+        except Exception:  # A failed recognition cannot authorize a send.
+            return False
+
+        if not ocrprivacy.has_readable_labels(accurate) or ocrprivacy.has_sensitive_labels(accurate):
+            return False
+
+        try:
+            fast = captured.pixels.read_text(captured.image, level="fast")
+        except Exception:  # A failed recognition cannot authorize a send.
+            return False
+
+        return not ocrprivacy.has_sensitive_labels(fast)
 
     def grab(self, context: PictureContext) -> tuple[object, list[float] | None]:
         """Reject sensitive words drawn only in the pixels of the selected window."""

@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 import pytest
 
 from runtime.axtree import Snapshot
@@ -49,7 +51,8 @@ class LegacyPixels:
         self.grabs += 1
         return object(), FRAME
 
-    def read_text(self, image: object) -> list[tuple[str, list[float]]]:
+    def read_text(self, image: object, languages: Sequence[str] | None = None, min_confidence: float = 0.4,
+                  max_words_per_line: int = 8, level: str = "ui") -> list[tuple[str, list[float]]]:
         return [(self.text, FRAME)] if self.text else []
 
 

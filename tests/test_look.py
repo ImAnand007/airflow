@@ -290,7 +290,7 @@ def session_on(monkeypatch: pytest.MonkeyPatch, screen: Callable[[], Snapshot],
     """Give the session and its verification reads the same synthetic window."""
     monkeypatch.setattr(S, "watches", lambda: None)
     monkeypatch.setattr(Session, "_write", lambda self, rep: None)
-    monkeypatch.setattr(S.vision, "augment", lambda snap: 0)
+    monkeypatch.setattr(S.vision, "augment", lambda snap, reader: 0)
     snapshot = screen()
     reader = PictureReader(snapshot)
     planner = Planner(replies)
@@ -368,7 +368,7 @@ def test_without_sight_asked_the_planner_keeps_its_own_instructions_and_the_whol
 def test_a_planner_that_is_shown_the_window_is_not_also_given_the_words_read_from_it(monkeypatch, seeing):
     session, planner = session_on(monkeypatch, bare_window, ["press #2 400 300\ndone"])
     read = []
-    monkeypatch.setattr(S.vision, "augment", lambda snap: read.append(snap) or 0)
+    monkeypatch.setattr(S.vision, "augment", lambda snap, reader: read.append(snap) or 0)
 
     session.handle("open settings", "en")
 
@@ -379,7 +379,7 @@ def test_with_looking_off_the_words_of_a_bare_window_are_still_read(monkeypatch)
     monkeypatch.setenv("FREEFALL_LOOK", "0")
     session, planner = session_on(monkeypatch, bare_window, ["done"])
     read = []
-    monkeypatch.setattr(S.vision, "augment", lambda snap: read.append(snap) or 0)
+    monkeypatch.setattr(S.vision, "augment", lambda snap, reader: read.append(snap) or 0)
     monkeypatch.setattr(S.vision, "needed", lambda snap: True)
 
     session.handle("open settings", "en")
@@ -431,7 +431,8 @@ def test_each_picture_the_planner_asks_for_is_told_before_the_turn_that_is_given
 
     assert told == [("Notes", False, 1), ("Notes", False, 2)] and report.pictures == 2
     assert [turn["picture"] is not None for turn in planner.turns] == [False, True, True]
-    assert session.ex.pixels.grabs == session.ex.pixels.reads == session.picture_request.budget.taken == 2
+    assert session.ex.pixels.grabs == session.picture_request.budget.taken == 2
+    assert session.ex.pixels.reads == 4
 
 
 def test_a_turn_by_sight_alone_is_told_like_any_other_picture(monkeypatch, seeing):

@@ -1,67 +1,33 @@
-"""Reading the window with the eyes, for apps and pages that do not describe themselves.
-
-The agent finds things through the accessibility tree. Some programs expose almost nothing
-there (custom-drawn interfaces, old web pages built from images and unlabeled blocks), and
-then there is nothing to choose from. This module looks at the pixels of the front window,
-reads the text in them with the text recogniser that ships with macOS (Vision, on this Mac;
-no model to download, nothing leaves the computer) and adds what it finds to the snapshot as
-elements with a place on the screen. They go through the same shortlist, selector and safety
-gate as any other element; the executor clicks them at their coordinates, since they have no
-accessibility handle.
-
-    if vision.needed(snap):
-        vision.augment(snap)          # snap.elements grows; the new ones have seen=True
-
-Controls that are only an icon have no text to read. For those there is `point_at`: a small
-vision model that runs on this Mac (UI-Venus 1.5, 2B, Apache 2.0, or another selected with
-`pointer_model`, as Holo 3.1, 0.8B, was) is shown the window and the request and answers with a
-point. It is the last thing tried before anything leaves the Mac,
-it takes about two seconds, and since such a model always answers with some point, the point
-is only used when what lies under it is a control without a name (which is what an icon button
-is to the accessibility tree) or the window describes almost nothing at all. Reading the
-window's text needs no model (the system's own recogniser); only `point_at` does, and without
-torch, transformers and torchvision it is unavailable, with one line saying so.
-
-The words read from the screen are content, not control names: elements with `seen=True`
-are never part of what is sent to a cloud model (runtime/axtree.py, private serialization).
-
-macOS asks once for the Screen Recording permission. Without it the capture shows only the
-desktop, `available()` is False and nothing is added.
-"""
+"""Reading windows with the eyes: local OCR and a local pointer model, nothing leaves the Mac."""
 from __future__ import annotations
 
-import importlib.util
-import math
 import re
-import sys
 import threading
 import time
 
-from . import capacity
-from . import ground, groundboard, lang as L, nameless as nameless_lookup, ocrprivacy, pointerimage
+from . import capacity, pointermodel
+from . import ground, groundboard, lang as L, localcapture, nameless as nameless_lookup, ocrprivacy, pointerimage
 from .axtree import Element, Snapshot
-from .coordinates import DEFAULT_GRID, _is_number, parse_point
-from .host import ScreenReader
+from .coordinates import DEFAULT_GRID as DEFAULT_GRID, parse_point
 from .host.recognition import (available, focused_frame as focused_frame, grab, read_text,
                                the_focused as the_focused, to_pil as to_pil,
                                window_numbered as window_numbered, window_of as window_of)
 from .measurement import Measurement
 from .measurement.local import PointerCall
 
+_DEFAULT_GRAB = grab
+_pointing_dependencies_present = pointermodel.dependencies_present
+_load_pointer = pointermodel.load_pointer
 DEFAULTS = {"min_elements": 6, "max_elements": 120, "max_words_per_line": 8, "min_confidence": 0.4,
             "languages": ["es-ES", "en-US"], "pointing": True, "pointer_model": "inclusionAI/UI-Venus-1.5-2B",
             # On the same 179 named controls UI-Venus was right 101 times at 768 px, 126 at 896 and
             # 135 at 1024, a median answer taking 995, 1248 and 1509 ms: lowering it costs clicks.
             "pointer_side": 1024}
-# A pointer model with no entry in the `pointers` map of data/fast.yaml is asked the way Holo is.
-HOLO_MODEL = "Hcompany/Holo-3.1-0.8B"
-# The question and grid Holo was measured with, for a profile map that leaves its entry out.
-HOLO_PROFILE = {"prompt": ('Localize an element on the GUI image according to the provided target and output a click '
-                           'position. You must output a valid JSON following the format: {"x": int, "y": int}. '
-                           'Your target is: {target}'),
-                "grid": DEFAULT_GRID}
+HOLO_MODEL = pointermodel.HOLO_MODEL
+HOLO_PROFILE = pointermodel.HOLO_PROFILE
 # Roles a nameless thing under the pointer may have for it to count as "an icon one can press".
 PRESSABLE_ROLES = nameless_lookup.PRESSABLE_ROLES
+nameless_control_at = nameless_lookup.nameless_control_at
 _POINTER: dict = {}
 _POINTER_LOCK = threading.Lock()
 _UNAVAILABLE_REPORTED = False
@@ -101,19 +67,27 @@ def elements_from_text(found: list[tuple[str, list[float]]], frame: list[float],
     return out
 
 
-def augment(snap: Snapshot, grab=grab, read=read_text, allowed=available) -> int:
+def augment(snap: Snapshot, grab=_DEFAULT_GRAB, read=read_text, allowed=available, reader=None) -> int:
     """Add what can be read in the front window to the snapshot. Returns how many elements were
     added (0 when the screen may not be looked at, the window is private or sensitive, or there
     is no window)."""
-    pid = (snap.app or {}).get("pid")
+    pid = localcapture.snapshot_pid(snap)
     if not pid or snap.stats.get("vision") is not None or not allowed():
         return 0
-    if ocrprivacy.has_sensitive_snapshot(snap):
+    if snap.scope or snap.context_menu or ocrprivacy.has_sensitive_snapshot(snap):
         snap.stats["vision"] = {"added": 0, "ms": 0.0}
         return 0
     configuration = settings()
     t0 = time.perf_counter()
-    image, frame = grab(pid)
+    local = None
+    if grab is _DEFAULT_GRAB:
+        local = localcapture.capture(snap, reader)
+        if local is None:
+            snap.stats["vision"] = {"added": 0, "ms": 0.0}
+            return 0
+        image, frame = local.image, local.frame
+    else:
+        image, frame = grab(pid)
     if image is None:
         snap.stats["vision"] = {"added": 0, "ms": 0.0}
         return 0
@@ -122,6 +96,9 @@ def augment(snap: Snapshot, grab=grab, read=read_text, allowed=available) -> int
     found = read(image, configuration["languages"], configuration["min_confidence"],
                  configuration["max_words_per_line"])
     if not allowed():
+        return 0
+    if local is not None and not localcapture.is_current(local, snap, reader):
+        snap.stats["vision"] = {"added": 0, "ms": round((time.perf_counter() - t0) * 1e3, 1)}
         return 0
     if ocrprivacy.has_sensitive_reading(found, snap):
         snap.stats["vision"] = {"added": 0, "ms": round((time.perf_counter() - t0) * 1e3, 1)}
@@ -139,143 +116,56 @@ def to_screen(point: tuple[float, float], seen_size: tuple[float, float], frame:
     return frame[0] + point[0] / seen_size[0] * frame[2], frame[1] + point[1] / seen_size[1] * frame[3]
 
 
-def _pointing_dependencies_present(find_spec=importlib.util.find_spec) -> bool:
-    """Whether the local pointer model can run: a torch model through transformers, whose processor
-    loads a video processor from torchvision even for a picture on its own."""
-    modules = ("torch", "transformers", "torchvision")
-    return all(find_spec(module) is not None for module in modules)
-
-
 def _report_pointing_unavailable() -> None:
-    """Say once, on the error stream, why pointing at an icon does nothing on this Mac."""
     global _UNAVAILABLE_REPORTED
-    if _UNAVAILABLE_REPORTED:
-        return
-    _UNAVAILABLE_REPORTED = True
-    print("vision: pointing at an icon needs torch, transformers and torchvision, which are not "
-          "installed; the window's text is still read by the system", file=sys.stderr)
+    if not _UNAVAILABLE_REPORTED:
+        _UNAVAILABLE_REPORTED = True
+        pointermodel.report_unavailable()
 
 
 def _report_pointing_disabled() -> None:
-    """Say once, on the error stream, that this Mac's memory keeps the pointer model off."""
     global _DISABLED_REPORTED
-    if _DISABLED_REPORTED:
-        return
-    _DISABLED_REPORTED = True
-    print("vision: this Mac's memory keeps the local pointer model off (runtime/capacity.py); "
-          "the window's text is still read by the system", file=sys.stderr)
+    if not _DISABLED_REPORTED:
+        _DISABLED_REPORTED = True
+        pointermodel.report_disabled()
 
 
 def _report_pointer_substituted(name: str) -> None:
-    """Say once, on the error stream, that the configured pointer is not here and Holo is."""
     global _SUBSTITUTED_REPORTED
-    if _SUBSTITUTED_REPORTED:
-        return
-    _SUBSTITUTED_REPORTED = True
-    print(f"vision: {name} is not on this Mac; pointing with {HOLO_MODEL}, which is", file=sys.stderr)
+    if not _SUBSTITUTED_REPORTED:
+        _SUBSTITUTED_REPORTED = True
+        pointermodel.report_substituted(name)
 
 
 def _report_pointer_missing(name: str) -> None:
-    """Say once, on the error stream, that neither the configured pointer nor Holo is here."""
     global _MISSING_REPORTED
-    if _MISSING_REPORTED:
-        return
-    _MISSING_REPORTED = True
-    print(f"vision: neither {name} nor {HOLO_MODEL} is on this Mac; pointing at an icon is "
-          "unavailable until tools/scripts/setup_models.sh fetches the configured one",
-          file=sys.stderr)
-
-
-def _pointer_on_this_mac(name: str) -> dict | None:
-    """The pointer model loaded from this Mac, None when it is not here or will not load."""
-    try:
-        return _load_pointer(name)
-    except (OSError, ValueError):
-        return None
+    if not _MISSING_REPORTED:
+        _MISSING_REPORTED = True
+        pointermodel.report_missing(name)
 
 
 def _pointer_for(name: str) -> dict | None:
     """The pointer model to load: the configured one when it is on this Mac, else Holo when it is,
     else None with one line. Nothing is downloaded here; setup_models.sh fetches the configured one."""
-    loaded = _pointer_on_this_mac(name)
-    if loaded is not None:
-        return loaded
-    if name == HOLO_MODEL:
+    selection = pointermodel.pointer_for(name, _load_pointer)
+    if selection.is_missing:
         _report_pointer_missing(name)
-        return None
-    loaded = _pointer_on_this_mac(HOLO_MODEL)
-    if loaded is None:
-        _report_pointer_missing(name)
-        return None
-    _report_pointer_substituted(name)
-    return loaded
+    elif selection.is_substituted:
+        _report_pointer_substituted(name)
 
-
-def _load_pointer(name: str) -> dict:
-    """The pointer model, its processor and torch, loaded from this Mac through transformers.
-
-    Both loads are local only: a model that is not here is never fetched over the network.
-    """
-    import torch
-    from transformers import AutoModelForImageTextToText, AutoProcessor
-    device = "mps" if torch.backends.mps.is_available() else "cpu"
-    dtype = torch.float16 if device == "mps" else torch.float32
-    processor = AutoProcessor.from_pretrained(name, local_files_only=True)
-    model = AutoModelForImageTextToText.from_pretrained(name, dtype=dtype, local_files_only=True).to(device).eval()
-    return {"name": name, "processor": processor, "model": model, "device": device, "torch": torch}
-
-
-def _ask_without_thinking(processor) -> dict[str, bool]:
-    """`enable_thinking` off, for the models whose chat template reads the flag.
-
-    transformers hands an argument its model's template does not read to the processor's own call,
-    and warns about it on every call: only the models that read the flag are told.
-    """
-    template = processor.chat_template
-    if isinstance(template, dict):
-        template = template.get("default")
-    if "enable_thinking" not in (template or ""):
-        return {}
-    return {"enable_thinking": False}
+    return selection.model
 
 
 def pointer_profile(model_id: str) -> tuple[str, tuple[float, float]]:
-    """The question template and answer grid a pointer model was measured with (data/fast.yaml).
-
-    A model with no entry there is asked the way Holo is, with the question and grid kept here
-    when the map has no entry for Holo either.
-    """
-    pointers = settings().get("pointers") or {}
-    chosen = pointers.get(model_id)
-    if chosen is None:
-        chosen = pointers.get(HOLO_MODEL, HOLO_PROFILE)
-    return chosen["prompt"], _answer_grid(chosen.get("grid"))
-
-
-def _answer_grid(configured) -> tuple[float, float]:
-    """The grid a model's answer is on: two finite positive numbers, else 1000 by 1000, said once."""
-    if _is_grid(configured):
-        return float(configured[0]), float(configured[1])
-
-    _report_grid_ignored(configured)
-    return DEFAULT_GRID
-
-
-def _is_grid(configured) -> bool:
-    """Whether this is two finite positive numbers, for the width and the height."""
-    if not isinstance(configured, (list, tuple)) or len(configured) != 2:
-        return False
-    return all(_is_number(size) and math.isfinite(size) and size > 0 for size in configured)
+    """The question template and answer grid a pointer model was measured with."""
+    return pointermodel.pointer_profile(model_id, settings(), _report_grid_ignored)
 
 
 def _report_grid_ignored(configured) -> None:
-    """Say once, on the error stream, that the configured grid cannot be read on."""
     global _GRID_REPORTED
-    if _GRID_REPORTED:
-        return
-    _GRID_REPORTED = True
-    print(f"vision: the grid {configured!r} is not two positive numbers; answers are read on "
-          f"{DEFAULT_GRID[0]:g} by {DEFAULT_GRID[1]:g}", file=sys.stderr)
+    if not _GRID_REPORTED:
+        _GRID_REPORTED = True
+        pointermodel.report_grid_ignored(configured)
 
 
 def locate(image, target: str, policy: capacity.Settings | None = None, *,
@@ -295,8 +185,7 @@ def locate(image, target: str, policy: capacity.Settings | None = None, *,
         policy: the memory settings, resolved on first use by default.
         measurement: the command's optional usage recorder.
     """
-    if not (policy or capacity.settings()).pointer:
-        _report_pointing_disabled()
+    if not pointermodel.pointing_enabled(policy, _report_pointing_disabled):
         return None
 
     if not _pointing_dependencies_present():
@@ -328,7 +217,8 @@ def _locate_with_pointer(image, target: str, measurement: Measurement | None) ->
     question = template.replace("{target}", target)
     messages = [{"role": "user", "content": [{"type": "image", "image": picture}, {"type": "text", "text": question}]}]
     inputs = processor.apply_chat_template(messages, add_generation_prompt=True, tokenize=True, return_dict=True,
-                                           return_tensors="pt", **_ask_without_thinking(processor)).to(device)
+                                           return_tensors="pt",
+                                           **pointermodel.ask_without_thinking(processor)).to(device)
     prompt_length = inputs["input_ids"].shape[1]
     call = PointerCall(_POINTER["name"], time.perf_counter(), prompt_length) if measurement is not None else None
     tokens = None
@@ -346,34 +236,41 @@ def _locate_with_pointer(image, target: str, measurement: Measurement | None) ->
     return point, grid
 
 
-def nameless_control_at(reader: object, pid: int, x: float, y: float,
-                        screen: ScreenReader | None = None) -> bool:
-    """Whether what accessibility finds at a point is a pressable control without a name."""
-    return nameless_lookup.nameless_control_at(reader, pid, x, y, screen)
-
-
-def point_at(snap: Snapshot, reader, request: str, grab=grab, locate=locate, nameless=nameless_control_at,
-             allowed=available, prepare=pointerimage.at_points) -> Element | None:
+def point_at(snap: Snapshot, reader, request: str, grab=_DEFAULT_GRAB, locate=locate,
+             nameless=nameless_control_at, allowed=available, prepare=pointerimage.at_points) -> Element | None:
     """An element for what the request names, found by looking at the window: None when looking is
     off or not allowed, when the model gives no point, or when the point is not on a nameless
     control (and the window is not one that describes almost nothing)."""
-    if snap.scope or snap.context_menu or ocrprivacy.has_sensitive_snapshot(snap):
+    pid = localcapture.snapshot_pid(snap)
+    if not pid or snap.scope or snap.context_menu or ocrprivacy.has_sensitive_snapshot(snap):
         return None
     configuration = settings()
-    pid = (snap.app or {}).get("pid")
-    if not configuration.get("pointing") or not pid or not request.strip() or not allowed():
+    if not configuration.get("pointing") or not request.strip() or not allowed():
         return None
     if any(groundboard.square_of(word) is not None for word in re.findall(r"\w+", request)):
         return None
 
-    image, frame = grab(pid)
+    local = None
+    if grab is _DEFAULT_GRAB:
+        local = localcapture.capture(snap, reader)
+        if local is None:
+            return None
+        image, frame = local.image, local.frame
+    else:
+        image, frame = grab(pid)
     if image is None or not ground.is_frame(frame):
+        return None
+    if local is not None and not allowed():
         return None
     picture = prepare(image, frame)
     if picture is None:
         return None
     found = locate(picture, request.strip())
     if not isinstance(found, (tuple, list)) or len(found) != 2:
+        return None
+    if not allowed():
+        return None
+    if local is not None and not localcapture.is_current(local, snap, reader):
         return None
     point, grid = found
     if not ground.is_point(point) or not ground.is_point(grid) or min(grid) <= 0:

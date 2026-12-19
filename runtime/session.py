@@ -370,7 +370,7 @@ class Session:
                 if not shown_instead and should_read_pixels(snap, look, self.ex.dry_run):
                     # A planner that is about to be shown the window needs no list of the words in it:
                     # reading them took 294 ms for a whole window, and the picture says more.
-                    vision.augment(snap)
+                    vision.augment(snap, reader=self.reader)
                 if self.ex.stop.is_set():
                     rep.stopped = True
                     break

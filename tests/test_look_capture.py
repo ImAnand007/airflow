@@ -103,6 +103,7 @@ class WindowPixels:
         self.frame = frame
         self.grabs = 0
         self.reads = 0
+        self.levels: list[str] = []
 
     def available(self) -> bool:
         """Allow synthetic capture."""
@@ -123,10 +124,11 @@ class WindowPixels:
         return self.image
 
     def read_text(self, image: object, languages: Sequence[str] | None = None, min_confidence: float = 0.4,
-                  max_words_per_line: int = 8) -> list[tuple[str, list[float]]]:
+                  max_words_per_line: int = 8, level: str = "ui") -> list[tuple[str, list[float]]]:
         """Report readable text from the exact capture."""
         assert image is self.image
         self.reads += 1
+        self.levels.append(level)
         return [("Draw", [0.1, 0.1, 0.2, 0.1])]
 
 
@@ -142,7 +144,8 @@ def render(snapshot: Snapshot, pixels: WindowPixels) -> look.Picture:
 
     assert picture is not None
     assert request.ok_to_send(snapshot, picture)
-    assert pixels.grabs == pixels.reads == 1
+    assert pixels.grabs == 1
+    assert pixels.levels == ["accurate", "fast"]
     return picture
 
 

@@ -30,15 +30,18 @@ class SyncedPixels(WindowPixels):
         self.words = words
         self.on_verified = on_verified
         self.overlapped = False
+        self.levels: list[str] = []
 
     def read_text(self, image: object, languages: Sequence[str] | None = None, min_confidence: float = 0.4,
-                  max_words_per_line: int = 8) -> list[tuple[str, list[float]]]:
+                  max_words_per_line: int = 8, level: str = "ui") -> list[tuple[str, list[float]]]:
         assert image is self.image
         self.reads += 1
-        self.barrier.wait(timeout=TIMEOUT_IN_SECONDS)
-        self.overlapped = True
-        if self.on_verified is not None:
-            self.on_verified()
+        self.levels.append(level)
+        if self.reads == 1:
+            self.barrier.wait(timeout=TIMEOUT_IN_SECONDS)
+            self.overlapped = True
+            if self.on_verified is not None:
+                self.on_verified()
 
         return [(self.words, [0.1, 0.1, 0.2, 0.1])] if self.words else []
 
@@ -105,7 +108,9 @@ def test_preparation_overlaps_ocr_on_the_same_immutable_frame() -> None:
 
     assert picture is prepare.picture
     assert pixels.overlapped and prepare.overlapped
-    assert pixels.grabs == pixels.reads == prepare.calls == 1
+    assert pixels.grabs == 1
+    assert pixels.levels == ["accurate", "fast"]
+    assert prepare.calls == 1
     assert len(snapshot.elements) == 2 and snapshot.get(picture.element_id) is not None
     assert request.ok_to_send(snapshot, picture)
 
@@ -123,7 +128,8 @@ def test_pipeline_result_matches_sequential_render() -> None:
     assert picture is not None
     assert (picture.data_url, picture.element_id, picture.width, picture.height) == (
         reference.data_url, reference.element_id, reference.width, reference.height)
-    assert pixels.grabs == pixels.reads == 1
+    assert pixels.grabs == 1
+    assert pixels.levels == ["accurate", "fast"]
 
 
 @pytest.mark.parametrize("words", ["", "Password"])
@@ -141,7 +147,7 @@ def test_rejected_words_never_mutate_the_snapshot_or_register_a_picture(words: s
     assert pixels.overlapped and prepare.overlapped and prepare.calls == 1
     assert snapshot.elements == elements_before
     assert not request.ok_to_send(snapshot, look.Picture("unverified", 2, 1, 1, 0))
-    assert pixels.grabs == 1 and pixels.reads == 1
+    assert pixels.grabs == 1 and pixels.levels == ["accurate"]
 
 
 def test_a_changed_screen_flag_rejects_the_prepared_picture_without_mutating_the_snapshot() -> None:
@@ -226,7 +232,7 @@ def test_a_changed_watch_during_capture_skips_ocr_and_preparation() -> None:
     picture = request.take(snapshot, lambda: changed[0])
 
     assert picture is None
-    assert pixels.grabs == 1 and pixels.reads == 0 and prepare.calls == 0
+    assert pixels.grabs == 1 and pixels.levels == [] and prepare.calls == 0
     assert snapshot.elements == elements_before
 
 
@@ -243,7 +249,7 @@ def test_revoking_consent_during_capture_skips_ocr_and_preparation() -> None:
     picture = request.take(snapshot)
 
     assert picture is None
-    assert pixels.grabs == 1 and pixels.reads == 0 and prepare.calls == 0
+    assert pixels.grabs == 1 and pixels.levels == [] and prepare.calls == 0
     assert snapshot.elements == elements_before
 
 

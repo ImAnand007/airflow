@@ -51,17 +51,20 @@ class PairedPixels(WindowNumberPixels):
         self.error = error
         self.on_verified = on_verified
         self.overlapped = False
+        self.levels: list[str] = []
 
     def read_text(self, image: object, languages: Sequence[str] | None = None, min_confidence: float = 0.4,
-                  max_words_per_line: int = 8) -> list[tuple[str, list[float]]]:
+                  max_words_per_line: int = 8, level: str = "ui") -> list[tuple[str, list[float]]]:
         assert image is self.image
 
         self.reads += 1
-        self.barrier.wait(timeout=TIMEOUT_IN_SECONDS)
-        self.overlapped = True
+        self.levels.append(level)
+        if self.reads == 1:
+            self.barrier.wait(timeout=TIMEOUT_IN_SECONDS)
+            self.overlapped = True
 
-        if self.on_verified is not None:
-            self.on_verified()
+            if self.on_verified is not None:
+                self.on_verified()
 
         if self.error is not None:
             raise self.error
@@ -132,7 +135,9 @@ def test_closing_from_the_preparation_worker_rejects_without_a_stale_pending_pic
 
     assert picture is None
     assert pixels.overlapped and prepare.overlapped
-    assert pixels.reads == prepare.calls == 1
+    assert pixels.grabs == 1
+    assert pixels.levels == ["accurate", "fast"]
+    assert prepare.calls == 1
     assert snapshot.elements == elements_before
     assert prepare.picture is not None and not request.ok_to_send(snapshot, prepare.picture)
     assert live_prepare_workers() == []
@@ -150,7 +155,9 @@ def test_a_verification_exception_rejects_without_mutating_the_snapshot_or_pendi
 
     assert picture is None
     assert pixels.overlapped and prepare.overlapped
-    assert pixels.reads == prepare.calls == 1
+    assert pixels.grabs == 1
+    assert pixels.levels == ["accurate"]
+    assert prepare.calls == 1
     assert snapshot.elements == elements_before
     assert prepare.picture is not None and not request.ok_to_send(snapshot, prepare.picture)
     assert live_prepare_workers() == []
@@ -191,6 +198,35 @@ def test_a_verification_failure_propagates_only_after_the_preparation_worker_end
     assert not runner.is_alive()
     assert errors == ["verification failed"]
     assert live_prepare_workers() == []
+
+
+class FastFailingPixels(WindowNumberPixels):
+    def __init__(self, image: object) -> None:
+        super().__init__(image)
+        self.levels: list[str] = []
+
+    def read_text(self, image: object, languages: Sequence[str] | None = None, min_confidence: float = 0.4,
+                  max_words_per_line: int = 8, level: str = "ui") -> list[tuple[str, list[float]]]:
+        assert image is self.image
+        self.reads += 1
+        self.levels.append(level)
+        if level == "fast":
+            raise RuntimeError("recognition failed")
+
+        return [("Draw", [0.1, 0.1, 0.2, 0.1])]
+
+
+def test_a_failing_fast_ocr_pass_rejects_without_a_send_or_another_capture() -> None:
+    pixels = FastFailingPixels(new_image())
+    snapshot = bare_window()
+    request = make_request(snapshot, pixels)
+
+    picture = request.take(snapshot)
+
+    assert picture is None
+    assert pixels.grabs == 1
+    assert pixels.levels == ["accurate", "fast"]
+    assert not request.ok_to_send(snapshot, look.Picture("unverified", 2, 1, 1, 0))
 
 
 def test_a_capture_exception_returns_no_picture_and_leaves_the_snapshot_unchanged() -> None:
