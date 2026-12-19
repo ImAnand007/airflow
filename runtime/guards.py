@@ -1,17 +1,17 @@
-from . import keys
-from .stop import EscapeWatcher, GuardSet, GuardStop
-from .takeover import TakeoverWatcher
+from . import host
+from .host import Guards
+from .stop import GuardSet, GuardStop
 
 
-def install() -> GuardSet:
+def install(guards: Guards | None = None) -> GuardSet:
     """Start both guards against one reset-resistant stop flag."""
-    keys.warm()
+    adapter = guards if guards is not None else host.current().guards
     stop = GuardStop()
-    escape = EscapeWatcher(stop)
+    escape = adapter.escape_watcher(stop)
     if not escape.start():
         return GuardSet(stop, escape, None, ["the double-Escape stop key could not be installed"])
 
-    takeover = TakeoverWatcher(stop)
+    takeover = adapter.takeover_watcher(stop)
     if not takeover.start():
         return GuardSet(stop, escape, None, ["the stop-on-user-input watcher could not be installed"])
 
