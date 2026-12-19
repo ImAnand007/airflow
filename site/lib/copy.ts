@@ -10,7 +10,7 @@ const en = {
   secondTail: " all work today on macOS. Windows and Linux come after.",
   soon: ["windows", "linux"],
   github: "github",
-  download: "view releases on GitHub",
+  download: "run the offline demo from source",
   requires: "macOS 14+ · Apple silicon · signed macOS release pending",
   voice: {
     hint: "hold right ⌥ and say",
@@ -84,7 +84,7 @@ const es: typeof en = {
   secondTail: " ya funcionan en macOS. Windows y Linux vienen después.",
   soon: ["windows", "linux"],
   github: "github",
-  download: "ver versiones en GitHub",
+  download: "corré la demo offline desde el código",
   requires: "macOS 14+ · Apple silicon · versión firmada para macOS pendiente",
   voice: {
     hint: "mantené ⌥ derecho y decí",

@@ -6,7 +6,7 @@ import { Lockup } from "@/components/Lockup";
 import { Prompt } from "@/components/Prompt";
 import { Works } from "@/components/Works";
 import { COPY, type Lang } from "@/lib/copy";
-import { DOWNLOAD_URL, REPO_URL } from "@/lib/links";
+import { OFFLINE_DEMO_URL, REPO_URL } from "@/lib/links";
 
 const CLIPS: ClipName[] = ["hold", "act", "ask", "stop"];
 
@@ -37,7 +37,7 @@ export function Page({ lang }: { lang: Lang }) {
             {copy.secondTail}
           </p>
           <div className="actions" data-part="download">
-            <a className="download" href={DOWNLOAD_URL}>
+            <a className="download" href={OFFLINE_DEMO_URL}>
               {copy.download} <span aria-hidden="true">↓</span>
             </a>
             {copy.soon.map((name) => (
