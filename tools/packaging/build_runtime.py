@@ -6,43 +6,32 @@ import os
 import shutil
 import subprocess
 import sys
-import tomllib
 from collections.abc import Callable, Sequence
 
 if not __package__:
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
 from tools.packaging import macho, pruning
 from tools.packaging.archives import build_archive, digest_and_size
 from tools.packaging.interpreter import python_executable
-from tools.packaging.release import PACKAGING, PYPROJECT, ROOT, RUNTIME_EXCLUDES
+from tools.packaging.release import PACKAGING, ROOT, RUNTIME_EXCLUDES
 
 PRODUCT_IMPORTS = ("mlx_lm", "parakeet_mlx", "mlx_whisper", "mlx_audio", "tokenizers", "numpy", "sounddevice",
                    "soundfile", "httpx", "yaml", "PIL", "objc", "Quartz", "AppKit", "ApplicationServices", "Vision")
 ARCH_PLATFORM = "macos-arm64"
+INSTALL_PLATFORM = "aarch64-apple-darwin"
+DEPLOYMENT_TARGET = "14.0"
 DEFAULT_PYTHON = "3.12"
 KEY_LENGTH = 12
 KEY_SEPARATOR = "\x00"
 LOCK_FILE = "uv.lock"
 REQUIREMENTS_FILE = "requirements.txt"
-OVERRIDES_FILE = "overrides.txt"
-NO_PLATFORM = "never"
-
-
-def read_project_dependencies(pyproject_path: str = PYPROJECT) -> list[str]:
-    """The requirement strings under `[project] dependencies`."""
-    with open(pyproject_path, "rb") as file:
-        document = tomllib.load(file)
-    return list(document["project"]["dependencies"])
-
-
-def without_excluded(dependencies: Sequence[str], excluded: Sequence[str]) -> list[str]:
-    """The dependencies minus the ones left out."""
-    dropped = {canonicalize_name(name) for name in excluded}
-    return [line for line in dependencies if canonicalize_name(Requirement(line).name) not in dropped]
+PRUNE_FLAG = "--prune"
+EXPORT_FILTERS = ("--frozen", "--no-dev", "--no-emit-project")
+EXPORT_OPTIONS = ("--no-header", "--no-annotate", "--format", "requirements-txt")
+INSTALL_FLAGS = ("--require-hashes", "--no-deps", "--python-platform", INSTALL_PLATFORM)
 
 
 def effective_excludes(without: Sequence[str]) -> tuple[str, ...]:
@@ -53,8 +42,9 @@ def effective_excludes(without: Sequence[str]) -> tuple[str, ...]:
 def runtime_key(python_version: str, excluded: Sequence[str]) -> str:
     """Twelve hex characters that identify what a runtime build would hold.
 
-    The lock file, the interpreter version, the packages left out, the prune rules and the
-    imports the product needs: a change to any of them is a different runtime.
+    The lock file, the interpreter version, the packages left out, the prune rules, the
+    imports the product needs and the installation recipe: a change to any of them is a
+    different runtime.
     """
     ingredients = [
         _text(os.path.join(ROOT, LOCK_FILE)),
@@ -62,6 +52,8 @@ def runtime_key(python_version: str, excluded: Sequence[str]) -> str:
         "\n".join(sorted(canonicalize_name(name) for name in excluded)),
         _text(os.path.join(PACKAGING, "pruning.py")),
         "\n".join(PRODUCT_IMPORTS),
+        "\n".join(EXPORT_FILTERS + (PRUNE_FLAG,) + EXPORT_OPTIONS + INSTALL_FLAGS),
+        f"MACOSX_DEPLOYMENT_TARGET={DEPLOYMENT_TARGET}",
     ]
     return hashlib.sha256(KEY_SEPARATOR.join(ingredients).encode("utf-8")).hexdigest()[:KEY_LENGTH]
 
@@ -87,32 +79,47 @@ def copy_python(source: str, runtime: str) -> None:
     shutil.copytree(source, runtime, symlinks=True)
 
 
-def never_installed(excluded: Sequence[str]) -> list[str]:
-    """Override lines that keep a package out even when another package names it as a requirement.
+def export_requirements(excluded: Sequence[str] = (),
+                        run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> str:
+    """The hashed production requirements with every excluded package pruned.
 
-    A requirement whose marker is never true is how the installer is told to leave a package out:
-    `mlx-whisper` names `torch`, which only its conversion script imports.
+    Args:
+        excluded: Package names to leave out of the export.
+        run: Process launcher, replaced by a fake in tests.
+
+    Returns:
+        The requirements text from `uv export`, ready for a hash-checked install.
     """
-    return [f"{canonicalize_name(name)} ; sys_platform == '{NO_PLATFORM}'" for name in excluded]
-
-
-def install_packages(runtime: str, requirements: Sequence[str], excluded: Sequence[str] = (),
-                     run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> None:
-    """Install the requirements into the copied interpreter, not into a venv it would link to."""
-    folder = os.path.dirname(runtime)
-    request = os.path.join(folder, REQUIREMENTS_FILE)
-    with open(request, "w", encoding="utf-8") as file:
-        file.write("\n".join(requirements) + "\n")
-
-    command = ["uv", "pip", "install", "--python", python_executable(runtime), "--system",
-               "--break-system-packages", "-r", request]
-    if excluded:
-        overrides = os.path.join(folder, OVERRIDES_FILE)
-        with open(overrides, "w", encoding="utf-8") as file:
-            file.write("\n".join(never_installed(excluded)) + "\n")
-        command += ["--override", overrides]
+    command = ["uv", "export", *EXPORT_FILTERS]
+    for name in excluded:
+        command += [PRUNE_FLAG, canonicalize_name(name)]
+    command += list(EXPORT_OPTIONS)
 
     completed = run(command, capture_output=True, text=True)
+    if completed.returncode != 0:
+        raise RuntimeError(f"the requirements could not be exported:\n{completed.stderr[-1200:]}")
+    return completed.stdout
+
+
+def install_packages(runtime: str, excluded: Sequence[str] = (),
+                     run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> None:
+    """Install the locked production requirements into the copied interpreter.
+
+    Args:
+        runtime: Folder holding the copied CPython.
+        excluded: Package names to leave out of the export.
+        run: Process launcher, replaced by a fake in tests.
+    """
+    folder = os.path.dirname(runtime)
+    request = os.path.join(folder, REQUIREMENTS_FILE)
+    requirements = export_requirements(excluded, run=run)
+    with open(request, "w", encoding="utf-8") as file:
+        file.write(requirements)
+
+    command = ["uv", "pip", "install", "--python", python_executable(runtime), "--system",
+               "--break-system-packages", *INSTALL_FLAGS, "-r", request]
+    environment = {**os.environ, "MACOSX_DEPLOYMENT_TARGET": DEPLOYMENT_TARGET}
+    completed = run(command, capture_output=True, text=True, env=environment)
     if completed.returncode != 0:
         raise RuntimeError(f"the packages could not be installed:\n{completed.stderr[-1200:]}")
 
@@ -170,7 +177,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     runtime = os.path.join(work, "runtime")
     try:
         copy_python(resolve_python(arguments.python), runtime)
-        install_packages(runtime, without_excluded(read_project_dependencies(), excluded), excluded)
+        install_packages(runtime, excluded)
     except (OSError, RuntimeError) as error:
         print(f"the runtime could not be built: {error}", file=sys.stderr)
         return 1

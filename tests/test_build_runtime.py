@@ -251,14 +251,6 @@ class FakeRun:
         return subprocess.CompletedProcess(argv, self.returncode, self.stdout, self.stderr)
 
 
-def test_without_leaves_a_package_and_what_only_it_needs_out():
-    dependencies = ["torch>=2.3", "transformers>=5", "numpy", "mlx-audio>=0.6; sys_platform == 'darwin'"]
-
-    kept = build_runtime.without_excluded(dependencies, ["torch", "Transformers"])
-
-    assert kept == ["numpy", "mlx-audio>=0.6; sys_platform == 'darwin'"]
-
-
 def test_the_interpreter_is_found_inside_a_built_runtime(tmp_path):
     from tools.packaging import interpreter
 
@@ -297,36 +289,64 @@ def test_resolve_python_reads_the_path_uv_prints(tmp_path):
     assert prefix == "/Users/someone/.local/share/uv/python/cpython-3.12-macos-aarch64-none"
 
 
-def test_a_package_left_out_stays_out_when_another_package_asks_for_it(tmp_path):
+def test_the_export_prunes_every_excluded_package():
+    fake = FakeRun(stdout="mlx-whisper==0.4.3 \\\n    --hash=sha256:abc\n")
+
+    requirements = build_runtime.export_requirements(["Torch", "transformers"], run=fake)
+
+    assert requirements == fake.stdout
+    assert fake.argv == [
+        "uv", "export", "--frozen", "--no-dev", "--no-emit-project",
+        "--prune", "torch", "--prune", "transformers",
+        "--no-header", "--no-annotate", "--format", "requirements-txt",
+    ]
+    assert "--override" not in fake.argv
+
+
+def test_the_export_without_exclusions_prunes_nothing():
+    fake = FakeRun(stdout="numpy==2.2.6\n")
+
+    build_runtime.export_requirements((), run=fake)
+
+    assert "--prune" not in fake.argv
+
+
+def test_installation_feeds_hashed_requirements_with_the_deployment_target(tmp_path):
     runtime = tmp_path / "runtime"
     (runtime / "bin").mkdir(parents=True)
     (runtime / "bin" / "python3").write_text("")
+    hashed = "numpy==2.2.6 \\\n    --hash=sha256:abc\n"
     commands = []
+    environments = []
 
-    def run(command, capture_output=True, text=True):
+    def run(command, capture_output=True, text=True, **kwargs):
         commands.append(command)
+        environments.append(kwargs.get("env"))
+        if command[:2] == ["uv", "export"]:
+            return subprocess.CompletedProcess(command, 0, hashed, "")
         return subprocess.CompletedProcess(command, 0, "", "")
 
-    build_runtime.install_packages(str(runtime), ["mlx-whisper>=0.4"], ["Torch"], run=run)
+    build_runtime.install_packages(str(runtime), ["Torch"], run=run)
 
-    overrides = tmp_path / build_runtime.OVERRIDES_FILE
-    assert overrides.read_text() == "torch ; sys_platform == 'never'\n"
-    assert commands[0][-2:] == ["--override", str(overrides)]
+    request = tmp_path / build_runtime.REQUIREMENTS_FILE
+    install = commands[1]
+    assert request.read_text() == hashed
+    assert install[:4] == ["uv", "pip", "install", "--python"]
+    assert "--require-hashes" in install and "--no-deps" in install
+    assert install[install.index("--python-platform") + 1] == "aarch64-apple-darwin"
+    assert install[install.index("-r") + 1] == str(request)
+    assert environments[1]["MACOSX_DEPLOYMENT_TARGET"] == "14.0"
+    assert "--override" not in install
 
 
-def test_nothing_left_out_asks_for_no_override(tmp_path):
+def test_an_export_failure_stops_the_installation(tmp_path):
     runtime = tmp_path / "runtime"
     (runtime / "bin").mkdir(parents=True)
     (runtime / "bin" / "python3").write_text("")
-    commands = []
+    fake = FakeRun(returncode=1, stderr="lock file missing")
 
-    def run(command, capture_output=True, text=True):
-        commands.append(command)
-        return subprocess.CompletedProcess(command, 0, "", "")
-
-    build_runtime.install_packages(str(runtime), ["numpy"], run=run)
-
-    assert "--override" not in commands[0]
+    with pytest.raises(RuntimeError, match="lock file missing"):
+        build_runtime.install_packages(str(runtime), run=fake)
 
 
 def test_a_module_the_product_needs_that_does_not_import_fails_the_build(tmp_path):
