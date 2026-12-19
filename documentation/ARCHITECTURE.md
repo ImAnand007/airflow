@@ -61,11 +61,40 @@ Not in the repository yet:
 - An optional worker swarm where a `Machine` is a local host or a VM, Xvfb or sandbox instance.
 - A separate paid edition under `proprietary/` with its own license.
 
+## Cloud consent, history and local secrets
+
+Cloud planning is opt-in and off by default (`runtime/cloud.py`,
+`runtime/intelligence/connection.py`). `FREEFALL_CLOUD` decides first (`1`, `true`, `yes`, `on`,
+`auto` enable; `0`, `false`, `no`, `off` disable), then the saved `"cloud"` choice, then naming an
+account (except `none` and unknown values). An explicit `"cloud": false` keeps planning local even
+with a named account or a stored key. The terminal `auto` account needs `OPENROUTER_API_KEY` in
+Freefall's keychain entry, the Mac app requires an explicit account choice, and automatic escalation
+also requires the trained local selector.
+
+In `cloud_sees: content` (the default), a non-private request carries the transcript, app and
+address, window title, elements, visible text, non-secret field values and prior action lines with
+their arguments (except a successful `copy` result); on long tasks above 80 lines, history is
+bounded to the first 6 and last 74 lines with a marker for omitted actions. In
+`cloud_sees: controls`, the element list is reduced to ids, kinds, flags, safe control labels and
+menu items with a shortcut, `read` returns no page text and no picture is sent; prior action
+history is reduced by `runtime/historyprivacy.py` to action verbs with element ids (both ids for a
+drag) and exact runtime hints, dropping arguments, outcomes, drag effects and malformed or
+unrecognized lines. Private apps and sites withhold their content, and leading action lines from
+before or during them stay hidden (`runtime/privacy.py`, `runtime/session.py`).
+
+Spoken passwords are masked to `{secret.N}` before any rule, model, report or log sees them
+(`runtime/me.py`, `runtime/live.py`, `runtime/service.py`) and are typed only into password fields
+with the usual confirmation. Values from `me.yaml` of four or more characters and spoken passwords
+are replaced with placeholders before a cloud request leaves. Credential controls, card-like
+numbers and sensitive phrases block local OCR and screen capture for looking, including text visible
+only in the pixels; in `content` mode, ordinary window text is not filtered for card-like numbers or
+sensitive phrases.
+
 ## Looking at the screen: one picture per turn
 
-Everything is done on control names without a picture, which is what keeps the agent fast. Looking
-is off by default (`data/fast.yaml: look.enabled`); a saved choice in the app wins, and
-`FREEFALL_LOOK=1` or `0` overrides both for one run (`runtime/look.py`, `runtime/preferences.py`).
+Everything runs on control names without a picture unless looking is on. Looking is off by default
+(`data/fast.yaml: look.enabled`); a saved choice in the app wins, and `FREEFALL_LOOK=1` or `0`
+overrides both for one run (`runtime/look.py`, `runtime/preferences.py`).
 A vision-capable API or gateway planner (`key`, `gemini`, or `vercel`) can receive one picture on
 a turn when looking is on, cloud planning is enabled by consent, and `cloud_sees` is `content`, at
 most 16 per request shared with sight drafts. Subscription CLI planners (`claude`, `chatgpt`) are
@@ -75,29 +104,31 @@ a single image, or a window that describes almost nothing about itself), when th
 the `look` line, or on the turn after a click on a point. It is taken while the person is still
 speaking, on its own thread, only when the app is watched and not private, and used only if the app
 has reported no change since; otherwise it is taken in the turn that needs it (`runtime/live.py`,
-`runtime/session.py`). Pictures are
-refused for private apps and sites (the built-in list and the user's own) and for reads with
-protected fields, sensitive text, card numbers or other sensitive content; consent is checked
-again, and the exact foreground app, window and document are verified before capture and before
-each single-use send. Sensitive words visible only in the pixels also reject the picture, and
-revoking consent blocks capture and sending (`runtime/look.py`, `runtime/picturebudget.py`,
-`runtime/picturescreen.py`). The picture shows that surface or the whole window, one pixel per
-point, with red rulers on the top and left edges that count points from the top-left corner and a
-faint line every 50 points. The planner acts on a point with `press #N x y`, `open #N x y`,
-`menu #N x y` or `drag #N x1 y1 x2 y2` (`runtime/look.py`, `runtime/executor.py`). Unless
-overridden, a picture turn uses the planner's own model: an active escalation does not apply to it,
-and on OpenRouter `FREEFALL_LOOK_MODEL` or `look.model` (or an authorized visual route) can choose
-another model (`runtime/look.py`, `runtime/planner.py`).
+`runtime/session.py`). Capture is refused for private apps and sites (the built-in list and the
+user's own), credential controls, card-like numbers or sensitive phrases (including text visible
+only in the pixels), and when the exact foreground app, window or document changes; consent is
+checked again, and the exact app, window and document are verified before capture and before each
+single-use send. Revoking consent blocks capture and sending (`runtime/look.py`,
+`runtime/picturebudget.py`, `runtime/picturescreen.py`). The picture shows that surface or the whole
+window, one pixel per point, with red rulers on the top and left edges that count points from the
+top-left corner and a faint line every 50 points. The planner acts on a point with `press #N x y`,
+`open #N x y`, `menu #N x y` or `drag #N x1 y1 x2 y2` (`runtime/look.py`, `runtime/executor.py`).
+Unless overridden, a picture turn uses the planner's own model: an active escalation does not apply
+to it, and on OpenRouter `FREEFALL_LOOK_MODEL` or `look.model` (or an authorized visual route) can
+choose another model (`runtime/look.py`, `runtime/planner.py`).
 
 A turn that can only be seen (one clause about a surface with no names, not a task) receives the
 short instructions in `data/prompts/sight.txt` and, from the tree, only what the picture shows.
 Any other turn with a picture receives the planner's full instructions (`runtime/session.py`,
 `runtime/planner.py`). A click or drag on a point has no control name to judge it by, so the safety
 rules judge it with what is read on this Mac at that point (`runtime/pointrules.py`, using
-`runtime/pointwords.py`): a fresh capture of the window is read in a region of 240 x 84 points
-around the point at the accurate recognition level, using every text found or the accessibility
-name when there are no words; a drag is judged at its destination, and an unreadable or unnamed
-point asks first (a page's own drawing surface keeps its own rule).
+`runtime/pointwords.py` and `runtime/surfacewords.py`): a fresh capture of the window is read in a
+region of 240 x 84 points around the point at the accurate recognition level, using every text
+found or the accessibility name when there are no words; a drag is judged at its destination (and a
+drag that ends where it began is judged as a click). Unreadable or unnamed points ask before acting,
+including on a page's own drawing surface; ambiguous or out-of-window points are refused, and after
+a yes the point is read again and the action is not carried out if it changed. A drawing surface is
+never acted on without a point.
 
 ## Conventions
 
@@ -110,5 +141,5 @@ point asks first (a page's own drawing surface keeps its own rule).
   also requires looking, `cloud_sees: content`, and a vision-capable API or gateway planner. There
   is no telemetry.
 - Sending, deleting, paying, typing into password fields and terminals are decided by
-  `runtime/safety.py`, never by a model.
+  `runtime/safety.py`, never by a model. Confirmation and every execution stay local.
 - Tests always use fakes; no new dependencies without approval.

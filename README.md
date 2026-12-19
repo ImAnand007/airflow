@@ -25,8 +25,8 @@ controls, or speak consecutive sentences that act on the screen left by the prev
 
 ## Optional cloud planning
 
-Freefall is local-first: rules and the local selector decide most requests on the Mac. Cloud planning
-is optional and off by default; without explicit consent, requests stay local.
+Freefall is local-first: rules and the local selector run on the Mac. Cloud planning is opt-in and
+off by default; without explicit consent, requests stay local.
 
 - **Only on this Mac** saves `"cloud": false` and keeps planning local even if an account is named
   or a key is stored. **Automatic** (`"cloud": true`) allows escalation when the local model cannot
@@ -38,39 +38,54 @@ is optional and off by default; without explicit consent, requests stay local.
 - With no saved cloud choice and `FREEFALL_CLOUD` unset, naming an account counts as consent, except
   `none` and unknown values; `auto` counts in the terminal only when `OPENROUTER_API_KEY` is stored
   in Freefall's keychain entry, and the Mac app requires an explicit account choice. A key only in
-  the shell environment, or a stored Gemini or Vercel key, is not consent by itself.
-- `FREEFALL_CLOUD=0` (or `off`) forces local planning for one run; `FREEFALL_CLOUD=1` (or `auto`)
-  allows it when an account is usable.
-- Confirmation and execution stay local; `runtime/safety.py`, never a model, decides sending, deleting, paying, password fields, and terminals.
+  the shell environment, or a stored Gemini or Vercel key, is not consent by itself. Automatic
+  escalation also requires the trained local selector.
+- `FREEFALL_CLOUD=1`, `true`, `yes`, `on` or `auto` enables cloud planning for one run;
+  `0`, `false`, `no` or `off` forces local planning even after consent is saved.
+- Confirmation and execution stay local; `runtime/safety.py`, never a model, decides sending,
+  deleting, paying, password fields, and terminals.
 
 ### Privacy when cloud planning is enabled
 
 Each request to an enabled planner can include text: the command transcript and language, the app
 name, for a non-private page its address, and, in the default `cloud_sees: content` mode, the window
-title, element labels, visible text, non-secure field values and external link hosts. Prior action
-lines and their outcomes are sent with their arguments (typed text, opened paths and URLs,
-questions), except that a `copy` result is not included for the cloud path and `controls` omits a
-drag effect; log redaction does not apply to planner requests. For long tasks only, action history
-above 80 lines is shown as the first 6 and last 74 lines of an 80-line window, with a marker saying
-how many earlier actions are not shown; other requests send their full action history. Matching
-values from `me.yaml` (four or more characters) and passwords said in that request are replaced
-with their placeholders before sending, including inside action lines. Audio and secure-field
-values are never sent. Private apps and sites (banks, government, mail, messaging, password
-managers, terminals, and any added in settings) keep their content local: the planner receives at
-most the app name and a notice that the place is private, never its window title, address,
-elements, visible text or page text.
+title, element labels, visible text, non-secure field values and external link hosts. In `content`
+mode, prior action lines and their outcomes are sent with their arguments (typed text, opened paths
+and URLs, questions), except that a successful `copy` result is not included for the cloud path; log
+redaction does not apply to planner requests. For long tasks only, action history above 80 lines is
+shown as the first 6 and last 74 lines of an 80-line window, with a marker saying how many earlier
+actions are not shown; other requests send their full action history. Matching values from `me.yaml`
+(four or more characters) and passwords said in that request are replaced with their placeholders
+before sending, including inside action lines. Card-like numbers and sensitive phrases are not
+filtered out of ordinary `content` mode text; add apps and sites that must never be shown to the
+private lists. Audio and secure-field values are never sent. Private apps and sites (banks,
+government and tax sites, mail, messaging, password managers, terminals, and any added in settings)
+keep their content local: the planner receives at most the app name and a notice that the place is
+private, never its window title, address, elements, visible text or page text. Prior action lines
+are dropped while a private place is in front (only exact runtime hints remain), and those leading
+lines stay hidden if the task later leaves it.
+
+A password said aloud is masked as `{secret.N}` before any rule, model, report or log sees it and is
+typed only into a password field, with the usual confirmation.
 
 Looking is off by default. It can be enabled in the app settings or with `FREEFALL_LOOK=1` (`0`
 turns it off for one run). When cloud planning is enabled by consent, looking is on, and
 `cloud_sees` is `content`, a vision-capable API or gateway planner (`key`, `gemini`, or `vercel`)
 can also receive a picture on turns that need it: cropped to the page's drawing surface or the
 window, one pixel per point, marked with rulers and a grid, and not blurred or redacted inside, up
-to 16 pictures per request. Subscription CLI planners (Claude and ChatGPT) are text-only and never
-receive a picture, and a local planner never receives one. `cloud_sees: controls` in
-`data/fast.yaml` sends no picture, omits the window title, visible texts, field values and
-content-bearing element labels, and returns no page text for `read`; it still sends the command
-transcript, app name, page address and prior action lines (including typed text or paths after
-placeholder hiding).
+to 16 pictures per request. Capture is refused for private places, credential controls, card-like
+numbers or sensitive phrases (including text visible only in the pixels), or when the exact app,
+window or document changes before sending; it is checked again on a fresh read before sending.
+Subscription CLI planners (Claude and ChatGPT) are text-only and never receive a picture, and a
+local planner never receives one. A click or drag on a picture point, including on a page's drawing
+surface, is judged by the words read locally at that point (for a drag, at its destination):
+unreadable or unnamed points ask first, ambiguous or out-of-window points are refused, and after a
+yes the point is read again before acting. `cloud_sees: controls` in `data/fast.yaml` sends no
+picture, omits the window title, visible texts, field values, OCR elements and content-bearing
+element labels, and returns no page text for `read`; it still sends the command transcript, app name
+and page address. Prior action history is reduced to action verbs with element ids (both ids for a
+drag) and exact runtime hints; arguments, outcomes and drag effects are not sent, and malformed or
+unrecognized lines are dropped. Tasks that need screen names or `read` do not work in controls mode.
 
 Default session logs keep timings, outcomes, action verbs, element ids and kinds, and app names,
 while omitting transcripts, generated text, action details, target labels and quoted action
@@ -90,18 +105,20 @@ uv sync --locked
 .venv/bin/python -m pytest -q
 ```
 
-The offline demo (also `make demo`) is the first clean-clone check: it runs the agent with fake
-browser and desktop routes, with no real OS actions, models, microphone or network. The test suite
-also uses fakes only. See [setup](documentation/SETUP.md) for full setup and development checks.
+The offline demo (also `make demo`) is the first clean-clone check: it prints the local router's
+action lines using fake browser and desktop fixtures, with no real OS actions, models, microphone
+or network. The test suite also uses fakes only. See [setup](documentation/SETUP.md) for full setup
+and development checks.
 
-For the live agent, `.venv/bin/python -m runtime --doctor` checks permissions, language packs,
-provider environment variables and the default microphone. The first run asks for Accessibility,
-Input Monitoring, Microphone, Screen Recording, and browser automation permissions. A typed
-`--dry-run` still requires Accessibility permission and a working model, because it reads the front
-window and builds a planner before planning without acting; it is not a clean-clone smoke test.
-`tools/packaging/build_app.py` builds the menu bar app, `tools/scripts/local_brain.sh` starts a
-local llama.cpp planner (downloading Qwen3.5-2B) for `--brain local`, and `clients/macos/` builds
-and tests with `swift build` and `swift test`.
+For the live agent, `.venv/bin/python -m runtime --doctor` checks Accessibility permission,
+language packs, provider environment variables and the default microphone. The first run asks for
+Accessibility, Input Monitoring, Microphone, Screen Recording, and browser automation permissions.
+A typed `--dry-run` still requires Accessibility permission and a working brain (the trained
+selector or an explicit `--brain`), because it reads the front window and builds a planner before
+planning without acting; it is not a clean-clone smoke test. `tools/packaging/build_app.py` builds
+the menu bar app; `tools/scripts/local_brain.sh` starts a local llama.cpp planner for `--brain
+local` (needs `llama.cpp` and downloads Qwen3.5-2B); and from `clients/macos/`, `swift build` and
+`swift test` build and test the client.
 
 **Model packs and setup limits:** A clean clone can install the Python environment, run the
 offline demo and run tests, but it cannot yet reproduce a working local agent end to end. The
@@ -112,7 +129,7 @@ cloud.
 
 - **Pre-existing local packs:** a non-empty `models/<name>` folder is used directly and is never
   overwritten by the installer. `tools/scripts/setup_models.sh` skips its trained-pack step when
-  `models/selector`, `models/prefilter` and `models/stt` exist as folders.
+  `models/selector`, `models/prefilter` and `models/stt` exist as non-empty folders with weights.
 - **Verified automatic install:** `tools/packaging/install_models.py` installs only from a valid
   `data/models.release.json` index. For each missing pack, `install_models.py --download` downloads
   its `<slug>-<sha8>.tar.xz` archive (not `.tgz`) from the tag in the index with
@@ -129,15 +146,16 @@ cloud.
 - **Public Hugging Face models:** these are separate optional downloads, not part of the release
   index. When `setup_models.sh` reaches that step, it fetches the public default speech model, the
   per-language speech models and the configured pointer model. At runtime the default speech model
-  can be downloaded on demand when the packed speech pack is absent; the pointer model and optional
-  second-hearing models load only from the local Hugging Face cache.
+  can be downloaded on demand when the packed speech pack is absent or does not match the 8-bit
+  setting; the pointer model and optional second-hearing models load only from the local Hugging
+  Face cache.
 
 ## Architecture
 
 ```text
 mic -> transcription/ -> runtime/live.py -> runtime/fast.py (rules, no model)
   -> action/ (prefilter + small local selector) -> runtime/vision.py (window text when needed)
-  -> optional cloud planner -> runtime/executor.py -> runtime/safety.py (confirmation gate)
+  -> opt-in cloud planner (when consented) -> runtime/executor.py -> runtime/safety.py (confirmation gate)
 ```
 
 Action lines from `runtime/actions.py` are the contract between decision layers and the executor.
