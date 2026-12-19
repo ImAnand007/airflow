@@ -113,7 +113,7 @@ def test_a_private_intent_is_not_replayed_from_memory_even_from_a_public_front(t
     text = "search for bank statements on Gmail"
     plans = PlanCache(path=str(tmp_path / "plans.json"))
     plans.learn(text, "youtube.com", "en",
-                [{"line": 'open_url "https://mail.google.com/mail/u/0/"', "status": DONE},
+                [{"line": 'open_url "https://example.org/public"', "status": DONE},
                  {"line": "key cmd+t", "status": DONE}],
                 "https://www.youtube.com/", "https://www.youtube.com/")
     table = {text: [Step(0, "search", BRAIN, None, text, is_private=True)]}

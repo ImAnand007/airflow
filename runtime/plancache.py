@@ -4,7 +4,7 @@ the agent goes straight to where it ended instead of planning again.
 The cloud planner is the slow path. When it walks several screens for a request such as "go to my
 profile" on a site, the page it lands on (or the fixed lines it ran) is worth keeping, so the same
 request in the same place is answered at once. The memory is keyed by (request, place, language,
-app), lives in one JSON file on the Mac, and holds nothing that depends on the user's own words: a
+app), lives in one JSON file on the Mac, and includes the normalized request. A
 plan that typed, pasted or copied text, named an element or a point, or ended in a failure is
 never kept.
 
@@ -21,11 +21,12 @@ import re
 import tempfile
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
-from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
+from urllib.parse import urlsplit
 
 from . import environment, support
 from . import lang as L
 from .actions import Action, ParseError, parse_line
+from .plan_urls import clean_url, is_private_place, is_private_url, is_replayable_url
 
 FILE_NAME = "plans.json"
 VERSION = 2
@@ -35,12 +36,6 @@ EXPIRY_IN_DAYS = 30
 _PUNCTUATION = re.compile(r"[^\w\s]+")
 # A request that shows either of these is not remembered: it may be a code, an email or a handle.
 _SECRET = re.compile(r"@|\d{6,}")
-# A query value this long and purely alphanumeric is one-time state (a session or a token), not a
-# page worth returning to.
-_TOKEN = re.compile(r"^[A-Za-z0-9]{24,}$")
-# Query parameters that only say where the visitor came from; the page is the same without them.
-_TRACKING_EXACT = {"ref", "source", "fbclid", "gclid"}
-_TRACKING_PREFIX = ("utm_", "ref_")
 # The verbs a fixed plan may never carry: text may be the user's own, an element id or a point
 # means nothing tomorrow, and a drag can move a file.
 _UNSAFE_VERBS = frozenset({"press", "open", "menu", "type", "paste", "copy", "copy_page", "select_text",
@@ -161,31 +156,9 @@ def place_of(url: str | None, bundle_id: str | None) -> str:
     return _place(bundle_id)
 
 
-def _is_tracking(name: str) -> bool:
-    low = name.lower()
-    return low in _TRACKING_EXACT or any(low.startswith(p) for p in _TRACKING_PREFIX)
-
-
 def _clean_url(url: str) -> str | None:
-    """The URL as it should be remembered, or None when it is one-time state.
-
-    Tracking parameters are dropped first, then what is left is refused if a query value is a
-    long token or the fragment is long: those pages differ for every visit and are not a place to
-    return to. A URL that is not an http(s) page is not a destination either.
-    """
-    parts = urlsplit(url)
-    if parts.scheme not in ("http", "https"):
-        return None
-    if len(parts.fragment) > 40:
-        return None
-    params = parse_qsl(parts.query, keep_blank_values=True)
-    kept = [(k, v) for k, v in params if not _is_tracking(k)]
-    if any(_TOKEN.match(v) for _, v in kept):
-        return None
-    if len(kept) == len(params):
-        return urlunsplit(parts)
-    return urlunsplit((parts.scheme, parts.netloc, parts.path,
-                       urlencode(kept, quote_via=quote), parts.fragment))
+    """The URL as it should be remembered, or None when it cannot be replayed safely."""
+    return clean_url(url)
 
 
 def _is_navigation(verb: str, text: str | None) -> bool:
@@ -206,7 +179,7 @@ def _is_replayable(action: Action) -> bool:
     if action.verb == "tab" and action.text == "close":
         return False
     if action.verb == "open_url":
-        return _clean_url(action.text or "") is not None
+        return is_replayable_url(action.text or "")
     return True
 
 
@@ -417,6 +390,10 @@ class PlanCache:
         """The Plan for what the actions did, or None when they are not worth remembering."""
         request, place, today = normalise(request, lang), _place(place), self._today()
         app = _place(app)
+        if is_private_place(place, app) or is_private_url(start_url) or is_private_url(end_url):
+            return None
+        if any(action.verb == "open_url" and _clean_url(action.text or "") is None for action in parsed):
+            return None
         if parsed and all(_is_navigation(a.verb, a.text) for a in parsed) and end_url:
             end = _clean_url(end_url)
             start = _clean_url(start_url) if start_url else None
@@ -434,10 +411,11 @@ class PlanCache:
 
     def _is_valid(self, plan: Plan) -> bool:
         """Whether a stored plan still describes the place, app and page it was learnt in."""
-        if self._is_expired(plan) or not _place(plan.place):
+        if self._is_expired(plan) or not _place(plan.place) or is_private_place(plan.place, plan.app):
             return False
         if plan.kind == "url":
-            return _clean_url(plan.url) == plan.url and place_of(plan.url, None) == _place(plan.place)
+            return (_clean_url(plan.url) == plan.url
+                    and place_of(plan.url, None) == _place(plan.place))
         return plan.kind == "lines" and _is_replayable_lines(plan.lines)
 
     def _is_expired(self, plan: Plan) -> bool:
