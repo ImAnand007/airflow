@@ -51,7 +51,9 @@ def parse_combo(combo: str) -> tuple[int, list[str]]:
     return KEYCODES[key], modifiers
 
 
-def _resolve_combo(combo: str, hardware: bool) -> Stroke:
+def resolve_combo(combo: str, hardware: bool,
+                  resolve_character: Callable[[str], Stroke | None]) -> Stroke:
+    """Resolve a combo into a physical stroke for the selected input mode."""
     key, modifiers = parse_combo_parts(combo)
     if hardware or len(key) > 1:
         if key not in KEYCODES:
@@ -59,7 +61,7 @@ def _resolve_combo(combo: str, hardware: bool) -> Stroke:
 
         return Stroke(KEYCODES[key], tuple(modifiers))
 
-    stroke = layout.resolve(key)
+    stroke = resolve_character(key)
     if stroke is None:
         raise KeyError_(f"unknown key {key!r}")
 
@@ -79,7 +81,7 @@ def press(combo: str, should_stop: Callable[[], bool] | None = None, pid: int | 
         return True
 
     hardware = is_hardware_app()
-    stroke = _resolve_combo(combo, hardware)
+    stroke = resolve_combo(combo, hardware, layout.resolve)
     if hardware and stroke.modifiers:
         _stroke(stroke)
         return True

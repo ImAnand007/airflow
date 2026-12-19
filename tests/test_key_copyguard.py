@@ -66,6 +66,13 @@ def test_us_shortcuts_remain_keyboard_copies() -> None:
     assert copyguard.is_keyboard_copy(parse_line("key command+x"))
 
 
+def test_literal_copy_shortcuts_remain_keyboard_copies_on_a_remapped_layout(
+    russian_layout: RussianLayout,
+) -> None:
+    assert copyguard.is_keyboard_copy(parse_line("key cmd+c"))
+    assert copyguard.is_keyboard_copy(parse_line("key cmd+x"))
+
+
 def test_hardware_input_rejects_a_non_latin_copy_shortcut(russian_layout: RussianLayout) -> None:
     keys.acting_on("com.apple.ScreenContinuity")
     action = parse_line("key cmd+с")
