@@ -5,7 +5,8 @@
 Open **Settings > Intelligence**, choose a provider, and authorize it. The next command uses that
 account for requests that need cloud planning. **Only on this Mac** keeps saved connections
 available for later while preventing remote planning. Choosing another primary clears the previous
-backup, model, and routing choices while preserving the monthly limit and warning percentage.
+backup, model, and routing choices (including latency routing) while preserving the monthly limit
+and warning percentage.
 
 | Account | What you need | How to connect |
 | --- | --- | --- |
@@ -68,6 +69,28 @@ latency break close ties. Try different choices to build history. Pausing usage 
 learning, and clearing recorded metrics deletes these samples without resetting the monthly
 allowance.
 
+## OpenRouter latency routing
+
+With OpenRouter as the primary account, **Advanced options** lets you turn latency routing on or
+off. It is optional, off unless enabled, and saved as the boolean `latency_routing` in the
+Intelligence policy (`intelligence.json`). It is valid only for an OpenRouter primary, and
+switching accounts clears it with the other routing choices. Turning it on does not enable cloud
+planning or images.
+
+When on, OpenRouter requests to the default endpoint sort providers by latency and drop a trailing
+`:nitro` from the model name on the wire. Selected or escalated models and picture turns on that
+endpoint follow the same option; accounting keeps the configured model name, and other request
+options, safety checks, accounts and custom endpoints are unchanged.
+[Latency and model selection](LATENCY.md) gives the exact request changes, the `FREEFALL_ROUTING`
+environment override, timing definitions and previous measurements.
+
+Provider selection can change which provider answers and therefore the first response, but it
+offers no latency or success guarantee. Live provider availability and load vary, and the sort
+targets first-token latency, not the first valid action or task completion. In the previous
+17 December 2026 comparison in [Latency and model selection](LATENCY.md), `sort: latency` had a
+higher median time to the first planner line than both `:nitro` and default routing. DeepSeek V4.1
+Flash on `:nitro` remains the default, with latency routing off unless enabled.
+
 ## Read usage
 
 Open **Settings > Usage & metrics** and select a time range. Refresh to include recent commands. A
@@ -92,4 +115,4 @@ Freefall checks the limit before each metered API call. One call can take the to
 A pending call or unknown charge pauses further API calls while a limit is set. The counter resets
 at the start of the next local calendar month. Clearing or pausing usage history leaves this
 separate monthly total intact. Nonsecret policy preferences live in `intelligence.json` beside the
-database.
+database, including `latency_routing`.

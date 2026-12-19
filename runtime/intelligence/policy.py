@@ -36,6 +36,7 @@ class Policy:
     reasoning: bool = False
     adaptive: bool = False
     allow_recovery: bool = True
+    latency_routing: bool = False
 
     def backup(self, account: str) -> str | None:
         """Only honor consent for the exact pair that was saved."""
@@ -81,7 +82,8 @@ def read_policy(path: Path) -> Policy:
 
 
 def _validate_routes(policy: Policy) -> None:
-    if any(type(flag) is not bool for flag in (policy.reasoning, policy.adaptive, policy.allow_recovery)):
+    if any(type(flag) is not bool for flag in
+           (policy.reasoning, policy.adaptive, policy.allow_recovery, policy.latency_routing)):
         raise ValueError("invalid routing options")
 
     if policy.visual_model not in ("", *VISUAL_MODELS):
@@ -91,5 +93,6 @@ def _validate_routes(policy: Policy) -> None:
         raise ValueError("invalid routing model")
 
     overrides = policy.complex_model or policy.visual_model or policy.recovery_model
-    if policy.primary != "key" and (overrides or policy.reasoning or policy.adaptive or not policy.allow_recovery):
+    if policy.primary != "key" and (overrides or policy.reasoning or policy.adaptive
+                                    or not policy.allow_recovery or policy.latency_routing):
         raise ValueError("routing requires OpenRouter")

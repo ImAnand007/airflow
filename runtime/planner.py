@@ -152,8 +152,9 @@ class ChatBrain:
         self.sees_content = str(config().get("cloud_sees", "content")) == "content"
         self.base_url = (base_url or p["base_url"]).rstrip("/")
         selected_routing = environment.variable("ROUTING") if routing is None else routing
-        is_default_openrouter = provider == "openrouter" and self.base_url == PROVIDERS["openrouter"]["base_url"]
-        self.is_latency_routed = is_default_openrouter and (selected_routing or "").strip().lower() == LATENCY_ROUTING
+        self.is_latency_routed = self._is_default_openrouter() and (
+            (selected_routing or "").strip().lower() == LATENCY_ROUTING
+        )
         from . import secrets
         self.api_key = api_key or (secrets.get(p["key_env"]) if p["key_env"] else None)
         if p["key_env"] and not self.api_key:
@@ -163,6 +164,16 @@ class ChatBrain:
         self.log_usage: bool = True
         self.last = Call()
         self.vault = None                # the user's own data and this utterance's secrets, when there are any
+
+    def configure_latency_routing(self, is_enabled: bool) -> None:
+        """Apply the saved preference unless FREEFALL_ROUTING is set."""
+        if environment.variable("ROUTING") is not None:
+            return
+
+        self.is_latency_routed = self._is_default_openrouter() and is_enabled
+
+    def _is_default_openrouter(self) -> bool:
+        return self.provider == "openrouter" and self.base_url == PROVIDERS["openrouter"]["base_url"]
 
     def warm(self) -> None:
         """Open the connection to the endpoint so the first real request does not pay for it.

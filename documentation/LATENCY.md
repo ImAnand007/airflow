@@ -3,8 +3,8 @@
 19 December 2026
 
 This guide describes the cloud planner accounts supported by the runtime today and how to compare
-them for voice latency. It records no benchmark results. Use the same synthetic fixtures to collect
-the numbers before changing a default.
+them for voice latency. It records earlier observations as limited evidence, not benchmark results.
+Use the same synthetic fixtures to collect the numbers before changing a default.
 
 ## What is enabled today
 
@@ -37,11 +37,19 @@ Skydive uses a continuous desktop video feed: [Meet Skydive](https://openai.com/
 
 ## Latency routing
 
-`FREEFALL_ROUTING=latency` changes only OpenRouter requests sent to the default OpenRouter
-endpoint (`runtime/planner.py`). The value is trimmed and lowercased, and must equal `latency`;
-other values, including lists such as `latency,default`, keep the default behavior.
+Latency routing is optional and off by default. With OpenRouter as the primary account,
+**Settings > Intelligence > Advanced options** lets the user enable it. The boolean is saved as
+`latency_routing` in the Intelligence policy (`intelligence.json`), is valid only for an OpenRouter
+primary, and is cleared when the primary account changes. It does not itself enable cloud planning
+or images.
 
-When active, each such request:
+`FREEFALL_ROUTING` overrides the saved switch for that process. When it is set, a trimmed and
+lowercased value equal to `latency` enables latency routing, while any other value, including lists
+such as `latency,default`, keeps the default behavior. When it is unset, the saved
+`latency_routing` boolean decides.
+
+When latency routing is active, each OpenRouter request sent to the default endpoint
+(`runtime/planner.py`):
 
 - sends `provider: {"sort": "latency"}`;
 - removes a terminal `:nitro` suffix from the model name on the wire; other model names stay
@@ -52,10 +60,10 @@ All other request options stay the same, including `usage`, `reasoning`, `max_to
 including selected or escalated models and picture turns.
 
 Accounting keeps the configured model name: `Call.model`, session reports and usage logs retain the
-original name, including `:nitro`, and only the request body uses the stripped name. The flag does
-not affect Gemini, Vercel, Claude, ChatGPT or local requests, and it does not change custom
-OpenRouter base URLs (`BASE_URL` or `FREEFALL_BASE_URL`). It also does not enable cloud planning;
-the explicit account and consent rules still apply.
+original name, including `:nitro`, and only the request body uses the stripped name. Latency
+routing does not affect Gemini, Vercel, Claude, ChatGPT or local requests, and it does not change
+custom OpenRouter base URLs (`BASE_URL` or `FREEFALL_BASE_URL`). It also does not enable cloud
+planning; the explicit account and consent rules still apply.
 
 ## Routing facts
 
@@ -74,6 +82,18 @@ the explicit account and consent rules still apply.
   [Gemini 3.5 Flash](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash).
 - Vercel AI Gateway provider options are documented at
   [Vercel AI Gateway models and providers](https://vercel.com/docs/ai-gateway/models-and-providers/provider-options).
+
+Provider selection can change which provider serves a request, so changing the ordering can change
+the first response. It does not guarantee a faster first token, a valid first action line, task
+success or lower cost: provider availability, load and request content vary, and the `latency` sort
+targets first-token latency while `:nitro` ranks throughput.
+
+Previous evidence is limited: in one 17 December 2026 comparison (8 runs per routing, round-robin),
+the median time to the planner's first line was 548 ms on `:nitro` (minimum 450 ms), 557 ms on
+default routing, 701 ms with `sort: latency`, and 761 to 2178 ms on single providers. The
+`sort: latency` option was slower than `:nitro` in that small sample, and medians from one setup
+are not a guarantee for other requests. DeepSeek V4.1 Flash on `:nitro` remains the default, and
+latency routing stays off unless enabled.
 
 ## Timing metrics
 

@@ -71,6 +71,11 @@ struct AdvancedOptions: View {
                     }.pickerStyle(.segmented)
                     if active == .key && draft.profile == "balanced" { routing }
                 }
+                if active == .key {
+                    Toggle(strings.intelligence(.latencyRouting), isOn: $draft.latencyRouting)
+                    Text(strings.intelligence(.latencyRoutingNote)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Picker(strings.intelligence(.backup), selection: $draft.fallback) {
                 Text(strings.text(.none)).tag(Account.none)

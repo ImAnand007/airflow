@@ -54,11 +54,13 @@ struct IntelligencePolicy: Codable, Equatable {
     var reasoning = false
     var adaptive = false
     var allowRecovery = true
+    var latencyRouting = false
 
     enum CodingKeys: String, CodingKey {
         case primary, fallback, profile, model, reasoning, adaptive
         case complexModel = "complex_model", visualModel = "visual_model"
         case recoveryModel = "recovery_model", allowRecovery = "allow_recovery"
+        case latencyRouting = "latency_routing"
         case limitCents = "limit_cents", alertPercent = "alert_percent"
     }
 
@@ -103,5 +105,6 @@ extension IntelligencePolicy {
         if fields.contains(.reasoning) { reasoning = try fields.decode(Bool.self, forKey: .reasoning) }
         if fields.contains(.adaptive) { adaptive = try fields.decode(Bool.self, forKey: .adaptive) }
         if fields.contains(.allowRecovery) { allowRecovery = try fields.decode(Bool.self, forKey: .allowRecovery) }
+        if fields.contains(.latencyRouting) { latencyRouting = try fields.decode(Bool.self, forKey: .latencyRouting) }
     }
 }

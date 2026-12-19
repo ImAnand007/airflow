@@ -16,7 +16,8 @@ import Testing
     let encoded = try JSONEncoder().encode(policy)
     let fields = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
     #expect(Set(fields.keys) == ["primary", "fallback", "profile", "model", "limit_cents", "alert_percent",
-                                 "complex_model", "visual_model", "recovery_model", "adaptive", "reasoning", "allow_recovery"])
+                                 "complex_model", "visual_model", "recovery_model", "adaptive", "reasoning",
+                                 "allow_recovery", "latency_routing"])
 }
 
 @Test func guiOverridesCannotChangeAccountOrChargeTheShell() {

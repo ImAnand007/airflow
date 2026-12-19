@@ -10,7 +10,7 @@ from ..measurement import Measurement
 from ..metrics import Store
 from ..plancache import PlanCache
 from ..planner import BrainError, ChatBrain
-from ..providers.base import Brain
+from ..providers.base import Brain, Provider
 from ..session import Session
 from .budget import Allowance
 from .dispatch import Controls, Dispatch, VisualDispatch
@@ -21,21 +21,26 @@ if TYPE_CHECKING:
     from ..live import LiveCommand
 
 
-def _build(account: str, selected: str | None = None) -> Brain:
-    provider = providers.choose(account)
+def _build(account: str, selected: str | None = None, latency_routing: bool = False,
+           choose: Callable[[str], Provider | None] | None = None) -> Brain:
+    provider = (choose or providers.choose)(account)
     if provider is None:
         raise BrainError("Account unavailable")
 
     brain = provider.brain()
-    if isinstance(brain, ChatBrain) and selected:
-        brain.model = selected
+    if isinstance(brain, ChatBrain):
+        if selected:
+            brain.model = selected
+        brain.configure_latency_routing(latency_routing)
     return brain
 
 
 class Connection:
-    def __init__(self, live: LiveCommand, folder: Path, warn: Callable[[str], None]):
+    def __init__(self, live: LiveCommand, folder: Path, warn: Callable[[str], None],
+                 choose: Callable[[str], Provider | None] | None = None):
         self.live = live
         self.warn = warn
+        self.choose = choose
         self.policy_path = folder / "intelligence.json"
         self.allowance = Allowance(folder / "usage.sqlite3")
         self._generation = 0
@@ -67,12 +72,15 @@ class Connection:
     def _connect(self, generation: int) -> None:
         policy = read_policy(self.policy_path)
         account = cloud.planner_name()
-        primary = _build(account, preferred(self.allowance.path, account, policy))
+        primary = _build(account, preferred(self.allowance.path, account, policy), policy.latency_routing,
+                         self.choose)
         fallback = policy.backup(account)
         controls = Controls(
             policy, self.allowance, self.live.measurement,
             lambda: self._generation == generation and not self.live.ex.stop.is_set(),
-            (lambda: _build(fallback)) if fallback else None, self.live.revision,
+            (lambda: _build(fallback, latency_routing=policy.latency_routing, choose=self.choose))
+            if fallback else None,
+            self.live.revision,
         )
         dispatch = VisualDispatch if isinstance(primary, ChatBrain) else Dispatch
         session = Session(dispatch(primary, controls), self.live.ex, self.live.session.reader, log=lambda *_: None)

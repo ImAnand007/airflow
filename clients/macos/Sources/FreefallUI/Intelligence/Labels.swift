@@ -5,7 +5,7 @@ enum IntelligenceLabel {
     case connect, use, active, connected, verify, replace, disconnect, cancel, continueLogin, key, getKey
     case missing, signedOut, quota, invalid, failed, checking, local, configure, services, session, credits, consent
     case advanced, backup, backupNote, model, profile, balanced, fast, precise, limit, limitNote, alert, save, reset
-    case complex, visual, recovery, reasoning, adaptive, recover, routingNote
+    case complex, visual, recovery, reasoning, adaptive, recover, routingNote, latencyRouting, latencyRoutingNote
     case exhausted, incomplete, account, guide, budget, automatic, recheck, loginNote
 
     var translations: (en: String, es: String) {
@@ -33,6 +33,14 @@ enum IntelligenceLabel {
         case .routingNote: (
             "Selected providers can receive task context and charge different rates. Learning compares each choice with Flash. Image permissions stay unchanged.",
             "Los proveedores elegidos pueden recibir el contexto y cobrar tarifas distintas. El aprendizaje compara cada opción con Flash. Los permisos de imagen no cambian."
+        )
+        case .latencyRouting: (
+            "Prefer providers with low first-token latency",
+            "Preferir proveedores con baja latencia del primer token"
+        )
+        case .latencyRoutingNote: (
+            "OpenRouter may route each request to a provider that starts answering sooner. Total response time still depends on the model and provider.",
+            "OpenRouter puede enviar cada pedido a un proveedor que empiece a responder antes. El tiempo total de respuesta sigue dependiendo del modelo y del proveedor."
         )
         case .connect: ("Connect", "Conectar")
         case .use: ("Use account", "Usar cuenta")
