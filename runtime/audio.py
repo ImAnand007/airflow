@@ -188,7 +188,7 @@ class FileSource:
         import soundfile as sf
         x, sr = sf.read(path, dtype="float32", always_2d=True)
         x = x.mean(axis=1)
-        if sr != SR:
+        if sr != SR and len(x):
             n = int(round(len(x) * SR / sr))
             x = np.interp(np.linspace(0, len(x), n, endpoint=False), np.arange(len(x)), x).astype(np.float32)
         self.speech_s = len(x) / SR
