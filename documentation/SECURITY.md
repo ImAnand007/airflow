@@ -21,6 +21,11 @@ tab than requested, and using credentials or tokens the app should not touch.
   instructions. Only the user's voice or keyboard supplies intent. The local selector can only
   choose element IDs from its shortlist and allowed verbs; when in doubt it uses `wait` or
   abstains.
+- **Local planner boundary.** A local planner endpoint must be an HTTP or HTTPS loopback URL
+  (`localhost` or a loopback IP literal) with no credentials, ambiguous characters or port 0; any
+  other local endpoint is refused. Local planner HTTP clients set `trust_env=False`, so proxy and
+  SSL settings from the environment do not apply to local calls. The check constrains where the
+  configured local client connects; it is not a sandbox around the local planner server.
 - **Deterministic gate.** `runtime/safety.py` classifies the real effect (send, delete, install,
   pay, terminal, credentials and secure fields) and requests confirmation bound by a fingerprint
   to the exact action, window, focus and selection. An approval is tied to that one action. The
@@ -83,7 +88,11 @@ tab than requested, and using credentials or tokens the app should not touch.
   unmodified, as the user would from a terminal, in an empty temporary folder, with tools disabled
   or sandboxed read-only and no saved session or user settings. It does not read, copy or forward
   credentials or sign in on its own; connecting a subscription runs the official CLI login flow
-  only when the user asks for it.
+  only when the user asks for it. The planner CLI receives only an allowlisted subset of the
+  inherited environment: `HOME`, `PATH`, `USER`, `TMPDIR`, locale variables, proxy and certificate
+  variables, and `CLAUDE_CONFIG_DIR` or `CODEX_HOME` when present. Other variables from Freefall's
+  environment are not passed; the allowlist limits what the child inherits, not the CLI's own
+  network access.
 
 ## Access checks and permissions
 
