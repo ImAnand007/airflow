@@ -51,6 +51,7 @@ from .picturescreen import PictureScreen
 from .ready import has_content
 from .reconcile import FiredClauses, reconcile
 from .repetition import HALTED, TOLD_TO_STOP, Repetition, pacing_from, repeat_until_told, summary_status
+from .result_links import ResultLinkRules, rank_result_links
 from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
 from .routing import Target
 from .sightclaim import Ahead, SightClaim
@@ -1635,44 +1636,19 @@ class LiveCommand:
     def _result_links(self, snap, front: str | None, n: int) -> tuple[list, bool]:
         """The results the page in front shows, in the order of the page, and whether they are
         links that leave it (a search engine's). At least `n` are wanted."""
-        chrome = ("banner", "navigation", "search", "contentinfo", "complementary", "form")
         # "the first" one in view. A link that leaves the site is not one of its results: at
         # the top of a page of results it is an ad (asked for a singer's music, the first link
         # of the video site once opened an online game's page).
         # On a search engine it is the other way round: its results are the links that leave
         # it, and what stays ("only results from this site", "more like this") is its own.
         outward = site_fact(front, "result_links") == "external"
-        skip = site_fact(front, "result_skip") or ()
-        web = [e for e in snap.elements if e.in_web and e.kind == "link" and e.enabled and not e.offscreen
-               and bool(e.leaves) == outward and not any(part in e.href for part in skip)]
-        long_ = config().get("result_min_chars", 22)       # a result has a title; a filter chip has a word
-        if outward:
-            # A result there is shown as its address and its title, two links to one page; the
-            # links under it to parts of that site, and the ones of the panel beside, are one each.
-            times = {}
-            for e in web:
-                times[e.href] = times.get(e.href, 0) + (len(e.label) >= 8)
-            twice = [e for e in web if e.href and times[e.href] >= 2]
-            if len({e.href for e in twice}) >= max(n, 1):
-                web, long_ = twice, 8
-        kind = site_fact(front, "result_path")
-        if kind and sum(1 for e in web if kind in e.href) >= max(n, 1):
-            web = [e for e in web if kind in e.href]       # on a video site a result is a video, not a channel's card
-        main = [e for e in web if e.region == "main"]
-        pool = [e for e in main if len(e.label) >= long_]
-        if main and len(pool) < max(n, 1):
-            pool = [e for e in main if len(e.label) >= 8]
-        if not main:
-            pool = [e for e in web if e.region not in chrome and len(e.label) >= long_]
-        seen, links = set(), []
-        for e in pool:
-            # One result, one place: a search engine shows a result's address, its title and
-            # its summary as three links to the same page.
-            same = e.href if outward and e.href else e.label
-            if same not in seen:
-                seen.add(same)
-                links.append(e)
-        return links, outward
+        rules = ResultLinkRules(
+            outward=outward,
+            skip_parts=tuple(site_fact(front, "result_skip") or ()),
+            minimum_label_chars=config().get("result_min_chars", 22),
+            result_path=site_fact(front, "result_path"),
+        )
+        return rank_result_links(snap.elements, rules, n), outward
 
     def _press_result(self, el, snap, lang: str):
         """Press a result once through its accessibility element, without a follow-up pointer click."""
