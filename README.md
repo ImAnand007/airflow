@@ -203,7 +203,11 @@ Python core over JSON lines. See [architecture](documentation/ARCHITECTURE.md).
 
 ## Useful links
 
-Repository: [galfrevn/frx](https://github.com/galfrevn/frx). Docs: [setup](documentation/SETUP.md), [architecture](documentation/ARCHITECTURE.md), [privacy](documentation/PRIVACY.md), [security](documentation/SECURITY.md), [third-party notices](documentation/THIRD_PARTY.md), [use cases](documentation/USE_CASES.md), [contributing](documentation/CONTRIBUTING.md), and [project rules](AGENTS.md).
+- [Documentation by task](documentation/README.md)
+- [Setup](documentation/SETUP.md) and [use cases](documentation/USE_CASES.md)
+- [Architecture](documentation/ARCHITECTURE.md) and [contributing](documentation/CONTRIBUTING.md)
+- [Privacy](documentation/PRIVACY.md), [security](documentation/SECURITY.md) and [third-party notices](documentation/THIRD_PARTY.md)
+- [Project rules](AGENTS.md) and [source repository](https://github.com/galfrevn/frx)
 
 ## License and notices
 

@@ -1,78 +1,60 @@
 # Freefall documentation
 
-Freefall is a local voice agent that acts on the Mac while you speak. This page indexes the
-English-language documentation by purpose.
+Freefall can start acting on your Mac while you speak in English or Spanish. To try the command
+router without downloading models or granting microphone access, start with the
+[offline demo](../README.md#setup).
 
-## Start here
+## Run Freefall
 
-- [Project README](../README.md): entry page for the repository.
-- [Use cases](USE_CASES.md): spoken command catalogue, what the rules understand today, and known
-  gaps.
-- [Decisions](DECISIONS.md): log of non-trivial product and technical decisions, with reasons and
-  rejected alternatives.
+| Task | Guide |
+| --- | --- |
+| Prepare a Mac, install dependencies and check permissions | [Setup](SETUP.md) |
+| Run the menu bar app against a checkout | [Local app](LOCAL_APP.md) and [macOS client](../clients/macos/README.md) |
+| Find examples of spoken commands | [Use cases](USE_CASES.md) |
+| Configure optional cloud planning and budgets | [Accounts and usage](INTELLIGENCE.md) |
+| Understand data flows and permissions | [Privacy](PRIVACY.md) and [security](SECURITY.md) |
+| Choose local models and understand memory limits | [Memory policy](MEMORY.md) and [lessons](LESSONS.md) |
 
-## Product behavior
+## Change the code
 
-- [Accounts, budgets and usage](INTELLIGENCE.md): guide to planner accounts, routing options,
-  usage metrics and monthly API budgets.
-- [Latency and model selection](LATENCY.md): planner accounts, OpenRouter latency routing, timing
-  metrics and comparison method.
-- [Privacy](PRIVACY.md): what stays on the Mac, what can leave with cloud planning, logs, training
-  export and user rights.
-- [Lessons](LESSONS.md): local, opt-in lessons that turn failed commands into repeatable benchmark
-  regression tasks.
-- [Memory](MEMORY.md): memory tiers that control which local model features run, and how the
-  thresholds are chosen.
+Start with [contributing](CONTRIBUTING.md), the [engineering standard](CODE.md) and the
+[code of conduct](CODE_OF_CONDUCT.md). Automated contributors should also read the
+[repository instructions](../AGENTS.md).
 
-## Development
+- Follow a command from recognition to execution in the [architecture](ARCHITECTURE.md).
+- Check how the core talks to a client in the [protocol](PROTOCOL.md).
+- Read the [design decisions](DECISIONS.md) before changing behavior.
+- [Add a language](ADDING_A_LANGUAGE.md) or review [platform boundaries](PORTING.md).
+- Check the [roadmap](ROADMAP.md), [known issues](BUGS.md) and [deferred work](LATER.md).
 
-- [Code style and engineering rules](CODE.md): binding style, structure, security, testing and git
-  rules for code, tests and configuration.
-- [Protocol](PROTOCOL.md): contract between the core and its clients, including transport, message
-  types, marks and change rules.
-- [Adding a language](ADDING_A_LANGUAGE.md): how to add a language pack, phrases, evaluation data
-  and training data without code changes.
-- [Porting to Windows and Linux](PORTING.md): host protocols, macOS-specific code and the order of
-  work to port the engine.
-- [Releasing](RELEASING.md): release workflow for the runtime, core and model archives, signing
-  secrets, verification and install checks.
-- [Offline disk image](OFFLINE_IMAGE.md): optional local first-run installer built from a payload
-  of trusted artifacts, with plan and build targets.
-- [Third-party assets](THIRD_PARTY.md): third-party code, models, libraries, services and typeface,
-  with licenses and sources.
-- [Agent rules](../AGENTS.md): repository rules for agents working in this codebase.
+## Verify a change
 
-## Testing and evaluation
+Use the [benchmark guide](BENCHMARKS.md) to choose a workload. The
+[offline challenges](CHALLENGES.md) exercise commands on simulated screens.
+[Vision checks](VISION.md) measure local image processing. See
+[background testing](BACKGROUND_TESTING.md) for commands that must preserve foreground focus.
 
-- [Benchmarks](BENCHMARKS.md): task benchmark runner, generated task sets, local fixtures,
-  reproducible comparison and holdout rules.
-- [Testing background work](BACKGROUND_TESTING.md): witness setup and task runs that check
-  background work does not take focus or the pointer.
-- [Offline challenges](CHALLENGES.md): offline challenge suites for runtime behavior and candidate
-  plans, with simulated screens and controls.
-- [Comparing candidate models](COMPARISON.md): offline tool for comparing candidate models over
-  shared benchmark result files.
-- [Validation checklist](VALIDATION.md): checklist for repeated live validation runs on a real Mac
-  before publishing numbers.
-- [Bugs](BUGS.md): reported bugs, automated regression coverage, and open and fixed entries.
+For comparisons, use the [evaluation method](COMPARISON.md) and
+[validation checklist](VALIDATION.md). Keep synthetic and live results separate.
+The [latency guide](LATENCY.md) covers model and provider comparisons.
 
-## Research, review and planning
+## Package and distribute
 
-- [Research](RESEARCH.md): day-one research notes and measurements on speech, action selection,
-  screen reading and cost.
-- [Performance research](PERFORMANCE_RESEARCH.md): measured and external findings on speed,
-  autonomy, memory and disk use.
-- [Audit](AUDIT.md): static review of bugs, safety holes, latency, engine design and product gaps.
-- [Later](LATER.md): ideas deferred until the Mac version ships, plus ordered follow-up work.
-- [Costs](COSTS.md): record of API and GPU spending against the project budget.
+Follow the [offline disk image guide](OFFLINE_IMAGE.md) for a trusted local build.
+The [release guide](RELEASING.md) covers signing, notarization and distribution.
+Review the [third-party notices](THIRD_PARTY.md) and [changelog](CHANGELOG.md) before shipping.
 
 ## Component guides
 
-- [macOS client](../clients/macos/README.md): menu bar client, protocol handling, first launch,
-  setup downloads, build and tests.
-- [Sight benchmark pages](../benchmark/sight/README.md): canvas-only HTML pages and answer format
-  used by the sight task set.
-- [First-run clips](../media/onboarding/README.md): build and render notes for the four first-run
-  onboarding clips.
-- [Remote GPU training](../training/remote/README.md): what is uploaded for rented-GPU training and
-  how the adapter returns to the Mac.
+The [project overview](../README.md) links to the main setup steps.
+See the [onboarding assets](../media/onboarding/README.md) for the first-run flow,
+the [sight fixtures](../benchmark/sight/README.md) for canvas-based tasks and
+[remote training](../training/remote/README.md) for the optional training environment.
+The [cost log](COSTS.md) records spending on previous experiments.
+
+## Historical records
+
+The [December 2026 baseline](NEXT.md), [audit](AUDIT.md), [research](RESEARCH.md) and
+[performance experiments](PERFORMANCE_RESEARCH.md) describe specific revisions or measurements.
+The [training plan](TRAINING_PLAN.md) and [product proposal](STARTUP.md) describe ideas that
+may change as the project develops.
