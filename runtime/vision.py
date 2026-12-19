@@ -18,6 +18,7 @@ from .measurement.local import PointerCall
 _DEFAULT_GRAB = grab
 _pointing_dependencies_present = pointermodel.dependencies_present
 _load_pointer = pointermodel.load_pointer
+_BOX_TOLERANCE = 1e-9
 DEFAULTS = {"min_elements": 6, "max_elements": 120, "max_words_per_line": 8, "min_confidence": 0.4,
             "languages": ["es-ES", "en-US"], "pointing": True, "pointer_model": "inclusionAI/UI-Venus-1.5-2B",
             # On the same 179 named controls UI-Venus was right 101 times at 768 px, 126 at 896 and
@@ -52,9 +53,18 @@ def elements_from_text(found: list[tuple[str, list[float]]], frame: list[float],
                        limit: int) -> list[Element]:
     """Elements for what was read, placed on the screen. Text the accessibility tree already
     names is left out (it has a real element), and so is the same text at the same place."""
+    if limit <= 0 or not ground.is_frame(frame):
+        return []
+
     out: list[Element] = []
     taken: set = set()
-    for text, (x, y, w, h) in found:
+    for text, raw in found:
+        if not ground.is_frame(raw):
+            continue
+        x, y, w, h = (float(value) for value in raw)
+        if x < -_BOX_TOLERANCE or y < -_BOX_TOLERANCE or x + w > 1 + _BOX_TOLERANCE or y + h > 1 + _BOX_TOLERANCE:
+            continue
+        x, y, w, h = max(x, 0.0), max(y, 0.0), min(x + w, 1.0) - max(x, 0.0), min(y + h, 1.0) - max(y, 0.0)
         label = text.strip()[:80]
         key = (L.fold(label), round(x, 2), round(y, 2))
         if not label or L.fold(label) in known or key in taken or w <= 0 or h <= 0:
@@ -64,6 +74,7 @@ def elements_from_text(found: list[tuple[str, list[float]]], frame: list[float],
         out.append(Element(id=first_id + len(out), role="AXStaticText", kind="link", label=label, frame=place, seen=True))
         if len(out) >= limit:
             break
+
     return out
 
 
@@ -197,8 +208,7 @@ def locate(image, target: str, policy: capacity.Settings | None = None, *,
 
 
 def _locate_with_pointer(image, target: str, measurement: Measurement | None) -> tuple[
-    tuple[float, float], tuple[float, float]
-] | None:
+    tuple[float, float], tuple[float, float]] | None:
     configuration = settings()
     name = configuration["pointer_model"]
     if _POINTER.get("requested") != name:
@@ -208,8 +218,7 @@ def _locate_with_pointer(image, target: str, measurement: Measurement | None) ->
             return None
         _POINTER.update(loaded)
         _POINTER["requested"] = name
-    processor, model, device, torch = (_POINTER["processor"], _POINTER["model"], _POINTER["device"],
-                                       _POINTER["torch"])
+    processor, model, device, torch = (_POINTER["processor"], _POINTER["model"], _POINTER["device"], _POINTER["torch"])
     template, grid = pointer_profile(_POINTER["name"])
 
     picture = pointerimage.fit_to_side(image, int(configuration["pointer_side"]))
