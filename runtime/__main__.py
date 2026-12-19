@@ -1,20 +1,20 @@
 """python -m runtime: talk to the Mac.
 
     python -m runtime                         # microphone, language detected per utterance
-    python -m runtime --lang es               # fixed language
-    python -m runtime --text "open notes"     # skip speech: run one typed command
-    python -m runtime --audio command.wav     # a recorded command instead of the microphone
+    python -m runtime --text "open notes"     # run one typed command
+    python -m runtime --audio command.wav     # run a recorded command
     python -m runtime --dry-run ...           # show what it would do; act on nothing
-    python -m runtime --brain local           # a local llama.cpp server instead of OpenRouter
     python -m runtime --doctor                # check permissions, keys and models
-
-Double Escape stops the current command at once.
 """
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import os
+import re
 import sys
+import urllib.parse
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -24,11 +24,53 @@ if TYPE_CHECKING:
     from .stop import GuardSet
     from .takeover import TakeoverWatcher
 
+_URL_IN_TEXT = re.compile(r"https?://[^\s)\]}>\"']+")
+_LOCAL_BRAINS = ("", "auto", "mlx")
+_HIDDEN_TRANSCRIPT = "(transcript hidden)"
+_DRY_RUN_BRAIN_ERROR = "dry run cannot use a remote brain; use the automatic local selector, mlx, or local on this Mac"
+
 
 @dataclass(frozen=True)
 class TextGuards:
     stop: StopFlag
     takeover: TakeoverWatcher | None
+
+
+def _is_trusted_local_endpoint(url: str) -> bool:
+    try:
+        parts = urllib.parse.urlsplit(url)
+        if parts.port == 0:
+            return False
+        host = (parts.hostname or "").lower().rstrip(".")
+        is_loopback = host == "localhost" or ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+    return parts.scheme in ("http", "https") and bool(host) and parts.username is None and is_loopback
+
+
+def _dry_run_brain_error(requested: str | None) -> str | None:
+    from . import environment
+    chosen = requested or environment.variable("BRAIN") or ""
+    if chosen in _LOCAL_BRAINS:
+        return None
+    if chosen != "local":
+        return _DRY_RUN_BRAIN_ERROR
+
+    from .planner import PROVIDERS
+    endpoint = environment.variable("BASE_URL") or PROVIDERS["local"]["base_url"]
+    return None if _is_trusted_local_endpoint(endpoint) else _DRY_RUN_BRAIN_ERROR
+
+
+def _display_text(value: object, *, is_misfire: bool = False) -> str:
+    from .session import keep_words, redact_line
+    text = str(value or "")
+    if keep_words():
+        return text
+    if is_misfire and text.startswith("@brain"):
+        return "@brain"
+
+    return _URL_IN_TEXT.sub('"…"', redact_line(text))
 
 
 def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
@@ -38,8 +80,7 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--text", help="run this typed command and exit")
     parser.add_argument("--audio", help="run the command spoken in this wav file and exit")
     parser.add_argument("--brain", default=None,
-                        help="mlx (the local selector; default when it is installed), openrouter "
-                             "(cloud planner) or local (a llama.cpp server)")
+                        help="mlx (local selector, default), openrouter (cloud planner) or local (llama.cpp server)")
     parser.add_argument("--stt", default=None, help="multilingual (default) or per_language")
     parser.add_argument("--dry-run", action="store_true", help="plan and check, but do not act")
     parser.add_argument("--confirm", default="dialog", choices=("dialog", "deny"),
@@ -47,8 +88,7 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--no-trigger", action="store_true", help="do not end commands early with the trigger")
     parser.add_argument("--no-overlay", action="store_true", help="do not show the on-screen layer")
     parser.add_argument("--activation", choices=["hold", "wake", "always"],
-                        help="how you tell the agent a sentence is for it: hold a key while speaking, "
-                             "start with the wake phrase, or always listening (default: what was saved, else hold)")
+                        help="hold a key, start with a wake phrase, or always listen (default: saved, else hold)")
     parser.add_argument("--hold-key",
                         help="the key to hold in hold mode (see data/activation.yaml; default right_option)")
     parser.add_argument("--doctor", action="store_true", help="check the setup and exit")
@@ -65,6 +105,12 @@ class CommandLine:
             return self._doctor()
 
         self._load_preferences()
+        if self.arguments.dry_run:
+            refusal = _dry_run_brain_error(self.arguments.brain)
+            if refusal is not None:
+                print(refusal, file=sys.stderr)
+                return 2
+
         if self.arguments.text:
             return self._run_text()
 
@@ -139,12 +185,12 @@ class CommandLine:
         try:
             brain = self._make_brain()
         except BrainError as error:
-            print(f"brain: {error}", file=sys.stderr)
+            print(f"brain: {_display_text(error)}", file=sys.stderr)
             return 2
         try:
             guards = self._text_guards()
         except PermissionError as error:
-            print(str(error), file=sys.stderr)
+            print(_display_text(error), file=sys.stderr)
             return 2
 
         confirmer = self._make_confirmer()
@@ -156,10 +202,22 @@ class CommandLine:
         self._show_report(live.finish(arguments.text, language))
         return 0
 
+    def _make_service(self, on_event: Callable[[str, dict[str, object]], None]) -> object:
+        from .activation import load_settings
+        from .service import Service
+        arguments = self.arguments
+        activation = load_settings() if arguments.activation or arguments.hold_key else None
+        if activation is not None:
+            activation.mode = arguments.activation or activation.mode
+            activation.hold_key = arguments.hold_key or activation.hold_key
+        return Service(lang=arguments.lang, brain=arguments.brain, on_event=on_event, stt=arguments.stt,
+                       activation=activation, dry_run=arguments.dry_run, confirm=arguments.confirm,
+                       overlay=not arguments.no_overlay, trigger=not arguments.no_trigger)
+
     def _run_service(self) -> int:
         arguments = self.arguments
         from .audio import FileSource
-        from .service import Service
+        emitted_errors: list[str] = []
 
         def on_event(kind: str, data: dict[str, object]) -> None:
             if kind == "transcript":
@@ -170,29 +228,26 @@ class CommandLine:
             elif kind == "answer":
                 print(f"\n  » {data['text']}")
             elif kind == "error":
-                print(f"\nerror: {data['message']}", file=sys.stderr)
+                shown = _display_text(data["message"])
+                if shown and shown not in emitted_errors:
+                    emitted_errors.append(shown)
+                    print(f"\nerror: {shown}", file=sys.stderr)
 
         print("loading speech model ...", file=sys.stderr)
-        activation = None
-        if arguments.activation or arguments.hold_key:
-            from .activation import load_settings
-            activation = load_settings()
-            activation.mode = arguments.activation or activation.mode
-            activation.hold_key = arguments.hold_key or activation.hold_key
-        service = Service(lang=arguments.lang, brain=arguments.brain, on_event=on_event, stt=arguments.stt,
-                          activation=activation, dry_run=arguments.dry_run, confirm=arguments.confirm,
-                          overlay=not arguments.no_overlay, trigger=not arguments.no_trigger)
+        service = self._make_service(on_event)
         try:
             service.build()
             for warning in service.warnings:
-                print(f"warning: {warning}", file=sys.stderr)
+                print(f"warning: {_display_text(warning)}", file=sys.stderr)
             print("listening (double Escape stops a command, Ctrl+C quits)" if not arguments.audio
                   else f"playing {arguments.audio}", file=sys.stderr)
             service.run(FileSource(arguments.audio) if arguments.audio else None, once=bool(arguments.audio))
         except KeyboardInterrupt:
             pass
         except PermissionError as error:
-            print(str(error), file=sys.stderr)
+            shown = _display_text(error)
+            if shown not in emitted_errors:
+                print(shown, file=sys.stderr)
             return 2
         finally:
             service.close()
@@ -201,11 +256,15 @@ class CommandLine:
     def _show_report(self, report: LiveReport) -> None:
         first = f"{report.ms_first_action:.0f} ms" if report.ms_first_action is not None else "none"
         done = f"{report.ms_done:.0f} ms" if report.ms_done is not None else "-"
-        print(f"[{report.lang}] {report.transcript}\n  first action: {first} | done: {done} | "
+        from .session import keep_words
+        transcript = report.transcript if keep_words() else _HIDDEN_TRANSCRIPT
+        misfires = [_display_text(line, is_misfire=True) for line in report.misfires]
+        error = _display_text(report.error)
+        print(f"[{report.lang}] {transcript}\n  first action: {first} | done: {done} | "
               + ("no model" if not report.used_brain else f"brain calls {len(report.brain_calls)}")
               + (f" | cloud ${report.cost_usd:.5f}" if report.cloud_calls else "")
-              + (f" | misfires {report.misfires}" if report.misfires else "")
-              + (f" | error: {report.error}" if report.error else ""))
+              + (f" | misfires {misfires}" if misfires else "")
+              + (f" | error: {error}" if report.error else ""))
 
     def _doctor(self) -> int:
         from . import axtree, lang
@@ -227,7 +286,7 @@ class CommandLine:
             device = sd.query_devices(kind="input")
             print(f"microphone               : {device['name']}")
         except Exception as error:  # noqa: BLE001
-            print(f"microphone               : MISSING ({type(error).__name__}: {error})")
+            print(f"microphone               : MISSING ({type(error).__name__}: {_display_text(error)})")
             ok = False
         return 0 if ok else 1
 
