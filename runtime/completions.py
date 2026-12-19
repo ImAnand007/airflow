@@ -11,6 +11,10 @@ from .usage import failure_status, fields, read_chat_usage
 if TYPE_CHECKING:
     from .planner import Call
 
+MAXIMUM_EVENT_CHARACTERS = 64 * 1024
+MAXIMUM_REPLY_CHARACTERS = 256 * 1024
+_INCOMPLETE = object()
+
 
 class StreamFailure(ValueError):
     def __init__(self, error: object = None) -> None:
@@ -18,23 +22,126 @@ class StreamFailure(ValueError):
         self.status_code = failure_status(error)
 
 
+def _without_line_ending(line: str) -> str:
+    if line.endswith("\n"):
+        line = line[:-1]
+    if line.endswith("\r"):
+        line = line[:-1]
+    return line
+
+
+def _data_payload(line: str) -> str:
+    value = line[5:]
+    return value[1:] if value.startswith(" ") else value
+
+
+def _try_decode(payload: str) -> object:
+    try:
+        return json.loads(payload)
+    except (ValueError, RecursionError):
+        return _INCOMPLETE
+
+
+def _validate_event(event: object) -> dict[str, object]:
+    if not isinstance(event, dict):
+        raise StreamFailure()
+    if event.get("error") is not None:
+        raise StreamFailure(fields(event).get("error"))
+    return event
+
+
+def _parse_segments(segments: list[str]) -> dict[str, object]:
+    decoded = _try_decode("\n".join(segments))
+    if decoded is _INCOMPLETE:
+        raise StreamFailure()
+    return _validate_event(decoded)
+
+
+def _accept_payload(segments: list[str], buffered_characters: int,
+                    payload: str) -> tuple[list[str], int, dict[str, object] | None]:
+    if not segments:
+        if len(payload) > MAXIMUM_EVENT_CHARACTERS:
+            raise StreamFailure()
+        decoded = _try_decode(payload)
+        if decoded is _INCOMPLETE:
+            return [payload], len(payload), None
+        return [], 0, _validate_event(decoded)
+
+    total_characters = buffered_characters + 1 + len(payload)
+    if total_characters > MAXIMUM_EVENT_CHARACTERS:
+        raise StreamFailure()
+    candidate = "\n".join((*segments, payload))
+    decoded = _try_decode(candidate)
+    if decoded is _INCOMPLETE:
+        return [*segments, payload], total_characters, None
+    return [], 0, _validate_event(decoded)
+
+
 def _events(lines: Iterable[str]) -> Iterator[dict[str, object] | None]:
-    for line in lines:
+    segments: list[str] = []
+    buffered_characters = 0
+    for raw_line in lines:
+        line = _without_line_ending(raw_line)
+        if not line.strip():
+            if segments:
+                yield _parse_segments(segments)
+                segments = []
+                buffered_characters = 0
+            continue
         if not line.startswith("data:"):
             continue
-        payload = line[5:].strip()
-        if payload == "[DONE]":
+
+        payload = _data_payload(line)
+        if payload.strip() == "[DONE]":
+            if segments:
+                raise StreamFailure()
             yield None
             return
 
-        try:
-            event = json.loads(payload)
-        except (ValueError, RecursionError):
-            raise StreamFailure() from None
+        segments, buffered_characters, event = _accept_payload(segments, buffered_characters, payload)
+        if event is not None:
+            yield event
 
-        if not isinstance(event, dict) or event.get("error"):
-            raise StreamFailure(fields(event).get("error"))
-        yield event
+    if segments:
+        yield _parse_segments(segments)
+
+
+def _text_part(part: object) -> str:
+    if not isinstance(part, dict) or part.get("type") != "text":
+        raise StreamFailure()
+    text = part.get("text")
+    if not isinstance(text, str):
+        raise StreamFailure()
+    return text
+
+
+def _content(value: object) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value
+    if not isinstance(value, list):
+        raise StreamFailure()
+    return "".join(_text_part(part) for part in value)
+
+
+def _finish_reason(value: object) -> str:
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise StreamFailure()
+    return value
+
+
+def _delta(choice: dict[str, object]) -> dict[str, object]:
+    delta = choice.get("delta")
+    if delta is None:
+        return {}
+    if not isinstance(delta, dict):
+        raise StreamFailure()
+    if delta.get("error") is not None:
+        raise StreamFailure(delta.get("error"))
+    return delta
 
 
 def _choice(event: dict[str, object]) -> tuple[str, str]:
@@ -44,15 +151,14 @@ def _choice(event: dict[str, object]) -> tuple[str, str]:
     if not choices:
         return "", ""
 
-    choice = fields(choices[0])
-    if not choice or choice.get("error"):
+    choice = choices[0]
+    if not isinstance(choice, dict) or not choice:
+        raise StreamFailure(fields(choice).get("error"))
+    if choice.get("error") is not None:
         raise StreamFailure(choice.get("error"))
 
-    reason = choice.get("finish_reason") or ""
-    text = fields(choice.get("delta")).get("content") or ""
-    if not isinstance(reason, str) or not isinstance(text, str):
-        raise StreamFailure()
-
+    reason = _finish_reason(choice.get("finish_reason"))
+    text = _content(_delta(choice).get("content"))
     return reason, text
 
 
@@ -73,6 +179,8 @@ def actions_from_stream(lines: Iterable[str], call: Call, started: float) -> Ite
         ended = reason or ended
         if not text:
             continue
+        if len(call.text) + len(text) > MAXIMUM_REPLY_CHARACTERS:
+            raise StreamFailure()
         if call.ms_first_token is None:
             call.ms_first_token = round((time.perf_counter() - started) * 1e3, 1)
 
