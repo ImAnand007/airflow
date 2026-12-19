@@ -6,6 +6,8 @@ import os
 import tarfile
 
 FIXED_MTIME = 0
+PRODUCTION_PRESET = 6
+LEGACY_EXTREME_PRESET = 9 | lzma.PRESET_EXTREME
 
 
 def archive_entries(root: str) -> list[tuple[str, str]]:
@@ -20,10 +22,15 @@ def archive_entries(root: str) -> list[tuple[str, str]]:
     return sorted(entries, key=lambda entry: entry[1])
 
 
-def build_archive(root: str, archive: str) -> None:
-    """Write `archive` from the contents of `root` (they extract into a folder named by the caller)."""
-    with tarfile.open(archive, "w:xz", preset=9 | lzma.PRESET_EXTREME,
-                      format=tarfile.PAX_FORMAT) as tar:
+def build_archive(root: str, archive: str, preset: int = PRODUCTION_PRESET) -> None:
+    """Write `archive` from the contents of `root` (they extract into a folder named by the caller).
+
+    Args:
+        root: Folder whose entries are packed.
+        archive: Path of the tar.xz file to write.
+        preset: LZMA compression preset; `LEGACY_EXTREME_PRESET` opts into the old maximum.
+    """
+    with tarfile.open(archive, "w:xz", preset=preset, format=tarfile.PAX_FORMAT) as tar:
         for full, arcname in archive_entries(root):
             info = tar.gettarinfo(full, arcname=arcname)
             info.mtime = FIXED_MTIME
