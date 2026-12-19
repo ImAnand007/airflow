@@ -28,15 +28,18 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 20
     strategy:
+      fail-fast: false
       matrix:
-        configuration: [production, development]
         include:
-          - configuration: production
+          - mode: production-tests
             cache_prefix: swift-ci
             test_flags: ""
-          - configuration: development
+          - mode: development-tests
             cache_prefix: swift-ci-development
             test_flags: -Xswiftc -DFREEFALL_DEVELOPMENT
+          - mode: production-release
+            cache_prefix: swift-ci-release
+            test_flags: ""
     defaults:
       run:
         working-directory: clients/macos
@@ -77,6 +80,7 @@ jobs:
           restore-keys: |
             ${{ matrix.cache_prefix }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('clients/macos/Package.swift', 'clients/macos/Package.resolved') }}-
       - name: Test
+        if: matrix.mode != 'production-release'
         env:
           SWIFT_TEST_FLAGS: ${{ matrix.test_flags }}
         shell: bash
@@ -84,5 +88,5 @@ jobs:
           read -r -a flags <<< "$SWIFT_TEST_FLAGS"
           swift test --parallel "${flags[@]}"
       - name: Build the production executable
-        if: matrix.configuration == 'production'
+        if: matrix.mode == 'production-release'
         run: swift build -c release --product Freefall
