@@ -2,14 +2,15 @@
 
 `benchmark.macos_vision`, `benchmark.label_matrix`, `benchmark.label_scale`,
 `benchmark.text_height`, `benchmark.point_ocr`, `benchmark.pointer_pixels`,
-`benchmark.pointer_scale`, `benchmark.frame_diff` and `benchmark.overlap` are optional offline
-checks that build deterministic images in memory. None captures the screen, shows a window,
-launches an app, records audio, downloads a model, uses the network or performs an action, and
-none is part of pytest. From the repository root run
-`.venv/bin/python -m benchmark.<name>`. The first seven need macOS Vision, AppKit or Core
-Graphics; `frame_diff` and `overlap` use Pillow and the runtime picture renderer. Compare runs
-only on the same machine, OS, libraries, flags and run count, record flags and date, and do not
-quote synthetic results as universal accuracy or latency.
+`benchmark.pointer_scale`, `benchmark.regions`, `benchmark.frame_diff` and
+`benchmark.overlap` are optional offline checks that build deterministic images in memory. None
+captures the screen, shows a window, launches an app, records audio, downloads a model, uses the
+network or performs an action, and none is part of pytest. From the repository root run
+`.venv/bin/python -m benchmark.<name>`. The first eight need macOS Vision, AppKit or Core
+Graphics. `regions` also uses Pillow. `frame_diff` and `overlap` use Pillow and
+the runtime picture renderer. Compare runs only on the same machine, OS, libraries, flags and run
+count, record flags and date, and do not quote synthetic results as universal accuracy or latency.
+Each section states its options, what its output means and what it does not cover.
 
 ## What the runtime uses now
 
@@ -192,6 +193,26 @@ RGB differences between current and direct on a 0 to 255 channel scale, not OCR 
 exit status is 0 when size, orientation, marker and small-text checks all pass, and 1 otherwise.
 Timings cover rendering alone, excluding capture, model inference, IPC, planning and decision
 accuracy.
+
+## `benchmark.regions`
+
+Run `.venv/bin/python -m benchmark.regions --runs 24 --warmup 1` on macOS. The defaults give
+each of eight controls a new label, an unchanged label and a deletion at both 1x and 2x.
+Each edit starts from the same generated window. The two paths alternate which runs first.
+
+- The full path times recognition and translation into screen coordinates.
+- The regional path crops one known control with 16 points of padding, converts the pixels,
+  recognizes the text and replaces labels centered in that area of an earlier full reading.
+
+Both use production scaling and whole lines in English and Spanish at confidence 0.4 or higher.
+The JSON entries under `scales` report median and p95 times. Strict parity requires nonempty
+readings, matching label counts by text and centers within three points. Both paths can miss
+the same label. Check new label hits and `deleted_band_output_labels` separately.
+`old_text_retained` counts extra copies of the original text compared with the full reading.
+
+The experiment assumes a reliable change rectangle. Current one-shot capture lacks that
+metadata. Discard earlier readings on cancellation or when the window, geometry or permissions
+change. Always run the full privacy checks before sending a picture to a cloud planner.
 
 ## `benchmark.frame_diff`
 
