@@ -35,17 +35,12 @@ from .pack import (
     PackSource,
     _Pack,
     _content,
-    _content_phrases,
-    _control_index,
     _control_words,
-    _phrases,
     _player_line,
-    _scroll_index,
     _strip_phrases,
-    _window_index,
 )
 from .pack import scroll_phrases as _cached_scroll_phrases
-from .playback import TOKEN as _TOKEN, bare as _bare, ends as _ends, starts as _starts
+from .playback import TOKEN as _TOKEN, ends as _ends, starts as _starts
 from .progress.goals import parse_goal
 from .until import repeatable_line, without_until
 
@@ -57,6 +52,10 @@ _POSSESSIVE = re.compile(r"['’]s$", re.I)
 # A handle names an account on a site: letters, digits, dot, dash, underscore, nothing else.
 _HANDLE = re.compile(r"^[A-Za-z0-9._-]+$")
 _AT_HANDLE = re.compile(r"(?<!\w)@([A-Za-z0-9._-]+)")
+_SITE_HOST_TABLES = (
+    "site_search", "site_result_path", "site_result_links", "site_result_skip",
+    "site_player_keys", "site_player_states", "site_people", "site_handle", "site_sort",
+)
 _CFG: dict | None = None
 
 
@@ -72,6 +71,11 @@ def config() -> dict:
         _CFG["private_hosts"] = {hosts.match_key(str(h)) for h in (_CFG.get("private_host_suffixes") or [])}
         _CFG["private_bundles"] = {str(b).lower() for b in (_CFG.get("private_bundles") or [])}
         _load_catalogue(_CFG)
+        _CFG["private_host_index"] = hosts.DomainIndex(_CFG["private_hosts"])
+        _CFG["host_indexes"] = {
+            name: hosts.DomainIndex((_CFG.get(name) or {}).keys())
+            for name in _SITE_HOST_TABLES
+        }
         _CFG["browser_apps"] = {L.fold(str(n)) for n in (_CFG.get("browser_apps") or [])}
         # The host of every known site, so a dictated domain ("youtube punto com") finds its URL.
         site_hosts: dict[str, str] = {}
@@ -151,19 +155,42 @@ def _url_host(url: str | None) -> str:
     """The canonical host of a web address, or "" when it is missing or malformed."""
     if not url:
         return ""
+
     try:
         return hosts.canonical_url_host(url)
     except ValueError:
         return ""
 
 
-def is_private(url: str | None, bundle_id: str | None) -> bool:
-    """Whether what is in front belongs to the person (a bank, a government site, mail, messages,
-    a terminal): its content stays on the Mac even when the cloud model is allowed."""
+def _domain_match(host: str, table_name: str) -> str | None:
+    index = config()["host_indexes"].get(table_name)
+    if index is None:
+        return None
+
+    return index.find(host)
+
+
+def is_private_host(host: str | None, bundle_id: str | None) -> bool:
+    """Whether a canonical page host or bundle belongs to the built-in private places."""
     cfg = config()
     if (bundle_id or "").lower() in cfg["private_bundles"]:
         return True
-    return hosts.is_private_url(url, cfg["private_hosts"])
+
+    return host is not None and cfg["private_host_index"].contains(host)
+
+
+def is_private(url: str | None, bundle_id: str | None) -> bool:
+    """Whether what is in front belongs to the person (a bank, a government site, mail, messages,
+    a terminal): its content stays on the Mac even when the cloud model is allowed."""
+    if not url:
+        return is_private_host(None, bundle_id)
+
+    try:
+        host = hosts.canonical_url_host(url)
+    except ValueError:
+        return True
+
+    return is_private_host(host, bundle_id)
 
 
 def _encoded(query: str, style: str) -> str:
@@ -183,17 +210,24 @@ def _is_private_search_url(url: str | None) -> bool:
     return privacy.is_private(url, None)
 
 
+def _is_private_search_host(host: str) -> bool:
+    from . import privacy
+
+    return privacy.is_private_site_host(host)
+
+
 def site_search_url(url: str | None, query: str) -> str | None:
     """The search-results URL of the site that `url` belongs to, when we know how it searches."""
-    if not url or _is_private_search_url(url):
-        return None
     host = _url_host(url)
-    if not host:
+    if not host or _is_private_search_host(host):
         return None
-    for domain, (template, style) in config()["site_search"].items():
-        if hosts.matches_host(host, (domain,)):
-            return template.format(q=_encoded(query, style))
-    return None
+
+    domain = _domain_match(host, "site_search")
+    if domain is None:
+        return None
+
+    template, style = config()["site_search"][domain]
+    return template.format(q=_encoded(query, style))
 
 
 def _is_search_root(url: str | None) -> bool:
@@ -202,23 +236,30 @@ def _is_search_root(url: str | None) -> bool:
         return False
     if urllib.parse.urlparse(url).path not in ("", "/"):
         return False
+
     host = _url_host(url)
     if not host:
         return False
-    return any(hosts.matches_host(host, (domain,)) for domain in config()["site_search"])
+
+    return _domain_match(host, "site_search") is not None
 
 
 def _site_address(url: str | None, what: str) -> tuple[str, str] | None:
     """(address with {q}, encoding style) of one of a site's addresses (data/sites.yaml), or None."""
     if not url:
         return None
+
     host = _url_host(url)
     if not host:
         return None
-    for domain, value in (config().get("site_" + what) or {}).items():
-        if hosts.matches_host(host, (domain,)):
-            return value
-    return None
+
+    table_name = "site_" + what
+    domain = _domain_match(host, table_name)
+    if domain is None:
+        return None
+
+    table = config().get(table_name) or {}
+    return table[domain]
 
 
 def site_people_url(url: str | None, query: str) -> str | None:
@@ -244,13 +285,17 @@ def player_key(url: str | None, control: str) -> str:
     control = PLAYER_SAME_KEY.get(control, control)
     if not url or not control:
         return ""
+
     host = _url_host(url)
     if not host:
         return ""
-    for domain, keys in (config().get("site_player_keys") or {}).items():
-        if hosts.matches_host(host, (domain,)):
-            return str(keys.get(control) or "")
-    return ""
+
+    domain = _domain_match(host, "site_player_keys")
+    if domain is None:
+        return ""
+
+    keys = (config().get("site_player_keys") or {}).get(domain) or {}
+    return str(keys.get(control) or "")
 
 
 def site_fact(url: str | None, what: str) -> str:
@@ -258,13 +303,18 @@ def site_fact(url: str | None, what: str) -> str:
     a result's address looks like there), or ""."""
     if not url:
         return ""
+
     host = _url_host(url)
     if not host:
         return ""
-    for domain, value in (config().get("site_" + what) or {}).items():
-        if hosts.matches_host(host, (domain,)):
-            return value
-    return ""
+
+    table_name = "site_" + what
+    domain = _domain_match(host, table_name)
+    if domain is None:
+        return ""
+
+    table = config().get(table_name) or {}
+    return table.get(domain, "")
 
 
 def site_sort_url(url: str | None, how: str) -> str | None:
@@ -273,27 +323,32 @@ def site_sort_url(url: str | None, how: str) -> str | None:
     there the order is chosen on the screen, by whoever can see it."""
     if not url:
         return None
+
     host = _url_host(url)
     if not host:
         return None
+
+    domain = _domain_match(host, "site_sort")
+    if domain is None:
+        return None
+
+    ways = (config().get("site_sort") or {}).get(domain)
+    way = ways.get(how) if isinstance(ways, dict) else None
+    if not isinstance(way, dict):
+        return None
+
     parts = urllib.parse.urlparse(url)
-    for domain, ways in (config().get("site_sort") or {}).items():
-        if not hosts.matches_host(host, (domain,)):
-            continue
-        way = ways.get(how) if isinstance(ways, dict) else None
-        if not isinstance(way, dict):
+    if way.get("append"):                      # the order is the end of the path (Mercado Libre)
+        path = re.sub(r"_OrderId_[^/?#]*", "", parts.path).rstrip("/")
+        if not path:
             return None
-        if way.get("append"):                      # the order is the end of the path (Mercado Libre)
-            path = re.sub(r"_OrderId_[^/?#]*", "", parts.path).rstrip("/")
-            if not path:
-                return None
-            return urllib.parse.urlunparse(parts._replace(path=path + str(way["append"]), query="", fragment=""))
-        if way.get("param"):                       # the order is a parameter of the search
-            key, _, value = str(way["param"]).partition("=")
-            query = [(k, v) for k, v in urllib.parse.parse_qsl(parts.query, keep_blank_values=True) if k != key]
-            if not query:
-                return None                        # not a page of results
-            return urllib.parse.urlunparse(parts._replace(query=urllib.parse.urlencode(query + [(key, value)]), fragment=""))
+        return urllib.parse.urlunparse(parts._replace(path=path + str(way["append"]), query="", fragment=""))
+    if way.get("param"):                       # the order is a parameter of the search
+        key, _, value = str(way["param"]).partition("=")
+        query = [(k, v) for k, v in urllib.parse.parse_qsl(parts.query, keep_blank_values=True) if k != key]
+        if not query:
+            return None                        # not a page of results
+        return urllib.parse.urlunparse(parts._replace(query=urllib.parse.urlencode(query + [(key, value)]), fragment=""))
     return None
 
 
@@ -731,9 +786,13 @@ class Router:
                                              and not looks_like_command)):
                 pi, pv, pt, pr, pa = out[-1]
                 lo = a - 1 if a > 0 else a
-                out[-1] = (pi, pv, pt + tok[lo:b], pr + raw[lo:b], (pa + " " + text[found[lo].start():found[b - 1].end()]).strip() if b > lo else pa)
+                merged_after = (quoted.include_quotation(text, found[lo].start(), found[b - 1].end())
+                                if b > lo else "")
+                out[-1] = (pi, pv, pt + tok[lo:b], pr + raw[lo:b],
+                           (pa + " " + merged_after).strip() if b > lo else pa)
                 continue
-            rest_after = text[found[a + vlen].start():found[b - 1].end()] if a + vlen < b else ""
+            rest_after = (quoted.include_quotation(text, found[a + vlen].start(), found[b - 1].end())
+                          if a + vlen < b else "")
             after = f"{leading_site} {rest_after}" if leading_site and rest_after else rest_after
             out.append((intent, vlen, tok[a:b], raw[a:b], after))
         return out
@@ -851,13 +910,13 @@ class Router:
     @staticmethod
     def _site_named(folded: list[str]) -> tuple[int, int, str] | None:
         """(start, length, url) for the longest known site named in these words, when we know
-        how to search it; None otherwise."""
+        how to search it or it belongs to the person; None otherwise."""
         best: tuple[int, int, str] | None = None
         for name, url in config()["sites"].items():
             parts = name.split()
             n = len(parts)
             for i in range(len(folded) - n + 1):
-                if folded[i:i + n] == parts and site_search_url(url, "q") is not None:
+                if folded[i:i + n] == parts and (site_search_url(url, "q") or _is_private_search_url(url)):
                     if best is None or n > best[1]:
                         best = (i, n, url)
                     break
@@ -881,12 +940,27 @@ class Router:
             if site is None or site[0] != 0 or site[1] != len(tok) - i - length:
                 continue
             before = text[:found[i].start()]
-            if quoted.has_quotation(before) or self._dictates(p, tok[:i]):
+            if self._dictates(p, tok[:i]):
                 continue
             query_text = playback.strip_question_frame(p, before)
-            query, _ = playback.query(p, query_text.split(), keep_articles=True)
-            if query:
+            query_words = quoted.strip_quotation_marks(query_text.split())
+            query, _ = playback.query(p, query_words, keep_articles=True)
+            if not query:
+                continue
+            if _is_private_search_url(site[2]):
                 return query, site[2]
+            query_tokens, query_quoted = playback.site_tokens(query_text)
+            _, verb_length = Router._verb(p, [L.fold(token) for token in query_tokens], 0)
+            if verb_length:
+                query_tokens = query_tokens[verb_length:]
+                query_quoted = {index - verb_length for index in query_quoted if index >= verb_length}
+            context = playback.PlaybackContext(p, _SITES)
+            query_site, _ = playback.split_named_site(context, query_tokens, query_quoted)
+            if _is_private_search_url(query_site):
+                return query, query_site
+            if quoted.has_quotation(before):
+                continue
+            return query, site[2]
 
         return None
 
@@ -1350,6 +1424,8 @@ class Router:
             trailing = self._trailing_search(p, text)
             if trailing is not None:
                 query, url = trailing
+                if _is_private_search_url(url):
+                    return [Step(0, "search", BRAIN, None, text, is_private=True)]
                 line = site_search_url(url, query)
                 if line:
                     return [Step(0, "search", READY, f'open_url "{line}"', text)]
@@ -1410,12 +1486,15 @@ class Router:
             elif intent == "search":
                 keep_articles = (playback.is_play_site(leading_site, _SITES)
                                  or playback.is_play_site(site, _SITES))
+                query_words = quoted.strip_quotation_marks(after.split())
                 q, video = playback.query(
-                    p, playback.without_web(p, after.split()), keep_articles=keep_articles)
+                    p, playback.without_web(p, query_words), keep_articles=keep_articles)
                 destination = leading_site or (config().get("play_site") if video else site)
                 here = site_search_url(destination, q) if q else None
                 named = playback.named_site_search(context, after) if q else None
-                named_url, _ = playback.split_named_site(context, _TOKEN.findall(after)) if q else (None, [])
+                after_tokens, after_quoted = playback.site_tokens(after) if q else ([], set())
+                named_url, _ = (
+                    playback.split_named_site(context, after_tokens, after_quoted) if q else (None, []))
                 private_search = (_is_private_search_url(named_url) or _is_private_search_url(leading_site)
                                   or (not named_url and not leading_site and _is_private_search_url(site)))
                 if not (closed and q):
@@ -1436,7 +1515,8 @@ class Router:
                     private_intent = private_search
             elif intent == "play":
                 # "play X" is a search for X where things are played, and then its first result.
-                named_url, words = playback.split_named_site(context, _TOKEN.findall(after))
+                after_tokens, after_quoted = playback.site_tokens(after)
+                named_url, words = playback.split_named_site(context, after_tokens, after_quoted)
                 q = playback.play_query(p, words)
                 rest = [t for t in tok[vlen:] if t not in p.articles]
                 there = None
@@ -1459,6 +1539,9 @@ class Router:
                     private_intent = private_play and closed
                 elif not closed:
                     status, line = WAIT, None
+                elif private_play:
+                    status, line = BRAIN, None
+                    private_intent = True
                 elif tuple(rest) in p.play_generic and not named_url and not leading_site and not site:
                     # "play music", with nothing playing anywhere: the Mac's own player, not a search for the word
                     status, line = READY, f'open_app "{config().get("play_app", "Music")}"'

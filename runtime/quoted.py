@@ -8,6 +8,7 @@ _OPEN_TO_CLOSE: dict[str, str] = {
     "`": "`",
     "'": "'",
 }
+_QUOTATION_MARKS = "".join({*_OPEN_TO_CLOSE, *_OPEN_TO_CLOSE.values()})
 
 
 def _is_inner_apostrophe(text: str, index: int) -> bool:
@@ -70,3 +71,25 @@ def is_inside(ranges: tuple[tuple[int, int], ...], start: int, end: int) -> bool
 def has_quotation(text: str) -> bool:
     """Whether the text contains quoted content."""
     return bool(find_spans(text))
+
+
+def include_quotation(text: str, start: int, end: int) -> str:
+    """Return text[start:end] with the quotation marks restored when an edge cuts through a span."""
+    opening_mark = ""
+    closing_mark = ""
+    for begin, finish in find_spans(text):
+        if not (begin < end and start < finish):
+            continue
+        if begin < start:
+            opening_mark = text[begin]
+        if finish > end and text[finish - 1] == _OPEN_TO_CLOSE[text[begin]]:
+            closing_mark = text[finish - 1]
+
+    return opening_mark + text[start:end] + closing_mark
+
+
+def strip_quotation_marks(words: list[str]) -> list[str]:
+    """Remove quotation marks around words, keeping apostrophes inside them."""
+    cleaned = [word.strip(_QUOTATION_MARKS) for word in words]
+
+    return [word for word in cleaned if word]

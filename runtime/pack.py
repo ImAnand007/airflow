@@ -150,11 +150,14 @@ class _Pack:
         self.search_prefixes = _phrases(f.get("search_prefixes"))
         self.contractions = {L.fold(str(key)): tuple(token for part in value for token in L.fold(str(part)).split())
                              for key, value in (f.get("contractions") or {}).items()}
-        self.search_particles = {L.fold(str(w)) for w in f.get("search_particles") or []}
-        self.site_before_joins = _phrases(f.get("search_particles"))
-        self.site_joins = _phrases([*(f.get("search_particles") or []), *(f.get("search_connectors") or [])])
+        search_particles = f.get("search_particles") or []
+        before_particles = f.get("search_before_particles") or []
+        self.search_particles = {L.fold(str(w)) for w in [*search_particles, *before_particles]}
+        self.site_before_joins = _phrases([*search_particles, *before_particles])
+        self.site_joins = _phrases([*search_particles, *(f.get("search_connectors") or [])])
         self.site_before_words = {phrase[0] for phrase in self.site_before_joins if len(phrase) == 1}
-        self.search_join = min((word for word in self.search_particles if " " not in word), key=len, default="")
+        self.search_join = min((L.fold(str(word)) for word in search_particles if " " not in str(word)),
+                               key=len, default="")
         self.search_sections = {L.fold(str(w)) for w in f.get("search_sections") or []}
         self.search_instruction_patterns = _phrases(f.get("search_instruction_patterns"))
         self.search_nouns = {L.fold(str(w)) for w in f.get("search_nouns") or []}

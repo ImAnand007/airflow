@@ -578,6 +578,8 @@ fast:
   # Particles that join a search verb to the site it names ("search on GitHub for whisper").
   # `on` is quoted: YAML 1.1 would otherwise read the bare word as the boolean true.
   search_particles: ["on", "for"]
+  # Particles that only precede the site in a search ("search for statements in Gmail").
+  search_before_particles: ["in"]
   # A dictated domain is written as words ("youtube dot com").
   spoken_dots: [dot]
   folders:

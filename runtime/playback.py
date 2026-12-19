@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from . import lang as L
+from .searchsites import (named_site_search as named_site_search, site_tokens as site_tokens,
+                          split_named_site as split_named_site)
 
 TOKEN = re.compile(r"\w+(?:['’]\w+)*")
 
@@ -221,60 +223,6 @@ def media_request(context: PlaybackContext, tokens: list[str], allow_site: bool 
         return True
 
     return any(word in context.pack.media_words for word in words) and mentioned
-
-
-def _site_at_start(context: PlaybackContext, folded: list[str], start: int) -> tuple[int, str, int, int] | None:
-    """The longest known searchable or private site with a joining particle at this start."""
-    pack = context.pack
-    sites = context.catalogue.sites()
-    for length in range(min(4, len(folded) - start), 0, -1):
-        name = " ".join(folded[start:start + length])
-        url = sites.get(name)
-        if url is None or not (context.catalogue.is_search_root(url) or context.catalogue.is_private(url)):
-            continue
-        end = start + length
-        while end < len(folded) and folded[end] in pack.search_sections:
-            end += 1
-        before = ends(folded[:start], pack.site_before_joins)
-        after = starts(folded, end, pack.site_joins)
-        if not (before or (start == 0 and after)):
-            continue
-        if context.catalogue.is_private(url) or start - before == 0 or (end == len(folded) and before):
-            return end, url, before, after
-
-    return None
-
-
-def split_named_site(context: PlaybackContext, tokens: list[str]) -> tuple[str | None, list[str]]:
-    """The site named in these words with its joining particle, and the words left."""
-    if not tokens:
-        return None, tokens
-    folded = [L.fold(token) for token in tokens]
-    hit = None
-    start = 0
-    for index in range(len(folded) - 1, -1, -1):
-        candidate = _site_at_start(context, folded, index)
-        if candidate is not None and (hit is None or context.catalogue.is_private(candidate[1])):
-            hit, start = candidate, index
-        if hit is not None and context.catalogue.is_private(hit[1]):
-            break
-    if hit is None:
-        return None, tokens
-    end, url, before, after = hit
-    left = start - before if before else 0
-    right = end + after if left == 0 else end
-
-    return url, tokens[:left] + tokens[right:]
-
-
-def named_site_search(context: PlaybackContext, after: str) -> str | None:
-    """The results URL when the clause names a site we know how to search, else None."""
-    url, words = split_named_site(context, TOKEN.findall(after))
-    if url is None:
-        return None
-    cleaned, _ = query(context.pack, words, keep_articles=is_play_site(url, context.catalogue))
-
-    return context.catalogue.search_url(url, cleaned) if cleaned else None
 
 
 def strip_question_frame(pack: PlaybackPack, text: str) -> str:

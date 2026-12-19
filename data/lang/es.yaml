@@ -654,6 +654,8 @@ fast:
   open_state_words: [abierta, abierto, abiertas, abiertos]
   # Particles that join a search verb to the site it names ("buscá en YouTube").
   search_particles: [en]
+  # Particles that only precede the site in a search.
+  search_before_particles: [en]
   # A dictated domain is written as words ("youtube punto com").
   spoken_dots: [punto]
   folders:
