@@ -15,8 +15,9 @@ def fixtures() -> dict:
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
+@cache
 def router(language: str) -> Router:
-    """Resolve only fictional application paths without querying macOS."""
+    """Return the shared fixture router that resolves only fictional application paths."""
     apps = {fold(name): f"/fixture/{name}.app" for name in fixtures()["apps"]}
     localized = fixtures()[language]["apps"]
     apps.update({fold(label): f"/fixture/{name}.app" for label, name in localized.items()})

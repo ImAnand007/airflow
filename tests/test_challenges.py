@@ -6,6 +6,7 @@ import pytest
 
 from benchmark.challenges.__main__ import main
 from benchmark.challenges.catalog import LANGUAGES, catalog
+from benchmark.challenges.desktop import router
 from benchmark.challenges.replay import script
 from benchmark.challenges.schema import Turn
 from benchmark.challenges.score import evaluate
@@ -173,3 +174,16 @@ def test_route_diagnostic_is_independent_of_the_candidate_plan() -> None:
     score = evaluate(task, script(("done",)))
 
     assert score.task_route and not score.ok
+
+
+def test_shared_language_routers_do_not_carry_state_between_tasks() -> None:
+    spanish = router("es")
+    first = CASES["es:pizza-approve"]
+    second = CASES["es:chess-white"]
+    expected = spanish.parse(first.command, first.language, final=True)
+
+    spanish.parse(second.command, second.language, final=True)
+
+    assert router("es") is spanish
+    assert router("en") is not spanish
+    assert spanish.parse(first.command, first.language, final=True) == expected
