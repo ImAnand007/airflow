@@ -31,6 +31,7 @@ from . import lang as L
 from . import playback
 from . import quoted
 from . import routing
+from . import searchgrammar
 from .pack import (
     PackSource,
     _Pack,
@@ -498,160 +499,15 @@ class Router:
 
     @staticmethod
     def _site_in_range(folded: list[str], start: int, end: int) -> tuple[int, int, str] | None:
-        """(start, length, url) for the longest searchable root site inside folded[start:end]."""
-        best: tuple[int, int, str] | None = None
-        best_rank = 0
-        roots = config()["search_roots"]
-        for i in range(start, end):
-            for parts, url, rank in roots.get(folded[i], ()):
-                size = len(parts)
-                if i + size > end or tuple(folded[i:i + size]) != parts:
-                    continue
-                if best is None or size > best[1] or (size == best[1] and rank < best_rank):
-                    best = (i, size, url)
-                    best_rank = rank
-
-        return best
-
-    @staticmethod
-    def _site_prefix_length(p: _Pack, folded: list[str]) -> int:
-        """Length of an optional joining word plus a searchable root site at the start, or zero."""
-        offset = 1 if folded and folded[0] in p.site_before_words else 0
-        hit = Router._site_in_range(folded, offset, len(folded))
-        if hit is None or hit[0] != offset:
-            return 0
-
-        return offset + hit[1]
-
-    @staticmethod
-    def _segment_intent(p: _Pack, tokens: list[str], start: int) -> str:
-        """The verb intent a segment starts with, skipping fillers and a leading site mention."""
-        i = start
-        while i < len(tokens):
-            n = _starts(tokens, i, p.fillers)
-            if not n:
-                break
-            i += n
-        if i >= len(tokens):
-            return "none"
-        site = Router._site_prefix_length(p, tokens[i:])
-        for offset in ((i + site, i) if site else (i,)):
-            intent, _ = Router._verb(p, tokens, offset)
-            if intent != "none":
-                return intent
-
-        return "none"
-
-    @staticmethod
-    def _has_sort_evidence(p: _Pack, tokens: list[str], offset: int, width: int) -> bool:
-        """Whether these words positively ask to order results according to the language pack."""
-        clause_end = next(
-            (index for index in range(offset + width, len(tokens)) if _starts(tokens, index, p.conj)),
-            len(tokens),
-        )
-        if Router._sort_how(p, tokens[offset:clause_end]):
-            return True
-
-        return _starts(tokens, offset, p.task_markers) > width
-
-    @staticmethod
-    def _splits_search(p: _Pack, tokens: list[str], start: int) -> bool:
-        """Whether a conjunction after a search starts a command instead of more query words."""
-        i = start
-        while i < len(tokens):
-            n = _starts(tokens, i, p.fillers)
-            if not n:
-                break
-            i += n
-        if i >= len(tokens):
-            return False
-        site = Router._site_prefix_length(p, tokens[i:])
-        for offset in ((i + site, i) if site else (i,)):
-            intent, width = Router._verb(p, tokens, offset)
-            if intent == "none":
-                continue
-            if intent in ("search", "open", "play", "scroll", "window", "player"):
-                return True
-            if Router._has_sort_evidence(p, tokens, offset, width):
-                return True
-            rest = [t for t in tokens[offset + width:offset + width + 3] if t not in p.articles]
-            return bool(rest) and rest[0] in p.ordinals
-
-        return False
-
-    @staticmethod
-    def _is_instruction_search(p: _Pack, tokens: list[str], start: int, end: int) -> bool:
-        """Whether a search query carries a how-to question frame up to this position."""
-        return any(_starts(tokens[:end], i, p.search_instruction_patterns) for i in range(start, end))
-
-    @staticmethod
-    def _keeps_search_conjunction(p: _Pack, tokens: list[str], start: int, position: int, width: int) -> bool:
-        """Whether a conjunction belongs to a search query rather than starting a command."""
-        is_query = (Router._segment_intent(p, tokens, start) == "search"
-                    or Router._is_video_clause(p, tokens[start:position]))
-        if not is_query:
-            return False
-        if Router._is_instruction_search(p, tokens, start, position):
-            return True
-
-        return not Router._splits_search(p, tokens, position + width)
-
-    @staticmethod
-    def _search_noun_joins(p: _Pack, tokens: list[str]) -> bool:
-        """Whether these words only join a light verb to a site and its search noun."""
-        allowed = p.articles | p.search_articles | p.indefinite_articles | p.search_particles
-        allowed |= {word for phrase in p.site_joins for word in phrase}
-
-        return all(token in allowed for token in tokens)
-
-    @staticmethod
-    def _search_noun(p: _Pack, tok: list[str], raw: list[str], start: int, end: int) -> tuple[int, str] | None:
-        """(consumed length, site mention) for a positive polite prefix or direct light verb, a site
-        and a search noun, or None."""
-        verb_at = start
-        while verb_at < end and (width := _starts(tok[verb_at:end], 0, p.search_noun_prefixes)):
-            verb_at += width
-        verb_length = _starts(tok[verb_at:end], 0, p.search_noun_verbs)
-        if not verb_length:
-            return None
-        noun_at = next((i for i in range(verb_at + verb_length, min(end, verb_at + 8))
-                        if tok[i] in p.search_nouns), None)
-        if noun_at is None:
-            return None
-        site = Router._site_in_range(tok, verb_at + verb_length, noun_at)
-        if site is None:
-            return None
-        site_start, site_size, _ = site
-        between = tok[verb_at + verb_length:site_start] + tok[site_start + site_size:noun_at]
-        if not Router._search_noun_joins(p, between):
-            return None
-        mention = " ".join(raw[site_start:site_start + site_size])
-        site_text = f"{p.search_join} {mention}".strip()
-
-        return noun_at + 1 - start, site_text
+        return searchgrammar.site_in_range(folded, start, end, config()["search_roots"])
 
     @staticmethod
     def _open_request(p: _Pack, tok: list[str], start: int) -> tuple[int, str] | None:
-        """(length, "open") when a polite prefix is followed by a core open action, else None."""
-        at = start
-        while (n := _starts(tok, at, p.open_prefixes)):
-            at += n
-        if at == start:
-            return None
-        width = _starts(tok, at, p.open_actions)
-        if not width:
-            return None
-        return at + width - start, "open"
+        return searchgrammar.open_request(p, tok, start)
 
     @staticmethod
     def _wanted_open(p: _Pack, tok: list[str], start: int) -> tuple[int, str] | None:
-        """(length, "want") when a want phrase asks for a target in an open state, else None."""
-        width = _starts(tok, start, p.want_words)
-        if not width:
-            return None
-        if not any(word in p.open_states for word in tok[start + width:]):
-            return None
-        return width, "want"
+        return searchgrammar.wanted_open(p, tok, start)
 
     @staticmethod
     def _starts_verb(p: _Pack, tokens: list[str], start: int, end: int) -> bool:
@@ -660,15 +516,7 @@ class Router:
 
     @staticmethod
     def _verb(p: _Pack, tok: list[str], start: int) -> tuple[str, int]:
-        """The intent and length of the verb phrase at this position, direct or composed."""
-        direct = p.verb_index.find(tok, start)
-        candidates = [candidate for candidate in
-                      (direct, Router._open_request(p, tok, start), Router._wanted_open(p, tok, start))
-                      if candidate is not None]
-        if not candidates:
-            return "none", 0
-        length, intent = max(candidates, key=lambda candidate: candidate[0])
-        return intent, length
+        return searchgrammar.verb(p, tok, start)
 
     # ---------------------------------------------------------------- clauses
     def _leading_site(self, p: _Pack, tokens: list[str], start: int, end: int) -> tuple[int, str] | None:
@@ -696,12 +544,12 @@ class Router:
 
     @staticmethod
     def _is_video_clause(p: _Pack, tokens: list[str]) -> bool:
-        """Whether the clause carries a video frame, so a later conjunction stays in its subject."""
-        return p.video_prefix_index.occurs_in(tokens)
+        return searchgrammar.is_video_clause(p, tokens)
 
     def clauses(self, text: str, code: str) -> list[tuple[str, int, list[str], list[str], str]]:
         """[(intent, verb length, folded tokens, raw tokens, text after the verb)] in spoken order."""
         p = self.pack(code)
+        search_roots = config()["search_roots"]
         found = list(_TOKEN.finditer(text))
         raw = [m.group(0) for m in found]
         tok = [L.fold(t) for t in raw]
@@ -720,7 +568,8 @@ class Router:
             if n and i + n < len(tok) and all(in_quotation[j] for j in range(i, i + n)):
                 i += n
                 continue
-            if n and i + n < len(tok) and self._keeps_search_conjunction(p, tok, start, i, n):
+            if (n and i + n < len(tok)
+                    and searchgrammar.keeps_search_conjunction(p, tok, start, i, n, search_roots)):
                 i += n
                 continue
             continues_scroll = (n > 0 and i + n < len(tok)
@@ -767,7 +616,7 @@ class Router:
                     intent, vlen = near, 1
             leading_site = ""
             if intent in ("none", "other") and a < b:
-                noun = self._search_noun(p, tok, raw, a, b)
+                noun = searchgrammar.search_noun(p, tok, raw, a, b, search_roots)
                 if noun is not None:
                     intent = "search"
                     vlen, leading_site = noun
@@ -1280,19 +1129,6 @@ class Router:
         return any(tuple(tok[i:i + len(m)]) == m for m in p.account_words for i in range(len(tok) - len(m) + 1))
 
     @staticmethod
-    def _sort_how(p: _Pack, tok: list[str]) -> str:
-        """"low" or "high" when the whole clause only asks for results in that price order,
-        "" otherwise."""
-        words = list(_content(tok, p.fillers, p.articles))
-        core = tuple(_strip_phrases(words, p.sort_frames))
-        if not core:
-            return ""
-        for how, phrases in p.sort_words.items():
-            if core in phrases:
-                return how
-        return ""
-
-    @staticmethod
     def _results_page(steps: list, site: str | None) -> str | None:
         """The page of results a clause speaks about: the one the clause before it opens, else
         the one that was in front when the command began."""
@@ -1473,7 +1309,7 @@ class Router:
             extra = self._clean(p, tok[vlen:]) if domain else []
             if domain and len(extra) > domain.group(1).count(".") + 1:
                 domain = None             # "open example.com in a new tab": more is asked than going there
-            how = self._sort_how(p, tok) if closed and intent not in ("search", "play") and not domain else ""
+            how = searchgrammar.sort_how(p, tok) if closed and intent not in ("search", "play") and not domain else ""
             ordered = site_sort_url(self._results_page(steps, site), how) if how else None
             people = (self._people_step(p, tok, raw, vlen, after, site, closed, intent)
                       if intent in ("open", "want", "search", "none") else None)
