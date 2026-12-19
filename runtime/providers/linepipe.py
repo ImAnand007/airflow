@@ -70,12 +70,12 @@ class LinePipe:
         """
         pending = bytearray()
         while True:
-            if deadline is not None and self._clock() >= deadline:
-                raise TimeoutError
+            if not self._should_yield_line(deadline):
+                return
 
             chunk = self._take_chunk(deadline)
             if chunk is None:
-                if pending:
+                if pending and self._should_yield_line(deadline):
                     yield self._decode_line(bytes(pending))
                 return
 
@@ -84,12 +84,23 @@ class LinePipe:
 
             pending.extend(chunk)
             while (newline_index := pending.find(b"\n")) >= 0:
+                if not self._should_yield_line(deadline):
+                    return
                 line = bytes(pending[: newline_index + 1])
                 del pending[: newline_index + 1]
                 yield self._decode_line(line)
 
             if len(pending) > MAX_LINE_BYTES:
                 raise OutputLineTooLong(LINE_TOO_LONG_MESSAGE)
+
+    def _should_yield_line(self, deadline: float | None) -> bool:
+        if not self._is_active():
+            return False
+
+        if deadline is not None and self._clock() >= deadline:
+            raise TimeoutError
+
+        return True
 
     def stderr_text(self) -> str:
         """Wait for standard error to finish draining and return its bounded UTF-8 text."""
