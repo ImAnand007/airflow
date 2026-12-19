@@ -22,6 +22,7 @@ export function Bench({ copy }: { copy: Copy }) {
   const [tab, setTab] = useState(0);
   const table = TABLES[tab];
   const text = copy.bench;
+  const othersLabel = text.head.others.replace(" (100%)", "");
   const body = useRef<HTMLDivElement>(null);
   const lines = useRef<Line[]>([]);
   const frame = useRef(0);
@@ -145,34 +146,42 @@ export function Bench({ copy }: { copy: Copy }) {
       </div>
 
       <div className="bench-table" role="tabpanel" id="bench-panel" aria-labelledby={`bench-tab-${table.id}`}>
-        <div className="bench-head" aria-hidden="true">
-          <span>{text.head.workload}</span>
-          <span className="bench-head-bar">
-            <span className="accent">{text.head.freefall}</span>
-            <span>{text.head.others}</span>
-          </span>
-          <span className="right">{text.head.difference}</span>
-          <span className="right">{text.head.freefall}</span>
-          <span className="right">{text.head.others.replace(" (100%)", "")}</span>
+        <div role="table" aria-label={text.title}>
+          <div className="bench-head" role="row">
+            <span role="columnheader">{text.head.workload}</span>
+            <span className="bench-head-bar" role="columnheader">
+              <span className="accent">{text.head.freefall}</span>
+              <span>{text.head.others}</span>
+            </span>
+            <span className="right" role="columnheader">{text.head.difference}</span>
+            <span className="right" role="columnheader">{text.head.freefall}</span>
+            <span className="right" role="columnheader">{othersLabel}</span>
+          </div>
+          {table.rows.map((row, index) => {
+            const keep = (part: "canvas" | "label" | "diff" | "ours") => (node: HTMLElement | null) => {
+              const line = (lines.current[index] ??= { canvas: null, label: null, diff: null, ours: null, grain: null, share: 0 });
+              if (part === "canvas") line.canvas = node as HTMLCanvasElement | null;
+              else line[part] = node;
+            };
+            return (
+              <div className="bench-row" key={row.id} role="row" onMouseEnter={() => play("tick", index)}>
+                <span className="bench-label" role="cell" ref={keep("label")}>{text.rows[row.id as keyof typeof text.rows]}</span>
+                <canvas
+                  className="bar"
+                  height={BAR_HEIGHT}
+                  role="cell"
+                  aria-label={`${text.head.freefall}: ${shown(row.freefall, row)} · ${othersLabel}: ${shown(row.others, row)}`}
+                  ref={keep("canvas")}
+                />
+                <span className="bench-diff right" role="cell" ref={keep("diff")}>
+                  {times(row)}× {text.better[table.better]}
+                </span>
+                <span className="right ink" role="cell" ref={keep("ours")}>{shown(row.freefall, row)}</span>
+                <span className="right" role="cell">{shown(row.others, row)}</span>
+              </div>
+            );
+          })}
         </div>
-        {table.rows.map((row, index) => {
-          const keep = (part: "canvas" | "label" | "diff" | "ours") => (node: HTMLElement | null) => {
-            const line = (lines.current[index] ??= { canvas: null, label: null, diff: null, ours: null, grain: null, share: 0 });
-            if (part === "canvas") line.canvas = node as HTMLCanvasElement | null;
-            else line[part] = node;
-          };
-          return (
-            <div className="bench-row" key={row.id} onMouseEnter={() => play("tick", index)}>
-              <span className="bench-label" ref={keep("label")}>{text.rows[row.id as keyof typeof text.rows]}</span>
-              <canvas className="bar" height={BAR_HEIGHT} ref={keep("canvas")} aria-hidden="true" />
-              <span className="bench-diff right" ref={keep("diff")}>
-                {times(row)}× {text.better[table.better]}
-              </span>
-              <span className="right ink" ref={keep("ours")}>{shown(row.freefall, row)}</span>
-              <span className="right">{shown(row.others, row)}</span>
-            </div>
-          );
-        })}
       </div>
 
       <dl className="own">

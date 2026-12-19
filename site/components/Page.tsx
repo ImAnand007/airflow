@@ -1,5 +1,6 @@
 import { Bench } from "@/components/Bench";
 import { Corner } from "@/components/Corner";
+import { DemoVideo, type ClipName } from "@/components/DemoVideo";
 import { Ink } from "@/components/Ink";
 import { Lockup } from "@/components/Lockup";
 import { Prompt } from "@/components/Prompt";
@@ -7,7 +8,7 @@ import { Works } from "@/components/Works";
 import { COPY, type Lang } from "@/lib/copy";
 import { DOWNLOAD_URL, REPO_URL } from "@/lib/links";
 
-const CLIPS = ["hold", "act", "ask", "stop"];
+const CLIPS: ClipName[] = ["hold", "act", "ask", "stop"];
 
 export function Page({ lang }: { lang: Lang }) {
   const copy = COPY[lang];
@@ -79,14 +80,7 @@ export function Page({ lang }: { lang: Lang }) {
           </div>
           <div className="clips">
             {CLIPS.map((name, index) => (
-              <figure key={name}>
-                <video autoPlay muted loop playsInline preload="metadata" poster={`/video/${name}.webp`} width={520} height={514}>
-                  <source src={`/video/${name}.${lang}.mp4`} type="video/mp4" />
-                </video>
-                <figcaption>
-                  <span className="dim">0{index + 1}</span> {copy.clips.names[index]}
-                </figcaption>
-              </figure>
+              <DemoVideo key={name} name={name} index={index} copy={copy} lang={lang} />
             ))}
           </div>
         </section>
@@ -94,7 +88,7 @@ export function Page({ lang }: { lang: Lang }) {
       <footer className="foot" data-part="footer">
         <Lockup small />
         <p>
-          ©2026 freefall · {copy.foot} · <a href={REPO_URL}>{copy.github}</a>
+          ©2026 Freefall · {copy.foot} · <a href={REPO_URL}>{copy.github}</a>
         </p>
       </footer>
     </div>

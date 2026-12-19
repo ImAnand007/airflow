@@ -19,6 +19,10 @@ const EXAMPLE_MS = 2800;
 const RESULT_MS = 3600;
 const DOUBLE_ESCAPE_MS = 600;
 
+function isHoldKey(key: string): boolean {
+  return key === " " || key === "Enter";
+}
+
 function makeEar(): Ear | null {
   const scope = window as unknown as { SpeechRecognition?: new () => Ear; webkitSpeechRecognition?: new () => Ear };
   const Recognition = scope.SpeechRecognition ?? scope.webkitSpeechRecognition;
@@ -166,7 +170,29 @@ export function Prompt({ copy, lang }: { copy: Copy; lang: Lang }) {
 
   return (
     <div className="prompt" data-phase={phase}>
-      <button type="button" className="prompt-key" aria-label={text.hold} title={text.privacy} onPointerDown={listen} onPointerUp={release} onPointerLeave={release} onContextMenu={(event) => event.preventDefault()}>
+      <button
+        type="button"
+        className="prompt-key"
+        aria-label={text.hold}
+        aria-pressed={phase === "listening"}
+        title={text.privacy}
+        onPointerDown={listen}
+        onPointerUp={release}
+        onPointerLeave={release}
+        onPointerCancel={release}
+        onContextMenu={(event) => event.preventDefault()}
+        onKeyDown={(event) => {
+          if (!isHoldKey(event.key) || event.repeat) return;
+          event.preventDefault();
+          listen();
+        }}
+        onKeyUp={(event) => {
+          if (!isHoldKey(event.key)) return;
+          event.preventDefault();
+          release();
+        }}
+        onBlur={release}
+      >
         ⌥
       </button>
       <div className="prompt-line" aria-live="polite">

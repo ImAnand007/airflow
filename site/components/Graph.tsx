@@ -47,6 +47,7 @@ export function Graph({ shape, words }: { shape: Shape; words: GraphWords }) {
   const [picked, setPicked] = useState(shape.first);
   const lit = reach(shape, picked);
   const boxes = new Map(shape.stages.map((stage) => [stage.id, { x: stage.x, y: stage.y, half: (words.stages[stage.id][0].length * CHAR) / 2 }]));
+  const pickedWords = words.stages[picked];
 
   const pick = (id: string, index: number) => {
     setPicked(id);
@@ -110,7 +111,10 @@ export function Graph({ shape, words }: { shape: Shape; words: GraphWords }) {
         </svg>
       </div>
       <div className="works-foot">
-        <em><Rise key={picked} text={words.stages[picked][1]} /></em>
+        <em role="status" aria-live="polite" aria-atomic="true">
+          <span className="read-only">{pickedWords[0]} · {pickedWords[1]}</span>
+          <span aria-hidden="true"><Rise key={picked} text={pickedWords[1]} /></span>
+        </em>
         <span>{words.hint}</span>
       </div>
     </>

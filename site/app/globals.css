@@ -117,12 +117,12 @@ button { font: inherit; color: inherit; }
 .stamp {
   position: relative; z-index: 0; display: inline-block; padding: 0 0.5ch; border: 0; background: none; color: var(--stamp-ink);
   font-weight: 800; font-style: normal; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; line-height: 1.35;
-  --stamp-ink: url(#stamp-1);
+  --stamp-filter: url(#stamp-1);
 }
-.stamp::before { content: ""; position: absolute; inset: 0.02em -0.06em; z-index: -1; background: var(--orange); border-radius: 2px; filter: var(--stamp-ink); }
-.stamp:nth-of-type(4n + 2) { --stamp-ink: url(#stamp-2); }
-.stamp:nth-of-type(4n + 3) { --stamp-ink: url(#stamp-3); }
-.stamp:nth-of-type(4n + 4) { --stamp-ink: url(#stamp-4); }
+.stamp::before { content: ""; position: absolute; inset: 0.02em -0.06em; z-index: -1; background: var(--orange); border-radius: 2px; filter: var(--stamp-filter); }
+.stamp:nth-of-type(4n + 2) { --stamp-filter: url(#stamp-2); }
+.stamp:nth-of-type(4n + 3) { --stamp-filter: url(#stamp-3); }
+.stamp:nth-of-type(4n + 4) { --stamp-filter: url(#stamp-4); }
 
 .redacted { display: inline-block; height: 0.74em; vertical-align: -0.04em; border-radius: 2px; background: var(--bar-dim); filter: url(#stamp-2); }
 
@@ -257,7 +257,7 @@ button { font: inherit; color: inherit; }
   .band { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .rail p { max-width: 60ch; }
   .own { grid-template-columns: minmax(0, 1fr); }
-  .bench-head { display: none; }
+  .bench-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .bench-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 2ch; padding: 12px 0; }
   .bench-row .bench-label { grid-column: 1 / -1; }
   .bench-row .bar { grid-column: 1 / -1; }
@@ -275,5 +275,5 @@ button { font: inherit; color: inherit; }
   .swap-out { display: none; }
   .link[data-lit="true"] path:first-child { animation: none; stroke-dashoffset: 0; }
   .link[data-lit="true"] .link-head { animation: none; opacity: 1; }
-  .download, html, body, .graph text { transition: none; }
+  .download, html, body, .graph text, .stage-block, .prompt-key { transition: none; }
 }
