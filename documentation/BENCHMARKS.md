@@ -139,6 +139,19 @@ Measured on Apple silicon after grammar indexing:
 
 These measure routing alone. Do not combine them with end-to-end measurements.
 
+## Local selector smoke
+An optional local check of the selector and prefilter. It requires already available complete
+selector and prefilter folders under `--models`, forces offline model access, does not download,
+and uses fake snapshots and no executor:
+
+```sh
+.venv/bin/python -m benchmark.selector_smoke --models models --repeats 4
+```
+
+It reports the initial result after load, `warm_up`, and aggregate per language requests and
+timings for 48,160 button screens with the same twelve synthetic actions repeated (six per
+language). It is limited to smoke testing and in-memory simulated inputs.
+
 ## Timing metrics and log coverage
 
 Planner call timing fields measure different points and are not output throughput:
