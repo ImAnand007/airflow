@@ -21,8 +21,9 @@ from .privatelog import append_jsonl as append_jsonl
 from .actions import TREE_CHANGING
 from .answerrequest import AnswerRequest, TurnEvidence
 from .chain import STALE_CHAIN, can_chain
-from .escalation import Escalation, can_escalate
+from .escalation import Escalation, ResearchRecovery, can_escalate
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
+from .intelligence.feedback import ResearchResult
 from .picturebudget import PictureBudget
 from .picturescreen import PictureScreen
 from .planner import BrainError, ChatBrain
@@ -150,7 +151,6 @@ class Session(SessionFront):
         previous = None                    # (verb, what it touched, text) of the last action run here
         notes: list[str] = []              # what the brain asked to know: the text of a page, what a copy took
         takes_notes = "notes" in inspect.signature(self.brain.plan).parameters
-        conversation = self._conversation(cloud and not blind)
         pending_plan = None if research else first_plan
         ticket = self.revision.ticket() if self.revision is not None else None
         takes_picture = "picture" in inspect.signature(self.brain.plan).parameters
@@ -176,8 +176,13 @@ class Session(SessionFront):
         progress = (Progress(rep, history, parse_goal(transcript, lang))
                     if cloud and not self.ex.dry_run and research is None else None)
         escalation = Escalation(self.brain) if progress is not None and can_escalate(self.brain) else None
+        recovery = ResearchRecovery(self.brain) if research is not None and can_escalate(self.brain) else None
         rounds = 0
         research_rejections = 0
+        research_public_invalid_only = True
+        research_exhausted = False
+        research_touched_private = False
+        conversation = self._conversation(cloud and not blind)
         try:
             while rounds < budget.rounds or proof is not None or (progress and progress.awaiting_effect):
                 rounds += 1
@@ -258,6 +263,7 @@ class Session(SessionFront):
                     navigated = False
                 is_private_front = front is not None and front.is_private
                 private_round = cloud and is_private_front
+                research_touched_private |= bool(research and private_round)
                 if conversation is not None and (private_round or previous_was_private):
                     conversation.reset()
                 where = self._where(snap, cloud, front) if takes_notes and not blind else ""
@@ -374,14 +380,22 @@ class Session(SessionFront):
                         correction = research.retry(action, snap)
                         if correction:
                             history.append(correction)
-                        if (correction or private_round
-                                or self._is_private_research_action(action, snap)):
+                        is_private = private_round or self._is_private_research_action(action, snap)
+                        if correction or is_private:
                             research_rejections += 1
+                            research_touched_private = research_touched_private or is_private
+                            is_public_correction = bool(correction) and not is_private
+                            research_public_invalid_only = research_public_invalid_only and is_public_correction
+                            if recovery is not None:
+                                recovery.record_rejection(is_public_correction)
                             replan = True
                             if research_rejections >= MAX_RESEARCH_REJECTIONS:
+                                research_exhausted = research_public_invalid_only
                                 rep.error = research.failure()
                             break
                         action = research.prepare(action, snap)
+                        if recovery is not None:
+                            recovery.accepted()
                     if action.verb == "done":
                         if progress:
                             replan = progress.request_finish()
@@ -585,12 +599,18 @@ class Session(SessionFront):
         finally:
             if escalation is not None:
                 escalation.restore()
+            if recovery is not None:
+                recovery.restore()
         rep.ms_total = round((time.perf_counter() - t_start) * 1e3, 1)
         if research and not (rep.finished or rep.error or rep.stopped or rep.refused):
             rep.error = research.failure()
         record_outcome = getattr(self.brain, "record_outcome", None)
         if progress and record_outcome:
             record_outcome(progress)
+        record_research = getattr(self.brain, "record_research_outcome", None)
+        if research and record_research:
+            proved = proof is not None and rep.finished and not research_touched_private
+            record_research(ResearchResult(rep, proved, research_exhausted and not research_touched_private))
         self._write(rep)
         return rep
 

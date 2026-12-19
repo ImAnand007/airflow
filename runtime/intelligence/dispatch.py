@@ -12,7 +12,7 @@ from ..planner import BrainError, Call, ChatBrain
 from ..providers.base import Brain
 from ..revision import Revision, Ticket
 from .budget import Allowance
-from .feedback import verified_outcome
+from .feedback import ResearchResult, research_outcome, verified_outcome
 from .policy import ROUTING_MODELS, VISUAL_MODELS, Policy
 from .request import Request, event_for
 from .routing import Routing
@@ -180,6 +180,15 @@ class VisualDispatch(Dispatch):
             return
 
         outcome = verified_outcome(progress)
+        if outcome:
+            self.controls.measurement.route(self.controls.allowance.path, outcome)
+
+    def record_research_outcome(self, result: ResearchResult) -> None:
+        """Exclude unproved, private or unexecuted research from learning."""
+        if not self.controls.policy.adaptive or not self.controls.current():
+            return
+
+        outcome = research_outcome(result)
         if outcome:
             self.controls.measurement.route(self.controls.allowance.path, outcome)
 

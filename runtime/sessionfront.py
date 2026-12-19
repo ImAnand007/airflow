@@ -135,7 +135,10 @@ class SessionFront:
             from . import privacy
             return not SessionFront._is_web_url(action.text) or privacy.is_private(action.text, None)
         target = snap.get(action.target) if action.target is not None and snap is not None else None
+        from . import risklabels
+        if target is None and action.verb in ("type", "paste") and snap is not None:
+            return any(element.focused and (element.secure or element.kind == "securefield"
+                        or risklabels.is_protected(element)) for element in snap.elements)
         if target is None:
             return False
-        from . import risklabels
         return target.secure or target.kind == "securefield" or risklabels.is_protected(target)
