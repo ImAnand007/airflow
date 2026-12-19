@@ -109,15 +109,19 @@ The first offline check is `make demo` above; it needs no models. The model path
   and a light app build (`build_app.py --light`) is refused unless `FREEFALL_MODELS_URL` is set.
   Existing local packs take precedence.
 - **Public Hugging Face models:** these are separate optional downloads, not part of the release
-  index or release assets. If `setup_models.sh` reaches its second step, it downloads with
-  `huggingface_hub.snapshot_download` the configured multilingual speech model
+  index, release assets or shipped weights. If `setup_models.sh` reaches its second step, it
+  downloads with `huggingface_hub.snapshot_download` the configured multilingual speech model
   (`mlx-community/parakeet-tdt-0.6b-v3`), the per-language speech models from the language packs
   (`sahilmahendrakar/Earlybird-29M`, `moonshine-ai/moonshine-streaming-tiny-es`) and the configured
   pointer model (`inclusionAI/UI-Venus-1.5-2B`). That step uses the normal Hugging Face cache
   without Freefall checksums. At runtime the default multilingual speech model is downloaded on
   demand when the packed `models/stt` pack is absent or its marker does not match the 8-bit
-  setting; the pointer model is never downloaded at locate time (`local_files_only=True`), and
-  optional second-hearing models resolve from the local Hugging Face cache only.
+  setting; the pointer model is never downloaded at locate time (`local_files_only=True`).
+  Optional second-hearing models resolve through `transcription/local.py` `cached_model`, which
+  prefers a complete `models/<slug>` folder installed in the runtime models root
+  (`~/Library/Application Support/Freefall/models`, or `FREEFALL_MODELS`) and then falls back to
+  the existing local Hugging Face cache only (`local_files_only=True`). No backend or weight is
+  installed automatically; provide a complete folder or a populated cache.
 
 Without the trained selector, the default path and `--brain mlx` fail closed with a `BrainError`
 instead of downloading a base model or silently calling the cloud. The offline demo and rehearsal

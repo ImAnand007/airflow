@@ -1,10 +1,9 @@
 import os
-import stat
 from collections.abc import Mapping
 from typing import Protocol
 
-MODEL_CONFIG_FILE = "config.json"
-MODEL_WEIGHTS_FILE = "model.safetensors"
+from .installed import MODEL_CONFIG_FILE, MODEL_WEIGHTS_FILE, installed_model_folder, is_nonempty_regular_file
+
 OFFLINE_ENVIRONMENT_VARIABLE = "HF_HUB_OFFLINE"
 OFFLINE_TRUE_VALUES = frozenset({"1", "ON", "YES", "TRUE"})
 
@@ -17,8 +16,39 @@ class LocalModelUnavailable(FileNotFoundError):
     pass
 
 
-def cached_model(name: str, lookup: SnapshotLookup | None = None) -> str:
-    """Resolve an optional hearing's repository to a local directory before loading it."""
+def cached_model(
+    name: str,
+    lookup: SnapshotLookup | None = None,
+    *,
+    installed_root: str | None = None,
+) -> str:
+    """Resolve an optional hearing's repository to a local directory before loading it.
+
+    Args:
+        name: Configured repository name.
+        lookup: Local-only cache lookup; the Hugging Face snapshot lookup when omitted.
+        installed_root: Explicit root for installed model folders; skipped for an explicit lookup when omitted.
+
+    Returns:
+        The installed optional folder, or the locally cached snapshot directory.
+    """
+    if lookup is None or installed_root is not None:
+        root = installed_root if installed_root is not None else _default_installed_root()
+        installed = installed_model_folder(name, root)
+
+        if installed is not None:
+            return installed
+
+    return _cached_repository_folder(name, lookup)
+
+
+def _default_installed_root() -> str:
+    from runtime import models
+
+    return models.home()
+
+
+def _cached_repository_folder(name: str, lookup: SnapshotLookup | None) -> str:
     if lookup is None:
         from huggingface_hub import snapshot_download
 
@@ -32,16 +62,6 @@ def is_hugging_face_offline(environment: Mapping[str, str]) -> bool:
     setting = environment.get(OFFLINE_ENVIRONMENT_VARIABLE)
 
     return setting is not None and setting.strip().upper() in OFFLINE_TRUE_VALUES
-
-
-def is_nonempty_regular_file(path: str) -> bool:
-    """Whether path is a non-empty regular file, following symbolic links."""
-    try:
-        status = os.stat(path)
-    except OSError:
-        return False
-
-    return stat.S_ISREG(status.st_mode) and status.st_size > 0
 
 
 def is_complete_model_folder(folder: str) -> bool:
@@ -91,7 +111,7 @@ def resolve_model_source(
 
 def _cached_model_folder(name: str, lookup: SnapshotLookup | None) -> str | None:
     try:
-        folder = cached_model(name, lookup)
+        folder = _cached_repository_folder(name, lookup)
     except (OSError, ValueError):
         return None
 
