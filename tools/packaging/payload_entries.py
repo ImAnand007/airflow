@@ -17,6 +17,7 @@ MAXIMUM_UNCOMPRESSED_BYTES = 4 * (1 << 30)
 MAXIMUM_PATH_BYTES = 1024
 MAXIMUM_COMPONENT_BYTES = 255
 MAXIMUM_TRAILING_BYTES = 1 << 20
+MAXIMUM_VERSION_BYTES = 1024
 SETUID_SETGID = stat.S_ISUID | stat.S_ISGID
 EXECUTABLE_BITS = 0o111
 RUNTIME_DESTINATION = "runtime"
@@ -173,15 +174,15 @@ class ArchiveScan:
             raise ValueError(f"{archive_label} archive has an empty {required}")
 
 
-def validate_entries(path: Path, destination: str) -> int:
+def validate_entries(path: Path, destination: str, release: str | None = None) -> int:
     """Validate a payload archive's entries without extracting them.
 
-    Caps are 100000 members, 4 GiB uncompressed, 1024-byte paths, 255-byte components and 1 MiB of
-    trailing data.
+    Caps are 100000 members, 4 GiB uncompressed, 1024-byte paths, 255-byte components and 1 MiB trailing data.
 
     Args:
         path: Path of the .tar.xz archive to inspect.
         destination: Payload destination such as runtime, core or models/<slug>.
+        release: Release string the core VERSION file must match, when given.
 
     Returns:
         Total uncompressed bytes of the archive entries.
@@ -195,7 +196,11 @@ def validate_entries(path: Path, destination: str) -> int:
         with lzma.open(path, "rb") as stream:
             with tarfile.open(fileobj=stream, mode="r:") as archive:
                 for member in archive:
+                    is_version = (destination == CORE_DESTINATION and release is not None
+                                  and normalized_entry_name(member) == "VERSION")
                     scan.add(member)
+                    if is_version:
+                        _check_version_member(archive, member, release)
             end_marker = stream.read(tarfile.BLOCKSIZE)
             if end_marker.strip(b"\0"):
                 raise ValueError("archive has unexpected trailing data")
@@ -205,6 +210,24 @@ def validate_entries(path: Path, destination: str) -> int:
 
     scan.finish()
     return scan.uncompressed_bytes
+
+
+def _check_version_member(archive: tarfile.TarFile, member: tarfile.TarInfo, release: str) -> None:
+    if not member.isreg():
+        raise ValueError("core VERSION must be a regular file")
+    if member.size > MAXIMUM_VERSION_BYTES:
+        raise ValueError(f"core VERSION is larger than {MAXIMUM_VERSION_BYTES} bytes")
+
+    stream = archive.extractfile(member)
+    if stream is None:
+        raise ValueError("core VERSION must be a regular file")
+
+    with stream:
+        content = stream.read(member.size)
+    if len(content) != member.size:
+        raise ValueError("invalid or malformed .tar.xz archive")
+    if content.rstrip(b"\r\n") != release.encode("utf-8"):
+        raise ValueError(f"core VERSION does not match release {release!r}")
 
 
 def _validate_destination(destination: str) -> None:

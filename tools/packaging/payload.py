@@ -46,7 +46,7 @@ def validate_payload(source: Path, release: str) -> None:
     archives = _validate_manifest(raw_manifest, release)
     for archive in archives:
         archive_path = _verify_archive(source, archive)
-        validate_entries(archive_path, archive.destination)
+        validate_entries(archive_path, archive.destination, release)
 
 
 def stage_payload(source: Path, destination: Path, release: str) -> dict[str, int]:
@@ -61,7 +61,7 @@ def stage_payload(source: Path, destination: Path, release: str) -> dict[str, in
         for archive in archives:
             _copy_archive(source, staging_directory, archive)
             sizes[archive.destination] = validate_entries(
-                staging_directory / archive.archive_name, archive.destination)
+                staging_directory / archive.archive_name, archive.destination, release)
         _ensure_fresh_destination(destination)
         _finalize_staging_permissions(staging_directory, archives)
         os.rename(staging_directory, destination)
