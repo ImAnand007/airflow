@@ -13,6 +13,7 @@ from runtime.binding import Binding
 from runtime.live import LiveCommand
 from runtime.picturebudget import PictureBudget
 from runtime.session import FrontContext, Report, Session
+from tests.support.vision_capture import PictureReader
 
 
 def test_budget_count_and_remaining() -> None:
@@ -212,6 +213,7 @@ class Command(LiveCommand):
         self._start_pictures()
         self.picture_request.screen = screen
         self.pre_snap = _snapshot()
+        self.session.reader = PictureReader(self.pre_snap)
         taken: Future[look.Picture | None] = Future()
         taken.set_result(self.picture_request.take(self.pre_snap))
         self.pre_sight = taken, (Watch(), 0)
