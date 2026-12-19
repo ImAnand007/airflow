@@ -89,20 +89,28 @@ def is_sensitive_text(text: str) -> bool:
 
 @cache
 def _sensitive_pattern() -> re.Pattern[str]:
-    path = Path(lang.ROOT) / "data" / "picture.yaml"
+    phrases = {re.escape(phrase) for phrase in picture_phrases()}
+
+    return re.compile(r"(?<!\w)(?:" + "|".join(sorted(phrases)) + r")(?!\w)")
+
+
+def picture_phrases(root: str | Path | None = None) -> tuple[str, ...]:
+    """Load the validated picture vocabulary for every supported language."""
+    base = Path(lang.ROOT if root is None else root)
+    path = base / "data" / "picture.yaml"
     packs = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(packs, dict) or not {"en", "es"}.issubset(packs):
         raise ValueError("Missing picture vocabulary")
 
-    phrases = set()
+    phrases: set[str] = set()
     for words in packs.values():
         if not isinstance(words, list) or not words or not all(
             isinstance(word, str) and word.strip() for word in words
         ):
             raise ValueError("Invalid picture vocabulary")
-        phrases.update(re.escape(lang.fold(word)) for word in words)
+        phrases.update(lang.fold(word) for word in words)
 
-    return re.compile(r"(?<!\w)(?:" + "|".join(sorted(phrases)) + r")(?!\w)")
+    return tuple(sorted(phrases))
 
 
 def targets_shown() -> bool:

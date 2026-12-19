@@ -1,10 +1,15 @@
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Sequence
+from functools import cache
 
-from . import privacy
+from . import lang, privacy
 from .snapshot import Snapshot
+
+_MAXIMUM_FRAGMENT_GAP = 16
+_FRAGMENT_GAP = rf"[\W_]{{0,{_MAXIMUM_FRAGMENT_GAP}}}+"
 
 
 def is_private_page(snapshot: Snapshot) -> bool:
@@ -38,9 +43,12 @@ def has_sensitive_labels(found: Sequence[tuple[str, list[float]]]) -> bool:
     if not texts:
         return False
 
-    readings = ["\n".join(texts), "".join(texts), _adjacent_fragments(texts)]
+    joined = "\n".join(texts)
+    readings = [joined, "".join(texts), _adjacent_fragments(texts)]
+    if any(privacy.is_sensitive_text(reading) for reading in readings if reading):
+        return True
 
-    return any(privacy.is_sensitive_text(reading) for reading in readings if reading)
+    return _has_split_sensitive_phrase(joined)
 
 
 def has_readable_labels(found: Sequence[tuple[str, list[float]]]) -> bool:
@@ -92,3 +100,29 @@ def _texts_in_reading_order(found: Sequence[tuple[str, list[float]]]) -> list[st
 
 def _adjacent_fragments(texts: list[str]) -> str:
     return "\n".join(f"{left}{right}" for left, right in zip(texts, texts[1:]))
+
+
+def _has_split_sensitive_phrase(text: str) -> bool:
+    folded = " ".join(lang.fold(text).split())
+
+    return bool(_split_sensitive_pattern(lang.ROOT).search(folded))
+
+
+@cache
+def _split_sensitive_pattern(root: str | None = None) -> re.Pattern[str]:
+    base = lang.ROOT if root is None else root
+    alternatives = sorted(
+        (_split_pattern_for_phrase(phrase) for phrase in privacy.picture_phrases(base)),
+        key=len,
+        reverse=True,
+    )
+
+    return re.compile(r"(?<!\w)(?:" + "|".join(alternatives) + r")(?!\w)")
+
+
+def _split_pattern_for_phrase(phrase: str) -> str:
+    words = re.findall(r"\w+", phrase)
+    if not words:
+        raise ValueError("Invalid picture vocabulary")
+
+    return _FRAGMENT_GAP.join(re.escape(letter) for letter in "".join(words))
