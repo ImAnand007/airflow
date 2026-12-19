@@ -10,8 +10,11 @@ choose it.
 - Python 3.12 or 3.13, managed through [uv](https://docs.astral.sh/uv/).
 - Xcode command line tools with a Swift 6 toolchain when building the Swift menu bar client or the
   native launcher.
-- Optional: `gh` for the model fetch script, `llama.cpp` for the local llama.cpp planner, and the
-  `release` dependency group for disk images.
+- Node.js 24 and npm for the static site checks (`make site-check`), plus `actionlint` and
+  `shellcheck` for `make lint`.
+- Optional: `gh` (authenticated, run from the repository checkout) only for the verified
+  trained-pack download path in `tools/scripts/setup_models.sh` / `install_models.py --download`;
+  `llama.cpp` for the local llama.cpp planner; and the `release` dependency group for disk images.
 
 A signed public release is still pending. The current path is to run from a checkout.
 
@@ -21,12 +24,18 @@ A signed public release is still pending. The current path is to run from a chec
 git clone https://github.com/galfrevn/frx.git freefall
 cd freefall
 uv sync --locked
-.venv/bin/python -m runtime --doctor
+.venv/bin/python -m tools.checks.demo --lang en "open Notes"
+.venv/bin/python -m pytest -q
 ```
 
-`uv sync --locked` creates `.venv` with the locked dependencies. `--doctor` checks Accessibility
-permission, available language packs, provider environment variables and the default microphone. It
-does not check trained model packs or Screen Recording permission.
+`uv sync --locked` creates `.venv` with the locked dependencies and installs no models. The offline
+demo, also available as `make demo`, is the first clean-clone check: it runs the agent with fake
+browser and desktop routes, with no real OS actions, models, microphone or network. The full test
+suite uses fakes only as well.
+
+For the live agent, `.venv/bin/python -m runtime --doctor` checks Accessibility permission,
+available language packs, provider environment variables and the default microphone. It does not
+check trained model packs or Screen Recording permission.
 
 The first launch requests the permissions the feature needs: Accessibility, Input Monitoring,
 Microphone, Screen Recording and browser automation. When you start from a terminal, macOS asks for
@@ -35,8 +44,8 @@ its own in System Settings, add it with the plus button from `~/Applications/Fre
 
 ## Offline rehearsal without trained packs
 
-A clean checkout can run the full test suite and the offline challenge runner with no models,
-microphone, network, browser or real Mac actions:
+A clean checkout can run the offline demo from above, the full test suite and the offline challenge
+runner with no models, microphone, network, browser or real Mac actions:
 
 ```sh
 .venv/bin/python -m pytest -q
@@ -52,21 +61,63 @@ recognition, model planning, visual perception or live applications. Useful addi
 for the draft wording probe, and `--json` for machine-readable output. See
 [CHALLENGES.md](CHALLENGES.md) for the harness details.
 
-## Model blockers
+## Model packs and install paths
 
-The project's own trained packs are not publicly released: the selector (`models/selector`), the
-packed prefilter (`models/prefilter`) and the 8-bit speech pack (`models/stt`).
-`tools/scripts/setup_models.sh` expects a `models-v1` GitHub release download through `gh` plus
-public Hugging Face models. Do not assume that release is available. `data/models.yaml` has an
-empty `base_url`, so the app has no default address for fetching the trained packs.
+The project's own trained packs are not in the repository and are not publicly released: the
+selector (`models/selector`), packed prefilter (`models/prefilter`) and 8-bit speech pack
+(`models/stt`). The first offline check is `make demo` above; it needs no models. The model paths
+are distinct:
+
+- **Pre-existing local packs:** a non-empty `models/<name>` folder is used directly by the runtime
+  and is never downloaded or overwritten. `tools/packaging/install_models.py` prints
+  `present models/<name>` and skips that pack. If `models/selector`, `models/prefilter` and
+  `models/stt` exist as folders, `tools/scripts/setup_models.sh` skips its trained-pack step;
+  `install_models.py` itself treats an absent or empty folder as missing.
+- **Verified automatic download:** `tools/packaging/install_models.py --download` installs only
+  from `data/models.release.json`. The index names a release tag and one item per pack with `id`
+  equal to `unpack_to` under `models/`, `kind: archive`, `required: true`, English and Spanish
+  `title`, lowercase 64-character `sha256`, positive integer `bytes`, and a URL of the exact form
+  `https://github.com/<owner>/<repo>/releases/download/<tag>/<slug>-<sha8>.tar.xz`, where `<slug>`
+  is the model folder name and `<sha8>` is the first eight hex characters of `sha256`. The suffix
+  is `.tar.xz`; `.tgz` URLs are rejected. For each missing pack it runs
+  `gh release download <tag> --dir <tempdir> --pattern <archive>`, so `gh` must be authenticated
+  and run from a checkout of the repository: the script passes no `-R` and relies on `gh` inferring
+  the repository. It verifies every missing archive's byte size and SHA-256 before extracting any,
+  rejects unsafe or duplicate entries, symlinks and other unsupported entries, extracts into a
+  staging folder, and renames it into place without clobbering local files.
+- **Local archives without `gh`:** `.venv/bin/python tools/packaging/install_models.py --archives
+  FOLDER` uses the same index and archive verification from a folder of downloaded `.tar.xz`
+  archives, with no `gh` or network call. One of `--archives` or `--download` is required.
+- **Absent release index:** this checkout does not contain `data/models.release.json`. In a clean
+  checkout, `tools/scripts/setup_models.sh` therefore stops at the trained-pack step with the
+  missing-index error from `install_models.py` before reaching its public Hugging Face step, and
+  `--download` fails before invoking `gh`. A draft app release or local `make dmg` build does not
+  publish the packs or an index.
+- **Runtime light-build fetch:** `runtime/models.py` fetches missing lock-listed files (`selector`,
+  `prefilter` and `stt` from `data/models.lock.json`) from `data/models.yaml` `base_url` or
+  `FREEFALL_MODELS_URL` into `~/Library/Application Support/Freefall/models/<name>` (or
+  `FREEFALL_MODELS`). It verifies each file's size and SHA-256 and resumes partial `.part`
+  downloads. `data/models.yaml` has an empty `base_url`, so no address is configured by default
+  and a light app build (`build_app.py --light`) is refused unless `FREEFALL_MODELS_URL` is set.
+  Existing local packs take precedence.
+- **Public Hugging Face models:** these are separate optional downloads, not part of the release
+  index or release assets. If `setup_models.sh` reaches its second step, it downloads with
+  `huggingface_hub.snapshot_download` the configured multilingual speech model
+  (`mlx-community/parakeet-tdt-0.6b-v3`), the per-language speech models from the language packs
+  (`sahilmahendrakar/Earlybird-29M`, `moonshine-ai/moonshine-streaming-tiny-es`) and the configured
+  pointer model (`inclusionAI/UI-Venus-1.5-2B`). That step uses the normal Hugging Face cache
+  without Freefall checksums. At runtime the default multilingual speech model is downloaded on
+  demand when the packed `models/stt` pack is absent or its marker does not match the 8-bit
+  setting; the pointer model is never downloaded at locate time (`local_files_only=True`), and
+  optional second-hearing models resolve from the local Hugging Face cache only.
 
 Without the trained selector, the default path and `--brain mlx` fail closed with a `BrainError`
-instead of downloading a base model or silently calling the cloud. The offline rehearsal commands
-above still work. Alternative explicit brains:
+instead of downloading a base model or silently calling the cloud. The offline demo and rehearsal
+commands above still work. Alternative explicit brains:
 
 - `--brain local` talks to a llama.cpp server on `127.0.0.1:8177`. `tools/scripts/local_brain.sh`
-  needs `brew install llama.cpp`, downloads the public Qwen3.5-2B GGUF model into `models/`, and
-  serves it. This is a planner, not the trained selector.
+  needs `brew install llama.cpp`, explicitly downloads the public Qwen3.5-2B GGUF model into
+  `models/`, and serves it. This is a planner, not the trained selector.
 - `--brain openrouter` uses the OpenRouter cloud planner for everything the rules do not resolve.
   It is an explicit opt-in by itself and needs `OPENROUTER_API_KEY` in Freefall's keychain entry
   or the environment.
@@ -80,16 +131,18 @@ above still work. Alternative explicit brains:
 .venv/bin/python -m runtime
 ```
 
-The typed dry run still constructs a brain, so it needs an available selector or an explicit
-working `--brain`; `--dry-run` shows the plan and acts on nothing. With speech, hold right Option
-while speaking by default. Releasing the activation key finishes dictation. Double Escape stops the
-current command; Ctrl+C quits the terminal core.
+The typed dry run still reads the front window through Accessibility and constructs a brain, so it
+needs Accessibility permission and an available selector or an explicit working `--brain`; without
+the unpublished trained selector it fails closed. `--dry-run` shows the plan and acts on nothing,
+but it is not a clean-clone check; use the offline demo above for that. With speech, hold right
+Option while speaking by default. Releasing the activation key finishes dictation. Double Escape
+stops the current command; Ctrl+C quits the terminal core.
 
 Current runtime flags:
 
 - `--lang auto` or a code in `data/lang` (`es`, `en`).
 - `--text "command"` or `--audio file.wav`: run one command and exit.
-- `--dry-run`: plan and check without acting.
+- `--dry-run`: plan and check without acting; requires Accessibility and a brain.
 - `--brain mlx|openrouter|local`: local selector, cloud planner or local llama.cpp server.
 - `--stt multilingual|per_language`: speech model selection.
 - `--confirm dialog|deny`: ask in a dialog for final actions, or always refuse them.
@@ -119,8 +172,10 @@ The builder copies the code, data and any models present into
 ad hoc signed launcher at `~/Applications/Freefall.app`. Run it again after code or model changes.
 Logs go to `~/Library/Logs/Freefall/`. The build warns when `.venv` or `models/selector` is
 missing. `--light` omits models and fetches them on first start, but only when
-`data/models.lock.json` lists them and `data/models.yaml` has a `base_url` or `FREEFALL_MODELS_URL`
-is set; as shipped, a light build is blocked. Rebuilding changes the app bundle, so macOS may ask
+`data/models.lock.json` lists `selector` and `prefilter` and `data/models.yaml` has a `base_url`
+or `FREEFALL_MODELS_URL` is set; as shipped, `base_url` is empty and a light build is refused. The
+fetch checks every file against `data/models.lock.json` with size and SHA-256 and resumes partial
+`.part` downloads. Rebuilding changes the app bundle, so macOS may ask
 for permissions again unless a stable signing identity is configured; an ad hoc signature is for
 development only. The menu shows permissions still missing.
 
@@ -140,6 +195,22 @@ precedence and point it directly at the checkout. It runs the interpreter with `
 `clients/macos/scripts/build-app.sh` assembles and ad hoc signs `clients/macos/build/Freefall.app`
 from the client sources. `swift build` and `swift test` build and test the client; `swift run
 FreefallSnapshots` renders UI snapshots without a screen or core.
+
+## Local checks and tool prerequisites
+
+From the repository root after `make setup` (`uv sync --locked`):
+
+- `make demo` runs the offline demo with fake browser and desktop routes.
+- `make test` runs the Python test suite.
+- `make lint` requires `actionlint` and `shellcheck` on `PATH` (CI installs `actionlint` v1.7.12
+  with `go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12`) plus the `.venv` from
+  `make setup`.
+- `make swift-test` requires Xcode command line tools with a Swift 6 toolchain.
+- `make site-check` runs the site lint, `next typegen`, typecheck and build in that order. Install
+  the site dependencies once from the lockfile with `npm ci` in `site/` (Node.js 24 as in CI); the
+  target does not install them automatically. `next typegen` must run before `tsc --noEmit` on a
+  clean checkout so the Next.js route types exist.
+- `make ci` runs `lint`, `test`, `swift-test` and `site-check`, so it needs all of the above.
 
 ## Cloud planning and account consent
 

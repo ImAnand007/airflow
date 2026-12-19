@@ -44,22 +44,23 @@ drag effect; log redaction does not apply to planner requests. Matching values f
 or more characters) and passwords said in that request are replaced with their placeholders before
 sending, including inside action lines. Audio and secure-field values are never sent. Private apps
 and sites (banks, government, mail, messaging, password managers, terminals, and any added in
-settings) stay local; the planner may receive the app name and that the place is private, but not
-its title, address, elements or text.
+settings) stay local: the planner receives at most the app name and a notice that the place is
+private, never its window title, address, elements, visible text or page text.
 
 With looking enabled in the app settings or with `FREEFALL_LOOK=1` (`0` turns it off for one run),
 API and gateway planners can also receive a picture in `content` mode on turns that need it:
 cropped to the page's drawing surface or the window, one pixel per point, marked with rulers and a
 grid, and not blurred or redacted inside, up to 16 pictures per request. Subscription CLI planners
-are text-only. `cloud_sees: controls` in `data/fast.yaml` sends no picture and omits the window
-title, visible texts, field values and content-bearing element labels, but still sends the command
-transcript, app name, page address, prior action lines (including typed text or paths after
-placeholder hiding) and page text returned for `read`.
+are text-only. `cloud_sees: controls` in `data/fast.yaml` sends no picture, omits the window
+title, visible texts, field values and content-bearing element labels, and returns no page text
+for `read`; it still sends the command transcript, app name, page address and prior action lines
+(including typed text or paths after placeholder hiding).
 
-Default session logs keep timings, outcomes, action verbs, target labels and app names, while
-omitting transcripts, generated text, action details and quoted action arguments;
-`FREEFALL_LOG=full` keeps those words in session logs, and `FREEFALL_TRACE` writes planner text for
-development. See [privacy notes](documentation/PRIVACY.md).
+Default session logs keep timings, outcomes, action verbs, element ids and kinds, and app names,
+while omitting transcripts, generated text, action details, target labels and quoted action
+arguments (only quoted arguments are masked, so unquoted words such as `key` combinations stay).
+`FREEFALL_LOG=full` keeps those words and target labels in session logs, and `FREEFALL_TRACE`
+writes planner text for development. See [privacy notes](documentation/PRIVACY.md).
 
 ## Setup
 
@@ -69,23 +70,51 @@ Requirements: macOS 14 or later on Apple Silicon, Python 3.12 or 3.13, and [uv](
 git clone https://github.com/galfrevn/frx.git freefall
 cd freefall
 uv sync --locked
-.venv/bin/python -m runtime --doctor
-.venv/bin/python -m runtime --dry-run --text "open notes"
+.venv/bin/python -m tools.checks.demo --lang en "open Notes"
 .venv/bin/python -m pytest -q
 ```
 
-The first run asks for Accessibility, Input Monitoring, Microphone, Screen Recording, and browser
-automation permissions. `tools/scripts/setup_models.sh` fetches models, `tools/packaging/build_app.py`
-builds the menu bar app, `tools/scripts/local_brain.sh` starts a local llama.cpp planner for
-`--brain local`, and `clients/macos/` builds and tests with `swift build` and `swift test`. Tests
-use fakes only and need no models or real Mac actions.
+The offline demo (also `make demo`) is the first clean-clone check: it runs the agent with fake
+browser and desktop routes, with no real OS actions, models, microphone or network. The test suite
+also uses fakes only. See [setup](documentation/SETUP.md) for full setup and development checks.
 
-**Reproducible setup limits:** A clean clone can install the Python environment and run tests, but it
-cannot yet reproduce a working local agent end to end. The custom model packs are not publicly
-released: the trained selector (`models/selector`), packed prefilter (`models/prefilter`), and 8-bit
-speech pack (`models/stt`). `tools/scripts/setup_models.sh` expects a `models-v1` GitHub
-release through `gh` plus public Hugging Face models; without the trained packs, the local selector
-fails closed.
+For the live agent, `.venv/bin/python -m runtime --doctor` checks permissions, language packs,
+provider environment variables and the default microphone. The first run asks for Accessibility,
+Input Monitoring, Microphone, Screen Recording, and browser automation permissions. A typed
+`--dry-run` still requires Accessibility permission and a working model, because it reads the front
+window and builds a planner before planning without acting; it is not a clean-clone smoke test.
+`tools/packaging/build_app.py` builds the menu bar app, `tools/scripts/local_brain.sh` starts a
+local llama.cpp planner (downloading Qwen3.5-2B) for `--brain local`, and `clients/macos/` builds
+and tests with `swift build` and `swift test`.
+
+**Model packs and setup limits:** A clean clone can install the Python environment, run the
+offline demo and run tests, but it cannot yet reproduce a working local agent end to end. The
+project's own trained packs are not in the repository and not publicly released: the selector
+(`models/selector`), packed prefilter (`models/prefilter`), and 8-bit speech pack (`models/stt`).
+Without the trained selector, the default path and `--brain mlx` fail closed instead of calling the
+cloud.
+
+- **Pre-existing local packs:** a non-empty `models/<name>` folder is used directly and is never
+  overwritten by the installer. `tools/scripts/setup_models.sh` skips its trained-pack step when
+  `models/selector`, `models/prefilter` and `models/stt` exist as folders.
+- **Verified automatic install:** `tools/packaging/install_models.py` installs only from a valid
+  `data/models.release.json` index. For each missing pack, `install_models.py --download` downloads
+  its `<slug>-<sha8>.tar.xz` archive (not `.tgz`) from the tag in the index with
+  `gh release download`, using the repository `gh` resolves from the checkout, then checks the
+  archive's byte size and SHA-256 before safe extraction without clobbering local files. This
+  checkout has no `data/models.release.json`, so no trained-pack release is published or
+  downloadable here; a clean checkout's `tools/scripts/setup_models.sh` stops at that step before
+  the public model fetch. `install_models.py --archives FOLDER` installs the same verified `.tar.xz`
+  archives from a local folder without `gh` or network access.
+- **Runtime light-build fetch:** `runtime/models.py` can fetch the lock-listed files from
+  `data/models.yaml` `base_url` or `FREEFALL_MODELS_URL` with per-file size and SHA-256 checks.
+  `base_url` is empty, so no fetch address is configured by default and `build_app.py --light` is
+  refused unless `FREEFALL_MODELS_URL` is set.
+- **Public Hugging Face models:** these are separate optional downloads, not part of the release
+  index. When `setup_models.sh` reaches that step, it fetches the public default speech model, the
+  per-language speech models and the configured pointer model. At runtime the default speech model
+  can be downloaded on demand when the packed speech pack is absent; the pointer model and optional
+  second-hearing models load only from the local Hugging Face cache.
 
 ## Architecture
 
@@ -106,5 +135,3 @@ Repository: [galfrevn/frx](https://github.com/galfrevn/frx). Docs: [setup](docum
 ## License and notices
 
 Freefall is licensed under Apache-2.0 (see [LICENSE](LICENSE)); MIT terms are in [LICENSE-MIT](LICENSE-MIT). Third-party code, models, fonts, and licenses are in [documentation/THIRD_PARTY.md](documentation/THIRD_PARTY.md); code under `vendor/` keeps its own license.
-
-Inspired by OpenAI Skydive.
