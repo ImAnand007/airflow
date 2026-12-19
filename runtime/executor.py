@@ -1200,6 +1200,7 @@ class Executor:
             return self._do_point(a, el, snap, risk)
         if el.seen and not seencheck.has_usable_frame(el):
             return Result(STALE, a.line(), seencheck.STALE_SEEN)
+        is_paste_action = pasteguard.is_paste_action(a, el, snap)
         if not self._point_at(el, snap):                # stopped before or while the pointer was on its way
             return Result(STOPPED, a.line())
         if self.stop.is_set():
@@ -1215,7 +1216,8 @@ class Executor:
             if self._select_row(el):
                 return Result(DONE, a.line(), "selected", risk=risk.kind if risk else None)
         if el.seen:
-            # Found by reading the pixels (runtime/vision.py): it has a place, not a handle.
+            if is_paste_action:
+                return Result(FAILED, a.line(), "the paste control read from the pixels has no accessibility handle")
             if self.stop.is_set():
                 return Result(STOPPED, a.line())
             allowed = self._pointer_allowed(a.line())
@@ -1241,12 +1243,10 @@ class Executor:
             return Result(DONE, a.line(), "sent; the app did not answer in time", risk=risk.kind if risk else None)
         if err == AX_INVALID_ELEMENT:
             return Result(STALE, a.line(), "the element is gone")
-        if err == AX_ACTION_UNSUPPORTED and el.role in ("AXRow", "AXCell"):
+        if err == AX_ACTION_UNSUPPORTED and el.role in ("AXRow", "AXCell") and not is_paste_action:
             if self.reader.ax.set_attr(el.handle, "AXSelected", True) == 0:
                 return Result(DONE, a.line(), "selected")
-        if err == AX_ACTION_UNSUPPORTED and el.frame and el.frame[2] > 0 and el.frame[3] > 0:
-            # Only an explicitly unsupported AX action may fall back to a click, and only when a
-            # hit-test at that point still names this very element.
+        if err == AX_ACTION_UNSUPPORTED and not is_paste_action and el.frame and el.frame[2] > 0 and el.frame[3] > 0:
             x, y = el.frame[0] + el.frame[2] / 2, el.frame[1] + el.frame[3] / 2
             allowed = self._pointer_allowed(a.line())
             if allowed is not None:
@@ -1541,14 +1541,14 @@ class Executor:
         return self._send_shortcut(a, risk)
 
     def _with_the_focus(self, a, snap):
-        """The read an Enter is judged on, with the control that has the keyboard added when the
-        read does not show one. A menu a page draws is not always in the list, and Enter with
-        nothing known to be focused is asked about every time; with the control known, it is judged
-        by what that control is and says. A control with no name of its own is not added: the rules
-        have nothing to judge, so the read stays as it was and Enter is asked about. Any doubt
-        leaves the read as it was."""
+        """The read an activation key is judged on, with the control that has the keyboard added
+        when the read does not show one. A menu a page draws is not always in the list, and an
+        activation key with nothing known to be focused is asked about every time; with the control
+        known, it is judged by what that control is and says. A control with no name of its own is
+        not added: the rules have nothing to judge, so the read stays as it was and the activation
+        is asked about. Any doubt leaves the read as it was."""
         combo = (a.text or "").replace(" ", "").lower()
-        if snap is None or combo not in ("enter", "return"):
+        if snap is None or combo not in ("enter", "return", "space"):
             return snap
         if any(e.focused for e in snap.elements):
             return snap
@@ -1755,10 +1755,7 @@ class Executor:
             time.sleep(MENU_POLL_S)
 
     def _do_menu(self, a, el, snap, risk) -> Result:
-        """Show the element's own menu, the one a secondary click shows. It is asked for through
-        accessibility where the element (or, for a row, its list) takes that; otherwise with a
-        secondary click at the element, only where a hit-test still names it. The action is done
-        when the menu is open and can be read: its items are in the next screen."""
+        """Show the element's menu through accessibility, or by a verified click when it is not a paste."""
         if a.start is not None:
             return self._do_point(a, el, snap, risk)
         from . import axtree
@@ -1788,6 +1785,8 @@ class Executor:
             if err not in (0, AX_CANNOT_COMPLETE):
                 asked = None
         if asked is None:
+            if pasteguard.is_paste_action(a, el, snap):
+                return Result(FAILED, a.line(), "a paste menu cannot be shown by a click; nothing was clicked")
             if not (el.frame and el.frame[2] > 0 and el.frame[3] > 0):
                 return Result(FAILED, a.line(), "the element has no menu and no place to click")
             x, y = self._grip(el)
