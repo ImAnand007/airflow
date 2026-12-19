@@ -15,7 +15,7 @@ import os
 import re
 import time
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import asdict, replace
 
 from . import axtree, dictated, historyprivacy, host, longtask, look as looking, vision
 from . import environment
@@ -37,6 +37,7 @@ from .progress.goals import Outcome, parse_goal
 from .progress.reading import Recognizer, read_goal_text
 from .progress.tracker import Progress, UNVERIFIED
 from .revision import STALE_READ, SUPERSEDED, Reply, Revision, is_same_element, is_same_one, is_stale
+from .session_types import FrontContext, Report
 
 # Quoted action arguments and detail values are payloads. Also matches escaped quotes so a
 # payload with a quote inside cannot leave its tail in the log.
@@ -69,46 +70,6 @@ def redact_line(line: str) -> str:
 def public_action_line(line: str) -> str:
     """The form of an action line that is safe for default logs and display."""
     return line if keep_words() else redact_line(line)
-
-
-@dataclass(frozen=True)
-class FrontContext:
-    url: str | None
-    is_private: bool
-
-
-@dataclass
-class Report:
-    lang: str
-    transcript: str
-    actions: list = field(default_factory=list)       # [{"line", "status", "detail", "ms", "t"}]
-    brain_calls: list = field(default_factory=list)   # [{"ms_first_line", "ms_total", "cost_usd", ...}]
-    ms_to_first_action: float | None = None           # from t0 (end of speech when given) to the first executed action
-    ms_total: float = 0.0
-    finished: bool = False                            # the brain said `done` (or repeated itself)
-    waited: bool = False                              # the selector answered `wait` on the final transcript
-    repeated: str = ""                                # the repeated line that ended the command, if any
-    stopped: bool = False
-    refused: bool = False                             # the user answered no to a confirmation
-    answer: str = ""                                  # what the brain has to tell the user (a result, a reply)
-    error: str = ""
-    note: str = ""
-    no_effect_steps: int = 0
-    cloud_calls: int = 0
-    cost_usd: float = 0.0
-    sent_again: int = 0                               # lines a planner's stream sent a second time, run once
-    pictures: int = 0                                 # turns of the planner that were given a picture of the screen
-    seen: tuple | None = None                         # (the last screen read here, its app's watch and count then), for whoever is asked next
-
-    @property
-    def executed(self) -> list[str]:
-        return [a["line"] for a in self.actions if a["status"] == DONE]
-
-    def not_run(self, line: str, reason: tuple[str, str], at_ms: float) -> None:
-        """Keep a line that was not run, with the status and the detail that say why."""
-        status, detail = reason
-        self.actions.append({"line": line, "status": status, "detail": detail, "fallback": None, "risk": None,
-                             "ms": 0.0, "t": at_ms})
 
 
 def still_applies(before, after, action) -> bool:

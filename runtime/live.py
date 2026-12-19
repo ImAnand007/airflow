@@ -26,8 +26,6 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from concurrent.futures import CancelledError, Future
-from dataclasses import dataclass, field
-from typing import NamedTuple
 
 from .actions import VERBS, Action, ParseError, parse_line
 from .activity import Activity, Page
@@ -42,6 +40,7 @@ from .executor import DONE, FAILED, NOOP, PLAYER_WANTS, REFUSED, Result
 from .fast import BRAIN, READY, Router, Step, config, player_key, site_fact
 from .lang import fold
 from .listening import _level_meter as _level_meter, listen as listen
+from .live_types import LiveReport, _ActionResult, _Job, _Run
 from .measurement import Measurement
 from .phase import LongPhase
 from .picturebudget import MOST_PICTURES, PictureBudget
@@ -57,15 +56,6 @@ from . import screenwords
 from . import target as command_target
 
 
-class _ActionResult(NamedTuple):
-    """One action's outcome, written by the worker and read by finish()."""
-    line: str
-    status: str
-    detail: str
-    risk: str | None
-    t0: float
-    t1: float
-
 _WORDS = re.compile(r"\w+")
 _URL_IN_TEXT = re.compile(r"https?://[^\s)\]}>\"']+")
 _CATEGORY_ACTION = "action"
@@ -76,56 +66,6 @@ _PLAYER_SIZE_LINES = ("key player.fullscreen", "key player.windowed")
 _PLAYER_TRANSITION_SECONDS = 2.0
 _PRE_SIGHT_DRAFT_WAIT_IN_SECONDS = 0.5
 _SEEN_AHEAD_WAIT_IN_SECONDS = 0.3
-
-
-@dataclass
-class LiveReport:
-    lang: str = ""
-    transcript: str = ""
-    actions: list = field(default_factory=list)      # [{"line", "status", "detail", "source", "t"}], t in ms from the end of speech
-    ms_first_action: float | None = None             # negative: it started before the speaker finished
-    ms_done: float | None = None                     # end of speech -> last action finished
-    fast_actions: int = 0
-    misfires: list = field(default_factory=list)
-    brain_calls: list = field(default_factory=list)
-    used_brain: bool = False
-    local_drafted: bool = False        # its first action was decided while the user spoke
-    cloud_calls: int = 0
-    cost_usd: float = 0.0
-    error: str = ""
-    answer: str = ""                                  # what the agent tells the user (the result of a question or a task)
-    finished: bool = False
-    refused: bool = False                             # the user answered no: the request ended there
-    private: bool = True
-
-
-@dataclass
-class _Job:
-    """One action submitted to the worker, with the future its command waits on."""
-    line: str
-    lang: str
-    results: list[_ActionResult]
-    future: Future
-    ticket: Ticket | None = None      # the words it answers: dropped once they are no longer the request
-    repeat: bool = False              # run again and again until told to stop
-
-
-@dataclass
-class _Run:
-    """What the last request that finished did, so "again" can do it once more.
-
-    lines: the action lines it carried out, in the order they ran. at: when it finished, on the
-    same clock as the age test. has_ids: a line names an element (#N), whose id means something
-    else on another screen. clean: the whole request ran, everything came out done, nothing was
-    put to the user to confirm and nothing carried a risk. bundle_id: the app the actions were
-    sent to, read before the first of them ran, so "again" only repeats on the screen the request
-    was about.
-    """
-    lines: tuple[str, ...]
-    at: float
-    has_ids: bool
-    clean: bool
-    bundle_id: str = ""
 
 
 # A request that finished longer ago than this is not what "again" means.

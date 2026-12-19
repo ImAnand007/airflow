@@ -1,0 +1,44 @@
+from dataclasses import dataclass, field
+
+from .result import DONE
+
+
+@dataclass(frozen=True)
+class FrontContext:
+    url: str | None
+    is_private: bool
+
+
+@dataclass
+class Report:
+    lang: str
+    transcript: str
+    actions: list = field(default_factory=list)       # [{"line", "status", "detail", "ms", "t"}]
+    brain_calls: list = field(default_factory=list)   # [{"ms_first_line", "ms_total", "cost_usd", ...}]
+    ms_to_first_action: float | None = None           # from t0 (end of speech when given) to the first executed action
+    ms_total: float = 0.0
+    finished: bool = False                            # the brain said `done` (or repeated itself)
+    waited: bool = False                              # the selector answered `wait` on the final transcript
+    repeated: str = ""                                # the repeated line that ended the command, if any
+    stopped: bool = False
+    refused: bool = False                             # the user answered no to a confirmation
+    answer: str = ""                                  # what the brain has to tell the user (a result, a reply)
+    error: str = ""
+    note: str = ""
+    no_effect_steps: int = 0
+    cloud_calls: int = 0
+    cost_usd: float = 0.0
+    sent_again: int = 0                               # lines a planner's stream sent a second time, run once
+    pictures: int = 0                                 # turns of the planner that were given a picture of the screen
+    seen: tuple | None = None                         # last screen read, its app's watch and count, for the next caller
+
+    @property
+    def executed(self) -> list[str]:
+        """Return the action lines that ran and finished."""
+        return [a["line"] for a in self.actions if a["status"] == DONE]
+
+    def not_run(self, line: str, reason: tuple[str, str], at_ms: float) -> None:
+        """Keep a line that was not run, with the status and the detail that say why."""
+        status, detail = reason
+        self.actions.append({"line": line, "status": status, "detail": detail, "fallback": None, "risk": None,
+                             "ms": 0.0, "t": at_ms})
