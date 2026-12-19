@@ -90,9 +90,10 @@ User recordings remain evaluation-only.
 ### 5.1 Untrained `d1-2B`: pointing and action selection
 
 On an M3 Pro with 36 GB, using `LiquidAI/d1-2B-MLX-4bit` (1.35 GB) and `mlx-vlm` 0.8.5 in a
-separate environment. The scripts as run are in
-[documentation/benchmarks/2026-12-18/d1/](benchmarks/2026-12-18/d1/); screenshots were not saved in
-the repository.
+separate environment. The historical scripts as run are archived as `.py.txt` transcripts in
+[documentation/benchmarks/2026-12-18/d1/](benchmarks/2026-12-18/d1/); see its
+[README](benchmarks/2026-12-18/d1/README.md). They are not an active benchmark or safe to run.
+Screenshots were not saved in the repository.
 
 **Pointing.** 179 named controls in 11 real windows (Calculator, Settings, Finder, TextEdit, Maps,
 and six public pages in Chrome). The correct answer is the frame accessibility provides, and a hit
@@ -116,8 +117,8 @@ transformers on this Mac's GPU, it scored 135/179 at 1,509 ms on the same contro
 
 The last four models write coordinates as text. Their model cards do not say how to ask them: two
 question formats and two ways of reading the numbers were tried for each on 45 controls, and the
-full set was run with the best (`eval_point.py`). With their native formats they may perform better;
-GUI-Owl is the clearest candidate to be underestimated.
+full set was run with the best (`eval_point.py.txt`). With their native formats they may perform
+better; GUI-Owl is the clearest candidate to be underestimated.
 
 **Action selection.** 120 commands per language from the held-out set (seed 17), with the screen as
 text and its 20 candidates, and a multiple-choice question: one of the elements, "wait", or "other".
@@ -156,9 +157,10 @@ the written line. Use them to locate performance, not to subtract.
 
 ### 5.2 Step 1 measured: `d1-2B` speed on this Mac
 
-M3 Pro with 36 GB. `speed.py` (MLX) and `speed_torch.py` (PyTorch on the Mac GPU, bf16, compiled, as
-the model card measures it). The PyTorch model had to be loaded with `use_kernels=False` and without
-the `kernels` library, which at version 0.19.3 does not allow the model code to be imported.
+M3 Pro with 36 GB. `speed.py.txt` (MLX) and `speed_torch.py.txt` (PyTorch on the Mac GPU, bf16,
+compiled, as the model card measures it). The PyTorch model had to be loaded with
+`use_kernels=False` and without the `kernels` library, which at version 0.19.3 does not allow the
+model code to be imported.
 
 | How it runs | Small question | Choose a control (about 320 tokens) | Box on a 384-point crop (240 tokens) |
 |---|---:|---:|---:|
