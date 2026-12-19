@@ -1823,7 +1823,7 @@ class Executor:
         changed = self._verify_target(el, snap, a.line())
         if changed is not None:
             return changed
-        ax, AS = self.reader.ax, self.reader.ax.AS
+        AS = self.reader.ax.AS
         chain = self._ancestors(el.handle)
         asked, fallback = None, None
         if "AXShowMenu" in self._actions(el.handle):

@@ -712,7 +712,7 @@ def test_a_verb_heard_a_letter_off_is_the_same_request_and_nothing_else_is(draft
 
 def test_a_draft_for_a_verb_heard_a_letter_off_is_kept_and_taken_for_the_settled_words():
     from runtime.draft import same_but_the_verb
-    drafter, asked = Drafter(), []
+    drafter = Drafter()
     plan = lambda: iter(parse("press #1 300 200\ndone"))
 
     assert drafter.ask("afreta el triángulo verde", "es", SNAP, plan, same_but_the_verb)
