@@ -281,6 +281,8 @@ class Executor:
 
     def _pointer_allowed(self, line: str) -> Result | None:
         """None when the pointer may act, or the result to give back when it may not."""
+        if self.stop.is_set():
+            return Result(STOPPED, line)
         if not command_target.is_target_behind(self.reader):
             return None
         if not command_target.brings_window_forward():
@@ -294,6 +296,9 @@ class Executor:
         if taken is None:
             return Result(FAILED, line, "the window could not be brought to the front")
         self._ctx.handback = taken
+        if self.stop.is_set():
+            self._ctx.handback = None
+            return Result(STOPPED, line)
         if not pinned.bring_forward(self.reader):
             return Result(FAILED, line, "the window could not be brought to the front")
         self._ctx.brought_forward = True
