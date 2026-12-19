@@ -26,7 +26,7 @@ execution and the confirmation gate stay on the Mac; OS calls use `runtime/host/
 |---|---|---|
 | `runtime/` | Core agent: live loop, rules, accessibility tree, executor, safety, memory, planner, permissions, vision, capture gating and overlay bridge | Main package. Platform protocols and the macOS adapter are in `runtime/host/`; macOS imports left outside it are listed under Platform boundary. |
 | `action/` | Local selector: multilingual prefilter, prompt, output validation, MLX selector and trigger | The trigger reads `action/weights/trigger.npz` when present; trained weights are not committed. |
-| `transcription/` | Streaming speech recognition (Parakeet MLX, Moonshine/Earlybird, language identification, second pass) | Packed model folders live under `models/` in a checkout or in Freefall's app-support folder. The runtime trusts a non-empty packed `models/<name>` folder as is; fetched packs must match the file sizes in `data/models.lock.json`, and each download is checked for size and SHA-256 before being kept. `transcription/local.py` `cached_model` resolves optional speech models from a complete `models/<slug>` folder in Freefall's models root (`~/Library/Application Support/Freefall/models`, or `FREEFALL_MODELS`) before falling back to the existing local-only Hugging Face cache; public speech weights are not shipped. The release manifest (`data/models.release.json`) is separate. |
+| `transcription/` | Streaming speech recognition via `transcription/base.py`, language identification and second pass. Answers are text only. | Packed model folders live under `models/` in a checkout or in Freefall's app-support folder. The runtime trusts a non-empty packed `models/<name>` folder as is; fetched packs must match the file sizes in `data/models.lock.json`, and each download is checked for size and SHA-256 before being kept. `transcription/local.py` `cached_model` resolves optional speech models from a complete `models/<slug>` folder in Freefall's models root (`~/Library/Application Support/Freefall/models`, or `FREEFALL_MODELS`) before falling back to the existing local-only Hugging Face cache; public speech weights are not shipped. The release manifest (`data/models.release.json`) is separate. |
 | `desktop/application/` | macOS menu bar app (controller and menu) | Desktop UI. |
 | `desktop/overlay/` | On-screen overlay (drawings, rings, arrows) and its client | Runs as a separate process. |
 | `clients/macos/` | Native macOS client in Swift: menu bar app, settings, overlay and setup | Talks to the core over the JSON-lines protocol. |
@@ -44,15 +44,15 @@ execution and the confirmation gate stay on the Mac; OS calls use `runtime/host/
 
 ## Platform boundary
 
-`runtime/host/` is the operating-system boundary. `runtime/host/base.py` defines one
-`typing.Protocol` per capability (screen reader, input, apps, browser, guards, pixels, clipboard,
-permissions, secrets and audio), `runtime/host/schema.py` ties them into the `Host` object, and
-`runtime/host/mac.py` is the only implementation today. `runtime/host/__init__.py` selects the
-macOS host on `darwin` and raises `NotImplementedError` for Windows and Linux; those platforms are
-not implemented or supported. There is no speech capability in the host and no speech output:
-speech recognition uses the streaming backend interface in `transcription/base.py`, each backend
-loads its model runtime lazily, and answers are text only. [PORTING.md](PORTING.md) holds the full
-porting plan and remaining host work.
+`runtime/host/base.py` defines one protocol per system capability. `runtime/host/schema.py` assembles
+them into `Host`. The package loads `runtime/host/mac.py` on Darwin and raises `NotImplementedError`
+on Windows and Linux. See [PORTING.md](PORTING.md) for the remaining work.
+
+Parakeet uses `transcription/stationary.py` to filter sustained white noise and pure tones before
+decoding commands. Raw transcription and stop detection keep the unfiltered stream.
+`transcription/parakeet_stream.py` preserves timing and audio within a rolling buffer. Synthetic tests
+show that very brief syllables buried in noise may be missed. `TokenIndex` indexes only fixed vocabulary.
+Streams detach window labels after each decode. `runtime/model_lifecycle.py` coordinates warm-up and release.
 
 `runtime/host/levels.py` holds the framework-free recognition-level policy (`ui`, `fast`,
 `accurate`, their label protocols and `recognize_levels`), re-exported by
