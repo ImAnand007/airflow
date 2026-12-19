@@ -90,6 +90,7 @@ jobs:
           tests/commands/test_cancel_queue.py
           tests/inference/test_capacity.py
           tests/inference/test_capacity_paths.py
+          tests/inference/test_capacity_portable.py
           tests/actions/test_chain.py
           tests/voice/test_chord_epoch.py
           tests/transcription/test_cohere_backend.py
@@ -179,6 +180,7 @@ jobs:
           tests/accessibility/test_treediff.py
           tests/routing/test_verb_index.py
           tests/routing/test_verbprecision.py
+          tests/inference/test_windows_models.py
           tests/protocol/test_wire.py
           tests/protocol/test_wire_board.py
           tests/protocol/test_wire_boundaries.py
