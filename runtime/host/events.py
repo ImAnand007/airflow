@@ -20,23 +20,23 @@ _OWNED_MODIFIERS: set[int] = set()
 _OWNED_MOUSE = False
 _ACTING_ON: str | None = None
 _QUARTZ = (
-    "kCGMouseButtonLeft kCGMouseButtonRight CGEventCreateMouseEvent kCGEventLeftMouseUp "
-    "kCGEventRightMouseUp CGEventSetFlags CGEventMaskBit CGEventGetIntegerValueField "
-    "CGEventCreateKeyboardEvent kCGEventKeyDown CGEventSetIntegerValueField "
-    "kCGSessionEventTap kCGKeyboardEventKeycode kCGHeadInsertEventTap kCGEventTapOptionListenOnly "
-    "kCGEventSourceUserData kCFRunLoopCommonModes CGEventTapEnable CGEventTapCreate CFRunLoopRun "
-    "CFRunLoopGetCurrent CFRunLoopAddSource CFMachPortCreateRunLoopSource kCGMouseEventClickState "
-    "kCGHIDEventTap kCGEventLeftMouseDown kCGEventRightMouseDown kCGEventKeyUp kCGEventFlagsChanged "
-    "CGEventPost CGEventGetLocation CGEventPostToPid kCGScrollEventUnitPixel kCGKeyboardEventAutorepeat "
-    "kCGEventMouseMoved kCGEventLeftMouseDragged CGMainDisplayID CGEventKeyboardSetUnicodeString "
-    "CGEventGetFlags CGEventCreateScrollWheelEvent CGEventCreate CGDisplayBounds CFRunLoopStop "
-    "kCGEventSourceStateHIDSystemState CGEventSourceSecondsSinceLastEventType").split()
+    "kCGMouseButtonLeft kCGMouseButtonRight CGEventCreateMouseEvent kCGEventLeftMouseUp kCGEventRightMouseUp "
+    "CGEventSetFlags CGEventMaskBit CGEventGetIntegerValueField CGEventCreateKeyboardEvent kCGEventKeyDown "
+    "CGEventSetIntegerValueField kCGSessionEventTap kCGKeyboardEventKeycode kCGHeadInsertEventTap "
+    "kCGEventTapOptionListenOnly kCGEventSourceUserData kCFRunLoopCommonModes CGEventTapEnable CGEventTapCreate "
+    "CFRunLoopRun CFRunLoopGetCurrent CFRunLoopAddSource CFMachPortCreateRunLoopSource kCGMouseEventClickState "
+    "kCGHIDEventTap kCGEventLeftMouseDown kCGEventRightMouseDown kCGEventKeyUp kCGEventFlagsChanged CGEventPost "
+    "CGEventGetLocation CGEventPostToPid kCGScrollEventUnitPixel kCGKeyboardEventAutorepeat kCGEventMouseMoved "
+    "kCGEventLeftMouseDragged CGMainDisplayID CGEventKeyboardSetUnicodeString CGEventGetFlags "
+    "CGEventCreateScrollWheelEvent CGEventCreate CGDisplayBounds CFRunLoopStop kCGEventSourceStateHIDSystemState "
+    "CGEventSourceSecondsSinceLastEventType").split()
 _warm = False
 _warm_lock = threading.Lock()
 
 
 class Keyboard(Protocol):
     kCGEventSourceUserData: int
+    kCGKeyboardEventKeycode: int
 
     def CGEventCreateKeyboardEvent(self, source: None, code: int, down: bool) -> object: ...
     def CGEventKeyboardSetUnicodeString(self, event: object, length: int, text: str) -> None: ...
@@ -64,8 +64,7 @@ class Mouse(Protocol):
     kCGMouseEventClickState: int
     kCGEventSourceStateHIDSystemState: int
 
-    def CGEventCreateMouseEvent(
-        self, source: None, kind: int, point: tuple[float, float], button: int) -> object: ...
+    def CGEventCreateMouseEvent(self, source: None, kind: int, point: tuple[float, float], button: int) -> object: ...
     def CGEventCreate(self, source: None) -> object: ...
     def CGEventGetLocation(self, event: object) -> Point: ...
     def CGEventSourceSecondsSinceLastEventType(self, state: int, kind: int) -> float: ...
@@ -136,14 +135,12 @@ def acting_on(bundle_id: str | None) -> None:
 def is_hardware_app() -> bool:
     """Check whether the app requires hardware-level delivery."""
     from ..fast import config
-
     return _ACTING_ON is not None and _ACTING_ON in ((config().get("input") or {}).get("hardware_apps") or [])
 
 
 def tap(bridge: object) -> int:
     """Use session delivery unless hardware input is required."""
     from ..fast import config
-
     where = "hid" if is_hardware_app() else str((config().get("input") or {}).get("tap", "session"))
 
     return getattr(bridge, "kCGHIDEventTap", 0) if where == "hid" else getattr(bridge, "kCGSessionEventTap", 1)
@@ -163,8 +160,21 @@ def post(event: object, pid: int | None = None) -> None:
 def is_ours(event: object) -> bool:
     """Recognize events tagged by Freefall."""
     bridge = _bridge()
-
     return int(bridge.CGEventGetIntegerValueField(event, bridge.kCGEventSourceUserData)) == MAGIC
+
+
+def event_keycode(event: object) -> int:
+    """Read the keyboard key code carried by an event."""
+    bridge = _bridge()
+
+    return int(bridge.CGEventGetIntegerValueField(event, bridge.kCGKeyboardEventKeycode))
+
+
+def event_location(event: object) -> tuple[float, float]:
+    """Read the pointer location carried by an event."""
+    point = _bridge().CGEventGetLocation(event)
+
+    return float(point.x), float(point.y)
 
 
 def send_key(key: tuple[int, tuple[str, ...]] | str, down: bool, pid: int | None = None) -> None:
@@ -212,33 +222,25 @@ def owns_any() -> bool:
 def pointer_position() -> tuple[float, float]:
     """Read the global pointer position."""
     bridge = _bridge()
-    point = bridge.CGEventGetLocation(bridge.CGEventCreate(None))
-
-    return float(point.x), float(point.y)
+    return event_location(bridge.CGEventCreate(None))
 
 
 def pointer_idle_seconds() -> float:
     """Read seconds since the last physical pointer move."""
     bridge = _bridge()
-    idle = bridge.CGEventSourceSecondsSinceLastEventType(
-        bridge.kCGEventSourceStateHIDSystemState, bridge.kCGEventMouseMoved)
-
-    return float(idle)
+    return float(bridge.CGEventSourceSecondsSinceLastEventType(
+        bridge.kCGEventSourceStateHIDSystemState, bridge.kCGEventMouseMoved))
 
 
 def _mouse_kind(bridge: Bridge, phase: MousePhase, button: str) -> tuple[int, int]:
     if phase == "move":
         return bridge.kCGEventMouseMoved, bridge.kCGMouseButtonLeft
-
     if phase == "drag":
         return bridge.kCGEventLeftMouseDragged, bridge.kCGMouseButtonLeft
-
     if button == "right":
         kind = bridge.kCGEventRightMouseDown if phase == "down" else bridge.kCGEventRightMouseUp
         return kind, bridge.kCGMouseButtonRight
-
     kind = bridge.kCGEventLeftMouseDown if phase == "down" else bridge.kCGEventLeftMouseUp
-
     return kind, bridge.kCGMouseButtonLeft
 
 
@@ -290,11 +292,9 @@ def release_modifiers() -> None:
 def media(name: str) -> None:
     """Post a system-wide media key pair."""
     from AppKit import NSEvent, NSEventTypeSystemDefined
-
     code = MEDIA[name]
     create = NSEvent.otherEventWithType_location_modifierFlags_timestamp_windowNumber_context_subtype_data1_data2_
     for state in (0xA, 0xB):
-        event = create(
-            NSEventTypeSystemDefined, (0, 0), state << 8, 0, 0, None, 8, (code << 16) | (state << 8), -1)
+        event = create(NSEventTypeSystemDefined, (0, 0), state << 8, 0, 0, None, 8, (code << 16) | (state << 8), -1)
         post(event.CGEvent())
         pause(0.01)

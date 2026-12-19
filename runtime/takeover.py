@@ -31,6 +31,7 @@ from types import ModuleType
 
 from . import keys
 from . import target as command_target
+from .host import events
 from .stop import TapWatcher, disabled_tap_types
 
 MOVE_THRESHOLD_PX = 40.0
@@ -192,10 +193,8 @@ class TakeoverWatcher(TapWatcher):
     @staticmethod
     def _keycode(event) -> int | None:
         try:
-            import Quartz as Q
-            from . import keys as _keys
-            _keys.warm()
-            return int(Q.CGEventGetIntegerValueField(event, Q.kCGKeyboardEventKeycode))
+            keys.warm()
+            return events.event_keycode(event)
         except Exception:  # noqa: BLE001  an event we cannot read is treated as any other key
             return None
 
@@ -207,11 +206,8 @@ class TakeoverWatcher(TapWatcher):
         event, under any per-event threshold) still reaches the sum, while a hand that keeps
         jittering in place never does.
         """
-        import Quartz as Q
-        from . import keys as _keys
-        _keys.warm()
-        p = Q.CGEventGetLocation(event)
-        cur = (float(p.x), float(p.y))
+        keys.warm()
+        cur = events.event_location(event)
         last = self._last
         self._last = cur
         if last is None:

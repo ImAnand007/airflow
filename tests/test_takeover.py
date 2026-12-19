@@ -1,5 +1,4 @@
 """Test takeover and event tagging with fake Quartz events."""
-import sys
 import types
 from types import SimpleNamespace
 
@@ -24,26 +23,16 @@ class FakeQuartz(types.ModuleType):
     def __init__(self):
         super().__init__("Quartz")
         self.posted = []
-        self.kCGEventSourceUserData = 45
-        self.kCGHIDEventTap = 0
-        self.kCGEventFlagMaskCommand = 1 << 20
-        self.kCGEventFlagMaskShift = 1 << 17
-        self.kCGEventFlagMaskAlternate = 1 << 19
-        self.kCGEventFlagMaskControl = 1 << 18
-        self.kCGEventLeftMouseDown = 1
-        self.kCGEventLeftMouseUp = 2
-        self.kCGEventMouseMoved = 5
-        self.kCGEventLeftMouseDragged = 6
-        self.kCGEventRightMouseDragged = 7
-        self.kCGEventOtherMouseDragged = 8
-        self.kCGMouseButtonLeft = 0
-        self.kCGSessionEventTap = 1
-        self.kCGHeadInsertEventTap = 0
-        self.kCGEventTapOptionListenOnly = 1
-        self.kCGEventKeyDown = 10
-        self.kCGEventRightMouseDown = 11
-        self.kCGEventOtherMouseDown = 12
-        self.kCGEventScrollWheel = 22
+        self.kCGEventSourceUserData, self.kCGHIDEventTap = 45, 0
+        self.kCGEventFlagMaskCommand, self.kCGEventFlagMaskShift = 1 << 20, 1 << 17
+        self.kCGEventFlagMaskAlternate, self.kCGEventFlagMaskControl = 1 << 19, 1 << 18
+        self.kCGEventLeftMouseDown, self.kCGEventLeftMouseUp = 1, 2
+        self.kCGEventMouseMoved, self.kCGEventLeftMouseDragged = 5, 6
+        self.kCGEventRightMouseDragged, self.kCGEventOtherMouseDragged = 7, 8
+        self.kCGMouseButtonLeft, self.kCGSessionEventTap = 0, 1
+        self.kCGHeadInsertEventTap, self.kCGEventTapOptionListenOnly = 0, 1
+        self.kCGEventKeyDown, self.kCGEventRightMouseDown = 10, 11
+        self.kCGEventOtherMouseDown, self.kCGEventScrollWheel = 12, 22
 
     def CGEventMaskBit(self, const):
         return 1 << const
@@ -80,9 +69,8 @@ class FakeQuartz(types.ModuleType):
 
 
 @pytest.fixture
-def quartz(monkeypatch, keyboard_guard):
+def quartz(keyboard_guard):
     fake = FakeQuartz()
-    monkeypatch.setitem(sys.modules, "Quartz", fake)
     events.use_keyboard(fake)
     try:
         yield fake
@@ -125,8 +113,14 @@ def test_release_modifiers_lets_go_of_all_four_and_the_mouse(quartz):
     assert all(keys.is_ours(ev) for ev in quartz.posted)
 
 
-def test_start_returns_false_when_the_tap_cannot_be_created(quartz):
-    assert TakeoverWatcher(StopFlag()).start(timeout=1.0) is False
+def test_start_returns_false_when_the_tap_cannot_be_created() -> None:
+    class UnavailableTap(TakeoverWatcher):
+        def _run(self, platform: object | None = None) -> None:
+            super()._run(FakeQuartz())
+
+    watcher = UnavailableTap(StopFlag())
+    assert watcher.start(timeout=1.0) is False
+    assert not watcher.is_healthy and watcher.stop.is_set()
 
 
 def test_watcher_ignores_input_while_disarmed(quartz):
@@ -252,7 +246,6 @@ def test_the_window_forgets_old_movement(quartz):
         w._on_event("move", FakeEvent(point=(0.0, 0.0)))          # baseline
         moves(w, clock, [(30.0, 0.0), (60.0, 0.0)], dt=0.05)      # 60 px: the user is moving
     assert seen == ["move"] and stop.is_set()
-    # the same 30 px, but a whole second apart: each one has left the window by the next
     stop, seen, clock = StopFlag(), [], FakeClock()
     w = TakeoverWatcher(stop, on_takeover=seen.append, clock=clock)
     with w.acting():
@@ -290,9 +283,7 @@ def test_input_counts_again_once_the_dialog_is_gone(quartz):
     assert seen == ["mouse"] and stop.is_set()
 
 
-
 def test_arming_is_counted_so_an_action_inside_a_command_does_not_disarm_it():
-    from runtime.safety import StopFlag
     w = TakeoverWatcher(StopFlag())
     w.arm()                                      # the command
     with w.acting():                             # one action inside it
