@@ -41,6 +41,7 @@ from .draft import Drafter, key as draft_key, same_but_the_verb
 from .describe import line_description
 from .executor import DONE, FAILED, NOOP, PLAYER_WANTS, REFUSED, Result
 from .fast import BRAIN, READY, Router, Step, config, player_key, site_fact
+from .hush import StopListener
 from .lang import fold
 from .measurement import Measurement
 from .measurement.local import SpeechTiming
@@ -2260,7 +2261,7 @@ def _finish_into(finished: Future, finish: Callable[[], LiveReport]) -> None:
 
 
 def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=None, once: bool = False, activation=None,
-           second=None, should_stop=None):
+           second=None, should_stop=None, endpointer_factory: Callable[[], object] | None = None):
     """Yield a LiveReport per utterance heard on `source` that was meant for the agent. Every
     utterance that was acted on is finished, even when its last decode came back empty, failed
     or was interrupted; one that produced no command cancels and drains what it had started.
@@ -2277,13 +2278,15 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
 
     While a command is carried out the source is still read. What is read then is kept and heard
     once the command ends, in order, as if it had been read then; but while the command is in a
-    long phase (live.long_running) it is only heard for a spoken stop, and then dropped."""
+    long phase (live.long_running) it is only heard for a spoken stop, and then dropped.
+
+    endpointer_factory makes the utterance endpointer; tests pass a scripted one, the real
+    Endpointer is the default."""
     from .audio import SR, Endpointer, LevelMeter, capture_time, stream_origin, unstamped
-    from .hush import StopListener
     from collections import deque
     hold = activation is not None and activation.mode == "hold"
     meant = (lambda text, lang: activation.text(text, lang)) if activation is not None else (lambda text, lang: text)
-    ep = Endpointer()
+    ep = (endpointer_factory or Endpointer)()
     meter = _level_meter(LevelMeter)
     measurement = getattr(live, "measurement", None)
     decoding = nullcontext()

@@ -226,10 +226,8 @@ class FakeEndpointer:
         return "end"
 
 
-def test_a_command_acted_on_is_closed_even_when_the_last_decode_is_empty(monkeypatch):
-    from runtime import audio
+def test_a_command_acted_on_is_closed_even_when_the_last_decode_is_empty():
     from transcription.base import Update
-    monkeypatch.setattr(audio, "Endpointer", FakeEndpointer)
 
     class Stream:
         def feed(self, chunk):
@@ -245,7 +243,7 @@ def test_a_command_acted_on_is_closed_even_when_the_last_decode_is_empty(monkeyp
     table = {"open notes and": [(0, "open", READY, NOTES, "open notes"), (1, "none", "wait", None, "")]}
     lc, ex, _ = make(table)
     lc.speech_started = lambda: None
-    reports = list(listen([b"a", b"b", b"c"], Backend(), lc, "en", once=True))
+    reports = list(listen([b"a", b"b", b"c"], Backend(), lc, "en", once=True, endpointer_factory=FakeEndpointer))
     assert len(reports) == 1 and [a["line"] for a in reports[0].actions] == [NOTES]
 
 
@@ -349,10 +347,10 @@ def test_a_stop_during_a_command_keeps_the_rest_from_running():
 # ------------------------------------------------------------------ who the sentence is for
 class Script:
     """An endpointer that follows a script, one event per chunk."""
-    quiet_ms, speech_end_time, events = 0.0, None, []
+    quiet_ms, speech_end_time = 0.0, None
 
-    def __init__(self):
-        self.it, self.in_speech = iter(type(self).events), False
+    def __init__(self, events):
+        self.it, self.in_speech = iter(events), False
 
     def feed(self, chunk):
         ev = next(self.it, None)
@@ -408,58 +406,56 @@ class WakeWord:
         return text[4:].strip() if text.lower().startswith("che") else None
 
 
-def hear(monkeypatch, events, partials, final, activation, table, chunks=6):
-    from runtime import audio
-    Script.events = events
-    monkeypatch.setattr(audio, "Endpointer", Script)
+def hear(events, partials, final, activation, table, chunks=6):
     lc, ex, session = make(table)
     started = []
     lc.speech_started = lambda: started.append(1)
-    reports = list(listen([b"x"] * chunks, Speech(partials, final), lc, "es", activation=activation))
+    reports = list(listen([b"x"] * chunks, Speech(partials, final), lc, "es", activation=activation,
+                          endpointer_factory=lambda: Script(events)))
     return reports, ex, started
 
 
 OPEN = {"abrí notas": [(0, "open", READY, NOTES, "abrí notas")]}
 
 
-def test_holding_the_key_is_the_command_and_the_release_ends_it(monkeypatch):
+def test_holding_the_key_is_the_command_and_the_release_ends_it():
     # the sound detector never says "end": the release closes the utterance, with no wait for silence
-    reports, ex, started = hear(monkeypatch, [None, None, "start", None, None, None], ["abrí", "abrí notas"], "abrí notas",
+    reports, ex, started = hear([None, None, "start", None, None, None], ["abrí", "abrí notas"], "abrí notas",
                                 Key([False, True, True, True, False, False]), OPEN)
     assert [r.transcript for r in reports] == ["abrí notas"] and ex.ran == [NOTES] and started == [1]
 
 
-def test_silence_while_the_key_is_held_is_not_sent_to_the_speech_model(monkeypatch):
-    reports, ex, started = hear(monkeypatch, [None] * 6, ["yeah"] * 6, "yeah", Key([True, True, True, False, False, False]),
+def test_silence_while_the_key_is_held_is_not_sent_to_the_speech_model():
+    reports, ex, started = hear([None] * 6, ["yeah"] * 6, "yeah", Key([True, True, True, False, False, False]),
                                 {"yeah": [(0, "none", BRAIN, None, "yeah")]})
     assert reports == [] and started == [1]       # prepared at the press, and nothing made up from silence
 
 
-def test_speech_without_the_key_is_not_a_command(monkeypatch):
-    reports, ex, started = hear(monkeypatch, ["start", None, None, "end"], ["abrí notas"] * 3, "abrí notas",
+def test_speech_without_the_key_is_not_a_command():
+    reports, ex, started = hear(["start", None, None, "end"], ["abrí notas"] * 3, "abrí notas",
                                 Key([False] * 6), OPEN)
     assert reports == [] and ex.ran == [] and started == []
 
 
-def test_a_pause_while_the_key_is_held_does_not_end_the_command(monkeypatch):
-    reports, ex, _ = hear(monkeypatch, ["start", "end", "start", None, None, None], ["abrí", "abrí", "abrí notas"], "abrí notas",
+def test_a_pause_while_the_key_is_held_does_not_end_the_command():
+    reports, ex, _ = hear(["start", "end", "start", None, None, None], ["abrí", "abrí", "abrí notas"], "abrí notas",
                           Key([True, True, True, True, False, False]), OPEN)
     assert [r.transcript for r in reports] == ["abrí notas"]
     assert len(reports) == 1 and ex.ran == [NOTES]
 
 
-def test_a_key_used_for_a_shortcut_is_not_a_request(monkeypatch):
+def test_a_key_used_for_a_shortcut_is_not_a_request():
     key = Key([True, True, False])
     key.cancelled = True
-    reports, ex, _ = hear(monkeypatch, ["start", None, None, None, None, None], ["abrí notas"], "abrí notas", key, OPEN)
+    reports, ex, _ = hear(["start", None, None, None, None, None], ["abrí notas"], "abrí notas", key, OPEN)
     assert reports == [] and ex.ran == []
 
 
-def test_only_a_sentence_that_starts_with_the_wake_phrase_is_a_command(monkeypatch):
+def test_only_a_sentence_that_starts_with_the_wake_phrase_is_a_command():
     events = ["start", None, None, "end"]
-    reports, ex, started = hear(monkeypatch, events, ["che", "che abrí", "che abrí notas"], "Che, abrí notas", WakeWord(), OPEN)
+    reports, ex, started = hear(events, ["che", "che abrí", "che abrí notas"], "Che, abrí notas", WakeWord(), OPEN)
     assert [r.transcript for r in reports] == ["abrí notas"] and ex.ran == [NOTES] and started == [1]
-    reports, ex, started = hear(monkeypatch, events, ["abrí", "abrí notas"], "abrí notas", WakeWord(), OPEN)
+    reports, ex, started = hear(events, ["abrí", "abrí notas"], "abrí notas", WakeWord(), OPEN)
     assert reports == [] and ex.ran == [] and started == []          # someone talking nearby: nothing is even prepared
 
 
@@ -831,14 +827,12 @@ class BlankFinalStream:
         return Update(time=1.0, text="", lang="en", words=[])
 
 
-def test_a_blank_update_before_a_blank_final_still_closes_the_fired_command(monkeypatch):
-    from runtime import audio
-    monkeypatch.setattr(audio, "Endpointer", Script)
-    Script.events = ["start", None, "end"]
+def test_a_blank_update_before_a_blank_final_still_closes_the_fired_command():
     table = {"open notes and": [(0, "open", READY, NOTES, "open notes"), (1, "none", "wait", None, "")]}
     lc, ex, _ = make(table)
     lc.speech_started = lambda: None
-    reports = list(listen([b"x", b"y", b"z"], _Backend(BlankFinalStream), lc, "en", once=True))
+    reports = list(listen([b"x", b"y", b"z"], _Backend(BlankFinalStream), lc, "en", once=True,
+                          endpointer_factory=lambda: Script(["start", None, "end"])))
     assert len(reports) == 1 and ex.ran == [NOTES]
 
 
@@ -848,42 +842,35 @@ class FailingFinalStream(BlankFinalStream):
         raise RuntimeError("decoder failed")
 
 
-def test_a_failed_final_decode_finalizes_the_command_instead_of_ending_listening(monkeypatch):
-    from runtime import audio
-    monkeypatch.setattr(audio, "Endpointer", Script)
-    Script.events = ["start", None, "end"]
+def test_a_failed_final_decode_finalizes_the_command_instead_of_ending_listening():
     table = {"open notes and": [(0, "open", READY, NOTES, "open notes"), (1, "none", "wait", None, "")]}
     lc, ex, _ = make(table)
     lc.speech_started = lambda: None
     events = []
     lc.on_event = lambda kind, data: events.append(kind)
-    reports = list(listen([b"x", b"y", b"z"], _Backend(FailingFinalStream), lc, "en", once=True))
+    reports = list(listen([b"x", b"y", b"z"], _Backend(FailingFinalStream), lc, "en", once=True,
+                          endpointer_factory=lambda: Script(["start", None, "end"])))
     assert len(reports) == 1 and ex.ran == [NOTES]
     assert "decoder failed" in reports[0].error and "error" in events
 
 
-def test_an_interrupted_source_finalizes_the_utterance_and_drains_its_jobs(monkeypatch):
-    from runtime import audio
-    monkeypatch.setattr(audio, "Endpointer", Script)
-    Script.events = ["start", None, None]
+def test_an_interrupted_source_finalizes_the_utterance_and_drains_its_jobs():
     table = {"open notes and": [(0, "open", READY, NOTES, "open notes"), (1, "none", "wait", None, "")]}
     lc, ex, _ = make(table)
     lc.speech_started = lambda: None
-    reports = list(listen([b"x", b"y"], _Backend(BlankFinalStream), lc, "en", once=True))
+    reports = list(listen([b"x", b"y"], _Backend(BlankFinalStream), lc, "en", once=True,
+                          endpointer_factory=lambda: Script(["start", None, None])))
     assert len(reports) == 1 and ex.ran == [NOTES]
     assert not any(f and not f.done() for f in lc._pending)
 
 
-def test_a_stopping_service_does_not_clear_stop_on_a_new_utterance(monkeypatch):
-    from runtime import audio
-    monkeypatch.setattr(audio, "Endpointer", Script)
-    Script.events = ["start", None, "end"]
+def test_a_stopping_service_does_not_clear_stop_on_a_new_utterance():
     table = {"open notes and": [(0, "open", READY, NOTES, "open notes"), (1, "none", "wait", None, "")]}
     lc, ex, _ = make(table)
     lc.speech_started = lambda: None
     lc.ex.stop.set()
     reports = list(listen([b"x", b"y", b"z"], _Backend(BlankFinalStream), lc, "en", once=True,
-                          should_stop=lambda: True))
+                          should_stop=lambda: True, endpointer_factory=lambda: Script(["start", None, "end"])))
     assert reports == [] and ex.ran == [] and lc.ex.stop.is_set()
 
 
