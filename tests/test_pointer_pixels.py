@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 import pytest
 from PIL import Image
 
@@ -144,3 +146,162 @@ def test_validate_run_options_checks_both_counts(runs: object, warm_up_runs: obj
 def test_cli_rejects_invalid_run_counts_before_rendering() -> None:
     with pytest.raises(SystemExit):
         pointer_pixels.main(["--runs", "0"])
+
+
+def summary_with(marker_matches: bool = True,
+                 size_matches: bool = True) -> pointer_pixels.BenchmarkSummary:
+    check = pointer_pixels.MarkerCheck("top_left", (220, 44, 44), (220, 44, 44), (220, 44, 44), marker_matches)
+    case = pointer_pixels.ScaleSummary(
+        1, (640, 400), (640, 400), size_matches, marker_matches, (check,),
+        0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
+    )
+    return pointer_pixels.BenchmarkSummary(1, 0, (1,), ("Send",), (case,))
+
+
+def test_candidate_image_uses_the_production_pointer_path_for_an_already_sized_picture() -> None:
+    picture = Image.new("RGB", (640, 400), "white")
+
+    assert pointer_pixels.candidate_image(picture, (0.0, 0.0, 640.0, 400.0)) is picture
+
+
+def test_candidate_image_resizes_a_picture_to_the_logical_window_size() -> None:
+    picture = Image.new("RGB", (1280, 800), "white")
+
+    fitted = pointer_pixels.candidate_image(picture, (0.0, 0.0, 640.0, 400.0))
+
+    assert fitted is not picture
+    assert fitted.size == (640, 400)
+
+
+def test_candidate_image_fails_clearly_when_no_picture_is_produced() -> None:
+    picture = Image.new("RGB", (640, 400), "white")
+
+    with pytest.raises(RuntimeError):
+        pointer_pixels.candidate_image(picture, (0.0, 0.0, 0.0, 400.0))
+
+
+@pytest.mark.parametrize("platform", ["linux", "win32"])
+def test_require_platform_host_rejects_other_platforms_clearly(platform: str) -> None:
+    with pytest.raises(RuntimeError) as raised:
+        pointer_pixels.require_platform_host(platform)
+
+    assert "macOS" in str(raised.value)
+
+
+def test_scene_for_size_keeps_the_default_scene_and_scales_a_realistic_window() -> None:
+    assert pointer_pixels.scene_for_size(640, 400) is pointer_pixels.SCENE
+    window, background, shapes, markers, labels = pointer_pixels.scene_for_size(1440, 900)
+
+    assert window == (0.0, 0.0, 1440.0, 900.0)
+    assert background == pointer_pixels.BACKGROUND_COLOR
+    assert len(shapes) == len(pointer_pixels.SHAPES)
+    assert len(markers) == len(pointer_pixels.MARKERS)
+    assert len(labels) == len(pointer_pixels.LABELS)
+    assert markers[0][1] == (81.0, 63.0, 36.0, 27.0)
+    assert labels[0][1] == (423.0, 99.0)
+    pointer_pixels.validate_scene((window, background, shapes, markers, labels))
+
+
+@pytest.mark.parametrize("width, height", [(641, 400), (800, 600), (1440, 900), (1, 1)])
+def test_scene_for_size_scales_the_scene_to_fit_the_window(width: int, height: int) -> None:
+    scene = pointer_pixels.scene_for_size(width, height)
+
+    assert scene[0] == (0.0, 0.0, float(width), float(height))
+    pointer_pixels.validate_scene(scene)
+
+
+@pytest.mark.parametrize("width, height", [(0, 400), (640, 0), (-1, 400), (True, 400), (640, 400.0), ("640", 400)])
+def test_scene_for_size_rejects_invalid_window_dimensions(width: object, height: object) -> None:
+    with pytest.raises(ValueError):
+        pointer_pixels.scene_for_size(width, height)
+
+
+def test_cli_rejects_invalid_window_dimensions_before_rendering() -> None:
+    for arguments in (["--width", "0"], ["--height", "-1"], ["--width", "640.5"]):
+        with pytest.raises(SystemExit):
+            pointer_pixels.main(arguments)
+
+
+def test_cli_keeps_the_640_by_400_window_by_default(capsys) -> None:
+    received = []
+
+    def run(options: pointer_pixels.RunOptions, scene: pointer_pixels.Scene) -> pointer_pixels.BenchmarkSummary:
+        received.append((options, scene[0]))
+        return summary_with()
+
+    assert pointer_pixels.main(["--runs", "1", "--warm-up", "0"], run=run) == 0
+    assert received == [((1, 0), (0.0, 0.0, 640.0, 400.0))]
+    json.loads(capsys.readouterr().out)
+
+
+def test_cli_measurements_use_the_requested_logical_window_size(capsys) -> None:
+    received = []
+
+    def run(options: pointer_pixels.RunOptions, scene: pointer_pixels.Scene) -> pointer_pixels.BenchmarkSummary:
+        received.append((options, scene[0]))
+        return summary_with()
+
+    status = pointer_pixels.main(["--runs", "3", "--warm-up", "1", "--width", "1440", "--height", "900"], run=run)
+
+    assert status == 0
+    assert received == [((3, 1), (0.0, 0.0, 1440.0, 900.0))]
+    json.loads(capsys.readouterr().out)
+
+
+def test_cli_measurements_use_a_1512_by_982_logical_window(capsys) -> None:
+    received = []
+
+    def run(options: pointer_pixels.RunOptions, scene: pointer_pixels.Scene) -> pointer_pixels.BenchmarkSummary:
+        received.append((options, scene[0]))
+        pointer_pixels.validate_scene(scene)
+        return summary_with()
+
+    status = pointer_pixels.main(["--width", "1512", "--height", "982"], run=run)
+
+    assert status == 0
+    assert received == [((pointer_pixels.MEASURED_RUNS, pointer_pixels.WARM_UP_RUNS),
+                         (0.0, 0.0, 1512.0, 982.0))]
+    json.loads(capsys.readouterr().out)
+
+
+def test_cli_returns_zero_when_markers_and_sizes_match(capsys) -> None:
+    status = pointer_pixels.main(["--runs", "1", "--warm-up", "0"], run=lambda *args: summary_with())
+
+    assert status == 0
+    assert json.loads(capsys.readouterr().out)["measured_runs"] == 1
+
+
+def test_cli_returns_nonzero_when_marker_checks_fail(capsys) -> None:
+    status = pointer_pixels.main(["--runs", "1", "--warm-up", "0"],
+                                 run=lambda *args: summary_with(marker_matches=False))
+
+    assert status == 1
+    json.loads(capsys.readouterr().out)
+
+
+def test_cli_returns_nonzero_when_sizes_do_not_match(capsys) -> None:
+    status = pointer_pixels.main(["--runs", "1", "--warm-up", "0"],
+                                 run=lambda *args: summary_with(size_matches=False))
+
+    assert status == 1
+    json.loads(capsys.readouterr().out)
+
+
+def test_cli_returns_nonzero_when_no_scale_was_measured(capsys) -> None:
+    summary = pointer_pixels.BenchmarkSummary(1, 0, (), (), ())
+
+    assert pointer_pixels.main(["--runs", "1", "--warm-up", "0"], run=lambda *args: summary) == 1
+    json.loads(capsys.readouterr().out)
+
+
+def test_cli_reports_an_unavailable_platform_clearly_on_stderr(capsys) -> None:
+    def run(options: pointer_pixels.RunOptions, scene: pointer_pixels.Scene) -> pointer_pixels.BenchmarkSummary:
+        raise RuntimeError("the pointer pixel benchmark needs the macOS platform host")
+
+    with pytest.raises(SystemExit) as raised:
+        pointer_pixels.main(["--runs", "1", "--warm-up", "0"], run=run)
+
+    assert raised.value.code == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "macOS platform host" in captured.err
