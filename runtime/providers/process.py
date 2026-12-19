@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import threading
 import time
 from dataclasses import dataclass
 from typing import Callable, Iterator, Protocol, Sequence
@@ -9,7 +10,9 @@ from typing import Callable, Iterator, Protocol, Sequence
 from .linepipe import ByteReader, LinePipe
 
 RESULT_WAIT_IN_SECONDS = 5.0
+STOP_WAIT_IN_SECONDS = 1.0
 TIMEOUT_MESSAGE = "the planner program did not answer in time"
+RESULT_TIMEOUT_MESSAGE = "the planner program did not exit in time"
 
 
 @dataclass(frozen=True)
@@ -32,7 +35,11 @@ class Process(Protocol):
         ...
 
     def result(self) -> ProcessResult:
-        """Wait for the program to exit and return its code and standard error."""
+        """Wait for the program to exit and return its code and standard error.
+
+        Raises:
+            TimeoutError: when the program does not exit within its deadline.
+        """
         ...
 
     def stop(self) -> None:
@@ -90,6 +97,9 @@ class Subprocess:
         self._deadline: float | None = None
         self._sent = False
         self._pipe = LinePipe(self._process.stdout, self._process.stderr, clock=clock)
+        self._stop_lock = threading.Lock()
+        self._is_stopped = False
+        self._exit_code: int | None = None
 
     def lines(self) -> Iterator[str]:
         """Yield the program's standard output lines within its absolute timeout."""
@@ -119,22 +129,52 @@ class Subprocess:
         stdin.flush()
 
     def result(self) -> ProcessResult:
-        """Wait for the program to exit and return its code and bounded standard error."""
-        try:
-            code = self._process.wait(timeout=RESULT_WAIT_IN_SECONDS)
-        except subprocess.TimeoutExpired:
-            self.stop()
-            code = self._process.wait()
+        """Wait for the program to exit within its deadline and return its code and standard error.
+
+        Raises:
+            TimeoutError: when the program does not exit within its deadline.
+        """
+        started = self._clock()
+        total_deadline = started + RESULT_WAIT_IN_SECONDS + STOP_WAIT_IN_SECONDS
+        code = self._wait_for_exit(started + RESULT_WAIT_IN_SECONDS)
+
+        if code is None:
+            stop_deadline = min(self._clock() + STOP_WAIT_IN_SECONDS, total_deadline)
+            code = self._stop_until(stop_deadline)
+
+        if code is None:
+            raise TimeoutError(RESULT_TIMEOUT_MESSAGE)
 
         return ProcessResult(code, self._pipe.stderr_text())
 
     def stop(self) -> None:
-        """Kill the program, close its pipes and stop its reader threads."""
+        """Kill the program, wait within a bound for it to exit, and close its pipes."""
+        self._stop_until(self._clock() + STOP_WAIT_IN_SECONDS)
+
+    def _stop_until(self, deadline: float) -> int | None:
+        with self._stop_lock:
+            if self._is_stopped:
+                return self._exit_code
+
+            self._is_stopped = True
+            self._kill_if_running()
+            self._exit_code = self._wait_for_exit(deadline)
+            self._close_stdin()
+            self._pipe.close()
+
+            return self._exit_code
+
+    def _kill_if_running(self) -> None:
         if self._process.poll() is None:
             self._process.kill()
 
-        self._close_stdin()
-        self._pipe.close()
+    def _wait_for_exit(self, deadline: float) -> int | None:
+        remaining_in_seconds = max(0.0, deadline - self._clock())
+
+        try:
+            return self._process.wait(timeout=remaining_in_seconds)
+        except subprocess.TimeoutExpired:
+            return None
 
     def _close_stdin(self) -> None:
         stdin = self._process.stdin
