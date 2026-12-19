@@ -6,7 +6,8 @@ import Foundation
 struct VerifyOfflineSetup {
     private enum Failure: Error, Sendable {
         case usage, application, infoPlist, release, marker, payloadSource
-        case setup, setupIssue(SetupIssue), incomplete, requiredItems, reuse, unexpected
+        case setup, setupIssue(SetupIssue), incomplete, requiredItems, payloadSizes, installedSizes
+        case reuse, unexpected
 
         var code: String {
             switch self {
@@ -20,6 +21,8 @@ struct VerifyOfflineSetup {
             case .setupIssue(let issue): return "setup_\(Self.issueCode(issue))"
             case .incomplete: return "incomplete"
             case .requiredItems: return "required_items"
+            case .payloadSizes: return "payload_sizes"
+            case .installedSizes: return "installed_sizes"
             case .reuse: return "reuse"
             case .unexpected: return "unexpected"
             }
@@ -87,11 +90,12 @@ struct VerifyOfflineSetup {
         let resources = application.appending(path: "Contents/Resources", directoryHint: .isDirectory)
         let source = Source(environment: [:], bundled: nil, bundledPayload: true,
                             resources: resources, release: release)
-        guard case .payload = source else { throw Failure.payloadSource }
+        guard case .payload(let payload, _) = source else { throw Failure.payloadSource }
+        let sizes = try await payloadSizes(at: payload, release: release)
 
         let installRoot = try makeInstallDirectory()
         do {
-            let metrics = try await runPasses(source: source, root: installRoot)
+            let metrics = try await runPasses(source: source, root: installRoot, sizes: sizes)
             try FileManager.default.removeItem(at: installRoot)
             return metrics
         } catch {
@@ -151,8 +155,9 @@ struct VerifyOfflineSetup {
         return directory
     }
 
-    private static func runPasses(source: Source, root: URL) async throws -> Metrics {
+    private static func runPasses(source: Source, root: URL, sizes: [String: Int64]) async throws -> Metrics {
         let cold = try await runPass(source: source, root: root)
+        try verifyInstalledSizes(at: root, declared: sizes)
         let installedBytes = try installedSize(at: root)
         let identities = try captureIdentities(in: root)
         let second = try await runPass(source: source, root: root)
@@ -211,18 +216,50 @@ struct VerifyOfflineSetup {
         guard setup.bytesDone == setup.total else { throw Failure.requiredItems }
     }
 
+    private static func payloadSizes(at payload: URL, release: String) async throws -> [String: Int64] {
+        let reader = PayloadReader(folder: payload, release: release)
+        let sizes: [String: Int64]?
+        do {
+            sizes = try await reader.unpackedSizes()
+        } catch {
+            throw Failure.payloadSizes
+        }
+        guard let sizes else { throw Failure.payloadSizes }
+
+        return sizes
+    }
+
+    private static func verifyInstalledSizes(at root: URL, declared: [String: Int64]) throws {
+        for identifier in requiredIdentifiers.sorted() {
+            guard let expected = declared[identifier] else { throw Failure.payloadSizes }
+            let destination = root.appending(path: identifier, directoryHint: .isDirectory)
+            guard try regularFileBytes(at: destination) == expected else { throw Failure.installedSizes }
+        }
+    }
+
     private static func installedSize(at root: URL) throws -> Int64 {
-        let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]
-        guard let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: Array(keys)) else {
+        try regularFileBytes(at: root)
+    }
+
+    private static func regularFileBytes(at root: URL) throws -> Int64 {
+        var rootInfo = stat()
+        guard lstat(root.path, &rootInfo) == 0, (rootInfo.st_mode & S_IFMT) == S_IFDIR else {
+            throw Failure.unexpected
+        }
+        guard let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.isDirectoryKey]) else {
             throw Failure.unexpected
         }
 
         var total: Int64 = 0
-        for case let url as URL in enumerator {
-            let values = try url.resourceValues(forKeys: keys)
-            if values.isSymbolicLink == true { continue }
-            guard values.isRegularFile == true else { continue }
-            total += Int64(values.fileSize ?? 0)
+        while let url = enumerator.nextObject() as? URL {
+            var info = stat()
+            guard lstat(url.path, &info) == 0 else { throw Failure.unexpected }
+            let fileType = info.st_mode & S_IFMT
+            if fileType == S_IFLNK {
+                enumerator.skipDescendants()
+                continue
+            }
+            if fileType == S_IFREG { total += Int64(info.st_size) }
         }
 
         return total
