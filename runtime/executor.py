@@ -49,6 +49,7 @@ from .result import DONE, DRY, FAILED, NOOP, REFUSED, Result, STALE, STOPPED
 from .safety import Confirmer, Consent, DenyAll, Risk, StopFlag, action_fingerprint, classify, is_erase
 from .safety import question as risk_question
 from .scroll import Scroller
+from .scroll_target import compute_scroll_zone
 from .windows import TOLERANCE_POINTS, Placement, place
 
 AX_CANNOT_COMPLETE, AX_INVALID_ELEMENT = -25204, -25202
@@ -2073,12 +2074,9 @@ class Executor:
             except Exception:  # noqa: BLE001
                 return
         area = self._window_frame(snap)
-        if not area or area[2] <= 0 or area[3] <= 0:
+        zone = compute_scroll_zone(area, snap.elements)
+        if zone is None:
             return
-        web = [e.frame for e in snap.elements if e.in_web and not e.offscreen and e.frame and e.frame[2] > 0 and e.frame[3] > 0]
-        top = min((f[1] for f in web), default=area[1] + min(120.0, area[3] / 4))
-        top = min(max(top, area[1]), area[1] + area[3] * 0.6)
-        zone = [area[0], top, area[2], area[1] + area[3] - top]             # the window, below its toolbars
         x, y = self._pointer_input().pointer_position()
         if zone[0] + 8 <= x <= zone[0] + zone[2] - 8 and zone[1] + 8 <= y <= zone[1] + zone[3] - 8:
             return                                                        # already over it
