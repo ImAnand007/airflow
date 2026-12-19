@@ -66,7 +66,11 @@ fast:
     de fuente, arrastrá, arrastra, arrastrar, reemplazá, reemplaza, reemplazar, hasta que
   ]
   conjunctions: ["y", "y después", "después", "y luego", "luego", "y entonces"]
-  fillers: [che, dale, por favor, porfa, eh, bueno, a ver]
+  # Polite or discourse words before the request: they carry no action of their own.
+  fillers: [che, dale, por favor, porfa, eh, bueno, a ver, mirá, mira, "mirá si", "mira si",
+            "si no te molesta", "si no les molesta", "hacéme el favor de", "haceme el favor de",
+            "hazme el favor de", "hacé el favor de", "hace el favor de", "hacéme el favor",
+            "haceme el favor", "cuando tengas un momento"]
   # Equivalent phrases for recall (runtime/plancache.py): a request that says the same thing with
   # one of these phrases is the same key as its plain form.
   recall_equivalents:
@@ -116,17 +120,62 @@ fast:
   verbs:
     # A polite or modal request is the verb: the whole phrase asks for the action, so the
     # target is clean afterwards ("quiero abrir Safari" -> Safari).
-    open: [abrime, abrí, abre, ábreme, abrir, abrilo, abrila, mostrame, mostrá, muéstrame, muestra, mostrar,
+    open: [abrime, abrí, abre, ábreme, abrir, abrirme, abrilo, abrila, abrirías, abras, abra,
+           mostrame, mostrá, muéstrame, muestra, mostrar,
+           lanzá, lanza, lanzar, lanzame, lanzalo, lanzala, lances, lance,
+           iniciá, inicia, iniciar, inicies, inicie,
            andá a, andá al, andá, andar a, andar al, andar, ve a, ir a, entrá a, entrá, entrar a, llevame a, vamos a,
            quiero abrir, quiero ver, necesito ir a, necesito ver, podés abrir, puedes abrir, podrías abrir,
            me abrís, me mostrás, fijate en, fijate]
-    search: [buscá, busca, buscame, búscame, buscar, buscaba, googleá, averiguá, averiguar, consultá, consultar,
-             "quiero buscar", "quiero que busques", "me podés buscar", "podés buscar", "puedes buscar",
-             "podrías buscar", "me podrías buscar", "me buscas", "necesito que busques",
-             "quiero encontrar", "encontrá", "encontrar", "encontrame", "encuentra"]
+    search: [buscá, busca, buscame, buscáme, búscame, buscar, buscaba, buscás, buscas, busco,
+             buscamos, busquemos, busques, googleá, averiguá, averiguar, consultá, consultar,
+             encontrás, encontras, encontramos, encuentro, encuentras, encuentre, encontremos,
+             buscarme, "podés buscar", "podrías buscar", "puedes buscar", "podés buscarme",
+             "podrías buscarme", "puedes buscarme", "me podés buscar",
+             "me podrías buscar", "me buscarías", "me buscas",
+             "quiero buscar", "quería buscar", "quisiera buscar", "podría buscar",
+             "quiero que busques", "quiero que encuentres", "quiero encontrar", "quería encontrar",
+             "quiero que hagas una búsqueda", "quisiera que hagas una búsqueda",
+             "me gustaría que hagas una búsqueda", "me gustaría que busques",
+             "me gustaría que buscaras", "me gustaría que busque", "me gustaría que encuentres",
+             "me encantaría que busques", "me encantaría que buscaras",
+             "necesito buscar", "necesito encontrar", "necesito que busques",
+             "necesito que encuentres", "necesito que hagas una búsqueda",
+             "me gustaría encontrar", "me gustaría buscar", "me encantaría encontrar",
+             "quisiera encontrar", "quisiera que buscaras", "quisiera que busques",
+             "quisiera que busque",
+             "me podés buscar", "me podrías buscar", "podés buscarme", "podría buscarme",
+             "podrías buscarme", "puedes buscarme", "podés encontrar", "podrías encontrar",
+             "puedes encontrar", "me podés encontrar", "me podrías encontrar", "me encontrás",
+             "me encontras", "me ayudás a buscar", "me ayudás a encontrar",
+             "me ayudas a buscar", "me ayudas a encontrar", "ayudame a buscar",
+             "ayudame a encontrar", "podés ayudarme a buscar", "podés ayudarme a encontrar",
+             "si buscás", "si buscas", "si encontrás", "si encuentras",
+             "encontrá", "encontrar", "encontráme", "encuentrame", "encontrame", "encuentra",
+             "encontrando", "hacé una búsqueda", "hace una búsqueda", "hacer una búsqueda",
+             "hacé la búsqueda", "hace la búsqueda", "hacer la búsqueda", "hacéme la búsqueda",
+             "haceme la búsqueda", "hacéme una búsqueda", "haceme una búsqueda",
+             "podés hacer una búsqueda", "puedes hacer una búsqueda",
+             "podrías hacer una búsqueda", "hacéme el favor de buscar",
+             "haceme el favor de buscar", "serías tan amable de hacer una búsqueda",
+             "sería tan amable de hacer una búsqueda", "sería posible buscar",
+             "sería posible que busques", "sería posible que encuentres",
+             "sería posible que busque", "serías tan amable de buscar",
+             "sería tan amable de buscar", "serías tan amable de encontrar",
+             "sería tan amable de encontrar", "tendrías la amabilidad de buscar",
+             "tendrías la amabilidad de encontrar", "te importaría buscar",
+             "te importaría encontrar", "te animás a buscar", "te animás a encontrar",
+             "le pido que busque", "le pido que busques", "le pido que encuentre",
+             "te pido que busques", "te pido que encuentres"]
     ask: [decímelo, decimelo, decímela, decime, decinos, contámelo, contamelo, contame, leémelo, leemelo, avisame, informame, "quiero saber", "necesito saber", "me decís", "me podés decir", explicame, resumí, resumime, resumi, resumir, traducí, traducime, traducir, fijate, averiguá, averiguame, leeme, leé, "qué dice", "cuál es", "cuáles son",
           "cuánto sale", "cuánto cuesta", "cuántos hay", "quién es", "dónde está"]
-    play: [poneme, ponme, reproducí, reproduci, reproduce, reproducir, reproducime, reproduzca, reproduzcas, "dale play a", "poneme a sonar", escuchar, "quiero escuchar", "quiero ver",
+    play: [poneme, ponme, reproducí, reproduci, reproduce, reproducir, reproducime, reproduzca,
+           reproduzcas, "quiero reproducir", "quiero que reproduzcas",
+           "podés reproducir", "podrías reproducir", "puedes reproducir",
+           "me podés reproducir", "me podrías reproducir",
+           "sería tan amable de reproducir", "serías tan amable de reproducir",
+           "sería genial que reproduzcas", "sería bueno que reproduzcas",
+           "dale play a", "poneme a sonar", escuchar, "quiero escuchar", "quiero ver",
            "abrime un video de", "abrí un video de", "abrir un video de", "poné un video de", "poneme un video de", "mostrame un video de", "quiero ver un video de",
            "abrime un tema de", "poné un tema de", "poneme un tema de", "poné una canción de", "poneme una canción de", "poné música de", "poneme música de", "poné algo de", "poneme algo de"]
     other: ["hacé clic en", "hace clic en", "hacer clic en", "dale clic a", "dale click a", "dale a", pulsá, pulsa, pulsar,
@@ -187,11 +236,61 @@ fast:
     high: ["mayor precio", "precio más alto", "más caro", "más caros", "más cara", "más caras", "de mayor a menor", "precio descendente"]
   # "La web" said as the place to search is not part of what is searched for. / "The web" as the
   # place to search.
+  # Frames that ask for a video rather than a person or an app: the subject stays after them.
   video_prefixes: ["un video de", "un video sobre", "un video acerca de", "el video de", "el video sobre",
-                   "un video que explique", "un video que muestre", "un video de youtube sobre",
-                   "un video de youtube de", "un video de youtube que explique", "algún video de",
-                   "algún video sobre", "videos de", "videos sobre", "videos acerca de", "video de", "video sobre"]
+                   "un video con", "el video con", "un video para", "el video para", "video para",
+                   "un video que explique", "el video que explique", "un video que muestre",
+                   "el video que muestre", "un video que responda", "un video que compare",
+                   "un video que conteste", "un video de youtube sobre", "un video de youtube de",
+                   "un video de youtube del", "un video de youtube con",
+                   "un video de youtube que explique", "un video de youtube que muestre",
+                   "un video de youtube que responda",
+                   "un video en youtube sobre", "un video en youtube de",
+                   "un video en youtube acerca de",
+                   "un video en youtube que explique", "un video en youtube que muestre",
+                   "un documental sobre", "un documental de", "un documental acerca de",
+                   "el documental sobre", "documental sobre", "un tutorial para",
+                   "un tutorial sobre", "un tutorial de", "el tutorial para", "tutorial para",
+                   "el tráiler de", "el trailer de",
+                   "tráiler de", "trailer de", "algún video de",
+                   "algún video sobre", "algún video que explique", "algún video que muestre",
+                   "videos de", "videos sobre", "videos acerca de", "video de", "video sobre",
+                   "un video con la", "un video en", "video que responda", "video que compare",
+                   "video con la", "el tutorial sobre", "tutorial sobre"]
+  # Nouns that name a video request; with a play site or video frame they turn a polite
+  # "ver" or "poner" into playback, never a risky action.
+  media_words: [video, videos, trailer, trailers, tráiler, documental, documentales, tutorial,
+                tutoriales]
+  # Ambiguous verbs that mean playback only when the clause names a video or the play site.
+  media_verbs: [pon, poné, pone, poner, me ponés, me pones, "me podés poner", "me podrías poner",
+                "podés poner", "podrías poner", "puedes poner", "puede poner",
+                "quiero que pongas", "sería tan amable de poner", "serías tan amable de poner",
+                "sería genial que pongas",
+                "sería bueno que pongas"]
+  # The word naming the video type at the end of a title ("Poné el tráiler de X").
+  media_suffixes: [trailer, trailers, tráiler]
+  # Trailing directives that ask to search for what was said before on a site.
+  search_suffixes: ["buscalo en", "búscalo en", "buscarlo en", "buscarla en", "busca eso en",
+                    "buscá eso en", "buscar eso en", "encontralo en", "encontrarlo en"]
   search_articles: [el, la, los, las, un, una, mi, mis]
+  indefinite_articles: [un, una]
+  search_prefixes: ["juego sobre", "juego llamado", "algo sobre", "cómics sobre", "cómics de",
+                    "historietas de", "música de", "sobre", "acerca de"]
+  search_sections: [books]
+  search_connectors: ["en", "sobre", "de", "acerca de", "del"]
+  # Question frames that introduce instructions inside a search query.
+  search_instruction_patterns: ["cómo se", "cómo puedo", "cómo hacer", "cómo hago", "cómo"]
+  search_nouns: [búsqueda, busqueda]
+  search_noun_verbs: [hacé, hace, hacer, hagas, hagamos]
+  search_noun_prefixes: [por favor, porfa, podrías, podrias, podés, podes, puedes,
+                         puede, podria, podrían, podrian, serías tan amable de,
+                         serias tan amable de, sería tan amable de, seria tan amable de,
+                         sería posible que, seria posible que, necesito que,
+                         quiero que, quisiera que, me gustaría que, me gustaria que,
+                         te pido que, le pido que]
+  # Contractions that are expanded only when matching the video prefix
+  # ("un video del ciclo" -> "el ciclo").
+  contractions: {del: [de, el], al: [a, el]}
   web_place: ["en la web", "en internet", "por internet", "en línea", "en la red"]
   play_generic: [música, "algo de música", "un poco de música", "mi música", canciones, "algo"]
   play_controls: [siguiente, anterior, próximo, próxima, proximo, proxima, este, esta, esto, eso, ese, esa, mismo, misma, todo, todos, pausa, aleatorio]
@@ -241,6 +340,32 @@ fast:
   # (data/fast.yaml: repeat.bare_scroll).
   bare_scroll_words: [scrolleá, scrollea, scrollear, scroleá, scrolea, scrolear, desplazá, desplazar]
   scroll_ways: {down: ["abajo", "hacia abajo", "para abajo"], up: ["arriba", "hacia arriba", "para arriba"]}
+  # Scroll request grammar (runtime/fast.py): optional courtesy prefix, a viewport-movement verb
+  # in voseo or infinitive, optional viewport target and amount phrases, and a direction from
+  # scroll_ways. Safe because the clause only scrolls the current viewport by an optional
+  # distance: optional words name the view or content or how far to move, never a control,
+  # field, key or destructive command.
+  scroll_patterns:
+    # Evidence: courtesy and modal phrases name no action or target.
+    prefixes: [podés, podrías, puedes, puede, podria, sería tan amable de, serias tan amable de,
+               sería muy amable de, serias muy amable de, sería tan amable, serias tan amable,
+               me ayudás, me ayudarías, necesito que, quiero que, me hacés el favor de,
+               me haces el favor de, haceme el favor de, haga el favor de,
+               tenés la amabilidad de, tenes la amabilidad de]
+    # Evidence: these verbs only move the viewport when paired with a direction; bajar and
+    # subir name the direction themselves.
+    verbs:
+      neutral: [desplazar, desplazá, desplace, desplazca, desplázate, desplazarse, desplazarte,
+                desplazarme, desplazás, mover, mové, moví, mueve, mueva, movete, moverse, movés,
+                scrollear, scrolear, scrolleá, scroleá]
+      down: [bajar, bajá, baje, bajate, bajarse, bajarme, bajás]
+      up: [subir, subí, sube, suba, subite, subirse, subirme, subís]
+    # Evidence: these nouns name the viewport or its content, not a control or input field.
+    targets: [página, pantalla, vista, contenido, documento, artículo, lista, texto]
+    # Evidence: these phrases only qualify how far to scroll ("un paso", "un poco").
+    amounts: [un poco, un poquito, un toque, un paso, dos pasos, unos pasos, una posición,
+              un tramo, un trecho, un bloque, una pantalla, una página, un montón, un poco más,
+              un toque más, más]
   # Short replies with no model (runtime/marks.py): when the whole request is one of these phrases,
   # che answers with a note on screen and nobody else is asked. {time}, {date} and {weekday} are
   # filled from this Mac's clock, in this language.
@@ -258,15 +383,152 @@ fast:
       note: "Hoy es {weekday} {date}."
     - say: ["¿qué podés hacer?", "qué podés hacer", "¿qué sabés hacer?", "¿qué puedes hacer?", "qué puedes hacer"]
       note: "Puedo abrir apps, buscar en la web, escribir y mostrarte dónde está algo en la pantalla."
+  # Composed greetings (runtime/marks.py). Safety evidence: answered only when the whole request
+  # is built from these pieces and fillers, with at least one core piece, so an action verb or
+  # target stays in the normal cascade ("hola, abrí Safari" opens Safari).
+  greeting:
+    evidence: "whole request: only greeting pieces and fillers, with at least one core piece"
+    note: "¡Hola! Todo bien, gracias. Te escucho."
+    presence_note: "Te escucho."
+    core: [opening, wellbeing, presence, social]
+    presence_group: presence
+    parts:
+      opening: [hola, buenas, buenas y santas, buenos días, buen día, buen mediodía,
+                buenas tardes, buenas noches, muy buenas, muy buenos días, saludos,
+                qué tal]
+      wellbeing: [cómo estás, cómo está, cómo andás, cómo anda, cómo andan, cómo andamos,
+                  cómo están, cómo te va, cómo le va, cómo les va, cómo va, cómo va todo,
+                  cómo va la vida, cómo te va la vida, cómo se encuentra, cómo se siente,
+                  cómo te sentís, cómo te sientes, cómo te encontrás, cómo te encuentras,
+                  cómo marcha, cómo marcha todo, cómo vamos, qué tal estás, qué tal todo,
+                  qué hacés, qué contás, qué onda, qué hay, qué hay de nuevo, todo bien]
+      presence: [estás ahí, está ahí, están ahí, seguís ahí, sigue ahí, sigues ahí,
+                 seguís por ahí, estás por ahí, está por ahí, estás allí,
+                 me escuchás, me escuchas, me oís, me oyes, me estás escuchando,
+                 me podés oír, me puedes oír, hay alguien, hay alguien ahí, alguien ahí]
+      social: [un gusto saludarte, gusto en saludarte, gusto de saludarte,
+               un gusto saludar, gusto en saludar, gusto de saludar,
+               un gusto en saludarte, un gusto en conocerte,
+               un gusto conocerte, gusto en conocerte, gusto de conocerte,
+               mucho gusto, encantado, encantada, encantado de conocerte,
+               encantada de conocerte, encantado de conocer, encantada de conocer,
+               un placer, un placer conocerte, un placer saludarte, es un placer,
+               es un placer conocerte, es un placer saludarte, es un gusto,
+               es un gusto conocerte, es un gusto saludarte, tanto tiempo]
+      courtesy: [disculpá, disculpa, disculpe, disculpen, perdón, perdona, perdonen,
+                 perdóname, disculpame, oye, oiga, oigan]
+      modifier: [hoy, ahora, todavía, vos, usted, ustedes, tú, señor, señora,
+                 a todos, todos]
   replies_format:
     time: "{hour}:{minute}"
     date: "{day} de {month}"
   weekdays: [lunes, martes, miércoles, jueves, viernes, sábado, domingo]
   months: [enero, febrero, marzo, abril, mayo, junio, julio, agosto, septiembre, octubre, noviembre, diciembre]
   # Take off the screen everything che drew or noted.
-  erase_words: ["borrá los dibujos", "borra los dibujos", "borrá las marcas", "borra las marcas",
-                "limpiá la pantalla", "limpia la pantalla", "sacá las marcas", "saca las marcas",
-                "borrá las notas", "borra las notas"]
+  erase_words: ["borrá los dibujos", "borra los dibujos", "borrar los dibujos", "borre los dibujos",
+                "borrá el dibujo", "borra el dibujo", "borrar el dibujo", "borre el dibujo",
+                "borrá las marcas", "borra las marcas", "borrar las marcas", "borre las marcas",
+                "borrá la marca", "borra la marca", "borrar la marca", "borre la marca",
+                "borrá las anotaciones", "borra las anotaciones", "borrar las anotaciones",
+                "borre las anotaciones", "borrá la anotación", "borra la anotación",
+                "borrar la anotación", "borre la anotación", "borrá los trazos", "borra los trazos",
+                "borrar los trazos", "borrá los garabatos", "borra los garabatos",
+                "borrar los garabatos", "limpiá la pantalla", "limpia la pantalla",
+                "limpiar la pantalla", "limpie la pantalla", "limpiá las anotaciones",
+                "limpia las anotaciones", "limpiar las anotaciones", "limpie las anotaciones",
+                "limpiá las marcas", "limpia las marcas", "limpiar las marcas",
+                "limpiá los dibujos", "limpia los dibujos", "limpiar los dibujos",
+                "limpiá los trazos", "limpia los trazos", "limpiar los trazos",
+                "limpiá los garabatos", "limpia los garabatos", "limpiar los garabatos",
+                "sacá las marcas", "saca las marcas", "sacar las marcas", "saque las marcas",
+                "sacá las anotaciones", "saca las anotaciones", "sacá los dibujos",
+                "saca los dibujos", "borrá las notas", "borra las notas",
+                "borrá las anotaciones de la pantalla", "borra las anotaciones de la pantalla",
+                "borrar las anotaciones de la pantalla", "borre las anotaciones de la pantalla",
+                "borrá todas las anotaciones de la pantalla",
+                "borra todas las anotaciones de la pantalla",
+                "borrar todas las anotaciones de la pantalla",
+                "borre todas las anotaciones de la pantalla", "borrá los dibujos de la pantalla",
+                "borra los dibujos de la pantalla", "borrar los dibujos de la pantalla",
+                "borre los dibujos de la pantalla", "borrá todos los dibujos de la pantalla",
+                "borra todos los dibujos de la pantalla", "borrá las marcas de la pantalla",
+                "borra las marcas de la pantalla", "borrar las marcas de la pantalla",
+                "borre las marcas de la pantalla", "borrá todas las marcas de la pantalla",
+                "borra todas las marcas de la pantalla",
+                "borrá las marcas dibujadas en la pantalla",
+                "borra las marcas dibujadas en la pantalla",
+                "borrar las marcas dibujadas en la pantalla", "borrá los trazos de la pantalla",
+                "borra los trazos de la pantalla", "borrá los garabatos de la pantalla",
+                "borra los garabatos de la pantalla", "borrar los garabatos de la pantalla",
+                "limpiá la pantalla de anotaciones", "limpia la pantalla de anotaciones",
+                "limpiar la pantalla de anotaciones", "limpie la pantalla de anotaciones",
+                "limpiá la pantalla de marcas", "limpia la pantalla de marcas",
+                "limpiá la pantalla de dibujos", "limpia la pantalla de dibujos",
+                "limpiá las anotaciones de la pantalla", "limpia las anotaciones de la pantalla",
+                "limpiar las anotaciones de la pantalla", "limpie las anotaciones de la pantalla",
+                "limpiá todas las anotaciones de la pantalla",
+                "limpia todas las anotaciones de la pantalla", "limpiá las marcas de la pantalla",
+                "limpia las marcas de la pantalla", "limpiar las marcas de la pantalla",
+                "limpie las marcas de la pantalla", "limpiá los dibujos de la pantalla",
+                "limpia los dibujos de la pantalla", "limpiá los trazos de la pantalla",
+                "limpia los trazos de la pantalla", "limpiar los trazos de la pantalla",
+                "limpiá todos los trazos de la pantalla", "limpia todos los trazos de la pantalla",
+                "limpiar todos los trazos de la pantalla", "limpie todos los trazos de la pantalla",
+                "limpiá los garabatos de la pantalla", "limpia los garabatos de la pantalla",
+                "sacá las anotaciones de la pantalla", "saca las anotaciones de la pantalla",
+                "sacá los dibujos de la pantalla", "saca los dibujos de la pantalla",
+                "sacá las marcas de la pantalla", "saca las marcas de la pantalla",
+                "sacá todas las marcas de la pantalla", "saca todas las marcas de la pantalla",
+                "podés limpiar las anotaciones de la pantalla", "podés limpiar las anotaciones",
+                "podés limpiar la pantalla", "podés limpiar la pantalla de anotaciones",
+                "podés limpiar las marcas de la pantalla",
+                "podés limpiar los dibujos de la pantalla",
+                "podés limpiar los trazos de la pantalla",
+                "podés borrar las anotaciones de la pantalla", "podés borrar las anotaciones",
+                "podés borrar las marcas de la pantalla", "podés borrar los dibujos de la pantalla",
+                "podés borrar los dibujos", "podés borrar los garabatos de la pantalla",
+                "podés sacar las marcas de la pantalla",
+                "podés sacar las anotaciones de la pantalla",
+                "podés eliminar los garabatos de la pantalla",
+                "podés borrar todas las anotaciones de la pantalla",
+                "podés limpiar todas las anotaciones de la pantalla",
+                "podrías limpiar las anotaciones de la pantalla", "podrías limpiar las anotaciones",
+                "podrías limpiar la pantalla", "podrías limpiar la pantalla de anotaciones",
+                "podrías limpiar las marcas de la pantalla",
+                "podrías limpiar los dibujos de la pantalla",
+                "podrías limpiar los trazos de la pantalla",
+                "podrías borrar las anotaciones de la pantalla", "podrías borrar las anotaciones",
+                "podrías borrar las marcas de la pantalla",
+                "podrías borrar los dibujos de la pantalla", "podrías borrar los dibujos",
+                "podrías borrar los garabatos de la pantalla",
+                "podrías sacar las marcas de la pantalla",
+                "podrías sacar las anotaciones de la pantalla",
+                "podrías eliminar los garabatos de la pantalla",
+                "podrías borrar todas las anotaciones de la pantalla",
+                "podrías limpiar todas las anotaciones de la pantalla",
+                "me podés limpiar la pantalla", "me podés limpiar las anotaciones de la pantalla",
+                "me podés borrar las anotaciones de la pantalla",
+                "me podés borrar los dibujos de la pantalla", "me podrías limpiar la pantalla",
+                "me podrías limpiar las anotaciones de la pantalla",
+                "me podrías borrar las anotaciones de la pantalla",
+                "me podrías borrar los dibujos de la pantalla",
+                "necesito que borres las marcas de la pantalla",
+                "necesito que borres las anotaciones de la pantalla",
+                "necesito que borres los dibujos de la pantalla",
+                "necesito que borres las anotaciones", "necesito que limpies la pantalla",
+                "necesito que limpies las anotaciones de la pantalla",
+                "necesito que limpies las marcas de la pantalla",
+                "necesito que saques las marcas de la pantalla",
+                "serías tan amable de limpiar las anotaciones de la pantalla",
+                "serías tan amable de limpiar las anotaciones",
+                "serías tan amable de limpiar la pantalla",
+                "serías tan amable de borrar las anotaciones de la pantalla",
+                "serías tan amable de borrar los dibujos de la pantalla",
+                "serías tan amable de limpiar las marcas de la pantalla",
+                "me harías el favor de limpiar la pantalla",
+                "me harías el favor de limpiar las anotaciones de la pantalla",
+                "me harías el favor de borrar las anotaciones de la pantalla",
+                "me harías el favor de borrar los dibujos de la pantalla"]
   # "Abrí esto", "pegalo acá": what was under the pointer when the word was said (runtime/deixis).
   # Every verb of `deeds` is also one of `verbs`, so the rules split the sentence the same way; the
   # ones of `verbs.open` open what is pointed at. A noun of `nouns` may follow the word
@@ -312,7 +574,8 @@ fast:
   # whole. Sums said aloud: worked out on this Mac, with nobody asked (runtime/mathrule.py).
   math:
     decimal: ","
-    ask: ["cuánto es", "cuánto da", "cuánto son", calculá, calculame, calcular, "hacé la cuenta", "hacé la cuenta de", "decime cuánto es", "decime cuánto da"]
+    ask: ["cuánto es", "cuánto da", "cuánto son", calculá, calcula, calculame, calcular,
+          "hacé la cuenta", "hacé la cuenta de", "decime cuánto es", "decime cuánto da"]
     in_app: ["en la calculadora", "con la calculadora"]
     ops:
       "+": [más]
@@ -320,10 +583,23 @@ fast:
       "*": [por, "multiplicado por"]
       "/": ["dividido por", "dividido entre", dividido, sobre]
     verbs:
-      "+": {say: [sumá, sumar, sumame, sumale], join: [más, y, con]}
-      "-": {say: [restá, restar, restame], join: [menos]}
-      "*": {say: [multiplicá, multiplicar, multiplicame], join: [por, y]}
-      "/": {say: [dividí, dividir, dividime], join: [por, entre, sobre]}
+      "+": {say: [sumá, suma, sumar, sumes, sumame, sumale], join: [más, y, con]}
+      "-": {say: [restá, resta, restar, restes, restame, restale], join: [menos]}
+      "*": {say: [multiplicá, multiplica, multiplicar, multipliques, multiplicame], join: [por, y]}
+      "/": {say: [dividí, divide, dividir, dividas, dividime], join: [por, entre, sobre]}
+    articles: [el, la, los, las, un, una]
+    # Only close a complete sum ("2 más 2 es 4", "2 más 2 da 4"), naming no other action.
+    tail: [es, son, da, dan, "en total"]
+    # Politeness or framing phrases before the sum: none names another action, so removing
+    # them cannot turn a different request into a calculation.
+    lead_in: ["podría", "podrías", "me podrías", "me podría", "decirme", "decime", "decir",
+              "me decís", "necesito que", "necesito saber", "quiero saber", "quisiera saber",
+              "me harías", "me ayudarías", "me ayudás a", "ayudame a", "favor de", "resultado de",
+              "resolver", "serías tan amable de", "tendrías la amabilidad de"]
+    percent:
+      markers: ["%", "por ciento", porciento]
+      of: [de, del]
+    squares: ["al cuadrado", "elevado al cuadrado", "elevada al cuadrado"]
     names: {"+": "más", "-": "menos", "*": "por", "/": "dividido"}
     say: "{expression} es {result}"
   # Places that stay where they are: where a request that names one ended is remembered (on this Mac)
@@ -346,6 +622,31 @@ fast:
   # Generic head nouns that sit between the verb and the name ("la app de notas",
   # "el sitio de YouTube").
   app_words: [app, aplicación, página, sitio]
+  # Home-page descriptors. They are only removed from an open target and never select one;
+  # the remaining words still have to match an installed app, folder or known site.
+  page_words: ["página principal", "página de inicio", portada]
+  # Request and place qualifiers that do not name a target ("Abrime Maps para mí",
+  # "Twitch en el navegador"). They are safe to strip: the closed-set lookup still decides.
+  target_noise: ["para mí", "en el navegador", "en un navegador", "en este navegador",
+                 "en la computadora", "en esta computadora", "abierta en la computadora", ahora]
+  # Core open verbs a polite or modal prefix may wrap ("¿Podés lanzar Messages?"). The prefix
+  # only removes the request wrapper; the action verb and the closed-set target still decide,
+  # and motion or show verbs are not wrapped.
+  open_actions: [abrir, abrirme, abrirías, abras, abra, abre, abrí, abrime, ábreme, abrilo, abrila,
+                 lanzar, lanzá, lanza, lanzame, lanzalo, lanzala, lances, lance,
+                 iniciar, iniciá, inicia, inicies, inicie]
+  open_prefixes: [quiero, quiero que, quisiera, quisiera que, necesito, necesito que,
+                  me gustaría, me gustaria, me gustaría que, me gustaria que,
+                  le pido que, te pido que, por favor, porfa,
+                  podés, podes, puedes, podrías, podrias, podría, podria, podemos, puede, pueden,
+                  me, serías tan amable de, serias tan amable de, sería tan amable de,
+                  seria tan amable de, sería posible, seria posible,
+                  sería posible que, seria posible que]
+  # "Quiero la página de inicio de Netflix abierta": a want phrase with an open-state word
+  # asks to open the named target. It resolves through the closed-set lookup, and an
+  # unresolved clause keeps the usual no-verb intent.
+  want_words: [quiero, quisiera, necesito, necesitamos, queremos, me gustaría, me gustaria]
+  open_state_words: [abierta, abierto, abiertas, abiertos]
   # Particles that join a search verb to the site it names ("buscá en YouTube").
   search_particles: [en]
   # A dictated domain is written as words ("youtube punto com").

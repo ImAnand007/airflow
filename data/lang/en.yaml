@@ -58,7 +58,10 @@ fast:
     until
   ]
   conjunctions: ["and", "and then", "then"]
-  fillers: [hey, please, uh, um, ok, okay]
+  # Polite or discourse words before the request: they carry no action of their own.
+  fillers: [hey, please, uh, um, ok, okay, "come on", "go ahead", "go ahead and",
+            "do me a favor", "do me a favor and", "do me a favour", "do me a favour and",
+            "if you do not mind", "if you don't mind", "when you have a moment", "for me", "for us"]
   # Equivalent phrases for recall (runtime/plancache.py): a request that says the same thing with
   # one of these phrases is the same key as its plain form.
   recall_equivalents:
@@ -110,14 +113,53 @@ fast:
     # target is clean afterwards ("can you open Notes" -> Notes).
     open: [open, open up, launch, start, show me, show, go to, take me to, bring up, pull up,
            can you open, could you open, would you open, can you show me, do you mind opening,
-           i want to open, i want to see, i need to see, i'd like to open, i wanna see, let's go to]
-    search: [search for, search, look up, look for, google, find,
-             "i want to search for", "i want to find", "i would like to find", "can you find",
-             "could you find", "can you search for", "could you search for", "can you search",
-             "could you search", "can you look up", "could you look up", "please look for"]
+           would you mind opening, i want to open, i want to see, i need to see, i'd like to open, i wanna see,
+           let's go to]
+    search: [search for, search, searching, "searching for", look up, looking up, look for,
+             looking for, google, googling, find, finding, "find me", "find us",
+             "i want to search for", "i want to search", "i want to find", "i want to look up",
+             "i would like to find", "i would like to search for", "i would like to search",
+             "i would like to look up", "i'd like to find", "i'd like to search",
+             "i'd like to search for", "i'd like to look up",
+             "i would love to find", "i'd love to find", "i need to find", "i need to search",
+             "i need to search for", "i need to look up", "let's find", "let's search for",
+             "let's search", "let's look up", "how about finding", "how about searching",
+             "how about searching for", "how about looking up",
+             "can you find", "could you find", "would you find", "can you find me",
+             "could you find me", "would you find me", "can you search for", "could you search for",
+             "can you search", "could you search", "would you search", "can you look up",
+             "could you look up", "can you please search", "can you please search for",
+             "could you please search", "could you please search for", "can you please find",
+             "could you please find", "would you mind searching", "would you mind finding",
+             "would you kindly search", "would you be so kind as to search",
+             "would it be possible to search", "would it be possible for you to search",
+             "i would like you to search", "i would like you to search for",
+             "i would like you to find", "i want you to search", "i want you to search for",
+             "i want you to find", "i want you to run a search", "i need you to search",
+             "i need you to search for", "i need you to find", "i need you to run a search",
+             "i'd like you to search", "i'd like you to search for", "i'd like you to find",
+             "can you help me find", "could you help me find", "can you help me search",
+             "could you help me search", "can you help me search for",
+             "could you help me search for", "can you help me look up",
+             "could you help me look up", "help me find", "help me search",
+             "help me search for", "help me look up", "do a search", "run a search",
+             "make a search", "perform a search", "please look for"]
     ask: ["tell me", "let me know", "i want to know", "i need to know", "can you tell me", "read it to me", "read it out", "what is", "what's", "what are", "what does", "which is", "who is", "where is", "how much is", "how many", summarize, summarise, translate, explain, "find out", "read me", "read out"]
-    play: [play, "play me", "put on", "listen to", "i want to listen to", "i want to watch", "open a video of", "open a video by", "show me a video of", "show me a video by",
-           "put on a video of", "play a video of", "play a video by", "play a song by", "play some", "play something by", "put on some"]
+    play: [play, "play me", "put on", "listen to", "i want to listen to", "i want to watch",
+           "i want to play", "i would like to play", "i'd like to play", "i wanna play",
+           "i want you to play", "i would like you to play", "i need you to play",
+           "i want you to put on", "i would like you to put on", "let's play", "let's put on",
+           "can you play", "could you play", "would you play", "will you play",
+           "can you play me", "could you play me", "would you play me",
+           "can you please play", "could you please play", "would you please play",
+           "can you put on", "could you put on", "would you put on", "will you put on",
+           "would you mind playing", "would you mind putting on",
+           "would you be so kind as to play", "would you be so kind as to put on",
+           "it would be great if you played", "it would be great if you play",
+           "it would be nice if you played", "would be great if you played",
+           "open a video of", "open a video by", "show me a video of", "show me a video by",
+           "put on a video of", "play a video of", "play a video by", "play a song by",
+           "play some", "play something by", "put on some"]
     other: [draw, sketch, diagram, type, write, close, send, delete, create, make, turn, switch, select, copy, paste, save,
             add, click, press, pause, mute, set, change, enable, disable, put,
             calculate, compute, subtract, multiply, divide, show, check, uncheck, tick, tap, choose, pick, start, stop, download, share, rename, duplicate, export, import, print, undo, redo, refresh, reload, sort, filter, toggle, remove, insert, edit, move, resize]
@@ -165,12 +207,55 @@ fast:
     high: ["highest price", "highest prices", "high to low", "most expensive", "price descending"]
   # "La web" said as the place to search is not part of what is searched for. / "The web" as the
   # place to search.
+  # Frames that ask for a video rather than for a person or an app: the subject stays after them.
   video_prefixes: ["a video of", "a video about", "a video by", "a video on", "the video of", "the video about",
-                   "a video explaining", "a video showing", "a video that explains", "a video that shows",
-                   "a youtube video about", "a youtube video of", "me a video explaining",
+                   "the video on", "a video with", "the video with", "a video for", "the video for",
+                   "a video answering", "a video featuring",
+                   "a video comparing", "a video that explains", "a video that shows",
+                   "a video that compares", "a video that answers", "a video that features",
+                   "a video explaining", "a video showing",
+                   "a video on youtube about", "a video on youtube of", "the video on youtube about",
+                   "a youtube video about", "a youtube video of", "a youtube video explaining",
+                   "me a video explaining", "me a video showing", "me a video about", "me a video of",
+                   "me a video by", "me a video on", "me a video with",
+                   "a documentary about", "a documentary on", "a documentary of",
+                   "the documentary about", "documentary about", "a tutorial on", "a tutorial about",
+                   "a tutorial for", "the tutorial on", "tutorial on", "the trailer for",
+                   "the trailer of", "trailer for", "trailer of",
                    "videos of", "videos about", "videos by", "videos on", "video of", "video about",
-                   "me a video of", "me a video about", "me a video by", "me a video on"]
+                   "video on youtube about",
+                   "a video with the", "video with the", "video answering", "video comparing",
+                   "video that compares", "video featuring", "video for", "tutorial for"]
+  # Nouns that name a video request; with a play site or video frame they turn a polite
+  # "see" or "put" into playback, never a destructive action.
+  media_words: [video, videos, trailer, trailers, documentary, documentaries, tutorial, tutorials]
+  # Ambiguous verbs that mean playback only when the clause names a video or the play site.
+  media_verbs: [put]
+  # A word naming the media kind at the end of a playback title ("Play the X trailer").
+  media_suffixes: [trailer, trailers]
+  # Trailing directives that ask for the preceding question as a video search on a site.
+  search_suffixes: ["look it up on", "look it up in", "search for it on", "search for a video on",
+                    "search it on", "find it on", "find a video on"]
   search_articles: [the, a, an, my]
+  indefinite_articles: [a, an]
+  search_prefixes: ["game about", "game called", "comics about", "music by", "about"]
+  search_sections: [books]
+  search_connectors: ["on", "for", "about", "of"]
+  # Question frames that introduce how-to instructions inside a search query.
+  search_instruction_patterns: ["how to", "how do i", "how can i", "how do you", "how can you",
+                                "how should i", "how would i", "how does one"]
+  search_nouns: [search]
+  search_noun_verbs: [do, run, make, perform]
+  search_noun_prefixes: [would you kindly, could you kindly, would you please,
+                         could you please, can you please, would you, could you,
+                         can you, will you, please, kindly, go ahead and, go ahead,
+                         i would like you to, i'd like you to, i want you to,
+                         i need you to, i would like to, i'd like to, i want to,
+                         i need to, would you mind, do you mind,
+                         would you be so kind as to, would you be so kind to,
+                         would you be kind enough to, would it be possible to,
+                         would it be possible for you to, could you be so kind as to]
+  contractions: {}
   web_place: ["the web for", "the internet for", "on the web", "on the internet", "online", "online for"]
   play_generic: [music, "some music", "my music", songs, something]
   play_controls: [next, previous, last, this, that, it, again, all, shuffle, everything]
@@ -213,6 +298,26 @@ fast:
   # (data/fast.yaml: repeat.bare_scroll).
   bare_scroll_words: [scroll, scrolling, "scroll the page"]
   scroll_ways: {down: ["down", "downwards", "further down"], up: ["up", "upwards", "back up"]}
+  # Scroll request grammar (runtime/fast.py): optional courtesy prefix, a viewport-movement verb,
+  # optional viewport target and amount phrases, and a direction from scroll_ways. Safe because
+  # the clause only scrolls the current viewport by an optional distance: optional words name
+  # the view, page or content or how far to move, never a control, field or destructive command.
+  scroll_patterns:
+    # Evidence: courtesy and modal phrases name no action or target.
+    prefixes: [can you, could you, would you, will you, would you kindly, could you kindly,
+               would you mind, do you mind, go ahead, go ahead and, kindly, i want you to,
+               i would like you to, would you be so kind as to, would it be possible to]
+    # Evidence: these verbs only move the viewport when paired with a direction from scroll_ways.
+    verbs:
+      neutral: [scroll, scrolling, move, moving, go, page]
+      down: []
+      up: []
+    # Evidence: these nouns name the viewport or its content, not a control or input field.
+    targets: [page, screen, view, content, document, article, list, feed, text]
+    # Evidence: these phrases only qualify how far to scroll ("one step", "a bit").
+    amounts: [a bit, a little, a little bit, a tad, a touch, a step, one step, two steps,
+              a few steps, a notch, one notch, an increment, one increment, a screen, one screen,
+              a page, one page, a bit more, a little more, some more, more]
   # Short replies with no model (runtime/marks.py): when the whole request is one of these
   # phrases, che answers with a note on screen and nobody else is asked. {time}, {date} and
   # {weekday} are filled from this Mac's clock, in this language.
@@ -229,14 +334,139 @@ fast:
       note: "Today is {weekday} {date}."
     - say: ["what can you do", "what can i ask you", "what do you do"]
       note: "I can open apps, search the web, write, and show you where something is on screen."
+  # Composed greetings (runtime/marks.py). Safety evidence: answered only when the whole request
+  # is built from these pieces and fillers, with at least one core piece; an action verb or
+  # target keeps the normal cascade ("good morning, open Safari" opens Safari).
+  greeting:
+    evidence: "whole request: only greeting pieces and fillers, with at least one core piece"
+    note: "I'm here and ready to help."
+    presence_note: "I'm listening."
+    core: [opening, wellbeing, presence, social]
+    presence_group: presence
+    parts:
+      opening: [hello, hi, hiya, howdy, greetings, good morning, good afternoon,
+                good evening, good day, good night, morning, afternoon, evening]
+      wellbeing: [how are you, how are you doing, how are things, how are things going,
+                  how is it going, "how's it going", hows it going, how is everything,
+                  "how's everything", how is everything going, "how's everything going",
+                  "how's everyone doing", how is everyone doing,
+                  how is your day, "how's your day", how is your day going,
+                  "how's your day going", how have you been, how are you feeling,
+                  how do you do, how goes it, how is life, "how's life",
+                  "what's up", whats up, what is up, "what's new", whats new,
+                  "what's going on", whats going on, what is going on,
+                  everything good, everything okay, everything ok, all good,
+                  all okay, all ok, you good]
+      presence: [are you there, are you still there, are you here,
+                 are you still here, you there, you still there, still there,
+                 is anyone there, is anybody there, is someone there,
+                 is anyone still there, is anybody still there,
+                 anyone there, anybody there, can you hear me, can you hear,
+                 can you still hear me, do you still hear me, do you hear me,
+                 are you listening, are you still listening, you listening,
+                 are you awake, still with me, are you with me, you with me]
+      social: [nice to meet you, nice meeting you, pleased to meet you,
+               glad to meet you, good to meet you, great to meet you,
+               nice to see you, good to see you, great to see you,
+               glad to see you, "it's nice to meet you", it is nice to meet you,
+               "it's good to see you", it is good to see you,
+               nice talking to you, good talking to you, great talking to you,
+               long time no see]
+      courtesy: [excuse me, pardon me, sorry]
+      modifier: [today, now, "to you", there, everyone, everybody, all, too]
   replies_format:
     time: "{hour}:{minute}"
     date: "{month} {day}"
   weekdays: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday]
   months: [January, February, March, April, May, June, July, August, September, October, November, December]
   # Take off the screen everything che drew or noted.
-  erase_words: ["clear the drawings", "clear the screen marks", "clear the marks", "erase the drawings",
-                "erase the marks", "clear the screen"]
+  erase_words: ["clear the drawings", "clear the screen marks", "clear the marks",
+                "erase the drawings", "erase the marks", "clear the screen", "clear the drawing",
+                "erase the drawing", "clear the annotation", "clear the annotations",
+                "erase the annotation", "erase the annotations", "clear the strokes",
+                "erase the strokes", "clear the stroke", "erase the stroke", "clear the scribbles",
+                "erase the scribbles", "clear the scribble", "erase the scribble",
+                "clear the overlay", "erase the overlay", "clear the overlay annotations",
+                "erase the overlay annotations", "clear the overlay marks",
+                "erase the overlay marks", "clear all the annotations", "erase all the annotations",
+                "clear all the marks", "erase all the marks", "clear all the drawings",
+                "erase all the drawings", "clear all the strokes", "erase all the strokes",
+                "clear all the scribbles", "erase all the scribbles",
+                "clear all the annotations on the screen",
+                "erase all the annotations on the screen", "clear all the marks on the screen",
+                "erase all the marks on the screen", "clear all the drawings on the screen",
+                "erase all the drawings on the screen", "clear all the strokes on the screen",
+                "erase all the strokes on the screen", "clear the screen annotations",
+                "erase the screen annotations", "clear the screen drawings",
+                "erase the screen drawings", "clear the annotations on the screen",
+                "erase the annotations on the screen", "clear the annotations from the screen",
+                "erase the annotations from the screen", "clear the annotations off the screen",
+                "erase the annotations off the screen", "clear the drawings on the screen",
+                "erase the drawings on the screen", "clear the drawings from the screen",
+                "erase the drawings from the screen", "clear the drawings off the screen",
+                "erase the drawings off the screen", "clear the marks on the screen",
+                "erase the marks on the screen", "clear the marks from the screen",
+                "erase the marks from the screen", "clear the marks off the screen",
+                "erase the marks off the screen", "clear the strokes on the screen",
+                "erase the strokes on the screen", "clear the strokes from the screen",
+                "erase the strokes from the screen", "clear the scribbles on the screen",
+                "erase the scribbles on the screen", "clear the scribbles from the screen",
+                "erase the scribbles from the screen", "clear the marks drawn on the screen",
+                "erase the marks drawn on the screen", "clear the annotations drawn on the screen",
+                "erase the annotations drawn on the screen", "wipe the annotations off the screen",
+                "wipe the marks off the screen", "wipe the drawings off the screen",
+                "wipe the scribbles off the screen", "wipe the strokes off the screen",
+                "wipe all the annotations off the screen", "wipe all the marks off the screen",
+                "wipe all the strokes from the screen", "wipe all the strokes off the screen",
+                "wipe all the scribbles from the screen", "could you clear the screen annotations",
+                "could you clear the annotations", "could you clear the annotations on the screen",
+                "could you clear the annotations from the screen", "could you clear the drawings",
+                "could you clear the drawings from the screen", "could you clear the marks",
+                "could you clear the marks on the screen", "could you erase the annotations",
+                "could you erase the annotations on the screen", "could you erase the marks",
+                "could you erase the marks on the screen", "could you clear the screen",
+                "can you clear the screen annotations", "can you clear the annotations",
+                "can you clear the annotations on the screen",
+                "can you clear the drawings from the screen",
+                "can you erase the marks on the screen", "can you erase the annotations",
+                "can you clear the screen", "would you clear the annotations",
+                "would you clear the annotations on the screen",
+                "would you clear the annotations from the screen",
+                "would you clear the screen annotations",
+                "would you erase the annotations on the screen",
+                "would you erase the marks on the screen", "would you kindly clear the annotations",
+                "would you kindly clear the annotations from the screen",
+                "would you kindly clear the annotations on the screen",
+                "would you kindly clear the screen annotations",
+                "would you kindly erase the annotations",
+                "would you kindly erase the marks on the screen",
+                "could you please clear the annotations", "could you please erase the annotations",
+                "could you please clear the annotations on the screen",
+                "could you please clear the screen annotations",
+                "would you please clear the annotations", "would you please erase the annotations",
+                "would you please clear the annotations from the screen",
+                "would you please clear the screen annotations",
+                "can you please clear the annotations",
+                "can you please erase the marks on the screen",
+                "i need you to erase the marks on the screen",
+                "i need you to erase the annotations on the screen",
+                "i need you to clear the annotations on the screen",
+                "i need you to clear the annotations",
+                "i need you to clear the drawings from the screen",
+                "i need you to erase the drawings", "i need you to clear the marks on the screen",
+                "i need you to clear the screen",
+                "could you clear all the annotations on the screen",
+                "could you erase all the annotations on the screen",
+                "can you clear all the annotations on the screen",
+                "can you erase all the annotations on the screen",
+                "would you clear all the annotations on the screen",
+                "would you erase all the annotations on the screen",
+                "would you kindly erase all the annotations on the screen",
+                "could you please erase all the annotations on the screen",
+                "would you please erase all the annotations on the screen",
+                "can you please erase all the annotations on the screen",
+                "i need you to erase all the annotations on the screen",
+                "could you remove the scribbles from the screen"]
   # "Open this", "paste it here": what was under the pointer when the word was said (runtime/deixis).
   # Every verb of `deeds` is also one of `verbs`, so the rules split the sentence the same way; the
   # verbs of `verbs.open` open what is pointed at. A noun of `nouns` may follow the word ("this
@@ -275,7 +505,8 @@ fast:
   # Sums said aloud: worked out on this Mac, with nobody asked (runtime/mathrule.py).
   math:
     decimal: "."
-    ask: ["what is", "what's", "how much is", calculate, compute, "tell me what is"]
+    ask: ["what is", "what's", "what are", "what does", "how much is", "how much does", "how much are",
+          calculate, compute, "tell me what is"]
     in_app: ["in the calculator", "on the calculator", "with the calculator"]
     ops:
       "+": [plus]
@@ -283,10 +514,22 @@ fast:
       "*": [times, "multiplied by"]
       "/": ["divided by", over]
     verbs:
-      "+": {say: [add, sum], join: [plus, and, to]}
-      "-": {say: [subtract], join: [minus]}
-      "*": {say: [multiply], join: [by, times, and]}
-      "/": {say: [divide], join: [by, over]}
+      "+": {say: [add, adds, adding, sum, sum up], join: [plus, and, to]}
+      "-": {say: [subtract, subtracts, subtracting], join: [minus]}
+      "*": {say: [multiply, multiplies, multiplying], join: [by, times, and]}
+      "/": {say: [divide, divides, dividing], join: [by, over]}
+    articles: [the]
+    # Words that only close a question about a sum that is already complete ("what 2 times 3 gives").
+    tail: [is, are, give, gives, equals, equal, makes, make, "in total", altogether]
+    # Politeness or framing before the sum: none of these phrases names an action, so stripping
+    # them cannot turn a request for something else into a calculation.
+    lead_in: ["can you", "could you", "would you", "will you", "tell me", "what", "what's",
+              "help me", "work out", "i need you to", "i need to know", "i want to know",
+              "i would like to know", "i'd like to know", "do me the favor of", "result of"]
+    percent:
+      markers: ["%", percent, "per cent"]
+      of: [of]
+    squares: [squared, "to the second power", "to the power of two", "to the power of 2"]
     names: {"+": "plus", "-": "minus", "*": "times", "/": "divided by"}
     say: "{expression} is {result}"
   # Places that stay where they are: where a request that names one ended is remembered (on this Mac)
@@ -304,6 +547,30 @@ fast:
   folder_words: [folder, directory]
   # Generic head nouns that sit between the verb and the name ("the Notes app", "the YouTube page").
   app_words: [app, application, page, site, website]
+  # Generic home-page descriptors. They are only removed from an open target and never select
+  # one; the remaining words still have to match an installed app, folder or known site.
+  page_words: ["home page", homepage, "main page", main]
+  # Request and place qualifiers ("Open Maps for me", "open Twitch in the browser") that do
+  # not name a target. They are safe to strip for the same reason: the closed-set lookup
+  # still decides the action, and a phrase that only names a place stays on the slow path.
+  target_noise: ["for me", "in the browser", "in a browser", "in this browser",
+                 "on the computer", "open on the computer", now]
+  # Core open verbs a polite or modal prefix may wrap ("Could you please launch Notes"). The
+  # prefix only removes the request wrapper; the action verb and the closed-set target still
+  # decide, and motion or screen verbs are not wrapped.
+  open_actions: [open, "open up", launch, start, opening]
+  open_prefixes: [can you, could you, would you, will you, please,
+                  i want to, i'd like to, i would like to, i need to,
+                  i want you to, i need you to, i'd like you to, i would like you to,
+                  would you mind, do you mind,
+                  would you be so kind as to, would you be so kind to,
+                  would you be kind enough to, would it be possible to,
+                  would it be possible for you to, could you be so kind as to]
+  # "I want the Netflix home page open": a want phrase with an open-state word asks to open
+  # the named target. It resolves through the same closed-set lookup, and an unresolved
+  # clause keeps the usual no-verb intent.
+  want_words: [i want, i'd like, i would like, we want]
+  open_state_words: [open, opened]
   # Particles that join a search verb to the site it names ("search on GitHub for whisper").
   # `on` is quoted: YAML 1.1 would otherwise read the bare word as the boolean true.
   search_particles: ["on", "for"]

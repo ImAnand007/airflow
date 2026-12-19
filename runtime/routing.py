@@ -26,7 +26,9 @@ class Request:
 
 @dataclass(frozen=True)
 class Phrases:
+    polite: tuple[tuple[str, ...], ...]
     press: tuple[tuple[str, ...], ...]
+    press_with_button: tuple[tuple[str, ...], ...]
     button: frozenset[str]
     close: frozenset[str]
     close_labels: frozenset[str]
@@ -44,7 +46,8 @@ class Phrases:
 
     def request(self, words: tuple[str, ...]) -> Request | None:
         """Resolve an explicit button name, leaving longer requests to the ordinary rules."""
-        verb = next((prefix for prefix in self.press if words[:len(prefix)] == prefix), ())
+        words = self._without_polite(words)
+        verb = self._press_verb(words)
         subject = words[len(verb):]
         if verb and " ".join(subject) in self.same:
             return Request(Target.PREVIOUS, frozenset())
@@ -63,6 +66,35 @@ class Phrases:
             return None
         return Request(Target.NAMED, frozenset({name}))
 
+    def press_prefix(self, words: tuple[str, ...]) -> tuple[str, ...]:
+        """The longest press verb opening these words, including one that needs a button noun."""
+        prefixes = [prefix for prefix in (*self.press, *self.press_with_button) if words[:len(prefix)] == prefix]
+        return max(prefixes, key=len, default=())
+
+    def _without_polite(self, words: tuple[str, ...]) -> tuple[str, ...]:
+        while words:
+            phrase = next((prefix for prefix in self.polite if words[:len(prefix)] == prefix), ())
+            if not phrase:
+                break
+            words = words[len(phrase):]
+
+        return words
+
+    def _press_verb(self, words: tuple[str, ...]) -> tuple[str, ...]:
+        explicit = next((prefix for prefix in self.press if words[:len(prefix)] == prefix), ())
+        if explicit:
+            return explicit
+
+        for prefix in self.press_with_button:
+            rest = words[len(prefix):]
+            if words[:len(prefix)] == prefix and self._has_button_evidence(rest):
+                return prefix
+
+        return ()
+
+    def _has_button_evidence(self, rest: tuple[str, ...]) -> bool:
+        return bool(rest) and (rest[0] in self.button or rest[-1] in self.button)
+
 
 def _words(section: object, key: str) -> frozenset[str]:
     if not isinstance(section, dict):
@@ -73,6 +105,11 @@ def _words(section: object, key: str) -> frozenset[str]:
     return frozenset(fold(word) for word in phrases)
 
 
+def _phrases(section: object, key: str) -> tuple[tuple[str, ...], ...]:
+    phrases = (tuple(word.split()) for word in _words(section, key))
+    return tuple(sorted(phrases, key=len, reverse=True))
+
+
 @lru_cache(maxsize=None)
 def phrases(code: str) -> Phrases:
     """Load spoken phrases in one language and visible labels in all UI languages."""
@@ -80,12 +117,13 @@ def phrases(code: str) -> Phrases:
         packs = yaml.safe_load(stream)
 
     pack = packs.get(code, {})
-    press = (tuple(phrase.split()) for phrase in _words(pack, "press"))
     close_labels = frozenset.union(*(_words(other, "close_labels") for other in packs.values()))
     play_labels = frozenset.union(*(_words(other, "play_labels") for other in packs.values()))
 
     return Phrases(
-        tuple(sorted(press, key=len, reverse=True)),
+        _phrases(pack, "polite"),
+        _phrases(pack, "press"),
+        _phrases(pack, "press_with_button"),
         _words(pack, "button"),
         _words(pack, "close"),
         close_labels,

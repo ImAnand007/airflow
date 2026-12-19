@@ -2,7 +2,11 @@ en:
   game: >-
     (?:please )?play (?:2048|(?:a (?:full )?game of )?chess(?: as (?:black|white))?)(?: to the
     end)?(?: please)?
+  # Polite openers only soften a request; they never name a button by themselves.
+  polite: [please, "can you", "could you", "would you", "will you", "do you mind", "would you mind"]
   press: [click, "click on", press, tap, "tap on"]
+  # Idiomatic hit is a press request only when an explicit button noun names the control.
+  press_with_button: [hit]
   button: [button]
   close: [x, cross, close, "close dialog", "close popup", "close modal", "close window"]
   close_labels: [close, "close dialog", "close popup", "close modal", "close window", x, ×, ✕]
@@ -14,27 +18,44 @@ es:
   game: >-
     (?:che )?(?:juga|jugar|juega) (?:al? )?(?:2048|(?:una partida de )?ajedrez(?: con
     (?:negras|blancas))?)(?: hasta el final)?(?: por favor)?
+  # Polite openers only soften a request; they never name a button by themselves.
+  polite: ["por favor", podés, podrías, puedes, puede, podría,
+           "me podés", "me podrías", "me puedes"]
   press:
     - tocá
     - tocar
+    - toque
     - apretá
-    - apretar
     - aprieta
+    - apriete
+    - apretar
     - presioná
+    - presione
     - presionar
     - pulsá
+    - pulse
     - pulsar
     - cliqueá
     - clickeá
     - clic
     - hacé clic
+    - haz clic
+    - haga clic
     - hacer clic
     - hacé clic en
+    - haz clic en
+    - haga clic en
     - hacer clic en
     - hacé click
+    - haz click
+    - haga click
     - hacer click
     - hacé click en
+    - haz click en
+    - haga click en
     - hacer click en
+  # Dale a / dale al is a press request only when an explicit button noun names the control.
+  press_with_button: ["dale al", "dale a"]
   button: [botón]
   close:
     - x
@@ -49,7 +70,7 @@ es:
     - cerrá ventana emergente
     - cerrar ventana emergente
   close_labels: [cerrar, "cerrar diálogo", "cerrar ventana", "cerrar ventana emergente", x, ×, ✕]
-  play: [play, jugar, "dale play"]
+  play: [play, jugar, jugá, juega, reproducir, reproducí, reproduce, reproduzca, reproduzcas, "dale play"]
   play_labels: [jugar, reproducir]
   same: [mismo, "mismo botón", "otra vez ese", "otra vez ese botón"]
   fullscreen: ["poné pantalla completa", "poner pantalla completa", "pon pantalla completa"]

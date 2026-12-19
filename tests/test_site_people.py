@@ -48,8 +48,8 @@ def test_the_site_in_front_is_where_the_profile_is():
 
 
 def test_a_private_site_never_gets_this_rule():
-    assert steps("buscame el perfil de Messi en WhatsApp") == [
-        (READY, 'open_url "https://www.google.com/search?q=perfil+de+Messi+en+WhatsApp"', 0)]
+    """A profile lookup on a private site fails closed to the brain: it is never sent to a public search."""
+    assert steps("buscame el perfil de Messi en WhatsApp") == [(BRAIN, None, 0)]
     assert steps("buscame el perfil de Messi", site="https://web.whatsapp.com") == [(BRAIN, None, 0)]
 
 

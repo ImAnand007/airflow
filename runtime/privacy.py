@@ -1,17 +1,15 @@
 from __future__ import annotations
 
 import re
-import urllib.parse
 from functools import cache
 from pathlib import Path
 
 import yaml
 
-from . import lang, preferences
+from . import hosts, lang, preferences
 from .axtree import Snapshot
 
 _BUNDLE = re.compile(r"^[a-z0-9-]+(?:\.[a-z0-9-]+)+$")
-_SITE_LABEL = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
 
 
 def normalize(kind: str, value: str) -> str:
@@ -22,9 +20,7 @@ def normalize(kind: str, value: str) -> str:
             raise ValueError("an app is a bundle id such as com.example.app")
         return text
     if kind == "site":
-        if _is_host(text):
-            return text
-        raise ValueError("a site is a host name such as example.com")
+        return _normalized_site(text)
     raise ValueError(f"kind must be app or site, not {kind!r}")
 
 
@@ -33,8 +29,7 @@ def matches(bundle_id: str | None, url: str | None) -> bool:
     preferences_now = preferences.current()
     if (bundle_id or "").lower() in preferences_now.private_apps:
         return True
-    host = _host(url)
-    return bool(host) and any(host == site or host.endswith("." + site) for site in preferences_now.private_sites)
+    return hosts.is_private_url(url, preferences_now.private_sites)
 
 
 def is_private(url: str | None, bundle_id: str | None) -> bool:
@@ -83,15 +78,11 @@ def targets_shown() -> bool:
     return preferences.show_targets(True)
 
 
-def _host(url: str | None) -> str:
-    if not url:
-        return ""
-    host = urllib.parse.urlparse(url if "://" in url else "https://" + url).hostname or ""
-    host = host.lower()
-    return host[4:] if host.startswith("www.") else host
-
-
-def _is_host(text: str) -> bool:
-    if not text or len(text) > 253 or "." not in text:
-        return False
-    return all(_SITE_LABEL.fullmatch(label) for label in text.split("."))
+def _normalized_site(text: str) -> str:
+    try:
+        host = hosts.canonical_host(text)
+    except ValueError as error:
+        raise ValueError("a site is a host name such as example.com") from error
+    if "." not in host:
+        raise ValueError("a site is a host name such as example.com")
+    return host

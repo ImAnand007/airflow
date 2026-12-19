@@ -4,7 +4,43 @@ policy:
 languages:
   en:
     profile: 'linkedin|profile|experience'
-    workplace: '(?:where do i (?:currently )?work|who (?:do i work for|is my (?:current )?employer))'
+    # Safety: fullmatch over the whole normalized request, read-only from profile evidence, no actions.
+    workplace: >-
+      (?x)
+      (?:
+        (?:hey|hi|hello|ok|okay|um|uh|so|well|sorry|excuse\s+me|pardon\s+me|please)\s+
+      )*
+      (?:
+        (?:could|can|would|will|do)\s+you\s+(?:please\s+)?
+          (?:tell\s+me|remind\s+me|let\s+me\s+know)(?:\s+please)?
+        | (?:would|do)\s+you\s+mind\s+(?:telling|letting)\s+me
+        | do\s+you\s+know
+        | (?:please\s+)?(?:tell|remind)\s+me
+        | let\s+me\s+know
+        | i\s+(?:want|need|would\s+like|d\s+like)\s+to\s+know
+      )?\s*
+      (?:
+        where\s+(?:do\s+i|i)\s+(?:currently\s+)?work(?:\s+at)?
+        | where\s+(?:am\s+i|i\s+am|i\s+m)\s+(?:currently\s+)?working(?:\s+at)?
+        | where\s+(?:am\s+i|i\s+am|i\s+m)\s+employed(?:\s+at)?
+        | (?:what|which)\s+(?:company|employer|business|organization|organisation)\s+
+          (?:(?:do\s+i|i)\s+(?:currently\s+)?work
+            |(?:am\s+i|i\s+am|i\s+m)\s+(?:currently\s+)?working)
+          \s+(?:for|at)
+        | (?:what|which)\s+(?:company|employer|business|organization|organisation)\s+employs\s+me
+        | (?:who|whom)\s+
+          (?:(?:do\s+i|i)\s+(?:currently\s+)?work
+            |(?:am\s+i|i\s+am|i\s+m)\s+(?:currently\s+)?working)
+          \s+for
+        | (?:who|whom|what|which)\s+(?:company\s+)?(?:am\s+i|i\s+am|i\s+m)\s+employed\s+by
+        | (?:who|whom)\s+(?:is|s)\s+my\s+(?:current\s+|present\s+)?(?:employer|company|workplace)
+          (?:\s+s\s+name)?
+        | (?:what|which)\s+(?:is|s)\s+(?:the\s+name\s+of\s+)?my\s+(?:current\s+|present\s+)?
+          (?:employer|company|workplace)(?:\s+s\s+name)?
+        | who\s+employs\s+me
+      )
+      (?:\s+(?:please|now|currently|today|right\s+now|at\s+the\s+moment|these\s+days))*
+
     employer: '(?:current (?:company|employer|workplace)|employer|works? (?:at|for))'
     position: >-
       (?:engineer|developer|designer|manager|founder|ceo|cto|director|analyst|consultant|lead|specialist)
@@ -45,7 +81,45 @@ languages:
     blocked: 'I stopped before publishing. Please request publication separately.'
   es:
     profile: 'linkedin|perfil|experiencia'
-    workplace: '(?:(?:en )?donde trabajo|en que (?:empresa|compania) trabajo|para quien trabajo)(?: actualmente)?'
+    # Safety: fullmatch over the whole normalized request, read-only from profile evidence, no actions.
+    workplace: >-
+      (?x)
+      (?:
+        (?:che|dale|bueno|hola|oye|disculpa|disculpame|perdon|perdona|perdoname|
+           por\s+favor|porfa|eh|a\s+ver)\s+
+      )*
+      (?:
+        (?:me\s+)?(?:podrias?|podes|puedes|podrian|pueden)\s+
+          (?:decir(?:me)?|contar(?:me)?|informar(?:me)?|confirmar(?:me)?)
+        | (?:podrias?|podes|puedes)\s+(?:decir|contar|informar)
+        | me\s+(?:decis|dirias|decirias|contas|contarias)
+        | (?:decime|contame|avisame|informame|explicame|decirme|contarme|informarme)(?:\s+vos)?
+        | (?:quiero|necesito|quisiera)\s+(?:saber|que\s+me\s+(?:digas|cuentes|informes|confirmes))
+        | (?:te\s+)?pregunto
+        | sabes|sabrias
+      )?\s*
+      (?:
+        (?:en\s+)?donde\s+
+          (?:trabajo|laburo|estoy\s+trabajando|estoy\s+laburando
+            |estoy\s+emplead[oa]|trabajar|laburar)
+          (?:\s+actualmente)?
+        | en\s+que\s+(?:empresa|compania|firma|organizacion|negocio|lugar)\s+
+          (?:trabajo|laburo|estoy\s+trabajando|estoy\s+laburando
+            |estoy\s+emplead[oa]|trabajar|laburar)
+        | para\s+que\s+(?:empresa|compania|empleador|empleadora|firma|organizacion)\s+
+          (?:trabajo|laburo|estoy\s+trabajando|estoy\s+laburando
+            |estoy\s+emplead[oa]|trabajar|laburar)
+        | para\s+quien\s+
+          (?:trabajo|laburo|estoy\s+trabajando|estoy\s+laburando
+            |estoy\s+emplead[oa]|trabajar|laburar)
+        | (?:cual|quien)\s+(?:es|s)\s+(?:el\s+nombre\s+de\s+)?mi\s+(?:actual\s+)?
+          (?:empleador|empleadora|empresa|compania)(?:\s+actual)?
+        | como\s+se\s+llama\s+mi\s+(?:actual\s+)?(?:empleador|empleadora|empresa|compania)
+        | quien\s+me\s+emplea
+        | (?:que|cual)\s+(?:empresa|compania)\s+me\s+emplea
+      )
+      (?:\s+(?:por\s+favor|porfa|gracias|actualmente|actual|ahora|hoy|en\s+este\s+momento))*
+
     employer: '(?:empresa actual|empleador actual|compania actual|trabaja(?:s)? en)'
     position: >-
       (?:ingenier[oa]|desarrollador[a]?|disenador[a]?|gerente|fundador[a]?|director[a]?|analista|especialista)
