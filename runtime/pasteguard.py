@@ -15,6 +15,7 @@ from .stopflag import StopFlag
 
 UNAVAILABLE = "the clipboard revision is unavailable"
 CHANGED = "the clipboard changed after it was confirmed"
+SECURE = "secure input became active before dispatch"
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,12 @@ class PasteRevision:
     def matches_current(self) -> bool:
         """Whether the clipboard still has this revision."""
         return clipboard.change_count() == self.count
+
+
+@dataclass(frozen=True)
+class PasteConfirmation:
+    revision: PasteRevision | None
+    has_credentials_confirmation: bool
 
 
 def capture_revision() -> PasteRevision | None:
@@ -115,7 +122,7 @@ def _confirm_secure_paste(host: PasteHost, request: PasteRequest) -> Result | No
         host.consent.clear()
         return Result(STALE, action.line())
 
-    host._ctx.paste_revision = revision
+    host._ctx.paste_confirmation = PasteConfirmation(revision, has_credentials_confirmation=True)
     return None
 
 
@@ -142,8 +149,8 @@ def perform_paste(host: PasteHost, request: PasteRequest) -> Result:
     if changed is not None:
         return changed
 
-    revision = getattr(host._ctx, "paste_revision", None)
-    if revision is not None and not revision.matches_current():
+    confirmation = getattr(host._ctx, "paste_confirmation", None)
+    if confirmation is not None and not revision_is_current(confirmation.revision):
         return Result(STALE, action.line(), CHANGED, risk=request.risk.kind if request.risk else None)
 
     result = host._send_shortcut(action, request.risk)
@@ -151,3 +158,17 @@ def perform_paste(host: PasteHost, request: PasteRequest) -> Result:
         result.fallback = fallback
 
     return result
+
+
+def dispatch_refused(host: PasteHost, action: Action, risk: Risk | None) -> Result | None:
+    """Recheck a paste's confirmed revision and secure state immediately before its shortcut."""
+    if not is_paste_action(action):
+        return None
+
+    confirmation = getattr(host._ctx, "paste_confirmation", None)
+    if confirmation is not None and not revision_is_current(confirmation.revision):
+        kind = "credentials" if confirmation.has_credentials_confirmation else (risk.kind if risk else None)
+        return Result(STALE, action.line(), CHANGED, risk=kind)
+    if host._secure() and not (confirmation is not None and confirmation.has_credentials_confirmation):
+        return Result(REFUSED, action.line(), SECURE, risk="credentials")
+    return None

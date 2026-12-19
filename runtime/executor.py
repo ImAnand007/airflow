@@ -197,7 +197,7 @@ class Executor:
         self._ctx.brought_forward = False
         self._ctx.handback = None
         self._ctx.expected_editor = None
-        self._ctx.paste_revision = None
+        self._ctx.paste_confirmation = None
         keys.acting_on(self._acted_on(snap))
         t0 = time.perf_counter()
         try:
@@ -429,7 +429,8 @@ class Executor:
                 self.consent.clear()
                 return Result(STALE, line, "the action changed after it was confirmed", risk=risk.kind)
             if is_paste_action:
-                self._ctx.paste_revision = revision
+                self._ctx.paste_confirmation = pasteguard.PasteConfirmation(
+                    revision, has_credentials_confirmation=risk.kind == "credentials")
         if self.stop.is_set():
             return Result(STOPPED, line)
 
@@ -1319,8 +1320,8 @@ class Executor:
             lang = getattr(self._ctx, "lang", L.available()[0])
             effective = Risk("credentials", el.label or el.kind)
             self.consent.clear()
-            revision = pasteguard.capture_revision() if a.verb == "paste" else None
-            if a.verb == "paste" and revision is None:
+            revision = pasteguard.capture_revision() if pasteguard.is_paste_action(a) else None
+            if pasteguard.is_paste_action(a) and revision is None:
                 return fallback, Result(STALE, a.line(), pasteguard.UNAVAILABLE, risk="credentials")
             fingerprint = pasteguard.fingerprint(a, snap, effective, revision)
             if not self._ask(effective, lang):
@@ -1340,8 +1341,8 @@ class Executor:
             if not self.consent.consume(pasteguard.fingerprint(a, snap, effective, revision), effective.kind):
                 self.consent.clear()
                 return fallback, Result(STALE, a.line(), "the action changed after it was confirmed")
-            if a.verb == "paste":
-                self._ctx.paste_revision = revision
+            if pasteguard.is_paste_action(a):
+                self._ctx.paste_confirmation = pasteguard.PasteConfirmation(revision, has_credentials_confirmation=True)
         return fallback, None
 
     def _do_type(self, a, el, snap, risk) -> Result:
@@ -1426,6 +1427,9 @@ class Executor:
         allowed = self._hardware_input_allowed(a.line())
         if allowed is not None:
             return allowed
+        refused = pasteguard.dispatch_refused(self, a, risk)
+        if refused is not None:
+            return refused
         try:
             self._press(combo)
         except keys.KeyError_ as e:
