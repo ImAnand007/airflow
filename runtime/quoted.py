@@ -115,8 +115,30 @@ def include_quotation(text: str, start: int, end: int) -> str:
     return opening_mark + text[start:end] + closing_mark
 
 
-def strip_quotation_marks(words: list[str]) -> list[str]:
-    """Remove quotation marks around words, keeping apostrophes inside them."""
-    cleaned = [word.strip(_QUOTATION_MARKS) for word in words]
+def _quotation_mark_indices(text: str) -> set[int]:
+    """Indices of the quotation marks that open or close a scanned span."""
+    indices: set[int] = set()
+    for start, end in find_spans(text):
+        indices.add(start)
+        if end > start + 1 and text[end - 1] == _OPEN_TO_CLOSE[text[start]]:
+            indices.add(end - 1)
 
-    return [word for word in cleaned if word]
+    return indices
+
+
+def strip_quotation_marks(words: list[str]) -> list[str]:
+    """Remove quotation marks around words, keeping apostrophes and punctuation inside them."""
+    joined = " ".join(words)
+    removable = _quotation_mark_indices(joined)
+    cleaned: list[str] = []
+    offset = 0
+    for word in words:
+        kept = "".join(
+            character for index, character in enumerate(word, start=offset)
+            if index not in removable
+        )
+        if kept:
+            cleaned.append(kept)
+        offset += len(word) + 1
+
+    return cleaned
