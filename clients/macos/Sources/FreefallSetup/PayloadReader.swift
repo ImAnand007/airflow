@@ -97,8 +97,8 @@ struct PayloadReader: SetupSource {
         let prefix = "models/"
         guard path.hasPrefix(prefix) else { return false }
         let slug = path.dropFirst(prefix.count)
-        guard !slug.isEmpty, slug != ".", slug != ".." else { return false }
-        return !slug.contains("/")
+        guard let first = slug.first, first.isASCII, first.isLetter || first.isNumber else { return false }
+        return slug.allSatisfy(Self.archiveNameCharacters.contains)
     }
 
     private func openRoot(failure: SetupIssue) throws -> Int32 {

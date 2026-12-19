@@ -82,15 +82,17 @@ private func expectIssue(_ expected: SetupIssue, performing operation: () async 
     @Test func manifestLoadsRequiredItemsAndOptionalModel() async throws {
         let fixture = try Fixture()
         defer { fixture.remove() }
-        var entries = standardEntries()
-        entries.append(Fixture.Entry(id: "models/extra", name: "extra.tar.xz", data: Data("extra".utf8),
-                                     required: false))
-        try fixture.writeFiles(entries)
-        try fixture.writeManifest(entries)
         let reader = PayloadReader(folder: fixture.folder, release: "1.0.0")
-        let manifest = try await reader.manifest()
-        #expect(manifest.release == "1.0.0" && manifest.items.count == 6)
-        #expect(manifest.items.first?.url == "runtime.tar.xz")
+        for slug in ["extra", "Extra-1.v2+3"] {
+            var entries = standardEntries()
+            entries.append(Fixture.Entry(id: "models/\(slug)", name: "extra.tar.xz", data: Data("extra".utf8),
+                                         required: false))
+            try fixture.writeFiles(entries)
+            try fixture.writeManifest(entries)
+            let manifest = try await reader.manifest()
+            #expect(manifest.release == "1.0.0" && manifest.items.count == 6)
+            #expect(manifest.items.first?.url == "runtime.tar.xz")
+        }
     }
 
     @Test func manifestRejectsSymlinkedRootAndManifest() async throws {
@@ -185,11 +187,11 @@ private func expectIssue(_ expected: SetupIssue, performing operation: () async 
         try fixture.writeManifest(requiredExtra)
         await expectIssue(.manifest) { _ = try await reader.manifest() }
 
-        var nested = standardEntries()
-        nested.append(Fixture.Entry(id: "models/extra/inner", name: "inner.tar.xz",
-                                    data: Data("inner".utf8), required: false))
-        try fixture.writeManifest(nested)
-        await expectIssue(.manifest) { _ = try await reader.manifest() }
+        for slug in ["", "-extra", ".extra", "extra/inner", "extra/../inner", "extra@x"] {
+            let entry = Fixture.Entry(id: "models/\(slug)", name: "inner.tar.xz", data: Data("inner".utf8), required: false)
+            try fixture.writeManifest(standardEntries() + [entry])
+            await expectIssue(.manifest) { _ = try await reader.manifest() }
+        }
     }
 
     @Test func fetchCopiesTheVerifiedArchiveAndReportsProgress() async throws {
