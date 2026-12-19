@@ -7,11 +7,56 @@
 """
 from __future__ import annotations
 
+import importlib
 import time
-
-from vendor.earlybird.earlybird import Earlybird
+from types import ModuleType
+from typing import Protocol
 
 from .base import Backend, Update
+
+INSTALL_OPTIONAL_DEPENDENCIES = "uv sync --locked --group full"
+
+
+class ModuleImporter(Protocol):
+    def __call__(self, name: str) -> ModuleType: ...
+
+
+def _missing_dependency_message(module_name: str) -> str:
+    return (
+        f"per-language speech models require the optional dependency {module_name!r}; "
+        f"install them with: {INSTALL_OPTIONAL_DEPENDENCIES}"
+    )
+
+
+def _import_optional(module_name: str, importer: ModuleImporter) -> ModuleType:
+    try:
+        return importer(module_name)
+    except ModuleNotFoundError as error:
+        missing_name = error.name or module_name
+        raise ImportError(_missing_dependency_message(missing_name)) from error
+
+
+def _import_speech_dependencies(
+    importer: ModuleImporter = importlib.import_module,
+) -> tuple[ModuleType, ModuleType, ModuleType]:
+    """Import torch, transformers and the vendored Earlybird engine only when a model loads."""
+    torch_module = _import_optional("torch", importer)
+    transformers_module = _import_optional("transformers", importer)
+    earlybird_module = _import_optional("vendor.earlybird.earlybird", importer)
+    return torch_module, transformers_module, earlybird_module
+
+
+def _load_earlybird(model: str, threads: int, importer: ModuleImporter = importlib.import_module) -> object:
+    _, _, earlybird_module = _import_speech_dependencies(importer)
+    return earlybird_module.Earlybird.from_pretrained(model, threads=threads)
+
+
+def _load_moonshine(model: str, threads: int, importer: ModuleImporter = importlib.import_module) -> object:
+    torch_module, transformers_module, earlybird_module = _import_speech_dependencies(importer)
+    torch_module.set_num_threads(threads)
+    loaded_model = transformers_module.MoonshineStreamingForConditionalGeneration.from_pretrained(model).eval()
+    tokenizer = transformers_module.AutoTokenizer.from_pretrained(model)
+    return earlybird_module.Earlybird(loaded_model, tokenizer)
 
 
 class MoonshineStream(Backend):
@@ -20,13 +65,9 @@ class MoonshineStream(Backend):
     def __init__(self, lang: str, engine: str, model: str, guess: int = 0, threads: int = 1):
         self.lang, self.guess = lang, int(guess)
         if engine == "earlybird":
-            self.eb = Earlybird.from_pretrained(model, threads=threads)
+            self.eb = _load_earlybird(model, threads)
         elif engine == "moonshine_stream":
-            import torch
-            from transformers import AutoTokenizer, MoonshineStreamingForConditionalGeneration
-            torch.set_num_threads(threads)
-            m = MoonshineStreamingForConditionalGeneration.from_pretrained(model).eval()
-            self.eb = Earlybird(m, AutoTokenizer.from_pretrained(model))
+            self.eb = _load_moonshine(model, threads)
         else:
             raise ValueError(f"unknown per-language STT engine {engine!r}")
         self.languages = (lang,)
