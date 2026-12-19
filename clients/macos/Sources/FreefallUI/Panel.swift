@@ -34,7 +34,7 @@ package struct Panel: View {
             switch state {
             case .working: work
             case .downloading: download
-            case .resting: if let text = status.transcript?.text { history(text) }
+            case .resting: if let transcript = status.transcript { history(transcript) }
             }
             if let settings = status.settings, state != .downloading {
                 divider
@@ -143,14 +143,16 @@ package struct Panel: View {
         return status.answer?.content.text ?? strings.text(.idle)
     }
 
-    private func history(_ text: String) -> some View {
-        card(Design.Space.compact) {
+    private func history(_ transcript: Transcript) -> some View {
+        let text = transcript.displayText
+
+        return card(Design.Space.compact) {
             Text(strings.copy(.last)).figtree(Design.TypeSize.eyebrow, .semibold).foregroundStyle(palette.muted)
             Text(verbatim: "«\(text)»").lineLimit(3)
             HStack {
                 Text(verbatim: outcome).figtree(Design.TypeSize.caption).foregroundStyle(palette.muted)
                 Spacer()
-                if status.isReady && !guide.visible && !text.contains("•••") && !text.isEmpty {
+                if status.isReady && !guide.visible && transcript.canRepeat {
                     Button(strings.copy(.repeatOrder), action: guide.repeatLast).figtree(
                         Design.TypeSize.caption, .semibold)
                 }
@@ -160,7 +162,9 @@ package struct Panel: View {
 
     private var work: some View {
         card(Design.Space.brand) {
-            if let text = status.transcript?.text { Text(verbatim: "«\(text)»").lineLimit(3) }
+            if let transcript = status.transcript {
+                Text(verbatim: "«\(transcript.displayText)»").lineLimit(3)
+            }
             ForEach(Array(status.steps.indices.suffix(5)), id: \.self) { index in
                 let step = status.steps[index]
                 HStack(spacing: Design.Space.actions) {
