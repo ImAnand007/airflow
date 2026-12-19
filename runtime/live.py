@@ -48,7 +48,7 @@ from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
 from .routing import Target
 from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .sightclaim import Ahead, SightClaim
-from . import browsercommands
+from . import browsercommands, contextanswer
 from . import draftprivacy, localdraft, look, marks, me, negation, plancontext, proper, surface, surfacewords
 from . import screenwords
 from . import target as command_target
@@ -602,6 +602,8 @@ class LiveCommand(ResultNavigation):
         and the trigger says what was heard is a complete command."""
         if self.trigger is None or quiet_ms < config().get("soft_close_ms", 160) or not text.strip():
             return False
+        if contextanswer.matches_request(text, lang):
+            return False
         steps = self.router.parse(text, lang, final=True)
         if not any(s.status == BRAIN for s in steps):
             return False                      # the rules handle it, with their own timing
@@ -1110,6 +1112,21 @@ class LiveCommand(ResultNavigation):
                 self.notify("answer", text=report.answer, lang=lang)
 
         self.brain_reports.append(report)
+
+    def _answer_context(self, text: str, lang: str, rep: LiveReport) -> LiveReport:
+        snap = None if self._private_front() or self.ex.stop.is_set() else self._read_fresh()
+        if self.ex.stop.is_set() or not draftprivacy.snapshot_may_stand(snap, self.session.reader):
+            snap = None
+        answer = contextanswer.answer(text, lang, snap)
+        rep.answer, rep.finished, self.last_run = answer, True, None
+        self.answers.append(answer)
+        self.notify("answer", text=answer, lang=lang)
+        self.activity.clear()
+        self._button_document = None
+        self._release()
+        self._drop_drafts()
+        self.notify("state", value="idle")
+        return rep
 
     def _button_clause(self, step: Step, lang: str, snapshot: Snapshot) -> bool:
         """Press a unique on-screen button, keeping ambiguous close and play requests local."""
@@ -1657,7 +1674,8 @@ class LiveCommand(ResultNavigation):
         if not text.strip() or self.ex.stop.is_set():
             return
         self._heard_request = True
-        if negation.should_wait(text, lang) or AnswerRequest(text, lang).needs_planner():
+        if (negation.should_wait(text, lang) or AnswerRequest(text, lang).needs_planner()
+                or contextanswer.matches_request(text, lang)):
             self._hold_negation()
             return
 
@@ -1966,7 +1984,8 @@ class LiveCommand(ResultNavigation):
         again = self._repeat(text, lang)
         silenced = again is not None and not again            # "again", with nothing that may be repeated
         protected = AnswerRequest(text, lang).needs_planner()
-        if protected:
+        context = not protected and contextanswer.matches_request(text, lang)
+        if protected or context:
             steps = [Step(0, "answer", BRAIN, None, text)]
         else:
             steps = again if again is not None else self.router.parse(text, lang, final=True, site=self.site)
@@ -1980,6 +1999,8 @@ class LiveCommand(ResultNavigation):
             self._button_document = None
         rep.misfires = self._reconcile(steps)
         self._supersede_draft(text)
+        if context and not self.halted:
+            return self._answer_context(text, lang, rep)
         if not protected:
             steps = self._as_task(steps, text, lang)
         self._fire(steps, lang, True, final=True)

@@ -1,0 +1,203 @@
+limits:
+  text_items: 4
+  control_items: 6
+  item_characters: 80
+  answer_characters: 480
+
+languages:
+  en:
+    requests:
+      screen: >-
+        (?x)
+        (?:
+          (?:please(?:\s+|,\s*))?
+          (?:(?:hey|hi|hello|ok|okay)(?:\s+|,\s*))?
+          (?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?
+          (?:(?:tell|show)\s+me\s+)?
+        )
+        (?:
+          what(?:'s|s|\s+is)\s+(?:currently\s+|right\s+now\s+)?
+            (?:(?:show(?:ing|n)|displayed)\s+)?
+            (?:on|in)\s+(?:my\s+|the\s+|this\s+)?(?:screen|display|window)
+          | what\s+(?:do|can)\s+(?:you|i)\s+see
+            (?:\s+(?:on|in)\s+(?:my\s+|the\s+|this\s+)?(?:screen|display|window))?
+          | what(?:'s|s|\s+is)?\s+visible
+            (?:\s+(?:on|in)\s+(?:my\s+|the\s+|this\s+)?(?:screen|display|window))?
+          | what(?:\s+is|'s|s)?\s+(?:currently\s+|right\s+now\s+)?
+            (?:on|in)\s+(?:my\s+|the\s+|this\s+)?(?:screen|display|window)
+          | what\s+am\s+i\s+looking\s+at
+            (?:\s+(?:on|in)\s+(?:my\s+|the\s+|this\s+)?(?:screen|display|window))?
+          | what(?:'s|s|\s+is)\s+(?:this|the)\s+(?:screen|window|page)\s+
+            (?:showing|displaying)
+          | what(?:'s|s|\s+is)\s+on\s+screen
+        )
+        (?:\s+(?:now|right\s+now|currently|at\s+the\s+moment))?
+        (?:(?:\s+|,\s*)(?:please|thanks|thank\s+you))?
+      controls: >-
+        (?x)
+        (?:
+          (?:please(?:\s+|,\s*))?
+          (?:(?:hey|hi|hello|ok|okay)(?:\s+|,\s*))?
+          (?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?
+          (?:(?:tell|show|list|give)\s+me\s+)?
+        )
+        (?:
+          (?:what|which)\s+(?:visible\s+)?(?:controls?|buttons?|fields?|links?)\s+
+            (?:are\s+)?(?:
+              visible|shown|displayed|can\s+(?:i|you)\s+see|do\s+(?:i|you)\s+see|are\s+there
+              |can\s+be\s+seen|on\s+(?:my\s+|the\s+|this\s+)?(?:screen|page|window)
+            )
+            (?:\s+(?:on|in)\s+(?:my\s+|the\s+|this\s+)?(?:screen|page|window))?
+          | (?:what|which)\s+are\s+the\s+(?:visible\s+)?(?:controls?|buttons?|fields?|links?)
+            (?:\s+visible)?
+            (?:\s+(?:on|in)\s+(?:my\s+|the\s+|this\s+)?(?:screen|page|window))?
+          | list\s+(?:the\s+|all\s+)?(?:visible\s+)?(?:controls?|buttons?|fields?|links?)
+            (?:\s+(?:on|in)\s+(?:my\s+|the\s+|this\s+)?(?:screen|page|window))?
+          | (?:the\s+|all\s+)?visible\s+(?:controls?|buttons?|fields?|links?)
+            (?:\s+(?:on|in)\s+(?:my\s+|the\s+|this\s+)?(?:screen|page|window))?
+          | (?:the\s+|all\s+)?(?:controls?|buttons?|fields?|links?)
+            (?:\s+(?:on|in)\s+(?:my\s+|the\s+|this\s+)?(?:screen|page|window))
+        )
+        (?:(?:\s+|,\s*)(?:please|thanks|thank\s+you))?
+      text: >-
+        (?x)
+        (?:
+          (?:please(?:\s+|,\s*))?
+          (?:(?:hey|hi|hello|ok|okay)(?:\s+|,\s*))?
+          (?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?
+          (?:(?:tell|show|give)\s+me\s+)?
+        )
+        (?:
+          (?:briefly\s+)?summari[sz]e\s+
+            (?:
+              (?:the\s+|all\s+)?
+                (?:visible\s+)?(?:text|content|writing|screen\s+(?:text|content))
+                (?:\s+visible)?
+                (?:\s+(?:on|in)\s+(?:my\s+|the\s+|this\s+)?(?:screen|page|window|display))?
+              | what(?:'s|s|\s+is)\s+visible
+                (?:\s+(?:on|in)\s+(?:my\s+|the\s+|this\s+)?(?:screen|page|window))?
+              | what\s+(?:you|i)\s+(?:can\s+)?see
+              | what(?:'s|s|\s+is)\s+(?:on|in)\s+(?:my\s+|the\s+|this\s+)?(?:screen|page|window)
+              | (?:my|the|this)\s+(?:screen|page|window)
+            )
+          | (?:a\s+)?(?:brief\s+)?summary\s+of\s+
+            (?:
+              (?:the\s+|all\s+)?
+                (?:visible\s+)?(?:text|content|screen\s+(?:text|content))
+                (?:\s+visible)?
+                (?:\s+(?:on|in)\s+(?:my\s+|the\s+|this\s+)?(?:screen|page|window|display))?
+              | what(?:'s|s|\s+is)\s+visible
+                (?:\s+(?:on|in)\s+(?:my\s+|the\s+|this\s+)?(?:screen|page|window))?
+              | what(?:'s|s|\s+is)\s+(?:on|in)\s+(?:my\s+|the\s+|this\s+)?(?:screen|page|window)
+              | (?:my|the|this)\s+(?:screen|page|window)
+            )
+        )
+        (?:(?:\s+|,\s*)(?:please|thanks|thank\s+you))?
+    replies:
+      unavailable: "I can't describe this screen safely."
+      unsupported: "I can only describe the screen, its visible controls or its visible text."
+      no_text: "There is no visible text to summarize."
+      no_controls: "There are no visible controls to list."
+    phrases:
+      heading_with_window: '{app} (window "{window}")'
+      screen: "On screen: {summary}."
+      text_section: "Visible text: {items}."
+      controls_section: "Visible controls: {items}."
+      separator: ", "
+
+  es:
+    requests:
+      screen: >-
+        (?x)
+        (?:
+          (?:por\s+favor|porfa|che|hola|disculpa|perdon(?:ame)?)(?:,?\s+)
+        )*
+        (?:
+          (?:me\s+)?
+          (?:
+            (?:podrias?|podes|puedes|podrian|pueden)\s+
+              (?:decir(?:me)?|mostrar(?:me)?|mostrarme|contar(?:me)?)
+            | (?:mostras|muestras|decis|contas)
+          )
+          \s+
+        )?
+        (?:(?:decime|mostrame|muestrame|mostra|muestra|dime|contame|fijate|mira)\s+)?
+        (?:
+          que\s+(?:hay|tengo|tenes|se\s+ve)\s+(?:(?:ahora|visible)\s+)*
+            (?:(?:en)\s+)?(?:mi\s+|la\s+|esta\s+)?(?:pantalla|ventana)
+          | que\s+(?:ves|se\s+ve|estas\s+viendo|estoy\s+viendo)(?:\s+(?:aca|aqui))?
+            (?:\s+en\s+(?:mi\s+|la\s+|esta\s+)?(?:pantalla|ventana))?
+          | que\s+(?:estoy|estas)\s+viendo\s+en\s+(?:mi\s+|la\s+|esta\s+)?(?:pantalla|ventana)
+          | que\s+muestra\s+(?:mi\s+|la\s+|esta\s+)?(?:pantalla|ventana)
+          | que\s+es\s+lo\s+que\s+se\s+ve
+            (?:\s+en\s+(?:mi\s+|la\s+|esta\s+)?(?:pantalla|ventana))?
+          | lo\s+que\s+(?:hay|se\s+ve)\s+en\s+(?:mi\s+|la\s+|esta\s+)?(?:pantalla|ventana)
+          | lo\s+que\s+se\s+ve
+        )
+        (?:\s+(?:ahora|en\s+este\s+momento|actualmente))*
+        (?:(?:\s+|,\s*)(?:por\s+favor|porfa|gracias))?
+      controls: >-
+        (?x)
+        (?:
+          (?:por\s+favor|porfa|che|hola|disculpa|perdon(?:ame)?)(?:,?\s+)
+        )*
+        (?:
+          (?:me\s+)?
+          (?:
+            (?:podrias?|podes|puedes|podrian|pueden)\s+
+              (?:decir(?:me)?|mostrar(?:me)?|mostrarme|contar(?:me)?)
+            | (?:mostras|muestras|decis|contas)
+          )
+          \s+
+        )?
+        (?:(?:decime|mostrame|muestrame|mostra|muestra|dime|contame|fijate|mira)\s+)?
+        (?:
+          (?:que|cuales)\s+(?:son\s+)?(?:los\s+|las\s+)?(?:controles?|botones?|campos?|enlaces?)
+            (?:
+              \s+visibles?(?:\s+(?:hay|estan|se\s+ven|ves|son|aparecen))?
+              | \s+(?:hay|estan|se\s+ven|ves|se\s+muestran|son|aparecen)(?:\s+visibles?)?
+              | \s+(?:puedo|podes|puedes|se\s+pueden)\s+ver
+              | \s+(?:tenes|tengo)\s+visibles?
+            )
+            (?:\s+en\s+(?:mi\s+|la\s+|esta\s+)?(?:pantalla|ventana))?
+          | (?:los\s+|las\s+|todos\s+los\s+|todas\s+las\s+)?(?:controles?|botones?|campos?|enlaces?)
+            \s+visibles(?:\s+en\s+(?:mi\s+|la\s+|esta\s+)?(?:pantalla|ventana))?
+          | (?:lista|listame|enumera|enumerame|mostrame|muestrame|mostra|muestra|decime)\s+
+            (?:los\s+|las\s+)?(?:controles?|botones?|campos?|enlaces?)
+            (?:\s+visibles)?(?:\s+en\s+(?:mi\s+|la\s+|esta\s+)?(?:pantalla|ventana))?
+        )
+        (?:(?:\s+|,\s*)(?:por\s+favor|porfa|gracias))?
+      text: >-
+        (?x)
+        (?:(?:por\s+favor|porfa|che|hola|disculpa|perdon(?:ame)?)(?:,?\s+))*
+        (?:
+          (?:(?:me\s+)?(?:podrias?|podes|puedes|podrian|pueden)\s+)?
+          (?:resumir(?:me)?|resumi|resume|resumime|sintetiza(?:me)?)\s+
+            (?:
+              (?:el\s+|todo\s+el\s+|todo\s+)?
+                (?:texto(?:\s+visible)?|contenido(?:\s+visible)?|lo\s+visible|lo\s+que\s+se\s+ve)
+                (?:\s+que\s+(?:se\s+ve|hay|aparece))?
+                (?:\s+(?:en|de)\s+(?:mi\s+|la\s+|esta\s+)?(?:pantalla|ventana))?
+              | lo\s+que\s+hay\s+en\s+(?:mi\s+|la\s+|esta\s+)?(?:pantalla|ventana)
+            )
+          | (?:(?:me\s+)?(?:podrias?|podes|puedes|podrian|pueden)\s+)?
+            (?:hace|haceme|dame|decime|mostrame|muestrame)\s+un\s+resumen\s+(?:de|del)\s+
+            (?:
+              (?:el\s+|lo\s+)?
+                (?:texto(?:\s+visible)?|contenido(?:\s+visible)?|lo\s+visible|lo\s+que\s+se\s+ve)
+              | lo\s+que\s+hay\s+en\s+(?:mi\s+|la\s+|esta\s+)?(?:pantalla|ventana)
+            )
+            (?:\s+(?:en|de)\s+(?:mi\s+|la\s+|esta\s+)?(?:pantalla|ventana))?
+        )
+        (?:(?:\s+|,\s*)(?:por\s+favor|porfa|gracias))?
+    replies:
+      unavailable: "No puedo describir esta pantalla de forma segura."
+      unsupported: "Solo puedo describir la pantalla, sus controles visibles o su texto visible."
+      no_text: "No hay texto visible para resumir."
+      no_controls: "No hay controles visibles para listar."
+    phrases:
+      heading_with_window: '{app} (ventana "{window}")'
+      screen: "En pantalla: {summary}."
+      text_section: "Texto visible: {items}."
+      controls_section: "Controles visibles: {items}."
+      separator: ", "
