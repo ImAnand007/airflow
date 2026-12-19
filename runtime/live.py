@@ -51,7 +51,7 @@ from .picturescreen import PictureScreen
 from .ready import has_content
 from .reconcile import FiredClauses, reconcile
 from .repetition import HALTED, TOLD_TO_STOP, Repetition, pacing_from, repeat_until_told, summary_status
-from .result_links import ResultLinkRules, rank_result_links
+from .result_links import ResultLinkRules, rank_result_links, site_name, site_name_candidates
 from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
 from .routing import Target
 from .sightclaim import Ahead, SightClaim
@@ -1708,29 +1708,7 @@ class LiveCommand:
     def _site_name(href: str) -> str:
         """The name a site goes by in its address: openai for https://www.openai.com/research,
         arca for https://www.arca.gob.ar."""
-        import urllib.parse
-
-        from . import hosts
-
-        text = href.strip()
-
-        try:
-            parsed = urllib.parse.urlsplit(text)
-            host = hosts.canonical_url_host(text)
-        except ValueError:
-            return ""
-
-        if parsed.scheme not in ("http", "https"):
-            return ""
-
-        if parsed.username is not None or parsed.password is not None:
-            return ""
-
-        parts = [part for part in host.split(".") if part and part != "www"]
-        while len(parts) > 1 and (len(parts[-1]) <= 3 or parts[-1] in config().get("address_endings", ())):
-            parts.pop()                                        # com, ar, gob, co, org...
-
-        return parts[-1] if parts else ""
+        return site_name(href, config().get("address_endings", ()))
 
     def _named_result(self, step, lang: str, t0: float):
         """"Open the site of X", said on a page of search results: the first result whose site is
@@ -1738,10 +1716,7 @@ class LiveCommand:
         search engine's or no result's site has a name that was said."""
         if site_fact(self._front_url(), "result_links") != "external":
             return None
-        words = [w for w in re.findall(r"[^\W_]+", fold(step.text))][1:]        # without the verb
-        nouns = set(self.router.pack(lang).app_words)
-        said = {w for w in words if len(w) >= 4 and w not in nouns}
-        said |= {a + b for a, b in zip(words, words[1:]) if len(a + b) >= 4}     # "open ai" is openai
+        said = site_name_candidates(step.text, self.router.pack(lang).app_words)
         if not said:
             return None
         snap = self._read_fresh()

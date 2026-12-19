@@ -1,8 +1,12 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+import re
+import urllib.parse
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 
+from . import hosts
+from .lang import fold
 from .snapshot import Element
 
 _CHROME_REGIONS = ("banner", "navigation", "search", "contentinfo", "complementary", "form")
@@ -81,6 +85,40 @@ def _select_pool(elements: Sequence[Element], minimum_label_chars: int, minimum_
         return [element for element in main if len(element.label) >= _SHORT_LABEL_CHARS]
 
     return pool
+
+
+def site_name(href: str, address_endings: Collection[str]) -> str:
+    """The name a site goes by in its address: openai for https://www.openai.com/research,
+    arca for https://www.arca.gob.ar."""
+    text = href.strip()
+
+    try:
+        parsed = urllib.parse.urlsplit(text)
+        host = hosts.canonical_url_host(text)
+    except ValueError:
+        return ""
+
+    if parsed.scheme not in ("http", "https"):
+        return ""
+
+    if parsed.username is not None or parsed.password is not None:
+        return ""
+
+    parts = [part for part in host.split(".") if part and part != "www"]
+    while len(parts) > 1 and (len(parts[-1]) <= 3 or parts[-1] in address_endings):
+        parts.pop()
+
+    return parts[-1] if parts else ""
+
+
+def site_name_candidates(text: str, app_words: Iterable[str]) -> set[str]:
+    """Site names a spoken request may refer to, from its words and adjacent word pairs."""
+    words = re.findall(r"[^\W_]+", fold(text))[1:]
+    nouns = set(app_words)
+    said = {word for word in words if len(word) >= 4 and word not in nouns}
+    said |= {first + second for first, second in zip(words, words[1:]) if len(first + second) >= 4}
+
+    return said
 
 
 def _deduplicate(elements: Sequence[Element], outward: bool) -> list[Element]:
