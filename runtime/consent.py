@@ -126,10 +126,13 @@ def _binding(action: Action, snapshot: Snapshot) -> tuple[object, ...]:
     return _window(snapshot), id(snapshot.binding), _identity(target), _identity(destination), focus, selection
 
 
-def action_fingerprint(action: Action, snap: Snapshot | None, risk: Risk) -> str:
-    """Bind one confirmation to the actual action, window, focus and selection."""
+def action_fingerprint(action: Action, snap: Snapshot | None, risk: Risk,
+                       clipboard_revision: int | None = None) -> str:
+    """Bind one confirmation to the actual action, window, focus, selection and paste revision."""
     binding = _binding(action, snap) if snap is not None else ()
     payload = (action.line(), risk.kind, risk.what, risk.ask, binding)
+    if clipboard_revision is not None:
+        payload = (*payload, clipboard_revision)
     encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
 
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()

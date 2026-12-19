@@ -197,6 +197,7 @@ class Executor:
         self._ctx.brought_forward = False
         self._ctx.handback = None
         self._ctx.expected_editor = None
+        self._ctx.paste_revision = None
         keys.acting_on(self._acted_on(snap))
         t0 = time.perf_counter()
         try:
@@ -398,12 +399,16 @@ class Executor:
                 risk = classify(a, None)
         if risk is None and a.verb in ("type", "paste") and el is None and not self.dry_run and self._secure():
             risk = Risk("credentials", "")           # the system says a password field has the keyboard
-        fingerprint = None
+        fingerprint, revision = None, None
         if risk is not None:
             if self.dry_run:
                 return Result(DRY, line, f"would ask: {risk_question(risk, lang_code)}", risk=risk.kind)
-            fingerprint = action_fingerprint(a, judged, risk)
             self.consent.clear()
+            if a.verb == "paste":
+                revision = pasteguard.capture_revision()
+                if revision is None:
+                    return Result(STALE, line, pasteguard.UNAVAILABLE, risk=risk.kind)
+            fingerprint = pasteguard.fingerprint(a, judged, risk, revision)
             if not self._ask(risk, lang_code):
                 self.consent.clear()
                 return Result(REFUSED, line, "not confirmed", risk=risk.kind)
@@ -414,10 +419,15 @@ class Executor:
             if not self._front_same(snap):
                 self.consent.clear()
                 return Result(STALE, line, "the destination changed during confirmation")
+            if not pasteguard.revision_is_current(revision):
+                self.consent.clear()
+                return Result(STALE, line, pasteguard.CHANGED, risk=risk.kind)
             # The yes is worth exactly the action that was put in words and nothing else.
-            if not self.consent.consume(action_fingerprint(a, judged, risk), risk.kind):
+            if not self.consent.consume(pasteguard.fingerprint(a, judged, risk, revision), risk.kind):
                 self.consent.clear()
                 return Result(STALE, line, "the action changed after it was confirmed", risk=risk.kind)
+            if a.verb == "paste":
+                self._ctx.paste_revision = revision
         if self.stop.is_set():
             return Result(STOPPED, line)
 
@@ -458,7 +468,7 @@ class Executor:
                 reason = self._point_change_reason(a, snap, pointed, lang_code) if pointed is not None else None
                 if reason is not None:
                     return Result(STALE, line, reason)
-                if risk and action_fingerprint(a, judged, risk) != fingerprint:
+                if risk and pasteguard.fingerprint(a, judged, risk, revision) != fingerprint:
                     return Result(STALE, line, "the confirmed action changed before dispatch")
                 if self.stop.is_set():
                     return Result(STOPPED, line)
@@ -1307,7 +1317,10 @@ class Executor:
             lang = getattr(self._ctx, "lang", L.available()[0])
             effective = Risk("credentials", el.label or el.kind)
             self.consent.clear()
-            fingerprint = action_fingerprint(a, snap, effective)
+            revision = pasteguard.capture_revision() if a.verb == "paste" else None
+            if a.verb == "paste" and revision is None:
+                return fallback, Result(STALE, a.line(), pasteguard.UNAVAILABLE, risk="credentials")
+            fingerprint = pasteguard.fingerprint(a, snap, effective, revision)
             if not self._ask(effective, lang):
                 self.consent.clear()
                 return fallback, Result(REFUSED, a.line(), "not confirmed", risk="credentials")
@@ -1315,13 +1328,18 @@ class Executor:
             if self.stop.is_set():
                 self.consent.clear()
                 return fallback, Result(STOPPED, a.line())
+            if not pasteguard.revision_is_current(revision):
+                self.consent.clear()
+                return fallback, Result(STALE, a.line(), pasteguard.CHANGED, risk="credentials")
             changed = self._verify_target(el, snap, a.line(), require_focus=True)
             if changed is not None:
                 self.consent.clear()
                 return fallback, changed
-            if not self.consent.consume(action_fingerprint(a, snap, effective), effective.kind):
+            if not self.consent.consume(pasteguard.fingerprint(a, snap, effective, revision), effective.kind):
                 self.consent.clear()
                 return fallback, Result(STALE, a.line(), "the action changed after it was confirmed")
+            if a.verb == "paste":
+                self._ctx.paste_revision = revision
         return fallback, None
 
     def _do_type(self, a, el, snap, risk) -> Result:
@@ -1496,7 +1514,7 @@ class Executor:
         return self._refuse_text_control(element, line)
 
     def _do_paste(self, a, el, snap, risk) -> Result:
-        """Paste the clipboard where the keyboard focus is, or into #N after focusing it."""
+        """Paste the clipboard with the same checks `type` makes and a revision-bound confirmation."""
         return pasteguard.perform_paste(self, pasteguard.PasteRequest(a, el, snap, risk))
 
     def _do_select(self, a, el, snap, risk) -> Result:

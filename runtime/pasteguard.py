@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from . import clipboard
@@ -11,6 +11,41 @@ from .axtree import Element, Snapshot
 from .consent import Consent, Risk, action_fingerprint
 from .result import DONE, FAILED, REFUSED, STALE, STOPPED, Result
 from .stopflag import StopFlag
+
+UNAVAILABLE = "the clipboard revision is unavailable"
+CHANGED = "the clipboard changed after it was confirmed"
+
+
+@dataclass(frozen=True)
+class PasteRevision:
+    count: int = field(repr=False)
+
+    def matches_current(self) -> bool:
+        """Whether the clipboard still has this revision."""
+        return clipboard.change_count() == self.count
+
+
+def capture_revision() -> PasteRevision | None:
+    """Capture the clipboard revision before asking about a paste."""
+    count = clipboard.change_count()
+    if count is None:
+        return None
+
+    return PasteRevision(count)
+
+
+def fingerprint(action: Action, snapshot: Snapshot | None, risk: Risk,
+                revision: PasteRevision | None) -> str:
+    """Bind a confirmation fingerprint to a paste's clipboard revision."""
+    if revision is None:
+        return action_fingerprint(action, snapshot, risk)
+
+    return action_fingerprint(action, snapshot, risk, clipboard_revision=revision.count)
+
+
+def revision_is_current(revision: PasteRevision | None) -> bool:
+    """Whether a bound paste revision is still current; None means nothing was bound."""
+    return revision is None or revision.matches_current()
 
 
 @dataclass(frozen=True)
@@ -50,21 +85,33 @@ def _confirm_secure_paste(host: PasteHost, request: PasteRequest) -> Result | No
     lang_code = getattr(host._ctx, "lang", L.available()[0])
     effective = Risk("credentials", "")
     host.consent.clear()
-    expected = action_fingerprint(action, snapshot, effective)
+    revision = capture_revision()
+    if revision is None:
+        return Result(STALE, action.line(), UNAVAILABLE, risk="credentials")
+
+    expected = fingerprint(action, snapshot, effective, revision)
     if not host._ask(effective, lang_code):
         host.consent.clear()
         return Result(REFUSED, action.line(), "not confirmed", risk="credentials")
 
     host.consent.grant(expected, effective.kind)
-    if host.stop.is_set() or not host.consent.consume(action_fingerprint(action, snapshot, effective), effective.kind):
+    if host.stop.is_set():
         host.consent.clear()
-        return Result(STOPPED if host.stop.is_set() else STALE, action.line())
+        return Result(STOPPED, action.line())
+    if not revision_is_current(revision):
+        host.consent.clear()
+        return Result(STALE, action.line(), CHANGED)
 
+    if not host.consent.consume(fingerprint(action, snapshot, effective, revision), effective.kind):
+        host.consent.clear()
+        return Result(STALE, action.line())
+
+    host._ctx.paste_revision = revision
     return None
 
 
 def perform_paste(host: PasteHost, request: PasteRequest) -> Result:
-    """Paste the clipboard where focused or into a target after focusing it."""
+    """Paste the clipboard where focused or into a target, guarding risky revisions."""
     action = request.action
     if not clipboard.get():
         return Result(FAILED, action.line(), "the clipboard is empty")
@@ -85,6 +132,10 @@ def perform_paste(host: PasteHost, request: PasteRequest) -> Result:
     changed = host._verify_input(request.element, request.snapshot, action.line())
     if changed is not None:
         return changed
+
+    revision = getattr(host._ctx, "paste_revision", None)
+    if revision is not None and not revision.matches_current():
+        return Result(STALE, action.line(), CHANGED, risk=request.risk.kind if request.risk else None)
 
     result = host._send_shortcut(action, request.risk)
     if result.status == DONE:

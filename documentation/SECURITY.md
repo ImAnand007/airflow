@@ -31,6 +31,11 @@ tab than requested, and using credentials or tokens the app should not touch.
   to the exact action, window, focus and selection. An approval is tied to that one action. The
   model cannot approve or cover a confirmation; a model-authored `confirm` is ignored and the
   runtime asks about each risky action itself. Unknown or unreadable secure state fails closed.
+  A paste that needs confirmation captures the clipboard revision from
+  `Clipboard.change_count() -> int | None` and is refused when that revision is unavailable. The
+  fingerprint includes the revision number, not clipboard contents. The revision is checked again
+  after approval and before sending the paste shortcut, but the check is not atomic with pasting,
+  so a clipboard change in that window is not detected.
 - **Stop and takeover.** Double Escape and physical mouse or keyboard input stop the current
   command. Cancellation is checked before every effect and before each typing or scroll chunk, and
   the runtime releases the inputs it holds when it stops. A running service and a real `--text`
@@ -38,7 +43,12 @@ tab than requested, and using credentials or tokens the app should not touch.
   be installed or is no longer healthy; `--dry-run` installs no event taps. If a guard event tap
   stops responding, execution stops.
 - **Protected fields and credential masking.** Secure fields are detected per platform and across
-  supported languages; their contents are not read or serialized. Credentials announced in
+  supported languages; their contents are not read or serialized. Copy and cut actions (`copy`,
+  `copy #N`, `key cmd+c` and `key cmd+x`) are refused when system secure input is active or
+  unreadable, or when the target or a focused control is secure, credential-labelled or unreadable;
+  literal `copy "text"` writes only the text the command carries. A copy in a pinned background
+  window is refused, without reading selected text, when its focused field is protected or
+  unreadable. Credentials announced in
   English or Spanish (password, passcode, passphrase, pin, token, security code and their Spanish
   forms) are masked as `{secret.N}` on partial and final transcripts, before any rule, model,
   report or log reads them; the same number is kept across one utterance, and descriptive uses

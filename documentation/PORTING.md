@@ -24,10 +24,11 @@ Windows host. See [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md)
 - `runtime/host/clipboard.py` implements the macOS `Clipboard` protocol as `MacClipboard`. It
   resolves `NSPasteboard.generalPasteboard()` lazily (or takes an injected pasteboard or board
   factory), returns `None` from `get` when there is no text or the pasteboard is unreadable,
-  returns `False` from `set` when the pasteboard is unavailable or rejects the write, and does not
-  raise. `runtime/clipboard.py` keeps an explicit pasteboard argument for tests and otherwise
-  delegates to the current host clipboard; its facade maps missing text to `""` and write failure
-  to `False`.
+  returns `False` from `set` when the pasteboard is unavailable or rejects the write, and returns
+  the pasteboard change count from `change_count` or `None` when it is unavailable or malformed;
+  no method raises. `runtime/clipboard.py` keeps an explicit pasteboard argument for tests and
+  otherwise delegates to the current host clipboard; its facade maps missing text to `""`, write
+  failure to `False` and an unavailable revision to `None`.
 - `runtime/host/crop.py` holds the shared crop geometry: `clipped_frame`, `pixel_region` and
   `crop_in_points`, with an injectable `Graphics` protocol. The default `_QuartzGraphics` and
   `blank_image` are macOS-only and import Quartz lazily; the geometry itself is platform-neutral
@@ -69,9 +70,11 @@ that still has to move behind the interface before that is true.
   empty result. A watcher whose tap or hook cannot be installed returns `False` from `start`.
 - **Clipboard contract.** `Clipboard.get` returns the text as `str`, or `None` when there is no
   text or it cannot be read. `Clipboard.set` returns `True` only when the text was written and
-  `False` when the pasteboard is unavailable or rejects it. Neither call raises. A
-  `change_count() -> int | None` capability for binding paste confirmation is planned but is not
-  in the protocol yet.
+  `False` when the pasteboard is unavailable or rejects it. `Clipboard.change_count` returns a
+  non-negative integer revision, or `None` when it is unavailable, unreadable or malformed. None
+  of the calls raises. Paste confirmations bind that revision, not clipboard contents, into the
+  approval fingerprint and refuse the paste when it is unavailable; the final revision check
+  before the paste shortcut is not atomic with pasting.
 - **Security fails closed.** An unknown or unreadable secure field, missing capture permission,
   unavailable guard or unknown permission state must not be treated as safe. The confirmation gate
   stays in `runtime/safety.py`; a host reports state, it never authorizes an action. See
@@ -99,7 +102,7 @@ Linux, and what is hard about it.
 | `Browser` | AppleScript through `osascript` (`set URL of front document to ...`), the script chosen by bundle id; `NSRunningApplication.isFinishedLaunching` to wait | No cross-browser scripting API: focus the address bar (`Ctrl+L`), type the URL, press Enter; read the address from the address bar through UIA | Same: no scripting API; drive the address bar with synthetic input; a few browsers expose D-Bus, but not reliably | macOS is the only platform with a scripting bridge for the browser; elsewhere `navigate` becomes "focus the address bar and type", which the engine can already express as `key ctrl+l` + `type`, and `front_url` needs UIA on the address bar or the window title |
 | `Guards` | Quartz listen-only event taps (`CGEventTapCreate`) for the stop key, the takeover watcher and the hold key; Carbon `IsSecureEventInputEnabled`; `kCGEventSourceUserData` to recognise our own events | `SetWindowsHookEx(WH_KEYBOARD_LL/WH_MOUSE_LL)` for the watchers, `GetAsyncKeyState` for the hold key, `LLKHF_INJECTED`/`LLMHF_INJECTED` to ignore our own; secure input: no direct equivalent (closest: the UAC secure desktop, `UIA_IsPasswordPropertyId` on the focused element and the focused control's password state) | X11 `XRecord`/XInput2 raw events or `evdev` on `/dev/input/event*`; `XGrabKey` for the hold key; secure input: none (Wayland has no global grab for unprivileged clients) | Global hooks need different permissions on each platform; "ignore our own events" exists on Windows but not on X11 XTEST; Wayland blocks global input entirely, so the stop key and the hold key need a portal or a compositor plugin; if the secure-field probe cannot be asked, typing and reading must fail closed instead of assuming a field is safe |
 | `Pixels` | Quartz `CGWindowListCopyWindowInfo`, `CGWindowListCreateImage`, `CGPreflightScreenCaptureAccess`, `CGRequestScreenCaptureAccess`; macOS Vision (`VNRecognizeTextRequest`) for OCR; AppKit `NSBitmapImageRep` to convert; delegated by `runtime/host/mac.py` to `runtime/host/recognition.py` | `PrintWindow`/`BitBlt`, or Windows.Graphics.Capture (WinRT), for the window image; OCR through `Windows.Media.Ocr` or Tesseract | X11 `XGetImage`/`XComposite` for the window image, or the Screenshot portal on Wayland; OCR through Tesseract | Capturing one window (not the whole screen) has a different API everywhere; Wayland needs the portal (a user prompt) and cannot capture an arbitrary window; the OCR box coordinate systems differ (Vision returns normalized boxes with the origin bottom-left, which the code flips; the host must return normalized boxes with origin top-left); scale must come from the captured image width and never from an assumed 2x factor |
-| `Clipboard` | `runtime/host/clipboard.py:MacClipboard` over AppKit `NSPasteboard`, resolved lazily: `get() -> str | None`, `set(text) -> bool`; `runtime/clipboard.py` delegates to the current host | `OpenClipboard`/`GetClipboardData(CF_UNICODETEXT)`/`SetClipboardData` | X11 `CLIPBOARD` selection (owned by a process) or `wl-clipboard` on Wayland | X11's clipboard is owned by a process and lost when it exits; Wayland has no clipboard API for a background process |
+| `Clipboard` | `runtime/host/clipboard.py:MacClipboard` over AppKit `NSPasteboard`, resolved lazily: `get() -> str | None`, `set(text) -> bool`, `change_count() -> int | None`; `runtime/clipboard.py` delegates to the current host | `OpenClipboard`/`GetClipboardData(CF_UNICODETEXT)`/`SetClipboardData`; `GetClipboardSequenceNumber` for `change_count` | X11 `CLIPBOARD` selection (owned by a process) or `wl-clipboard` on Wayland; no standard change count | X11's clipboard is owned by a process and lost when it exits; Wayland has no clipboard API for a background process; return `None` when no reliable revision exists |
 | `Permissions` | `AXIsProcessTrusted(WithOptions)`, `CGPreflightScreenCaptureAccess`/`CGRequestScreenCaptureAccess`, `IOHIDCheckAccess`/`IOHIDRequestAccess`, `AVCaptureDevice.authorizationStatusForMediaType_`; `x-apple.systempreferences:` pane URLs | No per-app permission model for UIA or input; the microphone is governed by privacy settings (`ms-settings:privacy-microphone`), and elevation/UIPI restricts access to elevated windows | No per-app permission model for AT-SPI or input; the microphone and screen capture may go through PipeWire or a portal prompt; the settings app differs per desktop | The whole concept is macOS-specific. On Windows and Linux report True, False or None honestly (never claim a capability that cannot be checked), and have `settings_url` point to the relevant settings or portal UI |
 | `Secrets` | `/usr/bin/security` (the login keychain) | Credential Manager (`CredRead`/`CredWrite`) or DPAPI | Secret Service over D-Bus (`libsecret`, `org.freedesktop.secrets`), or a file with mode 0600 | The environment-variable fallback is the same everywhere; headless Linux may have no Secret Service |
 | `Audio` | `sounddevice` (PortAudio) and `soundfile`, already cross-platform; only the default device and the permission prompt are macOS-specific | WASAPI through PortAudio (the same library) | ALSA/PulseAudio through PortAudio (the same library) | Device selection and the permission prompt differ; nothing else |
@@ -168,9 +171,11 @@ not copying AX names into shared logic:
   determined, treat it as unsafe: block typing or reading (or require the existing confirmation
   path where applicable) rather than returning "not secure". Do not cache a safe result across a
   focus change. The macOS implementation blocks typing if it cannot query secure input. Copy and
-  cut actions (`copy`, `copy #N`, `key cmd+c` and `key cmd+x`) are refused for secure or
-  credential fields and when the target or live focused control is protected or unreadable;
-  literal `copy "text"` is allowed because it writes only the quoted text.
+  cut actions (`copy`, `copy #N`, `key cmd+c` and `key cmd+x`) are refused when system secure
+  input is active or unreadable, or when the target or a focused control is secure,
+  credential-labelled or unreadable; literal `copy "text"` is allowed because it writes only the
+  quoted text. A copy in a pinned background window is refused, without reading selected text,
+  when its focused field is protected or unreadable.
 - **Guards are mandatory.** The stop key, takeover watcher and hold key must be installed and
   working before execution is allowed. A failed installation or lost hook stops execution; it is
   not an optional capability. On Windows the secure desktop and UIPI restrictions must be handled
@@ -328,10 +333,10 @@ say Windows is unsupported.
 4. **`Pixels`.** Reading the window when the accessibility tree says almost nothing, using
    `runtime/host/crop.py` scaling and `runtime/host/recognition.py` as the macOS reference backend.
 5. **`Permissions` and `Secrets`.** The app shell: report what is missing, keep the API key.
-6. **`Clipboard` and `Audio`.** `Audio` is already cross-platform. `Clipboard` now has a macOS
-   adapter (`runtime/host/clipboard.py`) and a host caller (`runtime/clipboard.py`); Windows and
-   Linux still need implementations, and the planned `change_count() -> int | None` capability for
-   binding paste confirmation is not in the protocol yet.
+6. **`Clipboard` and `Audio`.** `Audio` is already cross-platform. `Clipboard` has a macOS
+   adapter (`runtime/host/clipboard.py`) and a host caller (`runtime/clipboard.py`) implementing
+   `get`, `set` and `change_count() -> int | None`; Windows and Linux still need implementations,
+   returning `None` from `change_count` when no reliable revision is available.
 7. **Then the engine.** Replace the direct macOS calls listed above with host calls, add the
    platform blocks to the data files, and keep `tests/test_host.py`,
    `tests/test_host_contract.py`, `tests/test_crop.py`, `tests/test_vision.py` and the quality
