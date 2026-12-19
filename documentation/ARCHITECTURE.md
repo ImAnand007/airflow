@@ -64,16 +64,18 @@ Not in the repository yet:
 ## Looking at the screen: one picture per turn
 
 Everything is done on control names without a picture, which is what keeps the agent fast. Looking
-is off as shipped (`data/fast.yaml: look.enabled`); a saved choice in the app wins, and
+is off by default (`data/fast.yaml: look.enabled`); a saved choice in the app wins, and
 `FREEFALL_LOOK=1` or `0` overrides both for one run (`runtime/look.py`, `runtime/preferences.py`).
-When it is on, a cloud planner that receives content (`cloud_sees: content`) gets one picture on a
-turn, at most 16 per request shared with sight drafts; a local planner, dry runs and
-`cloud_sees: controls` never receive one. A picture is taken when what is in front has no names
-inside (the drawing surface of a page, a window that is a single image, or a window that describes
-almost nothing about itself), when the planner asks with the `look` line, or on the turn after a
-click on a point. It is taken while the person is still speaking, on its own thread, only when the
-app is watched and not private, and used only if the app has reported no change since; otherwise
-it is taken in the turn that needs it (`runtime/live.py`, `runtime/session.py`). Pictures are
+A vision-capable API or gateway planner (`key`, `gemini`, or `vercel`) can receive one picture on
+a turn when looking is on, cloud planning is enabled by consent, and `cloud_sees` is `content`, at
+most 16 per request shared with sight drafts. Subscription CLI planners (`claude`, `chatgpt`) are
+text-only; a local planner, dry runs, and `cloud_sees: controls` never receive a picture. A picture
+is taken when what is in front has no names inside (the drawing surface of a page, a window that is
+a single image, or a window that describes almost nothing about itself), when the planner asks with
+the `look` line, or on the turn after a click on a point. It is taken while the person is still
+speaking, on its own thread, only when the app is watched and not private, and used only if the app
+has reported no change since; otherwise it is taken in the turn that needs it (`runtime/live.py`,
+`runtime/session.py`). Pictures are
 refused for private apps and sites (the built-in list and the user's own) and for reads with
 protected fields, sensitive text, card numbers or other sensitive content; consent is checked
 again, and the exact foreground app, window and document are verified before capture and before
@@ -104,7 +106,9 @@ point asks first (a page's own drawing surface keeps its own rule).
   placeholders.
 - Words and patterns per language live in `data/lang/<code>.yaml` with both `es` and `en` complete
   (Rioplatense voseo and infinitives included).
-- Nothing the user says, sees or types leaves the machine without consent; there is no telemetry.
+- Data leaves the machine only through an explicitly consented cloud planner; a screen picture
+  also requires looking, `cloud_sees: content`, and a vision-capable API or gateway planner. There
+  is no telemetry.
 - Sending, deleting, paying, typing into password fields and terminals are decided by
   `runtime/safety.py`, never by a model.
 - Tests always use fakes; no new dependencies without approval.

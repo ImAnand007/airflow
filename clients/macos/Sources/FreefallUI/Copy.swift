@@ -124,8 +124,8 @@ enum Copy: Hashable {
         case .keyHint: ("Fastest. Stored in Keychain.", "La más rápida. Queda en el llavero.")
         case .localHint: ("Nothing leaves. No long tasks.", "Nada sale. Sin tareas largas.")
         case .cloudHint:
-            ("If you enable cloud planning, the planner can see ordinary window text, including rows and field values. If you also enable Look, it can receive an unredacted picture of the window or work area.",
-             "Si activás el planificador en la nube, puede ver el texto común de la ventana, incluidas las filas y los valores de los campos. Si también activás Mirar, puede recibir una imagen de la ventana o del área de trabajo sin ocultar nada.")
+            ("If you enable cloud planning, the planner can see ordinary window text, including rows and field values. Controls mode reads no page text and sends no images. With Look on in content mode, API and gateway planners that accept images can also receive an unredacted image of the window or work area; subscriptions stay text-only.",
+             "Si activás el planificador en la nube, puede ver el texto común de la ventana, incluidas las filas y los valores de los campos. El modo controles no lee texto de página ni envía imágenes. Con Mirar activado en modo contenido, los planificadores de API y gateway que aceptan imágenes también pueden recibir una imagen de la ventana o del área de trabajo sin ocultar nada; las suscripciones siguen siendo solo texto.")
         case .banks: ("Banks", "Bancos")
         case .government: ("Government", "Gobierno")
         case .mail: ("Mail", "Mail")
@@ -152,8 +152,8 @@ enum Copy: Hashable {
         case .showTargetsHint:
             ("An orange ring over the element, before I act.", "Un borde naranja sobre el elemento, antes de actuar.")
         case .lookHint:
-            ("Sends an unredacted window image to the cloud when needed.",
-             "Envía a la nube una captura de la ventana sin ocultar datos.")
+            ("When on in content mode, sends an unredacted image to API and gateway planners that accept images. Controls mode sends no image and subscriptions stay text-only.",
+             "Cuando está activado en modo contenido, envía una imagen sin ocultar datos a planificadores de API y gateway que aceptan imágenes. El modo controles no envía imágenes y las suscripciones siguen siendo solo texto.")
         case .addPrivate: ("Add an app or a site", "Agregar una app o un sitio")
         case .privateApp: ("App", "App")
         case .privateSite: ("Site", "Sitio")
@@ -165,7 +165,7 @@ enum Copy: Hashable {
         case .privatePlaceholder: ("com.example.app or example.com", "com.example.app o example.com")
         case .history: ("Request history", "Historial de órdenes")
         case .historyHint:
-            ("Kept on this Mac to repeat what you already did.", "Se guarda en esta Mac para repetir lo que ya hiciste.")
+            ("Kept on this Mac to repeat what you already did. Replay is optional.", "Se guarda en esta Mac para repetir lo que ya hiciste. Repetir es opcional.")
         case .clearHistory: ("Clear", "Borrar")
         case .cleared(let entries):
             (entries == 1 ? "1 entry cleared" : "\(entries) entries cleared",

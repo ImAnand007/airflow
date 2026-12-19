@@ -26,11 +26,21 @@ controls, or speak consecutive sentences that act on the screen left by the prev
 ## Optional cloud planning
 
 Freefall is local-first: rules and the local selector decide most requests on the Mac. Cloud planning
-is optional; without a configured planner or opt-in, requests stay local.
+is optional and off by default; without explicit consent, requests stay local.
 
-- **Only on this Mac** prevents cloud escalation, **Automatic** allows it when the local model cannot finish, and a planner account selects the destination.
-- Use a stored OpenRouter key in the login keychain (service `freefall`) or an already signed-in Claude or ChatGPT CLI account; a shell key alone is not consent.
-- `FREEFALL_CLOUD=0` (or `off`) forces local planning for one run; `FREEFALL_CLOUD=1` allows it.
+- **Only on this Mac** saves `"cloud": false` and keeps planning local even if an account is named
+  or a key is stored. **Automatic** (`"cloud": true`) allows escalation when the local model cannot
+  finish, and a planner account selects the destination.
+- Five planner options are available: `key` (OpenRouter API key), `gemini` (Gemini API key) and
+  `vercel` (Vercel AI Gateway key), stored in the login keychain (service `freefall`), plus
+  `claude` and `chatgpt`, which run the already signed-in `claude` or `codex` subscription CLI.
+  `auto` tries the stored OpenRouter key, Claude, then ChatGPT; `none` turns remote planning off.
+- With no saved cloud choice and `FREEFALL_CLOUD` unset, naming an account counts as consent, except
+  `none` and unknown values; `auto` counts in the terminal only when `OPENROUTER_API_KEY` is stored
+  in Freefall's keychain entry, and the Mac app requires an explicit account choice. A key only in
+  the shell environment, or a stored Gemini or Vercel key, is not consent by itself.
+- `FREEFALL_CLOUD=0` (or `off`) forces local planning for one run; `FREEFALL_CLOUD=1` (or `auto`)
+  allows it when an account is usable.
 - Confirmation and execution stay local; `runtime/safety.py`, never a model, decides sending, deleting, paying, password fields, and terminals.
 
 ### Privacy when cloud planning is enabled
@@ -40,21 +50,27 @@ name, for a non-private page its address, and, in the default `cloud_sees: conte
 title, element labels, visible text, non-secure field values and external link hosts. Prior action
 lines and their outcomes are sent with their arguments (typed text, opened paths and URLs,
 questions), except that a `copy` result is not included for the cloud path and `controls` omits a
-drag effect; log redaction does not apply to planner requests. Matching values from `me.yaml` (four
-or more characters) and passwords said in that request are replaced with their placeholders before
-sending, including inside action lines. Audio and secure-field values are never sent. Private apps
-and sites (banks, government, mail, messaging, password managers, terminals, and any added in
-settings) stay local: the planner receives at most the app name and a notice that the place is
-private, never its window title, address, elements, visible text or page text.
+drag effect; log redaction does not apply to planner requests. For long tasks only, action history
+above 80 lines is shown as the first 6 and last 74 lines of an 80-line window, with a marker saying
+how many earlier actions are not shown; other requests send their full action history. Matching
+values from `me.yaml` (four or more characters) and passwords said in that request are replaced
+with their placeholders before sending, including inside action lines. Audio and secure-field
+values are never sent. Private apps and sites (banks, government, mail, messaging, password
+managers, terminals, and any added in settings) keep their content local: the planner receives at
+most the app name and a notice that the place is private, never its window title, address,
+elements, visible text or page text.
 
-With looking enabled in the app settings or with `FREEFALL_LOOK=1` (`0` turns it off for one run),
-API and gateway planners can also receive a picture in `content` mode on turns that need it:
-cropped to the page's drawing surface or the window, one pixel per point, marked with rulers and a
-grid, and not blurred or redacted inside, up to 16 pictures per request. Subscription CLI planners
-are text-only. `cloud_sees: controls` in `data/fast.yaml` sends no picture, omits the window
-title, visible texts, field values and content-bearing element labels, and returns no page text
-for `read`; it still sends the command transcript, app name, page address and prior action lines
-(including typed text or paths after placeholder hiding).
+Looking is off by default. It can be enabled in the app settings or with `FREEFALL_LOOK=1` (`0`
+turns it off for one run). When cloud planning is enabled by consent, looking is on, and
+`cloud_sees` is `content`, a vision-capable API or gateway planner (`key`, `gemini`, or `vercel`)
+can also receive a picture on turns that need it: cropped to the page's drawing surface or the
+window, one pixel per point, marked with rulers and a grid, and not blurred or redacted inside, up
+to 16 pictures per request. Subscription CLI planners (Claude and ChatGPT) are text-only and never
+receive a picture, and a local planner never receives one. `cloud_sees: controls` in
+`data/fast.yaml` sends no picture, omits the window title, visible texts, field values and
+content-bearing element labels, and returns no page text for `read`; it still sends the command
+transcript, app name, page address and prior action lines (including typed text or paths after
+placeholder hiding).
 
 Default session logs keep timings, outcomes, action verbs, element ids and kinds, and app names,
 while omitting transcripts, generated text, action details, target labels and quoted action

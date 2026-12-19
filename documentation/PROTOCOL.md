@@ -49,18 +49,23 @@ Every record has `v` (the protocol version, the integer `1`) and `type`.
 | `permissions_check` | | Request a fresh `permissions` record. |
 | `quit` | | Stop and exit. The core answers `bye`. |
 
-Settings values: `language` is a language pack code or `auto`; `activation` is `hold`, `wake`, or
-`always`; `hold_key` is a key name from `data/activation.yaml`; `cloud` is `auto` or `off`;
-`account` is `auto`, `claude`, `chatgpt`, `key` (OpenRouter), `gemini`, `vercel`, or `none`. Send
-the account and cloud choice together. The core answers with the resulting settings; an unknown
-language or key name is left unchanged. Credentials never travel in a protocol record. See
-[Accounts, budgets and usage](INTELLIGENCE.md).
+Settings values: `language` is a language pack code or `auto` and is saved in the settings file, so
+it survives a core restart and is left unchanged by partial updates; `activation` is `hold`, `wake`,
+or `always`; `hold_key` is a key name from `data/activation.yaml`; `cloud` is `auto` (Automatic) or
+`off` (Only on this Mac); `account` is `auto`, `claude`, `chatgpt`, `key` (OpenRouter), `gemini`,
+`vercel`, or `none`. An `account`-only change keeps the saved `cloud` choice, so an explicit `off`
+stays `off`; send `cloud` as well to change it. Setting `account` to `none` saves `cloud: off`. The
+core answers with the resulting settings; an unknown language or key name is left unchanged.
+Credentials never travel in a protocol record. See [Accounts, budgets and usage](INTELLIGENCE.md).
 
 `background` keeps commands working in their window while another app is in front; `show_targets`
-shows the pointer glide and the ring over what is about to be touched; `look` gives the cloud
-planner a picture of the front surface or window for turns that cannot be resolved from control
-names, never for a private app or site. `settings` also carries `private_apps` and
-`private_sites`: the person's own entries only, never the built-in list.
+shows the pointer glide and the ring over what is about to be touched. `look` is saved and off by
+default: a vision-capable API or gateway planner (`key`, `gemini`, or `vercel`) can receive a
+picture of the front surface or window for turns that cannot be resolved from control names when
+`look` is on, cloud planning is enabled by consent, and `cloud_sees` is `content`. Subscription CLI
+planners (`claude` and `chatgpt`) are text-only and never receive a picture, and no picture is
+taken for a private app or site. `settings` also carries `private_apps` and `private_sites`: the
+person's own entries only, never the built-in list.
 
 ## From the core to the client
 
@@ -68,8 +73,8 @@ names, never for a private app or site. `settings` also carries `private_apps` a
 |---|---|---|
 | `ready` | `core_version`, `settings` (object), `languages` (array of codes), `accounts` (object: `claude`, `chatgpt`, `key` availability flags, each boolean; the macOS client checks all five connections separately) | The answer to `hello`. |
 | `state` | `value`: `loading`, `idle`, `listening`, `thinking`, `acting`, or `stopped`; optional `private` (boolean: what is in front is on the never-to-the-cloud list) and `background` (`{"app": name}`: the command works on a window that is not in front) | What the core is doing. |
-| `transcript` | `text`, `lang`, `final` (boolean) | What was heard so far. A password field in front masks the text. |
-| `action` | `line` (the action line's verb), `status`; optional `description` (one short sentence in the interface language), `app` (the app it acted in), `step` and `of` (its number and the total when the plan's length is known), `count` (how many times a repetition ran) | One step and how it came out. |
+| `transcript` | `text`, `lang`, `final` (boolean) | What was heard so far. While a secure input field is active the text is masked, and spoken passwords are hidden as well. |
+| `action` | `line` (the action line's verb or its redacted form with quoted arguments replaced unless `FREEFALL_LOG=full`), `status`; optional `description` (one short sentence in the interface language, which may name the target control), `app` (the app it acted in), `step` and `of` (its number and the total when the plan's length is known), `count` (how many times a repetition ran) | One step and how it came out. |
 | `answer` | `text`, `lang` | The response to show until dismissed or its reading time expires. |
 | `confirm_request` | `id`, `question`, `risk` (`send`, `delete`, `pay`, `credentials`, `terminal`, `install`, `model`), `timeout_s`; optional `detail` (what the question is about: the control and the app) | Something that needs a yes. No `confirm_reply` in time counts as no. |
 | `confirm_closed` | `id`, `reason` (`answered`, `timeout`, `cancelled`) | The question is over; remove it from the screen. |
@@ -79,7 +84,7 @@ names, never for a private app or site. `settings` also carries `private_apps` a
 | `settings` | `settings` (object) | The settings after a change. |
 | `history_cleared` | `entries` (integer) | The answer to `history_clear`: how many stored entries were removed. |
 | `level` | `value` (number from 0 to 1) | The microphone's loudness while the core listens, about twelve times a second. Never the audio. |
-| `looked` | `app` (the app whose window was pictured), `surface` (boolean: the picture shows a drawing surface of a page, not the whole window) | Sent each time a picture of the screen is given to the cloud planner; a client shows it. Never the picture or the window's text. |
+| `looked` | `app` (the app whose window was pictured), `surface` (boolean: the picture shows a drawing surface of a page, not the whole window) | Sent before a picture of the screen is given to a vision-capable cloud planner; a client shows it. Never the picture or the window's text. |
 | `warning` | `message` | Something the person should know; the core goes on. |
 | `error` | `message`, `fatal` (boolean) | Something failed. The core exits after a fatal error. |
 | `bye` | | The last record before the core exits on `quit`. |
@@ -106,12 +111,21 @@ on an older client.
 
 ## What never crosses
 
-Audio, the contents of the screen, and anything typed stay on the core side of the protocol. A
-picture of the screen is given to the cloud planner only when `look` is on, and it goes from the
-core to the planner, never to a client: the client is only told that one was sent (`looked`). The
-shipped default in `data/fast.yaml: look.enabled` is off. A client is shown what was heard and
-which step ran, never what a window holds. The confirmation gate is the core's: a client shows the
-question and returns the answer; it cannot approve what was not asked.
+Audio, screen pictures, the element list, page text and window titles never travel to a client;
+they stay on the core side, or a picture goes to the cloud planner. A picture of the screen is
+given to a vision-capable API or gateway planner only when cloud planning is enabled by consent,
+`look` is on, and `cloud_sees` is `content`; it goes from the core to the planner, never to a
+client: the client is only told when one is about to be sent (`looked`, with the app name and a
+surface flag, never the picture). Subscription CLI planners are text-only and never receive a
+picture. Looking is off by default (`data/fast.yaml: look.enabled`).
+
+A client does receive what was heard or typed as `say` (masked for secure input and spoken
+passwords), which step ran and its short description (which may name the target control), the
+answer to show, confirmation questions and details (which may name the control and app), overlay
+marks and notes (which may carry a control label or text), errors and warnings, and the app name
+when work continues in a background window. These are display fragments, not a dump of the window.
+The confirmation gate is the core's: a client shows the question and returns the answer; it cannot
+approve what was not asked.
 
 ## Changing the protocol
 
