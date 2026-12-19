@@ -49,6 +49,16 @@ class Conversation:
         self._history_sent = 0
         self._history_tail = ""
         self._notes_sent: list[str] = []
+        self._uses_complex_route = False
+
+    @property
+    def uses_complex_route(self) -> bool:
+        """Whether this exchange remembers the complex route until it resets."""
+        return self._uses_complex_route
+
+    def keep_complex_route(self, should_keep: bool) -> None:
+        """Record whether later rounds of this exchange stay on the complex route."""
+        self._uses_complex_route = should_keep
 
     def select_model(self, model: str) -> None:
         """Start a fresh exchange before sending a request to a different planner."""
@@ -67,6 +77,7 @@ class Conversation:
         self._history_sent = 0
         self._history_tail = ""
         self._notes_sent = []
+        self._uses_complex_route = False
 
     def ask(self, lang: str, transcript: str, snap: Snapshot | None, history: list[str],
             notes: list[str] | None, private: bool, values: bool,
@@ -81,7 +92,9 @@ class Conversation:
         """
         notes = list(notes or [])
         if self.rounds >= self.most_rounds:
+            keep_route = self._uses_complex_route
             self.reset()
+            self._uses_complex_route = keep_route
         if self.rounds == 0:
             content = user_message(lang, transcript, snap, history, private=private, notes=notes, values=values,
                                    vault=vault, cloud=cloud)

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from .. import look
+from .. import look, researchnote
 from ..fast import Router
 from ..lang import all_packs, fold
 from ..progress.goals import parse_goal
@@ -34,8 +34,11 @@ def _markers() -> tuple[str, ...]:
 
 
 def is_complex(request: Request) -> bool:
-    """Match task language or an explicitly named control without executing local rules."""
+    """Recognize research, task language and difficult controls without executing local rules."""
     language = request.language
+    if researchnote.matches_request(request.transcript, language):
+        return True
+
     if parse_goal(request.transcript, language) is not None:
         return True
 
@@ -64,24 +67,45 @@ class Routing:
 
     def choose(self, request: Request, recovery: str | None) -> Route:
         """Respect manual choices and keep picture authorization separate from model routing."""
-        if self.policy.primary != "key" or self.policy.model or self.policy.profile != "balanced":
-            return Route("", self.primary)
-
-        if self.primary not in _PRIMARY_MODELS:
-            return Route("", self.primary)
+        if not self._is_automatic() or self.primary not in _PRIMARY_MODELS:
+            return self._clear_complex_route(request, Route("", self.primary))
 
         if request.picture:
             if not self.policy.visual_model and look.model():
-                return Route("", self.primary)
-            return self._select("visual", self.policy.visual_model or self.primary)
+                return self._clear_complex_route(request, Route("", self.primary))
+            return self._clear_complex_route(request, self._select("visual", self.policy.visual_model or self.primary))
 
         if recovery and self.policy.allow_recovery:
-            return self._select("recovery", self.policy.recovery_model or recovery)
+            return self._clear_complex_route(request, self._select("recovery", self.policy.recovery_model or recovery))
 
-        if (self.policy.complex_model or self.policy.reasoning or self.policy.adaptive) and is_complex(request):
-            return self._select("complex", self.policy.complex_model or self.primary)
+        if self._should_keep_complex_route(request):
+            route = self._select("complex", self.policy.complex_model or self.primary)
+            self._remember_complex_route(request, route)
+            return route
 
-        return Route("", self.primary)
+        return self._clear_complex_route(request, Route("", self.primary))
+
+    def _is_automatic(self) -> bool:
+        return self.policy.primary == "key" and not self.policy.model and self.policy.profile == "balanced"
+
+    def _should_keep_complex_route(self, request: Request) -> bool:
+        if not (self.policy.complex_model or self.policy.reasoning or self.policy.adaptive):
+            return False
+        if request.conversation is not None and request.conversation.uses_complex_route:
+            return True
+        return is_complex(request)
+
+    def _remember_complex_route(self, request: Request, route: Route) -> None:
+        if request.conversation is None:
+            return
+        request.conversation.select_model(route.model)
+        request.conversation.keep_complex_route(True)
+
+    @staticmethod
+    def _clear_complex_route(request: Request, route: Route) -> Route:
+        if request.conversation is not None:
+            request.conversation.keep_complex_route(False)
+        return route
 
     def _select(self, category: str, default: str) -> Route:
         model = default
