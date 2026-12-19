@@ -167,15 +167,14 @@ class Executor:
     def _acted_on(self, snap: Snapshot | None) -> str | None:
         """The app the next events are for: the one that was read, or with no read the one in front."""
         if snap is not None:
-            return (snap.app or {}).get("bundle_id")
-        if self.dry_run:
+            bundle_id = (snap.app or {}).get("bundle_id")
+        elif self.dry_run:
             return None
-        try:
-            import AppKit
-            front = AppKit.NSWorkspace.sharedWorkspace().frontmostApplication()
-            return str(front.bundleIdentifier()) if front is not None else None
-        except Exception:  # noqa: BLE001 - not knowing leaves the events as they have always been sent
-            return None
+        else:
+            front = command_target.actual_front(self.reader)
+            bundle_id = front.get("bundle_id") if isinstance(front, dict) else None
+
+        return bundle_id if isinstance(bundle_id, str) and bundle_id else None
 
     def run(self, action: Action, snap: Snapshot | None, lang_code: str, wait: bool = True) -> Result:
         """wait=False returns once the launch is requested; wait_front then runs from the main thread."""
