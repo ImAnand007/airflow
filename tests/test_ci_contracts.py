@@ -18,6 +18,7 @@ DRAFT_GATES = {"preflight", "engine", "app", "verify"}
 READ_PERMISSIONS = {"contents": "read"}
 WRITE_PERMISSIONS = {"contents": "write"}
 ALLOWED_STATIC_MATRIX_SCRIPTS = {("python.yml", "uv sync --locked --python ${{ matrix.python-version }}")}
+FULL_SUITE_SCRIPT = "uv run --no-sync python -m pytest -q"
 
 
 def _path_id(path: Path) -> str:
@@ -251,3 +252,42 @@ def test_shell_and_javascript_scripts_avoid_direct_interpolation(path: Path) -> 
             continue
 
         assert "${{" not in script, f"{_path_id(path)} interpolates an expression into a script"
+
+
+def _windows_logic_test_arguments() -> list[str]:
+    path = GITHUB / "workflows" / "python.yml"
+    document = _load_document(path)
+    scripts = [script for job_name, script in _scripts_of(path, document) if job_name == "windows-logic" and "pytest" in script.split()]
+    assert len(scripts) == 1
+
+    return [word for word in scripts[0].split() if word.startswith("tests/")]
+
+
+def test_windows_logic_runs_unique_existing_portable_test_files() -> None:
+    """The Windows job lists each existing portable test file once."""
+
+    arguments = _windows_logic_test_arguments()
+
+    assert arguments
+    assert len(arguments) == len(set(arguments))
+    for argument in arguments:
+        path = ROOT / argument
+        assert path.is_file(), f"windows-logic selects a missing test file: {argument}"
+        assert path.parent == ROOT / "tests" and path.name.startswith("test_") and path.suffix == ".py"
+
+
+def test_windows_logic_keeps_the_portable_quality_summary() -> None:
+    """The documented portable quality summary cases stay selected on Windows."""
+
+    assert "tests/test_quality.py" in _windows_logic_test_arguments()
+
+
+def test_full_suite_job_runs_every_test_without_a_file_subset() -> None:
+    """The main pytest job runs the whole suite on Linux and macOS."""
+
+    path = GITHUB / "workflows" / "python.yml"
+    document = _load_document(path)
+    scripts = [script for job_name, script in _scripts_of(path, document) if job_name == "pytest"]
+
+    assert FULL_SUITE_SCRIPT in scripts
+    assert all("tests/" not in script for script in scripts if "pytest" in script)
