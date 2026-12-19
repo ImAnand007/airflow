@@ -184,8 +184,8 @@ enum Copy: Hashable {
         case .keyHint: ("OpenRouter API key. Stored in Keychain.", "Clave de API de OpenRouter. Queda en el llavero.")
         case .localHint: ("Plans on this Mac. No long tasks.", "Planifica en esta Mac. Sin tareas largas.")
         case .cloudHint:
-            ("If you enable cloud planning, the planner can see ordinary window text, including rows and field values. Controls mode reads no page text and sends no images. With Look on in content mode, API and gateway planners that accept images can also receive an unredacted image of the window or work area; subscriptions stay text-only.",
-             "Si activás el planificador en la nube, puede ver el texto común de la ventana, incluidas las filas y los valores de los campos. El modo controles no lee texto de página ni envía imágenes. Con Mirar activado en modo contenido, los planificadores de API y gateway que aceptan imágenes también pueden recibir una imagen de la ventana o del área de trabajo sin ocultar nada; las suscripciones siguen siendo solo texto.")
+            ("If you enable cloud planning, the planner can see ordinary window text, including rows and field values. Controls mode reads no page text and sends no images. With Look on in content mode, API and gateway planners that accept images can also receive an unredacted image of the window or work area and a partial transcript while you are still speaking, before the final command; cancelling, replacing or not using the command later does not retract what was sent. Secret masking is phrase-based and cannot cover a value spoken before you identify its type. Subscriptions stay text-only.",
+             "Si activás el planificador en la nube, puede ver el texto común de la ventana, incluidas las filas y los valores de los campos. El modo controles no lee texto de página ni envía imágenes. Con Mirar activado en modo contenido, los planificadores de API y gateway que aceptan imágenes también pueden recibir una imagen de la ventana o del área de trabajo sin ocultar nada y una transcripción parcial mientras hablás, antes de la orden final; cancelar, reemplazar o no usar la orden después no retira lo que ya se envió. El ocultamiento de secretos se basa en frases y no puede cubrir un valor dicho antes de identificar su tipo. Las suscripciones siguen siendo solo texto.")
         case .banks: ("Banks", "Bancos")
         case .government: ("Government", "Gobierno")
         case .mail: ("Mail", "Mail")
@@ -214,8 +214,8 @@ enum Copy: Hashable {
         case .showTargetsHint:
             ("An orange ring over the element, before I act.", "Un borde naranja sobre el elemento, antes de actuar.")
         case .lookHint:
-            ("When on in content mode, sends an unredacted image to API and gateway planners that accept images. Controls mode sends no image and subscriptions stay text-only.",
-             "Cuando está activado en modo contenido, envía una imagen sin ocultar datos a planificadores de API y gateway que aceptan imágenes. El modo controles no envía imágenes y las suscripciones siguen siendo solo texto.")
+            ("When on in content mode with cloud planning, API and gateway planners that accept images can receive an unredacted image and a partial transcript while you are still speaking, before the final command; cancelling, replacing or not using the command later does not retract it. Secret masking is phrase-based and cannot cover a value spoken before you identify its type. Controls mode sends no image and subscriptions stay text-only.",
+             "Cuando está activado en modo contenido con planificación en la nube, los planificadores de API y gateway que aceptan imágenes pueden recibir una imagen sin ocultar datos y una transcripción parcial mientras hablás, antes de la orden final; cancelar, reemplazar o no usar la orden después no retira lo enviado. El ocultamiento de secretos se basa en frases y no puede cubrir un valor dicho antes de identificar su tipo. El modo controles no envía imágenes y las suscripciones siguen siendo solo texto.")
         case .addPrivate: ("Add an app or a site", "Agregar una app o un sitio")
         case .privateApp: ("App", "App")
         case .privateSite: ("Site", "Sitio")

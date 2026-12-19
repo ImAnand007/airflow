@@ -55,18 +55,21 @@ and URLs, questions), except that a successful `copy` result is not included for
 redaction does not apply to planner requests. For long tasks only, action history above 80 lines is
 shown as the first 6 and last 74 lines of an 80-line window, with a marker saying how many earlier
 actions are not shown; other requests send their full action history. Matching values from `me.yaml`
-(four or more characters) and passwords said in that request are replaced with their placeholders
-before sending, including inside action lines. Card-like numbers and sensitive phrases are not
-filtered out of ordinary `content` mode text; add apps and sites that must never be shown to the
-private lists. Audio and secure-field values are never sent. Private apps and sites (banks,
-government and tax sites, mail, messaging, password managers, terminals, and any added in settings)
+(four or more characters) and spoken passwords recognized by phrase-based masking in that request
+are replaced with their placeholders before sending, including inside action lines. Card-like
+numbers and sensitive phrases are not filtered out of ordinary `content` mode text; add apps and
+sites that must never be shown to the private lists. Audio and secure-field values are never sent.
+Private apps and sites (banks, government and tax sites, mail, messaging, password managers,
+terminals, and any added in settings)
 keep their content local: the planner receives at most the app name and a notice that the place is
 private, never its window title, address, elements, visible text or page text. Prior action lines
 are dropped while a private place is in front (only exact runtime hints remain), and those leading
 lines stay hidden if the task later leaves it.
 
-A password said aloud is masked as `{secret.N}` before any rule, model, report or log sees it and is
-typed only into a password field, with the usual confirmation.
+A password said aloud that phrase-based masking recognizes is masked as `{secret.N}` before any
+rule, model, report or log sees it and is typed only into a password field, with the usual
+confirmation. Masking is phrase-based, so it cannot cover a value spoken before its type is
+identified, including in a partial transcript sent while you are still speaking.
 
 Looking is off by default. It can be enabled in the app settings or with `FREEFALL_LOOK=1` (`0`
 turns it off for one run). When cloud planning is enabled by consent, looking is on, and
@@ -77,8 +80,12 @@ to 16 pictures per request. Capture is refused for private places, credential co
 numbers or sensitive phrases (including text visible only in the pixels), or when the exact app,
 window or document changes before sending; it is checked again on a fresh read before sending.
 Subscription CLI planners (Claude and ChatGPT) are text-only and never receive a picture, and a
-local planner never receives one. A click or drag on a picture point, including on a page's drawing
-surface, is judged by the words read locally at that point (for a drag, at its destination):
+local planner never receives one. With cloud planning enabled, looking on and
+`cloud_sees: content`, a vision-capable API or gateway planner (`key`, `gemini`, or `vercel`) can
+also receive an unredacted picture and the current partial transcript while you are still
+speaking, before the final command is known; cancelling, replacing or not using the command later
+does not retract what was already sent. A click or drag on a picture point, including on a page's
+drawing surface, is judged by the words read locally at that point (for a drag, at its destination):
 unreadable or unnamed points ask first, ambiguous or out-of-window points are refused, and after a
 yes the point is read again before acting. `cloud_sees: controls` in `data/fast.yaml` sends no
 picture, omits the window title, visible texts, field values, OCR elements and content-bearing

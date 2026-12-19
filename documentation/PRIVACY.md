@@ -12,10 +12,11 @@ opened.
   except for the optional picture described under "Looking at the screen": local OCR and the local
   pointer model (`runtime/vision.py`) run on this Mac, and looking is off by default.
 - Passwords and secure fields. The contents of a secure field are not read or serialized; the
-  field is listed only as a secure field so the planner can avoid it. Passwords said aloud are
-  masked before they reach any rule, model, report or log (see below). Credential controls,
-  card-like numbers and sensitive phrases block local OCR and screen capture for looking, but are
-  not filtered out of ordinary window text in `content` mode (see below).
+  field is listed only as a secure field so the planner can avoid it. Passwords said aloud that
+  phrase-based masking recognizes are masked before they reach any rule, model, report or log
+  (see below). Credential controls, card-like numbers and sensitive phrases block local OCR and
+  screen capture for looking, but are not filtered out of ordinary window text in `content` mode
+  (see below).
 - Private apps and sites: banks, government and tax sites, mail, messaging, password managers and
   terminals (`private: true` in `data/sites.yaml`; `private_host_suffixes` and `private_bundles`
   in `data/fast.yaml`), plus any app or site added in settings (`private_apps` and `private_sites`,
@@ -85,7 +86,11 @@ is included only when looking is on (see "Looking at the screen"; off by default
 `vercel`). The subscription CLI planners (`claude` and `chatgpt`) are text-only, and a local
 planner never receives a picture. The `cloud_sees` setting in `data/fast.yaml` controls how much of
 the window is described, and this section says what each value sends. In `cloud_sees: controls`, no
-picture is sent even if looking is enabled.
+picture is sent even if looking is enabled. With cloud planning enabled, looking on and
+`cloud_sees: content`, a supported vision-capable API or gateway planner can also receive an
+unredacted picture and the current partial transcript while you are still speaking, before the
+final command is known; cancelling, replacing or not using the command later does not retract what
+was sent (see "Looking at the screen").
 
 **Always, with either value:**
 
@@ -111,8 +116,9 @@ a person looking at the window would need in order to act in it:
 - what was already executed for that command, as action lines with their outcomes and arguments
   (typed text, opened paths and URLs, questions) as the runtime built them. Planner requests do not
   use the quoted-argument log redaction described below, so these arguments leave unless hidden as
-  a matching `me.yaml` value of four or more characters or a spoken password. A successful `copy`
-  result is never included for the cloud path. On a long task, the 80-line window above applies;
+  a matching `me.yaml` value of four or more characters or a recognized spoken password. A
+  successful `copy` result is never included for the cloud path. On a long task, the 80-line window
+  above applies;
 - the window's title and, for a page, its address;
 - up to 220 listed elements with their names: buttons, links, fields, rows and cells (a file name, a
   result's title), which row is selected, what a text field holds (never a secure field), and for a
@@ -167,13 +173,25 @@ this Mac at that point (for a drag, at the destination). Unreadable or unnamed p
 acting, and ambiguous or out-of-window points are refused; after a yes the point is read again
 before the action is carried out.
 
+**While you are still speaking.** A sight draft (`draft.sight`, on in `data/fast.yaml`) can send
+one such picture and the current partial transcript while you are still speaking, before the final
+command is known. It requires cloud planning enabled by consent, looking on, `cloud_sees: content`,
+a non-private front, a vision-capable API or gateway planner (`key`, `gemini`, or `vercel`), and an
+unchanged picture that passes the sensitive-content checks above; subscription CLI planners remain
+text-only. The picture is sent unredacted. A draft request is an ordinary outbound request:
+cancelling, replacing or not using the command later does not retract what was already sent, and
+the final transcript can send another request. Secret masking is phrase-based, so it cannot cover a
+value spoken before you identify its type, including in the partial transcript.
+
 **Never sent, with either value:** microphone audio, the value of a secure field, passwords said
-aloud (masked as placeholders), and the content of a private place. Screen pixels leave only as the
-single picture described under "Looking at the screen", when cloud planning is enabled by consent,
-looking is on, `cloud_sees` is `content`, and the planner is a vision-capable API or gateway
-planner; subscription CLI planners are text-only. The confirmation gate and every execution stay
-local. Planner usage records hold timings, tokens, model/provider and cost, never payloads: the app
-records usage in `usage.sqlite3`, and direct HTTP planner runs append `logs/usage.jsonl`.
+aloud that phrase-based masking recognizes (masked as placeholders; see below), and the content of
+a private place. Screen pixels leave only as the pictures described under "Looking at the screen"
+(including during a sight draft while you are still speaking), when cloud planning is enabled by
+consent, looking is on, `cloud_sees` is `content`, and the planner is a vision-capable API or
+gateway planner; subscription CLI planners are text-only. The confirmation gate and every
+execution stay local. Planner usage records hold timings, tokens, model/provider and cost, never
+payloads: the app records usage in `usage.sqlite3`, and direct HTTP planner runs append
+`logs/usage.jsonl`.
 
 ## What you own: `me.yaml` and a spoken password
 
@@ -184,18 +202,20 @@ records usage in `usage.sqlite3`, and direct HTTP planner runs append `logs/usag
   uploaded.
 - Freefall fills it in for you: a plan writes `type #5 "{me.email}"` and the executor types the
   value on this Mac just before the keys go in. `{me.key}` names your data and `{secret.N}` names
-  a password you said out loud in that request. A value with no placeholder listed is never
-  guessed.
-- A password you say out loud is masked as soon as it is transcribed: every rule, model, report
-  and log sees `{secret.1}`, not the password. It is typed only into a password field (the usual
-  confirmation for a password field still applies) and nowhere else.
+  a recognized password you said out loud in that request. A value with no placeholder listed is
+  never guessed.
+- A password you say out loud that phrase-based masking recognizes is masked as soon as it is
+  transcribed: every rule, model, report and log sees `{secret.1}`, not the password. It is typed
+  only into a password field (the usual confirmation for a password field still applies) and
+  nowhere else. Masking is phrase-based: it cannot cover a value spoken before you identify its
+  type, including in a partial transcript sent while you are still speaking.
 - The honest limit: a window or page is read like the rest of the page. When it goes to a cloud
   planner it passes through the same hiding, so a matching `me.yaml` value of four or more
-  characters (or a password said in the same request) that the page shows leaves as its placeholder,
-  not as the value; matching ignores case for email and username. Values shorter than four
-  characters are not hidden, and a page that shows something of yours that is not in `me.yaml` is
-  still page text and is sent as such; that is why banks, mail and other private places are excluded
-  whole.
+  characters (or a recognized spoken password from the same request) that the page shows leaves
+  as its placeholder, not as the value; matching ignores case for email and username. Values
+  shorter than four characters are not hidden, and a page that shows something of yours that is
+  not in `me.yaml` is still page text and is sent as such; that is why banks, mail and other private
+  places are excluded whole.
 
 ## Logs and local data
 
