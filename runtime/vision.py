@@ -38,12 +38,12 @@ import threading
 import time
 
 from . import capacity
-from . import ground, groundboard, lang as L, ocrprivacy
+from . import ground, groundboard, lang as L, ocrprivacy, pointerimage
 from .axtree import Element, Snapshot
 from .coordinates import DEFAULT_GRID, _is_number, parse_point
 from .host.recognition import (available, focused_frame as focused_frame, grab, read_text,
-                               the_focused as the_focused, to_pil, window_numbered as window_numbered,
-                               window_of as window_of)
+                               the_focused as the_focused, to_pil as to_pil,
+                               window_numbered as window_numbered, window_of as window_of)
 from .measurement import Measurement
 from .measurement.local import PointerCall
 
@@ -278,16 +278,6 @@ def _report_grid_ignored(configured) -> None:
           f"{DEFAULT_GRID[0]:g} by {DEFAULT_GRID[1]:g}", file=sys.stderr)
 
 
-def _fit_to_side(picture, side: int):
-    """The picture with its longest side at most `side`, proportions kept; a smaller one as it is."""
-    width, height = picture.size
-    longest = max(width, height)
-    if longest <= side:
-        return picture
-    scale = side / longest
-    return picture.resize((max(1, round(width * scale)), max(1, round(height * scale))))
-
-
 def locate(image, target: str, policy: capacity.Settings | None = None, *,
            measurement: Measurement | None = None) -> tuple[tuple[float, float], tuple[float, float]] | None:
     """((x, y), (width, height)): where the model points for `target`, on the grid its answer is
@@ -333,7 +323,7 @@ def _locate_with_pointer(image, target: str, measurement: Measurement | None) ->
                                        _POINTER["torch"])
     template, grid = pointer_profile(_POINTER["name"])
 
-    picture = _fit_to_side(image, int(configuration["pointer_side"]))
+    picture = pointerimage.fit_to_side(image, int(configuration["pointer_side"]))
     # Replaced, not formatted: the JSON family's prompt carries braces of its own.
     question = template.replace("{target}", target)
     messages = [{"role": "user", "content": [{"type": "image", "image": picture}, {"type": "text", "text": question}]}]
@@ -371,7 +361,8 @@ def nameless_control_at(reader, pid: int, x: float, y: float) -> bool:
     return raw.get("AXRole") in PRESSABLE_ROLES and not named
 
 
-def point_at(snap: Snapshot, reader, request: str, grab=grab, locate=locate, nameless=nameless_control_at, allowed=available) -> Element | None:
+def point_at(snap: Snapshot, reader, request: str, grab=grab, locate=locate, nameless=nameless_control_at,
+             allowed=available, prepare=pointerimage.at_points) -> Element | None:
     """An element for what the request names, found by looking at the window: None when looking is
     off or not allowed, when the model gives no point, or when the point is not on a nameless
     control (and the window is not one that describes almost nothing)."""
@@ -385,12 +376,9 @@ def point_at(snap: Snapshot, reader, request: str, grab=grab, locate=locate, nam
     image, frame = grab(pid)
     if image is None or not ground.is_frame(frame):
         return None
-    picture = to_pil(image) if not hasattr(image, "size") else image
-    if hasattr(picture, "resize"):
-        # At the size of the window in points, not in pixels: on a Retina screen the full
-        # picture took 8 s and the model was right on 4 of 12 real toolbar buttons; at point
-        # size, 1.7 s and 8 of 12 (browser toolbar, both languages).
-        picture = picture.resize((max(1, int(frame[2])), max(1, int(frame[3]))))
+    picture = prepare(image, frame)
+    if picture is None:
+        return None
     found = locate(picture, request.strip())
     if not isinstance(found, (tuple, list)) or len(found) != 2:
         return None
