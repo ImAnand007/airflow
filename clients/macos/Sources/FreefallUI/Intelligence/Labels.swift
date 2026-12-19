@@ -7,6 +7,7 @@ enum IntelligenceLabel {
     case advanced, backup, backupNote, model, profile, balanced, fast, precise, limit, limitNote, alert, save, reset
     case complex, visual, recovery, reasoning, adaptive, recover, routingNote, latencyRouting, latencyRoutingNote
     case exhausted, incomplete, account, guide, budget, automatic, recheck, loginNote
+    case geminiLive, geminiLiveNote, geminiLiveRequirements
 
     var translations: (en: String, es: String) {
         switch self {
@@ -92,6 +93,15 @@ enum IntelligenceLabel {
         case .recheck: ("Check again", "Volver a verificar")
         case .loginNote: ("Uses the official app’s session. Text only. Your plan limits and any credit charges apply.",
                           "Usa la sesión oficial. Solo texto. Se aplican los límites y posibles cargos de tu plan.")
+        case .geminiLive: ("Use experimental Gemini Live (text only)", "Usar Gemini Live experimental (solo texto)")
+        case .geminiLiveNote: (
+            "Experimental, text only. Audio and video are not uploaded. No automatic fallback and no monthly budget support. Provider charges may apply.",
+            "Experimental, solo texto. No se sube audio ni video. Sin respaldo automático ni soporte de presupuesto mensual. El proveedor puede generar cargos."
+        )
+        case .geminiLiveRequirements: (
+            "To enable it, choose the Automatic model, no backup account, and a monthly budget of 0.",
+            "Para activarlo, elegí el modelo Automático, ninguna cuenta de respaldo y un presupuesto mensual de 0."
+        )
         }
     }
 }

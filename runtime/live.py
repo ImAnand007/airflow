@@ -506,6 +506,15 @@ class LiveCommand(ResultNavigation):
         return self._grounded_names_of(self.pre_snap)
 
     @staticmethod
+    def _is_single_action(brain) -> bool:
+        """Whether a planner takes one task at a time and no speech-time draft or picture."""
+        return bool(getattr(brain, "single_action", False))
+
+    def _cloud_is_single_action(self) -> bool:
+        """Whether the cloud planner takes one task at a time."""
+        return self._is_single_action(getattr(self.cloud, "brain", None))
+
+    @staticmethod
     def _grounded_names_of(snapshot: Snapshot | None) -> tuple[str, ...]:
         if snapshot is None:
             return ()
@@ -516,7 +525,8 @@ class LiveCommand(ResultNavigation):
         """While the user speaks: the picture a planner will need of what is in front, when that can
         only be worked on by seeing it, taken now on a thread of its own. With it comes the app's
         count of changes before the picture: it is used only if the app reports none until then."""
-        if snap is None or self.cloud is None or self.ex.dry_run or not look.is_enabled() or not look.is_needed(snap):
+        if (snap is None or self.cloud is None or self._cloud_is_single_action() or self.ex.dry_run
+                or not look.is_enabled() or not look.is_needed(snap)):
             return None
         from . import privacy
         if (not getattr(self.cloud.brain, "sees_content", True) or self._private_front()
@@ -551,7 +561,7 @@ class LiveCommand(ResultNavigation):
         """(the read, its picture) made while the user spoke, when the app has reported no change
         since and nothing was done yet; None otherwise. The read is reused without the picture
         when that picture was already claimed or its capture wait already expired."""
-        if getattr(self, "_closed", False):
+        if getattr(self, "_closed", False) or self._cloud_is_single_action():
             return None
         sight = self._sight
         snap = self.pre_snap
@@ -1518,7 +1528,8 @@ class LiveCommand(ResultNavigation):
         names in it (a surface, a window that is one picture) and the words name none of the few
         controls that do have one. The selector chooses among names, so it is not asked: on a
         drawn page it once pressed a button of the browser for "press the black cross"."""
-        if self.cloud is None or snap is None or self.ex.dry_run or not look.is_enabled() or not look.is_needed(snap):
+        if (self.cloud is None or self._cloud_is_single_action() or snap is None or self.ex.dry_run
+                or not look.is_enabled() or not look.is_needed(snap)):
             return False
         if not getattr(self.cloud.brain, "sees_content", True):
             return False                      # a planner told only the names of controls is shown no picture
@@ -1551,7 +1562,8 @@ class LiveCommand(ResultNavigation):
             # reported a change since before that read: the planner is given the same read. On a
             # heavy page a read is 0.7 s (measured live, a page of search results).
             given["first_snap"] = seen[0]
-        drafted_kind = step.intent == "task" or (step.intent != "answer" and self._only_by_sight(step, self.pre_snap))
+        drafted_kind = not self._cloud_is_single_action() and (
+            step.intent == "task" or (step.intent != "answer" and self._only_by_sight(step, self.pre_snap)))
         if (drafted_kind and self._point_shape(step, lang) is None
                 and self.submitted == 0 and not self.brain_reports):
             draft = self.drafter.take(step.text, same_but_the_verb if getattr(self, "drafted_by_sight", False) else None)
@@ -1719,12 +1731,15 @@ class LiveCommand(ResultNavigation):
         settings = self._draft_settings()
         if self._closed or not (settings.get("enabled") or settings.get("sight")):
             return False
-        if self.cloud is None or self.ex.dry_run or self.ex.stop.is_set() or self.refused:
+        if (self.cloud is None or self._cloud_is_single_action() or self.ex.dry_run
+                or self.ex.stop.is_set() or self.refused):
             return False
         return not (self.pre_snap is None or self.submitted or self.fired or self.brain_reports)
 
     def _maybe_draft(self, text: str, lang: str, quiet_ms: float) -> None:
         """Ask the planner for a task while its words are still being spoken, once settled."""
+        if self._cloud_is_single_action():
+            return
         current = draft_key(text)
         settled = quiet_ms >= float(self._draft_settings().get("quiet_ms", 120)) or current == self._last_partial
         self._last_partial = current
@@ -1856,6 +1871,9 @@ class LiveCommand(ResultNavigation):
         ticket = owner[1] if owner is not None else (
             revision.ticket(DRAFT_CLAUSE) if revision is not None else None)
         cloud, brain = planner if planner is not None else (self.cloud, getattr(self.cloud, "brain", None))
+        if (brain is None or self._is_single_action(brain) or self.cloud is not cloud
+                or getattr(cloud, "brain", None) is not brain):
+            return
 
         def is_draft_current() -> bool:
             if self.ex.stop.is_set() or self.ex.dry_run or snap is not self.pre_snap:
@@ -1874,6 +1892,7 @@ class LiveCommand(ResultNavigation):
             try:
                 settings = self._draft_settings()
                 if (self.cloud is not cloud or getattr(cloud, "brain", None) is not brain or brain is None
+                        or self._is_single_action(brain)
                         or not getattr(brain, "sees_content", True)
                         or not settings.get("sight" if by_sight else "enabled")
                         or (not by_sight and config().get("planner_conversation"))
@@ -1897,7 +1916,9 @@ class LiveCommand(ResultNavigation):
                 yield from brain.plan(lang, text, snap, [])
             return
 
-        if not is_draft_current() or brain is None or not getattr(brain, "sees_content", True) or sight.is_claimed:
+        if (not is_draft_current() or brain is None or self._is_single_action(brain) or self.cloud is not cloud
+                or getattr(cloud, "brain", None) is not brain or not getattr(brain, "sees_content", True)
+                or sight.is_claimed):
             return
         ahead = sight.ahead
         if ahead is None or ahead[1] is None or ahead[1][0].changed_since(ahead[1][1]) or not is_draft_current():

@@ -27,6 +27,7 @@ enum PolicyValidationError: Error, Equatable, Sendable {
     case invalidVisualModel
     case invalidRoutingModel
     case routingRequiresOpenRouter
+    case invalidGeminiLive
 }
 
 private struct PolicyKey: CodingKey {
@@ -94,6 +95,7 @@ struct IntelligencePolicy: Codable, Equatable {
     var adaptive = false
     var allowRecovery = true
     var latencyRouting = false
+    var geminiLive = false
 
     enum CodingKeys: String, CodingKey, CaseIterable {
         case primary, fallback, profile, model, reasoning, adaptive
@@ -101,6 +103,7 @@ struct IntelligencePolicy: Codable, Equatable {
         case recoveryModel = "recovery_model", allowRecovery = "allow_recovery"
         case latencyRouting = "latency_routing"
         case limitCents = "limit_cents", alertPercent = "alert_percent"
+        case geminiLive = "gemini_live"
     }
 
     func resumable(in states: [Account: ConnectionState]) -> Account? {
@@ -132,6 +135,10 @@ struct IntelligencePolicy: Codable, Equatable {
 
         guard alertPercents.contains(alertPercent) else {
             throw PolicyValidationError.invalidAlert
+        }
+
+        if geminiLive && !(primary == .gemini && model.isEmpty && fallback == .none && limitCents == 0) {
+            throw PolicyValidationError.invalidGeminiLive
         }
 
         try validateRoutes()
@@ -176,8 +183,28 @@ extension IntelligencePolicy {
         if fields.contains(.adaptive) { adaptive = try fields.decode(Bool.self, forKey: .adaptive) }
         if fields.contains(.allowRecovery) { allowRecovery = try fields.decode(Bool.self, forKey: .allowRecovery) }
         if fields.contains(.latencyRouting) { latencyRouting = try fields.decode(Bool.self, forKey: .latencyRouting) }
+        if fields.contains(.geminiLive) { geminiLive = try fields.decode(Bool.self, forKey: .geminiLive) }
 
         try validate()
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var fields = encoder.container(keyedBy: CodingKeys.self)
+        try fields.encode(primary, forKey: .primary)
+        try fields.encode(fallback, forKey: .fallback)
+        try fields.encode(profile, forKey: .profile)
+        try fields.encode(model, forKey: .model)
+        try fields.encode(limitCents, forKey: .limitCents)
+        try fields.encode(alertPercent, forKey: .alertPercent)
+        try fields.encode(complexModel, forKey: .complexModel)
+        try fields.encode(visualModel, forKey: .visualModel)
+        try fields.encode(recoveryModel, forKey: .recoveryModel)
+        try fields.encode(reasoning, forKey: .reasoning)
+        try fields.encode(adaptive, forKey: .adaptive)
+        try fields.encode(allowRecovery, forKey: .allowRecovery)
+        try fields.encode(latencyRouting, forKey: .latencyRouting)
+        // Omit the default so policies saved before this option keep their existing shape.
+        if geminiLive { try fields.encode(geminiLive, forKey: .geminiLive) }
     }
 
     private func validateRoutes() throws {

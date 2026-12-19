@@ -11,6 +11,21 @@ struct AdvancedOptions: View {
     @State private var expanded = false
     @State private var dollars = 0.0
 
+    private var isGeminiLiveCompatible: Bool {
+        draft.primary == .gemini && draft.model.isEmpty && draft.fallback == .none && dollars == 0
+    }
+
+    @ViewBuilder private var geminiLive: some View {
+        Toggle(strings.intelligence(.geminiLive), isOn: $draft.geminiLive)
+            .disabled(!draft.geminiLive && !isGeminiLiveCompatible)
+        Text(strings.intelligence(.geminiLiveNote)).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        if !isGeminiLiveCompatible {
+            Text(strings.intelligence(.geminiLiveRequirements)).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     @ViewBuilder private var routing: some View {
         Text(strings.intelligence(.routingNote)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         model(.complex, $draft.complexModel)
@@ -62,7 +77,7 @@ struct AdvancedOptions: View {
                 Picker(strings.intelligence(.model), selection: $draft.model) {
                     Text(strings.intelligence(.automatic)).tag("")
                     ForEach(active.models, id: \.self) { Text($0).tag($0) }
-                }
+                }.disabled(draft.geminiLive)
                 if draft.model.isEmpty {
                     Picker(strings.intelligence(.profile), selection: $draft.profile) {
                         Text(strings.intelligence(.fast)).tag("fast")
@@ -84,22 +99,24 @@ struct AdvancedOptions: View {
                         Text(strings.name(account)).tag(account)
                     }
                 }
-            }
+            }.disabled(draft.geminiLive)
             Text(strings.intelligence(.backupNote)).foregroundStyle(.secondary)
             HStack {
                 Text(strings.intelligence(.limit))
                 TextField("USD", value: $dollars, format: .number.precision(.fractionLength(0...2)))
-                    .frame(width: 85).textFieldStyle(.roundedBorder)
+                    .frame(width: 85).textFieldStyle(.roundedBorder).disabled(draft.geminiLive)
                 Picker(strings.intelligence(.alert), selection: $draft.alertPercent) {
                     ForEach([50, 75, 80, 90, 100], id: \.self) { Text("\($0)%").tag($0) }
-                }.disabled(dollars == 0)
+                }.disabled(dollars == 0 || draft.geminiLive)
             }
             Text(strings.intelligence(.limitNote)).foregroundStyle(.secondary)
+            if active == .gemini { geminiLive }
             Button(strings.intelligence(.save)) {
                 draft.limitCents = Int((dollars * 100).rounded())
                 apply(draft)
             }.buttonStyle(Press(primary: true, height: Design.compactButton))
-                .disabled(!dollars.isFinite || !(0...1_000_000).contains(dollars))
+                .disabled(!dollars.isFinite || !(0...1_000_000).contains(dollars) ||
+                          (draft.geminiLive && !isGeminiLiveCompatible))
         }.figtree(Design.TypeSize.caption).padding(.vertical, Design.Space.inline)
     }
 }

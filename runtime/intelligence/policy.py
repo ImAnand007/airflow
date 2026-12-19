@@ -42,6 +42,7 @@ class Policy:
     adaptive: bool = False
     allow_recovery: bool = True
     latency_routing: bool = False
+    gemini_live: bool = False
 
     def backup(self, account: str) -> str | None:
         """Only honor consent for the exact pair that was saved."""
@@ -88,8 +89,14 @@ def read_policy(path: Path) -> Policy:
 
 def _validate_routes(policy: Policy) -> None:
     if any(type(flag) is not bool for flag in
-           (policy.reasoning, policy.adaptive, policy.allow_recovery, policy.latency_routing)):
+           (policy.reasoning, policy.adaptive, policy.allow_recovery, policy.latency_routing,
+            policy.gemini_live)):
         raise ValueError("invalid routing options")
+
+    if policy.gemini_live and (
+        policy.primary != "gemini" or policy.model != "" or policy.fallback != "none" or policy.limit_cents != 0
+    ):
+        raise ValueError("gemini live requires gemini without model, fallback or limit")
 
     if policy.visual_model not in ("", *VISUAL_MODELS):
         raise ValueError("invalid visual model")

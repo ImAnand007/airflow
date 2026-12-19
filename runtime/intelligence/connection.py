@@ -35,12 +35,19 @@ def _build(account: str, selected: str | None = None, latency_routing: bool = Fa
     return brain
 
 
+def _build_live_planner(primary: ChatBrain, controls: Controls) -> Brain:
+    from .live import LivePlanner
+    return LivePlanner(primary, controls)
+
+
 class Connection:
     def __init__(self, live: LiveCommand, folder: Path, warn: Callable[[str], None],
-                 choose: Callable[[str], Provider | None] | None = None):
+                 choose: Callable[[str], Provider | None] | None = None,
+                 build_live_planner: Callable[[ChatBrain, Controls], Brain] | None = None):
         self.live = live
         self.warn = warn
         self.choose = choose
+        self.build_live_planner = build_live_planner or _build_live_planner
         self.policy_path = folder / "intelligence.json"
         self.allowance = Allowance(folder / "usage.sqlite3")
         self._generation = 0
@@ -74,6 +81,8 @@ class Connection:
     def _connect(self, generation: int) -> None:
         policy = read_policy(self.policy_path)
         account = cloud.planner_name()
+        if policy.gemini_live and account != "gemini":
+            raise BrainError("Gemini Live requires the Gemini account")
         primary = _build(account, preferred(self.allowance.path, account, policy), policy.latency_routing,
                          self.choose)
         fallback = policy.backup(account)
@@ -84,12 +93,22 @@ class Connection:
             if fallback else None,
             self.live.revision,
         )
-        dispatch = VisualDispatch if isinstance(primary, ChatBrain) else Dispatch
-        session = Session(dispatch(primary, controls), self.live.ex, self.live.session.reader, log=lambda *_: None)
+        if policy.gemini_live:
+            brain = self._gemini_live_brain(primary, controls)
+        else:
+            dispatch = VisualDispatch if isinstance(primary, ChatBrain) else Dispatch
+            brain = dispatch(primary, controls)
+        session = Session(brain, self.live.ex, self.live.session.reader, log=lambda *_: None)
         session.revision = self.live.revision
         session.on_picture = self.live._tell_looked
         self.live.cloud = session
         self.live.plans = PlanCache(self.plans_path)
+
+    def _gemini_live_brain(self, primary: Brain, controls: Controls) -> Brain:
+        """Reject mismatched primaries before constructing the opt-in live planner."""
+        if not isinstance(primary, ChatBrain) or primary.provider != "gemini":
+            raise BrainError("Gemini Live requires a compatible Gemini chat brain")
+        return self.build_live_planner(primary, controls)
 
 
 def configure(live: LiveCommand, automatic: bool, warn: Callable[[str], None]) -> Connection | None:

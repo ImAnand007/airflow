@@ -133,6 +133,9 @@ class Session(SessionFront):
                 rep.ms_total = round((time.perf_counter() - t_start) * 1e3, 1)
                 self._write(rep)
                 return rep
+        single_action = bool(getattr(self.brain, "single_action", False))
+        if single_action:
+            first_plan = first_picture = None
         blind = cloud and browser_command
         navigated = False
         if blind:
@@ -153,7 +156,7 @@ class Session(SessionFront):
         takes_notes = "notes" in inspect.signature(self.brain.plan).parameters
         pending_plan = None if research else first_plan
         ticket = self.revision.ticket() if self.revision is not None else None
-        takes_picture = "picture" in inspect.signature(self.brain.plan).parameters
+        takes_picture = not single_action and "picture" in inspect.signature(self.brain.plan).parameters
         sees = bool(getattr(self.brain, "sees_content", True))     # told only the names of controls: it is shown no window either
         controls = cloud and not sees
         if research and controls:
@@ -431,6 +434,10 @@ class Session(SessionFront):
                         evidence = TurnEvidence(read_results, picture_available, requested_evidence or picture is not None)
                         rep.answer = request.answer(action.text or "", snap, evidence)
                         history.append(replace(action, text=rep.answer).line())
+                        if single_action:
+                            replan = progress.request_finish() if progress else False
+                            rep.finished = not replan and not rep.error
+                            break
                         continue
                     if action.verb == "look":                 # the brain wants to see what is in front
                         requested_evidence = True
@@ -523,6 +530,7 @@ class Session(SessionFront):
                     effect = res.detail[:120] if action.verb == "drag" and res.detail and shown else ""
                     history.append(copy_line or res.action + (f"   -> {effect}" if effect else ""))
                     previous = key
+                    replan = replan or single_action
                     if action.verb in TREE_CHANGING or action.verb in ('type', 'focus'):
                         read_results = []
                         picture_available = False
@@ -611,6 +619,8 @@ class Session(SessionFront):
                 escalation.restore()
             if recovery is not None:
                 recovery.restore()
+            if conversation is not None and callable(getattr(self.brain, "new_conversation", None)):
+                conversation.reset()
         rep.ms_total = round((time.perf_counter() - t_start) * 1e3, 1)
         if research and not (rep.finished or rep.error or rep.stopped or rep.refused):
             rep.error = research.failure()
@@ -676,9 +686,10 @@ class Session(SessionFront):
         (runtime/conversation.py), so the provider's cache serves what was already sent. Only for
         a cloud planner that takes one, and only when data/fast.yaml says so."""
         from .fast import config
-        if not cloud or not config().get("planner_conversation", False):
-            return None
-        if not _takes_conversation(self.brain):
+        factory = getattr(self.brain, "new_conversation", None)
+        if cloud and callable(factory):
+            return factory()
+        if not cloud or not config().get("planner_conversation", False) or not _takes_conversation(self.brain):
             return None
         from .conversation import Conversation
         from .planner import system_prompt
