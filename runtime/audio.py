@@ -1,17 +1,22 @@
-"""Audio in: the microphone or a file, as 16 kHz mono float32 chunks of 80 ms, and a simple
-energy endpointer that says where an utterance starts and ends.
-
-Audio never leaves this process.
-"""
+"""Audio in: the microphone or a file as 16 kHz mono float32 chunks, and a simple energy endpointer.
+Audio never leaves this process."""
 from __future__ import annotations
 
 import queue
 import time
+from collections.abc import Callable, Iterator
+from typing import Protocol
 
 import numpy as np
 
+from .host import devices
+
 SR = 16000
 CHUNK = 1280           # 80 ms
+MICROPHONE_TIMEOUT_IN_SECONDS = 1.0
+STREAM_CHECK_INTERVAL_IN_SECONDS = 0.1
+MAX_QUEUED_CHUNKS = 250  # 20 s: enough for a slow model cycle, not a stalled consumer
+MICROPHONE_ERROR_MESSAGE = "the microphone stopped delivering audio. Check the input device and start listening again"
 
 
 class CapturedChunk(np.ndarray):
@@ -47,28 +52,131 @@ def stream_origin(captured_at_in_seconds: float | None, chunks: list[np.ndarray]
     return captured_at_in_seconds - sum(len(chunk) for chunk in chunks) / SR
 
 
+class InputStream(Protocol):
+    @property
+    def active(self) -> bool: ...
+
+    def start(self) -> None: ...
+
+    def stop(self) -> None: ...
+
+    def close(self) -> None: ...
+
+
+CaptureCallback = Callable[[np.ndarray], None]
+StreamFactory = Callable[[CaptureCallback], InputStream]
+
+
+class MicrophoneUnavailable(RuntimeError):
+    pass
+
+
 class Mic:
     """Chunks from the default input device, stamped with when they were captured. Iterating
-    blocks until the next chunk."""
+    blocks until the next chunk, and fails closed when the stream stops delivering audio."""
 
-    def __init__(self, device=None):
-        import sounddevice as sd
-        self.q: queue.Queue = queue.Queue()
-        self.stream = sd.InputStream(samplerate=SR, channels=1, dtype="float32", blocksize=CHUNK, device=device,
-                                     callback=lambda data, frames, t, status: self.q.put(
-                                         stamped(data[:, 0].copy(), time.monotonic())))
+    def __init__(self, device: object | None = None, stream: StreamFactory | InputStream | None = None,
+                 timeout_in_seconds: float = MICROPHONE_TIMEOUT_IN_SECONDS) -> None:
+        self.q: queue.Queue[CapturedChunk] = queue.Queue(maxsize=MAX_QUEUED_CHUNKS)
+        self._timeout_in_seconds = timeout_in_seconds
+        self._failure: MicrophoneUnavailable | None = None
+        self._is_listening = False
+        self._last_capture_at: float | None = None
+        try:
+            self.stream = self._open_stream(device, stream)
+        except Exception as error:  # noqa: BLE001  raw device errors stay behind the stable failure
+            raise self._mark_failed(error)
 
-    def __enter__(self):
-        self.stream.start()
+    def __enter__(self) -> Mic:
+        failure = self._attempt_device_call(self.stream.start)
+        if failure is not None:
+            self._attempt_device_call(self.stream.close)
+            raise failure
+        self._is_listening = True
         return self
 
-    def __exit__(self, *exc):
-        self.stream.stop()
-        self.stream.close()
+    def __exit__(self, exc_type: type[BaseException] | None, *rest: object) -> None:
+        self._is_listening = False
+        failure = self._attempt_device_call(self.stream.stop)
+        close_failure = self._attempt_device_call(self.stream.close)
+        failure = failure or close_failure
+        if failure is not None and exc_type is None:
+            raise failure
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[CapturedChunk]:
         while True:
-            yield self.q.get()
+            yield self._next_chunk()
+
+    def _open_stream(self, device: object | None, stream: StreamFactory | InputStream | None) -> InputStream:
+        if callable(stream):
+            return stream(self._capture)
+        if stream is not None:
+            set_capture = getattr(stream, "set_capture", None)
+            if set_capture is not None:
+                set_capture(self._capture)
+            return stream
+        request = devices.InputRequest(sample_rate=SR, block_size=CHUNK, device=device)
+        return devices.open_input(self._capture, request)
+
+    def _capture(self, samples: np.ndarray) -> None:
+        if self._failure is not None:
+            return
+        captured_at = time.monotonic()
+        self._last_capture_at = captured_at
+        try:
+            self.q.put_nowait(stamped(samples.copy(), captured_at))
+        except queue.Full:
+            self._mark_failed()
+
+    def _next_chunk(self) -> CapturedChunk:
+        if self._failure is not None:
+            raise self._failure
+
+        deadline = time.monotonic() + self._timeout_in_seconds
+        while True:
+            if self._is_stream_stopped() or self._is_callback_stale():
+                raise self._mark_failed()
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise self._mark_failed()
+            try:
+                return self.q.get(timeout=min(remaining, STREAM_CHECK_INTERVAL_IN_SECONDS))
+            except queue.Empty:
+                continue
+
+    def _is_stream_stopped(self) -> bool:
+        if not self._is_listening:
+            return False
+        try:
+            return not getattr(self.stream, "active", True)
+        except Exception as error:  # noqa: BLE001  raw device errors stay behind the stable failure
+            raise self._mark_failed(error)
+
+    def _is_callback_stale(self) -> bool:
+        if self._last_capture_at is None:
+            return False
+        return time.monotonic() - self._last_capture_at > self._timeout_in_seconds
+
+    def _mark_failed(self, error: BaseException | None = None) -> MicrophoneUnavailable:
+        if self._failure is None:
+            self._failure = MicrophoneUnavailable(MICROPHONE_ERROR_MESSAGE)
+            self._failure.__cause__ = error
+        self._discard_queued_chunks()
+        return self._failure
+
+    def _attempt_device_call(self, operation: Callable[[], None]) -> MicrophoneUnavailable | None:
+        try:
+            operation()
+        except Exception as error:  # noqa: BLE001  raw device errors stay behind the stable failure
+            return self._mark_failed(error)
+        return None
+
+    def _discard_queued_chunks(self) -> None:
+        while True:
+            try:
+                self.q.get_nowait()
+            except queue.Empty:
+                return
 
 
 class FileSource:

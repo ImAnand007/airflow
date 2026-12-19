@@ -28,6 +28,11 @@ import time
 from typing import TYPE_CHECKING
 
 from . import environment
+from .audio import MicrophoneUnavailable
+from .listener_health import (
+    ACTIVATION_ERROR_MESSAGE, MICROPHONE_ERROR_MESSAGE, ActivationUnavailable,
+    activation_lost, refuse_activation, refuse_microphone, stop_activation,
+)
 from .model_loading import _load_models_together
 
 if TYPE_CHECKING:
@@ -43,14 +48,6 @@ if TYPE_CHECKING:
 PLANNER_WARM_INTERVAL_IN_SECONDS = 5.0    # at most one connection warm-up to the planner this often
 HIDDEN_TEXT = "•••"
 _SECRET_PLACEHOLDER = re.compile(r"\{secret\.\d+\}")
-ACTIVATION_ERROR_MESSAGE = (
-    "the key to talk could not be watched. Allow Freefall in "
-    "System Settings > Privacy & Security > Input Monitoring, then start again"
-)
-
-
-class ActivationUnavailable(PermissionError):
-    pass
 
 
 def mask_transcript(text: str, lang: str, is_secure_input: bool) -> str:
@@ -476,27 +473,55 @@ class Service:
             activation = self._activation(live_mic=source is None)
             if self._halt.is_set():          # stopped while the activation watcher was starting
                 return
-            source = source or self._microphone(activation)
+            if activation_lost(activation):
+                self._abort_active_command()
+                raise self._refuse_activation()
+
+            def is_stopped() -> bool:
+                if self._halt.is_set() or not self._is_guarded():
+                    return True
+                if activation_lost(activation):
+                    self._abort_active_command()
+                    return True
+                return False
 
             def chunks(src):
-                for chunk in src:
-                    if self._halt.is_set() or not self._is_guarded():
-                        return
-                    yield chunk
+                try:
+                    for chunk in src:
+                        if is_stopped():
+                            return
+                        yield chunk
+                except MicrophoneUnavailable:
+                    self._abort_active_command()
+                    raise
 
             self._emit("state", {"value": "idle"})
-            with source as src:
-                if self._halt.is_set():
-                    return
-                for rep in listen(chunks(src), self.backend, self.live, self.default_lang, once=once, activation=activation,
-                                  second=getattr(self, "second", None),
-                                  on_partial=lambda u: self._emit("transcript", {"text": u.text, "lang": u.lang}),
-                                  should_stop=lambda: self._halt.is_set() or not self._is_guarded()):
-                    self._emit("report", {"report": rep})
-                    self._record_lesson(rep)
+            try:
+                source = source or self._microphone(activation)
+                with source as src:
+                    if self._halt.is_set():
+                        return
+                    if activation_lost(activation):
+                        self._abort_active_command()
+                        raise self._refuse_activation()
+                    for rep in listen(chunks(src), self.backend, self.live, self.default_lang,
+                                      once=once, activation=activation,
+                                      second=getattr(self, "second", None),
+                                      on_partial=lambda u: self._emit("transcript", {"text": u.text, "lang": u.lang}),
+                                      should_stop=is_stopped):
+                        self._emit("report", {"report": rep})
+                        self._record_lesson(rep)
+            except MicrophoneUnavailable as error:
+                self._abort_active_command()
+                if activation_lost(activation):
+                    raise self._refuse_activation() from error
+                raise self._refuse_microphone() from error
+            if activation_lost(activation):
+                self._abort_active_command()
+                raise self._refuse_activation()
         finally:
             if activation is not None:
-                self._stop_activation(activation)
+                stop_activation(activation)
 
     @staticmethod
     def _microphone(activation):
@@ -513,18 +538,25 @@ class Service:
         from .activation import Activation
         return Activation(settings)
 
-    @staticmethod
-    def _stop_activation(activation: Activation) -> None:
-        """Stop a partial or finished activation; a failing stop must not hide the activation result."""
-        try:
-            activation.stop()
-        except Exception:  # noqa: BLE001  cleanup must not hide the activation failure
-            pass
-
     def _refuse_activation(self) -> ActivationUnavailable:
         self.warnings.append(ACTIVATION_ERROR_MESSAGE)
         self._emit("error", {"message": ACTIVATION_ERROR_MESSAGE})
-        return ActivationUnavailable(ACTIVATION_ERROR_MESSAGE)
+        return refuse_activation()
+
+    def _refuse_microphone(self) -> MicrophoneUnavailable:
+        self.warnings.append(MICROPHONE_ERROR_MESSAGE)
+        self._emit("error", {"message": MICROPHONE_ERROR_MESSAGE})
+        return refuse_microphone()
+
+    def _abort_active_command(self) -> None:
+        live = getattr(self, "live", None)
+        executor = getattr(live, "ex", None)
+        stop = getattr(executor, "stop", None)
+        if stop is not None:
+            stop.set()
+        flag = getattr(self, "stop_flag", None)
+        if flag is not None and flag is not stop:
+            flag.set()
 
     def _activation(self, live_mic: bool) -> Activation | None:
         """How the user says "this is for you": a held key, a wake phrase, or nothing at all
@@ -535,15 +567,19 @@ class Service:
             return None
         from .activation import load_settings
         chosen = self.activation_settings or load_settings()
-        act = self._new_activation(chosen)
+        try:
+            act = self._new_activation(chosen)
+        except Exception as error:
+            raise self._refuse_activation() from error
+
         try:
             started = act.start()
         except Exception as error:
-            self._stop_activation(act)
+            stop_activation(act)
             raise self._refuse_activation() from error
 
-        if not started:
-            self._stop_activation(act)
+        if not started or activation_lost(act):
+            stop_activation(act)
             raise self._refuse_activation()
 
         self._deliberate(getattr(chosen, "mode", "hold") != "always")
@@ -576,8 +612,12 @@ class Service:
             def target():
                 try:
                     self._listen(None, False)
-                except Exception as e:  # noqa: BLE001
-                    self._emit("error", {"message": type(e).__name__})
+                except ActivationUnavailable:
+                    pass                     # the refusal already reached the user as actionable guidance
+                except MicrophoneUnavailable:
+                    pass                     # the refusal already reached the user as actionable guidance
+                except Exception as error:  # noqa: BLE001
+                    self._emit("error", {"message": type(error).__name__})
                 finally:
                     if self._closed:
                         self._teardown()

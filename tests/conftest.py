@@ -5,7 +5,7 @@ from string import printable
 import pytest
 
 from runtime import host, layout, screencache
-from runtime.host import appcatalog, events, recognition
+from runtime.host import appcatalog, devices, events, recognition, taps
 
 _TEST_APP_PATHS = {
     "safari": "/Applications/Safari.app",
@@ -114,6 +114,11 @@ class _DeniedScreen:
         return True
 
 
+class _DeniedAccess:
+    def is_denied(self) -> bool:
+        return True
+
+
 class _FakeAppCatalog:
     def __init__(self) -> None:
         self.app_paths = dict(_TEST_APP_PATHS)
@@ -172,6 +177,19 @@ def _session_capture_guard() -> Iterator[_DeniedScreen]:
     finally:
         if not recognition.is_screen_access_denied():
             pytest.fail("screen access guard was removed during the test session")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _session_device_guard() -> Iterator[None]:
+    taps.use_platform_access(_DeniedAccess())
+    devices.use_microphone_access(_DeniedAccess())
+    try:
+        yield
+    finally:
+        if not taps.is_platform_access_denied():
+            pytest.fail("event platform access guard was removed during the test session")
+        if not devices.is_microphone_access_denied():
+            pytest.fail("microphone access guard was removed during the test session")
 
 
 @pytest.fixture(scope="session")

@@ -1,11 +1,4 @@
-"""python -m runtime: talk to the Mac.
-
-    python -m runtime                         # microphone, language detected per utterance
-    python -m runtime --text "open notes"     # run one typed command
-    python -m runtime --audio command.wav     # run a recorded command
-    python -m runtime --dry-run ...           # show what it would do; act on nothing
-    python -m runtime --doctor                # check permissions, keys and models
-"""
+"""python -m runtime: talk to the Mac with the microphone, a typed command, a wav file or --doctor."""
 from __future__ import annotations
 
 import argparse
@@ -216,7 +209,7 @@ class CommandLine:
 
     def _run_service(self) -> int:
         arguments = self.arguments
-        from .audio import FileSource
+        from .audio import FileSource, MicrophoneUnavailable
         emitted_errors: list[str] = []
 
         def on_event(kind: str, data: dict[str, object]) -> None:
@@ -244,6 +237,11 @@ class CommandLine:
             service.run(FileSource(arguments.audio) if arguments.audio else None, once=bool(arguments.audio))
         except KeyboardInterrupt:
             pass
+        except MicrophoneUnavailable:
+            from .listener_health import MICROPHONE_ERROR_MESSAGE
+            if MICROPHONE_ERROR_MESSAGE not in emitted_errors:
+                print(MICROPHONE_ERROR_MESSAGE, file=sys.stderr)
+            return 2
         except PermissionError as error:
             shown = _display_text(error)
             if shown not in emitted_errors:
