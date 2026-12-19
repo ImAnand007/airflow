@@ -205,6 +205,10 @@ fast:
   sort_words:
     low: ["lowest price", "lowest prices", "low to high", "cheapest", "cheapest first", "price ascending"]
     high: ["highest price", "highest prices", "high to low", "most expensive", "price descending"]
+  # Request frames that may wrap a price order with no other action. Any other words around
+  # the order mean the clause is doing something else ("delete the cheapest item").
+  sort_frames: [sort by, sort, sorted by, order by, ordered by, order, rank by, arrange by,
+                show me, show us, show, give me, display, list]
   # "La web" said as the place to search is not part of what is searched for. / "The web" as the
   # place to search.
   # Frames that ask for a video rather than for a person or an app: the subject stays after them.

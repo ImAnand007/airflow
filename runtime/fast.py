@@ -468,7 +468,9 @@ class _Pack:
         self.play_generic = set(_phrases(f.get("play_generic")))
         # "the web" said as the place to search is not part of what is searched for
         self.web_place = sorted((tuple(L.fold(str(x)).split()) for x in f.get("web_place") or []), key=len, reverse=True)
-        self.sort_words = {how: _phrases(words) for how, words in (f.get("sort_words") or {}).items()}
+        self.sort_words = {how: _content_phrases(words, self.fillers, self.articles)
+                           for how, words in (f.get("sort_words") or {}).items()}
+        self.sort_frames = _content_phrases(f.get("sort_frames"), self.fillers, self.articles)
         self.task_markers = sorted(_phrases(f.get("task_markers")), key=len, reverse=True)
         self.account_words = _phrases(f.get("account_words"))
         self.remember_words = {L.fold(str(w)) for w in f.get("remember_words") or []}
@@ -1378,9 +1380,14 @@ class Router:
 
     @staticmethod
     def _sort_how(p: _Pack, tok: list[str]) -> str:
-        """"low" or "high" when the clause asks for results by price, "" otherwise."""
+        """"low" or "high" when the whole clause only asks for results in that price order,
+        "" otherwise."""
+        words = list(_content(tok, p.fillers, p.articles))
+        core = tuple(_strip_phrases(words, p.sort_frames))
+        if not core:
+            return ""
         for how, phrases in p.sort_words.items():
-            if any(_starts(tok, i, phrases) for i in range(len(tok))):
+            if core in phrases:
                 return how
         return ""
 

@@ -234,6 +234,11 @@ fast:
   sort_words:
     low: ["menor precio", "precio más bajo", "más barato", "más baratos", "más barata", "más baratas", "más económico", "más económicos", "de menor a mayor", "precio ascendente"]
     high: ["mayor precio", "precio más alto", "más caro", "más caros", "más cara", "más caras", "de mayor a menor", "precio descendente"]
+  # Request frames that may wrap a price order with no other action. Any other words around
+  # the order mean the clause is doing something else ("borrá el más barato").
+  sort_frames: [ordená por, ordenar por, ordenalo por, ordenalos por, ordená, ordenar,
+                ordenalo, ordenalos, mostrame, mostrá, mostrar, muéstrame, muestra, dame,
+                listá, listar]
   # "La web" said as the place to search is not part of what is searched for. / "The web" as the
   # place to search.
   # Frames that ask for a video rather than a person or an app: the subject stays after them.
