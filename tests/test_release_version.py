@@ -5,12 +5,18 @@ import yaml
 
 from release_fakes import (
     ANNOTATED_ENDPOINT, OLD_SHA, RELEASE_ENDPOINT, RELEASES_ENDPOINT, SHA, TAG, TAG_ENDPOINT,
-    FakeGitHub, build_annotated_response, build_environment, build_push_request,
-    build_release_request, build_release_response, build_tag_response, project,
+    FakeGitHub, build_annotated_response, build_environment, build_project_file,
+    build_push_request, build_release_request, build_release_response, build_tag_response,
 )
 from tools.packaging import version
 
 WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/release.yml"
+
+
+@pytest.fixture
+def project_file(tmp_path: Path) -> Path:
+    """Write a pyproject.toml with the release's project version."""
+    return build_project_file(tmp_path)
 
 
 def test_a_manual_release_on_main_without_a_tag_is_refused() -> None:
@@ -72,29 +78,29 @@ def test_the_guard_requires_a_full_commit_sha(commit_sha: str) -> None:
     assert problems == ["The release guard needs the exact 40-character commit sha"]
 
 
-def test_the_guard_main_accepts_a_new_release_for_an_existing_tag(project: Path) -> None:
+def test_the_guard_main_accepts_a_new_release_for_an_existing_tag(project_file: Path) -> None:
     github = FakeGitHub()
     github.responses[TAG_ENDPOINT] = build_tag_response(SHA)
     github.responses[RELEASES_ENDPOINT] = []
 
-    status = version.guard_main(build_environment(), project, github)
+    status = version.guard_main(build_environment(), project_file, github)
 
     assert status == 0
     assert github.requested == [TAG_ENDPOINT, RELEASE_ENDPOINT, RELEASES_ENDPOINT]
 
 
 def test_the_guard_main_refuses_a_manual_release_without_a_tag(
-    project: Path, capsys: pytest.CaptureFixture[str]
+    project_file: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     github = FakeGitHub()
 
-    status = version.guard_main(build_environment(), project, github)
+    status = version.guard_main(build_environment(), project_file, github)
 
     assert status == 1
     assert "does not exist" in capsys.readouterr().err
 
 
-def test_the_guard_main_accepts_a_push_tag_at_the_exact_commit(project: Path) -> None:
+def test_the_guard_main_accepts_a_push_tag_at_the_exact_commit(project_file: Path) -> None:
     github = FakeGitHub()
     github.responses[TAG_ENDPOINT] = build_tag_response(SHA)
     github.responses[RELEASES_ENDPOINT] = []
@@ -108,19 +114,19 @@ def test_the_guard_main_accepts_a_push_tag_at_the_exact_commit(project: Path) ->
         }
     )
 
-    status = version.guard_main(environment, project, github)
+    status = version.guard_main(environment, project_file, github)
 
     assert status == 0
     assert github.requested == [TAG_ENDPOINT, RELEASE_ENDPOINT, RELEASES_ENDPOINT]
 
 
 def test_the_guard_main_refuses_a_tag_pointing_to_an_old_commit(
-    project: Path, capsys: pytest.CaptureFixture[str]
+    project_file: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     github = FakeGitHub()
     github.responses[TAG_ENDPOINT] = build_tag_response(OLD_SHA)
 
-    status = version.guard_main(build_environment(), project, github)
+    status = version.guard_main(build_environment(), project_file, github)
 
     assert status == 1
     error = capsys.readouterr().err
@@ -129,32 +135,32 @@ def test_the_guard_main_refuses_a_tag_pointing_to_an_old_commit(
 
 
 def test_the_guard_main_refuses_an_existing_release(
-    project: Path, capsys: pytest.CaptureFixture[str]
+    project_file: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     github = FakeGitHub()
     github.responses[TAG_ENDPOINT] = build_tag_response(SHA)
     github.responses[RELEASE_ENDPOINT] = build_release_response()
 
-    status = version.guard_main(build_environment(), project, github)
+    status = version.guard_main(build_environment(), project_file, github)
 
     assert status == 1
     assert "already exists" in capsys.readouterr().err
 
 
-def test_the_guard_main_resolves_an_annotated_tag_to_its_commit(project: Path) -> None:
+def test_the_guard_main_resolves_an_annotated_tag_to_its_commit(project_file: Path) -> None:
     github = FakeGitHub()
     github.responses[TAG_ENDPOINT] = build_annotated_response(OLD_SHA)
     github.responses[ANNOTATED_ENDPOINT] = build_tag_response(SHA)
     github.responses[RELEASES_ENDPOINT] = []
 
-    status = version.guard_main(build_environment(), project, github)
+    status = version.guard_main(build_environment(), project_file, github)
 
     assert status == 0
     assert github.requested == [TAG_ENDPOINT, ANNOTATED_ENDPOINT, RELEASE_ENDPOINT, RELEASES_ENDPOINT]
 
 
 def test_the_guard_main_refuses_a_push_tag_that_points_to_an_old_commit(
-    project: Path, capsys: pytest.CaptureFixture[str]
+    project_file: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     github = FakeGitHub()
     github.responses[TAG_ENDPOINT] = build_tag_response(OLD_SHA)
@@ -168,7 +174,7 @@ def test_the_guard_main_refuses_a_push_tag_that_points_to_an_old_commit(
         }
     )
 
-    status = version.guard_main(environment, project, github)
+    status = version.guard_main(environment, project_file, github)
 
     assert status == 1
     assert "points to another commit" in capsys.readouterr().err
@@ -184,25 +190,25 @@ def test_the_guard_main_refuses_a_push_tag_that_points_to_an_old_commit(
     ],
 )
 def test_the_guard_main_fails_closed_on_malformed_tag_metadata(
-    project: Path, capsys: pytest.CaptureFixture[str], response: object
+    project_file: Path, capsys: pytest.CaptureFixture[str], response: object
 ) -> None:
     github = FakeGitHub()
     github.responses[TAG_ENDPOINT] = response
 
-    status = version.guard_main(build_environment(), project, github)
+    status = version.guard_main(build_environment(), project_file, github)
 
     assert status == 1
     assert capsys.readouterr().err.startswith("::error::")
 
 
 def test_the_guard_main_fails_closed_without_a_repository(
-    project: Path, capsys: pytest.CaptureFixture[str]
+    project_file: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     environment = build_environment()
     del environment[version.REPOSITORY]
     github = FakeGitHub()
 
-    status = version.guard_main(environment, project, github)
+    status = version.guard_main(environment, project_file, github)
 
     assert status == 1
     assert "GITHUB_REPOSITORY" in capsys.readouterr().err
@@ -210,13 +216,13 @@ def test_the_guard_main_fails_closed_without_a_repository(
 
 
 def test_the_guard_main_fails_closed_without_a_commit_sha(
-    project: Path, capsys: pytest.CaptureFixture[str]
+    project_file: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     environment = build_environment()
     del environment[version.COMMIT_SHA]
     github = FakeGitHub()
 
-    status = version.guard_main(environment, project, github)
+    status = version.guard_main(environment, project_file, github)
 
     assert status == 1
     assert "commit sha" in capsys.readouterr().err
@@ -224,12 +230,12 @@ def test_the_guard_main_fails_closed_without_a_commit_sha(
 
 
 def test_the_guard_main_fails_closed_when_the_api_is_unavailable(
-    project: Path, capsys: pytest.CaptureFixture[str]
+    project_file: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     def unavailable(endpoint: str) -> object | None:
         raise version.ReleaseValidationError(f"Could not read GitHub metadata for {endpoint}")
 
-    status = version.guard_main(build_environment(), project, unavailable)
+    status = version.guard_main(build_environment(), project_file, unavailable)
 
     assert status == 1
     assert capsys.readouterr().err.startswith("::error::")

@@ -13,31 +13,37 @@ from release_fakes import (
     FakeGitHub,
     build_completed_process,
     build_environment,
+    build_project_file,
     build_tag_response,
-    project,
 )
 from tools.packaging import version
 
 
+@pytest.fixture
+def project_file(tmp_path: Path) -> Path:
+    """Write a pyproject.toml with the release's project version."""
+    return build_project_file(tmp_path)
+
+
 def test_the_guard_main_refuses_an_existing_draft_release(
-    project: Path, capsys: pytest.CaptureFixture[str]
+    project_file: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     github = FakeGitHub()
     github.responses[TAG_ENDPOINT] = build_tag_response(SHA)
     github.responses[RELEASES_ENDPOINT] = [{"tag_name": TAG, "draft": True}]
 
-    status = version.guard_main(build_environment(), project, github)
+    status = version.guard_main(build_environment(), project_file, github)
 
     assert status == 1
     assert "already exists" in capsys.readouterr().err
 
 
-def test_the_guard_main_allows_other_tags_in_the_release_listing(project: Path) -> None:
+def test_the_guard_main_allows_other_tags_in_the_release_listing(project_file: Path) -> None:
     github = FakeGitHub()
     github.responses[TAG_ENDPOINT] = build_tag_response(SHA)
     github.responses[RELEASES_ENDPOINT] = [{"tag_name": "v1.0.0", "draft": True}]
 
-    status = version.guard_main(build_environment(), project, github)
+    status = version.guard_main(build_environment(), project_file, github)
 
     assert status == 0
 
@@ -52,20 +58,20 @@ def test_the_guard_main_allows_other_tags_in_the_release_listing(project: Path) 
     ],
 )
 def test_the_guard_main_fails_closed_on_a_malformed_release_listing(
-    project: Path, capsys: pytest.CaptureFixture[str], releases: object
+    project_file: Path, capsys: pytest.CaptureFixture[str], releases: object
 ) -> None:
     github = FakeGitHub()
     github.responses[TAG_ENDPOINT] = build_tag_response(SHA)
     github.responses[RELEASES_ENDPOINT] = releases
 
-    status = version.guard_main(build_environment(), project, github)
+    status = version.guard_main(build_environment(), project_file, github)
 
     assert status == 1
     assert capsys.readouterr().err.startswith("::error::")
 
 
 def test_the_guard_main_refuses_a_draft_release_on_a_later_page(
-    project: Path, capsys: pytest.CaptureFixture[str]
+    project_file: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     commands: list[list[str]] = []
     pages = '[{"tag_name": "v1.0.0", "draft": true}][{"tag_name": "v1.4.2", "draft": true}]'
@@ -79,7 +85,7 @@ def test_the_guard_main_refuses_a_draft_release_on_a_later_page(
         return build_completed_process(0, stdout=pages)
 
     status = version.guard_main(
-        build_environment(), project, lambda endpoint: version.github_metadata(endpoint, runner)
+        build_environment(), project_file, lambda endpoint: version.github_metadata(endpoint, runner)
     )
 
     assert status == 1

@@ -1,8 +1,6 @@
 import subprocess
 from pathlib import Path
 
-import pytest
-
 from tools.packaging import version
 
 REPOSITORY = "galfrevn/frx"
@@ -99,8 +97,7 @@ def build_completed_process(
     )
 
 
-@pytest.fixture
-def project(tmp_path: Path) -> Path:
+def build_project_file(tmp_path: Path) -> Path:
     """Write a pyproject.toml with the release's project version."""
     path = tmp_path / "pyproject.toml"
     path.write_text(f'[project]\nversion = "{RELEASE}"\n')
