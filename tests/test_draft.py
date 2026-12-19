@@ -395,14 +395,19 @@ def test_a_plan_made_while_speaking_is_not_used_when_the_screen_it_read_may_have
     from runtime import axtree
     brain = ScriptedBrain(['open_url "https://example.com"', "press #1"])
     lc, ex, local, cloud, _ = planned_live(monkeypatch, brain)
-    lc.pre_read = replace(lc.pre_read, watch=watch, actions_before=axtree.actions_count() - actions_since)
-    lc.pre_heard = ((watch, lc.pre_read.mark), lc.pre_read.actions_before)
 
     speak(lc)
-    assert wait_until(lambda: len(brain.calls) == 1)
+    assert wait_until(lambda: len(brain.calls) == 1 and lc.drafter.current is not None
+                      and lc.drafter.current.is_done)
+    draft = lc.drafter.current
+    assert draft is not None and draft.is_usable()
+
+    lc.pre_read = replace(lc.pre_read, watch=watch, actions_before=axtree.actions_count() - actions_since)
+    lc.pre_heard = ((watch, lc.pre_read.mark), lc.pre_read.actions_before)
     lc.finish(TEXT, "en")
 
-    assert cloud.planned == [] and cloud.calls == [(TEXT, [])] and lc.draft_used is False
+    assert cloud.planned == [] and cloud.calls == [(TEXT, [])]
+    assert lc.draft_used is False and lc.draft_calls == 1
 
 
 def test_a_plan_made_while_speaking_is_used_when_the_app_reported_no_change_since_its_read(monkeypatch):

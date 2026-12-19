@@ -1978,14 +1978,6 @@ class LiveCommand:
         """The first-round call the session would make with no history and no notes. For words that
         can only be worked on by sight, that call is the short one, with the picture taken when
         speech began."""
-        if not by_sight:
-            brain = self.cloud.brain
-            if "notes" in inspect.signature(brain.plan).parameters:
-                yield from brain.plan(lang, text, snap, [], [])
-            else:
-                yield from brain.plan(lang, text, snap, [])
-            return
-
         sight = self._sight if sight is None else sight
         revision = getattr(self, "revision", None)
         ticket = owner[1] if owner is not None else (
@@ -1994,7 +1986,10 @@ class LiveCommand:
         def is_draft_current() -> bool:
             if self.ex.stop.is_set() or self.ex.dry_run or snap is not self.pre_snap:
                 return False
-            if not self._is_sight_live(sight):
+            if by_sight:
+                if not self._is_sight_live(sight):
+                    return False
+            elif not self._is_pre_read_current():
                 return False
             if ticket is not None and revision is not None and not revision.is_current(ticket):
                 return False
@@ -2004,6 +1999,14 @@ class LiveCommand:
 
         if not is_draft_current():
             return
+        if not by_sight:
+            brain = self.cloud.brain
+            if "notes" in inspect.signature(brain.plan).parameters:
+                yield from brain.plan(lang, text, snap, [], [])
+            else:
+                yield from brain.plan(lang, text, snap, [])
+            return
+
         brain = self.cloud.brain
         if not getattr(brain, "sees_content", True) or sight.is_claimed:
             return
