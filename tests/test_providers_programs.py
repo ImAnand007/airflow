@@ -165,17 +165,20 @@ def test_a_program_that_exits_with_an_error_is_closed_without_the_request(tmp_pa
     with pytest.raises(BrainError) as raised:
         list(codex(FakeRunner(process), tmp_path).brain().plan("es", PROMPT_SENTINEL, None, []))
 
-    assert "2" in str(raised.value) and "boom" in str(raised.value)
+    assert "chatgpt" in str(raised.value) and "2" in str(raised.value)
+    assert "boom" not in str(raised.value)
     assert PROMPT_SENTINEL not in str(raised.value)
 
 
-def test_the_stderr_in_the_error_is_capped_at_200_characters(tmp_path):
-    process = FakeProcess(returncode=1, stderr="x" * 300)
+def test_program_stderr_never_appears_in_the_error(tmp_path):
+    stderr = "SECRETSTDERR" + "x" * 300
+    process = FakeProcess(returncode=1, stderr=stderr)
     with pytest.raises(BrainError) as raised:
         list(codex(FakeRunner(process), tmp_path).brain().plan("es", "andá", None, []))
 
-    assert str(raised.value).endswith("x" * 200)
-    assert "x" * 201 not in str(raised.value)
+    assert "1" in str(raised.value)
+    assert "SECRETSTDERR" not in str(raised.value)
+    assert "x" * 20 not in str(raised.value)
 
 
 def test_an_empty_answer_is_an_error(tmp_path):

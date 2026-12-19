@@ -59,7 +59,7 @@ def test_a_nonzero_exit_never_yields_the_trailing_unfinished_action():
     assert seen == ["key cmd+n"]
     assert brain.last.cut is True
     assert "unfinished line not run" in brain.last.errors[-1]
-    assert "2" in str(raised.value) and "boom" in str(raised.value)
+    assert "2" in str(raised.value) and "boom" not in str(raised.value)
 
 
 def test_a_nonzero_exit_marks_the_call_cut_even_without_an_unfinished_line():

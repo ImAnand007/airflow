@@ -10,7 +10,7 @@ from ..actions import Action, LineStream
 from ..axtree import Snapshot
 from ..planner import BrainError, Call, system_prompt, user_message
 from .catalogue import ProgramSettings
-from .process import Runner, subprocess_runner
+from .process import Process, Runner, subprocess_runner
 from .warm import WarmPool
 
 Arguments = Callable[[str, str], list[str]]
@@ -108,17 +108,18 @@ class ProgramBrain:
         request = user_message(lang, transcript, snap, history, private=self.cloud and not self.sees_content,
                                notes=notes, values=True, vault=getattr(self, "vault", None), cloud=self.cloud)
         started = time.perf_counter()
-        waiting = None
-        if self._pool is not None and self._message is not None:
-            waiting = self._pool.take()
-        if waiting is not None:
-            process = waiting
-            process.send(self._message(request))
-        else:
-            process = self._runner(self._arguments(system, request), self._cwd, self._timeout_in_seconds)
         lines = LineStream()
         parser = self._parser(call)
+        process: Process | None = None
         try:
+            waiting = None
+            if self._pool is not None and self._message is not None:
+                waiting = self._pool.take()
+            if waiting is not None:
+                process = waiting
+                process.send(self._message(request))
+            else:
+                process = self._runner(self._arguments(system, request), self._cwd, self._timeout_in_seconds)
             for raw in process.lines():
                 delta = parser.feed(raw)
                 if delta and call.ms_first_token is None:
@@ -135,7 +136,7 @@ class ProgramBrain:
                 result = process.result()
                 if result.returncode != 0:
                     self._cut(call, lines)
-                    raise BrainError(f"{self.name} exited with {result.returncode}: {result.stderr.strip()[:200]}")
+                    raise BrainError(f"{self.name} exited with status {result.returncode}")
             elif not parser.finished:
                 self._cut(call, lines)
                 raise BrainError(f"{self.name} ended before it finished")
@@ -146,8 +147,11 @@ class ProgramBrain:
                 raise BrainError(f"{self.name} returned an empty answer")
         except TimeoutError as error:
             raise BrainError(f"{self.name} did not answer within {self._timeout_in_seconds:g} seconds") from error
+        except (OSError, UnicodeError, ValueError):
+            raise BrainError(f"the {self.name} program failed") from None
         finally:
-            process.stop()
+            if process is not None:
+                process.stop()
             call.ms_total = round((time.perf_counter() - started) * 1e3, 1)
             call.errors = lines.errors
 
