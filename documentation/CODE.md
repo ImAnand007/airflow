@@ -160,12 +160,12 @@ Rejected on sight:
 - Portable logic tests must run on Linux and Windows as well as macOS. Keep them framework-free
   and include quality cases: malformed or missing input, boundary values and the expected
   decision or quality summary, not only the happy path. Keep the quality summary cases
-  (`tests/test_quality.py`) portable.
+  (`tests/benchmarks/test_quality.py`) portable.
 - Test names describe the behavior in a full sentence:
   `test_approval_does_not_carry_to_the_next_action`.
 - One behavior per test. Arrange, act, assert separated by blank lines.
 - Test modules mirror the source module they cover. New tests go next to the existing related
-  tests: `tests/test_safety.py`, `tests/test_live.py`, and so on.
+  tests: `tests/safety/test_safety.py`, `tests/commands/test_live.py`, and so on.
 - Every bug fix gets a test that fails before the fix.
 - Run the full suite before reporting: `.venv/bin/python -m pytest -q`.
 

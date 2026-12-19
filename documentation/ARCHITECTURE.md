@@ -97,8 +97,8 @@ framework calls and System Settings panes stay lazy behind `host.Permissions`.
 `runtime/vision.py`, `runtime/pointwords.py` and `runtime/surfacewords.py` import cleanly and
 take injected capture and OCR functions; their default backends are served by
 `runtime/host/recognition.py` and `runtime/host/crop.py`.
-`tests/test_host.py`, `tests/test_host_levels.py`, `tests/test_host_dialog.py` and
-`tests/test_host_contract.py` check framework-free imports, neutral recognition levels,
+`tests/system/test_host.py`, `tests/system/test_host_levels.py`, `tests/safety/test_host_dialog.py` and
+`tests/protocol/test_host_contract.py` check framework-free imports, neutral recognition levels,
 fail-closed confirmation behavior and the typed host contract.
 
 macOS imports remain lazy inside the platform modules under `runtime/host/` (`mac.py`,

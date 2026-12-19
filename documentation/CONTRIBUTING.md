@@ -36,7 +36,7 @@ currently targets macOS. Before opening a pull request, read [AGENTS.md](../AGEN
 - Create a branch named `feat/<issue>-<slug>` or `fix/<issue>-<slug>`.
 - Set up the environment with `make setup` (`uv sync --locked`), then run the Python suite with
   `make test` (`.venv/bin/python -m pytest -q`). A focused run takes test paths, for example
-  `.venv/bin/python -m pytest -q tests/test_safety.py`.
+  `.venv/bin/python -m pytest -q tests/safety/test_safety.py`.
 - Keep one concern per commit and check `git diff --staged` before committing. Every bug fix gets a
   test that fails before the fix.
 - Update [README.md](../README.md) for user-visible behavior changes, record new measurements in
@@ -57,7 +57,7 @@ The [Makefile](../Makefile) is the local entry point; [SETUP.md](SETUP.md) lists
 - `make test` runs the full pytest suite on macOS and Linux. On pushes to `main`, the Windows CI job
   runs only the portable logic subset listed under `windows-logic` in
   `.github/workflows/python.yml`. Keep `runtime/pack.py`, `runtime/listening.py` and the quality
-  summary cases in `tests/test_quality.py` free of platform imports.
+  summary cases in `tests/benchmarks/test_quality.py` free of platform imports.
 - `make swift-test` runs `swift test --package-path clients/macos`. CI also runs it with
   `--parallel` and with `-Xswiftc -DFREEFALL_DEVELOPMENT`, then builds the production executable
   with `swift build -c release --product Freefall`; see `.github/workflows/swift.yml`.

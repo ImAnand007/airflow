@@ -333,7 +333,7 @@ allowlist is cheap to add and is not built yet.
    - `runtime/layout.py` reads the active layout with `UCKeyTranslate` through Carbon, keeps a US
      table as fallback, and `runtime/keys.py` resolves single-character shortcuts through it.
      Named keys keep fixed codes; text still goes as Unicode strings unless a caller uses
-     single-character chunks. Tests are in `tests/test_layoutkeys.py`.
+     single-character chunks. Tests are in `tests/actions/test_layoutkeys.py`.
    - **Open:** pages that read physical key codes may need one real key press per character; see
      [BUGS.md](BUGS.md).
 3. **Aim by description for drawn targets (future work).**

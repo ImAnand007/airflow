@@ -14,17 +14,17 @@ fix for the reported environment.
 
 | Report | Automated checks under `tests/` | Remaining check on the installed app |
 |---|---|---|
-| 1 | `test_spokencontrols.py`, `test_routing.py` | Full screen stays on after partial speech and a delayed update. |
-| 2 | `test_commentdraft.py`, `test_answerrequest.py` | Reveal a comment editor, type the draft, read it back and leave it unpublished. |
-| 3 | `test_targetchecks.py`, `test_droprisk.py` | Confirm the actual Applications destination. A missing or replaced drop target must stop the drag. |
-| 4 | `test_targetchecks.py`, `test_drawn.py` | Verify both orientations. A single completed move must not be replayed. Ask where a piece is and confirm the answer abstains without visual evidence. |
-| 5 | `test_spokencontrols.py` | Try the domain in both languages. The homophone must not open a site by itself. |
-| 6 | `test_stalls.py` | A visible target tile stops play. A score with the same digits does not. |
-| 7, 9 | `test_routing.py`, `test_spokencontrols.py` | Test a visible control, a site link and a missing target. |
-| 8, 13 | `test_wordchoice.py`, `test_answerrequest.py`, `test_layoutkeys.py`, `test_keys.py` | Compare advice and action on each language of the game. Only a small bundled list of opening words is verified. |
-| 10 | `test_stalls.py`, `test_progress.py`, `test_chain.py` | Check delayed results, cosmetic changes, a rejected action and a repeated action. |
-| 11 | `test_interlock.py`, `test_keyrisk.py` | Backspace in a proven editable field differs from a destructive action. Ambiguous games still need confirmation. |
-| 12 | `test_service.py`, `test_wire.py` | Confirm a text response appears in the overlay without speech. |
+| 1 | `tests/routing/test_spokencontrols.py`, `tests/routing/test_routing.py` | Full screen stays on after partial speech and a delayed update. |
+| 2 | `tests/planning/test_commentdraft.py`, `tests/planning/test_answerrequest.py` | Reveal a comment editor, type the draft, read it back and leave it unpublished. |
+| 3 | `tests/safety/test_targetchecks.py`, `tests/safety/test_droprisk.py` | Confirm the actual Applications destination. A missing or replaced drop target must stop the drag. |
+| 4 | `tests/safety/test_targetchecks.py`, `tests/vision/test_drawn.py` | Verify both orientations. A single completed move must not be replayed. Ask where a piece is and confirm the answer abstains without visual evidence. |
+| 5 | `tests/routing/test_spokencontrols.py` | Try the domain in both languages. The homophone must not open a site by itself. |
+| 6 | `tests/planning/test_stalls.py` | A visible target tile stops play. A score with the same digits does not. |
+| 7, 9 | `tests/routing/test_routing.py`, `tests/routing/test_spokencontrols.py` | Test a visible control, a site link and a missing target. |
+| 8, 13 | `tests/safety/test_wordchoice.py`, `tests/planning/test_answerrequest.py`, `tests/actions/test_layoutkeys.py`, `tests/actions/test_keys.py` | Compare advice and action on each language of the game. Only a small bundled list of opening words is verified. |
+| 10 | `tests/planning/test_stalls.py`, `tests/planning/test_progress.py`, `tests/actions/test_chain.py` | Check delayed results, cosmetic changes, a rejected action and a repeated action. |
+| 11 | `tests/safety/test_interlock.py`, `tests/safety/test_keyrisk.py` | Backspace in a proven editable field differs from a destructive action. Ambiguous games still need confirmation. |
+| 12 | `tests/system/test_service.py`, `tests/protocol/test_wire.py` | Confirm a text response appears in the overlay without speech. |
 
 ## Open
 

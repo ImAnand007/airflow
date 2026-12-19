@@ -7,7 +7,7 @@ This is the catalogue of spoken commands behind `data/eval/phrases.es.jsonl` and
 - **The catalogue** (`data/eval/phrases.<lang>.jsonl`): one command per line, written the way a
   speech recogniser writes it (lowercase, missing accents, `che`/`dale`/`hey` fillers, voseo and
   tuteo and infinitives). Each line carries the steps `Router().parse` should return.
-- **The test** (`tests/test_phrases.py`): one pytest case per command, run through fakes only
+- **The test** (`tests/routing/test_phrases.py`): one pytest case per command, run through fakes only
   (the installed-app index, the fuzzy resolver and the default browser are replaced); folder
   commands whose folder is absent on the current Mac are skipped, not failed. A command the
   rules get wrong carries an `"xfail"` reason and is marked `xfail(strict=True)`: the suite stays
@@ -18,7 +18,7 @@ This is the catalogue of spoken commands behind `data/eval/phrases.es.jsonl` and
 Run it:
 
 ```sh
-.venv/bin/python -m pytest tests/test_phrases.py -q
+.venv/bin/python -m pytest tests/routing/test_phrases.py -q
 ```
 
 ## Totals
@@ -186,7 +186,7 @@ is not an app, folder or site: nothing becomes `ready`.
 
 ## The gaps
 
-None. Every command of the catalogue is understood: `tests/test_phrases.py` runs all 402 with no
+None. Every command of the catalogue is understood: `tests/routing/test_phrases.py` runs all 402 with no
 `xfail`. The edge cases the rules cover:
 
 1. **Polite and modal requests**: the request phrase plus the verb are open verbs (`quiero abrir`,

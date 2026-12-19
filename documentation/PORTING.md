@@ -45,15 +45,15 @@ Windows host. See [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md)
   `DEFAULT_GRID`. It handles JSON objects and lists, ignores reasoning blocks, takes the centre of
   a four-number box and rejects malformed or out-of-grid answers without importing a model, image
   or platform module. `runtime/vision.py` uses it for pointer answers.
-- `tests/test_host.py` keeps the engine clean: importing the listed engine modules in a fresh
+- `tests/system/test_host.py` keeps the engine clean: importing the listed engine modules in a fresh
   interpreter must not load `AppKit`, `Quartz`, `ApplicationServices`, `Foundation`, `objc`,
   `Vision`, `mlx` or `torch`. It also checks that `MacHost` covers every protocol and that the
-  server starts without torch or transformers. `tests/test_host_contract.py` checks the typed
+  server starts without torch or transformers. `tests/protocol/test_host_contract.py` checks the typed
   `Host` properties, adapter signatures and the refusal of `win32` and `linux` by `_make`.
-  `tests/test_host_clipboard.py` covers the `Clipboard` facade and `MacClipboard` with fakes and
-  fresh-interpreter import checks. `tests/test_crop.py` tests clipping and point-to-pixel scaling
-  with a fake graphics backend, `tests/test_vision.py` covers the pure coordinates parser and
-  vision behavior, and `tests/test_quality.py` covers the portable quality summary with fakes.
+  `tests/system/test_host_clipboard.py` covers the `Clipboard` facade and `MacClipboard` with fakes and
+  fresh-interpreter import checks. `tests/vision/test_crop.py` tests clipping and point-to-pixel scaling
+  with a fake graphics backend, `tests/vision/test_vision.py` covers the pure coordinates parser and
+  vision behavior, and `tests/benchmarks/test_quality.py` covers the portable quality summary with fakes.
 
 A new host is a new module (`runtime/host/windows.py`, `runtime/host/linux.py`) with one adapter
 per protocol and one property per protocol on the host object. Nothing in `runtime/` outside
@@ -83,7 +83,7 @@ that still has to move behind the interface before that is true.
   `runtime/host/base.py` directly, with one property per protocol on a host. Do not add a second
   generic platform abstraction or a speculative capability before a real host needs it.
 - **No framework at import time.** Platform libraries and model backends load on demand. Keep
-  the fresh-interpreter checks in `tests/test_host.py` passing, and expand the checked module
+  the fresh-interpreter checks in `tests/system/test_host.py` passing, and expand the checked module
   list as modules move behind the host, including `runtime.pack` and `runtime.listening`.
 - **Data stays language- and platform-neutral.** New words, phrases, app identifiers, role
   mappings and shortcut names belong in `data/` keyed by language and platform, not in logic.
@@ -283,9 +283,9 @@ say Windows is unsupported.
 1. **Tighten the contract and its security invariants.** Make secure-field state able to express
    "unknown" and fail closed in `Guards` and the executor, keep `Host` typed, and add fake-host
    tests for permission status, coordinate conversion, secure-field refusal and guard failure.
-   Expand `ENGINE_MODULES` in `tests/test_host.py` as modules become framework-free, including
+   Expand `ENGINE_MODULES` in `tests/system/test_host.py` as modules become framework-free, including
    `runtime.pack` and `runtime.listening`, and keep the portable quality summary cases
-   (`tests/test_quality.py`) in the Windows logic subset.
+   (`tests/benchmarks/test_quality.py`) in the Windows logic subset.
 2. **Finish the macOS cutover behind the host.** Move `axtree`, `executor`, `keys`, `scroll`,
    `apps`, `context`, `takeover`, `stop`, `activation`, `secure`, `vision`'s pointer path,
    `permissions`, `secrets`, `service`'s reader wiring, `DialogConfirmer`, `Observer`, `langid`,
@@ -338,8 +338,8 @@ say Windows is unsupported.
    `get`, `set` and `change_count() -> int | None`; Windows and Linux still need implementations,
    returning `None` from `change_count` when no reliable revision is available.
 7. **Then the engine.** Replace the direct macOS calls listed above with host calls, add the
-   platform blocks to the data files, and keep `tests/test_host.py`,
-   `tests/test_host_contract.py`, `tests/test_crop.py`, `tests/test_vision.py` and the quality
+   platform blocks to the data files, and keep `tests/system/test_host.py`,
+   `tests/protocol/test_host_contract.py`, `tests/vision/test_crop.py`, `tests/vision/test_vision.py` and the quality
    summary tests green.
 
 ## Profile before Rust

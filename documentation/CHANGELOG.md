@@ -229,7 +229,7 @@ Spanish), 4-bit (3 and 2), mixed 4/6 (2 and 1) and mixed 3/6 (drops to 65.3% / 7
   median). Pointing at an icon with the vision model is unavailable without torch and says so once;
   the window's text is still read by the system OCR, which needs nothing. `torch` and
   `transformers` leave the dependencies and remain in the optional `full` and `train` groups; the
-  server and the default configuration start without them (`tests/test_host.py`).
+  server and the default configuration start without them (`tests/system/test_host.py`).
 - **Second hearing without torch, with Cohere Transcribe 2 Nano on MLX.** On the 51 recordings, each
   heard whole: it recovers the 3 sentences the first model did not understand, 51 of 51 understood,
   12.5% of words wrong, 54 ms per hearing; Whisper alone gets 2 of 3, 50 of 51, 13.4%, 659 ms;
@@ -380,7 +380,7 @@ No full live run yet for these changes:
   that span of text and verifies it stayed selected. With that, one word can be made bold, a phrase
   replaced, a link address copied or an archive compressed. Four new tasks in the benchmark
   (`--tags gestures`) and the `file_matches` check.
-- `tests/test_layout.py`: paths built by hand point to files that exist.
+- `tests/system/test_layout.py`: paths built by hand point to files that exist.
 
 ### Repository layout and Trash safety (2026-12-17, morning)
 

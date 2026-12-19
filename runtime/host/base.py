@@ -10,7 +10,7 @@ Why it is written this way:
 
 - **The engine never imports a framework.** A protocol says what a capability does in terms of
   plain data (dicts, lists of points, the action lines' own vocabulary), so a module that
-  decides what to do can be imported and tested on any machine. `tests/test_host.py` keeps it
+  decides what to do can be imported and tested on any machine. `tests/system/test_host.py` keeps it
   that way: importing an engine module must not load AppKit, Quartz, ApplicationServices,
   Foundation, objc, Vision, mlx or torch.
 - **One protocol per capability, not one per module.** `ScreenReader` is the accessibility

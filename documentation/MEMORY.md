@@ -52,7 +52,7 @@ number is read as more than it is.
 
 ## Verification
 
-Current automated tests in `tests/test_capacity.py` and `tests/test_capacity_paths.py` cover fake
+Current automated tests in `tests/inference/test_capacity.py` and `tests/inference/test_capacity_paths.py` cover fake
 byte counts, probe failure, competing requests, serial startup, cache misses, and denied hearings
 with and without torch. A clean interpreter check confirms that importing `runtime.capacity` does
 not probe memory or import an inference backend. Run them with pytest and then run the full

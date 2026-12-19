@@ -4,7 +4,7 @@ from string import printable
 
 import pytest
 
-from clipboard_guard import ClipboardGuard, guarded_clipboard
+from tests.support.clipboard_guard import ClipboardGuard, guarded_clipboard
 from runtime import host, layout, screencache
 from runtime.host import appcatalog, devices, events, recognition, taps
 

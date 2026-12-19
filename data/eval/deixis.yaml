@@ -17,7 +17,7 @@
 #            a miss sends the sentence where it goes today instead of acting on the wrong element
 #
 # benchmark/deixis.py replays it (before: the rules alone; after: with the pointer) and
-# tests/test_deixis_replay.py checks it.
+# tests/benchmarks/test_deixis_replay.py checks it.
 
 screens:
   files_es: &files_es

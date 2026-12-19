@@ -65,7 +65,7 @@ mkdir -p benchmark/out
 For an adaptive policy, call `evaluate(task, decide)` from `benchmark.challenges.score` for each
 task in `benchmark.challenges.catalog.catalog("es")`. The callback receives a `Turn` with language,
 command, current snapshot and prior history. Return a string of action lines. Keep the reference
-replies and expected outcomes out of the callback. See `tests/test_challenges.py` for an example
+replies and expected outcomes out of the callback. See `tests/benchmarks/test_challenges.py` for an example
 that reads successive boards.
 
 ## What earns a pass

@@ -7,8 +7,8 @@ that samples, 50 times a second, which app and window have the focus and where t
 and fails the task on any change the user did not make.
 
 Nothing here runs against the screen in the test suite: the tests replay scripted timelines to
-the witness and drive the runner through fakes (`tests/test_judge.py`, `tests/test_witness.py`,
-`tests/test_background_bench.py`, `tests/test_background_spec.py`, `tests/test_background_host.py`).
+the witness and drive the runner through fakes (`tests/benchmarks/test_judge.py`, `tests/benchmarks/test_witness.py`,
+`tests/benchmarks/test_background_bench.py`, `tests/benchmarks/test_background_spec.py`, `tests/benchmarks/test_background_host.py`).
 
 ## Before the run
 
@@ -137,7 +137,7 @@ action or falls back to the same action without the background, never tries and 
 
 | app | operation | support | where observed |
 |---|---|---|---|
-| Finder (`com.apple.finder`) | edit a name field in its own window | observed | `tests/test_backgroundname.py` |
+| Finder (`com.apple.finder`) | edit a name field in its own window | observed | `tests/actions/test_backgroundname.py` |
 | Safari, Chrome, Brave, Edge, Arc | load a page in its own window | observed | `data/fast.yaml: browser_scripting` |
 | any other app | any background operation | unknown | abstain |
 
@@ -207,8 +207,8 @@ No gap is currently open. A gap the benchmark finds gets a test marked `xfail(st
 it is fixed the test starts passing, the strict mark turns that pass into a failure, and the mark
 is removed with the fix. The last three gaps (the front given back after a bring-forward, a closed
 window ending the session, the media keys while a target is pinned) were fixed that way, and
-their tests now pass: `tests/test_background.py`, `tests/test_session.py`,
-`tests/test_handback.py`.
+their tests now pass: `tests/actions/test_background.py`, `tests/commands/test_session.py`,
+`tests/actions/test_handback.py`.
 
 ## The interface kinds (`data/eval/interface_tasks.yaml`)
 

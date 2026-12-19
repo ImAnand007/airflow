@@ -107,7 +107,7 @@ The public generator keeps five paraphrases per goal per language; holdouts add 
 same schema without code changes.
 
 ## Validation
-`tests/test_generate.py` loads generator input, checks five paraphrases per goal and language,
+`tests/benchmarks/test_generate.py` loads generator input, checks five paraphrases per goal and language,
 generates and parses a file with `benchmark/tasks.py`, and checks unique ids, seed tags, fixture
 reporting, slider margin and counter delay, with no page, app or network use.
 

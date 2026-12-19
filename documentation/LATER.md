@@ -40,7 +40,7 @@ Ideas and work in Freefall that are intentionally deferred past the first Mac re
    distractors, repeated labels, numeric labels, targets outside the shortlist and cases where
    doing nothing is right, split by app and by speaker, and has to beat the current numbers on the
    same held-out set before it replaces anything. The selector's prompt is pinned by
-   `tests/test_selector_prompt.py`; a new model brings its own prompt and its own pin.
+   `tests/inference/test_selector_prompt.py`; a new model brings its own prompt and its own pin.
 
 ## Release 2: delegated multi-step tasks
 
