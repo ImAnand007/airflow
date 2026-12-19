@@ -22,6 +22,7 @@ and the overlay that shows what it hears and what it is about to touch.
 """
 from __future__ import annotations
 
+import re
 import threading
 import time
 from typing import TYPE_CHECKING, Callable
@@ -39,6 +40,30 @@ if TYPE_CHECKING:
 
 PLANNER_WARM_INTERVAL_IN_SECONDS = 5.0    # at most one connection warm-up to the planner this often
 HIDDEN_TEXT = "•••"
+_SECRET_PLACEHOLDER = re.compile(r"\{secret\.\d+\}")
+
+
+def mask_transcript(text: str, lang: str, is_secure_input: bool) -> str:
+    """Hide spoken secrets and secret placeholders; hide everything while a secure field has input.
+
+    Args:
+        text: Words to show for one transcript.
+        lang: Language code used to find the words that introduce a secret.
+        is_secure_input: Whether secure event input is active.
+
+    Returns:
+        The text safe to show, or the hidden placeholder when masking fails.
+    """
+    if not text:
+        return text
+    if is_secure_input:
+        return HIDDEN_TEXT
+    try:
+        from . import me
+        shown, _said = me.mask_secrets(text, lang)
+        return _SECRET_PLACEHOLDER.sub(HIDDEN_TEXT, shown)
+    except Exception:  # noqa: BLE001  fail closed: unmasked speech never reaches a listener
+        return HIDDEN_TEXT
 
 
 def _load_in_parallel(loaders: list[tuple[str, Callable[[], object]]]) -> dict[str, object]:
@@ -131,7 +156,7 @@ class Service:
         if self._closed:
             return                       # a retired generation must not wake the one that replaced it
         if kind == "transcript" and data.get("text"):
-            if self._secure():
+            if self._is_secure_input():
                 # A password field has the keyboard: whatever is being said is not put on the screen.
                 data = {**data, "text": HIDDEN_TEXT}
             else:
@@ -156,16 +181,16 @@ class Service:
 
     @staticmethod
     def _masked_transcript(data: dict) -> dict:
-        """Hide spoken secrets; fail closed and hide the whole transcript when masking fails."""
-        import re
-        from . import me
-        try:
-            shown, said = me.mask_secrets(data["text"], data.get("lang") or "")
-            hidden = re.sub(r"\{secret\.\d+\}", HIDDEN_TEXT, shown) if said else shown
-        except Exception:  # noqa: BLE001  fail closed: unmasked speech never reaches a listener
-            return {**data, "text": HIDDEN_TEXT}
+        """Hide spoken secrets and placeholders; fail closed when masking fails."""
+        shown = mask_transcript(data["text"], data.get("lang") or "", is_secure_input=False)
+        return {**data, "text": shown}
 
-        return {**data, "text": hidden}
+    def _is_secure_input(self) -> bool:
+        """Whether a secure field has the keyboard; an unreadable probe hides the transcript."""
+        try:
+            return bool(self._secure())
+        except Exception:  # noqa: BLE001  fail closed: unmasked speech never reaches a listener
+            return True
 
     @staticmethod
     def _secure() -> bool:

@@ -11,6 +11,7 @@ from typing import IO
 
 from . import wire
 from .safety import Confirmer, Risk
+from .service import HIDDEN_TEXT, mask_transcript
 
 CORE_VERSION = "0.1.0"
 
@@ -222,7 +223,8 @@ class Server:
                  languages: Sequence[str] | None = None, accounts: wire.Accounts | None = None,
                  settings: object | None = None, permissions: object | None = None,
                  detect_language: Callable[[str], str] | None = None, confirm_timeout: float = 30.0,
-                 presence: Callable[[], tuple[bool, str | None]] | None = None):
+                 presence: Callable[[], tuple[bool, str | None]] | None = None,
+                 secure_input: Callable[[], bool] | None = None):
         self._service_factory = service_factory
         self._reader = reader
         self._writer = writer
@@ -234,6 +236,7 @@ class Server:
         self._permissions = permissions
         self._detect_language = detect_language
         self._presence = presence
+        self._secure_input = secure_input
         self._send_lock = threading.Lock()
         self._confirmer = WireConfirmer(self._send, confirm_timeout)
         self._overlay = OverlayBridge(self._send)
@@ -376,6 +379,9 @@ class Server:
             flag.set()
 
     def _say(self, record: wire.Say) -> None:
+        """Queue a typed request; a hidden transcript is not a command that can be repeated."""
+        if HIDDEN_TEXT in record.text:
+            return
         detector = self._detect_language if self._detect_language is not None else _detect_language
         self._say_jobs.put((record.text, record.lang or detector(record.text)))
 
@@ -418,6 +424,8 @@ class Server:
                 self._send(wire.Error(_error_category(error), False))
 
     def _run_command(self, text: str, lang: str) -> None:
+        if HIDDEN_TEXT in text:
+            return
         self._ensure_service()
         self._service.build()
         self._built = True
@@ -431,9 +439,35 @@ class Server:
         self._send_final_transcript(live.finish(text, lang), text, lang)
 
     def _send_final_transcript(self, report, text: str, lang: str) -> None:
-        final = getattr(report, "transcript", "") or text
-        if final:
-            self._send(wire.Transcript(final, getattr(report, "lang", "") or lang, True))
+        final = self._final_transcript(report, text)
+        if not final:
+            return
+        language = _text(getattr(report, "lang", "")) or lang
+        hidden = mask_transcript(final, language, is_secure_input=self._is_secure_input_active())
+        if hidden:
+            self._send(wire.Transcript(hidden, language, True))
+
+    @staticmethod
+    def _final_transcript(report, text: str) -> str:
+        """Read the report transcript without falling back to raw text when it is empty."""
+        transcript = getattr(report, "transcript", None)
+        if isinstance(transcript, str):
+            if transcript:
+                return transcript
+            return HIDDEN_TEXT if _text(text) else ""
+        return _text(text)
+
+    def _is_secure_input_active(self) -> bool:
+        """Ask the injected probe or the service; an unreadable probe hides the transcript."""
+        checker = self._secure_input
+        if checker is None:
+            checker = getattr(self._service, "_secure", None)
+        if not callable(checker):
+            return False
+        try:
+            return bool(checker())
+        except Exception:  # noqa: BLE001  fail closed: unmasked speech never reaches a listener
+            return True
 
     def _on_event(self, kind: str, data: dict) -> None:
         if kind == "state" and data.get("value") in wire.STATES:
