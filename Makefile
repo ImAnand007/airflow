@@ -4,7 +4,8 @@
 VERSION := $(shell sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)
 export FREEFALL_SETUP_URL ?= https://github.com/galfrevn/frx/releases/download/v$(VERSION)
 
-.PHONY: help setup demo test doctor dry-run app app-plan dev-app bench clean ci lint swift-test site-check dmg-plan dmg offline-dmg-plan offline-dmg verify-offline-dmg
+.PHONY: help setup demo test doctor dry-run app app-plan dev-app bench stress clean ci lint swift-test site-check dmg-plan dmg offline-dmg-plan offline-dmg verify-offline-dmg
+
 
 help: ## Show the available targets
 	@awk 'BEGIN {FS = ":.*## "}; /^[a-zA-Z0-9_.-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -35,6 +36,9 @@ dev-app: ## Build and launch the native Swift dev app against the checkout core
 
 bench: ## Run the text benchmark
 	.venv/bin/python -m benchmark.run --text
+
+stress: ## Run the offline stress check
+	.venv/bin/python -m tools.checks.stress
 
 clean: ## Remove Python caches
 	find . -name "__pycache__" -type d -not -path "./.venv/*" -prune -exec rm -rf {} +
