@@ -111,6 +111,66 @@ same schema without code changes.
 generates and parses a file with `benchmark/tasks.py`, and checks unique ids, seed tags, fixture
 reporting, slider margin and counter delay, with no page, app or network use.
 
+## Offline routing latency
+Measure the local router without a desktop, page, microphone, model or network call. Both commands
+run the fixture tasks through the local rules, print a JSON summary and leave no state behind:
+they do not move the cursor, type, open apps or change saved choices.
+
+```sh
+.venv/bin/python -m benchmark.long_routing --repeats 3
+.venv/bin/python -m benchmark.routing_latency --repeats 3
+```
+
+`long_routing` runs final parsing and task detection over 814 fixture plan challenges per repeat
+(2,442 timed invocations over three repeats). Its digest is a SHA-256 over each task's canonical
+steps and task flag; repeats that differ fail with an error, so an equal digest confirms identical
+routing output. Its distribution includes the first call.
+
+`routing_latency` runs 1,658 short quick tasks per repeat and reports complete and incremental
+partial latency. The first call is reported separately and left out of its percentiles.
+
+Measured on Apple silicon after grammar indexing:
+
+| Routing benchmark | p50 | p95 | p99 | Mean |
+|---|---:|---:|---:|---:|
+| `long_routing --repeats 3` | 2.8 ms | 3.6 ms | 3.8 ms | 2.5 ms |
+| `routing_latency --repeats 3`, complete | 0.3 ms | 1.0 ms | 1.1 ms | |
+| `routing_latency --repeats 3`, partial | 0.1 ms | 0.3 ms | 1.0 ms | |
+
+These measure routing alone. Do not combine them with end-to-end measurements.
+
+## Timing metrics and log coverage
+
+Planner call timing fields measure different points and are not output throughput:
+
+- `ms_first_token`: request start to the first non-empty visible content delta. Reasoning deltas
+  are ignored; the field is null when no content delta arrived.
+- `ms_first_line`: request start to the first complete syntactically accepted action line,
+  including non-effect lines such as `done` or `wait`. It does not mean permission was granted,
+  that the line is valid for the task, or that it was executed.
+- `ms_total`: request or program start to stream end. It includes consumer delay and time yielded
+  to the executor while the stream stays open, so it is not pure provider or network latency.
+
+`ms_to_first_action` on session reports and `ms_first_action` on live and task reports record the
+start of the first successful action that is neither an overlay nor a confirmation request,
+relative to the end of speech when available. A negative `ms_first_action` means it started before
+the speaker finished. These are latency figures, not task scoring: task success is checked
+separately from the final screen or page state, so a fast first action can still fail.
+
+`benchmark.provider_latency` reads only the usage JSONL file passed on its command line and groups
+rows by provider, model, routing and modality (`text` or `picture`). It reports p50 and p95 for
+`ms_first_token`, `ms_first_line` and `ms_total`, with missing and invalid counts; missing values
+are never treated as zero. It does not read the metrics database and does not measure task success
+or action validity.
+
+Direct HTTP planner calls append metadata-only rows to `logs/usage.jsonl` (`FREEFALL_LOGS` changes
+the directory). In the normal runtime path, `Dispatch` copies each planner, disables its direct
+usage-log write and records metadata events in the local metrics database (`usage.sqlite3`) when
+recording is enabled. The database events use `first_ms` for first-token or first-action time and
+`duration_ms` for call or command duration, with no `ms_first_line` field. The usage log and
+metrics database contain no prompts, replies or image data; collecting these timings does not
+require recording user content.
+
 ## Comparing OpenRouter strategies
 The task runner accepts `--routing <strategy>` only with the automatic planner (`--brain auto`, the
 default). Each experiment uses the selected OpenRouter account and its saved monthly limit, leaving
