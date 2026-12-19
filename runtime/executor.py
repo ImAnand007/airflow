@@ -50,7 +50,7 @@ from .safety import Confirmer, Consent, DenyAll, Risk, StopFlag, action_fingerpr
 from .safety import question as risk_question
 from .scroll import Scroller
 from .scroll_target import compute_scroll_zone
-from .windows import TOLERANCE_POINTS, Placement, place
+from .window_action import move_window
 
 AX_CANNOT_COMPLETE, AX_INVALID_ELEMENT = -25204, -25202
 AX_ACTION_UNSUPPORTED = -25206
@@ -112,26 +112,6 @@ def _mac_windows(reader):
     """The real Mac's window collaborator, imported lazily so tests never load AppKit."""
     from .mac_windows import MacWindows
     return MacWindows(reader)
-
-
-def _restore(window, windows, original) -> None:
-    """Put the window back where it was before a move the system clamped to another size."""
-    placement = Placement(*original[:4])
-    windows.move(window, placement, original)
-
-
-def _arrived(now, wanted) -> bool:
-    """Whether the window is where it was asked to be, within TOLERANCE_POINTS."""
-    if now is None:
-        return False
-    return all(abs(got - asked) <= TOLERANCE_POINTS for got, asked in zip(now, wanted))
-
-
-def _frame_text(frame) -> str:
-    """The frame as it is told to the user, in points: "x, y, width, height"."""
-    if frame is None:
-        return "an unknown place"
-    return ", ".join(f"{value:.0f}" for value in frame)
 
 
 def _mark_ms(name: str) -> float | None:
@@ -1904,26 +1884,9 @@ class Executor:
         if allowed is not None:
             return allowed
         windows = self.windows or _mac_windows(self.reader)
-        window = windows.front_window()
-        if window is None:
-            return Result(FAILED, a.line(), "there is no window in front to put anywhere")
-        before = windows.frame(window)
-        visible = windows.visible_frame(window)
-        if before is None or visible is None:
-            return Result(FAILED, a.line(), "the window or its screen could not be read")
-        wanted = place(a.text or "", visible, (before[2], before[3]))
-        if self.stop.is_set():
-            return Result(STOPPED, a.line())
-        if not windows.move(window, wanted, before):
-            return Result(FAILED, a.line(), "the window did not accept the move or the size")
-        now = windows.frame(window)
-        if _arrived(now, wanted.as_frame()):
-            return Result(DONE, a.line(), risk=risk.kind if risk else None)
-        _restore(window, windows, before)
-        left = windows.frame(window)
-        if _arrived(left, before):
-            return Result(FAILED, a.line(), "the system clamped the window: it is put back where it was")
-        return Result(FAILED, a.line(), f"the system clamped the window: it is left at {_frame_text(left)}")
+        outcome = move_window(windows, a.text or "", self.stop.is_set)
+        risk_kind = risk.kind if risk and outcome.status == DONE else None
+        return Result(outcome.status, a.line(), outcome.detail, risk=risk_kind)
 
     def _do_focus(self, a, el, snap, risk) -> Result:
         """Give the keyboard focus to an element without typing, so the next `paste` lands there."""
