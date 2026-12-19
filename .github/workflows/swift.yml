@@ -27,6 +27,16 @@ jobs:
     name: test and build the app
     runs-on: macos-15
     timeout-minutes: 20
+    strategy:
+      matrix:
+        configuration: [production, development]
+        include:
+          - configuration: production
+            cache_prefix: swift-ci
+            test_flags: ""
+          - configuration: development
+            cache_prefix: swift-ci-development
+            test_flags: -Xswiftc -DFREEFALL_DEVELOPMENT
     defaults:
       run:
         working-directory: clients/macos
@@ -63,10 +73,16 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: clients/macos/.build
-          key: swift-ci-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('clients/macos/Package.swift', 'clients/macos/Package.resolved') }}-${{ hashFiles('clients/macos/Sources/**', 'clients/macos/Tests/**', 'clients/macos/Resources/**') }}
+          key: ${{ matrix.cache_prefix }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('clients/macos/Package.swift', 'clients/macos/Package.resolved') }}-${{ hashFiles('clients/macos/Sources/**', 'clients/macos/Tests/**', 'clients/macos/Resources/**') }}
           restore-keys: |
-            swift-ci-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('clients/macos/Package.swift', 'clients/macos/Package.resolved') }}-
+            ${{ matrix.cache_prefix }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('clients/macos/Package.swift', 'clients/macos/Package.resolved') }}-
       - name: Test
-        run: swift test --parallel
+        env:
+          SWIFT_TEST_FLAGS: ${{ matrix.test_flags }}
+        shell: bash
+        run: |
+          read -r -a flags <<< "$SWIFT_TEST_FLAGS"
+          swift test --parallel "${flags[@]}"
       - name: Build the production executable
+        if: matrix.configuration == 'production'
         run: swift build -c release --product Freefall
