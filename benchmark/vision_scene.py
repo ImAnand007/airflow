@@ -127,7 +127,6 @@ def _text_box_in_pixels(text: str, top_in_points: float) -> tuple[float, float, 
     font = ImageFont.truetype(retina.FONT_PATH, retina.FONT_SIZE_IN_POINTS * retina.SCALE)
     left = retina.CONTROL_LEFT_IN_POINTS * retina.SCALE
     top = top_in_points * retina.SCALE
-    width = retina.CONTROL_WIDTH_IN_POINTS * retina.SCALE
     height = retina.CONTROL_HEIGHT_IN_POINTS * retina.SCALE
     position = (left + retina.TEXT_INSET_IN_POINTS * retina.SCALE, top + height / 2)
     box = ImageDraw.Draw(Image.new("RGB", (1, 1))).textbbox(position, text, font=font, anchor="lm")
