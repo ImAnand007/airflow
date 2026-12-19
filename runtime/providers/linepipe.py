@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import codecs
+import io
 import threading
 import time
 from collections import deque
-from typing import Callable, Iterator, Protocol
+from typing import Callable, Iterator, Protocol, runtime_checkable
 
 READ_SIZE = 8192
 MAX_QUEUED_CHUNKS = 32
@@ -36,6 +37,13 @@ class ByteReader(Protocol):
 
     def close(self) -> None:
         """Close the stream so a blocked reader returns."""
+        ...
+
+
+@runtime_checkable
+class InterruptibleByteReader(ByteReader, Protocol):
+    def interrupt(self) -> None:
+        """Unblock a pending read1 without waiting for the close lock."""
         ...
 
 
@@ -118,7 +126,7 @@ class LinePipe:
         return decoder.decode(raw, final=False)
 
     def close(self) -> None:
-        """Stop draining, close both pipes and wait for the reader threads."""
+        """Stop draining, release both streams and wait within a bound for the reader threads."""
         with self._condition:
             if self._closed:
                 return
@@ -128,10 +136,25 @@ class LinePipe:
             self._chunks.clear()
             self._condition.notify_all()
 
-        self._stdout.close()
-        self._stderr.close()
-        self._stderr_thread.join(timeout=JOIN_TIMEOUT_IN_SECONDS)
-        self._stdout_thread.join(timeout=JOIN_TIMEOUT_IN_SECONDS)
+        self._release_reader(self._stdout)
+        self._release_reader(self._stderr)
+        self._join_readers()
+
+    def _release_reader(self, reader: ByteReader) -> None:
+        if isinstance(reader, InterruptibleByteReader):
+            reader.interrupt()
+            return
+
+        if isinstance(reader, io.BufferedReader):
+            return
+
+        reader.close()
+
+    def _join_readers(self) -> None:
+        deadline = time.monotonic() + JOIN_TIMEOUT_IN_SECONDS
+        for thread in (self._stderr_thread, self._stdout_thread):
+            remaining = max(0.0, deadline - time.monotonic())
+            thread.join(timeout=remaining)
 
     @staticmethod
     def _decode_line(raw: bytes) -> str:
@@ -170,6 +193,12 @@ class LinePipe:
             self._condition.wait(timeout=remaining)
 
     def _drain_stdout(self) -> None:
+        try:
+            self._read_stdout()
+        finally:
+            self._close_reader(self._stdout, self._record_stdout_error)
+
+    def _read_stdout(self) -> None:
         while self._wait_for_stdout_space():
             try:
                 chunk = self._stdout.read1(READ_SIZE)
@@ -182,6 +211,16 @@ class LinePipe:
                 return
 
             self._append_chunk(chunk)
+
+    @staticmethod
+    def _close_reader(reader: ByteReader, record_error: Callable[[Exception], None]) -> None:
+        if not isinstance(reader, io.BufferedReader) and not isinstance(reader, InterruptibleByteReader):
+            return
+
+        try:
+            reader.close()
+        except (OSError, ValueError) as error:
+            record_error(error)
 
     def _wait_for_stdout_space(self) -> bool:
         with self._condition:
@@ -212,6 +251,12 @@ class LinePipe:
             self._condition.notify_all()
 
     def _drain_stderr(self) -> None:
+        try:
+            self._read_stderr()
+        finally:
+            self._close_reader(self._stderr, self._record_stderr_error)
+
+    def _read_stderr(self) -> None:
         while self._is_active():
             try:
                 chunk = self._stderr.read1(READ_SIZE)

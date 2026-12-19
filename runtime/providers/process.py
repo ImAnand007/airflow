@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Callable, Iterator, Protocol, Sequence
 
 from .child_environment import planner_environment
+from .input_writer import BoundedInputWriter, InputWriter
 from .linepipe import ByteReader, LinePipe
 
 RESULT_WAIT_IN_SECONDS = 5.0
@@ -51,22 +52,6 @@ class Process(Protocol):
 Runner = Callable[[Sequence[str], str, float], Process]
 
 
-class InputWriter(Protocol):
-    closed: bool
-
-    def write(self, data: bytes) -> int:
-        """Write bytes to the program's standard input."""
-        ...
-
-    def flush(self) -> None:
-        """Flush written input to the program."""
-        ...
-
-    def close(self) -> None:
-        """Close standard input."""
-        ...
-
-
 class SpawnedProcess(Protocol):
     stdin: InputWriter | None
     stdout: ByteReader
@@ -96,7 +81,11 @@ class Subprocess:
         self._timeout_in_seconds = timeout_in_seconds
         self._clock = clock
         self._deadline: float | None = None
+        self._deadline_lock = threading.Lock()
+        self._input_lock = threading.Lock()
         self._sent = False
+        stdin = self._process.stdin
+        self._writer = None if stdin is None else BoundedInputWriter(stdin, clock)
         self._pipe = LinePipe(self._process.stdout, self._process.stderr, clock=clock)
         self._stop_lock = threading.Lock()
         self._is_stopped = False
@@ -104,14 +93,10 @@ class Subprocess:
 
     def lines(self) -> Iterator[str]:
         """Yield the program's standard output lines within its absolute timeout."""
-        if not self._sent and self._process.stdin is not None:
-            self._process.stdin.close()
-
-        if self._deadline is None:
-            self._deadline = self._clock() + self._timeout_in_seconds
+        self._close_input_if_unused()
 
         try:
-            yield from self._pipe.lines(self._deadline)
+            yield from self._pipe.lines(self._shared_deadline())
         except TimeoutError:
             self.stop()
             raise TimeoutError(TIMEOUT_MESSAGE) from None
@@ -120,14 +105,20 @@ class Subprocess:
             raise
 
     def send(self, text: str) -> None:
-        """Write one UTF-8 message to the program's standard input."""
-        stdin = self._process.stdin
-        if stdin is None:
+        """Write one UTF-8 message to standard input within the shared timeout."""
+        writer = self._writer
+        if writer is None:
             return
 
-        self._sent = True
-        stdin.write(text.encode("utf-8"))
-        stdin.flush()
+        with self._input_lock:
+            self._sent = True
+
+        deadline = self._shared_deadline()
+        try:
+            writer.write(text.encode("utf-8"), deadline)
+        except TimeoutError:
+            self.stop()
+            raise TimeoutError(TIMEOUT_MESSAGE) from None
 
     def result(self) -> ProcessResult:
         """Wait for the program to exit within its deadline and return its code and standard error.
@@ -142,6 +133,9 @@ class Subprocess:
         if code is None:
             stop_deadline = min(self._clock() + STOP_WAIT_IN_SECONDS, total_deadline)
             code = self._stop_until(stop_deadline)
+        else:
+            deadline = min(self._clock() + STOP_WAIT_IN_SECONDS, total_deadline)
+            self._close_writer_until(deadline)
 
         if code is None:
             raise TimeoutError(RESULT_TIMEOUT_MESSAGE)
@@ -158,12 +152,40 @@ class Subprocess:
                 return self._exit_code
 
             self._is_stopped = True
+            self._cancel_writer()
             self._kill_if_running()
             self._exit_code = self._wait_for_exit(deadline)
-            self._close_stdin()
+            self._join_writer(deadline)
             self._pipe.close()
 
             return self._exit_code
+
+    def _shared_deadline(self) -> float:
+        with self._deadline_lock:
+            if self._deadline is None:
+                self._deadline = self._clock() + self._timeout_in_seconds
+            return self._deadline
+
+    def _close_input_if_unused(self) -> None:
+        with self._input_lock:
+            if self._sent or self._writer is None:
+                return
+
+            writer = self._writer
+
+        writer.close_if_unused()
+
+    def _cancel_writer(self) -> None:
+        if self._writer is not None:
+            self._writer.cancel()
+
+    def _join_writer(self, deadline: float) -> None:
+        if self._writer is not None:
+            self._writer.join_until(deadline)
+
+    def _close_writer_until(self, deadline: float) -> None:
+        self._cancel_writer()
+        self._join_writer(deadline)
 
     def _kill_if_running(self) -> None:
         if self._process.poll() is None:
@@ -176,17 +198,6 @@ class Subprocess:
             return self._process.wait(timeout=remaining_in_seconds)
         except subprocess.TimeoutExpired:
             return None
-
-    def _close_stdin(self) -> None:
-        stdin = self._process.stdin
-        if stdin is None or stdin.closed:
-            return
-
-        try:
-            stdin.close()
-        except OSError:
-            # The killed program may already have closed its input.
-            return
 
 
 def subprocess_runner(argv: Sequence[str], cwd: str, timeout_in_seconds: float) -> Process:
