@@ -24,6 +24,7 @@ _KEY_ALIASES = {
     "backspace": "delete", "del": "delete",
 }
 _MODIFIER_NAMES = {"cmd", "shift", "alt", "ctrl"}
+_PASTE_KEYS = {"cmd+v"}
 _MAX_SELECTED_NAMES = 3
 
 
@@ -40,6 +41,11 @@ def normalized_keys(combo: str) -> str:
     others = sorted({name for index, name in enumerate(names) if index != key_index})
 
     return "+".join(others + [key])
+
+
+def is_paste_key(combo: str) -> bool:
+    """Whether a key combo is the paste shortcut, including modifier aliases."""
+    return normalized_keys(combo) in _PASTE_KEYS
 
 
 def is_erase(action: Action) -> bool:
@@ -185,6 +191,8 @@ def _enter(snapshot: Snapshot | None) -> Risk | None:
 
 def _key(keys: str, snapshot: Snapshot | None) -> Risk | None:
     combo = normalized_keys(keys)
+    if combo in _PASTE_KEYS:
+        return _typing(Action("paste"), None, snapshot)
     if _in_terminal(snapshot):
         return Risk("terminal", combo)
     if combo.rsplit("+", 1)[-1] in _ERASE_KEYS:

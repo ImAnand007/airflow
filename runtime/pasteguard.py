@@ -10,6 +10,7 @@ from .actions import Action
 from .axtree import Element, Snapshot
 from .consent import Consent, Risk, action_fingerprint
 from .result import DONE, FAILED, REFUSED, STALE, STOPPED, Result
+from .safety import is_paste_key
 from .stopflag import StopFlag
 
 UNAVAILABLE = "the clipboard revision is unavailable"
@@ -46,6 +47,14 @@ def fingerprint(action: Action, snapshot: Snapshot | None, risk: Risk,
 def revision_is_current(revision: PasteRevision | None) -> bool:
     """Whether a bound paste revision is still current; None means nothing was bound."""
     return revision is None or revision.matches_current()
+
+
+def is_paste_action(action: Action) -> bool:
+    """Whether the action pastes the clipboard, by verb or direct shortcut."""
+    if action.verb == "paste":
+        return True
+
+    return action.verb == "key" and is_paste_key(action.text or "")
 
 
 @dataclass(frozen=True)
@@ -113,7 +122,7 @@ def _confirm_secure_paste(host: PasteHost, request: PasteRequest) -> Result | No
 def perform_paste(host: PasteHost, request: PasteRequest) -> Result:
     """Paste the clipboard where focused or into a target, guarding risky revisions."""
     action = request.action
-    if not clipboard.get():
+    if action.verb == "paste" and not clipboard.get():
         return Result(FAILED, action.line(), "the clipboard is empty")
 
     fallback = None

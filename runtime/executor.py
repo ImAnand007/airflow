@@ -393,18 +393,20 @@ class Executor:
         refused = self._copy_refused(a, el, judged)
         if refused is not None:
             return refused
+        is_paste_action = pasteguard.is_paste_action(a)
         risk = pointed.risk if pointed is not None else classify(a, judged)
         if risk is None and is_erase(a) and judged:
             if not any(e.focused and e.handle is not None for e in judged.elements):
                 risk = classify(a, None)
-        if risk is None and a.verb in ("type", "paste") and el is None and not self.dry_run and self._secure():
+        if (risk is None and (a.verb == "type" or is_paste_action)
+                and el is None and not self.dry_run and self._secure()):
             risk = Risk("credentials", "")           # the system says a password field has the keyboard
         fingerprint, revision = None, None
         if risk is not None:
             if self.dry_run:
                 return Result(DRY, line, f"would ask: {risk_question(risk, lang_code)}", risk=risk.kind)
             self.consent.clear()
-            if a.verb == "paste":
+            if is_paste_action:
                 revision = pasteguard.capture_revision()
                 if revision is None:
                     return Result(STALE, line, pasteguard.UNAVAILABLE, risk=risk.kind)
@@ -426,7 +428,7 @@ class Executor:
             if not self.consent.consume(pasteguard.fingerprint(a, judged, risk, revision), risk.kind):
                 self.consent.clear()
                 return Result(STALE, line, "the action changed after it was confirmed", risk=risk.kind)
-            if a.verb == "paste":
+            if is_paste_action:
                 self._ctx.paste_revision = revision
         if self.stop.is_set():
             return Result(STOPPED, line)
@@ -1410,6 +1412,9 @@ class Executor:
     @staticmethod
     def _combo(a: Action) -> str | None:
         """The key combo a verb stands for, or None when the table has none for it."""
+        if a.verb == "key" and pasteguard.is_paste_action(a):
+            return a.text
+
         return SHORTCUTS.get(a.verb if a.text is None else f"{a.verb} {a.text}")
 
     def _send_shortcut(self, a, risk) -> Result:
@@ -1934,6 +1939,8 @@ class Executor:
     def _do_key(self, a, el, snap, risk) -> Result:
         if self.stop.is_set():
             return Result(STOPPED, a.line())
+        if pasteguard.is_paste_action(a):
+            return pasteguard.perform_paste(self, pasteguard.PasteRequest(a, el, snap, risk))
         refused = self._copy_refused(a, el, snap)
         if refused is not None:
             return refused
