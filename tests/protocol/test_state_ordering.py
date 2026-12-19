@@ -9,7 +9,8 @@ import pytest
 
 from runtime import server as server_module
 from runtime import wire
-from tests.system.test_server import FakePermissions, FakeService, FakeSettings, Recording, factory_for
+from tests.support.server_fakes import FakePermissions, FakeService, FakeSettings, factory_for
+from tests.support.server_streams import Recording
 
 
 def make_server(

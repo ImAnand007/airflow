@@ -7,7 +7,8 @@ from types import SimpleNamespace
 
 from runtime import server as server_module
 from runtime.command_queue import CommandQueue
-from tests.system.test_server import FakeService, Harness, factory_for, say
+from tests.support.server_fakes import FakeService, factory_for
+from tests.support.server_harness import Harness, say
 
 
 class RecordingFlag:

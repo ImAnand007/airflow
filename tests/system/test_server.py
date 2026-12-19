@@ -4,13 +4,9 @@ A fake service, in-memory streams and no model, no microphone and no screen: the
 conversation of a start, a typed request, a confirmation, a cancel, a settings change and a
 handler that raises, plus the guarantee that only records reach standard output.
 """
-import io
-import json
 import os
-import queue
 import subprocess
 import sys
-import threading
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -19,211 +15,10 @@ import pytest
 
 from runtime import server as server_module
 from runtime import wire
+from tests.support.server_fakes import FakePermissions, FakeService, FakeSettings, factory_for
+from tests.support.server_harness import Harness, say
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-_END = object()
-
-
-class Pipe:
-    """The client's standard input: lines the test feeds, one at a time, until it ends."""
-
-    def __init__(self):
-        self._queue: queue.Queue = queue.Queue()
-
-    def __iter__(self):
-        return self
-
-    def __next__(self) -> str:
-        item = self._queue.get()
-        if item is _END:
-            raise StopIteration
-        return item
-
-    def feed(self, record: dict) -> None:
-        self._queue.put(json.dumps(record))
-
-    def feed_raw(self, text: str) -> None:
-        self._queue.put(text)
-
-    def end(self) -> None:
-        self._queue.put(_END)
-
-
-class Recording:
-    """The core's standard output: the records it wrote, waitable from the test's thread."""
-
-    def __init__(self):
-        self._condition = threading.Condition()
-        self._buffer = ""
-
-    def write(self, text: str) -> int:
-        with self._condition:
-            self._buffer += text
-            self._condition.notify_all()
-        return len(text)
-
-    def flush(self) -> None:
-        pass
-
-    def records(self) -> list:
-        return [wire.decode(line) for line in self._lines()]
-
-    def wait_for(self, predicate, timeout: float = 3.0):
-        deadline = time.monotonic() + timeout
-        with self._condition:
-            while True:
-                found = next((record for record in (wire.decode(line) for line in self._lines())
-                              if predicate(record)), None)
-                if found is not None:
-                    return found
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise AssertionError(f"no matching record; got {self._buffer!r}")
-                self._condition.wait(remaining)
-
-    def _lines(self) -> list:
-        with self._condition:
-            raw = self._buffer
-        return [line for line in raw.split("\n") if line]
-
-
-class FakeStopFlag:
-    def __init__(self):
-        self._event = threading.Event()
-
-    def set(self):
-        self._event.set()
-
-    def clear(self):
-        self._event.clear()
-
-    def is_set(self) -> bool:
-        return self._event.is_set()
-
-
-class FakeLive:
-    def __init__(self, service):
-        self.service = service
-        self.deliberate = False
-        self.started = threading.Event()
-        self.finished = threading.Event()
-
-    def start(self):
-        pass
-
-    def speech_started(self):
-        self.service.emit("state", {"value": "listening"})
-
-    def finish(self, text: str, lang: str):
-        self.started.set()
-        try:
-            return self.service.on_finish(self.service, text, lang)
-        finally:
-            self.finished.set()
-
-    def clear_history(self) -> int:
-        return 5
-
-
-class FakeService:
-    """The pieces of runtime.service.Service the server uses, wired to the test."""
-
-    def __init__(self):
-        self.stop_flag = FakeStopFlag()
-        self.warnings: list[str] = []
-        self.live = FakeLive(self)
-        self.is_running = False
-        self.built = False
-        self.on_event = None
-        self.confirmer = None
-        self.overlay = None
-        self.language = None
-
-    def configure(self, **kwargs):
-        self.on_event = kwargs.get("on_event")
-        self.confirmer = kwargs.get("confirm")
-        self.overlay = kwargs.get("overlay")
-        self.language = kwargs.get("lang")
-
-    def emit(self, kind, data):
-        if self.on_event is not None:
-            self.on_event(kind, data)
-
-    def build(self):
-        self.built = True
-
-    def start(self):
-        self.built = True
-        self.is_running = True
-        self.emit("state", {"value": "idle"})
-
-    def stop(self):
-        self.is_running = False
-        self.emit("state", {"value": "idle"})
-
-    def close(self):
-        self.is_running = False
-
-    @property
-    def running(self) -> bool:
-        return self.is_running
-
-    def on_finish(self, service, text, lang):
-        service.emit("action", {"line": "open_app", "status": "done"})
-        return SimpleNamespace(transcript=text, lang=lang)
-
-
-class FakeSettings:
-    def __init__(self, settings: wire.Settings):
-        self.settings = settings
-
-    def read(self) -> wire.Settings:
-        return self.settings
-
-    def apply(self, changes: wire.Changes) -> wire.Settings:
-        values = {name: getattr(self.settings, name) for name in wire.SETTINGS_FIELDS}
-        for name in wire.SETTINGS_FIELDS:
-            if getattr(changes, name) is not None:
-                values[name] = getattr(changes, name)
-        self.settings = wire.Settings(**values)
-        return self.settings
-
-
-class FakePermissions:
-    def __init__(self, state: dict):
-        self.state = state
-
-    def status(self) -> dict:
-        return dict(self.state)
-
-
-def factory_for(service):
-    def factory(**kwargs):
-        service.configure(**kwargs)
-        return service
-
-    return factory
-
-
-class Harness:
-    def __init__(self, factory, **kwargs):
-        self.pipe = Pipe()
-        self.records = Recording()
-        self.errors = io.StringIO()
-        kwargs.setdefault("settings", FakeSettings(wire.Settings()))
-        kwargs.setdefault("permissions", FakePermissions({}))
-        self.server = server_module.Server(factory, self.pipe, self.records,
-                                           error_writer=self.errors, **kwargs)
-        self.thread = threading.Thread(target=self.server.serve, daemon=True)
-
-    def __enter__(self):
-        self.thread.start()
-        return self
-
-    def __exit__(self, *_):
-        self.pipe.end()
-        self.thread.join(3)
-        assert not self.thread.is_alive()
 
 
 # ------------------------------------------------------------------ hello
@@ -262,13 +57,6 @@ def test_start_announces_loading_then_listens_and_stop_says_stopped():
 
 
 # ------------------------------------------------------------------ a typed request
-def say(text: str, lang: str | None = None) -> dict:
-    record = {"v": 1, "type": "say", "text": text}
-    if lang is not None:
-        record["lang"] = lang
-    return record
-
-
 def test_a_typed_request_runs_through_the_command_life_cycle():
     service = FakeService()
     seen = []

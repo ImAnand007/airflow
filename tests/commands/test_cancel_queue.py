@@ -8,7 +8,8 @@ from types import SimpleNamespace
 from runtime import server as server_module
 from runtime import wire
 from runtime.command_queue import CommandQueue
-from tests.system.test_server import FakeService, FakeSettings, Harness, factory_for, say
+from tests.support.server_fakes import FakeService, FakeSettings, factory_for
+from tests.support.server_harness import Harness, say
 
 
 class BlockingService(FakeService):

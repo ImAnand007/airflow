@@ -9,7 +9,7 @@ import pytest
 from runtime import server as server_module
 from runtime import wire
 from runtime.command_owner import CommandOwner
-from tests.system.test_server import FakeService, FakeSettings, factory_for
+from tests.support.server_fakes import FakeService, FakeSettings, factory_for
 
 
 class RecordingOwner:

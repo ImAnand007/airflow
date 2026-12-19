@@ -7,7 +7,7 @@ import pytest
 from runtime import server as server_module
 from runtime import wire
 from runtime.typed_command import CANCEL_FAILURE_MESSAGE
-from tests.system.test_server import FakeSettings, factory_for
+from tests.support.server_fakes import FakeSettings, factory_for
 from tests.commands.test_typed_ownership import ObservingFlag, OwnedService
 
 

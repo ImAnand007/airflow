@@ -6,9 +6,10 @@ from collections.abc import Callable
 
 from runtime import server as server_module
 from runtime import wire
-from tests.system.test_server import (
-    FakePermissions, FakeService, FakeSettings, Harness, Pipe, Recording, factory_for,
-)
+from tests.support.server_fakes import FakePermissions, FakeService, FakeSettings, factory_for
+from tests.support.server_harness import Harness
+from tests.support.server_streams import Pipe, Recording
+
 
 START_RECORD = {"v": 1, "type": "start"}
 QUIT_RECORD = '{"v": 1, "type": "quit"}'
