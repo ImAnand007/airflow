@@ -31,17 +31,16 @@ import yaml
 from vendor.opendive.mac import tree as T
 from vendor.opendive.mac.walk import Limits
 
-from . import scope, surface
+from . import ax_labels, scope, surface
 from . import target as command_target
 from . import widgetstate
+from .ax_labels import label as _label, plain as plain, shortcut as _shortcut, with_regions as _with_regions
 from .binding import Binding
 from .controls import (ACTIONABLE as ACTIONABLE, SELECTABLE_ROLES, TEXT_ROLES, has_value, is_on,
                        kind_for, number_text, reports_enabled, reports_selected, short_kind as short_kind)
 from .snapshot import Element as Element, Snapshot as Snapshot, quote_field as quote_field
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-_MODS = ((8, None), (1, "shift"), (2, "alt"), (4, "ctrl"))   # AXMenuItemCmdModifiers bits; bit 8 = no cmd
 
 
 def is_secure_subrole(subrole: str) -> bool:
@@ -57,15 +56,6 @@ def untrusted_text(text: str, limit: int | None = None) -> str:
     s = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     s = "".join(ch if ch in "\n\t" or ord(ch) >= 32 else "" for ch in s)
     return s.replace("\r\n", "\n").replace("\r", "\n")
-
-
-_MARKS = dict.fromkeys(map(ord, "\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff"))
-
-
-def plain(text) -> str:
-    """Text without the invisible marks some apps put between characters (a calculator shows
-    "6912" as six characters with direction marks in between: nothing would ever match it)."""
-    return T.clean(text.translate(_MARKS)) if isinstance(text, str) else ""
 
 
 def _host(url) -> str:
@@ -89,57 +79,8 @@ def _leaves(url, page_host: str) -> str:
     return host
 
 
-def _label(node: dict) -> str:
-    for k in ("title", "description", "placeholder", "help"):
-        v = plain(node.get(k))
-        if v:
-            return v[:80]
-    return ""
-
-
 def _descendant_text(node: dict, limit: int = 4) -> str:
-    parts = []
-    for n in T.iter_nodes(node):
-        if n is node or is_secure_subrole(n.get("subrole", "")):
-            continue
-        # A text, or a field inside a row (in a list of files the name is one: it can be edited)
-        v = plain(n.get("value")) if n.get("role") in ("AXStaticText", "AXTextField") and isinstance(n.get("value"), str) else ""
-        v = v or plain(n.get("title")) or plain(n.get("description"))
-        if v and v not in parts:
-            parts.append(v[:60])
-            if len(parts) >= limit:
-                break
-    return " | ".join(parts)
-
-
-def _shortcut(node: dict) -> str:
-    ch = node.get("cmd_char")
-    if not isinstance(ch, str) or not ch.strip():
-        return ""
-    mods = node.get("cmd_modifiers") or 0
-    try:
-        mods = int(mods)
-    except (TypeError, ValueError):
-        mods = 0
-    parts = [] if mods & 8 else ["cmd"]
-    parts += [name for bit, name in _MODS[1:] if mods & bit]
-    return "+".join(parts + [ch.lower()])
-
-
-def _with_regions(tree: dict):
-    """Pre-order walk yielding (node, landmark): the nearest enclosing page landmark
-    (AXLandmarkMain -> "main", AXLandmarkBanner -> "banner", ...), "" outside any."""
-    stack = [(tree, "")]
-    while stack:
-        node, region = stack.pop()
-        if not isinstance(node, dict) or node.get("unread"):
-            continue
-        sub = node.get("subrole", "")
-        if isinstance(sub, str) and sub.startswith("AXLandmark"):
-            region = sub[len("AXLandmark"):].lower()
-        yield node, region
-        for c in reversed(node.get("children") or ()):
-            stack.append((c, region))
+    return ax_labels.descendant_text(node, is_secure_subrole, limit)
 
 
 # The menu bar of the app in front, kept for a moment: reading it costs 40 to 85 ms (measured on
