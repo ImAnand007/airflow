@@ -9,6 +9,8 @@ import sys
 import types
 from pathlib import Path
 
+import pytest
+
 from runtime import permissions
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -55,18 +57,31 @@ def test_the_input_monitoring_check_treats_only_zero_as_granted(monkeypatch):
         assert permissions._input_monitoring_check() is expected
 
 
-def test_the_microphone_check_maps_the_authorization_status(monkeypatch):
-    def module(answer: int):
-        device = types.SimpleNamespace(authorizationStatusForMediaType_=lambda kind: answer)
-        return types.SimpleNamespace(AVCaptureDevice=device)
+@pytest.mark.parametrize(
+    ("authorization_status", "expected"),
+    [
+        (0, None),
+        (1, False),
+        (2, False),
+        (3, True),
+        (-1, None),
+        (4, None),
+    ],
+)
+def test_the_microphone_authorization_status_maps_to_granted_refused_or_unknown(
+    authorization_status: int, expected: bool | None
+):
+    assert permissions._microphone_permission_state(authorization_status) is expected
 
-    for answer, expected in ((3, True), (2, False), (1, False), (0, False)):
-        monkeypatch.setitem(sys.modules, "AVFoundation", module(answer))
-        assert permissions._microphone_check() is expected
 
+def test_the_microphone_check_is_unknown_when_the_framework_is_missing(monkeypatch):
     monkeypatch.setitem(sys.modules, "AVFoundation", None)      # the wrapper is not installed ...
     monkeypatch.setitem(sys.modules, "objc", None)              # ... and neither is the bridge
-    assert permissions.status({"microphone": permissions._microphone_check})["microphone"] is None
+
+    state = permissions.status({"microphone": permissions._microphone_check})
+
+    assert state["microphone"] is None
+    assert permissions.missing(state) == []
 
 
 def test_without_the_wrapper_the_microphone_is_asked_about_through_the_systems_own_framework(monkeypatch):

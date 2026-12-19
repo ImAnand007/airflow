@@ -42,6 +42,11 @@ _SETTINGS_PANES = {
 _IOKIT_PATH = "/System/Library/Frameworks/IOKit.framework/IOKit"
 _LISTEN_EVENT = 1
 
+_AUTHORIZATION_RESTRICTED = 1
+_AUTHORIZATION_DENIED = 2
+_AUTHORIZATION_AUTHORIZED = 3
+_REFUSED_AUTHORIZATION_STATES = (_AUTHORIZATION_RESTRICTED, _AUTHORIZATION_DENIED)
+
 
 def _iokit():
     """The IOKit library with its two access functions declared (loaded on each call).
@@ -84,14 +89,31 @@ def _input_monitoring_check() -> bool:
     return _iokit().IOHIDCheckAccess(_LISTEN_EVENT) == 0
 
 
-def _microphone_check() -> bool:
+def _microphone_permission_state(authorization_status: int) -> bool | None:
+    """Map an `AVAuthorizationStatus` code to granted, refused or unknown.
+
+    Args:
+        authorization_status: Raw value from macOS: 0 not asked, 1 restricted, 2 denied, 3 granted.
+
+    Returns:
+        True when granted, False when refused, and None when not asked yet or unknown.
+    """
+    if authorization_status == _AUTHORIZATION_AUTHORIZED:
+        return True
+    if authorization_status in _REFUSED_AUTHORIZATION_STATES:
+        return False
+    return None
+
+
+def _microphone_check() -> bool | None:
     """Whether this process may record (`AVCaptureDevice.authorizationStatusForMediaType_`).
 
-    The media type is the four-character code "soun". 3 is granted; 0 (not asked yet), 1 and 2
-    (denied) are all "not yet". When the class cannot be reached at all nothing is known, which
-    `status` reports as None.
+    The media type is the four-character code "soun". A first-time user who has not been asked
+    yet is unknown rather than missing, so no menu sends them to Settings before macOS asks. When
+    the class cannot be reached at all nothing is known, which `status` reports as None.
     """
-    return _capture_device().authorizationStatusForMediaType_("soun") == 3
+    authorization_status = _capture_device().authorizationStatusForMediaType_("soun")
+    return _microphone_permission_state(authorization_status)
 
 
 def _capture_device():
@@ -108,7 +130,7 @@ def _capture_device():
 
 
 # The table `status` uses when it is given none: the real checks, one per permission.
-CHECKS: dict[str, Callable[[], bool]] = {
+CHECKS: dict[str, Callable[[], bool | None]] = {
     "accessibility": _accessibility_check,
     "input_monitoring": _input_monitoring_check,
     "microphone": _microphone_check,
