@@ -1,15 +1,4 @@
-"""Action lines: the contract between any brain (planner, selector) and the executor.
-
-    open_app "Spotify"
-    press #12
-    type #7 "Spinetta"
-    drag #12 #30
-    confirm "¿Mando el mail a Franco?"
-    done
-
-One action per line, so a streaming brain can be executed line by line: `LineStream.feed`
-takes text deltas and returns the actions of every line that is now complete.
-"""
+"""Action lines: the contract between any brain and the executor, streamed line by line."""
 from __future__ import annotations
 
 import re
@@ -32,7 +21,9 @@ SELECT_WORDS = ("all",)
 TAB_WORDS = ("new", "close", "next", "previous")
 # Where the front window is put: the halves of its screen, all of it, or centred.
 WINDOW_WORDS = ("left", "right", "full", "center")
+MAX_NUMBER_DIGITS = 12
 
+_NUMBER = re.compile(r"(?P<sign>[+-]?)(?P<digits>[0-9]+)")
 _LINE = re.compile(
     rf"""^\s*(?P<verb>[a-z_]+)
         (?:\s+(?P<shape>{"|".join(DRAW_SHAPES)}))?
@@ -43,10 +34,8 @@ _LINE = re.compile(
     re.X,
 )
 
-# `drag` is the one verb with two targets, so it needs its own shape: `drag #A #B` (onto an
-# element), `drag #A dx dy` (by an offset) or `drag #A x1 y1 x2 y2` (between two points inside A,
-# each from its top-left corner: how a shape is drawn on a surface). Every form is exact: the general line below
-# cannot carry a second `#N`, so a malformed drag must be rejected, never half-read.
+# `drag` has its own shape because every form is exact and a malformed drag must be rejected,
+# never half-read: `drag #A #B`, `drag #A dx dy` or `drag #A x1 y1 x2 y2`.
 _DRAG = re.compile(
     r"""^\s*(?P<verb>drag)
         \s+\#(?P<target>\d+)
@@ -120,6 +109,13 @@ def _line_excerpt(raw: str) -> str:
     return repr(raw) if len(raw) <= limit else repr(raw[:limit]) + "..."
 
 
+def _parse_number(text: str, shown: str, allow_sign: bool = False) -> int:
+    match = _NUMBER.fullmatch(text)
+    if match is None or (match["sign"] and not allow_sign) or len(match["digits"]) > MAX_NUMBER_DIGITS:
+        raise ParseError(f"number exceeds {MAX_NUMBER_DIGITS} digits or is malformed: {shown}")
+    return int(text)
+
+
 def parse_line(line: str) -> Action | None:
     """One line -> Action. Blank lines, comments and markdown fences give None."""
     raw = line.rstrip("\n")
@@ -132,19 +128,24 @@ def parse_line(line: str) -> Action | None:
     s = re.sub(r"^(?:[-*]|\d+[.)])\s+", "", s)          # a model that numbers or bullets its lines
     m = _DRAG.match(s)
     if m is not None:
+        target = _parse_number(m["target"], shown)
         if m["target2"] is not None:
-            return Action("drag", target=int(m["target"]), target2=int(m["target2"]), raw=raw)
+            return Action("drag", target=target, target2=_parse_number(m["target2"], shown), raw=raw)
         if m["x1"] is not None:
-            return Action("drag", target=int(m["target"]), start=(int(m["x1"]), int(m["y1"])), end=(int(m["x2"]), int(m["y2"])), raw=raw)
-        return Action("drag", target=int(m["target"]), dx=int(m["dx"]), dy=int(m["dy"]), raw=raw)
+            start = (_parse_number(m["x1"], shown), _parse_number(m["y1"], shown))
+            end = (_parse_number(m["x2"], shown), _parse_number(m["y2"], shown))
+            return Action("drag", target=target, start=start, end=end, raw=raw)
+        return Action("drag", target=target, dx=_parse_number(m["dx"], shown, True),
+                      dy=_parse_number(m["dy"], shown, True), raw=raw)
     m = _POINT.match(s)
     if m is not None:
-        return Action(m["verb"], target=int(m["target"]), start=(int(m["x"]), int(m["y"])), raw=raw)
+        start = (_parse_number(m["x"], shown), _parse_number(m["y"], shown))
+        return Action(m["verb"], target=_parse_number(m["target"], shown), start=start, raw=raw)
     m = _LINE.match(s)
     if not m or m["verb"] not in VERBS:
         raise ParseError(f"not an action line: {shown}")
     verb = m["verb"]
-    target = int(m["target"]) if m["target"] is not None else None
+    target = _parse_number(m["target"], shown) if m["target"] is not None else None
     text = _unescape(m["text"]) if m["text"] is not None else None
     bare = (m["bare"] or "").strip() or None
     shape = m["shape"]
