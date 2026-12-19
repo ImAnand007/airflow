@@ -1231,6 +1231,9 @@ class Executor:
 
     def _click(self, x: float, y: float, count: int = 1, button: str = "left",
                settle_s: float = DEFAULT_CLICK_SETTLE_SECONDS) -> bool:
+        if self.stop.is_set() or command_target.is_target_behind(self.reader):
+            return False
+
         clicked = self._pointer_input().click(
             x, y, count=count, should_stop=self.stop.is_set, button=button, settle_s=settle_s)
         return clicked is not False and not self.stop.is_set()
@@ -2033,6 +2036,8 @@ class Executor:
         self._aim_scroll(snap)
         if self.stop.is_set():
             return Result(STOPPED, a.line(), "stopped while scrolling")
+        if command_target.is_target_behind(self.reader):
+            return Result(FAILED, a.line(), "this needs the window in front")
         move = self.scroller.edge if direction in ("top", "bottom") else self.scroller.page
         if move(direction, should_stop=self.stop.is_set) is False:
             return Result(STOPPED, a.line(), "stopped while scrolling")
@@ -2059,6 +2064,8 @@ class Executor:
         x, y = self._pointer_input().pointer_position()
         if zone[0] + 8 <= x <= zone[0] + zone[2] - 8 and zone[1] + 8 <= y <= zone[1] + zone[3] - 8:
             return                                                        # already over it
+        if command_target.is_target_behind(self.reader):
+            return
         self._pointer_input().glide_to(zone[0] + zone[2] / 2, zone[1] + zone[3] / 2, 120,
                                        should_stop=self.stop.is_set)
 
@@ -2179,6 +2186,8 @@ class Executor:
 
         if self.stop.is_set():
             return Result(STOPPED, a.line())
+        if command_target.is_target_behind(self.reader):
+            return Result(FAILED, a.line(), "this needs the window in front")
         stopped = self._pointer_input().drag(x1, y1, x2, y2, should_stop=self.stop.is_set) is False
         if stopped or self.stop.is_set():
             return Result(STOPPED, a.line(), "stopped while dragging")
