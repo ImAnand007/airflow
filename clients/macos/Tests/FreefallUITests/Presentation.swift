@@ -66,7 +66,10 @@ private func snapshot(_ records: [String], at now: ContinuousClock.Instant = .no
     let record = #""type":"permissions","accessibility":"granted","microphone":"denied","screen_recording":"unknown","automation":"granted""#
     let menu = MenuModel(try snapshot([record]), strings: Strings(language: "en"))
     #expect(menu.missing.map(\.title) == ["Microphone", "Screen Recording"])
-    #expect(menu.missing.map { $0.url.query } == ["Privacy_Microphone", "Privacy_ScreenCapture"])
+    #expect(menu.missing.map(\.url.absoluteString) == [
+        "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone",
+        "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
+    ])
     #expect(menu.missing.map(\.permission) == [.microphone, nil])
 }
 
