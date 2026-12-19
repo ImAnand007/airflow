@@ -7,7 +7,7 @@ struct VerifyOfflineSetup {
     private enum Failure: Error, Sendable {
         case usage, application, infoPlist, release, marker, payloadSource
         case setup, setupIssue(SetupIssue), incomplete, requiredItems, payloadSizes, installedSizes
-        case reuse, unexpected
+        case reuse, unexpected, coreVersion
 
         var code: String {
             switch self {
@@ -25,6 +25,7 @@ struct VerifyOfflineSetup {
             case .installedSizes: return "installed_sizes"
             case .reuse: return "reuse"
             case .unexpected: return "unexpected"
+            case .coreVersion: return "core_version"
             }
         }
 
@@ -65,6 +66,7 @@ struct VerifyOfflineSetup {
         "runtime", "core", "models/selector", "models/prefilter", "models/stt",
     ]
     private static let directoryPermissions = 0o700
+    private static let maximumVersionBytes = 1024
     private static let millisecondsPerSecond = 1_000.0
     private static let receiptName = "installed.json"
 
@@ -96,6 +98,7 @@ struct VerifyOfflineSetup {
         let installRoot = try makeInstallDirectory()
         do {
             let metrics = try await runPasses(source: source, root: installRoot, sizes: sizes)
+            try verifyCoreVersion(at: installRoot, release: release)
             try FileManager.default.removeItem(at: installRoot)
             return metrics
         } catch {
@@ -109,9 +112,7 @@ struct VerifyOfflineSetup {
 
         let argument = CommandLine.arguments[1]
         let application = URL(fileURLWithPath: argument, isDirectory: true).standardizedFileURL
-        guard application.isFileURL, application.pathExtension.lowercased() == "app" else {
-            throw Failure.application
-        }
+        guard application.isFileURL, application.pathExtension.lowercased() == "app" else { throw Failure.application }
 
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: application.path, isDirectory: &isDirectory),
@@ -134,25 +135,43 @@ struct VerifyOfflineSetup {
 
     private static func releaseVersion(from info: [String: Any]) throws -> String {
         guard let release = info["CFBundleShortVersionString"] as? String,
-              !release.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw Failure.release
-        }
+              !release.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw Failure.release }
 
         return release
     }
 
     private static func requireBundledPayloadMarker(in info: [String: Any]) throws {
-        guard let isBundledPayload = info["FreefallBundledPayload"] as? Bool, isBundledPayload else {
-            throw Failure.marker
-        }
+        guard let isBundledPayload = info["FreefallBundledPayload"] as? Bool,
+              isBundledPayload else { throw Failure.marker }
     }
 
     private static func makeInstallDirectory() throws -> URL {
-        let directory = FileManager.default.temporaryDirectory
+        let base = ProcessInfo.processInfo.environment["TMPDIR"] ?? FileManager.default.temporaryDirectory.path
+        guard base.hasPrefix("/") else { throw Failure.unexpected }
+        let directory = URL(fileURLWithPath: base, isDirectory: true)
             .appending(path: "freefall-offline-verify-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false,
                                                 attributes: [.posixPermissions: directoryPermissions])
         return directory
+    }
+
+    private static func verifyCoreVersion(at root: URL, release: String) throws {
+        let directory = open(root.appending(path: "core").path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard directory >= 0 else { throw Failure.coreVersion }
+        defer { _ = close(directory) }
+        let descriptor = openat(directory, "VERSION", O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        guard descriptor >= 0 else { throw Failure.coreVersion }
+        defer { _ = close(descriptor) }
+        var info = stat()
+        guard fstat(descriptor, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG,
+              info.st_size >= 0, info.st_size <= Int64(maximumVersionBytes) else { throw Failure.coreVersion }
+        var buffer = [UInt8](repeating: 0, count: maximumVersionBytes + 1)
+        let count = buffer.withUnsafeMutableBytes { read(descriptor, $0.baseAddress, $0.count) }
+        guard count >= 0, count <= maximumVersionBytes,
+              let version = String(bytes: buffer[0..<count], encoding: .utf8),
+              version.trimmingCharacters(in: CharacterSet(charactersIn: "\r\n")) == release else {
+            throw Failure.coreVersion
+        }
     }
 
     private static func runPasses(source: Source, root: URL, sizes: [String: Int64]) async throws -> Metrics {
@@ -162,10 +181,8 @@ struct VerifyOfflineSetup {
         let identities = try captureIdentities(in: root)
         let second = try await runPass(source: source, root: root)
         try requireUnchangedIdentities(identities, in: root)
-        return Metrics(coldMilliseconds: cold.milliseconds,
-                       secondMilliseconds: second.milliseconds,
-                       totalBytes: cold.totalBytes,
-                       installedBytes: installedBytes)
+        return Metrics(coldMilliseconds: cold.milliseconds, secondMilliseconds: second.milliseconds,
+                       totalBytes: cold.totalBytes, installedBytes: installedBytes)
     }
 
     private static func captureIdentities(in root: URL) throws -> [String: FileIdentity] {
