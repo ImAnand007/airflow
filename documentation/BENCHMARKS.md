@@ -152,6 +152,31 @@ It reports the initial result after load, `warm_up`, and aggregate per language 
 timings for 48,160 button screens with the same twelve synthetic actions repeated (six per
 language). It is limited to smoke testing and in-memory simulated inputs.
 
+## Vision chain
+On macOS, from the repository root:
+
+```sh
+.venv/bin/python -m benchmark.vision_chain --runs 20 --json
+```
+
+The command measures production `vision.augment` on in-memory synthetic windows at 2x and 1x with
+local macOS Vision OCR, in forced `accurate`, forced `fast` and default `ui` modes (fast, then
+accurate only when fast finds no usable label), printing JSON with mode and per-scene results.
+One untimed warm-up per mode and scene precedes the measured runs, so these are warm figures with
+no cold-start result. Timings cover only `vision.augment` with an in-memory grab and local OCR,
+including its privacy checks and element building, and exclude screen capture, permissions,
+picture preparation, pointer models, planning and actions; synthetic privacy probes run outside
+the timings, and mode percentiles pool both scenes. Interpret label counts against synthetic
+truth: expected labels absent from the accessibility tree are matched only when their center
+lands in the truth box after case and accent folding; matching text elsewhere is `wrong_position`,
+absent text is `missing` and extras are `unmatched`; the accessibility-known label must not be
+duplicated. In every mode `privacy_checked` and `privacy_suppressed` should both be 4: denied
+looking, a private Mail bundle, a password window title and a synthetic sensitive OCR label each
+add no elements (only the sensitive-reading case grabs and reads once before suppression). These
+are synthetic controls, not live permissions or private apps. Compare only on the same Mac, OS,
+libraries, flags and run count; results do not cover real windows, occlusion, animation, changing
+content, capture cost, planning, action success or end-to-end latency.
+
 ## Timing metrics and log coverage
 
 Planner call timing fields measure different points and are not output throughput:

@@ -9,7 +9,8 @@ from dataclasses import asdict, dataclass, replace
 from typing import Protocol
 
 from benchmark import paired
-from benchmark.vision_scene import SCALES, Scene, build_scene, score_visible_labels, snapshot_for
+from benchmark.tally import tally_scene
+from benchmark.vision_scene import SCALES, Scene, build_scene, snapshot_for
 from runtime import vision
 from runtime.axtree import Element, Snapshot
 from runtime.host.recognition import UI_LEVEL, read_text
@@ -91,6 +92,7 @@ class SceneSummary:
 @dataclass(frozen=True)
 class ModeSummary:
     level: str
+    expected: int
     matched: int
     missing: int
     unmatched: int
@@ -195,6 +197,7 @@ def _measure_mode(scenes: Sequence[Scene], setup: BenchmarkSetup, mode: str) -> 
 
     return ModeSummary(
         level=MODE_LEVELS[mode],
+        expected=sum(item.expected for item in results.values()),
         matched=sum(item.matched for item in results.values()),
         missing=sum(item.missing for item in results.values()),
         unmatched=sum(item.unmatched for item in results.values()),
@@ -212,18 +215,16 @@ def _measure_scene(scene: Scene, setup: BenchmarkSetup, reader: Reader) -> tuple
     for _ in range(setup.warm_up_runs):
         _run_augment(snapshot_for(scene), measurement)
 
-    timings: list[float] = []
-    added: tuple[Element, ...] = ()
-    for _ in range(setup.runs):
-        added, elapsed_ms = _run_augment(snapshot_for(scene), measurement)
-        timings.append(elapsed_ms)
+    runs = [_run_augment(snapshot_for(scene), measurement) for _ in range(setup.runs)]
+    timings = [elapsed_ms for _, elapsed_ms in runs]
+    frames = [added for added, _ in runs]
 
-    score = score_visible_labels(scene.labels, added)
+    counts = tally_scene(scene.labels, frames)
     summary = SceneSummary(
         scale=scene.scale, image_width=scene.image_width, image_height=scene.image_height, frame=scene.frame,
-        expected=score.expected, known_in_ax=len(scene.labels) - score.expected,
-        matched=score.matched, missing=score.missing, unmatched=score.unmatched,
-        wrong_position=score.wrong_position,
+        expected=counts.expected, known_in_ax=counts.known_in_ax,
+        matched=counts.matched, missing=counts.missing, unmatched=counts.unmatched,
+        wrong_position=counts.wrong_position,
         p50_ms=_percentile(timings, P50_PERCENT), p95_ms=_percentile(timings, P95_PERCENT),
     )
 

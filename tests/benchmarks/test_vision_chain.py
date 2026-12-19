@@ -56,6 +56,22 @@ class FakeReader:
         return list(self.results_by_level.get(level, []))
 
 
+class SequenceReader:
+    def __init__(self, results_by_level: dict[str, list[list[tuple[str, list[float]]]]]) -> None:
+        self.results_by_level = results_by_level
+        self.calls_by_key: dict[tuple[int, str], int] = {}
+
+    def __call__(self, image: object, languages: Sequence[str] | None = None, min_confidence: float = 0.4,
+                 max_words_per_line: int = 8,
+                 level: str = "ui") -> list[tuple[str, list[float]]]:
+        key = (id(image), level)
+        count = self.calls_by_key.get(key, 0)
+        self.calls_by_key[key] = count + 1
+        results = self.results_by_level[level]
+
+        return list(results[count]) if count < len(results) else []
+
+
 class DenyAllowed:
     def __init__(self) -> None:
         self.calls = 0
@@ -82,7 +98,8 @@ def test_benchmark_scores_injected_scenes_in_every_mode_with_known_ax_labels() -
     assert set(summary.modes) == {"accurate", "fast", "default"}
     for mode, entry in summary.modes.items():
         assert entry.level == {"accurate": "accurate", "fast": "fast", "default": "ui"}[mode]
-        assert (entry.matched, entry.missing, entry.unmatched, entry.wrong_position) == (4, 0, 0, 0)
+        assert entry.expected == 8
+        assert (entry.matched, entry.missing, entry.unmatched, entry.wrong_position) == (8, 0, 0, 0)
         assert (entry.privacy_checked, entry.privacy_suppressed) == (4, 4)
         assert entry.p50_ms >= 0 and entry.p95_ms >= entry.p50_ms
         assert set(entry.scenes) == {"2x", "1x"}
@@ -90,8 +107,8 @@ def test_benchmark_scores_injected_scenes_in_every_mode_with_known_ax_labels() -
             assert case.scale == (2 if name == "2x" else 1)
             assert (case.image_width, case.image_height) == (WIDTH * case.scale, HEIGHT * case.scale)
             assert case.frame == FRAME
-            assert (case.expected, case.known_in_ax) == (2, 1)
-            assert (case.matched, case.missing, case.unmatched, case.wrong_position) == (2, 0, 0, 0)
+            assert (case.expected, case.known_in_ax) == (4, 2)
+            assert (case.matched, case.missing, case.unmatched, case.wrong_position) == (4, 0, 0, 0)
             assert case.p50_ms >= 0 and case.p95_ms >= case.p50_ms
 
     levels = [call[4] for call in reader.calls]
@@ -136,6 +153,23 @@ def test_augment_reports_wrong_position_and_unmatched_labels_against_synthetic_t
         assert (case.matched, case.missing, case.unmatched, case.wrong_position) == (0, 1, 1, 1)
 
 
+def test_counts_include_earlier_bad_frames_and_exclude_warmups() -> None:
+    scene = fake_scene(2)
+    warm_up = [("Warmup", normalize(SEND))]
+    bad_frame = [("Send", [0.8, 0.8, 0.1, 0.05]), ("Extra", normalize(SEND))]
+    reader = SequenceReader({level: [warm_up, bad_frame, found_labels()] for level in LEVELS})
+    setup = BenchmarkSetup(runs=2, warm_up_runs=1, scenes=(scene,), read=reader)
+
+    summary = run_benchmark(setup)
+
+    for entry in summary.modes.values():
+        assert entry.expected == 4
+        assert (entry.matched, entry.missing, entry.unmatched, entry.wrong_position) == (2, 1, 1, 1)
+        case = entry.scenes["2x"]
+        assert (case.expected, case.known_in_ax) == (4, 2)
+        assert (case.matched, case.missing, case.unmatched, case.wrong_position) == (2, 1, 1, 1)
+
+
 def test_injected_allowed_denial_suppresses_scene_reads_and_still_checks_privacy() -> None:
     scene = fake_scene(2)
     reader = FakeReader({level: [("Send", normalize(SEND))] for level in LEVELS})
@@ -170,13 +204,14 @@ def test_cli_prints_json_for_requested_runs(arguments: list[str],
     for name in ("accurate", "fast", "default"):
         mode = report["modes"][name]
         assert mode["level"] == {"accurate": "accurate", "fast": "fast", "default": "ui"}[name]
-        assert (mode["matched"], mode["missing"], mode["unmatched"], mode["wrong_position"]) == (4, 0, 0, 0)
+        assert mode["expected"] == 8
+        assert (mode["matched"], mode["missing"], mode["unmatched"], mode["wrong_position"]) == (8, 0, 0, 0)
         assert (mode["privacy_checked"], mode["privacy_suppressed"]) == (4, 4)
         assert set(mode["scenes"]) == {"2x", "1x"}
         for case in mode["scenes"].values():
             assert case["frame"] == list(FRAME)
-            assert (case["expected"], case["known_in_ax"]) == (2, 1)
-            assert (case["matched"], case["missing"], case["unmatched"], case["wrong_position"]) == (2, 0, 0, 0)
+            assert (case["expected"], case["known_in_ax"]) == (4, 2)
+            assert (case["matched"], case["missing"], case["unmatched"], case["wrong_position"]) == (4, 0, 0, 0)
             assert case["p50_ms"] >= 0 and case["p95_ms"] >= case["p50_ms"]
     assert len(reader.calls) == 3 * (2 * 2 + 1)
 
