@@ -1,16 +1,17 @@
 # Privacy
 
-By default, **what you say, see and type stays on your computer**. It can leave only through the
-optional cloud planner you consent to and, when you also turn on looking, the screen picture
-described below. This page states what can leave the Mac, when, and how to turn it off. If the
-code and this page disagree, the code wins and an issue should be opened.
+By default, **what you say, see and type stays on your computer**. The paths that can send task
+content off the Mac are the optional cloud planner you consent to and, when you also turn on
+looking, the screen picture described below. This page states what can leave the Mac, when, and
+how to turn it off. If the code and this page disagree, the code wins and an issue should be
+opened.
 
 ## What stays on the Mac
 
-- Microphone audio is transcribed locally and is never sent to a planner. Window pixels stay local
+- Microphone audio is transcribed locally and is not sent to a planner. Window pixels stay local
   except for the optional picture described under "Looking at the screen": local OCR and the local
   pointer model (`runtime/vision.py`) run on this Mac, and looking is off by default.
-- Passwords and secure fields. The contents of a secure field are never read or serialized; the
+- Passwords and secure fields. The contents of a secure field are not read or serialized; the
   field is listed only as a secure field so the planner can avoid it. Passwords said aloud are
   masked before they reach any rule, model, report or log (see below). Credential controls,
   card-like numbers and sensitive phrases block local OCR and screen capture for looking, but are
@@ -21,8 +22,8 @@ code and this page disagree, the code wins and an issue should be opened.
   matched by bundle id or host suffix). Their content stays local even when the cloud planner is
   enabled; the planner receives at most the app name and a notice that the place is private. The
   local selector still works there, and when it cannot finish the agent says so and does nothing.
-- With `--brain mlx` or `--brain local`, no planner request leaves the Mac. `--brain local` talks
-  only to a local llama.cpp server on `127.0.0.1`.
+- With `--brain mlx` or `--brain local`, planner requests stay local. `--brain local` talks only
+  to a local llama.cpp server on `127.0.0.1`.
 
 ## Fail closed local by default
 
@@ -76,7 +77,7 @@ code and this page disagree, the code wins and an issue should be opened.
   settings file or `FREEFALL_PLANNER` is also consent when no cloud choice is saved, as described
   above.
 
-## What can leave, and only for what the local model could not do
+## What can leave, and when
 
 When the planner is enabled by consent (see above), each request is text. A picture of the screen
 is included only when looking is on (see "Looking at the screen"; off by default), `cloud_sees` is
@@ -198,6 +199,14 @@ records usage in `usage.sqlite3`, and direct HTTP planner runs append `logs/usag
 
 ## Logs and local data
 
+Runtime JSONL logs (`session.jsonl`, `decisions.jsonl` and `usage.jsonl`) are written by
+`runtime/privatelog.py` with owner-only file mode `0600`. New directories created by that writer
+have mode `0700`; existing directory modes are left as they are. Existing log files are tightened
+to `0600`, and the writer refuses a symlink, hard link, FIFO or file owned by another user. Write
+failures are ignored without printing or writing the payload. `usage.sqlite3` and its directory
+are restricted to owner-only modes (`0600` and `0700`). `FREEFALL_TRACE` files are created `0600`
+with a fresh opaque ID and do not overwrite existing files or follow symlinks.
+
 Default logs keep metadata, timings, action verbs, element ids and kinds, and app names, not
 transcripts, generated text, action details, target labels or quoted action arguments:
 
@@ -211,16 +220,20 @@ transcripts, generated text, action details, target labels or quoted action argu
   private flag, front bundle id and only `verb:status` entries. It does not keep labels or words.
 - `logs/usage.jsonl` is written by direct HTTP planner runs and keeps provider/model/language,
   timings, tokens and cost; no prompts or output. The app records its own metadata in
-  `usage.sqlite3` (below).
+  `usage.sqlite3` (below). `FREEFALL_LOGS` changes the folder for these runtime JSONL logs.
 - `FREEFALL_LOG=full` is the only way to keep the words and target labels (transcript, quoted
-  arguments, details, generated text and element labels) in session logs; it is off by default.
-  `FREEFALL_TRACE=<folder>` is a development-only option for HTTP planner runs that writes each
-  turn's user-message text and full response to that folder; a picture is recorded only as
-  `[a picture is attached]`. It is off unless set and is not used by subscription CLI planners.
-- Retention is bounded by size: session and decision logs rotate to `.1`, `.2`, ... when a file
-  exceeds `FREEFALL_LOG_MAX_BYTES` (default 2,000,000 bytes), keeping `FREEFALL_LOG_BACKUPS`
-  backups (default 3). Cloud call records in session logs add provider/model, route, timings, tokens
-  and cost only.
+  arguments, details, generated text and element labels) in session logs; it is off by default and
+  writes to the same owner-only log files.
+- `FREEFALL_TRACE=<folder>` is off unless set. It is a development and debugging option for HTTP
+  planner runs (including the local server); subscription CLI planners do not use it. It writes
+  each turn's user-message text and full response to that folder, with a picture recorded only as
+  `[a picture is attached]`. The request text can contain the transcript, screen text, action
+  history and notes, and the response is the planner's full text, so treat the folder as sensitive.
+  Trace files are not rotated automatically.
+- Retention is bounded by size: `session.jsonl`, `decisions.jsonl` and `usage.jsonl` rotate to
+  `.1`, `.2`, ... when a file exceeds `FREEFALL_LOG_MAX_BYTES` (default 2,000,000 bytes), keeping
+  `FREEFALL_LOG_BACKUPS` backups (default 3). Cloud call records in session logs add
+  provider/model, route, timings, tokens and cost only.
 
 Models, weights, adapters and preferences live locally under `~/Library/Application Support/Freefall/`
 and `models/`. Local stores that hold anything derived from requests are:
@@ -239,8 +252,7 @@ and `models/`. Local stores that hold anything derived from requests are:
 - Optional local lessons (`lessons.json`, off by default) keep only a failure code, language and
   date, up to 200 entries, to build synthetic regression tasks. See [LESSONS.md](LESSONS.md).
 
-Evaluation recordings stay on the Mac and out of git. Future work, not part of this default: an
-encrypted local black box and opt-in memory answering "where did I see that".
+Evaluation recordings stay on the Mac and out of git.
 
 ## Training export boundary
 
@@ -262,7 +274,7 @@ off by default for user data:
   directory replacing any previous output. On any hit nothing is written, and the previous output
   is left untouched.
 
-## Models and third parties
+## Network activity and third parties
 
 Models are not in the repository: missing packs are fetched during setup or first start with their
 listed size and SHA-256 checked where available, and public speech and vision models are downloaded
@@ -272,9 +284,13 @@ Earlybird-29M (MIT), Moonshine Streaming Tiny Spanish (MIT), Qwen3.5-2B and Qwen
 (MIT), UI-Venus 1.5 2B (Apache 2.0) and Holo 3.1 0.8B (Apache 2.0). Vendored code is unchanged in `vendor/` with its notices preserved. See
 [THIRD_PARTY.md](THIRD_PARTY.md) and [README.md](../README.md).
 
-The only off-machine network calls are account connection and key verification when the user
-chooses them, the explicit cloud planner (including its keyless connection warm-up), and fetching
-missing model files during setup or first start. There is no telemetry or analytics.
+Freefall does not include telemetry or analytics. Its own network paths are account connection and
+key verification when the user chooses them, the explicit cloud planner (including its keyless
+connection warm-up), and fetching missing model files during setup or first start. Subscription
+planners run the provider's own program, which makes its own network requests under its terms.
+Opening a browser or app, or running setup scripts, can also use the network. `--offline` disables
+model downloads and cloud planning for one run; it is not a firewall or OS-level network
+isolation.
 
 ## Your rights
 
