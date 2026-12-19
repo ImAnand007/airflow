@@ -110,6 +110,7 @@ private func examples(_ group: String) throws -> [Data] {
     guard case .settings(let settings) = event else { return }
     #expect(settings.background == false && settings.showTargets == true)
     #expect(settings.look == false)
+    #expect(settings.browserCommands == false)
     #expect(settings.privateApps.isEmpty && settings.privateSites.isEmpty)
 }
 
@@ -127,6 +128,25 @@ private func examples(_ group: String) throws -> [Data] {
     let change = try encode(ClientMessage.settingsSet(Changes(\.look, true)))
     let fields = try #require(JSONSerialization.jsonObject(with: change) as? [String: Any])
     #expect((fields["changes"] as? [String: Any])?["look"] as? Bool == true)
+}
+
+@Test func browserCommandsDecodeFromTheWireAndRideAChange() throws {
+    let off = #"{"v":1,"type":"settings","settings":{"language":"es","activation":"hold","hold_key":"right_option","cloud":"auto","account":"key"}}"#
+    let absent = try #require(try CoreMessage.decode(line: Data(off.utf8)))
+    guard case .settings(let defaults) = absent else { Issue.record("Expected legacy settings"); return }
+    #expect(defaults.browserCommands == false)
+
+    let on = #"{"v":1,"type":"settings","settings":{"language":"es","activation":"hold","hold_key":"right_option","cloud":"auto","account":"key","browser_commands":true}}"#
+    let present = try #require(try CoreMessage.decode(line: Data(on.utf8)))
+    guard case .settings(let enabled) = present else { Issue.record("Expected updated settings"); return }
+    #expect(enabled.browserCommands == true)
+
+    let encodedSettings = try JSONSerialization.jsonObject(with: JSONEncoder().encode(enabled)) as? [String: Any]
+    #expect(encodedSettings?["browser_commands"] as? Bool == true)
+
+    let change = try encode(ClientMessage.settingsSet(Changes(\.browserCommands, true)))
+    let fields = try #require(JSONSerialization.jsonObject(with: change) as? [String: Any])
+    #expect((fields["changes"] as? [String: Any])?["browser_commands"] as? Bool == true)
 }
 
 @Test func anActionKeepsWhatThePanelShows() throws {

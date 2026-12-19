@@ -30,7 +30,12 @@ package struct Preferences: View {
                 switch guide.tab {
                 case 0: General(guide: guide)
                 case 1: Planner(guide: guide)
-                case 2: privacy
+                case 2:
+                    if snapshot {
+                        privacy
+                    } else {
+                        ScrollView { privacy.frame(maxWidth: .infinity, alignment: .leading) }
+                    }
                 case 3: profile
                 case 4:
                     if snapshot {
@@ -89,6 +94,11 @@ package struct Preferences: View {
                 privateList(settings.privateApps, kind: .app)
                 privateList(settings.privateSites, kind: .site)
                 addPrivate
+                SettingRow(title: strings.copy(.browserCommands), hint: strings.copy(.browserCommandsHint)) {
+                    Flip(on: settings.browserCommands, label: strings.copy(.browserCommands)) {
+                        select(\.browserCommands, !settings.browserCommands)
+                    }
+                }
                 SettingRow(title: strings.copy(.history), hint: strings.copy(.historyHint)) {
                     HStack(spacing: Design.Space.group) {
                         historyStatus
@@ -163,6 +173,10 @@ package struct Preferences: View {
 
     private func clearHistory() {
         Task { await guide.clearHistory() }
+    }
+
+    private func select(_ field: WritableKeyPath<Changes, Bool?>, _ value: Bool) {
+        Task { await guide.select(Changes(field, value)) }
     }
 
     private var profile: some View {

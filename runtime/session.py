@@ -9,7 +9,7 @@ from collections.abc import Callable
 from dataclasses import asdict, replace
 
 from . import axtree, dictated, historyprivacy, longtask, look as looking, me, vision
-from . import environment
+from . import environment, preferences, privacy
 from . import target as command_target
 from .privatelog import LOG_BACKUPS as LOG_BACKUPS
 from .privatelog import LOG_BACKUPS_CEILING as LOG_BACKUPS_CEILING
@@ -103,7 +103,8 @@ class Session(SessionFront):
 
     def handle(self, transcript: str, lang: str, t0: float | None = None, history: list[str] | None = None,
                first_snap=None, forbid: tuple = (), look: bool = False, permit=None, max_rounds: int | None = None,
-               first_plan=None, sight: bool = False, first_picture=None) -> Report:
+               first_plan=None, sight: bool = False, first_picture=None,
+               browser_command: bool = False) -> Report:
         """t0: time.perf_counter() of the end of speech (default: now).
         history: action lines already executed for this command (by the fast path).
         first_snap: a snapshot of the front app taken while the user was speaking, still valid.
@@ -127,6 +128,10 @@ class Session(SessionFront):
                 rep.ms_total = round((time.perf_counter() - t_start) * 1e3, 1)
                 self._write(rep)
                 return rep
+        blind = cloud and browser_command
+        navigated = False
+        if blind:
+            first_snap = first_plan = first_picture = history = None
         if first_plan is not None and first_snap is None:
             raise ValueError("first_plan needs the snapshot it was planned for")
         t0 = t_start if t0 is None else t0
@@ -137,7 +142,7 @@ class Session(SessionFront):
         previous = None                    # (verb, what it touched, text) of the last action run here
         notes: list[str] = []              # what the brain asked to know: the text of a page, what a copy took
         takes_notes = "notes" in inspect.signature(self.brain.plan).parameters
-        conversation = self._conversation(cloud)
+        conversation = self._conversation(cloud and not blind)
         pending_plan = first_plan
         ticket = self.revision.ticket() if self.revision is not None else None
         takes_picture = "picture" in inspect.signature(self.brain.plan).parameters
@@ -169,8 +174,23 @@ class Session(SessionFront):
                     break
                 if _ends_for_closed_window(rep):
                     break
+                if blind:
+                    try:
+                        app = self.reader.front() or {}
+                        bundle = app.get("bundle_id")
+                        context = self._front_context(bundle, True)
+                    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                        bundle = None
+                    if (not bundle or not preferences.browser_commands()
+                            or not navigated and (not self._is_browser(bundle) or privacy.is_private(context.url, bundle))):
+                        rep.stopped, rep.error = True, "Browser command unavailable"
+                        break
+                    if navigated and not context.is_private:
+                        blind = False
                 early = first_snap is not None           # this round works on what was read while the user spoke
-                if first_snap is not None:
+                if blind:
+                    snap = axtree.Snapshot(app={})
+                elif first_snap is not None:
                     snap, rep.seen = first_snap, None     # read by someone else, some time ago: not vouched for
                 else:
                     heard = self._listen(None, front=True)
@@ -192,18 +212,18 @@ class Session(SessionFront):
                     if "cannot complete" in str((snap.stats.get("window") or {}).get("error") or ""):
                         rep.note = rep.error = "the app in front is not answering"
                         break
-                may_show = (cloud and takes_picture and sees and not self.ex.dry_run and pictures is not None
+                may_show = (cloud and not blind and takes_picture and sees and not self.ex.dry_run and pictures is not None
                             and (early and first_picture is not None or not pictures.budget.is_spent)
                             and pictures.screen.is_enabled())
                 shown_instead = may_show and not look
-                if not shown_instead and should_read_pixels(snap, look, self.ex.dry_run):
+                if not blind and not shown_instead and should_read_pixels(snap, look, self.ex.dry_run):
                     # A planner that is about to be shown the window needs no list of the words in it:
                     # reading them took 294 ms for a whole window, and the picture says more.
                     vision.augment(snap, reader=self.reader)
                 if self.ex.stop.is_set():
                     rep.stopped = True
                     break
-                if request.workplace:
+                if request.workplace and not blind:
                     answer = self._workplace(request, snap, cloud)
                     rep.stopped = self.ex.stop.is_set() or (ticket is not None and not self.revision.is_current(ticket))
                     if not rep.stopped:
@@ -214,12 +234,17 @@ class Session(SessionFront):
                 got_any = False
                 chained = 0
                 front = (self._front_context((snap.app or {}).get("bundle_id"), cloud)
-                         if cloud or takes_notes else None)
+                         if not blind and (cloud or takes_notes) else None)
+                if browser_command and navigated and not blind:
+                    if bundle != (snap.app or {}).get("bundle_id") or front.is_private or front.url != context.url:
+                        rep.stopped, rep.error = True, "The destination changed"
+                        break
+                    navigated = False
                 is_private_front = front is not None and front.is_private
                 private_round = cloud and is_private_front
                 if conversation is not None and (private_round or previous_was_private):
                     conversation.reset()
-                where = self._where(snap, cloud, front) if takes_notes else ""
+                where = self._where(snap, cloud, front) if takes_notes and not blind else ""
                 if is_private_front:
                     # A task wandered into a place that is the person's own: the planner is told so
                     # and is given nothing of it.
@@ -271,7 +296,7 @@ class Session(SessionFront):
                     history.append(f"look   -> {looking.ATTACHED if picture is not None else looking.NOT_TAKEN}")
                     cannot_see = picture is None
                     asked_to_look = False
-                planner_view = historyprivacy.planner_history(
+                planner_view = [] if blind else historyprivacy.planner_history(
                     history,
                     controls=controls,
                     hidden_before=private_history_before,
@@ -313,6 +338,9 @@ class Session(SessionFront):
                         rep.stopped = True              # nothing more is done for words that are not the request
                         break
                     got_any = True
+                    if blind and action.verb not in ("answer", "done", "open_app", "open_url"):
+                        rep.not_run(action.line(), ("skipped", "page hidden"), round((time.perf_counter() - t0) * 1e3, 1))
+                        break
                     if not request.allows(action, snap):
                         rep.answer = rep.answer or request.abstention()
                         rep.finished = True
@@ -432,6 +460,10 @@ class Session(SessionFront):
                     if progress:
                         progress.applied(action)
                     by_sight = picture is not None and action.start is not None
+                    if blind and action.verb in ("open_app", "open_url"):
+                        navigated = replan = True
+                        self.generation += 1
+                        break
                     if progress and progress.goal is not None:
                         replan = True
                         break

@@ -50,11 +50,14 @@ public struct Settings: Codable, Equatable, Sendable {
     public let privateApps: [String]
     /// The person's own sites that never reach the cloud.
     public let privateSites: [String]
+    /// Let the cloud planner process browser commands when the page address is unreadable.
+    public let browserCommands: Bool
 
     enum CodingKeys: String, CodingKey {
         case language, activation, cloud, account, background, holdKey = "hold_key"
         case showTargets = "show_targets", look
         case privateApps = "private_apps", privateSites = "private_sites"
+        case browserCommands = "browser_commands"
     }
 
     /// Reads a core that may predate these fields with the shipped defaults.
@@ -70,6 +73,7 @@ public struct Settings: Codable, Equatable, Sendable {
         look = try fields.decodeIfPresent(Bool.self, forKey: .look) ?? false
         privateApps = try fields.decodeIfPresent([String].self, forKey: .privateApps) ?? []
         privateSites = try fields.decodeIfPresent([String].self, forKey: .privateSites) ?? []
+        browserCommands = try fields.decodeIfPresent(Bool.self, forKey: .browserCommands) ?? false
     }
 }
 
@@ -91,11 +95,14 @@ public struct Changes: Codable, Equatable, Sendable {
     public var showTargets: Bool?
     /// Picture the surface or window for the planner when it has to.
     public var look: Bool?
+    /// Let the cloud planner process browser commands when the page address is unreadable.
+    public var browserCommands: Bool?
 
     /// Wire keys of the fields a change may carry.
     enum CodingKeys: String, CodingKey {
         case language, activation, cloud, account, background, holdKey = "hold_key"
         case showTargets = "show_targets", look
+        case browserCommands = "browser_commands"
     }
 
     /// Builds a patch from one preference.

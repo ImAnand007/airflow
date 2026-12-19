@@ -14,7 +14,7 @@ ACCOUNT_VALUES = ("auto", "claude", "chatgpt", "key", "gemini", "vercel", "none"
 OVERLAY_OPS = ("ring", "draw", "note", "clear")
 DRAW_SHAPES = ("circle", "box", "underline", "highlight", "arrow", "text")
 SETTINGS_FIELDS = ("language", "activation", "hold_key", "cloud", "account",
-                   "background", "show_targets", "look")
+                   "background", "show_targets", "look", "browser_commands")
 PRIVACY_KINDS = ("app", "site")
 
 
@@ -32,6 +32,7 @@ class Settings:
     background: bool = False
     show_targets: bool = True
     look: bool = False
+    browser_commands: bool = False
     private_apps: tuple[str, ...] = ()
     private_sites: tuple[str, ...] = ()
 
@@ -53,6 +54,7 @@ class Changes:
     background: bool | None = None
     show_targets: bool | None = None
     look: bool | None = None
+    browser_commands: bool | None = None
 
 
 @dataclass(frozen=True)

@@ -107,6 +107,7 @@ class SettingsStore:
                              background=preferences.background_enabled(background_default),
                              show_targets=preferences.show_targets(True),
                              look=preferences.look(look_default),
+                             browser_commands=preferences.browser_commands(),
                              private_apps=current.private_apps, private_sites=current.private_sites)
 
     def apply(self, changes: wire.Changes) -> wire.Settings:
@@ -153,7 +154,7 @@ class SettingsStore:
         from . import preferences
         current = preferences.current()
         updated = current
-        for name in ("background", "show_targets", "look"):
+        for name in ("background", "show_targets", "look", "browser_commands"):
             value = getattr(changes, name)
             if value is not None:
                 updated = replace(updated, **{name: value})

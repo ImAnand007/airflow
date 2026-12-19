@@ -40,7 +40,7 @@ Every record has `v` (the protocol version, the integer `1`) and `type`.
 | `stop` | | Stop listening and stop any command in progress. |
 | `cancel` | | Stop the current command and keep listening (the stop button). |
 | `say` | `text` (string), `lang` (optional string) | A request typed instead of spoken. |
-| `settings_set` | `changes` (object: any of `language`, `activation`, `hold_key`, `cloud`, `account`, `background`, `show_targets`, `look`) | Change settings. The core answers `settings`. |
+| `settings_set` | `changes` (object: any of `language`, `activation`, `hold_key`, `cloud`, `account`, `background`, `show_targets`, `look`, `browser_commands`) | Change settings. The core answers `settings`. |
 | `privacy_add` | `kind` (`app` or `site`), `value` (string) | Keep an app (bundle ID) or a site (host name) off the cloud. The core answers `settings`, or `error` when the value is neither. |
 | `privacy_remove` | `kind`, `value` | Remove one of the person's own entries. The core answers `settings`, or `error` when the value is neither. |
 | `history_clear` | | Forget what was learned from past requests: stored plans, the last run, and the decision log. The core answers `history_cleared`. |
@@ -66,6 +66,12 @@ picture of the front surface or window for turns that cannot be resolved from co
 planners (`claude` and `chatgpt`) are text-only and never receive a picture, and no picture is
 taken for a private app or site. `settings` also carries `private_apps` and `private_sites`: the
 person's own entries only, never the built-in list.
+
+The optional `browser_commands` boolean defaults to false. With cloud planning enabled,
+it lets Freefall ask the planner about a final command when the browser address is unavailable.
+The initial request excludes the page, picture and action history. Page access resumes only
+after a successful navigation or app switch to a verified public context. The setting does
+not override a known private site, a blocked app or an action confirmation.
 
 ## From the core to the client
 

@@ -16,6 +16,7 @@ class Preferences:
     background: bool | None = None
     show_targets: bool | None = None
     look: bool | None = None
+    browser_commands: bool | None = None
     private_apps: tuple[str, ...] = ()
     private_sites: tuple[str, ...] = ()
     language: str = DEFAULT_LANGUAGE
@@ -92,6 +93,11 @@ def look(default: bool) -> bool:
     return default if value is None else value
 
 
+def browser_commands() -> bool:
+    """Whether browser commands may send only a final request while keeping the page hidden."""
+    return current().browser_commands is True
+
+
 def _read(path: str | None) -> Preferences:
     try:
         with open(path or activation.settings_path(), encoding="utf-8") as file:
@@ -105,6 +111,7 @@ def _read(path: str | None) -> Preferences:
         background=_boolean(data.get("background")),
         show_targets=_boolean(data.get("show_targets")),
         look=_boolean(data.get("look")),
+        browser_commands=_boolean(data.get("browser_commands")),
         private_apps=_entries(data.get("private_apps"), "app"),
         private_sites=_entries(data.get("private_sites"), "site"),
     )
@@ -142,7 +149,8 @@ def _with(entries: tuple[str, ...], value: str) -> tuple[str, ...]:
 
 def _written(preferences: Preferences) -> dict:
     values = {"language": preferences.language, "background": preferences.background,
-              "show_targets": preferences.show_targets, "look": preferences.look}
+              "show_targets": preferences.show_targets, "look": preferences.look,
+              "browser_commands": preferences.browser_commands}
     written = {name: value for name, value in values.items() if value is not None}
     written["private_apps"] = list(preferences.private_apps)
     written["private_sites"] = list(preferences.private_sites)

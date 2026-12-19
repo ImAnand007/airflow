@@ -15,6 +15,7 @@
         "background": {"type": "boolean"},
         "show_targets": {"type": "boolean"},
         "look": {"type": "boolean"},
+        "browser_commands": {"type": "boolean"},
         "private_apps": {"type": "array", "items": {"type": "string"}},
         "private_sites": {"type": "array", "items": {"type": "string"}}
       },
@@ -39,7 +40,8 @@
         "account": {"enum": ["auto", "claude", "chatgpt", "key", "gemini", "vercel", "none"]},
         "background": {"type": "boolean"},
         "show_targets": {"type": "boolean"},
-        "look": {"type": "boolean"}
+        "look": {"type": "boolean"},
+        "browser_commands": {"type": "boolean"}
       }
     },
 

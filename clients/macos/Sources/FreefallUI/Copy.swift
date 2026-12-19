@@ -66,6 +66,7 @@ enum Copy: Hashable {
     case accountHint, keyHint, localHint, cloudHint, banks, government, mail, messages, passwords, terminal
     case name, email, username, phone, current, updates, version, aboutHint, fileError, finished, download
     case launchAtLogin, background, showTargets, look, backgroundHint, showTargetsHint, lookHint
+    case browserCommands, browserCommandsHint
     case addPrivate, privateApp, privateSite, add, remove, privateHint, privatePlaceholder
     case history, historyHint, clearHistory, clearingHistory, clearHistoryFailed, cleared(Int), nothingCleared
     case privatePage, continuesIn(String)
@@ -85,6 +86,7 @@ enum Copy: Hashable {
          .cloudHint, .banks, .government, .mail, .messages, .passwords, .terminal, .name, .email, .username,
          .phone, .current, .updates, .version, .aboutHint, .fileError, .finished, .download,
          .launchAtLogin, .background, .showTargets, .look, .backgroundHint, .showTargetsHint, .lookHint,
+         .browserCommands, .browserCommandsHint,
          .addPrivate, .privateApp, .privateSite, .add, .remove, .privateHint, .privatePlaceholder,
          .history, .historyHint, .clearHistory, .clearingHistory, .clearHistoryFailed, .cleared(0),
          .nothingCleared, .privatePage, .continuesIn(""),
@@ -218,6 +220,10 @@ enum Copy: Hashable {
         case .lookHint:
             ("When on in content mode with cloud planning, API and gateway planners that accept images can receive an unredacted image and a partial transcript while you are still speaking, before the final command; cancelling, replacing or not using the command later does not retract it. Secret masking is phrase-based and cannot cover a value spoken before you identify its type. Controls mode sends no image and subscriptions stay text-only.",
              "Cuando está activado en modo contenido con planificación en la nube, los planificadores de API y gateway que aceptan imágenes pueden recibir una imagen sin ocultar datos y una transcripción parcial mientras hablás, antes de la orden final; cancelar, reemplazar o no usar la orden después no retira lo enviado. El ocultamiento de secretos se basa en frases y no puede cubrir un valor dicho antes de identificar su tipo. El modo controles no envía imágenes y las suscripciones siguen siendo solo texto.")
+        case .browserCommands: ("Browser commands", "Comandos del navegador")
+        case .browserCommandsHint:
+            ("When the browser address cannot be read, allow cloud planning to process the command. That page stays hidden from the planner, and blocked sites stay blocked.",
+             "Cuando no se puede leer la dirección del navegador, permití que el planificador en la nube procese la orden. Esa página sigue oculta para el planificador y los sitios bloqueados siguen bloqueados.")
         case .addPrivate: ("Add an app or a site", "Agregar una app o un sitio")
         case .privateApp: ("App", "App")
         case .privateSite: ("Site", "Sitio")

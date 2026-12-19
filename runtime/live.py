@@ -48,6 +48,7 @@ from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
 from .routing import Target
 from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .sightclaim import Ahead, SightClaim
+from . import browsercommands
 from . import draftprivacy, localdraft, look, marks, me, negation, plancontext, proper, surface, surfacewords
 from . import screenwords
 from . import target as command_target
@@ -105,6 +106,7 @@ class LiveCommand(ResultNavigation):
         self.pre_heard = (None, 0)            # (the front app's watch and count, Freefall's actions) before pre_snap was read
         self.pre_read = None                  # the same, with the window pre_snap was read in (runtime/localdraft.py)
         self._lesson_allowed = False
+        self._final_request = False
         self.site = None                      # URL of the page in front when the command started
         self.last_site = None                 # (URL, when) of the last page this session opened
         self.last_run: _Run | None = None     # what the last request that finished did
@@ -756,6 +758,7 @@ class LiveCommand(ResultNavigation):
         new one) agree on it; the last clause, still being spoken, also needs a confident last
         word or a short silence (settled); and words that are not a command we recognise wait
         for the final transcript, because that is what a mis-heard clause looks like."""
+        self._final_request = final
         if self.site0 is None and not self.ex.dry_run and any(step.line in _PLAYER_SIZE_LINES for step in steps):
             self.site0 = self.site
             self._player_origin = self._read_front(menus=False).binding
@@ -1068,7 +1071,7 @@ class LiveCommand(ResultNavigation):
         first = getattr(brain, "last", None)
         note = {"intent": step.intent, "words": len(step.text.split()), "confidence": getattr(first, "confidence", None),
                 "needed": getattr(brain, "min_confidence", None), "local_did": not self._nothing_done(r)}
-        if self._beyond_local(step, r):
+        if self._beyond_local(step, r, lang):
             # The cloud planner first, when it may be asked: it is the quickest way to an answer.
             r = self._escalate(step, r, lang, t0, done, forbid, named)
             route = "cloud"
@@ -1098,7 +1101,7 @@ class LiveCommand(ResultNavigation):
         from .session import Report
 
         local = Report(lang=lang, transcript=step.text)
-        if self._beyond_local(step, local):
+        if self._beyond_local(step, local, lang):
             report = self._escalate(step, local, lang, t0, [], (), learn=False)
         else:
             report = self.session.handle(step.text, lang, t0)
@@ -1227,7 +1230,7 @@ class LiveCommand(ResultNavigation):
             self.cloud.brain = marks.PointingBrain(cloud, shape)
         try:
             r = self.session.handle(step.text, lang, t0, history=done)
-            if self._beyond_local(step, r):
+            if self._beyond_local(step, r, lang):
                 r = self._escalate(step, r, lang, t0, done, (), None, learn=False)
         finally:
             self.session.brain = local
@@ -1337,7 +1340,7 @@ class LiveCommand(ResultNavigation):
             return False
         return last is None or last["status"] not in (DONE, "noop", "skipped")
 
-    def _beyond_local(self, step, r) -> bool:
+    def _beyond_local(self, step, r, lang: str = "en") -> bool:
         """Whether the local brain could not do this clause and the cloud planner should: it
         answered that the command is unfinished, it was not sure, or what it tried did not
         work. Never after a no or a stop. A sentence whose verb the rules do not know goes too
@@ -1354,9 +1357,12 @@ class LiveCommand(ResultNavigation):
         if not (last is None or last["status"] not in (DONE, "noop") or bool(r.error) or opened_choices):
             return False                          # ... or it pressed what only opens a list: the choice is still to be made
         if self._private_front() or step.is_private:
-            reason = "this search or playback target is private" if step.is_private else "this page or app is private"
-            self.notify("error", message=f"{reason}: it is not sent to the cloud model, and the local model could "
-                                         "not do what was asked")
+            verdict = browsercommands.evaluate(browsercommands.BrowserCommandRequest(
+                self.session.reader, self._front_url, self.pre_snap, self._final_request, bool(step.is_private)))
+            if verdict.allowed:
+                return True
+            reason = verdict.reason or browsercommands.BLOCKED
+            self.notify("error", message=browsercommands.error_message(lang, reason))
             return False
         return True
 
@@ -1491,7 +1497,17 @@ class LiveCommand(ResultNavigation):
         """The same clause, given to the cloud planner on the screen as it is now. What the local
         brain already did stays done and is told to the planner."""
         if self._private_front() or getattr(step, "is_private", False):
-            return local
+            verdict = browsercommands.evaluate(browsercommands.BrowserCommandRequest(
+                self.session.reader, self._front_url, self.pre_snap, self._final_request, bool(getattr(step, "is_private", False))))
+            if not verdict.allowed:
+                return local
+            with self.long_running.held():
+                r = self.cloud.handle(step.text, lang, t0, browser_command=True, forbid=forbid, permit=permit,
+                                      max_rounds=int(config().get("task_rounds", 16)))
+            if getattr(r, "answer", ""):
+                self.answers.append(r.answer)
+                self.notify("answer", text=r.answer, lang=lang)
+            return self._merged(local, r, t0)
         learning = learn and self.plans is not None and not self.ex.dry_run and not local.executed
         place, start_url = self._place() if learning else ("", None)
         app = self._bundle() if learning else ""

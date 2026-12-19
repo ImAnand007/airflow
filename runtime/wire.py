@@ -73,6 +73,7 @@ _SHAPES: dict[str, tuple] = {
                                    ("background", "boolean", False, ()),
                                    ("show_targets", "boolean", False, ()),
                                    ("look", "boolean", False, ()),
+                                   ("browser_commands", "boolean", False, ()),
                                    ("private_apps", "strings", False, ()),
                                    ("private_sites", "strings", False, ()))),
     "accounts": (Accounts, (("claude", "boolean", True, ()), ("chatgpt", "boolean", True, ()),
@@ -85,7 +86,8 @@ _SHAPES: dict[str, tuple] = {
                           ("account", "enum", False, ACCOUNT_VALUES),
                           ("background", "boolean", False, ()),
                           ("show_targets", "boolean", False, ()),
-                          ("look", "boolean", False, ()))),
+                          ("look", "boolean", False, ()),
+                          ("browser_commands", "boolean", False, ()))),
 }
 TYPE_NAMES = frozenset(_SHAPES) - frozenset(_VALUE_SHAPES)
 _KIND_OF = {model: name for name, (model, _) in _SHAPES.items() if name in TYPE_NAMES}

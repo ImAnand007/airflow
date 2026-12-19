@@ -216,6 +216,20 @@ def test_a_repetition_count_must_be_a_positive_integer(count: object) -> None:
         wire.decode(json.dumps(record))
 
 
+def test_the_browser_commands_switch_round_trips_through_a_change() -> None:
+    record = wire.decode('{"v":1,"type":"settings_set","changes":{"browser_commands":true}}')
+
+    assert record == wire.SettingsSet(wire.Changes(browser_commands=True))
+    assert wire.decode(wire.encode(record)) == record
+
+
+def test_a_settings_record_without_browser_commands_reads_it_as_off() -> None:
+    record = wire.decode('{"v":1,"type":"settings","settings":{"language":"auto","activation":"hold",'
+                         '"hold_key":"right_option","cloud":"auto","account":"auto"}}')
+
+    assert record.settings.browser_commands is False
+
+
 def test_a_looked_record_carries_only_the_app_and_whether_it_was_a_surface():
     record = wire.decode('{"v":1,"type":"looked","app":"Figma","surface":false}')
 

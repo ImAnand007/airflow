@@ -1,0 +1,6 @@
+en:
+  blocked: 'this page or app is private. Only local commands are available.'
+  missing_url: 'Cannot read the browser URL. See Settings > Privacy > Browser commands.'
+es:
+  blocked: 'Página o app privada. Solo se permiten órdenes locales.'
+  missing_url: 'No pude leer la URL. Revisá Ajustes > Privacidad > Comandos del navegador.'
