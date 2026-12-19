@@ -157,11 +157,19 @@ On macOS, from the repository root:
 
 ```sh
 .venv/bin/python -m benchmark.vision_chain --runs 20 --json
+.venv/bin/python -m benchmark.vision_chain --runs 20 --scale-1x --json
 ```
 
-The command measures production `vision.augment` on in-memory synthetic windows at 2x and 1x with
-local macOS Vision OCR, in forced `accurate`, forced `fast` and default `ui` modes (fast, then
-accurate only when fast finds no usable label), printing JSON with mode and per-scene results.
+`--runs N` (default 20, at least 1) sets measured runs per mode and scene; `--json` is the default
+output, and `--scale-1x` scales only the 1x synthetic grab before OCR through production
+`scale_for_text`; JSON reports `scale_1x`, mode counts and percentiles pooled across both scenes,
+and per-scene results. Without `--scale-1x`, both synthetic windows are read natively by production
+`vision.augment` with local macOS Vision OCR, in forced `accurate`, forced `fast` and default `ui`
+modes (fast, then accurate only when fast finds no usable label). `vision.augment` requests whole
+lines (`max_words_per_line=1`), so each OCR line is one label, not per-word labels. `scale_for_text`
+upscales a 1x image to 2x with Lanczos when its pixels match the integer point frame and fit
+source limits, else keeps it. Normal local capture scales via `scale_window` and rechecks the
+window; the memory grab skips capture, so `--scale-1x` adds that scaling to timed `vision.augment`.
 One untimed warm-up per mode and scene precedes the measured runs, so these are warm figures with
 no cold-start result. Timings cover only `vision.augment` with an in-memory grab and local OCR,
 including its privacy checks and element building, and exclude screen capture, permissions,
