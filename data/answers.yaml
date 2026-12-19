@@ -59,7 +59,10 @@ languages:
     screen: >-
       screen|visible|here|this page|page title|headline|window|tab|button|display|what do you see|how
       much is it|my repos(?:itories)?|public repos(?:itories)?|my profile|my account|this game|these|how
-      many repos(?:itories)? do i have|my inbox|this row|the price|this document|what does it say
+      many repos(?:itories)? do i have|my inbox|this row|the price|this document|what does it
+      say|(?:current|active)
+      (?:document|file|note|page|workspace)|this (?:file|note|workspace)|(?:the|this) open
+      (?:document|file|note)|currently open (?:document|file|note|page)|my workspace
     board: >-
       chess|board|wordle|tiles?|squares?|next move|best move|next guess|this position|what should i
       play|what move|suggest a move|suggest a guess|next word|what word should i (?:try|guess)
@@ -136,7 +139,10 @@ languages:
     screen: >-
       pantalla|visible|aca|aqui|esta pagina|titulo de la pagina|ventana|pestana|boton|que ves|cuanto
       sale|mis repos(?:itorios)?|repos(?:itorios)? publicos|mi perfil|mi cuenta|esta partida|cuantos
-      repos(?:itorios)? tengo|el precio|este documento|que dice
+      repos(?:itorios)? tengo|el precio|este documento|que
+      dice|(?:documento|archivo|nota|pagina|espacio de
+      trabajo) (?:actual|activo|activa|abierto|abierta|visible)|(?:este|esta)
+      (?:archivo|nota|espacio de trabajo)|mi espacio de trabajo
     board: >-
       ajedrez|tablero|wordle|fichas?|casillas?|esta posicion|que juego|que jugada|proxima jugada|mejor
       jugada|proximo intento|proxima palabra|que palabra pruebo
