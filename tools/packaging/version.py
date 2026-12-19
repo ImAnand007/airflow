@@ -1,24 +1,33 @@
 from __future__ import annotations
 
+import json
 import os
 import re
+import subprocess
 import sys
 import tomllib
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from typing import TypeGuard
 
 VERSION_PATTERN = re.compile(
     r"(?P<base>(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))"
     r"(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?"
     r"(?:\+[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?"
 )
+COMMIT_SHA_PATTERN = re.compile(r"[0-9a-f]{40}")
+REPOSITORY_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_-][A-Za-z0-9_.-]*")
 PYPROJECT = "pyproject.toml"
 EVENT_NAME = "GITHUB_EVENT_NAME"
 EVENT_REF = "GITHUB_REF"
 EVENT_REF_NAME = "GITHUB_REF_NAME"
 EVENT_REF_TYPE = "GITHUB_REF_TYPE"
+COMMIT_SHA = "GITHUB_SHA"
+REPOSITORY = "GITHUB_REPOSITORY"
 ASKED_VERSION = "ASKED"
 OUTPUT_PATH = "GITHUB_OUTPUT"
+MAX_TAG_DEPTH = 4
+GitHubLookup = Callable[[str], object | None]
 
 
 class ReleaseValidationError(ValueError):
@@ -33,6 +42,7 @@ class ReleaseRequest:
     ref_type: str
     asked_version: str
     project_version: str
+    commit_sha: str = ""
 
 
 def is_clean(text: str) -> bool:
@@ -88,6 +98,119 @@ def dispatched_version(request: ReleaseRequest) -> str:
     return request.asked_version
 
 
+def is_commit_sha(value: object) -> TypeGuard[str]:
+    """Whether the value is a full lowercase hexadecimal commit sha."""
+    return isinstance(value, str) and COMMIT_SHA_PATTERN.fullmatch(value) is not None
+
+
+def release_guard_problems(
+    request: ReleaseRequest, tag_commit: str | None, release_exists: bool
+) -> list[str]:
+    """Everything that makes the requested tag or release unsafe for the commit."""
+    release = release_version(request)
+    if not is_commit_sha(request.commit_sha):
+        return ["The release guard needs the exact 40-character commit sha"]
+
+    problems: list[str] = []
+    needs_tag = request.event_name == "push" or request.ref_type == "tag"
+    if needs_tag and tag_commit is None:
+        problems.append(f"The tag v{release} does not exist")
+    if tag_commit is not None and tag_commit != request.commit_sha:
+        problems.append(f"The tag v{release} points to another commit, not {request.commit_sha}")
+    if release_exists:
+        problems.append(f"The release v{release} already exists")
+
+    return problems
+
+
+def read_git_object(response: object) -> tuple[str, str]:
+    """Read and validate the object type and sha of a Git reference response."""
+    target = response.get("object") if isinstance(response, dict) else None
+    object_type = target.get("type") if isinstance(target, dict) else None
+    object_sha = target.get("sha") if isinstance(target, dict) else None
+    if not isinstance(object_type, str) or not is_commit_sha(object_sha):
+        raise ReleaseValidationError("Could not read the tag object from GitHub")
+
+    return object_type, object_sha
+
+
+def peel_tag_commit(
+    repository: str, object_type: str, object_sha: str, github: GitHubLookup
+) -> str:
+    """Resolve an annotated tag chain to the commit it ultimately points at."""
+    for _ in range(MAX_TAG_DEPTH):
+        if object_type == "commit":
+            return object_sha
+        if object_type != "tag":
+            raise ReleaseValidationError("The release tag does not point to a commit")
+
+        annotated = github(f"repos/{repository}/git/tags/{object_sha}")
+        object_type, object_sha = read_git_object(annotated)
+
+    raise ReleaseValidationError("The release tag is nested too deeply")
+
+
+def read_tag_commit(repository: str, tag: str, github: GitHubLookup) -> str | None:
+    """The commit a tag points to, or None when the tag does not exist."""
+    reference = github(f"repos/{repository}/git/ref/tags/{tag}")
+    if reference is None:
+        return None
+
+    object_type, object_sha = read_git_object(reference)
+
+    return peel_tag_commit(repository, object_type, object_sha, github)
+
+
+def read_release_exists(repository: str, tag: str, github: GitHubLookup) -> bool:
+    """Whether a GitHub release already exists for the tag."""
+    response = github(f"repos/{repository}/releases/tags/{tag}")
+    if response is None:
+        return False
+    if not isinstance(response, dict) or response.get("tag_name") != tag:
+        raise ReleaseValidationError(f"Could not read the release {tag} from GitHub")
+
+    return True
+
+
+def github_metadata(endpoint: str) -> object | None:
+    """Read tag or release metadata through the workflow's GitHub CLI."""
+    result = subprocess.run(
+        ["gh", "api", endpoint], check=False, capture_output=True, text=True, timeout=30
+    )
+    if result.returncode != 0:
+        if "HTTP 404" in result.stderr:
+            return None
+        raise ReleaseValidationError(f"Could not read GitHub metadata for {endpoint}")
+
+    try:
+        return json.loads(result.stdout)
+    except ValueError as error:
+        raise ReleaseValidationError(f"Could not read GitHub metadata for {endpoint}") from error
+
+
+def check_remote_release(
+    environment: Mapping[str, str], project_version: str, github: GitHubLookup
+) -> str:
+    """Validate the event and its remote tag and release before a build starts."""
+    repository = environment.get(REPOSITORY, "")
+    if REPOSITORY_PATTERN.fullmatch(repository) is None:
+        raise ReleaseValidationError("The release guard needs a valid GITHUB_REPOSITORY")
+
+    request = release_request(environment, project_version)
+    release = validate_release(request)
+    if not is_commit_sha(request.commit_sha):
+        raise ReleaseValidationError("The release guard needs the exact 40-character commit sha")
+
+    tag = f"v{release}"
+    tag_commit = read_tag_commit(repository, tag, github)
+    release_exists = read_release_exists(repository, tag, github)
+    problems = release_guard_problems(request, tag_commit, release_exists)
+    if problems:
+        raise ReleaseValidationError("; ".join(problems))
+
+    return release
+
+
 def validate_version(version: str, project: str) -> None:
     """Check the release version matches the supported format and project base."""
     if not is_clean(version):
@@ -122,6 +245,7 @@ def release_request(environment: Mapping[str, str], project_version: str) -> Rel
         ref_type=environment.get(EVENT_REF_TYPE, ""),
         asked_version=environment.get(ASKED_VERSION, ""),
         project_version=project_version,
+        commit_sha=environment.get(COMMIT_SHA, ""),
     )
 
 
@@ -148,5 +272,23 @@ def main(
     return 0
 
 
+def guard_main(
+    environment: Mapping[str, str] = os.environ,
+    project_path: str | os.PathLike[str] = PYPROJECT,
+    github: GitHubLookup = github_metadata,
+) -> int:
+    """Refuse to release an old tag or an existing release for another commit."""
+    try:
+        project_version = read_project_version(project_path)
+        check_remote_release(environment, project_version, github)
+    except ReleaseValidationError as error:
+        print(f"::error::{error}", file=sys.stderr)
+        return 1
+
+    return 0
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--guard"]:
+        raise SystemExit(guard_main())
     raise SystemExit(main())

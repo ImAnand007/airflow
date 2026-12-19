@@ -41,7 +41,21 @@ jobs:
         id: read
         env:
           ASKED: ${{ inputs.version }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_REF_TYPE: ${{ github.ref_type }}
+          GITHUB_SHA: ${{ github.sha }}
         run: python3 tools/packaging/version.py
+      - name: Refuse an old tag or an existing release for another commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASKED: ${{ inputs.version }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_REF_TYPE: ${{ github.ref_type }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 tools/packaging/version.py --guard
 
   python:
     name: python
@@ -90,6 +104,7 @@ jobs:
     timeout-minutes: 30
     env:
       VERSION: ${{ needs.version.outputs.version }}
+      UV_PYTHON_PREFERENCE: only-managed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -99,6 +114,7 @@ jobs:
           version: "0.13.10"
           enable-cache: true
           cache-dependency-glob: uv.lock
+          python-version: "3.12"
       - uses: ./.github/actions/signing
         with:
           certificate: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
@@ -106,25 +122,34 @@ jobs:
       - name: Name the runtime by what it is made of
         id: key
         run: |
-          : "${FREEFALL_SIGN_IDENTITY:?The runtime requires a signing identity}"
-          key="$(uv run --no-project --with packaging==26.4 --with pyyaml==6.0.5 python tools/packaging/build_runtime.py --key)"
-          echo "key=$key-signed" >> "$GITHUB_OUTPUT"
-      - name: Restore the runtime
+          key="$(uv run --no-project --python 3.12 --with packaging==26.4 --with pyyaml==6.0.5 python tools/packaging/build_runtime.py --python 3.12 --key)"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+      - name: Restore the unsigned runtime
         id: runtime
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: dist/runtime-*.tar.xz
-          key: runtime-${{ steps.key.outputs.key }}
-      - name: Build the runtime
+          path: dist/runtime
+          key: runtime-${{ steps.key.outputs.key }}-unsigned
+      - name: Build the unsigned runtime
         if: steps.runtime.outputs.cache-hit != 'true'
-        run: uv run --no-project --with packaging==26.4 --with pyyaml==6.0.5 python tools/packaging/build_runtime.py --out dist
+        run: uv run --no-project --python 3.12 --with packaging==26.4 --with pyyaml==6.0.5 python tools/packaging/build_runtime.py --python 3.12 --out dist --prepare
+      - name: Save the unsigned runtime
+        if: steps.runtime.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: dist/runtime
+          key: runtime-${{ steps.key.outputs.key }}-unsigned
+      - name: Sign and archive the runtime
+        run: |
+          : "${FREEFALL_SIGN_IDENTITY:?The runtime requires a signing identity}"
+          uv run --no-project --python 3.12 --with packaging==26.4 --with pyyaml==6.0.5 python tools/packaging/build_runtime.py --python 3.12 --out dist --package
       - name: Unpack the runtime to check the core against it
         run: |
           rm -rf dist/runtime
           mkdir -p dist/runtime
           tar -xJf dist/runtime-*.tar.xz -C dist/runtime
       - name: Build the core
-        run: uv run --no-project --with packaging==26.4 --with pyyaml==6.0.5 python tools/packaging/build_core.py --out dist --release "$VERSION" --runtime dist/runtime
+        run: uv run --no-project --python 3.12 --with packaging==26.4 --with pyyaml==6.0.5 python tools/packaging/build_core.py --out dist --release "$VERSION" --runtime dist/runtime
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: engine
