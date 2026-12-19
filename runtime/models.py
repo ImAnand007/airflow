@@ -28,10 +28,19 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOCK = os.path.join(ROOT, "data", "models.lock.json")
 CONFIG = os.path.join(ROOT, "data", "models.yaml")
 CHUNK = 1 << 20
+OFFLINE_TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
+OFFLINE_MISSING_MESSAGE = "the models are not on this machine and offline mode forbids fetching them"
 
 
 class ModelsError(RuntimeError):
     pass
+
+
+def _is_offline() -> bool:
+    """Whether the environment forbids fetching project model packs."""
+    value = environment.variable("MODELS_OFFLINE")
+
+    return value is not None and value.strip().lower() in OFFLINE_TRUE_VALUES
 
 
 def _system_folder() -> str:
@@ -192,6 +201,10 @@ def ensure(names: list[str] | None = None, on_progress: Callable[[int, int, str]
     wanted = [n for n in (names or list(listed)) if n in listed and path(n) is None]
     if not wanted:
         return []
+
+    if _is_offline():
+        raise ModelsError(OFFLINE_MISSING_MESSAGE)
+
     base = base_url()
     if not base:
         raise ModelsError("the models are not on this machine and this build names no address to fetch them from "

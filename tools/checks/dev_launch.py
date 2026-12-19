@@ -21,6 +21,7 @@ OFFLINE_VARIABLES = {
     "HF_HUB_OFFLINE": "1",
     "TRANSFORMERS_OFFLINE": "1",
     "FREEFALL_CLOUD": "0",
+    "FREEFALL_MODELS_OFFLINE": "1",
 }
 SERVER_FILES = (Path("runtime/server.py"), Path("runtime/server/__main__.py"))
 Runner = Callable[..., subprocess.CompletedProcess]
@@ -111,9 +112,11 @@ def format_plan(plan: DevPlan) -> str:
         lines.append("offline environment:")
         for name, value in OFFLINE_VARIABLES.items():
             lines.append(f"  {name}={value}")
-        lines.append("offline scope: disables model hub downloads and cloud planner for the child")
+        lines.append(
+            "offline scope: disables model hub downloads, project pack downloads and cloud planner for the child"
+        )
         lines.append("offline limits: not process network isolation or OS navigation")
-        lines.append("offline note: runtime/models.py project pack fetch with an address is not blocked")
+        lines.append("offline packs: runtime/models.py fails closed when required project packs are missing")
     if plan.missing_prerequisites:
         for problem in plan.missing_prerequisites:
             lines.append("missing: " + problem)
@@ -149,7 +152,7 @@ def parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument(
         "--offline",
         action="store_true",
-        help="disable model hub downloads and the cloud planner in the launched child environment",
+        help="disable model hub and project pack downloads and the cloud planner in the launched child environment",
     )
     return parser.parse_args(argv)
 

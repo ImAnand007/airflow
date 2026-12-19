@@ -4,6 +4,8 @@ import os
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from tools.checks import dev_launch
 
 
@@ -194,12 +196,16 @@ def test_make_targets_expose_the_plan_and_dev_launch() -> None:
 def test_default_environment_leaves_offline_variables_as_inherited(tmp_path: Path) -> None:
     root = make_checkout(tmp_path)
 
-    plan = dev_launch.build_plan(root, {"KEEP": "1", "FREEFALL_CLOUD": "1"})
+    plan = dev_launch.build_plan(
+        root,
+        {"KEEP": "1", "FREEFALL_CLOUD": "1", "FREEFALL_MODELS_OFFLINE": "0"},
+    )
 
     assert plan.is_offline is False
     assert "HF_HUB_OFFLINE" not in plan.environment
     assert "TRANSFORMERS_OFFLINE" not in plan.environment
     assert plan.environment["FREEFALL_CLOUD"] == "1"
+    assert plan.environment["FREEFALL_MODELS_OFFLINE"] == "0"
     assert plan.environment["KEEP"] == "1"
 
 
@@ -210,6 +216,7 @@ def test_offline_environment_sets_offline_variables_and_keeps_other_options(tmp_
         "HF_HUB_OFFLINE": "0",
         "TRANSFORMERS_OFFLINE": "0",
         "FREEFALL_CLOUD": "1",
+        "FREEFALL_MODELS_OFFLINE": "0",
         "FREEFALL_SETUP_URL": "https://example.test/setup",
     }
 
@@ -218,6 +225,7 @@ def test_offline_environment_sets_offline_variables_and_keeps_other_options(tmp_
     assert environment["HF_HUB_OFFLINE"] == "1"
     assert environment["TRANSFORMERS_OFFLINE"] == "1"
     assert environment["FREEFALL_CLOUD"] == "0"
+    assert environment["FREEFALL_MODELS_OFFLINE"] == "1"
     assert environment["KEEP"] == "1"
     assert "FREEFALL_SETUP_URL" not in environment
 
@@ -245,6 +253,7 @@ def test_offline_sets_variables_only_in_the_launched_child_environment(tmp_path:
     assert launch_environment["HF_HUB_OFFLINE"] == "1"
     assert launch_environment["TRANSFORMERS_OFFLINE"] == "1"
     assert launch_environment["FREEFALL_CLOUD"] == "0"
+    assert launch_environment["FREEFALL_MODELS_OFFLINE"] == "1"
     assert launch_environment["KEEP"] == "1"
 
 
@@ -259,6 +268,20 @@ def test_dry_run_with_offline_prints_the_offline_environment_and_limits(tmp_path
     assert "HF_HUB_OFFLINE=1" in output
     assert "TRANSFORMERS_OFFLINE=1" in output
     assert "FREEFALL_CLOUD=0" in output
+    assert "FREEFALL_MODELS_OFFLINE=1" in output
+    assert "project pack downloads" in output
     assert "not process network isolation or OS navigation" in output
     assert "runtime/models.py" in output
+    assert "fails closed when required project packs are missing" in output
+    assert "is not blocked" not in output
     assert runner.calls == []
+
+
+def test_help_describes_the_offline_model_and_cloud_scope(capsys) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        dev_launch.parse_arguments(["--help"])
+
+    output = " ".join(capsys.readouterr().out.split())
+    assert exit_info.value.code == 0
+    assert "model hub and project pack downloads" in output
+    assert "cloud planner" in output

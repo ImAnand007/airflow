@@ -24,7 +24,8 @@ already under `models/` (`models/selector`, `models/prefilter`, `models/stt`), o
 under `~/Library/Application Support/Freefall/models`, are used as found. Without
 `models/selector` the live agent fails closed. Without the packed `models/stt` and no cached
 speech model, the runtime can download the public speech model on demand, which needs network
-access; provide existing packs or a cache to avoid that. `make demo` works offline with no packs.
+access; provide existing packs or a cache to avoid that. With `--offline`, a missing required
+project pack fails closed instead of being fetched. `make demo` works offline with no packs.
 
 ## Plan and run
 
@@ -45,23 +46,24 @@ python3 tools/checks/dev_launch.py --offline
   `FREEFALL_CORE_DIR` and `FREEFALL_CORE_PYTHON` pointing at the checkout. It does not use
   `open`, `osascript`, disk images, destructive commands or shell interpolation.
 - `--offline` is opt-in and works with `--dry-run` or a real launch. It sets
-  `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1` and `FREEFALL_CLOUD=0` only in the launched child
-  environment. It does not change the build or sign commands, the invoking shell or the parent
-  process. Without the flag, the launcher does not add those variables.
+  `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`, `FREEFALL_CLOUD=0` and
+  `FREEFALL_MODELS_OFFLINE=1` only in the launched child environment. It does not change the build
+  or sign commands, the invoking shell or the parent process. Without the flag, the launcher does
+  not add those variables.
 
 The launcher only changes `FREEFALL_CORE_DIR`, `FREEFALL_CORE_PYTHON`,
-`FREEFALL_SETUP_URL` and `CHE_SETUP_URL` in the app environment, plus the three offline variables
+`FREEFALL_SETUP_URL` and `CHE_SETUP_URL` in the app environment, plus the four offline variables
 when `--offline` is passed. Other inherited environment variables are left alone.
 
 `--offline` disables model hub downloads in libraries that honor the Hugging Face offline
-variables and disables the cloud planner, forcing local planning. It is not process network
-isolation, a firewall or a sandbox: it does not block OS-level navigation or other network
-requests. In particular, `runtime/models.py` can still fetch the project's own locked model packs
-over direct HTTP when they are missing and a fetch address is configured through
-`FREEFALL_MODELS_URL` or a non-empty `base_url` in `data/models.yaml`; that path does not read the
-Hugging Face offline variables. In this checkout `data/models.yaml` has an empty `base_url`, so
-keeping local `models/` packs, leaving `FREEFALL_MODELS_URL` unset and `base_url` empty avoids that
-fetch. The `--dry-run --offline` plan prints the same scope and limits.
+variables, disables project model pack downloads in `runtime/models.py`, and disables the cloud
+planner, forcing local planning. Existing local or fetched packs are still used. When a required
+pack is missing, `runtime/models.py` raises `ModelsError` without fetching even if
+`FREEFALL_MODELS_URL` or `base_url` in `data/models.yaml` is configured. The setting reads
+`FREEFALL_MODELS_OFFLINE` (falling back to `CHE_MODELS_OFFLINE`, with the new name winning when
+both are set). `--offline` is still not process network isolation, a firewall or a sandbox: it does
+not block OS-level navigation or other network requests. The `--dry-run --offline` plan prints the
+same scope and limits.
 
 The development app is compiled with `FREEFALL_DEVELOPMENT`, uses bundle identifier
 `app.freefall.mac.dev`, and exclusively uses the explicit checkout variables
