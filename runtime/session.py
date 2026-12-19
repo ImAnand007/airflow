@@ -420,10 +420,10 @@ class Session:
                         history.append(f"{res.action}   -> {res.status}: {res.detail}")
                         replan = True
                         break
-                    copied = res.detail[:200] if action.verb == "copy" and res.detail and not cloud else ""
+                    copy_line = f"{res.action}   -> {res.status}" if action.verb == "copy" and not cloud else ""
                     shown = not cloud or getattr(self.brain, "sees_content", True)       # a file's name is content
                     effect = res.detail[:120] if action.verb == "drag" and res.detail and shown else ""
-                    history.append(res.action + (f'   -> "{copied}"' if copied else f"   -> {effect}" if effect else ""))
+                    history.append(copy_line or res.action + (f"   -> {effect}" if effect else ""))
                     previous = key
                     if action.verb in TREE_CHANGING or action.verb in ('type', 'focus'):
                         read_results = []
