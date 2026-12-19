@@ -15,9 +15,9 @@ import runtime.session as S
 import action as selector
 from runtime.actions import parse
 from runtime.axtree import Element, Snapshot
-from runtime.executor import DONE, Executor
+from runtime.executor import DONE
 from runtime.planner import BrainError, Call, ChatBrain, user_message
-from runtime.safety import AllowAll, StopFlag
+from runtime.safety import StopFlag
 from runtime.session import Report, Session
 from training import public as pub
 

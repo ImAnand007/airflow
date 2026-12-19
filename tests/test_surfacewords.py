@@ -1,7 +1,7 @@
 """A thing on a surface named by the words drawn on it is pressed with no model. Fakes only."""
 import pytest
 
-from runtime import pointwords, surfacewords
+from runtime import surfacewords
 from runtime.fast import BRAIN
 
 BOARD = [("Start", [380.0, 300.0, 60.0, 20.0]), ("Pause", [590.0, 300.0, 60.0, 20.0]),

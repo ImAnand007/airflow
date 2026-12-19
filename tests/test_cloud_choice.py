@@ -61,7 +61,7 @@ def test_none_or_auto_without_a_key_stays_local(tmp_path):
 
 
 def test_saving_the_activation_settings_keeps_the_cloud_choice(tmp_path):
-    from runtime.activation import Settings, load_settings, save_settings
+    from runtime.activation import load_settings, save_settings
     path = _file(tmp_path, {"cloud": True, "mode": "hold"})
     s = load_settings(path)
     s.mode = "always"

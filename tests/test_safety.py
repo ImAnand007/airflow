@@ -584,7 +584,6 @@ def quartz(monkeypatch, keyboard_guard) -> Iterator[TapQuartz]:
 
 
 def test_physical_yes_click_does_not_take_over_and_unrelated_click_does(monkeypatch, quartz):
-    fake = quartz
     ax, reader = machine({"h1": {"AXRole": "AXButton", "AXTitle": "Enviar"}})
     s = snap(elements=[el(1, "Enviar", handle="h1")])
     stop = StopFlag()

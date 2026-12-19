@@ -80,7 +80,6 @@ def test_a_missing_file_is_an_empty_memory(tmp_path):
 
 def test_a_corrupt_file_is_an_empty_memory_and_a_write_recovers_it(tmp_path):
     path = tmp_path / "memory.json"
-    mem = memory.Memory(str(path))
     path.write_text("{ this is not json", encoding="utf-8")
     assert memory.Memory(str(path)).items("es") == []
     memory.Memory(str(path)).learn("calendario", "es", 'open_app "Calendar"')

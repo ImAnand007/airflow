@@ -6,7 +6,6 @@ import time
 
 import pytest
 
-from runtime.actions import parse_line
 from runtime.fast import BRAIN
 
 from local_draft_fakes import SNAP, Selector, install_screen, make, speak
