@@ -1256,7 +1256,11 @@ class LiveCommand:
             if self.ex.stop.is_set() or self.ex.run(parse_line("scroll down"), None, lang).status != DONE:
                 break
             moved += 1
+            if self.ex.stop.is_set():
+                break
             self.session.reader.pump(0.35)                # the scroll animates
+            if self.ex.stop.is_set():
+                break
             again = self.session.handle(step.text, lang, t0, history=done, forbid=forbid)
             r = self._merged(r, again, t0)
             if not self._nothing_done(r):
@@ -1630,17 +1634,21 @@ class LiveCommand:
         last = r.actions[-1] if r.actions else None
         if step.intent != "search" or self.ex.dry_run or r.error or last is None:
             return
-        if getattr(r, "refused", False) or getattr(r, "stopped", False):
+        if getattr(r, "refused", False) or getattr(r, "stopped", False) or self.ex.stop.is_set():
             return
         if not (last["status"] == DONE and last["line"].startswith("type ")):
             return
         from . import axtree
         snap = axtree.capture(self.session.reader, menus=False, max_nodes=600, budget_s=0.4)
+        if self.ex.stop.is_set():
+            return
         if hasattr(self.ex, "consent"):
             # A real gate only lets the automatic Enter through with a fresh, focused search control.
             from .safety import search_focus_safe
             if not search_focus_safe(snap):
                 return
+        if self.ex.stop.is_set():
+            return
         res = self.ex.run(parse_line("key enter"), snap, lang)
         r.actions.append({"line": res.action, "status": res.status, "detail": "sent the search", "fallback": None,
                           "risk": res.risk, "ms": res.ms, "label": res.label, "app": res.app,
@@ -2311,4 +2319,9 @@ class LiveCommand:
             return
 
         from . import host
-        host.current().apps.launch(self.ex.last_opened)
+
+        apps = host.current().apps
+        if self.ex.stop.is_set():
+            return
+
+        apps.launch(self.ex.last_opened)
