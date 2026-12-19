@@ -77,17 +77,28 @@ public enum CoreLocator {
             variables.removeValue(forKey: name)
         }
         for prefix in ["FREEFALL_", "CHE_"] {
-            for name in ["BRAIN", "PLANNER", "MODEL", "BASE_URL", "ESCALATION_MODEL"] {
+            for name in ["BRAIN", "PLANNER", "MODEL", "BASE_URL", "ESCALATION_MODEL", "LOOK_MODEL",
+                         "TRACE", "SETTINGS"] {
                 variables.removeValue(forKey: prefix + name)
             }
-            if !["0", "false", "no", "off"].contains(variables[prefix + "CLOUD"]?.lowercased() ?? "") {
-                variables.removeValue(forKey: prefix + "CLOUD")
+            for name in ["CLOUD", "LOOK", "ROUTING", "LATENCY_ROUTING", "LOG", "LESSONS"] {
+                let variable = prefix + name
+                if !isExplicitlyOff(variables[variable]) {
+                    variables.removeValue(forKey: variable)
+                }
             }
         }
         let profile = variables["FREEFALL_ME"] ?? profile(home).path
         variables["FREEFALL_ME"] = profile
         variables["CHE_ME"] = profile
         return variables
+    }
+
+    private static func isExplicitlyOff(_ value: String?) -> Bool {
+        guard let value else { return false }
+
+        let lowered = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return ["0", "false", "no", "off", "default"].contains(lowered)
     }
 
     private static func candidates(_ runtime: URL) -> [Launch] {

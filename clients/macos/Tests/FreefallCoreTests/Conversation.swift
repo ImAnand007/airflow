@@ -17,6 +17,55 @@ import Testing
     #expect(checkout.directory.path == "/new")
 }
 
+@Test func childEnvironmentStripsAmbientOptInsAndAliases() {
+    let inherited = [
+        "FREEFALL_LOOK": "1", "CHE_LOOK": "on",
+        "FREEFALL_ROUTING": "latency", "CHE_ROUTING": " LATENCY ",
+        "FREEFALL_LATENCY_ROUTING": "latency", "CHE_LATENCY_ROUTING": "1",
+        "FREEFALL_LOOK_MODEL": "openrouter/other", "CHE_LOOK_MODEL": "openrouter/other",
+        "FREEFALL_TRACE": "/private/tmp/trace", "CHE_TRACE": "/private/tmp/old-trace",
+        "FREEFALL_LOG": "full", "CHE_LOG": "full",
+        "FREEFALL_LESSONS": "on", "CHE_LESSONS": "1",
+        "FREEFALL_SETTINGS": "/private/tmp/settings.json", "CHE_SETTINGS": "/private/tmp/old.json"
+    ]
+
+    let child = CoreLocator.childEnvironment(inherited, home: URL(filePath: "/home"))
+
+    #expect(inherited.keys.allSatisfy { child[$0] == nil })
+}
+
+@Test func childEnvironmentKeepsExplicitOffsAndCliOverrides() {
+    let inherited = [
+        "FREEFALL_LOOK": "0", "CHE_LOOK": "off",
+        "FREEFALL_ROUTING": "default", "CHE_ROUTING": "0",
+        "FREEFALL_LATENCY_ROUTING": "false", "CHE_LATENCY_ROUTING": "no",
+        "FREEFALL_CLOUD": "0", "CHE_CLOUD": "off",
+        "FREEFALL_LOG": "0", "FREEFALL_LESSONS": "off",
+        "FREEFALL_CORE_DIR": "/repo", "CHE_CORE_PYTHON": "/python",
+        "CHE_SETUP_URL": "https://setup.example.test",
+        "FREEFALL_ME": "/profiles/me.yaml", "KEEP_ME": "yes"
+    ]
+
+    let child = CoreLocator.childEnvironment(inherited, home: URL(filePath: "/home"))
+
+    #expect(child["FREEFALL_LOOK"] == "0")
+    #expect(child["CHE_LOOK"] == "off")
+    #expect(child["FREEFALL_ROUTING"] == "default")
+    #expect(child["CHE_ROUTING"] == "0")
+    #expect(child["FREEFALL_LATENCY_ROUTING"] == "false")
+    #expect(child["CHE_LATENCY_ROUTING"] == "no")
+    #expect(child["FREEFALL_CLOUD"] == "0")
+    #expect(child["CHE_CLOUD"] == "off")
+    #expect(child["FREEFALL_LOG"] == "0")
+    #expect(child["FREEFALL_LESSONS"] == "off")
+    #expect(child["FREEFALL_CORE_DIR"] == "/repo")
+    #expect(child["FREEFALL_CORE_PYTHON"] == "/python")
+    #expect(child["FREEFALL_SETUP_URL"] == "https://setup.example.test")
+    #expect(child["FREEFALL_ME"] == "/profiles/me.yaml")
+    #expect(child["CHE_ME"] == "/profiles/me.yaml")
+    #expect(child["KEEP_ME"] == "yes")
+}
+
 @Test func installationsTakePrecedenceOverCheckout() throws {
     let environment = ["FREEFALL_CORE_DIR": "/repo", "FREEFALL_CORE_PYTHON": "/env/python"]
     let home = URL(filePath: "/home")
