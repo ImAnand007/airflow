@@ -1,13 +1,4 @@
-"""One command from transcript to actions: plan -> execute -> re-read the screen -> plan again.
-
-    session = Session(brain, executor, reader)
-    report = session.handle("abrime notas y escribí hola", "es", t_speech_end=...)
-
-Element ids belong to one snapshot. After an action that can change the window (open_app,
-press, key, open_url) the rest of that reply is dropped and the brain is asked again with
-the new snapshot and what was executed so far. Every event is timestamped and appended to
-logs/session.jsonl; the benchmark reads its numbers from these reports.
-"""
+"""One command from transcript to actions: plan, execute, re-read the screen, plan again."""
 from __future__ import annotations
 
 import inspect
@@ -17,7 +8,7 @@ import time
 from collections.abc import Callable
 from dataclasses import asdict, replace
 
-from . import axtree, dictated, historyprivacy, host, longtask, look as looking, vision
+from . import axtree, dictated, historyprivacy, host, longtask, look as looking, me, vision
 from . import environment
 from . import target as command_target
 from .privatelog import LOG_BACKUPS as LOG_BACKUPS
@@ -47,6 +38,7 @@ SUPERSEDED_LINE = ("skipped", SUPERSEDED)
 STALE_LINE = (STALE, STALE_READ)
 PRIVATE_PAGE_NOTE = "Page text: (this page is private and its content is not available to you; say so to the user)"
 CONTROLS_PAGE_NOTE = "Page text: (its content is not available to you in controls mode; say so to the user)"
+UNMASKED_SECRET_ERROR = "the request carried an unmasked secret"
 
 
 def recognize_lines(encoded: bytes) -> list[tuple[str, list[float]]]:
@@ -175,24 +167,32 @@ class Session:
         first_picture: the picture of that same screen, taken then too (runtime/look.py).
         look: also read the text in the window's pixels (runtime/vision.py), whatever the tree says.
         permit: permit(action) -> bool lifts `forbid` for one action (what it opens was named).
-        max_rounds: how many times the screen may be read and the brain asked (a task across
-        several screens needs more than a single command does).
-        forbid: action verbs the brain may not use for this request (a sentence with no verb we
-        know may press something in the app in front, but it never opens an app or a page).
-        first_plan: a plan already streamed for these words and first_snap (runtime/draft.py); the
-        first round reads it instead of asking the brain."""
+        max_rounds: how many times the screen may be read and the brain asked (a task across screens needs more).
+        forbid: action verbs the brain may not use here (a sentence with no known verb never opens an app or a page).
+        first_plan: a plan already streamed for these words and first_snap (runtime/draft.py); it is the first round."""
+        t_start = time.perf_counter()
+        cloud = bool(getattr(self.brain, "cloud", False))
+        rep = Report(lang=lang, transcript=transcript)
+        if cloud:
+            try:
+                masked, secrets = me.mask_secrets(transcript, lang)
+            except Exception:  # noqa: BLE001  fail closed when masking is unavailable
+                masked, secrets = "", [""]
+            if any(not re.fullmatch(r"\{secret\.\d+\}", value) for value in secrets):
+                rep.transcript, rep.stopped = masked, True
+                rep.note = rep.error = UNMASKED_SECRET_ERROR
+                rep.ms_total = round((time.perf_counter() - t_start) * 1e3, 1)
+                self._write(rep)
+                return rep
         if first_plan is not None and first_snap is None:
             raise ValueError("first_plan needs the snapshot it was planned for")
-        t_start = time.perf_counter()
         t0 = t_start if t0 is None else t0
-        rep = Report(lang=lang, transcript=transcript)
         request = AnswerRequest(transcript, lang)
         read_results: list[str] = []
         requested_evidence = False
         history = list(history or [])
         previous = None                    # (verb, what it touched, text) of the last action run here
         notes: list[str] = []              # what the brain asked to know: the text of a page, what a copy took
-        cloud = bool(getattr(self.brain, "cloud", False))
         takes_notes = "notes" in inspect.signature(self.brain.plan).parameters
         conversation = self._conversation(cloud)
         pending_plan = first_plan

@@ -85,6 +85,30 @@ fast:
   # before any brain sees it (runtime/me.py).
   secret_words: [contraseña, clave, password, pin]
   secret_particles: [es]
+  # Dedicated vocabulary for runtime/spoken_secrets.py: credential terms and the words around
+  # them. secret_words stays unchanged for callers that only read single words.
+  secret_terms: [contraseña, clave, password, passphrase, pin, token, "frase de contraseña",
+                 "código de seguridad"]
+  secret_owners: [mi, mis, tu, tus, su, sus, el, la, los, las, un, una]
+  secret_for_words: [para, de, del]
+  secret_value_breaks: [y, e, o, pero, luego, después, entonces, que, cual, cuales, quien,
+                        quienes, donde, cuando, como, cuanto, cuanta, cuantos, cuantas,
+                        este, esta, esto, ese, esa, eso, aqui, aca, alli, alla]
+  # Words that describe a credential or its settings instead of giving its value.
+  secret_nonvalues: [configuración, ajustes, preferencias, gestor, mañana, hoy, ahora, luego,
+                     otra, vez, por, favor]
+  # Frases donde un término ambiguo de credencial es una palabra común ("conceptos clave"), no
+  # un anuncio. Los valores explícitos ("clave es...", "clave 1234", "la clave de acceso es...")
+  # se siguen enmascarando.
+  secret_context_phrases:
+    clave: [concepto clave, conceptos clave, número clave, números clave, punto clave,
+            puntos clave, palabra clave, palabras clave, idea clave, ideas clave,
+            dato clave, datos clave, factor clave, factores clave, aspecto clave,
+            aspectos clave, elemento clave, elementos clave, paso clave, pasos clave,
+            tema clave, temas clave, resultado clave, resultados clave, cifra clave,
+            cifras clave, pieza clave, papel clave, herramienta clave, requisito clave,
+            característica clave, ventaja clave, beneficio clave, objetivo clave,
+            por clave de, es clave, resulta clave, parece clave, fue clave, era clave]
   # One short sentence per verb, for what the client shows while the step runs.
   action_descriptions:
     open_app: "Abriendo {name}"
@@ -194,7 +218,7 @@ fast:
             "creá una nota que diga {text}", "crear una nota que diga {text}", "nueva nota que diga {text}", "anotá {text}", "anotame {text}", "anotar {text}",
             "tomá nota de {text}", "escribí una nota {text}", "escribir una nota {text}", "creá una nota {text}", "nueva nota {text}"]
       do: ['open_app "Notes"', "key cmd+n", 'type "{text}"']
-    # The last thing che remembered or did from memory was wrong: it is forgotten, and the next
+    # The last thing Freefall remembered or did from memory was wrong: it is forgotten, and the next
     # time it is planned again.
     - say: ["eso estuvo mal", "eso está mal", "no era eso", "eso no era", "ahí no era", "olvidá eso", "olvidate de eso", "no lo recuerdes", "no era ahí"]
       do: ["@forget", 'answer "Listo, lo olvidé. La próxima vez lo busco de nuevo."']
@@ -372,7 +396,7 @@ fast:
               un tramo, un trecho, un bloque, una pantalla, una página, un montón, un poco más,
               un toque más, más]
   # Short replies with no model (runtime/marks.py): when the whole request is one of these phrases,
-  # che answers with a note on screen and nobody else is asked. {time}, {date} and {weekday} are
+  # Freefall answers with a note on screen and nobody else is asked. {time}, {date} and {weekday} are
   # filled from this Mac's clock, in this language.
   replies:
     - say: ["hola cómo estás", "cómo estás", "hola qué tal", "hola cómo andás", "cómo andás"]
@@ -429,7 +453,7 @@ fast:
     date: "{day} de {month}"
   weekdays: [lunes, martes, miércoles, jueves, viernes, sábado, domingo]
   months: [enero, febrero, marzo, abril, mayo, junio, julio, agosto, septiembre, octubre, noviembre, diciembre]
-  # Take off the screen everything che drew or noted.
+  # Take off the screen everything Freefall drew or noted.
   erase_words: ["borrá los dibujos", "borra los dibujos", "borrar los dibujos", "borre los dibujos",
                 "borrá el dibujo", "borra el dibujo", "borrar el dibujo", "borre el dibujo",
                 "borrá las marcas", "borra las marcas", "borrar las marcas", "borre las marcas",
