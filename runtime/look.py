@@ -153,8 +153,12 @@ def _part_of_a_pillow_image(whole, window_frame: list, shown: Element):
     scale = whole.width / window_frame[2]
     x, y, width, height = shown.frame
     left, top = (x - window_frame[0]) * scale, (y - window_frame[1]) * scale
-    part = whole.crop((round(left), round(top), round(left + width * scale), round(top + height * scale)))
-    part = part.resize((round(width), round(height)), Image.LANCZOS)
+    crop_box = (round(left), round(top), round(left + width * scale), round(top + height * scale))
+    size = (round(width), round(height))
+    if getattr(whole, "height", None) is not None and crop_box == (0, 0, whole.width, whole.height):
+        part = whole.resize(size, Image.LANCZOS, box=crop_box)
+    else:
+        part = whole.crop(crop_box).resize(size, Image.LANCZOS)
     return part if part.mode == "RGB" else part.convert("RGB")
 
 
