@@ -1,0 +1,135 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import threading
+from dataclasses import dataclass
+
+from .actions import Action
+from .axtree import Element, Snapshot
+
+
+@dataclass(frozen=True)
+class Risk:
+    kind: str
+    what: str
+    ask: str = ""
+    app: str = ""
+
+
+@dataclass(frozen=True)
+class Approval:
+    fingerprint: str
+    kind: str
+
+
+class Consent:
+    def __init__(self) -> None:
+        self._pending: Approval | None = None
+        self._lock = threading.Lock()
+
+    def clear(self) -> None:
+        """Discard any unspent approval."""
+        with self._lock:
+            self._pending = None
+
+    def grant(self, fingerprint: str, kind: str) -> None:
+        """Replace the pending approval with this exact one."""
+        with self._lock:
+            self._pending = Approval(fingerprint, kind)
+
+    def consume(self, fingerprint: str, kind: str) -> bool:
+        """Spend a matching approval once and invalidate every mismatch."""
+        with self._lock:
+            approval, self._pending = self._pending, None
+
+        return approval == Approval(fingerprint, kind)
+
+    def pending(self) -> Approval | None:
+        """Return the current approval if one is pending."""
+        with self._lock:
+            return self._pending
+
+
+def _element_state(element: Element | None) -> tuple[object, ...]:
+    if element is None:
+        return ()
+
+    frame = tuple(round(float(coordinate), 2) for coordinate in element.frame or ())
+    return (
+        element.id, element.role, element.kind, element.label, element.subrole, element.enabled,
+        element.secure, element.focused, element.in_web, element.region, element.offscreen, frame,
+        element.selected, element.href, element.seen,
+    )
+
+
+def _window(snapshot: Snapshot) -> tuple[object, ...]:
+    application = snapshot.app
+    return (
+        application.get("name"), application.get("bundle_id"), application.get("pid"),
+        snapshot.window, snapshot.dialog, snapshot.scope, snapshot.context_menu,
+    )
+
+
+def selected_rows(snapshot: Snapshot) -> list[Element]:
+    """Find selected objects, excluding active tabs and checked controls."""
+    return [element for element in snapshot.elements if element.selected and element.kind in {"row", "cell"}]
+
+
+def _same_elements(before: list[Element], after: list[Element]) -> bool:
+    if len(before) != len(after):
+        return False
+
+    return all(
+        old.handle is not None and old.handle == new.handle and _element_state(old) == _element_state(new)
+        for old, new in zip(before, after, strict=True)
+    )
+
+
+def selection_matches(original: Snapshot, current: Snapshot) -> bool:
+    """Compare selected objects across reads, including a previously empty selection."""
+    return _same_elements(selected_rows(original), selected_rows(current))
+
+
+def focus_matches(original: Snapshot, current: Snapshot) -> bool:
+    """Require the same focused controls when a line depends on keyboard focus."""
+    before = [element for element in original.elements if element.focused]
+    after = [element for element in current.elements if element.focused]
+
+    return _same_elements(before, after)
+
+
+def deletion_state_matches(original: Snapshot, current: Snapshot) -> bool:
+    """Check live identity as well as selection before delivering a destructive key."""
+    if not original.app.get("pid") or _window(original) != _window(current) or original.binding != current.binding:
+        return False
+
+    if not any(element.focused for element in original.elements) and not selected_rows(original):
+        return False
+
+    return selection_matches(original, current) and focus_matches(original, current)
+
+
+def _identity(element: Element | None) -> tuple[object, ...]:
+    if element is None:
+        return ()
+
+    return id(element.handle), _element_state(element)
+
+
+def _binding(action: Action, snapshot: Snapshot) -> tuple[object, ...]:
+    target = snapshot.get(action.target) if action.target is not None else None
+    destination = snapshot.get(action.target2) if action.target2 is not None else None
+    focus = tuple(_identity(element) for element in snapshot.elements if element.focused)
+    selection = tuple(_identity(element) for element in selected_rows(snapshot))
+
+    return _window(snapshot), id(snapshot.binding), _identity(target), _identity(destination), focus, selection
+
+
+def action_fingerprint(action: Action, snap: Snapshot | None, risk: Risk) -> str:
+    """Bind one confirmation to the actual action, window, focus and selection."""
+    binding = _binding(action, snap) if snap is not None else ()
+    payload = (action.line(), risk.kind, risk.what, risk.ask, binding)
+    encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()

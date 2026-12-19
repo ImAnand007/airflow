@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>local menu fixture</title>
+<style>
+  body { margin: 32px; font: 18px Helvetica, Arial, sans-serif; color: #111111; background: #ffffff; }
+  h1 { font-size: 28px; }
+  #menubar { display: flex; gap: 12px; align-items: flex-start; margin-top: 24px; }
+  .menu { min-width: 180px; }
+  .title, .items button { display: block; width: 180px; padding: 12px; font: inherit; text-align: left; }
+  .title { background: #e8e8e8; border: 2px solid #777777; cursor: pointer; }
+  .title[aria-expanded="true"] { background: #2f6feb; border-color: #2f6feb; color: #ffffff; }
+  .items { margin-top: 4px; border: 2px solid #777777; background: #ffffff; }
+  .items button { border: 0; border-bottom: 1px solid #dddddd; background: #ffffff; cursor: pointer; }
+  .items button:last-child { border-bottom: 0; }
+  .items button:hover { background: #f0f4ff; }
+  #status { display: block; margin-top: 28px; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>Menu fixture</h1>
+<p>Open a menu, then choose an item.</p>
+<div id="menubar" role="menubar"></div>
+<output id="status">Chosen: none</output>
+<script>
+(function () {
+  "use strict";
+
+  var menus = [
+    { title: "File", items: ["New", "Open", "Close"] },
+    { title: "View", items: ["Zoom in", "Zoom out", "Reset"] }
+  ];
+  var bar = document.getElementById("menubar");
+  var status = document.getElementById("status");
+  var random = makeRandom(readSeed());
+
+  function readSeed() {
+    var found = /[?&]seed=(-?\d+)/.exec(window.location.search);
+    return found ? Math.abs(parseInt(found[1], 10)) : 1;
+  }
+
+  function scramble(number) {
+    var mixed = number >>> 0;
+    mixed = Math.imul(mixed ^ (mixed >>> 16), 0x7feb352d);
+    mixed = Math.imul(mixed ^ (mixed >>> 15), 0x846ca68b);
+    return (mixed ^ (mixed >>> 16)) >>> 0;
+  }
+
+  function makeRandom(start) {
+    var state = scramble(start) % 2147483646 + 1;
+    return function () {
+      state = state * 16807 % 2147483647;
+      return (state - 1) / 2147483646;
+    };
+  }
+
+  function shuffle(items) {
+    for (var index = items.length - 1; index > 0; index--) {
+      var other = Math.floor(random() * (index + 1));
+      var value = items[index];
+      items[index] = items[other];
+      items[other] = value;
+    }
+    return items;
+  }
+
+  function report(hash) {
+    window.history.replaceState(null, "", "#" + hash);
+    document.title = hash;
+  }
+
+  function closeAll() {
+    bar.querySelectorAll(".title").forEach(function (button) {
+      button.setAttribute("aria-expanded", "false");
+    });
+    bar.querySelectorAll(".items").forEach(function (list) {
+      list.hidden = true;
+    });
+  }
+
+  function toggle(title, items) {
+    var wasOpen = !items.hidden;
+    closeAll();
+    if (wasOpen) {
+      return;
+    }
+    title.setAttribute("aria-expanded", "true");
+    items.hidden = false;
+  }
+
+  function addMenu(menu) {
+    var group = document.createElement("div");
+    group.className = "menu";
+    var title = document.createElement("button");
+    title.type = "button";
+    title.className = "title";
+    title.textContent = menu.title;
+    title.setAttribute("aria-haspopup", "true");
+    title.setAttribute("aria-expanded", "false");
+    var items = document.createElement("div");
+    items.className = "items";
+    items.setAttribute("role", "menu");
+    items.hidden = true;
+
+    shuffle(menu.items.slice()).forEach(function (label) {
+      var item = document.createElement("button");
+      item.type = "button";
+      item.setAttribute("role", "menuitem");
+      item.textContent = label;
+      item.addEventListener("click", function () {
+        closeAll();
+        status.textContent = "Chosen: " + label;
+        report("menu=" + encodeURIComponent(menu.title) + "&chose=" + encodeURIComponent(label));
+      });
+      items.appendChild(item);
+    });
+
+    title.addEventListener("click", function () {
+      toggle(title, items);
+    });
+    group.appendChild(title);
+    group.appendChild(items);
+    bar.appendChild(group);
+  }
+
+  shuffle(menus.slice()).forEach(addMenu);
+  report("menu=none&chose=none");
+})();
+</script>
+</body>
+</html>

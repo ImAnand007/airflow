@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>sight icons</title>
+<style>
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #ffffff; }
+canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="board"></canvas>
+<script>
+(function () {
+  "use strict";
+
+  var canvas = document.getElementById("board");
+  var pen = canvas.getContext("2d");
+  var names = ["circle", "triangle", "square", "star", "cross"];
+  var colours = ["#e02b2b", "#2e9e5b", "#2f6feb", "#e8c81a", "#111111"];
+  var shapes = [];
+  var seed = readSeed();
+
+  function readSeed() {
+    var found = /[?&]seed=(-?\d+)/.exec(window.location.search);
+    return found ? Math.abs(parseInt(found[1], 10)) : 1;
+  }
+
+  function scramble(number) {
+    var mixed = number >>> 0;
+    mixed = Math.imul(mixed ^ (mixed >>> 16), 0x7feb352d);
+    mixed = Math.imul(mixed ^ (mixed >>> 15), 0x846ca68b);
+    return (mixed ^ (mixed >>> 16)) >>> 0;
+  }
+
+  function makeRandom(start) {
+    // Scrambled first: unscrambled, neighbouring seeds give almost the same first draws.
+    var state = scramble(start) % 2147483646 + 1;
+    return function () {
+      state = state * 16807 % 2147483647;
+      return (state - 1) / 2147483646;
+    };
+  }
+
+  function fit() {
+    canvas.width = Math.max(window.innerWidth, 1000);
+    canvas.height = Math.max(window.innerHeight, 600);
+    layout();
+  }
+
+  function layout() {
+    var step = Math.min(220, Math.floor(canvas.width / names.length));
+    var left = Math.round((canvas.width - step * names.length) / 2);
+    var random = makeRandom(seed);
+    var middle = Math.round(canvas.height / 2 + (random() - 0.5) * 160);
+    shapes = [];
+    for (var i = 0; i < names.length; i++) {
+      shapes.push({
+        name: names[i],
+        colour: colours[i],
+        x: left + step * i + Math.round(step / 2),
+        y: middle,
+        size: Math.round(step * 0.36)
+      });
+    }
+  }
+
+  function trianglePoints(shape) {
+    return [
+      { x: shape.x, y: shape.y - shape.size * 1.1 },
+      { x: shape.x - shape.size, y: shape.y + shape.size * 0.9 },
+      { x: shape.x + shape.size, y: shape.y + shape.size * 0.9 }
+    ];
+  }
+
+  function drawStar(shape) {
+    var outer = shape.size * 1.15;
+    var inner = shape.size * 0.5;
+    pen.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var radius = i % 2 === 0 ? outer : inner;
+      var angle = -Math.PI / 2 + i * Math.PI / 5;
+      var x = shape.x + Math.cos(angle) * radius;
+      var y = shape.y + Math.sin(angle) * radius;
+      if (i === 0) {
+        pen.moveTo(x, y);
+      } else {
+        pen.lineTo(x, y);
+      }
+    }
+    pen.closePath();
+    pen.fill();
+  }
+
+  function drawCross(shape) {
+    var arm = shape.size * 0.55;
+    var reach = shape.size * 1.1;
+    pen.fillRect(shape.x - reach, shape.y - arm / 2, reach * 2, arm);
+    pen.fillRect(shape.x - arm / 2, shape.y - reach, arm, reach * 2);
+  }
+
+  function draw() {
+    pen.fillStyle = "#ffffff";
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    for (var i = 0; i < shapes.length; i++) {
+      var shape = shapes[i];
+      pen.fillStyle = shape.colour;
+      pen.beginPath();
+      if (shape.name === "circle") {
+        pen.arc(shape.x, shape.y, shape.size, 0, Math.PI * 2);
+      } else if (shape.name === "triangle") {
+        var points = trianglePoints(shape);
+        pen.moveTo(points[0].x, points[0].y);
+        pen.lineTo(points[1].x, points[1].y);
+        pen.lineTo(points[2].x, points[2].y);
+        pen.closePath();
+      } else if (shape.name === "square") {
+        pen.rect(shape.x - shape.size * 0.8, shape.y - shape.size * 0.8, shape.size * 1.6, shape.size * 1.6);
+      }
+      if (shape.name === "star") {
+        drawStar(shape);
+      } else if (shape.name === "cross") {
+        drawCross(shape);
+      } else {
+        pen.fill();
+      }
+    }
+  }
+
+  function inTriangle(shape, x, y) {
+    var points = trianglePoints(shape);
+    var a = points[0];
+    var b = points[1];
+    var c = points[2];
+    var d1 = (x - c.x) * (a.y - c.y) - (a.x - c.x) * (y - c.y);
+    var d2 = (x - a.x) * (b.y - a.y) - (b.x - a.x) * (y - a.y);
+    var d3 = (x - b.x) * (c.y - b.y) - (c.x - b.x) * (y - b.y);
+    var hasNegative = d1 < 0 || d2 < 0 || d3 < 0;
+    var hasPositive = d1 > 0 || d2 > 0 || d3 > 0;
+    return !(hasNegative && hasPositive);
+  }
+
+  function hits(shape, x, y) {
+    var dx = x - shape.x;
+    var dy = y - shape.y;
+    var reach = shape.size * 1.1;
+    if (shape.name === "circle") {
+      return dx * dx + dy * dy <= shape.size * shape.size;
+    }
+    if (shape.name === "triangle") {
+      return inTriangle(shape, x, y);
+    }
+    if (shape.name === "square") {
+      var half = shape.size * 0.8;
+      return dx >= -half && dx <= half && dy >= -half && dy <= half;
+    }
+    if (shape.name === "star") {
+      return dx * dx + dy * dy <= (shape.size * 1.15) * (shape.size * 1.15);
+    }
+    return dx >= -reach && dx <= reach && dy >= -reach && dy <= reach;
+  }
+
+  function shapeAt(x, y) {
+    for (var i = 0; i < shapes.length; i++) {
+      if (hits(shapes[i], x, y)) {
+        return shapes[i].name;
+      }
+    }
+    return null;
+  }
+
+  function place(event) {
+    var rect = canvas.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  }
+
+  function report(hash) {
+    window.history.replaceState(null, "", "#" + hash);
+    document.title = hash;
+  }
+
+  canvas.addEventListener("mousedown", function (event) {
+    var where = place(event);
+    var hit = shapeAt(where.x, where.y);
+    report(hit ? "clicked=" + hit : "clicked=nothing");
+  });
+
+  window.addEventListener("resize", fit);
+
+  fit();
+
+  function frame() {
+    draw();
+    window.requestAnimationFrame(frame);
+  }
+
+  frame();
+})();
+</script>
+</body>
+</html>

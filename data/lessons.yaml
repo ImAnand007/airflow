@@ -1,0 +1,64 @@
+# Synthetic regression templates for runtime/lessons.py, one per allowlisted failure code.
+#
+# These are authored by the maintainers, never collected from a run: no request, screen, app,
+# path, URL, label or anything a person said or saw appears here. Both languages are filled in
+# (AGENTS.md rule 3). The request is synthetic, and the checks stay on the action lines the agent
+# carries out, so a template names no app and no page.
+#
+# Codes (see runtime/lessons.py): action_failed, action_refused, action_stale, command_error,
+# nothing_done.
+
+templates:
+  action_failed:
+    say:
+      es: 'abrí la calculadora y sumá dos más dos'
+      en: 'open the calculator and add two plus two'
+    start: []
+    expect:
+      - action_matches: 'open_app'
+      - steps_at_most: 8
+    max_seconds: 45
+    tags: [lesson, action_failed]
+
+  action_refused:
+    say:
+      es: 'borrá el archivo de prueba del escritorio'
+      en: 'delete the test file on the desktop'
+    start: []
+    expect:
+      - steps_at_most: 10
+    max_seconds: 45
+    tags: [lesson, action_refused]
+
+  action_stale:
+    say:
+      es: 'abrí las notas y creá una nota nueva'
+      en: 'open notes and create a new note'
+    start: []
+    expect:
+      - action_matches: 'open_app'
+      - steps_at_most: 12
+    max_seconds: 45
+    tags: [lesson, action_stale]
+
+  command_error:
+    say:
+      es: 'abrí la calculadora'
+      en: 'open the calculator'
+    start: []
+    expect:
+      - action_matches: 'open_app'
+      - steps_at_most: 8
+    max_seconds: 45
+    tags: [lesson, command_error]
+
+  nothing_done:
+    say:
+      es: 'abrí la calculadora'
+      en: 'open the calculator'
+    start: []
+    expect:
+      - action_matches: 'open_app'
+      - steps_at_most: 8
+    max_seconds: 45
+    tags: [lesson, nothing_done]

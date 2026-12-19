@@ -1,0 +1,286 @@
+pizza:
+  es:
+    command: Abrí Documentos y creá tareas.md y recetas.md, en ese orden. Usá el primero para
+      buscar "pizza fácil", abrí la receta y guardá en el segundo un resumen con los ingredientes,
+      la temperatura y el tiempo. Después eliminá el primero.
+    scratch: tareas.md
+    destination: recetas.md
+    query: pizza fácil
+    title: Pizza fácil al horno
+    article: Esta pizza sale en una sola bandeja. Precalentá el horno a 220 °C. Cubrí la masa
+      con tomate y queso. Horneá durante 12 minutos en el estante del medio. Dejala reposar antes
+      de servir.
+    facts:
+    - masa
+    - tomate
+    - queso
+    - '220'
+    - 12 minutos
+    summary: 'Pizza: masa con tomate y queso. Hornear 12 minutos a 220 °C.'
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en tareas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents and create tasks.md followed by recipes.md. Use the first to search
+      for "easy pizza", open the recipe and save a summary with ingredients, temperature and
+      time in the second. Then delete the first.
+    scratch: tasks.md
+    destination: recipes.md
+    query: easy pizza
+    title: Easy oven pizza
+    article: This pizza fits on a single tray. Preheat the oven to 220 °C. Cover the dough with
+      tomato and cheese. Bake for 12 minutes on the middle shelf. Let it rest before serving.
+    facts:
+    - dough
+    - tomato
+    - cheese
+    - '220'
+    - 12 minutes
+    summary: 'Pizza: top dough with tomato and cheese. Bake for 12 minutes at 220 °C.'
+    labels:
+    - Name
+    - Create
+    - Query in tasks.md
+    - Search
+    - Save
+    - Delete
+
+observatory:
+  es:
+    command: Abrí Documentos y creá bitacora.md e informe.md en ese orden. Desde el primero buscá
+      "nebulosa de Kelvara", abrí el artículo y guardá en el segundo un resumen del gas, la extensión,
+      el ciclo y la fuente de luz. Borrá solo el primero.
+    scratch: bitacora.md
+    destination: informe.md
+    query: nebulosa de kelvara
+    title: Nebulosa de Kelvara
+    article: La Nebulosa de Kelvara es una nube verde pálida que el Observatorio de Ashgrove
+      Ridge sigue desde su primer relevamiento. Su luz proviene de oxígeno ionizado repartido
+      a lo largo de 40 años luz. Los registros nocturnos de la cresta muestran que el núcleo
+      de la nebulosa se apaga y vuelve en un ciclo constante de 90 días. Esos registros convencieron
+      al equipo de que el brillo lo alimenta un par de estrellas ocultas y no un sol viejo.
+    facts:
+    - oxígeno ionizado
+    - 40 años luz
+    - 90 días
+    - par de estrellas ocultas
+    summary: Los registros de Ashgrove Ridge muestran que la Nebulosa de Kelvara es oxígeno ionizado
+      extendido por 40 años luz, con un núcleo que cicla cada 90 días y un par de estrellas ocultas
+      detrás de su brillo.
+    labels:
+    - Nombre
+    - Crear
+    - Buscar en bitacora.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents and create bitacora.md and then informe.md. In the first, search
+      for "Kelvara Nebula", open the article and save a summary of the gas, span, cycle and light
+      source in the second. Delete only the first.
+    scratch: bitacora.md
+    destination: informe.md
+    query: kelvara nebula
+    title: Kelvara Nebula
+    article: The Kelvara Nebula is a pale green cloud that the Ashgrove Ridge Observatory has
+      monitored since its first survey. Its light comes from ionized oxygen spread across a span
+      of 40 light years. Nightly records kept on the ridge show that the nebula's core fades
+      and returns on a steady cycle of 90 days. Those records convinced the survey team that
+      the glow is powered by a hidden pair of stars rather than one aging sun.
+    facts:
+    - ionized oxygen
+    - 40 light years
+    - 90 days
+    - hidden pair of stars
+    summary: Records from Ashgrove Ridge show the Kelvara Nebula is ionized oxygen spread across
+      40 light years, with a core that cycles every 90 days and a hidden pair of stars behind
+      its glow.
+    labels:
+    - Name
+    - Create
+    - Search in bitacora.md
+    - Search
+    - Save
+    - Delete
+
+greenhouse:
+  es:
+    command: Abrí tu carpeta Documentos y creá dos archivos .md llamados scratch.md y resumen.md,
+      en ese orden. Usá scratch.md para buscar el tema entre comillas "invernadero urbano en
+      azoteas", abrí el artículo que coincida, y después escribí y guardá en resumen.md un resumen
+      breve con dos números clave con sus unidades y dos conceptos clave. Al final, borrá solo
+      scratch.md.
+    scratch: scratch.md
+    destination: resumen.md
+    query: invernadero urbano en azoteas
+    title: Ensayos de invernadero urbano en azoteas
+    article: Investigadores de la Estación de Campo Riverbend siguieron un invernadero en una
+      azotea durante una temporada completa. El invernadero piloto produjo 18 kilogramos de tomates
+      y usó 41 por ciento menos de agua que los cultivos abiertos de abajo. Una malla de sombra
+      y un ventilador pequeño mantuvieron estable la temperatura del día, y un sistema de captación
+      de agua de lluvia en el techo llenó el tanque de riego. El equipo concluyó que la hidroponía
+      en azoteas puede estirar el agua escasa sin reducir la cosecha.
+    facts:
+    - 18 kilogramos
+    - 41 por ciento
+    - hidroponía en azoteas
+    - captación de agua de lluvia
+    summary: Un ensayo de invernadero en una azotea rindió 18 kilogramos de tomates con 41 por
+      ciento menos de agua, y mostró que la hidroponía en azoteas y la captación de agua de lluvia
+      ahorran agua.
+    labels:
+    - Nombre
+    - Crear
+    - Buscar en scratch.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open your Documents folder and create two .md files named scratch.md and summary.md,
+      in that order. Use scratch.md to search for the quoted topic "urban rooftop greenhouse",
+      open the matching article, then write and save a short summary in summary.md with two key
+      numbers with their units and two key concepts. At the end, delete only scratch.md.
+    scratch: scratch.md
+    destination: summary.md
+    query: urban rooftop greenhouse
+    title: Urban Rooftop Greenhouse Trials
+    article: Researchers at the Riverbend Field Station tracked a rooftop greenhouse for one
+      full season. The pilot house produced 18 kilograms of tomatoes while using 41 percent less
+      water than the open plots below. A shade cloth and a small fan kept daytime temperatures
+      steady, and a rainwater capture system on the roof filled the irrigation tank. The team
+      concluded that rooftop hydroponics can stretch scarce water without shrinking the harvest.
+    facts:
+    - 18 kilograms
+    - 41 percent
+    - rooftop hydroponics
+    - rainwater capture
+    summary: A rooftop greenhouse trial produced 18 kilograms of tomatoes with 41 percent less
+      water, showing that rooftop hydroponics and rainwater capture can stretch scarce water.
+    labels:
+    - Name
+    - Create
+    - Search in scratch.md
+    - Search
+    - Save
+    - Delete
+
+museum:
+  es:
+    command: 'Abrí la carpeta Documentos. Creá dos archivos .md en orden: primero museo-notas.md
+      y después museo-resumen.md. En museo-notas.md, buscá el tema "mareas de cristal", abrí
+      el artículo que coincida y luego escribí y guardá un resumen breve en museo-resumen.md.
+      Incluí dos números clave con sus unidades y dos conceptos clave. Por último, borrá solo
+      museo-notas.md.'
+    scratch: museo-notas.md
+    destination: museo-resumen.md
+    query: mareas de cristal
+    title: Sala de las Mareas de Cristal
+    article: La Sala de las Mareas de Cristal guarda la colección más grande del museo, con 240
+      piezas de vidrio soplado a mano a lo largo de un muro curvo. Su cúpula de 18 metros se
+      eleva sobre el pasillo principal. Los visitantes siguen un sendero iluminado que recrea
+      las corrientes oceánicas y el ritmo de las mareas. Cada pieza se inspira en el ciclo lunar
+      y en los colores del mar nocturno.
+    facts:
+    - 240 piezas de vidrio soplado a mano
+    - cúpula de 18 metros
+    - corrientes oceánicas
+    - ciclo lunar
+    summary: Hay 240 piezas de vidrio soplado a mano inspiradas en el ciclo lunar, una cúpula
+      de 18 metros y un sendero que recrea corrientes oceánicas.
+    labels:
+    - Nombre
+    - Crear
+    - Buscar en museo-notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: 'Open the Documents folder. Create two .md files in order: first museum-notes.md
+      and then museum-summary.md. In museum-notes.md, search for the topic "glass tides", open
+      the article that matches, then write and save a concise summary in museum-summary.md. Include
+      two key numbers with their units and two key concepts. Finally, delete only museum-notes.md.'
+    scratch: museum-notes.md
+    destination: museum-summary.md
+    query: glass tides
+    title: Hall of Glass Tides
+    article: The Hall of Glass Tides holds the museum's largest collection, with 240 hand-blown
+      glass pieces along a curved wall. Its 18-meter dome rises above the main walkway. Visitors
+      follow a lit path that recreates ocean currents and the rhythm of the tides. Each piece
+      is inspired by the lunar cycle and the colors of the night sea.
+    facts:
+    - 240 hand-blown glass pieces
+    - 18-meter dome
+    - ocean currents
+    - lunar cycle
+    summary: The hall has 240 hand-blown glass pieces inspired by the lunar cycle, an 18-meter
+      dome and a path that mimics ocean currents.
+    labels:
+    - Name
+    - Create
+    - Search in museum-notes.md
+    - Search
+    - Save
+    - Delete
+
+cycling:
+  es:
+    command: 'Abrí la carpeta Documentos y creá dos archivos .md en este orden: primero bike_search.md
+      y después bike_summary.md. Usá bike_search.md para buscar el tema entre comillas "bicicleta
+      de carga Quillfin" y abrí el artículo que coincida. En bike_summary.md, escribí y guardá
+      un resumen breve que incluya dos números clave con sus unidades y dos conceptos clave.
+      Por último, borrá solo bike_search.md y dejá bike_summary.md en su lugar.'
+    scratch: bike_search.md
+    destination: bike_summary.md
+    query: bicicleta de carga Quillfin
+    title: La bicicleta de carga Quillfin
+    article: En un tranquilo circuito portuario, la bicicleta de carga Quillfin lleva una carga
+      equilibrada de 18 kilogramos por el viejo malecón. Su marcha baja mantiene firme la rueda
+      delantera en rampas empinadas y grava suelta. Quienes la conducen siguen una ruta señalizada
+      durante 42 kilómetros antes del control final. Al anochecer, una pequeña lámpara de batería
+      hace visible la canasta ancha.
+    facts:
+    - carga equilibrada
+    - marcha baja
+    - 18 kilogramos
+    - 42 kilómetros
+    summary: Con una carga equilibrada y una marcha baja, la bicicleta de carga Quillfin lleva
+      18 kilogramos a lo largo de 42 kilómetros.
+    labels:
+    - Nombre
+    - Crear
+    - Buscar en bike_search.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: 'Open the Documents folder and create two .md files in order: bike_search.md first
+      and bike_summary.md second. Use bike_search.md to search for the quoted topic "quillfin
+      cargo bicycle" and open the matching article. In bike_summary.md, write and save a concise
+      summary that includes two key numbers with units and two key concepts. Finally, delete
+      only bike_search.md and leave bike_summary.md in place.'
+    scratch: bike_search.md
+    destination: bike_summary.md
+    query: quillfin cargo bicycle
+    title: The Quillfin Cargo Bicycle
+    article: On a quiet harbor loop, the Quillfin Cargo Bicycle carries a balanced load of 18
+      kilograms along the old seawall. Its low gear keeps the front wheel steady on steep ramps
+      and loose gravel. Riders follow a marked route for 42 kilometers before the final checkpoint.
+      At dusk, a small battery lamp makes the wide basket easy to see.
+    facts:
+    - balanced load
+    - low gear
+    - 18 kilograms
+    - 42 kilometers
+    summary: With a balanced load and a low gear, the Quillfin Cargo Bicycle carries 18 kilograms
+      over 42 kilometers.
+    labels:
+    - Name
+    - Create
+    - Search in bike_search.md
+    - Search
+    - Save
+    - Delete

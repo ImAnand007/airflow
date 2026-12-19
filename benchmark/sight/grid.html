@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>sight grid</title>
+<style>
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #ffffff; }
+canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="board"></canvas>
+<script>
+(function () {
+  "use strict";
+
+  var canvas = document.getElementById("board");
+  var pen = canvas.getContext("2d");
+  var side = 4;
+  var tileSize = 110;
+  var gap = 14;
+  var paints = { red: "#e02b2b", green: "#2e9e5b", blue: "#2f6feb", grey: "#d8d8d8" };
+  var tinted = ["red", "green", "blue"];
+  var tintedShare = 0.3;
+  var tiles = [];
+  var seed = readSeed();
+  var random = makeRandom(seed);
+  var shiftX = random() - 0.5;
+  var shiftY = random() - 0.5;
+  var numbers = shuffle(range(1, side * side));
+  var colours = pickColours(side * side);
+
+  function readSeed() {
+    var found = /[?&]seed=(-?\d+)/.exec(window.location.search);
+    return found ? Math.abs(parseInt(found[1], 10)) : 1;
+  }
+
+  function scramble(number) {
+    var mixed = number >>> 0;
+    mixed = Math.imul(mixed ^ (mixed >>> 16), 0x7feb352d);
+    mixed = Math.imul(mixed ^ (mixed >>> 15), 0x846ca68b);
+    return (mixed ^ (mixed >>> 16)) >>> 0;
+  }
+
+  function makeRandom(start) {
+    // Scrambled first: unscrambled, neighbouring seeds give almost the same first draws.
+    var state = scramble(start) % 2147483646 + 1;
+    return function () {
+      state = state * 16807 % 2147483647;
+      return (state - 1) / 2147483646;
+    };
+  }
+
+  function range(first, last) {
+    var all = [];
+    for (var n = first; n <= last; n++) {
+      all.push(n);
+    }
+    return all;
+  }
+
+  function shuffle(items) {
+    var copy = items.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(random() * (i + 1));
+      var kept = copy[i];
+      copy[i] = copy[j];
+      copy[j] = kept;
+    }
+    return copy;
+  }
+
+  function pickColours(count) {
+    var picked = [];
+    for (var i = 0; i < count; i++) {
+      var tintedTile = random() < tintedShare;
+      var which = tinted[Math.floor(random() * tinted.length)];
+      picked.push(tintedTile ? which : "grey");
+    }
+    return picked;
+  }
+
+  function fit() {
+    canvas.width = Math.max(window.innerWidth, 1000);
+    canvas.height = Math.max(window.innerHeight, 600);
+    layout();
+  }
+
+  function layout() {
+    var total = side * tileSize + (side - 1) * gap;
+    var left = Math.round((canvas.width - total) / 2 + shiftX * 300);
+    var top = Math.round((canvas.height - total) / 2 + shiftY * 80);
+    tiles = [];
+    for (var i = 0; i < side * side; i++) {
+      tiles.push({
+        number: numbers[i],
+        colour: colours[i],
+        x: left + (i % side) * (tileSize + gap),
+        y: top + Math.floor(i / side) * (tileSize + gap),
+        w: tileSize,
+        h: tileSize
+      });
+    }
+  }
+
+  function draw() {
+    pen.fillStyle = "#ffffff";
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.textAlign = "center";
+    pen.textBaseline = "middle";
+    pen.font = "bold 44px Helvetica, Arial, sans-serif";
+    for (var i = 0; i < tiles.length; i++) {
+      var tile = tiles[i];
+      pen.fillStyle = paints[tile.colour];
+      pen.fillRect(tile.x, tile.y, tile.w, tile.h);
+      pen.fillStyle = tile.colour === "grey" ? "#111111" : "#ffffff";
+      pen.fillText(String(tile.number), tile.x + tile.w / 2, tile.y + tile.h / 2);
+    }
+  }
+
+  function pointInside(rect, x, y) {
+    return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
+  }
+
+  function tileAt(x, y) {
+    for (var i = 0; i < tiles.length; i++) {
+      if (pointInside(tiles[i], x, y)) {
+        return tiles[i];
+      }
+    }
+    return null;
+  }
+
+  function place(event) {
+    var rect = canvas.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  }
+
+  function report(hash) {
+    window.history.replaceState(null, "", "#" + hash);
+    document.title = hash;
+  }
+
+  canvas.addEventListener("mousedown", function (event) {
+    var where = place(event);
+    var hit = tileAt(where.x, where.y);
+    if (hit === null) {
+      return;
+    }
+    report("tile=" + hit.number + "&colour=" + hit.colour);
+  });
+
+  window.addEventListener("resize", fit);
+
+  fit();
+
+  function frame() {
+    draw();
+    window.requestAnimationFrame(frame);
+  }
+
+  frame();
+})();
+</script>
+</body>
+</html>

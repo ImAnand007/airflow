@@ -1,0 +1,61 @@
+# What training/capture_apps.py does with each installed app.
+# skip: never opened. They use the camera or the microphone, change the system, hold secrets,
+# start services, or are the tools the owner is working in.
+skip:
+  - Migration Assistant
+  - Boot Camp Assistant
+  - Photo Booth
+  - FaceTime
+  - Siri
+  - Mission Control
+  - Time Machine
+  - Screenshot
+  - Magnifier
+  - VoiceOver Utility
+  - iPhone Mirroring
+  - Phone
+  - Screen Sharing
+  - Bluetooth File Exchange
+  - Image Playground
+  - Apps
+  - Passwords
+  - Terminal
+  - iTerm
+  - Google Chrome
+  - Safari
+  - Claude
+  - Raycast
+  - Klack
+  - Pritunl
+  - Docker
+  - OBS
+  - Screen Studio
+  - Keychain Access
+  - AirPort Utility
+  - Print Center
+  - Digital Color Meter
+# menus_only: the window is the owner's own content (mail, chats, code, notes). Only the app's
+# menu commands that have a shortcut are saved.
+menus_only:
+  - Mail
+  - Messages
+  - Contacts
+  - Photos
+  - Journal
+  - FindMy
+  - Home
+  - Slack
+  - Cursor
+  - Zed
+  - Xcode
+  - DataGrip
+  - T3 Code (Beta)
+  - zoom.us
+  - Freeform
+  - Stickies
+  - Notes
+  - Console
+  - System Information
+  - Reminders
+  - Calendar
+  - CapCut

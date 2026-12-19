@@ -1,0 +1,5 @@
+# System voices (`say`) to synthesise the evaluation commands when there are no human
+# recordings. They are synthetic voices and are NOT Rioplatense: numbers with them are reported
+# as "voz sintética". Real recordings go in data/eval/audio/<id>.wav and take priority.
+es: ["Paulina", "Mónica"]
+en: ["Samantha", "Daniel"]

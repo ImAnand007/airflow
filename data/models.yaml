@@ -1,0 +1,8 @@
+# Where a light build fetches the project's own models from (runtime/models.py): the selector
+# and its prefilter, trained here, which no public hub has. The files expected, with their sizes
+# and SHA-256, are in data/models.lock.json (written by tools/scripts/pack_models.py).
+#
+# Empty: nothing is fetched, and the models have to be in models/ (a checkout, or an app built
+# with them inside). The address is a folder that holds <name>/<file> for every file of the
+# lock; any static host that answers range requests will do. FREEFALL_MODELS_URL overrides it.
+base_url: ""

@@ -1,0 +1,155 @@
+from __future__ import annotations
+
+import json
+import shutil
+import tempfile
+import time
+from typing import Callable, Iterator, Protocol
+
+from ..actions import Action, LineStream
+from ..axtree import Snapshot
+from ..planner import BrainError, Call, system_prompt, user_message
+from .catalogue import ProgramSettings
+from .process import Runner, subprocess_runner
+from .warm import WarmPool
+
+Arguments = Callable[[str, str], list[str]]
+Message = Callable[[str], str]
+Parser = Callable[[Call], "StreamParser"]
+
+
+class StreamParser(Protocol):
+    @property
+    def finished(self) -> bool:
+        """Whether the program has declared this reply complete."""
+        ...
+
+    def feed(self, line: str) -> str:
+        """The text delta one raw output line carries, or an empty string."""
+        ...
+
+
+def json_event(line: str) -> dict[str, object] | None:
+    """One line of a program's JSON output as an object, or None when it is not JSON."""
+    stripped = line.strip()
+    if not stripped.startswith("{"):
+        return None
+    try:
+        event = json.loads(stripped)
+    except (ValueError, RecursionError):
+        return None
+
+    return event if isinstance(event, dict) else None
+
+
+class ProgramProvider:
+    name = ""
+
+    def __init__(self, settings: ProgramSettings, which: Callable[..., str | None] = shutil.which,
+                 runner: Runner = subprocess_runner, cwd: str | None = None, sees_content: bool | None = None):
+        self._settings = settings
+        self._which = which
+        self._runner = runner
+        self._cwd = cwd
+        self._sees_content = sees_content
+
+    def usable(self) -> bool:
+        """Whether the program is on this machine's PATH."""
+        return self._which(self._settings.binary) is not None
+
+    def warm(self) -> None:
+        """By default a program has no waiting process to start."""
+        return None
+
+    def _binary_path(self) -> str:
+        binary = self._which(self._settings.binary)
+        if binary is None:
+            raise BrainError(f"the {self.name} program is not installed")
+
+        return binary
+
+    def _working_directory(self) -> str:
+        if self._cwd is None:
+            self._cwd = tempfile.mkdtemp(prefix="freefall-planner-")
+
+        return self._cwd
+
+    def _content(self) -> bool:
+        if self._sees_content is None:
+            from ..fast import config
+            self._sees_content = str(config().get("cloud_sees", "content")) == "content"
+
+        return self._sees_content
+
+
+class ProgramBrain:
+    cloud = True
+
+    def __init__(self, name: str, model: str, arguments: Arguments, parser: Parser, runner: Runner,
+                 cwd: str, timeout_in_seconds: float, sees_content: bool,
+                 pool: WarmPool | None = None, message: Message | None = None):
+        self.name = name
+        self.model = model
+        self.sees_content = sees_content
+        self._arguments = arguments
+        self._parser = parser
+        self._runner = runner
+        self._cwd = cwd
+        self._timeout_in_seconds = timeout_in_seconds
+        self._pool = pool
+        self._message = message
+        self.last = Call()
+
+    def plan(self, lang: str, transcript: str, snap: Snapshot | None, history: list[str],
+             notes: list[str] | None = None) -> Iterator[Action]:
+        """Run the program on the request and yield the actions of its reply as they arrive."""
+        call = self.last = Call(provider=self.name, model=self.model)
+        system = system_prompt()
+        request = user_message(lang, transcript, snap, history, private=self.cloud and not self.sees_content,
+                               notes=notes, values=True, vault=getattr(self, "vault", None), cloud=self.cloud)
+        started = time.perf_counter()
+        waiting = None
+        if self._pool is not None and self._message is not None:
+            waiting = self._pool.take()
+        if waiting is not None:
+            process = waiting
+            process.send(self._message(request))
+        else:
+            process = self._runner(self._arguments(system, request), self._cwd, self._timeout_in_seconds)
+        lines = LineStream()
+        parser = self._parser(call)
+        try:
+            for raw in process.lines():
+                delta = parser.feed(raw)
+                if delta and call.ms_first_token is None:
+                    call.ms_first_token = round((time.perf_counter() - started) * 1e3, 1)
+
+                call.text += delta
+                actions = lines.feed(delta)
+                if actions:
+                    call.ms_first_line = self._first_line(call, started)
+                    yield from actions
+                if waiting is not None and parser.finished:
+                    break
+            for action in lines.finish():
+                call.ms_first_line = self._first_line(call, started)
+                yield action
+            if waiting is None:
+                result = process.result()
+                if result.returncode != 0:
+                    raise BrainError(f"{self.name} exited with {result.returncode}: {result.stderr.strip()[:200]}")
+            if not call.text.strip():
+                raise BrainError(f"{self.name} returned an empty answer")
+        except TimeoutError as error:
+            raise BrainError(f"{self.name} did not answer within {self._timeout_in_seconds:g} seconds") from error
+        finally:
+            process.stop()
+            call.ms_total = round((time.perf_counter() - started) * 1e3, 1)
+            call.errors = lines.errors
+
+    @staticmethod
+    def _first_line(call: Call, started: float) -> float | None:
+        if call.ms_first_line is None:
+            return round((time.perf_counter() - started) * 1e3, 1)
+
+        return call.ms_first_line

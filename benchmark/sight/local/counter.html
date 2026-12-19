@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>local counter fixture</title>
+<style>
+  body { margin: 32px; font: 18px Helvetica, Arial, sans-serif; color: #111111; background: #ffffff; }
+  h1 { font-size: 28px; }
+  button { margin-top: 24px; padding: 14px 28px; font: inherit; border: 2px solid #2f6feb; background: #2f6feb; color: #ffffff; cursor: pointer; }
+  button:disabled { border-color: #999999; background: #999999; cursor: wait; }
+  #status { display: block; margin-top: 24px; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>Slow counter fixture</h1>
+<p>Each press is processed for 1200 milliseconds. The button is disabled while it works.</p>
+<button id="process" type="button">Process</button>
+<output id="status">Processed: 0</output>
+<script>
+(function () {
+  "use strict";
+
+  var button = document.getElementById("process");
+  var status = document.getElementById("status");
+  var count = 0;
+
+  function report() {
+    window.history.replaceState(null, "", "#count=" + count);
+    document.title = "count=" + count;
+  }
+
+  button.addEventListener("click", function () {
+    if (button.disabled) {
+      return;
+    }
+    button.disabled = true;
+    status.textContent = "Processing...";
+    window.setTimeout(function () {
+      count = count + 1;
+      button.disabled = false;
+      status.textContent = "Processed: " + count;
+      report();
+    }, 1200);
+  });
+
+  report();
+})();
+</script>
+</body>
+</html>

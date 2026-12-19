@@ -1,0 +1,79 @@
+{
+ "models": {
+  "prefilter": {
+   "bytes": 149660273,
+   "files": {
+    "config.json": {
+     "bytes": 838,
+     "sha256": "2e442f8f70219f29a81a9fbe091be1a07539983bf3267e4e8089ec152b4362c8"
+    },
+    "model.safetensors": {
+     "bytes": 132576040,
+     "sha256": "69810ec1c5af10bd477782d0d982c271170c880b16403adc270ebc9c3c1416b7"
+    },
+    "tokenizer.json": {
+     "bytes": 17082987,
+     "sha256": "d1428ad2c91e10b131e1c0d8452b088b632a62738a01328bae78d8af9bf4273a"
+    },
+    "tokenizer_config.json": {
+     "bytes": 408,
+     "sha256": "33b75086cc783ee5d78cab4dae0762d9cab1c40a8e0feb6e65d60c8d69a6afc1"
+    }
+   }
+  },
+  "selector": {
+   "bytes": 495925796,
+   "files": {
+    "README.md": {
+     "bytes": 81,
+     "sha256": "748c964f9b7e5f2c3770ce013bbc0153be7c54311d9692c343b6188eefe77ac6"
+    },
+    "chat_template.jinja": {
+     "bytes": 4168,
+     "sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8"
+    },
+    "config.json": {
+     "bytes": 1836,
+     "sha256": "8ed621c9e675b115e3ccf86874ab4945fb55f05225b2ac95441544593f69eae9"
+    },
+    "generation_config.json": {
+     "bytes": 214,
+     "sha256": "028f9b08bebcba78d1e94fc0ab292061dac9560f6d21f019a7f48a3a7caeb8af"
+    },
+    "model.safetensors": {
+     "bytes": 484446349,
+     "sha256": "d6c2bbd2b5fefbd6996f0e468ed1d17e44e20611d80b8498f071bdd501823096"
+    },
+    "model.safetensors.index.json": {
+     "bytes": 49770,
+     "sha256": "1bff85b06a3dd08393ff4261f1eb5dd59b5bfec9c99225c55c51885bd892c69b"
+    },
+    "tokenizer.json": {
+     "bytes": 11422650,
+     "sha256": "be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506"
+    },
+    "tokenizer_config.json": {
+     "bytes": 728,
+     "sha256": "5aa5069e1b0c0d623ce38e0df387e506b843e5c4d612a36d2e79e46a400e6450"
+    }
+   }
+  },
+  "stt": {
+   "bytes": 749178595,
+   "files": {
+    "config.json": {
+     "bytes": 244093,
+     "sha256": "f320f1292511f34ec47f513755fe20fd01dbfc09a925d42730e66059a6e1ef4c"
+    },
+    "model.safetensors": {
+     "bytes": 748934413,
+     "sha256": "33b08d7b2f9cb59a3adac0ad63e5e9a616998ea2d4ab71a4bf19ba189152ea5e"
+    },
+    "packed.json": {
+     "bytes": 89,
+     "sha256": "0a0467f1369202f7103d6d97dfd47d7d3a39e15418f4bee64e65432fa9b2b9e6"
+    }
+   }
+  }
+ }
+}

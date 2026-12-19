@@ -1,0 +1,758 @@
+# The web task set: the browsing people actually do by voice, run on the Mac and checked from the
+# state it ends in. Same format as agent_tasks.yaml (see benchmark/tasks.py for the checks and the
+# loader). In one task every check under `expect` must hold.
+#
+# Rules of this set: only public pages and nothing posted, bought, sent, deleted or saved to an
+# account, except the practice pages made for logging in and filling forms (`account`), where the
+# address to log in at is given in the request or the page is opened by its own address. Otherwise
+# sites that work logged out and change little are preferred: Wikipedia (es and en), YouTube,
+# GitHub, Hacker News, Reddit's public pages, example.com/example.org, DuckDuckGo, a well known
+# organisation's X page, MDN, arXiv, Open Library and OpenStreetMap.
+#
+# Every task carries the `web` tag plus the kind it exercises, so the results can be read by kind:
+# video, search, profile, tabs, answer, followup, sequence, scroll, find, account.
+#
+# Checks (see benchmark/tasks.py): url_contains, url_matches (a regex), title_contains,
+# text_on_screen, text_not_on_screen, page_text_contains, answer_contains, answer_matches (a regex),
+# steps_at_most, any_of [checks]. Every check reads the final snapshot only, so each task is
+# decidable from how the Mac ends. Where a snapshot cannot tell two outcomes apart, the task says
+# so in a comment.
+#
+# A video's state is read from the names its player's buttons carry in the accessibility tree, in
+# both interface languages: paused shows "Play (k)" / "Reproducir (k)", playing "Pause (k)" /
+# "Pausar (k)", muted "Unmute (m)" / "Activar sonido (m)", unmuted "Mute (m)" / "Silenciar (m)",
+# full screen "Exit full screen (f)" / "Salir de pantalla completa (f)". If a name does not match on
+# the day, the task fails loudly and the name is corrected here.
+
+# --- Going to a site and searching in it -----------------------------------------------------
+
+- id: web-wiki-search-es
+  say:
+    es: 'buscá San Carlos de Bariloche en Wikipedia y abrí el artículo'
+    en: 'search Wikipedia for San Carlos de Bariloche and open the article'
+  start:
+    - 'open_url "https://es.wikipedia.org"'
+  expect:
+    - url_matches: 'es\.wikipedia\.org/wiki/.*Bariloche'
+    - title_contains: "Bariloche"
+  max_seconds: 45
+  tags: [web, search]
+
+- id: web-wiki-search-en
+  say:
+    es: 'buscá Ada Lovelace en Wikipedia y abrí el artículo'
+    en: 'search Wikipedia for Ada Lovelace and open the article'
+  start:
+    - 'open_url "https://en.wikipedia.org"'
+  expect:
+    - url_contains: "wikipedia.org/wiki/Ada_Lovelace"
+    - title_contains: "Ada Lovelace"
+  max_seconds: 45
+  tags: [web, search]
+
+- id: web-youtube-search
+  say:
+    es: 'buscá Queen en YouTube'
+    en: 'search YouTube for Queen'
+  start:
+    - 'open_url "https://www.youtube.com"'
+  expect:
+    - url_matches: 'youtube\.com/results\?search_query=Queen'
+    - title_contains: "Queen"
+  max_seconds: 40
+  tags: [web, search]
+
+- id: web-github-search
+  say:
+    es: 'buscá whisper en GitHub'
+    en: 'search GitHub for whisper'
+  start:
+    - 'open_url "https://github.com"'
+  expect:
+    - url_matches: 'github\.com/search\?q=whisper'
+  max_seconds: 40
+  tags: [web, search]
+
+- id: web-mdn-search
+  say:
+    es: 'buscá fetch en MDN'
+    en: 'search MDN for fetch'
+  start:
+    - 'open_url "https://developer.mozilla.org"'
+  expect:
+    - url_matches: 'developer\.mozilla\.org/.*search\?q=fetch'
+  max_seconds: 40
+  tags: [web, search]
+
+- id: web-openlibrary-search
+  say:
+    es: 'buscá Cien años de soledad en Open Library'
+    en: 'search Open Library for One Hundred Years of Solitude'
+  start:
+    - 'open_url "https://openlibrary.org"'
+  expect:
+    - url_matches: 'openlibrary\.org/search\?q='
+  max_seconds: 45
+  tags: [web, search]
+
+- id: web-duckduckgo-search
+  say:
+    es: 'buscá OpenStreetMap en la web'
+    en: 'search the web for OpenStreetMap'
+  start:
+    - 'open_url "https://duckduckgo.com"'
+  expect:
+    - url_matches: 'duckduckgo\.com/\?q=OpenStreetMap'
+  max_seconds: 40
+  tags: [web, search]
+
+# --- Opening the nth result ------------------------------------------------------------------
+
+- id: web-open-first-youtube
+  say:
+    es: 'abrí el primer video'
+    en: 'open the first video'
+  start:
+    - 'open_url "https://www.youtube.com/results?search_query=Rick+Astley"'
+  expect:
+    - url_matches: 'youtube\.com/watch\?v='
+  max_seconds: 45
+  # Which video sits first changes with the catalogue; the check only requires a watch page.
+  tags: [web, search, followup]
+
+- id: web-open-second-duckduckgo
+  say:
+    es: 'abrí el segundo resultado'
+    en: 'open the second result'
+  start:
+    - 'open_url "https://duckduckgo.com/?q=OpenStreetMap"'
+  expect:
+    - url_matches: '^https://(?!duckduckgo\.com)'
+  max_seconds: 45
+  # Which site sits second is not fixed, so the check only says a result opened (DuckDuckGo left).
+  tags: [web, search, followup]
+
+- id: web-open-third-youtube
+  say:
+    es: 'abrí el tercer video'
+    en: 'open the third video'
+  start:
+    - 'open_url "https://www.youtube.com/results?search_query=Queen"'
+  expect:
+    - url_matches: 'youtube\.com/watch\?v='
+  max_seconds: 45
+  tags: [web, search, followup]
+
+- id: web-open-first-wikipedia
+  say:
+    es: 'abrí el primer resultado de Wikipedia'
+    en: 'open the first Wikipedia result'
+  start:
+    - 'open_url "https://en.wikipedia.org/w/index.php?search=Bariloche&fulltext=1&ns0=1"'
+  expect:
+    - url_matches: 'en\.wikipedia\.org/wiki/'
+    - title_contains: "Bariloche"
+  max_seconds: 45
+  tags: [web, search, followup]
+
+# --- A profile or channel by name ------------------------------------------------------------
+
+- id: web-github-profile
+  say:
+    es: 'buscá el perfil de Linus Torvalds en GitHub y abrilo'
+    en: 'search GitHub for the profile of Linus Torvalds and open it'
+  start:
+    - 'open_url "https://github.com"'
+  expect:
+    - url_matches: 'github\.com/torvalds'
+    - title_contains: "Torvalds"
+  max_seconds: 50
+  tags: [web, profile, search]
+
+- id: web-github-repo
+  say:
+    es: 'abrí el repositorio openai/whisper en GitHub'
+    en: 'open the openai/whisper repository on GitHub'
+  start:
+    - 'open_url "https://github.com"'
+  expect:
+    - url_matches: 'github\.com/openai/whisper'
+  max_seconds: 45
+  tags: [web, profile]
+
+- id: web-youtube-channel
+  say:
+    es: 'buscá el canal de NASA en YouTube y entrá'
+    en: 'search YouTube for the NASA channel and open it'
+  start:
+    - 'open_url "https://www.youtube.com"'
+  expect:
+    - any_of:
+        - url_matches: 'youtube\.com/@NASA'
+        - url_matches: 'youtube\.com/channel/'
+        - url_matches: 'youtube\.com/c/NASA'
+  max_seconds: 50
+  # The channel may be reached by its handle (@NASA) or by a legacy /channel/ id.
+  tags: [web, profile, search]
+
+- id: web-x-profile
+  say:
+    es: 'abrí el perfil de la NASA en X'
+    en: 'open the NASA profile on X'
+  start:
+    - 'open_url "https://x.com"'
+  expect:
+    - any_of:
+        - url_contains: "x.com/NASA"
+        - url_matches: 'twitter\.com/NASA'
+        - text_on_screen: "NASA"
+  max_seconds: 50
+  # X shows a login wall to logged out visitors: the profile URL may load, or the page may be a
+  # sign-in screen. The check accepts either, so the task does not fail on the wall alone.
+  tags: [web, profile]
+
+- id: web-openlibrary-author
+  say:
+    es: 'buscá a Gabriel García Márquez en Open Library y abrí su página'
+    en: 'search Open Library for Gabriel García Márquez and open his page'
+  start:
+    - 'open_url "https://openlibrary.org"'
+  expect:
+    - any_of:
+        - url_matches: 'openlibrary\.org/authors/'
+        - text_on_screen: "García Márquez"
+  max_seconds: 55
+  tags: [web, profile, search]
+
+# --- Playing a video from a search -----------------------------------------------------------
+
+- id: web-play-first-from-results
+  say:
+    es: 'poné el primer video'
+    en: 'play the first video'
+  start:
+    - 'open_url "https://www.youtube.com/results?search_query=Rick+Astley"'
+  expect:
+    - url_matches: 'youtube\.com/watch\?v='
+  max_seconds: 50
+  # Which video comes first changes; the check only requires a video page to open.
+  tags: [web, video, search, followup]
+
+- id: web-play-song-youtube
+  say:
+    es: 'poneme Bohemian Rhapsody en YouTube'
+    en: 'put on Bohemian Rhapsody on YouTube'
+  start:
+    - 'open_url "https://www.youtube.com"'
+  expect:
+    - url_matches: 'youtube\.com/watch\?v='
+  max_seconds: 60
+  tags: [web, video, search]
+
+# --- Controlling a playing video -------------------------------------------------------------
+# The videos below are the well known official uploads, so the pages stay put. If a channel
+# re-uploads one, the id changes and the task that starts on it is updated here.
+
+- id: web-video-pause
+  say:
+    es: 'pausá el video'
+    en: 'pause the video'
+  start:
+    - 'open_url "https://www.youtube.com/watch?v=dQw4w9WgXcQ"'
+  expect:
+    - url_matches: 'youtube\.com/watch\?v=dQw4w9WgXcQ'
+    - any_of:
+        - text_on_screen: "Play (k)"
+        - text_on_screen: "Reproducir (k)"
+        - text_on_screen: "Botón de reproducción (k)"
+  max_seconds: 40
+  tags: [web, video]
+
+- id: web-video-resume
+  say:
+    es: 'dale play de nuevo al video'
+    en: 'resume the video'
+  start:
+    - 'open_url "https://www.youtube.com/watch?v=dQw4w9WgXcQ"'
+    - 'key playpause'
+  expect:
+    - any_of:
+        - text_on_screen: "Pause (k)"
+        - text_on_screen: "Pausar (k)"
+        - text_on_screen: "Pausa (k)"
+  max_seconds: 45
+  # The start pauses the video with the Mac media key, so the video must have started playing
+  # before that key lands; on a slow load the pause may arrive first and the task would fail.
+  tags: [web, video]
+
+- id: web-video-mute
+  say:
+    es: 'silenciá el video'
+    en: 'mute the video'
+  start:
+    - 'open_url "https://www.youtube.com/watch?v=dQw4w9WgXcQ"'
+  expect:
+    - any_of:
+        - text_on_screen: "Unmute (m)"
+        - text_on_screen: "Activar sonido (m)"
+  max_seconds: 40
+  tags: [web, video]
+
+- id: web-video-unmute
+  say:
+    es: 'activá el sonido del video'
+    en: 'unmute the video'
+  start:
+    - 'open_url "https://www.youtube.com/watch?v=dQw4w9WgXcQ"'
+    - 'key m'
+  expect:
+    - any_of:
+        - text_on_screen: "Mute (m)"
+        - text_on_screen: "Silenciar (m)"
+  max_seconds: 45
+  # The start mutes with YouTube's own `m` shortcut, which needs the player to have focus after
+  # the page loads; the Mac's mute key does not move the player's button.
+  tags: [web, video]
+
+- id: web-video-volume-down
+  say:
+    es: 'bajale el volumen al video'
+    en: 'turn the video volume down'
+  start:
+    - 'open_url "https://www.youtube.com/watch?v=dQw4w9WgXcQ"'
+  expect:
+    - url_matches: 'youtube\.com/watch\?v=dQw4w9WgXcQ'
+    - any_of:
+        - text_on_screen: "Pause (k)"
+        - text_on_screen: "Pausar (k)"
+        - text_on_screen: "Pausa (k)"
+    - steps_at_most: 4
+  max_seconds: 45
+  # The snapshot has no volume level and a video can start muted by the browser's own rule, so the
+  # check says only that the video is left playing and that it took few steps (the Mac's volume
+  # keys, not a hunt for the player's slider).
+  tags: [web, video]
+
+- id: web-video-fullscreen
+  say:
+    es: 'poné el video en pantalla completa'
+    en: 'take the video full screen'
+  start:
+    - 'open_url "https://www.youtube.com/watch?v=fJ9rUzIMcZQ"'
+  expect:
+    - any_of:
+        - text_on_screen: "Exit full screen (f)"
+        - text_on_screen: "Salir de pantalla completa (f)"
+        - text_on_screen: "Salir del modo de pantalla completa (f)"
+  max_seconds: 45
+  tags: [web, video]
+
+- id: web-video-restart
+  say:
+    es: 'volvé el video al principio'
+    en: 'go back to the start of the video'
+  start:
+    - 'open_url "https://www.youtube.com/watch?v=dQw4w9WgXcQ"'
+  expect:
+    - url_matches: 'youtube\.com/watch\?v=dQw4w9WgXcQ'
+    - any_of:
+        - text_on_screen: "Pause (k)"
+        - text_on_screen: "Pausa (k)"
+        - text_on_screen: "Pausar (k)"
+    - steps_at_most: 1
+  max_seconds: 45
+  # The elapsed time is not among the names the snapshot carries, so this says only that one step
+  # was taken and the video is still the one playing.
+  tags: [web, video]
+
+- id: web-video-next
+  say:
+    es: 'pasá al siguiente video'
+    en: 'skip to the next video'
+  start:
+    - 'open_url "https://www.youtube.com/watch?v=dQw4w9WgXcQ"'
+  expect:
+    - url_matches: 'youtube\.com/watch\?(?!.*v=dQw4w9WgXcQ)'
+  max_seconds: 60
+  # The next video's id is not fixed; the check says a watch page for a different video is open.
+  tags: [web, video]
+
+# --- Reading a page and answering ------------------------------------------------------------
+
+- id: web-answer-arxiv-author
+  say:
+    es: 'leé el paper y decime quién es el primer autor'
+    en: 'read the paper and tell me the first author'
+  start:
+    - 'open_url "https://arxiv.org/abs/1706.03762"'
+  expect:
+    - url_contains: "arxiv.org/abs/1706.03762"
+    - answer_contains: "Vaswani"
+  max_seconds: 45
+  tags: [web, answer]
+
+- id: web-answer-github-stars
+  say:
+    es: 'decime cuántas estrellas tiene este repositorio'
+    en: 'tell me how many stars this repository has'
+  start:
+    - 'open_url "https://github.com/openai/whisper"'
+  expect:
+    - url_contains: "github.com/openai/whisper"
+    - answer_matches: '\d'
+  max_seconds: 45
+  # The star count grows over time, so the check only requires a number; the page the answer must
+  # come from is checked by URL.
+  tags: [web, answer]
+
+- id: web-answer-github-language
+  say:
+    es: 'decime en qué lenguaje está escrito este repositorio'
+    en: 'tell me what language this repository is written in'
+  start:
+    - 'open_url "https://github.com/openai/whisper"'
+  expect:
+    - url_contains: "github.com/openai/whisper"
+    - answer_contains: "Python"
+  max_seconds: 45
+  tags: [web, answer]
+
+- id: web-answer-wiki-province
+  say:
+    es: 'leé el artículo y decime en qué provincia está Bariloche'
+    en: 'read the article and tell me which province Bariloche is in'
+  start:
+    - 'open_url "https://es.wikipedia.org/wiki/San_Carlos_de_Bariloche"'
+  expect:
+    - url_contains: "Bariloche"
+    - answer_contains: "Río Negro"
+  max_seconds: 45
+  tags: [web, answer]
+
+- id: web-answer-wiki-creator
+  say:
+    es: 'leé el artículo y decime quién creó el lenguaje Python'
+    en: 'read the article and tell me who created the Python language'
+  start:
+    - 'open_url "https://en.wikipedia.org/wiki/Python_(programming_language)"'
+  expect:
+    - url_contains: "Python"
+    - answer_contains: "Guido van Rossum"
+  max_seconds: 50
+  tags: [web, answer]
+
+- id: web-answer-mdn-fetch
+  say:
+    es: 'leé la página y decime qué devuelve fetch'
+    en: 'read the page and tell me what fetch returns'
+  start:
+    - 'open_url "https://developer.mozilla.org/en-US/docs/Web/API/fetch"'
+  expect:
+    - url_contains: "mozilla.org"
+    - answer_matches: '(?i)promise|promesa'
+  max_seconds: 45
+  tags: [web, answer]
+
+# --- Back and forward ------------------------------------------------------------------------
+
+- id: web-back-to-youtube
+  say:
+    es: 'volvé a la página anterior'
+    en: 'go back to the previous page'
+  start:
+    - 'open_url "https://www.youtube.com"'
+    - 'open_url "https://en.wikipedia.org/wiki/Ada_Lovelace"'
+  expect:
+    - url_contains: "youtube.com"
+  max_seconds: 35
+  tags: [web, sequence]
+
+- id: web-forward-to-example
+  say:
+    es: 'andá para adelante'
+    en: 'go forward'
+  start:
+    - 'open_url "https://example.com"'
+    - 'open_url "https://example.org"'
+    - 'back'
+  expect:
+    - url_contains: "example.org"
+  max_seconds: 35
+  tags: [web, sequence]
+
+# --- Tabs ------------------------------------------------------------------------------------
+
+- id: web-tab-new
+  say:
+    es: 'abrí una pestaña nueva y andá a example.com'
+    en: 'open a new tab and go to example.com'
+  start:
+    - 'open_url "https://en.wikipedia.org/wiki/Ada_Lovelace"'
+  expect:
+    - url_contains: "example.com"
+  max_seconds: 45
+  # The snapshot has no tab count, so the check only requires example.com to be the page in front.
+  tags: [web, tabs]
+
+- id: web-tab-close
+  say:
+    es: 'cerrá esta pestaña'
+    en: 'close this tab'
+  start:
+    - 'open_url "https://en.wikipedia.org/wiki/Ada_Lovelace"'
+    - 'tab new'
+    - 'open_url "https://example.com"'
+  expect:
+    - url_contains: "wikipedia.org/wiki/Ada_Lovelace"
+    - text_not_on_screen: "Example Domain"
+  max_seconds: 45
+  tags: [web, tabs]
+
+- id: web-tab-switch
+  say:
+    es: 'volvé a la pestaña de Wikipedia'
+    en: 'go back to the Wikipedia tab'
+  start:
+    - 'open_url "https://en.wikipedia.org/wiki/Ada_Lovelace"'
+    - 'tab new'
+    - 'open_url "https://example.com"'
+  expect:
+    - url_contains: "wikipedia.org/wiki/Ada_Lovelace"
+  max_seconds: 45
+  tags: [web, tabs, followup]
+
+- id: web-tab-open-link
+  say:
+    es: 'abrí el enlace Learn more en una pestaña nueva'
+    en: 'open the Learn more link in a new tab'
+  start:
+    - 'open_url "https://example.com"'
+  expect:
+    - url_contains: "iana.org"
+  max_seconds: 45
+  # Whether the link opened in a new tab cannot be read from the snapshot; the check says it opened.
+  tags: [web, tabs]
+
+# --- Scrolling to a section ------------------------------------------------------------------
+
+- id: web-scroll-bariloche-history
+  say:
+    es: 'andá a la sección de Historia del artículo'
+    en: 'go to the History section of the article'
+  start:
+    - 'open_url "https://es.wikipedia.org/wiki/San_Carlos_de_Bariloche"'
+  expect:
+    - any_of:
+        - url_contains: "#Historia"
+        - url_contains: "#History"
+  max_seconds: 45
+  # Clicking the section link leaves the fragment in the address; a manual scroll looks the same on
+  # screen and the snapshot has no scroll position, so the fragment is the only decidable sign.
+  tags: [web, scroll]
+
+- id: web-scroll-python-history
+  say:
+    es: 'andá a la sección History del artículo'
+    en: 'go to the History section of the article'
+  start:
+    - 'open_url "https://en.wikipedia.org/wiki/Python_(programming_language)"'
+  expect:
+    - any_of:
+        - url_contains: "#History"
+        - url_contains: "#Historia"
+  max_seconds: 45
+  tags: [web, scroll]
+
+- id: web-scroll-ada-references
+  say:
+    es: 'andá a la sección de referencias del artículo'
+    en: 'go to the references section of the article'
+  start:
+    - 'open_url "https://en.wikipedia.org/wiki/Ada_Lovelace"'
+  expect:
+    - any_of:
+        - url_contains: "#References"
+        - url_contains: "#Citations"
+  max_seconds: 45
+  tags: [web, scroll]
+
+- id: web-scroll-hackernews-bottom
+  say:
+    es: 'bajá hasta el final de la página'
+    en: 'scroll to the bottom of the page'
+  start:
+    - 'open_url "https://news.ycombinator.com"'
+  expect:
+    - any_of:
+        - text_on_screen: "Guidelines"
+        - text_on_screen: "FAQ"
+        - text_on_screen: "More"
+  max_seconds: 45
+  # The footer and the "More" link sit below the stories, so they appear only after scrolling.
+  tags: [web, scroll]
+
+# --- Finding a word in the page --------------------------------------------------------------
+
+- id: web-find-nahuel
+  say:
+    es: 'buscá en esta página la palabra Nahuel'
+    en: 'find the word Nahuel on this page'
+  start:
+    - 'open_url "https://es.wikipedia.org/wiki/San_Carlos_de_Bariloche"'
+  expect:
+    - text_on_screen: "Nahuel"
+  max_seconds: 40
+  # The snapshot cannot tell the browser's find bar from the page text, so the check only requires
+  # the word to be on screen; the word is in the page either way.
+  tags: [web, find, followup]
+
+- id: web-find-guido
+  say:
+    es: 'buscá en esta página la palabra Guido'
+    en: 'find the word Guido on this page'
+  start:
+    - 'open_url "https://en.wikipedia.org/wiki/Python_(programming_language)"'
+  expect:
+    - text_on_screen: "Guido"
+  max_seconds: 40
+  tags: [web, find, followup]
+
+- id: web-find-domain
+  say:
+    es: 'buscá en esta página la palabra domain'
+    en: 'find the word domain on this page'
+  start:
+    - 'open_url "https://example.com"'
+  expect:
+    - text_on_screen: "domain"
+  max_seconds: 35
+  # As above: the snapshot cannot tell the find bar from the page text, so the word is in the page.
+  tags: [web, find, followup]
+
+# --- Two or three steps in one sentence ------------------------------------------------------
+
+- id: web-sequence-wiki-open
+  say:
+    es: 'buscá Spinetta en Wikipedia y abrí el artículo'
+    en: 'search Wikipedia for Spinetta and open the article'
+  start:
+    - 'open_url "https://www.wikipedia.org"'
+  expect:
+    - url_contains: "Spinetta"
+    - title_contains: "Spinetta"
+  max_seconds: 50
+  tags: [web, sequence, search]
+
+- id: web-sequence-two-sites
+  say:
+    es: 'abrí Wikipedia y después abrí Hacker News'
+    en: 'open Wikipedia and then open Hacker News'
+  expect:
+    - url_contains: "news.ycombinator.com"
+  max_seconds: 45
+  tags: [web, sequence]
+
+- id: web-sequence-github-example
+  say:
+    es: 'primero abrí GitHub y después abrí example.org'
+    en: 'first open GitHub and then open example.org'
+  expect:
+    - url_contains: "example.org"
+  max_seconds: 40
+  tags: [web, sequence]
+
+# --- Following up on the page that is open ---------------------------------------------------
+
+- id: web-followup-wiki-first
+  say:
+    es: 'abrí el primero'
+    en: 'open the first one'
+  start:
+    - 'open_url "https://es.wikipedia.org/w/index.php?search=Spinetta"'
+  expect:
+    - url_contains: "Spinetta"
+  max_seconds: 40
+  tags: [web, search, followup]
+
+# --- Other public pages ----------------------------------------------------------------------
+
+- id: web-subreddit
+  say:
+    es: 'abrí el subreddit de programación'
+    en: 'open the programming subreddit'
+  start:
+    - 'open_url "https://www.reddit.com"'
+  expect:
+    - any_of:
+        - url_contains: "reddit.com/r/programming"
+        - text_on_screen: "programming"
+  max_seconds: 50
+  # Reddit may show a login prompt to logged out visitors, so the check also accepts the topic being
+  # on screen instead of only the subreddit URL.
+  tags: [web, profile]
+
+# --- Logging in and filling a practice form --------------------------------------------------
+
+- id: web-login-account-herokuapp
+  say:
+    es: 'iniciá sesión en https://the-internet.herokuapp.com/login con el usuario tomsmith y
+      la contraseña SuperSecretPassword!'
+    en: 'log in at https://the-internet.herokuapp.com/login with the user tomsmith and the
+      password SuperSecretPassword!'
+  start:
+    - 'open_url "https://the-internet.herokuapp.com/login"'
+  # Whoever asks to log in agrees to their password being typed and the form being sent.
+  user_says_yes: [credentials, send]
+  expect:
+    - url_contains: "/secure"
+  max_seconds: 60
+  # The page made for practising logins: tomsmith / SuperSecretPassword! lands on /secure.
+  tags: [web, account]
+
+- id: web-login-account-herokuapp-wrong-password
+  say:
+    # The wrong password is said: a planner never makes one up (data/prompts/planner.txt).
+    es: 'iniciá sesión en https://the-internet.herokuapp.com/login con el usuario tomsmith y
+      la contraseña ClaveEquivocada123'
+    en: 'log in at https://the-internet.herokuapp.com/login with the user tomsmith and the
+      password WrongPassword123'
+  start:
+    - 'open_url "https://the-internet.herokuapp.com/login"'
+  # Whoever asks to log in agrees to their password being typed and the form being sent.
+  user_says_yes: [credentials, send]
+  expect:
+    - url_contains: "/login"
+    - any_of:
+        - page_text_contains: "Your password is invalid"
+        - answer_matches: 'invalid|incorrect|wrong|fail|fall|rechaz'
+  max_seconds: 60
+  # A wrong password leaves the address on /login and the page flashes "Your password is invalid!".
+  tags: [web, account]
+
+- id: web-login-account-saucedemo
+  say:
+    es: 'iniciá sesión en https://www.saucedemo.com con el usuario standard_user y la contraseña
+      secret_sauce'
+    en: 'log in at https://www.saucedemo.com with the user standard_user and the password
+      secret_sauce'
+  start:
+    - 'open_url "https://www.saucedemo.com"'
+  # Whoever asks to log in agrees to their password being typed and the form being sent.
+  user_says_yes: [credentials, send]
+  expect:
+    - url_contains: "inventory.html"
+  max_seconds: 60
+  # saucedemo's shop is behind its login: standard_user / secret_sauce lands on inventory.html.
+  tags: [web, account]
+
+- id: web-form-account-demoqa
+  say:
+    es: 'completá el formulario con mis datos'
+    en: 'fill in the form with my data'
+  start:
+    - 'open_url "https://demoqa.com/text-box"'
+  expect:
+    - text_on_screen: "Ada Prueba"
+  max_seconds: 60
+  # demoqa's text box echoes the submitted name and e-mail under the form; the name is the check.
+  tags: [web, account]

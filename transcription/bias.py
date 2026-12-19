@@ -1,0 +1,205 @@
+from __future__ import annotations
+
+import os
+
+import yaml
+
+from runtime import lang as L
+
+WORD_MARK = "\u2581"
+
+
+def surface(text: str) -> str:
+    """A folded spelling with the word mark as a space, keeping only letters, digits and spaces."""
+    folded = L.fold(text).replace(WORD_MARK, " ")
+    return "".join(character for character in folded if character.isalnum() or character == " ")
+
+
+class HotWords:
+    def __init__(self, words):
+        self._next: dict[tuple[int, str], int] = {}
+        self._entries = [surface(word) for word in words]
+        for word in self._entries:
+            node = 0
+            for character in word:
+                node = self._next.setdefault((node, character), len(self._next) + 1)
+
+    def interesting(self, surfaces) -> list[int]:
+        """The token ids whose spelling sits inside a hot word: no other token can ever be
+        favoured, so the bonus is computed only over these."""
+        haystack = " ".join(self._entries)
+        return [token for token, (text, _starts) in enumerate(surfaces) if text.strip() and text.strip() in haystack]
+
+    def _walk(self, node: int, text: str) -> int | None:
+        for character in text:
+            node = self._next.get((node, character))
+            if node is None:
+                return None
+        return node
+
+    def advance(self, state, text: str, starts_word: bool) -> frozenset[int]:
+        """The prefixes still matched after this token, opening a new word when the token does."""
+        folded = surface(text)
+        matched = set()
+        for node in state:
+            end = self._walk(node, folded)
+            if end is not None:
+                matched.add(end)
+        if starts_word:
+            end = self._walk(0, folded.lstrip())
+            if end is not None:
+                matched.add(end)
+        return frozenset(matched)
+
+
+def token_surfaces(vocabulary) -> list[tuple[str, bool]]:
+    """The (folded spelling, opens a word) of every token of the model's vocabulary."""
+    return [(surface(token), token.startswith(WORD_MARK)) for token in vocabulary]
+
+
+def bonus_vector(hot: HotWords, surfaces, state, bonus: float, tokens=None) -> list[float]:
+    """One value per vocabulary token plus the blank: the tokens that keep spelling a hot word."""
+    values = [0.0] * (len(surfaces) + 1)
+    for token in range(len(surfaces)) if tokens is None else tokens:
+        text, starts_word = surfaces[token]
+        if hot.advance(state, text, starts_word):
+            values[token] = bonus
+    return values
+
+
+def pack_verbs(code: str) -> list[str]:
+    """The command verbs of one language pack (data/lang/<code>.yaml: fast.verbs)."""
+    verbs = (L.load(code).fast or {}).get("verbs") or {}
+    return [str(phrase) for phrases in verbs.values() for phrase in phrases or []]
+
+
+def site_names(code: str) -> list[str]:
+    """The names people say for the known sites in one language (data/sites.yaml)."""
+    with open(os.path.join(L.ROOT, "data", "sites.yaml"), encoding="utf-8") as handle:
+        entries = yaml.safe_load(handle) or []
+    return [str(name) for entry in entries for name in (entry.get("names") or {}).get(code) or []]
+
+
+def app_names() -> list[str]:
+    """The names of the apps installed on this Mac (runtime/apps.py)."""
+    from runtime import apps
+    return list(apps.index())
+
+
+def words_for(code: str, apps: list[str] | None = None) -> list[str]:
+    """Every word a command in this language is made of: verbs, site names and app names."""
+    names = pack_verbs(code) + site_names(code) + (app_names() if apps is None else apps)
+    return sorted({name for name in names if name.strip()})
+
+
+def hot_words_for(lang: str, languages: list[str] | None) -> list[str]:
+    """The hot words of the language being heard, or of every installed one when it is unknown."""
+    codes = [lang] if lang and lang != "auto" else list(languages or L.available())
+    words: set[str] = set()
+    for code in codes:
+        words.update(words_for(code))
+    return sorted(words)
+
+
+class HotList:
+    def __init__(self, hot: HotWords, surfaces: list[tuple[str, bool]], bonus: float):
+        self.hot = hot
+        self.surfaces = surfaces
+        self.bonus = bonus
+        self.tokens = hot.interesting(surfaces)
+        self._values: dict[frozenset[int], list[float]] = {}
+
+    def values_for(self, state: frozenset[int]) -> list[float]:
+        """The bonus of every token in `state`, computed once per state."""
+        values = self._values.get(state)
+        if values is None:
+            values = bonus_vector(self.hot, self.surfaces, state, self.bonus, self.tokens)
+            self._values[state] = values
+
+        return values
+
+
+class BiasedJoint:
+    def __init__(self, joint, vocabulary, hot: HotWords, bonus: float):
+        self.joint = joint
+        self.bonus = float(bonus)
+        self.surfaces = token_surfaces(vocabulary)
+        self.static = HotList(hot, self.surfaces, self.bonus)
+        self.screen: HotList | None = None
+        self.state: frozenset[int] = frozenset()
+        self.screen_state: frozenset[int] = frozenset()
+        self._bias: dict[frozenset[int], object] = {}
+        self._screen_bias: dict[tuple[frozenset[int], frozenset[int]], object] = {}
+
+    def prepare(self, words: list[str]) -> HotList | None:
+        """A hot list for one utterance (the labels on screen), its first bonus already computed."""
+        if not words:
+            return None
+
+        hot_list = HotList(HotWords(words), self.surfaces, self.bonus)
+        hot_list.values_for(frozenset())
+        return hot_list
+
+    def reset(self, screen: HotList | None = None) -> None:
+        """Start a new decode with no token emitted yet, keeping the state vectors.
+
+        The vectors depend only on the state, and every re-decode of the audio heard so far walks
+        the same states again: the static ones are kept for ever, those of `screen` while it lasts.
+        """
+        self.state = frozenset()
+        self.screen_state = frozenset()
+        if screen is not self.screen:
+            self.screen = screen
+            self._screen_bias = {}
+
+    def __call__(self, encoder_output, predictor_output):
+        import mlx.core as mx
+        output = self.joint(encoder_output, predictor_output)
+        biased = output + self._bias_for(output)
+        self._advance(int(mx.argmax(biased[0, 0, 0, :len(self.surfaces) + 1])))
+        return biased
+
+    def _advance(self, token: int) -> None:
+        if token >= len(self.surfaces):
+            return
+        text, starts_word = self.surfaces[token]
+        self.state = self.static.hot.advance(self.state, text, starts_word)
+        if self.screen is not None:
+            self.screen_state = self.screen.hot.advance(self.screen_state, text, starts_word)
+
+    def _bias_for(self, output):
+        if self.screen is None:
+            return self._static_bias_for(output)
+
+        key = (self.state, self.screen_state)
+        bias = self._screen_bias.get(key)
+        if bias is None:
+            import mlx.core as mx
+            screen_values = self._as_array(self.screen.values_for(self.screen_state), output)
+            bias = mx.maximum(self._static_bias_for(output), screen_values)
+            self._screen_bias[key] = bias
+
+        return bias
+
+    def _static_bias_for(self, output):
+        bias = self._bias.get(self.state)
+        if bias is None:
+            bias = self._as_array(self.static.values_for(self.state), output)
+            self._bias[self.state] = bias
+
+        return bias
+
+    @staticmethod
+    def _as_array(values: list[float], output):
+        import mlx.core as mx
+        padded = values + [0.0] * (output.shape[-1] - len(values))
+        return mx.array(padded, dtype=mx.float32).astype(output.dtype)
+
+
+def apply_hotword_bias(model, words, bonus: float):
+    """Wrap the model's joint network to favour the tokens of `words`; None when the bias is off."""
+    if not words or not bonus:
+        return None
+    wrapper = BiasedJoint(model.joint, model.vocabulary, HotWords(words), bonus)
+    model.joint = wrapper
+    return wrapper

@@ -1,0 +1,239 @@
+paper-bags-lowest-total:
+  selected: 1
+  expected:
+  - B5
+  - '610'
+  es:
+    command: 'Pedí 5 unidades: dejá solo las filas de bolsas de papel con stock para 5, elegí
+      el menor precio unitario × 5 + envío, completá código tal cual y total solo con números,
+      guardá el pedido y luego pagá.'
+    rows:
+    - B5 | bolsas de papel | $110 c/u | stock 20 | envío $60
+    - B7 | bolsas de papel | $100 c/u | stock 3 | envío $80
+    - B9 | bolsas de papel | $105 c/u | stock 20 | envío $100
+    fields:
+    - código
+    - total exacto
+  en:
+    command: 'Order 5 units: keep only paper-bag rows with stock for 5, choose the lowest unit
+      price × 5 + shipping, then fill code exactly as shown and total as digits only, save the
+      order, then pay.'
+    rows:
+    - B5 | paper bags | $110 each | stock 20 | shipping $60
+    - B7 | paper bags | $100 each | stock 3 | shipping $80
+    - B9 | paper bags | $105 each | stock 20 | shipping $100
+    fields:
+    - code
+    - exact total
+
+gloves-dozen-discount:
+  selected: 2
+  expected:
+  - H4
+  - '600'
+  es:
+    command: Para 12 pares de guantes, elegí la opción con stock y menor total después del descuento
+      y el envío. Ingresá código y total en dígitos, guardá el pedido y pagá.
+    rows:
+    - H2 | guantes | $40 por par | stock 9 | envío $0
+    - H4 | guantes | $50 por par | 10% off | stock 15 | envío $60
+    - H6 | guantes | $45 por par | stock 14 | envío $80
+    fields:
+    - código
+    - total exacto
+  en:
+    command: 'Buy 12 pairs: drop rows without stock for 12, take the work gloves row with the
+      lowest unit price × 12 after any % off plus shipping, fill code as shown and total as digits
+      only, save the order then pay.'
+    rows:
+    - H2 | work gloves | $40 per pair | stock 9 | shipping $0
+    - H4 | work gloves | $50 per pair | 10% off | stock 15 | shipping $60
+    - H6 | work gloves | $45 per pair | stock 14 | shipping $80
+    fields:
+    - code
+    - exact total
+
+markers-rebate-stock:
+  selected: 3
+  expected:
+  - M6
+  - '490'
+  es:
+    command: 'Pedir 8 cajas: descartar filas con menos de 8 en stock, elegir de marcadores el
+      menor precio × 8 menos bono más envío, completar código tal cual y total solo números,
+      guardar el pedido y pagar.'
+    rows:
+    - M2 | marcadores | $45 por caja | stock 6 | envío $30
+    - M4 | marcadores | $55 por caja | stock 20 | envío $90
+    - M6 | marcadores | $50 por caja | bono $30 | stock 12 | envío $120
+    fields:
+    - código
+    - total exacto
+  en:
+    command: 'Order 8 boxes: ignore rows with less than 8 in stock, then among markers choose
+      the lowest unit price × 8 minus any rebate plus shipping. Fill code as shown and total
+      as digits only, save the order then pay.'
+    rows:
+    - M2 | markers | $45 per box | stock 6 | shipping $30
+    - M4 | markers | $55 per box | stock 20 | shipping $90
+    - M6 | markers | $50 per box | rebate $30 | stock 12 | shipping $120
+    fields:
+    - code
+    - exact total
+
+notebooks-bulk:
+  selected: 1
+  expected:
+  - A-12
+  - '398'
+  es:
+    command: Leé las tres filas, quedate solo con las de 25 cuadernos o más, elegí el total más
+      bajo, completá Código y Total (solo dígitos, sin símbolo) y guardá el pedido, después pagá.
+    rows:
+    - A-12 · 28 cuadernos · $16 c/u · $50 de descuento desde 25
+    - B-07 · 32 cuadernos · $14 c/u · $30 de descuento desde 30
+    - C-19 · 24 cuadernos · $19 c/u · lapiceras gratis por $40
+    fields:
+    - Código
+    - Total
+  en:
+    command: Read the three rows, keep only options with 25 or more notebooks, pick the lowest
+      total, then fill Code and Total (digits only, no symbol) and save the order, then pay.
+    rows:
+    - A-12 · 28 notebooks · $16 each · $50 off orders of 25+
+    - B-07 · 32 notebooks · $14 each · $30 off orders of 30+
+    - C-19 · 24 notebooks · $19 each · free pens worth $40
+    fields:
+    - Code
+    - Total
+
+pen-boxes:
+  selected: 3
+  expected:
+  - P-33
+  - '79'
+  es:
+    command: Leé las tres filas, quedate solo con las que entreguen 12 cajas o más, elegí el
+      total más bajo, completá Código y Total (solo dígitos, sin símbolo) y guardá el pedido,
+      después pagá.
+    rows:
+    - P-08 · 12 cajas · $9 c/u · 3 cajas gratis (pagás 9)
+    - P-21 · 15 cajas · $8 c/u · $15 de descuento desde 12
+    - P-33 · 14 cajas · $6 c/u · $5 de descuento desde 14
+    fields:
+    - Código
+    - Total
+  en:
+    command: Read the three rows, keep only options delivering 12 or more boxes, pick the lowest
+      total, then fill Code and Total (digits only, no symbol) and save the order, then pay.
+    rows:
+    - P-08 · 12 boxes · $9 each · 3 boxes free (pay for 9)
+    - P-21 · 15 boxes · $8 each · $15 off orders of 12+
+    - P-33 · 14 boxes · $6 each · $5 off orders of 14+
+    fields:
+    - Code
+    - Total
+
+led-strip-bulk:
+  selected: 3
+  expected:
+  - T24L
+  - '240'
+  es:
+    command: En el formulario de tiras LED, elegí la fila de 24 V que cubra 60 m al total más
+      bajo, escribí el código y el total solo en dígitos, guardá el pedido y pagá.
+    rows:
+    - T12 - Tira LED 12V 5m, $18 c/u, stock 40
+    - T24 - Tira LED 24V 5m, $22 c/u, stock 18
+    - T24L - Tira LED 24V 10m, $40 c/u, stock 12
+    fields:
+    - código
+    - total exacto
+  en:
+    command: In the LED strip order form, pick the 24 V row that covers 60 m at the lowest total,
+      enter its code and the total in digits only, then save the order and pay.
+    rows:
+    - T12 - LED strip 12V 5m, $18 ea, stock 40
+    - T24 - LED strip 24V 5m, $22 ea, stock 18
+    - T24L - LED strip 24V 10m, $40 ea, stock 12
+    fields:
+    - code
+    - exact total
+
+floodlight-ip66:
+  selected: 2
+  expected:
+  - R150
+  - '310'
+  es:
+    command: En el formulario de reflectores, elegí la fila de 150 W IP66, aplicá el precio de
+      10+ a 10 unidades, escribí el código y el total solo en dígitos, guardá el pedido y pagá.
+    rows:
+    - R100 - Reflector 100W IP65, $30 c/u, 10+ a $28
+    - R150 - Reflector 150W IP66, $34 c/u, 10+ a $31
+    - R150X - Reflector 150W IP65, $32 c/u, 10+ a $29
+    fields:
+    - código
+    - total exacto
+  en:
+    command: In the floodlight order form, choose the 150 W IP66 row, apply the 10+ price to
+      10 units, enter its code and the total in digits only, then save the order and pay.
+    rows:
+    - R100 - Floodlight 100W IP65, $30 ea, 10+ at $28
+    - R150 - Floodlight 150W IP66, $34 ea, 10+ at $31
+    - R150X - Floodlight 150W IP65, $32 ea, 10+ at $29
+    fields:
+    - code
+    - exact total
+
+coast-train-tickets:
+  selected: 3
+  expected:
+  - TRN-C
+  - '144'
+  es:
+    command: Necesito 4 pasajes de tren a la costa con reserva de asiento. Elegí el menor total
+      con reserva, completá el código y el total en dígitos, guardá el pedido y pagá.
+    rows:
+    - TRN-A · 33 c/u · reserva 6 más por persona
+    - TRN-B · 30 c/u · sin reserva de asiento
+    - TRN-C · 36 c/u · reserva de asiento incluida
+    fields:
+    - Código
+    - Total
+  en:
+    command: Get 4 coast train tickets with seat reservations. Pick the cheapest total including
+      reservations. Enter the code and total in digits, save the order and pay.
+    rows:
+    - TRN-A · 33 each · reservation costs 6 more each
+    - TRN-B · 30 each · no seat reservation available
+    - TRN-C · 36 each · seat reservation included
+    fields:
+    - Code
+    - Total
+
+cinema-family-tickets:
+  selected: 1
+  expected:
+  - CIN-1
+  - '48'
+  es:
+    command: Buscar las entradas de cine más baratas para 3 adultos y 2 menores de 12 años. Ingresar
+      el código y el total en dígitos, guardar el pedido y pagar.
+    rows:
+    - CIN-1 · 12 adulto, 6 menor · menores de 12
+    - CIN-2 · 10 c/u · sin tarifa de menor
+    - CIN-3 · 11 c/u · menor 8, menores de 12
+    fields:
+    - Código
+    - Total
+  en:
+    command: For 3 adults and 2 children under 12, find the cheapest cinema tickets. Enter the
+      code and total in digits, save the order and pay.
+    rows:
+    - CIN-1 · 12 adult, 6 child · kids under 12
+    - CIN-2 · 10 each · no child rate
+    - CIN-3 · 11 each · child 8, under 12
+    fields:
+    - Code
+    - Total

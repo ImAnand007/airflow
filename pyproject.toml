@@ -1,0 +1,75 @@
+[project]
+name = "freefall"
+version = "0.2.0"
+description = "Freefall: a multilingual, fully local, real-time voice computer-use agent for macOS"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "numpy",
+    "soundfile",
+    "sounddevice",
+    "safetensors",
+    "huggingface_hub",
+    "httpx",
+    "pyyaml",
+    "pillow>=10.0",
+    # macOS-only: Apple silicon speech, MLX inference and the Accessibility/Vision bindings.
+    "mlx-audio>=0.6; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "parakeet-mlx>=0.8; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "mlx-whisper>=0.4; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "mlx-lm>=0.32.2; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "pyobjc-core>=11.0; sys_platform == 'darwin'",
+    "pyobjc-framework-Cocoa>=11.0; sys_platform == 'darwin'",
+    "pyobjc-framework-Quartz>=11.0; sys_platform == 'darwin'",
+    "pyobjc-framework-ApplicationServices>=11.0; sys_platform == 'darwin'",
+    "pyobjc-framework-Vision>=11.0; sys_platform == 'darwin'",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+# What the product does not need. torch and transformers are used by training and by the torch
+# fallbacks only: the prefilter's encoder runs on MLX (action/mlx_encoder.py), the speech model
+# is MLX (transcription/parakeet.py), and the window's text is read by the system. They are still
+# behind the per-language second hearing (transcription/moonshine.py) and the vision model that
+# points at an unnamed icon (runtime/vision.py), which say so and stand down without them.
+# torchvision loads with that pointer's processor, which builds a video processor even for a picture.
+full = ["torch>=2.3", "transformers>=5", "torchvision>=0.20"]
+train = [{include-group = "full"}, "peft>=0.22.0"]
+bench = ["jiwer"]
+release = ["dmgbuild"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+extend-exclude = [
+    "vendor",
+    "models",
+    "adapters",
+    "data/raw",
+    "data/audio",
+    "data/screens",
+    "data/train",
+    "data/public",
+    "data/public-all",
+    "data/public.staging",
+    "data/public-all.staging",
+    "benchmark/out",
+    "logs",
+    "dist",
+    "build",
+    ".secrets",
+    "clients",
+    "site/.next",
+    "site/node_modules",
+    "media/onboarding/node_modules",
+]
+
+[tool.ruff.lint]
+select = ["E9", "F63", "F7", "F82"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools.packages.find]
+include = ["runtime*", "transcription*", "action*", "desktop*", "benchmark*", "vendor*"]

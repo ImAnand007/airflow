@@ -1,0 +1,56 @@
+from __future__ import annotations
+
+# A page's drawing surface (a whiteboard, a diagram editor, a map) is one big picture with no name:
+# nothing in it can be pressed, but shapes are made by dragging from one point to another inside it.
+SURFACE_KIND = "canvas"
+SURFACE_ROLES = ("AXImage",)
+# Smaller than this it is a picture on a page, not something to draw on.
+MINIMUM_WIDTH_IN_POINTS = 480
+MINIMUM_HEIGHT_IN_POINTS = 320
+
+
+def is_surface(node: dict, label: str) -> bool:
+    """Whether a node of a page is a surface to draw on: a large picture that has no name."""
+    frame = node.get("frame")
+    if label or node.get("role") not in SURFACE_ROLES or not node.get("in_web") or node.get("offscreen"):
+        return False
+    return bool(frame) and frame[2] >= MINIMUM_WIDTH_IN_POINTS and frame[3] >= MINIMUM_HEIGHT_IN_POINTS
+
+
+# A surface is what the page is, not something on it: it takes at least this share of the page.
+SHARE_OF_ITS_PAGE = 0.6
+
+
+def fills_its_page(frame: list, page_area: float) -> bool:
+    """Whether a nameless picture is the page's own working surface and not an illustration on it.
+    A page whose size is not known (0) is given the benefit: the size limits already hold."""
+    return page_area <= 0 or frame[2] * frame[3] >= SHARE_OF_ITS_PAGE * page_area
+
+
+def surface_label(frame: list) -> str:
+    """What a planner reads for a surface: how many points wide and high it is, which is all it
+    needs to choose the points a drag goes between."""
+    return f"drawing surface {round(frame[2])} wide {round(frame[3])} high"
+
+
+def window_label(frame: list) -> str:
+    """The same, for a whole window that is given to a planner as a picture."""
+    return f"the whole window {round(frame[2])} wide {round(frame[3])} high"
+
+
+def point_inside(frame: list, point: tuple[int, int]) -> tuple[float, float] | None:
+    """A point of an element on the screen, given from its top-left corner; None outside it."""
+    x, y, width, height = frame
+    if not (0 <= point[0] <= width and 0 <= point[1] <= height):
+        return None
+    return x + point[0], y + point[1]
+
+
+def points_inside(frame: list, start: tuple[int, int], end: tuple[int, int]) -> tuple[float, float, float, float] | None:
+    """The two points of a drag on the screen, given from the element's top-left corner; None when
+    either of them falls outside the element, so a drag never lands on whatever is beside it."""
+    x, y, width, height = frame
+    for px, py in (start, end):
+        if not (0 <= px <= width and 0 <= py <= height):
+            return None
+    return x + start[0], y + start[1], x + end[0], y + end[1]

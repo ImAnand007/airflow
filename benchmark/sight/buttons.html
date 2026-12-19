@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>sight buttons</title>
+<style>
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #ffffff; }
+canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="board"></canvas>
+<script>
+(function () {
+  "use strict";
+
+  var canvas = document.getElementById("board");
+  var pen = canvas.getContext("2d");
+  var labels = ["Start", "Pause", "Reset", "Help"];
+  var colours = ["#2f6feb", "#d9822b", "#2e9e5b", "#a14fd0"];
+  var boxes = [];
+  var seed = readSeed();
+
+  function readSeed() {
+    var found = /[?&]seed=(-?\d+)/.exec(window.location.search);
+    return found ? Math.abs(parseInt(found[1], 10)) : 1;
+  }
+
+  function scramble(number) {
+    var mixed = number >>> 0;
+    mixed = Math.imul(mixed ^ (mixed >>> 16), 0x7feb352d);
+    mixed = Math.imul(mixed ^ (mixed >>> 15), 0x846ca68b);
+    return (mixed ^ (mixed >>> 16)) >>> 0;
+  }
+
+  function makeRandom(start) {
+    // Scrambled first: unscrambled, neighbouring seeds give almost the same first draws.
+    var state = scramble(start) % 2147483646 + 1;
+    return function () {
+      state = state * 16807 % 2147483647;
+      return (state - 1) / 2147483646;
+    };
+  }
+
+  function fit() {
+    canvas.width = Math.max(window.innerWidth, 1000);
+    canvas.height = Math.max(window.innerHeight, 600);
+    layout();
+  }
+
+  function layout() {
+    var width = 180;
+    var height = 90;
+    var gap = 30;
+    var total = labels.length * width + (labels.length - 1) * gap;
+    var random = makeRandom(seed);
+    var left = Math.round((canvas.width - total) / 2 + (random() - 0.5) * 120);
+    var top = Math.round((canvas.height - height) / 2 + (random() - 0.5) * 160);
+    boxes = [];
+    for (var i = 0; i < labels.length; i++) {
+      boxes.push({ label: labels[i], x: left + i * (width + gap), y: top, w: width, h: height });
+    }
+  }
+
+  function draw() {
+    pen.fillStyle = "#ffffff";
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.textAlign = "center";
+    pen.textBaseline = "middle";
+    pen.font = "bold 40px Helvetica, Arial, sans-serif";
+    for (var i = 0; i < boxes.length; i++) {
+      var box = boxes[i];
+      pen.fillStyle = colours[i];
+      pen.fillRect(box.x, box.y, box.w, box.h);
+      pen.fillStyle = "#ffffff";
+      pen.fillText(box.label, box.x + box.w / 2, box.y + box.h / 2);
+    }
+  }
+
+  function pointInside(box, x, y) {
+    return x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h;
+  }
+
+  function buttonAt(x, y) {
+    for (var i = 0; i < boxes.length; i++) {
+      if (pointInside(boxes[i], x, y)) {
+        return boxes[i].label;
+      }
+    }
+    return null;
+  }
+
+  function place(event) {
+    var rect = canvas.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  }
+
+  function report(hash) {
+    window.history.replaceState(null, "", "#" + hash);
+    document.title = hash;
+  }
+
+  canvas.addEventListener("mousedown", function (event) {
+    var where = place(event);
+    var hit = buttonAt(where.x, where.y);
+    report(hit ? "clicked=" + hit : "clicked=nothing");
+  });
+
+  window.addEventListener("resize", fit);
+
+  fit();
+
+  function frame() {
+    draw();
+    window.requestAnimationFrame(frame);
+  }
+
+  frame();
+})();
+</script>
+</body>
+</html>

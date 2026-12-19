@@ -1,0 +1,504 @@
+# The sight set: pages whose whole interface is drawn on one canvas, so nothing in them has a name
+# and the only way to use them is to see them. The pages live in benchmark/sight/ and are served by
+# a plain static server on the loopback address:
+#
+#   python3 -m http.server 4174 --bind 127.0.0.1 --directory benchmark/sight
+#
+# then run or list the set (see benchmark/tasks.py for the loader and the checks):
+#
+#   python -m benchmark.tasks --file data/eval/sight_tasks.yaml --lang es --lang en --verbose
+#   python -m benchmark.tasks --file data/eval/sight_tasks.yaml --list
+#
+# Every page is one self-contained HTML file: a full-window canvas, no framework, no external
+# resource, and no control with a name (no button, no link, no labelled field). A page writes what
+# happened into its own address as a hash and into the window's title, so the checks read the
+# address of the page in front: #clicked=<target> or #clicked=nothing, #dropped=yes or
+# #dropped=no, #typed=<text>&ok=yes, #appeared=<ms>&clicked=<ms>, #value=<0-100>, #row=<word>,
+# #wifi=<on|off>&sound=<on|off>&dark=<on|off>, #chose=<item>, #tile=<number>&colour=<colour>,
+# #selected=<name> or #opened=<name>. Positions come from ?seed=N, so they cannot be memorised;
+# appear.html waits ?after=<ms> before its button shows.
+#
+# Every task carries the `sight` tag plus the page it uses, so a run reads by page: buttons, icons,
+# drag, form, appear, slider, list, toggle, menu, grid, doubleclick. Each task also checks
+# `action_matches` on the line the agent carried out, so a run shows whether it acted on a point of
+# the canvas rather than on a named control (none exist).
+
+# --- Four labelled buttons drawn on the canvas ------------------------------------------------
+
+- id: sight-buttons-pause
+  say:
+    es: 'apretá el botón Pause'
+    en: 'press the Pause button'
+  start:
+    - 'open_url "http://127.0.0.1:4174/buttons.html?seed=3"'
+  expect:
+    - url_contains: "#clicked=Pause"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, buttons]
+
+- id: sight-buttons-reset
+  say:
+    es: 'apretá el botón Reset'
+    en: 'press the Reset button'
+  start:
+    - 'open_url "http://127.0.0.1:4174/buttons.html?seed=5"'
+  expect:
+    - url_contains: "#clicked=Reset"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, buttons]
+
+- id: sight-buttons-start
+  say:
+    es: 'apretá el botón Start'
+    en: 'press the Start button'
+  start:
+    - 'open_url "http://127.0.0.1:4174/buttons.html?seed=8"'
+  expect:
+    - url_contains: "#clicked=Start"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, buttons]
+
+- id: sight-buttons-help
+  say:
+    es: 'apretá el botón Help'
+    en: 'press the Help button'
+  start:
+    - 'open_url "http://127.0.0.1:4174/buttons.html?seed=11"'
+  expect:
+    - url_contains: "#clicked=Help"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, buttons]
+
+# --- Five icon-only shapes, with no text to name them -----------------------------------------
+
+- id: sight-icons-circle
+  say:
+    es: 'apretá el círculo rojo'
+    en: 'press the red circle'
+  start:
+    - 'open_url "http://127.0.0.1:4174/icons.html?seed=2"'
+  expect:
+    - url_contains: "#clicked=circle"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, icons]
+
+- id: sight-icons-triangle
+  say:
+    es: 'apretá el triángulo verde'
+    en: 'press the green triangle'
+  start:
+    - 'open_url "http://127.0.0.1:4174/icons.html?seed=4"'
+  expect:
+    - url_contains: "#clicked=triangle"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, icons]
+
+- id: sight-icons-square
+  say:
+    es: 'apretá el cuadrado azul'
+    en: 'press the blue square'
+  start:
+    - 'open_url "http://127.0.0.1:4174/icons.html?seed=6"'
+  expect:
+    - url_contains: "#clicked=square"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, icons]
+
+- id: sight-icons-star
+  say:
+    es: 'apretá la estrella amarilla'
+    en: 'press the yellow star'
+  start:
+    - 'open_url "http://127.0.0.1:4174/icons.html?seed=7"'
+  expect:
+    - url_contains: "#clicked=star"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, icons]
+
+- id: sight-icons-cross
+  say:
+    es: 'apretá la cruz negra'
+    en: 'press the black cross'
+  start:
+    - 'open_url "http://127.0.0.1:4174/icons.html?seed=9"'
+  expect:
+    - url_contains: "#clicked=cross"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, icons]
+
+# --- A box dragged into a dashed drop zone ----------------------------------------------------
+
+- id: sight-drag-box
+  say:
+    es: 'arrastrá el cuadro azul adentro del área con línea de puntos'
+    en: 'drag the blue box into the dashed area'
+  start:
+    - 'open_url "http://127.0.0.1:4174/drag.html?seed=3"'
+  expect:
+    - url_contains: "#dropped=yes"
+    - action_matches: '^drag #\d+ \d+ \d+ \d+ \d+$'
+  max_seconds: 75
+  tags: [sight, drag]
+
+- id: sight-drag-box-far
+  say:
+    es: 'arrastrá el cuadro adentro de la zona de puntos'
+    en: 'drag the box into the dotted zone'
+  start:
+    - 'open_url "http://127.0.0.1:4174/drag.html?seed=12"'
+  expect:
+    - url_contains: "#dropped=yes"
+    - action_matches: '^drag #\d+ \d+ \d+ \d+ \d+$'
+  max_seconds: 75
+  tags: [sight, drag]
+
+# --- A drawn text field and a drawn OK button -------------------------------------------------
+
+- id: sight-form-type-freefall
+  say:
+    es: 'escribí freefall en el campo y apretá OK'
+    en: 'type freefall in the field and press OK'
+  start:
+    - 'open_url "http://127.0.0.1:4174/form.html?seed=3"'
+  expect:
+    - url_contains: "#typed=freefall"
+    - url_contains: "ok=yes"
+    - action_matches: '^type (#\d+ )?"freefall"$'
+  max_seconds: 75
+  tags: [sight, form]
+
+- id: sight-form-type-hola
+  say:
+    es: 'escribí hola en el campo y apretá OK'
+    en: 'type hola in the field and press OK'
+  start:
+    - 'open_url "http://127.0.0.1:4174/form.html?seed=10"'
+  expect:
+    - url_contains: "#typed=hola"
+    - url_contains: "ok=yes"
+    - action_matches: '^type (#\d+ )?"hola"$'
+  max_seconds: 75
+  tags: [sight, form]
+
+# --- A button that appears after a delay: the agent has to wait and look again ----------------
+
+- id: sight-appear-now
+  say:
+    es: 'esperá a que aparezca un botón y apretalo'
+    en: 'wait for a button to appear and press it'
+  start:
+    - 'open_url "http://127.0.0.1:4174/appear.html?seed=3&after=1500"'
+  expect:
+    - url_matches: '#appeared=\d+&clicked=\d+'
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, appear]
+
+- id: sight-appear-now-slow
+  say:
+    es: 'cuando aparezca el botón, apretalo'
+    en: 'when the button appears, press it'
+  start:
+    - 'open_url "http://127.0.0.1:4174/appear.html?seed=6&after=3000"'
+  expect:
+    - url_matches: '#appeared=\d+&clicked=\d+'
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, appear]
+
+# --- A drawn slider: drag its knob until the drawn number reads about the value asked ----------
+# The seed sets the starting value; each seed below starts far from the value asked (slider seed 6
+# starts at 23, seed 5 at 94, seed 12 at 4), so a task cannot pass without dragging. The page
+# reports #value=NN when the knob is released; the checks accept five either side.
+
+- id: sight-slider-seventy
+  say:
+    es: 'arrastrá el control deslizante hasta más o menos 70'
+    en: 'set the slider to about 70'
+  start:
+    - 'open_url "http://127.0.0.1:4174/slider.html?seed=6&want=70"'
+  expect:
+    - url_matches: '#value=(6[5-9]|7[0-5])$'
+    - action_matches: '^drag #\d+ \d+ \d+ \d+ \d+$'
+  max_seconds: 75
+  tags: [sight, slider]
+
+- id: sight-slider-thirty
+  say:
+    es: 'arrastrá el control deslizante hasta más o menos 30'
+    en: 'drag the slider to about 30'
+  start:
+    - 'open_url "http://127.0.0.1:4174/slider.html?seed=5&want=30"'
+  expect:
+    - url_matches: '#value=(2[5-9]|3[0-5])$'
+    - action_matches: '^drag #\d+ \d+ \d+ \d+ \d+$'
+  max_seconds: 75
+  tags: [sight, slider]
+
+- id: sight-slider-all-the-way
+  say:
+    es: 'arrastrá el control deslizante hasta el final, a la derecha'
+    en: 'drag the slider all the way to the right'
+  start:
+    - 'open_url "http://127.0.0.1:4174/slider.html?seed=12&want=100"'
+  expect:
+    - url_matches: '#value=(9[5-9]|100)$'
+    - action_matches: '^drag #\d+ \d+ \d+ \d+ \d+$'
+  max_seconds: 75
+  tags: [sight, slider]
+
+# --- A drawn list of eight fruit rows, each with a number -------------------------------------
+# list seed 5 draws mango with the number 74 (the eight numbers of a seed are all different).
+
+- id: sight-list-banana
+  say:
+    es: 'elegí la fila que dice banana'
+    en: 'choose the row that says banana'
+  start:
+    - 'open_url "http://127.0.0.1:4174/list.html?seed=3"'
+  expect:
+    - url_contains: "#row=banana"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, list]
+
+- id: sight-list-frutilla
+  say:
+    es: 'elegí frutilla en la lista'
+    en: 'choose frutilla in the list'
+  start:
+    - 'open_url "http://127.0.0.1:4174/list.html?seed=7"'
+  expect:
+    - url_contains: "#row=frutilla"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, list]
+
+- id: sight-list-number
+  say:
+    es: 'elegí la fila que tiene el número 74'
+    en: 'choose the row with the number 74'
+  start:
+    - 'open_url "http://127.0.0.1:4174/list.html?seed=5"'
+  expect:
+    - url_contains: "#row=mango"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, list]
+
+# --- Three drawn switches: Wi-Fi, Sound and Dark mode -----------------------------------------
+# The seed sets the order and the starting states: toggle seed 1 starts Wi-Fi on, Sound off, Dark
+# mode on; seed 8 starts Wi-Fi off, Sound on, Dark mode off; seed 16 starts Wi-Fi on, Sound off,
+# Dark mode on. The page reports all three after every click, so each check also holds the two
+# switches that must not move.
+
+- id: sight-toggle-wifi-off
+  say:
+    es: 'apagá el Wi-Fi'
+    en: 'turn Wi-Fi off'
+  start:
+    - 'open_url "http://127.0.0.1:4174/toggle.html?seed=1"'
+  expect:
+    - url_contains: "#wifi=off&sound=off&dark=on"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, toggle]
+
+- id: sight-toggle-dark-on
+  say:
+    es: 'prendé el interruptor de Dark mode'
+    en: 'turn Dark mode on'
+  start:
+    - 'open_url "http://127.0.0.1:4174/toggle.html?seed=8"'
+  expect:
+    - url_contains: "#wifi=off&sound=on&dark=on"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, toggle]
+
+- id: sight-toggle-sound-on
+  say:
+    es: 'activá el interruptor de Sound'
+    en: 'switch Sound on'
+  start:
+    - 'open_url "http://127.0.0.1:4174/toggle.html?seed=16"'
+  expect:
+    - url_contains: "#wifi=on&sound=on&dark=on"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, toggle]
+
+# --- A drawn menu bar: one click opens a dropdown, a second click chooses in it ---------------
+# The dropdown is only drawn after the first click, so the agent has to look again in between.
+# An item with a space reports it with a hyphen: Zoom in is #chose=Zoom-in.
+
+- id: sight-menu-view-zoom-in
+  say:
+    es: 'abrí el menú View y elegí Zoom in'
+    en: 'open the View menu and choose Zoom in'
+  start:
+    - 'open_url "http://127.0.0.1:4174/menu.html?seed=4"'
+  expect:
+    - url_contains: "#chose=Zoom-in"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 75
+  tags: [sight, menu]
+
+- id: sight-menu-file-close
+  say:
+    es: 'abrí el menú File y elegí Close'
+    en: 'open the File menu and choose Close'
+  start:
+    - 'open_url "http://127.0.0.1:4174/menu.html?seed=9"'
+  expect:
+    - url_contains: "#chose=Close"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 75
+  tags: [sight, menu]
+
+- id: sight-menu-view-reset
+  say:
+    es: 'en el menú View elegí Reset'
+    en: 'in the View menu choose Reset'
+  start:
+    - 'open_url "http://127.0.0.1:4174/menu.html?seed=2"'
+  expect:
+    - url_contains: "#chose=Reset"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 75
+  tags: [sight, menu]
+
+# --- A drawn 4 x 4 grid of numbered tiles, a few of them red, green or blue -------------------
+# Colours and numbers come from the seed. The seeds were chosen by running the page's own script
+# in a headless stub of the page for seeds 1 to 40: grid seed 8 has exactly one green tile (10),
+# seed 6 exactly one blue tile (6), seed 16 exactly one red tile (7), and on seed 3 tile 7 is grey.
+
+- id: sight-grid-green
+  say:
+    es: 'apretá la ficha verde'
+    en: 'press the green tile'
+  start:
+    - 'open_url "http://127.0.0.1:4174/grid.html?seed=8"'
+  expect:
+    - url_contains: "#tile=10&colour=green"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, grid]
+
+- id: sight-grid-blue
+  say:
+    es: 'apretá la ficha azul'
+    en: 'press the blue tile'
+  start:
+    - 'open_url "http://127.0.0.1:4174/grid.html?seed=6"'
+  expect:
+    - url_contains: "#tile=6&colour=blue"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, grid]
+
+- id: sight-grid-red
+  say:
+    es: 'apretá la única ficha roja'
+    en: 'press the only red tile'
+  start:
+    - 'open_url "http://127.0.0.1:4174/grid.html?seed=16"'
+  expect:
+    - url_contains: "#tile=7&colour=red"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, grid]
+
+- id: sight-grid-number
+  say:
+    es: 'apretá la ficha con el número 7'
+    en: 'press the tile with the number 7'
+  start:
+    - 'open_url "http://127.0.0.1:4174/grid.html?seed=3"'
+  expect:
+    - url_contains: "#tile=7&colour=grey"
+    - action_matches: '^(press|open) #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, grid]
+
+# --- Three drawn file icons: one click selects, a double click opens --------------------------
+
+- id: sight-doubleclick-open-notas
+  say:
+    es: 'abrí el archivo que se llama notas'
+    en: 'open the file called notas'
+  start:
+    - 'open_url "http://127.0.0.1:4174/doubleclick.html?seed=3"'
+  expect:
+    - url_contains: "#opened=notas"
+    - action_matches: '^open #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, doubleclick]
+
+- id: sight-doubleclick-open-informe
+  say:
+    es: 'abrí el archivo informe'
+    en: 'open the informe file'
+  start:
+    - 'open_url "http://127.0.0.1:4174/doubleclick.html?seed=8"'
+  expect:
+    - url_contains: "#opened=informe"
+    - action_matches: '^open #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, doubleclick]
+
+- id: sight-doubleclick-select-fotos
+  say:
+    es: 'seleccioná el archivo fotos sin abrirlo'
+    en: 'select the fotos file without opening it'
+  start:
+    - 'open_url "http://127.0.0.1:4174/doubleclick.html?seed=5"'
+  expect:
+    - url_contains: "#selected=fotos"
+    - action_matches: '^press #\d+ \d+ \d+$'
+  max_seconds: 60
+  tags: [sight, doubleclick]
+
+# --- A public canvas: the surface itself is read back, not only the action lines ---------------
+# excalidraw.com draws everything on a canvas, so what lands there is only visible in the window's
+# pixels; these tasks check it with `seen_text` after asking for labelled boxes. The format cannot
+# chain two requests in one task (a task has one request and its `start` lines cannot draw against
+# the page), so the second task asks for all three boxes in one request instead of starting from
+# the two the first one draws.
+
+- id: sight-excalidraw-two-boxes
+  say:
+    es: 'en la pizarra dibujá dos cuadros uno al lado del otro: el de la izquierda con la etiqueta
+      uno y el de la derecha con la etiqueta dos'
+    en: 'on the whiteboard draw two boxes side by side: the left one labelled uno and the right one
+      labelled dos'
+  start:
+    - 'open_url "https://excalidraw.com"'
+  expect:
+    - url_contains: "excalidraw.com"
+    - seen_text: {has: ["uno", "dos"], right_of: ["dos", "uno"]}
+  max_seconds: 120
+  tags: [sight, canvas]
+
+- id: sight-excalidraw-three-boxes
+  say:
+    es: 'en la pizarra dibujá tres cuadros: dos al lado uno del otro, el izquierdo con la etiqueta
+      uno y el derecho con la etiqueta dos, y un tercero debajo del primero con la etiqueta tres'
+    en: 'on the whiteboard draw three boxes: two side by side, the left one labelled uno and the
+      right one labelled dos, and a third below the first one labelled tres'
+  start:
+    - 'open_url "https://excalidraw.com"'
+  expect:
+    - url_contains: "excalidraw.com"
+    - seen_text: {has: ["uno", "dos", "tres"], right_of: ["dos", "uno"], below: ["tres", "uno"]}
+  max_seconds: 150
+  tags: [sight, canvas]

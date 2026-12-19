@@ -1,0 +1,75 @@
+# Screens that training/capture.py walks through. Each entry produces one or more screens in
+# data/screens/ (local, outside git: they may contain user data).
+#   app            app that is opened
+#   do             action lines before the capture ({sandbox} = scratch folder)
+#   explore_rows   also captures one screen for each of the first N labelled rows
+#   url            page that is opened in Safari
+#   split          "heldout": the screen (and its app) never enters training
+screens:
+  - {id: finder-icons, app: Finder, do: ['open_path "{sandbox}"', "key cmd+1"]}
+  - {id: finder-list, app: Finder, do: ['open_path "{sandbox}"', "key cmd+2"]}
+  - {id: finder-columns, app: Finder, do: ['open_path "{sandbox}"', "key cmd+3"]}
+  - {id: finder-apps, app: Finder, do: ['open_path "/Applications"', "key cmd+2"]}
+  - {id: calendar-month, app: Calendar, do: ["key cmd+3"]}
+  - {id: calendar-week, app: Calendar, do: ["key cmd+2"]}
+  - {id: calendar-day, app: Calendar, do: ["key cmd+1"]}
+  - {id: settings, app: System Settings, explore_rows: 16}
+  - {id: notes, app: Notes}
+  - {id: maps, app: Maps}
+  - {id: music, app: Music}
+  - {id: textedit, app: TextEdit}
+  - {id: appstore, app: App Store}
+  - {id: safari-empty, app: Safari}
+  - {id: preview, app: Preview}
+  - {id: calculator-basic, app: Calculator, do: ["key cmd+1"], split: heldout}
+  - {id: calculator-scientific, app: Calculator, do: ["key cmd+2"], split: heldout}
+  - {id: clock-world, app: Clock, do: ["key cmd+1"], split: heldout}
+  - {id: clock-alarms, app: Clock, do: ["key cmd+2"], split: heldout}
+  - {id: clock-timers, app: Clock, do: ["key cmd+4"], split: heldout}
+  - {id: reminders, app: Reminders, split: heldout}
+  - {id: weather, app: Weather, split: heldout}
+  - {id: web-wikipedia-home, url: "https://www.wikipedia.org"}
+  - {id: web-wikipedia-es, url: "https://es.wikipedia.org/wiki/San_Carlos_de_Bariloche"}
+  - {id: web-wikipedia-en, url: "https://en.wikipedia.org/wiki/Luis_Alberto_Spinetta"}
+  - {id: web-youtube, url: "https://www.youtube.com"}
+  - {id: web-youtube-results, url: "https://www.youtube.com/results?search_query=spinetta"}
+  - {id: web-github, url: "https://github.com/explore"}
+  - {id: web-github-repo, url: "https://github.com/ggml-org/llama.cpp"}
+  - {id: web-mercadolibre, url: "https://www.mercadolibre.com.ar"}
+  - {id: web-mercadolibre-results, url: "https://listado.mercadolibre.com.ar/yerba-mate"}
+  - {id: web-google, url: "https://www.google.com"}
+  - {id: web-duckduckgo-results, url: "https://duckduckgo.com/?q=vuelos+a+bariloche"}
+  - {id: web-hn, url: "https://news.ycombinator.com"}
+  - {id: web-reddit, url: "https://www.reddit.com/r/argentina/"}
+  - {id: web-clarin, url: "https://www.clarin.com"}
+  - {id: web-lanacion, url: "https://www.lanacion.com.ar"}
+  - {id: web-bbc, url: "https://www.bbc.com/news"}
+  - {id: web-stackoverflow, url: "https://stackoverflow.com/questions"}
+  - {id: web-python-docs, url: "https://docs.python.org/3/library/asyncio.html"}
+  - {id: web-mdn, url: "https://developer.mozilla.org/en-US/docs/Web/JavaScript"}
+  - {id: web-apple, url: "https://www.apple.com/la/"}
+  - {id: web-osm, url: "https://www.openstreetmap.org"}
+  - {id: web-archive, url: "https://archive.org"}
+  - {id: web-imdb, url: "https://www.imdb.com"}
+  - {id: web-booking, url: "https://www.booking.com"}
+  - {id: web-despegar, url: "https://www.despegar.com.ar/vuelos/"}
+  - {id: web-pypi, url: "https://pypi.org/project/numpy/"}
+  - {id: web-npm, url: "https://www.npmjs.com/package/react"}
+  - {id: web-huggingface, url: "https://huggingface.co/models"}
+  - {id: web-arxiv, url: "https://arxiv.org/list/cs.CL/recent"}
+  - {id: web-openrouter, url: "https://openrouter.ai/models"}
+  - {id: web-translate, url: "https://translate.google.com"}
+  - {id: web-twitch, url: "https://www.twitch.tv"}
+  - {id: web-ebay, url: "https://www.ebay.com"}
+  - {id: web-infobae, url: "https://www.infobae.com"}
+  - {id: web-wolfram, url: "https://www.wolframalpha.com"}
+  - {id: web-amazon, url: "https://www.amazon.com", split: heldout}
+  - {id: web-spotify, url: "https://open.spotify.com/search", split: heldout}
+  - {id: web-tripadvisor, url: "https://www.tripadvisor.com.ar", split: heldout}
+  - {id: web-zonaprop, url: "https://www.zonaprop.com.ar", split: heldout}
+  - {id: web-espn, url: "https://www.espn.com.ar", split: heldout}
+  - {id: web-airbnb, url: "https://www.airbnb.com.ar", split: heldout}
+  - {id: web-nytimes, url: "https://www.nytimes.com", split: heldout}
+  - {id: web-linkedin-jobs, url: "https://www.linkedin.com/jobs/search/?keywords=python", split: heldout}
+  - {id: web-wikipedia-pt, url: "https://pt.wikipedia.org/wiki/Buenos_Aires", split: heldout}
+  - {id: web-gitlab, url: "https://gitlab.com/explore", split: heldout}

@@ -1,0 +1,51 @@
+{"id": "en-a01", "kind": "app", "text": "open notes", "expect": {"front_bundle": ["com.apple.Notes"]}}
+{"id": "en-a02", "kind": "app", "text": "open the calendar", "expect": {"front_bundle": ["com.apple.iCal"]}}
+{"id": "en-a03", "kind": "app", "text": "open maps", "expect": {"front_bundle": ["com.apple.Maps"]}}
+{"id": "en-a04", "kind": "app", "text": "show me system settings", "expect": {"front_bundle": ["com.apple.systempreferences"]}}
+{"id": "en-a05", "kind": "app", "text": "open Safari", "expect": {"front_bundle": ["com.apple.Safari"]}}
+{"id": "en-a06", "kind": "app", "text": "open reminders", "expect": {"front_bundle": ["com.apple.reminders"]}}
+{"id": "en-a07", "kind": "app", "text": "open the calculator", "expect": {"front_bundle": ["com.apple.calculator"]}}
+{"id": "en-a08", "kind": "app", "text": "hey, open the clock", "expect": {"front_bundle": ["com.apple.clock"]}}
+{"id": "en-a09", "kind": "app", "text": "open music", "expect": {"front_bundle": ["com.apple.Music"]}}
+{"id": "en-a10", "kind": "app", "text": "show me the weather", "expect": {"front_bundle": ["com.apple.weather"]}}
+{"id": "en-f01", "kind": "folder", "text": "open the downloads folder", "expect": {"front_bundle": ["com.apple.finder"], "window_any": ["descargas", "downloads"]}}
+{"id": "en-f02", "kind": "folder", "text": "go to the documents folder", "expect": {"front_bundle": ["com.apple.finder"], "window_any": ["documentos", "documents"]}}
+{"id": "en-f03", "kind": "folder", "text": "show me the desktop", "expect": {"front_bundle": ["com.apple.finder"], "window_any": ["escritorio", "desktop"]}}
+{"id": "en-f04", "kind": "folder", "text": "open the applications folder", "expect": {"front_bundle": ["com.apple.finder"], "window_any": ["aplicaciones", "applications"]}}
+{"id": "en-w01", "kind": "site", "text": "go to Wikipedia", "settle": 4, "expect": {"front_bundle": ["com.apple.Safari", "com.google.Chrome"], "window_any": ["wikipedia"]}}
+{"id": "en-w02", "kind": "site", "text": "open YouTube", "settle": 4, "expect": {"front_bundle": ["com.apple.Safari", "com.google.Chrome"], "window_any": ["youtube"]}}
+{"id": "en-w03", "kind": "site", "text": "go to GitHub", "settle": 4, "expect": {"front_bundle": ["com.apple.Safari", "com.google.Chrome"], "url_any": ["github.com"]}}
+{"id": "en-w04", "kind": "site", "text": "open Mercado Libre", "settle": 4, "expect": {"front_bundle": ["com.apple.Safari", "com.google.Chrome"], "window_any": ["mercado libre", "mercadolibre"]}}
+{"id": "en-w05", "kind": "site", "text": "go to Google", "settle": 4, "expect": {"front_bundle": ["com.apple.Safari", "com.google.Chrome"], "window_any": ["google"]}}
+{"id": "en-s01", "kind": "search", "text": "search for flights to Bariloche", "settle": 4, "expect": {"front_bundle": ["com.apple.Safari", "com.google.Chrome"], "window_any": ["bariloche"]}}
+{"id": "en-s02", "kind": "search", "text": "search for the weather in Buenos Aires", "settle": 4, "expect": {"front_bundle": ["com.apple.Safari", "com.google.Chrome"], "window_any": ["buenos aires"]}}
+{"id": "en-s03", "kind": "search", "text": "look up chipa recipes", "settle": 4, "expect": {"front_bundle": ["com.apple.Safari", "com.google.Chrome"], "window_any": ["chipa", "chipá"]}}
+{"id": "en-c01", "kind": "compound", "text": "open Safari and go to Wikipedia", "settle": 4, "expect": {"front_bundle": ["com.apple.Safari"], "window_any": ["wikipedia"]}}
+{"id": "en-c02", "kind": "compound", "text": "open my browser and search for flights to Bariloche", "settle": 4, "expect": {"front_bundle": ["com.apple.Safari", "com.google.Chrome"], "window_any": ["bariloche"]}}
+{"id": "en-c03", "kind": "compound", "text": "open Finder and go to the documents folder", "expect": {"front_bundle": ["com.apple.finder"], "window_any": ["documentos", "documents"]}}
+{"id": "en-c04", "kind": "compound", "text": "open the calendar and show me the week view", "pre": [["Calendar", "key cmd+3"]], "expect": {"front_bundle": ["com.apple.iCal"], "menu_marked": ["semana"]}}
+{"id": "en-c05", "kind": "compound", "text": "open the calculator and switch to scientific mode", "pre": [["Calculator", "key cmd+1"]], "expect": {"front_bundle": ["com.apple.calculator"], "menu_marked": ["científica"]}}
+{"id": "en-c06", "kind": "compound", "text": "open settings and go to Bluetooth", "expect": {"front_bundle": ["com.apple.systempreferences"], "row_selected": ["bluetooth"]}}
+{"id": "en-c07", "kind": "compound", "text": "open notes and type buy yerba", "side_effect": true, "expect": {"front_bundle": ["com.apple.Notes"], "text_any": ["comprar yerba", "buy yerba"]}}
+{"id": "en-i01", "kind": "inapp", "text": "switch to list view", "start_app": "Finder", "setup": ["open_path \"{sandbox}\"", "key cmd+1"], "expect": {"front_bundle": ["com.apple.finder"], "menu_marked": ["como lista"]}}
+{"id": "en-i02", "kind": "inapp", "text": "show the files in columns", "start_app": "Finder", "setup": ["open_path \"{sandbox}\"", "key cmd+1"], "expect": {"front_bundle": ["com.apple.finder"], "menu_marked": ["como columnas"]}}
+{"id": "en-i03", "kind": "inapp", "text": "switch to gallery view", "start_app": "Finder", "setup": ["open_path \"{sandbox}\"", "key cmd+1"], "expect": {"front_bundle": ["com.apple.finder"], "menu_marked": ["como galería"]}}
+{"id": "en-i04", "kind": "inapp", "text": "show the files as icons", "start_app": "Finder", "setup": ["open_path \"{sandbox}\"", "key cmd+2"], "expect": {"front_bundle": ["com.apple.finder"], "menu_marked": ["como íconos"]}}
+{"id": "en-i05", "kind": "inapp", "text": "sort by name", "start_app": "Finder", "setup": ["open_path \"{sandbox}\"", "key cmd+1", "key cmd+alt+ctrl+0"], "expect": {"front_bundle": ["com.apple.finder"], "menu_marked": ["ordenar por > nombre"]}}
+{"id": "en-i06", "kind": "inapp", "text": "show me the week view", "start_app": "Calendar", "setup": ["key cmd+3"], "expect": {"front_bundle": ["com.apple.iCal"], "menu_marked": ["semana"]}}
+{"id": "en-i07", "kind": "inapp", "text": "switch to month view", "start_app": "Calendar", "setup": ["key cmd+2"], "expect": {"front_bundle": ["com.apple.iCal"], "menu_marked": ["mes"]}}
+{"id": "en-i08", "kind": "inapp", "text": "show me the whole year", "start_app": "Calendar", "setup": ["key cmd+2"], "expect": {"front_bundle": ["com.apple.iCal"], "menu_marked": ["año"]}}
+{"id": "en-i09", "kind": "inapp", "text": "show me just the day", "start_app": "Calendar", "setup": ["key cmd+3"], "expect": {"front_bundle": ["com.apple.iCal"], "menu_marked": ["día"]}}
+{"id": "en-i10", "kind": "inapp", "text": "switch to the scientific calculator", "start_app": "Calculator", "setup": ["key cmd+1"], "expect": {"front_bundle": ["com.apple.calculator"], "menu_marked": ["científica"]}}
+{"id": "en-i11", "kind": "inapp", "text": "switch to programmer mode", "start_app": "Calculator", "setup": ["key cmd+1"], "expect": {"front_bundle": ["com.apple.calculator"], "menu_marked": ["de programación"]}}
+{"id": "en-i12", "kind": "inapp", "text": "go back to the basic calculator", "start_app": "Calculator", "setup": ["key cmd+2"], "expect": {"front_bundle": ["com.apple.calculator"], "menu_marked": ["básica"]}}
+{"id": "en-i13", "kind": "inapp", "text": "go to the stopwatch", "start_app": "Clock", "setup": ["key cmd+1"], "expect": {"front_bundle": ["com.apple.clock"], "menu_marked": ["visualización > cronómetro"]}}
+{"id": "en-i14", "kind": "inapp", "text": "show me the alarms", "start_app": "Clock", "setup": ["key cmd+1"], "expect": {"front_bundle": ["com.apple.clock"], "menu_marked": ["visualización > alarmas"]}}
+{"id": "en-i15", "kind": "inapp", "text": "open the timers", "start_app": "Clock", "setup": ["key cmd+1"], "expect": {"front_bundle": ["com.apple.clock"], "menu_marked": ["visualización > temporizadores"]}}
+{"id": "en-i16", "kind": "inapp", "text": "go back to the world clock", "start_app": "Clock", "setup": ["key cmd+2"], "expect": {"front_bundle": ["com.apple.clock"], "menu_marked": ["visualización > reloj mundial"]}}
+{"id": "en-i17", "kind": "inapp", "text": "go to Wi-Fi", "start_app": "System Settings", "expect": {"front_bundle": ["com.apple.systempreferences"], "row_selected": ["wi-fi"]}}
+{"id": "en-i18", "kind": "inapp", "text": "open the Bluetooth section", "start_app": "System Settings", "expect": {"front_bundle": ["com.apple.systempreferences"], "row_selected": ["bluetooth"]}}
+{"id": "en-i19", "kind": "inapp", "text": "show me displays", "start_app": "System Settings", "expect": {"front_bundle": ["com.apple.systempreferences"], "row_selected": ["pantallas"]}}
+{"id": "en-i20", "kind": "inapp", "text": "go to notifications", "start_app": "System Settings", "expect": {"front_bundle": ["com.apple.systempreferences"], "row_selected": ["notificaciones"]}}
+{"id": "en-i21", "kind": "inapp", "text": "open accessibility", "start_app": "System Settings", "expect": {"front_bundle": ["com.apple.systempreferences"], "row_selected": ["accesibilidad"]}}
+{"id": "en-i22", "kind": "inapp", "text": "show me the battery", "start_app": "System Settings", "expect": {"front_bundle": ["com.apple.systempreferences"], "row_selected": ["batería"]}}

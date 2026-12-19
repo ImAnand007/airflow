@@ -1,0 +1,354 @@
+# Language pack: English.
+code: en
+name: English
+# System voice for reading answers aloud (runtime/speak.py): the first name in the list the
+# system has, and the speed in words per minute.
+voice:
+  rate: 190
+  names: ["Samantha", "Alex"]
+stt:
+  engine: earlybird
+  model: sahilmahendrakar/Earlybird-29M
+  guess: 2
+confirm:
+  "yes": ["yes", yeah, yep, confirm, do it, go ahead, send it, sure, ok, okay]
+  "no": ["no", nope, cancel, stop, never mind, don't]
+  title: Confirm
+  button_yes: "Yes"
+  button_no: "No"
+  # What the question is about, shown under it: the control and the app.
+  detail: "{what} in {app}"
+  questions:
+    send: "Send this? ({what})"
+    delete: "Delete this? ({what})"
+    install: "Install software? ({what})"
+    pay: "Confirm the payment? ({what})"
+    credentials: "Type into a password field? ({what})"
+    account: "Press “{what}”? It creates an account or signs in with one of yours."
+    terminal: "Run this in Terminal? ({what})"
+    unseen: "Shall I click there? I could not read what is at that point."
+    model: "{what}"
+# What stops a long task that is running (a game, "scroll down until I say stop"), said aloud: a
+# short decode (six words or fewer) that contains one of these phrases whole.
+stop_phrases: ["stop", "stop it", "that's enough", "enough", "halt", "cancel", "stop now", "okay stop", "ok stop"]
+risk_labels:
+  send: [send, post, publish, reply all, tweet, submit]
+  delete: [delete, remove, erase, empty trash, discard, move to trash, move to bin]
+  pay: [pay, buy, purchase, subscribe, place order, checkout, check out, confirm order]
+  # Labels of controls that create an account or sign in with an identity: they are asked as
+  # `credentials`, with the label in the question. Plain "log in" / "sign in" is not here: opening
+  # the page or submitting a form the user filled is not confirmed.
+  account: [create account, create an account, sign up, register, continue as,
+            continue with google, continue with apple, sign in with google, sign in with apple]
+# What the place deleted things go to is called. Dropping something onto it deletes it.
+trash_names: [trash, bin, recycle bin]
+installation_folders: [applications]
+# Interface words that mark a search field (Enter there does not send).
+search_labels: [search, "search for", query, find, "look up"]
+# Window-title words that betray a checkout or a transfer page.
+checkout_words: [checkout, "check out", payment, pay, cart, purchase, transfer, billing]
+# Neutral labels that, on such a page, commit the purchase or the transfer.
+commit_labels: [continue, confirm, next, accept]
+# Words that betray a password field even when the element has no `secure` flag.
+password_labels: [password, passcode, passphrase, pin, cvv, cvc, "security code"]
+# Fast path without a model (runtime/fast.py): verbs, connectors and closed-set targets.
+fast:
+  complex_controls: [
+    slider, dropdown, drop down, context menu, table, rich text, font size, drag, replace,
+    until
+  ]
+  conjunctions: ["and", "and then", "then"]
+  fillers: [hey, please, uh, um, ok, okay]
+  # Equivalent phrases for recall (runtime/plancache.py): a request that says the same thing with
+  # one of these phrases is the same key as its plain form.
+  recall_equivalents:
+    "my own": my
+    "our own": our
+    "your own": your
+    "their own": their
+  articles: [the, a, an, my, to, in, of]
+  # The words that open a noun phrase and belong to a dictated text (runtime/dictated.py).
+  determiners: [the, a, an, my, your, his, her, our, their, this, that, these, those]
+  # Words that announce a password said out loud: what follows is a secret and becomes {secret.N}
+  # before any brain sees it (runtime/me.py).
+  secret_words: [password, passcode, pin]
+  secret_particles: [is]
+  # One short sentence per verb, for what the client shows while the step runs.
+  action_descriptions:
+    open_app: "Opening {name}"
+    press: "Pressing “{label}”"
+    type: "Typing"
+    key: "Pressing keys"
+    open_url: "Opening {host}"
+    open_path: "Opening {name}"
+    draw: "Pointing at “{label}”"
+    note: "Writing a note"
+    erase: "Clearing the marks"
+    scroll: "Scrolling"
+    drag: "Dragging"
+    copy: "Copying"
+    copy_page: "Copying the page"
+    paste: "Pasting"
+    select: "Selecting everything"
+    back: "Going back"
+    forward: "Going forward"
+    tab: "Handling the tab"
+    focus: "Focusing “{label}”"
+    read: "Reading"
+    look: "Looking at the screen"
+    long: "Working on a long task"
+    answer: "Answering"
+    open: "Opening “{label}”"
+    confirm: "Asking for confirmation"
+    done: "Finishing"
+    wait: "Waiting"
+    menu: "Opening the menu of “{label}”"
+    select_text: "Selecting text"
+    window: "Arranging the window"
+  verbs:
+    # A polite or modal request is the verb: the whole phrase asks for the action, so the
+    # target is clean afterwards ("can you open Notes" -> Notes).
+    open: [open, open up, launch, start, show me, show, go to, take me to, bring up, pull up,
+           can you open, could you open, would you open, can you show me, do you mind opening,
+           i want to open, i want to see, i need to see, i'd like to open, i wanna see, let's go to]
+    search: [search for, search, look up, look for, google, find,
+             "i want to search for", "i want to find", "i would like to find", "can you find",
+             "could you find", "can you search for", "could you search for", "can you search",
+             "could you search", "can you look up", "could you look up", "please look for"]
+    ask: ["tell me", "let me know", "i want to know", "i need to know", "can you tell me", "read it to me", "read it out", "what is", "what's", "what are", "what does", "which is", "who is", "where is", "how much is", "how many", summarize, summarise, translate, explain, "find out", "read me", "read out"]
+    play: [play, "play me", "put on", "listen to", "i want to listen to", "i want to watch", "open a video of", "open a video by", "show me a video of", "show me a video by",
+           "put on a video of", "play a video of", "play a video by", "play a song by", "play some", "play something by", "put on some"]
+    other: [draw, sketch, diagram, type, write, close, send, delete, create, make, turn, switch, select, copy, paste, save,
+            add, click, press, pause, mute, set, change, enable, disable, put,
+            calculate, compute, subtract, multiply, divide, show, check, uncheck, tick, tap, choose, pick, start, stop, download, share, rename, duplicate, export, import, print, undo, redo, refresh, reload, sort, filter, toggle, remove, insert, edit, move, resize]
+  # Tasks that are always done the same way: the whole sentence ({text} at the end for what is dictated) and its lines.
+  recipes:
+    - say: ["find on this page {text}", "find in this page {text}", "search this page for {text}", "find the word {text} on this page", "look for {text} on this page"]
+      do: ["key cmd+f", 'type "{text}"', "key enter"]
+    - say: ["write a note that says {text}", "write a note saying {text}", "make a note that says {text}", "create a note that says {text}", "new note that says {text}",
+            "take a note {text}", "note down {text}", "jot down {text}", "write a note {text}", "new note {text}"]
+      do: ['open_app "Notes"', "key cmd+n", 'type "{text}"']
+    # The last thing che remembered or did from memory was wrong: it is forgotten, and planned again the next time.
+    - say: ["that was wrong", "that is wrong", "that's wrong", "that's not it", "that was not it", "forget that", "not there", "do not remember that"]
+      do: ["@forget", 'answer "Done, I forgot it. Next time I will look for it again."']
+    # What is playing and the volume: the keys of the top row, which act on the whole Mac whatever app is in front.
+    - say: ["pause", "pause it", "pause the video", "pause the music", "pause the song", "stop the music", "resume", "resume playing", "unpause", "keep playing", "play"]
+      do: ["key playpause"]
+    - say: ["next song", "next track", "skip this song", "skip song", "skip this track", "skip"]
+      do: ["key next"]
+    - say: ["previous song", "previous track", "last song"]
+      do: ["key previous"]
+    - say: ["volume up", "turn it up", "turn up the volume", "turn the volume up", "louder", "raise the volume"]
+      do: ["key volumeup", "key volumeup"]
+    - say: ["volume down", "turn it down", "turn down the volume", "turn the volume down", "quieter", "lower the volume"]
+      do: ["key volumedown", "key volumedown"]
+    - say: ["mute", "mute the sound", "mute the computer", "unmute", "silence"]
+      do: ["key mute"]
+    - say: ["go back", "back", "go back to the previous page", "previous page", "go to the previous page"]
+      do: ["back"]
+    - say: ["go back to the {text} page", "go back to the {text} site", "back to the {text} page", "return to the {text} page"]
+      do: ["back"]
+    - say: ["go forward", "forward", "next page", "go to the next page"]
+      do: ["forward"]
+    - say: ["open a new tab", "new tab"]
+      do: ["tab new"]
+    - say: ["close the tab", "close this tab", "close that tab"]
+      do: ["tab close"]
+    - say: ["create a note", "new note", "make a new note", "open a new note"]
+      do: ['open_app "Notes"', "key cmd+n"]
+    - say: ["record a voice memo", "start recording a voice memo", "new voice memo", "record a voice note", "start recording", "record audio"]
+      do: ['open_app "VoiceMemos"', "key cmd+n"]
+  # After "play": words about the player on screen, not about something to look for.
+  # Asking for a shop's results by price. Where the site's way of ordering is known (data/sites.yaml) it is gone to directly.
+  sort_words:
+    low: ["lowest price", "lowest prices", "low to high", "cheapest", "cheapest first", "price ascending"]
+    high: ["highest price", "highest prices", "high to low", "most expensive", "price descending"]
+  # "La web" said as the place to search is not part of what is searched for. / "The web" as the
+  # place to search.
+  video_prefixes: ["a video of", "a video about", "a video by", "a video on", "the video of", "the video about",
+                   "a video explaining", "a video showing", "a video that explains", "a video that shows",
+                   "a youtube video about", "a youtube video of", "me a video explaining",
+                   "videos of", "videos about", "videos by", "videos on", "video of", "video about",
+                   "me a video of", "me a video about", "me a video by", "me a video on"]
+  search_articles: [the, a, an, my]
+  web_place: ["the web for", "the internet for", "on the web", "on the internet", "online", "online for"]
+  play_generic: [music, "some music", "my music", songs, something]
+  play_controls: [next, previous, last, this, that, it, again, all, shuffle, everything]
+  # The page player's own shortcuts (data/sites.yaml: player_keys). When such a page is in front
+  # these words are resolved with no model and its own keys are pressed; anywhere else they mean
+  # what they meant (the Mac's media keys, or the normal cascade).
+  player_words:
+    # Pause and resume, mute and unmute, full screen and out of it ask for a state: on a video
+    # page the key is pressed only when the player is not in it already.
+    pause: ["pause", "pause it", "pause the video", "pause the music", "stop the video"]
+    resume: ["resume", "resume the video", "resume playing", "unpause", "keep playing", "play", "play the video",
+             "continue the video", "continue playing"]
+    mute: ["mute the video", "mute the sound", "mute the video sound", "silence the video", "turn off the video sound"]
+    unmute: ["unmute the video", "unmute the sound", "turn the video sound on", "turn the video sound back on"]
+    fullscreen: ["full screen", "fullscreen", "make it full screen", "take the video full screen",
+                 "put the video in full screen"]
+    windowed: ["exit full screen", "leave full screen", "get out of full screen"]
+    forward: ["skip forward", "skip ahead", "go forward a bit", "fast forward", "forward a bit", "advance the video"]
+    backward: ["skip back", "go back a bit", "rewind", "rewind a bit", "back a bit", "back up a bit"]
+    next: ["next video", "the next video", "next one", "the next one", "play the next video", "skip to the next video"]
+    captions: ["turn on captions", "turn on subtitles", "show subtitles", "captions on", "subtitles on",
+               "turn off captions", "turn off subtitles", "hide subtitles", "captions off", "subtitles off"]
+    restart: ["from the beginning", "start over", "start the video over", "go back to the start", "restart the video",
+              "back to the beginning"]
+    faster: ["faster", "play it faster", "speed it up", "play the video faster"]
+    slower: ["slower", "play it slower", "slow it down", "play the video slower"]
+    theater: ["theater mode", "theatre mode", "cinema mode", "turn on theater mode"]
+  # A profile, an account or a channel on a site (data/sites.yaml: people / handle). English
+  # names the person before the noun ("the Veritasium channel"), so the noun is enough to spot it.
+  people_words: [profile, account, channel, user]
+  people_particles: []
+  people_at_words: [at]
+  # Do the thing that just happened again, exactly: the lines of the last request, in order.
+  repeat_words: ["again", "do it again", "do that again", "once more", "one more time", "repeat", "repeat that"]
+  # Do the same thing again and again until the user says one of the stop_phrases: at the end (or the
+  # start) of a command that repeats by itself ("scroll down until I say stop", "keep going down").
+  until_words: ["until I say stop", "until I tell you to stop", "until I say so", "until I tell you", "keep going",
+                "until I say", "until I tell you so", "nonstop", "without stopping"]
+  # A scroll with no direction that repeats until told to stop ("scroll until I say stop") goes down
+  # (data/fast.yaml: repeat.bare_scroll).
+  bare_scroll_words: [scroll, scrolling, "scroll the page"]
+  scroll_ways: {down: ["down", "downwards", "further down"], up: ["up", "upwards", "back up"]}
+  # Short replies with no model (runtime/marks.py): when the whole request is one of these
+  # phrases, che answers with a note on screen and nobody else is asked. {time}, {date} and
+  # {weekday} are filled from this Mac's clock, in this language.
+  replies:
+    - say: ["hello how are you", "hi how are you", "how are you", "how are you doing"]
+      note: "I'm here and ready to help."
+    - say: ["are you there", "can you hear me", "do you hear me", "are you listening", "testing", "hello", "hi"]
+      note: "I'm listening."
+    - say: ["thanks", "thank you", "thanks a lot", "many thanks", "thank you very much"]
+      note: "You're welcome."
+    - say: ["what time is it", "what's the time", "what time do we have"]
+      note: "It's {time}."
+    - say: ["what day is it today", "what day is today", "what day is it", "what's the date", "what is the date"]
+      note: "Today is {weekday} {date}."
+    - say: ["what can you do", "what can i ask you", "what do you do"]
+      note: "I can open apps, search the web, write, and show you where something is on screen."
+  replies_format:
+    time: "{hour}:{minute}"
+    date: "{month} {day}"
+  weekdays: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday]
+  months: [January, February, March, April, May, June, July, August, September, October, November, December]
+  # Take off the screen everything che drew or noted.
+  erase_words: ["clear the drawings", "clear the screen marks", "clear the marks", "erase the drawings",
+                "erase the marks", "clear the screen"]
+  # "Open this", "paste it here": what was under the pointer when the word was said (runtime/deixis).
+  # Every verb of `deeds` is also one of `verbs`, so the rules split the sentence the same way; the
+  # verbs of `verbs.open` open what is pointed at. A noun of `nouns` may follow the word ("this
+  # file"); any other word means the sentence points at nothing ("search for this old house").
+  deixis:
+    words: [this, that, "this one", "that one", here, there]
+    nouns: [button, file, folder, link, icon, image, picture, photo, email, mail, message, option, tab, field,
+            item, text, video, song]
+    carried: [it, them]
+    deeds:
+      press: [click, press, tap, select, choose, pick, check, uncheck, tick]
+      copy: [copy]
+      paste: [paste]
+      delete: [delete, remove]
+      name: ["what is", "what's"]
+  # Requests to point at something on screen, not to touch it: an arrow with the label, or a highlight.
+  point_words:
+    arrow: ["where is", "where's", "where do i", "show me where", "point at", "point to", "point me to",
+            "show me the button", "show me the option"]
+    highlight: ["highlight", "highlight the", "emphasize", "emphasise", "call out"]
+  # Put the front window on a side of its screen, over all of it, or centred.
+  window_words:
+    left: ["move the window to the left", "move the window left", "put the window on the left",
+           "put the window to the left", "send the window to the left", "window to the left",
+           "window on the left", "left half"]
+    right: ["move the window to the right", "move the window right", "put the window on the right",
+            "put the window to the right", "send the window to the right", "window to the right",
+            "window on the right", "right half"]
+    full: ["maximize the window", "maximise the window", "make the window full", "fill the window",
+           "make the window fill the screen", "full window"]
+    center: ["center the window", "centre the window", "put the window in the center",
+             "put the window in the centre", "window in the center", "window in the centre",
+             "centered window", "centred window"]
+  # Words that give away a request that is not one click on what is on screen: a question, something
+  # of the user's own to find, text to carry from one place to another. The planner plans that as a whole.
+  # Sums said aloud: worked out on this Mac, with nobody asked (runtime/mathrule.py).
+  math:
+    decimal: "."
+    ask: ["what is", "what's", "how much is", calculate, compute, "tell me what is"]
+    in_app: ["in the calculator", "on the calculator", "with the calculator"]
+    ops:
+      "+": [plus]
+      "-": [minus]
+      "*": [times, "multiplied by"]
+      "/": ["divided by", over]
+    verbs:
+      "+": {say: [add, sum], join: [plus, and, to]}
+      "-": {say: [subtract], join: [minus]}
+      "*": {say: [multiply], join: [by, times, and]}
+      "/": {say: [divide], join: [by, over]}
+    names: {"+": "plus", "-": "minus", "*": "times", "/": "divided by"}
+    say: "{expression} is {result}"
+  # Places that stay where they are: where a request that names one ended is remembered (on this Mac)
+  # and gone to directly the next time, with nobody asked. Never "the latest", "the new" or "the first".
+  remember_words: [profile, account, settings, preferences, orders, purchases, cart, repositories, repos, notifications, history, favorites, favourites, library,
+                   subscriptions, billing, security, privacy, help, channel, saved, lists, playlists, downloads, addresses, payments, stars, projects, team,
+                   organizations, dashboard, home, inbox, drafts, sent, trash, contacts, calendar]
+  task_markers: [draw, sketch, "a diagram", "a chart of", "sort by", "sort them by", "sort it by", "filter by", rename, "move", "save as", "save it as", "save it to", "save the document", "named", "called", "tell me", what, "what's", which, who, "how much", "how many", when, where, why, summarize, summarise, summary, translate, "my profile", "my account",
+                 "my orders", "my purchases", "my cart", "my repositories", "my channel", "my messages", "my settings", reply, draft, "fill in", "fill out", compare,
+                 cheapest, "most expensive", "best rated", "add to cart", "add it to the cart", "into a document", "in a document", "into a note", "in a note", "in an email",
+                 "and paste", "paste it", "of the page", "of this page", "of the article", "on the internet", "on the web", "find out", "check if", "come back", "go back and"]
+  # Asking to sign in or to create an account: the sentence is a planner task, not one click.
+  # Plain "log in" / "sign in" is a task; as a control's label it is not confirmed.
+  account_words: [log in, log me in, sign in, sign me in, create an account, sign up, sign me up, register]
+  folder_words: [folder, directory]
+  # Generic head nouns that sit between the verb and the name ("the Notes app", "the YouTube page").
+  app_words: [app, application, page, site, website]
+  # Particles that join a search verb to the site it names ("search on GitHub for whisper").
+  # `on` is quoted: YAML 1.1 would otherwise read the bare word as the boolean true.
+  search_particles: ["on", "for"]
+  # A dictated domain is written as words ("youtube dot com").
+  spoken_dots: [dot]
+  folders:
+    downloads: "~/Downloads"
+    documents: "~/Documents"
+    desktop: "~/Desktop"
+    pictures: "~/Pictures"
+    music: "~/Music"
+    movies: "~/Movies"
+    applications: "/Applications"
+    home: "~"
+  aliases:
+    browser: "@browser"
+    web browser: "@browser"
+    settings: "System Settings"
+    system preferences: "System Settings"
+  # "open the first one", "play the second video": the nth result on the page.
+  # `on` is quoted: YAML 1.1 would otherwise read the bare word as the boolean true.
+  ordinals: {first: 1, second: 2, third: 3, fourth: 4, fifth: 5, last: -1}
+  result_words: [result, results, video, videos, option, link, product, item, article, post, channel, song, one, that, shows, up, "on", list]
+  # Phrases that point at a row by its name (made locally by training/generate.py)
+  templates:
+    row: ["open {label}", "go to {label}", "show me {label}", "select {label}", "{label}", "hey, open {label}", "I want to see {label}", "click {label}"]
+  # Speaking styles requested from the teacher model, for variety
+  teacher_styles:
+    - "Casual American English, short imperative commands."
+    - "Casual English with polite or indirect requests ('can you...', 'I need...', 'let me see...')."
+    - "Very terse English, two to four words when possible."
+    - "Conversational English with fillers like 'hey', 'okay', 'please'."
+# Frequent words for deciding the language of a transcript (transcription/langid.py)
+langid_words: ["the", "a", "an", "of", "to", "and", "in", "on", "for", "with", "is", "it", "my", "me", "you", "open", "play", "search", "close", "find", "show", "send", "new", "note", "notes", "folder", "switch", "go", "settings", "calendar"]
+# Evidence checking for planner answers (runtime/answerevidence.py).
+answers:
+  fact_markers: ["is", "are", "was", "were", "has", "have", "had", "shows", "says", "reads",
+                 "displays", "contains", "costs", "won", "wins", "lost", "loses", "measures",
+                 "weighs", "there are", "there is"]
+  advice_markers: ["you can", "you could", "you should", "you might", "try", "consider",
+                   "perhaps", "maybe", "i suggest", "i recommend", "you may want to",
+                   "it may help", "one option"]
+  no_evidence: "the screen does not show what was claimed: it may need to be read or looked at first"
+  repaired: "Correcting: "
+  no_answer: "I could not say"
+# Voice activation phrases: the phrase the user opens a command with. The recogniser spellings
+# of "hey che" are included because that word is not in its dictionary.
+wake: ["hey che", "computer", "hey computer", "hey chay", "hey shay", "hey chey"]

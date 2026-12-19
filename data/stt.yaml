@@ -1,0 +1,83 @@
+# Speech backends. `multilingual` is a single model for all languages;
+# `per_language` uses the small model that each language pack declares (data/lang/<code>.yaml: stt).
+default: multilingual
+multilingual:
+  engine: parakeet_redecode
+  model: mlx-community/parakeet-tdt-0.6b-v3
+  hop_ms: 160           # how often the accumulated audio is decoded again
+  max_seconds: 20
+  bits: 8               # the model's Linear layers in this many bits once loaded (0: as published)
+  scripts: [latin]      # writing systems the transcripts may use; tokens of any other are never chosen (empty: all)
+  # A bonus on the tokens that keep spelling a command's words (the packs' verbs, installed apps, known
+  # sites). The owner's 51 recordings, one speaker, 17 Dec 2026: 0 -> 14.3% of words wrong, 46 of 51
+  # commands heard; 2 -> 13.4%, 48; 2.5 and 3 -> 12.5%, 48; 5 -> 13.9%, 46 ("vuelos" became "abuelos").
+  # 352 read sentences of 44 Buenos Aires speakers, speech that is not a command (OpenSLR SLR61,
+  # training/eval_voices.py): 0 -> 78 of 3154 words wrong, median speaker 1.9%; 2 -> 78, 1.5%;
+  # 2.5 -> 80; 3 -> 82; one hot word inserted at every value, the same one as with no bias. 2 is the
+  # largest value at which words wrong on many voices do not rise. It costs about 6 ms an update.
+  bias: 2
+  # The same bonus, for one utterance, on the labels of the window in front when speech starts
+  # (runtime/screenwords.py): the names the user is looking at. Only visible controls of these
+  # kinds; never a secure field, a field's contents, a link to another site or a menu-bar entry.
+  # 64 labels are ready in about 5 ms, before the first partial. Measured only synthetically
+  # (training/eval_screen.py): 63 made-up labels on every one of the 352 sentences changed none of them.
+  screen_words:
+    kinds: [button, link, tab, row, cell, menuitem, checkbox, radio, popup, menubutton, switch,
+            disclosure, dockitem]
+    max_labels: 64
+    min_characters: 3
+    max_characters: 32
+    # A window also shows names that are not controls: the text of a page (a search result, a
+    # title) and the window's own title. A proper name is what the speech model mis-hears most
+    # ("Bariloche" as "Baliroche"), so a few are handed to it after the control labels
+    # (runtime/screenwords.py: grounded_names). A label counts as a name when it reads as one: a
+    # domain (chess.com) or a short phrase with a capitalised word ("Bariloche", "San Carlos de
+    # Bariloche"). A bare word that a known site only names with its domain ("chess" for
+    # chess.com) is left out, because what the user means by it is not certain. No model, memory
+    # or dependency is added; the words are read from the same snapshot the labels come from.
+    names:
+      max: 16
+      min_letters: 4
+  # A proper name the speech model heard wrong is put back from the names the window shows
+  # (runtime/proper.py): "Baliroche" by "Bariloche". Only when the heard word is one letter away
+  # from exactly one name, or is that name with two non-adjacent letters swapped, and is not already
+  # a command; never inside dictated text, a recipient, an address, a password or a permission
+  # (data/proper.yaml). No model and nothing read again: the names are the ones already read for the
+  # speech model.
+  proper:
+    enabled: true
+    min_letters: 4
+per_language:
+  threads: 1
+
+# The last hearing of a sentence that the two small models did not understand
+# (transcription/whisper.py): slower and stronger, loaded only the first time it is needed.
+last_resort:
+  engine: whisper
+  model: mlx-community/whisper-large-v3-turbo
+  idle_release_s: 180        # the model is let go after this long unused (0: kept for ever); it holds about 2.4 GB
+
+# The microphone volume that the client tracks (runtime/audio.py: LevelMeter). It is an RMS
+# from 0 to 1 between a floor and a ceiling: the audio never leaves, only this number.
+level:
+  floor: 0.004
+  ceiling: 0.2
+
+# The second hearing of a sentence the rules did not understand (transcription/second.py).
+# `per_language` (the default): the small model of each language, then the last resort above.
+# `cohere`: one model that hears the whole sentence again (`model` names it). Measured on the 51
+# recordings, each heard whole, 17 Dec 2026: Whisper 10.2% of words wrong at 656 ms a sentence,
+# Cohere Transcribe 2 Nano 10.6% at 48 ms, Moonshine 13.0% at 209 ms. Through the whole product,
+# nothing executed, Cohere as the only second hearing lost one command the two models recover
+# ("abrime YouTube": the audio the product keeps is not the whole recording, and on audio cut
+# short it hears another sentence), so it is not the default.
+second_hearing:
+  engine: per_language
+  # A runtime without torch cannot load the per-language models: it hears the sentence again with
+  # one model on MLX instead. Measured on the 51 recordings, each heard whole, 17 Dec 2026: this
+  # one recovered the three sentences the first model did not make sense of, the rules understood
+  # 51 of 51, 12.5% of words wrong, 54 ms a hearing; Whisper alone recovered two, 50 of 51, 13.4%
+  # at 659 ms, and today's hearing 13.0% at 1313 ms. It carries the same risk as `cohere` above
+  # and only runs when there is no torch.
+  no_torch:
+    model: CohereLabs/cohere-transcribe-2.0-nano

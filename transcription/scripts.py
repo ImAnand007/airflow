@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+import unicodedata
+
+SUPPRESSED_TOKEN_BIAS = -1e4
+SCRIPT_NAME_PREFIXES = {"latin": "LATIN", "greek": "GREEK", "cyrillic": "CYRILLIC", "cjk": "CJK"}
+
+
+def script_prefixes(scripts: tuple) -> tuple[str, ...]:
+    """Unicode name prefixes of the allowed scripts; an unknown name is an error."""
+    prefixes = []
+    for script in scripts:
+        prefix = SCRIPT_NAME_PREFIXES.get(script)
+        if prefix is None:
+            known = ", ".join(sorted(SCRIPT_NAME_PREFIXES))
+            raise ValueError(f"unknown script {script!r}; known scripts: {known}")
+        prefixes.append(prefix)
+    return tuple(prefixes)
+
+
+def has_letter_outside_scripts(token: str, prefixes: tuple[str, ...]) -> bool:
+    """Whether a token has a letter whose Unicode name does not start with an allowed script."""
+    for character in token:
+        if not unicodedata.category(character).startswith("L"):
+            continue
+        if not unicodedata.name(character, "").startswith(prefixes):
+            return True
+    return False
+
+
+def banned_token_mask(vocabulary: list[str], scripts: tuple) -> list[bool]:
+    """One flag per vocabulary token plus the blank; True means the token is never chosen."""
+    if not scripts:
+        return [False] * (len(vocabulary) + 1)
+    prefixes = script_prefixes(scripts)
+    banned = [has_letter_outside_scripts(token, prefixes) for token in vocabulary]
+    banned.append(False)
+    return banned
+
+
+class MaskedJoint:
+    def __init__(self, joint, banned: list[bool]):
+        self.joint = joint
+        self.banned = banned
+        self.bias = None
+
+    def __call__(self, encoder_output, predictor_output):
+        output = self.joint(encoder_output, predictor_output)
+        return output + self._bias_for(output).astype(output.dtype)
+
+    def _bias_for(self, output):
+        if self.bias is None or self.bias.shape[0] != output.shape[-1]:
+            self.bias = self._build_bias(output.shape[-1])
+        return self.bias
+
+    def _build_bias(self, length: int):
+        import mlx.core as mx
+        values = [SUPPRESSED_TOKEN_BIAS if flag else 0.0 for flag in self.banned]
+        values.extend([0.0] * (length - len(values)))
+        return mx.array(values, dtype=mx.float32)
+
+
+def apply_script_mask(model, scripts: tuple) -> None:
+    """Wrap this model's joint network so tokens of other scripts are never chosen."""
+    banned = banned_token_mask(model.vocabulary, scripts)
+    if not any(banned):
+        return
+    model.joint = MaskedJoint(model.joint, banned)

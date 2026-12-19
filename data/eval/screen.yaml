@@ -1,0 +1,66 @@
+# The labels of a made-up window (training/eval_screen.py): the other names on screen next to the
+# one the user says, so the synthetic check does not hand the speech model a list of one.
+es:
+  - Wi-Fi
+  - Bluetooth
+  - Red
+  - Notificaciones
+  - Sonido
+  - Enfoque
+  - Tiempo en pantalla
+  - General
+  - Apariencia
+  - Accesibilidad
+  - Centro de control
+  - Siri y Spotlight
+  - Privacidad y seguridad
+  - Escritorio y Dock
+  - Pantallas
+  - Fondo de pantalla
+  - Salvapantallas
+  - Batería
+  - Pantalla bloqueada
+  - Touch ID y contraseña
+  - Usuarios y grupos
+  - Contraseñas
+  - Cuentas de internet
+  - Game Center
+  - Teclado
+  - Trackpad
+  - Impresoras y escáneres
+  - Nueva nota
+  - Compartir
+  - Eliminar
+  - Buscar
+  - Carpetas
+  - Recientes
+  - Favoritos
+  - Descargas
+  - Documentos
+  - Escritorio
+  - Aplicaciones
+  - Papelera
+  - Etiquetas
+  - Rojo
+  - Naranja
+  - Amarillo
+  - Verde
+  - Azul
+  - Violeta
+  - Gris
+  - Todas las etiquetas
+  - Mariana Etchegaray
+  - Facundo Quiroga
+  - Lucía Bermúdez
+  - Presupuesto 2027
+  - Informe trimestral
+  - Vacaciones en la costa
+  - Ordenar por
+  - Agrupar
+  - Vista previa
+  - Atrás
+  - Adelante
+  - Mostrar
+  - Ocultar
+  - Ajustes
+  - Archivo

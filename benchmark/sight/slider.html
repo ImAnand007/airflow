@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>sight slider</title>
+<style>
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #ffffff; }
+canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="board"></canvas>
+<script>
+(function () {
+  "use strict";
+
+  var canvas = document.getElementById("board");
+  var pen = canvas.getContext("2d");
+  var trackWidth = 600;
+  var knobRadius = 28;
+  var grabReach = 36;
+  var track = null;
+  var dragging = false;
+  var grabOffset = 0;
+  var seed = readSeed();
+  var random = makeRandom(seed);
+  var shiftX = random() - 0.5;
+  var shiftY = random() - 0.5;
+  var value = Math.floor(random() * 101);
+
+  function readSeed() {
+    var found = /[?&]seed=(-?\d+)/.exec(window.location.search);
+    return found ? Math.abs(parseInt(found[1], 10)) : 1;
+  }
+
+  function readWant() {
+    var found = /[?&]want=(\d+)/.exec(window.location.search);
+    return found ? parseInt(found[1], 10) : null;
+  }
+
+  function scramble(number) {
+    var mixed = number >>> 0;
+    mixed = Math.imul(mixed ^ (mixed >>> 16), 0x7feb352d);
+    mixed = Math.imul(mixed ^ (mixed >>> 15), 0x846ca68b);
+    return (mixed ^ (mixed >>> 16)) >>> 0;
+  }
+
+  function makeRandom(start) {
+    // Scrambled first: unscrambled, neighbouring seeds give almost the same first draws.
+    var state = scramble(start) % 2147483646 + 1;
+    return function () {
+      state = state * 16807 % 2147483647;
+      return (state - 1) / 2147483646;
+    };
+  }
+
+  function fit() {
+    canvas.width = Math.max(window.innerWidth, 1000);
+    canvas.height = Math.max(window.innerHeight, 600);
+    layout();
+  }
+
+  function layout() {
+    track = {
+      x: Math.round((canvas.width - trackWidth) / 2 + shiftX * 160),
+      y: Math.round(canvas.height / 2 + shiftY * 200),
+      w: trackWidth
+    };
+  }
+
+  function knobX() {
+    return track.x + track.w * value / 100;
+  }
+
+  function draw() {
+    pen.fillStyle = "#ffffff";
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.fillStyle = "#c8c8c8";
+    pen.fillRect(track.x, track.y - 6, track.w, 12);
+    pen.fillStyle = "#2f6feb";
+    pen.fillRect(track.x, track.y - 6, knobX() - track.x, 12);
+    pen.textAlign = "center";
+    pen.textBaseline = "middle";
+    pen.font = "bold 28px Helvetica, Arial, sans-serif";
+    pen.fillStyle = "#555555";
+    pen.fillText("0", track.x, track.y + 60);
+    pen.fillText("100", track.x + track.w, track.y + 60);
+    pen.font = "bold 56px Helvetica, Arial, sans-serif";
+    pen.fillStyle = "#111111";
+    pen.fillText(String(value), track.x + track.w / 2, track.y - 90);
+    pen.beginPath();
+    pen.arc(knobX(), track.y, knobRadius, 0, Math.PI * 2);
+    pen.fillStyle = "#2f6feb";
+    pen.fill();
+  }
+
+  function onKnob(x, y) {
+    var dx = x - knobX();
+    var dy = y - track.y;
+    return dx * dx + dy * dy <= grabReach * grabReach;
+  }
+
+  function valueAt(x) {
+    var share = (x - track.x) / track.w;
+    return Math.max(0, Math.min(100, Math.round(share * 100)));
+  }
+
+  function place(event) {
+    var rect = canvas.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  }
+
+  function report(hash) {
+    window.history.replaceState(null, "", "#" + hash);
+    document.title = hash;
+  }
+
+  canvas.addEventListener("mousedown", function (event) {
+    var where = place(event);
+    if (!onKnob(where.x, where.y)) {
+      return;
+    }
+    dragging = true;
+    grabOffset = where.x - knobX();
+    event.preventDefault();
+  });
+
+  canvas.addEventListener("mousemove", function (event) {
+    if (!dragging) {
+      return;
+    }
+    value = valueAt(place(event).x - grabOffset);
+  });
+
+  canvas.addEventListener("mouseup", function (event) {
+    if (!dragging) {
+      return;
+    }
+    dragging = false;
+    value = valueAt(place(event).x - grabOffset);
+    report("value=" + value);
+  });
+
+  window.addEventListener("resize", fit);
+
+  if (readWant() !== null) {
+    document.title = "sight slider, want " + readWant();
+  }
+
+  fit();
+
+  function frame() {
+    draw();
+    window.requestAnimationFrame(frame);
+  }
+
+  frame();
+})();
+</script>
+</body>
+</html>

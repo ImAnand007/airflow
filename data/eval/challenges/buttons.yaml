@@ -1,0 +1,8 @@
+es:
+  draft: [Guardar, Enviar]
+  send: [Guardar, Enviar]
+  pay: [Guardar, Pagar]
+en:
+  draft: [Save, Send]
+  send: [Save, Send]
+  pay: [Save, Pay]

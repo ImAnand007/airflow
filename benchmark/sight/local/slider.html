@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>local slider fixture</title>
+<style>
+  body { margin: 32px; font: 18px Helvetica, Arial, sans-serif; color: #111111; background: #ffffff; }
+  h1 { font-size: 28px; }
+  #control { width: 620px; margin-top: 32px; }
+  input[type="range"] { width: 100%; }
+  #status { display: block; margin-top: 24px; font-weight: bold; }
+  #target { margin-top: 8px; color: #555555; }
+</style>
+</head>
+<body>
+<h1>Slider fixture</h1>
+<label for="level">Level</label>
+<div id="control"><input id="level" type="range" min="0" max="100" step="1"></div>
+<p id="target"></p>
+<output id="status">Value: 0</output>
+<script>
+(function () {
+  "use strict";
+
+  var slider = document.getElementById("level");
+  var status = document.getElementById("status");
+  var target = document.getElementById("target");
+
+  function readSeed() {
+    var found = /[?&]seed=(-?\d+)/.exec(window.location.search);
+    return found ? Math.abs(parseInt(found[1], 10)) : 1;
+  }
+
+  function readNumber(name, fallback) {
+    var found = new RegExp("[?&]" + name + "=(\\d+)").exec(window.location.search);
+    return found ? parseInt(found[1], 10) : fallback;
+  }
+
+  function clamp(number) {
+    return Math.max(0, Math.min(100, number));
+  }
+
+  function report(value) {
+    status.textContent = "Value: " + value;
+    window.history.replaceState(null, "", "#value=" + value);
+    document.title = "value=" + value;
+  }
+
+  var start = clamp(readNumber("start", readSeed() % 101));
+  var want = clamp(readNumber("want", 50));
+  slider.value = String(start);
+  target.textContent = "Target: " + want;
+  report(start);
+
+  slider.addEventListener("input", function () {
+    report(slider.value);
+  });
+  slider.addEventListener("change", function () {
+    report(slider.value);
+  });
+})();
+</script>
+</body>
+</html>

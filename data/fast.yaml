@@ -1,0 +1,264 @@
+# Fast path data that does not depend on the language.
+search_url: "https://www.google.com/search?q={q}"
+soft_close_ms: 160            # silence that closes a command whose target is already recognised
+min_word_confidence: 0.85     # minimum confidence of the last word to trigger before a pause
+min_selector_confidence_unknown: 0.9   # a phrase with no known verb runs only with a sure selector
+# With the cloud planner behind it, the local selector acts only when its least certain token
+# is at least this sure; below it the cloud decides. Measured on 350 held-out commands per
+# language with the 0.6B selector: at 0.7 it still answers 91% (es) / 87% (en) of them and is
+# right 96% / 95% of the time when it does (see documentation/DECISIONS.md).
+min_selector_confidence_cloud: 0.7
+result_min_chars: 22                   # a page "result" is a link with a title at least this long
+browser_bundles:
+  - com.apple.Safari
+  - com.google.Chrome
+  - org.mozilla.firefox
+  - com.brave.Browser
+  - com.microsoft.edgemac
+  - company.thebrowser.Browser
+# Browsers by app name, to recognise a search after opening them without reading the bundle
+# from disk (rule 2 of AGENTS.md: tests use doubles only). The default browser is recognised
+# by its path, so this list is only for the others.
+browser_apps:
+  - Safari
+  - Google Chrome
+  - Firefox
+  - Brave Browser
+  - Microsoft Edge
+  - Arc
+# Sites known by spoken name. Installed apps take priority over a site with the same name.
+sites:
+  wikipedia: "https://www.wikipedia.org"
+  youtube: "https://www.youtube.com"
+  gmail: "https://mail.google.com"
+  google: "https://www.google.com"
+  google maps: "https://maps.google.com"
+  google calendar: "https://calendar.google.com"
+  google drive: "https://drive.google.com"
+  mercado libre: "https://www.mercadolibre.com.ar"
+  mercadolibre: "https://www.mercadolibre.com.ar"
+  github: "https://github.com"
+  twitter: "https://x.com"
+  x: "https://x.com"
+  instagram: "https://www.instagram.com"
+  linkedin: "https://www.linkedin.com"
+  reddit: "https://www.reddit.com"
+  whatsapp: "https://web.whatsapp.com"
+  whatsapp web: "https://web.whatsapp.com"
+  spotify: "https://open.spotify.com"
+  netflix: "https://www.netflix.com"
+  amazon: "https://www.amazon.com"
+  hacker news: "https://news.ycombinator.com"
+  twitch: "https://www.twitch.tv"
+  openrouter: "https://openrouter.ai"
+  hugging face: "https://huggingface.co"
+# How a search inside each site works: "abrí Mercado Libre ... buscame una licuadora" goes
+# straight to that site's results, with no model. {q} is what was asked to be searched for.
+site_search:
+  "mercadolibre.com.ar": "https://listado.mercadolibre.com.ar/{q}"
+  "youtube.com": "https://www.youtube.com/results?search_query={q}"
+  "wikipedia.org": "https://es.wikipedia.org/w/index.php?search={q}"
+  "google.com": "https://www.google.com/search?q={q}"
+  "github.com": "https://github.com/search?q={q}"
+  "twitch.tv": "https://www.twitch.tv/search?term={q}"
+  "amazon.com": "https://www.amazon.com/s?k={q}"
+  "x.com": "https://x.com/search?q={q}"
+  "reddit.com": "https://www.reddit.com/search/?q={q}"
+  "open.spotify.com": "https://open.spotify.com/search/{q}"
+  "netflix.com": "https://www.netflix.com/search?q={q}"
+  "linkedin.com": "https://www.linkedin.com/search/results/all/?keywords={q}"
+# How each browser is asked to navigate the tab that is already open (never a new one).
+browser_scripting:
+  com.apple.Safari: safari
+  com.google.Chrome: chromium
+  com.brave.Browser: chromium
+  com.microsoft.edgemac: chromium
+  company.thebrowser.Browser: chromium
+# The pointer travels to what is going to be touched, so what the agent does is visible.
+pointer:
+  animate: true
+  ms: 180
+# How long a mark or a note stays on screen, in milliseconds (runtime/executor.py).
+marks:
+  draw_ms: 6000
+  note_ms: 5000
+
+# What is on these pages and in these apps belongs to the person: it is never sent to the cloud
+# model, whatever the engine setting. The local model still works there. Sites marked
+# `private: true` in data/sites.yaml are added to the hosts.
+private_host_suffixes: ["gob.ar", "gov.ar", "gov", "gob.es", "gob.mx", "gov.uk", "bank", "afip.gob.ar", "arca.gob.ar"]
+private_bundles:
+  - com.apple.mail
+  - com.apple.MobileSMS
+  - com.apple.Passwords
+  - com.apple.keychainaccess
+  - com.1password.1password
+  - com.bitwarden.desktop
+  - net.whatsapp.WhatsApp
+  - ru.keepcoder.Telegram
+  - com.tinyspeck.slackmacgap
+  - com.hnc.Discord
+  - com.microsoft.teams2
+  - com.microsoft.Outlook
+  - com.apple.Terminal
+  - com.googlecode.iterm2
+  - dev.warp.Warp-Stable
+  - com.mitchellh.ghostty
+
+# How many pages down the agent looks for something that is not on screen, when no cloud model may be asked.
+scroll_search_pages: 3
+
+# A task of several rounds as one exchange with the planner, to which each round only appends
+# (runtime/conversation.py): what was already sent is served from the provider's cache, and from
+# the second round on only what changed on the screen is sent. On by default for the compatible
+# cloud planners (a planner whose call is handed a `conversation`); an incompatible one is asked
+# one message per round as before, and a text draft is not made on top of the exchange.
+planner_conversation: true
+
+# Planning a task while the person is still speaking (runtime/draft.py): the plan is used at the
+# end of the sentence only when the final words are the same ones it was asked with. quiet_ms: a
+# silence that counts as a settled sentence, or the same words in two updates in a row. max_calls:
+# how many times the planner may be asked per utterance; words that change abandon the older plan.
+# With planner_conversation: true no drafts are made: a draft is a separate call, not part of it.
+# Off until it is measured with a voice on the Mac: it has tests, and no live run yet.
+draft:
+  enabled: false
+  # The same for words that can only be worked on by seeing the screen (runtime/look.py), which
+  # happens only with looking on. Measured 17 Dec 2026 with sentences spoken by the Mac's own
+  # synthesiser on the drawn icons page (benchmark/sight_speech.py, 15 sentences each way, in turn):
+  # from the end of speech to the click, median 985 ms with it against 1100 ms without; the 9
+  # sentences whose plan was made while they were spoken, 915 ms (best 514); 12 of 15 right both ways.
+  # A second run, with a plan kept when only the verb settled a letter away and a spare connection
+  # opened while it is made: 919 ms against 1034 ms; those planned while spoken, 911 ms (best 487).
+  # With the early close the product has for a command that sounds whole (the trigger), which the
+  # runs above did not use: 792 ms against 833 ms; those planned while spoken, 725 ms (best 503).
+  sight: true
+  quiet_ms: 120
+  max_calls: 3
+  # Deciding a clause the rules leave to the local selector while the person is still speaking
+  # (runtime/live.py): the selector is asked on a thread of its own, on the screen read when speech
+  # began, and its answer is used where the clause would be asked anyway, only if the words and the
+  # screen are unchanged. The listening thread is never held and the end of the sentence never waits:
+  # at most `local_most` questions are asked per utterance, one per distinct clause, and only an
+  # answer already finished is reused. The latency gain still needs a live measurement.
+  local: true
+  local_most: 2
+
+# Waiting for the screen after an action (runtime/session.py). events: ask the app itself (its
+# accessibility notifications) instead of reading its window over and over. first_s: how long an
+# app is given to report anything about an action before its window is looked at instead.
+# quiet_s: how long without a report counts as "it has stopped".
+waits:
+  events: true
+  first_s: 0.3
+  quiet_s: 0.08
+  page_events: true    # a page is taken as loaded after one read when the browser reported changes and then went quiet
+
+# Reading the screen (runtime/reuse.py). reuse: a read of the app in front is given again, at no
+# cost, while that app has reported no change since it was made, nothing was done to it, and it is
+# at most 1.5 s old. Only for apps that have reported a change before.
+reads:
+  reuse: true
+
+# Where the keys and clicks Freefall makes enter the system (runtime/keys.py): `session` (past other
+# programs' taps on the hardware's events) or `hid` (the hardware's level).
+input:
+  tap: session
+  # Apps that take only what looks like real hardware: for them every event enters at the hardware's
+  # level, text is typed as the keys of a US keyboard and a modifier is a key of its own. The window
+  # that mirrors an iPhone is one (found by the open projects that drive it; not yet run here).
+  hardware_apps: ["com.apple.ScreenContinuity"]
+
+# Working in a window that is not in front (runtime/target.py, runtime/executor.py). Off until it
+# has been run on a Mac: with enabled false every action is exactly the one it was before.
+# bring_forward: a click, a drag, a right click, a wheel scroll or a window move needs its window
+# in front; true brings the target's window forward for that action, false fails it.
+background:
+  enabled: false
+  bring_forward: true
+
+# Memory (runtime/mem.py). mlx_cache_mb: how many megabytes of freed buffers MLX may keep in
+# reserve (-1: no limit, its default). prefilter_device: cpu, or mps for the Mac's graphics
+# processor, which answers no faster and holds 1.1 GB more. idle_release_s: after this long with
+# no command the always-loaded models (speech, selector, prefilter) are let go and brought back
+# when the user speaks again (0: kept for ever).
+memory:
+  mlx_cache_mb: 128
+  prefilter_device: cpu
+  idle_release_s: 600
+
+# Reading the window's pixels when the accessibility tree says almost nothing (runtime/vision.py).
+vision:
+  min_elements: 6          # fewer named elements than this in the window: read its text from the screen
+  max_elements: 120
+  languages: ["es-ES", "en-US"]
+  # How each pointer model is asked and read: `prompt` carries {target}, `grid` is the size of
+  # the numbers its answer is on. A model with no entry here is asked the way Holo is.
+  pointers:
+    Hcompany/Holo-3.1-0.8B:
+      prompt: >-
+        Localize an element on the GUI image according to the provided target and output a click
+        position. You must output a valid JSON following the format: {"x": int, "y": int}.
+        Your target is: {target}
+      grid: [1000, 1000]
+    inclusionAI/UI-Venus-1.5-2B:
+      prompt: >-
+        Outline the position corresponding to the instruction: click on "{target}". The output
+        should be only [x1,y1,x2,y2].
+      grid: [1000, 1000]
+
+# A keypad (a calculator): the names of the keys that are not digits, in the interface languages
+# we have seen. With ten digit buttons on screen, every digit and these keys are candidates.
+keypad:
+  equals: ["=", "es igual a", "igual", "equals", "equal"]
+  decimal: [".", ",", "punto", "coma", "point", "decimal"]
+  operators: ["+", "-", "×", "÷", "*", "/", "sumar", "restar", "multiplicar", "dividir", "add", "subtract", "multiply", "divide", "más", "menos", "por", "plus", "minus", "times"]
+
+# Where "play X" looks for X when no site is in front or named: its search, then the first result.
+play_site: "https://www.youtube.com"
+# "play music", with no song named and no player open: the app that is opened.
+play_app: "Music"
+
+# How many screens the cloud planner may go through for one request (a task across apps).
+task_rounds: 16
+# A control that was just pressed and is shown disabled is being worked on: the next read waits
+# for it to come back, at most this long, before the planner is asked again.
+busy_wait_s: 3.0
+# Long tasks can extend the turn count but never the picture allowance. The time and cost
+# limits also apply to ordinary tasks. Stop early on user input, refusal, or a stalled task.
+# wait_s controls polling and most_waits caps consecutive waits.
+long_task:
+  rounds: 300
+  pictures: 16
+  longest_s: 1800
+  most_usd: 1.0
+  wait_s: 1.0
+  most_waits: 30
+
+# What a cloud planner is shown of the window in front: "content" (texts and rows too) or
+# "controls" (only the names of buttons, links and fields). Banks, government sites, mail,
+# messages, password managers and terminals are never shown, whatever this says.
+cloud_sees: content
+# Seeing the screen (runtime/look.py). Everything is done on the names of controls, with no picture:
+# that is what makes it fast. With this on, the planner is given a picture for one turn, and only
+# then: when what is in front has no names in it (a whiteboard, a window that is one picture, a window
+# that says almost nothing about itself), or when the planner asks with `look`. The picture is of the page's drawing surface or of the window, and it goes to the cloud
+# planner, so it is off as shipped. The user turns it on in the app's settings (saved with the
+# other preferences); FREEFALL_LOOK=1 or 0 decides it for one run, over both.
+look:
+  enabled: false
+# "Abrí esto", "paste it here": the element under the pointer when the word was said is the one
+# acted on (runtime/deixis). The pointer is read only while the user speaks and forgotten when the
+# sentence ends; with this off it is never read.
+deixis:
+  enabled: true
+# "Scroll until I tell you to stop" (runtime/repetition.py): one action line run again and again
+# until the user says a stop phrase (data/lang: stop_phrases), presses Escape twice or touches the
+# Mac, a run fails or is refused, or `longest_s` passes. Only these lines may repeat: nothing that
+# opens, types, presses an element, drags or sends. A bare scroll verb repeats in `bare_scroll`.
+repeat:
+  interval_s: 0.6
+  longest_s: 300
+  bare_scroll: down
+  lines: ["scroll down", "scroll up", "key down", "key up", "key left", "key right", "key pagedown", "key pageup",
+          "key volumeup", "key volumedown", "key next", "key previous", "key player.forward", "key player.backward"]

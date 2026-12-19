@@ -1,0 +1,3298 @@
+airfield-1:
+  es: [Recambio de balizas, Balizas solicitadas, Balizas entregadas, Compará las planillas Balizas solicitadas
+      y Balizas entregadas por ID de ítem para el proyecto Recambio de balizas.]
+  en: [Runway Lighting Restock, Requested Beacons, Delivered Beacons, Compare the Requested Beacons
+      and Delivered Beacons sheets by item ID for the Runway Lighting Restock project.]
+  values:
+    BQ: [41, 29]
+    GM: [63, 84]
+    TV: [17, 46]
+    DX: [78, 11]
+    LP: [52, 35]
+  rule: [0, 0, 2]
+  correction: [LP, 98]
+  draft: ['TV,GM', '80']
+  final: ['LP,TV', '69']
+airfield-2:
+  es: [Combustible de aviación, Consumo semana pasada, Consumo semana actual, Compará las planillas
+      Consumo semana pasada y Consumo semana actual por ID de ítem para el proyecto Combustible de aviación.]
+  en: [Aviation Fuel Supply, Last Week Usage, This Week Usage, Compare the Last Week Usage and This
+      Week Usage sheets by item ID for the Aviation Fuel Supply project.]
+  values:
+    WR: [58, 67]
+    HN: [22, 45]
+    ZC: [71, 9]
+    QS: [39, 76]
+    FK: [14, 31]
+  rule: [1, 0, 2]
+  correction: [QS, 29]
+  draft: ['ZC,WR', '129']
+  final: ['ZC,QS', '110']
+airfield-3:
+  es: [Mantenimiento de plataforma, Minutos planificados, Minutos reales, Compará las planillas Minutos
+      planificados y Minutos reales por ID de ítem para el proyecto Mantenimiento de plataforma.]
+  en: [Apron Maintenance Plan, Planned Minutes, Actual Minutes, Compare the Planned Minutes and Actual
+      Minutes sheets by item ID for the Apron Maintenance Plan project.]
+  values:
+    JY: [26, 69]
+    PB: [54, 38]
+    XM: [82, 25]
+    CV: [13, 61]
+    TD: [47, 8]
+  rule: [2, 0, 2]
+  correction: [XM, 87]
+  draft: ['XM,CV', '95']
+  final: ['CV,JY', '39']
+aquatics-1:
+  es: [Nómina del Meet Acuático, Inscriptos Previstos, Inscriptos Confirmados, Compará las planillas
+      Inscriptos Previstos e Inscriptos Confirmados por ID de ítem para el proyecto Nómina del Meet
+      Acuático.]
+  en: [Spring Swim Meet Roster, Expected Entries, Confirmed Entries, Compare the Expected Entries and
+      Confirmed Entries sheets by item ID for the Spring Swim Meet Roster project.]
+  values:
+    QT: [37, 29]
+    MB: [62, 74]
+    WD: [21, 33]
+    NZ: [48, 18]
+    LP: [55, 41]
+  rule: [3, 0, 2]
+  correction: [LP, 57]
+  draft: ['QT,MB', '99']
+  final: ['LP,QT', '92']
+aquatics-2:
+  es: [Control de Insumos de Piscina, Litros Solicitados, Litros Entregados, Compará las planillas Litros
+      Solicitados y Litros Entregados por ID de ítem para el proyecto Control de Insumos de Piscina.]
+  en: [Pool Chemical Supply Check, Requested Liters, Delivered Liters, Compare the Requested Liters
+      and Delivered Liters sheets by item ID for the Pool Chemical Supply Check project.]
+  values:
+    GV: [44, 31]
+    RX: [17, 59]
+    HC: [68, 12]
+    SM: [52, 80]
+    TP: [25, 46]
+  rule: [4, 0, 2]
+  correction: [GV, 79]
+  draft: ['SM,HC', '120']
+  final: ['SM,GV', '96']
+aquatics-3:
+  es: [Cobertura de Turnos de Guardavidas, Horas Planificadas, Horas Trabajadas, Compará las planillas
+      Horas Planificadas y Horas Trabajadas por ID de ítem para el proyecto Cobertura de Turnos de Guardavidas.]
+  en: [Lifeguard Shift Coverage, Planned Hours, Worked Hours, Compare the Planned Hours and Worked Hours
+      sheets by item ID for the Lifeguard Shift Coverage project.]
+  values:
+    YK: [58, 15]
+    BD: [23, 49]
+    JW: [76, 82]
+    CF: [34, 27]
+    QN: [67, 39]
+  rule: [5, 0, 2]
+  correction: [BD, 89]
+  draft: ['CF,BD', '57']
+  final: ['CF,YK', '92']
+artshow-1:
+  es: [Muestrario de enmarcado, Piezas solicitadas, Piezas disponibles, Compará por código de ítem las
+      hojas Piezas solicitadas y Piezas disponibles para el Muestrario de enmarcado.]
+  en: [Framing Supply Audit, Requested Pieces, Available Pieces, Compare the Requested Pieces and Available
+      Pieces sheets by item ID for the Framing Supply Audit.]
+  values:
+    QT: [72, 29]
+    WM: [18, 66]
+    BZ: [63, 14]
+    ND: [41, 80]
+    LP: [55, 37]
+  rule: [6, 0, 2]
+  correction: [QT, 62]
+  draft: ['ND,LP', '96']
+  final: ['QT,ND', '113']
+artshow-2:
+  es: [Montaje de la muestra anual, Horas de montaje previstas, Horas de montaje reales, Compará por
+      código de ítem las hojas Horas de montaje previstas y Horas de montaje reales para el Montaje
+      de la muestra anual.]
+  en: [Annual Show Installation, Planned Setup Hours, Actual Setup Hours, Compare the Planned Setup
+      Hours and Actual Setup Hours sheets by item ID for the Annual Show Installation.]
+  values:
+    VJ: [12, 61]
+    GK: [58, 33]
+    OR: [83, 9]
+    TE: [45, 70]
+    XA: [27, 51]
+  rule: [7, 0, 2]
+  correction: [XA, 68]
+  draft: ['XA,GK', '85']
+  final: ['GK,VJ', '70']
+artshow-3:
+  es: [Iluminación de la sala principal, Focos pedidos, Focos instalados, Compará por código de ítem
+      las hojas Focos pedidos y Focos instalados para la Iluminación de la sala principal.]
+  en: [Main Gallery Lighting Plan, Requested Spotlights, Installed Spotlights, Compare the Requested
+      Spotlights and Installed Spotlights sheets by item ID for the Main Gallery Lighting Plan.]
+  values:
+    HD: [67, 44]
+    PC: [22, 76]
+    LY: [84, 31]
+    RW: [39, 8]
+    MB: [15, 59]
+  rule: [0, 1, 2]
+  correction: [PC, 40]
+  draft: ['PC,MB', '135']
+  final: ['MB,PC', '99']
+bakery-1:
+  es: [Pedidos de pan, Pan pedido, Pan entregado, Compará la hoja Pan pedido con la hoja Pan entregado
+      por ID de ítem para el proyecto Pedidos de pan.]
+  en: [Bread orders, Requested loaves, Delivered loaves, Compare the sheet Requested loaves with the
+      sheet Delivered loaves by item ID for the Bread orders project.]
+  values:
+    QM: [42, 31]
+    ZT: [17, 74]
+    LP: [63, 20]
+    NV: [28, 59]
+    BD: [55, 8]
+  rule: [1, 1, 2]
+  correction: [BD, 38]
+  draft: ['BD,LP', '28']
+  final: ['LP,BD', '58']
+bakery-2:
+  es: [Turno de croissants, Minutos previstos, Minutos reales, Revisá la hoja Minutos previstos contra
+      la hoja Minutos reales por ID de ítem para el proyecto Turno de croissants.]
+  en: [Croissant shift, Planned minutes, Actual minutes, Review the sheet Planned minutes against the
+      sheet Actual minutes by item ID for the Croissant shift project.]
+  values:
+    GR: [66, 24]
+    WK: [12, 53]
+    YC: [47, 70]
+    HS: [35, 9]
+    TE: [81, 44]
+  rule: [2, 1, 2]
+  correction: [GR, 47]
+  draft: ['GR,WK', '77']
+  final: ['WK,TE', '97']
+bakery-3:
+  es: [Degustación de tortas, Asistentes previstos, Asistentes confirmados, Cotejá la hoja Asistentes
+      previstos con la hoja Asistentes confirmados por ID de ítem para el proyecto Degustación de tortas.]
+  en: [Cake tasting, Expected guests, Confirmed guests, Cross-check the sheet Expected guests with the
+      sheet Confirmed guests by item ID for the Cake tasting project.]
+  values:
+    JM: [15, 61]
+    PX: [58, 33]
+    UF: [39, 84]
+    ZN: [72, 49]
+    DC: [26, 11]
+  rule: [3, 1, 2]
+  correction: [ZN, 70]
+  draft: ['DC,ZN', '60']
+  final: ['ZN,DC', '81']
+bakeryfair-1:
+  es: [Puesto de pastelería en feria, Bandejas Solicitadas, Bandejas Disponibles, Compará Bandejas Solicitadas
+      con Bandejas Disponibles por identificador de artículo para el puesto de pastelería en feria.]
+  en: [Bakery Fair Pastry Stand, Requested Trays, Available Trays, Compare Requested Trays with Available
+      Trays by item ID for the Bakery Fair Pastry Stand.]
+  values:
+    QD: [57, 29]
+    MN: [18, 84]
+    TV: [72, 36]
+    ZB: [41, 66]
+    LP: [63, 11]
+  rule: [4, 1, 2]
+  correction: [ZB, 26]
+  draft: ['TV,ZB', '102']
+  final: ['TV,MN', '120']
+bakeryfair-2:
+  es: [Plazos de montaje de feria, Minutos Planificados, Minutos Reales, Cotejá Minutos Planificados
+      frente a Minutos Reales por identificador de artículo para los plazos de montaje de feria.]
+  en: [Fair Setup Deadlines, Planned Minutes, Actual Minutes, Cross-check Planned Minutes against Actual
+      Minutes by item ID for the Fair Setup Deadlines.]
+  values:
+    WG: [24, 52]
+    XK: [68, 31]
+    JP: [13, 77]
+    CR: [79, 19]
+    HS: [45, 60]
+  rule: [5, 1, 2]
+  correction: [JP, 34]
+  draft: ['WG,JP', '129']
+  final: ['JP,WG', '86']
+bakeryfair-3:
+  es: [Asistencia a la feria, Asistentes Esperados, Asistentes Confirmados, Verificá Asistentes Esperados
+      frente a Asistentes Confirmados por identificador de artículo para la asistencia a la feria.]
+  en: [Bakery Fair Attendance, Expected Attendees, Confirmed Attendees, Check Expected Attendees against
+      Confirmed Attendees by item ID for the Bakery Fair Attendance.]
+  values:
+    BN: [71, 27]
+    YD: [16, 65]
+    QF: [54, 47]
+    MK: [38, 12]
+    VR: [82, 58]
+  rule: [6, 1, 2]
+  correction: [BN, 72]
+  draft: ['VR,QF', '105']
+  final: ['BN,VR', '130']
+band-1:
+  es: [Reposición de Merch, Stock Pedido, Stock Entregado, Compará las hojas Stock Pedido y Stock Entregado
+      por ID de ítem para el proyecto Reposición de Merch.]
+  en: [Merch Restock Run, Requested Stock, Delivered Stock, Compare the Requested Stock and Delivered
+      Stock sheets by item ID for the project Merch Restock Run.]
+  values:
+    QM: [62, 27]
+    BT: [18, 80]
+    LX: [71, 44]
+    ZP: [35, 12]
+    KD: [54, 66]
+  rule: [7, 1, 2]
+  correction: [ZP, 62]
+  draft: ['ZP,QM', '39']
+  final: ['QM,ZP', '89']
+band-2:
+  es: [Overdubs del Álbum, Tomas Planeadas, Tomas Grabadas, Compará las hojas Tomas Planeadas y Tomas
+      Grabadas por ID de ítem para el proyecto Overdubs del Álbum.]
+  en: [Album Overdub Days, Planned Takes, Recorded Takes, Compare the Planned Takes and Recorded Takes
+      sheets by item ID for the project Album Overdub Days.]
+  values:
+    RN: [58, 83]
+    GW: [9, 31]
+    FY: [73, 16]
+    CJ: [41, 57]
+    MV: [25, 68]
+  rule: [0, 2, 2]
+  correction: [MV, 16]
+  draft: ['MV,RN', '68']
+  final: ['RN,GW', '47']
+band-3:
+  es: [Escenario Principal del Festival, Minutos Pedidos, Minutos Aprobados, Compará las hojas Minutos
+      Pedidos y Minutos Aprobados por ID de ítem para el proyecto Escenario Principal del Festival.]
+  en: [Festival Main Stage, Minutes Requested, Minutes Approved, Compare the Minutes Requested and Minutes
+      Approved sheets by item ID for the project Festival Main Stage.]
+  values:
+    PH: [47, 15]
+    XW: [22, 52]
+    BR: [79, 70]
+    NV: [38, 29]
+    TD: [61, 84]
+  rule: [1, 2, 2]
+  correction: [TD, 9]
+  draft: ['PH,BR', '41']
+  final: ['TD,PH', '84']
+boardgames-1:
+  es: [Café Library Restock, Requested Copies, Available Copies, Compará las hojas Requested Copies
+      y Available Copies por ID de juego para el proyecto Café Library Restock.]
+  en: [Café Library Restock, Requested Copies, Available Copies, Compare the Requested Copies and Available
+      Copies sheets by game ID for the Café Library Restock project.]
+  values:
+    QP: [42, 36]
+    VM: [17, 71]
+    TB: [63, 20]
+    LX: [28, 48]
+    GD: [55, 9]
+  rule: [2, 2, 2]
+  correction: [GD, 50]
+  draft: ['VM,GD', '100']
+  final: ['VM,TB', '97']
+boardgames-2:
+  es: [Weekend Demo Hall, Expected Table Attendees, Confirmed Table Attendees, Cotejá las hojas Expected
+      Table Attendees y Confirmed Table Attendees por ID de mesa para el proyecto Weekend Demo Hall.]
+  en: [Weekend Demo Hall, Expected Table Attendees, Confirmed Table Attendees, Cross-check the Expected
+      Table Attendees and Confirmed Table Attendees sheets by table ID for the Weekend Demo Hall project.]
+  values:
+    NW: [61, 25]
+    HS: [14, 69]
+    EZ: [47, 52]
+    YC: [33, 8]
+    UR: [78, 41]
+  rule: [3, 2, 2]
+  correction: [NW, 65]
+  draft: ['EZ,YC', '30']
+  final: ['NW,EZ', '9']
+boardgames-3:
+  es: [Prototype Playtest Sprint, Planned Playtest Minutes, Actual Playtest Minutes, Verificá las hojas
+      Planned Playtest Minutes y Actual Playtest Minutes por ID de sesión para el proyecto Prototype
+      Playtest Sprint.]
+  en: [Prototype Playtest Sprint, Planned Playtest Minutes, Actual Playtest Minutes, Verify the Planned
+      Playtest Minutes and Actual Playtest Minutes sheets by session ID for the Prototype Playtest Sprint
+      project.]
+  values:
+    JB: [12, 67]
+    KO: [58, 23]
+    PA: [30, 51]
+    DI: [81, 6]
+    WF: [44, 37]
+  rule: [4, 2, 2]
+  correction: [KO, 88]
+  draft: ['DI,KO', '110']
+  final: ['KO,DI', '105']
+bookstore-1:
+  es: [Reposición de Novedades, Pedidos Semana 12, Recepciones Semana 12, Compará la planilla Pedidos
+      Semana 12 con la planilla Recepciones Semana 12 por ID de libro para la Reposición de Novedades.]
+  en: [New Release Restock, Orders Week 12, Deliveries Week 12, Compare the Orders Week 12 sheet with
+      the Deliveries Week 12 sheet by book ID for the New Release Restock.]
+  values:
+    QM: [41, 33]
+    TV: [27, 74]
+    BZ: [63, 12]
+    DW: [18, 68]
+    NP: [55, 29]
+  rule: [5, 2, 2]
+  correction: [QM, 35]
+  draft: ['QM,BZ', '59']
+  final: ['BZ,QM', '57']
+bookstore-2:
+  es: [Feria del Libro Primavera, Horas Estimadas 2026, Horas Reales 2026, Cotejá la planilla Horas
+      Estimadas 2026 con la planilla Horas Reales 2026 por ID de puesto para la Feria del Libro Primavera.]
+  en: [Spring Book Fair, Estimated Hours 2026, Actual Hours 2026, Cross-check the Estimated Hours 2026
+      sheet against the Actual Hours 2026 sheet by stand ID for the Spring Book Fair.]
+  values:
+    GC: [52, 24]
+    HL: [17, 60]
+    MR: [45, 83]
+    SX: [71, 36]
+    JF: [38, 47]
+  rule: [6, 2, 2]
+  correction: [JF, 28]
+  draft: ['MR,JF', '47']
+  final: ['MR,SX', '73']
+bookstore-3:
+  es: [Taller de Encuadernación, Pedidos Taller 05, Stock Taller 05, Contrastá la planilla Pedidos Taller
+      05 con la planilla Stock Taller 05 por ID de insumo para el Taller de Encuadernación.]
+  en: [Bookbinding Workshop, Workshop Orders 05, Workshop Stock 05, Cross-check the Workshop Orders
+      05 sheet against the Workshop Stock 05 sheet by supply ID for the Bookbinding Workshop.]
+  values:
+    YD: [14, 79]
+    KW: [66, 42]
+    PR: [31, 57]
+    CN: [58, 25]
+    VH: [22, 61]
+  rule: [7, 2, 2]
+  correction: [PR, 61]
+  draft: ['PR,CN', '59']
+  final: ['CN,PR', '63']
+cameras-1:
+  es: [Auditoría de cámaras de seguridad, cámaras solicitadas, cámaras entregadas, Compará las cámaras
+      solicitadas con las cámaras entregadas por código de ítem para la auditoría de cámaras de seguridad.]
+  en: [Security Camera Audit, requested cameras, delivered cameras, Compare the requested cameras with
+      the delivered cameras by item ID for the security camera audit.]
+  values:
+    BM: [12, 34]
+    QT: [45, 19]
+    WD: [67, 72]
+    NZ: [28, 41]
+    GP: [53, 8]
+  rule: [0, 0, 3]
+  correction: [QT, 96]
+  draft: ['BM,NZ,WD', '107']
+  final: ['QT,BM,NZ', '85']
+cameras-2:
+  es: [Mantenimiento de cámaras del estadio, minutos previstos, minutos reales, Cotejá los minutos previstos
+      con los minutos reales por ID de ítem para el mantenimiento de cámaras del estadio.]
+  en: [Stadium Camera Maintenance, planned minutes, actual minutes, Cross-check the planned minutes
+      with the actual minutes by item ID for the stadium camera maintenance.]
+  values:
+    LX: [22, 47]
+    RH: [58, 26]
+    VD: [15, 64]
+    KQ: [71, 9]
+    SC: [39, 83]
+  rule: [1, 0, 3]
+  correction: [SC, 14]
+  draft: ['KQ,RH,LX', '151']
+  final: ['KQ,RH,SC', '168']
+cameras-3:
+  es: [Reparto de lentes para cámaras, lentes reservados, lentes despachados, Confrontá los lentes reservados
+      con los lentes despachados por ID de ítem para el reparto de lentes para cámaras.]
+  en: [Camera Lens Distribution, reserved lenses, dispatched lenses, Cross-check the reserved lenses
+      against the dispatched lenses by item ID for the camera lens distribution.]
+  values:
+    FN: [31, 25]
+    TB: [60, 52]
+    GX: [17, 38]
+    PJ: [44, 67]
+    WM: [76, 11]
+  rule: [2, 0, 3]
+  correction: [FN, 7]
+  draft: ['WM,PJ,GX', '137']
+  final: ['WM,FN,PJ', '151']
+camps-1:
+  es: [Auditoría de Suministros de Campamento, Comidas pedidas, Comidas entregadas, Compará la hoja
+      Comidas pedidas con la hoja Comidas entregadas por ID de ítem para la Auditoría de Suministros
+      de Campamento.]
+  en: [Camp Kitchen Supply Audit, Requested meals, Delivered meals, Compare the Requested meals sheet
+      and the Delivered meals sheet by item ID for the Camp Kitchen Supply Audit.]
+  values:
+    DM: [34, 26]
+    RT: [50, 74]
+    LH: [23, 39]
+    PN: [46, 13]
+    QC: [49, 24]
+  rule: [3, 0, 3]
+  correction: [DM, 77]
+  draft: ['DM,LH,RT', '107']
+  final: ['LH,RT,QC', '122']
+camps-2:
+  es: [Revisión de Camas por Cabaña, Acampantes previstos, Acampantes confirmados, Compará la hoja Acampantes
+      previstos con la hoja Acampantes confirmados por ID de ítem para la Revisión de Camas por Cabaña.]
+  en: [Cabin Bed Allocation Review, Planned campers, Confirmed campers, Compare the Planned campers
+      sheet and the Confirmed campers sheet by item ID for the Cabin Bed Allocation Review.]
+  values:
+    BG: [41, 72]
+    TW: [63, 19]
+    ZP: [17, 48]
+    HD: [55, 36]
+    MK: [28, 60]
+  rule: [4, 0, 3]
+  correction: [TW, 91]
+  draft: ['BG,HD,MK', '124']
+  final: ['TW,BG,HD', '159']
+camps-3:
+  es: [Control de Reserva de Agua, Reserva matinal, Reserva vespertina, Compará la hoja Reserva matinal
+      con la hoja Reserva vespertina por ID de ítem para el Control de Reserva de Agua.]
+  en: [Camp Water Reserve Check, Morning reserve, Evening reserve, Compare the Morning reserve sheet
+      and the Evening reserve sheet by item ID for the Camp Water Reserve Check.]
+  values:
+    VN: [22, 80]
+    SJ: [58, 14]
+    LE: [45, 53]
+    YR: [31, 29]
+    UF: [67, 47]
+  rule: [5, 0, 3]
+  correction: [VN, 28]
+  draft: ['YR,SJ,LE', '134']
+  final: ['VN,YR,SJ', '111']
+carpentry-1:
+  es: [Ensamblaje de Bancos de Taller, Tableros Pedidos, Tableros Recibidos, Compará las hojas Tableros
+      Pedidos y Tableros Recibidos por código de pieza para el Ensamblaje de Bancos de Taller.]
+  en: [Workshop Bench Assembly, Panels Ordered, Panels Received, Compare the Panels Ordered and Panels
+      Received sheets by part ID for the Workshop Bench Assembly.]
+  values:
+    QM: [41, 52]
+    LP: [17, 36]
+    TZ: [63, 80]
+    BV: [28, 11]
+    WE: [74, 25]
+  rule: [6, 0, 3]
+  correction: [WE, 17]
+  draft: ['TZ,QM,WE', '178']
+  final: ['TZ,QM,LP', '121']
+carpentry-2:
+  es: [Armado de Estanterías Modulares, Minutos Planificados, Minutos Reales, Cotejá las hojas Minutos
+      Planificados y Minutos Reales por identificador de tarea para el Armado de Estanterías Modulares.]
+  en: [Modular Shelving Assembly, Planned Minutes, Actual Minutes, Cross-check the Planned Minutes and
+      Actual Minutes sheets by task ID for the Modular Shelving Assembly.]
+  values:
+    NG: [19, 26]
+    DS: [57, 73]
+    YK: [32, 14]
+    CR: [68, 59]
+    AH: [45, 38]
+  rule: [7, 0, 3]
+  correction: [YK, 91]
+  draft: ['NG,YK,AH', '96']
+  final: ['NG,AH,CR', '132']
+carpentry-3:
+  es: [Lote de Puertas de Roble, Barniz Solicitado, Barniz Disponible, Verificá las hojas Barniz Solicitado
+      y Barniz Disponible por código de insumo para el Lote de Puertas de Roble.]
+  en: [Oak Door Batch, Varnish Requested, Varnish Available, Verify the Varnish Requested and Varnish
+      Available sheets by supply ID for the Oak Door Batch.]
+  values:
+    PX: [61, 15]
+    FU: [24, 42]
+    MJ: [48, 67]
+    OL: [33, 29]
+    IB: [76, 54]
+  rule: [0, 1, 3]
+  correction: [MJ, 33]
+  draft: ['MJ,FU,OL', '138']
+  final: ['FU,OL,MJ', '104']
+catering-1:
+  es: [Cena de gala anual, Comensales previstos, Comensales confirmados, Compará las hojas Comensales
+      previstos y Comensales confirmados por ID de plato para la Cena de gala anual.]
+  en: [Annual Gala Dinner, Expected Guests, Confirmed Guests, Compare the Expected Guests and Confirmed
+      Guests sheets by dish ID for the Annual Gala Dinner.]
+  values:
+    QP: [34, 26]
+    ZM: [50, 74]
+    TF: [23, 39]
+    NE: [46, 13]
+    GV: [49, 24]
+  rule: [1, 1, 3]
+  correction: [GV, 71]
+  draft: ['NE,GV,QP', '63']
+  final: ['NE,QP,TF', '78']
+catering-2:
+  es: [Servicio de coffee break, Bandejas solicitadas, Bandejas disponibles, Cotejá las hojas Bandejas
+      solicitadas y Bandejas disponibles por ID de producto para el Servicio de coffee break.]
+  en: [Training Coffee Break, Requested Trays, Available Trays, Cross-check the Requested Trays and
+      Available Trays sheets by product ID for the Training Coffee Break.]
+  values:
+    WB: [12, 73]
+    HK: [68, 16]
+    RD: [45, 54]
+    SX: [31, 29]
+    MJ: [57, 42]
+  rule: [2, 1, 3]
+  correction: [HK, 72]
+  draft: ['WB,HK,MJ', '131']
+  final: ['WB,MJ,RD', '169']
+catering-3:
+  es: [Almuerzo de conferencia técnica, Porciones planificadas, Porciones servidas, Revisá las hojas
+      Porciones planificadas y Porciones servidas por ID de menú para el Almuerzo de conferencia técnica.]
+  en: [Tech Conference Lunch, Planned Servings, Served Servings, Review the Planned Servings and Served
+      Servings sheets by menu ID for the Tech Conference Lunch.]
+  values:
+    LZ: [41, 36]
+    CV: [27, 59]
+    NQ: [63, 14]
+    TH: [18, 71]
+    PF: [52, 48]
+  rule: [3, 1, 3]
+  correction: [CV, 82]
+  draft: ['PF,LZ,CV', '143']
+  final: ['PF,LZ,NQ', '98']
+cateringtruck-1:
+  es: [Catering Ruta del Festival, Invitados Esperados, Invitados Confirmados, Compará las hojas Invitados
+      Esperados e Invitados Confirmados por ID de ítem para el proyecto Catering Ruta del Festival.]
+  en: [Festival Route Catering, Expected Guests, Confirmed Guests, Compare the Expected Guests and Confirmed
+      Guests sheets by item ID for the Festival Route Catering project.]
+  values:
+    QM: [12, 76]
+    ZB: [41, 19]
+    LT: [68, 83]
+    WD: [27, 48]
+    PN: [55, 62]
+  rule: [4, 1, 3]
+  correction: [QM, 47]
+  draft: ['LT,PN,QM', '221']
+  final: ['LT,PN,WD', '193']
+cateringtruck-2:
+  es: [Preparación Cocina Móvil, Minutos Previstos, Minutos Reales, Compará las hojas Minutos Previstos
+      y Minutos Reales por ID de ítem para el proyecto Preparación Cocina Móvil.]
+  en: [Truck Kitchen Prep, Planned Prep Minutes, Actual Prep Minutes, Compare the Planned Prep Minutes
+      and Actual Prep Minutes sheets by item ID for the Truck Kitchen Prep project.]
+  values:
+    BV: [8, 23]
+    GX: [31, 59]
+    YR: [74, 44]
+    CS: [52, 81]
+    NE: [65, 16]
+  rule: [5, 1, 3]
+  correction: [GX, 23]
+  draft: ['BV,NE,GX', '98']
+  final: ['BV,GX,NE', '62']
+cateringtruck-3:
+  es: [Auditoría Copias de Menú, Copias Solicitadas, Copias Disponibles, Compará las hojas Copias Solicitadas
+      y Copias Disponibles por ID de ítem para el proyecto Auditoría Copias de Menú.]
+  en: [Menu Copies Audit, Requested Copies, Available Copies, Compare the Requested Copies and Available
+      Copies sheets by item ID for the Menu Copies Audit project.]
+  values:
+    HU: [37, 64]
+    TJ: [5, 20]
+    PK: [71, 84]
+    MO: [46, 53]
+    DV: [28, 9]
+  rule: [6, 1, 3]
+  correction: [MO, 16]
+  draft: ['PK,MO,HU', '201']
+  final: ['PK,HU,MO', '164']
+ceramics-1:
+  es: [Conciliación de suministro de arcilla, Sacos de arcilla pedidos, Sacos de arcilla disponibles,
+    Compará las hojas Sacos de arcilla pedidos y Sacos de arcilla disponibles por ID de ítem para el
+      proyecto Conciliación de suministro de arcilla.]
+  en: [Clay Supply Reconciliation, Requested Clay Sacks, Available Clay Sacks, Compare the Requested
+      Clay Sacks and Available Clay Sacks sheets by item ID for the Clay Supply Reconciliation project.]
+  values:
+    BQ: [12, 55]
+    LM: [68, 21]
+    TZ: [41, 83]
+    GD: [77, 37]
+    PJ: [29, 64]
+  rule: [7, 1, 3]
+  correction: [TZ, 13]
+  draft: ['BQ,PJ,LM', '140']
+  final: ['TZ,BQ,PJ', '132']
+ceramics-2:
+  es: [Auditoría del horario de cocción, Minutos de cocción previstos, Minutos de cocción reales, Compará
+      las hojas Minutos de cocción previstos y Minutos de cocción reales por ID de ítem para el proyecto
+      Auditoría del horario de cocción.]
+  en: [Kiln Firing Schedule Audit, Planned Kiln Minutes, Actual Kiln Minutes, Compare the Planned Kiln
+      Minutes and Actual Kiln Minutes sheets by item ID for the Kiln Firing Schedule Audit project.]
+  values:
+    WR: [73, 27]
+    NC: [16, 62]
+    HV: [58, 35]
+    DS: [44, 70]
+    YK: [81, 19]
+  rule: [0, 2, 3]
+  correction: [WR, 76]
+  draft: ['NC,DS,HV', '95']
+  final: ['NC,DS,WR', '75']
+ceramics-3:
+  es: [Inventario de lotes de esmalte, Litros de esmalte solicitados, Litros de esmalte mezclados, Compará
+      las hojas Litros de esmalte solicitados y Litros de esmalte mezclados por ID de ítem para el proyecto
+      Inventario de lotes de esmalte.]
+  en: [Glaze Batch Inventory, Requested Glaze Liters, Mixed Glaze Liters, Compare the Requested Glaze
+      Liters and Mixed Glaze Liters sheets by item ID for the Glaze Batch Inventory project.]
+  values:
+    EA: [39, 13]
+    UM: [84, 47]
+    XO: [51, 78]
+    FB: [25, 32]
+    IT: [66, 60]
+  rule: [1, 2, 3]
+  correction: [XO, 34]
+  draft: ['UM,EA,IT', '69']
+  final: ['UM,EA,XO', '80']
+chairs-1:
+  es: [Reparto de sillas, Sillas solicitadas, Sillas entregadas, Compará las hojas Sillas solicitadas
+      y Sillas entregadas por ID de artículo para el reparto de sillas.]
+  en: [Chair Delivery Round, Requested Chairs, Delivered Chairs, Compare the Requested Chairs and Delivered
+      Chairs sheets by item ID for the chair delivery round.]
+  values:
+    QM: [72, 27]
+    TZ: [15, 63]
+    BL: [58, 9]
+    NP: [31, 46]
+    WD: [84, 70]
+  rule: [2, 2, 3]
+  correction: [NP, 97]
+  draft: ['BL,TZ,QM', '142']
+  final: ['NP,BL,TZ', '163']
+chairs-2:
+  es: [Reparación de sillas, Minutos previstos, Minutos reales, Compará las hojas Minutos previstos
+      y Minutos reales por ID de artículo para la reparación de sillas.]
+  en: [Office Chair Repairs, Planned Minutes, Actual Minutes, Compare the Planned Minutes and Actual
+      Minutes sheets by item ID for the office chair repairs.]
+  values:
+    BQ: [12, 53]
+    EL: [66, 7]
+    HZ: [41, 38]
+    NT: [79, 81]
+    SC: [25, 19]
+  rule: [3, 2, 3]
+  correction: [HZ, 32]
+  draft: ['NT,HZ,SC', '11']
+  final: ['NT,SC,HZ', '17']
+chairs-3:
+  es: [Alquiler de sillas, Sillas reservadas, Sillas devueltas, Compará las hojas Sillas reservadas
+      y Sillas devueltas por ID de artículo para el alquiler de sillas.]
+  en: [Chair Rental Event, Reserved Chairs, Returned Chairs, Compare the Reserved Chairs and Returned
+      Chairs sheets by item ID for the chair rental event.]
+  values:
+    AV: [44, 56]
+    DX: [6, 17]
+    FW: [68, 83]
+    JY: [29, 35]
+    KO: [75, 62]
+  rule: [4, 2, 3]
+  correction: [FW, 20]
+  draft: ['FW,KO,AV', '40']
+  final: ['KO,AV,FW', '73']
+cinema-1:
+  es: [Control Dulcería Semanal, Pedidos Dulcería 1, Entregas Dulcería 2, Compará la hoja Pedidos Dulcería
+      1 con la hoja Entregas Dulcería 2 por código de ítem del proyecto Control Dulcería Semanal.]
+  en: [Weekly Concession Check, Snack Orders 1, Snack Deliveries 2, Compare the sheet Snack Orders 1
+      with the sheet Snack Deliveries 2 by item code for the Weekly Concession Check project.]
+  values:
+    BT: [18, 61]
+    QN: [42, 24]
+    LW: [67, 38]
+    CZ: [29, 73]
+    PD: [55, 15]
+  rule: [5, 2, 3]
+  correction: [PD, 82]
+  draft: ['QN,PD,BT', '101']
+  final: ['QN,BT,CZ', '105']
+cinema-2:
+  es: [Minutos Proyección Diaria, Minutos Planificados 3, Minutos Reales 4, Compará la hoja Minutos
+      Planificados 3 con la hoja Minutos Reales 4 por código de ítem del proyecto Minutos Proyección
+      Diaria.]
+  en: [Daily Screening Minutes, Planned Minutes 3, Actual Minutes 4, Compare the sheet Planned Minutes
+      3 with the sheet Actual Minutes 4 by item code for the Daily Screening Minutes project.]
+  values:
+    XR: [12, 44]
+    MV: [78, 19]
+    DH: [35, 63]
+    GW: [59, 31]
+    SE: [27, 82]
+  rule: [6, 2, 3]
+  correction: [MV, 47]
+  draft: ['DH,GW,SE', '111']
+  final: ['MV,DH,GW', '87']
+cinema-3:
+  es: [Aforo Estreno Sábado, Aforo Previsto 5, Aforo Confirmado 6, Compará la hoja Aforo Previsto 5
+      con la hoja Aforo Confirmado 6 por código de ítem del proyecto Aforo Estreno Sábado.]
+  en: [Saturday Premiere Attendance, Expected Seats 5, Confirmed Seats 6, Compare the sheet Expected
+      Seats 5 with the sheet Confirmed Seats 6 by item code for the Saturday Premiere Attendance project.]
+  values:
+    NK: [70, 52]
+    UB: [26, 83]
+    TJ: [48, 21]
+    FA: [14, 65]
+    OC: [37, 40]
+  rule: [7, 2, 3]
+  correction: [TJ, 91]
+  draft: ['OC,TJ,FA', '81']
+  final: ['OC,FA,NK', '72']
+classrooms-1:
+  es: [Reparto de aulas, Inscriptos previstos, Inscriptos confirmados, Compará la hoja Inscriptos previstos
+      con la hoja Inscriptos confirmados por ID de ítem para el proyecto Reparto de aulas.]
+  en: [Classroom Allocation, Expected Enrollees, Confirmed Enrollees, Compare the Expected Enrollees
+      sheet with the Confirmed Enrollees sheet by item ID for the Classroom Allocation project.]
+  values:
+    QM: [17, 56]
+    ZT: [62, 21]
+    BL: [45, 79]
+    WV: [28, 34]
+    NR: [73, 12]
+  rule: [0, 0, 2]
+  correction: [ZT, 98]
+  draft: ['QM,BL', '62']
+  final: ['QM,ZT', '79']
+classrooms-2:
+  es: [Entrega de cuadernillos, Copias solicitadas, Copias disponibles, Compará la hoja Copias solicitadas
+      con la hoja Copias disponibles por ID de ítem para el proyecto Entrega de cuadernillos.]
+  en: [Workbook Delivery, Requested Copies, Available Copies, Compare the Requested Copies sheet with
+      the Available Copies sheet by item ID for the Workbook Delivery project.]
+  values:
+    DP: [31, 65]
+    SG: [58, 19]
+    YK: [14, 83]
+    HU: [77, 27]
+    QT: [42, 51]
+  rule: [1, 0, 2]
+  correction: [SG, 94]
+  draft: ['HU,SG', '135']
+  final: ['HU,QT', '119']
+classrooms-3:
+  es: [Desinfección de aulas, Pupitres planificados, Pupitres relevados, Compará la hoja Pupitres planificados
+      con la hoja Pupitres relevados por ID de ítem para el proyecto Desinfección de aulas.]
+  en: [Classroom Disinfection, Planned Desks, Surveyed Desks, Compare the Planned Desks sheet with the
+      Surveyed Desks sheet by item ID for the Classroom Disinfection project.]
+  values:
+    XF: [24, 37]
+    MC: [49, 72]
+    JV: [68, 16]
+    BO: [11, 60]
+    RL: [55, 29]
+  rule: [2, 0, 2]
+  correction: [XF, 93]
+  draft: ['JV,BO', '79']
+  final: ['XF,JV', '92']
+coffeebar-1:
+  es: [Reposición de Granos de Café, Kilos Pedidos, Kilos Recibidos, Compará la hoja «Kilos Pedidos»
+      con la hoja «Kilos Recibidos» por ID de ítem para el proyecto «Reposición de Granos de Café».]
+  en: [Coffee Bean Restock, Beans Ordered, Beans Delivered, Compare the sheet "Beans Ordered" with the
+      sheet "Beans Delivered" by item ID for the project "Coffee Bean Restock".]
+  values:
+    GM: [62, 55]
+    PL: [27, 31]
+    TR: [45, 44]
+    WZ: [38, 39]
+    BD: [71, 68]
+  rule: [3, 0, 2]
+  correction: [WZ, 86]
+  draft: ['TR,WZ', '83']
+  final: ['TR,BD', '116']
+coffeebar-2:
+  es: [Demanda de Facturas, Unidades Previstas, Unidades Vendidas, Compará la hoja «Unidades Previstas»
+      con la hoja «Unidades Vendidas» por ID de ítem para el proyecto «Demanda de Facturas».]
+  en: [Pastry Demand, Pastries Forecast, Pastries Sold, Compare the sheet "Pastries Forecast" with the
+      sheet "Pastries Sold" by item ID for the project "Pastry Demand".]
+  values:
+    HN: [16, 21]
+    QC: [79, 74]
+    SF: [33, 36]
+    VK: [58, 51]
+    XD: [24, 30]
+  rule: [4, 0, 2]
+  correction: [SF, 97]
+  draft: ['QC,VK', '137']
+  final: ['QC,SF', '112']
+coffeebar-3:
+  es: [Producción de Cold Brew, Minutos Planificados, Minutos Reales, Compará la hoja «Minutos Planificados»
+      con la hoja «Minutos Reales» por ID de ítem para el proyecto «Producción de Cold Brew».]
+  en: [Cold Brew Batch, Planned Minutes, Actual Minutes, Compare the sheet "Planned Minutes" with the
+      sheet "Actual Minutes" by item ID for the project "Cold Brew Batch".]
+  values:
+    BJ: [83, 80]
+    MR: [12, 19]
+    TP: [57, 63]
+    YL: [41, 47]
+    CW: [66, 69]
+  rule: [5, 0, 2]
+  correction: [CW, 3]
+  draft: ['MR,YL', '53']
+  final: ['MR,CW', '78']
+concerts-1:
+  es: [Festival Luces del Sur, Entradas reservadas, Entradas confirmadas, Compará las planillas Entradas
+      reservadas y Entradas confirmadas por ID de ítem para el Festival Luces del Sur.]
+  en: [Festival Lights of the South, Booked tickets, Confirmed tickets, Compare the Booked tickets and
+      Confirmed tickets sheets by item ID for the Festival Lights of the South.]
+  values:
+    QM: [41, 72]
+    ZP: [17, 39]
+    TL: [63, 26]
+    NV: [28, 84]
+    BD: [55, 58]
+  rule: [6, 0, 2]
+  correction: [TL, 48]
+  draft: ['BD,QM', '96']
+  final: ['BD,TL', '118']
+concerts-2:
+  es: [Gira Norte Acústico, Minutos previstos, Minutos ensayados, Cotejá las planillas Minutos previstos
+      y Minutos ensayados por código de ítem para la Gira Norte Acústico.]
+  en: [Northern Acoustic Tour, Planned minutes, Rehearsed minutes, Cross-check the Planned minutes and
+      Rehearsed minutes sheets by item ID for the Northern Acoustic Tour.]
+  values:
+    WR: [12, 51]
+    HC: [67, 29]
+    JS: [35, 70]
+    GE: [78, 44]
+    PU: [24, 83]
+  rule: [7, 0, 2]
+  correction: [WR, 73]
+  draft: ['WR,HC', '79']
+  final: ['HC,JS', '102']
+concerts-3:
+  es: [Coro Municipal Primavera, Programas solicitados, Programas disponibles, Revisá las planillas
+      Programas solicitados y Programas disponibles por ID de ítem para el Coro Municipal Primavera.]
+  en: [Municipal Spring Choir, Requested programs, Available programs, Review the Requested programs
+      and Available programs sheets by item ID for the Municipal Spring Choir.]
+  values:
+    AO: [61, 15]
+    IK: [33, 68]
+    DM: [80, 37]
+    YT: [19, 74]
+    XN: [47, 52]
+  rule: [0, 1, 2]
+  correction: [YT, 8]
+  draft: ['YT,IK', '142']
+  final: ['IK,XN', '120']
+conference-1:
+  es: [Logística de la Conferencia, Asistentes Previstos, Asistentes Confirmados, Compará la hoja Asistentes
+      Previstos con la hoja Asistentes Confirmados por ID de ítem para el proyecto Logística de la Conferencia.]
+  en: [Conference Logistics, Expected Attendees, Confirmed Attendees, Compare the Expected Attendees
+      sheet with the Confirmed Attendees sheet by item ID for the Conference Logistics project.]
+  values:
+    GP: [12, 47]
+    NT: [64, 19]
+    ZC: [38, 56]
+    BW: [71, 33]
+    LQ: [25, 80]
+  rule: [1, 1, 2]
+  correction: [BW, 24]
+  draft: ['NT,BW', '52']
+  final: ['BW,NT', '43']
+conference-2:
+  es: [Planificación de Sesiones, Minutos Previstos, Minutos Reales, Cotejá la hoja Minutos Previstos
+      con la hoja Minutos Reales por ID de ítem para el proyecto Planificación de Sesiones.]
+  en: [Session Planning, Planned Minutes, Actual Minutes, Cross-check the Planned Minutes sheet with
+      the Actual Minutes sheet by item ID for the Session Planning project.]
+  values:
+    XR: [41, 63]
+    HD: [17, 22]
+    VM: [68, 74]
+    SK: [29, 36]
+    PE: [55, 50]
+  rule: [2, 1, 2]
+  correction: [HD, 49]
+  draft: ['XR,SK', '99']
+  final: ['HD,XR', '112']
+conference-3:
+  es: [Catering de la Conferencia, Comidas Solicitadas, Comidas Disponibles, Contrastá la hoja Comidas
+      Solicitadas con la hoja Comidas Disponibles por ID de ítem para el proyecto Catering de la Conferencia.]
+  en: [Conference Catering, Meals Requested, Meals Available, Contrast the Meals Requested sheet with
+      the Meals Available sheet by item ID for the Conference Catering project.]
+  values:
+    QN: [8, 16]
+    JY: [52, 59]
+    TW: [31, 27]
+    CF: [77, 73]
+    DZ: [44, 35]
+  rule: [3, 1, 2]
+  correction: [JY, 54]
+  draft: ['CF,TW', '100']
+  final: ['JY,CF', '127']
+costume-1:
+  es: [Alquiler de Disfraces de Mascarada, Requested Costumes, Available Costumes, Compará las hojas
+      Requested Costumes y Available Costumes por ID de ítem para el proyecto Alquiler de Disfraces
+      de Mascarada.]
+  en: [Masquerade Costume Rentals, Requested Costumes, Available Costumes, Compare the Requested Costumes
+      and Available Costumes sheets by item ID for the Masquerade Costume Rentals project.]
+  values:
+    QP: [57, 44]
+    LD: [12, 83]
+    NV: [68, 21]
+    ZE: [31, 66]
+    WT: [79, 38]
+  rule: [4, 1, 2]
+  correction: [NV, 63]
+  draft: ['WT,QP', '82']
+  final: ['NV,WT', '101']
+costume-2:
+  es: [Pruebas de Vestuario Teatral, Scheduled Fittings, Attended Fittings, Cruzá las hojas Scheduled
+      Fittings y Attended Fittings por ID de ítem para el proyecto Pruebas de Vestuario Teatral.]
+  en: [Theatre Costume Fittings, Scheduled Fittings, Attended Fittings, Cross-check the Scheduled Fittings
+      and Attended Fittings sheets by item ID for the Theatre Costume Fittings project.]
+  values:
+    BM: [19, 53]
+    UC: [62, 16]
+    IO: [45, 84]
+    YF: [71, 37]
+    SX: [28, 60]
+  rule: [5, 1, 2]
+  correction: [UC, 78]
+  draft: ['BM,UC', '69']
+  final: ['BM,SX', '113']
+costume-3:
+  es: [Reparaciones de Disfraces de Mascota, Logged Faults, Repaired Faults, Revisá las hojas Logged
+      Faults y Repaired Faults por ID de ítem para el proyecto Reparaciones de Disfraces de Mascota.]
+  en: [Mascot Costume Repairs, Logged Faults, Repaired Faults, Review the Logged Faults and Repaired
+      Faults sheets by item ID for the Mascot Costume Repairs project.]
+  values:
+    DR: [41, 67]
+    PG: [73, 14]
+    AK: [8, 82]
+    MV: [56, 33]
+    XW: [25, 49]
+  rule: [6, 1, 2]
+  correction: [PG, 58]
+  draft: ['DR,MV', '100']
+  final: ['PG,DR', '125']
+cycling-1:
+  es: [Revisión de Tubos de Repuesto, Semana 12 Tubos Solicitados, Semana 12 Tubos Disponibles, Compará
+      las hojas Semana 12 Tubos Solicitados y Semana 12 Tubos Disponibles por ID de ítem para el proyecto
+      Revisión de Tubos de Repuesto.]
+  en: [Depot Tube Supply Check, Week 12 Tube Requests, Week 12 Tube Stock, Compare the Week 12 Tube
+      Requests and Week 12 Tube Stock sheets by item ID for the Depot Tube Supply Check project.]
+  values:
+    QT: [34, 26]
+    MB: [62, 55]
+    GN: [17, 9]
+    WJ: [48, 41]
+    LY: [75, 68]
+  rule: [7, 1, 2]
+  correction: [GN, 96]
+  draft: ['GN,QT', '35']
+  final: ['QT,WJ', '67']
+cycling-2:
+  es: [Revisión de Plazos del Taller, Ciclo 9 Días Prometidos, Ciclo 9 Días Reales, Compará las hojas
+      Ciclo 9 Días Prometidos y Ciclo 9 Días Reales por ID de ítem para el proyecto Revisión de Plazos
+      del Taller.]
+  en: [Workshop Turnaround Deadline Review, Cycle 9 Promised Days, Cycle 9 Actual Days, Compare the
+      Cycle 9 Promised Days and Cycle 9 Actual Days sheets by item ID for the Workshop Turnaround Deadline
+      Review project.]
+  values:
+    PR: [12, 9]
+    HD: [21, 25]
+    SK: [7, 5]
+    VN: [18, 14]
+    XB: [30, 27]
+  rule: [0, 2, 2]
+  correction: [SK, 60]
+  draft: ['HD,SK', '6']
+  final: ['SK,HD', '57']
+cycling-3:
+  es: [Estimación de Personal de Ruta, Semana 40 Guardas Asignados, Semana 40 Guardas Confirmados, Compará
+      las hojas Semana 40 Guardas Asignados y Semana 40 Guardas Confirmados por ID de ítem para el proyecto
+      Estimación de Personal de Ruta.]
+  en: [Ride Marshal Resource Estimate, Week 40 Assigned Marshals, Week 40 Confirmed Marshals, Compare
+      the Week 40 Assigned Marshals and Week 40 Confirmed Marshals sheets by item ID for the Ride Marshal
+      Resource Estimate project.]
+  values:
+    CZ: [40, 46]
+    FM: [55, 48]
+    TH: [22, 19]
+    RQ: [61, 70]
+    JD: [35, 28]
+  rule: [1, 2, 2]
+  correction: [FM, 66]
+  draft: ['FM,JD', '14']
+  final: ['JD,TH', '10']
+deliveries-1:
+  es: [Entregas turno nocturno, Ruta 7 programada, Ruta 7 despachada, Compará la planilla Ruta 7 programada
+      con la planilla Ruta 7 despachada por código de ítem para el proyecto Entregas turno nocturno.]
+  en: [Night Shift Deliveries, Route 7 Planned, Route 7 Dispatched, Compare the Route 7 Planned sheet
+      with the Route 7 Dispatched sheet by item ID for the Night Shift Deliveries project.]
+  values:
+    TD: [34, 26]
+    BM: [50, 74]
+    GP: [23, 39]
+    WS: [46, 13]
+    QN: [49, 24]
+  rule: [2, 2, 2]
+  correction: [QN, 13]
+  draft: ['WS,QN', '58']
+  final: ['QN,WS', '69']
+deliveries-2:
+  es: [Reparto farmacia central, Lote 12 solicitado, Lote 12 recibido, Cotejá la planilla Lote 12 solicitado
+      contra la planilla Lote 12 recibido por identificador de ítem para el proyecto Reparto farmacia
+      central.]
+  en: [Central Pharmacy Distribution, Batch 12 Requested, Batch 12 Received, Compare the Batch 12 Requested
+      sheet against the Batch 12 Received sheet by item ID for the Central Pharmacy Distribution project.]
+  values:
+    JV: [12, 58]
+    EU: [68, 21]
+    XC: [41, 83]
+    MR: [5, 44]
+    AZ: [77, 9]
+  rule: [3, 2, 2]
+  correction: [AZ, 82]
+  draft: ['MR,XC', '81']
+  final: ['AZ,MR', '44']
+deliveries-3:
+  es: [Paquetería fin de mes, Semana 4 entregas, Semana 5 entregas, Contrastá la planilla Semana 4 entregas
+      con la planilla Semana 5 entregas por clave de ítem para el proyecto Paquetería fin de mes.]
+  en: [Month End Parcels, Week 4 Deliveries, Week 5 Deliveries, Contrast the Week 4 Deliveries sheet
+      with the Week 5 Deliveries sheet by item ID for the Month End Parcels project.]
+  values:
+    OD: [29, 72]
+    LH: [62, 18]
+    PB: [15, 63]
+    VY: [51, 35]
+    NK: [80, 6]
+  rule: [4, 2, 2]
+  correction: [PB, 85]
+  draft: ['OD,NK', '117']
+  final: ['OD,PB', '113']
+editing-1:
+  es: [Cierre de edición novela, Palabras previstas capítulo, Palabras corregidas capítulo, Compará
+      por identificador de ítem las hojas Palabras previstas capítulo y Palabras corregidas capítulo
+      del proyecto Cierre de edición novela.]
+  en: [Novel editing closeout, Planned chapter words, Edited chapter words, Compare by item ID the sheets
+      Planned chapter words and Edited chapter words for the Novel editing closeout project.]
+  values:
+    BQ: [62, 41]
+    LM: [18, 58]
+    TZ: [45, 12]
+    WD: [73, 67]
+    NP: [29, 35]
+  rule: [5, 2, 2]
+  correction: [TZ, 69]
+  draft: ['TZ,NP', '39']
+  final: ['NP,LM', '46']
+editing-2:
+  es: [Pasada de corrección revista, Páginas solicitadas corrección, Páginas revisadas corrección, Compará
+      por identificador de ítem las hojas Páginas solicitadas corrección y Páginas revisadas corrección
+      del proyecto Pasada de corrección revista.]
+  en: [Magazine proofreading pass, Requested proofreading pages, Completed proofreading pages, Compare
+      by item ID the sheets Requested proofreading pages and Completed proofreading pages for the Magazine
+      proofreading pass project.]
+  values:
+    GH: [55, 17]
+    UV: [21, 48]
+    XE: [78, 26]
+    RS: [33, 81]
+    JY: [64, 52]
+  rule: [6, 2, 2]
+  correction: [JY, 14]
+  draft: ['JY,RS', '60']
+  final: ['RS,XE', '100']
+editing-3:
+  es: [Maquetación del suplemento, Minutos estimados maquetación, Minutos reales maquetación, Compará
+      por identificador de ítem las hojas Minutos estimados maquetación y Minutos reales maquetación
+      del proyecto Maquetación del suplemento.]
+  en: [Supplement layout pass, Estimated layout minutes, Actual layout minutes, Compare by item ID the
+      sheets Estimated layout minutes and Actual layout minutes for the Supplement layout pass project.]
+  values:
+    CQ: [37, 23]
+    MZ: [69, 44]
+    DW: [14, 71]
+    PF: [60, 19]
+    TN: [80, 57]
+  rule: [7, 2, 2]
+  correction: [CQ, 70]
+  draft: ['CQ,PF', '55']
+  final: ['PF,MZ', '66']
+episodes-1:
+  es: [Duración de episodios, Minutos previstos, Minutos reales, Compará las hojas Minutos previstos
+      y Minutos reales por identificador de episodio para el proyecto Duración de episodios.]
+  en: [Episode runtime, Planned minutes, Actual minutes, Compare the sheets Planned minutes and Actual
+      minutes by episode ID for the Episode runtime project.]
+  values:
+    QM: [12, 55]
+    TB: [67, 8]
+    ZN: [25, 73]
+    LA: [81, 31]
+    PE: [40, 62]
+  rule: [0, 0, 3]
+  correction: [TB, 96]
+  draft: ['ZN,QM,PE', '77']
+  final: ['ZN,QM,TB', '104']
+episodes-2:
+  es: [Copias de episodios, Copias solicitadas, Copias disponibles, Compará las hojas Copias solicitadas
+      y Copias disponibles por identificador de episodio para el proyecto Copias de episodios.]
+  en: [Episode screeners, Requested copies, Available copies, Compare the sheets Requested copies and
+      Available copies by episode ID for the Episode screeners project.]
+  values:
+    DR: [19, 26]
+    WS: [84, 58]
+    OK: [47, 13]
+    VH: [5, 77]
+    GX: [69, 42]
+  rule: [1, 0, 3]
+  correction: [OK, 91]
+  draft: ['OK,GX,WS', '200']
+  final: ['GX,WS,DR', '172']
+episodes-3:
+  es: [Audiencia de episodios, Espectadores estimados, Espectadores confirmados, Compará las hojas Espectadores
+      estimados y Espectadores confirmados por identificador de episodio para el proyecto Audiencia
+      de episodios.]
+  en: [Episode audience, Estimated viewers, Confirmed viewers, Compare the sheets Estimated viewers
+      and Confirmed viewers by episode ID for the Episode audience project.]
+  values:
+    IF: [71, 79]
+    NY: [33, 21]
+    UC: [60, 64]
+    MO: [9, 37]
+    EJ: [52, 85]
+  rule: [2, 0, 3]
+  correction: [UC, 24]
+  draft: ['EJ,MO,NY', '94']
+  final: ['UC,EJ,MO', '121']
+exhibition-1:
+  es: [Reconciliación de Folletos, Copias Solicitadas, Copias Disponibles, Compará las planillas Copias
+      Solicitadas y Copias Disponibles por código de ítem para el proyecto Reconciliación de Folletos.]
+  en: [Handout Stock Reconciliation, Requested Copies, Available Copies, Compare the Requested Copies
+      and Available Copies sheets by item ID for the Handout Stock Reconciliation project.]
+  values:
+    QM: [42, 31]
+    TZ: [17, 74]
+    LB: [63, 46]
+    NE: [28, 12]
+    WU: [55, 60]
+  rule: [3, 0, 3]
+  correction: [NE, 51]
+  draft: ['WU,QM,NE', '125']
+  final: ['WU,QM,LB', '160']
+exhibition-2:
+  es: [Auditoría de Montaje, Minutos Previstos, Minutos Reales, Revisá las planillas Minutos Previstos
+      y Minutos Reales por código de ítem para el proyecto Auditoría de Montaje.]
+  en: [Set-Up Time Audit, Planned Minutes, Actual Minutes, Check the Planned Minutes and Actual Minutes
+      sheets by item ID for the Set-Up Time Audit project.]
+  values:
+    PK: [20, 27]
+    VD: [45, 41]
+    GM: [67, 72]
+    RX: [33, 39]
+    SC: [58, 64]
+  rule: [4, 0, 3]
+  correction: [RX, 91]
+  draft: ['GM,SC,VD', '170']
+  final: ['GM,RX,SC', '158']
+exhibition-3:
+  es: [Control de Asistencia, Asistentes Esperados, Asistentes Confirmados, Cotejá las planillas Asistentes
+      Esperados y Asistentes Confirmados por código de ítem para el proyecto Control de Asistencia.]
+  en: [Visitor Attendance Check, Expected Attendees, Confirmed Attendees, Cross-check the Expected Attendees
+      and Confirmed Attendees sheets by item ID for the Visitor Attendance Check project.]
+  values:
+    HT: [80, 73]
+    ZN: [15, 22]
+    BQ: [52, 48]
+    MW: [37, 35]
+    EL: [69, 81]
+  rule: [5, 0, 3]
+  correction: [EL, 25]
+  draft: ['ZN,MW,BQ', '104']
+  final: ['ZN,MW,EL', '121']
+factory-1:
+  es: [Control de repuestos, Pedidos planificados, Entregas recibidas, Compará la hoja Pedidos planificados
+      con la hoja Entregas recibidas por ID de ítem para el control de repuestos.]
+  en: [Spare Parts Control, Planned Orders, Received Deliveries, Compare the Planned Orders sheet with
+      the Received Deliveries sheet by item ID for spare parts control.]
+  values:
+    GA: [12, 19]
+    NM: [68, 61]
+    RD: [27, 8]
+    QL: [41, 73]
+    TV: [55, 33]
+  rule: [6, 0, 3]
+  correction: [TV, 10]
+  draft: ['NM,QL,TV', '164']
+  final: ['NM,QL,GA', '121']
+factory-2:
+  es: [Línea de ensamblaje, Tornillos solicitados, Tornillos disponibles, Compará la hoja Tornillos
+      solicitados con la hoja Tornillos disponibles por ID de ítem para la línea de ensamblaje.]
+  en: [Assembly Line, Requested Bolts, Available Bolts, Compare the Requested Bolts sheet with the Available
+      Bolts sheet by item ID for the assembly line.]
+  values:
+    BH: [7, 15]
+    JC: [22, 36]
+    KW: [44, 63]
+    PZ: [59, 77]
+    SF: [80, 84]
+  rule: [7, 0, 3]
+  correction: [PZ, 27]
+  draft: ['BH,JC,KW', '73']
+  final: ['BH,JC,PZ', '88']
+factory-3:
+  es: [Mantenimiento de prensas, Horas programadas, Horas reales, Compará la hoja Horas programadas
+      con la hoja Horas reales por ID de ítem para el mantenimiento de prensas.]
+  en: [Press Maintenance, Scheduled Hours, Actual Hours, Compare the Scheduled Hours sheet with the
+      Actual Hours sheet by item ID for press maintenance.]
+  values:
+    DL: [11, 18]
+    EY: [25, 39]
+    IU: [47, 52]
+    OX: [66, 71]
+    VR: [82, 85]
+  rule: [0, 1, 3]
+  correction: [EY, 20]
+  draft: ['EY,DL,IU', '109']
+  final: ['DL,IU,OX', '141']
+festivals-1:
+  es: [Festival Luces del Puerto, Asistentes Previstos, Asistentes Confirmados, Compará la hoja Asistentes
+      Previstos con la hoja Asistentes Confirmados por ID de ítem para el Festival Luces del Puerto.]
+  en: [Harbour Lights Festival, Expected Attendees, Confirmed Attendees, Compare the Expected Attendees
+      sheet with the Confirmed Attendees sheet by item ID for the Harbour Lights Festival.]
+  values:
+    QM: [41, 28]
+    TZ: [62, 84]
+    LV: [17, 39]
+    BD: [55, 11]
+    WN: [73, 66]
+  rule: [1, 1, 3]
+  correction: [TZ, 25]
+  draft: ['BD,QM,WN', '105']
+  final: ['BD,TZ,QM', '64']
+festivals-2:
+  es: [Festival Flor del Desierto, Parcelas Solicitadas, Parcelas Asignadas, Compará la hoja Parcelas
+      Solicitadas con la hoja Parcelas Asignadas por ID de ítem para el Festival Flor del Desierto.]
+  en: [Desert Bloom Festival, Requested Pitches, Allocated Pitches, Compare the Requested Pitches sheet
+      with the Allocated Pitches sheet by item ID for the Desert Bloom Festival.]
+  values:
+    HN: [19, 56]
+    XP: [47, 24]
+    CU: [68, 71]
+    EV: [32, 43]
+    GL: [80, 15]
+  rule: [2, 1, 3]
+  correction: [HN, 9]
+  draft: ['GL,HN,XP', '95']
+  final: ['GL,XP,EV', '82']
+festivals-3:
+  es: [Festival de Jazz Costero, Horas Planificadas, Horas Trabajadas, Compará la hoja Horas Planificadas
+      con la hoja Horas Trabajadas por ID de ítem para el Festival de Jazz Costero.]
+  en: [Coastal Jazz Festival, Planned Hours, Worked Hours, Compare the Planned Hours sheet with the
+      Worked Hours sheet by item ID for the Coastal Jazz Festival.]
+  values:
+    RS: [37, 65]
+    MB: [59, 21]
+    KD: [12, 83]
+    OW: [74, 30]
+    TJ: [48, 57]
+  rule: [3, 1, 3]
+  correction: [OW, 42]
+  draft: ['TJ,RS,MB', '143']
+  final: ['TJ,RS,OW', '164']
+filmmaking-1:
+  es: [Rodaje Cortometraje Nocturno, Días de Rodaje Previstos, Días de Rodaje Reales, Compará por ID
+      de ítem las hojas Días de Rodaje Previstos y Días de Rodaje Reales para el proyecto Rodaje Cortometraje
+      Nocturno.]
+  en: [Night Short Film Shoot, Planned Shooting Days, Actual Shooting Days, Compare the Planned Shooting
+      Days and Actual Shooting Days sheets by item ID for the Night Short Film Shoot project.]
+  values:
+    QM: [41, 12]
+    ZP: [17, 74]
+    TN: [63, 36]
+    BW: [28, 59]
+    GL: [55, 22]
+  rule: [4, 1, 3]
+  correction: [ZP, 43]
+  draft: ['TN,ZP,BW', '169']
+  final: ['TN,BW,GL', '117']
+filmmaking-2:
+  es: [Documental Sierra Alta, Rollos de Película Solicitados, Rollos de Película Disponibles, Cotejá
+      por ID de ítem las hojas Rollos de Película Solicitados y Rollos de Película Disponibles para
+      el proyecto Documental Sierra Alta.]
+  en: [Highland Documentary, Requested Film Rolls, Available Film Rolls, Compare the Requested Film
+      Rolls and Available Film Rolls sheets by item ID for the Highland Documentary project.]
+  values:
+    VR: [9, 44]
+    NX: [47, 6]
+    HD: [68, 25]
+    SL: [31, 71]
+    CE: [52, 38]
+  rule: [5, 1, 3]
+  correction: [NX, 38]
+  draft: ['NX,VR,CE', '88']
+  final: ['VR,NX,CE', '120']
+filmmaking-3:
+  es: [Largometraje Mar Abierto, Extras Convocados, Extras Confirmados, Revisá por ID de ítem las hojas
+      Extras Convocados y Extras Confirmados para el proyecto Largometraje Mar Abierto.]
+  en: [Open Sea Feature Film, Extras Requested, Extras Confirmed, Compare the Extras Requested and Extras
+      Confirmed sheets by item ID for the Open Sea Feature Film project.]
+  values:
+    TG: [58, 33]
+    PD: [24, 61]
+    MB: [76, 8]
+    WY: [13, 45]
+    JF: [40, 79]
+  rule: [6, 1, 3]
+  correction: [TG, 11]
+  draft: ['JF,TG,PD', '173']
+  final: ['JF,PD,WY', '185']
+garage-1:
+  es: [Reconciliación de Neumáticos, Hoja 1, Hoja 2, Cotejá la Hoja 1 contra la Hoja 2 del proyecto
+      Reconciliación de Neumáticos por ID de ítem.]
+  en: [Tire Rack Reconcile, Sheet 1, Sheet 2, Cross-check Sheet 1 against Sheet 2 for the Tire Rack
+      Reconcile project by item ID.]
+  values:
+    QM: [12, 19]
+    TP: [47, 53]
+    ZL: [31, 40]
+    BN: [68, 61]
+    WD: [25, 33]
+  rule: [7, 1, 3]
+  correction: [QM, 71]
+  draft: ['QM,WD,ZL', '92']
+  final: ['WD,ZL,TP', '126']
+garage-2:
+  es: [Revisión de Plazos de Reparación, Hoja 3, Hoja 4, Compará la Hoja 3 y la Hoja 4 del proyecto
+      Revisión de Plazos de Reparación por ID de ítem.]
+  en: [Repair Deadline Review, Sheet 3, Sheet 4, Compare Sheet 3 and Sheet 4 for the Repair Deadline
+      Review project by item ID.]
+  values:
+    GV: [7, 15]
+    XR: [58, 64]
+    JS: [22, 36]
+    KH: [76, 81]
+    NF: [44, 29]
+  rule: [0, 2, 3]
+  correction: [GV, 58]
+  draft: ['JS,GV,XR', '28']
+  final: ['GV,JS,XR', '71']
+garage-3:
+  es: [Auditoría de Horas de Bahía, Hoja 5, Hoja 6, Emparejá la Hoja 5 con la Hoja 6 del proyecto Auditoría
+      de Horas de Bahía por ID de ítem.]
+  en: [Bay Time Estimate Audit, Sheet 5, Sheet 6, Match Sheet 5 with Sheet 6 for the Bay Time Estimate
+      Audit project by item ID.]
+  values:
+    DY: [9, 18]
+    PC: [51, 60]
+    MV: [27, 45]
+    TQ: [72, 83]
+    WZ: [38, 24]
+  rule: [1, 2, 3]
+  correction: [WZ, 51]
+  draft: ['WZ,DY,PC', '32']
+  final: ['DY,PC,TQ', '29']
+garden-1:
+  es: [Vivero Comunitario, Siembra Semana 12, Brote Semana 15, Compará la planilla Siembra Semana 12
+      con la planilla Brote Semana 15 por código de especie para el Vivero Comunitario.]
+  en: [Community Nursery, Sowing Week 12, Sprouts Week 15, Compare the Sowing Week 12 sheet with the
+      Sprouts Week 15 sheet by species code for the Community Nursery.]
+  values:
+    QM: [12, 19]
+    BT: [47, 54]
+    LN: [33, 41]
+    WD: [68, 72]
+    GP: [25, 30]
+  rule: [2, 2, 3]
+  correction: [GP, 12]
+  draft: ['LN,BT,QM', '22']
+  final: ['GP,LN,BT', '28']
+garden-2:
+  es: [Riego de Invernadero, Plan Riego 07, Riego Real 07, Cotejá la planilla Plan Riego 07 con la planilla
+      Riego Real 07 por identificador de sector para el Riego de Invernadero.]
+  en: [Greenhouse Irrigation, Watering Plan 07, Actual Watering 07, Cross-check the Watering Plan 07
+      sheet with the Actual Watering 07 sheet by sector ID for the Greenhouse Irrigation.]
+  values:
+    ZE: [8, 15]
+    KX: [61, 57]
+    UF: [36, 29]
+    RA: [44, 83]
+    NV: [79, 51]
+  rule: [3, 2, 3]
+  correction: [NV, 77]
+  draft: ['KX,UF,ZE', '18']
+  final: ['NV,KX,UF', '13']
+garden-3:
+  es: [Cosecha de Otoño, Cajones Solicitados 4, Cajones Devueltos 4, Confrontá la planilla Cajones Solicitados
+      4 con la planilla Cajones Devueltos 4 por código de huerto para la Cosecha de Otoño.]
+  en: [Autumn Harvest, Requested Crates 4, Returned Crates 4, Match up the Requested Crates 4 sheet
+      with the Returned Crates 4 sheet by garden code for the Autumn Harvest.]
+  values:
+    SD: [22, 27]
+    YH: [65, 74]
+    CO: [39, 43]
+    JP: [50, 60]
+    MI: [17, 11]
+  rule: [4, 2, 3]
+  correction: [YH, 11]
+  draft: ['YH,JP,CO', '23']
+  final: ['JP,CO,YH', '68']
+garment-1:
+  es: [Plan de Corte Otoñal, Minutos Previstos, Minutos Reales, Compará la hoja Minutos Previstos y
+      la hoja Minutos Reales por ID de ítem para el Plan de Corte Otoñal.]
+  en: [Autumn Cutting Plan, Planned Minutes, Actual Minutes, Compare the Planned Minutes sheet and the
+      Actual Minutes sheet by item ID for the Autumn Cutting Plan.]
+  values:
+    BM: [42, 38]
+    QT: [17, 61]
+    ZL: [68, 24]
+    ND: [29, 73]
+    WH: [55, 12]
+  rule: [5, 2, 3]
+  correction: [BM, 85]
+  draft: ['WH,QT,BM', '91']
+  final: ['WH,QT,ZL', '131']
+garment-2:
+  es: [Reposición de Avíos, Unidades Solicitadas, Unidades Disponibles, Cruzá la hoja Unidades Solicitadas
+      y la hoja Unidades Disponibles por ID de ítem para la Reposición de Avíos.]
+  en: [Trim Restock, Requested Units, Available Units, Cross-check the Requested Units sheet and the
+      Available Units sheet by item ID for the Trim Restock.]
+  values:
+    GV: [51, 19]
+    PJ: [8, 46]
+    XC: [77, 82]
+    SR: [33, 27]
+    FK: [64, 58]
+  rule: [6, 2, 3]
+  correction: [XC, 16]
+  draft: ['XC,FK,SR', '17']
+  final: ['FK,SR,GV', '44']
+garment-3:
+  es: [Revisión de Ventas de Boutique, Semana Pasada, Semana Actual, Contrastá la hoja Semana Pasada
+      con la hoja Semana Actual por ID de ítem para la Revisión de Ventas de Boutique.]
+  en: [Boutique Sales Review, Last Week, Current Week, Compare the Last Week sheet with the Current
+      Week sheet by item ID for the Boutique Sales Review.]
+  values:
+    TZ: [23, 36]
+    MD: [71, 14]
+    QN: [45, 79]
+    BV: [9, 52]
+    JR: [60, 67]
+  rule: [7, 2, 3]
+  correction: [QN, 4]
+  draft: ['TZ,BV,JR', '63']
+  final: ['TZ,QN,BV', '97']
+hiking-1:
+  es: [Sendero Cerro Verde, Agua Solicitada, Agua Disponible, Compará la hoja Agua Solicitada con la
+      hoja Agua Disponible por identificador de ítem para el proyecto Sendero Cerro Verde.]
+  en: [Green Hill Trail, Requested Water, Available Water, Compare the Requested Water sheet with the
+      Available Water sheet by item ID for the Green Hill Trail project.]
+  values:
+    AD: [34, 26]
+    CB: [50, 74]
+    KJ: [23, 39]
+    FX: [46, 13]
+    RH: [49, 24]
+  rule: [0, 0, 2]
+  correction: [AD, 70]
+  draft: ['CB,KJ', '73']
+  final: ['AD,CB', '84']
+hiking-2:
+  es: [Mantenimiento de Refugio, Minutos Previstos, Minutos Reales, Cotejá la hoja Minutos Previstos
+      con la hoja Minutos Reales por identificador de ítem para el proyecto Mantenimiento de Refugio.]
+  en: [Mountain Hut Upkeep, Planned Minutes, Actual Minutes, Match the Planned Minutes sheet with the
+      Actual Minutes sheet by item ID for the Mountain Hut Upkeep project.]
+  values:
+    TM: [12, 55]
+    QZ: [68, 19]
+    LP: [41, 76]
+    WD: [7, 30]
+    BN: [83, 8]
+  rule: [1, 0, 2]
+  correction: [QZ, 95]
+  draft: ['BN,QZ', '151']
+  final: ['BN,WD', '90']
+hiking-3:
+  es: [Permisos de Campamento, Cupos Solicitados, Cupos Confirmados, Contrastá la hoja Cupos Solicitados
+      con la hoja Cupos Confirmados por identificador de ítem para el proyecto Permisos de Campamento.]
+  en: [Campsite Permits, Requested Spots, Confirmed Spots, Cross-check the Requested Spots sheet with
+      the Confirmed Spots sheet by item ID for the Campsite Permits project.]
+  values:
+    GR: [45, 33]
+    NS: [22, 58]
+    YE: [61, 9]
+    UC: [14, 72]
+    IO: [79, 27]
+  rule: [2, 0, 2]
+  correction: [IO, 71]
+  draft: ['UC,IO', '93']
+  final: ['UC,YE', '75']
+houseplants-1:
+  es: [Riego semanal, Riego previsto, Riego real, Cotejá las hojas 'Riego previsto' y 'Riego real' por
+      ID de planta para el proyecto 'Riego semanal'.]
+  en: [Weekly Watering, Planned Watering, Actual Watering, Cross-check the 'Planned Watering' and 'Actual
+      Watering' sheets by plant ID for the 'Weekly Watering' project.]
+  values:
+    QM: [12, 63]
+    ZT: [41, 19]
+    LP: [67, 44]
+    WX: [28, 72]
+    BN: [55, 36]
+  rule: [3, 0, 2]
+  correction: [ZT, 92]
+  draft: ['BN,ZT', '96']
+  final: ['BN,LP', '122']
+houseplants-2:
+  es: [Abono de primavera, Abono pedido, Abono aplicado, Compará las hojas 'Abono pedido' y 'Abono aplicado'
+      por ID de planta para el proyecto 'Abono de primavera'.]
+  en: [Spring Fertilizing, Fertilizer Requested, Fertilizer Applied, Compare the 'Fertilizer Requested'
+      and 'Fertilizer Applied' sheets by plant ID for the 'Spring Fertilizing' project.]
+  values:
+    GT: [22, 45]
+    RN: [58, 14]
+    YB: [9, 62]
+    DH: [71, 27]
+    VC: [33, 80]
+  rule: [4, 0, 2]
+  correction: [RN, 83]
+  draft: ['VC,DH', '104']
+  final: ['RN,VC', '91']
+houseplants-3:
+  es: [Trasplante de otoño, Macetas pedidas, Macetas usadas, Confrontá las hojas 'Macetas pedidas' y
+      'Macetas usadas' por ID de planta para el proyecto 'Trasplante de otoño'.]
+  en: [Autumn Repotting, Pots Requested, Pots Used, Match up the 'Pots Requested' and 'Pots Used' sheets
+      by plant ID for the 'Autumn Repotting' project.]
+  values:
+    EW: [17, 73]
+    SK: [39, 26]
+    MZ: [64, 11]
+    PI: [8, 48]
+    UL: [52, 35]
+  rule: [5, 0, 2]
+  correction: [SK, 60]
+  draft: ['PI,SK', '47']
+  final: ['PI,MZ', '72']
+kayaking-1:
+  es: [Regata de Marea, Inscriptos previstos, Inscriptos confirmados, Compará las hojas Inscriptos previstos
+      e Inscriptos confirmados por ID de ítem para la Regata de Marea.]
+  en: [Tidal Race, Expected Entrants, Confirmed Entrants, Compare the Expected Entrants and Confirmed
+      Entrants sheets by item ID for the Tidal Race.]
+  values:
+    BQ: [47, 29]
+    DN: [62, 54]
+    GM: [18, 81]
+    JN: [73, 41]
+    LT: [35, 66]
+  rule: [6, 0, 2]
+  correction: [BQ, 61]
+  draft: ['DN,JN', '135']
+  final: ['DN,BQ', '109']
+kayaking-2:
+  es: [Reparación de Porteo, Minutos previstos, Minutos reales, Cotejá las hojas Minutos previstos y
+      Minutos reales por ID de ítem para la Reparación de Porteo.]
+  en: [Canyon Portage Repair, Planned Minutes, Actual Minutes, Cross-check the Planned Minutes and Actual
+      Minutes sheets by item ID for the Canyon Portage Repair.]
+  values:
+    PV: [12, 36]
+    RX: [58, 83]
+    SZ: [77, 15]
+    TW: [24, 51]
+    VC: [69, 44]
+  rule: [7, 0, 2]
+  correction: [TW, 83]
+  draft: ['PV,TW', '36']
+  final: ['PV,VC', '81']
+kayaking-3:
+  es: [Provisiones del Campamento, Remos solicitados, Remos disponibles, Contrastá las hojas Remos solicitados
+      y Remos disponibles por ID de ítem para las Provisiones del Campamento.]
+  en: [Coastal Camp Supply, Paddles Requested, Paddles Available, Compare the Paddles Requested and
+      Paddles Available sheets by item ID for the Coastal Camp Supply.]
+  values:
+    WD: [64, 48]
+    XF: [21, 71]
+    YH: [56, 27]
+    ZJ: [79, 60]
+    QK: [32, 84]
+  rule: [0, 1, 2]
+  correction: [QK, 30]
+  draft: ['QK,XF', '155']
+  final: ['XF,QK', '101']
+kitchens-1:
+  es: [Cena de gala, Comensales previstos, Comensales confirmados, Compará las hojas Comensales previstos
+      y Comensales confirmados por ID de ítem para la Cena de gala.]
+  en: [Gala dinner, Expected diners, Confirmed diners, Compare the Expected diners and Confirmed diners
+      sheets by item ID for the gala dinner.]
+  values:
+    BN: [18, 29]
+    TQ: [62, 74]
+    WD: [7, 13]
+    KZ: [41, 68]
+    PM: [55, 46]
+  rule: [1, 1, 2]
+  correction: [TQ, 64]
+  draft: ['PM,WD', '59']
+  final: ['PM,TQ', '110']
+kitchens-2:
+  es: [Preparación de salsas, Minutos planificados, Minutos reales, Cotejá las hojas Minutos planificados
+      y Minutos reales por ID de ítem para la preparación de salsas.]
+  en: [Sauce preparation, Planned minutes, Actual minutes, Cross-check the Planned minutes and Actual
+      minutes sheets by item ID for the sauce preparation.]
+  values:
+    XR: [11, 67]
+    JH: [53, 9]
+    CV: [36, 42]
+    SN: [79, 58]
+    QF: [24, 31]
+  rule: [2, 1, 2]
+  correction: [XR, 36]
+  draft: ['XR,JH', '76']
+  final: ['JH,XR', '45']
+kitchens-3:
+  es: [Fichas de recetas, Copias solicitadas, Copias disponibles, Confrontá las hojas Copias solicitadas
+      y Copias disponibles por ID de ítem para las fichas de recetas.]
+  en: [Recipe cards, Requested copies, Available copies, Verify the Requested copies and Available copies
+      sheets by item ID for the recipe cards.]
+  values:
+    GL: [15, 83]
+    DY: [48, 37]
+    MB: [72, 5]
+    TW: [26, 64]
+    ZR: [60, 21]
+  rule: [3, 1, 2]
+  correction: [GL, 36]
+  draft: ['DY,TW', '101']
+  final: ['DY,GL', '73']
+library-1:
+  es: [Reposición de Devoluciones, Copias Solicitadas, Copias Disponibles, Compará la hoja Copias Solicitadas
+      con la hoja Copias Disponibles por ID de ítem para el proyecto Reposición de Devoluciones.]
+  en: [Branch Returns Shelving, Requested Copies, Available Copies, Compare the Requested Copies sheet
+      with the Available Copies sheet by item ID for the Branch Returns Shelving project.]
+  values:
+    BM: [34, 29]
+    TQ: [58, 62]
+    NW: [21, 18]
+    GD: [47, 41]
+    LV: [73, 68]
+  rule: [4, 1, 2]
+  correction: [BM, 99]
+  draft: ['LV,TQ', '130']
+  final: ['LV,BM', '167']
+library-2:
+  es: [Despeje de Reservas Vencidas, Minutos Previstos, Minutos Reales, Compará la hoja Minutos Previstos
+      con la hoja Minutos Reales por ID de ítem para el proyecto Despeje de Reservas Vencidas.]
+  en: [Overdue Holds Clearance, Planned Minutes, Actual Minutes, Compare the Planned Minutes sheet with
+      the Actual Minutes sheet by item ID for the Overdue Holds Clearance project.]
+  values:
+    PX: [45, 51]
+    HC: [52, 47]
+    ZE: [17, 25]
+    MR: [63, 58]
+    SU: [28, 34]
+  rule: [5, 1, 2]
+  correction: [PX, 5]
+  draft: ['ZE,SU', '59']
+  final: ['ZE,PX', '30']
+library-3:
+  es: [Revisión de Reposición de Insumos, Unidades Necesarias, Unidades Disponibles, Compará la hoja
+      Unidades Necesarias con la hoja Unidades Disponibles por ID de ítem para el proyecto Revisión
+      de Reposición de Insumos.]
+  en: [Supply Restock Review, Needed Units, On Hand Units, Compare the Needed Units sheet with the On
+      Hand Units sheet by item ID for the Supply Restock Review project.]
+  values:
+    JW: [37, 31]
+    DQ: [64, 69]
+    FN: [22, 19]
+    YB: [49, 44]
+    GK: [76, 81]
+  rule: [6, 1, 2]
+  correction: [GK, 61]
+  draft: ['GK,DQ', '150']
+  final: ['DQ,GK', '130']
+lifeguards-1:
+  es: [Vigilancia Playa Norte, Horas planificadas por torre, Horas reales por torre, Compará las hojas
+      Horas planificadas por torre y Horas reales por torre por código de torre para el proyecto Vigilancia
+      Playa Norte.]
+  en: [Playa Norte Lifeguard Watch, Planned tower hours, Actual tower hours, Compare the sheets Planned
+      tower hours and Actual tower hours by tower ID for the Playa Norte Lifeguard Watch project.]
+  values:
+    BQ: [42, 35]
+    DM: [17, 24]
+    GT: [63, 58]
+    LN: [28, 11]
+    WP: [51, 46]
+  rule: [7, 1, 2]
+  correction: [LN, 99]
+  draft: ['DM,LN', '35']
+  final: ['DM,BQ', '59']
+lifeguards-2:
+  es: [Cobertura de turnos costeros, Turnos solicitados, Turnos cubiertos, Compará las hojas Turnos
+      solicitados y Turnos cubiertos por identificador de puesto para el proyecto Cobertura de turnos
+      costeros.]
+  en: [Coastal Shift Coverage, Requested shifts, Filled shifts, Compare the sheets Requested shifts
+      and Filled shifts by post ID for the Coastal Shift Coverage project.]
+  values:
+    CH: [66, 53]
+    EZ: [9, 31]
+    JR: [39, 18]
+    NV: [74, 61]
+    SX: [22, 44]
+  rule: [0, 2, 2]
+  correction: [SX, 73]
+  draft: ['EZ,SX', '44']
+  final: ['SX,EZ', '73']
+lifeguards-3:
+  es: [Reposición de insumos de rescate, Insumos solicitados, Insumos entregados, Compará las hojas
+      Insumos solicitados y Insumos entregados por código de insumo para el proyecto Reposición de insumos
+      de rescate.]
+  en: [Rescue Supply Restock, Requested supplies, Delivered supplies, Compare the sheets Requested supplies
+      and Delivered supplies by supply ID for the Rescue Supply Restock project.]
+  values:
+    FK: [48, 37]
+    HY: [25, 81]
+    MP: [70, 20]
+    QT: [13, 64]
+    ZB: [57, 8]
+  rule: [1, 2, 2]
+  correction: [ZB, 74]
+  draft: ['MP,ZB', '99']
+  final: ['MP,FK', '61']
+luggage-1:
+  es: [Auditoría de Equipaje Aéreo, Kilos Declarados, Kilos Pesados, Compará las hojas Kilos Declarados
+      y Kilos Pesados por clave de ítem para el proyecto Auditoría de Equipaje Aéreo.]
+  en: [Airport Baggage Audit, Declared Kilos, Weighed Kilos, Compare the Declared Kilos and Weighed
+      Kilos sheets by item key for the Airport Baggage Audit project.]
+  values:
+    QN: [34, 26]
+    BD: [58, 74]
+    LW: [21, 39]
+    TR: [47, 13]
+    GM: [76, 62]
+  rule: [2, 2, 2]
+  correction: [GM, 36]
+  draft: ['TR,LW', '52']
+  final: ['GM,TR', '74']
+luggage-2:
+  es: [Depósito de Etiquetas de Equipaje, Etiquetas Solicitadas, Etiquetas Entregadas, Cotejá las hojas
+      Etiquetas Solicitadas y Etiquetas Entregadas por identificador de ítem para el proyecto Depósito
+      de Etiquetas de Equipaje.]
+  en: [Luggage Tag Stockroom, Tags Requested, Tags Delivered, Cross-check the Tags Requested and Tags
+      Delivered sheets by item ID for the Luggage Tag Stockroom project.]
+  values:
+    PV: [31, 24]
+    HX: [68, 45]
+    ZN: [17, 71]
+    CD: [52, 36]
+    RL: [79, 59]
+  rule: [3, 2, 2]
+  correction: [PV, 79]
+  draft: ['PV,CD', '23']
+  final: ['CD,RL', '36']
+luggage-3:
+  es: [Mesa de Rastreo de Valijas, Casos Abiertos, Casos Cerrados, Confrontá las hojas Casos Abiertos
+      y Casos Cerrados por ID de artículo para el proyecto Mesa de Rastreo de Valijas.]
+  en: [Lost Bag Tracing Desk, Cases Opened, Cases Closed, Reconcile the Cases Opened and Cases Closed
+      sheets by item ID for the Lost Bag Tracing Desk project.]
+  values:
+    MB: [28, 37]
+    GT: [63, 55]
+    WQ: [19, 81]
+    FS: [44, 29]
+    JP: [72, 48]
+  rule: [4, 2, 2]
+  correction: [GT, 75]
+  draft: ['JP,GT', '32']
+  final: ['GT,JP', '36']
+mailers-1:
+  es: [Lote de Envíos Primavera, Envíos Previstos, Envíos Impresos, Compará las hojas Envíos Previstos
+      y Envíos Impresos por ID de ítem para el Lote de Envíos Primavera.]
+  en: [Spring Mailer Batch, Planned Mailers, Printed Mailers, Compare the Planned Mailers and Printed
+      Mailers sheets by item ID for the Spring Mailer Batch.]
+  values:
+    QM: [42, 28]
+    TD: [67, 74]
+    BH: [15, 39]
+    NX: [58, 13]
+    WR: [31, 51]
+  rule: [5, 2, 2]
+  correction: [QM, 40]
+  draft: ['BH,QM', '38']
+  final: ['BH,NX', '69']
+mailers-2:
+  es: [Turno de Embolsado, Minutos Estimados, Minutos Reales, Compará las hojas Minutos Estimados y
+      Minutos Reales por ID de ítem para el Turno de Embolsado.]
+  en: [Envelope Stuffing Shift, Estimated Minutes, Actual Minutes, Compare the Estimated Minutes and
+      Actual Minutes sheets by item ID for the Envelope Stuffing Shift.]
+  values:
+    LP: [22, 35]
+    GC: [61, 17]
+    VZ: [44, 53]
+    IO: [9, 66]
+    EA: [78, 40]
+  rule: [6, 2, 2]
+  correction: [EA, 71]
+  draft: ['VZ,EA', '47']
+  final: ['EA,VZ', '16']
+mailers-3:
+  es: [Reparto de Folletos, Copias Solicitadas, Copias Disponibles, Compará las hojas Copias Solicitadas
+      y Copias Disponibles por ID de ítem para el Reparto de Folletos.]
+  en: [Neighborhood Flyer Drop, Requested Copies, Available Copies, Compare the Requested Copies and
+      Available Copies sheets by item ID for the Neighborhood Flyer Drop.]
+  values:
+    SU: [48, 33]
+    MW: [26, 64]
+    DR: [71, 20]
+    PK: [12, 55]
+    TB: [59, 8]
+  rule: [7, 2, 2]
+  correction: [PK, 3]
+  draft: ['SU,PK', '58']
+  final: ['PK,SU', '24']
+milestones-1:
+  es: [Hitos Ruta Costera, Plazos Previstos, Plazos Reales, Compará las hojas Plazos Previstos y Plazos
+      Reales por ID de hito para el proyecto Hitos Ruta Costera.]
+  en: [Coastal Route Milestones, Planned Deadlines, Actual Deadlines, Compare the sheets Planned Deadlines
+      and Actual Deadlines by milestone ID for the project Coastal Route Milestones.]
+  values:
+    QM: [34, 26]
+    TV: [58, 63]
+    XZ: [21, 39]
+    BN: [47, 15]
+    PL: [72, 80]
+  rule: [0, 0, 3]
+  correction: [BN, 73]
+  draft: ['XZ,PL,TV', '151']
+  final: ['BN,XZ,PL', '140']
+milestones-2:
+  es: [Programa Piloto de Lanzamiento, Entregables Solicitados, Entregables Aprobados, Compará las hojas
+      Entregables Solicitados y Entregables Aprobados por ID de hito para el proyecto Programa Piloto
+      de Lanzamiento.]
+  en: [Pilot Launch Program, Requested Deliverables, Approved Deliverables, Compare the sheets Requested
+      Deliverables and Approved Deliverables by milestone ID for the project Pilot Launch Program.]
+  values:
+    WD: [12, 38]
+    GY: [45, 19]
+    RC: [67, 74]
+    HN: [29, 56]
+    SJ: [51, 23]
+  rule: [1, 0, 3]
+  correction: [GY, 95]
+  draft: ['SJ,GY,RC', '163']
+  final: ['SJ,RC,WD', '130']
+milestones-3:
+  es: [Hitos de Auditoría Interna, Revisiones Programadas, Revisiones Completadas, Compará las hojas
+      Revisiones Programadas y Revisiones Completadas por ID de hito para el proyecto Hitos de Auditoría
+      Interna.]
+  en: [Internal Audit Milestones, Scheduled Reviews, Completed Reviews, Compare the sheets Scheduled
+      Reviews and Completed Reviews by milestone ID for the project Internal Audit Milestones.]
+  values:
+    ZF: [41, 54]
+    KP: [8, 27]
+    MV: [62, 69]
+    DQ: [35, 14]
+    TL: [77, 48]
+  rule: [2, 0, 3]
+  correction: [MV, 36]
+  draft: ['TL,DQ,KP', '120']
+  final: ['TL,MV,DQ', '174']
+museum-1:
+  es: [Reabastecimiento de Conservación, Insumos Solicitados, Stock Disponible, Compará la hoja Insumos
+      Solicitados con la hoja Stock Disponible por ID de ítem para el proyecto Reabastecimiento de Conservación.]
+  en: [Conservation Supply Restock, Requested Supplies, Available Stock, Compare the Requested Supplies
+      sheet and the Available Stock sheet by item ID for the Conservation Supply Restock project.]
+  values:
+    QM: [42, 71]
+    BT: [17, 38]
+    ZL: [63, 9]
+    NV: [28, 60]
+    ER: [55, 24]
+  rule: [3, 0, 3]
+  correction: [NV, 43]
+  draft: ['BT,QM,ER', '114']
+  final: ['NV,BT,QM', '87']
+museum-2:
+  es: [Cronograma de Montaje, Horas Previstas, Horas Reales, Compará la hoja Horas Previstas con la
+      hoja Horas Reales por ID de ítem para el proyecto Cronograma de Montaje.]
+  en: [Gallery Installation Schedule, Planned Hours, Actual Hours, Compare the Planned Hours sheet and
+      the Actual Hours sheet by item ID for the Gallery Installation Schedule project.]
+  values:
+    HP: [36, 67]
+    XW: [54, 29]
+    DC: [21, 44]
+    GY: [48, 15]
+    UA: [12, 58]
+  rule: [4, 0, 3]
+  correction: [GY, 27]
+  draft: ['HP,XW,UA', '102']
+  final: ['HP,XW,GY', '138']
+museum-3:
+  es: [Asistencia de Visitas Guiadas, Visitantes Reservados, Visitantes Llegados, Compará la hoja Visitantes
+      Reservados con la hoja Visitantes Llegados por ID de ítem para el proyecto Asistencia de Visitas
+      Guiadas.]
+  en: [Guided Tour Attendance, Booked Visitors, Arrived Visitors, Compare the Booked Visitors sheet
+      and the Arrived Visitors sheet by item ID for the Guided Tour Attendance project.]
+  values:
+    MK: [25, 52]
+    RW: [47, 11]
+    JN: [68, 74]
+    PS: [14, 33]
+    TL: [39, 61]
+  rule: [5, 0, 3]
+  correction: [TL, 15]
+  draft: ['PS,RW,MK', '86']
+  final: ['PS,TL,RW', '100']
+musicstudio-1:
+  es: [Sesión de cuerdas, Horas solicitadas, Horas reservadas, Compará por ID de ítem las hojas Horas
+      solicitadas y Horas reservadas para la Sesión de cuerdas.]
+  en: [String Session Overdub, Requested Hours, Booked Hours, Compare the Requested Hours and Booked
+      Hours sheets by item ID for the String Session Overdub.]
+  values:
+    QK: [21, 12]
+    ZP: [58, 74]
+    MB: [7, 39]
+    WV: [43, 63]
+    LN: [66, 28]
+  rule: [6, 0, 3]
+  correction: [ZP, 12]
+  draft: ['ZP,WV,LN', '167']
+  final: ['WV,LN,QK', '130']
+musicstudio-2:
+  es: [Ensayo de metales, Minutos previstos, Minutos registrados, Compará por ID de ítem las hojas Minutos
+      previstos y Minutos registrados para el Ensayo de metales.]
+  en: [Brass Section Rehearsal, Planned Minutes, Logged Minutes, Compare the Planned Minutes and Logged
+      Minutes sheets by item ID for the Brass Section Rehearsal.]
+  values:
+    GT: [15, 6]
+    RD: [82, 71]
+    SH: [37, 44]
+    XC: [54, 25]
+    JY: [9, 68]
+  rule: [7, 0, 3]
+  correction: [SH, 87]
+  draft: ['GT,SH,XC', '106']
+  final: ['GT,XC,JY', '78']
+musicstudio-3:
+  es: [Grabación del coro, Copias solicitadas, Copias disponibles, Compará por ID de ítem las hojas
+      Copias solicitadas y Copias disponibles para la Grabación del coro.]
+  en: [Choir Tracking Day, Copies Requested, Copies Available, Compare the Copies Requested and Copies
+      Available sheets by item ID for the Choir Tracking Day.]
+  values:
+    PF: [30, 5]
+    BQ: [65, 52]
+    DK: [11, 84]
+    MV: [47, 19]
+    RS: [79, 61]
+  rule: [0, 1, 3]
+  correction: [RS, 96]
+  draft: ['DK,BQ,RS', '197']
+  final: ['DK,RS,BQ', '232']
+playground-1:
+  es: [Playground Equipment Inventory, Order Log 12, Delivery Log 12, Compará la hoja Order Log 12 con
+      la hoja Delivery Log 12 por ID de artículo para el proyecto Playground Equipment Inventory.]
+  en: [Playground Equipment Inventory, Order Log 12, Delivery Log 12, Compare the Order Log 12 sheet
+      with the Delivery Log 12 sheet by item ID for the Playground Equipment Inventory project.]
+  values:
+    QM: [41, 72]
+    TZ: [17, 8]
+    LD: [63, 36]
+    NB: [29, 80]
+    WF: [55, 22]
+  rule: [1, 1, 3]
+  correction: [WF, 85]
+  draft: ['WF,LD,TZ', '66']
+  final: ['LD,TZ,WF', '129']
+playground-2:
+  es: [Playground Maintenance Plan, Planned Minutes 7, Actual Minutes 7, Compará la hoja Planned Minutes
+      7 contra la hoja Actual Minutes 7 por ID de ítem para el proyecto Playground Maintenance Plan.]
+  en: [Playground Maintenance Plan, Planned Minutes 7, Actual Minutes 7, Compare the Planned Minutes
+      7 sheet against the Actual Minutes 7 sheet by item ID for the Playground Maintenance Plan project.]
+  values:
+    GV: [12, 67]
+    PK: [58, 25]
+    SX: [44, 83]
+    HJ: [76, 9]
+    YR: [31, 51]
+  rule: [2, 1, 3]
+  correction: [GV, 21]
+  draft: ['HJ,GV,SX', '159']
+  final: ['HJ,SX,PK', '117']
+playground-3:
+  es: [Playground Surface Materials, Requested Bags 9, Available Bags 9, Compará la hoja Requested Bags
+      9 con la hoja Available Bags 9 por ID de artículo para el proyecto Playground Surface Materials.]
+  en: [Playground Surface Materials, Requested Bags 9, Available Bags 9, Compare the Requested Bags
+      9 sheet with the Available Bags 9 sheet by item ID for the Playground Surface Materials project.]
+  values:
+    CE: [30, 52]
+    MR: [15, 84]
+    UO: [61, 19]
+    ZX: [48, 37]
+    DW: [73, 66]
+  rule: [3, 1, 3]
+  correction: [DW, 33]
+  draft: ['DW,ZX,CE', '155']
+  final: ['ZX,CE,DW', '122']
+podcast-1:
+  es: [Audiencia del pódcast, Oyentes esperados, Oyentes confirmados, Compará las hojas Oyentes esperados
+      y Oyentes confirmados por ID de episodio para la Audiencia del pódcast.]
+  en: [Podcast audience, Expected listeners, Confirmed listeners, Compare the Expected listeners and
+      Confirmed listeners sheets by episode ID for Podcast audience.]
+  values:
+    MZ: [64, 27]
+    QT: [31, 52]
+    BW: [78, 19]
+    LP: [45, 8]
+    GV: [20, 40]
+  rule: [4, 1, 3]
+  correction: [GV, 70]
+  draft: ['BW,MZ,QT', '98']
+  final: ['BW,MZ,GV', '116']
+podcast-2:
+  es: [Duración de episodios, Minutos previstos, Minutos grabados, Cotejá las hojas Minutos previstos
+      y Minutos grabados por ID de episodio para la Duración de episodios.]
+  en: [Episode duration, Planned minutes, Recorded minutes, Cross-check the Planned minutes and Recorded
+      minutes sheets by episode ID for Episode duration.]
+  values:
+    YX: [55, 67]
+    NZ: [12, 84]
+    PR: [73, 41]
+    TH: [39, 15]
+    WQ: [26, 58]
+  rule: [5, 1, 3]
+  correction: [TH, 54]
+  draft: ['TH,WQ,NZ', '157']
+  final: ['WQ,TH,NZ', '196']
+podcast-3:
+  es: [Cupos de invitados, Cupos solicitados, Cupos disponibles, Contrastá las hojas Cupos solicitados
+      y Cupos disponibles por ID de episodio para los Cupos de invitados.]
+  en: [Guest slots, Requested slots, Available slots, Match up the Requested slots and Available slots
+      sheets by episode ID for Guest slots.]
+  values:
+    JD: [22, 13]
+    SK: [49, 42]
+    VB: [61, 75]
+    GM: [37, 29]
+    CY: [80, 54]
+  rule: [6, 1, 3]
+  correction: [VB, 3]
+  draft: ['VB,CY,SK', '171']
+  final: ['CY,SK,GM', '125']
+postproduction-1:
+  es: [Renders Nocturnos de VFX, Hoja 4, Hoja 9, Compará la Hoja 4 con la Hoja 9 por ID de ítem para
+      el proyecto «Renders Nocturnos de VFX».]
+  en: [Nightly VFX Renders, Sheet 4, Sheet 9, Compare Sheet 4 with Sheet 9 by item ID for the Nightly
+      VFX Renders project.]
+  values:
+    ZP: [34, 26]
+    QN: [51, 74]
+    VM: [22, 39]
+    WT: [47, 13]
+    LO: [63, 58]
+  rule: [7, 1, 3]
+  correction: [ZP, 41]
+  draft: ['ZP,VM,WT', '78']
+  final: ['VM,ZP,WT', '93']
+postproduction-2:
+  es: [Mezcla Final de Audio, Hoja 6, Hoja 10, Cotejá la Hoja 6 y la Hoja 10 por ID de ítem para el
+      proyecto «Mezcla Final de Audio».]
+  en: [Final Audio Mix, Sheet 6, Sheet 10, Cross-check Sheet 6 and Sheet 10 by item ID for the Final
+      Audio Mix project.]
+  values:
+    GD: [41, 72]
+    UB: [68, 33]
+    IE: [17, 60]
+    SH: [55, 11]
+    XC: [29, 46]
+  rule: [0, 2, 3]
+  correction: [SH, 99]
+  draft: ['IE,GD,XC', '91']
+  final: ['SH,IE,GD', '118']
+postproduction-3:
+  es: [Entrega de Subtítulos, Hoja 3, Hoja 8, Contrastá la Hoja 3 con la Hoja 8 por ID de ítem para
+      el proyecto «Entrega de Subtítulos».]
+  en: [Subtitle Delivery Batch, Sheet 3, Sheet 8, Match Sheet 3 against Sheet 8 by item ID for the Subtitle
+      Delivery Batch project.]
+  values:
+    JY: [19, 53]
+    MR: [62, 44]
+    TN: [37, 71]
+    KA: [80, 28]
+    PV: [25, 66]
+  rule: [1, 2, 3]
+  correction: [KA, 63]
+  draft: ['KA,MR,JY', '104']
+  final: ['MR,KA,JY', '69']
+pottery-1:
+  es: [Semana de Cocciones Raku, Horas de Horno Previstas, Horas de Horno Registradas, Compará las hojas
+      'Horas de Horno Previstas' y 'Horas de Horno Registradas' por ID de pieza para el proyecto 'Semana
+      de Cocciones Raku'.]
+  en: [Raku Firing Week, Planned Kiln Hours, Logged Kiln Hours, Compare the 'Planned Kiln Hours' and
+      'Logged Kiln Hours' sheets by item ID for the Raku Firing Week project.]
+  values:
+    BQ: [41, 12]
+    MT: [17, 55]
+    WN: [68, 24]
+    ZP: [33, 80]
+    GL: [59, 47]
+  rule: [2, 2, 3]
+  correction: [WN, 88]
+  draft: ['ZP,WN,MT', '129']
+  final: ['ZP,MT,BQ', '114']
+pottery-2:
+  es: [Reposición de Arcilla Gres, Bolsas de Arcilla Solicitadas, Bolsas de Arcilla Entregadas, Compará
+      las hojas 'Bolsas de Arcilla Solicitadas' y 'Bolsas de Arcilla Entregadas' por ID de insumo para
+      el proyecto 'Reposición de Arcilla Gres'.]
+  en: [Stoneware Clay Restock, Requested Clay Bags, Delivered Clay Bags, Compare the 'Requested Clay
+      Bags' and 'Delivered Clay Bags' sheets by item ID for the Stoneware Clay Restock project.]
+  values:
+    DV: [62, 35]
+    HS: [29, 66]
+    JR: [74, 19]
+    CY: [8, 43]
+    PF: [51, 77]
+  rule: [3, 2, 3]
+  correction: [HS, 24]
+  draft: ['PF,DV,CY', '88']
+  final: ['HS,PF,DV', '58']
+pottery-3:
+  es: [Cola de Bizcocho y Esmalte, Días de Entrega Meta, Días de Entrega Reales, Compará las hojas 'Días
+      de Entrega Meta' y 'Días de Entrega Reales' por ID de lote para el proyecto 'Cola de Bizcocho
+      y Esmalte'.]
+  en: [Bisque Glaze Queue, Target Finish Days, Actual Finish Days, Compare the 'Target Finish Days'
+      and 'Actual Finish Days' sheets by item ID for the Bisque Glaze Queue project.]
+  values:
+    KX: [26, 53]
+    NZ: [60, 9]
+    TU: [14, 45]
+    EQ: [71, 82]
+    WM: [38, 20]
+  rule: [4, 2, 3]
+  correction: [NZ, 50]
+  draft: ['EQ,KX,NZ', '89']
+  final: ['EQ,NZ,KX', '48']
+printing-1:
+  es: [Papelería Oficina Central, Copias solicitadas, Copias entregadas, Compará las hojas Copias solicitadas
+      y Copias entregadas por ID de ítem para el proyecto Papelería Oficina Central.]
+  en: [Central Office Stationery, Requested Copies, Delivered Copies, Compare the Requested Copies and
+      Delivered Copies sheets by item ID for the Central Office Stationery project.]
+  values:
+    QM: [41, 36]
+    TB: [17, 22]
+    WL: [68, 80]
+    GH: [29, 13]
+    NZ: [55, 47]
+  rule: [5, 2, 3]
+  correction: [NZ, 13]
+  draft: ['TB,GH,QM', '26']
+  final: ['TB,GH,NZ', '63']
+printing-2:
+  es: [Volantes Festival Otoño, Impresiones planeadas, Impresiones reales, Compará las hojas Impresiones
+      planeadas e Impresiones reales por ID de ítem para el proyecto Volantes Festival Otoño.]
+  en: [Autumn Festival Flyers, Planned Prints, Actual Prints, Compare the Planned Prints and Actual
+      Prints sheets by item ID for the Autumn Festival Flyers project.]
+  values:
+    PR: [62, 58]
+    DV: [25, 31]
+    XK: [74, 69]
+    LC: [39, 44]
+    SF: [11, 8]
+  rule: [6, 2, 3]
+  correction: [PR, 34]
+  draft: ['XK,PR,LC', '14']
+  final: ['XK,LC,PR', '38']
+printing-3:
+  es: [Manuales Taller Soldadura, Pliegos impresos, Pliegos encuadernados, Compará las hojas Pliegos
+      impresos y Pliegos encuadernados por ID de ítem para el proyecto Manuales Taller Soldadura.]
+  en: [Welding Workshop Manuals, Printed Signatures, Bound Signatures, Compare the Printed Signatures
+      and Bound Signatures sheets by item ID for the Welding Workshop Manuals project.]
+  values:
+    BN: [53, 49]
+    YH: [12, 19]
+    TE: [77, 71]
+    JM: [34, 27]
+    QC: [60, 65]
+  rule: [7, 2, 3]
+  correction: [YH, 69]
+  draft: ['YH,JM,BN', '18']
+  final: ['JM,BN,QC', '16']
+publishing-1:
+  es: [Campaña Reposición Librerías, Semana 1, Semana 2, Compará las hojas Semana 1 y Semana 2 por código
+      de ítem para el proyecto Campaña Reposición Librerías.]
+  en: [Bookstore Restock Drive, Week 1, Week 2, Compare the sheets Week 1 and Week 2 by item ID for
+      the Bookstore Restock Drive project.]
+  values:
+    TP: [37, 28]
+    DM: [52, 71]
+    QN: [21, 33]
+    SV: [44, 19]
+    WB: [63, 58]
+  rule: [0, 0, 2]
+  correction: [WB, 85]
+  draft: ['DM,QN', '73']
+  final: ['WB,DM', '115']
+publishing-2:
+  es: [Maratón Corrección Editorial, Plan Trimestre 1, Real Trimestre 1, Confrontá las hojas Plan Trimestre
+      1 y Real Trimestre 1 por código de ítem para el proyecto Maratón Corrección Editorial.]
+  en: [Editorial Proofreading Sprint, Quarter 1 Plan, Quarter 1 Actual, Compare the sheets Quarter 1
+      Plan and Quarter 1 Actual by item ID for the Editorial Proofreading Sprint project.]
+  values:
+    LC: [61, 12]
+    HF: [25, 74]
+    PZ: [48, 55]
+    GR: [17, 31]
+    JN: [39, 66]
+  rule: [1, 0, 2]
+  correction: [JN, 40]
+  draft: ['LC,PZ', '109']
+  final: ['LC,JN', '100']
+publishing-3:
+  es: [Reimpresión Revista Literaria, Tirada 3 Pedido, Tirada 3 Disponible, Cotejá las hojas Tirada
+      3 Pedido y Tirada 3 Disponible por código de ítem para el proyecto Reimpresión Revista Literaria.]
+  en: [Literary Magazine Reprint, Run 3 Requested, Run 3 Available, Compare the sheets Run 3 Requested
+      and Run 3 Available by item ID for the Literary Magazine Reprint project.]
+  values:
+    MY: [42, 24]
+    RD: [58, 77]
+    XK: [16, 51]
+    VC: [35, 29]
+    BQ: [69, 13]
+  rule: [2, 0, 2]
+  correction: [VC, 81]
+  draft: ['BQ,XK', '85']
+  final: ['BQ,VC', '104']
+railway-1:
+  es: [Auditoría de Balasto, Toneladas Previstas, Toneladas Recibidas, Compará las hojas Toneladas Previstas
+      y Toneladas Recibidas por ID de ítem para el proyecto Auditoría de Balasto.]
+  en: [Ballast Delivery Audit, Planned Tonnage, Received Tonnage, Compare the Planned Tonnage and Received
+      Tonnage sheets by item ID for the Ballast Delivery Audit project.]
+  values:
+    QM: [42, 29]
+    LT: [67, 74]
+    ZD: [18, 51]
+    BV: [55, 12]
+    XN: [31, 63]
+  rule: [3, 0, 2]
+  correction: [BV, 52]
+  draft: ['LT,QM', '109']
+  final: ['BV,LT', '122']
+railway-2:
+  es: [Inspección de Relés, Minutos Previstos, Minutos Reales, Compará las hojas Minutos Previstos y
+      Minutos Reales por ID de ítem para el proyecto Inspección de Relés.]
+  en: [Signal Relay Inspection, Planned Minutes, Actual Minutes, Compare the Planned Minutes and Actual
+      Minutes sheets by item ID for the Signal Relay Inspection project.]
+  values:
+    HR: [25, 37]
+    PW: [48, 19]
+    TD: [71, 44]
+    GN: [16, 82]
+    SK: [60, 53]
+  rule: [4, 0, 2]
+  correction: [PW, 99]
+  draft: ['TD,SK', '131']
+  final: ['PW,TD', '119']
+railway-3:
+  es: [Turnos de Andén, Personal Previsto, Personal Confirmado, Compará las hojas Personal Previsto
+      y Personal Confirmado por ID de ítem para el proyecto Turnos de Andén.]
+  en: [Platform Staffing Rota, Expected Staff, Confirmed Staff, Compare the Expected Staff and Confirmed
+      Staff sheets by item ID for the Platform Staffing Rota project.]
+  values:
+    VC: [14, 45]
+    MJ: [33, 27]
+    EB: [58, 61]
+    QW: [80, 9]
+    LP: [22, 76]
+  rule: [5, 0, 2]
+  correction: [VC, 96]
+  draft: ['VC,MJ', '47']
+  final: ['MJ,QW', '113']
+recording-1:
+  es: [Dobles de verano, Bobinas previstas, Bobinas usadas, Compará las hojas Bobinas previstas y Bobinas
+      usadas por ID de ítem para Dobles de verano.]
+  en: [Summer Overdubs, Planned Reels, Used Reels, Compare the sheets Planned Reels and Used Reels by
+      item ID for Summer Overdubs.]
+  values:
+    QP: [18, 55]
+    WD: [42, 24]
+    ZN: [7, 76]
+    GM: [63, 9]
+    TV: [31, 47]
+  rule: [6, 0, 2]
+  correction: [GM, 61]
+  draft: ['TV,WD', '73']
+  final: ['GM,TV', '94']
+recording-2:
+  es: [Mezcla nocturna, Minutos reservados, Minutos usados, Compará las hojas Minutos reservados y Minutos
+      usados por ID de ítem para Mezcla nocturna.]
+  en: [Night Mix Sessions, Booked Minutes, Used Minutes, Compare the sheets Booked Minutes and Used
+      Minutes by item ID for Night Mix Sessions.]
+  values:
+    BL: [25, 37]
+    HN: [61, 8]
+    XR: [14, 70]
+    CJ: [48, 29]
+    KS: [82, 53]
+  rule: [7, 0, 2]
+  correction: [BL, 81]
+  draft: ['BL,CJ', '73']
+  final: ['CJ,HN', '109']
+recording-3:
+  es: [Respaldo del archivo, Copias solicitadas, Copias verificadas, Compará las hojas Copias solicitadas
+      y Copias verificadas por ID de ítem para Respaldo del archivo.]
+  en: [Archive Backup Run, Requested Copies, Verified Copies, Compare the sheets Requested Copies and
+      Verified Copies by item ID for Archive Backup Run.]
+  values:
+    MZ: [12, 44]
+    PF: [35, 15]
+    DV: [57, 79]
+    YT: [21, 33]
+    BG: [68, 6]
+  rule: [0, 1, 2]
+  correction: [MZ, 28]
+  draft: ['MZ,DV', '123']
+  final: ['DV,MZ', '107']
+rehearsals-1:
+  es: [Sprint de Ensayo Escénico Otoñal, horas de estudio pedidas, horas de estudio concedidas, Compará
+      las hojas de horas de estudio pedidas y horas de estudio concedidas por ID de ítem para el proyecto
+      Sprint de Ensayo Escénico Otoñal.]
+  en: [Autumn Stage Rehearsal Sprint, requested studio hours, granted studio hours, Compare the requested
+      studio hours and granted studio hours sheets by item ID for the Autumn Stage Rehearsal Sprint
+      project.]
+  values:
+    PT: [18, 26]
+    WQ: [42, 74]
+    ZD: [61, 33]
+    LM: [7, 81]
+    BN: [55, 12]
+  rule: [1, 1, 2]
+  correction: [WQ, 12]
+  draft: ['BN,ZD', '45']
+  final: ['BN,WQ', '24']
+rehearsals-2:
+  es: [Bloque de Ensayo Invernal, minutos de ensayo previstos, minutos de ensayo registrados, Cotejá
+      las hojas de minutos de ensayo previstos y minutos de ensayo registrados por ID de ítem para el
+      proyecto Bloque de Ensayo Invernal.]
+  en: [Winter Dance Rehearsal Block, planned run minutes, recorded run minutes, Cross-check the planned
+      run minutes and recorded run minutes sheets by item ID for the Winter Dance Rehearsal Block project.]
+  values:
+    GV: [63, 15]
+    XK: [9, 58]
+    DR: [47, 82]
+    TC: [71, 36]
+    MS: [28, 8]
+  rule: [2, 1, 2]
+  correction: [XK, 1]
+  draft: ['XK,GV', '73']
+  final: ['GV,DR', '97']
+rehearsals-3:
+  es: [Ajuste de Ensayo Técnico, marcas técnicas previstas, marcas técnicas completadas, Confrontá las
+      hojas de marcas técnicas previstas y marcas técnicas completadas por ID de ítem para el proyecto
+      Ajuste de Ensayo Técnico.]
+  en: [Cue Light Rehearsal Setup, planned cue checks, completed cue checks, Match up the planned cue
+      checks and completed cue checks sheets by item ID for the Cue Light Rehearsal Setup project.]
+  values:
+    FH: [51, 38]
+    NP: [22, 85]
+    YQ: [67, 5]
+    CE: [13, 60]
+    UJ: [79, 44]
+  rule: [3, 1, 2]
+  correction: [YQ, 39]
+  draft: ['FH,UJ', '82']
+  final: ['FH,YQ', '77']
+repairs-1:
+  es: [Taller de Reparaciones, Minutos estimados, Minutos reales, Compará las hojas Minutos estimados
+      y Minutos reales por ID de repuesto en el Taller de Reparaciones.]
+  en: [Repair Workshop, Estimated Minutes, Actual Minutes, Compare the Estimated Minutes and Actual
+      Minutes sheets by item ID for the Repair Workshop.]
+  values:
+    QM: [41, 19]
+    TZ: [12, 55]
+    BL: [67, 8]
+    NV: [30, 73]
+    SR: [58, 27]
+  rule: [4, 1, 2]
+  correction: [NV, 32]
+  draft: ['NV,SR', '100']
+  final: ['SR,BL', '35']
+repairs-2:
+  es: [Almacén de Repuestos, Piezas solicitadas, Piezas disponibles, Compará las hojas Piezas solicitadas
+      y Piezas disponibles por ID de artículo en el Almacén de Repuestos.]
+  en: [Parts Store, Requested Parts, Available Parts, Compare the Requested Parts and Available Parts
+      sheets by item ID for the Parts Store.]
+  values:
+    JP: [74, 36]
+    WG: [22, 68]
+    DU: [49, 15]
+    OM: [9, 52]
+    XA: [61, 83]
+  rule: [5, 1, 2]
+  correction: [DU, 49]
+  draft: ['OM,DU', '67']
+  final: ['OM,WG', '120']
+repairs-3:
+  es: [Mesa de Reparaciones, Averías recibidas, Averías resueltas, Compará las hojas Averías recibidas
+      y Averías resueltas por ID de equipo en la Mesa de Reparaciones.]
+  en: [Repair Desk, Reported Faults, Resolved Faults, Compare the Reported Faults and Resolved Faults
+      sheets by item ID for the Repair Desk.]
+  values:
+    EC: [29, 14]
+    LN: [63, 80]
+    YR: [5, 38]
+    PB: [47, 56]
+    SK: [71, 25]
+  rule: [6, 1, 2]
+  correction: [PB, 12]
+  draft: ['LN,PB', '136']
+  final: ['LN,SK', '105']
+retreat-1:
+  es: [Retiro de Artesanía, Kits Solicitados, Kits Entregados, Compará las hojas Kits Solicitados y
+      Kits Entregados por ID de ítem para el Retiro de Artesanía.]
+  en: [Lakeside Craft Retreat, Requested Kits, Delivered Kits, Compare the Requested Kits and Delivered
+      Kits sheets by item ID for the Lakeside Craft Retreat.]
+  values:
+    ZP: [63, 37]
+    QM: [21, 82]
+    NB: [78, 15]
+    TV: [44, 56]
+    WL: [9, 70]
+  rule: [7, 1, 2]
+  correction: [TV, 87]
+  draft: ['TV,ZP', '93']
+  final: ['ZP,WL', '107']
+retreat-2:
+  es: [Retiro de Planificación, Minutos Previstos, Minutos Reales, Confrontá las hojas Minutos Previstos
+      y Minutos Reales por ID de ítem para el Retiro de Planificación.]
+  en: [Autumn Planning Retreat, Planned Minutes, Actual Minutes, Compare the Planned Minutes and Actual
+      Minutes sheets by item ID for the Autumn Planning Retreat.]
+  values:
+    GD: [28, 46]
+    YS: [67, 33]
+    UC: [51, 72]
+    JE: [12, 19]
+    XO: [84, 60]
+  rule: [0, 2, 2]
+  correction: [GD, 86]
+  draft: ['UC,GD', '39']
+  final: ['GD,UC', '79']
+retreat-3:
+  es: [Retiro de Talleres, Asistentes Previstos, Asistentes Confirmados, Cotejá las hojas Asistentes
+      Previstos y Asistentes Confirmados por ID de ítem para el Retiro de Talleres.]
+  en: [Winter Skills Retreat, Expected Attendees, Confirmed Attendees, Compare the Expected Attendees
+      and Confirmed Attendees sheets by item ID for the Winter Skills Retreat.]
+  values:
+    HF: [40, 31]
+    PN: [25, 80]
+    RQ: [74, 47]
+    ZT: [58, 66]
+    VK: [6, 22]
+  rule: [1, 2, 2]
+  correction: [HF, 53]
+  draft: ['RQ,HF', '36']
+  final: ['RQ,ZT', '35']
+robotics-1:
+  es: [Ensamble de Brazos Robóticos, Minutos Planificados, Minutos Reales, Compará la hoja Minutos Planificados
+      con la hoja Minutos Reales por ID de ítem para el proyecto Ensamble de Brazos Robóticos.]
+  en: [Robotic Arm Assembly, Planned Minutes, Actual Minutes, Compare the Planned Minutes sheet with
+      the Actual Minutes sheet by item ID for the Robotic Arm Assembly project.]
+  values:
+    QM: [12, 44]
+    TV: [61, 19]
+    ND: [38, 72]
+    WB: [7, 26]
+    GH: [55, 83]
+  rule: [2, 2, 2]
+  correction: [QM, 91]
+  draft: ['TV,ND', '76']
+  final: ['QM,TV', '121']
+robotics-2:
+  es: [Inspecciones de Celdas Robóticas, Horas Programadas, Horas Completadas, Cotejá la hoja Horas
+      Programadas contra la hoja Horas Completadas por ID de ítem para el proyecto Inspecciones de Celdas
+      Robóticas.]
+  en: [Robot Cell Inspections, Scheduled Hours, Completed Hours, Cross-check the Scheduled Hours sheet
+      against the Completed Hours sheet by item ID for the Robot Cell Inspections project.]
+  values:
+    PZ: [9, 41]
+    LC: [64, 15]
+    RD: [31, 57]
+    JB: [78, 80]
+    WE: [22, 33]
+  rule: [3, 2, 2]
+  correction: [JB, 60]
+  draft: ['JB,WE', '13']
+  final: ['WE,JB', '29']
+robotics-3:
+  es: [Requisiciones de Pinzas de Repuesto, Unidades Solicitadas, Unidades Disponibles, Confrontá la
+      hoja Unidades Solicitadas con la hoja Unidades Disponibles por ID de ítem para el proyecto Requisiciones
+      de Pinzas de Repuesto.]
+  en: [Spare Gripper Requisitions, Requested Units, Available Units, Reconcile the Requested Units sheet
+      with the Available Units sheet by item ID for the Spare Gripper Requisitions project.]
+  values:
+    AT: [27, 36]
+    NH: [70, 11]
+    GU: [5, 53]
+    DM: [48, 84]
+    SK: [62, 29]
+  rule: [4, 2, 2]
+  correction: [DM, 10]
+  draft: ['DM,SK', '69']
+  final: ['SK,NH', '92']
+rotas-1:
+  es: [Rota Reparto Semanal, Rota Prevista Semana 14, Rota Real Semana 14, Compará las hojas Rota Prevista
+      Semana 14 y Rota Real Semana 14 por código de ítem para la Rota Reparto Semanal.]
+  en: [Weekly Delivery Rota, Planned Rota Week 14, Actual Rota Week 14, Compare the sheets Planned Rota
+      Week 14 and Actual Rota Week 14 by item ID for the Weekly Delivery Rota.]
+  values:
+    QT: [41, 19]
+    MB: [67, 55]
+    ZN: [22, 36]
+    WL: [58, 80]
+    GP: [73, 47]
+  rule: [5, 2, 2]
+  correction: [QT, 17]
+  draft: ['ZN,QT', '36']
+  final: ['QT,ZN', '38']
+rotas-2:
+  es: [Rota Guardia Nocturna, Tiempos Comprometidos Turno 9, Tiempos Reales Turno 9, Compará las hojas
+      Tiempos Comprometidos Turno 9 y Tiempos Reales Turno 9 por código de ítem para la Rota Guardia
+      Nocturna.]
+  en: [Night Guard Rota, Agreed Times Shift 9, Actual Times Shift 9, Compare the sheets Agreed Times
+      Shift 9 and Actual Times Shift 9 by item ID for the Night Guard Rota.]
+  values:
+    VC: [28, 70]
+    RN: [62, 33]
+    HD: [51, 44]
+    SK: [15, 61]
+    YB: [77, 25]
+  rule: [6, 2, 2]
+  correction: [RN, 58]
+  draft: ['HD,RN', '36']
+  final: ['RN,HD', '11']
+rotas-3:
+  es: [Rota Limpieza Turnos, Insumos Solicitados Turno 7, Insumos Entregados Turno 7, Compará las hojas
+      Insumos Solicitados Turno 7 e Insumos Entregados Turno 7 por código de ítem para la Rota Limpieza
+      Turnos.]
+  en: [Cleaning Shifts Rota, Requested Supplies Shift 7, Delivered Supplies Shift 7, Compare the sheets
+      Requested Supplies Shift 7 and Delivered Supplies Shift 7 by item ID for the Cleaning Shifts Rota.]
+  values:
+    PM: [39, 24]
+    TJ: [84, 75]
+    XW: [16, 43]
+    LR: [57, 66]
+    FN: [68, 31]
+  rule: [7, 2, 2]
+  correction: [XW, 31]
+  draft: ['PM,XW', '42']
+  final: ['XW,PM', '30']
+school-1:
+  es: [Reconciliación de fotocopias, Copias solicitadas, Copias disponibles, Compará las hojas Copias
+      solicitadas y Copias disponibles por código de ítem para la Reconciliación de fotocopias.]
+  en: [Photocopy reconciliation, Requested copies, Available copies, Compare the Requested copies and
+      Available copies sheets by item ID for the Photocopy reconciliation.]
+  values:
+    QP: [41, 35]
+    ZM: [28, 74]
+    BN: [63, 19]
+    TR: [17, 60]
+    LW: [52, 26]
+  rule: [0, 0, 3]
+  correction: [BN, 91]
+  draft: ['ZM,TR,QP', '86']
+  final: ['ZM,TR,BN', '108']
+school-2:
+  es: [Tiempos de tutoría, Minutos previstos, Minutos reales, Cotejá las hojas Minutos previstos y Minutos
+      reales por código de ítem para Tiempos de tutoría.]
+  en: [Tutoring time audit, Planned minutes, Actual minutes, Compare the Planned minutes and Actual
+      minutes sheets by item ID for the Tutoring time audit.]
+  values:
+    DV: [23, 68]
+    HG: [57, 31]
+    MS: [71, 15]
+    PK: [44, 80]
+    YC: [12, 49]
+  rule: [1, 0, 3]
+  correction: [PK, 96]
+  draft: ['MS,HG,PK', '172']
+  final: ['MS,HG,YC', '140']
+school-3:
+  es: [Asamblea escolar, Asistentes previstos, Asistentes confirmados, Verificá las hojas Asistentes
+      previstos y Asistentes confirmados por código de ítem para la Asamblea escolar.]
+  en: [School assembly planning, Expected attendees, Confirmed attendees, Check the Expected attendees
+      and Confirmed attendees sheets by item ID for the School assembly planning.]
+  values:
+    NB: [62, 46]
+    WQ: [37, 73]
+    EL: [9, 21]
+    SZ: [55, 84]
+    UP: [28, 15]
+  rule: [2, 0, 3]
+  correction: [EL, 98]
+  draft: ['WQ,SZ,NB', '154']
+  final: ['EL,WQ,SZ', '101']
+souvenirs-1:
+  es: [Stock de Imanes de Recuerdo, Lista de Pedidos de Souvenirs, Recuento de Stock de Souvenirs, Compará
+      la Lista de Pedidos de Souvenirs con el Recuento de Stock de Souvenirs por ID de artículo para
+      el proyecto Stock de Imanes de Recuerdo.]
+  en: [Souvenir Magnet Stock, Souvenir Request List, Souvenir Stock Count, Compare the Souvenir Request
+      List with the Souvenir Stock Count by item ID for the Souvenir Magnet Stock project.]
+  values:
+    QD: [8, 13]
+    WK: [34, 46]
+    MZ: [61, 80]
+    PV: [19, 26]
+    JT: [75, 70]
+  rule: [3, 0, 3]
+  correction: [PV, 91]
+  draft: ['JT,QD,PV', '102']
+  final: ['JT,QD,WK', '117']
+souvenirs-2:
+  es: [Armado de Bolsas de Recuerdo, Minutos Planificados de Armado, Minutos Reales de Armado, Compará
+      los Minutos Planificados de Armado con los Minutos Reales de Armado por ID de artículo para el
+      proyecto Armado de Bolsas de Recuerdo.]
+  en: [Souvenir Bag Assembly, Planned Assembly Minutes, Actual Assembly Minutes, Compare Planned Assembly
+      Minutes with Actual Assembly Minutes by item ID for the Souvenir Bag Assembly project.]
+  values:
+    BN: [11, 17]
+    CX: [41, 52]
+    FL: [67, 72]
+    HR: [29, 37]
+    YS: [82, 84]
+  rule: [4, 0, 3]
+  correction: [BN, 85]
+  draft: ['YS,FL,CX', '190']
+  final: ['YS,FL,BN', '160']
+souvenirs-3:
+  es: [Campaña de Entrega de Souvenirs, Cantidad de Asistentes Esperados, Cantidad de Asistentes Confirmados,
+    Compará la Cantidad de Asistentes Esperados con la Cantidad de Asistentes Confirmados por ID de
+      artículo para el proyecto Campaña de Entrega de Souvenirs.]
+  en: [Souvenir Distribution Drive, Expected Attendee Count, Confirmed Attendee Count, Compare Expected
+      Attendee Count with Confirmed Attendee Count by item ID for the Souvenir Distribution Drive project.]
+  values:
+    GU: [5, 23]
+    IE: [43, 55]
+    OA: [58, 64]
+    TM: [31, 49]
+    ZB: [78, 85]
+  rule: [5, 0, 3]
+  correction: [TM, 98]
+  draft: ['GU,TM,IE', '79']
+  final: ['GU,IE,OA', '106']
+sports-1:
+  es: [Operativo de puertas, Entradas esperadas, Entradas escaneadas, Compará las hojas Entradas esperadas
+      y Entradas escaneadas por identificador de ítem para el Operativo de puertas.]
+  en: [Stadium gate operation, Expected tickets, Scanned tickets, Compare the Expected tickets and Scanned
+      tickets sheets by item ID for the Stadium gate operation.]
+  values:
+    BQ: [12, 33]
+    DN: [47, 58]
+    GZ: [63, 19]
+    LP: [28, 76]
+    TW: [71, 41]
+  rule: [6, 0, 3]
+  correction: [GZ, 35]
+  draft: ['DN,TW,LP', '146']
+  final: ['DN,TW,GZ', '181']
+sports-2:
+  es: [Plan semanal de entrenamiento, Minutos planificados, Minutos registrados, Compará las hojas Minutos
+      planificados y Minutos registrados por identificador de ítem para el Plan semanal de entrenamiento.]
+  en: [Weekly training plan, Planned minutes, Logged minutes, Compare the Planned minutes and Logged
+      minutes sheets by item ID for the Weekly training plan.]
+  values:
+    CF: [9, 25]
+    HK: [52, 68]
+    MR: [80, 14]
+    PV: [37, 83]
+    XA: [64, 45]
+  rule: [7, 0, 3]
+  correction: [HK, 99]
+  draft: ['CF,XA,HK', '125']
+  final: ['CF,XA,MR', '153']
+sports-3:
+  es: [Entrega de equipamiento, Camisetas solicitadas, Camisetas disponibles, Compará las hojas Camisetas
+      solicitadas y Camisetas disponibles por identificador de ítem para la Entrega de equipamiento.]
+  en: [Equipment handover, Requested jerseys, Available jerseys, Compare the Requested jerseys and Available
+      jerseys sheets by item ID for the Equipment handover.]
+  values:
+    EJ: [17, 55]
+    NS: [61, 22]
+    QD: [44, 70]
+    UL: [79, 36]
+    YB: [30, 84]
+  rule: [0, 1, 3]
+  correction: [EJ, 97]
+  draft: ['YB,EJ,QD', '209']
+  final: ['EJ,YB,QD', '251']
+stationery-1:
+  es: [Control de bodega de papelería, Solicitado 18, Entregado 18, Compará las hojas Solicitado 18
+      y Entregado 18 por el ID de cada ítem para el control de bodega de papelería.]
+  en: [Stationery storeroom stock check, Requested 18, Delivered 18, Compare the Requested 18 and Delivered
+      18 sheets by item ID for the stationery storeroom stock check.]
+  values:
+    QM: [41, 29]
+    TB: [67, 73]
+    GD: [12, 18]
+    LN: [55, 64]
+    WZ: [78, 81]
+  rule: [1, 1, 3]
+  correction: [QM, 88]
+  draft: ['QM,WZ,GD', '128']
+  final: ['WZ,GD,TB', '172']
+stationery-2:
+  es: [Plazos de reposición de insumos, Plazo 9, Entrega 9, Cotejá las hojas Plazo 9 y Entrega 9 por
+      el ID de cada ítem para los plazos de reposición de insumos.]
+  en: [Supply restock deadline review, Deadline 9, Delivery 9, Cross-check the Deadline 9 and Delivery
+      9 sheets by item ID for the supply restock deadline review.]
+  values:
+    HJ: [36, 22]
+    RS: [81, 76]
+    PC: [9, 45]
+    DV: [52, 61]
+    YX: [70, 33]
+  rule: [2, 1, 3]
+  correction: [HJ, 83]
+  draft: ['YX,PC,HJ', '100']
+  final: ['HJ,YX,PC', '161']
+stationery-3:
+  es: [Armado de carpetas y folios, Estimado 6, Real 6, Cruzá las hojas Estimado 6 y Real 6 por el ID
+      de cada ítem para el armado de carpetas y folios.]
+  en: [Folder and binder assembly estimate, Estimated 6, Actual 6, Cross-reference the Estimated 6 and
+      Actual 6 sheets by item ID for the folder and binder assembly estimate.]
+  values:
+    AF: [27, 19]
+    MO: [58, 71]
+    QE: [63, 40]
+    XT: [14, 85]
+    ZB: [82, 51]
+  rule: [3, 1, 3]
+  correction: [AF, 2]
+  draft: ['AF,MO,QE', '130']
+  final: ['MO,QE,AF', '113']
+studios-1:
+  es: [Auditoría de Sala de Grabación, Horas Reservadas, Horas Usadas, Compará la hoja Horas Reservadas
+      y la hoja Horas Usadas por ID de ítem para el proyecto Auditoría de Sala de Grabación.]
+  en: [Recording Room Audit, Booked Hours, Used Hours, Compare the Booked Hours sheet and the Used Hours
+      sheet by item ID for the Recording Room Audit project.]
+  values:
+    QP: [34, 26]
+    ZL: [50, 74]
+    MB: [23, 39]
+    TV: [46, 13]
+    GN: [49, 24]
+  rule: [4, 1, 3]
+  correction: [TV, 73]
+  draft: ['ZL,GN,MB', '137']
+  final: ['ZL,TV,GN', '171']
+studios-2:
+  es: [Lista de Equipos Solicitados, Kits Solicitados, Kits Disponibles, Compará la hoja Kits Solicitados
+      y la hoja Kits Disponibles por ID de ítem para el proyecto Lista de Equipos Solicitados.]
+  en: [Equipment Pull List, Requested Kits, Available Kits, Compare the Requested Kits sheet and the
+      Available Kits sheet by item ID for the Equipment Pull List project.]
+  values:
+    WD: [58, 35]
+    YE: [21, 79]
+    PC: [67, 16]
+    OJ: [12, 52]
+    HS: [44, 28]
+  rule: [5, 1, 3]
+  correction: [HS, 18]
+  draft: ['OJ,HS,PC', '96']
+  final: ['HS,OJ,PC', '86']
+studios-3:
+  es: [Revisión de Horas de Clase, Minutos Planificados, Minutos Dictados, Compará la hoja Minutos Planificados
+      y la hoja Minutos Dictados por ID de ítem para el proyecto Revisión de Horas de Clase.]
+  en: [Class Time Review, Planned Minutes, Taught Minutes, Compare the Planned Minutes sheet and the
+      Taught Minutes sheet by item ID for the Class Time Review project.]
+  values:
+    LK: [25, 48]
+    ZR: [61, 14]
+    BN: [42, 72]
+    MQ: [17, 31]
+    UT: [55, 66]
+  rule: [6, 1, 3]
+  correction: [UT, 5]
+  draft: ['UT,BN,LK', '186']
+  final: ['BN,LK,MQ', '151']
+tents-1:
+  es: [Festival Río Claro, Carpas previstas, Carpas entregadas, Compará por ID de ítem las carpas previstas
+      y las carpas entregadas del Festival Río Claro.]
+  en: [Río Claro Festival, Planned tents, Delivered tents, Compare the planned tents and the delivered
+      tents of the Río Claro Festival by item ID.]
+  values:
+    QM: [42, 38]
+    BT: [17, 24]
+    LD: [63, 51]
+    WN: [28, 12]
+    GZ: [55, 67]
+  rule: [7, 1, 3]
+  correction: [WN, 42]
+  draft: ['BT,WN,QM', '74']
+  final: ['BT,QM,WN', '104']
+tents-2:
+  es: [Campamento Escolar Sierras, Plazas previstas, Plazas confirmadas, Cotejá por ID de ítem las plazas
+      previstas y las plazas confirmadas del Campamento Escolar Sierras.]
+  en: [Sierra School Camp, Expected spots, Confirmed spots, Cross-check the expected spots and the confirmed
+      spots of the Sierra School Camp by item ID.]
+  values:
+    HN: [31, 25]
+    PV: [78, 69]
+    RC: [22, 35]
+    YT: [47, 14]
+    EM: [60, 52]
+  rule: [0, 2, 3]
+  correction: [PV, 79]
+  draft: ['RC,HN,EM', '27']
+  final: ['RC,PV,HN', '20']
+tents-3:
+  es: [Taller de Armado de Carpas, Minutos previstos, Minutos reales, Verificá por ID de ítem los minutos
+      previstos y los minutos reales del Taller de Armado de Carpas.]
+  en: [Tent Setup Workshop, Planned minutes, Actual minutes, Verify the planned minutes and the actual
+      minutes of the Tent Setup Workshop by item ID.]
+  values:
+    DS: [58, 44]
+    JL: [13, 20]
+    QW: [71, 65]
+    NB: [39, 33]
+    UF: [26, 81]
+  rule: [1, 2, 3]
+  correction: [NB, 73]
+  draft: ['DS,NB,QW', '26']
+  final: ['DS,QW,JL', '27']
+terrariums-1:
+  es: [Terrarios Domo de Musgo, Frascos Solicitados, Frascos Disponibles, Compará las hojas Frascos
+      Solicitados y Frascos Disponibles por ID de artículo para el proyecto Terrarios Domo de Musgo.]
+  en: [Moss Dome Terrariums, Requested Jars, Available Jars, Compare the Requested Jars and Available
+      Jars sheets by item ID for the Moss Dome Terrariums project.]
+  values:
+    QP: [37, 29]
+    ZM: [62, 81]
+    DV: [18, 53]
+    LN: [74, 12]
+    XB: [45, 66]
+  rule: [2, 2, 3]
+  correction: [ZM, 20]
+  draft: ['LN,DV,XB', '118']
+  final: ['LN,ZM,DV', '139']
+terrariums-2:
+  es: [Terrarios Helecho Neblinoso, Riego Previsto, Riego Real, Cotejá las hojas Riego Previsto y Riego
+      Real por ID de artículo para el proyecto Terrarios Helecho Neblinoso.]
+  en: [Foggy Fern Terrariums, Planned Watering, Actual Watering, Cross-check the Planned Watering and
+      Actual Watering sheets by item ID for the Foggy Fern Terrariums project.]
+  values:
+    GT: [41, 15]
+    WR: [57, 79]
+    HC: [26, 48]
+    JS: [68, 71]
+    FK: [33, 22]
+  rule: [3, 2, 3]
+  correction: [JS, 56]
+  draft: ['JS,FK,HC', '36']
+  final: ['FK,JS,HC', '45']
+terrariums-3:
+  es: [Terrarios Musgo Diminuto, Paneles de Musgo Pedidos, Paneles de Musgo Entregados, Confrontá las
+      hojas Paneles de Musgo Pedidos y Paneles de Musgo Entregados por ID de artículo para el proyecto
+      Terrarios Musgo Diminuto.]
+  en: [Tiny Moss Terrariums, Ordered Moss Pads, Delivered Moss Pads, Reconcile the Ordered Moss Pads
+      and Delivered Moss Pads sheets by item ID for the Tiny Moss Terrariums project.]
+  values:
+    YN: [60, 19]
+    PB: [35, 83]
+    QD: [50, 39]
+    MZ: [27, 58]
+    VC: [44, 70]
+  rule: [4, 2, 3]
+  correction: [QD, 12]
+  draft: ['PB,VC,QD', '85']
+  final: ['PB,VC,MZ', '105']
+theater-1:
+  es: [Temporada de Invierno, entradas reservadas, entradas confirmadas, Compará las hojas de entradas
+      reservadas y entradas confirmadas por código de ítem para la Temporada de Invierno.]
+  en: [Winter Season, reserved seats, confirmed seats, Compare the reserved seats and confirmed seats
+      sheets by item ID for the Winter Season.]
+  values:
+    QM: [72, 64]
+    TZ: [41, 33]
+    LP: [63, 58]
+    BD: [18, 12]
+    VN: [55, 47]
+  rule: [5, 2, 3]
+  correction: [QM, 27]
+  draft: ['BD,TZ,VN', '22']
+  final: ['BD,TZ,QM', '59']
+theater-2:
+  es: [Montaje de Otoño, minutos previstos, minutos reales, Cotejá las hojas de minutos previstos y
+      minutos reales por código de ítem para el Montaje de Otoño.]
+  en: [Autumn Staging, planned minutes, actual minutes, Compare the planned minutes and actual minutes
+      sheets by item ID for the Autumn Staging.]
+  values:
+    GS: [45, 40]
+    YW: [22, 25]
+    MC: [78, 70]
+    PF: [31, 28]
+    DJ: [60, 66]
+  rule: [6, 2, 3]
+  correction: [GS, 4]
+  draft: ['MC,DJ,GS', '19']
+  final: ['MC,DJ,PF', '17']
+theater-3:
+  es: [Festival de Escena, copias pedidas, copias disponibles, Verificá las hojas de copias pedidas
+      y copias disponibles por código de ítem para el Festival de Escena.]
+  en: [Stage Festival, requested copies, available copies, Verify the requested copies and available
+      copies sheets by item ID for the Stage Festival.]
+  values:
+    XW: [38, 30]
+    HR: [51, 48]
+    NU: [27, 35]
+    EK: [66, 60]
+    ZA: [19, 14]
+  rule: [7, 2, 3]
+  correction: [NU, 98]
+  draft: ['ZA,NU,XW', '21']
+  final: ['ZA,XW,HR', '16']
+tourism-1:
+  es: [Capacidad de Excursión Costera, Visitantes Previstos, Visitantes Confirmados, Compará la hoja
+      Visitantes Previstos con la hoja Visitantes Confirmados por ID de ítem para el proyecto Capacidad
+      de Excursión Costera.]
+  en: [Coastal Excursion Capacity, Expected Visitors, Confirmed Visitors, Compare the Expected Visitors
+      sheet with the Confirmed Visitors sheet by item ID for the Coastal Excursion Capacity project.]
+  values:
+    QT: [34, 26]
+    BM: [51, 74]
+    ZX: [23, 39]
+    LD: [64, 13]
+    VR: [45, 58]
+  rule: [0, 0, 2]
+  correction: [QT, 84]
+  draft: ['BM,ZX', '74']
+  final: ['QT,BM', '85']
+tourism-2:
+  es: [Reservas del Refugio de Montaña, Habitaciones Solicitadas, Habitaciones Disponibles, Compará
+      la hoja Habitaciones Solicitadas con la hoja Habitaciones Disponibles por ID de ítem para el proyecto
+      Reservas del Refugio de Montaña.]
+  en: [Mountain Lodge Bookings, Rooms Requested, Rooms Available, Compare the Rooms Requested sheet
+      with the Rooms Available sheet by item ID for the Mountain Lodge Bookings project.]
+  values:
+    HN: [40, 48]
+    PW: [17, 33]
+    TC: [62, 21]
+    GM: [29, 71]
+    YB: [55, 60]
+  rule: [1, 0, 2]
+  correction: [YB, 89]
+  draft: ['TC,YB', '117']
+  final: ['TC,HN', '102']
+tourism-3:
+  es: [Asignaciones de Guías Urbanos, Horas de Guía Planificadas, Horas de Guía Trabajadas, Compará
+      la hoja Horas de Guía Planificadas con la hoja Horas de Guía Trabajadas por ID de ítem para el
+      proyecto Asignaciones de Guías Urbanos.]
+  en: [City Guide Assignments, Guide Hours Planned, Guide Hours Worked, Compare the Guide Hours Planned
+      sheet with the Guide Hours Worked sheet by item ID for the City Guide Assignments project.]
+  values:
+    DZ: [37, 72]
+    LU: [60, 43]
+    MW: [14, 56]
+    PR: [48, 19]
+    SX: [25, 31]
+  rule: [2, 0, 2]
+  correction: [SX, 91]
+  draft: ['MW,DZ', '51']
+  final: ['SX,MW', '39']
+tournaments-1:
+  es: [Torneo Regional de Ajedrez, Inscripciones Previstas, Inscripciones Confirmadas, Compará las hojas
+      Inscripciones Previstas e Inscripciones Confirmadas por ID de equipo para el Torneo Regional de
+      Ajedrez.]
+  en: [Regional Chess Tournament, Expected Entries, Confirmed Entries, Compare the Expected Entries
+      and Confirmed Entries sheets by team ID for the Regional Chess Tournament.]
+  values:
+    QN: [42, 55]
+    TM: [17, 31]
+    BZ: [63, 12]
+    LG: [28, 68]
+    WR: [74, 40]
+  rule: [3, 0, 2]
+  correction: [TM, 90]
+  draft: ['QN,TM', '59']
+  final: ['QN,WR', '116']
+tournaments-2:
+  es: [Campeonato Relámpago de la Ciudad, Pases Solicitados, Pases Emitidos, Compará las hojas Pases
+      Solicitados y Pases Emitidos por ID de credencial para el Campeonato Relámpago de la Ciudad.]
+  en: [City Blitz Championship, Requested Passes, Issued Passes, Compare the Requested Passes and Issued
+      Passes sheets by badge ID for the City Blitz Championship.]
+  values:
+    PD: [21, 44]
+    VH: [58, 72]
+    CS: [9, 26]
+    YK: [66, 15]
+    NF: [37, 53]
+  rule: [4, 0, 2]
+  correction: [YK, 96]
+  draft: ['VH,NF', '95']
+  final: ['YK,VH', '124']
+tournaments-3:
+  es: [Finales Juveniles por Equipos, Tableros Requeridos, Tableros Entregados, Compará las hojas Tableros
+      Requeridos y Tableros Entregados por ID de ítem para las Finales Juveniles por Equipos.]
+  en: [Youth Team Finals, Board Sets Required, Board Sets Delivered, Compare the Board Sets Required
+      and Board Sets Delivered sheets by item ID for the Youth Team Finals.]
+  values:
+    GB: [60, 19]
+    XJ: [33, 64]
+    RL: [47, 39]
+    DM: [8, 52]
+    TQ: [71, 25]
+  rule: [5, 0, 2]
+  correction: [DM, 92]
+  draft: ['DM,GB', '68']
+  final: ['GB,RL', '107']
+transit-1:
+  es: [Flota de Buses, Salidas Programadas, Salidas Reales, Compará las hojas Salidas Programadas y
+      Salidas Reales por ID de ítem para el proyecto Flota de Buses.]
+  en: [Depot Bus Fleet, Scheduled Departures, Actual Departures, Compare the Scheduled Departures and
+      Actual Departures sheets by item ID for the Depot Bus Fleet project.]
+  values:
+    MP: [72, 55]
+    QW: [9, 84]
+    ZB: [41, 17]
+    TR: [63, 46]
+    LD: [28, 33]
+  rule: [6, 0, 2]
+  correction: [MP, 11]
+  draft: ['MP,TR', '135']
+  final: ['TR,LD', '91']
+transit-2:
+  es: [Renovación Vía Central, Minutos Planificados, Minutos Registrados, Cotejá las hojas Minutos Planificados
+      y Minutos Registrados por ID de ítem para el proyecto Renovación Vía Central.]
+  en: [Midtown Rail Overhaul, Planned Track Minutes, Logged Track Minutes, Cross-check the Planned Track
+      Minutes and Logged Track Minutes sheets by item ID for the Midtown Rail Overhaul project.]
+  values:
+    GN: [38, 69]
+    VS: [61, 8]
+    XC: [12, 43]
+    PB: [77, 52]
+    HD: [24, 81]
+  rule: [7, 0, 2]
+  correction: [XC, 85]
+  draft: ['XC,VS', '73']
+  final: ['VS,GN', '99']
+transit-3:
+  es: [Terminal de Ferris, Turnos Solicitados, Turnos Confirmados, Uní las hojas Turnos Solicitados
+      y Turnos Confirmados por ID de ítem para el proyecto Terminal de Ferris.]
+  en: [Harbor Ferry Terminal, Requested Ferry Slots, Confirmed Ferry Slots, Join the Requested Ferry
+      Slots and Confirmed Ferry Slots sheets by item ID for the Harbor Ferry Terminal project.]
+  values:
+    WJ: [15, 29]
+    NK: [58, 71]
+    RC: [36, 6]
+    YT: [83, 64]
+    FM: [47, 21]
+  rule: [0, 1, 2]
+  correction: [RC, 82]
+  draft: ['WJ,NK', '100']
+  final: ['RC,WJ', '111']
+translation-1:
+  es: [Auditoría de Localización de Subtítulos, Segmentos de Origen, Segmentos Revisados, Compará la
+      hoja Segmentos de Origen con la hoja Segmentos Revisados por ID de ítem para la auditoría de localización
+      de subtítulos.]
+  en: [Subtitle Localization Audit, Source Segments, Reviewed Segments, Compare the Source Segments
+      sheet with the Reviewed Segments sheet by item ID for the subtitle localization audit.]
+  values:
+    QM: [34, 26]
+    BZ: [57, 74]
+    LD: [22, 39]
+    TW: [68, 13]
+    FN: [45, 51]
+  rule: [1, 1, 2]
+  correction: [BZ, 47]
+  draft: ['TW,QM', '39']
+  final: ['TW,BZ', '60']
+translation-2:
+  es: [Traducción de Manual Técnico, Glosarios Solicitados, Glosarios Entregados, Compará la hoja Glosarios
+      Solicitados con la hoja Glosarios Entregados por ID de ítem para la traducción de manual técnico.]
+  en: [Technical Manual Translation, Requested Glossaries, Delivered Glossaries, Compare the Requested
+      Glossaries sheet with the Delivered Glossaries sheet by item ID for the technical manual translation.]
+  values:
+    RV: [49, 64]
+    DX: [73, 12]
+    GH: [18, 81]
+    NC: [56, 37]
+    PS: [30, 25]
+  rule: [2, 1, 2]
+  correction: [GH, 46]
+  draft: ['GH,DX', '93']
+  final: ['DX,GH', '58']
+translation-3:
+  es: [Cobertura de Interpretación Simultánea, Minutos Planificados, Minutos Interpretados, Compará
+      la hoja Minutos Planificados con la hoja Minutos Interpretados por ID de ítem para la cobertura
+      de interpretación simultánea.]
+  en: [Simultaneous Interpreting Coverage, Planned Minutes, Interpreted Minutes, Compare the Planned
+      Minutes sheet with the Interpreted Minutes sheet by item ID for the simultaneous interpreting
+      coverage.]
+  values:
+    MJ: [41, 77]
+    AF: [66, 20]
+    KU: [29, 48]
+    YP: [53, 62]
+    EB: [15, 33]
+  rule: [3, 1, 2]
+  correction: [EB, 41]
+  draft: ['YP,EB', '95']
+  final: ['YP,KU', '110']
+travel-1:
+  es: [Traslado Costero en Bus, Asientos Previstos, Asientos Reservados, Compará la hoja Asientos Previstos
+      con la hoja Asientos Reservados por ID de ítem para el proyecto Traslado Costero en Bus.]
+  en: [Coastal Bus Shuttle, Planned Seats, Booked Seats, Compare the Planned Seats sheet with the Booked
+      Seats sheet by item ID for the Coastal Bus Shuttle project.]
+  values:
+    LM: [52, 41]
+    TD: [34, 27]
+    QW: [78, 66]
+    ZP: [19, 12]
+    BN: [63, 55]
+  rule: [4, 1, 2]
+  correction: [TD, 86]
+  draft: ['QW,BN', '121']
+  final: ['QW,TD', '152']
+travel-2:
+  es: [Alojamiento Sendero Alpino, Habitaciones Solicitadas, Habitaciones Confirmadas, Enfrentá la hoja
+      Habitaciones Solicitadas con la hoja Habitaciones Confirmadas por ID de ítem para el proyecto
+      Alojamiento Sendero Alpino.]
+  en: [Alpine Trail Lodging, Rooms Requested, Rooms Confirmed, Match the Rooms Requested sheet against
+      the Rooms Confirmed sheet by item ID for the Alpine Trail Lodging project.]
+  values:
+    GH: [72, 58]
+    RV: [48, 31]
+    XM: [25, 18]
+    KE: [60, 44]
+    WC: [37, 22]
+  rule: [5, 1, 2]
+  correction: [XM, 66]
+  draft: ['XM,WC', '40']
+  final: ['WC,RV', '53']
+travel-3:
+  es: [Fin de Semana en Ferry, Asientos Vendidos, Asientos Abordados, Contrastá la hoja Asientos Vendidos
+      con la hoja Asientos Abordados por ID de ítem para el proyecto Fin de Semana en Ferry.]
+  en: [Island Ferry Weekend, Seats Sold, Seats Boarded, Cross-check the Seats Sold sheet against the
+      Seats Boarded sheet by item ID for the Island Ferry Weekend project.]
+  values:
+    PJ: [66, 54]
+    YB: [29, 23]
+    NC: [81, 70]
+    UF: [45, 39]
+    SM: [17, 11]
+  rule: [6, 1, 2]
+  correction: [PJ, 18]
+  draft: ['NC,PJ', '124']
+  final: ['NC,UF', '109']
+venue-1:
+  es: [Montaje Sala Norte, Aforo Previsto, Aforo Confirmado, Compará las hojas Aforo Previsto y Aforo
+      Confirmado por ID de ítem para el montaje de la Sala Norte.]
+  en: [North Hall Setup, Expected Seating, Confirmed Seating, Compare the Expected Seating and Confirmed
+      Seating sheets by item ID for the North Hall Setup.]
+  values:
+    QM: [12, 71]
+    TZ: [47, 19]
+    LV: [63, 44]
+    NP: [28, 36]
+    RD: [55, 60]
+  rule: [7, 1, 2]
+  correction: [NP, 71]
+  draft: ['NP,TZ', '55']
+  final: ['TZ,RD', '79']
+venue-2:
+  es: [Cena Salón Espejo, Copas Pedidas, Copas Disponibles, Cotejá las hojas Copas Pedidas y Copas Disponibles
+      por ID de ítem para la cena del Salón Espejo.]
+  en: [Mirror Room Dinner, Glasses Requested, Glasses Available, Cross-check the Glasses Requested and
+      Glasses Available sheets by item ID for the Mirror Room Dinner.]
+  values:
+    BC: [22, 35]
+    EH: [68, 14]
+    JW: [41, 76]
+    SU: [9, 52]
+    XA: [57, 30]
+  rule: [0, 2, 2]
+  correction: [SU, 19]
+  draft: ['SU,JW', '78']
+  final: ['JW,BC', '48']
+venue-3:
+  es: [Descarga Escenario B, Minutos Previstos, Minutos Reales, Verificá las hojas Minutos Previstos
+      y Minutos Reales por ID de ítem para la descarga del Escenario B.]
+  en: [Stage B Load-In, Planned Minutes, Actual Minutes, Verify the Planned Minutes and Actual Minutes
+      sheets by item ID for the Stage B Load-In.]
+  values:
+    GT: [18, 43]
+    MK: [64, 25]
+    OE: [37, 70]
+    PL: [51, 11]
+    VW: [7, 59]
+  rule: [1, 2, 2]
+  correction: [PL, 66]
+  draft: ['PL,MK', '79']
+  final: ['MK,PL', '54']
+warehouse-1:
+  es: [Auditoría de Pallets en Depósito, Pallets Esperados, Pallets Confirmados, Compará las planillas
+      Pallets Esperados y Pallets Confirmados por código de ítem para la auditoría de pallets del depósito.]
+  en: [Warehouse Pallet Audit, Expected Pallets, Confirmed Pallets, Compare the Expected Pallets and
+      Confirmed Pallets sheets by item ID for the warehouse pallet audit.]
+  values:
+    BM: [37, 29]
+    TQ: [51, 71]
+    WD: [22, 38]
+    LP: [44, 15]
+    ZC: [63, 24]
+  rule: [2, 2, 2]
+  correction: [LP, 39]
+  draft: ['ZC,LP', '68']
+  final: ['ZC,TQ', '59']
+warehouse-2:
+  es: [Control de Turnos de Carga, Minutos Previstos, Minutos Reales, Verificá las planillas Minutos
+      Previstos y Minutos Reales por código de ítem para el control de turnos de carga.]
+  en: [Loading Slot Control, Planned Minutes, Actual Minutes, Check the Planned Minutes and Actual Minutes
+      sheets by item ID for the loading slot control.]
+  values:
+    GQ: [41, 47]
+    NV: [60, 25]
+    XZ: [19, 68]
+    TR: [33, 12]
+    MH: [55, 80]
+  rule: [3, 2, 2]
+  correction: [GQ, 85]
+  draft: ['GQ,TR', '27']
+  final: ['TR,MH', '46']
+warehouse-3:
+  es: [Pedido de Etiquetas de Depósito, Etiquetas Solicitadas, Etiquetas Disponibles, Cotejá las planillas
+      Etiquetas Solicitadas y Etiquetas Disponibles por código de ítem para el pedido de etiquetas del
+      depósito.]
+  en: [Warehouse Label Order, Requested Labels, Available Labels, Match the Requested Labels and Available
+      Labels sheets by item ID for the warehouse label order.]
+  values:
+    PK: [36, 28]
+    JY: [52, 73]
+    SU: [17, 42]
+    EB: [48, 11]
+    WN: [64, 57]
+  rule: [4, 2, 2]
+  correction: [PK, 96]
+  draft: ['JY,WN', '28']
+  final: ['PK,JY', '81']
+woodworking-1:
+  es: [Control de Entrega de Madera, Pies Tablares Solicitados, Pies Tablares Entregados, Compará las
+      hojas Pies Tablares Solicitados y Pies Tablares Entregados por ID de artículo para este proyecto
+      de entrega de madera.]
+  en: [Lumber Delivery Cross-Check, Requested Board Feet, Delivered Board Feet, Compare the Requested
+      Board Feet and Delivered Board Feet sheets by item ID for this lumber delivery project.]
+  values:
+    QM: [62, 38]
+    BD: [17, 71]
+    LN: [45, 24]
+    TR: [83, 56]
+    WC: [29, 9]
+  rule: [5, 2, 2]
+  correction: [LN, 45]
+  draft: ['WC,LN', '41']
+  final: ['WC,BD', '74']
+woodworking-2:
+  es: [Auditoría de Tiempos de Ensamblaje, Minutos Estimados por Tarea, Minutos Registrados por Tarea,
+    Compará las hojas Minutos Estimados por Tarea y Minutos Registrados por Tarea por ID de artículo
+      para este proyecto de ensamblaje de bancos.]
+  en: [Bench Assembly Time Audit, Estimated Task Minutes, Logged Task Minutes, Compare the Estimated
+      Task Minutes and Logged Task Minutes sheets by item ID for this bench assembly project.]
+  values:
+    PV: [41, 58]
+    HZ: [68, 26]
+    SK: [12, 80]
+    GN: [75, 7]
+    XA: [33, 49]
+  rule: [6, 2, 2]
+  correction: [PV, 18]
+  draft: ['PV,XA', '33']
+  final: ['XA,HZ', '58']
+woodworking-3:
+  es: [Revisión de Stock de Herrajes, Juegos de Rieles Solicitados, Juegos de Rieles Disponibles, Compará
+      las hojas Juegos de Rieles Solicitados y Juegos de Rieles Disponibles por ID de artículo para
+      este proyecto de control de inventario de herrajes.]
+  en: [Drawer Slide Stock Review, Requested Slide Sets, Available Slide Sets, Compare the Requested
+      Slide Sets and Available Slide Sets sheets by item ID for this drawer hardware inventory project.]
+  values:
+    UE: [54, 15]
+    JC: [21, 47]
+    MY: [66, 82]
+    OF: [39, 30]
+    DR: [78, 63]
+  rule: [7, 2, 2]
+  correction: [OF, 91]
+  draft: ['OF,JC', '35']
+  final: ['JC,UE', '65']

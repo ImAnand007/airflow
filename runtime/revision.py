@@ -1,0 +1,139 @@
+from __future__ import annotations
+
+import threading
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+
+from .actions import Action
+from .axtree import Element, Snapshot
+from .consent import focus_matches, selection_matches
+from .safety import StopFlag
+
+SUPERSEDED = "the request changed after this line was planned: it answers words that are no longer the request"
+STALE_READ = "planned on an earlier read of the screen: its element ids were read again since"
+DRAFT_CLAUSE = -1      # the key of a plan made while the user speaks: never the index of a clause
+
+
+@dataclass(frozen=True)
+class Ticket:
+    number: int
+    clause: int | None = None
+
+
+class Revision:
+    def __init__(self, stop: StopFlag | None = None) -> None:
+        self._stop = stop
+        self._lock = threading.Lock()
+        self._number = 0
+        self._everything_changed_at = 0
+        self._clause_changed_at: dict[int, int] = {}
+        self._stop_counted = False
+
+    def ticket(self, clause: int | None = None) -> Ticket:
+        """The current revision, for work that answers one clause (or the whole request when None)."""
+        with self._lock:
+            self._count_stop()
+            return Ticket(self._number, clause)
+
+    def change(self, clause: int | None = None) -> None:
+        """The words of one clause changed (or of the whole request, when None)."""
+        with self._lock:
+            self._advance(clause)
+
+    def is_current(self, ticket: Ticket) -> bool:
+        """Whether nothing the ticket answers changed since it was given."""
+        with self._lock:
+            self._count_stop()
+            if ticket.clause is None:
+                return ticket.number == self._number
+            if ticket.number < self._everything_changed_at:
+                return False
+            return ticket.number >= self._clause_changed_at.get(ticket.clause, 0)
+
+    def _advance(self, clause: int | None) -> None:
+        self._number += 1
+        if clause is None:
+            self._everything_changed_at = self._number
+            return
+
+        self._clause_changed_at[clause] = self._number
+
+    def _count_stop(self) -> None:
+        """A stop changes the whole request once, and stays counted after the flag is cleared."""
+        is_stopped = self._stop is not None and self._stop.is_set()
+        if is_stopped and not self._stop_counted:
+            self._advance(None)
+        self._stop_counted = is_stopped
+
+
+def names_element(action: Action) -> bool:
+    """Whether the line names an element id (#N) of the snapshot it was planned on."""
+    return action.target is not None or action.target2 is not None
+
+
+def is_same_element(planned: Snapshot | None, fresh: Snapshot, action: Action) -> bool:
+    """Whether every id the line names still belongs to what it named when the reply was planned."""
+    if planned is None or planned.binding != fresh.binding or planned.app.get("pid") != fresh.app.get("pid"):
+        return False
+    if planned.app.get("bundle_id") != fresh.app.get("bundle_id") or not selection_matches(planned, fresh):
+        return False
+    if action.target is None and not focus_matches(planned, fresh):
+        return False
+
+    for element_id in (action.target, action.target2):
+        if element_id is None:
+            continue
+
+        before = planned.get(element_id) if planned is not None else None
+        after = fresh.get(element_id)
+        if before is None or after is None or not is_same_one(before, after):
+            return False
+
+    return True
+
+
+def is_same_one(before: Element, after: Element) -> bool:
+    """Whether two reads of an id name one element, not only one with the same kind and name.
+
+    A list of identical controls ("Remove" on every row) gives the same kind and name to many
+    elements: the live element (or, for one read from the pixels, its place) tells them apart.
+    """
+    if (before.role, before.kind, before.label) != (after.role, after.kind, after.label):
+        return False
+    if (before.secure, before.enabled, before.href) != (after.secure, after.enabled, after.href):
+        return False
+
+    if before.handle is not None and after.handle is not None:
+        return before.handle == after.handle
+
+    if before.handle is None and after.handle is None:
+        return before.frame is not None and before.frame == after.frame
+
+    return False
+
+
+def is_stale(action: Action, bound_generation: int, current_generation: int) -> bool:
+    """Whether a line names an element of a screen read that is no longer the current one."""
+    return bound_generation != current_generation and names_element(action)
+
+
+@dataclass
+class Reply:
+    generation: int
+    snapshot: Snapshot | None
+    positions_taken: set[int] = field(default_factory=set)
+    sent_again: list[Action] = field(default_factory=list)
+
+    def once(self, plan: Iterator[Action]) -> Iterator[Action]:
+        """The reply's lines, each position once: what a provider sends again is kept aside."""
+        for action in plan:
+            if action.position is None:
+                yield action
+                continue
+
+            if action.position in self.positions_taken:
+                self.sent_again.append(action)
+                continue
+
+            self.positions_taken.add(action.position)
+            yield action

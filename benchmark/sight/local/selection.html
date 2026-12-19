@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>local selection fixture</title>
+<style>
+  body { margin: 32px; font: 18px Helvetica, Arial, sans-serif; color: #111111; background: #ffffff; }
+  h1 { font-size: 28px; }
+  #rows { width: 320px; margin: 24px 0 0; padding: 0; list-style: none; border: 2px solid #777777; }
+  [role="option"] { display: flex; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #dddddd; cursor: pointer; }
+  [role="option"]:last-child { border-bottom: 0; }
+  [role="option"][aria-selected="true"] { background: #2f6feb; color: #ffffff; }
+  #status { display: block; margin-top: 24px; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>Selection fixture</h1>
+<p>Select one row.</p>
+<ul id="rows" role="listbox" aria-label="Rows"></ul>
+<output id="status">Selected: none</output>
+<script>
+(function () {
+  "use strict";
+
+  var rows = [
+    { label: "alpha", value: "17" },
+    { label: "beta", value: "42" },
+    { label: "gamma", value: "8" },
+    { label: "delta", value: "63" },
+    { label: "epsilon", value: "25" },
+    { label: "zeta", value: "91" },
+    { label: "eta", value: "34" },
+    { label: "theta", value: "56" }
+  ];
+  var list = document.getElementById("rows");
+  var status = document.getElementById("status");
+  var random = makeRandom(readSeed());
+  var options = [];
+
+  function readSeed() {
+    var found = /[?&]seed=(-?\d+)/.exec(window.location.search);
+    return found ? Math.abs(parseInt(found[1], 10)) : 1;
+  }
+
+  function scramble(number) {
+    var mixed = number >>> 0;
+    mixed = Math.imul(mixed ^ (mixed >>> 16), 0x7feb352d);
+    mixed = Math.imul(mixed ^ (mixed >>> 15), 0x846ca68b);
+    return (mixed ^ (mixed >>> 16)) >>> 0;
+  }
+
+  function makeRandom(start) {
+    var state = scramble(start) % 2147483646 + 1;
+    return function () {
+      state = state * 16807 % 2147483647;
+      return (state - 1) / 2147483646;
+    };
+  }
+
+  function shuffle(items) {
+    for (var index = items.length - 1; index > 0; index--) {
+      var other = Math.floor(random() * (index + 1));
+      var value = items[index];
+      items[index] = items[other];
+      items[other] = value;
+    }
+    return items;
+  }
+
+  function report(hash) {
+    window.history.replaceState(null, "", "#" + hash);
+    document.title = hash;
+  }
+
+  function select(row, option) {
+    options.forEach(function (other) {
+      other.setAttribute("aria-selected", other === option ? "true" : "false");
+    });
+    status.textContent = "Selected: " + row.label;
+    report("row=" + encodeURIComponent(row.label));
+  }
+
+  function addRow(row) {
+    var option = document.createElement("li");
+    option.setAttribute("role", "option");
+    option.setAttribute("aria-selected", "false");
+    option.tabIndex = 0;
+    var label = document.createElement("span");
+    label.textContent = row.label;
+    var value = document.createElement("span");
+    value.textContent = row.value;
+    option.appendChild(label);
+    option.appendChild(value);
+    option.addEventListener("click", function () {
+      select(row, option);
+    });
+    option.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        select(row, option);
+      }
+    });
+    options.push(option);
+    list.appendChild(option);
+  }
+
+  shuffle(rows.slice()).forEach(addRow);
+  report("row=none");
+})();
+</script>
+</body>
+</html>

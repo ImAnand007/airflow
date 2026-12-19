@@ -1,0 +1,78 @@
+"""The selector's two guards on an untrusted screen: the label cache and the reply check.
+
+Both are plain functions that take the model's vectors or its parsed reply, so the tests use
+fakes and never load a model (AGENTS.md rule 2).
+"""
+from types import SimpleNamespace
+
+import numpy as np
+
+from runtime.actions import VERBS, Action
+from action.mlx_selector import MAX_ACTIONS, MLXSelector, validate
+from action.prefilter import CACHE_MAX, gather_cached
+
+
+def _fake_embed(texts, prefix):
+    return np.zeros((len(texts), 1), dtype=np.float32)
+
+
+def test_cache_eviction_keeps_a_requested_oldest_key():
+    # At capacity, a screen that holds the oldest label next to a new one used to evict the
+    # oldest before the vectors were stacked and then raise KeyError on it.
+    cache = {f"old {i}": np.full(1, i, dtype=np.float32) for i in range(CACHE_MAX)}
+    out = gather_cached(cache, ["old 0", "brand new"], _fake_embed, "passage: ")
+    assert out.shape == (2, 1)
+    assert "old 0" in cache
+    assert len(cache) < CACHE_MAX + 1            # unused keys are still evicted
+
+
+def test_cache_eviction_leaves_keys_the_call_does_not_use():
+    cache = {f"old {i}": np.full(1, i, dtype=np.float32) for i in range(CACHE_MAX)}
+    gather_cached(cache, ["brand new"], _fake_embed, "passage: ")
+    assert len(cache) == CACHE_MAX + 1 - 5000
+
+
+def test_a_target_outside_the_shortlist_becomes_wait():
+    assert validate([Action("press", target=9)], [1, 2, 3], VERBS) == [Action("wait")]
+
+
+def test_one_bad_target_discards_the_whole_reply():
+    acts = [Action("press", target=1), Action("press", target=99)]
+    assert validate(acts, [1], VERBS) == [Action("wait")]
+
+
+def test_a_target_in_the_shortlist_is_kept():
+    acts = [Action("press", target=2)]
+    assert validate(acts, [1, 2, 3], VERBS) == acts
+
+
+def test_an_unknown_verb_becomes_wait():
+    assert validate([Action("click", target=1)], [1], VERBS) == [Action("wait")]
+
+
+def test_targetless_actions_need_no_shortlist():
+    acts = [Action("open_app", text="Notes"), Action("scroll", text="down"), Action("done")]
+    assert validate(acts, [], VERBS) == acts
+
+
+def test_a_reply_is_capped_at_three_actions():
+    acts = [Action("wait") for _ in range(5)]
+    assert len(validate(acts, [], VERBS)) == MAX_ACTIONS == 3
+
+
+def _selector(reply: str, candidates: list[int]):
+    sel = MLXSelector.__new__(MLXSelector)                     # no model, no loading
+    sel.min_confidence = 0.0
+    call = SimpleNamespace(confidence=1.0, candidates=candidates, errors=[])
+    sel.decide = lambda *a, **k: (reply, call)
+    return sel
+
+
+def test_plan_runs_the_reply_through_validate():
+    sel = _selector("press #99\n", [1])
+    assert list(sel.plan("es", "tocá el link", None, [])) == [Action("wait")]
+
+
+def test_plan_yields_a_shortlisted_target_untouched():
+    sel = _selector("press #1\n", [1])
+    assert [a.target for a in sel.plan("es", "tocá el link", None, [])] == [1]

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>sight toggle</title>
+<style>
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #ffffff; }
+canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="board"></canvas>
+<script>
+(function () {
+  "use strict";
+
+  var canvas = document.getElementById("board");
+  var pen = canvas.getContext("2d");
+  var reportOrder = ["wifi", "sound", "dark"];
+  var labels = { wifi: "Wi-Fi", sound: "Sound", dark: "Dark mode" };
+  var rowWidth = 560;
+  var rowHeight = 130;
+  var switchWidth = 140;
+  var switchHeight = 64;
+  var rows = [];
+  var seed = readSeed();
+  var random = makeRandom(seed);
+  var shiftX = random() - 0.5;
+  var shiftY = random() - 0.5;
+  var states = { wifi: random() < 0.5, sound: random() < 0.5, dark: random() < 0.5 };
+  var shown = shuffle(reportOrder);
+
+  function readSeed() {
+    var found = /[?&]seed=(-?\d+)/.exec(window.location.search);
+    return found ? Math.abs(parseInt(found[1], 10)) : 1;
+  }
+
+  function scramble(number) {
+    var mixed = number >>> 0;
+    mixed = Math.imul(mixed ^ (mixed >>> 16), 0x7feb352d);
+    mixed = Math.imul(mixed ^ (mixed >>> 15), 0x846ca68b);
+    return (mixed ^ (mixed >>> 16)) >>> 0;
+  }
+
+  function makeRandom(start) {
+    // Scrambled first: unscrambled, neighbouring seeds give almost the same first draws.
+    var state = scramble(start) % 2147483646 + 1;
+    return function () {
+      state = state * 16807 % 2147483647;
+      return (state - 1) / 2147483646;
+    };
+  }
+
+  function shuffle(items) {
+    var copy = items.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(random() * (i + 1));
+      var kept = copy[i];
+      copy[i] = copy[j];
+      copy[j] = kept;
+    }
+    return copy;
+  }
+
+  function fit() {
+    canvas.width = Math.max(window.innerWidth, 1000);
+    canvas.height = Math.max(window.innerHeight, 600);
+    layout();
+  }
+
+  function layout() {
+    var total = rowHeight * shown.length;
+    var left = Math.round((canvas.width - rowWidth) / 2 + shiftX * 240);
+    var top = Math.round((canvas.height - total) / 2 + shiftY * 100);
+    rows = [];
+    for (var i = 0; i < shown.length; i++) {
+      var middle = top + i * rowHeight + rowHeight / 2;
+      rows.push({
+        key: shown[i],
+        labelX: left,
+        middle: middle,
+        knob: { x: left + rowWidth - switchWidth, y: middle - switchHeight / 2, w: switchWidth,
+                h: switchHeight }
+      });
+    }
+  }
+
+  function drawPill(box) {
+    var radius = box.h / 2;
+    pen.beginPath();
+    pen.arc(box.x + radius, box.y + radius, radius, Math.PI / 2, Math.PI * 1.5);
+    pen.arc(box.x + box.w - radius, box.y + radius, radius, Math.PI * 1.5, Math.PI / 2);
+    pen.closePath();
+    pen.fill();
+  }
+
+  function drawSwitch(box, on) {
+    var radius = box.h / 2;
+    pen.fillStyle = on ? "#2e9e5b" : "#b4b4b4";
+    drawPill(box);
+    pen.beginPath();
+    pen.arc(on ? box.x + box.w - radius : box.x + radius, box.y + radius, radius - 6, 0, Math.PI * 2);
+    pen.fillStyle = "#ffffff";
+    pen.fill();
+  }
+
+  function draw() {
+    pen.fillStyle = "#ffffff";
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.textAlign = "left";
+    pen.textBaseline = "middle";
+    pen.font = "bold 40px Helvetica, Arial, sans-serif";
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      pen.fillStyle = "#111111";
+      pen.fillText(labels[row.key], row.labelX, row.middle);
+      drawSwitch(row.knob, states[row.key]);
+    }
+  }
+
+  function pointInside(rect, x, y) {
+    return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
+  }
+
+  function switchAt(x, y) {
+    for (var i = 0; i < rows.length; i++) {
+      if (pointInside(rows[i].knob, x, y)) {
+        return rows[i].key;
+      }
+    }
+    return null;
+  }
+
+  function describe() {
+    var parts = [];
+    for (var i = 0; i < reportOrder.length; i++) {
+      parts.push(reportOrder[i] + "=" + (states[reportOrder[i]] ? "on" : "off"));
+    }
+    return parts.join("&");
+  }
+
+  function place(event) {
+    var rect = canvas.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  }
+
+  function report(hash) {
+    window.history.replaceState(null, "", "#" + hash);
+    document.title = hash;
+  }
+
+  canvas.addEventListener("mousedown", function (event) {
+    var where = place(event);
+    var hit = switchAt(where.x, where.y);
+    if (hit === null) {
+      return;
+    }
+    states[hit] = !states[hit];
+    report(describe());
+  });
+
+  window.addEventListener("resize", fit);
+
+  fit();
+
+  function frame() {
+    draw();
+    window.requestAnimationFrame(frame);
+  }
+
+  frame();
+})();
+</script>
+</body>
+</html>

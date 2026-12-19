@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>sight list</title>
+<style>
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #ffffff; }
+canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="board"></canvas>
+<script>
+(function () {
+  "use strict";
+
+  var canvas = document.getElementById("board");
+  var pen = canvas.getContext("2d");
+  var rowWidth = 520;
+  var rowHeight = 58;
+  var rows = [];
+  var picked = null;
+  var seed = readSeed();
+  var random = makeRandom(seed);
+  var shiftX = random() - 0.5;
+  var shiftY = random() - 0.5;
+  var words = shuffle(["banana", "manzana", "pera", "durazno", "kiwi", "naranja", "frutilla", "mango"]);
+  var numbers = shuffle(range(10, 99)).slice(0, words.length);
+
+  function readSeed() {
+    var found = /[?&]seed=(-?\d+)/.exec(window.location.search);
+    return found ? Math.abs(parseInt(found[1], 10)) : 1;
+  }
+
+  function scramble(number) {
+    var mixed = number >>> 0;
+    mixed = Math.imul(mixed ^ (mixed >>> 16), 0x7feb352d);
+    mixed = Math.imul(mixed ^ (mixed >>> 15), 0x846ca68b);
+    return (mixed ^ (mixed >>> 16)) >>> 0;
+  }
+
+  function makeRandom(start) {
+    // Scrambled first: unscrambled, neighbouring seeds give almost the same first draws.
+    var state = scramble(start) % 2147483646 + 1;
+    return function () {
+      state = state * 16807 % 2147483647;
+      return (state - 1) / 2147483646;
+    };
+  }
+
+  function range(first, last) {
+    var all = [];
+    for (var n = first; n <= last; n++) {
+      all.push(n);
+    }
+    return all;
+  }
+
+  function shuffle(items) {
+    var copy = items.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(random() * (i + 1));
+      var kept = copy[i];
+      copy[i] = copy[j];
+      copy[j] = kept;
+    }
+    return copy;
+  }
+
+  function fit() {
+    canvas.width = Math.max(window.innerWidth, 1000);
+    canvas.height = Math.max(window.innerHeight, 600);
+    layout();
+  }
+
+  function layout() {
+    var total = rowHeight * words.length;
+    var left = Math.round((canvas.width - rowWidth) / 2 + shiftX * 240);
+    var top = Math.round((canvas.height - total) / 2 + shiftY * 80);
+    rows = [];
+    for (var i = 0; i < words.length; i++) {
+      rows.push({ word: words[i], number: numbers[i], x: left, y: top + i * rowHeight, w: rowWidth,
+                  h: rowHeight });
+    }
+  }
+
+  function draw() {
+    pen.fillStyle = "#ffffff";
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.textBaseline = "middle";
+    pen.font = "bold 32px Helvetica, Arial, sans-serif";
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      var chosen = row.word === picked;
+      pen.fillStyle = chosen ? "#2f6feb" : (i % 2 === 0 ? "#f2f2f2" : "#e4e4e4");
+      pen.fillRect(row.x, row.y, row.w, row.h);
+      pen.fillStyle = chosen ? "#ffffff" : "#111111";
+      pen.textAlign = "left";
+      pen.fillText(row.word, row.x + 24, row.y + row.h / 2);
+      pen.textAlign = "right";
+      pen.fillText(String(row.number), row.x + row.w - 24, row.y + row.h / 2);
+    }
+  }
+
+  function pointInside(rect, x, y) {
+    return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y < rect.y + rect.h;
+  }
+
+  function rowAt(x, y) {
+    for (var i = 0; i < rows.length; i++) {
+      if (pointInside(rows[i], x, y)) {
+        return rows[i].word;
+      }
+    }
+    return null;
+  }
+
+  function place(event) {
+    var rect = canvas.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  }
+
+  function report(hash) {
+    window.history.replaceState(null, "", "#" + hash);
+    document.title = hash;
+  }
+
+  canvas.addEventListener("mousedown", function (event) {
+    var where = place(event);
+    var hit = rowAt(where.x, where.y);
+    if (hit === null) {
+      return;
+    }
+    picked = hit;
+    report("row=" + hit);
+  });
+
+  window.addEventListener("resize", fit);
+
+  fit();
+
+  function frame() {
+    draw();
+    window.requestAnimationFrame(frame);
+  }
+
+  frame();
+})();
+</script>
+</body>
+</html>

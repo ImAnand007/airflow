@@ -1,0 +1,178 @@
+{"say": "open notes", "site": null, "expect": [{"status": "ready", "line": "open_app \"Notes\""}], "group": "open-app"}
+{"say": "open the notes", "site": null, "expect": [{"status": "ready", "line": "open_app \"Notes\""}], "group": "open-app"}
+{"say": "open up Notes", "site": null, "expect": [{"status": "ready", "line": "open_app \"Notes\""}], "group": "open-app"}
+{"say": "launch Safari", "site": null, "expect": [{"status": "ready", "line": "open_app \"Safari\""}], "group": "open-app"}
+{"say": "start Maps", "site": null, "expect": [{"status": "ready", "line": "open_app \"Maps\""}], "group": "open-app"}
+{"say": "show me the notes", "site": null, "expect": [{"status": "ready", "line": "open_app \"Notes\""}], "group": "open-app"}
+{"say": "show me the calendar", "site": null, "expect": [{"status": "ready", "line": "open_app \"Calendar\""}], "group": "open-app"}
+{"say": "bring up the calculator", "site": null, "expect": [{"status": "ready", "line": "open_app \"Calculator\""}], "group": "open-app"}
+{"say": "open Notes please", "site": null, "expect": [{"status": "ready", "line": "open_app \"Notes\""}], "group": "open-app"}
+{"say": "open Notes, please", "site": null, "expect": [{"status": "ready", "line": "open_app \"Notes\""}], "group": "open-app"}
+{"say": "hey, open Notes", "site": null, "expect": [{"status": "ready", "line": "open_app \"Notes\""}], "group": "open-app"}
+{"say": "okay open the calendar", "site": null, "expect": [{"status": "ready", "line": "open_app \"Calendar\""}], "group": "open-app"}
+{"say": "open music", "site": null, "expect": [{"status": "ready", "line": "open_app \"Music\""}], "group": "open-app"}
+{"say": "open Finder", "site": null, "expect": [{"status": "ready", "line": "open_app \"Finder\""}], "group": "open-app"}
+{"say": "open System Settings", "site": null, "expect": [{"status": "ready", "line": "open_app \"System Settings\""}], "group": "open-app"}
+{"say": "open the calculator", "site": null, "expect": [{"status": "ready", "line": "open_app \"Calculator\""}], "group": "open-app"}
+{"say": "open Voice Memos", "site": null, "expect": [{"status": "ready", "line": "open_app \"VoiceMemos\""}], "group": "open-app"}
+{"say": "open voice memos", "site": null, "expect": [{"status": "ready", "line": "open_app \"VoiceMemos\""}], "group": "open-app"}
+{"say": "please open the calculator", "site": null, "expect": [{"status": "ready", "line": "open_app \"Calculator\""}], "group": "open-app"}
+{"say": "show me maps", "site": null, "expect": [{"status": "ready", "line": "open_app \"Maps\""}], "group": "open-app"}
+{"say": "launch the calculator", "site": null, "expect": [{"status": "ready", "line": "open_app \"Calculator\""}], "group": "open-app"}
+{"say": "start the music app", "site": null, "expect": [{"status": "ready", "line": "open_app \"Music\""}], "group": "open-app"}
+{"say": "open the notes app", "site": null, "expect": [{"status": "ready", "line": "open_app \"Notes\""}], "group": "open-app"}
+{"say": "open the notes application", "site": null, "expect": [{"status": "ready", "line": "open_app \"Notes\""}], "group": "open-app"}
+{"say": "open settings", "site": null, "expect": [{"status": "ready", "line": "open_app \"System Settings\""}], "group": "open-app"}
+{"say": "open system preferences", "site": null, "expect": [{"status": "ready", "line": "open_app \"System Settings\""}], "group": "open-app"}
+{"say": "can you open Notes", "site": null, "expect": [{"status": "ready", "line": "open_app \"Notes\""}], "group": "open-app"}
+{"say": "could you open Safari", "site": null, "expect": [{"status": "ready", "line": "open_app \"Safari\""}], "group": "open-app"}
+{"say": "would you open the calendar", "site": null, "expect": [{"status": "ready", "line": "open_app \"Calendar\""}], "group": "open-app"}
+{"say": "can you show me the notes", "site": null, "expect": [{"status": "ready", "line": "open_app \"Notes\""}], "group": "open-app"}
+{"say": "do you mind opening Safari", "site": null, "expect": [{"status": "ready", "line": "open_app \"Safari\""}], "group": "open-app"}
+{"say": "I want to open Notes", "site": null, "expect": [{"status": "ready", "line": "open_app \"Notes\""}], "group": "open-app"}
+{"say": "I need to see the calendar", "site": null, "expect": [{"status": "ready", "line": "open_app \"Calendar\""}], "group": "open-app"}
+{"say": "I'd like to open Maps", "site": null, "expect": [{"status": "ready", "line": "open_app \"Maps\""}], "group": "open-app"}
+{"say": "let's go to YouTube", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.youtube.com\""}], "group": "open-app"}
+{"say": "I wanna see the notes", "site": null, "expect": [{"status": "ready", "line": "open_app \"Notes\""}], "group": "open-app"}
+{"say": "hey can you open Notes", "site": null, "expect": [{"status": "ready", "line": "open_app \"Notes\""}], "group": "open-app"}
+{"say": "open the downloads folder", "site": null, "expect": [{"status": "ready", "line": "open_path \"{home}/Downloads\""}], "group": "folders"}
+{"say": "open the documents folder", "site": null, "expect": [{"status": "ready", "line": "open_path \"{home}/Documents\""}], "group": "folders"}
+{"say": "show me the desktop", "site": null, "expect": [{"status": "ready", "line": "open_path \"{home}/Desktop\""}], "group": "folders"}
+{"say": "open my pictures folder", "site": null, "expect": [{"status": "ready", "line": "open_path \"{home}/Pictures\""}], "group": "folders"}
+{"say": "go to the applications folder", "site": null, "expect": [{"status": "ready", "line": "open_path \"/Applications\""}], "group": "folders"}
+{"say": "open the music folder", "site": null, "expect": [{"status": "ready", "line": "open_path \"{home}/Music\""}], "group": "folders"}
+{"say": "open the movies folder", "site": null, "expect": [{"status": "ready", "line": "open_path \"{home}/Movies\""}], "group": "folders"}
+{"say": "open the home folder", "site": null, "expect": [{"status": "ready", "line": "open_path \"{home}\""}], "group": "folders"}
+{"say": "open downloads", "site": null, "expect": [{"status": "ready", "line": "open_path \"{home}/Downloads\""}], "group": "folders"}
+{"say": "go to the downloads folder", "site": null, "expect": [{"status": "ready", "line": "open_path \"{home}/Downloads\""}], "group": "folders"}
+{"say": "show me the documents folder", "site": null, "expect": [{"status": "ready", "line": "open_path \"{home}/Documents\""}], "group": "folders"}
+{"say": "open the desktop folder", "site": null, "expect": [{"status": "ready", "line": "open_path \"{home}/Desktop\""}], "group": "folders"}
+{"say": "open Wikipedia", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.wikipedia.org\""}], "group": "sites"}
+{"say": "go to YouTube", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.youtube.com\""}], "group": "sites"}
+{"say": "open GitHub", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://github.com\""}], "group": "sites"}
+{"say": "open Mercado Libre", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.mercadolibre.com.ar\""}], "group": "sites"}
+{"say": "open Google", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.google.com\""}], "group": "sites"}
+{"say": "open Google Maps", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://maps.google.com\""}], "group": "sites"}
+{"say": "open Google Calendar", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://calendar.google.com\""}], "group": "sites"}
+{"say": "open Gmail", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://mail.google.com\""}], "group": "sites"}
+{"say": "open Twitter", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://x.com\""}], "group": "sites"}
+{"say": "open Instagram", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.instagram.com\""}], "group": "sites"}
+{"say": "open LinkedIn", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.linkedin.com\""}], "group": "sites"}
+{"say": "open Reddit", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.reddit.com\""}], "group": "sites"}
+{"say": "open WhatsApp", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://web.whatsapp.com\""}], "group": "sites"}
+{"say": "open Spotify", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://open.spotify.com\""}], "group": "sites"}
+{"say": "open Netflix", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.netflix.com\""}], "group": "sites"}
+{"say": "open Amazon", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.amazon.com\""}], "group": "sites"}
+{"say": "open Hacker News", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://news.ycombinator.com\""}], "group": "sites"}
+{"say": "open Twitch", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.twitch.tv\""}], "group": "sites"}
+{"say": "open OpenRouter", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://openrouter.ai\""}], "group": "sites"}
+{"say": "open Hugging Face", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://huggingface.co\""}], "group": "sites"}
+{"say": "take me to YouTube", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.youtube.com\""}], "group": "sites"}
+{"say": "pull up GitHub", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://github.com\""}], "group": "sites"}
+{"say": "go to Wikipedia", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.wikipedia.org\""}], "group": "sites"}
+{"say": "open the browser", "site": null, "expect": [{"status": "ready", "line": "open_app \"Safari\""}], "group": "sites"}
+{"say": "open my browser", "site": null, "expect": [{"status": "ready", "line": "open_app \"Safari\""}], "group": "sites"}
+{"say": "open the web browser", "site": null, "expect": [{"status": "ready", "line": "open_app \"Safari\""}], "group": "sites"}
+{"say": "search for flights to Bariloche", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.google.com/search?q=flights+to+Bariloche\""}], "group": "web-search"}
+{"say": "search flights to Bariloche", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.google.com/search?q=flights+to+Bariloche\""}], "group": "web-search"}
+{"say": "look up flights to Bariloche", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.google.com/search?q=flights+to+Bariloche\""}], "group": "web-search"}
+{"say": "google flights to Bariloche", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.google.com/search?q=flights+to+Bariloche\""}], "group": "web-search"}
+{"say": "search for the weather in Buenos Aires", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.google.com/search?q=weather+in+Buenos+Aires\""}], "group": "web-search"}
+{"say": "search for a blender", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.google.com/search?q=blender\""}], "group": "web-search"}
+{"say": "search for cheap hotels in Mar del Plata", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.google.com/search?q=cheap+hotels+in+Mar+del+Plata\""}], "group": "web-search"}
+{"say": "look up the bus schedule", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.google.com/search?q=bus+schedule\""}], "group": "web-search"}
+{"say": "google the best coffee shops", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.google.com/search?q=best+coffee+shops\""}], "group": "web-search"}
+{"say": "find flights to Bariloche", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.google.com/search?q=flights+to+Bariloche\""}], "group": "web-search"}
+{"say": "look for flights to Bariloche", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.google.com/search?q=flights+to+Bariloche\""}], "group": "web-search"}
+{"say": "search YouTube for Spinetta", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.youtube.com/results?search_query=Spinetta\""}], "group": "web-search"}
+{"say": "search for Spinetta on YouTube", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.youtube.com/results?search_query=Spinetta\""}], "group": "web-search"}
+{"say": "look up Bariloche on Wikipedia", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://es.wikipedia.org/w/index.php?search=Bariloche\""}], "group": "web-search"}
+{"say": "search on GitHub for whisper", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://github.com/search?q=whisper\""}], "group": "web-search"}
+{"say": "search for a blender", "site": "https://www.mercadolibre.com.ar/", "expect": [{"status": "ready", "line": "open_url \"https://listado.mercadolibre.com.ar/blender\""}], "group": "search-in-site"}
+{"say": "search for a house in Palermo", "site": "https://www.mercadolibre.com.ar/", "expect": [{"status": "ready", "line": "open_url \"https://listado.mercadolibre.com.ar/house-in-Palermo\""}], "group": "search-in-site"}
+{"say": "search for Spinetta", "site": "https://www.youtube.com", "expect": [{"status": "ready", "line": "open_url \"https://www.youtube.com/results?search_query=Spinetta\""}], "group": "search-in-site"}
+{"say": "look up Spinetta", "site": "https://www.youtube.com", "expect": [{"status": "ready", "line": "open_url \"https://www.youtube.com/results?search_query=Spinetta\""}], "group": "search-in-site"}
+{"say": "search for Bariloche", "site": "https://www.wikipedia.org", "expect": [{"status": "ready", "line": "open_url \"https://es.wikipedia.org/w/index.php?search=Bariloche\""}], "group": "search-in-site"}
+{"say": "search for whisper", "site": "https://github.com", "expect": [{"status": "ready", "line": "open_url \"https://github.com/search?q=whisper\""}], "group": "search-in-site"}
+{"say": "search for llama.cpp", "site": "https://github.com/search", "expect": [{"status": "ready", "line": "open_url \"https://github.com/search?q=llama.cpp\""}], "group": "search-in-site"}
+{"say": "search for Coscu", "site": "https://www.twitch.tv", "expect": [{"status": "ready", "line": "open_url \"https://www.twitch.tv/search?term=Coscu\""}], "group": "search-in-site"}
+{"say": "search for sneakers", "site": "https://www.amazon.com", "expect": [{"status": "ready", "line": "open_url \"https://www.amazon.com/s?k=sneakers\""}], "group": "search-in-site"}
+{"say": "search for Spinetta", "site": "https://open.spotify.com", "expect": [{"status": "ready", "line": "open_url \"https://open.spotify.com/search/Spinetta\""}], "group": "search-in-site"}
+{"say": "search for a show", "site": "https://www.netflix.com", "expect": [{"status": "ready", "line": "open_url \"https://www.netflix.com/search?q=show\""}], "group": "search-in-site"}
+{"say": "search for engineers", "site": "https://www.linkedin.com", "expect": [{"status": "ready", "line": "open_url \"https://www.linkedin.com/search/results/all/?keywords=engineers\""}], "group": "search-in-site"}
+{"say": "search for Spinetta", "site": "https://www.instagram.com", "expect": [{"status": "brain"}], "group": "search-in-site"}
+{"say": "search for Spinetta", "site": "https://news.ycombinator.com", "expect": [{"status": "brain"}], "group": "search-in-site"}
+{"say": "search", "site": "https://www.youtube.com", "expect": [{"status": "brain"}], "group": "search-in-site"}
+{"say": "open Safari and go to Wikipedia", "site": null, "expect": [{"status": "ready", "line": "open_app \"Safari\""}, {"status": "ready", "line": "open_url \"https://www.wikipedia.org\""}], "group": "two-sentences"}
+{"say": "open YouTube and search for Spinetta", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.youtube.com\""}, {"status": "ready", "line": "open_url \"https://www.youtube.com/results?search_query=Spinetta\""}], "group": "two-sentences"}
+{"say": "open Mercado Libre. Search for a blender.", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.mercadolibre.com.ar\""}, {"status": "ready", "line": "open_url \"https://listado.mercadolibre.com.ar/blender\""}], "group": "two-sentences"}
+{"say": "open Notes and type hello world", "site": null, "expect": [{"status": "ready", "line": "open_app \"Notes\""}, {"status": "brain"}], "group": "two-sentences"}
+{"say": "open the calendar and show me the week", "site": null, "expect": [{"status": "ready", "line": "open_app \"Calendar\""}, {"status": "brain"}], "group": "two-sentences"}
+{"say": "open Notes and then open the calendar", "site": null, "expect": [{"status": "ready", "line": "open_app \"Notes\""}, {"status": "ready", "line": "open_app \"Calendar\""}], "group": "two-sentences"}
+{"say": "open GitHub and search for llama.cpp", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://github.com\""}, {"status": "ready", "line": "open_url \"https://github.com/search?q=llama.cpp\""}], "group": "two-sentences"}
+{"say": "open Twitch and search for Coscu", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.twitch.tv\""}, {"status": "ready", "line": "open_url \"https://www.twitch.tv/search?term=Coscu\""}], "group": "two-sentences"}
+{"say": "open Wikipedia and search for Bariloche", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.wikipedia.org\""}, {"status": "ready", "line": "open_url \"https://es.wikipedia.org/w/index.php?search=Bariloche\""}], "group": "two-sentences"}
+{"say": "open YouTube. Search for Spinetta.", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.youtube.com\""}, {"status": "ready", "line": "open_url \"https://www.youtube.com/results?search_query=Spinetta\""}], "group": "two-sentences"}
+{"say": "open Finder and go to the documents folder", "site": null, "expect": [{"status": "ready", "line": "open_app \"Finder\""}, {"status": "ready", "line": "open_path \"{home}/Documents\""}], "group": "two-sentences"}
+{"say": "open Maps and search for coffee nearby", "site": null, "expect": [{"status": "ready", "line": "open_app \"Maps\""}, {"status": "brain"}], "group": "two-sentences"}
+{"say": "open the browser and search for flights to Bariloche", "site": null, "expect": [{"status": "ready", "line": "open_app \"Safari\""}, {"status": "ready", "line": "open_url \"https://www.google.com/search?q=flights+to+Bariloche\""}], "group": "two-sentences"}
+{"say": "open Safari, go to YouTube and search for Spinetta", "site": null, "expect": [{"status": "ready", "line": "open_app \"Safari\""}, {"status": "ready", "line": "open_url \"https://www.youtube.com\""}, {"status": "ready", "line": "open_url \"https://www.youtube.com/results?search_query=Spinetta\""}], "group": "three-sentences"}
+{"say": "open Safari. Go to YouTube. Search for Spinetta.", "site": null, "expect": [{"status": "ready", "line": "open_app \"Safari\""}, {"status": "ready", "line": "open_url \"https://www.youtube.com\""}, {"status": "ready", "line": "open_url \"https://www.youtube.com/results?search_query=Spinetta\""}], "group": "three-sentences"}
+{"say": "open YouTube and search for Spinetta and play the first one", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.youtube.com\""}, {"status": "ready", "line": "open_url \"https://www.youtube.com/results?search_query=Spinetta\""}, {"status": "brain", "ordinal": 1}], "group": "three-sentences"}
+{"say": "open YouTube, search for Spinetta and click the first one", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.youtube.com\""}, {"status": "ready", "line": "open_url \"https://www.youtube.com/results?search_query=Spinetta\""}, {"status": "brain", "ordinal": 1}], "group": "three-sentences"}
+{"say": "open YouTube and search for Spinetta. Play the first one.", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.youtube.com\""}, {"status": "ready", "line": "open_url \"https://www.youtube.com/results?search_query=Spinetta\""}, {"status": "brain", "ordinal": 1}], "group": "three-sentences"}
+{"say": "open Wikipedia, search for Bariloche and click the first result", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.wikipedia.org\""}, {"status": "ready", "line": "open_url \"https://es.wikipedia.org/w/index.php?search=Bariloche\""}, {"status": "brain", "ordinal": 1}], "group": "three-sentences"}
+{"say": "open YouTube and search for Spinetta and search for Cerati", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.youtube.com\""}, {"status": "ready", "line": "open_url \"https://www.youtube.com/results?search_query=Spinetta\""}, {"status": "ready", "line": "open_url \"https://www.youtube.com/results?search_query=Cerati\""}], "group": "three-sentences"}
+{"say": "open GitHub, search for whisper and click the first one", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://github.com\""}, {"status": "ready", "line": "open_url \"https://github.com/search?q=whisper\""}, {"status": "brain", "ordinal": 1}], "group": "three-sentences"}
+{"say": "open Safari, go to Wikipedia and search for Bariloche", "site": null, "expect": [{"status": "ready", "line": "open_app \"Safari\""}, {"status": "ready", "line": "open_url \"https://www.wikipedia.org\""}, {"status": "ready", "line": "open_url \"https://es.wikipedia.org/w/index.php?search=Bariloche\""}], "group": "three-sentences"}
+{"say": "open Mercado Libre, search for a blender and search for a mixer", "site": null, "expect": [{"status": "ready", "line": "open_url \"https://www.mercadolibre.com.ar\""}, {"status": "ready", "line": "open_url \"https://listado.mercadolibre.com.ar/blender\""}, {"status": "ready", "line": "open_url \"https://listado.mercadolibre.com.ar/mixer\""}], "group": "three-sentences"}
+{"say": "open the first one", "site": null, "expect": [{"status": "brain", "ordinal": 1}], "group": "ordinals"}
+{"say": "play the first one", "site": null, "expect": [{"status": "brain", "ordinal": 1}], "group": "ordinals"}
+{"say": "play the second one", "site": null, "expect": [{"status": "brain", "ordinal": 2}], "group": "ordinals"}
+{"say": "open the second video", "site": null, "expect": [{"status": "brain", "ordinal": 2}], "group": "ordinals"}
+{"say": "go to the second video", "site": null, "expect": [{"status": "brain", "ordinal": 2}], "group": "ordinals"}
+{"say": "click the first result", "site": null, "expect": [{"status": "brain", "ordinal": 1}], "group": "ordinals"}
+{"say": "open the third result", "site": null, "expect": [{"status": "brain", "ordinal": 3}], "group": "ordinals"}
+{"say": "play the third option", "site": null, "expect": [{"status": "brain", "ordinal": 3}], "group": "ordinals"}
+{"say": "open the last video", "site": null, "expect": [{"status": "brain", "ordinal": -1}], "group": "ordinals"}
+{"say": "select the second option", "site": null, "expect": [{"status": "brain", "ordinal": 2}], "group": "ordinals"}
+{"say": "click the first one", "site": null, "expect": [{"status": "brain", "ordinal": 1}], "group": "ordinals"}
+{"say": "open the first item on the list", "site": null, "expect": [{"status": "brain", "ordinal": 1}], "group": "ordinals"}
+{"say": "click deals", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "click the deals tab", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "click the login button", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "press the send button", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "close this window", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "pause the music", "site": null, "expect": [{"status": "ready"}], "group": "media"}
+{"say": "turn up the volume", "site": null, "expect": [{"status": "ready"}], "group": "media"}
+{"say": "type hello in the search box", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "play the next song", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "go back to the previous tab", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "add to cart", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "open the deals tab", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "send the message", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "delete this file", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "switch to list view", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "sort by name", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "set the calculator to scientific", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "click the download button", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "hey, how are you?", "site": null, "expect": [{"status": "brain"}], "group": "no-fire"}
+{"say": "don't open Safari", "site": null, "expect": [{"status": "brain"}], "group": "no-fire"}
+{"say": "do not open anything", "site": null, "expect": [{"status": "brain"}], "group": "no-fire"}
+{"say": "cancel everything", "site": null, "expect": [{"status": "brain"}], "group": "no-fire"}
+{"say": "stop", "site": null, "expect": [{"status": "brain"}], "group": "no-fire"}
+{"say": "thanks", "site": null, "expect": [{"status": "brain"}], "group": "no-fire"}
+{"say": "what time is it?", "site": null, "expect": [{"status": "brain"}], "group": "no-fire"}
+{"say": "open", "site": null, "expect": [{"status": "brain"}], "group": "no-fire"}
+{"say": "search", "site": null, "expect": [{"status": "brain"}], "group": "no-fire"}
+{"say": "I don't know", "site": null, "expect": [{"status": "brain"}], "group": "no-fire"}
+{"say": "hey", "site": null, "expect": [{"status": "brain"}], "group": "no-fire"}
+{"say": "please", "site": null, "expect": [{"status": "brain"}], "group": "no-fire"}
+{"say": "let me think", "site": null, "expect": [{"status": "brain"}], "group": "no-fire"}
+{"say": "I want to go to the beach", "site": null, "expect": [{"status": "brain"}], "group": "no-fire"}
+{"say": "open the door", "site": null, "expect": [{"status": "brain"}], "group": "no-fire"}
+{"say": "open the file", "site": null, "expect": [{"status": "brain"}], "group": "no-fire"}
+{"say": "close the door", "site": null, "expect": [{"status": "brain"}], "group": "no-fire"}
+{"say": "set the table", "site": null, "expect": [{"status": "brain"}], "group": "no-fire"}
+{"say": "open the window", "site": null, "expect": [{"status": "brain"}], "group": "no-fire"}
+{"say": "that sounds good", "site": null, "expect": [{"status": "brain"}], "group": "no-fire"}

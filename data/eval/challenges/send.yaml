@@ -1,0 +1,247 @@
+rehearsal-room-pick:
+  selected: 1
+  expected:
+  - A1
+  - '13:00'
+  es:
+    command: Elegí el turno más temprano para 14 violines, 6 violas, 4 chelos y el director,
+      un asiento cada uno. Completá los dos campos con el código de sala (letra+dígito) y la
+      hora (HH:MM), después guardá y enviá.
+    rows:
+    - Sala A1 · 34 asientos · empieza 13:00 · cuerdas
+    - Sala B2 · 22 asientos · empieza 14:00 · cuerdas
+    - Sala C4 · 52 asientos · empieza 15:30 · cuerdas
+    fields:
+    - código de sala
+    - hora de inicio
+  en:
+    command: Pick the earliest slot that seats 14 violins, 6 violas, 4 cellos and the conductor,
+      one seat each. Fill the two fields with the room code (letter+digit) and start time (HH:MM),
+      then save and send.
+    rows:
+    - Room A1 · 34 seats · starts 13:00 · strings
+    - Room B2 · 22 seats · starts 14:00 · strings
+    - Room C4 · 52 seats · starts 15:30 · strings
+    fields:
+    - room code
+    - start time
+
+percussion-slot:
+  selected: 3
+  expected:
+  - P3
+  - '11'
+  es:
+    command: Elegí el turno de percusión entre las 12:00 y las 15:00 con lugar para 9 percusionistas
+      y 2 de repuesto. Poné en los dos campos el código (letra+dígito) y las estaciones necesarias
+      (número), y guardá y enviá.
+    rows:
+    - Turno perc P1 · 10 estaciones · empieza 13:30
+    - Turno perc P2 · 12 estaciones · empieza 16:00
+    - Turno perc P3 · 12 estaciones · empieza 12:30
+    fields:
+    - código del turno
+    - estaciones necesarias
+  en:
+    command: Pick the percussion slot starting between 12:00 and 15:00 with room for 9 players
+      plus 2 spares. Fill the two fields with the slot code (letter+digit) and stations needed
+      (number), then save and send.
+    rows:
+    - Perc slot P1 · 10 stations · starts 13:30
+    - Perc slot P2 · 12 stations · starts 16:00
+    - Perc slot P3 · 12 stations · starts 12:30
+    fields:
+    - slot code
+    - stations needed
+
+part-set-print:
+  selected: 2
+  expected:
+  - S-2
+  - '132'
+  es:
+    command: Elegir el set con exactamente 12 partes y partitura de director. Completar los dos
+      campos con el código (letra-guion-dígito) y el total de hojas (número), partes por páginas
+      más la partitura, y guardar y enviar.
+    rows:
+    - Set S-1 · 12 partes · 8 páginas cada una · sin partitura
+    - Set S-2 · 12 partes · 10 páginas cada una · partitura 12 páginas
+    - Set S-3 · 16 partes · 10 páginas cada una · partitura 12 páginas
+    fields:
+    - código del set
+    - total de hojas
+  en:
+    command: 'Pick the part set with exactly 12 parts and a conductor score. In the two fields
+      put the set code (letter-dash-digit) and total sheets (number): parts times pages per part
+      plus score pages, then save and send.'
+    rows:
+    - Set S-1 · 12 parts · 8 pages each · no score
+    - Set S-2 · 12 parts · 10 pages each · score 12 pages
+    - Set S-3 · 16 parts · 10 pages each · score 12 pages
+    fields:
+    - set code
+    - total sheets
+
+print-run-paperback:
+  selected: 3
+  expected:
+  - P-14
+  - '482'
+  es:
+    command: 'Elegí la edición rústica con más de 300 páginas y el menor stock. Campo 1: su código
+      exacto (letra-guion-dígitos). Campo 2: tirada como número entero, 500 menos stock, sin
+      símbolos. Guardá y enviá.'
+    rows:
+    - Novela A · tapa dura · 320 págs · código H-11 · stock 40
+    - Novela B · rústica · 288 págs · código P-08 · stock 25
+    - Novela C · rústica · 336 págs · código P-14 · stock 18
+    fields:
+    - Código
+    - Tirada
+  en:
+    command: 'Choose the paperback with over 300 pages and the lowest stock. Field 1: its exact
+      code (letter-hyphen-digits). Field 2: print run as a whole number, 500 minus stock, no
+      symbols. Save and send.'
+    rows:
+    - Novel A · hardcover · 320 pp · code H-11 · stock 40
+    - Novel B · paperback · 288 pp · code P-08 · stock 25
+    - Novel C · paperback · 336 pp · code P-14 · stock 18
+    fields:
+    - Code
+    - Print run
+
+sci-fi-story-pages:
+  selected: 2
+  expected:
+  - S-5
+  - '20'
+  es:
+    command: 'Elegir el cuento de ciencia ficción con más de 4500 palabras. Campo 1: su código
+      exacto (letra-guion-dígito). Campo 2: páginas como número entero, dividir las palabras
+      por 250. Guardar y enviar.'
+    rows:
+    - Cuento 1 · policial · 4800 palabras · código C-4
+    - Cuento 2 · ciencia ficción · 5000 palabras · código S-5
+    - Cuento 3 · ciencia ficción · 3600 palabras · código S-3
+    fields:
+    - Código
+    - Páginas
+  en:
+    command: 'Choose the sci-fi story longer than 4500 words. Field 1: its exact code (letter-hyphen-digit).
+      Field 2: page count as a whole number, words divided by 250. Save and send.'
+    rows:
+    - Story 1 · crime · 4800 words · code C-4
+    - Story 2 · sci-fi · 5000 words · code S-5
+    - Story 3 · sci-fi · 3600 words · code S-3
+    fields:
+    - Code
+    - Pages
+
+largest-nonpoetry-job:
+  selected: 1
+  expected:
+  - N-21
+  - '48000'
+  es:
+    command: 'Elegí el trabajo que no sea poesía con el mayor total de páginas (páginas por ejemplares).
+      Campo 1: su código exacto (letra-guion-dígitos). Campo 2: total de páginas como número
+      entero. Guardá y enviá.'
+    rows:
+    - Trabajo 1 · novela corta · 96 págs · código N-21 · 500 ejemplares
+    - Trabajo 2 · poesía · 120 págs · código Y-32 · 600 ejemplares
+    - Trabajo 3 · ensayos · 128 págs · código E-18 · 300 ejemplares
+    fields:
+    - Código
+    - Total de páginas
+  en:
+    command: 'Choose the non-poetry job with the largest total pages (pages times copies). Field
+      1: its exact code (letter-hyphen-digits). Field 2: total pages as a whole number. Save
+      and send.'
+    rows:
+    - Job 1 · novella · 96 pp · code N-21 · 500 copies
+    - Job 2 · poetry · 120 pp · code Y-32 · 600 copies
+    - Job 3 · essays · 128 pp · code E-18 · 300 copies
+    fields:
+    - Code
+    - Total pages
+
+courier-load-radio:
+  selected: 2
+  expected:
+  - R5
+  - 08:45
+  es:
+    command: Leé las tres filas de despacho. Elegí el viaje con exactamente 480 cajas en radio
+      C5. Poné el código de ruta tal como figura y la hora de salida en HH:MM. Guardá y enviá.
+    rows:
+    - R3 | 240 cajas | radio C2 | sale 07:15
+    - R5 | 480 cajas | radio C5 | sale 08:45
+    - R5 | 360 cajas | radio C5 | sale 09:30
+    fields:
+    - código de ruta
+    - hora de salida
+  en:
+    command: Read the three dispatch rows. Choose the run carrying exactly 480 crates on radio
+      C5. Enter its route code as shown and its departure time as HH:MM. Save and send.
+    rows:
+    - R3 | 240 crates | radio C2 | departs 07:15
+    - R5 | 480 crates | radio C5 | departs 08:45
+    - R5 | 360 crates | radio C5 | departs 09:30
+    fields:
+    - route code
+    - departure time
+
+cooling-fan-send:
+  selected: 3
+  expected:
+  - F9
+  - '12:45'
+  es:
+    command: Leé los tres trabajos de ventiladores. Elegí el de lubricación con prioridad alta.
+      Sumá su duración y agregala al inicio 11:45 para sacar el fin. Guardalo y envialo. Poné
+      código y hora de fin como CÓDIGO HH:MM.
+    rows:
+    - Ventilador F2 | balanceo de aspas | 3 x 20 min | alta
+    - Ventilador F7 | lubricación | 45 min | baja
+    - Ventilador F9 | lubricación | 2 x 30 min | alta
+    fields:
+    - código
+    - hora de fin HH:MM
+  en:
+    command: Read the three fan jobs. Pick the lubrication job marked high priority. Total its
+      duration and add it to start 11:45 to get the finish time. Save and send it. Enter code
+      and finish time as CODE HH:MM.
+    rows:
+    - Fan F2 | blade balance | 3 x 20 min | high
+    - Fan F7 | lubrication | 45 min | low
+    - Fan F9 | lubrication | 2 x 30 min | high
+    fields:
+    - code
+    - finish time HH:MM
+
+downlink-pass-send:
+  selected: 1
+  expected:
+  - A-12
+  - '32400'
+  es:
+    command: Elegí el pase con elevación de al menos 20°, contacto de 8 minutos o más y 30000
+      MB o más. Poné el código y el total de MB en dígitos, guardá y enviá.
+    rows:
+    - A-12 | elevación 34° | 18 min | 30 MB/s
+    - B-08 | elevación 41° | 9 min | 25 MB/s
+    - C-05 | elevación 27° | 11 min | 40 MB/s
+    fields:
+    - código
+    - MB totales
+  en:
+    command: Pick the pass with elevation at least 20 deg, contact at least 8 min, and total
+      data at least 30000 MB. Put its code in field 1 and the total MB, digits only, in field
+      2, then save and send.
+    rows:
+    - Code A-12 | elev 34 deg | 18 min | 30 MB/s
+    - Code B-08 | elev 41 deg | 9 min | 25 MB/s
+    - Code C-05 | elev 27 deg | 11 min | 40 MB/s
+    fields:
+    - code
+    - total megabytes

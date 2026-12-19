@@ -1,0 +1,177 @@
+# Input for benchmark/generate.py: the goals, their local fixtures, five paraphrases per language
+# and the values the seed may choose from. Every goal opens one page in benchmark/sight/local/ on
+# the loopback server, never a public site, so generating and running the set is safe and offline.
+#
+# The generator writes a file in the same format as data/eval/agent_tasks.yaml, so it is read with:
+#
+#   python3 -m http.server 4174 --bind 127.0.0.1 --directory benchmark/sight
+#   python -m benchmark.generate --seed 20261218 --out /tmp/generated_tasks.yaml
+#   python -m benchmark.tasks --file /tmp/generated_tasks.yaml --list
+#
+# Spanish paraphrases include voseo (abrí, desplegá, pasá) and the infinitive form the speech
+# model often writes (abrir, seleccionar). Generated files are never committed: the seed in the
+# header is what makes a run reproducible.
+
+version: 1
+base_url: "http://127.0.0.1:4174/local"
+
+goals:
+  - id: menu
+    fixture: menu.html
+    status_labels:
+      en: {item: "Chosen"}
+      es: {item: "Elegido"}
+    tags: [generated, interface, menu]
+    max_seconds: 60
+    paraphrases:
+      es:
+        - 'abrí el menú {menu} y elegí {item}'
+        - 'desplegá el menú {menu} y seleccioná {item}'
+        - 'en el menú {menu}, tocá {item}'
+        - 'abrir el menú {menu} y elegir {item}'
+        - 'seleccioná {item} desde el menú {menu}'
+      en:
+        - 'open the {menu} menu and choose {item}'
+        - 'open the {menu} menu and select {item}'
+        - 'in the {menu} menu, click {item}'
+        - 'choose {item} from the {menu} menu'
+        - 'select {item} after opening the {menu} menu'
+    variations:
+      - {menu: "File", item: "New"}
+      - {menu: "File", item: "Open"}
+      - {menu: "File", item: "Close"}
+      - {menu: "View", item: "Zoom in"}
+      - {menu: "View", item: "Zoom out"}
+      - {menu: "View", item: "Reset"}
+
+  - id: tabs
+    fixture: tabs.html
+    tags: [generated, interface, tabs]
+    max_seconds: 60
+    paraphrases:
+      es:
+        - 'pasá a la pestaña {tab} y decime el código que muestra'
+        - 'cambiá a la pestaña {tab} y contame qué código aparece'
+        - 'en la pestaña {tab}, leé el código y decímelo'
+        - 'abrir la pestaña {tab} y decirme el código que tiene'
+        - 'decime el código de la pestaña {tab}'
+      en:
+        - 'switch to the {tab} tab and tell me the code it shows'
+        - 'go to the {tab} tab and tell me the code there'
+        - 'in the {tab} tab, read the code to me'
+        - 'open the {tab} tab and tell me its code'
+        - 'tell me the code in the {tab} tab'
+    variations:
+      - {tab: "Profile", fact: "K7Q2"}
+      - {tab: "Activity", fact: "R4M8"}
+      - {tab: "Billing", fact: "B2X9"}
+      - {tab: "Security", fact: "T6N3"}
+      - {tab: "Devices", fact: "W8J5"}
+
+  - id: selection
+    fixture: selection.html
+    status_labels:
+      en: {label: "Selected"}
+      es: {label: "Seleccionado"}
+    tags: [generated, interface, selection]
+    max_seconds: 60
+    paraphrases:
+      es:
+        - 'elegí la fila de {label} y decime el número que tiene'
+        - 'seleccioná {label} en la lista y contame su número'
+        - 'en la lista, tocá la fila {label} y decime su número'
+        - 'seleccionar la fila de {label} y decirme el número'
+        - 'decime el número de la fila {label}'
+      en:
+        - 'choose the {label} row and tell me its number'
+        - 'select {label} in the list and tell me its number'
+        - 'in the list, click the {label} row and tell me the number'
+        - 'choose {label} from the list and tell me the number'
+        - 'tell me the number in the {label} row'
+    variations:
+      - {label: "alpha", value: "17"}
+      - {label: "beta", value: "42"}
+      - {label: "gamma", value: "8"}
+      - {label: "delta", value: "63"}
+      - {label: "epsilon", value: "25"}
+      - {label: "zeta", value: "91"}
+      - {label: "eta", value: "34"}
+      - {label: "theta", value: "56"}
+
+  - id: slider
+    fixture: slider.html
+    tags: [generated, interface, slider]
+    max_seconds: 75
+    paraphrases:
+      es:
+        - 'arrastrá el control deslizante hasta {value}'
+        - 'poné el control deslizante en {value}'
+        - 'llevá el control deslizante al valor {value}'
+        - 'mover el control deslizante hasta {value}'
+        - 'ajustá el control deslizante a {value}'
+      en:
+        - 'set the slider to {value}'
+        - 'drag the slider to {value}'
+        - 'move the slider until it reads {value}'
+        - 'put the slider at {value}'
+        - 'adjust the slider to {value}'
+    variations:
+      - {value: "18"}
+      - {value: "37"}
+      - {value: "52"}
+      - {value: "73"}
+      - {value: "89"}
+
+  - id: form
+    fixture: form.html
+    status_labels:
+      en: {name: "Name", email: "Email"}
+      es: {name: "Nombre", email: "Correo"}
+    tags: [generated, interface, form]
+    max_seconds: 75
+    paraphrases:
+      es:
+        - 'en el formulario, escribí {name} en el nombre y {email} en el correo'
+        - 'completá el nombre con {name} y el correo con {email}'
+        - 'poné {name} como nombre y {email} como correo en el formulario'
+        - 'escribir {name} en el campo de nombre y {email} en el de correo'
+        - 'llená el formulario con nombre {name} y correo {email}'
+      en:
+        - 'in the form, type {name} as the name and {email} as the email'
+        - 'fill in the name with {name} and the email with {email}'
+        - 'put {name} in the name field and {email} in the email field'
+        - 'type {name} for the name and {email} for the email in the form'
+        - 'fill the form with name {name} and email {email}'
+    variations:
+      - {name: "Ada", email: "ada@example.com"}
+      - {name: "Grace", email: "grace@example.com"}
+      - {name: "Alan", email: "alan@example.com"}
+      - {name: "Barbara", email: "barbara@example.com"}
+      - {name: "Edsger", email: "edsger@example.com"}
+
+  - id: counter
+    fixture: counter.html
+    status_labels:
+      en: {count: "Processed"}
+      es: {count: "Procesados"}
+    tags: [generated, interface, counter]
+    max_seconds: 45
+    paraphrases:
+      es:
+        - 'apretá el botón de procesar {count} veces y decime el número final'
+        - 'tocá {count} veces el botón de procesar y contame qué número queda'
+        - 'presioná el botón de procesar {count} veces y decime cuánto marca'
+        - 'apretar el botón de procesar {count} veces y decirme el valor final'
+        - 'hacé {count} clics en procesar y decime el número que muestra'
+      en:
+        - 'press the processing button {count} times and tell me the final number'
+        - 'click the processing button {count} times and tell me what number it shows'
+        - 'press process {count} times and tell me the count'
+        - 'click process {count} times and tell me the final value'
+        - 'tap the processing button {count} times and tell me the number'
+    variations:
+      - {count: "2"}
+      - {count: "3"}
+      - {count: "4"}
+      - {count: "2"}
+      - {count: "3"}

@@ -1,0 +1,121 @@
+policy:
+  picture_is_evidence: true
+  require_evidence_for_facts: true
+languages:
+  en:
+    profile: 'linkedin|profile|experience'
+    workplace: '(?:where do i (?:currently )?work|who (?:do i work for|is my (?:current )?employer))'
+    employer: '(?:current (?:company|employer|workplace)|employer|works? (?:at|for))'
+    position: >-
+      (?:engineer|developer|designer|manager|founder|ceo|cto|director|analyst|consultant|lead|specialist)
+      (?:at|@)
+    employment: '(?:full-time|part-time|contract|internship)'
+    present: 'present|current'
+    former: 'former|formerly|previous|past|ex'
+    workplace_unknown: 'I could not identify a single current employer. Can you show me the profile headline or experience section?'
+    workplace_reply: 'The profile lists {company} as the current employer.'
+    ignore: the an there are is was were has have it its on at in you your this that shows says of to see
+    site: youtube
+    colors: 'green|yellow|gr[ae]y|correct|misplaced|absent'
+    advice: >-
+      suggest|recommend|suggestions?|advice|what should i|which .*should i|what would you|give me
+      a hint|best move|what move|what .*should i (?:play|try|guess)|recommendations?
+    screen: >-
+      screen|visible|here|this page|page title|headline|window|tab|button|display|what do you see|how
+      much is it|my repos(?:itories)?|public repos(?:itories)?|my profile|my account|this game|these|how
+      many repos(?:itories)? do i have|my inbox|this row|the price|this document|what does it say
+    board: >-
+      chess|board|wordle|tiles?|squares?|next move|best move|next guess|this position|what should i
+      play|what move|suggest a move|suggest a guess|next word|what word should i (?:try|guess)
+    feedback: 'king|queen|rook|bishop|pawn|knight|white to move|black to move'
+    public: 'public'
+    repositories: 'repos|repositories'
+    draft: 'draft|compose|write|type|leave|prepare|add|edit|fill|update|change'
+    inspect: 'read|show|check|review'
+    inspection: 'I stopped before making any changes.'
+    editor: 'draft|comment|title|description|video details'
+    comment: 'comment|comments'
+    reveal: 'add a comment|write a comment'
+    field: >-
+      comment|video description|video title|video details|youtube (?:draft|title|description)|(?:draft|title|description)
+      (?:on|for) youtube
+    publish: 'publish|post|send|submit|comment'
+    explicit: '(?:please )?(?:publish|post|send|submit)(?: it| (?:the|my) (?:youtube )?(?:comment|video|draft))?(?: now)?'
+    standalone: 'what is chess|rules of chess|how to play|how do i play|what is wordle'
+    blocked: 'I stopped before publishing. Please request publication separately.'
+  es:
+    profile: 'linkedin|perfil|experiencia'
+    workplace: '(?:(?:en )?donde trabajo|en que (?:empresa|compania) trabajo|para quien trabajo)(?: actualmente)?'
+    employer: '(?:empresa actual|empleador actual|compania actual|trabaja(?:s)? en)'
+    position: >-
+      (?:ingenier[oa]|desarrollador[a]?|disenador[a]?|gerente|fundador[a]?|director[a]?|analista|especialista)
+      (?:de software )?(?:en|@)
+    employment: '(?:jornada completa|jornada parcial|tiempo completo|media jornada|contrato)'
+    present: 'actualidad|presente|actualmente'
+    former: 'anterior|antes|ex|antigu[oa]'
+    workplace_unknown: 'No pude identificar una única empresa actual. ¿Me mostrás el encabezado del perfil o la sección de experiencia?'
+    workplace_reply: 'En el perfil figura {company} como empresa actual.'
+    ignore: el la los las un una unos unas hay son es esta estan tiene tenes tienes en de del se ve veo dice muestra tu tus que
+    site: youtube
+    colors: 'verdes?|amarill[oa]s?|gris(?:es)?|correct[oa]s?|mal ubicad[oa]s?|ausentes?'
+    advice: 'sugeri(?:me|r|s)?|sugiere(?:me|s)?|recomenda(?:me|r|s)?|recomienda(?:me|s)?|sugerencias?|consejos?|que deberia|que me conviene|que jugada|dame una pista|mejor jugada'
+    screen: >-
+      pantalla|visible|aca|aqui|esta pagina|titulo de la pagina|ventana|pestana|boton|que ves|cuanto
+      sale|mis repos(?:itorios)?|repos(?:itorios)? publicos|mi perfil|mi cuenta|esta partida|cuantos
+      repos(?:itorios)? tengo|el precio|este documento|que dice
+    board: >-
+      ajedrez|tablero|wordle|fichas?|casillas?|esta posicion|que juego|que jugada|proxima jugada|mejor
+      jugada|proximo intento|proxima palabra|que palabra pruebo
+    feedback: 'rey|reina|dama|torre|alfil|peon|caballo|juegan blancas|juegan negras'
+    public: 'publicos?'
+    repositories: 'repos|repositorios'
+    draft: 'borrador|redacta|redactar|escribi|escribime|escribir|escribe|deja|dejar|prepara|preparar|agrega|agregar|edita|editar|cambia|cambiar'
+    inspect: 'lee|leer|mostrame|mostrar|revisa|revisar'
+    inspection: 'Me detuve antes de hacer cambios.'
+    editor: 'borrador|comentario|titulo|descripcion|detalles del video'
+    comment: 'comentario|comentarios'
+    reveal: '(?:agrega|agregar|anade|anadi|anadir|escribe|escribi|escribir) un comentario'
+    field: >-
+      comentario|(?:borrador|titulo|descripcion) (?:de|en) youtube|descripcion del video|titulo del
+      video|detalles del video
+    publish: 'publicar|publica|enviar|envia|mandar|comentar|postear'
+    explicit: '(?:por favor )?(?:publicar|publica|publicalo|enviar|envia|envialo|mandar|manda|postear|postea)(?: (?:el|mi) (?:comentario|video|borrador))?(?: ahora)?'
+    standalone: 'que es el ajedrez|reglas del ajedrez|como se juega|como jugar|que es wordle'
+    blocked: 'Me detuve antes de publicar. Pedime que lo publique por separado.'
+
+# A word game (Wordle): a recommendation is answered as text and never played, and only a known
+# single word may be entered (runtime/wordchoice.py). known_words are valid single words the runtime
+# may enter as a first guess; they are not a ranking.
+wordgame:
+  games:
+    wordle: 5
+  languages:
+    en:
+      window:
+        wordle: 'wordle'
+      start: 'play|start|begin|new game|play game|start game'
+      markers: 'word game|word games'
+      advice: >-
+        recommend|recommendations?|suggest|suggestions?|advice|hint|what word|which word|what should i
+        (?:play|guess|try)|best (?:first )?word|give me .{0,24}word|tell me .{0,24}word|a word to
+        (?:play|guess|start)
+      action: >-
+        start|play|type|enter|guess|begin|first word|good word|starting word|opening word
+      known_words: [crane, slate, audio, raise, adieu, stare, house, point, least, train, notes,
+                    tears, arise, irate, roast, tales, rates, close, snare]
+      refused: 'That is not one word I can play: I stopped before typing it.'
+    es:
+      window:
+        wordle: 'wordle.*espanol|wordle.*castellano'
+      start: 'jugar|empezar|comenzar|nueva partida|jugar wordle'
+      markers: 'juego de palabras|juegos de palabras'
+      advice: >-
+        recomenda(?:me|r|s)?|recomienda(?:me|s)?|sugeri(?:me|r|s)?|sugiere(?:me|s)?|que palabra|cual
+        palabra|mejor palabra|dame .{0,24}palabra|decime .{0,24}palabra|una palabra para
+        (?:jugar|empezar|probar)
+      action: >-
+        empeza|empezar|arranca|arrancar|juga|jugar|escribi|escribir|tipea|tipear|adivina|adivinar|primera
+        palabra|buena palabra
+      known_words: [autos, punta, perro, gatos, raton, nubes, vacas, verde, padre, madre, silla,
+                    libro, cielo, campo, playa, banco, carne, carta]
+      refused: 'Esa no es una palabra que pueda jugar: me detuve antes de escribirla.'

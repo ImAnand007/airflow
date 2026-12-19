@@ -1,0 +1,77 @@
+# Menu bar text for Freefall (`python -m desktop.application.menubar`).
+#
+# Every word the menu shows lives here, keyed by interface language; the controller only ever
+# sees a language code and reads the words from this file. Adding a language is adding a block
+# here (and a pack in data/lang/). A missing key falls back to English, then to the key name.
+strings:
+  en:
+    status_idle: Not listening
+    status_listening: Listening
+    status_thinking: Thinking
+    status_acting: Acting
+    # The first start of a light build: the project's own models are being fetched.
+    status_download: "Downloading the models: {percent}% ({done} of {total} MB)"
+    # While Freefall is up and waiting: how to talk to it, one line per activation mode.
+    status_hold: "Hold {key} and speak"
+    status_wake: Say «che» and what you need
+    # While Accessibility is missing, the status line and the labels of the grant lines.
+    status_permissions: Needs permissions
+    permissions:
+      accessibility: Accessibility
+      input_monitoring: Input Monitoring
+      microphone: Microphone
+      screen_recording: Screen Recording
+    grant: "Grant: {name}"
+    start: Start listening
+    stop: Stop listening
+    heard: "Heard: «{text}»"
+    heard_nothing: Nothing heard yet
+    error: "Error: {message}"
+    # Choice labels; a language pack with no entry here is shown by its code.
+    languages:
+      auto: Automatic
+      en: English
+      es: Español
+    # How Freefall is woken; the codes are the values of `runtime.activation.MODES`.
+    activation:
+      hold: Hold a key to talk
+      wake: Wake word
+      always: Always listening
+    engines:
+      auto: Automatic (uses the cloud when a request needs it)
+      mlx: Only on this Mac
+    memory: Open preferences memory…
+    quit: Quit Freefall
+  es:
+    status_idle: Sin escuchar
+    status_listening: Escuchando
+    status_thinking: Pensando
+    status_acting: Actuando
+    status_download: "Bajando los modelos: {percent} % ({done} de {total} MB)"
+    status_hold: "Mantené {key} y hablá"
+    status_wake: Decí «che» y lo que necesitás
+    status_permissions: Faltan permisos
+    permissions:
+      accessibility: Accesibilidad
+      input_monitoring: Monitorización de entrada
+      microphone: Micrófono
+      screen_recording: Grabación de pantalla
+    grant: "Dar permiso: {name}"
+    start: Empezá a escuchar
+    stop: Dejá de escuchar
+    heard: "Escuché: «{text}»"
+    heard_nothing: Todavía no escuché nada
+    error: "Error: {message}"
+    languages:
+      auto: Automático
+      en: English
+      es: Español
+    activation:
+      hold: Mantener una tecla para hablar
+      wake: Palabra de activación
+      always: Escucha continua
+    engines:
+      auto: Automático (usa la nube cuando el pedido lo necesita)
+      mlx: Solo en esta Mac
+    memory: Abrí la memoria de preferencias…
+    quit: Salí de Freefall

@@ -1,0 +1,76 @@
+from __future__ import annotations
+
+import json
+import shutil
+from typing import Callable
+
+from ..planner import BrainError, Call
+from ..usage import failure_status, fields, read_codex_usage
+from .catalogue import ProgramSettings
+from .process import Runner, subprocess_runner
+from .program import ProgramBrain, ProgramProvider, json_event
+
+STRICT_FLAGS = ("--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral",
+                "--ignore-rules", "--ignore-user-config", "--color", "never", "--json")
+
+
+class ChatGptParser:
+    def __init__(self, call: Call) -> None:
+        self._call = call
+        self.finished = False
+        self._seen: dict[str, str] = {}
+
+    def feed(self, line: str) -> str:
+        """Read one `--json` event; return the agent message text it adds, if any."""
+        event = json_event(line)
+        if event is None:
+            return ""
+
+        kind = event.get("type")
+        if kind in ("error", "turn.failed"):
+            status = failure_status(event.get("error")) or failure_status(event)
+            raise BrainError("codex failed", status)
+        if kind == "turn.completed":
+            read_codex_usage(self._call, event.get("usage"))
+            self.finished = True
+            return ""
+        if kind not in ("item.updated", "item.completed"):
+            return ""
+
+        message = fields(event.get("item"))
+        text = message.get("text")
+        if message.get("type") != "agent_message" or not isinstance(text, str):
+            return ""
+
+        key = str(message.get("id") or "")
+        previous = self._seen.get(key, "")
+        delta = text[len(previous):] if text.startswith(previous) else text
+        self._seen[key] = text
+
+        return delta
+
+
+class ChatGptProvider(ProgramProvider):
+    name = "chatgpt"
+
+    def __init__(self, settings: ProgramSettings, which: Callable[..., str | None] = shutil.which,
+                 runner: Runner = subprocess_runner, cwd: str | None = None, sees_content: bool | None = None):
+        super().__init__(settings, which, runner, cwd, sees_content)
+
+    def brain(self) -> ProgramBrain:
+        """The brain over the codex program, pinned to the measured model and effort."""
+        self._binary_path()
+
+        return ProgramBrain(name=self.name, model=self._settings.model, arguments=self._arguments,
+                            parser=ChatGptParser, runner=self._runner, cwd=self._working_directory(),
+                            timeout_in_seconds=self._settings.timeout_in_seconds, sees_content=self._content())
+
+    def _arguments(self, system: str, request: str) -> list[str]:
+        arguments = [self._binary_path(), "exec", *STRICT_FLAGS]
+        if self._settings.model:
+            arguments += ["-m", self._settings.model]
+        if self._settings.effort:
+            arguments += ["-c", f'model_reasoning_effort="{self._settings.effort}"']
+        arguments += ["-c", "instructions=" + json.dumps(system), request]
+
+        return arguments

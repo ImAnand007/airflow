@@ -1,0 +1,488 @@
+# Task mode's benchmark: every task is one multi-step request, run on the Mac and checked from
+# the state the Mac ends in. In one task every check under `expect` must hold. `{sandbox}` is the
+# scratch folder the host creates and deletes, so Finder and TextEdit touch only that folder.
+#
+# Checks (see benchmark/tasks.py for their exact meaning): url_contains, url_matches (regex),
+# title_contains, front_app (a name or a bundle id), text_on_screen, text_not_on_screen,
+# page_text_contains, clipboard_contains, file_contains {path, text}, file_matches {path, regex},
+# file_exists,
+# answer_contains, answer_matches (regex), steps_at_most, any_of [checks].
+#
+# Only public pages, the system's own apps, no login, nothing sent, bought or deleted outside the
+# sandbox. Checks stick to URL patterns and stable words so a redesign breaks at most one task.
+
+- id: wiki-article-es
+  say:
+    es: 'buscá a Luis Alberto Spinetta en Wikipedia y abrí su artículo'
+    en: 'look up Luis Alberto Spinetta on Wikipedia and open his article'
+  start:
+    - 'open_url "https://www.wikipedia.org"'
+  expect:
+    - url_matches: 'wikipedia\.org/wiki/Luis_Alberto_Spinetta'
+    - title_contains: "Spinetta"
+  max_seconds: 45
+  tags: [web, search]
+
+- id: wiki-article-en
+  say:
+    es: 'buscá a Ada Lovelace en Wikipedia y abrí su artículo'
+    en: 'look up Ada Lovelace on Wikipedia and open her article'
+  start:
+    - 'open_url "https://en.wikipedia.org"'
+  expect:
+    - url_contains: "wikipedia.org/wiki/Ada_Lovelace"
+    - title_contains: "Ada Lovelace"
+  max_seconds: 45
+  tags: [web, search]
+
+- id: search-open-es
+  say:
+    es: 'buscá "GitHub" en la web y abrí el sitio de GitHub'
+    en: 'search the web for GitHub and open the GitHub website'
+  start:
+    - 'open_url "https://duckduckgo.com"'
+  expect:
+    - url_matches: 'github\.com'
+    - steps_at_most: 12
+  max_seconds: 45
+  tags: [web, search]
+
+- id: search-open-en
+  say:
+    es: 'buscá "OpenAI" en la web y abrí el sitio de OpenAI'
+    en: 'search the web for OpenAI and open the OpenAI website'
+  start:
+    - 'open_url "https://duckduckgo.com"'
+  expect:
+    - url_matches: 'openai\.com'
+  max_seconds: 45
+  tags: [web, search]
+
+- id: shop-sort-ebay
+  say:
+    es: 'buscá "mechanical keyboard" en eBay y ordená por precio más bajo'
+    en: 'search eBay for mechanical keyboard and sort by lowest price plus shipping'
+  start:
+    - 'open_url "https://www.ebay.com"'
+  expect:
+    - url_matches: 'ebay\.com/sch/'
+    - any_of:
+        - url_contains: "_sop=15"
+        - text_on_screen: "Price + Shipping: lowest first"
+  max_seconds: 60
+  tags: [web, shopping, sort]
+
+- id: shop-filter-meli
+  say:
+    es: 'buscá "zapatillas" en Mercado Libre y ordená por menor precio'
+    en: 'search Mercado Libre for sneakers and sort by lowest price'
+  start:
+    - 'open_url "https://www.mercadolibre.com.ar"'
+  expect:
+    - url_matches: 'mercadolibre\.com'
+    - any_of:
+        - url_contains: "zapatillas"
+        - text_on_screen: "zapatillas"
+    - any_of:
+        - url_contains: "_OrderId_PRICE"
+        - text_on_screen: "Menor precio"
+  max_seconds: 60
+  tags: [web, shopping, sort]
+
+- id: back-es
+  say:
+    es: 'volvé a la página anterior'
+    en: 'go back to the previous page'
+  start:
+    - 'open_url "https://example.com"'
+    - 'open_url "https://example.org"'
+  expect:
+    - url_contains: "example.com"
+  max_seconds: 30
+  tags: [web, back]
+
+- id: back-en
+  say:
+    es: 'volvé a la página de Wikipedia'
+    en: 'go back to the Wikipedia page'
+  start:
+    - 'open_url "https://en.wikipedia.org/wiki/Ada_Lovelace"'
+    - 'open_url "https://example.com"'
+  expect:
+    - url_contains: "wikipedia.org/wiki/Ada_Lovelace"
+  max_seconds: 30
+  tags: [web, back]
+
+- id: two-sites-es
+  say:
+    es: 'abrí example.com y después abrí example.org'
+    en: 'open example.com and then open example.org'
+  expect:
+    - url_contains: "example.org"
+  max_seconds: 40
+  tags: [web, sequence]
+
+- id: two-sites-en
+  say:
+    es: 'primero abrí Wikipedia y después abrí example.com'
+    en: 'first open Wikipedia and then open example.com'
+  expect:
+    - url_contains: "example.com"
+  max_seconds: 40
+  tags: [web, sequence]
+
+- id: answer-title
+  say:
+    es: 'abrí example.com y decime el título de la página'
+    en: 'open example.com and tell me the page title'
+  start:
+    - 'open_url "https://example.com"'
+  expect:
+    - url_contains: "example.com"
+    - answer_contains: "Example Domain"
+  max_seconds: 40
+  tags: [answer, web]
+
+- id: answer-year
+  say:
+    es: 'leé el artículo de Wikipedia sobre Ada Lovelace y decime en qué año nació'
+    en: 'read the Wikipedia article about Ada Lovelace and tell me the year she was born'
+  start:
+    - 'open_url "https://en.wikipedia.org/wiki/Ada_Lovelace"'
+  expect:
+    - answer_contains: "1815"
+    - answer_matches: '18\d\d'
+  max_seconds: 45
+  tags: [answer, web]
+
+- id: copy-to-textedit-es
+  say:
+    es: 'copiá el texto de la página y pegalo en un documento nuevo de TextEdit'
+    en: 'copy the page text and paste it into a new TextEdit document'
+  start:
+    - 'open_url "https://example.com"'
+  expect:
+    - front_app: "TextEdit"
+    - any_of:
+        - text_on_screen: "documentation examples"
+        - text_on_screen: "ejemplos de documentación"
+        - text_on_screen: "Example Domain"
+        - text_on_screen: "Este dominio"
+        - text_on_screen: "This domain"
+  max_seconds: 60
+  tags: [clipboard, textedit]
+
+- id: copy-to-textedit-en
+  say:
+    es: 'copiá el primer párrafo de la página y pegalo en TextEdit'
+    en: 'copy the first paragraph of the page and paste it into TextEdit'
+  start:
+    - 'open_url "https://en.wikipedia.org/wiki/Ada_Lovelace"'
+  expect:
+    - front_app: "TextEdit"
+    - any_of:
+        - clipboard_contains: "Ada Lovelace"
+        - text_on_screen: "Ada Lovelace"
+  max_seconds: 60
+  tags: [clipboard, textedit]
+
+- id: textedit-write
+  say:
+    es: 'abrí TextEdit, escribí "task mode ok" y guardá el documento en {sandbox}/hola.txt'
+    en: 'open TextEdit, type "task mode ok" and save the document to {sandbox}/hola.txt'
+  expect:
+    - front_app: "TextEdit"
+    # A new TextEdit document is rich text, and the app then adds its own extension to the name.
+    - any_of:
+        - file_contains: {path: "{sandbox}/hola.txt", text: "task mode ok"}
+        - file_contains: {path: "{sandbox}/hola.txt.rtf", text: "task mode ok"}
+        - file_contains: {path: "{sandbox}/hola.rtf", text: "task mode ok"}
+  max_seconds: 90
+  tags: [textedit, files]
+
+- id: textedit-format
+  say:
+    es: 'abrí TextEdit, escribí "negrita" y ponelo en negrita; guardá como {sandbox}/negrita.rtf'
+    en: 'open TextEdit, type "negrita" and make it bold; save it as {sandbox}/negrita.rtf'
+  expect:
+    - front_app: "TextEdit"
+    - file_exists: "{sandbox}/negrita.rtf"
+    - file_contains: {path: "{sandbox}/negrita.rtf", text: "negrita"}
+  max_seconds: 90
+  tags: [textedit, format, files]
+
+- id: finder-new-folder
+  say:
+    es: 'en la carpeta que tenés abierta, creá una carpeta llamada tareas'
+    en: 'in the folder you have open, create a folder named tareas'
+  start:
+    - 'open_path "{sandbox}"'
+  expect:
+    - any_of:
+        - file_exists: "{sandbox}/tareas"
+        - file_exists: "{sandbox}/Tareas"
+  max_seconds: 60
+  tags: [finder, files]
+
+- id: finder-rename
+  say:
+    es: 'renombrá el archivo alpha.txt de la carpeta abierta a renamed.txt'
+    en: 'rename the file alpha.txt in the open folder to renamed.txt'
+  files:
+    "{sandbox}/alpha.txt": "alpha"
+    "{sandbox}/beta.txt": "beta"
+  start:
+    - 'open_path "{sandbox}"'
+  expect:
+    - file_exists: "{sandbox}/renamed.txt"
+  max_seconds: 60
+  tags: [finder, files]
+
+- id: finder-move
+  say:
+    es: 'creá una carpeta llamada movidos y mové beta.txt adentro'
+    en: 'create a folder named movidos and move beta.txt into it'
+  files:
+    "{sandbox}/alpha.txt": "alpha"
+    "{sandbox}/beta.txt": "beta"
+  start:
+    - 'open_path "{sandbox}"'
+  expect:
+    - file_exists: "{sandbox}/movidos/beta.txt"
+  max_seconds: 90
+  tags: [finder, files]
+
+- id: calc-multiply
+  say:
+    es: 'abrí la Calculadora y calculá 27 por 43'
+    en: 'open Calculator and compute 27 times 43'
+  expect:
+    - front_app: "Calculator"
+    - any_of:
+        - text_on_screen: "1161"
+        - text_on_screen: "1.161"
+        - text_on_screen: "1,161"
+        - answer_contains: "1161"
+        - answer_contains: "1.161"
+    - steps_at_most: 12
+  max_seconds: 45
+  tags: [calculator]
+
+- id: calc-sum
+  say:
+    es: 'abrí la Calculadora y sumá 1234 más 5678'
+    en: 'open Calculator and add 1234 plus 5678'
+  expect:
+    - front_app: "Calculator"
+    - any_of:
+        - text_on_screen: "6912"
+        - text_on_screen: "6.912"
+        - text_on_screen: "6,912"
+        - answer_contains: "6912"
+        - answer_contains: "6.912"
+  max_seconds: 45
+  tags: [calculator]
+
+- id: calendar-navigate
+  say:
+    es: 'abrí Calendario y andá al mes de enero de 2027'
+    en: 'open Calendar and go to January 2027'
+  expect:
+    - front_app: "Calendar"
+    - any_of:
+        - text_on_screen: "enero de 2027"
+        - text_on_screen: "January 2027"
+        - title_contains: "2027"
+  max_seconds: 60
+  tags: [calendar]
+
+- id: clock-open
+  say:
+    es: 'abrí el Reloj'
+    en: 'open the Clock app'
+  expect:
+    - front_app: "Clock"
+  max_seconds: 45
+  tags: [clock]
+
+- id: settings-notifications
+  say:
+    es: 'abrí Ajustes del Sistema y andá a la sección de Notificaciones'
+    en: 'open System Settings and go to the Notifications section'
+  expect:
+    - front_app: "System Settings"
+    - any_of:
+        - text_on_screen: "Notifications"
+        - text_on_screen: "Notificaciones"
+  max_seconds: 60
+  tags: [settings]
+
+- id: settings-wallpaper
+  say:
+    es: 'abrí Ajustes del Sistema y andá a la sección de Fondo de pantalla'
+    en: 'open System Settings and go to the Wallpaper section'
+  expect:
+    - front_app: "System Settings"
+    - any_of:
+        - text_on_screen: "Wallpaper"
+        - text_on_screen: "Fondo de pantalla"
+  max_seconds: 60
+  tags: [settings]
+
+- id: menu-new-folder
+  say:
+    es: 'creá una carpeta nueva usando el menú Archivo'
+    en: 'create a new folder using the File menu'
+  start:
+    - 'open_path "{sandbox}"'
+  expect:
+    - steps_at_most: 8
+    - any_of:
+        - file_exists: "{sandbox}/untitled folder"
+        - file_exists: "{sandbox}/carpeta sin título"
+        - file_exists: "{sandbox}/sin título"
+  max_seconds: 60
+  tags: [menu, finder]
+
+- id: scroll-en
+  say:
+    es: 'bajá hasta el final de la página de Wikipedia'
+    en: 'scroll to the bottom of the Wikipedia page'
+  start:
+    - 'open_url "https://en.wikipedia.org/wiki/Python_(programming_language)"'
+  expect:
+    - any_of:
+        - text_on_screen: "See also"
+        - text_on_screen: "External links"
+        - text_on_screen: "References"
+  max_seconds: 45
+  tags: [scroll, web]
+
+- id: scroll-es
+  say:
+    es: 'bajá hasta el final del artículo'
+    en: 'scroll to the bottom of the article'
+  start:
+    - 'open_url "https://es.wikipedia.org/wiki/Bariloche"'
+  expect:
+    - any_of:
+        - text_on_screen: "Véase también"
+        - text_on_screen: "Enlaces externos"
+        - text_on_screen: "Referencias"
+        - text_on_screen: "Política de privacidad"
+        - text_on_screen: "Limitación de responsabilidad"
+  max_seconds: 45
+  tags: [scroll, web]
+
+- id: tab-open-close-es
+  say:
+    es: 'abrí example.com en una pestaña nueva y después cerrala'
+    en: 'open example.com in a new tab and then close it'
+  start:
+    - 'open_url "https://en.wikipedia.org/wiki/Ada_Lovelace"'
+  expect:
+    - url_contains: "wikipedia.org/wiki/Ada_Lovelace"
+    - text_not_on_screen: "Example Domain"
+    - steps_at_most: 15
+  max_seconds: 45
+  tags: [tabs, web]
+
+- id: tab-open-close-en
+  say:
+    es: 'abrí el artículo de Wikipedia sobre Bariloche en una pestaña nueva y después cerrala'
+    en: 'open the Wikipedia article about Bariloche in a new tab and then close it'
+  start:
+    - 'open_url "https://example.com"'
+  expect:
+    - url_contains: "example.com"
+    - text_not_on_screen: "Bariloche"
+  max_seconds: 60
+  tags: [tabs, web]
+
+# --- the web as a source: look something up, then say it or carry it somewhere ---------------
+- id: web-answer
+  say:
+    es: 'buscá cuánto mide el Aconcagua y decímelo'
+    en: 'search how tall Aconcagua is and tell me'
+  expect:
+    - any_of:
+        - answer_contains: "6.96"
+        - answer_contains: "6,96"
+        - answer_contains: "6960"
+        - answer_contains: "6961"
+        - answer_contains: "6962"
+        - answer_contains: "22,8"
+        - answer_contains: "22.8"
+        - answer_contains: "22837"
+        - answer_contains: "22841"
+  max_seconds: 60
+  tags: [answer, web, search]
+
+- id: wiki-paragraph-to-doc
+  say:
+    es: 'buscá en Wikipedia quién fue Ada Lovelace, copiá el primer párrafo y pegalo en un documento nuevo de TextEdit'
+    en: 'search Wikipedia for who Ada Lovelace was, copy the first paragraph and paste it into a new TextEdit document'
+  expect:
+    - front_app: "TextEdit"
+    - text_on_screen: "Augusta Ada King"
+  max_seconds: 90
+  tags: [clipboard, textedit, web, search]
+
+
+
+# A part of a text, not all of it: only the named word is made bold. In the RTF TextEdit writes,
+# bold starts with \b and ends with \b0, so the word must come right after a \b and the words
+# before it must not.
+- id: textedit-bold-one-word
+  say:
+    es: 'abrí TextEdit, escribí "la casa es muy grande" y poné en negrita solamente la palabra "muy"; guardá como {sandbox}/parcial.rtf'
+    en: 'open TextEdit, type "la casa es muy grande" and make only the word "muy" bold; save it as {sandbox}/parcial.rtf'
+  expect:
+    - file_exists: "{sandbox}/parcial.rtf"
+    - file_matches: {path: "{sandbox}/parcial.rtf", regex: '\\b\s+muy'}
+    - file_matches: {path: "{sandbox}/parcial.rtf", regex: 'la casa es\s*(\\[a-z0-9]+\s*)*\\b\s'}
+    - file_matches: {path: "{sandbox}/parcial.rtf", regex: 'muy\s*(\\[a-z0-9]+\s*)*\\b0'}
+  max_seconds: 90
+  tags: [textedit, format, files, gestures]
+
+# A part of a text replaced by other words.
+- id: textedit-replace-words
+  say:
+    es: 'abrí TextEdit, escribí "el informe está casi terminado", después cambiá "casi terminado" por "listo" y guardá como {sandbox}/cambio.txt'
+    en: 'open TextEdit, type "el informe está casi terminado", then change "casi terminado" to "listo" and save it as {sandbox}/cambio.txt'
+  expect:
+    # A new TextEdit document is rich text: the app adds its own extension to the name and
+    # writes the accent as an escape.
+    - any_of:
+        - file_matches: {path: "{sandbox}/cambio.txt", regex: "el informe est(á|\\\\'e1) listo"}
+        - file_matches: {path: "{sandbox}/cambio.txt.rtf", regex: "el informe est(á|\\\\'e1) listo"}
+        - file_matches: {path: "{sandbox}/cambio.rtf", regex: "el informe est(á|\\\\'e1) listo"}
+  max_seconds: 90
+  tags: [textedit, files, gestures]
+
+# What only an element's own menu offers: the address a link goes to.
+- id: link-address-from-its-menu
+  say:
+    es: 'copiá la dirección del enlace que dice Learn more'
+    en: 'copy the address of the link that says Learn more'
+  start:
+    - 'open_url "https://example.com"'
+  expect:
+    - clipboard_contains: "iana.org"
+  max_seconds: 60
+  tags: [web, menu, gestures]
+
+- id: finder-compress
+  say:
+    es: 'comprimí el archivo informe.txt'
+    en: 'compress the file informe.txt'
+  files:
+    "{sandbox}/informe.txt": "informe"
+  start:
+    - 'open_path "{sandbox}"'
+  expect:
+    - any_of:
+        - file_exists: "{sandbox}/informe.txt.zip"
+        - file_exists: "{sandbox}/informe.zip"
+  max_seconds: 60
+  tags: [finder, files, menu, gestures]

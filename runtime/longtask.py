@@ -1,0 +1,96 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from .axtree import Snapshot
+
+WAITED = "wait   -> waited {n} time(s): nothing new yet"
+LENGTHENED = "long   -> this request may go on for up to {rounds} turns"
+SPENT = "the request reached its time or cost limit"
+STEP_LIMIT = "the request reached its action limit"
+NOTHING_CAME = "nothing changed while waiting"
+EARLIER = "({n} earlier actions are not shown)"
+MOST_PICTURES = 16
+LONGEST_SECONDS = 1800
+MOST_DOLLARS = 1.0
+LONG_ROUNDS = 300
+MOST_STEPS = 300
+RECENT_ACTIONS = 10
+MAX_REPEATS = 3
+
+
+def settings() -> dict:
+    from .fast import config
+    return config().get("long_task") or {}
+
+
+@dataclass
+class Budget:
+    rounds: int
+    pictures: int
+    long: bool = False
+    waits: int = 0
+    limits: dict[str, float] = field(default_factory=settings, kw_only=True)
+    longest_s: float = field(init=False)
+    most_usd: float = field(init=False)
+
+    def __post_init__(self) -> None:
+        limits = self.limits
+        self.pictures = min(MOST_PICTURES, self.pictures, int(limits.get("pictures", MOST_PICTURES)))
+        self.longest_s = float(limits.get("longest_s", LONGEST_SECONDS))
+        self.most_usd = float(limits.get("most_usd", MOST_DOLLARS))
+
+    def lengthen(self) -> bool:
+        """Make this the budget of a long task. False when it already was."""
+        if self.long:
+            return False
+        self.long = True
+        self.rounds = max(self.rounds, int(self.limits.get("rounds", LONG_ROUNDS)))
+        return True
+
+    def is_spent(self, seconds: float, usd: float) -> bool:
+        """Check both ceilings before another round or action."""
+        return not (seconds < self.longest_s and usd < self.most_usd)
+
+    def wait(self) -> float | None:
+        """Count one more wait in a row: the seconds to wait, or None when it has waited enough."""
+        limits = self.limits
+        self.waits += 1
+        return None if self.waits > int(limits.get("most_waits", 30)) else float(limits.get("wait_s", 1.0))
+
+
+def waited(history: list[str], n: int) -> None:
+    """Say in the history that the brain waited, in one line however many times in a row."""
+    if history and history[-1].startswith("wait   ->"):
+        history.pop()
+    history.append(WAITED.format(n=n))
+
+
+def signature(snap: Snapshot | None) -> int:
+    """Identify a visible screen independently of element IDs or menu caching."""
+    if snap is None:
+        return 0
+
+    parts = tuple(
+        (e.kind, e.label, "" if e.secure else str(e.value), e.selected, e.focused, e.enabled, e.marked, e.offscreen)
+        for e in snap.elements if e.kind != "menu" and not e.seen
+    )
+    app = snap.app or {}
+    return hash((app.get("pid"), app.get("bundle_id"), snap.window, snap.dialog, parts, tuple(snap.texts)))
+
+
+def is_looping(ran: list[tuple[str, int]], line: str, screen: int) -> bool:
+    """Whether a planner about to write this line again is going round in circles: it already ran
+    it three times of its last ten steps on a screen that said the same as this one. The same
+    step on a screen that changed (a counter that went up, the next item of a list, a board after
+    the other side moved) is the task going on, not a loop."""
+    return ran[-RECENT_ACTIONS:].count((line, screen)) >= MAX_REPEATS
+
+
+def shown(history: list[str], keep: int = 80) -> list[str]:
+    """What of a long history the planner is given: its first lines, how many are left out, and
+    the last ones."""
+    if len(history) <= keep:
+        return history
+    head = 6
+    return history[:head] + [EARLIER.format(n=len(history) - keep)] + history[-(keep - head):]

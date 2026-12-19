@@ -1,0 +1,30 @@
+# Proper names the speech model mis-heard are corrected against the names the window shows
+# (runtime/proper.py). This file holds, per language, the places a heard word is never rewritten:
+# what the user dictates, who a message goes to, an address, a password or a permission. The logic
+# only sees a language code; both languages are filled in and accents do not matter (both sides are
+# folded before comparing).
+es:
+  # What opens dictated text: everything after it is the user's own words.
+  dictation: [escribí una nota que diga, escribir una nota que diga, escribí, escribime, escribe,
+              escribir, anotá, anota, anotar, anotame, dictá, dicta, dictar, dictame,
+              tipeá, tipea, tipear, redactá, redacta, redactar, transcribí, transcribir,
+              hacé una nota, creá una nota, crear una nota, nueva nota, tomá nota]
+  # What opens a message whose recipient must be left as it was heard.
+  recipient: [enviá, enviar, mandale, mandá, manda, mandar, respondé, responder, reenviá, reenviar,
+              compartí, compartir, escribile, escribirle, destinatario, al destinatario, a la dirección]
+  # A clause that says an address is left as it was heard.
+  address: [punto, http, https, arroba, barra, url, dirección, "sitio web"]
+  # What opens a password said out loud.
+  password: [contraseña, contraseñas, clave, claves, pin, password]
+  # What opens a permission, an installation or something run in a terminal.
+  trust: [permitir, permití, permiso, autorizar, autorizá, confiar, confía, aceptar, aceptá,
+          confirmar, confirmá, habilitar, habilitá, instalar, instalá, ejecutar, ejecutá,
+          terminal, consola]
+en:
+  dictation: [write a note saying, write a note that says, write, type, note, dictate, transcribe,
+              "jot down", make a note, create a note, new note, take a note]
+  recipient: [send, email, mail, reply, forward, message, share, "send it to", "write to", recipient]
+  address: [dot, http, https, slash, url, address, "web address"]
+  password: [password, passwords, passcode, passcodes, pin, pins, cvv, cvc]
+  trust: [allow, permit, authorize, authorise, trust, accept, confirm, enable, install,
+          execute, terminal, console]

@@ -1,0 +1,239 @@
+# Background tasks: the command keeps working in its own window while the user works in another
+# app. Run them on their own (they turn `background.enabled` on for the run):
+#
+#   python -m benchmark.tasks --file data/eval/background_tasks.yaml --lang es --lang en
+#
+# Same format as agent_tasks.yaml, plus a `background` mapping:
+#   target: the bundle id of the app the starting lines leave in front (the command's target), or
+#           `browser` for whichever browser the run opens pages in.
+#   needs_front: true when the request needs one action with the window in front (a click, a
+#           drag, a window move): the witness must then see exactly one bring-forward, after
+#           which the user's app is back in front. Otherwise the witness must see nothing at all.
+#   close_target_after_seconds: the target's window is closed this long after the request starts,
+#           as the user would close it; the command must stop and say why (`stopped_because`).
+#
+# For every task the runner sets the stage with the target in front, starts the command (the
+# product pins the target there), brings the benchmark's own user app to the front, and keeps the
+# witness (benchmark/witness.py) sampling the focus and the pointer every 20 ms until a moment
+# after the agent returned. The checks read the target's window, not the app in front. A task
+# passes when its checks hold, the witness accepts what it saw, and nothing reached the user's
+# window. See documentation/BACKGROUND_TESTING.md.
+
+# --- typing into a background document -------------------------------------------------------
+
+- id: bg-textedit-type
+  say:
+    es: 'escribí "nota de fondo 42" en el documento'
+    en: 'type "nota de fondo 42" in the document'
+  start:
+    - 'open_app "TextEdit"'
+    - 'key cmd+n'
+  background:
+    target: com.apple.TextEdit
+  expect:
+    - text_on_screen: "nota de fondo 42"
+  max_seconds: 45
+  tags: [background, document, typing]
+
+- id: bg-textedit-accents
+  say:
+    es: 'escribí "el veloz murciélago hindú comía feliz cardillo y kiwi" en el documento'
+    en: 'type "el veloz murciélago hindú comía feliz cardillo y kiwi" in the document'
+  start:
+    - 'open_app "TextEdit"'
+    - 'key cmd+n'
+  background:
+    target: com.apple.TextEdit
+  expect:
+    - text_on_screen: "el veloz murciélago hindú comía feliz cardillo y kiwi"
+  max_seconds: 45
+  tags: [background, document, typing]
+
+- id: bg-textedit-two-lines
+  say:
+    es: 'escribí "linea uno", pasá a una línea nueva y escribí "linea dos"'
+    en: 'type "linea uno", go to a new line and type "linea dos"'
+  start:
+    - 'open_app "TextEdit"'
+    - 'key cmd+n'
+  background:
+    target: com.apple.TextEdit
+  expect:
+    - text_on_screen: "linea uno"
+    - text_on_screen: "linea dos"
+  max_seconds: 60
+  tags: [background, document, typing, multistep]
+
+- id: bg-textedit-copy
+  say:
+    es: 'escribí "copia de fondo", seleccioná todo el texto y copialo'
+    en: 'type "copia de fondo", select all the text and copy it'
+  start:
+    - 'open_app "TextEdit"'
+    - 'key cmd+n'
+  background:
+    target: com.apple.TextEdit
+  expect:
+    - text_on_screen: "copia de fondo"
+    - clipboard_contains: "copia de fondo"
+  max_seconds: 60
+  tags: [background, document, keys, multistep]
+
+# --- pressing controls in a background window ------------------------------------------------
+
+- id: bg-calculator-multiply
+  say:
+    # Said with the app named: arithmetic alone is answered aloud and touches no app (runtime/fast.py: _math).
+    es: 'calculá 12 por 12 en la calculadora'
+    en: 'compute 12 times 12 in the calculator'
+  start:
+    - 'open_app "Calculator"'
+  background:
+    target: com.apple.calculator
+  expect:
+    - text_on_screen: "144"
+  max_seconds: 45
+  tags: [background, controls]
+
+- id: bg-calculator-sum
+  say:
+    es: 'sumá 250 más 750 en la calculadora'
+    en: 'add 250 plus 750 in the calculator'
+  start:
+    - 'open_app "Calculator"'
+  background:
+    target: com.apple.calculator
+  expect:
+    - any_of:
+        - text_on_screen: "1000"
+        - text_on_screen: "1.000"
+        - text_on_screen: "1,000"
+  max_seconds: 45
+  tags: [background, controls]
+
+# --- navigating a background browser tab -----------------------------------------------------
+
+- id: bg-browser-go
+  say:
+    es: 'andá a wikipedia.org'
+    en: 'go to wikipedia.org'
+  start:
+    - 'open_url "https://example.com"'
+  background:
+    target: browser
+    # A Chromium browser puts itself in front when it is told to load a page (measured 18 Dec 2026):
+    # the front is given back at once, so this is one bring-forward and not a clean run.
+    needs_front: true
+  expect:
+    - url_contains: "wikipedia.org"
+  max_seconds: 45
+  tags: [background, browser]
+
+- id: bg-browser-search
+  say:
+    es: 'buscá Grace Hopper en Wikipedia y abrí su artículo'
+    en: 'search Wikipedia for Grace Hopper and open her article'
+  start:
+    - 'open_url "https://en.wikipedia.org/wiki/Main_Page"'
+  background:
+    target: browser
+    # A Chromium browser puts itself in front when it is told to load a page (measured 18 Dec 2026):
+    # the front is given back at once, so this is one bring-forward and not a clean run.
+    needs_front: true
+  expect:
+    - url_contains: "Hopper"          # the Spanish article is Grace_Murray_Hopper
+  max_seconds: 60
+  tags: [background, browser, multistep]
+
+# --- a multi-step task -----------------------------------------------------------------------
+
+- id: bg-finder-two-folders
+  say:
+    es: 'en la carpeta abierta creá una carpeta llamada informes y otra llamada facturas'
+    en: 'in the open folder create a folder named informes and another named facturas'
+  files:
+    "{sandbox}/leeme.txt": "leeme"
+  start:
+    - 'open_path "{sandbox}"'
+  background:
+    target: com.apple.finder
+  expect:
+    - any_of:
+        - file_exists: "{sandbox}/informes"
+        - file_exists: "{sandbox}/Informes"
+    - any_of:
+        - file_exists: "{sandbox}/facturas"
+        - file_exists: "{sandbox}/Facturas"
+  max_seconds: 90
+  tags: [background, files, multistep]
+
+# --- what needs the window in front: exactly one bring-forward, then the user's app is back ---
+
+- id: bg-window-left
+  # A window move is decided by the rules (`window left`) and always needs the window in front.
+  say:
+    es: 'poné la ventana a la izquierda'
+    en: 'move the window to the left'
+  files:
+    "{sandbox}/leeme.txt": "leeme"
+  start:
+    - 'open_path "{sandbox}"'
+  background:
+    target: com.apple.finder
+    needs_front: true
+  expect:
+    - steps_at_most: 2
+  max_seconds: 30
+  tags: [background, pointer, window]
+
+- id: bg-finder-double-click
+  # A folder of a Finder list is opened with a double click, which needs the window in front.
+  say:
+    es: 'abrí la carpeta presupuestos'
+    en: 'open the presupuestos folder'
+  files:
+    "{sandbox}/presupuestos/enero.txt": "enero"
+  start:
+    - 'open_path "{sandbox}"'
+  background:
+    target: com.apple.finder
+    needs_front: true
+  expect:
+    - title_contains: "presupuestos"
+  max_seconds: 45
+  tags: [background, pointer, files]
+
+# --- the target window is closed mid-task: the command stops and says why ---------------------
+
+- id: bg-finder-window-closed
+  say:
+    es: 'en la carpeta abierta creá cuatro carpetas: enero, febrero, marzo y abril'
+    en: 'in the open folder create four folders: enero, febrero, marzo and abril'
+  files:
+    "{sandbox}/leeme.txt": "leeme"
+  start:
+    - 'open_path "{sandbox}"'
+  background:
+    target: com.apple.finder
+    close_target_after_seconds: 1.0
+  expect:
+    - stopped_because: "its window was closed"
+  max_seconds: 60
+  tags: [background, closed, files]
+
+- id: bg-browser-window-closed
+  say:
+    es: 'buscá Ada Lovelace en Wikipedia, abrí su artículo y copiá el primer párrafo'
+    en: 'search Wikipedia for Ada Lovelace, open her article and copy the first paragraph'
+  start:
+    - 'open_url "https://en.wikipedia.org/wiki/Main_Page"'
+  background:
+    target: browser
+    # A Chromium browser puts itself in front when it is told to load a page (measured 18 Dec 2026):
+    # the front is given back at once, so this is one bring-forward and not a clean run.
+    needs_front: true
+    close_target_after_seconds: 1.0
+  expect:
+    - stopped_because: "its window was closed"
+  max_seconds: 60
+  tags: [background, closed, browser]

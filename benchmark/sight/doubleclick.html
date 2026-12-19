@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>sight doubleclick</title>
+<style>
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #ffffff; }
+canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="board"></canvas>
+<script>
+(function () {
+  "use strict";
+
+  var canvas = document.getElementById("board");
+  var pen = canvas.getContext("2d");
+  var pageWidth = 110;
+  var pageHeight = 140;
+  var corner = 34;
+  var step = 260;
+  var doubleWindow = 400;
+  var doubleReach = 10;
+  var files = [];
+  var selected = null;
+  var opened = null;
+  var lastDown = null;
+  var seed = readSeed();
+  var random = makeRandom(seed);
+  var shiftX = random() - 0.5;
+  var shiftY = random() - 0.5;
+  var names = shuffle(["notas", "fotos", "informe"]);
+
+  function readSeed() {
+    var found = /[?&]seed=(-?\d+)/.exec(window.location.search);
+    return found ? Math.abs(parseInt(found[1], 10)) : 1;
+  }
+
+  function scramble(number) {
+    var mixed = number >>> 0;
+    mixed = Math.imul(mixed ^ (mixed >>> 16), 0x7feb352d);
+    mixed = Math.imul(mixed ^ (mixed >>> 15), 0x846ca68b);
+    return (mixed ^ (mixed >>> 16)) >>> 0;
+  }
+
+  function makeRandom(start) {
+    // Scrambled first: unscrambled, neighbouring seeds give almost the same first draws.
+    var state = scramble(start) % 2147483646 + 1;
+    return function () {
+      state = state * 16807 % 2147483647;
+      return (state - 1) / 2147483646;
+    };
+  }
+
+  function shuffle(items) {
+    var copy = items.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(random() * (i + 1));
+      var kept = copy[i];
+      copy[i] = copy[j];
+      copy[j] = kept;
+    }
+    return copy;
+  }
+
+  function fit() {
+    canvas.width = Math.max(window.innerWidth, 1000);
+    canvas.height = Math.max(window.innerHeight, 600);
+    layout();
+  }
+
+  function layout() {
+    var total = step * names.length;
+    var left = Math.round((canvas.width - total) / 2 + shiftX * 200);
+    var top = Math.round((canvas.height - pageHeight) / 2 - 30 + shiftY * 160);
+    files = [];
+    for (var i = 0; i < names.length; i++) {
+      var pageX = left + i * step + (step - pageWidth) / 2;
+      files.push({
+        name: names[i],
+        page: { x: pageX, y: top },
+        area: { x: left + i * step + 20, y: top - 16, w: step - 40, h: pageHeight + 96 }
+      });
+    }
+  }
+
+  function drawPage(page) {
+    pen.beginPath();
+    pen.moveTo(page.x, page.y);
+    pen.lineTo(page.x + pageWidth - corner, page.y);
+    pen.lineTo(page.x + pageWidth, page.y + corner);
+    pen.lineTo(page.x + pageWidth, page.y + pageHeight);
+    pen.lineTo(page.x, page.y + pageHeight);
+    pen.closePath();
+    pen.fillStyle = "#e9eef8";
+    pen.fill();
+    pen.lineWidth = 4;
+    pen.strokeStyle = "#2f6feb";
+    pen.stroke();
+    pen.fillStyle = "#2f6feb";
+    for (var line = 0; line < 4; line++) {
+      pen.fillRect(page.x + 18, page.y + 52 + line * 20, pageWidth - 36, 6);
+    }
+  }
+
+  function drawFile(file) {
+    if (file.name === selected) {
+      pen.fillStyle = "#d6e4ff";
+      pen.fillRect(file.area.x, file.area.y, file.area.w, file.area.h);
+    }
+    drawPage(file.page);
+    pen.fillStyle = "#111111";
+    pen.fillText(file.name, file.page.x + pageWidth / 2, file.page.y + pageHeight + 40);
+  }
+
+  function draw() {
+    pen.fillStyle = "#ffffff";
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.textAlign = "center";
+    pen.textBaseline = "middle";
+    pen.font = "bold 34px Helvetica, Arial, sans-serif";
+    for (var i = 0; i < files.length; i++) {
+      drawFile(files[i]);
+    }
+    if (opened !== null) {
+      pen.fillStyle = "#2e9e5b";
+      pen.fillText("open: " + opened, canvas.width / 2, canvas.height - 50);
+    }
+  }
+
+  function pointInside(rect, x, y) {
+    return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
+  }
+
+  function fileAt(x, y) {
+    for (var i = 0; i < files.length; i++) {
+      if (pointInside(files[i].area, x, y)) {
+        return files[i].name;
+      }
+    }
+    return null;
+  }
+
+  function isDouble(event, name, where, now) {
+    if (event.detail >= 2) {
+      return true;
+    }
+    if (lastDown === null || lastDown.name !== name || now - lastDown.time > doubleWindow) {
+      return false;
+    }
+    return Math.abs(where.x - lastDown.x) <= doubleReach && Math.abs(where.y - lastDown.y) <= doubleReach;
+  }
+
+  function place(event) {
+    var rect = canvas.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  }
+
+  function report(hash) {
+    window.history.replaceState(null, "", "#" + hash);
+    document.title = hash;
+  }
+
+  canvas.addEventListener("mousedown", function (event) {
+    var where = place(event);
+    var now = Date.now();
+    var hit = fileAt(where.x, where.y);
+    if (hit === null) {
+      selected = null;
+      lastDown = null;
+      return;
+    }
+    var twice = isDouble(event, hit, where, now);
+    lastDown = twice ? null : { name: hit, time: now, x: where.x, y: where.y };
+    selected = hit;
+    if (twice) {
+      opened = hit;
+      report("opened=" + hit);
+      return;
+    }
+    report("selected=" + hit);
+  });
+
+  window.addEventListener("resize", fit);
+
+  fit();
+
+  function frame() {
+    draw();
+    window.requestAnimationFrame(frame);
+  }
+
+  frame();
+})();
+</script>
+</body>
+</html>

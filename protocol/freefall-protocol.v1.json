@@ -1,0 +1,300 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/galfrevn/frx/protocol/freefall-protocol.v1.json",
+  "title": "Freefall core <-> client protocol, version 1",
+  "description": "One record is one JSON object on one line. See documentation/PROTOCOL.md.",
+  "$defs": {
+    "settings_values": {
+      "type": "object",
+      "properties": {
+        "language": {"type": "string"},
+        "activation": {"enum": ["hold", "wake", "always"]},
+        "hold_key": {"type": "string"},
+        "cloud": {"enum": ["auto", "off"]},
+        "account": {"enum": ["auto", "claude", "chatgpt", "key", "gemini", "vercel", "none"]},
+        "background": {"type": "boolean"},
+        "show_targets": {"type": "boolean"},
+        "look": {"type": "boolean"},
+        "private_apps": {"type": "array", "items": {"type": "string"}},
+        "private_sites": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["language", "activation", "hold_key", "cloud", "account"]
+    },
+    "accounts": {
+      "type": "object",
+      "properties": {
+        "claude": {"type": "boolean"},
+        "chatgpt": {"type": "boolean"},
+        "key": {"type": "boolean"}
+      },
+      "required": ["claude", "chatgpt", "key"]
+    },
+    "changes": {
+      "type": "object",
+      "properties": {
+        "language": {"type": "string"},
+        "activation": {"enum": ["hold", "wake", "always"]},
+        "hold_key": {"type": "string"},
+        "cloud": {"enum": ["auto", "off"]},
+        "account": {"enum": ["auto", "claude", "chatgpt", "key", "gemini", "vercel", "none"]},
+        "background": {"type": "boolean"},
+        "show_targets": {"type": "boolean"},
+        "look": {"type": "boolean"}
+      }
+    },
+
+    "hello": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "hello"},
+        "client": {"type": "string"},
+        "client_version": {"type": "string"}
+      },
+      "required": ["v", "type", "client", "client_version"]
+    },
+    "start": {"type": "object", "properties": {"v": {"const": 1}, "type": {"const": "start"}}, "required": ["v", "type"]},
+    "stop": {"type": "object", "properties": {"v": {"const": 1}, "type": {"const": "stop"}}, "required": ["v", "type"]},
+    "cancel": {"type": "object", "properties": {"v": {"const": 1}, "type": {"const": "cancel"}}, "required": ["v", "type"]},
+    "say": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "say"},
+        "text": {"type": "string"},
+        "lang": {"type": "string"}
+      },
+      "required": ["v", "type", "text"]
+    },
+    "settings_set": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "settings_set"},
+        "changes": {"$ref": "#/$defs/changes"}
+      },
+      "required": ["v", "type", "changes"]
+    },
+    "confirm_reply": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "confirm_reply"},
+        "id": {"type": "string"},
+        "accept": {"type": "boolean"}
+      },
+      "required": ["v", "type", "id", "accept"]
+    },
+    "permissions_check": {"type": "object", "properties": {"v": {"const": 1}, "type": {"const": "permissions_check"}}, "required": ["v", "type"]},
+    "privacy_add": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "privacy_add"},
+        "kind": {"enum": ["app", "site"]},
+        "value": {"type": "string"}
+      },
+      "required": ["v", "type", "kind", "value"]
+    },
+    "privacy_remove": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "privacy_remove"},
+        "kind": {"enum": ["app", "site"]},
+        "value": {"type": "string"}
+      },
+      "required": ["v", "type", "kind", "value"]
+    },
+    "history_clear": {"type": "object", "properties": {"v": {"const": 1}, "type": {"const": "history_clear"}}, "required": ["v", "type"]},
+    "profile_reload": {"type": "object", "properties": {"v": {"const": 1}, "type": {"const": "profile_reload"}}, "required": ["v", "type"]},
+    "quit": {"type": "object", "properties": {"v": {"const": 1}, "type": {"const": "quit"}}, "required": ["v", "type"]},
+
+    "ready": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "ready"},
+        "core_version": {"type": "string"},
+        "settings": {"$ref": "#/$defs/settings_values"},
+        "languages": {"type": "array", "items": {"type": "string"}},
+        "accounts": {"$ref": "#/$defs/accounts"}
+      },
+      "required": ["v", "type", "core_version", "settings", "languages", "accounts"]
+    },
+    "state": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "state"},
+        "value": {"enum": ["loading", "idle", "listening", "thinking", "acting", "stopped"]},
+        "private": {"type": "boolean"},
+        "background": {
+          "type": "object",
+          "properties": {"app": {"type": "string"}},
+          "required": ["app"]
+        }
+      },
+      "required": ["v", "type", "value"]
+    },
+    "transcript": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "transcript"},
+        "text": {"type": "string"},
+        "lang": {"type": "string"},
+        "final": {"type": "boolean"}
+      },
+      "required": ["v", "type", "text", "lang", "final"]
+    },
+    "action": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "action"},
+        "line": {"type": "string"},
+        "status": {"type": "string"},
+        "description": {"type": "string"},
+        "app": {"type": "string"},
+        "step": {"type": "integer", "minimum": 1},
+        "of": {"type": "integer", "minimum": 1},
+        "count": {"type": "integer", "minimum": 1}
+      },
+      "required": ["v", "type", "line", "status"]
+    },
+    "answer": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "answer"},
+        "text": {"type": "string"},
+        "lang": {"type": "string"}
+      },
+      "required": ["v", "type", "text", "lang"]
+    },
+    "confirm_request": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "confirm_request"},
+        "id": {"type": "string"},
+        "question": {"type": "string"},
+        "risk": {"enum": ["send", "delete", "pay", "credentials", "terminal", "install", "model"]},
+        "timeout_s": {"type": "number", "minimum": 0},
+        "detail": {"type": "string"}
+      },
+      "required": ["v", "type", "id", "question", "risk", "timeout_s"]
+    },
+    "confirm_closed": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "confirm_closed"},
+        "id": {"type": "string"},
+        "reason": {"enum": ["answered", "timeout", "cancelled"]}
+      },
+      "required": ["v", "type", "id", "reason"]
+    },
+    "overlay": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "overlay"},
+        "op": {"enum": ["ring", "draw", "note", "clear"]},
+        "frame": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+        "label": {"type": "string"},
+        "text": {"type": "string"},
+        "ms": {"type": "number", "minimum": 0},
+        "shape": {"type": "string"}
+      },
+      "required": ["v", "type", "op"],
+      "oneOf": [
+        {"properties": {"op": {"const": "ring"}}, "required": ["frame"]},
+        {"properties": {"op": {"const": "draw"}}, "required": ["shape", "frame"]},
+        {"properties": {"op": {"const": "note"}}, "required": ["text"]},
+        {"properties": {"op": {"const": "clear"}}}
+      ]
+    },
+    "download": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "download"},
+        "name": {"type": "string"},
+        "done": {"type": "integer", "minimum": 0},
+        "total": {"type": "integer", "minimum": 0}
+      },
+      "required": ["v", "type", "name", "done", "total"]
+    },
+    "permissions": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "permissions"},
+        "accessibility": {"enum": ["granted", "denied", "unknown"]},
+        "microphone": {"enum": ["granted", "denied", "unknown"]},
+        "screen_recording": {"enum": ["granted", "denied", "unknown"]},
+        "automation": {"enum": ["granted", "denied", "unknown"]}
+      },
+      "required": ["v", "type", "accessibility", "microphone", "screen_recording", "automation"]
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "settings"},
+        "settings": {"$ref": "#/$defs/settings_values"}
+      },
+      "required": ["v", "type", "settings"]
+    },
+    "warning": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "warning"},
+        "message": {"type": "string"}
+      },
+      "required": ["v", "type", "message"]
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "error"},
+        "message": {"type": "string"},
+        "fatal": {"type": "boolean"}
+      },
+      "required": ["v", "type", "message", "fatal"]
+    },
+    "bye": {"type": "object", "properties": {"v": {"const": 1}, "type": {"const": "bye"}}, "required": ["v", "type"]},
+    "history_cleared": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "history_cleared"},
+        "entries": {"type": "integer", "minimum": 0}
+      },
+      "required": ["v", "type", "entries"]
+    },
+    "level": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "level"},
+        "value": {"type": "number", "minimum": 0, "maximum": 1}
+      },
+      "required": ["v", "type", "value"]
+    },
+    "looked": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "looked"},
+        "app": {"type": "string"},
+        "surface": {"type": "boolean"}
+      },
+      "required": ["v", "type", "app", "surface"]
+    }
+  }
+}

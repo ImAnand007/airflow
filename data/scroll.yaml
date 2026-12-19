@@ -1,0 +1,140 @@
+# How people ask for a scroll, per language. The router (runtime/fast.py) matches a whole
+# clause against these after dropping the pack's fillers and articles, so an article inside a
+# phrase ("bajá un poco") is fine: both sides are normalized the same way.
+#
+# Every direction gets several ways of saying it, in the voseo and the infinitive the speech
+# model uses for Spanish. Single words that are also the start of a longer phrase ("bajá") are
+# valid: the router waits until nothing longer can follow, or the sentence is closed.
+es:
+  down:
+    - bajá
+    - baja
+    - bajar
+    - bajá un poco
+    - baja un poco
+    - bajá un toque
+    - bajá la página
+    - más abajo
+    - un poco más abajo
+    - para abajo
+    - andá para abajo
+    - andá más abajo
+    - andá abajo
+    - scrolleá para abajo
+    - scrollea para abajo
+    - scrolleá abajo
+    - scrollear para abajo
+    - abajo
+  up:
+    - subí
+    - subi
+    - subir
+    - subí un poco
+    - subí un toque
+    - subí la página
+    - más arriba
+    - un poco más arriba
+    - para arriba
+    - andá para arriba
+    - andá más arriba
+    - andá arriba
+    - scrolleá para arriba
+    - scrollea para arriba
+    - scrolleá arriba
+    - scrollear para arriba
+    - arriba
+  top:
+    - andá arriba de todo
+    - andá al principio
+    - andá al tope
+    - volvé arriba
+    - volvé al principio
+    - volvé al tope
+    - volver arriba
+    - volver al principio
+    - al principio
+    - principio de la página
+    - inicio de la página
+    - arriba de todo
+    - scrolleá hasta arriba
+    - scrolleá arriba de todo
+    - subí hasta arriba
+    - subí arriba de todo
+  bottom:
+    - andá abajo de todo
+    - andá al final
+    - andá al fondo
+    - bajá al final
+    - bajá hasta abajo
+    - bajá abajo de todo
+    - volvé al final
+    - volver al final
+    - ir al final
+    - scrolleá hasta abajo
+    - scrolleá abajo de todo
+    - abajo de todo
+    - al final
+    - al fondo
+    - fin de la página
+    - final de la página
+en:
+  down:
+    - scroll down
+    - scroll down a bit
+    - scroll down a little
+    - scroll a little down
+    - scroll the page down
+    - scroll downwards
+    - go down
+    - go down a bit
+    - go further down
+    - move down
+    - page down
+    - down
+    - down a bit
+    - further down
+    - a little down
+  up:
+    - scroll up
+    - scroll up a bit
+    - scroll up a little
+    - scroll the page up
+    - scroll upwards
+    - go up
+    - go up a bit
+    - go further up
+    - move up
+    - page up
+    - up
+    - up a bit
+    - further up
+  top:
+    - scroll to the top
+    - scroll to the very top
+    - scroll all the way up
+    - go to the top
+    - go back to the top
+    - back to the top
+    - jump to the top
+    - top of the page
+    - to the top
+    - the top
+    - top
+    - beginning of the page
+    - the beginning
+    - go to the beginning
+    - start of the page
+  bottom:
+    - scroll to the bottom
+    - scroll to the very bottom
+    - scroll all the way down
+    - go to the bottom
+    - down to the bottom
+    - jump to the bottom
+    - bottom of the page
+    - the bottom
+    - bottom
+    - end of the page
+    - the end
+    - go to the end
+    - at the bottom

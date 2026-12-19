@@ -1,0 +1,9 @@
+# An invented person, for tests and the benchmark: point FREEFALL_ME at this file, never at a real one.
+name: Ada Prueba
+first_name: Ada
+last_name: Prueba
+email: ada.prueba@example.com
+username: adaprueba
+phone: "+54 11 5555 0100"
+birthday: "1990-03-14"
+city: Buenos Aires

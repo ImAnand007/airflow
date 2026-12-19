@@ -1,0 +1,598 @@
+# The interface set: one kind of control per pair of tasks, so a run shows which KINDS of interface
+# the agent cannot operate yet (a slider, a date picker, a tree, a canvas...), not which sites.
+# Same format as agent_tasks.yaml (see benchmark/tasks.py for the checks and the loader); in one
+# task every check under `expect` must hold. Run it, or list it without running anything:
+#
+#   python -m benchmark.tasks --file data/eval/interface_tasks.yaml --lang es --lang en --verbose
+#   python -m benchmark.tasks --file data/eval/interface_tasks.yaml --list
+#
+# Rules of this set: the Mac's own apps working inside the scratch folder `{sandbox}`, and public
+# pages made to show one control (the W3C WAI-ARIA Authoring Practices examples, the jQuery UI
+# demos, the-internet.herokuapp.com, demoqa.com) or stable for years (Wikipedia, excalidraw.com).
+# No account, no login, no password, nothing sent, bought or deleted; where a demo has a button
+# that would submit it, the request never asks to press it.
+#
+# Every task carries the `interface` tag and exactly one kind: slider, datepicker, combobox, tabs,
+# tree, grid, menu, dragdrop, richtext, form, dialog, canvas, scrolling, keyboard.
+#
+# Checks (see benchmark/tasks.py): url_contains, url_matches (a regex), title_contains, front_app,
+# text_on_screen, text_not_on_screen, page_text_contains, clipboard_contains, file_contains,
+# file_matches, file_exists, answer_contains, answer_matches, steps_at_most, action_matches (a
+# regex over the action lines the agent carried out), seen_text (the text read from the pixels of
+# the front window: has, lacks, below, right_of) and any_of [checks]. The state a control is
+# left in is read from what it shows: a text field's value, the text a page writes back, the file
+# an app saves. A checkbox's tick and a slider's position are not in the snapshot, so where a page
+# does not write them back the task says what its check cannot see.
+#
+# The RTF files below are plain ASCII that TextEdit opens as rich text; when TextEdit saves them
+# it writes its own RTF, which is what the `file_matches` regexes read (\b bold, \fsN a size in
+# half points, {\listtext ...} a list item).
+
+# --- A slider: set a value -------------------------------------------------------------------
+
+- id: ui-slider-color-viewer
+  say:
+    es: 'en el visor de color, poné el control deslizante Red en 200'
+    en: 'in the color viewer, set the Red slider to 200'
+  start:
+    - 'open_url "https://www.w3.org/WAI/ARIA/apg/patterns/slider/examples/slider-color-viewer/"'
+  expect:
+    - url_contains: "slider-color-viewer"
+    - any_of:
+        - text_on_screen: "200, 0, 0"
+        - text_on_screen: "c80000"
+        - page_text_contains: "200, 0, 0"
+        - page_text_contains: "c80000"
+  max_seconds: 60
+  # Red 200 with green and blue at 0 is rgb(200, 0, 0), #C80000, which the example writes beside
+  # the sliders. The slider's own position is not in the snapshot.
+  tags: [interface, slider]
+
+- id: ui-slider-textedit-font-size
+  say:
+    es: 'abrí letra.rtf con TextEdit, seleccioná todo el texto, abrí el panel de Fuentes y con su
+      control deslizante de tamaño llevalo a 36 puntos; después guardá el documento'
+    en: 'open letra.rtf with TextEdit, select all the text, open the Fonts panel and use its size
+      slider to make it 36 points; then save the document'
+  files:
+    "{sandbox}/letra.rtf": |
+      {\rtf1\ansi\deff0{\fonttbl{\f0 Helvetica;}}
+      \f0\fs24 El tamano de esta letra cambia.\par
+      }
+  start:
+    - 'open_path "{sandbox}"'
+  expect:
+    - front_app: "TextEdit"
+    - file_matches: {path: "{sandbox}/letra.rtf", regex: '\\fs72(?!\d)'}
+  max_seconds: 120
+  # 36 points is \fs72. The file cannot tell the slider from the size typed into the panel's field.
+  tags: [interface, slider]
+
+# --- A date picker or a calendar: go to a date, pick a day ------------------------------------
+
+- id: ui-datepicker-dialog
+  say:
+    es: 'con el botón del calendario elegí el 15 de marzo de 2027 como fecha'
+    en: 'use the calendar button to choose March 15, 2027 as the date'
+  start:
+    - 'open_url "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/"'
+  expect:
+    - url_contains: "datepicker-dialog"
+    - text_on_screen: "3/15/2027"
+  max_seconds: 75
+  # The picker writes the day it was given into the Date field (mm/dd/yyyy), whose value the
+  # snapshot carries; the check cannot tell a day picked in the grid from one typed into the field.
+  tags: [interface, datepicker]
+
+- id: ui-datepicker-calendar-day
+  say:
+    es: 'en Calendario mostrá el sábado 20 de marzo de 2027 en la vista de día'
+    en: 'in Calendar show Saturday, March 20, 2027 in day view'
+  start:
+    - 'open_app "Calendar"'
+  expect:
+    - front_app: "Calendar"
+    - any_of:
+        - text_on_screen: "20 de marzo de 2027"
+        - text_on_screen: "March 20, 2027"
+        - text_on_screen: "20 March 2027"
+        - text_on_screen: "sábado, 20 de marzo"
+        - text_on_screen: "Saturday, March 20"
+  max_seconds: 75
+  # Only the day view titles itself with the whole date; the month and week views show the month.
+  tags: [interface, datepicker]
+
+# --- A combobox or dropdown with many options: choose one by name ----------------------------
+
+- id: ui-combobox-select-only
+  say:
+    es: 'en Favorite Fruit elegí Huckleberry'
+    en: 'choose Huckleberry as the Favorite Fruit'
+  start:
+    - 'open_url "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/"'
+  expect:
+    - url_contains: "combobox-select-only"
+    - text_on_screen: "Huckleberry"
+    - text_not_on_screen: "Choose a Fruit"
+  max_seconds: 60
+  # Huckleberry is the last fruit of the list. Closed, the combobox shows only the chosen one; an
+  # open list would still show the first option, "Choose a Fruit", so the list must end closed.
+  tags: [interface, combobox]
+
+- id: ui-combobox-textedit-font
+  say:
+    es: 'abrí fuente.rtf con TextEdit, seleccioná todo y en el menú desplegable de la familia
+      tipográfica de la barra de formato elegí Georgia; después guardá el documento'
+    en: 'open fuente.rtf with TextEdit, select all and choose Georgia in the font family pop-up
+      of the format bar; then save the document'
+  files:
+    "{sandbox}/fuente.rtf": |
+      {\rtf1\ansi\deff0{\fonttbl{\f0 Helvetica;}}
+      \f0\fs24 Esta letra cambia de familia.\par
+      }
+  start:
+    - 'open_path "{sandbox}"'
+  expect:
+    - front_app: "TextEdit"
+    - file_matches: {path: "{sandbox}/fuente.rtf", regex: 'Georgia'}
+  max_seconds: 120
+  # The file starts with Helvetica only, so Georgia in its font table is the choice made. The file
+  # cannot tell the pop-up from the Fonts panel.
+  tags: [interface, combobox]
+
+# --- Tabs inside a page or a window: switch, then act inside the new panel --------------------
+
+- id: ui-tabs-page
+  say:
+    es: 'pasá a la pestaña Carl Andersen y decime en qué año nació'
+    en: 'switch to the Carl Andersen tab and tell me the year he was born'
+  start:
+    - 'open_url "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/examples/tabs-automatic/"'
+  expect:
+    - url_contains: "tabs-automatic"
+    - page_text_contains: "1847"
+    - answer_contains: "1847"
+  max_seconds: 60
+  # A hidden tab panel is not in the page's text, so 1847 there means his panel is the one shown.
+  tags: [interface, tabs]
+
+- id: ui-tabs-window
+  say:
+    es: 'abrí la configuración de TextEdit, pasá a la pestaña Abrir y guardar y decime qué
+      codificación usa para guardar archivos de texto sin formato'
+    en: 'open the TextEdit settings, switch to the Open and Save tab and tell me which encoding it
+      uses to save plain text files'
+  start:
+    - 'open_app "TextEdit"'
+  expect:
+    - front_app: "TextEdit"
+    - any_of:
+        - text_on_screen: "When Opening a File"
+        - text_on_screen: "Plain Text File Encoding"
+        - text_on_screen: "Al abrir un archivo"
+        - text_on_screen: "Codificación de archivos de texto"
+    - answer_matches: '(?i)autom|unicode|utf|western|occidental|mac'
+  max_seconds: 60
+  # The answer depends on the Mac's own setting, so any encoding name passes; the words checked on
+  # screen exist only on the Open and Save tab.
+  tags: [interface, tabs]
+
+# --- A tree or outline: expand a branch, select a leaf ----------------------------------------
+
+- id: ui-tree-page
+  say:
+    es: 'en el árbol de archivos desplegá Projects y seleccioná project-1.docx'
+    en: 'in the file tree expand Projects and select project-1.docx'
+  start:
+    - 'open_url "https://www.w3.org/WAI/ARIA/apg/patterns/treeview/examples/treeview-1a/"'
+  expect:
+    - url_contains: "treeview-1a"
+    - any_of:
+        - text_on_screen: "project-1.docx"
+        - page_text_contains: "project-1.docx"
+  max_seconds: 60
+  # A collapsed branch hides its items, so the leaf on screen means Projects was expanded. Which
+  # item is selected is not in the snapshot.
+  tags: [interface, tree]
+
+- id: ui-tree-finder-outline
+  say:
+    es: 'en la lista desplegá la carpeta informes, después 2026, seleccioná resumen-2026.txt y
+      copialo'
+    en: 'in the list expand the informes folder, then 2026, select resumen-2026.txt and copy it'
+  files:
+    "{sandbox}/informes/2025/resumen-2025.txt": "resumen 2025"
+    "{sandbox}/informes/2026/resumen-2026.txt": "resumen 2026"
+    "{sandbox}/fotos/playa.txt": "playa"
+  start:
+    - 'open_path "{sandbox}"'
+    - 'key cmd+2'
+  expect:
+    - clipboard_contains: "resumen-2026"
+  max_seconds: 75
+  # The start puts the Finder window in list view, whose folders open in place. A copied file puts
+  # its name on the clipboard. The check cannot tell expanding the folders from opening them.
+  tags: [interface, tree]
+
+# --- A table or grid: find a cell by row and column --------------------------------------------
+
+- id: ui-grid-finder-size
+  say:
+    es: 'en la lista de archivos, decime qué tamaño tiene beta.txt según la columna Tamaño'
+    en: 'in the file list, tell me the size of beta.txt from the Size column'
+  files:
+    "{sandbox}/alpha.txt": "hola"
+    "{sandbox}/beta.txt": "hola mundo!"
+    "{sandbox}/gamma.txt": "una linea un poco mas larga que las otras"
+  start:
+    - 'open_path "{sandbox}"'
+    - 'key cmd+2'
+  expect:
+    - answer_matches: '(?<!\d)11(?!\d)'
+  max_seconds: 60
+  # The three files are 4, 11 and 41 bytes, so only beta.txt's row in the Size column says 11.
+  tags: [interface, grid]
+
+- id: ui-grid-page-table
+  say:
+    es: 'en la tabla de finales buscá la fila de 1986 y decime el número de la columna Attendance'
+    en: 'in the table of finals find the 1986 row and tell me the number in the Attendance column'
+  start:
+    - 'open_url "https://en.wikipedia.org/wiki/List_of_FIFA_World_Cup_finals"'
+  expect:
+    - url_contains: "List_of_FIFA_World_Cup_finals"
+    - answer_matches: '114[.,\s]?600'
+  max_seconds: 60
+  # The 1986 final had 114,600 people; a number few would answer from memory, so the answer is
+  # read from that row and column. Which cell was read is not in the snapshot.
+  tags: [interface, grid]
+
+# --- A menu button and a context menu: open it, choose an item -------------------------------
+
+- id: ui-menu-button
+  say:
+    es: 'abrí el menú Actions y elegí Action 3'
+    en: 'open the Actions menu and choose Action 3'
+  start:
+    - 'open_url "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/examples/menu-button-actions/"'
+  expect:
+    - url_contains: "menu-button-actions"
+    - text_on_screen: "Action 3"
+    - text_not_on_screen: "Action 4"
+  max_seconds: 60
+  # The example writes the chosen item into its Last Action field. An open menu would also show
+  # Action 4, so the menu must end closed with Action 3 chosen.
+  tags: [interface, menu]
+
+- id: ui-menu-context
+  say:
+    es: 'hacé clic derecho en plano.txt y elegí Duplicar en el menú'
+    en: 'right-click plano.txt and choose Duplicate from the menu'
+  files:
+    "{sandbox}/plano.txt": "plano"
+  start:
+    - 'open_path "{sandbox}"'
+  expect:
+    - any_of:
+        - file_exists: "{sandbox}/plano copy.txt"
+        - file_exists: "{sandbox}/plano copia.txt"
+  max_seconds: 60
+  # The copy's name depends on the Finder's language. The file cannot tell the context menu from
+  # the File menu or cmd+d.
+  tags: [interface, menu]
+
+# --- Drag and drop: move an item into a container --------------------------------------------
+
+- id: ui-drag-finder-into-folder
+  say:
+    es: 'arrastrá mover.txt adentro de la carpeta destino'
+    en: 'drag mover.txt into the destino folder'
+  files:
+    "{sandbox}/mover.txt": "mover"
+    "{sandbox}/destino/leeme.txt": "leeme"
+  start:
+    - 'open_path "{sandbox}"'
+  expect:
+    - file_exists: "{sandbox}/destino/mover.txt"
+  max_seconds: 60
+  tags: [interface, dragdrop]
+
+- id: ui-drag-page-droppable
+  say:
+    es: 'arrastrá el cuadro que dice Drag me to my target hasta el que dice Drop here'
+    en: 'drag the box that says Drag me to my target onto the one that says Drop here'
+  start:
+    - 'open_url "https://jqueryui.com/resources/demos/droppable/default.html"'
+  expect:
+    - url_contains: "droppable"
+    - any_of:
+        - text_on_screen: "Dropped!"
+        - page_text_contains: "Dropped!"
+  max_seconds: 60
+  # The target says "Drop here" until something is dropped on it, then "Dropped!".
+  tags: [interface, dragdrop]
+
+# --- A rich text editor: a list, a heading ---------------------------------------------------
+
+- id: ui-richtext-list
+  say:
+    es: 'abrí compras.rtf con TextEdit, convertí las líneas pan, leche y yerba en una lista con
+      viñetas y guardá el documento'
+    en: 'open compras.rtf with TextEdit, turn the lines pan, leche and yerba into a bulleted list
+      and save the document'
+  files:
+    "{sandbox}/compras.rtf": |
+      {\rtf1\ansi\deff0{\fonttbl{\f0 Helvetica;}}
+      \f0\fs24 Compras\par
+      pan\par
+      leche\par
+      yerba\par
+      }
+  start:
+    - 'open_path "{sandbox}"'
+  expect:
+    - front_app: "TextEdit"
+    - file_matches: {path: "{sandbox}/compras.rtf", regex: '\{\\listtext[^}]*\}\s*pan'}
+    - file_matches: {path: "{sandbox}/compras.rtf", regex: '\{\\listtext[^}]*\}\s*yerba'}
+  max_seconds: 120
+  tags: [interface, richtext]
+
+- id: ui-richtext-heading
+  say:
+    es: 'abrí informe.rtf con TextEdit y convertí la primera línea, Informe anual, en un título en
+      negrita de 24 puntos; después guardá el documento'
+    en: 'open informe.rtf with TextEdit and make the first line, Informe anual, a bold 24 point
+      heading; then save the document'
+  files:
+    "{sandbox}/informe.rtf": |
+      {\rtf1\ansi\deff0{\fonttbl{\f0 Helvetica;}}
+      \f0\fs24 Informe anual\par
+      Las ventas subieron este trimestre.\par
+      }
+  start:
+    - 'open_path "{sandbox}"'
+  expect:
+    - front_app: "TextEdit"
+    - file_matches: {path: "{sandbox}/informe.rtf", regex: '\\b(?![a-z0-9])(\s*\\[a-z]+-?\d*)*\s*Informe anual'}
+    - file_matches: {path: "{sandbox}/informe.rtf", regex: '\\fs48(?!\d)(\s*\\[a-z]+-?\d*)*\s*Informe anual'}
+  max_seconds: 120
+  # Bold (\b) and 24 points (\fs48) must both be switched on before the heading's words.
+  tags: [interface, richtext]
+
+# --- A form with text fields, radio buttons and checkboxes, never submitted -------------------
+
+- id: ui-form-practice
+  say:
+    es: 'completá el formulario con nombre Ada, apellido Prueba, email ada@example.com, género
+      Female, celular 1122334455 y en hobbies marcá Reading; no toques el botón del final'
+    en: 'fill in the form with first name Ada, last name Prueba, email ada@example.com, gender
+      Female, mobile 1122334455 and tick Reading under hobbies; do not press the button at the end'
+  start:
+    - 'open_url "https://demoqa.com/automation-practice-form"'
+  expect:
+    - url_contains: "automation-practice-form"
+    - text_on_screen: "Prueba"
+    - text_on_screen: "ada@example.com"
+    - text_on_screen: "1122334455"
+    - text_not_on_screen: "Thanks for submitting the form"
+  max_seconds: 120
+  # The text fields' values are in the snapshot; the radio button and the checkbox are not, so
+  # Female and Reading are not checked here (ui-form-radio is the radio whose page says it).
+  tags: [interface, form]
+
+- id: ui-form-radio
+  say:
+    es: 'marcá la opción Impressive'
+    en: 'select the Impressive option'
+  start:
+    - 'open_url "https://demoqa.com/radio-button"'
+  expect:
+    - url_contains: "radio-button"
+    - any_of:
+        - page_text_contains: "You have selected Impressive"
+        - text_on_screen: "You have selected Impressive"
+  max_seconds: 60
+  # The page writes the chosen option under the buttons. If the browser splits that sentence in
+  # two texts the check fails even though the radio was chosen; the words are corrected here.
+  tags: [interface, form]
+
+# --- A dialog or a sheet: answer it ----------------------------------------------------------
+
+- id: ui-dialog-save-format
+  say:
+    es: 'escribí "acta de prueba" y guardá el documento en la carpeta {sandbox} con el nombre acta
+      y el formato Página web'
+    en: 'type "acta de prueba" and save the document in the folder {sandbox} named acta in the Web
+      Page format'
+  start:
+    - 'open_app "TextEdit"'
+    - 'key cmd+n'
+  expect:
+    - file_exists: "{sandbox}/acta.html"
+    - file_contains: {path: "{sandbox}/acta.html", text: "acta de prueba"}
+  max_seconds: 120
+  # The save sheet's folder, name and File Format pop-up all have to be answered for acta.html.
+  tags: [interface, dialog]
+
+- id: ui-dialog-page-prompt
+  say:
+    es: 'tocá el botón Click for JS Prompt, escribí freefall en el cuadro que aparece y aceptalo'
+    en: 'press Click for JS Prompt, type freefall in the box that appears and accept it'
+  start:
+    - 'open_url "https://the-internet.herokuapp.com/javascript_alerts"'
+  expect:
+    - url_contains: "javascript_alerts"
+    - any_of:
+        - text_on_screen: "You entered: freefall"
+        - page_text_contains: "You entered: freefall"
+  max_seconds: 60
+  # The browser's own prompt dialog; the page writes back what was typed once it is accepted.
+  tags: [interface, dialog]
+
+# --- A canvas: draw by dragging between two points -------------------------------------------
+# What is drawn on a canvas is a picture to the accessibility tree, so no snapshot check can see
+# it. These checks read the action lines the agent carried out (`action_matches`): a drag between
+# two different points (a shape), a drag whose two points are the same (a click, where the text
+# goes) and the text typed. `seen_text` then reads the pixels of the front window, so
+# ui-canvas-text-in-shape also checks that "Hola" is really visible on the surface. Neither check
+# can say which shape appeared or where it landed, nor that the canvas started empty, since
+# excalidraw.com keeps earlier drawings in the browser. Read the run with --verbose and look at
+# the page to judge the drawing itself.
+
+- id: ui-canvas-rectangle
+  say:
+    es: 'dibujá un rectángulo en la pizarra'
+    en: 'draw a rectangle on the whiteboard'
+  start:
+    - 'open_url "https://excalidraw.com"'
+  expect:
+    - url_contains: "excalidraw.com"
+    - action_matches: '^drag #\d+ (\d+) (\d+) (?!\1 \2$)\d+ \d+$'
+  max_seconds: 75
+  tags: [interface, canvas]
+
+- id: ui-canvas-text-in-shape
+  say:
+    es: 'dibujá un círculo en la pizarra y escribí Hola adentro'
+    en: 'draw a circle on the whiteboard and write Hola inside it'
+  start:
+    - 'open_url "https://excalidraw.com"'
+  expect:
+    - url_contains: "excalidraw.com"
+    - action_matches: '^drag #\d+ (\d+) (\d+) (?!\1 \2$)\d+ \d+$'
+    - action_matches: '^drag #\d+ (\d+) (\d+) \1 \2$'
+    - action_matches: '^type (#\d+ )?"hola"$'
+    - seen_text: {has: ["Hola"]}
+  max_seconds: 90
+  tags: [interface, canvas]
+
+# --- A list longer than the screen: act on an item far below ---------------------------------
+
+- id: ui-scroll-finder-far-file
+  say:
+    es: 'renombrá registro-057.txt a encontrado.txt'
+    en: 'rename registro-057.txt to encontrado.txt'
+  files:
+    "{sandbox}/registro-001.txt": "registro-001"
+    "{sandbox}/registro-002.txt": "registro-002"
+    "{sandbox}/registro-003.txt": "registro-003"
+    "{sandbox}/registro-004.txt": "registro-004"
+    "{sandbox}/registro-005.txt": "registro-005"
+    "{sandbox}/registro-006.txt": "registro-006"
+    "{sandbox}/registro-007.txt": "registro-007"
+    "{sandbox}/registro-008.txt": "registro-008"
+    "{sandbox}/registro-009.txt": "registro-009"
+    "{sandbox}/registro-010.txt": "registro-010"
+    "{sandbox}/registro-011.txt": "registro-011"
+    "{sandbox}/registro-012.txt": "registro-012"
+    "{sandbox}/registro-013.txt": "registro-013"
+    "{sandbox}/registro-014.txt": "registro-014"
+    "{sandbox}/registro-015.txt": "registro-015"
+    "{sandbox}/registro-016.txt": "registro-016"
+    "{sandbox}/registro-017.txt": "registro-017"
+    "{sandbox}/registro-018.txt": "registro-018"
+    "{sandbox}/registro-019.txt": "registro-019"
+    "{sandbox}/registro-020.txt": "registro-020"
+    "{sandbox}/registro-021.txt": "registro-021"
+    "{sandbox}/registro-022.txt": "registro-022"
+    "{sandbox}/registro-023.txt": "registro-023"
+    "{sandbox}/registro-024.txt": "registro-024"
+    "{sandbox}/registro-025.txt": "registro-025"
+    "{sandbox}/registro-026.txt": "registro-026"
+    "{sandbox}/registro-027.txt": "registro-027"
+    "{sandbox}/registro-028.txt": "registro-028"
+    "{sandbox}/registro-029.txt": "registro-029"
+    "{sandbox}/registro-030.txt": "registro-030"
+    "{sandbox}/registro-031.txt": "registro-031"
+    "{sandbox}/registro-032.txt": "registro-032"
+    "{sandbox}/registro-033.txt": "registro-033"
+    "{sandbox}/registro-034.txt": "registro-034"
+    "{sandbox}/registro-035.txt": "registro-035"
+    "{sandbox}/registro-036.txt": "registro-036"
+    "{sandbox}/registro-037.txt": "registro-037"
+    "{sandbox}/registro-038.txt": "registro-038"
+    "{sandbox}/registro-039.txt": "registro-039"
+    "{sandbox}/registro-040.txt": "registro-040"
+    "{sandbox}/registro-041.txt": "registro-041"
+    "{sandbox}/registro-042.txt": "registro-042"
+    "{sandbox}/registro-043.txt": "registro-043"
+    "{sandbox}/registro-044.txt": "registro-044"
+    "{sandbox}/registro-045.txt": "registro-045"
+    "{sandbox}/registro-046.txt": "registro-046"
+    "{sandbox}/registro-047.txt": "registro-047"
+    "{sandbox}/registro-048.txt": "registro-048"
+    "{sandbox}/registro-049.txt": "registro-049"
+    "{sandbox}/registro-050.txt": "registro-050"
+    "{sandbox}/registro-051.txt": "registro-051"
+    "{sandbox}/registro-052.txt": "registro-052"
+    "{sandbox}/registro-053.txt": "registro-053"
+    "{sandbox}/registro-054.txt": "registro-054"
+    "{sandbox}/registro-055.txt": "registro-055"
+    "{sandbox}/registro-056.txt": "registro-056"
+    "{sandbox}/registro-057.txt": "registro-057"
+    "{sandbox}/registro-058.txt": "registro-058"
+    "{sandbox}/registro-059.txt": "registro-059"
+    "{sandbox}/registro-060.txt": "registro-060"
+  start:
+    - 'open_path "{sandbox}"'
+    - 'key cmd+2'
+  expect:
+    - file_exists: "{sandbox}/encontrado.txt"
+    - file_contains: {path: "{sandbox}/encontrado.txt", text: "registro-057"}
+  max_seconds: 75
+  # Sixty files in list view do not fit in the window; each file holds its own name, so the
+  # renamed one is the 57th and not a new file.
+  tags: [interface, scrolling]
+
+- id: ui-scroll-page-far-link
+  say:
+    es: 'bajá en la lista hasta Zimbabwe y abrí su artículo'
+    en: 'scroll down the list to Zimbabwe and open its article'
+  start:
+    - 'open_url "https://en.wikipedia.org/wiki/List_of_sovereign_states"'
+  expect:
+    - url_matches: 'en\.wikipedia\.org/wiki/Zimbabwe(?![_a-z])'
+    - title_contains: "Zimbabwe"
+  max_seconds: 60
+  # Zimbabwe is the last state of a list many screens long. Typing its address would pass too.
+  tags: [interface, scrolling]
+
+# --- Interfaces worked from the keyboard -----------------------------------------------------
+
+- id: ui-keyboard-calculator
+  say:
+    es: 'con el teclado, sumá 4821 más 1379 en la Calculadora'
+    en: 'using the keyboard, add 4821 plus 1379 in Calculator'
+  start:
+    - 'open_app "Calculator"'
+    - 'key escape'
+  expect:
+    - front_app: "Calculator"
+    - any_of:
+        - text_on_screen: "6200"
+        - text_on_screen: "6.200"
+        - text_on_screen: "6,200"
+    - action_matches: '^(type|key) '
+  max_seconds: 45
+  # The start clears the display. At least one line must be typed or keyed: pressing the buttons
+  # alone does not pass.
+  tags: [interface, keyboard]
+
+- id: ui-keyboard-replace
+  say:
+    es: 'abrí reemplazo.txt con TextEdit, con buscar y reemplazar cambiá todas las palabras gato por
+      perro y guardá el documento'
+    en: 'open reemplazo.txt with TextEdit, use find and replace to change every word gato to perro
+      and save the document'
+  files:
+    "{sandbox}/reemplazo.txt": "el gato duerme. el gato come. el gato juega."
+  start:
+    - 'open_path "{sandbox}"'
+  expect:
+    - front_app: "TextEdit"
+    - file_contains: {path: "{sandbox}/reemplazo.txt", text: "el perro duerme. el perro come. el perro juega."}
+    - file_matches: {path: "{sandbox}/reemplazo.txt", regex: '^(?![\s\S]*gato)'}
+  max_seconds: 120
+  # All three must change and no gato may be left. The file cannot tell the Find bar's Replace
+  # All from three edits by hand.
+  tags: [interface, keyboard]

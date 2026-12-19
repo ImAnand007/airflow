@@ -1,0 +1,31 @@
+# Which saved screens the selector never trains on. Everything else is training data.
+#
+# The first split kept whole apps out (Calculator, Clock): the model had never seen a keypad
+# and that is where it failed most (29-38% wrong, against 5-11% on unseen web pages). Now one
+# screen of each of those apps trains and a sibling screen tests, which is what a user meets:
+# an app the model knows, in a state it has not seen. A model trained before this file existed
+# never saw any of these eight either, so old and new models can be compared on them.
+heldout:
+  - calculator-scientific
+  - clock-world
+  - reminders
+  - weather
+  - web-airbnb
+  - web-espn
+  - web-nytimes
+  - web-tripadvisor
+  # Whole programs and sites the model never trains on, in any of their states: the test of
+  # "an app it has never seen". Captured by training/capture_apps.py.
+  - "app-stocks*"
+  - "app-podcasts*"
+  - "app-dictionary*"
+  - "app-font-book*"
+  - "app-disk-utility*"
+  - "app-chess*"
+  - "app-zed*"
+  - "site-figma*"
+  - "site-notion*"
+  - "site-pinterest*"
+  - "site-instagram*"
+  - "site-walmart*"
+  - "site-linkedin*"

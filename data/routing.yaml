@@ -1,0 +1,55 @@
+en:
+  game: >-
+    (?:please )?play (?:2048|(?:a (?:full )?game of )?chess(?: as (?:black|white))?)(?: to the
+    end)?(?: please)?
+  press: [click, "click on", press, tap, "tap on"]
+  button: [button]
+  close: [x, cross, close, "close dialog", "close popup", "close modal", "close window"]
+  close_labels: [close, "close dialog", "close popup", "close modal", "close window", x, ×, ✕]
+  play: [play]
+  play_labels: [play]
+  same: [same, "same button", "it again", "that again"]
+  fullscreen: ["go full screen", "go fullscreen", "make fullscreen", "enter full screen"]
+es:
+  game: >-
+    (?:che )?(?:juga|jugar|juega) (?:al? )?(?:2048|(?:una partida de )?ajedrez(?: con
+    (?:negras|blancas))?)(?: hasta el final)?(?: por favor)?
+  press:
+    - tocá
+    - tocar
+    - apretá
+    - apretar
+    - aprieta
+    - presioná
+    - presionar
+    - pulsá
+    - pulsar
+    - cliqueá
+    - clickeá
+    - clic
+    - hacé clic
+    - hacer clic
+    - hacé clic en
+    - hacer clic en
+    - hacé click
+    - hacer click
+    - hacé click en
+    - hacer click en
+  button: [botón]
+  close:
+    - x
+    - equis
+    - cruz
+    - cerrar
+    - cerrá ventanita
+    - cerrar ventanita
+    - cierra ventanita
+    - cerrá diálogo
+    - cerrar diálogo
+    - cerrá ventana emergente
+    - cerrar ventana emergente
+  close_labels: [cerrar, "cerrar diálogo", "cerrar ventana", "cerrar ventana emergente", x, ×, ✕]
+  play: [play, jugar, "dale play"]
+  play_labels: [jugar, reproducir]
+  same: [mismo, "mismo botón", "otra vez ese", "otra vez ese botón"]
+  fullscreen: ["poné pantalla completa", "poner pantalla completa", "pon pantalla completa"]

@@ -1,0 +1,19 @@
+# The subscription planners and the model each is pinned to. We chose them by measurement on this
+# Mac (17 Dec 2026) over one saved request of about 5,000 tokens whose right answer is a 12 line
+# plan; the user only chooses the account, never the model.
+claude:
+  binary: claude
+  model: sonnet      # low effort: first line 2.5 to 2.9 s (median of 9 runs), a full correct plan
+                     # every time. haiku was slower (median 3.9 s) and stopped the plan early in
+                     # 3 of 10 runs.
+  effort: low
+  timeout_s: 40
+chatgpt:
+  binary: codex
+  model: gpt-reserve  # the fastest model codex offers: first line 4.7 to 12.8 s over 4 runs at low
+                      # effort (median 5.6 s); the first four lines are correct, then it stops at
+                      # `key cmd+s`, so the save path is finished in the next turn. The default
+                      # model ran a shell command instead of answering, and the luna models were
+                      # slower or empty.
+  effort: low
+  timeout_s: 60

@@ -1,0 +1,1281 @@
+# Catalogue of sites that people name by voice.
+#
+# Each entry is a site the agent can open when the user names it ("abrí Mercado Libre",
+# "andá a YouTube"). The runtime decides with this data, not with a model: `names` are the
+# forms people say and that a speech recogniser writes (lowercase, without accents), `url`
+# is the home page, and `search` is the site's results template when it is known and has
+# been verified to respond.
+#
+# `private: true` marks sites whose content is the person's (banks, government, mail,
+# messaging): what is on those pages is never sent to the cloud model.
+#
+# `search_style` says how {q} is encoded: "plus" (spaces become +, the default), "dashes"
+# (spaces become -) or "percent" (they become %20).
+#
+# `player_keys` are the page player's own shortcuts (play, mute, fullscreen and so on), pressed
+# by rule with no model when that site is in front. `people` is the address of its search for
+# people or accounts, and `handle` the address of an account when its name is known.
+#
+# Names do not repeat between sites: each string belongs to a single site.
+# Every string is quoted.
+
+# --- Shopping ----------------------------------------------------------------------------
+- id: "mercadolibre"
+  url: "https://www.mercadolibre.com.ar"
+  names: {es: ["mercado libre", "mercadolibre", "ml"], en: ["mercado libre", "mercadolibre"]}
+  search: "https://listado.mercadolibre.com.ar/{q}"
+  search_style: "dashes"
+  sort:                       # the same results in another order, by their address (checked 17 Dec 2026)
+    low: {append: "_OrderId_PRICE_NoIndex_True"}
+    high: {append: "_OrderId_PRICE*DESC_NoIndex_True"}
+
+- id: "amazon"
+  url: "https://www.amazon.com"
+  names: {es: ["amazon", "amazón"], en: ["amazon"]}
+  search: "https://www.amazon.com/s?k={q}"
+  search_style: "plus"
+  sort:
+    low: {param: "s=price-asc-rank"}
+    high: {param: "s=price-desc-rank"}
+
+- id: "ebay"
+  url: "https://www.ebay.com"
+  names: {es: ["ebay", "e bay"], en: ["ebay", "e bay"]}
+  search: "https://www.ebay.com/sch/i.html?_nkw={q}"
+  search_style: "plus"
+  sort:
+    low: {param: "_sop=15"}
+    high: {param: "_sop=16"}
+
+- id: "tiendamia"
+  url: "https://www.tiendamia.com"
+  names: {es: ["tiendamia", "tienda mia"], en: ["tiendamia", "tienda mia"]}
+  search: "https://tiendamia.com/ar/search?q={q}"
+  search_style: "plus"
+
+- id: "aliexpress"
+  url: "https://www.aliexpress.com"
+  names: {es: ["aliexpress", "ali express"], en: ["aliexpress", "ali express"]}
+  search: "https://www.aliexpress.com/wholesale?SearchText={q}"
+  search_style: "plus"
+
+- id: "temu"
+  url: "https://www.temu.com"
+  names: {es: ["temu"], en: ["temu"]}
+  search: "https://www.temu.com/search_result.html?search_key={q}"
+  search_style: "plus"
+
+- id: "shein"
+  url: "https://www.shein.com"
+  names: {es: ["shein", "she in"], en: ["shein", "she in"]}
+  search: "https://www.shein.com/pdsearch/{q}/"
+  search_style: "dashes"
+
+- id: "falabella"
+  url: "https://www.falabella.com"
+  names: {es: ["falabella"], en: ["falabella"]}
+  search: "https://www.falabella.com/falabella-cl/search?Ntt={q}"
+  search_style: "plus"
+
+- id: "liverpool"
+  url: "https://www.liverpool.com.mx"
+  names: {es: ["liverpool"], en: ["liverpool"]}
+  search: "https://www.liverpool.com.mx/tienda?s={q}"
+  search_style: "plus"
+
+- id: "walmart"
+  url: "https://www.walmart.com"
+  names: {es: ["walmart", "wal mart"], en: ["walmart", "wal mart"]}
+  search: "https://www.walmart.com/search?q={q}"
+  search_style: "plus"
+
+- id: "zara"
+  url: "https://www.zara.com"
+  names: {es: ["zara"], en: ["zara"]}
+  search: "https://www.zara.com/us/en/search?searchTerm={q}"
+  search_style: "plus"
+
+- id: "elcorteingles"
+  url: "https://www.elcorteingles.es"
+  names: {es: ["el corte ingles", "el corte inglés", "corte ingles"], en: ["el corte ingles"]}
+
+- id: "olx"
+  url: "https://www.olx.com.ar"
+  names: {es: ["olx"], en: ["olx"]}
+
+- id: "rappi"
+  url: "https://www.rappi.com.ar"
+  names: {es: ["rappi"], en: ["rappi"]}
+  search: "https://www.rappi.com.ar/search?query={q}"
+  search_style: "plus"
+
+- id: "pedidosya"
+  url: "https://www.pedidosya.com.ar"
+  names: {es: ["pedidos ya", "pedidosya"], en: ["pedidos ya", "pedidosya"]}
+
+# --- Video and music --------------------------------------------------------------------
+- id: "youtube"
+  url: "https://www.youtube.com"
+  names: {es: ["youtube", "you tube", "yt", "yutub", "yutube", "iutub", "llutub", "yutú", "yutuv"], en: ["youtube", "you tube"]}
+  search: "https://www.youtube.com/results?search_query={q}"
+  search_style: "plus"
+  result_path: "/watch"        # what a result is here: a video, not a channel card or a playlist chip
+  # The page's own player shortcuts (documented by YouTube). Pressed by rule, with no model.
+  # The names the player's buttons have in each state, in the interface's language: "pause" on a
+  # paused video does nothing instead of starting it. The Spanish ones were read live in Chrome on
+  # 17 Dec 2026; the English ones are the ones YouTube's English interface shows.
+  player_states:
+    playing: ["Pause (k)", "Pausa (k)", "Pausar (k)"]
+    paused: ["Play (k)", "Botón de reproducción (k)", "Reproducir (k)"]
+    muted: ["Unmute (m)", "Activar sonido (m)"]
+    unmuted: ["Mute (m)", "Silenciar (m)"]
+    fullscreen: ["Exit full screen (f)", "Salir del modo de pantalla completa (f)", "Salir de pantalla completa (f)"]
+    windowed: ["Full screen (f)", "Pantalla completa (f)"]
+  player_keys:
+    play: "k"
+    mute: "m"
+    fullscreen: "f"
+    forward: "l"
+    backward: "j"
+    next: "shift+n"
+    captions: "c"
+    restart: "0"
+    faster: "shift+."
+    slower: "shift+,"
+    theater: "t"
+  # Channels, not videos: the search is filtered to channels.
+  people: "https://www.youtube.com/results?search_query={q}&sp=EgIQAg%253D%253D"
+  handle: "https://www.youtube.com/@{q}"
+
+- id: "netflix"
+  url: "https://www.netflix.com"
+  names: {es: ["netflix", "netflis"], en: ["netflix"]}
+  search: "https://www.netflix.com/search?q={q}"
+  search_style: "plus"
+  player_keys: {play: "space"}    # only the key that is documented and sure
+
+- id: "twitch"
+  url: "https://www.twitch.tv"
+  names: {es: ["twitch", "tuich", "tuitch"], en: ["twitch"]}
+  search: "https://www.twitch.tv/search?term={q}"
+  search_style: "plus"
+  player_keys: {play: "space"}    # only the key that is documented and sure
+
+- id: "spotify"
+  url: "https://open.spotify.com"
+  names: {es: ["spotify", "spoti", "espotifai", "spotifai", "espotify", "espotifi"], en: ["spotify"]}
+  search: "https://open.spotify.com/search/{q}"
+  search_style: "dashes"
+
+- id: "disneyplus"
+  url: "https://www.disneyplus.com"
+  names: {es: ["disney plus", "disney+"], en: ["disney plus", "disney+"]}
+
+- id: "max"
+  url: "https://www.max.com"
+  names: {es: ["max", "hbo max"], en: ["max", "hbo max"]}
+
+- id: "primevideo"
+  url: "https://www.primevideo.com"
+  names: {es: ["prime video", "amazon prime video"], en: ["prime video", "amazon prime video"]}
+  search: "https://www.primevideo.com/search?phrase={q}"
+  search_style: "plus"
+
+- id: "hulu"
+  url: "https://www.hulu.com"
+  names: {es: ["hulu"], en: ["hulu"]}
+  search: "https://www.hulu.com/search?q={q}"
+  search_style: "plus"
+
+- id: "crunchyroll"
+  url: "https://www.crunchyroll.com"
+  names: {es: ["crunchyroll"], en: ["crunchyroll"]}
+
+- id: "vimeo"
+  url: "https://vimeo.com"
+  names: {es: ["vimeo"], en: ["vimeo"]}
+
+- id: "deezer"
+  url: "https://www.deezer.com"
+  names: {es: ["deezer"], en: ["deezer"]}
+  search: "https://www.deezer.com/search/{q}"
+  search_style: "dashes"
+
+- id: "soundcloud"
+  url: "https://soundcloud.com"
+  names: {es: ["soundcloud", "sound cloud"], en: ["soundcloud", "sound cloud"]}
+  search: "https://soundcloud.com/search?q={q}"
+  search_style: "plus"
+
+- id: "applemusic"
+  url: "https://music.apple.com"
+  names: {es: ["apple music"], en: ["apple music"]}
+  search: "https://music.apple.com/us/search?term={q}"
+  search_style: "plus"
+
+- id: "appletv"
+  url: "https://tv.apple.com"
+  names: {es: ["apple tv"], en: ["apple tv"]}
+  search: "https://tv.apple.com/search?term={q}"
+  search_style: "plus"
+
+- id: "paramountplus"
+  url: "https://www.paramountplus.com"
+  names: {es: ["paramount plus", "paramount+"], en: ["paramount plus", "paramount+"]}
+  search: "https://www.paramountplus.com/search/{q}/"
+  search_style: "dashes"
+
+- id: "starplus"
+  url: "https://www.starplus.com"
+  names: {es: ["star plus", "star+"], en: ["star plus", "star+"]}
+  search: "https://www.starplus.com/es-419/search?q={q}"
+  search_style: "plus"
+
+- id: "dailymotion"
+  url: "https://www.dailymotion.com"
+  names: {es: ["dailymotion", "daily motion"], en: ["dailymotion", "daily motion"]}
+  search: "https://www.dailymotion.com/search/{q}"
+  search_style: "dashes"
+
+- id: "bandcamp"
+  url: "https://bandcamp.com"
+  names: {es: ["bandcamp"], en: ["bandcamp"]}
+  search: "https://bandcamp.com/search?q={q}"
+  search_style: "plus"
+
+- id: "tidal"
+  url: "https://tidal.com"
+  names: {es: ["tidal"], en: ["tidal"]}
+
+- id: "youtubemusic"
+  url: "https://music.youtube.com"
+  names: {es: ["youtube music"], en: ["youtube music"]}
+  search: "https://music.youtube.com/search?q={q}"
+  search_style: "plus"
+
+- id: "kick"
+  url: "https://kick.com"
+  names: {es: ["kick"], en: ["kick"]}
+  search: "https://kick.com/search?q={q}"
+  search_style: "plus"
+
+- id: "rumble"
+  url: "https://rumble.com"
+  names: {es: ["rumble"], en: ["rumble"]}
+  search: "https://rumble.com/search/video?q={q}"
+  search_style: "plus"
+
+- id: "tubi"
+  url: "https://tubitv.com"
+  names: {es: ["tubi"], en: ["tubi"]}
+  search: "https://tubitv.com/search/{q}"
+  search_style: "dashes"
+
+- id: "peacock"
+  url: "https://www.peacocktv.com"
+  names: {es: ["peacock"], en: ["peacock"]}
+  search: "https://www.peacocktv.com/search?q={q}"
+  search_style: "plus"
+
+- id: "pluto"
+  url: "https://pluto.tv"
+  names: {es: ["pluto tv"], en: ["pluto tv"]}
+  search: "https://pluto.tv/en/search?q={q}"
+  search_style: "plus"
+
+- id: "lastfm"
+  url: "https://www.last.fm"
+  names: {es: ["last fm", "lastfm"], en: ["last fm", "lastfm"]}
+  search: "https://www.last.fm/search?q={q}"
+  search_style: "plus"
+
+- id: "iheart"
+  url: "https://www.iheart.com"
+  names: {es: ["iheart", "iheartradio"], en: ["iheart", "iheartradio"]}
+  search: "https://www.iheart.com/search/?q={q}"
+  search_style: "plus"
+
+# --- Social networks --------------------------------------------------------------------
+- id: "x"
+  url: "https://x.com"
+  names: {es: ["x", "twitter", "tuiter", "tuíter"], en: ["x", "twitter"]}
+  search: "https://x.com/search?q={q}"
+  search_style: "plus"
+  people: "https://x.com/search?q={q}&f=user"
+  handle: "https://x.com/{q}"
+
+- id: "instagram"
+  url: "https://www.instagram.com"
+  names: {es: ["instagram", "insta", "ig", "instagran", "instagrám"], en: ["instagram", "insta", "ig"]}
+  handle: "https://www.instagram.com/{q}/"
+
+- id: "facebook"
+  url: "https://www.facebook.com"
+  names: {es: ["facebook", "face", "fb", "feisbuk", "feisbuc", "feisbuk", "fasebuk"], en: ["facebook", "fb"]}
+
+- id: "linkedin"
+  url: "https://www.linkedin.com"
+  names: {es: ["linkedin", "linked in", "linkedín", "linquedin", "linkedín", "link in"], en: ["linkedin", "linked in"]}
+  search: "https://www.linkedin.com/search/results/all/?keywords={q}"
+  search_style: "plus"
+  people: "https://www.linkedin.com/search/results/people/?keywords={q}"
+
+- id: "reddit"
+  url: "https://www.reddit.com"
+  names: {es: ["reddit", "red it", "redit", "rédit"], en: ["reddit"]}
+  search: "https://www.reddit.com/search/?q={q}"
+  search_style: "plus"
+  people: "https://www.reddit.com/search/?q={q}&type=people"
+  handle: "https://www.reddit.com/user/{q}"
+
+- id: "tiktok"
+  url: "https://www.tiktok.com"
+  names: {es: ["tiktok", "tik tok"], en: ["tiktok", "tik tok"]}
+  search: "https://www.tiktok.com/search?q={q}"
+  search_style: "plus"
+  handle: "https://www.tiktok.com/@{q}"
+
+- id: "whatsapp"
+  url: "https://web.whatsapp.com"
+  private: true
+  names: {es: ["whatsapp", "whatsapp web", "guasap", "guasap web", "wasap", "wapp"], en: ["whatsapp", "whatsapp web"]}
+
+- id: "telegram"
+  url: "https://web.telegram.org"
+  private: true
+  names: {es: ["telegram", "telegram web"], en: ["telegram", "telegram web"]}
+
+- id: "discord"
+  url: "https://discord.com"
+  private: true
+  names: {es: ["discord"], en: ["discord"]}
+
+- id: "pinterest"
+  url: "https://www.pinterest.com"
+  names: {es: ["pinterest"], en: ["pinterest"]}
+  search: "https://www.pinterest.com/search/pins/?q={q}"
+  search_style: "plus"
+
+- id: "snapchat"
+  url: "https://web.snapchat.com"
+  names: {es: ["snapchat", "snap"], en: ["snapchat", "snap"]}
+
+- id: "tumblr"
+  url: "https://www.tumblr.com"
+  names: {es: ["tumblr"], en: ["tumblr"]}
+  search: "https://www.tumblr.com/search/{q}"
+  search_style: "dashes"
+
+- id: "mastodon"
+  url: "https://mastodon.social"
+  names: {es: ["mastodon"], en: ["mastodon"]}
+  search: "https://mastodon.social/search?q={q}"
+  search_style: "plus"
+
+- id: "threads"
+  url: "https://www.threads.net"
+  names: {es: ["threads"], en: ["threads"]}
+
+- id: "bluesky"
+  url: "https://bsky.app"
+  names: {es: ["bluesky", "blue sky"], en: ["bluesky", "blue sky"]}
+  search: "https://bsky.app/search?q={q}"
+  search_style: "plus"
+
+- id: "vk"
+  url: "https://vk.com"
+  names: {es: ["vk"], en: ["vk"]}
+  search: "https://vk.com/search?c%5Bq%5D={q}"
+  search_style: "plus"
+
+- id: "taringa"
+  url: "https://www.taringa.net"
+  names: {es: ["taringa"], en: ["taringa"]}
+  search: "https://www.taringa.net/buscar?q={q}"
+  search_style: "plus"
+
+- id: "quora"
+  url: "https://www.quora.com"
+  names: {es: ["quora"], en: ["quora"]}
+
+- id: "imgur"
+  url: "https://imgur.com"
+  names: {es: ["imgur"], en: ["imgur"]}
+  search: "https://imgur.com/search?q={q}"
+  search_style: "plus"
+
+- id: "9gag"
+  url: "https://9gag.com"
+  names: {es: ["9gag", "nine gag"], en: ["9gag", "nine gag"]}
+
+# --- Work -------------------------------------------------------------------------------
+- id: "gmail"
+  url: "https://mail.google.com"
+  private: true
+  names: {es: ["gmail", "g mail", "correo"], en: ["gmail", "g mail"]}
+
+- id: "googlecalendar"
+  url: "https://calendar.google.com"
+  names: {es: ["google calendar", "google calendario", "calendario"], en: ["google calendar", "calendar"]}
+
+- id: "googledrive"
+  url: "https://drive.google.com"
+  names: {es: ["google drive", "drive"], en: ["google drive", "drive"]}
+
+- id: "googledocs"
+  url: "https://docs.google.com"
+  names: {es: ["google docs", "docs", "google documentos"], en: ["google docs", "docs"]}
+
+- id: "googlesheets"
+  url: "https://sheets.google.com"
+  names: {es: ["google sheets", "sheets", "google hojas"], en: ["google sheets", "sheets"]}
+
+- id: "googleslides"
+  url: "https://slides.google.com"
+  names: {es: ["google slides", "slides"], en: ["google slides", "slides"]}
+
+- id: "googlemeet"
+  url: "https://meet.google.com"
+  names: {es: ["google meet", "meet"], en: ["google meet", "meet"]}
+
+- id: "googlekeep"
+  url: "https://keep.google.com"
+  names: {es: ["google keep", "keep"], en: ["google keep", "keep"]}
+
+- id: "googlephotos"
+  url: "https://photos.google.com"
+  names: {es: ["google photos", "google fotos", "photos"], en: ["google photos", "photos"]}
+
+- id: "notion"
+  url: "https://www.notion.so"
+  names: {es: ["notion", "noushon", "nouchon"], en: ["notion"]}
+  search: "https://www.notion.so/search?q={q}"
+  search_style: "plus"
+
+- id: "slack"
+  url: "https://app.slack.com"
+  private: true
+  names: {es: ["slack"], en: ["slack"]}
+
+- id: "figma"
+  url: "https://www.figma.com"
+  names: {es: ["figma"], en: ["figma"]}
+  search: "https://www.figma.com/community/search?resource_type=files&q={q}"
+  search_style: "plus"
+
+- id: "trello"
+  url: "https://trello.com"
+  names: {es: ["trello"], en: ["trello"]}
+  search: "https://trello.com/search?q={q}"
+  search_style: "plus"
+
+- id: "linear"
+  url: "https://linear.app"
+  names: {es: ["linear"], en: ["linear"]}
+
+- id: "jira"
+  url: "https://www.atlassian.com/software/jira"
+  names: {es: ["jira"], en: ["jira"]}
+
+- id: "asana"
+  url: "https://app.asana.com"
+  names: {es: ["asana"], en: ["asana"]}
+
+- id: "monday"
+  url: "https://monday.com"
+  names: {es: ["monday"], en: ["monday"]}
+
+- id: "clickup"
+  url: "https://app.clickup.com"
+  names: {es: ["clickup", "click up"], en: ["clickup", "click up"]}
+
+- id: "airtable"
+  url: "https://airtable.com"
+  names: {es: ["airtable", "air table"], en: ["airtable", "air table"]}
+
+- id: "miro"
+  url: "https://miro.com"
+  names: {es: ["miro"], en: ["miro"]}
+
+- id: "canva"
+  url: "https://www.canva.com"
+  names: {es: ["canva"], en: ["canva"]}
+
+- id: "zoom"
+  url: "https://zoom.us"
+  names: {es: ["zoom"], en: ["zoom"]}
+
+- id: "teams"
+  url: "https://teams.microsoft.com"
+  names: {es: ["microsoft teams", "teams"], en: ["microsoft teams", "teams"]}
+
+- id: "outlook"
+  url: "https://outlook.live.com"
+  private: true
+  names: {es: ["outlook", "hotmail"], en: ["outlook", "hotmail"]}
+
+- id: "office"
+  url: "https://www.office.com"
+  names: {es: ["office", "microsoft office"], en: ["office", "microsoft office"]}
+
+- id: "dropbox"
+  url: "https://www.dropbox.com"
+  names: {es: ["dropbox", "drop box"], en: ["dropbox", "drop box"]}
+
+- id: "onedrive"
+  url: "https://onedrive.live.com"
+  names: {es: ["onedrive", "one drive"], en: ["onedrive", "one drive"]}
+
+- id: "evernote"
+  url: "https://www.evernote.com"
+  names: {es: ["evernote"], en: ["evernote"]}
+
+- id: "calendly"
+  url: "https://calendly.com"
+  names: {es: ["calendly"], en: ["calendly"]}
+
+- id: "todoist"
+  url: "https://todoist.com"
+  names: {es: ["todoist"], en: ["todoist"]}
+
+# --- Development ------------------------------------------------------------------------
+- id: "github"
+  url: "https://github.com"
+  names: {es: ["github", "git hub", "guitjab", "guitjat", "guit jab", "githab", "guithab", "guijab", "guitab", "gitjab", "git jab"], en: ["github", "git hub"]}
+  search: "https://github.com/search?q={q}"
+  search_style: "plus"
+  people: "https://github.com/search?q={q}&type=users"
+  handle: "https://github.com/{q}"
+
+- id: "gitlab"
+  url: "https://gitlab.com"
+  names: {es: ["gitlab", "git lab"], en: ["gitlab", "git lab"]}
+  search: "https://gitlab.com/search?search={q}"
+  search_style: "plus"
+
+- id: "stackoverflow"
+  url: "https://stackoverflow.com"
+  names: {es: ["stack overflow", "stackoverflow", "stack"], en: ["stack overflow", "stackoverflow"]}
+
+- id: "npm"
+  url: "https://www.npmjs.com"
+  names: {es: ["npm"], en: ["npm"]}
+
+- id: "pypi"
+  url: "https://pypi.org"
+  names: {es: ["pypi"], en: ["pypi"]}
+  search: "https://pypi.org/search/?q={q}"
+  search_style: "plus"
+
+- id: "huggingface"
+  url: "https://huggingface.co"
+  names: {es: ["hugging face", "huggingface"], en: ["hugging face", "huggingface"]}
+  search: "https://huggingface.co/models?search={q}"
+  search_style: "plus"
+
+- id: "vercel"
+  url: "https://vercel.com"
+  names: {es: ["vercel"], en: ["vercel"]}
+
+- id: "netlify"
+  url: "https://www.netlify.com"
+  names: {es: ["netlify"], en: ["netlify"]}
+
+- id: "dockerhub"
+  url: "https://hub.docker.com"
+  names: {es: ["docker hub", "dockerhub", "docker"], en: ["docker hub", "dockerhub", "docker"]}
+  search: "https://hub.docker.com/search?q={q}"
+  search_style: "plus"
+
+- id: "codepen"
+  url: "https://codepen.io"
+  names: {es: ["codepen", "code pen"], en: ["codepen", "code pen"]}
+
+- id: "replit"
+  url: "https://replit.com"
+  names: {es: ["replit"], en: ["replit"]}
+
+- id: "kaggle"
+  url: "https://www.kaggle.com"
+  names: {es: ["kaggle"], en: ["kaggle"]}
+  search: "https://www.kaggle.com/search?q={q}"
+  search_style: "plus"
+
+- id: "medium"
+  url: "https://medium.com"
+  names: {es: ["medium"], en: ["medium"]}
+
+- id: "devto"
+  url: "https://dev.to"
+  names: {es: ["dev to", "devto"], en: ["dev to", "devto"]}
+  search: "https://dev.to/search?q={q}"
+  search_style: "plus"
+
+- id: "bitbucket"
+  url: "https://bitbucket.org"
+  names: {es: ["bitbucket", "bit bucket"], en: ["bitbucket", "bit bucket"]}
+
+- id: "digitalocean"
+  url: "https://www.digitalocean.com"
+  names: {es: ["digitalocean", "digital ocean"], en: ["digitalocean", "digital ocean"]}
+
+- id: "aws"
+  url: "https://aws.amazon.com"
+  names: {es: ["aws", "amazon web services"], en: ["aws", "amazon web services"]}
+  search: "https://aws.amazon.com/search/?searchQuery={q}"
+  search_style: "plus"
+
+- id: "cloudflare"
+  url: "https://dash.cloudflare.com"
+  names: {es: ["cloudflare", "cloud flare"], en: ["cloudflare", "cloud flare"]}
+
+- id: "openrouter"
+  url: "https://openrouter.ai"
+  names: {es: ["openrouter", "open router"], en: ["openrouter", "open router"]}
+  search: "https://openrouter.ai/models?q={q}"
+  search_style: "plus"
+
+- id: "mdn"
+  url: "https://developer.mozilla.org"
+  names: {es: ["mdn", "mozilla developer"], en: ["mdn", "mozilla developer"]}
+  search: "https://developer.mozilla.org/en-US/search?q={q}"
+  search_style: "plus"
+
+- id: "w3schools"
+  url: "https://www.w3schools.com"
+  names: {es: ["w3schools", "w3 schools"], en: ["w3schools", "w3 schools"]}
+
+- id: "leetcode"
+  url: "https://leetcode.com"
+  names: {es: ["leetcode", "leet code"], en: ["leetcode", "leet code"]}
+
+- id: "hackerrank"
+  url: "https://www.hackerrank.com"
+  names: {es: ["hackerrank", "hacker rank"], en: ["hackerrank", "hacker rank"]}
+  search: "https://www.hackerrank.com/search?q={q}"
+  search_style: "plus"
+
+- id: "codeforces"
+  url: "https://codeforces.com"
+  names: {es: ["codeforces", "code forces"], en: ["codeforces", "code forces"]}
+
+- id: "crates"
+  url: "https://crates.io"
+  names: {es: ["crates io", "crates"], en: ["crates io", "crates"]}
+
+# --- News -------------------------------------------------------------------------------
+- id: "clarin"
+  url: "https://www.clarin.com"
+  names: {es: ["clarin", "clarin.com"], en: ["clarin"]}
+  search: "https://www.clarin.com/buscador/?q={q}"
+  search_style: "plus"
+
+- id: "lanacion"
+  url: "https://www.lanacion.com.ar"
+  names: {es: ["la nacion", "lanacion"], en: ["la nacion", "lanacion"]}
+  search: "https://www.lanacion.com.ar/buscador/?query={q}"
+  search_style: "plus"
+
+- id: "infobae"
+  url: "https://www.infobae.com"
+  names: {es: ["infobae", "info bae"], en: ["infobae"]}
+
+- id: "pagina12"
+  url: "https://www.pagina12.com.ar"
+  names: {es: ["pagina 12", "pagina12"], en: ["pagina 12", "pagina12"]}
+  search: "https://www.pagina12.com.ar/buscar?q={q}"
+  search_style: "plus"
+
+- id: "ambito"
+  url: "https://www.ambito.com"
+  names: {es: ["ambito", "ambito financiero"], en: ["ambito"]}
+
+- id: "elpais"
+  url: "https://elpais.com"
+  names: {es: ["el pais", "elpais"], en: ["el pais", "elpais"]}
+  search: "https://elpais.com/buscador/?q={q}"
+  search_style: "plus"
+
+- id: "elmundo"
+  url: "https://www.elmundo.es"
+  names: {es: ["el mundo", "elmundo"], en: ["el mundo", "elmundo"]}
+
+- id: "bbc"
+  url: "https://www.bbc.com"
+  names: {es: ["bbc"], en: ["bbc"]}
+  search: "https://www.bbc.co.uk/search?q={q}"
+  search_style: "plus"
+
+- id: "nyt"
+  url: "https://www.nytimes.com"
+  names: {es: ["new york times", "nytimes", "nyt"], en: ["new york times", "nytimes", "nyt"]}
+
+- id: "guardian"
+  url: "https://www.theguardian.com"
+  names: {es: ["the guardian", "guardian"], en: ["the guardian", "guardian"]}
+
+- id: "cnn"
+  url: "https://www.cnn.com"
+  names: {es: ["cnn"], en: ["cnn"]}
+  search: "https://www.cnn.com/search?q={q}"
+  search_style: "plus"
+
+- id: "reuters"
+  url: "https://www.reuters.com"
+  names: {es: ["reuters"], en: ["reuters"]}
+
+- id: "apnews"
+  url: "https://apnews.com"
+  names: {es: ["ap news", "apnews"], en: ["ap news", "apnews"]}
+
+- id: "washingtonpost"
+  url: "https://www.washingtonpost.com"
+  names: {es: ["washington post", "wapo"], en: ["washington post", "wapo"]}
+
+- id: "bloomberg"
+  url: "https://www.bloomberg.com"
+  names: {es: ["bloomberg"], en: ["bloomberg"]}
+
+- id: "forbes"
+  url: "https://www.forbes.com"
+  names: {es: ["forbes"], en: ["forbes"]}
+  search: "https://www.forbes.com/search/?q={q}"
+  search_style: "plus"
+
+- id: "techcrunch"
+  url: "https://techcrunch.com"
+  names: {es: ["techcrunch", "tech crunch"], en: ["techcrunch", "tech crunch"]}
+  search: "https://techcrunch.com/?s={q}"
+  search_style: "plus"
+
+- id: "theverge"
+  url: "https://www.theverge.com"
+  names: {es: ["the verge", "verge"], en: ["the verge", "verge"]}
+  search: "https://www.theverge.com/search?q={q}"
+  search_style: "plus"
+
+- id: "arstechnica"
+  url: "https://arstechnica.com"
+  names: {es: ["ars technica", "arstechnica"], en: ["ars technica", "arstechnica"]}
+
+- id: "hackernews"
+  url: "https://news.ycombinator.com"
+  names: {es: ["hacker news", "hackernews", "hn"], en: ["hacker news", "hackernews"]}
+
+- id: "eluniversal"
+  url: "https://www.eluniversal.com.mx"
+  names: {es: ["el universal", "eluniversal"], en: ["el universal", "eluniversal"]}
+  search: "https://www.eluniversal.com.mx/buscador?q={q}"
+  search_style: "plus"
+
+- id: "folha"
+  url: "https://www.folha.uol.com.br"
+  names: {es: ["folha", "folha de sao paulo"], en: ["folha", "folha de sao paulo"]}
+  search: "https://search.folha.uol.com.br/search?q={q}"
+  search_style: "plus"
+
+- id: "oglobo"
+  url: "https://oglobo.globo.com"
+  names: {es: ["o globo", "oglobo"], en: ["o globo", "oglobo"]}
+  search: "https://oglobo.globo.com/busca/?q={q}"
+  search_style: "plus"
+
+# --- Banks and wallets of Argentina (home page only) ------------------------------------
+- id: "mercadopago"
+  url: "https://www.mercadopago.com.ar"
+  private: true
+  names: {es: ["mercado pago", "mercadopago", "mp"], en: ["mercado pago", "mercadopago"]}
+
+- id: "banconacion"
+  url: "https://www.bna.com.ar"
+  private: true
+  names: {es: ["banco nacion", "banco de la nacion", "bna"], en: ["banco nacion", "bna"]}
+
+- id: "galicia"
+  url: "https://www.galicia.ar"
+  private: true
+  names: {es: ["galicia", "banco galicia"], en: ["galicia", "banco galicia"]}
+
+- id: "santander"
+  url: "https://www.santander.com.ar"
+  private: true
+  names: {es: ["santander", "banco santander"], en: ["santander", "banco santander"]}
+
+- id: "bbva"
+  url: "https://www.bbva.com.ar"
+  private: true
+  names: {es: ["bbva", "banco bbva"], en: ["bbva", "banco bbva"]}
+
+- id: "brubank"
+  url: "https://www.brubank.com"
+  private: true
+  names: {es: ["brubank", "bru bank"], en: ["brubank", "bru bank"]}
+
+- id: "uala"
+  url: "https://www.uala.com.ar"
+  private: true
+  names: {es: ["uala", "ualá"], en: ["uala"]}
+
+- id: "bancoprovincia"
+  url: "https://www.bancoprovincia.com.ar"
+  private: true
+  names: {es: ["banco provincia", "provincia"], en: ["banco provincia"]}
+
+- id: "bancociudad"
+  url: "https://www.bancociudad.com.ar"
+  private: true
+  names: {es: ["banco ciudad", "ciudad"], en: ["banco ciudad"]}
+
+- id: "macro"
+  url: "https://www.macro.com.ar"
+  private: true
+  names: {es: ["banco macro", "macro"], en: ["banco macro", "macro"]}
+
+- id: "naranjax"
+  url: "https://www.naranjax.com"
+  private: true
+  names: {es: ["naranja x", "naranjax"], en: ["naranja x", "naranjax"]}
+
+- id: "supervielle"
+  url: "https://www.supervielle.com.ar"
+  private: true
+  names: {es: ["supervielle", "banco supervielle"], en: ["supervielle", "banco supervielle"]}
+
+- id: "itau"
+  url: "https://www.itau.com.ar"
+  private: true
+  names: {es: ["itau", "banco itau"], en: ["itau", "banco itau"]}
+
+- id: "bancopatagonia"
+  url: "https://www.bancopatagonia.com.ar"
+  private: true
+  names: {es: ["banco patagonia", "patagonia"], en: ["banco patagonia"]}
+
+- id: "hsbc"
+  url: "https://www.hsbc.com.ar"
+  private: true
+  names: {es: ["hsbc", "banco hsbc"], en: ["hsbc", "banco hsbc"]}
+
+# --- Travel -----------------------------------------------------------------------------
+- id: "despegar"
+  url: "https://www.despegar.com.ar"
+  names: {es: ["despegar", "despegar.com"], en: ["despegar"]}
+
+- id: "booking"
+  url: "https://www.booking.com"
+  names: {es: ["booking", "booking.com"], en: ["booking"]}
+  search: "https://www.booking.com/searchresults.html?ss={q}"
+  search_style: "plus"
+
+- id: "airbnb"
+  url: "https://www.airbnb.com"
+  names: {es: ["airbnb", "air bnb"], en: ["airbnb", "air bnb"]}
+  search: "https://www.airbnb.com/s/{q}/homes"
+  search_style: "dashes"
+
+- id: "aerolineas"
+  url: "https://www.aerolineas.com.ar"
+  names: {es: ["aerolineas argentinas", "aerolineas"], en: ["aerolineas argentinas", "aerolineas"]}
+
+- id: "googleflights"
+  url: "https://www.google.com/travel/flights"
+  names: {es: ["google flights", "google vuelos", "vuelos"], en: ["google flights", "flights"]}
+  search: "https://www.google.com/travel/flights?q={q}"
+  search_style: "plus"
+
+- id: "googlemaps"
+  url: "https://maps.google.com"
+  names: {es: ["google maps", "google mapas", "mapas", "maps"], en: ["google maps", "maps"]}
+  search: "https://www.google.com/maps/search/{q}"
+  search_style: "plus"
+
+- id: "expedia"
+  url: "https://www.expedia.com"
+  names: {es: ["expedia"], en: ["expedia"]}
+
+- id: "kayak"
+  url: "https://www.kayak.com"
+  names: {es: ["kayak"], en: ["kayak"]}
+  search: "https://www.kayak.com/flights?q={q}"
+  search_style: "plus"
+
+- id: "trivago"
+  url: "https://www.trivago.com"
+  names: {es: ["trivago"], en: ["trivago"]}
+  search: "https://www.trivago.com/en-US/srl?query={q}"
+  search_style: "plus"
+
+- id: "hostelworld"
+  url: "https://www.hostelworld.com"
+  names: {es: ["hostelworld", "hostel world"], en: ["hostelworld", "hostel world"]}
+
+- id: "skyscanner"
+  url: "https://www.skyscanner.net"
+  names: {es: ["skyscanner", "sky scanner"], en: ["skyscanner", "sky scanner"]}
+  search: "https://www.skyscanner.net/transport/flights?q={q}"
+  search_style: "plus"
+
+- id: "tripadvisor"
+  url: "https://www.tripadvisor.com"
+  names: {es: ["tripadvisor", "trip advisor"], en: ["tripadvisor", "trip advisor"]}
+
+- id: "latam"
+  url: "https://www.latamairlines.com"
+  names: {es: ["latam", "latam airlines"], en: ["latam", "latam airlines"]}
+
+- id: "uber"
+  url: "https://www.uber.com"
+  names: {es: ["uber", "úber"], en: ["uber"]}
+
+- id: "cabify"
+  url: "https://cabify.com"
+  names: {es: ["cabify"], en: ["cabify"]}
+
+- id: "googlehotels"
+  url: "https://www.google.com/travel/search"
+  names: {es: ["google hotels", "google hoteles", "hoteles"], en: ["google hotels", "hotels"]}
+  search: "https://www.google.com/travel/search?q={q}"
+  search_style: "plus"
+
+# --- Reference --------------------------------------------------------------------------
+- id: "wikipedia"
+  url: "https://www.wikipedia.org"
+  names: {es: ["wikipedia", "wiki", "la wiki"], en: ["wikipedia", "wiki"]}
+  search: "https://es.wikipedia.org/w/index.php?search={q}"
+  search_style: "plus"
+  result_path: "/wiki/"          # a result is an article
+  result_skip: ["/wiki/Wikipedia:", "/wiki/Especial:", "/wiki/Special:", "/wiki/Categor", "/wiki/Ayuda:", "/wiki/Help:", "/wiki/Portal:"]   # not a notice, a category or a help page
+
+- id: "google"
+  url: "https://www.google.com"
+  names: {es: ["google", "gugel", "gúgel", "gugle"], en: ["google"]}
+  search: "https://www.google.com/search?q={q}"
+  search_style: "plus"
+  result_links: "external"     # a result of a search engine is a link that leaves it
+
+- id: "bing"
+  url: "https://www.bing.com"
+  names: {es: ["bing"], en: ["bing"]}
+  search: "https://www.bing.com/search?q={q}"
+  search_style: "plus"
+  result_links: "external"     # a result of a search engine is a link that leaves it
+
+- id: "duckduckgo"
+  url: "https://duckduckgo.com"
+  names: {es: ["duckduckgo", "duck duck go", "ddg"], en: ["duckduckgo", "duck duck go", "ddg"]}
+  search: "https://duckduckgo.com/?q={q}"
+  search_style: "plus"
+  result_links: "external"     # a result of a search engine is a link that leaves it
+
+- id: "wolframalpha"
+  url: "https://www.wolframalpha.com"
+  names: {es: ["wolfram alpha", "wolframalpha"], en: ["wolfram alpha", "wolframalpha"]}
+  search: "https://www.wolframalpha.com/input?i={q}"
+  search_style: "plus"
+
+- id: "googletranslate"
+  url: "https://translate.google.com"
+  names: {es: ["google traductor", "traductor", "google translate"], en: ["google translate", "translate"]}
+  search: "https://translate.google.com/?text={q}"
+  search_style: "plus"
+
+- id: "deepl"
+  url: "https://www.deepl.com"
+  names: {es: ["deepl", "deep l"], en: ["deepl", "deep l"]}
+  search: "https://www.deepl.com/translator#auto/en/{q}"
+  search_style: "percent"
+
+- id: "rae"
+  url: "https://www.rae.es"
+  names: {es: ["rae", "real academia española"], en: ["rae"]}
+
+- id: "wordreference"
+  url: "https://www.wordreference.com"
+  names: {es: ["wordreference", "word reference"], en: ["wordreference", "word reference"]}
+
+- id: "imdb"
+  url: "https://www.imdb.com"
+  names: {es: ["imdb"], en: ["imdb"]}
+  search: "https://www.imdb.com/find/?q={q}"
+  search_style: "plus"
+
+- id: "rottentomatoes"
+  url: "https://www.rottentomatoes.com"
+  names: {es: ["rotten tomatoes", "rottentomatoes"], en: ["rotten tomatoes", "rottentomatoes"]}
+  search: "https://www.rottentomatoes.com/search?search={q}"
+  search_style: "plus"
+
+- id: "goodreads"
+  url: "https://www.goodreads.com"
+  names: {es: ["goodreads", "good reads"], en: ["goodreads", "good reads"]}
+  search: "https://www.goodreads.com/search?q={q}"
+  search_style: "plus"
+
+- id: "letterboxd"
+  url: "https://letterboxd.com"
+  names: {es: ["letterboxd", "letterbox"], en: ["letterboxd", "letterbox"]}
+  search: "https://letterboxd.com/search/{q}/"
+  search_style: "dashes"
+
+- id: "googleimages"
+  url: "https://images.google.com"
+  names: {es: ["google imagenes", "imagenes"], en: ["google images", "images"]}
+  search: "https://www.google.com/search?tbm=isch&q={q}"
+  search_style: "plus"
+
+- id: "googleshopping"
+  url: "https://shopping.google.com"
+  names: {es: ["google shopping", "google compras"], en: ["google shopping", "shopping"]}
+  search: "https://www.google.com/search?tbm=shop&q={q}"
+  search_style: "plus"
+
+- id: "googlenews"
+  url: "https://news.google.com"
+  names: {es: ["google news", "google noticias", "noticias"], en: ["google news", "news"]}
+  search: "https://news.google.com/search?q={q}"
+  search_style: "plus"
+
+- id: "scholar"
+  url: "https://scholar.google.com"
+  names: {es: ["google scholar", "scholar"], en: ["google scholar", "scholar"]}
+  search: "https://scholar.google.com/scholar?q={q}"
+  search_style: "plus"
+
+- id: "genius"
+  url: "https://genius.com"
+  names: {es: ["genius"], en: ["genius"]}
+
+# --- AI tools ---------------------------------------------------------------------------
+- id: "openai"
+  url: "https://openai.com"
+  names: {es: ["openai", "open ai", "open a i"], en: ["openai", "open ai"]}
+
+- id: "chatgpt"
+  url: "https://chatgpt.com"
+  names: {es: ["chatgpt", "chat gpt", "gpt", "chat yipití", "chat yipiti", "chat ge pe te", "chat g p t", "chatyipiti"], en: ["chatgpt", "chat gpt", "gpt"]}
+  search: "https://chatgpt.com/?q={q}"
+  search_style: "plus"
+
+- id: "claude"
+  url: "https://claude.ai"
+  names: {es: ["claude"], en: ["claude"]}
+
+- id: "gemini"
+  url: "https://gemini.google.com"
+  names: {es: ["gemini"], en: ["gemini"]}
+
+- id: "perplexity"
+  url: "https://www.perplexity.ai"
+  names: {es: ["perplexity"], en: ["perplexity"]}
+  search: "https://www.perplexity.ai/search?q={q}"
+  search_style: "plus"
+
+- id: "copilot"
+  url: "https://copilot.microsoft.com"
+  names: {es: ["copilot", "microsoft copilot"], en: ["copilot", "microsoft copilot"]}
+  search: "https://copilot.microsoft.com/?q={q}"
+  search_style: "plus"
+
+- id: "grok"
+  url: "https://grok.com"
+  names: {es: ["grok"], en: ["grok"]}
+  search: "https://grok.com/?q={q}"
+  search_style: "plus"
+
+- id: "characterai"
+  url: "https://character.ai"
+  names: {es: ["character ai", "characterai"], en: ["character ai", "characterai"]}
+  search: "https://character.ai/search?q={q}"
+  search_style: "plus"
+
+- id: "poe"
+  url: "https://poe.com"
+  names: {es: ["poe"], en: ["poe"]}
+  search: "https://poe.com/search?q={q}"
+  search_style: "plus"
+
+- id: "deepseek"
+  url: "https://chat.deepseek.com"
+  names: {es: ["deepseek", "deep seek"], en: ["deepseek", "deep seek"]}
+
+- id: "mistral"
+  url: "https://chat.mistral.ai"
+  names: {es: ["mistral", "le chat"], en: ["mistral"]}
+
+- id: "midjourney"
+  url: "https://www.midjourney.com"
+  names: {es: ["midjourney", "mid journey"], en: ["midjourney", "mid journey"]}
+
+# --- Sports -----------------------------------------------------------------------------
+- id: "espn"
+  url: "https://www.espn.com"
+  names: {es: ["espn"], en: ["espn"]}
+  search: "https://www.espn.com/search/_/q/{q}"
+  search_style: "dashes"
+
+- id: "ole"
+  url: "https://www.ole.com.ar"
+  names: {es: ["ole", "diario ole"], en: ["ole"]}
+  search: "https://www.ole.com.ar/buscador/?q={q}"
+  search_style: "plus"
+
+- id: "tycsports"
+  url: "https://www.tycsports.com"
+  names: {es: ["tyc sports", "tycsports"], en: ["tyc sports", "tycsports"]}
+
+- id: "marca"
+  url: "https://www.marca.com"
+  names: {es: ["marca", "diario marca"], en: ["marca"]}
+
+- id: "as"
+  url: "https://as.com"
+  names: {es: ["as", "diario as"], en: ["as"]}
+  search: "https://as.com/buscador/?q={q}"
+  search_style: "plus"
+
+- id: "goal"
+  url: "https://www.goal.com"
+  names: {es: ["goal"], en: ["goal"]}
+
+- id: "promiedos"
+  url: "https://www.promiedos.com.ar"
+  names: {es: ["promiedos", "promiedos.com"], en: ["promiedos"]}
+
+- id: "flashscore"
+  url: "https://www.flashscore.com"
+  names: {es: ["flashscore", "flash score"], en: ["flashscore", "flash score"]}
+
+- id: "nba"
+  url: "https://www.nba.com"
+  names: {es: ["nba"], en: ["nba"]}
+  search: "https://www.nba.com/search?q={q}"
+  search_style: "plus"
+
+- id: "fifa"
+  url: "https://www.fifa.com"
+  names: {es: ["fifa"], en: ["fifa"]}
+  search: "https://www.fifa.com/search?q={q}"
+  search_style: "plus"
+
+- id: "espndeportes"
+  url: "https://www.espn.com.ar"
+  names: {es: ["espn deportes", "espndeportes"], en: ["espn deportes"]}
+  search: "https://www.espn.com.ar/search?q={q}"
+  search_style: "plus"
+
+# --- Government of Argentina ------------------------------------------------------------
+- id: "arca"
+  url: "https://www.arca.gob.ar"
+  private: true
+  names: {es: ["arca", "afip"], en: ["arca", "afip"]}
+
+- id: "miargentina"
+  url: "https://www.argentina.gob.ar"
+  private: true
+  names: {es: ["mi argentina", "miargentina", "gobierno"], en: ["mi argentina", "miargentina"]}
+
+- id: "anses"
+  url: "https://www.anses.gob.ar"
+  private: true
+  names: {es: ["anses"], en: ["anses"]}
+
+# --- Images, games and others -----------------------------------------------------------
+- id: "unsplash"
+  url: "https://unsplash.com"
+  names: {es: ["unsplash"], en: ["unsplash"]}
+  search: "https://unsplash.com/s/photos/{q}"
+  search_style: "dashes"
+
+- id: "dribbble"
+  url: "https://dribbble.com"
+  names: {es: ["dribbble", "dribble"], en: ["dribbble", "dribble"]}
+  search: "https://dribbble.com/search/{q}"
+  search_style: "dashes"
+
+- id: "flickr"
+  url: "https://www.flickr.com"
+  names: {es: ["flickr", "flicker"], en: ["flickr", "flicker"]}
+  search: "https://www.flickr.com/search/?text={q}"
+  search_style: "plus"
+
+- id: "steam"
+  url: "https://store.steampowered.com"
+  names: {es: ["steam"], en: ["steam"]}
+  search: "https://store.steampowered.com/search/?term={q}"
+  search_style: "plus"
+
+- id: "chesscom"
+  url: "https://www.chess.com"
+  # Only the address is a name. Said as "chess" it could be the game, so that word is not here:
+  # the site is opened only when it is named by its domain ("abrí chess.com", "chess punto com").
+  # "chess" alone is left to a model, which asks or does nothing (runtime/screenwords.py:
+  # is_ambiguous_name reads this same catalogue).
+  names: {es: ["chess.com", "chess com"], en: ["chess.com", "chess com"]}
+
+- id: "epicgames"
+  url: "https://store.epicgames.com"
+  names: {es: ["epic games", "epicgames", "epic"], en: ["epic games", "epicgames"]}
+
+- id: "gog"
+  url: "https://www.gog.com"
+  names: {es: ["gog"], en: ["gog"]}
+  search: "https://www.gog.com/en/games?query={q}"
+  search_style: "plus"
+
+- id: "roblox"
+  url: "https://www.roblox.com"
+  names: {es: ["roblox"], en: ["roblox"]}
+
+- id: "xbox"
+  url: "https://www.xbox.com"
+  names: {es: ["xbox"], en: ["xbox"]}
+  search: "https://www.xbox.com/en-US/search?q={q}"
+  search_style: "plus"
+
+- id: "playstation"
+  url: "https://www.playstation.com"
+  names: {es: ["playstation", "play station"], en: ["playstation", "play station"]}
+  search: "https://www.playstation.com/en-us/search/?q={q}"
+  search_style: "plus"
+
+- id: "nintendo"
+  url: "https://www.nintendo.com"
+  names: {es: ["nintendo"], en: ["nintendo"]}
+  search: "https://www.nintendo.com/us/search/?q={q}"
+  search_style: "plus"
+
+- id: "ign"
+  url: "https://www.ign.com"
+  names: {es: ["ign"], en: ["ign"]}
+
+- id: "gamespot"
+  url: "https://www.gamespot.com"
+  names: {es: ["gamespot", "game spot"], en: ["gamespot", "game spot"]}
+
+- id: "polygon"
+  url: "https://www.polygon.com"
+  names: {es: ["polygon"], en: ["polygon"]}
+  search: "https://www.polygon.com/search?q={q}"
+  search_style: "plus"
+
+- id: "kotaku"
+  url: "https://kotaku.com"
+  names: {es: ["kotaku"], en: ["kotaku"]}
+
+- id: "eurogamer"
+  url: "https://www.eurogamer.net"
+  names: {es: ["eurogamer", "euro gamer"], en: ["eurogamer", "euro gamer"]}
+
+- id: "urbandictionary"
+  url: "https://www.urbandictionary.com"
+  names: {es: ["urban dictionary", "urbandictionary"], en: ["urban dictionary", "urbandictionary"]}
+  search: "https://www.urbandictionary.com/define.php?term={q}"
+  search_style: "plus"
+
+- id: "merriamwebster"
+  url: "https://www.merriam-webster.com"
+  names: {es: ["merriam webster", "merriamwebster"], en: ["merriam webster", "merriamwebster"]}
+
+- id: "cambridge"
+  url: "https://dictionary.cambridge.org"
+  names: {es: ["cambridge dictionary", "cambridge"], en: ["cambridge dictionary", "cambridge"]}

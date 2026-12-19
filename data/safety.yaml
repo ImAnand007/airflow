@@ -1,0 +1,67 @@
+# Safety rules that the runtime applies (not the prompt). Independent of language.
+# Terminal apps: any `type` or `key` there asks for confirmation.
+terminal_bundles:
+  - com.apple.Terminal
+  - com.googlecode.iterm2
+  - dev.warp.Warp-Stable
+  - com.mitchellh.ghostty
+  - net.kovidgoyal.kitty
+  - org.alacritty
+  - com.github.wez.wezterm
+  - co.zeit.hyper
+# Words that betray a terminal embedded in another app (VS Code, an editor, a web page):
+# if the label or role description of the focused element contains them, `type` and
+# `key enter` are terminal actions even if the bundle is not in terminal_bundles.
+# List independent of language, like the rest of this file.
+terminal_words: [terminal, shell, consola, console, "command line", "línea de comandos"]
+# Messaging apps: Enter sends, so `key enter` / `key return` asks for confirmation.
+messaging_bundles:
+  - com.apple.MobileSMS
+  - net.whatsapp.WhatsApp
+  - com.tinyspeck.slackmacgap
+  - ru.keepcoder.Telegram
+  - com.hnc.Discord
+  - com.microsoft.teams2
+  - org.whispersystems.signal-desktop
+# Shortcuts that send or delete in almost any app.
+risky_keys:
+  send: ["cmd+enter", "cmd+return", "cmd+shift+d"]
+  delete: ["cmd+delete", "cmd+backspace", "cmd+shift+delete", "cmd+shift+backspace", "cmd+alt+delete", "cmd+alt+backspace"]
+# AX subroles that are credential fields.
+secure_subroles: [AXSecureTextField]
+credential_press:
+  en: 'Press the credential control “{what}”?'
+  es: '¿Pulsar el control de credenciales «{what}»?'
+# Apps that need a flag to expose their web content through accessibility.
+ax_flags:
+  AXManualAccessibility: "*"            # Electron (harmless in the others)
+  AXEnhancedUserInterface:              # Chromium
+    - com.google.Chrome
+    - com.brave.Browser
+    - com.microsoft.edgemac
+    - company.thebrowser.Browser
+
+# Apps where a button called "clear" or "delete" clears a number or a field of the app itself,
+# not something of the user's: the words of a label are not a risk there.
+harmless_label_bundles:
+  - com.apple.calculator
+  - com.apple.clock
+
+# Shortcuts that are not sent while a dialog or sheet is open in the window: the command they stand
+# for is already waiting for an answer there. (Found live: a second cmd+s while the save dialog was
+# open left TextEdit waiting for itself; it had to be force-quit.)
+not_while_dialog:
+  - cmd+s
+  - cmd+shift+s
+  - cmd+o
+  - cmd+p
+  - cmd+n
+  - cmd+w
+  - cmd+q
+
+# Verbs and arguments that are harmless to run twice anywhere ("again" / "repeat").
+# Only lines on this list are remembered: the rest never repeats.
+repeatable:
+  verbs: [scroll, back, forward, window]
+  tab: [next, previous]
+  key: [playpause, next, previous, volumeup, volumedown, mute]

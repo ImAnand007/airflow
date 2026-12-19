@@ -1,0 +1,171 @@
+from __future__ import annotations
+
+from collections import deque
+from typing import TYPE_CHECKING
+
+from ..actions import Action, TREE_CHANGING
+from ..axtree import Snapshot
+from ..longtask import MAX_REPEATS, RECENT_ACTIONS, is_looping
+from ..look import Picture
+from .goals import Goal, Outcome, is_rejected
+from .screen import Screen
+
+if TYPE_CHECKING:
+    from ..session import Report
+
+MAX_PERIOD = 3
+NO_EFFECT = "Nothing changed on the screen. Check for a rejection or a pending operation before continuing."
+UNKNOWN = "The result is not visible. Do not repeat an action whose effect is uncertain."
+CYCLE = "The last {width} action(s) repeated {count} times in a cycle. Choose another approach."
+REJECTED = "The guess was rejected. Try a different word before declaring success."
+STUCK = "the task stopped because it repeated actions without progress"
+UNVERIFIED = "the requested result could not be verified"
+UNOBSERVABLE = "the requested goal is not visible on this screen"
+CHANGES_SCREEN = frozenset((*TREE_CHANGING, "type", "focus"))
+
+
+class Progress:
+    def __init__(self, report: Report, history: list[str], goal: Goal | None) -> None:
+        self.report = report
+        self.history = history
+        self.goal = goal
+        self.reached = False
+        self.current: Screen | None = None
+        self._last: Action | None = None
+        self._attempts: deque[tuple[str, int]] = deque(maxlen=RECENT_ACTIONS)
+        self._feedback = ""
+        self._challenged = False
+        self._no_effect_run = 0
+
+    @property
+    def ineffective_run(self) -> int:
+        """How many steps in a row ran and left the screen unchanged."""
+        return self._no_effect_run
+
+    @property
+    def awaiting_effect(self) -> bool:
+        """Whether a final observation is needed even if no planner turns remain."""
+        return self._last is not None or self.goal is not None
+
+    def observe(self, snapshot: Snapshot, picture: Picture | None = None) -> bool:
+        """Return whether it is safe to continue on this screen."""
+        after = Screen.read(snapshot, picture)
+        action, before = self._last, self.current
+        self.current = after
+        self._last = None
+        if before and (action or self._feedback in {NO_EFFECT, UNKNOWN}):
+            change = before.change(after)
+            if (not change and action and action.verb == "key" and action.text in ("cmd+n", "command+n")
+                    and before.window_handle is not None and not before.named_native_window and after.named_native_window):
+                change = "A new document window appeared."
+            if not action and change and self._feedback == NO_EFFECT:
+                self.report.no_effect_steps -= 1
+            if action or change:
+                self._observe_change(before, change, snapshot)
+
+        if self.goal is not None and not self._still_pending(snapshot, action):
+            return False
+        if action and not self.report.error:
+            return self._check_cycle(action)
+
+        return not self.report.error
+
+    def _still_pending(self, snapshot: Snapshot, action: Action | None) -> bool:
+        outcome = self.goal.inspect(snapshot, action)
+        if outcome == Outcome.UNKNOWN:
+            self.report.error = UNOBSERVABLE
+        if outcome == Outcome.REACHED:
+            self.reached = True
+            self.report.finished = True
+
+        return outcome == Outcome.PENDING
+
+    def _observe_change(self, before: Screen, change: str, snapshot: Snapshot) -> None:
+        if change and is_rejected(snapshot):
+            self._no_effect_run = 0
+            self._feedback = REJECTED
+        elif change:
+            self._feedback = ""
+            self._challenged = False
+            self._no_effect_run = 0
+            self.history.append(change)
+            return
+        elif before.pixels and not self.current.pixels:
+            self.report.error = UNVERIFIED
+            return
+        elif before.observable or before.pixels:
+            self._feedback = NO_EFFECT
+            self._no_effect_run += 1
+            self.report.no_effect_steps += 1
+        else:
+            self._feedback = UNKNOWN
+            self._no_effect_run = 0
+
+        self.history.append(self._feedback)
+
+    def planning(self) -> None:
+        """Count a replan shown the failed step as the corrective turn."""
+        if self._feedback:
+            self._challenged = True
+
+    def can_run(self, action: Action) -> bool:
+        """Do not let the planner repeat a step for a fourth time on an unchanged screen."""
+        if not self.current or action.verb not in CHANGES_SCREEN or action.verb in {"key", "scroll"}:
+            return True
+
+        if is_looping(list(self._attempts), action.line(), self._fingerprint()):
+            return self._halt(action)
+        return True
+
+    def applied(self, action: Action) -> None:
+        """Record the initial state until the action's result can be observed."""
+        if not self.current or action.verb not in CHANGES_SCREEN:
+            return
+
+        self._last = action
+        self._attempts.append((action.line(), self._fingerprint()))
+
+    def forget(self) -> None:
+        """Reset loop counters while retaining the last unverified effect."""
+        self._attempts.clear()
+        self._challenged = False
+        self._no_effect_run = 0
+
+    def _check_cycle(self, action: Action) -> bool:
+        recent = list(self._attempts)
+        for width in range(1, MAX_PERIOD + 1):
+            if len(recent) < width * 2 or recent[-width][1] != self._fingerprint():
+                continue
+
+            period = recent[-width:]
+            if recent[-width * 2:] != period * 2:
+                continue
+            if recent[-width * MAX_REPEATS:] == period * MAX_REPEATS:
+                return self._halt(action)
+
+            self.history.append(CYCLE.format(width=width, count=2))
+            return True
+
+        return True
+
+    def _fingerprint(self) -> int:
+        return hash((self.current.tree, self.current.pixels, self.current.menus, self.current.numbers))
+
+    def _halt(self, action: Action) -> bool:
+        self.report.repeated = action.line()
+        self.report.error = STUCK
+        return False
+
+    def request_finish(self) -> bool:
+        """Allow one corrective turn when a planner declares an unverified success."""
+        if not self._feedback and not self.awaiting_effect:
+            self.report.finished = True
+            return False
+
+        if self._challenged or self._feedback == UNKNOWN:
+            self.report.error = UNVERIFIED
+            return False
+
+        self._challenged = True
+        self.history.append("The requested effect is unverified. Inspect the result before declaring success.")
+        return True

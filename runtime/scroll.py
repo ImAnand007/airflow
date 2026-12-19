@@ -1,0 +1,103 @@
+"""Scrolling: one screenful, an edge of the page, or an element brought into view.
+
+The agent can only act on what the accessibility tree exposes, and a page or a long list
+shows a fraction of it. Three moves cover what people ask for:
+
+    page("down")      one screenful, a little less than the screen so nothing is skipped
+    edge("bottom")    as far as the page goes, in one long turn of the wheel
+    reveal(ax, el)    scroll the element itself into view through AXScrollToVisible
+
+The wheel is posted in pixel units and in small steps: a single huge delta is clamped (or
+dropped) by most apps, so a jump to the bottom would stop half way. Keyboard combos
+(Page Down, Home, End) would be simpler but they go to whatever has the focus, which is
+often a field the user is typing in.
+
+Everything macOS goes through `events`, an object with `wheel(dy)` (positive scrolls up)
+and `screen_height()`. It is built on first use, so importing this module never loads
+Quartz: tests pass a fake and no event ever reaches the screen.
+
+The wheel goes out in many small steps, so a movement can also be asked to stop while it
+runs: `should_stop` is a callable the caller owns, asked before each step, and the methods
+return True when they finished and False when they were stopped part way. The events are
+posted through runtime.keys, which tags them, so the takeover watcher can tell a scroll of
+ours from one of the user's and does not stop the agent with its own wheel.
+"""
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from . import keys
+
+# Quartz wheel deltas are pixels; a single delta above this is clamped by most apps.
+_STEP_PX = 400
+# How far "to the bottom" goes: enough for any page we are likely to meet, in one turn.
+_EDGE_SCREENS = 24
+# A positive wheel1 delta moves the view towards the top of the page, so going down is negative.
+_SIGN = {"up": 1, "top": 1, "down": -1, "bottom": -1}
+
+
+class _QuartzEvents:
+    """The real thing: one scroll-wheel event in pixel units, and the main screen's height."""
+
+    def wheel(self, dy: float) -> None:
+        import Quartz as Q
+        ev = Q.CGEventCreateScrollWheelEvent(None, Q.kCGScrollEventUnitPixel, 1, dy)
+        keys._post(ev)
+
+    def screen_height(self) -> float:
+        import Quartz as Q
+        return float(Q.CGDisplayBounds(Q.CGMainDisplayID()).size.height)
+
+
+class Scroller:
+    def __init__(self, events=None):
+        self._events = events
+
+    @property
+    def events(self):
+        if self._events is None:
+            self._events = _QuartzEvents()
+        return self._events
+
+    def page(self, direction: str, fraction: float = 0.8,
+             should_stop: Callable[[], bool] | None = None) -> bool:
+        """One screenful of the page in front, up or down. False when stopped part way."""
+        if direction not in ("up", "down"):
+            raise ValueError(f"page needs up or down, not {direction!r}")
+        pixels = max(1.0, self.events.screen_height() * fraction)
+        return self._wheel(_SIGN[direction] * pixels, should_stop)
+
+    def edge(self, direction: str, should_stop: Callable[[], bool] | None = None) -> bool:
+        """To the top or the bottom of the page in front. False when stopped part way."""
+        if direction not in ("top", "bottom"):
+            raise ValueError(f"edge needs top or bottom, not {direction!r}")
+        return self._wheel(_SIGN[direction] * self.events.screen_height() * _EDGE_SCREENS, should_stop)
+
+    def reveal(self, ax, handle, should_stop: Callable[[], bool] | None = None) -> bool:
+        """Ask the element to scroll itself into view. True when the app did it.
+
+        There is only one call to make, so a stop is checked once, before it: an element that
+        would move the page under the user's hands is not asked at all.
+        """
+        if should_stop is not None and should_stop():
+            return False
+        err = ax.AS.AXUIElementPerformAction(handle, "AXScrollToVisible")
+        if isinstance(err, tuple):            # pyobjc reports some calls as (error, result)
+            err = err[0]
+        return err == 0
+
+    def _wheel(self, dy: float, should_stop: Callable[[], bool] | None = None) -> bool:
+        """The same movement as a series of small steps, so no app clamps it away.
+
+        A long turn of the wheel is many steps and therefore takes a while, so the stop is
+        asked for before each one and the page stops moving where it is. Nothing is held down.
+        """
+        left = int(round(abs(dy)))
+        sign = 1 if dy >= 0 else -1
+        while left > 0:
+            if should_stop is not None and should_stop():
+                return False
+            step = min(left, _STEP_PX)
+            self.events.wheel(sign * step)
+            left -= step
+        return True

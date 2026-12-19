@@ -1,0 +1,25 @@
+# Why a place on the screen is not acted on, per language. A click on a point is judged before it
+# is made (runtime/pointrules.py): when the point cannot be trusted, nothing is clicked and the
+# person is told, in their own language, what was uncertain. A wrong click is worse than a question.
+es:
+  not_a_number: "el punto de la pantalla no son dos números"
+  no_bounds: "el elemento no tiene un lugar en la pantalla"
+  outside_the_element: "el punto queda fuera del elemento"
+  outside_the_window: "el punto queda fuera de la ventana"
+  not_a_square: "esa no es una casilla de un tablero de ocho por ocho"
+  not_a_board: "ese lugar no es un tablero de ocho por ocho"
+  orientation_unknown: "el tablero no está rotulado como para saber hacia dónde mira"
+  destination_unknown: "no puedo verificar la casilla de destino en ese punto"
+  ambiguous: "hay varios controles en ese punto"
+  board_question: "¿Confirmás la acción en la casilla {square}?"
+en:
+  not_a_number: "the point on the screen is not two numbers"
+  no_bounds: "the element has no place on the screen"
+  outside_the_element: "the point is outside the element"
+  outside_the_window: "the point is outside the window"
+  not_a_square: "that is not a square of an eight by eight board"
+  not_a_board: "that place is not an eight by eight board"
+  orientation_unknown: "the board is not labelled well enough to know which way it faces"
+  destination_unknown: "I cannot verify the destination square at that point"
+  ambiguous: "several controls overlap at that point"
+  board_question: "Confirm the action on square {square}?"

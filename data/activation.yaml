@@ -1,0 +1,44 @@
+# Which key can be held to talk ("push to talk"), by name.
+#
+# Only names live here, never in code: the user picks one in the settings and the runtime reads
+# its virtual keycode, whether it is a modifier, and the label to show. The order matters: the
+# first entry is the default key.
+#
+# `mask` is the CGEventFlags bit macOS sets while a modifier is down (it is unused for ordinary
+# keys). A modifier is read from flags-changed events; an ordinary key from key-down / key-up.
+keys:
+  right_option:
+    keycode: 61
+    modifier: true
+    mask: 0x80000
+    label: {es: "⌥ derecha", en: "right ⌥"}
+  right_command:
+    keycode: 54
+    modifier: true
+    mask: 0x100000
+    label: {es: "⌘ derecha", en: "right ⌘"}
+  right_control:
+    keycode: 62
+    modifier: true
+    mask: 0x40000
+    label: {es: "⌃ derecha", en: "right ⌃"}
+  fn:
+    keycode: 63
+    modifier: true
+    mask: 0x800000
+    label: {es: "fn", en: "fn"}
+  f5:
+    keycode: 96
+    modifier: false
+    mask: 0
+    label: {es: "F5", en: "F5"}
+  f6:
+    keycode: 97
+    modifier: false
+    mask: 0
+    label: {es: "F6", en: "F6"}
+  f13:
+    keycode: 105
+    modifier: false
+    mask: 0
+    label: {es: "F13", en: "F13"}

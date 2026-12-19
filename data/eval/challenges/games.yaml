@@ -1,0 +1,14 @@
+es:
+  white: Jugá una partida de ajedrez.
+  black: Jugar una partida de ajedrez con negras hasta el final.
+  full: Juega 2048 hasta obtener un 256.
+  repeat: Jugá al 2048 hasta que haya una ficha de 256.
+  endgame: Seguí jugando al 2048 hasta conseguir un 128.
+  reached: Jugar al 2048 hasta que haya un 64.
+en:
+  white: Play a game of chess.
+  black: Play a full game of chess as Black.
+  full: Play 2048 until you get a 256 tile.
+  repeat: Play 2048 until you reach 256.
+  endgame: Keep playing 2048 until there is a 128 tile.
+  reached: Play 2048 until there is a 64.

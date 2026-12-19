@@ -1,0 +1,73 @@
+en:
+  rejection: >-
+    (?:not in (?:the )?word list|not a (?:valid )?word|invalid (?:word|guess)|guess rejected)
+  counter: '\buntil (?:the )?counter (?:says|shows|reads|is(?: at)?|reaches) (?P<number>\d+)'
+  counter_label: 'counter\s*[:=]?\s*(?P<number>\d+)'
+  number: >-
+    \buntil (?:there is|there's|you (?:get|reach|see)|i (?:get|see)|reaching)
+    (?:an? )?(?:tile (?:of |with )?)?(?P<number>\d+)(?: tile)?
+  tile_label: '(?:tile\s*[:=]?\s*)?(?P<number>\d+)(?: tile)?'
+  text:
+    - '\buntil (?:you see|i see|there is|there''s|it says) (?P<text>.+)'
+    - '\buntil (?P<text>.+?) (?:appears|shows up|is visible)'
+  list_end:
+    - '\buntil (?:you |i )?(?:reach|get to|hit) (?:the )?(?:end|bottom) of (?:the )?(?:list|table|results)'
+    - '\buntil (?:the )?(?:end|bottom) of (?:the )?(?:list|table|results)'
+  list_row:
+    - '\buntil (?:you |i )?(?:find|see|reach|get to) (?P<text>.+?) (?:in|on) (?:the )?(?:list|table|results)'
+  controls:
+    slider:
+      - >-
+        ^(?:in (?:the )?(?:[^,]+?,? )?)?(?:set|put|drag|move|adjust)
+        (?!(?:the |a |an )?slider\b)(?:(?:the|a|an) )?(?P<control>.+?) slider
+        (?:to|at|until it reads) (?P<number>-?\d+(?:\.\d+)?)$
+    option:
+      - >-
+        ^(?:choose|select|pick) (?:the )?(?P<option>.+?) as (?:the )?(?P<control>.+)$
+      - >-
+        ^in (?:the )?(?P<control>[^,]+?)(?:, | )(?:choose|select|pick)
+        (?:the )?(?P<option>.+)$
+      - >-
+        ^(?:choose|select|pick) (?:the )?(?P<option>.+?)
+        (?:from|in) (?:the )?(?P<control>.+)$
+    option_rejection: '\b(?:menu|list|table|tab|slider)\b'
+    command_rejection: >-
+      (?:\b(?:and(?! [^,;]+ as )|then|after|before|select all)\b|;|[.?!]\s)
+es:
+  rejection: >-
+    (?:no (?:esta|figura) en (?:la lista(?: de palabras)?|el diccionario)|palabra (?:no valida|invalida)|intento rechazado)
+  counter: '\bhasta que (?:el )?contador (?:diga|muestre|marque|sea|llegue a|este en) (?P<number>\d+)'
+  counter_label: 'contador\s*[:=]?\s*(?P<number>\d+)'
+  number: >-
+    \bhasta (?:que (?:haya|aparezca|veas|llegues a|llegue a|salga|tengas|consigas)|llegar a|conseguir|obtener|ver)
+    (?:un |una )?(?:(?:ficha|casilla|baldosa) (?:de |con )?)?(?P<number>\d+)
+  tile_label: '(?:(?:ficha|casilla|baldosa)\s*[:=]?\s*)?(?P<number>\d+)'
+  text:
+    - '\bhasta que (?:aparezca|veas|haya|se vea|diga|salga) (?P<text>.+)'
+    - '\bhasta (?:ver|encontrar) (?P<text>.+)'
+  list_end:
+    - '\bhasta (?:que )?(?:llegar|llegues|llegas) (?:al )?(?:final|fondo) de (?:la )?(?:lista|tabla|resultados)'
+    - '\bhasta (?:el )?(?:final|fondo) de (?:la )?(?:lista|tabla|resultados)'
+  list_row:
+    - '\bhasta (?:que )?(?:encontrar|encontres|encontras|hallar|halles|hallas|ver|veas|ves|llegar|llegues|llegas)(?: a)? (?P<text>.+?) (?:en|de) (?:la )?(?:lista|tabla|resultados)'
+  controls:
+    slider:
+      - >-
+        ^(?:en [^,]+?,? )?(?:pon|pone|poner|ajusta|ajustar|arrastra|arrastrar|mover|move|mueve)
+        (?:el |la |un |una )?(?:control deslizante|deslizante|slider)
+        (?!(?:en|al|a|hasta)\b)(?P<control>.+?)
+        (?:en|al|a|hasta) (?P<number>-?\d+(?:\.\d+)?)$
+    option:
+      - >-
+        ^en (?:el |la |los |las )?(?P<control>[^,]+?),?
+        (?:elegir|elegi|elige|selecciona|seleccionar|escoge|escoger)
+        (?:el |la |los |las )?(?P<option>.+)$
+      - >-
+        ^(?:elegir|elegi|elige|selecciona|seleccionar|escoge|escoger)
+        (?:el |la |los |las )?(?P<option>.+?) en (?:el |la |los |las )?(?P<control>.+)$
+      - >-
+        ^(?:elegir|elegi|elige|selecciona|seleccionar|escoge|escoger)
+        (?:el |la |los |las )?(?P<option>.+?) como (?:el |la |los |las )?(?P<control>.+)$
+    option_rejection: '\b(?:menu|lista|tabla|pestana|deslizante|slider)\b'
+    command_rejection: >-
+      (?:\b(?:y|luego|despues|entonces|antes|seleccionar? todo)\b|;|[.?!]\s)

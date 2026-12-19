@@ -1,0 +1,156 @@
+from __future__ import annotations
+
+import json
+import sqlite3
+from dataclasses import asdict
+from datetime import datetime
+from pathlib import Path
+
+import httpx
+import pytest
+
+from runtime import wire
+from runtime.escalation import can_escalate
+from runtime.intelligence.budget import Allowance
+from runtime.intelligence.dispatch import Controls, VisualDispatch
+from runtime.intelligence.policy import FLASH, Policy, read_policy
+from runtime.measurement import Measurement
+from runtime.metrics import Store
+from runtime.planner import BrainError, ChatBrain
+
+
+def test_only_the_exact_consented_pair_can_use_a_backup(tmp_path: Path) -> None:
+    policy = Policy(primary="vercel", fallback="key", profile="precise")
+    path = tmp_path / "intelligence.json"
+    path.write_text(json.dumps(asdict(policy)))
+
+    assert read_policy(path) == policy
+    assert policy.backup("vercel") == "key"
+    assert policy.backup("auto") is None
+    assert policy.selection("vercel") == "google/" + FLASH
+    assert policy.selection("key") is None
+
+
+@pytest.mark.parametrize("changes", [{"profile": "other"}, {"limit_cents": True}, {"model": "foreign"},
+                                    {"fallback": "unknown"}, {"alert_percent": 110}])
+def test_malformed_settings_cannot_remove_a_limit(tmp_path: Path, changes: dict[str, object]) -> None:
+    path = tmp_path / "intelligence.json"
+    path.write_text(json.dumps(asdict(Policy()) | changes))
+    with pytest.raises(ValueError):
+        read_policy(path)
+
+
+def test_monthly_limit_survives_cleared_or_disabled_history(tmp_path: Path) -> None:
+    path = tmp_path / "usage.sqlite3"
+    policy = Policy(limit_cents=100)
+    allowance = Allowance(path, lambda: datetime(2026, 12, 1))
+    month = allowance.reserve(policy)
+    with pytest.raises(BrainError):
+        allowance.reserve(policy)
+    allowance.settle(month, 1.01)
+    assert Store(path).set_enabled(False)
+    with sqlite3.connect(path) as database:
+        database.execute("DELETE FROM events")
+
+    with pytest.raises(BrainError):
+        allowance.reserve(policy)
+    assert Allowance(path, lambda: datetime(2027, 1, 1)).reserve(policy) == "2027-01"
+
+
+class Gateway:
+    def __init__(self, name: str, status: int = 200):
+        self.brain = ChatBrain(name, api_key="fake")
+        self.brain.http.close()
+        self.brain.http = httpx.Client(transport=httpx.MockTransport(self.respond))
+        self.status = status
+        self.calls = 0
+        self.partial = False
+
+    def respond(self, request: httpx.Request) -> httpx.Response:
+        """Return usage in the last chunk, after the terminal action."""
+        self.calls += 1
+        text = 'data: {"choices":[{"delta":{"content":"done\\n"}}]}\n'
+        usage = 'data: {"usage":{"prompt_tokens":100,"completion_tokens":20}}\n'
+        if self.partial:
+            text = 'data: {"choices":[{"delta":{"content":"wait\\n"}}]}\n'
+            usage = 'data: {"error":{"code":429}}\n'
+        return httpx.Response(self.status, text=text + usage + "data: [DONE]\n")
+
+
+def test_final_usage_is_counted_even_if_session_stops_at_done(tmp_path: Path) -> None:
+    path = tmp_path / "usage.sqlite3"
+    measurement = Measurement(Store(path))
+    controls = Controls(Policy(), Allowance(path), measurement, lambda: True)
+    dispatch = VisualDispatch(Gateway("gemini").brain, controls)
+    stream = dispatch.plan("en", "private request", None, [], picture="private image")
+    assert next(stream).verb == "done"
+    stream.close()
+    measurement.close()
+
+    with sqlite3.connect(path) as database:
+        row = database.execute("SELECT provider, input_tokens, output_tokens, images, outcome FROM events").fetchone()
+    assert row == ("gemini", 100, 20, 1, "ok")
+    assert Store(path).month_cost() == pytest.approx(0.000055)
+    assert b"private" not in path.read_bytes()
+
+
+@pytest.mark.parametrize("status,expected", [(401, 0), (402, 1), (429, 1), (500, 0)])
+def test_only_a_quota_response_can_start_a_backup(tmp_path: Path, status: int, expected: int) -> None:
+    path = tmp_path / "usage.sqlite3"
+    measurement = Measurement(Store(path))
+    backup = Gateway("vercel")
+    controls = Controls(Policy(), Allowance(path), measurement, lambda: True, lambda: backup.brain)
+    dispatch = VisualDispatch(Gateway("openrouter", status).brain, controls)
+    assert can_escalate(dispatch)
+    if expected:
+        assert list(dispatch.plan("en", "request", None, []))[0].verb == "done"
+    else:
+        with pytest.raises(BrainError):
+            list(dispatch.plan("en", "request", None, []))
+    measurement.close()
+    assert backup.calls == expected
+
+
+def test_quota_after_a_partial_action_never_replays_it(tmp_path: Path) -> None:
+    path = tmp_path / "usage.sqlite3"
+    measurement = Measurement(Store(path))
+    backup = Gateway("gemini")
+    primary = Gateway("vercel")
+    primary.partial = True
+    controls = Controls(Policy(), Allowance(path), measurement, lambda: True, lambda: backup.brain)
+    dispatch = VisualDispatch(primary.brain, controls)
+
+    with pytest.raises(BrainError):
+        list(dispatch.plan("en", "request", None, []))
+    measurement.close()
+    assert not backup.calls
+
+
+@pytest.mark.parametrize("account", ["gemini", "vercel"])
+def test_new_account_names_round_trip_without_credentials(account: str) -> None:
+    request = wire.SettingsSet(wire.Changes(account=account, cloud="auto"))
+    assert wire.decode(wire.encode(request)) == request
+    assert json.loads(wire.encode(request))["changes"] == {"cloud": "auto", "account": account}
+
+
+def test_unknown_cost_and_concurrent_calls_cannot_bypass_an_active_limit(tmp_path: Path) -> None:
+    allowance = Allowance(tmp_path / "usage.sqlite3")
+    policy = Policy(limit_cents=50)
+    month = allowance.reserve(policy)
+    allowance.settle(month, None)
+    with pytest.raises(BrainError):
+        allowance.reserve(policy)
+    assert allowance.reserve(Policy()) is None
+
+
+def test_account_change_prevents_an_in_flight_request_from_using_the_backup(tmp_path: Path) -> None:
+    path = tmp_path / "usage.sqlite3"
+    measurement = Measurement(Store(path))
+    primary = Gateway("gemini", 429)
+    backup = Gateway("openrouter")
+    controls = Controls(Policy(), Allowance(path), measurement, lambda: primary.calls == 0, lambda: backup.brain)
+    dispatch = VisualDispatch(primary.brain, controls)
+    with pytest.raises(BrainError):
+        list(dispatch.plan("en", "request", None, []))
+    measurement.close()
+    assert backup.calls == 0

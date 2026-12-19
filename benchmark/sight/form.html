@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>sight form</title>
+<style>
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #ffffff; }
+canvas { display: block; }
+#entry { position: absolute; opacity: 0; border: 0; outline: none; padding: 0; margin: 0;
+         background: transparent; color: transparent; pointer-events: none; font-size: 40px; }
+</style>
+</head>
+<body>
+<canvas id="board"></canvas>
+<input id="entry" aria-hidden="true" autocomplete="off" spellcheck="false">
+<script>
+(function () {
+  "use strict";
+
+  var canvas = document.getElementById("board");
+  var pen = canvas.getContext("2d");
+  var entry = document.getElementById("entry");
+  var label = "Name";
+  var field = null;
+  var ok = null;
+  var finished = false;
+  var seed = readSeed();
+
+  function readSeed() {
+    var found = /[?&]seed=(-?\d+)/.exec(window.location.search);
+    return found ? Math.abs(parseInt(found[1], 10)) : 1;
+  }
+
+  function scramble(number) {
+    var mixed = number >>> 0;
+    mixed = Math.imul(mixed ^ (mixed >>> 16), 0x7feb352d);
+    mixed = Math.imul(mixed ^ (mixed >>> 15), 0x846ca68b);
+    return (mixed ^ (mixed >>> 16)) >>> 0;
+  }
+
+  function makeRandom(start) {
+    // Scrambled first: unscrambled, neighbouring seeds give almost the same first draws.
+    var state = scramble(start) % 2147483646 + 1;
+    return function () {
+      state = state * 16807 % 2147483647;
+      return (state - 1) / 2147483646;
+    };
+  }
+
+  function fit() {
+    canvas.width = Math.max(window.innerWidth, 1000);
+    canvas.height = Math.max(window.innerHeight, 600);
+    layout();
+  }
+
+  function layout() {
+    var random = makeRandom(seed);
+    var fieldWidth = 520;
+    var fieldHeight = 90;
+    var okWidth = 180;
+    var okHeight = 90;
+    field = {
+      x: Math.round((canvas.width - fieldWidth) / 2 + (random() - 0.5) * 100),
+      y: Math.round(canvas.height / 2 - fieldHeight / 2 + (random() - 0.5) * 80),
+      w: fieldWidth,
+      h: fieldHeight
+    };
+    ok = {
+      x: field.x + fieldWidth - okWidth,
+      y: field.y + fieldHeight + 50,
+      w: okWidth,
+      h: okHeight
+    };
+  }
+
+  function draw() {
+    pen.fillStyle = "#ffffff";
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.textAlign = "left";
+    pen.textBaseline = "middle";
+    pen.font = "bold 34px Helvetica, Arial, sans-serif";
+    pen.fillStyle = "#222222";
+    pen.fillText(label, field.x, field.y - 40);
+    pen.fillStyle = "#ffffff";
+    pen.fillRect(field.x, field.y, field.w, field.h);
+    pen.lineWidth = 6;
+    pen.strokeStyle = "#2f6feb";
+    pen.strokeRect(field.x, field.y, field.w, field.h);
+    pen.font = "40px Helvetica, Arial, sans-serif";
+    pen.fillStyle = "#111111";
+    pen.fillText(entry.value, field.x + 20, field.y + field.h / 2);
+    pen.fillStyle = "#2e9e5b";
+    pen.fillRect(ok.x, ok.y, ok.w, ok.h);
+    pen.textAlign = "center";
+    pen.font = "bold 40px Helvetica, Arial, sans-serif";
+    pen.fillStyle = "#ffffff";
+    pen.fillText("OK", ok.x + ok.w / 2, ok.y + ok.h / 2);
+    entry.style.left = field.x + "px";
+    entry.style.top = field.y + "px";
+    entry.style.width = field.w + "px";
+    entry.style.height = field.h + "px";
+  }
+
+  function pointInside(rect, x, y) {
+    return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
+  }
+
+  function place(event) {
+    var rect = canvas.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  }
+
+  function report(hash) {
+    window.history.replaceState(null, "", "#" + hash);
+    document.title = hash;
+  }
+
+  canvas.addEventListener("mousedown", function (event) {
+    if (finished) {
+      return;
+    }
+    var where = place(event);
+    if (pointInside(field, where.x, where.y)) {
+      event.preventDefault();
+      entry.focus();
+      return;
+    }
+    if (pointInside(ok, where.x, where.y)) {
+      finished = true;
+      report("typed=" + encodeURIComponent(entry.value) + "&ok=yes");
+      return;
+    }
+    report("clicked=nothing");
+  });
+
+  window.addEventListener("resize", fit);
+
+  fit();
+
+  function frame() {
+    draw();
+    window.requestAnimationFrame(frame);
+  }
+
+  frame();
+})();
+</script>
+</body>
+</html>

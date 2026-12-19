@@ -1,0 +1,10 @@
+{"id": "en-01", "text": "open notes", "expect": {"front_bundle": ["com.apple.Notes"]}}
+{"id": "en-02", "text": "open the calendar", "expect": {"front_bundle": ["com.apple.iCal"]}}
+{"id": "en-03", "text": "open the downloads folder", "start_app": "Notes", "expect": {"front_bundle": ["com.apple.finder"], "window_any": ["descargas", "downloads"]}}
+{"id": "en-04", "text": "open Safari and go to Wikipedia", "expect": {"front_bundle": ["com.apple.Safari"], "window_any": ["wikipedia"]}}
+{"id": "en-05", "text": "open my browser and search for flights to Bariloche", "expect": {"front_bundle": ["com.apple.Safari", "com.google.Chrome"], "window_any": ["bariloche"]}}
+{"id": "en-06", "text": "open notes and type this is a new note", "side_effect": true, "expect": {"front_bundle": ["com.apple.Notes"], "text_any": ["this is a new note"]}}
+{"id": "en-07", "text": "show me system settings", "expect": {"front_bundle": ["com.apple.systempreferences"]}}
+{"id": "en-08", "text": "open the calendar and go to today", "expect": {"front_bundle": ["com.apple.iCal"]}}
+{"id": "en-09", "text": "open Finder and go to the documents folder", "start_app": "Notes", "expect": {"front_bundle": ["com.apple.finder"], "window_any": ["documentos", "documents"]}}
+{"id": "en-10", "text": "open maps", "expect": {"front_bundle": ["com.apple.Maps"]}}

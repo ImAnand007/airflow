@@ -1,0 +1,396 @@
+# Language pack: Spanish (with Rioplatense variants).
+# Everything that depends on the language lives here; the code only receives the language code.
+code: es
+name: Español
+# System voice for reading answers aloud (runtime/speak.py): the first name
+# in the list the system has, and the speed in words per minute.
+voice:
+  rate: 190
+  names: [Diego, Paulina, "Mónica"]
+stt:
+  # Streaming engine with no hold and padding frames (Earlybird recipe "tiny-nohold-pad")
+  engine: moonshine_stream
+  model: moonshine-ai/moonshine-streaming-tiny-es
+  guess: 0            # the base model was not trained to guess following words
+confirm:
+  "yes": [sí, si, dale, confirmo, hacelo, mandalo, mandale, de una, obvio, ok, okey, claro]
+  "no": ["no", cancelá, cancela, pará, para, dejalo, dejá, mejor no]
+  title: Confirmar
+  button_yes: Sí
+  button_no: "No"
+  # What the question is about, shown under it: the control and the app.
+  detail: "{what} en {app}"
+  # Question templates according to the risk type detected by the runtime
+  questions:
+    send: "¿Envío esto? ({what})"
+    delete: "¿Borro esto? ({what})"
+    install: "¿Instalo software? ({what})"
+    pay: "¿Confirmo el pago? ({what})"
+    credentials: "¿Escribo en un campo de contraseña? ({what})"
+    account: "¿Aprieto «{what}»? Crea una cuenta o entra con una tuya."
+    terminal: "¿Ejecuto esto en la Terminal? ({what})"
+    unseen: "¿Hago clic ahí? No pude leer qué hay en ese punto."
+    model: "{what}"
+# What stops, aloud, a long task that is running (a game, "bajá hasta que te diga"): a short
+# decode (six words or fewer) that contains one of these phrases whole.
+stop_phrases: [pará, para, parate, detenete, detente, basta, frená, frena, alto, stop, "ya está", "listo, pará",
+               "pará ya", "pará pará", "ya basta", "frená ya"]
+# Words that, in interface labels in this language, mark final actions
+risk_labels:
+  send: [enviar, mandar, publicar, responder a todos, postear, twittear]
+  delete: [eliminar, borrar, suprimir, vaciar, descartar, trasladar a la papelera, mover a la papelera,
+           enviar a la papelera, tirar a la papelera,
+           transferir al basurero, mover al basurero, trasladar al basurero, enviar al basurero]
+  pay: [pagar, comprar, suscribirse, suscribirme, finalizar compra, realizar pedido, confirmar pedido]
+  # Labels of controls that create an account or sign in with an identity: they are asked as
+  # `credentials`, with the label in the question. Plain "Iniciar sesión" is not here: opening
+  # the page or sending a form the user filled is not confirmed.
+  account: [crear cuenta, crear una cuenta, registrarse, registrarme, registrate, continuar como,
+            continuar con google, continuar con apple, iniciar sesión con google, acceder con google]
+# What the place where deleted things go is called (macOS calls it Papelera in Spain and Basurero
+# in Latin America). Dropping something onto it deletes it.
+trash_names: [papelera, basurero]
+installation_folders: [aplicaciones]
+# Interface words that betray a search field (Enter there does not send).
+search_labels: [buscar, búsqueda, "buscar en", buscá, consultar]
+# Window-title words that betray a checkout or a transfer page.
+checkout_words: [pago, pagar, compra, comprar, carrito, transferencia, transferir, pedido, checkout, "finalizar compra"]
+# Neutral labels that, on such a page, commit the purchase or the transfer.
+commit_labels: [continuar, confirmar, siguiente, aceptar]
+# Words that betray a password field even when the element has no `secure` flag.
+password_labels: [contraseña, clave, pin, cvv, "código de seguridad", código]
+# Fast path without a model (runtime/fast.py): verbs, connectors and closed-set targets.
+fast:
+  complex_controls: [
+    deslizador, deslizante, desplegable, menú contextual, tabla, texto enriquecido, tamaño
+    de fuente, arrastrá, arrastra, arrastrar, reemplazá, reemplaza, reemplazar, hasta que
+  ]
+  conjunctions: ["y", "y después", "después", "y luego", "luego", "y entonces"]
+  fillers: [che, dale, por favor, porfa, eh, bueno, a ver]
+  # Equivalent phrases for recall (runtime/plancache.py): a request that says the same thing with
+  # one of these phrases is the same key as its plain form.
+  recall_equivalents:
+    "mi propio": mi
+    "mi propia": mi
+    "mis propios": mis
+    "mis propias": mis
+  articles: [el, la, los, las, un, una, mi, mis, de, del, al, a, en]
+  # The words that open a noun phrase and belong to a dictated text (runtime/dictated.py).
+  determiners: [el, la, los, las, un, una, unos, unas, mi, mis, tu, tus, su, sus, este, esta, estos, estas]
+  # Words that announce a password said out loud: what follows is a secret and becomes {secret.N}
+  # before any brain sees it (runtime/me.py).
+  secret_words: [contraseña, clave, password, pin]
+  secret_particles: [es]
+  # One short sentence per verb, for what the client shows while the step runs.
+  action_descriptions:
+    open_app: "Abriendo {name}"
+    press: "Apretando «{label}»"
+    type: "Escribiendo"
+    key: "Pulsando teclas"
+    open_url: "Abriendo {host}"
+    open_path: "Abriendo {name}"
+    draw: "Señalando «{label}»"
+    note: "Escribiendo una nota"
+    erase: "Borrando los dibujos"
+    scroll: "Desplazando"
+    drag: "Arrastrando"
+    copy: "Copiando"
+    copy_page: "Copiando la página"
+    paste: "Pegando"
+    select: "Seleccionando todo"
+    back: "Volviendo"
+    forward: "Avanzando"
+    tab: "Moviendo la pestaña"
+    focus: "Enfocando «{label}»"
+    read: "Leyendo"
+    look: "Mirando la pantalla"
+    long: "Tarea larga en curso"
+    answer: "Respondiendo"
+    open: "Abriendo «{label}»"
+    confirm: "Pidiendo confirmación"
+    done: "Terminando"
+    wait: "Esperando"
+    menu: "Abriendo el menú de «{label}»"
+    select_text: "Seleccionando texto"
+    window: "Acomodando la ventana"
+  verbs:
+    # A polite or modal request is the verb: the whole phrase asks for the action, so the
+    # target is clean afterwards ("quiero abrir Safari" -> Safari).
+    open: [abrime, abrí, abre, ábreme, abrir, abrilo, abrila, mostrame, mostrá, muéstrame, muestra, mostrar,
+           andá a, andá al, andá, andar a, andar al, andar, ve a, ir a, entrá a, entrá, entrar a, llevame a, vamos a,
+           quiero abrir, quiero ver, necesito ir a, necesito ver, podés abrir, puedes abrir, podrías abrir,
+           me abrís, me mostrás, fijate en, fijate]
+    search: [buscá, busca, buscame, búscame, buscar, buscaba, googleá, averiguá, averiguar, consultá, consultar,
+             "quiero buscar", "quiero que busques", "me podés buscar", "podés buscar", "puedes buscar",
+             "podrías buscar", "me podrías buscar", "me buscas", "necesito que busques",
+             "quiero encontrar", "encontrá", "encontrar", "encontrame", "encuentra"]
+    ask: [decímelo, decimelo, decímela, decime, decinos, contámelo, contamelo, contame, leémelo, leemelo, avisame, informame, "quiero saber", "necesito saber", "me decís", "me podés decir", explicame, resumí, resumime, resumi, resumir, traducí, traducime, traducir, fijate, averiguá, averiguame, leeme, leé, "qué dice", "cuál es", "cuáles son",
+          "cuánto sale", "cuánto cuesta", "cuántos hay", "quién es", "dónde está"]
+    play: [poneme, ponme, reproducí, reproduci, reproduce, reproducir, reproducime, reproduzca, reproduzcas, "dale play a", "poneme a sonar", escuchar, "quiero escuchar", "quiero ver",
+           "abrime un video de", "abrí un video de", "abrir un video de", "poné un video de", "poneme un video de", "mostrame un video de", "quiero ver un video de",
+           "abrime un tema de", "poné un tema de", "poneme un tema de", "poné una canción de", "poneme una canción de", "poné música de", "poneme música de", "poné algo de", "poneme algo de"]
+    other: ["hacé clic en", "hace clic en", "hacer clic en", "dale clic a", "dale click a", "dale a", pulsá, pulsa, pulsar,
+            dibujá, dibuja, dibujar, dibujame, dibujalo, diagramá, diagramar, cerrala, cerralo, cerrame, guardalo, guardala, renombrá, renombralo, movelo, movela, mové, borralo, borrala, pegalo, pegala, pegame, pegá, copialo, copiala, copiame, escribí, escribe, escribir, poné, pone, pon, cerrá, cierra, mandá, manda, mandale, borrá, borra,
+            creá, crea, crear, pasá, pasa, pasar, volvé, vuelve, volver, ordená, ordena, ordenar, subí, subile, bajá, bajale, seleccioná, copiá, pegá, guardá, tipeá, anotá,
+            cambiá, cambia, cambiar, activá, activa, activar, desactivá, desactiva, desactivar, agregá, agrega, agregar, hacé, hace, hacer, elegí, elige, elegir, tocá, toca, tocar, apretá, aprieta, apretar, pausá, pausa, pausar, silenciá, silenciar,
+            calculá, calcula, calcular, sumá, suma, sumar, restá, resta, restar, multiplicá, multiplica, multiplicar, dividí, divide, dividir, mostrá, mostrame, muestra, mostrar, marcá, marca, marcar, tildá, tilda, tildar, desmarcá, desmarcar,
+            presioná, presiona, presionar, cliqueá, clickeá, clic, seleccionar, selecciona, copiar, copia, pegar, pega, guardar, guarda, cerrar, borrar, mandar, enviá, envía, enviar, iniciá, inicia, iniciar, detené, detener, frená, frenar,
+            descargá, descarga, descargar, compartí, comparte, compartir, renombrá, renombrar, duplicá, duplicar, exportá, exportar, importá, importar, imprimí, imprimir, deshacé, deshacer, rehacé, rehacer, actualizá, actualizar, recargá, recargar]
+  # Tasks that are always done the same way: the whole sentence (with {text} at the end for what
+  # is dictated) and its lines.
+  recipes:
+    - say: ["buscá en esta página {text}", "buscá en esta página la palabra {text}", "buscá en la página {text}", "buscá en la página la palabra {text}", "encontrá en esta página {text}", "buscá acá {text}"]
+      do: ["key cmd+f", 'type "{text}"', "key enter"]
+    - say: ["escribí una nota que diga {text}", "escribir una nota que diga {text}", "escribime una nota que diga {text}", "hacé una nota que diga {text}",
+            "creá una nota que diga {text}", "crear una nota que diga {text}", "nueva nota que diga {text}", "anotá {text}", "anotame {text}", "anotar {text}",
+            "tomá nota de {text}", "escribí una nota {text}", "escribir una nota {text}", "creá una nota {text}", "nueva nota {text}"]
+      do: ['open_app "Notes"', "key cmd+n", 'type "{text}"']
+    # The last thing che remembered or did from memory was wrong: it is forgotten, and the next
+    # time it is planned again.
+    - say: ["eso estuvo mal", "eso está mal", "no era eso", "eso no era", "ahí no era", "olvidá eso", "olvidate de eso", "no lo recuerdes", "no era ahí"]
+      do: ["@forget", 'answer "Listo, lo olvidé. La próxima vez lo busco de nuevo."']
+    # What is playing and the volume: the keys of the top row, which act on the whole Mac whatever
+    # app is in front.
+    - say: ["pausá", "pausa", "pausar", "pausalo", "pausala", "poné pausa", "ponele pausa", "pausá el video", "pausá la música", "pausá la canción", "pará la música", "pará el video",
+            "reanudá", "reanudar", "despausá", "seguí reproduciendo", "dale play", "play", "continuá la música", "continuá el video"]
+      do: ["key playpause"]
+    - say: ["siguiente canción", "siguiente tema", "próxima canción", "próximo tema", "pasá de canción", "pasá de tema", "poné la siguiente", "pasá a la siguiente", "saltá esta canción"]
+      do: ["key next"]
+    - say: ["canción anterior", "tema anterior", "poné la anterior", "volvé a la canción anterior"]
+      do: ["key previous"]
+    - say: ["subí el volumen", "subir el volumen", "subile el volumen", "subile el volumen al video", "subí el volumen del video", "subile", "más volumen", "más fuerte", "subí un poco el volumen"]
+      do: ["key volumeup", "key volumeup"]
+    - say: ["bajá el volumen", "bajar el volumen", "bajale el volumen", "bajale el volumen al video", "bajá el volumen del video", "bajale", "menos volumen", "más bajo", "bajá un poco el volumen"]
+      do: ["key volumedown", "key volumedown"]
+    - say: ["silenciá", "silenciar", "silencio", "muteá", "mute", "poné en silencio", "sacale el sonido", "silenciá la compu", "activá el sonido", "desmuteá", "sacá el silencio"]
+      do: ["key mute"]
+    - say: ["volvé a la página {text}", "volver a la página {text}", "volvé al sitio {text}", "regresá a la página {text}"]
+      do: ["back"]
+    - say: ["volvé a la página anterior", "volver a la página anterior", "volvé atrás", "volver atrás", "andá para atrás", "andá atrás", "atrás", "volvé", "página anterior", "retrocedé"]
+      do: ["back"]
+    - say: ["andá a la página siguiente", "andá para adelante", "adelante", "página siguiente", "avanzá"]
+      do: ["forward"]
+    - say: ["abrí una pestaña nueva", "abrir una pestaña nueva", "nueva pestaña", "pestaña nueva"]
+      do: ["tab new"]
+    - say: ["cerrá la pestaña", "cerrar la pestaña", "cerrá esta pestaña", "cerrá esa pestaña"]
+      do: ["tab close"]
+    - say: ["creá una nota", "crear una nota", "nueva nota", "hacé una nota nueva", "abrí una nota nueva"]
+      do: ['open_app "Notes"', "key cmd+n"]
+    - say: ["grabá una nota de voz", "grabar una nota de voz", "grabame una nota de voz", "poné a grabar una nota de voz", "empezá a grabar una nota de voz",
+            "nueva nota de voz", "grabá un audio", "grabar un audio", "poné a grabar", "empezá a grabar", "grabá una nota de audio"]
+      do: ['open_app "VoiceMemos"', "key cmd+n"]
+  # After "reproducí": words about the player on screen, not about something to look for.
+  # Asking for a shop's results by price. Where the site's way of ordering is known
+  # (data/sites.yaml) it is gone to directly.
+  sort_words:
+    low: ["menor precio", "precio más bajo", "más barato", "más baratos", "más barata", "más baratas", "más económico", "más económicos", "de menor a mayor", "precio ascendente"]
+    high: ["mayor precio", "precio más alto", "más caro", "más caros", "más cara", "más caras", "de mayor a menor", "precio descendente"]
+  # "La web" said as the place to search is not part of what is searched for. / "The web" as the
+  # place to search.
+  video_prefixes: ["un video de", "un video sobre", "un video acerca de", "el video de", "el video sobre",
+                   "un video que explique", "un video que muestre", "un video de youtube sobre",
+                   "un video de youtube de", "un video de youtube que explique", "algún video de",
+                   "algún video sobre", "videos de", "videos sobre", "videos acerca de", "video de", "video sobre"]
+  search_articles: [el, la, los, las, un, una, mi, mis]
+  web_place: ["en la web", "en internet", "por internet", "en línea", "en la red"]
+  play_generic: [música, "algo de música", "un poco de música", "mi música", canciones, "algo"]
+  play_controls: [siguiente, anterior, próximo, próxima, proximo, proxima, este, esta, esto, eso, ese, esa, mismo, misma, todo, todos, pausa, aleatorio]
+  # The page player's own shortcuts (data/sites.yaml: player_keys). When that page is in front,
+  # these words are resolved with no model and its own keys are pressed; anywhere else they mean
+  # what they meant (the Mac's media keys, or the normal cascade).
+  player_words:
+    # Pause and resume, mute and unmute, full screen and out of it ask for a state: on a video page
+    # the key is pressed only when the player is not in it already.
+    pause: ["pausá", "pausa", "pausar", "pausalo", "pausala", "pausá el video", "pausá la música", "pausá la canción",
+            "pará el video", "pará la música"]
+    resume: ["reanudá", "reanudar", "despausá", "seguí", "seguí reproduciendo", "dale play", "dale play de nuevo",
+             "dale play de nuevo al video", "play", "continuá el video", "continuá la música", "reproducí el video"]
+    mute: ["silenciá el video", "silenciar el video", "sacale el sonido", "sacale el sonido al video", "muteá el video",
+           "poné el video en silencio"]
+    unmute: ["activá el sonido del video", "activá el sonido", "desmuteá el video", "ponele sonido al video"]
+    fullscreen: ["pantalla completa", "poné el video en pantalla completa", "ponelo en pantalla completa",
+                 "video en pantalla completa", "agrandá el video"]
+    windowed: ["salí de pantalla completa", "salir de pantalla completa", "sacá la pantalla completa"]
+    forward: ["adelantá", "adelanta", "adelantar", "adelantá el video", "adelantalo un poco", "adelantá un poco",
+              "avanzá el video", "avanzá un poco el video"]
+    backward: ["retrocedé", "retrocede", "retroceder", "retrocedé el video", "volvé un poco", "volvé el video un poco",
+               "retrocedé un poco", "volvé para atrás un poco"]
+    next: ["el siguiente", "siguiente", "siguiente video", "el siguiente video", "pasá al siguiente video",
+           "poné el siguiente video"]
+    captions: ["poné subtítulos", "poné los subtítulos", "activá los subtítulos", "subtítulos", "subtitulos",
+               "sacá los subtítulos", "quitá los subtítulos", "desactivá los subtítulos"]
+    restart: ["desde el principio", "volvé el video al principio", "poné el video desde el principio",
+              "empezá de nuevo el video", "reiniciá el video"]
+    faster: ["más rápido", "poné el video más rápido", "acelerá el video", "subile la velocidad al video"]
+    slower: ["más lento", "poné el video más lento", "bajale la velocidad al video", "desacelerá el video"]
+    theater: ["modo cine", "modo teatro", "poné el modo cine", "activá el modo cine"]
+  # A profile, an account or a channel on a site (data/sites.yaml: people / handle). The personal
+  # particle ("buscá a Linus Torvalds") and the word for the at sign complete what is needed.
+  people_words: [perfil, cuenta, canal, usuario]
+  people_particles: [a]
+  people_at_words: [arroba]
+  # Do the thing that just happened again, exactly: the lines of the last request, in order.
+  repeat_words: ["otra vez", "de nuevo", "hacelo de nuevo", "hacelo otra vez", "repetí", "repetilo", "repetime",
+                 "repetir", "repetí eso", "repetí lo último", "una vez más", "hacelo de vuelta"]
+  # Do the same thing again and again until the user says one of the stop_phrases: at the end (or
+  # the start) of a command that repeats by itself ("bajá hasta que te diga basta",
+  # "bajá sin parar").
+  until_words: ["hasta que te diga", "hasta que te diga basta", "hasta que te diga que pares", "hasta que yo te diga",
+                "hasta que te avise", "hasta que te diga que pare", "hasta que yo te diga basta", "sin parar"]
+  # A scroll with no direction that repeats until told to stop ("scrolleá sin parar") goes down
+  # (data/fast.yaml: repeat.bare_scroll).
+  bare_scroll_words: [scrolleá, scrollea, scrollear, scroleá, scrolea, scrolear, desplazá, desplazar]
+  scroll_ways: {down: ["abajo", "hacia abajo", "para abajo"], up: ["arriba", "hacia arriba", "para arriba"]}
+  # Short replies with no model (runtime/marks.py): when the whole request is one of these phrases,
+  # che answers with a note on screen and nobody else is asked. {time}, {date} and {weekday} are
+  # filled from this Mac's clock, in this language.
+  replies:
+    - say: ["hola cómo estás", "cómo estás", "hola qué tal", "hola cómo andás", "cómo andás"]
+      note: "¡Hola! Todo bien, gracias. Te escucho."
+    - say: ["¿me escuchás?", "me escuchás", "¿me escuchas?", "me escuchas", "¿me oís?", "me oís",
+            "¿estás ahí?", "estás ahí", "probando", "hola"]
+      note: "Te escucho."
+    - say: ["gracias", "muchas gracias", "mil gracias", "te agradezco"]
+      note: "De nada."
+    - say: ["¿qué hora es?", "qué hora es", "decime la hora", "¿me decís la hora?"]
+      note: "Son las {time}."
+    - say: ["¿qué día es hoy?", "qué día es hoy", "qué día es", "¿qué fecha es hoy?"]
+      note: "Hoy es {weekday} {date}."
+    - say: ["¿qué podés hacer?", "qué podés hacer", "¿qué sabés hacer?", "¿qué puedes hacer?", "qué puedes hacer"]
+      note: "Puedo abrir apps, buscar en la web, escribir y mostrarte dónde está algo en la pantalla."
+  replies_format:
+    time: "{hour}:{minute}"
+    date: "{day} de {month}"
+  weekdays: [lunes, martes, miércoles, jueves, viernes, sábado, domingo]
+  months: [enero, febrero, marzo, abril, mayo, junio, julio, agosto, septiembre, octubre, noviembre, diciembre]
+  # Take off the screen everything che drew or noted.
+  erase_words: ["borrá los dibujos", "borra los dibujos", "borrá las marcas", "borra las marcas",
+                "limpiá la pantalla", "limpia la pantalla", "sacá las marcas", "saca las marcas",
+                "borrá las notas", "borra las notas"]
+  # "Abrí esto", "pegalo acá": what was under the pointer when the word was said (runtime/deixis).
+  # Every verb of `deeds` is also one of `verbs`, so the rules split the sentence the same way; the
+  # ones of `verbs.open` open what is pointed at. A noun of `nouns` may follow the word
+  # ("este archivo"); with any other word the sentence points at nothing ("buscá esta casa vieja").
+  deixis:
+    words: [esto, eso, este, esta, ese, esa, aquel, aquella, aquello, acá, aquí, ahí, allá, allí]
+    nouns: [botón, archivo, carpeta, link, enlace, ícono, icono, imagen, foto, mail, correo, mensaje, opción,
+            pestaña, campo, elemento, texto, video, canción]
+    carried: [lo, los]
+    deeds:
+      press: [tocá, toca, tocar, apretá, aprieta, apretar, presioná, presiona, presionar, cliqueá, clickeá, clic,
+              "hacé clic en", "hace clic en", "hacer clic en", "dale clic a", "dale click a", "dale a", pulsá, pulsa, pulsar,
+              seleccioná, selecciona, seleccionar, elegí, elige, elegir, marcá, marca, marcar, tildá, tilda, tildar]
+      copy: [copiá, copia, copiar, copialo, copiala, copiame]
+      paste: [pegá, pega, pegar, pegalo, pegala, pegame]
+      delete: [borrá, borra, borrar, borralo, borrala]
+      name: ["qué dice"]
+  # Requests to point at something on screen, not to touch it: an arrow with the label,
+  # or a highlight.
+  point_words:
+    arrow: ["dónde está", "dónde queda", "dónde encuentro", "mostrame dónde", "mostrame en dónde",
+            "señalame", "señalá", "marcame", "indicame", "mostrame el botón", "mostrame la opción",
+            "mostrame dónde hago clic"]
+    highlight: ["resaltá", "resalta", "resaltame", "destacá", "destaca", "iluminá"]
+  # Put the front window on a side of its screen, over all of it, or centred.
+  window_words:
+    left: ["poné la ventana a la izquierda", "pon la ventana a la izquierda", "pone la ventana a la izquierda",
+           "poner la ventana a la izquierda", "mandá la ventana a la izquierda", "moví la ventana a la izquierda",
+           "pasá la ventana a la izquierda", "acomodá la ventana a la izquierda", "ventana a la izquierda",
+           "ventana del lado izquierdo"]
+    right: ["poné la ventana a la derecha", "pon la ventana a la derecha", "pone la ventana a la derecha",
+            "poner la ventana a la derecha", "mandá la ventana a la derecha", "mové la ventana a la derecha",
+            "moveme la ventana a la derecha", "moví la ventana a la derecha", "pasá la ventana a la derecha",
+            "acomodá la ventana a la derecha", "ventana a la derecha", "ventana del lado derecho"]
+    full: ["maximizá la ventana", "maximiza la ventana", "maximizar la ventana", "maximá la ventana",
+           "agrandá la ventana", "agranda la ventana", "agrandar la ventana", "ventana completa",
+           "ventana al máximo", "ventana entera"]
+    center: ["centrá la ventana", "centra la ventana", "centrar la ventana", "centrame la ventana",
+             "poné la ventana al centro", "pon la ventana al centro", "pone la ventana al centro",
+             "ventana al centro", "ventana centrada"]
+  # Words that give away a request that is not one click on what is on screen: a question, something
+  # of the user's own to find, text to carry from one place to another. The cloud plans that as a
+  # whole. Sums said aloud: worked out on this Mac, with nobody asked (runtime/mathrule.py).
+  math:
+    decimal: ","
+    ask: ["cuánto es", "cuánto da", "cuánto son", calculá, calculame, calcular, "hacé la cuenta", "hacé la cuenta de", "decime cuánto es", "decime cuánto da"]
+    in_app: ["en la calculadora", "con la calculadora"]
+    ops:
+      "+": [más]
+      "-": [menos]
+      "*": [por, "multiplicado por"]
+      "/": ["dividido por", "dividido entre", dividido, sobre]
+    verbs:
+      "+": {say: [sumá, sumar, sumame, sumale], join: [más, y, con]}
+      "-": {say: [restá, restar, restame], join: [menos]}
+      "*": {say: [multiplicá, multiplicar, multiplicame], join: [por, y]}
+      "/": {say: [dividí, dividir, dividime], join: [por, entre, sobre]}
+    names: {"+": "más", "-": "menos", "*": "por", "/": "dividido"}
+    say: "{expression} es {result}"
+  # Places that stay where they are: where a request that names one ended is remembered (on this Mac)
+  # and the next time it is gone to directly, with nobody asked. Never "lo último", "lo nuevo" or
+  # "el primero".
+  remember_words: [perfil, cuenta, configuración, ajustes, preferencias, pedidos, compras, carrito, repositorios, repos, notificaciones, historial, favoritos, biblioteca,
+                   suscripciones, facturación, seguridad, privacidad, ayuda, canal, guardados, listas, playlists, descargas, direcciones, pagos, estrellas, proyectos, equipo,
+                   organizaciones, panel, tablero, inicio, bandeja, borradores, enviados, papelera, contactos, calendario]
+  task_markers: [dibujá, dibuja, dibujar, dibujame, diagramá, diagramar, "un diagrama", "un esquema", "ordená por", "ordenar por", "ordenalo por", "ordenalos por", "filtrá por", "filtrar por", "filtralo por", renombrá, renombrar, renombralo, "cambiale el nombre",
+                 "mové", "mover", movelo, movela, "guardá como", "guardalo como", "guardalo en", "guardá en", "guardá el documento", "llamada", "llamado", decime, contame, explicame, resumí, resumime, resumi, resumir, traducí, traducime, traducir, cuál, cuáles, qué, quién, quiénes, cuánto, cuánta, cuántos, cuántas,
+                 cuándo, dónde, "por qué", "mi perfil", "mi cuenta", "mis pedidos", "mis compras", "mi carrito", "mis repositorios", "mi canal", "mis mensajes", "mis datos",
+                 "mi usuario", "mi configuración", respondé, respondele, redactá, redactar, completá, llená, rellená, compará, comparar, "más barato", "más barata", "más caro",
+                 "más cara", "mejor valorado", "agregá al carrito", "agregalo al carrito", "en un documento", "en una nota", "en un mail", "y pegalo", "y pegala", pegalo, pegala,
+                 "de la página", "de esta página", "del artículo", "en internet", "en la web", fijate, averiguá, averiguar, "volvé y", "y volvé"]
+  # Asking to sign in or to create an account: the sentence is a planner task, not one click.
+  # Plain "iniciar sesión" is a task; as a control's label it is not confirmed.
+  account_words: [iniciá sesión, inicia sesión, iniciar sesión, logueate, loguearme, entrá a mi cuenta,
+                  creá una cuenta, crear una cuenta, registrate, registrame]
+  folder_words: [carpeta, directorio]
+  # Generic head nouns that sit between the verb and the name ("la app de notas",
+  # "el sitio de YouTube").
+  app_words: [app, aplicación, página, sitio]
+  # Particles that join a search verb to the site it names ("buscá en YouTube").
+  search_particles: [en]
+  # A dictated domain is written as words ("youtube punto com").
+  spoken_dots: [punto]
+  folders:
+    descargas: "~/Downloads"
+    documentos: "~/Documents"
+    escritorio: "~/Desktop"
+    imágenes: "~/Pictures"
+    música: "~/Music"
+    películas: "~/Movies"
+    aplicaciones: "/Applications"
+    inicio: "~"
+  aliases:
+    navegador: "@browser"
+    navegador web: "@browser"
+    buscador: "@browser"
+    explorador: "@browser"
+    ajustes: "Ajustes del Sistema"
+  # "entrá a la primera", "poné el segundo video": the nth result on the page
+  ordinals: {primero: 1, primera: 1, primer: 1, segundo: 2, segunda: 2, tercero: 3, tercera: 3, tercer: 3, cuarto: 4, cuarta: 4, quinto: 5, quinta: 5, último: -1, última: -1}
+  result_words: [resultado, resultados, video, videos, opción, link, enlace, producto, artículo, publicación, canal, tema, canción, nota, uno, una, que, aparece, sale, lista]
+  # Phrases that point at a row by its name (made locally by training/generate.py)
+  templates:
+    row: ["abrí {label}", "andá a {label}", "mostrame {label}", "seleccioná {label}", "entrá a {label}", "{label}", "che, abrime {label}", "quiero ver {label}", "tocá {label}"]
+  # Speaking styles requested from the teacher model, to vary the commands
+  teacher_styles:
+    - "Rioplatense Spanish from Argentina with voseo imperatives (abrí, poné, andá, mostrame, fijate, cerrá, mandale, buscá), sometimes with fillers like 'che', 'dale', 'a ver'."
+    - "Rioplatense Spanish, very short and direct orders with voseo, like someone in a hurry."
+    - "Rioplatense Spanish, polite or indirect requests ('¿me abrís...?', 'necesito...', 'quiero ver...', '¿podés...?')."
+    - "Neutral Latin American Spanish with tuteo imperatives (abre, pon, ve a, muéstrame)."
+# Frequent words for deciding the language of a transcript (transcription/langid.py)
+langid_words: ["el", "la", "los", "las", "de", "que", "y", "en", "un", "una", "por", "para", "con", "no", "se", "lo", "me", "te", "mi", "tu", "es", "al", "del", "abrí", "abrime", "poné", "pone", "buscá", "busca", "cerrá", "mandale", "che", "dale", "nota", "notas", "carpeta", "andá", "anda", "mostrame", "abre", "ajustes", "calendario"]
+# Evidence checking of answers (runtime/answerevidence.py).
+answers:
+  fact_markers: ["hay", "había", "tiene", "tenés", "tenes", "son", "es", "está", "esta", "vale", "cuesta",
+                 "sale", "salía", "figura", "aparece", "dice", "muestra", "pone", "quedan", "ganó",
+                 "gana", "perdió", "pierde", "mide", "pesa"]
+  advice_markers: ["podés", "podes", "podrías", "podrias", "deberías", "deberias", "tendrías", "tendrias",
+                   "te conviene", "te recomiendo", "recomiendo", "sugiero", "probá", "proba", "intentá",
+                   "intenta", "fijate", "mirá", "mira", "mejor", "quizás", "quizas", "tal vez", "capaz",
+                   "por ahí", "a lo mejor"]
+  no_evidence: "la pantalla no muestra lo que se dijo: quizás haya que leerla o mirarla primero"
+  repaired: "Corrijo: "
+  no_answer: "no podría decirlo"
+# Voice activation phrases: the phrase the user talks to the agent with.
+# `che` is already used as a filler, so the spellings the recogniser tries also appear.
+wake: ["che", "ché", "chè", "che compu", "oye che", "hola che"]

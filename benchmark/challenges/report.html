@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Freefall · Benchmark</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6f2;color:#1b302e;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1400px;margin:auto;padding:40px 4vw}
+h1{font:500 clamp(30px,4vw,52px)/1.1 Georgia,serif;letter-spacing:-.03em;margin:.4em 0}
+h2{font-size:22px;font-weight:600;margin:32px 0 8px}
+p{max-width:860px;color:#49615c;margin:.5em 0 18px}
+.tag{font:600 12px ui-monospace,monospace;letter-spacing:.15em;color:#a53e17}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(204px,1fr));gap:12px;margin:24px 0}
+article{background:#153c36;color:white;padding:18px 22px;border-radius:10px}
+article strong{display:block;font-weight:500;font-size:30px;font-variant-numeric:tabular-nums}
+article span{color:#caf2d2}
+section{overflow:auto;border:1px solid #d5ddd7;border-radius:10px;background:white;max-height:640px}
+table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}
+th,td{border-bottom:1px solid #e1e5df;vertical-align:top;padding:12px 14px}
+th{background:#e5ece6;position:sticky;top:0;white-space:nowrap}
+td{min-width:75px;max-width:400px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+td:first-child{font:13px/1.6 ui-monospace,monospace;min-width:140px}
+#details td:nth-child(3){min-width:270px}
+tr:hover{background:#f5faf5}
+.warn{color:#a53e17;background:#fff4ed}
+nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+input,select,button{padding:10px;border:1px solid #b0beb5;background:white;border-radius:6px;font:inherit;color:inherit}
+input{flex:1;min-width:160px}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+#pager{justify-content:flex-end}
+</style>
+<main>
+<div class="tag">FREEFALL / OFFLINE EVALUATION</div>
+<h1>Desktop agent benchmark</h1>
+<p>Rule accuracy uses synthetic text. Session checks replay known plans. Model trials score independently
+written plans against simulated outcomes. These measures describe different parts of the product.</p>
+<div class="grid" id="metrics"></div>
+<div id="model-section">
+<h2>Model trials</h2>
+<p>Each model received the same fictional tasks and screen data, including source articles, in batches.
+A request with a confirmation must pass both approval and refusal. Consistent counts tasks passed on every
+attempt. Costs are reported in USD and include failed attempts.</p>
+<section id="overview"></section>
+</div>
+<h2>Explore results</h2>
+<nav>
+<select aria-label="Test group" id="group">
+<option value="quick">Quick rules</option><option value="plans">Session plans</option>
+<option id="trial-filter" value="trials">Model trials</option>
+</select>
+<select aria-label="Language" id="language"><option value="">Both languages</option>
+<option value="es">Spanish</option><option value="en">English</option></select>
+<input type="search" placeholder="Find a request, task, error or model" id="filter" aria-label="Filter rows">
+</nav>
+<p id="hint"></p>
+<section id="details"></section>
+<nav id="pager"><span id="count" aria-live="polite"></span><button id="prev">Previous</button><button id="next">Next</button></nav>
+</main>
+<script id="payload" type="application/json"><!--results--></script>
+<script>
+const get = id => document.getElementById(id)
+const data = JSON.parse(get('payload').textContent)
+const element = (name, value = '') => {
+  const node = document.createElement(name)
+  node.textContent = value
+  return node
+}
+function table(target, labels, rows) {
+  const grid = element('table')
+  const heading = element('tr')
+  for (const label of labels) heading.append(element('th', label))
+  grid.append(heading)
+  for (const row of rows) {
+    const line = element('tr')
+    for (const value of row) {
+      const cell = element('td', value ?? '–')
+      if (/partial conflict|wrong-|unresolved|turn-limit|read-only-stop|invalid-|unexpected-|stale-/.test(value)) {
+        cell.className = 'warn'
+      }
+      line.append(cell)
+    }
+    grid.append(line)
+  }
+  get(target).replaceChildren(grid)
+  get(target).scrollTop = 0
+}
+function metric(label, rows, column) {
+  const card = element('article')
+  const passed = rows.filter(row => row[column].startsWith('pass')).length
+  card.append(element('span', label), element('strong', passed + ' / ' + rows.length))
+  get('metrics').append(card)
+}
+metric('Quick rules', data.quick, 3)
+metric('Cloud branch · replay', data.plans, 3)
+metric('Local branch · replay', data.plans, 4)
+metric('Draft wording · replay', data.plans.filter(row => row[8] !== '-'), 8)
+if (data.models.length) {
+  table('overview', ['Model','Passed','Attempts','Consistent','USD','USD per pass'], data.models)
+} else {
+  get('model-section').hidden = true
+  get('trial-filter').remove()
+}
+const labels = {
+  quick: ['Task','Family','Request','Final result','Expected','Observed'],
+  plans: ['Task','Family','Request','Cloud','Local','Steps','Route','Extra prompts','Draft wording'],
+  trials: ['Task','Family','Request','Model','Attempts']
+}
+const hints = {
+  quick: 'Partial conflicts flag an incompatible rule one word before the end. A later planner can still resolve a missed request.',
+  plans: 'Draft wording changes the review instruction from report to draft. Both session branches run offline. Steps and extra prompts use the cloud branch.',
+  trials: 'Each outcome corresponds to one full plan. Summary checks require exact facts and numbers. Invalid batches count as failed attempts.'
+}
+let offset = 0
+const pageSize = 30
+function show() {
+  const group = get('group').value
+  const language = get('language').value
+  const query = get('filter').value.toLowerCase()
+  const rows = data[group].filter(row => row[0].startsWith(language) && row.join(' ').toLowerCase().includes(query))
+  table('details', labels[group], rows.slice(offset, offset + pageSize))
+  get('hint').textContent = hints[group]
+  get('count').textContent = rows.length ? (offset + 1) + '–' + Math.min(offset + pageSize, rows.length) + ' of ' + rows.length : 'No matches'
+  get('prev').disabled = offset === 0
+  get('next').disabled = offset + pageSize >= rows.length
+}
+for (const id of ['group','language','filter']) {
+  get(id).oninput = () => {offset = 0; show()}
+}
+get('prev').onclick = () => {offset -= pageSize; show()}
+get('next').onclick = () => {offset += pageSize; show()}
+show()
+</script>
+</html>

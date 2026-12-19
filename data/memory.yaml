@@ -1,0 +1,35 @@
+# Spoken phrases to teach and forget what this user means by a word.
+# They live here and not in the code, per language. {name} is the word the user says, {target}
+# is what it means. The logic compiles them into regular expressions over folded text
+# (no uppercase, no accents, no punctuation); see runtime/memory.py.
+es:
+  teach:
+    - "cuando digo {name} abrí {target}"
+    - "cuando digo {name} abrir {target}"
+    - "cuando te pida {name} andá a {target}"
+    - "cuando te pido {name} andar a {target}"
+    - "cuando te digo {name} entrá a {target}"
+    - "cuando digo {name} quiero {target}"
+    - "recordá que {name} es {target}"
+    - "recordar que {name} es {target}"
+  forget:
+    - "olvidate de {name}"
+    - "olvidar {name}"
+    - "borrá lo de {name}"
+    - "borrar lo de {name}"
+    - "ya no quiero {name}"
+en:
+  teach:
+    - "when I say {name} open {target}"
+    - "when I say {name} go to {target}"
+    - "when I say {name} take me to {target}"
+    - "when I ask for {name} open {target}"
+    - "when I tell you {name} go to {target}"
+    - "remember that {name} means {target}"
+    - "remember that {name} is {target}"
+  forget:
+    - "forget {name}"
+    - "forget about {name}"
+    - "stop remembering {name}"
+    - "remove {name} from memory"
+    - "I no longer want {name}"

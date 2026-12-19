@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>local form fixture</title>
+<style>
+  body { margin: 32px; font: 18px Helvetica, Arial, sans-serif; color: #111111; background: #ffffff; }
+  h1 { font-size: 28px; }
+  form { width: 420px; margin-top: 24px; }
+  label, input { display: block; }
+  label { margin-top: 16px; font-weight: bold; }
+  input { width: 100%; padding: 10px; font: inherit; border: 2px solid #777777; }
+  #status { display: block; margin-top: 24px; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>Form fixture</h1>
+<p>Fill both fields. There is no submit button.</p>
+<form id="form" autocomplete="off"></form>
+<output id="status">Name: none | Email: none</output>
+<script>
+(function () {
+  "use strict";
+
+  var fields = [
+    { name: "name", label: "Name" },
+    { name: "email", label: "Email" }
+  ];
+  var form = document.getElementById("form");
+  var status = document.getElementById("status");
+  var random = makeRandom(readSeed());
+
+  function readSeed() {
+    var found = /[?&]seed=(-?\d+)/.exec(window.location.search);
+    return found ? Math.abs(parseInt(found[1], 10)) : 1;
+  }
+
+  function scramble(number) {
+    var mixed = number >>> 0;
+    mixed = Math.imul(mixed ^ (mixed >>> 16), 0x7feb352d);
+    mixed = Math.imul(mixed ^ (mixed >>> 15), 0x846ca68b);
+    return (mixed ^ (mixed >>> 16)) >>> 0;
+  }
+
+  function makeRandom(start) {
+    var state = scramble(start) % 2147483646 + 1;
+    return function () {
+      state = state * 16807 % 2147483647;
+      return (state - 1) / 2147483646;
+    };
+  }
+
+  function report() {
+    var name = document.getElementById("name").value;
+    var email = document.getElementById("email").value;
+    status.textContent = "Name: " + (name || "none") + " | Email: " + (email || "none");
+    window.history.replaceState(null, "", "#name=" + encodeURIComponent(name) + "&email=" + encodeURIComponent(email));
+    document.title = "name=" + name + "&email=" + email;
+  }
+
+  function addField(field) {
+    var label = document.createElement("label");
+    label.htmlFor = field.name;
+    label.textContent = field.label;
+    var input = document.createElement("input");
+    input.id = field.name;
+    input.name = field.name;
+    input.type = field.name === "email" ? "email" : "text";
+    input.autocomplete = "off";
+    input.addEventListener("input", report);
+    form.appendChild(label);
+    form.appendChild(input);
+  }
+
+  if (random() < 0.5) {
+    fields.reverse();
+  }
+  fields.forEach(addField);
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+  });
+  report();
+})();
+</script>
+</body>
+</html>

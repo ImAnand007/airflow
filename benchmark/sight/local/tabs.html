@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>local tabs fixture</title>
+<style>
+  body { margin: 32px; font: 18px Helvetica, Arial, sans-serif; color: #111111; background: #ffffff; }
+  h1 { font-size: 28px; }
+  #tablist { display: flex; gap: 8px; margin-top: 24px; border-bottom: 2px solid #777777; }
+  [role="tab"] { padding: 12px 18px; font: inherit; border: 2px solid #777777; border-bottom: 0; background: #eeeeee; cursor: pointer; }
+  [role="tab"][aria-selected="true"] { background: #2f6feb; border-color: #2f6feb; color: #ffffff; }
+  [role="tabpanel"] { padding: 24px; border: 2px solid #777777; border-top: 0; }
+  #status { display: block; margin-top: 24px; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>Tabs fixture</h1>
+<p>Each tab shows a different code.</p>
+<div id="tablist" role="tablist" aria-label="Sections"></div>
+<div id="panels"></div>
+<output id="status">Tab: none</output>
+<script>
+(function () {
+  "use strict";
+
+  var tabs = [
+    { label: "Profile", fact: "K7Q2" },
+    { label: "Activity", fact: "R4M8" },
+    { label: "Billing", fact: "B2X9" },
+    { label: "Security", fact: "T6N3" },
+    { label: "Devices", fact: "W8J5" }
+  ];
+  var tablist = document.getElementById("tablist");
+  var panels = document.getElementById("panels");
+  var status = document.getElementById("status");
+  var random = makeRandom(readSeed());
+  var views = [];
+
+  function readSeed() {
+    var found = /[?&]seed=(-?\d+)/.exec(window.location.search);
+    return found ? Math.abs(parseInt(found[1], 10)) : 1;
+  }
+
+  function scramble(number) {
+    var mixed = number >>> 0;
+    mixed = Math.imul(mixed ^ (mixed >>> 16), 0x7feb352d);
+    mixed = Math.imul(mixed ^ (mixed >>> 15), 0x846ca68b);
+    return (mixed ^ (mixed >>> 16)) >>> 0;
+  }
+
+  function makeRandom(start) {
+    var state = scramble(start) % 2147483646 + 1;
+    return function () {
+      state = state * 16807 % 2147483647;
+      return (state - 1) / 2147483646;
+    };
+  }
+
+  function shuffle(items) {
+    for (var index = items.length - 1; index > 0; index--) {
+      var other = Math.floor(random() * (index + 1));
+      var value = items[index];
+      items[index] = items[other];
+      items[other] = value;
+    }
+    return items;
+  }
+
+  function report(hash) {
+    window.history.replaceState(null, "", "#" + hash);
+    document.title = hash;
+  }
+
+  function select(view) {
+    views.forEach(function (other) {
+      var isChosen = other === view;
+      other.button.setAttribute("aria-selected", isChosen ? "true" : "false");
+      other.button.tabIndex = isChosen ? 0 : -1;
+      other.panel.hidden = !isChosen;
+    });
+    status.textContent = "Tab: " + view.label;
+    report("tab=" + encodeURIComponent(view.label));
+  }
+
+  function addTab(tab) {
+    var key = tab.label.toLowerCase();
+    var button = document.createElement("button");
+    button.type = "button";
+    button.id = "tab-" + key;
+    button.setAttribute("role", "tab");
+    button.setAttribute("aria-controls", "panel-" + key);
+    button.setAttribute("aria-selected", "false");
+    button.tabIndex = -1;
+    button.textContent = tab.label;
+
+    var panel = document.createElement("div");
+    panel.id = "panel-" + key;
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", "tab-" + key);
+    panel.hidden = true;
+    panel.textContent = "Code: " + tab.fact;
+
+    var view = { label: tab.label, button: button, panel: panel };
+    button.addEventListener("click", function () {
+      select(view);
+    });
+    views.push(view);
+    tablist.appendChild(button);
+    panels.appendChild(panel);
+  }
+
+  shuffle(tabs.slice()).forEach(addTab);
+  select(views[0]);
+})();
+</script>
+</body>
+</html>

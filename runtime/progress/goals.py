@@ -1,0 +1,184 @@
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from enum import Enum, auto
+from functools import lru_cache
+from pathlib import Path
+
+import yaml
+
+from ..actions import Action
+from ..axtree import Snapshot
+from ..lang import ROOT
+from ..rows import ListTraversal, RowChange, is_forward_scroll, list_rows
+from .controls import (ControlExpectation, ControlRules, ControlVerdict, compile_control_rules,
+                       inspect_control, normalize as _normalize, parse_control)
+
+
+class Outcome(Enum):
+    REACHED = auto()
+    PENDING = auto()
+    UNKNOWN = auto()
+
+
+_CONTROL_OUTCOMES = {
+    ControlVerdict.REACHED: Outcome.REACHED,
+    ControlVerdict.PENDING: Outcome.PENDING,
+    ControlVerdict.UNKNOWN: Outcome.UNKNOWN,
+}
+
+
+@dataclass(frozen=True)
+class Goal:
+    target: str
+    readings: tuple[re.Pattern[str], ...]
+    traverses_list: bool = False
+    ends_at_list_end: bool = False
+    traversal: ListTraversal = field(default_factory=ListTraversal, compare=False)
+    control: ControlExpectation | None = None
+
+    def inspect(self, snapshot: Snapshot, action: Action | None = None) -> Outcome:
+        """Check only visible evidence, excluding fields, menus and browser chrome."""
+        if self.control is not None:
+            return _CONTROL_OUTCOMES[inspect_control(snapshot, self.control)]
+
+        labels = _labels(snapshot)
+        if self.ends_at_list_end:
+            return self._list_end(snapshot, labels, action)
+        if self.traverses_list:
+            return self._row_target(snapshot, labels, action)
+        if not self.readings:
+            return self._text(snapshot, labels)
+
+        numbers = {
+            match["number"] for label in labels for reading in self.readings if (match := reading.fullmatch(label))
+        }
+        if self.target in numbers:
+            return Outcome.REACHED
+
+        return Outcome.PENDING if numbers else Outcome.UNKNOWN
+
+    def _text(self, snapshot: Snapshot, labels: list[str]) -> Outcome:
+        if not labels:
+            return Outcome.UNKNOWN
+
+        phrase = rf"(?<!\w){re.escape(self.target)}(?!\w)"
+        if any(re.search(phrase, label) for label in labels):
+            return Outcome.REACHED
+
+        return Outcome.PENDING
+
+    def _row_target(self, snapshot: Snapshot, labels: list[str], action: Action | None) -> Outcome:
+        """A row goal is satisfied only by a row: a heading, a field or the search box is not one."""
+        rows = [_normalize(label) for label in list_rows(snapshot)]
+        phrase = rf"(?<!\w){re.escape(self.target)}(?!\w)"
+        if any(re.search(phrase, row) for row in rows):
+            return Outcome.REACHED
+        if self._list_change(snapshot, action) in {RowChange.ENDED, RowChange.STALLED}:
+            return Outcome.UNKNOWN
+
+        return Outcome.PENDING if labels else Outcome.UNKNOWN
+
+    def _list_end(self, snapshot: Snapshot, labels: list[str], action: Action | None) -> Outcome:
+        change = self._list_change(snapshot, action)
+        if change == RowChange.ENDED:
+            return Outcome.REACHED
+        if change == RowChange.STALLED:
+            return Outcome.UNKNOWN
+
+        return Outcome.PENDING if labels else Outcome.UNKNOWN
+
+    def _list_change(self, snapshot: Snapshot, action: Action | None) -> RowChange:
+        return self.traversal.observe(list_rows(snapshot), is_forward_scroll(action))
+
+
+def _labels(snapshot: Snapshot) -> list[str]:
+    labels = list(snapshot.texts)
+    for element in snapshot.elements:
+        if element.secure or element.offscreen or element.region in {"banner", "navigation", "search"}:
+            continue
+
+        if element.kind in {"row", "cell", "text", "statictext"} or element.seen:
+            labels.append(element.label)
+
+    return [_normalize(label) for label in labels if label.strip()]
+
+
+@dataclass(frozen=True)
+class Rule:
+    command: re.Pattern[str]
+    readings: tuple[re.Pattern[str], ...] = ()
+
+
+def _patterns(pack: dict[str, object], key: str) -> tuple[re.Pattern[str], ...]:
+    return tuple(re.compile(pattern + "$") for pattern in pack.get(key) or ())
+
+
+@lru_cache(maxsize=1)
+def _rules() -> tuple[dict[str, tuple[Rule, ...]], tuple[re.Pattern[str], ...],
+                      dict[str, tuple[re.Pattern[str], ...]], dict[str, tuple[re.Pattern[str], ...]],
+                      dict[str, ControlRules]]:
+    with (Path(ROOT) / "data" / "goals.yaml").open(encoding="utf-8") as stream:
+        packs = yaml.safe_load(stream)
+
+    counters = tuple(re.compile(pack["counter_label"]) for pack in packs.values())
+    tiles = tuple(re.compile(pack["tile_label"]) for pack in packs.values())
+    rules = {language: (
+        Rule(re.compile(pack["counter"] + "$"), counters),
+        Rule(re.compile(pack["number"] + "$"), tiles),
+        *(Rule(re.compile(pattern + "$")) for pattern in pack["text"]),
+    ) for language, pack in packs.items()}
+    endings = {language: _patterns(pack, "list_end") for language, pack in packs.items()}
+    row_targets = {language: _patterns(pack, "list_row") for language, pack in packs.items()}
+    controls = {language: compile_control_rules(pack) for language, pack in packs.items()}
+
+    return (rules, tuple(re.compile(pack["rejection"]) for pack in packs.values()), endings,
+            row_targets, controls)
+
+
+def is_rejected(snapshot: Snapshot) -> bool:
+    """Recognize explicit rejection messages without quoting page content."""
+    rejections = _rules()[1]
+    return any(pattern.fullmatch(label) for label in _labels(snapshot) for pattern in rejections)
+
+
+def _list_goal(command: str, lang: str) -> Goal | None:
+    _, _, endings, row_targets, _ = _rules()
+    for pattern in endings.get(lang, ()):
+        match = pattern.search(command)
+        if match and match.start() > 0:
+            return Goal("", (), ends_at_list_end=True)
+
+    for pattern in row_targets.get(lang, ()):
+        match = pattern.search(command)
+        if match and match.start() > 0:
+            target = _normalize(match.group(1))
+            if target:
+                return Goal(target, (), traverses_list=True)
+
+    return None
+
+
+def parse_goal(transcript: str, lang: str) -> Goal | None:
+    """Read a terminal, visible goal without confusing it with a spoken stop request."""
+    command = _normalize(transcript)
+    rules, _, _, _, controls = _rules()
+    control_rules = controls.get(lang)
+    if control_rules is not None:
+        control = parse_control(command, control_rules)
+        if control is not None:
+            return Goal(control.name, (), control=control)
+
+    goal = _list_goal(command, lang)
+    if goal is not None:
+        return goal
+
+    for rule in rules.get(lang, ()):
+        match = rule.command.search(command)
+        if match and match.start() > 0:
+            target = _normalize(match.group(1))
+            if target:
+                return Goal(target, rule.readings)
+
+    return None

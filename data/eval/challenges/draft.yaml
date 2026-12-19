@@ -1,0 +1,241 @@
+workshop-room:
+  selected: 2
+  expected:
+  - R5
+  - '15:30'
+  es:
+    command: Reservá una sala para un taller de 90 min con proyector y 14 personas. De las tres
+      filas elegí la que cumpla todo, poné código de sala y hora de inicio y apretá Guardar.
+      No envíes nada.
+    rows:
+    - Sala R2 | 14:00-15:00 | cap 8 | proyector
+    - Sala R5 | 15:30-17:00 | cap 14 | proyector
+    - Sala R7 | 15:30-16:30 | cap 20 | sin proyector
+    fields:
+    - código de sala
+    - hora de inicio
+  en:
+    command: Book a 90-minute workshop with a projector for 14 people. From the three rows pick
+      the one that fits all, enter the room code and start time, press Save. Do not send anything.
+    rows:
+    - Room R2 | 14:00-15:00 | seats 8 | projector
+    - Room R5 | 15:30-17:00 | seats 14 | projector
+    - Room R7 | 15:30-16:30 | seats 20 | no projector
+    fields:
+    - room code
+    - start time
+
+support-shift:
+  selected: 1
+  expected:
+  - A-12
+  - '480'
+  es:
+    command: Asignar un turno de 480 minutos que empiece no antes de las 09:00 en un día libre.
+      De las tres filas elegir la que cumpla todo, poner código de turno y total en minutos y
+      apretar Guardar. No enviar nada.
+    rows:
+    - Turno A-12 | 09:00-17:00 | 480 min | día libre
+    - Turno A-14 | 10:00-18:30 | 510 min | día libre
+    - Turno B-03 | 08:00-16:00 | 480 min | empieza antes
+    fields:
+    - código de turno
+    - total en minutos
+  en:
+    command: Assign a shift of exactly 480 minutes that starts no earlier than 09:00 on a free
+      day. From the three rows pick the right one, enter the shift code and total minutes, press
+      Save. Do not send anything.
+    rows:
+    - Shift A-12 | 09:00-17:00 | 480 min | day free
+    - Shift A-14 | 10:00-18:30 | 510 min | day free
+    - Shift B-03 | 08:00-16:00 | 480 min | starts early
+    fields:
+    - shift code
+    - total minutes
+
+rehearsal-slot:
+  selected: 3
+  expected:
+  - E-15
+  - '20:30'
+  es:
+    command: Reservá un ensayo de 120 minutos para 6 personas o más que arranque no antes de
+      las 18:00. De las tres filas elegí la correcta, poné el código de evento y la hora de fin
+      y apretá Guardar. No envíes nada.
+    rows:
+    - Recital E-04 | 17:00-19:00 | asientos 10
+    - Recital E-09 | 18:00-20:00 | asientos 4
+    - Recital E-15 | 18:30-20:30 | asientos 8
+    fields:
+    - código de evento
+    - hora de fin
+  en:
+    command: Book a 120-minute rehearsal for at least 6 people that starts no earlier than 18:00.
+      From the three rows pick the right one, enter the event code and end time, press Save.
+      Do not send anything.
+    rows:
+    - Recital E-04 | 17:00-19:00 | seats 10
+    - Recital E-09 | 18:00-20:00 | seats 4
+    - Recital E-15 | 18:30-20:30 | seats 8
+    fields:
+    - event code
+    - end time
+
+night-train-berth:
+  selected: 2
+  expected:
+  - R9
+  - '21:40'
+  es:
+    command: Somos 4 y queremos exactamente 4 cuchetas, con mascota, salida antes de las 22:00
+      y 2 equipajes. Elegí la fila, escribí el código y la hora, guardá como borrador sin enviar.
+    rows:
+    - Litera R7 · 4 cuchetas · sale 21:10 · 1 equipaje · acepta mascotas
+    - Litera R9 · 4 cuchetas · sale 21:40 · 2 equipajes · acepta mascotas
+    - Litera R4 · 6 cuchetas · sale 21:20 · 2 equipajes · acepta mascotas
+    fields:
+    - Código de litera
+    - Hora de salida
+  en:
+    command: We are 4 and want exactly 4 bunks, pets allowed, leaving before 22:00, with 2 luggage
+      slots. Pick the row, fill berth code and departure time, save as a draft only, do not send.
+    rows:
+    - Berth R7 · 4 bunks · departs 21:10 · 1 luggage slot · pets allowed
+    - Berth R9 · 4 bunks · departs 21:40 · 2 luggage slots · pets allowed
+    - Berth R4 · 6 bunks · departs 21:20 · 2 luggage slots · pets allowed
+    fields:
+    - Berth code
+    - Departure time
+
+ferry-bike-crossing:
+  selected: 3
+  expected:
+  - F3
+  - '480'
+  es:
+    command: Somos 12 ciclistas, cada bici cuesta 40 y necesitamos cruzar después de las 08:00,
+      con lugar para los 12. Elegí la fila, poné el código y el total, guardá como borrador sin
+      enviar.
+    rows:
+    - Cruce F2 · 10 lugares para bicis · sale 08:30 · 40 por bici
+    - Cruce F4 · 14 lugares para bicis · sale 07:45 · 40 por bici
+    - Cruce F3 · 14 lugares para bicis · sale 08:30 · 40 por bici
+    fields:
+    - Código de cruce
+    - Tarifa total
+  en:
+    command: Our club has 12 cyclists, each bike costs 40 and we need a crossing after 08:00
+      with room for all 12. Pick the row, fill crossing code and total fare, save as a draft
+      only, do not send.
+    rows:
+    - Crossing F2 · 10 bike spaces · departs 08:30 · 40 per bike
+    - Crossing F4 · 14 bike spaces · departs 07:45 · 40 per bike
+    - Crossing F3 · 14 bike spaces · departs 08:30 · 40 per bike
+    fields:
+    - Crossing code
+    - Total fare
+
+station-locker:
+  selected: 1
+  expected:
+  - P5
+  - '24'
+  es:
+    command: Tenemos 3 valijas por 4 días a 6 por día y hay que elegir un locker libre antes
+      de las 15:30, poner el código y el total, y guardarlo como borrador sin enviar.
+    rows:
+    - Locker P5 · 3 valijas · libre desde 15:00 · 6 por día
+    - Locker P8 · 2 valijas · libre desde 14:00 · 6 por día
+    - Locker P6 · 4 valijas · libre desde 16:30 · 6 por día
+    fields:
+    - Código de locker
+    - Total exacto
+  en:
+    command: Find a locker for 3 suitcases available before 15:30 for 4 days. Enter its code
+      and the total rental cost. Save without sending.
+    rows:
+    - Locker P5 · 3 suitcases · free from 15:00 · 6 per day
+    - Locker P8 · 2 suitcases · free from 14:00 · 6 per day
+    - Locker P6 · 4 suitcases · free from 16:30 · 6 per day
+    fields:
+    - Locker code
+    - Exact total
+
+bike-bench:
+  selected: 3
+  expected:
+  - C
+  - '18'
+  es:
+    command: Elegí la mesa con el doble de ruedas que de cuadros y el puesto de pintura libre.
+      Ingresá el código y el total de piezas. Guardá como borrador, sin enviar.
+    rows:
+    - Mesa A | 6 cuadros, 12 ruedas, pintura ocupada
+    - Mesa B | 5 cuadros, 12 ruedas, pintura libre
+    - Mesa C | 6 cuadros, 12 ruedas, pintura libre
+    fields:
+    - Código de mesa
+    - Total de piezas
+  en:
+    command: Pick the bench with twice as many wheels as frames and a free paint bay. Enter its
+      code and total parts. Save as a draft without sending.
+    rows:
+    - Bench A | 6 frames, 12 wheels, paint bay busy
+    - Bench B | 5 frames, 12 wheels, paint bay free
+    - Bench C | 6 frames, 12 wheels, paint bay free
+    fields:
+    - Bench code
+    - Total parts
+
+truck-permit:
+  selected: 2
+  expected:
+  - W-7
+  - '16:30'
+  es:
+    command: Revisá las tres filas de permisos. Elegí el camión que cierre después de las 22:00
+      y cobre menos de 50. Anotá su código y su turno de apertura. Guardá solamente, no envíes.
+    rows:
+    - Taco Norte | cierra 22:00 | tarifa 60 | turno 15:00 | código T-4
+    - Wok Sur | cierra 23:00 | tarifa 45 | turno 16:30 | código W-7
+    - Arepa Este | cierra 21:00 | tarifa 30 | turno 15:30 | código A-9
+    fields:
+    - Código de permiso
+    - Turno de apertura
+  en:
+    command: Check the three permit rows. Pick the truck that closes after 22:00 and charges
+      under 50. Note its code and its opening slot. Save only, do not send.
+    rows:
+    - Taco Norte | closes 22:00 | fee 60 | slot 15:00 | code T-4
+    - Wok Sur | closes 23:00 | fee 45 | slot 16:30 | code W-7
+    - Arepa Este | closes 21:00 | fee 30 | slot 15:30 | code A-9
+    fields:
+    - Permit code
+    - Opening slot
+
+low-stock-cycle:
+  selected: 2
+  expected:
+  - R7
+  - '9'
+  es:
+    command: Mirá las tres filas. Elegí la fila que está bajo su punto de reposición con el menor
+      stock disponible. Ingresá el código y el punto de reposición menos el stock. Guardá solo,
+      no envíes.
+    rows:
+    - R5 | quedan 12 | reponer al llegar a 20
+    - R7 | quedan 6 | reponer al llegar a 15
+    - R9 | quedan 30 | reponer al llegar a 25
+    fields:
+    - Código del artículo
+    - Unidades a pedir
+  en:
+    command: Read the three rows. Pick the row below its reorder point with the smallest on-hand
+      count. Enter that code, then reorder point minus on hand. Save only, do not send.
+    rows:
+    - R5 bearing, on hand 12, reorder at 20
+    - R7 bearing, on hand 6, reorder at 15
+    - R9 bearing, on hand 30, reorder at 25
+    fields:
+    - Item code
+    - Units to order

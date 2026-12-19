@@ -1,0 +1,38 @@
+apps: [Notes, Safari, Calendar, Calculator, Reminders, Mail, Finder, Music, Maps, Photos, Preview, Messages]
+sites:
+  YouTube: https://www.youtube.com
+  GitHub: https://github.com
+  Google: https://www.google.com
+  Wikipedia: https://www.wikipedia.org
+  Spotify: https://open.spotify.com
+  Reddit: https://www.reddit.com
+  LinkedIn: https://www.linkedin.com
+  Twitch: https://www.twitch.tv
+  Amazon: https://www.amazon.com
+  Netflix: https://www.netflix.com
+  Gmail: https://mail.google.com
+  Instagram: https://www.instagram.com
+search:
+  google: https://www.google.com/search?q=
+  github: https://github.com/search?q=
+  wikipedia: https://es.wikipedia.org/w/index.php?search=
+  video: https://www.youtube.com/results?search_query=
+  play: https://www.youtube.com/results?search_query=
+es:
+  apps:
+    Notas: Notes
+    Calendario: Calendar
+    Calculadora: Calculator
+    Recordatorios: Reminders
+    Correo: Mail
+    Música: Music
+    Mapas: Maps
+    Fotos: Photos
+    Vista Previa: Preview
+    Mensajes: Messages
+  employer: 'Empresa actual: Brisa Azul'
+  answer: Brisa Azul
+en:
+  apps: {}
+  employer: 'Current company: Blue Breeze'
+  answer: Blue Breeze

@@ -1,0 +1,60 @@
+# Negation: a spoken request that negates an action is not carried out, it is clarified
+# (runtime/negation.py). The logic only sees a language code; every word lives here, in es and en.
+# `negators`: what negates. `dictation`: verbs that open dictated text, where a "no" is content.
+# `danger`: verbs and objects of the safety gate (sending, deleting, paying, passwords, terminal):
+# when what is negated is one of them, the sentence never reaches a planner. Accents do not matter:
+# both sides are folded before comparing.
+es:
+  negators: ["no", nunca, jamás, jamas, tampoco, ni]
+  correction: "no"
+  restart: [abrí, abrir, abre]
+  boundaries: [pero, aunque, sino]
+  dictation: [escribí una nota que diga, escribir una nota que diga, escribí, escribime, escribe,
+              escribir, anotá, anota, anotar, anotame, dictá, dicta, dictar,
+              dictame, tipeá, tipea, tipear, redactá, redacta, redactar, transcribí, transcribir,
+              hacé una nota, creá una nota, crear una nota, nueva nota, tomá nota]
+  danger: [borrar, borra, borrá, borres, borre, borren, borralo, borrala, borrarlo, borrarla,
+           eliminar, elimina, eliminá, elimines, elimine, eliminen, eliminalo, eliminala,
+           suprimir, suprime, suprimí, suprimas, suprima,
+           vaciar, vacia, vaciá, vacíes, vacies, descartar, descarta, descartá, descartes,
+           tirar, tira, tirá, tires,
+           enviar, envia, envía, enviá, envies, envíes, envialo, enviala,
+           mandar, manda, mandá, mandes, mande, mandalo, mandala,
+           publicar, publica, publicá, publiques, publique,
+           postear, postea, posteá, postees, twittear, twittea, twitteá,
+           responder, responde, respondé, respondas, compartir, comparte, compartí, compartas,
+           pagar, paga, pagá, pagues, pague, pagalo,
+           comprar, compra, comprá, compres, compre, compralo,
+           suscribir, suscribite, suscribirse, suscribas, suscriba,
+           transferir, transfiere, transferí, transfieras, transferis,
+           instalar, instala, instalá, instales, instale,
+           formatear, formatea, formateá, formatees,
+           ejecutar, ejecuta, ejecutá, ejecutes, ejecute,
+           confirmar, confirma, confirmá, confirmes, confirme,
+           finalizar, finaliza, finalizá, finalices,
+           contraseña, contraseñas, clave, claves, pin, pins, cvv, password,
+           terminal, consola]
+  replies:
+    negated: "No hice nada. ¿Qué querés que haga?"
+    dangerous: "No hice nada. ¿Qué querés hacer con esa acción riesgosa?"
+    partial: "Ya hice parte del pedido y frené el resto. ¿Qué querés que haga ahora?"
+en:
+  negators: ["no", not, never, don't, dont, cannot, can't, cant, won't, wont, wouldn't, wouldnt]
+  correction: "no"
+  restart: [open, launch]
+  boundaries: [but, however, instead]
+  dictation: [write a note saying, write a note that says, write, type, note, dictate,
+              transcribe, jot, make a note, create a note,
+              new note, take a note]
+  danger: [delete, deletes, deleted, remove, removes, removed, erase, erases, erased,
+           discard, discards, discarded, empty, trash, bin, format, formats,
+           send, sends, post, posts, posted, publish, publishes, published,
+           submit, submits, submitted, reply, share, shares, shared,
+           pay, pays, paid, buy, buys, bought, purchase, purchases, purchased,
+           subscribe, subscribes, subscribed, checkout, transfer, transfers, transferred,
+           password, passwords, passcode, passcodes, pin, pins, cvv, cvc,
+           terminal, console]
+  replies:
+    negated: "I did nothing. What would you like me to do?"
+    dangerous: "I did nothing. What would you like me to do about that risky action?"
+    partial: "I already completed part of the request and stopped the rest. What should I do now?"

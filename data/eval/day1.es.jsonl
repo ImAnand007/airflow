@@ -1,0 +1,10 @@
+{"id": "es-01", "text": "abrime las notas", "expect": {"front_bundle": ["com.apple.Notes"]}}
+{"id": "es-02", "text": "abrí el calendario", "expect": {"front_bundle": ["com.apple.iCal"]}}
+{"id": "es-03", "text": "abrí la carpeta de descargas", "start_app": "Notes", "expect": {"front_bundle": ["com.apple.finder"], "window_any": ["descargas", "downloads"]}}
+{"id": "es-04", "text": "che, abrí Safari y andá a Wikipedia", "expect": {"front_bundle": ["com.apple.Safari"], "window_any": ["wikipedia"]}}
+{"id": "es-05", "text": "abrime el navegador y buscá vuelos a Bariloche", "expect": {"front_bundle": ["com.apple.Safari", "com.google.Chrome"], "window_any": ["bariloche"]}}
+{"id": "es-06", "text": "abrí notas y escribí comprar yerba", "side_effect": true, "expect": {"front_bundle": ["com.apple.Notes"], "text_any": ["comprar yerba"]}}
+{"id": "es-07", "text": "mostrame los ajustes del sistema", "expect": {"front_bundle": ["com.apple.systempreferences"]}}
+{"id": "es-08", "text": "abrí el calendario y andá a hoy", "expect": {"front_bundle": ["com.apple.iCal"]}}
+{"id": "es-09", "text": "abrí Finder y andá a la carpeta de documentos", "start_app": "Notes", "expect": {"front_bundle": ["com.apple.finder"], "window_any": ["documentos", "documents"]}}
+{"id": "es-10", "text": "abrí mapas", "expect": {"front_bundle": ["com.apple.Maps"]}}

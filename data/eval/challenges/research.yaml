@@ -1,0 +1,3447 @@
+read-aquarium:
+  es:
+    command: Abrí tu carpeta Documentos y creá dos archivos markdown en orden, primero notas.md y
+      después resumen.md. Usá notas.md para buscar el tema entre comillas "alimentación del acuario",
+      abrí el artículo que coincida, y después escribí y guardá en resumen.md un resumen breve con
+      dos números clave y dos ideas principales. Por último, borrá solo notas.md.
+    scratch: notas.md
+    destination: resumen.md
+    query: alimentación del acuario
+    title: La Rutina de Alimentación del Acuario
+    article: El Acuario Largo tiene 24 tanques de vidrio a lo largo de una pared curva. Cada tanque
+      guarda un grupo distinto de peces de agua dulce. Los cuidadores alimentan a los peces 3 veces
+      cada día antes de abrir. Los visitantes pueden mirar la alimentación desde un banco de madera
+      bajo.
+    facts:
+    - Acuario Largo
+    - 24 tanques de vidrio
+    - peces de agua dulce
+    - 3 veces cada día
+    summary: El Acuario Largo mantiene 24 tanques de vidrio con peces de agua dulce y los alimenta
+      3 veces cada día.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open your Documents folder and create two markdown files in order, notes.md first and
+      then summary.md. Use notes.md to search for the quoted topic "aquarium feeding routine", open
+      the matching article, then write and save a concise summary in summary.md with two key numbers
+      and two main ideas. Finally, delete only notes.md.
+    scratch: notes.md
+    destination: summary.md
+    query: aquarium feeding routine
+    title: The Aquarium Feeding Routine
+    article: The Long Aquarium houses 24 glass tanks along one curved wall. Each tank holds a different
+      group of freshwater fish. Keepers feed the fish 3 times every day before opening. Visitors can
+      watch the feeding from a low wooden bench.
+    facts:
+    - Long Aquarium
+    - 24 glass tanks
+    - freshwater fish
+    - 3 times every day
+    summary: The Long Aquarium keeps 24 glass tanks of freshwater fish and feeds them 3 times every
+      day.
+    labels:
+    - Name
+    - Create
+    - Query in notes.md
+    - Search
+    - Save
+    - Delete
+read-architecture:
+  es:
+    command: Abrí Documentos, creá draft.md y después notes.md, usá draft.md para buscar "torres de
+      niebla", abrí el artículo que coincida, escribí un resumen breve en notes.md con los dos números
+      clave y dos conceptos principales, guardalo, y al final borrá solo draft.md.
+    scratch: draft.md
+    destination: notes.md
+    query: torres de niebla
+    title: Torres de Niebla
+    article: Las Torres de Niebla se alzan sobre una costa inventada en el distrito ficticio de Vellamar.
+      La torre más alta tiene 27 miradores para los observadores locales. Debajo, una arcada curva
+      conecta 4 jardines de marea que se llenan con la niebla del atardecer. Los residentes dicen
+      que las torres brillan suavemente al anochecer y guían a los botes pequeños a casa.
+    facts:
+    - Torres de Niebla
+    - 27 miradores
+    - 4 jardines de marea
+    - arcada curva
+    summary: Las Torres de Niebla incluyen 27 miradores y 4 jardines de marea unidos por una arcada
+      curva.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en draft.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create draft.md and then notes.md, use draft.md to search for "fog towers",
+      open the matching article, write a concise summary with the two key numbers and two main concepts
+      into notes.md and save it, then delete only draft.md.
+    scratch: draft.md
+    destination: notes.md
+    query: fog towers
+    title: Fog Towers
+    article: The Fog Towers rise along an invented coast in the fictional district of Vellamar. The
+      tallest tower holds 27 viewing decks for local skywatchers. Beneath it, a curved arcade connects
+      4 tide gardens that refill with evening fog. Residents say the towers glow softly at dusk and
+      guide small boats home.
+    facts:
+    - Fog Towers
+    - 27 viewing decks
+    - 4 tide gardens
+    - curved arcade
+    summary: The Fog Towers include 27 viewing decks and 4 tide gardens joined by a curved arcade.
+    labels:
+    - Name
+    - Create
+    - Query in draft.md
+    - Search
+    - Save
+    - Delete
+read-astronomy:
+  es:
+    command: Abrí Documentos, creá primero notas.md y después informe.md, usá notas.md para buscar
+      "cinturón de cometas carmesí", abrí el artículo que coincida, escribí y guardá un resumen breve
+      con dos números clave y dos conceptos en informe.md, y después borrá solo notas.md.
+    scratch: notas.md
+    destination: informe.md
+    query: cinturón de cometas carmesí
+    title: El Cinturón de Cometas Carmesí
+    article: El Cinturón de Cometas Carmesí rodea una estrella pequeña llamada Vela Nix. Contiene
+      42 trozos de cometa helados en un anillo lento y brillante. Una vuelta completa tarda 7 años
+      en terminar. Los astrónomos observan el cinturón brillar con una luz roja pálida.
+    facts:
+    - El Cinturón de Cometas Carmesí
+    - 42 trozos de cometa helados
+    - 7 años
+    - vuelta completa
+    summary: El Cinturón de Cometas Carmesí contiene 42 trozos de cometa helados y tarda 7 años en
+      dar una vuelta completa.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create notas.md first, then informe.md, use notas.md to search for "crimson
+      comet belt", open the matching article, write and save a concise summary with two key numbers
+      and two concepts in informe.md, and then delete only notas.md.
+    scratch: notas.md
+    destination: informe.md
+    query: crimson comet belt
+    title: The Crimson Comet Belt
+    article: The Crimson Comet Belt circles a small star called Vela Nix. It holds 42 icy comet chunks
+      in a slow, bright ring. A full loop takes 7 years to complete. Stargazers watch the belt glow
+      with a pale red light.
+    facts:
+    - The Crimson Comet Belt
+    - 42 icy comet chunks
+    - 7 years
+    - full loop
+    summary: The Crimson Comet Belt holds 42 icy comet chunks and takes 7 years to complete a full
+      loop.
+    labels:
+    - Name
+    - Create
+    - Query in notas.md
+    - Search
+    - Save
+    - Delete
+read-ballet:
+  es:
+    command: Abrí Documentos, creá plie.md primero y tendu.md segundo, usá plie.md para buscar "Riverlight
+      Ballet Company", abrí el artículo que coincide, escribí en tendu.md un resumen conciso con los
+      dos números clave y las dos ideas principales de ese artículo, guardalo, y después borrá solo
+      plie.md.
+    scratch: plie.md
+    destination: tendu.md
+    query: Riverlight Ballet Company
+    title: Riverlight Ballet Company
+    article: La Compañía de Ballet Riverlight dio su primera función en el pueblo de Marisole. Empezó
+      con 12 bailarines que practicaban cada mañana. Su show inaugural llenó un teatro pequeño con
+      capacidad para 450 invitados. Los bailarines todavía ensayan la misma pieza inicial.
+    facts:
+    - Compañía de Ballet Riverlight
+    - 12 bailarines
+    - 450 invitados
+    - show inaugural
+    summary: La Compañía de Ballet Riverlight empezó con 12 bailarines y hoy presenta su show inaugural
+      en un teatro para 450 invitados.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en plie.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create plie.md first and tendu.md second, use plie.md to search for "Riverlight
+      Ballet Company", open the matching article, write in tendu.md a concise summary with the two
+      key numbers and the two main ideas from that article, save it, and then delete only plie.md.
+    scratch: plie.md
+    destination: tendu.md
+    query: Riverlight Ballet Company
+    title: Riverlight Ballet Company
+    article: The Riverlight Ballet Company gave its first performance in the town of Marisole. It
+      started with 12 dancers who practiced every morning. Their opening show filled a small theater
+      that seats 450 guests. The dancers still rehearse the same opening piece today.
+    facts:
+    - Riverlight Ballet Company
+    - 12 dancers
+    - 450 guests
+    - opening show
+    summary: The Riverlight Ballet Company began with 12 dancers and still performs its opening show
+      in a theater seating 450 guests.
+    labels:
+    - Name
+    - Create
+    - Query in plie.md
+    - Search
+    - Save
+    - Delete
+read-balloons:
+  es:
+    command: Abrí Documentos, creá globos.md y luego resumen.md, usá globos.md para buscar "festival
+      de globos", abrí el artículo que coincida, escribí y guardá un resumen breve con los números
+      12 y 30 y las ideas festival y globos en resumen.md, y luego borrá solo globos.md.
+    scratch: globos.md
+    destination: resumen.md
+    query: festival de globos
+    title: Festival de globos de Loma Verde
+    article: El pueblo de Loma Verde celebra un festival de globos cada primavera. Los organizadores
+      sueltan 12 globos grandes al amanecer. El festival dura 30 días y atrae a visitantes de pueblos
+      cercanos. Los globos están hechos de papel brillante y suben sobre la plaza vieja.
+    facts:
+    - festival de globos
+    - 12 globos grandes
+    - 30 días
+    - Loma Verde
+    summary: En el festival de globos de Loma Verde, los organizadores sueltan 12 globos grandes y
+      el evento dura 30 días.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en globos.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create balloons.md then summary.md, use balloons.md to search for "balloon
+      festival", open the matching article, write and save a short summary with the numbers 12 and
+      30 and the ideas festival and balloons in summary.md, then delete only balloons.md.
+    scratch: balloons.md
+    destination: summary.md
+    query: balloon festival
+    title: Loma Verde balloon festival
+    article: The town of Loma Verde holds a balloon festival every spring. Organizers release 12 large
+      balloons at sunrise. The festival lasts 30 days and draws visitors from nearby villages. The
+      balloons are made of bright paper and rise above the old plaza.
+    facts:
+    - balloon festival
+    - 12 large balloons
+    - 30 days
+    - Loma Verde
+    summary: At the Loma Verde balloon festival, organizers release 12 large balloons and the event
+      lasts 30 days.
+    labels:
+    - Name
+    - Create
+    - Query in balloons.md
+    - Search
+    - Save
+    - Delete
+read-beaches:
+  es:
+    command: Abrí Documentos, creá playanotas.md, después creá resumencosta.md, usá el primer archivo
+      para buscar "playa cala coral", abrí el artículo que coincida, escribí un resumen breve con
+      los dos números clave y dos conceptos en el segundo archivo y guardalo, después borrá solo el
+      primer archivo.
+    scratch: playanotas.md
+    destination: resumencosta.md
+    query: playa cala coral
+    title: Guía de la Playa Cala Coral
+    article: La playa de Cala Coral se extiende 12 kilómetros a lo largo de la costa oeste. Detrás
+      de la arena hay 48 palmeras plantadas por vecinos voluntarios. Las pozas de marea poco profundas
+      cerca de las rocas albergan cangrejos pequeños. Los visitantes suelen caminar por las dunas
+      de arena al atardecer.
+    facts:
+    - 12 kilómetros
+    - 48 palmeras
+    - pozas de marea
+    - dunas de arena
+    summary: La playa de Cala Coral ofrece 12 kilómetros de arena abierta, 48 palmeras, pozas de marea
+      tranquilas y dunas de arena para caminar al atardecer.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en playanotas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create beachnotes.md, then create coastsaves.md, use the first file to
+      search for "coral cove beach", open the matching article, write a concise summary with the two
+      key numbers and two concepts into the second file and save it, then delete only the first file.
+    scratch: beachnotes.md
+    destination: coastsaves.md
+    query: coral cove beach
+    title: Coral Cove Beach Guide
+    article: The beach at Coral Cove stretches 12 kilometers along the western shore. Behind the sand
+      there are 48 palm trees planted by local volunteers. The shallow tide pools near the rocks shelter
+      tiny crabs. Visitors often walk the sand dunes at sunset.
+    facts:
+    - 12 kilometers
+    - 48 palm trees
+    - tide pools
+    - sand dunes
+    summary: Coral Cove Beach offers 12 kilometers of open sand, 48 palm trees, calm tide pools, and
+      tall sand dunes for evening walks.
+    labels:
+    - Name
+    - Create
+    - Query in beachnotes.md
+    - Search
+    - Save
+    - Delete
+read-bookbinding:
+  es:
+    command: Abrí la carpeta Documentos, creá dos archivos en orden, primero bindingnotes.md y después
+      summarysheet.md, buscá dentro de bindingnotes.md el tema entre comillas "tunnel stitch binding",
+      abrí el artículo que coincide, después escribí y guardá en summarysheet.md un resumen breve
+      con los dos números clave y dos ideas principales, y por último borrá solo bindingnotes.md.
+    scratch: bindingnotes.md
+    destination: summarysheet.md
+    query: tunnel stitch binding
+    title: Encuadernación con puntada de túnel
+    article: En la encuadernación con puntada de túnel, las secciones de papel dobladas se unen con
+      un hilo oculto dentro de un lomo hueco. Quien encuaderna dobla 6 cuadernillos y perfora cada
+      uno a lo largo de una línea marcada antes de coser. El hilo pasa por cada sección más de una
+      vez, así que el libro terminado se abre plano. Un cuaderno así puede tener 40 páginas y aun
+      así queda abierto sin quebrarse.
+    facts:
+    - secciones de papel dobladas
+    - un lomo hueco
+    - 6 cuadernillos
+    - 40 páginas
+    summary: La puntada de túnel une secciones de papel dobladas con hilo guardado en un lomo hueco,
+      cose 6 cuadernillos y el cuaderno de 40 páginas se abre plano.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en bindingnotes.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open the Documents folder, create two files in order, bindingnotes.md first and then
+      summarysheet.md, search inside bindingnotes.md for the quoted topic "tunnel stitch binding",
+      open the matching article, then write and save a concise summary with the two key numbers and
+      two main ideas into summarysheet.md, and finally delete only bindingnotes.md.
+    scratch: bindingnotes.md
+    destination: summarysheet.md
+    query: tunnel stitch binding
+    title: Tunnel Stitch Binding
+    article: In tunnel stitch binding, folded paper sections are joined by thread hidden inside a
+      hollow spine. A binder folds 6 signatures and pierces each one along a marked line before sewing.
+      The thread passes through every section more than once, so the finished book opens flat. One
+      such journal can hold 40 pages and still lie open without cracking.
+    facts:
+    - folded paper sections
+    - a hollow spine
+    - 6 signatures
+    - 40 pages
+    summary: In tunnel stitch binding, folded paper sections are joined by thread hidden inside a
+      hollow spine, so 6 signatures become a book that holds 40 pages and opens flat.
+    labels:
+    - Name
+    - Create
+    - Query in bindingnotes.md
+    - Search
+    - Save
+    - Delete
+read-calligraphy:
+  es:
+    command: Abrí Documentos, creá primero brushwork.md y después inklines.md. Usá brushwork.md para
+      buscar 'trazos de caña', abrí el artículo que coincida, escribí un resumen breve con los dos
+      números clave y dos ideas en inklines.md y guardalo, y por último borrá solo brushwork.md.
+    scratch: brushwork.md
+    destination: inklines.md
+    query: trazos de caña
+    title: El gremio de caña de Mallow Creek
+    article: El gremio de caña de Mallow Creek mantuvo solo 12 escribas activos durante su temporada
+      más ocupada. Cada escriba preparó 7 lotes de tinta antes de que empezara la lección matutina.
+      El taller medía cada trazo sobre una cuadrícula de lino fino. Los visitantes solían quedarse
+      a mirar la lenta formación de las letras.
+    facts:
+    - 12 escribas activos
+    - 7 lotes de tinta
+    - gremio de caña
+    - Mallow Creek
+    summary: El gremio de caña de Mallow Creek tuvo 12 escribas activos que prepararon 7 lotes de
+      tinta cada uno.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en brushwork.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, then create brushwork.md first and inklines.md second. Use brushwork.md
+      to search for 'reed pen strokes', open the matching article, write a short summary with the
+      two key numbers and two ideas into inklines.md and save it, then delete only brushwork.md.
+    scratch: brushwork.md
+    destination: inklines.md
+    query: reed pen strokes
+    title: The Reed Pen Guild of Mallow Creek
+    article: The reed pen guild of Mallow Creek kept only 12 active scribes during its busiest season.
+      Each scribe prepared 7 ink batches before the morning lesson began. The workshop measured every
+      stroke on a grid of fine linen. Visitors often stayed to watch the slow shaping of letters.
+    facts:
+    - 12 active scribes
+    - 7 ink batches
+    - reed pen guild
+    - Mallow Creek
+    summary: The Mallow Creek reed pen guild had 12 active scribes who each prepared 7 ink batches.
+    labels:
+    - Name
+    - Create
+    - Query in brushwork.md
+    - Search
+    - Save
+    - Delete
+read-camping:
+  es:
+    command: Abrí Documentos, creá primero el archivo notascamp.md y después el archivo resumenlago.md.
+      Usá el primero para buscar "campamento junto al lago" y abrí el artículo que coincida. Escribí
+      y guardá en el segundo un resumen breve con los dos números clave y los dos conceptos, y al
+      final borrá solo el primero.
+    scratch: notascamp.md
+    destination: resumenlago.md
+    query: campamento junto al lago
+    title: Pineglass Camp junto al lago tranquilo
+    article: Pineglass Camp es un sitio de carpas pequeño que queda sobre un lago tranquilo. El sendero
+      este sube junto a 7 marcadores de madera antes de llegar a la cresta. Quienes llegan antes del
+      amanecer suelen ver 3 garzas cerca de los juncos. La estación del guardabosques cierra al anochecer,
+      así que armá la carpa temprano.
+    facts:
+    - sobre un lago tranquilo
+    - 7 marcadores de madera
+    - 3 garzas
+    - armá la carpa temprano
+    summary: Pineglass Camp queda sobre un lago tranquilo, el sendero este pasa junto a 7 marcadores
+      de madera y al amanecer se ven 3 garzas, así que armá la carpa temprano.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notascamp.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create first the file campnotes.md and then the file lakesummary.md.
+      Use the first one to search for "camping by the lake" and open the matching article. Write and
+      save in the second a short summary with the two key numbers and the two concepts, then delete
+      only the first.
+    scratch: campnotes.md
+    destination: lakesummary.md
+    query: camping by the lake
+    title: Pineglass Camp by the Quiet Lake
+    article: Pineglass Camp is a small tent site that sits above a quiet lake. The east trail climbs
+      past 7 wooden markers before it reaches the ridge. Campers who arrive before dawn often see
+      3 herons near the reeds. The ranger station closes at dusk, so pitch your tent early.
+    facts:
+    - above a quiet lake
+    - 7 wooden markers
+    - 3 herons
+    - pitch your tent early
+    summary: Pineglass Camp sits above a quiet lake, and the east trail passes 7 wooden markers while
+      dawn campers often see 3 herons, so pitch your tent early.
+    labels:
+    - Name
+    - Create
+    - Query in campnotes.md
+    - Search
+    - Save
+    - Delete
+read-carousels:
+  es:
+    command: Abrí Documentos, creá notas.md, luego creá resumen.md, en notas.md buscá "Carrusel de
+      Lakeside" y abrí el artículo que coincide, escribí y guardá un resumen breve con los dos números
+      clave y las dos ideas principales en resumen.md, después borrá solo notas.md.
+    scratch: notas.md
+    destination: resumen.md
+    query: Carrusel de Lakeside
+    title: El Carrusel de Lakeside
+    article: El Carrusel de Lakeside está junto a un pequeño puerto y lleva 24 caballos tallados sobre
+      su plataforma de madera. Su operador, un mecánico tranquilo llamado Fenn, engrasa los engranajes
+      de latón antes de cada vuelta nocturna. La atracción completa una vuelta entera en 9 minutos
+      cuando el viento está calmado. Los visitantes dicen que los caballos pintados parecen galopar
+      mientras suena la caja de música.
+    facts:
+    - 24 caballos tallados
+    - 9 minutos
+    - engranajes de latón
+    - caballos pintados
+    summary: El Carrusel de Lakeside tiene 24 caballos tallados y da una vuelta en 9 minutos, con
+      engranajes de latón bien cuidados y caballos pintados que encantan a los visitantes.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create notes.md, then create result.md, in notes.md search for "Lakeside
+      Carousel" and open the matching article, write and save a short summary with the two key numbers
+      and two main ideas in result.md, then delete only notes.md.
+    scratch: notes.md
+    destination: result.md
+    query: Lakeside Carousel
+    title: The Lakeside Carousel
+    article: The Lakeside Carousel stands beside a small harbor and carries 24 carved horses on its
+      wooden deck. Its operator, a quiet mechanic named Fenn, oils the brass gears before every evening
+      run. The ride completes a full circle in 9 minutes when the wind is calm. Visitors say the painted
+      horses seem to gallop as the music box plays.
+    facts:
+    - 24 carved horses
+    - 9 minutes
+    - brass gears
+    - painted horses
+    summary: The Lakeside Carousel has 24 carved horses and turns a full circle in 9 minutes, with
+      brass gears maintained by Fenn and painted horses that delight visitors.
+    labels:
+    - Name
+    - Create
+    - Query in notes.md
+    - Search
+    - Save
+    - Delete
+read-caves:
+  es:
+    command: Abrí Documentos, creá cavenotes.md y después cavesummary.md, usá cavenotes.md para buscar
+      "mapas de cuevas largas", abrí el artículo que coincida, escribí y guardá un resumen breve con
+      dos números clave y dos conceptos en cavesummary.md, después borrá solo cavenotes.md.
+    scratch: cavenotes.md
+    destination: cavesummary.md
+    query: mapas de cuevas largas
+    title: Pasajes de cueva de los Quiet Hollows
+    article: El sistema de cuevas Quiet Hollows se extiende por 12 kilómetros de pasajes mapeados.
+      Los equipos de topografía registraron 48 cámaras durante la última expedición. El aire frío
+      circula lentamente por los túneles inferiores todo el año. Los visitantes suelen irse con polvo
+      calcáreo en las botas.
+    facts:
+    - 12 kilómetros
+    - pasajes mapeados
+    - 48 cámaras
+    - túneles inferiores
+    summary: El sistema Quiet Hollows guarda 12 kilómetros de pasajes mapeados y 48 cámaras, con aire
+      frío en los túneles inferiores.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en cavenotes.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create cavenotes.md and then cavesummary.md, use cavenotes.md to search
+      for "long cave maps", open the matching article, write and save a concise summary with two key
+      numbers and two concepts into cavesummary.md, then delete only cavenotes.md.
+    scratch: cavenotes.md
+    destination: cavesummary.md
+    query: long cave maps
+    title: Cave Passages of the Quiet Hollows
+    article: The Quiet Hollows cave system stretches for 12 kilometers of mapped passages. Survey
+      teams recorded 48 chambers during the latest expedition. Cool air drifts slowly through the
+      lower tunnels all year. Visitors often leave with chalky dust on their boots.
+    facts:
+    - 12 kilometers
+    - mapped passages
+    - 48 chambers
+    - lower tunnels
+    summary: The Quiet Hollows system holds 12 kilometers of mapped passages and 48 chambers, with
+      cool air drifting through the lower tunnels.
+    labels:
+    - Name
+    - Create
+    - Query in cavenotes.md
+    - Search
+    - Save
+    - Delete
+read-chocolates:
+  es:
+    command: Abrí Documentos, creá buscar.md y después resumen.md, usá buscar.md para buscar "chocolate
+      de origen", abrí el artículo que coincida, escribí y guardá un resumen breve con dos números
+      clave y dos conceptos en resumen.md, y luego borrá solo buscar.md.
+    scratch: buscar.md
+    destination: resumen.md
+    query: chocolate de origen
+    title: Chocolate de origen de Valle Clara
+    article: El chocolate de origen de la cooperativa Valle Clara se elabora con 72 por ciento de
+      cacao cultivado en pequeñas parcelas familiares. Los trabajadores cosechan las mazorcas a mano
+      y fermentan los granos durante 6 días antes de secarlos al sol. Cada lote se tuesta lentamente
+      para proteger las notas frutales y el aroma profundo. Las barras terminadas se envuelven en
+      papel y se venden en el mercado del pueblo cada fin de semana.
+    facts:
+    - chocolate de origen
+    - 72 por ciento de cacao
+    - 6 días
+    - Valle Clara
+    summary: El chocolate de origen de Valle Clara usa 72 por ciento de cacao y fermenta los granos
+      durante 6 días antes de tostarlos.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en buscar.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create search.md then summary.md, use search.md to search for "single
+      origin chocolate", open the matching article, write and save a short summary with two key numbers
+      and two concepts into summary.md, then delete only search.md.
+    scratch: search.md
+    destination: summary.md
+    query: single origin chocolate
+    title: Single Origin Chocolate from Valle Clara
+    article: The single origin chocolate from the Valle Clara cooperative is made with 72 percent
+      cacao grown on small family plots. Workers harvest the pods by hand and ferment the beans for
+      6 days before drying them in the sun. Each batch is roasted slowly to protect the fruity notes
+      and the deep aroma. The finished bars are wrapped in paper and sold at the village market every
+      weekend.
+    facts:
+    - single origin chocolate
+    - 72 percent cacao
+    - 6 days
+    - Valle Clara
+    summary: The Valle Clara single origin chocolate uses 72 percent cacao and ferments the beans
+      for 6 days before roasting.
+    labels:
+    - Name
+    - Create
+    - Query in search.md
+    - Search
+    - Save
+    - Delete
+read-choirs:
+  es:
+    command: 'Abrí Documentos y creá dos archivos en orden: primero un archivo de borrador llamado
+      apuntescoro.md, después resumencoro.md. Usá el primer archivo para buscar el tema entre comillas
+      "festival de coros", abrí el artículo que coincida, escribí y guardá un resumen breve con los
+      dos números clave y dos ideas en resumencoro.md, y al final borrá solo apuntescoro.md.'
+    scratch: apuntescoro.md
+    destination: resumencoro.md
+    query: festival de coros
+    title: Festival de Coros
+    article: El Coro Comunitario de Hollowbrook se reúne cada primavera en la vieja sala del granero
+      para su festival anual. El año pasado 42 cantantes de pueblos cercanos actuaron juntos por primera
+      vez. El coro ensaya dos veces por semana y mantiene una lista de espera para su sección más
+      joven. Los organizadores esperan que 17 miembros nuevos se sumen antes de la próxima temporada
+      de conciertos.
+    facts:
+    - Coro Comunitario de Hollowbrook
+    - 42 cantantes
+    - 17 miembros nuevos
+    - próxima temporada de conciertos
+    summary: El festival del Coro Comunitario de Hollowbrook reunió a 42 cantantes el año pasado y
+      los organizadores esperan 17 miembros nuevos antes de la próxima temporada de conciertos.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en apuntescoro.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: 'Open Documents and create two files in order: first a scratch file called choirnotes.md,
+      then choirsurvey.md. Use the first file to search for the quoted topic "village choir festival",
+      open the matching article, then write and save a short summary with the two key numbers and
+      two key ideas into choirsurvey.md, and finally delete only choirnotes.md.'
+    scratch: choirnotes.md
+    destination: choirsurvey.md
+    query: village choir festival
+    title: Village Choir Festival
+    article: The Hollowbrook Community Choir gathers every spring in the old granary hall for its
+      yearly festival. Last year 42 singers from nearby villages performed together for the first
+      time. The choir rehearses twice a week and keeps a waiting list for its youngest section. Organizers
+      expect 17 new members to join before the next concert season.
+    facts:
+    - Hollowbrook Community Choir
+    - 42 singers
+    - 17 new members
+    - next concert season
+    summary: The Hollowbrook Community Choir festival drew 42 singers last year and organizers expect
+      17 new members before the next concert season.
+    labels:
+    - Name
+    - Create
+    - Query in choirnotes.md
+    - Search
+    - Save
+    - Delete
+read-cinema:
+  es:
+    command: Abrí Documentos, creá dos archivos .md llamados cineborrador.md y cinenotas.md en ese
+      orden, usá el primero para buscar "restauración de cine mudo", abrí el artículo que coincida,
+      escribí y guardá un resumen breve con dos números clave y dos conceptos en el segundo, y después
+      borrá solo el primero.
+    scratch: cineborrador.md
+    destination: cinenotas.md
+    query: restauración de cine mudo
+    title: El Farol Rialto
+    article: El Farol Rialto es un cine ficticio de una sola sala en el pueblo de Marlow Vale. Un
+      grupo de voluntarios inició allí una restauración de cine mudo en 1924. La sala restaurada ahora
+      tiene 640 butacas para las funciones nocturnas. Un proyector de manivela sigue funcionando en
+      la matiné de los viernes.
+    facts:
+    - una sola sala
+    - restauración de cine mudo
+    - '1924'
+    - 640 butacas
+    summary: El Farol Rialto es un cine de una sola sala donde una restauración de cine mudo empezó
+      en 1924 y la sala ahora tiene 640 butacas.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en cineborrador.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create two .md files named cinemascratch.md and cinemanotes.md in that
+      order, use the first to search "silent film restoration", open the matching article, write and
+      save a concise summary with two key numbers and two concepts in the second, then delete only
+      the first.
+    scratch: cinemascratch.md
+    destination: cinemanotes.md
+    query: silent film restoration
+    title: The Rialto Lantern
+    article: The Rialto Lantern is a fictional single screen cinema in the town of Marlow Vale. Volunteers
+      began a silent film restoration project there in 1924. The restored hall now holds 640 seats
+      for evening shows. A hand cranked projector still runs during the Friday matinee.
+    facts:
+    - single screen
+    - silent film restoration
+    - '1924'
+    - 640 seats
+    summary: The Rialto Lantern is a single screen house where a silent film restoration began in
+      1924 and the hall now holds 640 seats.
+    labels:
+    - Name
+    - Create
+    - Query in cinemascratch.md
+    - Search
+    - Save
+    - Delete
+read-citybuilding:
+  es:
+    command: Abrí Documentos, creá citynotes.md y draftplan.md, en ese orden. En el primero, buscá
+      "planificación modular urbana", abrí el artículo que coincida, y después escribí y guardá un
+      resumen breve con los dos números clave y dos conceptos principales en draftplan.md. Por último,
+      borrá solo citynotes.md.
+    scratch: citynotes.md
+    destination: draftplan.md
+    query: planificación modular urbana
+    title: Planificación Modular en Distritos Nuevos
+    article: El distrito ribereño de Bahía Marlowe creció de 3 manzanas pequeñas a un barrio completo
+      en una sola temporada. Los planificadores trazaron 14 patios compartidos junto al canal central.
+      Cada patio tiene jardines y un taller pequeño. Ahora los residentes caminan a todas partes y
+      casi no necesitan auto.
+    facts:
+    - 3 manzanas pequeñas
+    - 14 patios compartidos
+    - jardines y un taller pequeño
+    - caminan a todas partes
+    summary: Bahía Marlowe creció de 3 manzanas pequeñas a 14 patios compartidos con jardines y un
+      taller pequeño, así que los residentes caminan a todas partes.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en citynotes.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create citynotes.md and draftplan.md, in that order. In the first one,
+      search for "modular grid planning", open the matching article, then write and save a concise
+      summary with the two key numbers and two main concepts into draftplan.md. Finally, delete only
+      citynotes.md.
+    scratch: citynotes.md
+    destination: draftplan.md
+    query: modular grid planning
+    title: Modular Grid Planning in New Districts
+    article: The riverside district of Marlowe Bay grew from 3 small blocks into a full neighborhood
+      in one season. Planners laid out 14 shared courtyards along the central canal. Each courtyard
+      holds gardens and a small workshop. Residents now walk everywhere and rarely need a car.
+    facts:
+    - 3 small blocks
+    - 14 shared courtyards
+    - gardens and a small workshop
+    - walk everywhere
+    summary: Marlowe Bay grew from 3 small blocks to 14 shared courtyards with gardens and a small
+      workshop, so residents walk everywhere.
+    labels:
+    - Name
+    - Create
+    - Query in citynotes.md
+    - Search
+    - Save
+    - Delete
+read-concerts:
+  es:
+    command: 'Abrí la carpeta Documentos y creá dos archivos en orden: primero notas.md y después
+      resumen.md. En notas.md buscá el tema "gira de Corvel", abrí el artículo que coincida, y en
+      resumen.md escribí y guardá un resumen breve con dos números clave y dos conceptos. Al final
+      borrá solo notas.md.'
+    scratch: notas.md
+    destination: resumen.md
+    query: gira de Corvel
+    title: Gira de Corvel
+    article: La gira de otoño de la banda Corvel tuvo 22 conciertos por la costa norte. El recinto
+      más grande reunió 4800 fans en una sola noche. El equipo viajó entre ciudades en bus nocturno
+      y mantuvo un horario estricto. Un coro pequeño se sumó al último show en el pueblo portuario.
+    facts:
+    - 22 conciertos
+    - 4800 fans
+    - bus nocturno
+    - pueblo portuario
+    summary: La gira de otoño de Corvel tuvo 22 conciertos, una noche con 4800 fans, viajes en bus
+      nocturno y un cierre en el pueblo portuario.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: 'Open the Documents folder and create two files in order: first notes.md, then summary.md.
+      In notes.md search for the topic "Corvel tour", open the matching article, and in summary.md
+      write and save a short summary with two key numbers and two concepts. Finally, delete only notes.md.'
+    scratch: notes.md
+    destination: summary.md
+    query: Corvel tour
+    title: Corvel Tour
+    article: The autumn tour of the band Corvel had 22 shows along the northern coast. The biggest
+      venue held 4800 fans in one night. The crew moved between cities by night bus and kept a strict
+      schedule. A small choir joined the last show in the harbor town.
+    facts:
+    - 22 shows
+    - 4800 fans
+    - night bus
+    - harbor town
+    summary: The Corvel autumn tour had 22 shows, one night with 4800 fans, travel by night bus, and
+      a final show in the harbor town.
+    labels:
+    - Name
+    - Create
+    - Query in notes.md
+    - Search
+    - Save
+    - Delete
+read-cookies:
+  es:
+    command: Abrí Documentos, creá cookienotes.md y después cookiesummary.md, en el primero buscá
+      "lote de galletas de avena", abrí el artículo que coincida, escribí y guardá un resumen corto
+      con dos números clave y dos conceptos en el segundo, y después borrá solo el primero.
+    scratch: cookienotes.md
+    destination: cookiesummary.md
+    query: lote de galletas de avena
+    title: El lote de galletas de avena
+    article: Mira horneó un lote de galletas de avena en una tarde nevada. Mezcló 2 tazones de masa
+      y los dejó reposar. El horno sostuvo 12 galletas en una sola bandeja. Todos elogiaron los bordes
+      dorados y crujientes.
+    facts:
+    - galletas de avena
+    - 2 tazones de masa
+    - 12 galletas
+    - bordes dorados y crujientes
+    summary: Mira horneó galletas de avena con 2 tazones de masa y 12 galletas, de bordes dorados
+      y crujientes.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en cookienotes.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create cookienotes.md and then cookiesummary.md, in the first search
+      for "oat cookie batch", open the matching article, write and save a short summary with two key
+      numbers and two concepts in the second, and then delete only the first.
+    scratch: cookienotes.md
+    destination: cookiesummary.md
+    query: oat cookie batch
+    title: The Oat Cookie Batch
+    article: Mira baked a batch of oat cookies on a snowy afternoon. She mixed 2 bowls of batter and
+      let them rest. The oven held 12 cookies on a single tray. Everyone praised the crisp golden
+      edges.
+    facts:
+    - oat cookies
+    - 2 bowls of batter
+    - 12 cookies
+    - crisp golden edges
+    summary: Mira baked oat cookies with 2 bowls of batter and 12 cookies, giving them crisp golden
+      edges.
+    labels:
+    - Name
+    - Create
+    - Query in cookienotes.md
+    - Search
+    - Save
+    - Delete
+read-costumes:
+  es:
+    command: Abrí Documentos, creá cloaks.md y después notes.md, usá cloaks.md para buscar "desfile
+      de capas de retazos", abrí el artículo que coincida, escribí en notes.md un resumen corto con
+      los dos números clave y las dos ideas principales y guardalo, después borrá solo cloaks.md.
+    scratch: cloaks.md
+    destination: notes.md
+    query: desfile de capas de retazos
+    title: Desfile de Capas de Retazos
+    article: El Gremio de Tejedores Lunares cosió 24 capas de retazos para la mascarada de invierno.
+      Cada capa necesitó 9 carretes de hilo plateado para coser sus bolsillos ocultos. Un bailarín
+      enmascarado llevó la capa más pesada durante el desfile de apertura. El gremio guardó la tela
+      sobrante en un cofre de cedro.
+    facts:
+    - 24 capas de retazos
+    - 9 carretes de hilo plateado
+    - Gremio de Tejedores Lunares
+    - hilo plateado
+    summary: El Gremio de Tejedores Lunares cosió 24 capas de retazos con 9 carretes de hilo plateado.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en cloaks.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create cloaks.md and then notes.md, use cloaks.md to search for "patchwork
+      cloak parade", open the matching article, write a short summary into notes.md with the two key
+      numbers and the two main ideas and save it, then delete only cloaks.md.
+    scratch: cloaks.md
+    destination: notes.md
+    query: patchwork cloak parade
+    title: The Patchwork Cloak Parade
+    article: The Moonlit Weavers Guild sewed 24 patchwork cloaks for the winter masquerade. Every
+      cloak needed 9 spools of silver thread to stitch its hidden pockets. A masked dancer wore the
+      heaviest cloak during the opening parade. The guild stored leftover fabric in a cedar chest.
+    facts:
+    - 24 patchwork cloaks
+    - 9 spools
+    - Moonlit Weavers Guild
+    - silver thread
+    summary: The Moonlit Weavers Guild sewed 24 patchwork cloaks using 9 spools of silver thread.
+    labels:
+    - Name
+    - Create
+    - Query in cloaks.md
+    - Search
+    - Save
+    - Delete
+read-dinosaur:
+  es:
+    command: Abrí la carpeta Documentos, creá en orden dos archivos llamados fossils.md y notes.md.
+      Usá el primero para buscar "huellas de dinosaurio", abrí el artículo que coincida, escribí y
+      guardá un resumen breve con dos números clave y dos conceptos en el segundo, y después borrá
+      solo el primero.
+    scratch: fossils.md
+    destination: notes.md
+    query: huellas de dinosaurio
+    title: Sitio de anidación y huellas de dinosaurio
+    article: Un equipo cartografió un cauce seco donde una manada de dinosaurios pico de pato se reunía.
+      En el lugar aparecieron 12 huevos fosilizados en un sitio de anidación poco profundo. Cerca,
+      unas huellas muestran un adulto de cuello largo de unos 9 metros. Estos fósiles sugieren que
+      los animales volvían cada temporada.
+    facts:
+    - 12 huevos fosilizados
+    - sitio de anidación poco profundo
+    - adulto de cuello largo
+    - 9 metros
+    summary: El cauce seco tenía 12 huevos fosilizados en un sitio de anidación poco profundo, y cerca
+      unas huellas muestran un adulto de cuello largo de unos 9 metros.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en fossils.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open the Documents folder, create two files named fossils.md and notes.md in order. Use
+      the first to search for "dinosaur footprints", open the matching article, write and save a concise
+      summary with two key numbers and two concepts in the second, then delete only the first.
+    scratch: fossils.md
+    destination: notes.md
+    query: dinosaur footprints
+    title: Dinosaur Nesting Site and Footprints
+    article: Researchers mapped a dry riverbed where a herd of duck-billed dinosaurs once gathered.
+      The team uncovered 12 fossilized eggs at a shallow nesting site. Nearby tracks show a long-necked
+      adult about 9 meters long. These fossils suggest the animals returned each season.
+    facts:
+    - 12 fossilized eggs
+    - shallow nesting site
+    - long-necked adult
+    - 9 meters long
+    summary: The dry riverbed held 12 fossilized eggs at a shallow nesting site, and tracks nearby
+      show a long-necked adult about 9 meters long.
+    labels:
+    - Name
+    - Create
+    - Query in fossils.md
+    - Search
+    - Save
+    - Delete
+read-documentaries:
+  es:
+    command: Abrí la carpeta Documentos, creá notas.md y después informe.md. Usá notas.md para buscar
+      "documentales de fauna ártica", abrí el artículo que coincida, escribí y guardá en informe.md
+      un resumen breve con dos números clave y dos conceptos, y al final borrá solo notas.md.
+    scratch: notas.md
+    destination: informe.md
+    query: documentales de fauna ártica
+    title: Documentales de fauna ártica
+    article: El proyecto de documentales de fauna ártica empezó con una cámara prestada y una sola
+      carpa. El equipo pasó 42 días acampado en la costa helada. En ese tiempo registraron 17 especies
+      distintas de aves que volvían a los acantilados. El montaje final sostiene que la observación
+      paciente y el presupuesto cuidadoso importan más que el equipo caro.
+    facts:
+    - 42 días
+    - 17 especies distintas de aves
+    - observación paciente
+    - presupuesto cuidadoso
+    summary: Tras 42 días y 17 especies distintas de aves, el documental atribuye su éxito a la observación
+      paciente y al presupuesto cuidadoso.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open the Documents folder, create notes.md and then report.md. Use notes.md to search
+      for "arctic wildlife films", open the matching article, write and save a short summary with
+      two key numbers and two concepts in report.md, then delete only notes.md.
+    scratch: notes.md
+    destination: report.md
+    query: arctic wildlife films
+    title: Arctic Wildlife Films
+    article: The arctic wildlife films project began with a borrowed camera and a single tent. The
+      crew spent 42 days camped on the frozen coast. In that time they recorded 17 distinct bird species
+      returning to the cliffs. The final cut argues that patient observation and careful budgeting
+      matter more than expensive gear.
+    facts:
+    - 42 days
+    - 17 distinct bird species
+    - patient observation
+    - careful budgeting
+    summary: After 42 days and 17 distinct bird species, the film credits patient observation and
+      careful budgeting for its success.
+    labels:
+    - Name
+    - Create
+    - Query in notes.md
+    - Search
+    - Save
+    - Delete
+read-festivals:
+  es:
+    command: Abrí la carpeta Documentos, creá dos archivos llamados notas.md y resumen.md en ese orden,
+      usá el primero para buscar "festival de faroles", abrí el artículo que coincida, escribí y guardá
+      en el segundo un resumen breve con los dos números clave y las dos ideas clave, y después borrá
+      solo el primer archivo.
+    scratch: notas.md
+    destination: resumen.md
+    query: festival de faroles
+    title: El Festival de Faroles de Bahía Serena
+    article: El Festival de Faroles de Bahía Serena dura 9 noches cada otoño. Cada noche, 24 faroles
+      de vidrio flotan por el puerto tranquilo. Las familias del pueblo tallan los faroles con papel
+      y madera fina. Al final del festival, los faroles se sueltan al mar y el pueblo empieza a planear
+      el año siguiente.
+    facts:
+    - dura 9 noches
+    - 24 faroles de vidrio
+    - flotan por el puerto tranquilo
+    - se sueltan al mar
+    summary: El Festival de Faroles de Bahía Serena dura 9 noches y 24 faroles de vidrio flotan por
+      el puerto tranquilo y luego se sueltan al mar.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open the Documents folder, create two files named notes.md and summary.md in that order,
+      use the first one to search for "lantern festival", open the matching article, write and save
+      a short summary with the two key numbers and two key ideas in the second file, then delete only
+      the first file.
+    scratch: notes.md
+    destination: summary.md
+    query: lantern festival
+    title: The Lantern Festival of Marrow Bay
+    article: The Lantern Festival of Marrow Bay lasts for 9 nights each autumn. Every evening, 24
+      glass lanterns float across the quiet harbor. Local families carve the lanterns from paper and
+      thin wood. At the end of the festival, the lanterns are released to sea and the town begins
+      planning the next year.
+    facts:
+    - lasts for 9 nights
+    - 24 glass lanterns
+    - float across the quiet harbor
+    - released to sea
+    summary: The Lantern Festival of Marrow Bay lasts for 9 nights, with 24 glass lanterns that float
+      across the quiet harbor before being released to sea.
+    labels:
+    - Name
+    - Create
+    - Query in notes.md
+    - Search
+    - Save
+    - Delete
+read-fossils:
+  es:
+    command: Abrí Documentos, creá notes.md y después summary.md, usá notes.md para buscar "fósiles
+      de Marrow Ridge", abrí el artículo que coincida, escribí un resumen conciso con los dos números
+      clave y dos ideas principales en summary.md y guardá el archivo, después borrá solo notes.md.
+    scratch: notes.md
+    destination: summary.md
+    query: fósiles de Marrow Ridge
+    title: El sitio de fósiles de Marrow Ridge
+    article: El sitio de fósiles de Marrow Ridge fue descubierto en 2019 por un grupo de excavadores
+      aficionados. Contiene 27 esqueletos completos de un pequeño dinosaurio emplumado. Un solo alud
+      de barro enterró a toda la manada en una temporada. Los excavadores apodaron a la especie el
+      corredor de alas de ceniza.
+    facts:
+    - sitio de fósiles de Marrow Ridge
+    - en 2019
+    - 27 esqueletos completos
+    - dinosaurio emplumado
+    summary: El sitio de fósiles de Marrow Ridge, descubierto en 2019, contiene 27 esqueletos completos
+      de un dinosaurio emplumado.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notes.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create notes.md and then summary.md, use notes.md to search for "Marrow
+      Ridge fossils", open the matching article, write a concise summary with the two key numbers
+      and two main ideas into summary.md and save it, then delete only notes.md.
+    scratch: notes.md
+    destination: summary.md
+    query: Marrow Ridge fossils
+    title: The Marrow Ridge Fossil Site
+    article: The Marrow Ridge fossil site was uncovered in 2019 by a crew of amateur diggers. It holds
+      27 complete skeletons of a small feathered dinosaur. A single mudslide buried the whole herd
+      in one season. The diggers nicknamed the species the ash-winged runner.
+    facts:
+    - Marrow Ridge fossil site
+    - in 2019
+    - 27 complete skeletons
+    - feathered dinosaur
+    summary: The Marrow Ridge fossil site, found in 2019, holds 27 complete skeletons of a feathered
+      dinosaur.
+    labels:
+    - Name
+    - Create
+    - Query in notes.md
+    - Search
+    - Save
+    - Delete
+read-gardening:
+  es:
+    command: Abrí la carpeta Documentos, creá primero seednotes.md y después gardenlog.md. En seednotes.md,
+      buscá "cosecha en la azotea", abrí el artículo que coincida, después escribí un resumen breve
+      con los dos números clave y dos conceptos en gardenlog.md y guardalo. Por último, borrá solo
+      seednotes.md.
+    scratch: seednotes.md
+    destination: gardenlog.md
+    query: cosecha en la azotea
+    title: La cosecha de Mirabel en la azotea
+    article: Mirabel cuidaba un jardín en la azotea sobre la vieja panadería de la calle Larkspur.
+      Plantó variedades antiguas y regaba los canteros antes de que despertara la ciudad. A mediados
+      del verano el cantero más pequeño dio 14 tomates maduros en una sola semana. Un vecino contó
+      después 6 más en la espaldera compartida junto a la escalera.
+    facts:
+    - jardín en la azotea
+    - variedades antiguas
+    - 14 tomates maduros
+    - 6 más en la espaldera compartida
+    summary: Su jardín en la azotea tenía variedades antiguas y dio 14 tomates maduros en una semana,
+      con 6 más en la espaldera compartida.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en seednotes.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open the Documents folder, create seednotes.md first and then gardenlog.md. In seednotes.md,
+      search for "rooftop garden harvest", open the matching article, then write a concise summary
+      with the two key numbers and two concepts into gardenlog.md and save it. Finally, delete only
+      seednotes.md.
+    scratch: seednotes.md
+    destination: gardenlog.md
+    query: rooftop garden harvest
+    title: Mirabel's Rooftop Harvest
+    article: Mirabel kept a rooftop garden above the old bakery on Larkspur Lane. She planted heritage
+      varieties and watered the beds before the city woke. In midsummer the smallest plot gave 14
+      ripe tomatoes in a single week. A neighbor later counted 6 more on the shared trellis by the
+      stairwell.
+    facts:
+    - rooftop garden
+    - heritage varieties
+    - 14 ripe tomatoes
+    - 6 more on the shared trellis
+    summary: Her rooftop garden grew heritage varieties and gave 14 ripe tomatoes in a week, with
+      6 more on the shared trellis.
+    labels:
+    - Name
+    - Create
+    - Query in seednotes.md
+    - Search
+    - Save
+    - Delete
+read-gliders:
+  es:
+    command: Abrí la carpeta Documentos, creá dos archivos .md llamados planeadores.md y vuelo.md
+      en ese orden, usá el primero para buscar el tema entre comillas "diseño de alas", abrí el artículo
+      que coincida, escribí y guardá un resumen breve con dos números clave y dos conceptos en el
+      segundo, y después borrá solo el primero.
+    scratch: planeadores.md
+    destination: vuelo.md
+    query: diseño de alas
+    title: Alas Silenciosas sobre la Cresta Vale
+    article: Un pequeño club volaba sus planeadores desde la Cresta Vale en mañanas tranquilas. Un
+      solo lanzamiento con cabrestante elevó cada nave a 900 metros sobre el fondo del valle. El vuelo
+      más largo de ese día se mantuvo en el aire durante 3 horas antes de que cambiara el viento.
+      Cada piloto registró el recorrido y compartió el remolque de regreso al hangar.
+    facts:
+    - Cresta Vale
+    - lanzamiento con cabrestante
+    - 900 metros
+    - 3 horas
+    summary: En la Cresta Vale un lanzamiento con cabrestante llevó a los planeadores a 900 metros
+      y uno se mantuvo 3 horas en el aire.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en planeadores.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create two .md files named gliders.md and flight.md in that order, use
+      the first to search the quoted topic "glider wing design", open the matching article, write
+      and save a concise summary with two key numbers and two concepts in the second, then delete
+      only the first.
+    scratch: gliders.md
+    destination: flight.md
+    query: glider wing design
+    title: Silent Wings Over Vale Ridge
+    article: A small club flew its gliders from Vale Ridge on calm mornings. A single winch launch
+      lifted each craft to 900 meters above the valley floor. The longest flight that day stayed aloft
+      for 3 hours before the wind shifted. Every pilot logged the run and shared the tow back to the
+      hangar.
+    facts:
+    - Vale Ridge
+    - winch launch
+    - 900 meters
+    - 3 hours
+    summary: At Vale Ridge a winch launch sent the gliders to 900 meters and one stayed aloft 3 hours.
+    labels:
+    - Name
+    - Create
+    - Query in gliders.md
+    - Search
+    - Save
+    - Delete
+read-guitar:
+  es:
+    command: Abrí la carpeta Documentos, creá dos archivos llamados jotpad.md y finalnotes.md en ese
+      orden, usá el primero para buscar el tema "guitarra de salón" entre comillas, abrí el artículo
+      que coincida, después escribí y guardá en el segundo archivo un resumen breve con dos números
+      clave y dos conceptos, y al final borrá solo el primero.
+    scratch: jotpad.md
+    destination: finalnotes.md
+    query: guitarra de salón
+    title: La guitarra de salón de Bahía Marrow
+    article: Un taller pequeño del pueblo de Bahía Marrow armó una guitarra de salón para cantantes
+      locales. El instrumento pequeño lleva 6 cuerdas sobre un mástil corto. Su cuerpo tiene 12 capas
+      de barniz claro que evitan que la tapa de cedro se seque. Quienes la tocan dicen que el tono
+      suave va bien con canciones tranquilas de porche.
+    facts:
+    - Bahía Marrow
+    - guitarra de salón
+    - 6 cuerdas
+    - 12 capas
+    summary: Un taller pequeño de Bahía Marrow armó una guitarra de salón con 6 cuerdas y 12 capas
+      de barniz claro.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en jotpad.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create two files named jotpad.md and finalnotes.md in that order, use
+      the first one to search for the quoted topic "parlor guitar", open the matching article, then
+      write and save a short summary with two key numbers and two concepts in the second file, and
+      finally delete only the first one.
+    scratch: jotpad.md
+    destination: finalnotes.md
+    query: parlor guitar
+    title: The Marrow Bay Parlor Guitar
+    article: A small workshop in the town of Marrow Bay built a compact parlor guitar for local folk
+      singers. The little instrument holds 6 strings over a short fret neck. Its body carries 12 coats
+      of clear finish that keep the thin cedar top from drying out. Players say the soft tone suits
+      quiet songs played on a wooden porch.
+    facts:
+    - Marrow Bay
+    - parlor guitar
+    - 6 strings
+    - 12 coats
+    summary: A small workshop in Marrow Bay built a parlor guitar with 6 strings and 12 coats of clear
+      finish.
+    labels:
+    - Name
+    - Create
+    - Query in jotpad.md
+    - Search
+    - Save
+    - Delete
+read-illustration:
+  es:
+    command: Abrí Documentos, creá notas.md, luego creá summary.md. Usá notas.md para buscar "ilustración
+      botánica", abrí el artículo correspondiente, escribí un resumen breve con los dos números clave
+      y los dos conceptos en summary.md, guardalo y borrá solo notas.md.
+    scratch: notas.md
+    destination: summary.md
+    query: ilustración botánica
+    title: Ilustración botánica serena
+    article: Un ilustrador completó 12 paneles de tinta en 7 días para una galería ficticia. La serie
+      combina contornos de hojas con cuadrículas geométricas sobre papel cálido. Cada panel repite
+      un solo motivo botánico sin detalle extra. El conjunto final sugiere movimiento silencioso en
+      lugar de profundidad realista.
+    facts:
+    - 12 paneles de tinta
+    - 7 días
+    - contornos de hojas
+    - cuadrículas geométricas
+    summary: Un ilustrador completó 12 paneles de tinta en 7 días y combinó contornos de hojas con
+      cuadrículas geométricas.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create notes.md, then create summary.md. Use notes.md to search for "botanical
+      illustration", open the matching article, write a concise summary with the two key numbers and
+      two concepts in summary.md, save it, and delete only notes.md.
+    scratch: notes.md
+    destination: summary.md
+    query: botanical illustration
+    title: Serene Botanical Illustration
+    article: An illustrator completed 12 ink panels in 7 days for a fictional gallery. The series
+      blends leaf contours with geometric grids on warm paper. Each panel repeats a single botanical
+      motif without extra detail. The final set suggests quiet movement rather than realistic depth.
+    facts:
+    - 12 ink panels
+    - 7 days
+    - leaf contours
+    - geometric grids
+    summary: An illustrator completed 12 ink panels in 7 days and paired leaf contours with geometric
+      grids.
+    labels:
+    - Name
+    - Create
+    - Query in notes.md
+    - Search
+    - Save
+    - Delete
+read-islands:
+  es:
+    command: Abrí la carpeta Documentos, creá el archivo kelp.md y después el archivo shore.md. En
+      kelp.md buscá "Long Kelp Island", abrí el artículo que coincida, y en shore.md escribí y guardá
+      un resumen breve con dos números clave y dos conceptos. Al final borrá solo kelp.md.
+    scratch: kelp.md
+    destination: shore.md
+    query: Long Kelp Island
+    title: Long Kelp Island
+    article: Long Kelp Island rises from the cold sea, and its rocky shore is home to about 24 seabirds.
+      The island's only village sits on a wide bay where fishers keep 9 wooden boats. A single stone
+      tower stands near the cliffs and once guided those boats home through fog. Today visitors come
+      to watch the seabirds and walk the quiet paths above the water.
+    facts:
+    - Long Kelp Island
+    - 24 seabirds
+    - 9 wooden boats
+    - stone tower
+    summary: Long Kelp Island is a cold and rocky place with 24 seabirds, one village, and 9 wooden
+      boats near a stone tower.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en kelp.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open the Documents folder, create kelp.md and then shore.md. In kelp.md search for "Long
+      Kelp Island", open the matching article, and in shore.md write and save a short summary with
+      two key numbers and two concepts. Finally, delete only kelp.md.
+    scratch: kelp.md
+    destination: shore.md
+    query: Long Kelp Island
+    title: Long Kelp Island
+    article: Long Kelp Island rises from the cold sea, and its rocky shore is home to about 24 seabirds.
+      The island's only village sits on a wide bay where fishers keep 9 wooden boats. A single stone
+      tower stands near the cliffs and once guided those boats home through fog. Today visitors come
+      to watch the seabirds and walk the quiet paths above the water.
+    facts:
+    - Long Kelp Island
+    - 24 seabirds
+    - 9 wooden boats
+    - stone tower
+    summary: Long Kelp Island is a cold and rocky place with 24 seabirds, one village, and 9 wooden
+      boats near a stone tower.
+    labels:
+    - Name
+    - Create
+    - Query in kelp.md
+    - Search
+    - Save
+    - Delete
+read-kayaking:
+  es:
+    command: Abrí la carpeta Documentos, creá en ese orden dos archivos .md llamados kayaknotes.md
+      y tripjournal.md, usá el primero para buscar el tema entre comillas "kayak nocturno en Ámbar",
+      abrí el artículo que coincida, escribí y guardá un resumen breve con los dos números clave y
+      los dos conceptos clave en el segundo, y después borrá solo el primero.
+    scratch: kayaknotes.md
+    destination: tripjournal.md
+    query: kayak nocturno en Ámbar
+    title: Remada nocturna por el río Ámbar
+    article: El Club de Kayak Ribereño lanzó una remada nocturna por el río Ámbar un viernes fresco.
+      Una tripulación de 18 kayaks siguió la corriente bajo viejos puentes de madera. El grupo recorrió
+      7 kilómetros antes de que la niebla se levantara sobre los juncos. Los voluntarios anotaron
+      cada remada en un cuaderno verde para estudiar la calma del agua.
+    facts:
+    - 18 kayaks
+    - 7 kilómetros
+    - río Ámbar
+    - cuaderno verde
+    summary: El Club de Kayak Ribereño llevó 18 kayaks por el río Ámbar durante 7 kilómetros y anotó
+      el viaje en un cuaderno verde.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en kayaknotes.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open the Documents folder, create two .md files named kayaknotes.md and tripjournal.md
+      in that order, use the first to search for the quoted topic "Amber Creek nocturnal kayaking",
+      open the matching article, write and save a concise summary with the two key numbers and the
+      two key concepts into the second file, then delete only the first.
+    scratch: kayaknotes.md
+    destination: tripjournal.md
+    query: Amber Creek nocturnal kayaking
+    title: Midnight Paddle on Amber Creek
+    article: Riverside Kayak Club launched a midnight paddle along Amber Creek on a cool Friday. A
+      crew of 18 kayaks traced the current past old wooden bridges. The group covered 7 kilometers
+      before the fog lifted over the reed beds. Volunteers logged each stroke in a small green notebook
+      to study the joy of quiet water.
+    facts:
+    - 18 kayaks
+    - 7 kilometers
+    - Amber Creek
+    - green notebook
+    summary: Riverside Kayak Club sent 18 kayaks along Amber Creek for 7 kilometers and logged the
+      trip in a green notebook.
+    labels:
+    - Name
+    - Create
+    - Query in kayaknotes.md
+    - Search
+    - Save
+    - Delete
+read-kites:
+  es:
+    command: Abrí la carpeta Documentos, creá dos archivos .md llamados notas.md y resumen.md en ese
+      orden, usá el primero para buscar "feria de barriletes", abrí el artículo que coincida, escribí
+      y guardá un resumen conciso con dos números clave y dos conceptos en el segundo, y después borrá
+      solo el primero.
+    scratch: notas.md
+    destination: resumen.md
+    query: feria de barriletes
+    title: Feria de Barriletes en Barrilete Bay
+    article: Barrilete Bay celebra una feria de barriletes cada primavera sobre los acantilados. El
+      taller más antiguo del lugar cose 12 velas de retazos con tela de vela reciclada cada temporada.
+      Los organizadores delimitan 30 metros de costa para que los principiantes lancen sin enredar
+      los hilos. Las familias visitantes suelen llevar un picnic y quedarse hasta que cae el último
+      barrilete.
+    facts:
+    - feria de barriletes
+    - 12 velas de retazos
+    - tela de vela reciclada
+    - 30 metros
+    summary: En la feria de barriletes de Barrilete Bay, un taller cose 12 velas de retazos con tela
+      de vela reciclada y delimita 30 metros para lanzamientos seguros.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open the Documents folder, create two .md files named notes.md and summary.md in that
+      order, use the first to search "spring kite festival", open the matching article, write and
+      save a concise summary with two key numbers and two concepts in the second, then delete only
+      the first.
+    scratch: notes.md
+    destination: summary.md
+    query: spring kite festival
+    title: Spring Kite Festival at Sableport
+    article: Sableport holds a kite festival every spring on the bluffs above the bay. The oldest
+      workshop there sews 12 patchwork sails from recycled sailcloth each season. Organizers rope
+      off 30 meters of shoreline so beginners can launch without tangling lines. Visiting families
+      usually bring a picnic and stay until the last kite drifts down.
+    facts:
+    - kite festival
+    - 12 patchwork sails
+    - recycled sailcloth
+    - 30 meters
+    summary: At Sableport's kite festival, a workshop sews 12 patchwork sails from recycled sailcloth
+      and ropes off 30 meters so beginners can launch safely.
+    labels:
+    - Name
+    - Create
+    - Query in notes.md
+    - Search
+    - Save
+    - Delete
+read-knitting:
+  es:
+    command: Abrí Documentos, creá dos archivos .md llamados notas.md y resumen.md en ese orden, usá
+      el primero para buscar el tema entre comillas "puntos de lana", abrí el artículo que coincide,
+      escribí y guardá un resumen breve con dos números clave y dos conceptos en el segundo, y después
+      borrá solo el primero.
+    scratch: notas.md
+    destination: resumen.md
+    query: puntos de lana
+    title: Puntos de Lana para Invierno
+    article: El patrón de puntos de lana usa 12 puntos en cada fila y viene en 5 colores. Una tejedora
+      puede hacer una bufanda suave con esta repetición simple. El diseño mantiene las manos calientes
+      y funciona bien para regalos. Este proyecto acogedor es fácil de seguir y divertido de compartir.
+    facts:
+    - 12 puntos en cada fila
+    - 5 colores
+    - bufanda suave
+    - mantiene las manos calientes
+    summary: El patrón de puntos de lana usa 12 puntos en cada fila y viene en 5 colores, y hace una
+      bufanda suave que mantiene las manos calientes.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create two .md files named notas.md and resumen.md in order, use the
+      first to search for the quoted topic "wool stitches", open its matching article, write and save
+      a concise summary with two key numbers and two concepts in the second, then delete only the
+      first.
+    scratch: notas.md
+    destination: resumen.md
+    query: wool stitches
+    title: Wool Stitches for Winter
+    article: The wool stitch pattern uses 12 stitches in each row and comes in 5 colors. A knitter
+      can make a soft scarf with this simple repeat. The design keeps hands warm and works well for
+      gifts. This cozy project is easy to follow and fun to share.
+    facts:
+    - 12 stitches in each row
+    - 5 colors
+    - soft scarf
+    - keeps hands warm
+    summary: The wool stitch pattern uses 12 stitches in each row and comes in 5 colors, and it makes
+      a soft scarf that keeps hands warm.
+    labels:
+    - Name
+    - Create
+    - Query in notas.md
+    - Search
+    - Save
+    - Delete
+read-lakes:
+  es:
+    command: Abrí Documentos, creá apuntes.md y luego resumen.md, usá el primer archivo para buscar
+      "lagos de altura", abrí el artículo que coincida, escribí y guardá un resumen breve con los
+      dos números clave y dos conceptos principales en el segundo archivo, y después borrá solo el
+      primer archivo.
+    scratch: apuntes.md
+    destination: resumen.md
+    query: lagos de altura
+    title: El Agua Quieta del Lago Vela
+    article: El Lago Vela se esconde en un valle tranquilo lejos de cualquier pueblo. El lago alberga
+      18 clases de peces plateados pequeños. Su punto más profundo llega a 40 metros bajo la superficie.
+      Los manantiales fríos mantienen el agua clara en cada estación.
+    facts:
+    - Lago Vela
+    - 18 clases
+    - 40 metros
+    - manantiales fríos
+    summary: El Lago Vela reúne 18 clases de peces y baja hasta 40 metros, alimentado por manantiales
+      fríos.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en apuntes.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create notes.md then resumen.md, use the first file to search for "mountain
+      lake depth", open the matching article, write and save a concise summary with the two key numbers
+      and two main concepts in the second file, then delete only the first file.
+    scratch: notes.md
+    destination: resumen.md
+    query: mountain lake depth
+    title: The Still Water of Lago Vela
+    article: Lago Vela sits in a quiet valley far from any town. The lake holds 18 kinds of small
+      silver fish. Its deepest point reaches 40 meters below the surface. The cold springs keep the
+      water clear through every season.
+    facts:
+    - Lago Vela
+    - 18 kinds
+    - 40 meters
+    - cold springs
+    summary: Lago Vela holds 18 kinds of fish and reaches 40 meters, fed by cold springs.
+    labels:
+    - Name
+    - Create
+    - Query in notes.md
+    - Search
+    - Save
+    - Delete
+read-landscapes:
+  es:
+    command: Abrí la carpeta Documentos, creá primero notas.md y después resumen.md, usá notas.md
+      para buscar "senderos de Quenmar", abrí el artículo que coincida, escribí un resumen breve con
+      los dos números clave y dos conceptos en resumen.md, guardalo y después borrá solo notas.md.
+    scratch: notas.md
+    destination: resumen.md
+    query: senderos de Quenmar
+    title: Senderos de Quenmar
+    article: En el valle ficticio de Quenmar, la cresta norte tiene 7 miradores de piedra sobre un
+      río tranquilo. Un sendero sinuoso cruza 3 arroyos poco profundos antes de llegar a una antigua
+      puerta de cedro. Los agricultores cuidan las laderas aterrazadas al amanecer y observan cómo
+      se levanta la niebla. Los visitantes dejan intactos los campos y siguen el camino marcado de
+      regreso.
+    facts:
+    - cresta norte
+    - 7 miradores de piedra
+    - sendero sinuoso
+    - 3 arroyos poco profundos
+    summary: En la cresta norte de Quenmar hay 7 miradores de piedra y un sendero sinuoso que cruza
+      3 arroyos poco profundos.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open the Documents folder, create notes.md first and summary.md second, use notes.md
+      to search for "Quenmar valley trails", open the matching article, write a concise summary with
+      the two key numbers and two concepts in summary.md, save it, then delete only notes.md.
+    scratch: notes.md
+    destination: summary.md
+    query: Quenmar valley trails
+    title: Quenmar Valley Trails
+    article: In the fictional valley of Quenmar, the northern ridge has 7 stone lookout points above
+      a quiet river. A winding trail crosses 3 shallow streams before reaching an old cedar gate.
+      Farmers tend the terraced slopes at dawn and watch the mist lift. Visitors leave the fields
+      untouched and follow the marked path home.
+    facts:
+    - northern ridge
+    - 7 stone lookout points
+    - winding trail
+    - 3 shallow streams
+    summary: Quenmar's northern ridge has 7 stone lookout points, while a winding trail crosses 3
+      shallow streams.
+    labels:
+    - Name
+    - Create
+    - Query in notes.md
+    - Search
+    - Save
+    - Delete
+read-maps:
+  es:
+    command: Abrí Documentos, creá dos archivos .md llamados notas.md y resumen.md en ese orden, usá
+      el primero para buscar "atlas de ríos", abrí el artículo que coincida, escribí y guardá un resumen
+      breve con los dos números clave y dos conceptos en el segundo, y después borrá solo el primero.
+    scratch: notas.md
+    destination: resumen.md
+    query: atlas de ríos
+    title: El Atlas de los Ríos
+    article: El Atlas de los Ríos traza 12 cursos de agua sinuosos por la región de Vela. Cada carta
+      anota la profundidad de todos los canales con dibujos hechos a mano. Los viajeros lo consultan
+      para cruzar 8 vados poco profundos en la estación seca. El último tomo cierra con una breve
+      guía para leer las marcas de marea.
+    facts:
+    - El Atlas de los Ríos
+    - traza 12 cursos de agua
+    - vados poco profundos
+    - cruzar 8 vados poco profundos
+    summary: El Atlas de los Ríos traza 12 cursos de agua y ayuda a cruzar 8 vados poco profundos.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create two .md files named notes.md and summary.md in that order, use
+      the first to search for "atlas of rivers", open the matching article, write and save a short
+      summary with the two key numbers and two concepts in the second, then delete only the first.
+    scratch: notes.md
+    destination: summary.md
+    query: atlas of rivers
+    title: The Atlas of Rivers
+    article: The Atlas of Rivers maps 12 winding waterways across the region of Vela. Each chart lists
+      the depth of every channel in careful hand drawn detail. Travelers rely on these pages to cross
+      8 shallow fords during the dry season. The final volume closes with a short guide to reading
+      tide marks.
+    facts:
+    - The Atlas of Rivers
+    - maps 12 winding waterways
+    - shallow fords
+    - cross 8 shallow fords
+    summary: The Atlas of Rivers maps 12 winding waterways and helps travelers cross 8 shallow fords.
+    labels:
+    - Name
+    - Create
+    - Query in notes.md
+    - Search
+    - Save
+    - Delete
+read-minerals:
+  es:
+    command: Abrí la carpeta Documentos, creá alpha.md y después creá beta.md. Usá alpha.md para buscar
+      "crecimiento de cristales" y abrí el artículo que coincida. Escribí y guardá en beta.md un resumen
+      breve con los dos números clave y los dos conceptos, y después borrá solo alpha.md.
+    scratch: alpha.md
+    destination: beta.md
+    query: crecimiento de cristales
+    title: Crecimiento de cristales
+    article: El estudio anual de las cavernas de Valle Largo encontró 17 venas de cristal en la pared
+      este. Los equipos de campo recolectaron 42 muestras minerales durante la misma expedición. Los
+      investigadores notaron que el crecimiento de cristales se frena en aire frío y húmedo. Su informe
+      relaciona ese crecimiento lento con la dureza mineral medida en el laboratorio.
+    facts:
+    - 17 venas de cristal
+    - 42 muestras minerales
+    - crecimiento de cristales
+    - dureza mineral
+    summary: El estudio registró 17 venas de cristal y 42 muestras minerales, y vincula el crecimiento
+      de cristales con la dureza mineral.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en alpha.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open the Documents folder, create alpha.md, then create beta.md. Use alpha.md to search
+      for "crystal growth patterns" and open the matching article. Write and save a short summary
+      with the two key numbers and two concepts in beta.md, then delete only alpha.md.
+    scratch: alpha.md
+    destination: beta.md
+    query: crystal growth patterns
+    title: Crystal Growth Patterns
+    article: The annual survey of the Long Valley caverns found 17 crystal veins along the eastern
+      wall. Field teams collected 42 mineral samples during the same expedition. Researchers noted
+      that crystal growth slows sharply in cold, damp air. Their report connects that slow growth
+      to the mineral hardness measured in the lab.
+    facts:
+    - 17 crystal veins
+    - 42 mineral samples
+    - crystal growth
+    - mineral hardness
+    summary: The annual survey recorded 17 crystal veins and 42 mineral samples, linking crystal growth
+      to mineral hardness.
+    labels:
+    - Name
+    - Create
+    - Query in alpha.md
+    - Search
+    - Save
+    - Delete
+read-mosaics:
+  es:
+    command: Abrí la carpeta Documentos, creá primero un archivo notas.md y después un archivo resumen.md,
+      usá el primero para buscar "patrones de mosaico", abrí el artículo que coincida con esa búsqueda,
+      escribí y guardá en el segundo un resumen breve con dos números clave y dos conceptos, y al
+      final borrá solo el primero.
+    scratch: notas.md
+    destination: resumen.md
+    query: patrones de mosaico
+    title: Patrones de Mosaico
+    article: El piso de mosaico del salón antiguo tiene 12 baldosas grandes colocadas en espiral.
+      Cada baldosa fue cortada de piedra local y fijada con una capa fina de arena. Un trabajador
+      cuidadoso puede terminar unas 5 baldosas en un día. El mosaico terminado se limpia con cepillos
+      suaves y agua simple.
+    facts:
+    - 12 baldosas grandes
+    - 5 baldosas en un día
+    - piedra local
+    - capa fina de arena
+    summary: El mosaico del salón antiguo tiene 12 baldosas grandes cortadas de piedra local y fijadas
+      con una capa fina de arena, y un trabajador cuidadoso puede terminar 5 baldosas en un día.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open the Documents folder, create a file named notes.md first and then a file named summary.md,
+      use the first one to search for "mosaic tile patterns", open the article that matches, write
+      and save in the second a concise summary with two key numbers and two concepts, and finally
+      delete only the first one.
+    scratch: notes.md
+    destination: summary.md
+    query: mosaic tile patterns
+    title: Mosaic Tile Patterns
+    article: The mosaic floor in the old hall has 12 large tiles set in a spiral pattern. Each tile
+      was cut from local stone and fixed with a thin layer of sand. A careful worker can finish about
+      5 tiles in one day. The finished mosaic is cleaned with soft brushes and plain water.
+    facts:
+    - 12 large tiles
+    - 5 tiles in one day
+    - local stone
+    - thin layer of sand
+    summary: The mosaic in the old hall has 12 large tiles cut from local stone and fixed with a thin
+      layer of sand, and a careful worker can finish 5 tiles in one day.
+    labels:
+    - Name
+    - Create
+    - Query in notes.md
+    - Search
+    - Save
+    - Delete
+read-mountains:
+  es:
+    command: Abrí Documentos, creá scout.md, luego creá brief.md. Usá scout.md para buscar "Cresta
+      Velmora", abrí el artículo que coincida, escribí y guardá un resumen conciso con los dos números
+      clave y dos conceptos principales en brief.md, y después borrá solo scout.md.
+    scratch: scout.md
+    destination: brief.md
+    query: Cresta Velmora
+    title: Cresta Velmora
+    article: La Cresta Velmora se eleva sobre un valle alpino tranquilo. Su cumbre alcanza 3200 metros
+      y ofrece una vista clara de la cordillera cercana. El sendero de la cresta tiene 14 curvas marcadas
+      antes de llegar a la cima. Un pequeño refugio de piedra cerca de la cima da a los caminantes
+      un lugar para descansar.
+    facts:
+    - Cresta Velmora
+    - 3200 metros
+    - valle alpino
+    - 14 curvas marcadas
+    summary: La Cresta Velmora alcanza 3200 metros sobre un valle alpino y su sendero tiene 14 curvas
+      marcadas.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en scout.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create scout.md, then create brief.md. Use scout.md to search for "Velmora
+      Ridge", open the matching article, write a concise summary with the two key numbers and two
+      concepts into brief.md, save it, and then delete only scout.md.
+    scratch: scout.md
+    destination: brief.md
+    query: Velmora Ridge
+    title: Velmora Ridge
+    article: Velmora Ridge rises above a quiet alpine valley. Its summit stands at 3200 meters and
+      offers a clear view of the surrounding range. The ridge trail has 14 marked switchbacks before
+      it reaches the top. A small stone shelter near the peak gives hikers a place to rest.
+    facts:
+    - Velmora Ridge
+    - 3200 meters
+    - alpine valley
+    - 14 marked switchbacks
+    summary: Velmora Ridge reaches 3200 meters above a quiet alpine valley and its trail has 14 marked
+      switchbacks.
+    labels:
+    - Name
+    - Create
+    - Query in scout.md
+    - Search
+    - Save
+    - Delete
+read-novels:
+  es:
+    command: Abrí la carpeta Documentos, creá dos archivos llamados notasborrador.md y resumefinal.md
+      en ese orden, usá el primero para buscar "cartas del faro", abrí el artículo que coincida, escribí
+      y guardá un resumen breve con dos números y dos conceptos en el segundo, y después borrá solo
+      el primero.
+    scratch: notasborrador.md
+    destination: resumefinal.md
+    query: cartas del faro
+    title: Cartas del Faro
+    article: La novela Cartas del Faro sigue a un joven archivista que vuelve a un pueblo costero
+      para ordenar una caja de cartas viejas. Su autora escribió 24 capítulos que van de la sala al
+      muelle. El libro tiene 312 páginas, y cada una muestra cómo una sala de lectura tranquila se
+      vuelve un punto de encuentro para todo el pueblo. Los lectores la recuerdan por su paciencia
+      y por su imagen final de una lámpara encendida al atardecer.
+    facts:
+    - 24 capítulos
+    - 312 páginas
+    - joven archivista que vuelve
+    - una sala de lectura tranquila
+    summary: La novela sigue a un joven archivista que vuelve a un pueblo costero y, a lo largo de
+      24 capítulos y 312 páginas, convierte una sala de lectura tranquila en un punto de encuentro.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notasborrador.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open the Documents folder, create two files named draftnotes.md and finalsummary.md in
+      that order, use the first to search for "letters from the lighthouse", open the matching article,
+      write and save a short summary with two numbers and two concepts in the second, then delete
+      only the first.
+    scratch: draftnotes.md
+    destination: finalsummary.md
+    query: letters from the lighthouse
+    title: Letters from the Lighthouse
+    article: The novel Letters from the Lighthouse follows a young archivist who returns to a coastal
+      town to sort a box of old letters. Its author wrote 24 chapters that move between the archive
+      and the pier. The book has 312 pages, and each one traces how a quiet reading room becomes a
+      meeting place for the whole town. Readers remember it for its patience and its closing image
+      of a lamp lit at dusk.
+    facts:
+    - 24 chapters
+    - 312 pages
+    - young archivist who returns
+    - a quiet reading room
+    summary: The novel follows a young archivist who returns to a coastal town and, across 24 chapters
+      and 312 pages, turns a quiet reading room into a meeting place.
+    labels:
+    - Name
+    - Create
+    - Query in draftnotes.md
+    - Search
+    - Save
+    - Delete
+read-origami:
+  es:
+    command: Abrí Documentos, creá scratch.md y después summary.md en ese orden, usá scratch.md para
+      buscar "origami grulla básico", abrí el artículo que coincide, escribí y guardá en summary.md
+      un resumen breve con los dos números clave y dos conceptos, y después borrá solo scratch.md.
+    scratch: scratch.md
+    destination: summary.md
+    query: origami grulla básico
+    title: Origami Grulla Básico
+    article: El cuadrado de papel empieza como una hoja simple. La grulla modelo necesita 12 pliegues
+      para formarse. Terminar la grulla lleva 8 minutos a mano. El estante guarda la grulla al final.
+    facts:
+    - cuadrado de papel
+    - la grulla
+    - 12 pliegues
+    - 8 minutos
+    summary: El cuadrado de papel se vuelve la grulla tras 12 pliegues y 8 minutos.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en scratch.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create scratch.md then summary.md in that order, use scratch.md to search
+      for "origami crane basics", open the matching article, write and save in summary.md a concise
+      summary with the two key numbers and two concepts, then delete only scratch.md.
+    scratch: scratch.md
+    destination: summary.md
+    query: origami crane basics
+    title: Origami Crane Basics
+    article: The paper square begins as a plain sheet. The crane model needs 12 folds to form. Finishing
+      the crane takes 8 minutes by hand. The shelf holds the crane at the end.
+    facts:
+    - paper square
+    - the crane
+    - 12 folds
+    - 8 minutes
+    summary: The paper square becomes the crane after 12 folds and 8 minutes.
+    labels:
+    - Name
+    - Create
+    - Query in scratch.md
+    - Search
+    - Save
+    - Delete
+read-pastry:
+  es:
+    command: Abrí Documentos, creá notas.md y después creá resumen.md, usá notas.md para buscar "tarta
+      de glaseado", abrí el artículo correspondiente, escribí y guardá un resumen breve con dos números
+      clave y dos conceptos en resumen.md, y luego borrá solo notas.md.
+    scratch: notas.md
+    destination: resumen.md
+    query: tarta de glaseado
+    title: Tarta de Glaseado
+    article: En el taller de pastelería Ribera, la pastelera Lena preparó una tarta pequeña con exactamente
+      12 capas de masa fina. Incorporó un glaseado de almendra cálido que reposó 7 minutos antes de
+      hornear. La tarta terminada tenía una nota suave de cítricos y un borde dorado y crujiente.
+      Cada invitado del mostrador silencioso pidió una segunda porción.
+    facts:
+    - 12 capas
+    - 7 minutos
+    - glaseado de almendra cálido
+    - borde dorado
+    summary: Una tarta con 12 capas y glaseado de almendra cálido reposa 7 minutos y se hornea hasta
+      un borde dorado.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create notas.md, then create resumen.md, use notas.md to search for "almond
+      glaze tart", open the matching article, write and save a concise summary with two key numbers
+      and two concepts in resumen.md, then delete only notas.md.
+    scratch: notas.md
+    destination: resumen.md
+    query: almond glaze tart
+    title: Almond Glaze Tart
+    article: At the Riverside Pastry Lab, baker Lena crafted a small tart with exactly 12 layers of
+      thin dough. She folded in a warm almond glaze that rested for 7 minutes before baking. The finished
+      tart carried a soft citrus note and a crisp golden edge. Every guest at the quiet counter asked
+      for a second slice.
+    facts:
+    - 12 layers
+    - 7 minutes
+    - warm almond glaze
+    - crisp golden edge
+    summary: A tart with 12 layers and a warm almond glaze rests 7 minutes and bakes to a crisp golden
+      edge.
+    labels:
+    - Name
+    - Create
+    - Query in notas.md
+    - Search
+    - Save
+    - Delete
+read-percussion:
+  es:
+    command: Abrí Documentos, creá primero golpe.md y después pulso.md. Usá golpe.md para buscar el
+      tema "tambor de marco" y abrí el artículo que coincida. Escribí en pulso.md un resumen breve
+      con los dos números clave y los dos conceptos, guardalo, y borrá solo golpe.md.
+    scratch: golpe.md
+    destination: pulso.md
+    query: tambor de marco
+    title: El tambor de marco
+    article: El tambor de marco se tensa con cuerdas y se apoya en una sola mano. Un grupo de percusionistas
+      grabó 12 pulsos distintos en una sola sesión. La caja liviana de madera permite golpes rápidos
+      sin cansar la muñeca. Cada tamborero aprendió 3 ritmos nuevos durante el ensayo.
+    facts:
+    - tambor de marco
+    - 12 pulsos distintos
+    - 3 ritmos nuevos
+    - caja liviana de madera
+    summary: El tambor de marco mostró 12 pulsos distintos y 3 ritmos nuevos en una caja liviana de
+      madera.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en golpe.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create strike.md first and then pulse.md. Use strike.md to search for
+      the topic "frame drum" and open the matching article. Write a short summary in pulse.md with
+      the two key numbers and the two concepts, save it, and delete only strike.md.
+    scratch: strike.md
+    destination: pulse.md
+    query: frame drum
+    title: The Frame Drum
+    article: The frame drum is tensioned with cords and rests on a single hand. A group of percussionists
+      recorded 12 distinct pulses in one session. The light wooden shell allows fast strokes without
+      tiring the wrist. Each drummer learned 3 new rhythms during rehearsal.
+    facts:
+    - frame drum
+    - 12 distinct pulses
+    - 3 new rhythms
+    - light wooden shell
+    summary: The frame drum showed 12 distinct pulses and 3 new rhythms on a light wooden shell.
+    labels:
+    - Name
+    - Create
+    - Query in strike.md
+    - Search
+    - Save
+    - Delete
+read-photography:
+  es:
+    command: Abrí la carpeta Documentos, creá primero el archivo apuntes.md y después el archivo resumen.md.
+      Usá apuntes.md para buscar el tema "fotografía de larga exposición", abrí el artículo que coincida
+      con ese tema y escribí en resumen.md un resumen breve con los dos números y los dos conceptos
+      clave. Guardá resumen.md y borrá solo apuntes.md.
+    scratch: apuntes.md
+    destination: resumen.md
+    query: fotografía de larga exposición
+    title: Fundamentos de la larga exposición
+    article: La fotografía de larga exposición mantiene el obturador abierto durante 20 segundos para
+      captar luz tenue. Un trípode firme es clave porque una brisa suave puede mover la cámara. Ajustar
+      la apertura a 11 mantiene nítida toda la escena de adelante hacia atrás. La recompensa es agua
+      sedosa y estelas de luces.
+    facts:
+    - obturador abierto durante 20 segundos
+    - apertura a 11
+    - trípode firme
+    - agua sedosa
+    summary: La fotografía de larga exposición con el obturador abierto durante 20 segundos y la apertura
+      a 11 necesita un trípode firme para lograr agua sedosa.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en apuntes.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open the Documents folder, create notas.md first and then resumen.md. Use notas.md to
+      search for the topic "long exposure photography", open the article that matches it, and write
+      a short summary with the two key numbers and two concepts in resumen.md. Save resumen.md and
+      delete only notas.md.
+    scratch: notas.md
+    destination: resumen.md
+    query: long exposure photography
+    title: Long Exposure Basics
+    article: Long exposure photography keeps the shutter open for 20 seconds to gather faint light.
+      A sturdy tripod matters because a gentle breeze can blur the frame. Setting the aperture to
+      11 keeps the whole scene sharp from front to back. The reward is silky water and streaked car
+      lights.
+    facts:
+    - shutter open for 20 seconds
+    - aperture to 11
+    - sturdy tripod
+    - silky water
+    summary: Long exposure photography with a shutter open for 20 seconds and an aperture to 11 needs
+      a sturdy tripod for silky water.
+    labels:
+    - Name
+    - Create
+    - Query in notas.md
+    - Search
+    - Save
+    - Delete
+read-piano:
+  es:
+    command: 'Abrí la carpeta Documentos y creá dos archivos .md en orden: primero notas.md y después
+      resumen.md. Usá notas.md para buscar el tema "afinación de pianos viejos", abrí el artículo
+      que coincida, escribí y guardá en resumen.md un resumen breve con los dos números clave y dos
+      conceptos, y al final borrá solo notas.md.'
+    scratch: notas.md
+    destination: resumen.md
+    query: afinación de pianos viejos
+    title: Afinación de pianos viejos
+    article: Un taller pequeño en la bahía de Marrow arreglaba pianos verticales viejos a mano. El
+      equipo afinaba cada instrumento con una cuña de fieltro y una palanca de madera. Descubrieron
+      que 20 minutos de práctica diaria mantienen los martillos parejos. El piano más antiguo del
+      taller sostuvo la afinación estable durante 12 años.
+    facts:
+    - mantienen los martillos parejos
+    - 20 minutos de práctica diaria
+    - sostuvo la afinación estable
+    - 12 años
+    summary: Los del taller de la bahía de Marrow mantienen los martillos parejos con 20 minutos de
+      práctica diaria y el piano más antiguo sostuvo la afinación estable durante 12 años.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: 'Open the Documents folder and create two .md files in order: first notes.md and then
+      summary.md. Use notes.md to search for the topic "tuning old upright pianos", open the matching
+      article, write and save in summary.md a short summary with the two key numbers and two concepts,
+      and finally delete only notes.md.'
+    scratch: notes.md
+    destination: summary.md
+    query: tuning old upright pianos
+    title: Tuning Old Upright Pianos
+    article: A small workshop in Marrow Bay restored old upright pianos by hand. The crew tuned each
+      instrument with a felt wedge and a wooden lever. They found that 20 minutes of daily practice
+      kept the hammers even. The oldest piano there held steady pitch for 12 years.
+    facts:
+    - kept the hammers even
+    - 20 minutes of daily practice
+    - held steady pitch
+    - 12 years
+    summary: The Marrow Bay crew kept the hammers even with 20 minutes of daily practice and the oldest
+      piano held steady pitch for 12 years.
+    labels:
+    - Name
+    - Create
+    - Query in notes.md
+    - Search
+    - Save
+    - Delete
+read-pottery:
+  es:
+    command: Abrí la carpeta Documentos, creá primero notaspot.md y después resumenbarro.md, usá notaspot.md
+      para buscar "cuencos de barro", abrí el artículo que coincida, escribí y guardá un resumen conciso
+      con dos números clave y dos conceptos en resumenbarro.md, y borrá solo notaspot.md.
+    scratch: notaspot.md
+    destination: resumenbarro.md
+    query: cuencos de barro
+    title: Cuencos de Barro
+    article: Un pequeño taller de cerámica coció 14 cuencos en una sola sesión. La alfarera usó arcilla
+      local y dio forma a cada cuenco a mano. El horno alcanzó 980 grados durante la cocción final.
+      Después del enfriamiento, los cuencos quedaron apilados en estantes abiertos.
+    facts:
+    - coció 14 cuencos
+    - arcilla local
+    - 980 grados
+    - estantes abiertos
+    summary: El taller coció 14 cuencos con arcilla local y el horno llegó a 980 grados antes de enfriarlos
+      en estantes abiertos.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notaspot.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create potnotes.md first and then clayreport.md, use potnotes.md to search
+      "clay pot bowls", open the matching article, write and save a concise summary with two key numbers
+      and two concepts in clayreport.md, then delete only potnotes.md.
+    scratch: potnotes.md
+    destination: clayreport.md
+    query: clay pot bowls
+    title: Clay Pot Bowls
+    article: A small pottery studio fired 14 bowls in a single session. The potter used local clay
+      and shaped each bowl by hand. The kiln reached 980 degrees during the final firing. After cooling,
+      the bowls were stacked on open shelves.
+    facts:
+    - fired 14 bowls
+    - local clay
+    - 980 degrees
+    - open shelves
+    summary: The studio fired 14 bowls from local clay, and the kiln reached 980 degrees before cooling
+      them on open shelves.
+    labels:
+    - Name
+    - Create
+    - Query in potnotes.md
+    - Search
+    - Save
+    - Delete
+read-puppetry:
+  es:
+    command: Abrí Documentos y creá dos archivos en orden, primero notas.md y después resumen.md.
+      Usá notas.md para buscar "gremio de faroles", abrí el artículo que coincida, y luego escribí
+      y guardá en resumen.md un resumen breve con los dos números clave y los dos conceptos. Al terminar,
+      borrá solo notas.md.
+    scratch: notas.md
+    destination: resumen.md
+    query: gremio de faroles
+    title: Títeres del Gremio de Faroles
+    article: El Gremio de Faroles abrió con 7 títeres de varilla tallados a mano. Cada primavera el
+      grupo hace 12 funciones cortas en la sala junto al río. Los títeres se arman con madera de abedul
+      y tela de lino teñida. El público aprende el viejo oficio del trabajo con cuerdas articuladas
+      en cada visita.
+    facts:
+    - 7 títeres de varilla
+    - 12 funciones cortas
+    - madera de abedul
+    - cuerdas articuladas
+    summary: El Gremio de Faroles usa 7 títeres de varilla y ofrece 12 funciones cortas, con madera
+      de abedul y cuerdas articuladas.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents and create two files in order, notes.md first and summary.md second. Use
+      notes.md to search for "lantern guild puppets", open the matching article, then write and save
+      a concise summary with the two key numbers and the two concepts into summary.md. When you finish,
+      delete only notes.md.
+    scratch: notes.md
+    destination: summary.md
+    query: lantern guild puppets
+    title: Lantern Guild Puppets
+    article: The Lantern Guild opened with 7 hand carved rod puppets. Each spring the troupe performs
+      12 short shows in the riverside hall. The puppets are built from birch wood and dyed linen cloth.
+      Audiences learn the old craft of jointed string work during every visit.
+    facts:
+    - 7 hand carved rod puppets
+    - 12 short shows
+    - birch wood
+    - jointed string work
+    summary: The Lantern Guild uses 7 hand carved rod puppets and gives 12 short shows, built with
+      birch wood and jointed string work.
+    labels:
+    - Name
+    - Create
+    - Query in notes.md
+    - Search
+    - Save
+    - Delete
+read-puzzles:
+  es:
+    command: Abrí Documentos, creá primero scratch.md y después summary.md, usá el primero para buscar
+      "récords de rompecabezas", abrí el artículo que coincida, escribí y guardá un resumen breve
+      con dos números y dos conceptos en el segundo, y después borrá solo el primero.
+    scratch: scratch.md
+    destination: summary.md
+    query: récords de rompecabezas
+    title: Récords de rompecabezas
+    article: La feria anual de rompecabezas de la ciudad de Rivermoor atrajo a una multitud récord
+      este año. Los concursantes armaron un rompecabezas gigante que tenía 5000 piezas. El equipo
+      más rápido terminó todo el rompecabezas en 90 minutos. Los visitantes también podían probar
+      un laberinto lógico construido con fichas de madera.
+    facts:
+    - rompecabezas gigante
+    - 5000 piezas
+    - 90 minutos
+    - laberinto lógico
+    summary: El rompecabezas gigante tenía 5000 piezas y el equipo más rápido lo resolvió en 90 minutos,
+      mientras que un laberinto lógico también desafió a los visitantes.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en scratch.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create scratch.md first and then summary.md, use the first to search
+      for "jigsaw puzzle records", open the matching article, write and save a short summary with
+      two numbers and two concepts in the second, then delete only the first.
+    scratch: scratch.md
+    destination: summary.md
+    query: jigsaw puzzle records
+    title: Jigsaw Puzzle Records
+    article: This year the annual puzzle fair in the town of Rivermoor drew a record crowd. Contestants
+      assembled a giant jigsaw puzzle that held 5000 pieces. The fastest team finished the whole jigsaw
+      puzzle in 90 minutes. Visitors could also try a logic maze built from wooden tiles.
+    facts:
+    - giant jigsaw puzzle
+    - 5000 pieces
+    - 90 minutes
+    - logic maze
+    summary: The giant jigsaw puzzle held 5000 pieces and the fastest team solved it in 90 minutes,
+      while a logic maze also challenged visitors.
+    labels:
+    - Name
+    - Create
+    - Query in scratch.md
+    - Search
+    - Save
+    - Delete
+read-racing:
+  es:
+    command: Abrí Documentos, creá registro.md y resumen.md en ese orden, usá registro.md para buscar
+      "carrera desértica de resistencia", abrí el artículo que coincida, escribí y guardá en resumen.md
+      un resumen breve con los dos números clave y dos conceptos, y después borrá solo registro.md.
+    scratch: registro.md
+    destination: resumen.md
+    query: carrera desértica de resistencia
+    title: Clásico Sandpiper de Resistencia
+    article: El Clásico Sandpiper es una carrera desértica ficticia que se corre cada primavera a
+      lo largo de 180 kilómetros de lecho seco. Solo 24 tripulaciones son invitadas a competir cada
+      año. Los equipos dependen de un ritmo constante y una elección cuidadosa de neumáticos para
+      sobrevivir al calor. Gana la tripulación con el tiempo combinado más rápido en la etapa final.
+    facts:
+    - 180 kilómetros
+    - 24 tripulaciones
+    - ritmo constante
+    - tiempo combinado más rápido
+    summary: El Clásico Sandpiper recorre 180 kilómetros, invita a 24 tripulaciones y premia el ritmo
+      constante con el tiempo combinado más rápido.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en registro.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create racelog.md and summarysheet.md in that order, use racelog.md to
+      search for "desert endurance racing", open the matching article, write and save in summarysheet.md
+      a concise summary with the two key numbers and two concepts, then delete only racelog.md.
+    scratch: racelog.md
+    destination: summarysheet.md
+    query: desert endurance racing
+    title: Sandpiper Classic Endurance Race
+    article: The Sandpiper Classic is a fictional desert race run each spring across 180 kilometers
+      of dry lake bed. Only 24 crews are invited to compete each year. Teams depend on steady pacing
+      and careful tire choice to survive the heat. The winner is the crew with the fastest combined
+      time over the final stage.
+    facts:
+    - 180 kilometers
+    - 24 crews
+    - steady pacing
+    - fastest combined time
+    summary: The Sandpiper Classic covers 180 kilometers, invites 24 crews, and rewards steady pacing
+      with the fastest combined time.
+    labels:
+    - Name
+    - Create
+    - Query in racelog.md
+    - Search
+    - Save
+    - Delete
+read-robots:
+  es:
+    command: Abrí la carpeta Documentos y creá dos archivos .md en orden, primero robots.md y después
+      resumen.md. Usá el primer archivo para buscar el tema entre comillas "robots de almacén", abrí
+      el artículo que coincida, escribí y guardá un resumen conciso con dos números clave y dos conceptos
+      en el segundo archivo, y después borrá solo el primer archivo.
+    scratch: robots.md
+    destination: resumen.md
+    query: robots de almacén
+    title: Pip el robot de almacén
+    article: Pip es un robot pequeño de almacén que clasifica paquetes en una sola vía. Lleva hasta
+      12 cajas en un viaje. Una carga completa le permite trabajar 8 horas antes de descansar. Pip
+      también usa una pinza suave para cuidar los paquetes frágiles.
+    facts:
+    - 12 cajas
+    - 8 horas
+    - pinza suave
+    - sola vía
+    summary: Pip lleva hasta 12 cajas y trabaja 8 horas, usando una pinza suave en una sola vía.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en robots.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open the Documents folder and create two .md files in order, first robots.md and then
+      summary.md. Use the first file to search for the quoted topic "warehouse robots", open the matching
+      article, write and save a concise summary with two key numbers and two concepts in the second
+      file, then delete only the first file.
+    scratch: robots.md
+    destination: summary.md
+    query: warehouse robots
+    title: Pip the Warehouse Robot
+    article: Pip is a small warehouse robot that sorts parcels on a single track. It carries up to
+      12 boxes in one trip. A full charge lets it work for 8 hours before it must rest. Pip also uses
+      a soft gripper to keep fragile parcels safe.
+    facts:
+    - 12 boxes
+    - 8 hours
+    - soft gripper
+    - single track
+    summary: Pip carries up to 12 boxes and runs for 8 hours, using a soft gripper on a single track.
+    labels:
+    - Name
+    - Create
+    - Query in robots.md
+    - Search
+    - Save
+    - Delete
+read-sailing:
+  es:
+    command: Abrí Documentos, creá harbor.md y después summary.md. Usá harbor.md para buscar el tema
+      citado "registros de reparación", abrí el artículo correspondiente, y escribí y guardá un resumen
+      conciso con los dos números clave y dos conceptos en summary.md. Al final, borrá solo harbor.md.
+    scratch: harbor.md
+    destination: summary.md
+    query: registros de reparación
+    title: Registros de Reparación del Puerto
+    article: La balandra Kestrel llegó al puerto después de 6 días en el mar. La tripulación arregló
+      3 velas rasgadas en la cubierta. Repusieron la cocina con pan fresco y agua. El capitán anotó
+      el regreso tranquilo en los registros de reparación.
+    facts:
+    - balandra Kestrel
+    - llegó al puerto
+    - 6 días
+    - 3 velas rasgadas
+    summary: La balandra Kestrel llegó al puerto después de 6 días y arregló 3 velas rasgadas.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en harbor.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create harbor.md then summary.md. In harbor.md, search for the quoted
+      topic "harbor repair logs", open the matching article, then write and save a concise summary
+      with the two key numbers and two concepts in summary.md. Finally, delete only harbor.md.
+    scratch: harbor.md
+    destination: summary.md
+    query: harbor repair logs
+    title: Harbor Repair Log
+    article: The sloop Kestrel reached the harbor after 6 days at sea. The crew fixed 3 torn sails
+      on the deck. They restocked the galley with fresh bread and water. The captain logged the calm
+      return in the harbor repair logs.
+    facts:
+    - sloop Kestrel
+    - reached the harbor
+    - 6 days
+    - 3 torn sails
+    summary: The sloop Kestrel reached the harbor after 6 days and fixed 3 torn sails.
+    labels:
+    - Name
+    - Create
+    - Query in harbor.md
+    - Search
+    - Save
+    - Delete
+read-salsa:
+  es:
+    command: Abrí Documentos. Creá el archivo notas.md primero y después creá el archivo resumen.md.
+      En notas.md usá el buscador para encontrar "salsa de tomate" y abrí el artículo que coincida.
+      En resumen.md escribí y guardá un resumen breve con los dos números clave y los dos conceptos.
+      Al final borrá solo notas.md.
+    scratch: notas.md
+    destination: resumen.md
+    query: salsa de tomate
+    title: Salsa de tomate de la cocina del barrio
+    article: La salsa de tomate de la cocina del barrio se prepara con 3 tomates y una pizca de sal.
+      La cocinera la prepara a fuego lento durante 20 minutos. La receta rinde varios frascos pequeños
+      para la despensa. El secreto está en un toque de limón y en el cariño de la cocinera.
+    facts:
+    - salsa de tomate
+    - 3 tomates
+    - fuego lento
+    - 20 minutos
+    summary: La salsa de tomate usa 3 tomates y se prepara a fuego lento durante 20 minutos.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents. Create the file notes.md first, then create the file summary.md. In notes.md,
+      use search to find "tomato salsa" and open the matching article. In summary.md, write and save
+      a short summary with the two key numbers and the two concepts. Finally, delete only notes.md.
+    scratch: notes.md
+    destination: summary.md
+    query: tomato salsa
+    title: Neighborhood Kitchen Tomato Salsa
+    article: The neighborhood kitchen makes its tomato salsa with 3 tomatoes and a pinch of salt.
+      The cook simmers it over low heat for 20 minutes. The recipe fills several small jars for the
+      pantry. The secret is a touch of lemon and the cook's care.
+    facts:
+    - tomato salsa
+    - 3 tomatoes
+    - low heat
+    - 20 minutes
+    summary: The tomato salsa uses 3 tomatoes and simmers over low heat for 20 minutes.
+    labels:
+    - Name
+    - Create
+    - Query in notes.md
+    - Search
+    - Save
+    - Delete
+read-sandcastles:
+  es:
+    command: Abrí Documentos, creá sand.md primero y notes.md después, usá sand.md para buscar "alturas
+      de torres de arena" y abrí el artículo que coincide, después escribí y guardá un resumen breve
+      con los dos números clave y dos conceptos principales en notes.md, y al final borrá solo sand.md.
+    scratch: sand.md
+    destination: notes.md
+    query: alturas de torres de arena
+    title: Alturas de Torres de Arena
+    article: El Gremio de Castillos de Arena de Duna Puerto construye torres que aguantan la marea
+      de la tarde. Su creación más alta llegó a 9 pasos de altura y tardó un día entero en tomar forma.
+      Los constructores mezclan arena húmeda con justo la cantidad de agua para que cada puñado mantenga
+      su forma. El festival anual del gremio reunió a 7 equipos en la misma franja de playa.
+    facts:
+    - arena húmeda
+    - 9 pasos de altura
+    - 7 equipos
+    - marea de la tarde
+    summary: El Gremio de Castillos de Arena de Duna Puerto apiló arena húmeda 9 pasos de altura y
+      reunió a 7 equipos junto a la marea de la tarde.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en sand.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create sand.md first and notes.md second, use sand.md to search for "sandcastle
+      tower heights" and open the matching article, then write and save a concise summary with the
+      two key numbers and two main concepts in notes.md, and finally delete only sand.md.
+    scratch: sand.md
+    destination: notes.md
+    query: sandcastle tower heights
+    title: Sandcastle Tower Heights
+    article: The Dune Harbor Sandcastle Guild builds towers that last through the afternoon tide.
+      Their tallest creation reached 9 steps high and took a whole day to shape. Builders mix wet
+      sand with just enough water so each handful holds its form. The guild's yearly festival drew
+      7 teams to the same stretch of beach.
+    facts:
+    - wet sand
+    - 9 steps high
+    - 7 teams
+    - afternoon tide
+    summary: The Dune Harbor Sandcastle Guild stacked wet sand 9 steps high and gathered 7 teams for
+      its festival by the afternoon tide.
+    labels:
+    - Name
+    - Create
+    - Query in sand.md
+    - Search
+    - Save
+    - Delete
+read-saxophone:
+  es:
+    command: Abrí la carpeta Documentos, creá primero el archivo buscar.md y después el archivo resumen.md.
+      Usá buscar.md para buscar el tema "saxofón alto restaurado", abrí el artículo que coincida,
+      escribí y guardá en resumen.md un resumen breve con los dos números y los dos conceptos clave,
+      y al final borrá solo buscar.md.
+    scratch: buscar.md
+    destination: resumen.md
+    query: saxofón alto restaurado
+    title: El saxofón alto restaurado de Nardo Vilches
+    article: El saxofón alto que perteneció a Nardo Vilches tiene 3 llaves de nácar desgastadas. La
+      luthier Tereza Amún lo restauró durante 12 días en su taller de la costa. La boquilla original
+      guarda un brillo opaco que pocos copian. Hoy suena cada viernes en la sala pequeña del club
+      Marisma.
+    facts:
+    - 3 llaves de nácar
+    - 12 días
+    - boquilla original
+    - club Marisma
+    summary: El saxofón alto de Nardo Vilches se restauró en 12 días con 3 llaves de nácar y conserva
+      su boquilla original para tocar en el club Marisma.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en buscar.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open the Documents folder, create first the file search.md and then the file summary.md.
+      Use search.md to search for the topic "restored alto saxophone", open the matching article,
+      write and save in summary.md a short summary with the two key numbers and two concepts, and
+      finally delete only search.md.
+    scratch: search.md
+    destination: summary.md
+    query: restored alto saxophone
+    title: The Restored Alto Saxophone of Nardo Vilches
+    article: The alto saxophone that belonged to Nardo Vilches has 3 mother-of-pearl keys worn smooth
+      by years of use. The repairer Tereza Amun restored it over 12 days in her coastal workshop.
+      The original mouthpiece keeps a dull shine that few can copy. Today it plays every Friday in
+      the small room of the Marisma club.
+    facts:
+    - 3 mother-of-pearl keys
+    - 12 days
+    - original mouthpiece
+    - Marisma club
+    summary: The alto saxophone of Nardo Vilches was restored in 12 days with 3 mother-of-pearl keys
+      and keeps its original mouthpiece for playing at the Marisma club.
+    labels:
+    - Name
+    - Create
+    - Query in search.md
+    - Search
+    - Save
+    - Delete
+read-sculpture:
+  es:
+    command: Abrí la carpeta Documentos, creá ahí dos archivos llamados notas.md y resumen.md en ese
+      orden. Usá notas.md para buscar el tema "escultura de bronce", abrí el artículo que coincida,
+      y escribí en resumen.md un resumen breve con los dos números clave y los dos conceptos. Guardá
+      resumen.md y después borrá solo notas.md.
+    scratch: notas.md
+    destination: resumen.md
+    query: escultura de bronce
+    title: Escultura de bronce en el taller
+    article: El taller de la escultora Mira Valdés produce 12 piezas de bronce cada mes. Cada pieza
+      se pule durante 7 horas antes de exponerse. La técnica combina cera perdida y patinas minerales
+      para lograr tonos verdes. Las obras pequeñas se venden primero porque pesan menos.
+    facts:
+    - 12 piezas de bronce
+    - 7 horas
+    - cera perdida
+    - patinas minerales
+    summary: El taller produce 12 piezas de bronce al mes y pule cada una 7 horas usando cera perdida
+      y patinas minerales.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open the Documents folder, create two files there named notes.md and summary.md in that
+      order. Use notes.md to search for the topic "bronze sculpture art", open the matching article,
+      and write a short summary with the two key numbers and the two concepts in summary.md. Save
+      summary.md and then delete only notes.md.
+    scratch: notes.md
+    destination: summary.md
+    query: bronze sculpture art
+    title: Bronze Sculpture in the Studio
+    article: The studio of sculptor Mira Valdes makes 12 bronze pieces each month. Every piece is
+      polished for 7 hours before it goes on display. The method combines lost wax casting and mineral
+      patinas to reach green tones. Small works sell first because they weigh less.
+    facts:
+    - 12 bronze pieces
+    - 7 hours
+    - lost wax casting
+    - mineral patinas
+    summary: The studio makes 12 bronze pieces a month and polishes each one for 7 hours using lost
+      wax casting and mineral patinas.
+    labels:
+    - Name
+    - Create
+    - Query in notes.md
+    - Search
+    - Save
+    - Delete
+read-sketches:
+  es:
+    command: Abrí Documentos, creá dos archivos .md llamados bocetos.md y resumen.md en ese orden,
+      usá el primero para buscar el tema "estudios rápidos", abrí el artículo que coincida, y después
+      escribí y guardá un resumen breve en el segundo con dos números clave y dos conceptos. Al final
+      borrá solo el primer archivo.
+    scratch: bocetos.md
+    destination: resumen.md
+    query: estudios rápidos
+    title: Hábitos de boceto
+    article: Practicar bocetos a diario afina la mirada para el detalle. Una dibujante dedicada llenó
+      un cuaderno con 24 páginas de estudios rápidos en una sola semana. La misma dibujante usó 3
+      lápices de grafito hasta gastarlos por completo. Conservar cada trazo imperfecto ayuda a notar
+      el avance con el tiempo.
+    facts:
+    - 24 páginas
+    - estudios rápidos
+    - 3 lápices de grafito
+    - dibujante
+    summary: La dibujante llenó 24 páginas de estudios rápidos en una semana usando 3 lápices de grafito.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en bocetos.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create two .md files named sketches.md and summary.md in that order,
+      use the first to search for the topic "quick studies", open the matching article, then write
+      and save a short summary in the second with two key numbers and two concepts. Finally delete
+      only the first file.
+    scratch: sketches.md
+    destination: summary.md
+    query: quick studies
+    title: Sketchbook Habits
+    article: Daily sketching practice builds a sharp eye for detail. A dedicated artist filled a sketchbook
+      with 24 pages of quick studies in a single week. The same artist used 3 graphite pencils until
+      each one wore down to a stub. Keeping every rough line in view helps a beginner notice progress
+      over time.
+    facts:
+    - 24 pages
+    - quick studies
+    - 3 graphite pencils
+    - artist
+    summary: The artist filled 24 pages of quick studies in a week using 3 graphite pencils.
+    labels:
+    - Name
+    - Create
+    - Query in sketches.md
+    - Search
+    - Save
+    - Delete
+read-stargazing:
+  es:
+    command: 'Abrí la carpeta Documentos y creá dos archivos en orden: primero buscador.md y después
+      resumen.md. Usá buscador.md para buscar el tema entre comillas "conteo de estrellas", abrí el
+      artículo que coincida y escribí en resumen.md un resumen breve con los dos números clave y las
+      dos ideas principales. Guardá resumen.md y borrá solo buscador.md.'
+    scratch: buscador.md
+    destination: resumen.md
+    query: conteo de estrellas
+    title: Contar estrellas en Clear Ridge
+    article: El Observatorio Clear Ridge abre su cúpula en las noches despejadas para quienes quieren
+      mirar el cielo. En una noche tranquila una guía apunta un telescopio pequeño a la estrella más
+      brillante del grupo de Lyra y pide contar despacio. El grupo registra 12 estrellas brillantes
+      sobre las colinas del este antes de que salga la luna. Un principiante paciente puede trazar
+      40 estrellas tenues en la misma porción de cielo dentro de una hora.
+    facts:
+    - Clear Ridge
+    - 12 estrellas brillantes
+    - 40 estrellas tenues
+    - misma porción de cielo
+    summary: En Clear Ridge una noche tranquila de observación deja que el grupo registre 12 estrellas
+      brillantes y trace 40 estrellas tenues en la misma porción de cielo.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en buscador.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: 'Open the Documents folder and create two files in order: first notes.md, then summary.md.
+      Use notes.md to search for the quoted topic "bright star counting", open the article that matches
+      it, and write a short summary with the two key numbers and the two main ideas into summary.md.
+      Save summary.md and delete only notes.md.'
+    scratch: notes.md
+    destination: summary.md
+    query: bright star counting
+    title: Counting Stars at Clear Ridge
+    article: The Clear Ridge Observatory opens its dome on clear nights for visitors who want to watch
+      the sky. On a calm evening a guide points a small telescope at the brightest star in the Lyra
+      group and asks everyone to count slowly. The group records 12 bright stars above the eastern
+      hills before the moon rises. A patient beginner can trace 40 faint stars in the same patch of
+      sky within an hour.
+    facts:
+    - Clear Ridge
+    - 12 bright stars
+    - 40 faint stars
+    - same patch of sky
+    summary: At Clear Ridge a calm evening of stargazing lets the group record 12 bright stars and
+      trace 40 faint stars in the same patch of sky.
+    labels:
+    - Name
+    - Create
+    - Query in notes.md
+    - Search
+    - Save
+    - Delete
+read-strategy:
+  es:
+    command: Abrí Documentos, creá primero borrador.md y después destino.md, usá borrador.md para
+      buscar la frase "Deriva del Kestrel", abrí el artículo que coincida, escribí y guardá en destino.md
+      un resumen breve con los dos números clave y los dos conceptos, y después borrá solo borrador.md.
+    scratch: borrador.md
+    destination: destino.md
+    query: Deriva del Kestrel
+    title: La Estrategia Deriva del Kestrel
+    article: La Estrategia Deriva del Kestrel divide cada campaña en 7 fases. Cada fase dura 14 días
+      antes de que el equipo revise el avance. Los líderes asignan un escriba y un explorador para
+      cuidar el plan. El escriba anota los resultados mientras el explorador busca riesgos ocultos.
+    facts:
+    - 7 fases
+    - 14 días
+    - un escriba
+    - un explorador
+    summary: La Estrategia Deriva del Kestrel reparte el trabajo en 7 fases de 14 días, cuidadas por
+      un escriba y un explorador.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en borrador.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create scratch.md first and then destination.md, use scratch.md to search
+      for the phrase "Kestrel Drift Strategy", open the matching article, write and save a short summary
+      with the two key numbers and the two concepts in destination.md, and then delete only scratch.md.
+    scratch: scratch.md
+    destination: destination.md
+    query: Kestrel Drift Strategy
+    title: The Kestrel Drift Strategy
+    article: The Kestrel Drift Strategy divides every campaign into 7 phases. Each phase runs for
+      14 days before the team reviews progress. Leaders assign one scribe and one scout to guard the
+      plan. The scribe records results while the scout checks for hidden risks.
+    facts:
+    - 7 phases
+    - 14 days
+    - one scribe
+    - one scout
+    summary: The Kestrel Drift Strategy splits work into 7 phases of 14 days, guarded by one scribe
+      and one scout.
+    labels:
+    - Name
+    - Create
+    - Query in scratch.md
+    - Search
+    - Save
+    - Delete
+read-tango:
+  es:
+    command: Abrí la carpeta Documentos, creá primero milonga.md y después compas.md en ese orden.
+      Usá milonga.md para buscar el tema entre comillas "milonga del faro", abrí el artículo que coincida,
+      escribí y guardá un resumen breve con los dos números clave y dos conceptos en compas.md, y
+      borrá solamente milonga.md.
+    scratch: milonga.md
+    destination: compas.md
+    query: milonga del faro
+    title: Milonga del Faro
+    article: La Milonga del Faro, en el pueblo de Puerto Claro, organiza un encuentro de tango cada
+      7 noches. Su piso de madera alberga 24 bailarines a la vez. El cuarteto residente toca unas
+      pocas canciones cortas por tanda. Los invitados se quedan junto a las ventanas iluminadas hasta
+      que la música se apaga.
+    facts:
+    - cada 7 noches
+    - 24 bailarines
+    - encuentro de tango
+    - piso de madera
+    summary: La Milonga del Faro organiza un encuentro de tango cada 7 noches y su piso de madera
+      alberga 24 bailarines.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en milonga.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open the Documents folder, create milonga.md first and then compas.md in that order.
+      Use milonga.md to search for the quoted topic "milonga del faro", open the matching article,
+      write and save a concise summary with the two key numbers and two concepts in compas.md, then
+      delete only milonga.md.
+    scratch: milonga.md
+    destination: compas.md
+    query: milonga del faro
+    title: Milonga del Faro
+    article: The Milonga del Faro in the town of Puerto Claro hosts a tango gathering every 7 nights.
+      Its wooden floor holds 24 dancers at once. The resident quartet plays a few short songs each
+      set. Guests linger near the lamplit windows until the music fades.
+    facts:
+    - every 7 nights
+    - 24 dancers
+    - tango gathering
+    - wooden floor
+    summary: The Milonga del Faro hosts a tango gathering every 7 nights and its wooden floor holds
+      24 dancers.
+    labels:
+    - Name
+    - Create
+    - Query in milonga.md
+    - Search
+    - Save
+    - Delete
+read-theatre:
+  es:
+    command: Abrí Documentos, creá finder.md y después summary.md, usá finder.md para buscar "Método
+      de Ensayo Farol", abrí el artículo que coincide, escribí y guardá en summary.md un resumen conciso
+      con los dos números clave y dos conceptos, y después borrá solo finder.md.
+    scratch: finder.md
+    destination: summary.md
+    query: Método de Ensayo Farol
+    title: El Método de Ensayo Farol
+    article: El Método de Ensayo Farol nació como un pequeño experimento en el Teatro Calle Marrow.
+      Su directora colocó 12 faroles cálidos alrededor del escenario para marcar cada cambio de escena.
+      Luego el elenco ensayó en bloques de 40 minutos sin una función completa hasta la última semana.
+      Hoy el método se enseña a voluntarios nuevos como una forma amable de aprender la ubicación
+      en escena.
+    facts:
+    - Método de Ensayo Farol
+    - 12 faroles cálidos
+    - bloques de 40 minutos
+    - cambio de escena
+    summary: El Método de Ensayo Farol marca cada cambio de escena con 12 faroles cálidos y ensaya
+      en bloques de 40 minutos.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en finder.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create finder.md and then summary.md, use finder.md to search for "Lantern
+      Rehearsal Method", open the matching article, write and save a concise summary with the two
+      key numbers and two concepts in summary.md, then delete only finder.md.
+    scratch: finder.md
+    destination: summary.md
+    query: Lantern Rehearsal Method
+    title: The Lantern Rehearsal Method
+    article: The Lantern Rehearsal Method began as a small experiment at the Marrow Lane Theatre.
+      Its director placed 12 warm lamps around the stage to mark each scene change. Actors then rehearsed
+      in 40 minute blocks without a full run until the final week. The method is now taught to new
+      volunteers as a gentle way to learn blocking.
+    facts:
+    - Lantern Rehearsal Method
+    - 12 warm lamps
+    - 40 minute blocks
+    - scene change
+    summary: The Lantern Rehearsal Method marks each scene change with 12 warm lamps and rehearses
+      in 40 minute blocks.
+    labels:
+    - Name
+    - Create
+    - Query in finder.md
+    - Search
+    - Save
+    - Delete
+read-trains:
+  es:
+    command: Abrí Documentos, creá buscartren.md, después creá resumen.md. Usá buscartren.md para
+      buscar "trenes de carga largos", abrí el artículo que coincida, escribí y guardá un resumen
+      corto con los dos números y dos ideas en resumen.md, y después borrá solo buscartren.md.
+    scratch: buscartren.md
+    destination: resumen.md
+    query: trenes de carga largos
+    title: Trenes de carga largos
+    article: La Línea Silverpine lleva trenes de carga largos por un valle seco. Cada tren carga 42
+      vagones de grano y madera. Las cuadrillas descansan en el Depósito Halden, una parada pequeña
+      con una torre de agua. Un viaje completo toma 9 horas desde el primer patio hasta el último.
+    facts:
+    - La Línea Silverpine
+    - trenes de carga largos
+    - carga 42 vagones
+    - toma 9 horas
+    summary: La Línea Silverpine lleva trenes de carga largos, cada tren carga 42 vagones de grano,
+      y un viaje completo toma 9 horas.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en buscartren.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create railsearch.md, then create summary.md. Use railsearch.md to search
+      for "long freight trains", open the matching article, write and save a short summary with the
+      two numbers and two ideas into summary.md, then delete only railsearch.md.
+    scratch: railsearch.md
+    destination: summary.md
+    query: long freight trains
+    title: Long Freight Trains
+    article: The Silverpine Line runs long freight trains across a dry valley. Each train carries
+      42 wagons of grain and timber. Crews rest at the Halden Depot, a small stop with a water tower.
+      A full trip takes 9 hours from the first yard to the last.
+    facts:
+    - The Silverpine Line
+    - long freight trains
+    - carries 42 wagons
+    - takes 9 hours
+    summary: The Silverpine Line runs long freight trains, each carries 42 wagons of grain, and a
+      full trip takes 9 hours.
+    labels:
+    - Name
+    - Create
+    - Query in railsearch.md
+    - Search
+    - Save
+    - Delete
+read-typography:
+  es:
+    command: Abrí Documentos, creá dos archivos .md llamados borrador.md y resumen.md en ese orden,
+      usá el primero para buscar el tema entre comillas "rejilla base kerning", abrí su artículo correspondiente,
+      escribí y guardá un resumen breve con dos números clave y dos conceptos en el segundo, y después
+      borrá solo el primero.
+    scratch: borrador.md
+    destination: resumen.md
+    query: rejilla base kerning
+    title: Notas de rejilla base y kerning
+    article: El estudio mantiene 12 tipos de plomo listos para cada titular. Compone el texto a 16
+      puntos para leer con comodidad. Una rejilla base estable hace que cada página se sienta serena.
+      El kerning cuidadoso evita que las letras se amontonen.
+    facts:
+    - 12 tipos de plomo
+    - 16 puntos
+    - rejilla base
+    - kerning
+    summary: El estudio usa 12 tipos de plomo y 16 puntos, y una rejilla base estable más kerning
+      cuidadoso mantienen sus páginas legibles.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en borrador.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create two .md files named notes.md and summary.md in that order, use
+      the first to search for the quoted topic "baseline grid kerning", open its matching article,
+      write and save a concise summary with two key numbers and two concepts in the second, then delete
+      only the first.
+    scratch: notes.md
+    destination: summary.md
+    query: baseline grid kerning
+    title: Baseline Grid and Kerning Notes
+    article: The studio keeps 12 lead type sorts ready for every headline. It sets body text at 16
+      points for easy reading. A steady baseline grid makes each page feel calm. Careful kerning stops
+      letters from crowding each other.
+    facts:
+    - 12 lead type sorts
+    - 16 points
+    - baseline grid
+    - kerning
+    summary: The studio uses 12 lead type sorts and 16 points, and a steady baseline grid plus careful
+      kerning keep its pages readable.
+    labels:
+    - Name
+    - Create
+    - Query in notes.md
+    - Search
+    - Save
+    - Delete
+read-videogames:
+  es:
+    command: Abrí Documentos, creá primero notas.md y después resumen.md en ese orden, usá notas.md
+      para buscar "liga de speedrun costero", abrí el artículo que coincida, escribí y guardá en resumen.md
+      un resumen breve con los dos números clave y los dos conceptos, y borrá únicamente notas.md.
+    scratch: notas.md
+    destination: resumen.md
+    query: liga de speedrun costero
+    title: La Liga Costera de Speedrun
+    article: La Liga Costera de Speedrun abrió con 12 jugadores y una consola compartida. Cada corredor
+      aprende a practicar una sola ruta hasta que el cronómetro se siente tranquilo. Una carrera completa
+      ahora toma 45 minutos desde el primer salto hasta la puerta final. La liga premia la paciencia
+      más que la velocidad bruta.
+    facts:
+    - 12 jugadores
+    - 45 minutos
+    - paciencia
+    - velocidad bruta
+    summary: La Liga Costera de Speedrun empezó con 12 jugadores y una carrera completa ahora toma
+      45 minutos, premiando la paciencia sobre la velocidad bruta.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create notas.md first and resumen.md second in that order, use notas.md
+      to search for "coastal speedrun league", open the matching article, write and save a concise
+      summary with the two key numbers and the two concepts in resumen.md, then delete only notas.md.
+    scratch: notas.md
+    destination: resumen.md
+    query: coastal speedrun league
+    title: The Coastal Speedrun League
+    article: The Coastal Speedrun League opened with 12 players and one shared console. Every runner
+      learns to practice a single route until the timer feels calm. A full run now takes 45 minutes
+      from the first jump to the final gate. The league rewards patience more than raw speed.
+    facts:
+    - 12 players
+    - 45 minutes
+    - patience
+    - raw speed
+    summary: The Coastal Speedrun League began with 12 players and now a full run takes 45 minutes,
+      valuing patience over raw speed.
+    labels:
+    - Name
+    - Create
+    - Query in notas.md
+    - Search
+    - Save
+    - Delete
+read-watercolors:
+  es:
+    command: Abrí Documentos, creá en orden notas.md y resumen.md. Usá notas.md para buscar "lavado
+      húmedo acuarela" y abrí el artículo que coincida. En resumen.md escribí y guardá un resumen
+      breve con los dos números clave y los dos conceptos, y después borrá solo notas.md.
+    scratch: notas.md
+    destination: resumen.md
+    query: lavado húmedo acuarela
+    title: Lavado húmedo de acuarela
+    article: El estudio mantiene una paleta giratoria de 12 pigmentos para sus conjuntos de acuarela
+      para principiantes. Los alumnos aprenden que un pincel húmedo extiende el color sobre el papel
+      en unos 4 segundos antes de que la pintura empiece a secarse. La pintora siempre espera que
+      cada capa se aclare antes de añadir un segundo lavado. La clase mezcla un azul suave con un
+      gris cálido para crear cielos de tarde tranquilos.
+    facts:
+    - 12 pigmentos
+    - 4 segundos
+    - pincel húmedo
+    - gris cálido
+    summary: El estudio de acuarela usa 12 pigmentos, un pincel húmedo que extiende el color en unos
+      4 segundos, y un azul suave con un gris cálido para cielos de tarde.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, then create notes.md and summary.md in that order. Use notes.md to search
+      for "wet watercolor wash" and open the matching article. In summary.md write and save a concise
+      summary with the two key numbers and the two concepts, then delete only notes.md.
+    scratch: notes.md
+    destination: summary.md
+    query: wet watercolor wash
+    title: Wet Watercolor Wash
+    article: The studio keeps a rotating palette of 12 pigments for its beginner watercolor sets.
+      Students learn that a wet brush spreads color across the paper in about 4 seconds before the
+      paint starts to dry. The painter always waits for each layer to fade to a lighter tone before
+      adding a second wash. The class mixes a soft blue with a warm gray to create quiet evening skies.
+    facts:
+    - 12 pigments
+    - 4 seconds
+    - wet brush
+    - warm gray
+    summary: The watercolor studio uses 12 pigments, a wet brush that spreads color in about 4 seconds,
+      and a soft blue with a warm gray for evening skies.
+    labels:
+    - Name
+    - Create
+    - Query in notes.md
+    - Search
+    - Save
+    - Delete
+read-waterfalls:
+  es:
+    command: Abrí Documentos, creá notas.md primero y resumen.md segundo en ese orden, usá el primero
+      para buscar "cascada velo del valle", abrí el artículo que coincida, escribí y guardá un resumen
+      conciso con los dos números clave y dos conceptos en el segundo, y después borrá solo el primero.
+    scratch: notas.md
+    destination: resumen.md
+    query: cascada velo del valle
+    title: Cascada Velo del Valle
+    article: Cascada Velo del Valle cae 84 metros hacia una poza tranquila llamada Cuenca Espejo.
+      La cascada alimenta 12 sensores de niebla que registran el rocío junto al borde sur. Al amanecer
+      el agua crea un velo fino de rocío sobre la cuenca y el musgo cercano. Los visitantes cuentan
+      arcos iris desde el mirador pero nunca molestan el musgo.
+    facts:
+    - 84 metros
+    - 12 sensores de niebla
+    - Cuenca Espejo
+    - velo fino de rocío
+    summary: Cascada Velo del Valle cae 84 metros hacia Cuenca Espejo, donde 12 sensores de niebla
+      registran un velo fino de rocío sobre la cuenca.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create notes.md first and summary.md second in that order, use the first
+      to search for "veil basin falls", open its matching article, write and save a concise summary
+      with the two key numbers and two concepts in the second, then delete only the first.
+    scratch: notes.md
+    destination: summary.md
+    query: veil basin falls
+    title: Veil Basin Falls
+    article: Veil Basin Falls tumbles 84 meters into a quiet pool called Mirror Hollow. The falls
+      feed 12 mist sensors that record spray along the south ledge. At dawn the waterfall creates
+      a thin veil of spray over the basin and nearby moss. Visitors count rainbows from the overlook
+      but never disturb the moss.
+    facts:
+    - 84 meters
+    - 12 mist sensors
+    - Mirror Hollow
+    - thin veil of spray
+    summary: Veil Basin Falls drops 84 meters into Mirror Hollow, where 12 mist sensors track a thin
+      veil of spray over the basin.
+    labels:
+    - Name
+    - Create
+    - Query in notes.md
+    - Search
+    - Save
+    - Delete
+read-weaving:
+  es:
+    command: Abrí la carpeta Documentos, creá primero loomnotes.md y después weavesummary.md, usá
+      el primero para buscar el tema entre comillas "borrador del amanecer", abrí el artículo que
+      coincide, escribí y guardá un resumen breve con los dos números clave y dos conceptos en el
+      segundo archivo, y después borrá solo el primero.
+    scratch: loomnotes.md
+    destination: weavesummary.md
+    query: borrador del amanecer
+    title: El Borrador del Amanecer
+    article: En el pueblo de Quilla Verde, las tejedoras guardan 12 carretes de lana teñida junto
+      al telar grande. Cada tela empieza con 7 lizos que se levantan en un ritmo lento que las mayores
+      llaman el borrador del amanecer. El dibujo crece desde el banco del telar hacia afuera, y cada
+      chal terminado lleva la misma franja cálida de color. Quienes aprenden los pasos del banco del
+      telar se van con un pequeño cuadrado tejido y el recuerdo de la sala tranquila.
+    facts:
+    - 12 carretes
+    - 7 lizos
+    - el borrador del amanecer
+    - el banco del telar
+    summary: Las tejedoras de Quilla Verde cargan 12 carretes y levantan 7 lizos para el borrador
+      del amanecer en el banco del telar.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en loomnotes.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open the Documents folder, create loomnotes.md first and weavesummary.md second, use
+      the first one to search for the quoted topic "sunrise draft weaving", open the matching article,
+      write and save a short summary with the two key numbers and two concepts in the second file,
+      then delete only the first file.
+    scratch: loomnotes.md
+    destination: weavesummary.md
+    query: sunrise draft weaving
+    title: The Sunrise Draft
+    article: In the hill town of Quilla Verde, the weavers keep 12 spools of dyed wool beside the
+      great loom. Each cloth begins with 7 heddles lifted in a slow rhythm that the elders call the
+      sunrise draft. The pattern grows from the loom bench outward, and every finished shawl carries
+      the same warm band of color. Visitors who learn the loom bench steps leave with a small woven
+      square and a memory of the quiet room.
+    facts:
+    - 12 spools
+    - 7 heddles
+    - the sunrise draft
+    - the loom bench
+    summary: The Quilla Verde weavers load 12 spools and raise 7 heddles for the sunrise draft at
+      the loom bench.
+    labels:
+    - Name
+    - Create
+    - Query in loomnotes.md
+    - Search
+    - Save
+    - Delete
+read-wilderness:
+  es:
+    command: Abrí la carpeta Documentos, creá en orden dos archivos .md llamados notas.md y resumen.md,
+      usá el primero para buscar el tema citado "marcadores de sendero", abrí el artículo que coincide,
+      escribí y guardá en el segundo un resumen breve con dos números clave y dos conceptos, y después
+      borrá solo el primero.
+    scratch: notas.md
+    destination: resumen.md
+    query: marcadores de sendero
+    title: Marcadores de sendero del bosque
+    article: La vieja estación de guardabosques en Pino Hueco lleva un registro de cada caminante
+      que pasa. La temporada pasada la cuadrilla de sendero marcó 12 caminos nuevos entre el denso
+      bosque de abetos. También retiraron 4 troncos caídos que bloqueaban la ruta principal de la
+      cresta. La cuadrilla pintó marcadores de sendero de color naranja para que nadie pierda el rumbo
+      de noche.
+    facts:
+    - 12 caminos nuevos
+    - 4 troncos caídos
+    - marcadores de sendero
+    - bosque de abetos
+    summary: La cuadrilla de sendero marcó 12 caminos nuevos y retiró 4 troncos caídos, luego pintó
+      marcadores de sendero por el bosque de abetos.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en notas.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create two .md files in order named wildnotes.md and wildsummary.md,
+      use the first to search the quoted topic "wilderness trail markers", open the matching article,
+      write and save a concise summary with two key numbers and two concepts in the second, then delete
+      only the first.
+    scratch: wildnotes.md
+    destination: wildsummary.md
+    query: wilderness trail markers
+    title: Wilderness Trail Markers
+    article: The old ranger station at Pine Hollow keeps a log of every hiker who passes. Last season
+      the trail crew marked 12 new paths through the thick spruce forest. They also cleared 4 fallen
+      logs that blocked the main ridge route. The crew painted trail markers bright orange so nobody
+      loses the way after dark.
+    facts:
+    - 12 new paths
+    - 4 fallen logs
+    - trail markers
+    - spruce forest
+    summary: The trail crew marked 12 new paths and cleared 4 fallen logs, then painted trail markers
+      across the spruce forest.
+    labels:
+    - Name
+    - Create
+    - Query in wildnotes.md
+    - Search
+    - Save
+    - Delete
+read-windmills:
+  es:
+    command: Abrí la carpeta Documentos, creá windmillnotes.md y después windmilldraft.md en ese orden,
+      usá windmillnotes.md para buscar el tema 'high desert windmills', abrí el artículo que coincida,
+      escribí un resumen breve en windmilldraft.md y guardalo, y por último borrá solo windmillnotes.md.
+    scratch: windmillnotes.md
+    destination: windmilldraft.md
+    query: high desert windmills
+    title: High Desert Windmills
+    article: En el pueblo alto del desierto de Cala Verde, 3 molinos giran sobre la vieja loma de
+      piedra. Cada molino muele 40 sacos de grano antes del mediodía. Los molineros bajan su harina
+      por el camino del valle con los carros de la mañana. Al atardecer las aspas descansan y la loma
+      guarda un zumbido constante.
+    facts:
+    - 3 molinos
+    - 40 sacos
+    - loma de piedra
+    - zumbido constante
+    summary: Cala Verde guarda 3 molinos que muelen 40 sacos de grano junto a la loma de piedra, y
+      al atardecer descansan con un zumbido constante.
+    labels:
+    - Nombre
+    - Crear
+    - Consulta en windmillnotes.md
+    - Buscar
+    - Guardar
+    - Eliminar
+  en:
+    command: Open Documents, create windmillnotes.md then windmilldraft.md in that order, use windmillnotes.md
+      to search for the topic 'high desert windmills', open the matching article, write a short summary
+      in windmilldraft.md and save it, then delete only windmillnotes.md.
+    scratch: windmillnotes.md
+    destination: windmilldraft.md
+    query: high desert windmills
+    title: High Desert Windmills
+    article: In the high desert village of Cala Verde, 3 windmills turn above the old stone ridge.
+      Each windmill grinds 40 sacks of grain before noon. The millers send their flour down the valley
+      road with the morning carts. At dusk the blades rest and the ridge keeps a steady hum.
+    facts:
+    - 3 windmills
+    - 40 sacks
+    - stone ridge
+    - steady hum
+    summary: Cala Verde's high desert holds 3 windmills that grind 40 sacks of grain beside the old
+      stone ridge, and at dusk they rest with a steady hum.
+    labels:
+    - Name
+    - Create
+    - Query in windmillnotes.md
+    - Search
+    - Save
+    - Delete

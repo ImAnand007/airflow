@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>sight menu</title>
+<style>
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #ffffff; }
+canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="board"></canvas>
+<script>
+(function () {
+  "use strict";
+
+  var canvas = document.getElementById("board");
+  var pen = canvas.getContext("2d");
+  var menus = [
+    { title: "File", items: ["New", "Open", "Close"] },
+    { title: "View", items: ["Zoom in", "Zoom out", "Reset"] }
+  ];
+  var frameWidth = 760;
+  var frameHeight = 440;
+  var barHeight = 60;
+  var titleWidth = 130;
+  var itemWidth = 280;
+  var itemHeight = 60;
+  var area = null;
+  var titles = [];
+  var opened = null;
+  var seed = readSeed();
+  var random = makeRandom(seed);
+  var shiftX = random() - 0.5;
+  var shiftY = random() - 0.5;
+  var titleGap = Math.round(random() * 120);
+
+  function readSeed() {
+    var found = /[?&]seed=(-?\d+)/.exec(window.location.search);
+    return found ? Math.abs(parseInt(found[1], 10)) : 1;
+  }
+
+  function scramble(number) {
+    var mixed = number >>> 0;
+    mixed = Math.imul(mixed ^ (mixed >>> 16), 0x7feb352d);
+    mixed = Math.imul(mixed ^ (mixed >>> 15), 0x846ca68b);
+    return (mixed ^ (mixed >>> 16)) >>> 0;
+  }
+
+  function makeRandom(start) {
+    // Scrambled first: unscrambled, neighbouring seeds give almost the same first draws.
+    var state = scramble(start) % 2147483646 + 1;
+    return function () {
+      state = state * 16807 % 2147483647;
+      return (state - 1) / 2147483646;
+    };
+  }
+
+  function fit() {
+    canvas.width = Math.max(window.innerWidth, 1000);
+    canvas.height = Math.max(window.innerHeight, 600);
+    layout();
+  }
+
+  function layout() {
+    area = {
+      x: Math.round((canvas.width - frameWidth) / 2 + shiftX * 160),
+      y: Math.round((canvas.height - frameHeight) / 2 + shiftY * 100),
+      w: frameWidth,
+      h: frameHeight
+    };
+    titles = [];
+    for (var i = 0; i < menus.length; i++) {
+      titles.push({
+        menu: menus[i],
+        x: area.x + 20 + i * (titleWidth + titleGap),
+        y: area.y,
+        w: titleWidth,
+        h: barHeight
+      });
+    }
+  }
+
+  function itemBoxes(title) {
+    var boxes = [];
+    for (var i = 0; i < title.menu.items.length; i++) {
+      boxes.push({
+        label: title.menu.items[i],
+        x: title.x,
+        y: title.y + title.h + i * itemHeight,
+        w: itemWidth,
+        h: itemHeight
+      });
+    }
+    return boxes;
+  }
+
+  function drawBar() {
+    pen.fillStyle = "#f7f7f7";
+    pen.fillRect(area.x, area.y, area.w, area.h);
+    pen.lineWidth = 3;
+    pen.strokeStyle = "#999999";
+    pen.strokeRect(area.x, area.y, area.w, area.h);
+    pen.fillStyle = "#dcdcdc";
+    pen.fillRect(area.x, area.y, area.w, barHeight);
+    pen.font = "bold 34px Helvetica, Arial, sans-serif";
+    for (var i = 0; i < titles.length; i++) {
+      var title = titles[i];
+      if (i === opened) {
+        pen.fillStyle = "#2f6feb";
+        pen.fillRect(title.x, title.y, title.w, title.h);
+      }
+      pen.fillStyle = i === opened ? "#ffffff" : "#111111";
+      pen.fillText(title.menu.title, title.x + title.w / 2, title.y + title.h / 2);
+    }
+  }
+
+  function drawDropdown() {
+    var boxes = itemBoxes(titles[opened]);
+    var first = boxes[0];
+    pen.fillStyle = "#bbbbbb";
+    pen.fillRect(first.x + 8, first.y + 8, first.w, first.h * boxes.length);
+    pen.fillStyle = "#ffffff";
+    pen.fillRect(first.x, first.y, first.w, first.h * boxes.length);
+    pen.strokeStyle = "#666666";
+    pen.strokeRect(first.x, first.y, first.w, first.h * boxes.length);
+    pen.font = "32px Helvetica, Arial, sans-serif";
+    pen.fillStyle = "#111111";
+    for (var i = 0; i < boxes.length; i++) {
+      pen.fillText(boxes[i].label, boxes[i].x + boxes[i].w / 2, boxes[i].y + boxes[i].h / 2);
+    }
+  }
+
+  function draw() {
+    pen.fillStyle = "#ffffff";
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.textAlign = "center";
+    pen.textBaseline = "middle";
+    drawBar();
+    if (opened !== null) {
+      drawDropdown();
+    }
+  }
+
+  function pointInside(rect, x, y) {
+    return x >= rect.x && x < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h;
+  }
+
+  function firstInside(boxes, x, y) {
+    for (var i = 0; i < boxes.length; i++) {
+      if (pointInside(boxes[i], x, y)) {
+        return i;
+      }
+    }
+    return null;
+  }
+
+  function place(event) {
+    var rect = canvas.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  }
+
+  function report(hash) {
+    window.history.replaceState(null, "", "#" + hash);
+    document.title = hash;
+  }
+
+  canvas.addEventListener("mousedown", function (event) {
+    var where = place(event);
+    var items = opened === null ? [] : itemBoxes(titles[opened]);
+    var item = firstInside(items, where.x, where.y);
+    if (item !== null) {
+      opened = null;
+      report("chose=" + items[item].label.replace(/ /g, "-"));
+      return;
+    }
+    var title = firstInside(titles, where.x, where.y);
+    opened = title === opened ? null : title;
+  });
+
+  window.addEventListener("resize", fit);
+
+  fit();
+
+  function frame() {
+    draw();
+    window.requestAnimationFrame(frame);
+  }
+
+  frame();
+})();
+</script>
+</body>
+</html>
