@@ -119,7 +119,8 @@ struct PayloadReader: SetupSource {
     }
 
     private func readManifestData(root: Int32) throws -> Data {
-        let descriptor = openat(root, "manifest.json", O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
+        let descriptor = openat(root, "manifest.json",
+                                O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
         guard descriptor >= 0 else { throw SetupIssue.manifest }
         defer { _ = close(descriptor) }
 
