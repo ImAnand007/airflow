@@ -87,6 +87,38 @@ def test_the_offline_workflow_preserves_existing_outputs_and_artifacts() -> None
     assert upload["with"]["path"].splitlines() == ["benchmark/out/*.json", "benchmark/out/*.txt"]
 
 
+def test_the_workflow_always_publishes_artifacts_and_a_partial_report() -> None:
+    steps = _workflow()["jobs"]["performance"]["steps"]
+    summarize = next(step for step in steps if step.get("name") == "Summarize performance")
+    upload = next(step for step in steps if step.get("uses", "").startswith("actions/upload-artifact@"))
+
+    assert summarize["if"] == "always()"
+    assert upload["if"] == "always()"
+    assert upload["with"]["if-no-files-found"] == "warn"
+
+
+def test_the_summary_reports_completed_outputs_and_lists_missing_ones(tmp_path: Path) -> None:
+    out = tmp_path / "benchmark" / "out"
+    out.mkdir(parents=True)
+    _write_json(out / "quick.json", {"tasks": [
+        {"id": "q-1", "family": "search", "ok": True, "failure": "", "ms_done": 2.0, "early_conflict": False},
+    ]})
+
+    completed = subprocess.run(
+        [sys.executable, "-c", _summary_script()],
+        cwd=tmp_path,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    summary = completed.stdout
+
+    assert "- **Quick rules (simulated):** 1/1 passed, median 2.00 ms, 0 early conflicts" in summary
+    assert "### Missing or invalid outputs" in summary
+    assert "- `frames.json`" in summary
+    assert "- `routing_latency.json`" in summary
+
+
 def test_the_summary_groups_quick_results_and_reports_routing_summaries(tmp_path: Path) -> None:
     _write_outputs(tmp_path)
 

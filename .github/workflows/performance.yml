@@ -54,6 +54,7 @@ jobs:
           run_challenge cloud --reference --engine cloud --json
           run_challenge local --reference --engine local --json
       - name: Summarize performance
+        if: always()
         run: |
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
@@ -62,62 +63,100 @@ jobs:
           from pathlib import Path
 
           out = Path("benchmark/out")
-          frames = json.loads((out / "frames.json").read_text())
+          missing = []
+
+          def read_output(name):
+              path = out / name
+              if not path.is_file():
+                  missing.append(name)
+                  return None
+              try:
+                  return json.loads(path.read_text())
+              except (OSError, json.JSONDecodeError) as error:
+                  missing.append(f"{name}: {error}")
+                  return None
+
+          frames = read_output("frames.json")
+          quick = read_output("quick.json")
+          cloud = read_output("cloud.json")
+          local = read_output("local.json")
+          routing = read_output("routing_latency.json")
+          long_routing = read_output("long_routing.json")
+
           print("## Performance")
           print()
-          print(f"Frames ({frames['measured_runs']} runs after {frames['warm_up_runs']} warm-up):")
-          print()
-          print("| Case | Median ms | P95 ms | Bytes |")
-          print("| --- | ---: | ---: | ---: |")
-          for case in frames["cases"]:
-              print(f"| {case['name']} | {case['median_ms']} | {case['p95_ms']} | {case['size_bytes']} |")
-          print()
-          print("### Simulated routing checks")
-          print()
 
-          quick = json.loads((out / "quick.json").read_text())
-          quick_tasks = quick["tasks"]
-          quick_passed = sum(task["ok"] for task in quick_tasks)
-          quick_median_ms = statistics.median(task["ms_done"] for task in quick_tasks)
-          quick_conflicts = sum(task["early_conflict"] for task in quick_tasks)
-          print(f"- **Quick rules (simulated):** {quick_passed}/{len(quick_tasks)} passed, "
-                f"median {quick_median_ms:.2f} ms, {quick_conflicts} early conflicts")
-          reasons = Counter(task["failure"] for task in quick_tasks if task["failure"])
-          for reason, count in sorted(reasons.items()):
-              print(f"  - Failure reason `{reason}`: {count}")
-          conflict_families = Counter(task["family"] for task in quick_tasks if task["early_conflict"])
-          for family, count in sorted(conflict_families.items()):
-              print(f"  - Early conflicts in `{family}`: {count}")
-          for name, label in (("cloud", "Simulated scripted cloud"), ("local", "Simulated scripted local")):
-              document = json.loads((out / f"{name}.json").read_text())
+          if frames is not None:
+              print(f"Frames ({frames['measured_runs']} runs after {frames['warm_up_runs']} warm-up):")
+              print()
+              print("| Case | Median ms | P95 ms | Bytes |")
+              print("| --- | ---: | ---: | ---: |")
+              for case in frames["cases"]:
+                  print(f"| {case['name']} | {case['median_ms']} | {case['p95_ms']} | {case['size_bytes']} |")
+              print()
+
+          if quick is not None or cloud is not None or local is not None:
+              print("### Simulated routing checks")
+              print()
+
+          if quick is not None:
+              quick_tasks = quick["tasks"]
+              quick_passed = sum(task["ok"] for task in quick_tasks)
+              quick_median_ms = statistics.median(task["ms_done"] for task in quick_tasks)
+              quick_conflicts = sum(task["early_conflict"] for task in quick_tasks)
+              print(f"- **Quick rules (simulated):** {quick_passed}/{len(quick_tasks)} passed, "
+                    f"median {quick_median_ms:.2f} ms, {quick_conflicts} early conflicts")
+              reasons = Counter(task["failure"] for task in quick_tasks if task["failure"])
+              for reason, count in sorted(reasons.items()):
+                  print(f"  - Failure reason `{reason}`: {count}")
+              conflict_families = Counter(task["family"] for task in quick_tasks if task["early_conflict"])
+              for family, count in sorted(conflict_families.items()):
+                  print(f"  - Early conflicts in `{family}`: {count}")
+
+          for name, label, document in (
+              ("cloud", "Simulated scripted cloud", cloud),
+              ("local", "Simulated scripted local", local),
+          ):
+              if document is None:
+                  continue
               tasks = document["tasks"]
               passed = sum(task["ok"] for task in tasks)
               median_ms = statistics.median(task["ms_done"] for task in tasks)
               print(f"- **{label}:** {passed}/{len(tasks)} passed, median {median_ms:.2f} ms")
+
           print()
 
-          routing = json.loads((out / "routing_latency.json").read_text())
-          print(f"### Routing latency ({routing['repeats']} repeats, {routing['tasks']} tasks)")
-          print()
-          print("| Path | Count | First ms | P50 ms | P95 ms | P99 ms |")
-          print("| --- | ---: | ---: | ---: | ---: | ---: |")
-          for key, label in (("complete", "Complete"), ("partial", "Partial")):
-              summary = routing[key]
-              print(f"| {label} | {summary['count']} | {summary['first_ms']} | "
-                    f"{summary['p50_ms']} | {summary['p95_ms']} | {summary['p99_ms']} |")
-          print()
+          if routing is not None:
+              print(f"### Routing latency ({routing['repeats']} repeats, {routing['tasks']} tasks)")
+              print()
+              print("| Path | Count | First ms | P50 ms | P95 ms | P99 ms |")
+              print("| --- | ---: | ---: | ---: | ---: | ---: |")
+              for key, label in (("complete", "Complete"), ("partial", "Partial")):
+                  summary = routing[key]
+                  print(f"| {label} | {summary['count']} | {summary['first_ms']} | "
+                        f"{summary['p50_ms']} | {summary['p95_ms']} | {summary['p99_ms']} |")
+              print()
 
-          long_routing = json.loads((out / "long_routing.json").read_text())
-          print(f"### Long routing ({long_routing['repeats']} repeats, {long_routing['tasks']} tasks)")
-          print()
-          print(f"- **Digest:** `{long_routing['digest']}`")
-          print(f"- **Percentiles:** P50 {long_routing['p50_ms']} ms, P95 {long_routing['p95_ms']} ms, "
-                f"P99 {long_routing['p99_ms']} ms, mean {long_routing['mean_ms']} ms")
+          if long_routing is not None:
+              print(f"### Long routing ({long_routing['repeats']} repeats, {long_routing['tasks']} tasks)")
+              print()
+              print(f"- **Digest:** `{long_routing['digest']}`")
+              print(f"- **Percentiles:** P50 {long_routing['p50_ms']} ms, P95 {long_routing['p95_ms']} ms, "
+                    f"P99 {long_routing['p99_ms']} ms, mean {long_routing['mean_ms']} ms")
+              print()
+
+          if missing:
+              print("### Missing or invalid outputs")
+              print()
+              for name in missing:
+                  print(f"- `{name}`")
+              print()
           PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
         with:
           name: performance-json
           path: |
             benchmark/out/*.json
             benchmark/out/*.txt
-          if-no-files-found: error
+          if-no-files-found: warn
