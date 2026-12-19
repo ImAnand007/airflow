@@ -9,6 +9,9 @@ class PixelGraphics(Protocol):
 
     def as_rgb_image(self, image: object) -> object: ...
 
+    def fitted_window_picture(self, image: object, frame: list[float],
+                              size: tuple[int, int]) -> object | None: ...
+
 
 class PictureBuilder:
     def __init__(self, graphics: PixelGraphics):
@@ -29,9 +32,28 @@ class PictureBuilder:
         except (AttributeError, ImportError, IndexError, OSError, RuntimeError, TypeError, ValueError):
             return None
 
+    def pointer_fitted_picture(self, image: object, frame: list[float],
+                               size: tuple[int, int]) -> object | None:
+        """Draw the whole window image directly at `size` when its backing matches `frame`."""
+        try:
+            picture = self._graphics.fitted_window_picture(image, frame, size)
+            if picture is None:
+                return None
+
+            return picture if picture.mode == "RGB" else picture.convert("RGB")
+        except (AttributeError, ImportError, IndexError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+
 
 def pointer_picture(image: object, frame: list[float], size: tuple[int, int]) -> object | None:
     """Crop and scale a Core Graphics window image to points without a PNG round trip."""
     from .. import pixels
 
     return PictureBuilder(pixels).pointer_picture(image, frame, size)
+
+
+def pointer_fitted_picture(image: object, frame: list[float], size: tuple[int, int]) -> object | None:
+    """Draw the whole window image directly at `size` when its backing matches `frame`."""
+    from .. import pixels
+
+    return PictureBuilder(pixels).pointer_fitted_picture(image, frame, size)

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Protocol
 
+from . import ground
+
 if TYPE_CHECKING:
     from PIL import Image
 
@@ -74,12 +76,96 @@ def as_rgb_image(image: object) -> Image.Image:
 
     Only for the images `crop_in_points` makes, which are in the byte order its context writes.
     """
-    import Quartz
-    width = int(Quartz.CGImageGetWidth(image))
-    height = int(Quartz.CGImageGetHeight(image))
-    stride = int(Quartz.CGImageGetBytesPerRow(image))
-    pixels = bytes(Quartz.CGDataProviderCopyData(Quartz.CGImageGetDataProvider(image)))
+    return _decode_picture(_quartz(), image)
+
+
+def draw_window_picture(image: object, size: tuple[int, int], graphics: object | None = None) -> Image.Image:
+    """Draw a whole Core Graphics window image into a new RGB bitmap of `size`."""
+    width, height = _picture_dimensions(size)
+    quartz = graphics if graphics is not None else _quartz()
+    context = _drawing_context(quartz, width, height)
+    if context is None:
+        raise RuntimeError("the resized bitmap could not be created")
+
+    quartz.CGContextSetInterpolationQuality(context, quartz.kCGInterpolationHigh)
+    quartz.CGContextDrawImage(context, quartz.CGRectMake(0, 0, width, height), image)
+    resized = quartz.CGBitmapContextCreateImage(context)
+    if resized is None:
+        raise RuntimeError("the resized image could not be created")
+
+    return _decode_picture(quartz, resized)
+
+
+def fitted_window_picture(image: object, frame: list[float], size: tuple[int, int],
+                          graphics: object | None = None) -> Image.Image | None:
+    """Draw the whole window at `size` when the point frame and backing pixels match exactly."""
+    if image is None or not _is_whole_point_frame(frame):
+        return None
+
+    try:
+        quartz = graphics if graphics is not None else _quartz()
+        if not _has_exact_backing(quartz, image, frame):
+            return None
+
+        return draw_window_picture(image, size, quartz)
+    except (AttributeError, ImportError, OSError, RuntimeError, TypeError, ValueError):
+        return None
+
+
+def _picture_dimensions(size: object) -> tuple[int, int]:
+    if not isinstance(size, (tuple, list)) or len(size) != 2:
+        raise ValueError("picture size needs a width and a height")
+
+    width, height = size
+    if not all(isinstance(value, int) and not isinstance(value, bool) and value >= 1
+               for value in (width, height)):
+        raise ValueError("width and height must be at least one pixel")
+
+    return width, height
+
+
+def _drawing_context(graphics: object, width: int, height: int) -> object | None:
+    return graphics.CGBitmapContextCreate(
+        None,
+        width,
+        height,
+        BITS_PER_COMPONENT,
+        width * COMPONENTS,
+        graphics.CGColorSpaceCreateDeviceRGB(),
+        graphics.kCGImageAlphaNoneSkipFirst | graphics.kCGBitmapByteOrder32Little,
+    )
+
+
+def _decode_picture(graphics: object, image: object) -> Image.Image:
+    width = int(graphics.CGImageGetWidth(image))
+    height = int(graphics.CGImageGetHeight(image))
+    stride = int(graphics.CGImageGetBytesPerRow(image))
+    provider = graphics.CGImageGetDataProvider(image)
+    pixels = bytes(graphics.CGDataProviderCopyData(provider))
+
     return decode_rgb_image(pixels, (width, height), stride)
+
+
+def _quartz() -> object:
+    import Quartz
+    return Quartz
+
+
+def _is_whole_point_frame(frame: object) -> bool:
+    if not ground.is_frame(frame):
+        return False
+
+    return frame[2] == int(frame[2]) and frame[3] == int(frame[3])
+
+
+def _has_exact_backing(graphics: object, image: object, frame: list[float]) -> bool:
+    width = int(graphics.CGImageGetWidth(image))
+    height = int(graphics.CGImageGetHeight(image))
+    point_width, point_height = int(frame[2]), int(frame[3])
+    if width <= 0 or height <= 0 or width % point_width or height % point_height:
+        return False
+
+    return width // point_width == height // point_height
 
 
 def decode_rgb_image(pixels: bytes, size: tuple[int, int], stride: int) -> Image.Image:

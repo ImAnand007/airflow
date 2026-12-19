@@ -9,6 +9,7 @@ import subprocess
 from collections.abc import Callable, Sequence
 from typing import Any
 
+from . import pointer
 from .base import (Apps, Audio, Browser, Clipboard, Guards, Input, Permissions, Pixels,
                    ScreenReader, Secrets)
 from .levels import UI_LEVEL
@@ -223,13 +224,11 @@ class _MacPixels:
 
     def grab_window(self, window_number: int) -> object | None:
         """Capture the verified window without resolving focus again."""
-        from ..pixels import grab_window
-
         try:
             import Quartz
+            from ..pixels import grab_window
         except ImportError:
             return None
-
         return grab_window(window_number, Quartz)
 
     def read_text(self, image: Any, languages: Sequence[str] | None = None, min_confidence: float = 0.4,
@@ -242,8 +241,9 @@ class _MacPixels:
         return recognize_lines(encoded)
 
     def pointer_picture(self, image: object, frame: list[float], size: tuple[int, int]) -> object | None:
-        from . import pointer
         return pointer.pointer_picture(image, frame, size)
+    def pointer_fitted_picture(self, image: object, frame: list[float], size: tuple[int, int]) -> object | None:
+        return pointer.pointer_fitted_picture(image, frame, size)
 
 
 class _MacClipboard:

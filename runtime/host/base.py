@@ -197,9 +197,10 @@ class Pixels(Protocol):
 
     `available` says whether the process may look at the screen at all; `window_of` and `grab`
     give a window's place and its image; `read_text` turns that image into text with a place,
-    `recognize_lines` reads a previously authorized encoded image, and `pointer_picture` prepares
-    a window image for the pointer model. An implementation must return None or an empty list
-    when it may not look or there is no window, never raise.
+    `recognize_lines` reads a previously authorized encoded image, `pointer_picture` prepares a
+    window image for the pointer model, and `pointer_fitted_picture` draws the whole window at its
+    final size. An implementation must return None or an empty list when it may not look or there
+    is no window, never raise.
     """
 
     def available(self) -> bool:
@@ -226,6 +227,9 @@ class Pixels(Protocol):
 
     def pointer_picture(self, image: object, frame: list[float], size: tuple[int, int]) -> object | None:
         """A window image cropped and scaled to `size` in points, or None when it cannot be made."""
+
+    def pointer_fitted_picture(self, image: object, frame: list[float], size: tuple[int, int]) -> object | None:
+        """The whole window drawn directly at its final `size` when its backing matches `frame`, or None."""
 
 
 class Clipboard(Protocol):

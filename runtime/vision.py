@@ -262,7 +262,11 @@ def point_at(snap: Snapshot, reader, request: str, grab=_DEFAULT_GRAB, locate=lo
         return None
     if local is not None and not allowed():
         return None
-    picture = prepare(image, frame)
+    if prepare is pointerimage.at_points:
+        side = int(configuration.get("pointer_side", DEFAULTS["pointer_side"]))
+        picture = pointerimage.at_fitted_points(image, frame, side)
+    else:
+        picture = prepare(image, frame)
     if picture is None:
         return None
     found = locate(picture, request.strip())
