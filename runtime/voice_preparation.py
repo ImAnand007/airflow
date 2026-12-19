@@ -62,10 +62,15 @@ class VoicePreparation:
 
     def _work(self) -> None:
         while True:
-            task = self._next_task()
-            if task is None:
+            if not self._run_next_task():
                 return
-            self._run(task.prime, task.snapshot, task.generation, task.clear_epoch)
+
+    def _run_next_task(self) -> bool:
+        task = self._next_task()
+        if task is None:
+            return False
+        self._run(task.prime, task.snapshot, task.generation, task.clear_epoch)
+        return True
 
     def _next_task(self) -> _PrimeTask | None:
         with self._condition:
