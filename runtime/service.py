@@ -314,7 +314,7 @@ class Service:
     # ---------------------------------------------------------------- assembly
     def _load_selector(self) -> object:
         import action as selector
-        return selector.make(self.brain_name)
+        return selector.make(self.brain_name, self._selector_is_trained)
 
     def _load_trigger(self) -> object:
         if not self.use_trigger:
@@ -330,13 +330,20 @@ class Service:
         import action as selector
         return selector.trained()
 
+    def _require_selector(self) -> None:
+        """Fail before starting any loader when the local selector is required and missing."""
+        import action as selector
+        selector.require_selector(self.brain_name, self._selector_is_trained)
+
     def _load_models(self) -> None:
-        """Load the local selector, the trigger and the speech model. At the same time when this
-        Mac can hold them all at once, one after another when it cannot (runtime/capacity.py,
+        """Load the local selector, the trigger and the speech model. A required selector that is
+        missing fails before any loader starts. Otherwise the models load at the same time when
+        this Mac can hold them all at once, one after another when it cannot (runtime/capacity.py,
         runtime/mem.py). They do not depend on each other. Any loader that fails fails the build,
         after every other loader has been joined, so no thread is left behind. The
         untrained-selector warning stays with the load it belongs to.
         """
+        self._require_selector()
         loaded = _load_models_together([
             ("selector", self._load_selector),
             ("trigger", self._load_trigger),

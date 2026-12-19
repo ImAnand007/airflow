@@ -103,6 +103,7 @@ def test_a_failing_loader_fails_the_build_after_the_others_are_joined():
 
 def test_the_untrained_selector_warning_reaches_the_service():
     service = LoadingService()
+    service.brain_name = "local"
     service.is_selector_trained = False
 
     service._load_models()

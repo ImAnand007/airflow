@@ -14,6 +14,8 @@ explicitly opted in and the local selector is installed.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from runtime import environment
 
 
@@ -29,19 +31,45 @@ def _missing_local() -> Exception:
                       "without an explicit provider (set FREEFALL_BRAIN=local|openrouter or install the weights)")
 
 
-def make(name: str | None = None):
+def _chosen_name(name: str | None) -> str:
+    return name or environment.variable("BRAIN") or ""
+
+
+def _requires_local(explicit: str) -> bool:
+    return explicit in ("", "auto", "mlx")
+
+
+def _require_local(explicit: str, is_trained: Callable[[], bool] | None = None) -> None:
+    if not _requires_local(explicit):
+        return
+
+    check_trained = trained if is_trained is None else is_trained
+    if not check_trained():
+        raise _missing_local()
+
+
+def require_selector(name: str | None = None, is_trained: Callable[[], bool] | None = None) -> None:
+    """Raise BrainError when the chosen brain needs the local selector and its weights are missing.
+
+    Args:
+        name: The requested brain name; None reads FREEFALL_BRAIN.
+        is_trained: Whether the trained selector is installed; action.trained when None.
+
+    Raises:
+        BrainError: When the local selector is required and its trained weights are missing.
+    """
+    _require_local(_chosen_name(name), is_trained)
+
+
+def make(name: str | None = None, is_trained: Callable[[], bool] | None = None) -> object:
+    """Build the brain named by `name` or FREEFALL_BRAIN, failing closed when its weights are missing."""
     # The local selector always decides first. What reaches the cloud, and when, is decided in
     # one place: runtime/live.py (escalation), from the service's explicit setting.
-    explicit = name or environment.variable("BRAIN") or ""
-    if explicit in ("", "auto"):
-        if not trained():
-            raise _missing_local()
+    explicit = _chosen_name(name)
+    _require_local(explicit, is_trained)
+    if _requires_local(explicit):
         from .mlx_selector import MLXSelector
         return MLXSelector()          # models/selector when it exists (the trained one)
-    if explicit == "mlx":
-        if not trained():
-            raise _missing_local()
-        from .mlx_selector import MLXSelector
-        return MLXSelector()
+
     from runtime.planner import ChatBrain
     return ChatBrain.from_env(explicit)
