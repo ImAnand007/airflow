@@ -25,6 +25,7 @@ import time
 from vendor.opendive.mac import tree as T
 from vendor.opendive.mac.walk import Limits
 
+from . import celltext
 from . import lang as L
 
 MAX_CHARS = 12000
@@ -139,14 +140,7 @@ def _is_list_item(node: dict, parent: dict | None) -> bool:
 
 
 def _row_text(node: dict) -> str:
-    cells: list[str] = []
-    for n in T.iter_nodes(node):
-        if n is node or n.get("role") != "AXCell":
-            continue
-        v = T.clean(n.get("value")) or T.clean(n.get("title"))
-        if v:
-            cells.append(v)
-    return " | ".join(cells) or T.clean(node.get("title"))
+    return celltext.row_text(node)
 
 
 def _fallback(lines: _Lines, tree: dict, web_only: bool, has_web: bool, has_main: bool) -> None:
