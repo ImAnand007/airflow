@@ -29,22 +29,17 @@ struct AdvancedOptions: View {
     @ViewBuilder private var routing: some View {
         Text(strings.intelligence(.routingNote)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         model(.complex, $draft.complexModel)
-        model(.visual, $draft.visualModel)
+        model(.visual, $draft.visualModel, role: .visionOnly)
         Toggle(strings.intelligence(.recover), isOn: $draft.allowRecovery)
         if draft.allowRecovery { model(.recovery, $draft.recoveryModel) }
         Toggle(strings.intelligence(.reasoning), isOn: $draft.reasoning)
         Toggle(strings.intelligence(.adaptive), isOn: $draft.adaptive)
     }
 
-    private func model(_ label: IntelligenceLabel, _ choice: Binding<String>) -> some View {
-        Picker(strings.intelligence(label), selection: choice) {
-            Text(strings.intelligence(.automatic)).tag("")
-            ForEach(active.models, id: \.self) { name in
-                if label != .visual || name != "deepseek/deepseek-v4-pro" {
-                    Text(verbatim: name).tag(name)
-                }
-            }
-        }
+    private func model(_ label: IntelligenceLabel, _ choice: Binding<String>,
+                       role: ModelRole = .general) -> some View {
+        ModelPicker(strings: strings, title: strings.intelligence(label), models: active.menuModels,
+                    selection: choice, role: role, marksTextOnly: active.requiresKey, showsGuidance: false)
     }
 
     var body: some View {
@@ -62,7 +57,11 @@ struct AdvancedOptions: View {
             }
             .buttonStyle(.plain)
             .accessibilityValue(strings.intelligence(expanded ? .expanded : .collapsed))
-            if expanded { options }
+            if expanded && active.menuModels.isEmpty {
+                Text(strings.intelligence(.catalogUnavailable)).foregroundStyle(.red)
+            } else if expanded {
+                options
+            }
         }
         .onChange(of: saved, initial: true) {
             draft = saved
@@ -73,24 +72,21 @@ struct AdvancedOptions: View {
 
     private var options: some View {
         VStack(alignment: .leading, spacing: Design.Space.inline) {
-            if active.requiresKey {
-                Picker(strings.intelligence(.model), selection: $draft.model) {
-                    Text(strings.intelligence(.automatic)).tag("")
-                    ForEach(active.models, id: \.self) { Text($0).tag($0) }
-                }.disabled(draft.geminiLive)
-                if draft.model.isEmpty {
-                    Picker(strings.intelligence(.profile), selection: $draft.profile) {
-                        Text(strings.intelligence(.fast)).tag("fast")
-                        Text(strings.intelligence(.balanced)).tag("balanced")
-                        Text(strings.intelligence(.precise)).tag("precise")
-                    }.pickerStyle(.segmented)
-                    if active == .key && draft.profile == "balanced" { routing }
-                }
-                if active == .key {
-                    Toggle(strings.intelligence(.latencyRouting), isOn: $draft.latencyRouting)
-                    Text(strings.intelligence(.latencyRoutingNote)).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+            ModelPicker(strings: strings, title: strings.intelligence(.model), models: active.menuModels,
+                        selection: $draft.model, marksTextOnly: active.requiresKey)
+                .disabled(draft.geminiLive)
+            if active.requiresKey && draft.model.isEmpty {
+                Picker(strings.intelligence(.profile), selection: $draft.profile) {
+                    Text(strings.intelligence(.fast)).tag("fast")
+                    Text(strings.intelligence(.balanced)).tag("balanced")
+                    Text(strings.intelligence(.precise)).tag("precise")
+                }.pickerStyle(.segmented)
+                if active == .key && draft.profile == "balanced" { routing }
+            }
+            if active == .key {
+                Toggle(strings.intelligence(.latencyRouting), isOn: $draft.latencyRouting)
+                Text(strings.intelligence(.latencyRoutingNote)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Picker(strings.intelligence(.backup), selection: $draft.fallback) {
                 Text(strings.text(.none)).tag(Account.none)

@@ -2,16 +2,8 @@ import Foundation
 import FreefallCore
 import FreefallProtocol
 
-private let flashModel = "gemini-3.5-flash"
-private let liteModel = "gemini-3.1-flash-lite"
-private let additionalGeminiModels = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
-private let deepSeekModel = "deepseek/deepseek-v4.1-flash-1214"
-private let visualModels = [deepSeekModel + ":nitro", deepSeekModel, "google/" + flashModel] +
-    additionalGeminiModels.map { "google/" + $0 } +
-    ["openai/gpt-6.1-terra", "anthropic/claude-sonnet-5"]
-private let routingModels = visualModels + ["deepseek/deepseek-v4-pro"]
-private let geminiModels = [liteModel] + additionalGeminiModels + [flashModel]
-private let gatewayModels = geminiModels.map { "google/" + $0 }
+private let visualModels = Account.key.menuModels.filter(\.vision).map(\.id)
+private let routingModels = Account.key.models
 private let savedAccounts: [Account] = [.key, .gemini, .vercel, .claude, .chatgpt, .none]
 private let policyProfiles = ["balanced", "fast", "precise"]
 private let alertPercents = [50, 75, 80, 90, 100]
@@ -70,13 +62,12 @@ extension Account {
         }
     }
 
+    var menuModels: [PlannerModel] {
+        ModelCatalog.shared.models(for: self)
+    }
+
     var models: [String] {
-        switch self {
-        case .key: routingModels
-        case .gemini: geminiModels
-        case .vercel: gatewayModels
-        default: []
-        }
+        menuModels.map(\.id)
     }
 }
 

@@ -8,6 +8,7 @@ enum IntelligenceLabel {
     case complex, visual, recovery, reasoning, adaptive, recover, routingNote, latencyRouting, latencyRoutingNote
     case exhausted, incomplete, account, guide, budget, automatic, recheck, loginNote
     case geminiLive, geminiLiveNote, geminiLiveRequirements
+    case catalogUnavailable, recommended, otherModels, textOnly, modelId, recommendedNote
 
     var translations: (en: String, es: String) {
         switch self {
@@ -101,6 +102,18 @@ enum IntelligenceLabel {
         case .geminiLiveRequirements: (
             "To enable it, choose the Automatic model, no backup account, and a monthly budget of 0.",
             "Para activarlo, elegí el modelo Automático, ninguna cuenta de respaldo y un presupuesto mensual de 0."
+        )
+        case .catalogUnavailable: (
+            "The model list could not be loaded. Reinstall Freefall to restore it.",
+            "No se pudo cargar la lista de modelos. Reinstalá Freefall para recuperarla."
+        )
+        case .recommended: ("Recommended", "Recomendados")
+        case .otherModels: ("Other models", "Otros modelos")
+        case .textOnly: ("Text only", "Solo texto")
+        case .modelId: ("Model ID", "ID del modelo")
+        case .recommendedNote: (
+            "Suggested starting points. Availability depends on your plan.",
+            "Sugerencias para empezar. La disponibilidad depende de tu plan."
         )
         }
     }

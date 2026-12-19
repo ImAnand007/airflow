@@ -29,6 +29,7 @@ else
 fi
 mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
 cp -R Resources/Providers Resources/Fonts Resources/Onboarding Resources/AppIcon.icns "$bundle/Contents/Resources/"
+cp ../../data/model_menu.json "$bundle/Contents/Resources/model_menu.json"
 install -m 755 "$bin/Freefall" "$bundle/Contents/MacOS/Freefall"
 
 cat > "$bundle/Contents/Info.plist" <<PLIST

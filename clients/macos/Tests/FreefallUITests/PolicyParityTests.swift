@@ -83,15 +83,22 @@ import Testing
 
     @Test func newGeminiModelsKeepExpectedAccountOrder() {
         let addedDirect = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
-        let addedGateway = addedDirect.map { "google/" + $0 }
-        let expectedGateway = ["google/gemini-3.1-flash-lite"] + addedGateway + ["google/gemini-3.5-flash"]
 
-        #expect(Account.gemini.models == ["gemini-3.1-flash-lite"] + addedDirect + ["gemini-3.5-flash"])
-        #expect(Account.vercel.models == expectedGateway)
-        #expect(Array(Account.key.models.prefix(5)) == [
+        #expect(Account.gemini.models.first == "gemini-3.1-flash-lite")
+        #expect(Account.gemini.models.last == "gemini-3.5-flash")
+        #expect(Account.vercel.models.first == "google/gemini-3.1-flash-lite")
+        #expect(Account.vercel.models.last == "google/gemini-3.5-flash")
+        #expect(Array(Account.key.models.prefix(7)) == [
             "deepseek/deepseek-v4.1-flash-1214:nitro", "deepseek/deepseek-v4.1-flash-1214",
             "google/gemini-3.5-flash", "google/gemini-3.5-flash-lite", "google/gemini-3.8-flash",
+            "openai/gpt-6.1-terra", "anthropic/claude-sonnet-5",
         ])
+        #expect(Account.key.models.last == "deepseek/deepseek-v4-pro")
+        for model in addedDirect {
+            #expect(Account.gemini.models.contains(model))
+            #expect(Account.vercel.models.contains("google/" + model))
+            #expect(Account.key.models.contains("google/" + model))
+        }
     }
 
     @Test func newGeminiModelsRoundTripForEveryAccountAndRoutingRole() throws {
