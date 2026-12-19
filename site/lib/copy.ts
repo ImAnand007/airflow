@@ -39,7 +39,7 @@ const en = {
   clipsLink: "4 clips",
   bench: {
     title: "benchmarks",
-    about: "historical results on real apps: task counts and medians from 18 dec 2026.",
+    about: "historical baseline from 18 dec 2026: task counts and median agent duration on real apps.",
     tabs: {
       spoken: "spoken commands", apps: "app tasks", web: "web tasks", sight: "sight tasks",
       clicks: "written clicks", difficult: "difficult interfaces", background: "background",
@@ -52,13 +52,14 @@ const en = {
       run1: "run 1", run2: "run 2", run3: "run 3", run4: "run 4",
       finderFirst: "finder tasks before browser tasks (es)", ownOrder: "in their own order (es)",
     },
-    timing: { firstAction: "first action", p90: "p90", median: "median", medians: "medians", to: "to" },
+    timing: { firstAction: "first action", p90: "p90", median: "median agent duration", medians: "agent duration medians", to: "to" },
     own: {
       spoken: "spanish spoken commands completed (50 in total) · first action 191 ms (p90 414 ms)",
       clicks: "written sight clicks completed · 214 ms",
-      difficult: "of 28 difficult interface tasks in spanish across four runs of the same code · medians 3.5 to 3.9 s",
+      difficult: "of 28 difficult interface tasks in spanish across four runs of the same code · agent duration medians 3.5 to 3.9 s",
     },
-    note: "Test conditions: an M3 Pro with Chrome as the default browser, outside fullscreen, on 18 dec 2026. Sight tasks ran with look enabled. These are historical results, not promises of speed or accuracy; they vary by task, app and language. Difficult interfaces were mixed: 9, 12, 8 and 12 of 28 in four runs of the same code, with medians from 3.5 to 3.9 s. Background tasks (es) completed 11/13 with Finder tasks before browser tasks and 9/13 in their own order, median 0.9 s.",
+    basis: "Medians are agent duration on successful tasks run as text requests; they do not measure page readiness, voice or full end-to-end time.",
+    note: "Test conditions: an M3 Pro with Chrome as the default browser, outside fullscreen, on 18 dec 2026. Sight tasks ran with look enabled. This is a historical baseline, not general release evidence or a promise of speed or accuracy; results vary by task, app and language. Difficult interfaces were mixed: 9, 12, 8 and 12 of 28 in four runs of the same code, with agent duration medians from 3.5 to 3.9 s. Background tasks (es) completed 11/13 with Finder tasks before browser tasks and 9/13 in their own order, agent duration median 0.9 s.",
   },
   works: {
     title: "how it works",
@@ -112,7 +113,7 @@ const es: typeof en = {
   clipsLink: "4 clips",
   bench: {
     title: "benchmarks",
-    about: "resultados históricos en apps reales: tareas completadas y medianas del 18 dic 2026.",
+    about: "línea base histórica del 18 dic 2026: tareas completadas y duración mediana del agente en apps reales.",
     tabs: {
       spoken: "órdenes habladas", apps: "tareas de apps", web: "tareas web", sight: "tareas de vista",
       clicks: "clics escritos", difficult: "interfaces difíciles", background: "segundo plano",
@@ -125,13 +126,14 @@ const es: typeof en = {
       run1: "corrida 1", run2: "corrida 2", run3: "corrida 3", run4: "corrida 4",
       finderFirst: "tareas de Finder antes que las del navegador (es)", ownOrder: "en su propio orden (es)",
     },
-    timing: { firstAction: "primera acción", p90: "p90", median: "mediana", medians: "medianas de", to: "a" },
+    timing: { firstAction: "primera acción", p90: "p90", median: "duración mediana del agente", medians: "medianas de duración del agente", to: "a" },
     own: {
       spoken: "órdenes habladas en español completadas (50 en total) · primera acción 191 ms (p90 414 ms)",
       clicks: "clics escritos de vista completados · 214 ms",
-      difficult: "de 28 tareas de interfaz difícil en español en cuatro corridas del mismo código · medianas de 3.5 a 3.9 s",
+      difficult: "de 28 tareas de interfaz difícil en español en cuatro corridas del mismo código · medianas de duración del agente de 3.5 a 3.9 s",
     },
-    note: "Condiciones de la prueba: una M3 Pro con Chrome como navegador predeterminado, fuera de pantalla completa, el 18 dic 2026. Las tareas de vista se corrieron con la mirada activada. Son resultados históricos, no promesas de velocidad ni de acierto; varían según la tarea, la app y el idioma. Las interfaces difíciles dieron resultados mezclados: 9, 12, 8 y 12 de 28 en cuatro corridas del mismo código, con medianas de 3.5 a 3.9 s. Las tareas en segundo plano (es) completaron 11/13 con tareas de Finder antes que las del navegador y 9/13 en su propio orden, mediana 0.9 s.",
+    basis: "Las medianas son duración del agente en tareas completadas corridas como solicitudes de texto; no miden cuándo la página queda lista, la voz ni el tiempo de punta a punta.",
+    note: "Condiciones de la prueba: una M3 Pro con Chrome como navegador predeterminado, fuera de pantalla completa, el 18 dic 2026. Las tareas de vista se corrieron con la mirada activada. Es una línea base histórica, no evidencia general de lanzamiento ni promesa de velocidad o acierto; varía según la tarea, la app y el idioma. Las interfaces difíciles dieron resultados mezclados: 9, 12, 8 y 12 de 28 en cuatro corridas del mismo código, con medianas de duración del agente de 3.5 a 3.9 s. Las tareas en segundo plano (es) completaron 11/13 con tareas de Finder antes que las del navegador y 9/13 en su propio orden, duración mediana del agente 0.9 s.",
   },
   works: {
     title: "cómo funciona",

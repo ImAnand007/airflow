@@ -32,7 +32,7 @@ function formatTiming(timing: Timing, text: Copy["bench"]): string {
   return `${text.timing.median} ${parts.join(" · ")}`;
 }
 
-/** Historical Freefall task counts and medians, one battery at a time. */
+/** Historical Freefall task counts and agent duration medians, one battery at a time. */
 export function Bench({ copy }: { copy: Copy }) {
   const [tab, setTab] = useState(0);
   const choice = CHOICES[tab];
@@ -203,7 +203,7 @@ export function Bench({ copy }: { copy: Copy }) {
           </div>
         ))}
       </dl>
-      <p className="note">{text.note}</p>
+      <p className="note">{text.basis} {text.note}</p>
     </div>
   );
 }
