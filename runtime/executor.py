@@ -29,7 +29,7 @@ import subprocess
 import threading
 import time
 from contextlib import nullcontext
-from dataclasses import dataclass, replace
+from dataclasses import replace
 
 from vendor.opendive.mac import tree as T
 
@@ -45,12 +45,12 @@ from .consent import focus_matches, selection_matches
 from .controls import reports_enabled
 from .droprisk import grip, offset_matches
 from .finderguard import FinderGuard, FinderScreen
+from .result import DONE, DRY, FAILED, NOOP, REFUSED, Result, STALE, STOPPED
 from .safety import Confirmer, Consent, DenyAll, Risk, StopFlag, action_fingerprint, classify, is_erase
 from .safety import question as risk_question
 from .scroll import Scroller
 from .windows import TOLERANCE_POINTS, Placement, place
 
-DONE, FAILED, STALE, REFUSED, STOPPED, DRY, NOOP = "done", "failed", "stale", "refused", "stopped", "dry_run", "noop"
 AX_CANNOT_COMPLETE, AX_INVALID_ELEMENT = -25204, -25202
 AX_ACTION_UNSUPPORTED = -25206
 _AX_LIVE_ATTRS = ["AXRole", "AXTitle", "AXDescription", "AXPlaceholderValue", "AXHelp",
@@ -108,22 +108,6 @@ TEXT_ARRIVES_S = 0.8
 CLIPBOARD_WAIT_S = 0.3
 CLIPBOARD_POLL_S = 0.02
 COPY_DETAIL_CHARS = 200     # what the caller is told was copied: enough to name it, not the whole page
-
-
-@dataclass
-class Result:
-    status: str
-    action: str
-    detail: str = ""
-    fallback: str | None = None
-    risk: str | None = None
-    ms: float = 0.0
-    label: str = ""            # the label of the element it acted on, for what a client shows
-    app: str = ""              # the app it acted in, for what a client shows
-
-    @property
-    def ok(self) -> bool:
-        return self.status in (DONE, DRY, NOOP)
 
 
 def _mac_windows(reader):
