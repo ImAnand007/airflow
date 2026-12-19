@@ -1,4 +1,5 @@
 """The service's life cycle and the guards it starts with, with nothing real behind it: a stop has to hold."""
+import contextlib
 import threading
 import time
 from types import SimpleNamespace
@@ -20,19 +21,16 @@ class Slow(Service):
     def build(self):
         self.loading.wait(5)
 
-    def _open(self):
+    def _activation(self, live_mic: bool) -> None:
+        return None
+
+    def _microphone(self, activation: object | None) -> object:
         self.opened.append(time.monotonic())
-
-
-class SlowMicrophone(Slow):
-    """A slow service whose microphone records being opened."""
-    def _microphone(self, activation) -> list:
-        self._open()
-        return []
+        return contextlib.nullcontext(())
 
 
 def test_a_stop_during_loading_keeps_the_microphone_closed() -> None:
-    svc = SlowMicrophone()
+    svc = Slow()
     svc.start()
     thread = svc._thread
     assert thread is not None
@@ -47,14 +45,16 @@ def test_a_stop_during_loading_keeps_the_microphone_closed() -> None:
     assert svc.opened == [] and not svc.running
 
 
-def test_start_while_listening_is_a_no_op():
+def test_start_while_listening_is_a_no_op() -> None:
     svc = Slow()
     svc.start()
     first = svc._thread
     svc.start()
     assert svc._thread is first
+    svc._halt.set()
     svc.loading.set()
     svc.stop()
+    assert not svc.running
 
 
 def test_what_is_said_while_a_password_field_has_the_keyboard_is_not_shown(monkeypatch):
@@ -67,10 +67,8 @@ def test_what_is_said_while_a_password_field_has_the_keyboard_is_not_shown(monke
     assert [d["text"] for _, d in seen] == ["•••", "abrí notas"]
 
 
-def test_a_start_while_the_previous_listener_is_stopping_is_refused(monkeypatch):
-    import runtime.audio as audio
+def test_a_start_while_the_previous_listener_is_stopping_is_refused() -> None:
     svc = Slow()
-    monkeypatch.setattr(audio, "Mic", lambda: svc._open() or [])
     svc.start()
     first = svc._thread
     svc._halt.set()                              # stop() has been told, and is still loading
