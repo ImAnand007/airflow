@@ -1,0 +1,40 @@
+from __future__ import annotations
+
+import threading
+
+
+class StopFlag:
+    def __init__(self) -> None:
+        self._event = threading.Event()
+        self._revision = 0
+        self._lock = threading.Lock()
+
+    def revision(self) -> int:
+        """Return the current cancellation generation."""
+        with self._lock:
+            return self._revision
+
+    def set(self) -> None:
+        """Stop the active command and advance the cancellation generation."""
+        with self._lock:
+            self._revision += 1
+            self._event.set()
+
+    def clear(self) -> None:
+        """Reset cancellation for the next command."""
+        with self._lock:
+            self._event.clear()
+
+    def clear_if_current(self, revision: int) -> bool:
+        """Clear cancellation only when no newer stop has happened."""
+        with self._lock:
+            if self._revision != revision:
+                return False
+
+            self._event.clear()
+            return True
+
+    def is_set(self) -> bool:
+        """Check whether cancellation is pending."""
+        with self._lock:
+            return self._event.is_set()

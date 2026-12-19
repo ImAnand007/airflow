@@ -17,6 +17,16 @@ if TYPE_CHECKING:
     from .live import LiveCommand, LiveReport
 
 
+def level_meter(factory):
+    """The meter's floor and ceiling from data/stt.yaml, or the measured defaults."""
+    try:
+        from transcription import config
+        section = config().get("level") or {}
+        return factory(float(section.get("floor", 0.004)), float(section.get("ceiling", 0.2)))
+    except (OSError, TypeError, ValueError):
+        return factory()
+
+
 def prefer_screen_words(stream, snapshot: Snapshot | None, limits: screenwords.ScreenWordLimits) -> None:
     """Hand the labels of the window in front to the speech model, for this utterance only.
     Backends that cannot favour words have no `prefer`."""

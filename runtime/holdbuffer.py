@@ -5,6 +5,7 @@ from collections.abc import Callable, Iterable, Iterator
 from typing import Protocol
 
 from .audio import capture_time, unstamped
+from .audio_stop import StopMark, StopTracker, capture_stop
 from .heldmic import capture_ownership, capture_press
 from .holdstate import HoldPress
 
@@ -26,16 +27,23 @@ class HoldBuffer:
         self._chunks = iter(source)
         self._is_hold = is_hold
         self._is_key_open = is_key_open
-        self._held_back: deque[HeardChunk] = deque()
+        self._held_back: deque[tuple[HeardChunk, StopMark]] = deque()
         self._has_ended = False
-        self._was_stopped = False
+        self._stop_tracker = StopTracker()
+        self._last_stop_mark: StopMark | None = None
         self._failure: BaseException | None = None
+
+    @property
+    def current_stop_mark(self) -> StopMark | None:
+        """Stop mark captured when the chunk last yielded by `heard_in_order` was read."""
+        return self._last_stop_mark
 
     def heard_in_order(self) -> Iterator[HeardChunk]:
         """Yield each chunk in read order: held chunks first, then the source."""
         while True:
             while self._held_back:
-                yield self._held_back.popleft()
+                heard, self._last_stop_mark = self._held_back.popleft()
+                yield heard
 
             if self._failure is not None:
                 failure, self._failure = self._failure, None
@@ -49,10 +57,11 @@ class HoldBuffer:
             except StopIteration:
                 return
 
+            self._last_stop_mark = None
             yield self._read(raw)
 
     def observe_stop(self, stop_flag: StopSetting) -> None:
-        """Discard buffered chunks when the stop flag becomes set."""
+        """Discard buffered chunks when the stop flag changes."""
         self._track_stop(stop_flag)
 
     def read_during_command(self, stop_listener: StopHearing, stop_flag: StopSetting) -> bool:
@@ -71,6 +80,7 @@ class HoldBuffer:
             self._track_stop(stop_flag)
             return False
 
+        mark = capture_stop(stop_flag)
         self._track_stop(stop_flag)
         heard = self._read(raw)
         if stop_listener.hear(heard[1], heard[2]):
@@ -80,15 +90,13 @@ class HoldBuffer:
         if self._track_stop(stop_flag):
             return True
 
-        self._held_back.append(heard)
+        self._held_back.append((heard, mark))
         return True
 
     def _track_stop(self, stop_flag: StopSetting) -> bool:
-        is_stopped = stop_flag.is_set()
-        has_just_stopped = is_stopped and not self._was_stopped
+        has_just_stopped = self._stop_tracker.observe(stop_flag)
         if has_just_stopped:
             self._held_back.clear()
-        self._was_stopped = is_stopped
         return has_just_stopped
 
     def _read(self, raw: object) -> HeardChunk:

@@ -3,26 +3,17 @@ from __future__ import annotations
 from contextlib import nullcontext
 from typing import TYPE_CHECKING
 
+from .audio_stop import StopMark, authorize_stop, capture_stop
 from .command_owner import VoiceLease
 from .measurement.local import SpeechTiming
 from . import screenwords
 from .partial_confidence import partial_confidence
-from .utterance import RunningCommand, prefer_screen_words
+from .utterance import RunningCommand, level_meter as _level_meter, prefer_screen_words
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from .holdstate import HoldPress
     from .live import LiveCommand
-
-
-def _level_meter(factory):
-    """The meter's floor and ceiling from data/stt.yaml, or the measured defaults."""
-    try:
-        from transcription import config
-        section = config().get("level") or {}
-        return factory(float(section.get("floor", 0.004)), float(section.get("ceiling", 0.2)))
-    except (OSError, TypeError, ValueError):
-        return factory()
 
 
 def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=None, once: bool = False, activation=None,
@@ -48,6 +39,7 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
     accepted = False                      # this utterance is for the agent: the command has been started
     active = False                        # an utterance is open (a key was pressed, or speech began)
     is_rejected = False                   # the utterance could not start: the service is stopping
+    utterance_stop: StopMark | None = None  # stop state captured at this utterance's first chunk or key
     voiced = None                         # when the last voiced chunk of this utterance arrived
     pre: deque = deque(maxlen=4)          # audio just before speech was detected: the first sounds of the command
     audio: list = []
@@ -75,7 +67,10 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
             is_rejected = True
             return False
         try:
-            live.ex.stop.clear()
+            if not authorize_stop(live.ex.stop, utterance_stop or capture_stop(live.ex.stop)):
+                active, is_rejected = False, True
+                voice.finish()
+                return False
             active = True
             live.start()
         except BaseException:
@@ -166,6 +161,7 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
 
     try:
         for item in held.heard_in_order():
+            item_stop = held.current_stop_mark
             while True:
                 captured_at, chunk, is_open, epoch, press = item
                 if not hold or epoch is None or epoch == current_epoch:
@@ -215,6 +211,7 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
                 if is_open and not pressed:
                     pressed = True
                     is_rejected = False
+                    utterance_stop = item_stop or capture_stop(live.ex.stop)
                     accept()                      # read the screen while the user draws breath
                 elif not is_open and pressed and stream is None:
                     pressed = False               # pressed and let go without a word
@@ -241,6 +238,8 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
                 voice.stream_started(stream_origin(captured_at, [*pre, chunk]))
                 stream_error, last_raw_text, last_raw_lang = "", "", default_lang
                 audio = list(pre)                     # this sentence's audio, kept until it ends, for a second hearing
+                if not hold:
+                    utterance_stop = item_stop or capture_stop(live.ex.stop)
                 if hold:
                     accepted = active
                 elif activation is None or activation.mode != "wake":

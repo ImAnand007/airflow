@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import threading
 from dataclasses import replace
 from functools import cache
 
@@ -14,6 +13,7 @@ from .consent import action_fingerprint as action_fingerprint
 from .consent import deletion_state_matches as deletion_state_matches
 from .droprisk import drop_risk
 from .risklabels import is_protected, is_terminal, label_risk, mask_command, matches
+from .stopflag import StopFlag as StopFlag
 
 _EDIT_ROLES = {"AXTextField", "AXTextArea", "AXSearchField"}
 _EDIT_KINDS = {"textfield", "textarea", "searchfield"}
@@ -249,23 +249,6 @@ def question(risk: Risk, lang_code: str) -> str:
         return safety_rules()[risk.ask][pack.code].format(what=risk.what)
 
     return pack.question(risk.ask or risk.kind, risk.what)
-
-
-class StopFlag:
-    def __init__(self) -> None:
-        self._event = threading.Event()
-
-    def set(self) -> None:
-        """Stop the active command."""
-        self._event.set()
-
-    def clear(self) -> None:
-        """Reset cancellation for the next command."""
-        self._event.clear()
-
-    def is_set(self) -> bool:
-        """Check whether cancellation is pending."""
-        return self._event.is_set()
 
 
 class Confirmer:
