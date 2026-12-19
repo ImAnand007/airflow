@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import statistics
 from dataclasses import asdict
 
 import pytest
@@ -111,15 +112,44 @@ def test_benchmark_reports_cost_and_savings_for_every_scenario(
         assert len(case.reuse_runs_ms) == 1
 
 
-def test_reuse_saves_time_only_when_the_frame_is_equal(
+def test_reuse_accounting_matches_measured_work_for_every_case(
     summary: frame_diff.BenchmarkSummary,
 ) -> None:
-    for scale in (1, 2):
-        identical = _case(summary, "identical", scale)
-        changed = _case(summary, "one-change", scale)
+    for case in summary.cases:
+        expected_reuse_ms = [
+            equality if case.frames_equal else equality + rendering
+            for equality, rendering in zip(case.equality_runs_ms, case.rendering_runs_ms)
+        ]
+        expected_saved_ms = [
+            rendering - reuse
+            for rendering, reuse in zip(case.rendering_runs_ms, case.reuse_runs_ms)
+        ]
 
-        assert identical.saved_median_ms > 0
-        assert changed.saved_median_ms < 0
+        assert case.reuse_runs_ms == pytest.approx(expected_reuse_ms, abs=0.002)
+        assert case.reuse_median_ms == pytest.approx(statistics.median(expected_reuse_ms), abs=0.002)
+        assert case.saved_median_ms == pytest.approx(statistics.median(expected_saved_ms), abs=0.002)
+
+
+@pytest.mark.parametrize(
+    ("frames_equal", "equality_ms", "rendering_ms", "reuse_ms", "saved_ms"),
+    [
+        (True, 1.0, 10.0, 1.0, 9.0),
+        (True, 12.0, 10.0, 12.0, -2.0),
+        (False, 1.0, 10.0, 11.0, -1.0),
+        (False, 0.5, 8.0, 8.5, -0.5),
+    ],
+)
+def test_reuse_accounting_with_deterministic_clocks_covers_extra_cost(
+    frames_equal: bool,
+    equality_ms: float,
+    rendering_ms: float,
+    reuse_ms: float,
+    saved_ms: float,
+) -> None:
+    calculated_reuse_ms = frame_diff._reuse_ms(frames_equal, equality_ms, rendering_ms)
+
+    assert calculated_reuse_ms == pytest.approx(reuse_ms)
+    assert frame_diff._saved_ms(rendering_ms, calculated_reuse_ms) == pytest.approx(saved_ms)
 
 
 def test_benchmark_summary_serializes_costs_and_exact_equality_flags(

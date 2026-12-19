@@ -118,7 +118,7 @@ def measure_case(
     _warm_up(pair, warm_up_runs)
     measurement = _measure_runs(pair, runs)
     saved_runs = [
-        rendering - reuse
+        _saved_ms(rendering, reuse)
         for rendering, reuse in zip(measurement.rendering_runs_ms, measurement.reuse_runs_ms)
     ]
 
@@ -208,12 +208,23 @@ def _measure_runs(pair: _Frames, runs: int) -> _Measurements:
         picture = look._picture(pair.candidate, pair.window_frame, pair.shown, started)
         rendering_ms = _elapsed_ms(started)
         renders_equal = picture.data_url == pair.reference_picture.data_url
-        reuse_ms = equality_ms if frames_equal else equality_ms + rendering_ms
+        reuse_ms = _reuse_ms(frames_equal, equality_ms, rendering_ms)
         equality_runs_ms.append(equality_ms)
         rendering_runs_ms.append(rendering_ms)
         reuse_runs_ms.append(reuse_ms)
 
     return _Measurements(frames_equal, renders_equal, equality_runs_ms, rendering_runs_ms, reuse_runs_ms)
+
+
+def _reuse_ms(frames_equal: bool, equality_ms: float, rendering_ms: float) -> float:
+    if frames_equal:
+        return equality_ms
+
+    return equality_ms + rendering_ms
+
+
+def _saved_ms(rendering_ms: float, reuse_ms: float) -> float:
+    return rendering_ms - reuse_ms
 
 
 def _elapsed_ms(started: float) -> float:
