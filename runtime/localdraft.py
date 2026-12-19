@@ -152,7 +152,7 @@ class Host(Protocol):
 
     def _clause_forbid(self, step: Step) -> tuple: ...
 
-    def _ask_selector(self, step: Step, language: str, generation: int) -> list: ...
+    def _ask_selector(self, step: Step, language: str, generation: int) -> list[Action] | None: ...
 
 
 class LocalDrafts:
@@ -215,7 +215,8 @@ class LocalDrafts:
             if not self.is_current(generation):
                 return
             lines = self._host._ask_selector(step, language, generation)
-        if not self.is_current(generation) or not self._still_wanted() or not self._would_run(step, lines):
+        if (lines is None or not self.is_current(generation) or not self._still_wanted()
+                or not self._would_run(step, lines)):
             return
         self._keep(key, step, language, lines, generation)
 
@@ -289,9 +290,9 @@ class LocalDrafts:
         return step
 
     def _would_run(self, step: Step, lines: list[Action]) -> bool:
-        """Whether the session would run this answer: at least one line, none of them `wait`, and
-        none a verb the clause may not use."""
-        if not lines or any(action.verb == "wait" for action in lines):
+        """Whether the session would run this answer: no line is `wait` and none a verb the clause
+        may not use. An empty answer is a clean decision to do nothing."""
+        if any(action.verb == "wait" for action in lines):
             return False
 
         forbid, permit = self._host._clause_forbid(step)

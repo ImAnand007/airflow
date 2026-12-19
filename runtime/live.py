@@ -1715,27 +1715,45 @@ class LiveCommand(ResultNavigation):
             self.draft_ticket = ticket
             self._spare_connection()
 
-    def _ask_selector(self, step, lang: str, generation: int) -> list:
+    def _ask_selector(self, step, lang: str, generation: int) -> list | None:
         """The local selector's answer for one clause, decided on the screen read when speech began.
         The lock keeps it from running at the same time as the selector's own priming on its thread
         (runtime/live.py: `_prime_later`): that priming also runs on the model's backend. A request
-        that waited for the lock is dropped when its utterance generation is no longer current."""
+        that waited for the lock is dropped when its utterance generation is no longer current.
+        None when the screen, privacy or selector state forbids asking or the answer failed."""
         brain = self.session.brain
         try:
             with self._selector_lock:
                 if not self.local_drafts.is_current(generation):
-                    return []
+                    return None
                 with self._context_lock:
                     snap = self.pre_snap
                 if (snap is None or draftprivacy.is_private_snapshot(snap)
                         or not self.local_drafts.is_current(generation)
                         or self._private_front() or not self._pre_read_usable()):
-                    return []
+                    return None
                 if hasattr(brain, "min_confidence"):
                     brain.min_confidence = self._selector_confidence(step)
-                return list(brain.plan(lang, step.text, snap, []))
+                lines = list(brain.plan(lang, step.text, snap, []))
+                if lines or self._is_clean_empty_selector_answer(brain):
+                    return lines
+                return None
         except Exception:  # noqa: BLE001  a selector that fails is no answer, never a reason to stop listening
-            return []
+            return None
+
+    @staticmethod
+    def _is_clean_empty_selector_answer(brain) -> bool:
+        """Whether the local selector answered nothing cleanly, not by error or uncertainty."""
+        last = getattr(brain, "last", None)
+        if last is None:
+            return False
+        if getattr(last, "skipped", False) or getattr(last, "cut", False) or getattr(last, "errors", None):
+            return False
+
+        confidence, needed = getattr(last, "confidence", None), getattr(brain, "min_confidence", None)
+        if type(confidence) not in (int, float) or type(needed) not in (int, float):
+            return False
+        return 0 <= needed <= confidence <= 1
 
     def _selector_confidence(self, step) -> float:
         """How sure the selector has to be for this clause: words the rules do not even recognise
