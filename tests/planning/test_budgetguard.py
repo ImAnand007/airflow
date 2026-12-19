@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -64,7 +65,8 @@ def test_a_quota_failure_leaves_the_limit_available_to_the_backup(tmp_path: Path
     measurement = Measurement(Store(path))
     backup = Gateway("vercel")
     policy = Policy(limit_cents=100)
-    controls = Controls(policy, Allowance(path), measurement, lambda: True, lambda: backup.brain)
+    allowance = Allowance(path, lambda: datetime(2026, 12, 1, tzinfo=timezone.utc))
+    controls = Controls(policy, allowance, measurement, lambda: True, lambda: backup.brain)
     dispatch = VisualDispatch(Gateway("openrouter", 429).brain, controls)
 
     assert list(dispatch.plan("en", "request", None, []))[0].verb == "done"
@@ -79,7 +81,7 @@ def test_a_quota_failure_leaves_the_limit_available_to_the_backup(tmp_path: Path
 
 def test_a_known_charge_under_the_limit_leaves_the_month_usable(tmp_path: Path) -> None:
     path = tmp_path / "usage.sqlite3"
-    allowance = Allowance(path)
+    allowance = Allowance(path, lambda: datetime(2026, 12, 1, tzinfo=timezone.utc))
     policy = Policy(limit_cents=100)
 
     month = allowance.reserve(policy)

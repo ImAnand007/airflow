@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from dataclasses import asdict
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
@@ -134,7 +134,7 @@ def test_new_account_names_round_trip_without_credentials(account: str) -> None:
 
 
 def test_unknown_cost_and_concurrent_calls_cannot_bypass_an_active_limit(tmp_path: Path) -> None:
-    allowance = Allowance(tmp_path / "usage.sqlite3")
+    allowance = Allowance(tmp_path / "usage.sqlite3", lambda: datetime(2026, 12, 1, tzinfo=timezone.utc))
     policy = Policy(limit_cents=50)
     month = allowance.reserve(policy)
     allowance.settle(month, None)

@@ -39,7 +39,7 @@ def test_a_code_outside_the_allowlist_is_not_kept(tmp_path):
 
 
 def test_the_same_failure_in_the_same_second_is_not_kept_twice(tmp_path):
-    store = store_at(tmp_path)
+    store = store_at(tmp_path, clock=FakeClock())
     store.record(lessons.Failure(code="action_stale", lang="es"))
     store.record(lessons.Failure(code="action_stale", lang="es"))
     assert len(store.items()) == 1
