@@ -32,8 +32,7 @@ OpenAI GPT-6 Luna are possible comparison candidates only, not current defaults:
 
 Looking at the screen is off by default (`data/fast.yaml: look.enabled`). When the user opts in
 (`FREEFALL_LOOK=1` or the setting), the planner can receive a picture for a turn that cannot be
-resolved from control names. This is one-shot and opt-in, not a continuous desktop feed. OpenAI
-Skydive uses a continuous desktop video feed: [Meet Skydive](https://openai.com/index/meet-skydive/).
+resolved from control names. This is one-shot and opt-in, not a continuous desktop feed.
 
 ## Latency routing
 
@@ -76,6 +75,12 @@ planning; the explicit account and consent rules still apply.
   V4.1 Flash: [Crusoe Cloud announcement](https://www.crusoe.ai/resources/blog/deepseek-v4-1-flash-now-faster-on-crusoe-cloud).
   This is vendor advertising for that service. It is not evidence for DeepSeek V4.1 Flash 1214 and
   does not cover image latency.
+- Public provider rankings for DeepSeek V4.1 Flash 1214 list Fireworks as a throughput candidate
+  and Baseten as a first-token candidate on that exact model:
+  [highest throughput](https://providerbench.ai/models/deepseek/deepseek-v4.1-flash-1214/highest-throughput/)
+  and [lowest latency](https://providerbench.ai/models/deepseek/deepseek-v4.1-flash-1214/lowest-latency/).
+  These rankings fluctuate, are not guaranteed, and measure provider throughput or first-token
+  latency, not Freefall time to a valid action or picture latency.
 - Compare Gemini 3.1 Flash-Lite and Gemini 3.5 Flash for speed versus grounding on the same
   fixtures. The runtime currently selects Gemini 3.1 Flash-Lite directly and through Vercel:
   [Gemini 3.1 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-lite) and
@@ -116,6 +121,53 @@ The runtime records several clocks, and none is output throughput:
 Measure output throughput separately if needed: fast tokens per second can coexist with slow time to
 first token, a late first valid line, or a long action. Do not report vendor throughput or
 first-token rankings as Freefall latency.
+
+## Usage log and offline report
+
+Direct HTTP planner calls append one JSON object per line to `logs/usage.jsonl` (`FREEFALL_LOGS`
+moves the directory). The row keeps metadata only: provider, model, language, timings, tokens and
+cost; never prompts, replies or image data.
+
+Current rows include fields that older rows may not have:
+
+- `routing`: effective route taken from the request body, one of `latency`, `nitro` or `default`.
+  It is `latency` when OpenRouter receives `provider: {"sort": "latency"}`, `nitro` when the
+  OpenRouter model ends with `:nitro`, and `default` otherwise, including other providers and
+  custom OpenRouter endpoints.
+- `picture`: boolean, true when that request carried a picture and false otherwise.
+- `ms_first_token`: milliseconds to the first non-empty content delta, or null when no token came.
+  `ms_first_line` is a separate field: milliseconds to the first complete action line accepted by
+  the parser, or null when none came. A first token can arrive well before a complete line, and a
+  reply with tokens but no valid action line has a first token and no first line.
+
+Rows written before these fields existed can lack `routing`, `picture` or `ms_first_token`.
+Do not infer them from the model name or other fields. The offline report shows missing `routing`
+as `unknown` routing, missing or non-boolean `picture` as `unknown` modality, and counts a missing
+`ms_first_token` as missing, never as zero or as `ms_first_line` or `ms_total`.
+
+`benchmark.provider_latency` is an offline reader for an explicitly passed usage file:
+
+```
+python -m benchmark.provider_latency path/to/usage.jsonl
+python -m benchmark.provider_latency path/to/usage.jsonl --json
+```
+
+The file argument is required. There is no default path: the command does not read
+`logs/usage.jsonl` on its own. `--json` is optional; without it the report is a readable table.
+Omitting the file makes argparse exit with status 2, and an unreadable path or directory exits with
+`provider_latency: cannot read usage log`. It does not call a model or the network.
+
+The report groups accepted rows by provider, model, routing and modality (`text` or `picture`) and
+shows call counts plus p50 and p95 for `ms_first_token`, `ms_first_line` and `ms_total`. For each
+metric it counts missing and invalid values separately; `no first line` counts rows whose
+`ms_first_line` is missing. Invalid timings are non-numbers, booleans, negative or non-finite
+values. Lines that are not JSON objects with string `provider` and `model`, and lines over 1 MiB,
+are counted as `invalid lines` without being printed. Providers, models, routing names and
+modalities outside the known values are shown as `unknown` rather than echoed, and language,
+tokens and cost do not appear in the report.
+
+The report summarizes logged planner timings; it does not measure action validity, task success or
+picture preparation.
 
 ## Comparison method
 

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import os
 import time
 from contextvars import ContextVar
@@ -10,12 +9,12 @@ from typing import TYPE_CHECKING, Callable, Iterator, TextIO
 
 import httpx
 
-from . import environment
-from . import me
+from . import environment, me
 from .actions import Action
 from .completions import StreamFailure, actions_from_stream
 from .axtree import ROOT, Snapshot, untrusted_text
 from .pagetext import MAX_CHARS as NOTE_CHARS   # a note is at most a whole page's text; it was cut at 4000, a third of one
+from .usage_log import USAGE_LOG, Trace, usage_row, write_usage
 
 if TYPE_CHECKING:
     from .conversation import Conversation
@@ -31,8 +30,9 @@ PROVIDERS = {
 }
 KEEPALIVE_EXPIRY_IN_SECONDS = 30.0      # a connection opened when speech starts outlives the utterance
 LATENCY_ROUTING = "latency"
+NITRO_ROUTING = "nitro"
+DEFAULT_ROUTING = "default"
 NITRO_SUFFIX = ":nitro"
-USAGE_LOG = os.path.join(environment.variable("LOGS") or os.path.join(ROOT, "logs"), "usage.jsonl")
 
 
 class BrainError(RuntimeError):
@@ -59,6 +59,8 @@ class Call:
     text: str = ""
     errors: list = field(default_factory=list)
     route: str = ""
+    effective_route: str = DEFAULT_ROUTING
+    has_picture: bool = False
     cut: bool = False                 # the reply ended before the model did: its unfinished last line was not run
 
 
@@ -123,9 +125,7 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
 
 def _outbound_model(model: str) -> str:
     """Return the model name with a terminal OpenRouter nitro suffix removed."""
-    stripped = model.removesuffix(NITRO_SUFFIX)
-
-    return stripped or model
+    return model.removesuffix(NITRO_SUFFIX) or model
 
 
 class ChatBrain:
@@ -175,6 +175,20 @@ class ChatBrain:
     def _is_default_openrouter(self) -> bool:
         return self.provider == "openrouter" and self.base_url == PROVIDERS["openrouter"]["base_url"]
 
+    def _effective_route(self, body: dict[str, object]) -> str:
+        if self.provider != "openrouter":
+            return DEFAULT_ROUTING
+
+        provider_options = body.get("provider")
+        if isinstance(provider_options, dict) and provider_options.get("sort") == LATENCY_ROUTING:
+            return LATENCY_ROUTING
+
+        model = body.get("model")
+        if isinstance(model, str) and model.endswith(NITRO_SUFFIX):
+            return NITRO_ROUTING
+
+        return DEFAULT_ROUTING
+
     def warm(self) -> None:
         """Open the connection to the endpoint so the first real request does not pay for it.
 
@@ -215,19 +229,6 @@ class ChatBrain:
                              "FREEFALL_BRAIN=openrouter (explicit cloud opt-in)")
         return cls(provider, model=environment.variable("MODEL"), base_url=environment.variable("BASE_URL"))
 
-    _traced = 0
-
-    def _trace(self, folder: str, kind: str, text: str) -> None:
-        """Off unless FREEFALL_TRACE names a folder. For development only: it holds what was on screen."""
-        try:
-            os.makedirs(folder, exist_ok=True)
-            if kind == "request":
-                ChatBrain._traced += 1
-            with open(os.path.join(folder, f"{ChatBrain._traced:03d}-{kind}.txt"), "w", encoding="utf-8") as f:
-                f.write(text)
-        except OSError:
-            return
-
     def plan(self, lang: str, transcript: str, snap: Snapshot | None, history: list[str],
              notes: list[str] | None = None, conversation: Conversation | None = None,
              picture: str | None = None, system: str | None = None) -> Iterator[Action]:
@@ -236,7 +237,8 @@ class ChatBrain:
         system: the instructions of that turn when they are not the planner's own (the short ones for
         a request that is worked on by sight alone)."""
         model = self.selected_model or self.escalated or self.model
-        call = self.last = Call(provider=self.provider, model=model, route=self.route)
+        call = self.last = Call(provider=self.provider, model=model, route=self.route,
+                                has_picture=bool(picture))
         private = self.cloud and not self.sees_content
         vault = getattr(self, "vault", None)
         if conversation is not None and system is None:
@@ -270,17 +272,14 @@ class ChatBrain:
                 body["provider"] = {"sort": LATENCY_ROUTING}
         else:
             body["stream_options"] = {"include_usage": True}
+        call.effective_route = self._effective_route(body)
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         t0 = time.perf_counter()
-        trace = environment.variable("TRACE")           # a developer's folder: every request and answer, in full
-        if trace:
-            said = body["messages"][-1]["content"]
-            self._trace(trace, "request", said if isinstance(said, str) else said[0]["text"] + "\n[a picture is attached]")
+        trace = Trace.start(body["messages"])
         try:
-            endpoint = self.base_url + "/chat/completions"
-            with self.http.stream("POST", endpoint, json=body, headers=headers) as response:
+            with self.http.stream("POST", self.base_url + "/chat/completions", json=body, headers=headers) as response:
                 if response.status_code != 200:
                     raise BrainError(f"{self.provider} HTTP {response.status_code}", response.status_code)
                 yield from actions_from_stream(response.iter_lines(), call, t0)
@@ -292,19 +291,9 @@ class ChatBrain:
             call.ms_total = round((time.perf_counter() - t0) * 1e3, 1)
             if conversation is not None and call.text:
                 conversation.answered(call.text)
-            if trace:
-                self._trace(trace, "answer", call.text)
+            trace.answer(call.text)
             if self.log_usage:
                 self._log(call, lang)
 
-    def _log(self, call: Call, lang: str) -> None:
-        try:
-            os.makedirs(os.path.dirname(USAGE_LOG), exist_ok=True)
-            with open(USAGE_LOG, "a", encoding="utf-8") as f:
-                f.write(json.dumps({"t": round(time.time(), 3), "lang": lang, "provider": call.provider,
-                                    "model": call.model, "cloud": self.cloud, "prompt_tokens": call.prompt_tokens,
-                                    "cached_tokens": call.cached_tokens,
-                                    "completion_tokens": call.completion_tokens, "cost_usd": call.cost_usd,
-                                    "ms_first_line": call.ms_first_line, "ms_total": call.ms_total}) + "\n")
-        except OSError:
-            return
+    def _log(self, call: Call, lang: str, path: str | None = None) -> None:
+        write_usage(path or USAGE_LOG, usage_row(call, lang, self.cloud))
