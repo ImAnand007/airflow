@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
+from ..selection import utf16_range
 from .levels import (ACCURATE_LEVEL as ACCURATE_LEVEL, FAST_LEVEL as FAST_LEVEL, ImageDecoder as ImageDecoder,
                      Label as Label, RecognitionPass as RecognitionPass, TextReader as TextReader,
                      UI_LEVEL as UI_LEVEL, recognize_levels as recognize_levels)
@@ -212,16 +213,20 @@ def _labels_from_observation(observation: object, options: _RecognitionOptions) 
         return []
 
     best = candidates[0]
-    text = str(best.string()).strip()
+    original_text = str(best.string())
+    text = original_text.strip()
     if not text or float(best.confidence()) < options.min_confidence:
         return []
 
     labels: list[Label] = [(text, _box(observation.boundingBox()))]
-    labels.extend(_word_labels(best, text, options))
+    labels.extend(_word_labels(best, original_text, options))
     return labels
 
 
 def _word_labels(best: object, text: str, options: _RecognitionOptions) -> list[Label]:
+    if options.max_words_per_line < 2:
+        return []
+
     words = text.split()
     if not 2 <= len(words) <= options.max_words_per_line:
         return []
@@ -233,7 +238,7 @@ def _word_labels(best: object, text: str, options: _RecognitionOptions) -> list[
         at = start + len(word)
         if len(word) < 3:
             continue
-        found = best.boundingBoxForRange_error_((start, len(word)), None)
+        found = best.boundingBoxForRange_error_(utf16_range(text, start, len(word)), None)
         rect = found[0] if isinstance(found, tuple) else found
         if rect is not None:
             labels.append((word, _box(rect.boundingBox())))
