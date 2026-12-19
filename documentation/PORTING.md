@@ -21,6 +21,12 @@ Windows host. See [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md)
   and pointing here. `current()` and `set_host()` are typed with `Host`.
 - `runtime/host/mac.py` implements every protocol as one thin adapter delegating to the existing
   macOS code. Frameworks are imported lazily, so constructing `MacHost` does not touch the Mac.
+- `runtime/executor.py` accepts an optional `input_device: host.Input` for direct pointer events:
+  `click`, `glide_to`, `drag` and `pointer_position`. Without it, the pointer path lazily resolves
+  `host.current().input`. `Input.click` takes `button` and `settle_s`; point clicks pass
+  `button="right"` for menus and `settle_s=0.0`. Keyboard and text entry (`runtime/keys.py`),
+  accessibility actions, target lookup and the raw tree factory (`runtime/axtree.py:make_reader`)
+  are still macOS-specific. `tests/actions/test_executor_input.py` covers the injected path.
 - `runtime/host/clipboard.py` implements the macOS `Clipboard` protocol as `MacClipboard`. It
   resolves `NSPasteboard.generalPasteboard()` lazily (or takes an injected pasteboard or board
   factory), returns `None` from `get` when there is no text or the pasteboard is unreadable,
@@ -213,8 +219,8 @@ engine, and they should stay as they are:
 
 | Module | What is macOS-specific |
 |---|---|
-| `runtime/axtree.py` | The AX tree walk and `MacReader` (the vendored accessibility reader); live AX handles |
-| `runtime/executor.py` | `AXPress`/`AXScrollToVisible`, `/usr/bin/open`, `osascript`, AppKit (`NSRunningApplication`, `NSBundle`), direct `AXUIElement` calls for focus and hit checks |
+| `runtime/axtree.py` | The AX tree walk, `make_reader` factory and `MacReader` (the vendored accessibility reader); `capture` sets `keep_handles` on the raw reader; live AX handles |
+| `runtime/executor.py` | Pointer `click`, `glide_to`, `drag` and `pointer_position` use injected `host.Input` or lazy `host.current().input`; keyboard and text use `runtime/keys.py`, plus `AXPress`/`AXScrollToVisible`, `/usr/bin/open`, `osascript`, AppKit (`NSRunningApplication`, `NSBundle`) and direct `AXUIElement` calls for focus and hit checks |
 | `runtime/keys.py` | Quartz events through `runtime/host/events.py`, Foundation lookups, ANSI virtual keycodes |
 | `runtime/scroll.py` | Quartz scroll-wheel events, `AXScrollToVisible` |
 | `runtime/apps.py` | Foundation `NSFileManager`/`NSBundle`, `.app` bundles, `InfoPlist.loctable` |
@@ -234,7 +240,7 @@ engine, and they should stay as they are:
 | `runtime/host/clipboard.py` | `MacClipboard`: AppKit `NSPasteboard` resolved lazily; `Clipboard` protocol adapter |
 | `runtime/pixels.py` | Quartz image helpers, capture and Core Graphics crop/byte conversion |
 | `runtime/mac_windows.py` | AppKit and ApplicationServices window geometry |
-| `runtime/target.py` | Quartz window list, `AXRaise` and screen coordinates |
+| `runtime/target.py` | Quartz window list, `AXRaise`, screen coordinates and raw-reader `actual_front`/`running_apps` lookups |
 | `runtime/layout.py` | Carbon keyboard layout and ANSI keycodes; non-darwin uses a fallback keymap |
 | `runtime/surfacewords.py`, `runtime/pointwords.py` | Default window capture and OCR through `runtime/vision.py`, AX hit-testing and role attributes; crop geometry itself comes from `runtime/host/crop.py` |
 | `runtime/backgroundedit.py`, `runtime/finderguard.py` | Direct `AXUIElementCopyActionNames`, `AXUIElementCopyAttributeValue`, `AXUIElementPerformAction` and `AXUIElementCopyElementAtPosition` calls with AX role rules |
@@ -279,6 +285,20 @@ Other data files stay neutral, including `data/sites.yaml` (URLs), `data/scroll.
 These are steps toward a Windows host, not a claim that Windows works. Until all of them land and
 the checks pass, `_make("win32")` must continue to raise `NotImplementedError` and the docs must
 say Windows is unsupported.
+
+High-priority blockers in the current code:
+
+- `host.current().screen` does not forward `keep_handles`, `actual_front` or `running_apps`: the
+  `ScreenReader` protocol and `_MacScreenReader` omit them, while `runtime/axtree.py:capture` sets
+  `keep_handles` on the raw reader and `runtime/target.py` calls `actual_front` and `running_apps`
+  on it.
+- `runtime/axtree.py:make_reader` still constructs the vendored macOS AX reader; there is no raw
+  tree factory behind the host boundary.
+- Keyboard and text input (`runtime/keys.py`), scrolling (`runtime/scroll.py`), target and AX
+  handling (`runtime/target.py` and the remaining `runtime/executor.py` paths) are still
+  macOS-specific.
+- There is no native Windows build yet: `clients/` only contains `clients/macos/`, and
+  `tools/packaging/` builds the macOS app and DMG.
 
 1. **Tighten the contract and its security invariants.** Make secure-field state able to express
    "unknown" and fail closed in `Guards` and the executor, keep `Host` typed, and add fake-host

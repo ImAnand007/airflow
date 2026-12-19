@@ -80,10 +80,9 @@ class FakeReader:
 
 class Hands:
     def __init__(self):
-        self.clicks: list = []
-        self.presses: list = []
+        self.clicks, self.presses = [], []
 
-    def click(self, x, y, count=1, should_stop=None, button="left"):
+    def click(self, x, y, count=1, should_stop=None, button="left", settle_s=0.04):
         self.clicks.append((x, y, button))
         return True
 
@@ -91,12 +90,12 @@ class Hands:
         self.presses.append(combo)
         return True
 
+    def glide_to(self, x, y, ms=180, should_stop=None): return True
+
 
 @pytest.fixture
 def hands(monkeypatch):
     h = Hands()
-    monkeypatch.setattr(keys, "glide_to", lambda *a, **k: True)
-    monkeypatch.setattr(keys, "click", h.click)
     monkeypatch.setattr(keys, "press", h.press)
     monkeypatch.setattr("runtime.executor.time.sleep", lambda s: None)
     monkeypatch.setattr("runtime.executor.MENU_WAIT_S", 0.0)
@@ -153,7 +152,7 @@ def test_the_menu_is_asked_for_through_accessibility_and_nothing_is_clicked(hand
     reader = FakeReader(nodes)
     reader.ax.on_action[("ta", "AXShowMenu")] = lambda: nodes["ta"].update(AXChildren=["m"])
     nodes["m"] = {"AXRole": "AXMenu", "AXChildren": []}
-    r = Executor(reader, AllowAll()).run(parse_line("menu #1"), snap(el), "es")
+    r = Executor(reader, AllowAll(), input_device=hands).run(parse_line("menu #1"), snap(el), "es")
     assert r.status == DONE and r.fallback is None
     assert reader.ax.AS.performed == [("ta", "AXShowMenu")]
     assert hands.clicks == []
@@ -167,7 +166,8 @@ def test_a_row_is_selected_and_its_list_shows_the_menu(hands):
     reader = FakeReader(nodes)
     reader.ax.on_action[("list", "AXShowMenu")] = lambda: nodes["list"].update(AXChildren=["m"])
     el = Element(id=1, role="AXRow", kind="row", label="dos.txt", frame=[10.0, 10.0, 300.0, 20.0], handle="row")
-    r = Executor(reader, AllowAll()).run(parse_line("menu #1"), snap(el, bundle="com.apple.finder"), "es")
+    r = Executor(reader, AllowAll(), input_device=hands).run(
+        parse_line("menu #1"), snap(el, bundle="com.apple.finder"), "es")
     assert r.status == DONE
     assert ("list", "AXSelectedRows", ["row"]) in reader.ax.sets          # the menu is about this row
     assert reader.ax.AS.performed == [("list", "AXShowMenu")]
@@ -187,12 +187,12 @@ def test_without_a_menu_action_it_is_a_secondary_click_where_the_element_still_i
     reader.ax.hit = "b"
     click = hands.click
 
-    def click_opens(x, y, count=1, should_stop=None, button="left"):
+    def click_opens(x, y, count=1, should_stop=None, button="left", settle_s=0.04):
         nodes["win"]["AXChildren"] = ["m"]                 # this app hangs the menu from the window
-        return click(x, y, count, should_stop, button)
+        return click(x, y, count, should_stop, button, settle_s)
 
-    keys.click = click_opens
-    r = Executor(reader, AllowAll()).run(parse_line("menu #1"), snap(el), "es")
+    hands.click = click_opens
+    r = Executor(reader, AllowAll(), input_device=hands).run(parse_line("menu #1"), snap(el), "es")
     assert r.status == DONE and r.fallback == "pixel"
     assert hands.clicks == [(120.0, 110.0, "right")]
     assert axtree._CONTEXT == {"owner": "win"}
@@ -203,7 +203,7 @@ def test_nothing_is_clicked_when_something_else_is_at_its_place(hands):
     el = button(nodes)
     reader = FakeReader(nodes)
     reader.ax.hit = "other"
-    r = Executor(reader, AllowAll()).run(parse_line("menu #1"), snap(el), "es")
+    r = Executor(reader, AllowAll(), input_device=hands).run(parse_line("menu #1"), snap(el), "es")
     assert r.status == FAILED and hands.clicks == [] and not axtree._CONTEXT
 
 
@@ -212,7 +212,7 @@ def test_a_menu_that_cannot_be_read_is_closed_and_the_action_fails(hands):
     el = button(nodes)
     reader = FakeReader(nodes)
     reader.ax.hit = "b"
-    r = Executor(reader, AllowAll()).run(parse_line("menu #1"), snap(el), "es")
+    r = Executor(reader, AllowAll(), input_device=hands).run(parse_line("menu #1"), snap(el), "es")
     assert r.status == FAILED and "no menu" in r.detail
     assert hands.clicks == [(120.0, 110.0, "right")]
     assert hands.presses == ["escape"]                     # whatever opened does not stay open unseen
@@ -221,7 +221,7 @@ def test_a_menu_that_cannot_be_read_is_closed_and_the_action_fails(hands):
 
 def test_a_menu_asked_for_that_never_opens_fails_without_keys(hands):
     nodes, el = text_area()
-    r = Executor(FakeReader(nodes), AllowAll()).run(parse_line("menu #1"), snap(el), "es")
+    r = Executor(FakeReader(nodes), AllowAll(), input_device=hands).run(parse_line("menu #1"), snap(el), "es")
     assert r.status == FAILED and hands.presses == [] and hands.clicks == []
 
 
@@ -230,13 +230,13 @@ def test_an_element_that_changed_is_not_asked_for_its_menu(hands):
     el = button(nodes)
     nodes["b"]["AXTitle"] = "Otra cosa"
     reader = FakeReader(nodes)
-    r = Executor(reader, AllowAll()).run(parse_line("menu #1"), snap(el), "es")
+    r = Executor(reader, AllowAll(), input_device=hands).run(parse_line("menu #1"), snap(el), "es")
     assert r.status == STALE and reader.ax.AS.performed == [] and hands.clicks == []
 
 
 def test_what_was_read_from_the_pixels_has_no_menu(hands):
     el = Element(id=1, role="AXButton", kind="button", label="Icono", frame=[1.0, 1.0, 9.0, 9.0], seen=True)
-    r = Executor(FakeReader({}), AllowAll()).run(parse_line("menu #1"), snap(el), "es")
+    r = Executor(FakeReader({}), AllowAll(), input_device=hands).run(parse_line("menu #1"), snap(el), "es")
     assert r.status == FAILED and hands.clicks == []
 
 
@@ -245,7 +245,7 @@ def test_a_stop_before_the_menu_touches_nothing(hands):
     reader = FakeReader(nodes)
     stop = StopFlag()
     stop.set()
-    r = Executor(reader, AllowAll(), stop).run(parse_line("menu #1"), snap(el), "es")
+    r = Executor(reader, AllowAll(), stop, input_device=hands).run(parse_line("menu #1"), snap(el), "es")
     assert r.status == STOPPED and reader.ax.AS.performed == []
 
 
@@ -330,7 +330,7 @@ def test_an_item_of_the_open_menu_is_recognised_when_pressed(hands):
     nodes = {"it": item("Vista Previa.app", actions=("AXPress",))}
     reader = FakeReader(nodes)
     el = Element(id=1, role="AXMenuItem", kind="menuitem", label="Abrir con > Vista Previa.app", handle="it", region="context")
-    r = Executor(reader, AllowAll()).run(parse_line("press #1"), snap(el), "es")
+    r = Executor(reader, AllowAll(), input_device=hands).run(parse_line("press #1"), snap(el), "es")
     assert r.status == DONE and reader.ax.AS.performed == [("it", "AXPress")]
 
 
@@ -343,7 +343,7 @@ def test_moving_to_the_trash_from_a_menu_is_asked_about(hands, label):
     el = Element(id=1, role="AXMenuItem", kind="menuitem", label=label, handle="it", region="context")
     s = snap(el, bundle="com.apple.finder")
     assert classify(parse_line("press #1"), s).kind == "delete"
-    r = Executor(reader, DenyAll()).run(parse_line("press #1"), s, "es")
+    r = Executor(reader, DenyAll(), input_device=hands).run(parse_line("press #1"), s, "es")
     assert r.status == REFUSED and reader.ax.AS.performed == []
 
 
@@ -409,7 +409,7 @@ def test_a_named_field_gets_the_keyboard_first(hands):
     nodes["ta"]["AXTitle"] = "Cuerpo"
     el = Element(id=4, role="AXTextArea", kind="textarea", label="Cuerpo", frame=[1.0, 1.0, 50.0, 50.0], handle="ta")
     reader = FakeReader(nodes)
-    r = Executor(reader, AllowAll()).run(parse_line('select_text #4 "segunda"'), snap(el), "es")
+    r = Executor(reader, AllowAll(), input_device=hands).run(parse_line('select_text #4 "segunda"'), snap(el), "es")
     assert r.status == DONE and nodes["ta"]["AXSelectedText"] == "segunda"
     assert reader.ax.sets[0] == ("ta", "AXFocused", True)
 

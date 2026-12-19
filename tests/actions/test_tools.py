@@ -93,16 +93,16 @@ def snap(*elements, bundle="com.apple.Notes"):
 
 
 class Pressed:
-    """Records the keys, clicks and typing the executor asks for."""
-
     def __init__(self):
         self.combos, self.clicks, self.typed = [], [], []
 
     def press(self, combo):
         self.combos.append(combo)
 
-    def click(self, x, y, count=1):
+    def click(self, x, y, count=1, should_stop=None, button="left", settle_s=0.04):
         self.clicks.append((x, y))
+
+    def glide_to(self, x, y, ms=180, should_stop=None): return True
 
     def type_text(self, text, **kw):
         self.typed.append(text)
@@ -120,9 +120,7 @@ def quiet(monkeypatch):
 def fake_keys(monkeypatch):
     p = Pressed()
     monkeypatch.setattr(keys, "press", p.press)
-    monkeypatch.setattr(keys, "click", p.click)
     monkeypatch.setattr(keys, "type_text", p.type_text)
-    monkeypatch.setattr(keys, "glide_to", lambda *a, **k: True)
     return p
 
 
@@ -246,7 +244,8 @@ def test_a_paste_into_an_element_focuses_it_first(fake_keys, board):
 def test_a_paste_can_focus_by_clicking_when_accessibility_cannot(fake_keys, board):
     board.text = "hola"
     el = element(1, "documento", frame=(100.0, 100.0, 40.0, 20.0))
-    r = Executor(reader_for(el, focus=False), AllowAll()).run(parse_line("paste #1"), snap(el), "es")
+    ex = Executor(reader_for(el, focus=False), AllowAll(), input_device=fake_keys)
+    r = ex.run(parse_line("paste #1"), snap(el), "es")
     assert (r.status, r.fallback) == (DONE, "pixel")
     assert fake_keys.clicks == [(120.0, 110.0)] and fake_keys.combos == ["cmd+v"]
 

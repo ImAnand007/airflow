@@ -114,30 +114,32 @@ class FakeReader:
 
 class Hands:
     def __init__(self):
-        self.clicks = []
-        self.drags = []
-        self.glides = []
-        self.rings = []
-        self.moves = []
+        self.clicks, self.drags, self.glides = [], [], []
+        self.rings, self.moves = [], []
         self.position = (0.0, 0.0)
         self.idle_in_seconds = 60.0
 
-    def click(self, x, y, count=1, should_stop=None, button="left"):
-        self.clicks.append((x, y, count, button))
-        self.position = (x, y)
-        return True
+    def pointer_position(self):
+        return self.position
 
-    def move(self, x, y):
+    def pointer_idle_seconds(self):
+        return self.idle_in_seconds
+
+    def move_pointer(self, x, y):
         self.moves.append((x, y))
         self.position = (x, y)
 
-    def drag(self, x1, y1, x2, y2, should_stop=None):
-        self.drags.append((x1, y1, x2, y2))
-        return True
+    def click(self, x, y, count=1, should_stop=None, button="left", settle_s=0.04):
+        self.clicks.append((x, y, count, button, settle_s, should_stop))
+        self.position = (x, y)
 
-    def glide(self, x, y, *a, **k):
-        self.glides.append((x, y))
-        return True
+    def drag(self, x1, y1, x2, y2, ms=350, should_stop=None):
+        self.drags.append((x1, y1, x2, y2, ms, should_stop))
+        return should_stop is None or not should_stop()
+
+    def glide_to(self, x, y, ms=180, should_stop=None):
+        self.glides.append((x, y, ms, should_stop))
+        return should_stop is None or not should_stop()
 
     def ring(self, frame, label):
         self.rings.append((frame, label))
@@ -246,12 +248,7 @@ def enabled(monkeypatch):
 @pytest.fixture
 def hands(monkeypatch):
     made = Hands()
-    monkeypatch.setattr(keys, "click", made.click)
-    monkeypatch.setattr(keys, "drag", made.drag)
-    monkeypatch.setattr(keys, "glide_to", made.glide)
-    monkeypatch.setattr(keys, "pointer_position", lambda: made.position)
-    monkeypatch.setattr(keys, "pointer_idle_seconds", lambda: made.idle_in_seconds)
-    monkeypatch.setattr(keys, "move_pointer", made.move)
+    monkeypatch.setattr(Executor, "_background_pointer", made)
     return made
 
 
@@ -399,7 +396,7 @@ def unsupported_button(hands):
     reader.ax.hit = "b"
     pin(reader)
     item = element()
-    return Executor(reader, AllowAll()), reader, item
+    return Executor(reader, AllowAll(), input_device=hands), reader, item
 
 
 def test_a_pointer_fallback_fails_without_the_window_in_front(enabled, hands, monkeypatch):
@@ -415,12 +412,12 @@ def test_a_pointer_fallback_fails_without_the_window_in_front(enabled, hands, mo
 def test_a_pointer_fallback_brings_the_window_forward_for_that_action(enabled, hands, monkeypatch):
     ex, reader, item = unsupported_button(hands)
     front_at_click = []
-    monkeypatch.setattr(keys, "click", lambda *a, **k: front_at_click.append(reader.ax.front_pid) or hands.click(*a, **k))
+    monkeypatch.setattr(hands, "click", lambda *a, **k: front_at_click.append(reader.ax.front_pid) or Hands.click(hands, *a, **k))
 
     result = ex.run(parse_line("press #1"), snapshot(NOTES, item), "es")
 
     assert result.status == DONE and "brought to the front for this" in result.detail
-    assert hands.clicks == [(120.0, 110.0, 1, "left")]
+    assert hands.clicks == [(120.0, 110.0, 1, "left", 0.04, None)]
     assert front_at_click == [NOTES["pid"]]
 
 
@@ -442,7 +439,7 @@ def test_a_drag_fails_without_the_window_in_front(enabled, hands, monkeypatch):
     first = element(handle="a", role="AXRow", kind="row", label="uno")
     second = element(handle="b", role="AXRow", kind="row", label="dos", id=2)
 
-    result = Executor(reader, AllowAll()).run(parse_line("drag #1 #2"), snapshot(NOTES, first, second), "es")
+    result = Executor(reader, AllowAll(), input_device=hands).run(parse_line("drag #1 #2"), snapshot(NOTES, first, second), "es")
 
     assert result.status == FAILED and result.detail == "this needs the window in front" and hands.drags == []
 
@@ -455,7 +452,7 @@ def test_a_drag_brings_the_window_forward_when_the_setting_allows_it(enabled, ha
     first = element(handle="a", role="AXRow", kind="row", label="uno")
     second = element(handle="b", role="AXRow", kind="row", label="dos", id=2)
 
-    result = Executor(reader, AllowAll()).run(parse_line("drag #1 #2"), snapshot(NOTES, first, second), "es")
+    result = Executor(reader, AllowAll(), input_device=hands).run(parse_line("drag #1 #2"), snapshot(NOTES, first, second), "es")
 
     assert result.status == DONE and hands.drags and "brought to the front for this" in result.detail
 
@@ -464,7 +461,7 @@ def test_a_wheel_scroll_fails_without_the_window_in_front(enabled, hands, monkey
     monkeypatch.setattr(command_target, "brings_window_forward", lambda: False)
     reader = FakeReader(other=MUSIC)
     pin(reader)
-    ex = Executor(reader, AllowAll())
+    ex = Executor(reader, AllowAll(), input_device=hands)
     ex.scroller = FakeScroller()
 
     result = ex.run(parse_line("scroll down"), snapshot(NOTES), "es")
@@ -476,7 +473,7 @@ def test_a_wheel_scroll_brings_the_window_forward_when_the_setting_allows_it(ena
     monkeypatch.setattr(Executor, "_window_frame", lambda self, snap: [0.0, 0.0, 800.0, 600.0])
     reader = FakeReader(other=MUSIC)
     pin(reader)
-    ex = Executor(reader, AllowAll())
+    ex = Executor(reader, AllowAll(), input_device=hands)
     ex.scroller = FakeScroller()
 
     result = ex.run(parse_line("scroll down"), snapshot(NOTES), "es")
@@ -493,7 +490,7 @@ def test_a_right_click_fails_without_the_window_in_front(enabled, hands, monkeyp
     reader.ax.hit = "b"
     pin(reader)
 
-    result = Executor(reader, AllowAll()).run(parse_line("menu #1"), snapshot(NOTES, element()), "es")
+    result = Executor(reader, AllowAll(), input_device=hands).run(parse_line("menu #1"), snapshot(NOTES, element()), "es")
 
     assert result.status == FAILED and result.detail == "this needs the window in front" and hands.clicks == []
 
@@ -505,7 +502,7 @@ def test_a_double_click_open_fails_without_the_window_in_front(enabled, hands, m
     pin(reader)
     row = element(handle="row", role="AXRow", kind="row", label="informe.pdf", frame=(100.0, 100.0, 300.0, 20.0))
 
-    result = Executor(reader, AllowAll()).run(parse_line("open #1"), snapshot(NOTES, row), "es")
+    result = Executor(reader, AllowAll(), input_device=hands).run(parse_line("open #1"), snapshot(NOTES, row), "es")
 
     assert result.status == FAILED and result.detail == "this needs the window in front" and hands.clicks == []
 
@@ -516,7 +513,7 @@ def test_the_glide_and_the_ring_are_skipped_when_the_target_is_not_in_front(enab
     pin(reader)
     overlay = SimpleNamespace(ring=hands.ring, note=lambda *a, **k: None, draw=lambda *a, **k: None, erase=lambda: None)
 
-    result = Executor(reader, AllowAll(), overlay=overlay).run(parse_line("press #1"), snapshot(NOTES, element()), "es")
+    result = Executor(reader, AllowAll(), input_device=hands, overlay=overlay).run(parse_line("press #1"), snapshot(NOTES, element()), "es")
 
     assert result.status == DONE and hands.glides == [] and hands.rings == []
 
@@ -593,7 +590,7 @@ def test_a_page_is_opened_in_the_target_browser_window_without_activating_it(ena
     monkeypatch.setattr(executor.vision, "window_numbered", lambda number: [0.0, 33.0, 1200.0, 800.0] if number == 77 else None)
     reader = FakeReader(other=MUSIC)
     pin(reader, record=CHROME, number=77)
-    ex = Executor(reader, AllowAll())
+    ex = Executor(reader, AllowAll(), input_device=hands)
     ex.browser = CHROME["path"]
 
     result = ex.run(parse_line('open_url "https://example.com"'), snapshot(CHROME), "en")
@@ -613,7 +610,7 @@ def test_a_page_whose_window_is_gone_is_not_opened_in_another_one(enabled, hands
     monkeypatch.setattr(executor.vision, "window_numbered", lambda number: [0.0, 33.0, 1200.0, 800.0])
     reader = FakeReader(other=MUSIC)
     pin(reader, record=CHROME, number=77)
-    ex = Executor(reader, AllowAll())
+    ex = Executor(reader, AllowAll(), input_device=hands)
     ex.browser = CHROME["path"]
 
     result = ex.run(parse_line('open_url "https://example.com"'), snapshot(CHROME), "en")
@@ -765,7 +762,7 @@ def test_show_targets_off_presses_without_the_glide_or_the_ring(enabled, hands, 
         overlay = SimpleNamespace(ring=hands.ring, note=lambda *a, **k: None,
                                   draw=lambda *a, **k: None, erase=lambda: None)
 
-        result = Executor(reader, AllowAll(), overlay=overlay).run(
+        result = Executor(reader, AllowAll(), input_device=hands, overlay=overlay).run(
             parse_line("press #1"), snapshot(NOTES, element()), "es")
 
         assert result.status == DONE and hands.glides == [] and hands.rings == []
@@ -790,7 +787,7 @@ def test_the_pointer_goes_back_where_the_user_left_it_after_the_click(enabled, h
 
     ex.run(parse_line("press #1"), snapshot(NOTES, item), "es")
 
-    assert hands.clicks == [(120.0, 110.0, 1, "left")]
+    assert hands.clicks == [(120.0, 110.0, 1, "left", 0.04, None)]
     assert hands.moves == [(700.0, 400.0)] and hands.position == (700.0, 400.0)
 
 
@@ -808,10 +805,10 @@ def test_the_front_is_given_back_when_the_action_that_needed_it_fails(enabled, h
     ex, reader, item = unsupported_button(hands)
 
     def broken_click(x, y, **options):
-        hands.click(x, y)
+        Hands.click(hands, x, y)
         raise RuntimeError("the click was refused")
 
-    monkeypatch.setattr(keys, "click", broken_click)
+    monkeypatch.setattr(hands, "click", broken_click)
 
     result = ex.run(parse_line("press #1"), snapshot(NOTES, item), "es")
 
@@ -824,11 +821,11 @@ def test_the_front_is_given_back_when_the_action_that_needed_it_is_stopped(enabl
     reader.ax.nodes.update({"a": {"AXRole": "AXRow", "AXTitle": "uno"}, "b": {"AXRole": "AXRow", "AXTitle": "dos"},
                             "win": {"AXRole": "AXWindow"}})
     pin(reader)
-    monkeypatch.setattr(keys, "drag", lambda *a, **k: False)
+    monkeypatch.setattr(hands, "drag", lambda *a, **k: False)
     first = element(handle="a", role="AXRow", kind="row", label="uno")
     second = element(handle="b", role="AXRow", kind="row", label="dos", id=2)
 
-    result = Executor(reader, AllowAll()).run(parse_line("drag #1 #2"), snapshot(NOTES, first, second), "es")
+    result = Executor(reader, AllowAll(), input_device=hands).run(parse_line("drag #1 #2"), snapshot(NOTES, first, second), "es")
 
     assert result.status == executor.STOPPED and reader.ax.front_pid == MUSIC["pid"]
 
@@ -839,11 +836,11 @@ def test_the_front_is_not_taken_back_from_a_third_app_the_user_went_to(enabled, 
     reader.by_pid[FINDER["pid"]] = FINDER
 
     def click_then_user_switches(x, y, **options):
-        hands.click(x, y)
+        Hands.click(hands, x, y)
         reader.ax.front_pid = FINDER["pid"]
         return True
 
-    monkeypatch.setattr(keys, "click", click_then_user_switches)
+    monkeypatch.setattr(hands, "click", click_then_user_switches)
 
     result = ex.run(parse_line("press #1"), snapshot(NOTES, item), "es")
 
@@ -915,7 +912,7 @@ def test_a_browser_that_puts_itself_in_front_when_told_to_load_a_page_gives_the_
         return Commands(stdout="ok")(*args, **kwargs)
 
     monkeypatch.setattr(executor.subprocess, "run", loads_and_comes_forward)
-    ex = Executor(reader, AllowAll())
+    ex = Executor(reader, AllowAll(), input_device=hands)
     ex.browser = CHROME["path"]
 
     result = ex.run(parse_line('open_url "https://example.com"'), snapshot(CHROME), "en")
@@ -952,7 +949,7 @@ def test_the_focus_of_another_window_of_the_same_app_is_not_acted_on(enabled, ha
     reader.ax.nodes["other-field"] = {"AXRole": "AXTextArea", "AXValue": "otra ventana", "AXSelectedText": "",
                                       "AXWindow": "other"}
     reader.ax.nodes["other"] = {"AXRole": "AXWindow", "AXWindowNumber": 99}
-    ex = Executor(reader, AllowAll())
+    ex = Executor(reader, AllowAll(), input_device=hands)
 
     selected = ex.run(parse_line("select all"), snapshot(NOTES), "en")
 
@@ -970,7 +967,7 @@ def test_select_all_in_another_window_needs_the_window_in_front(enabled, hands, 
     reader.ax.nodes["other-field"] = {"AXRole": "AXTextArea", "AXValue": "otra ventana", "AXSelectedText": "",
                                       "AXWindow": "other"}
     reader.ax.nodes["other"] = {"AXRole": "AXWindow", "AXWindowNumber": 99}
-    ex = Executor(reader, AllowAll())
+    ex = Executor(reader, AllowAll(), input_device=hands)
 
     result = ex.run(parse_line("select all"), snapshot(NOTES), "en")
 
@@ -988,7 +985,7 @@ def test_copy_in_another_window_needs_the_window_in_front(enabled, hands, monkey
     reader.ax.nodes["other-field"] = {"AXRole": "AXTextArea", "AXValue": "otra ventana", "AXSelectedText": "",
                                       "AXWindow": "other"}
     reader.ax.nodes["other"] = {"AXRole": "AXWindow", "AXWindowNumber": 99}
-    ex = Executor(reader, AllowAll())
+    ex = Executor(reader, AllowAll(), input_device=hands)
 
     result = ex.run(parse_line("copy"), snapshot(NOTES), "en")
 
@@ -1006,7 +1003,7 @@ def test_select_all_in_another_window_gives_the_front_back_after_bringing_it_for
                                       "AXWindow": "other"}
     reader.ax.nodes["other"] = {"AXRole": "AXWindow", "AXWindowNumber": 99}
 
-    result = Executor(reader, AllowAll()).run(parse_line("select all"), snapshot(NOTES), "en")
+    result = Executor(reader, AllowAll(), input_device=hands).run(parse_line("select all"), snapshot(NOTES), "en")
 
     assert result.status == DONE and pressed == ["cmd+a"] and reader.ax.front_pid == MUSIC["pid"]
     assert "brought to the front for this" in result.detail
@@ -1034,7 +1031,7 @@ def test_select_all_in_another_window_of_the_same_app_does_not_leave_it_in_front
     pin(reader)
     another_window_of_the_target_app_in_front(reader)
 
-    result = Executor(reader, AllowAll()).run(parse_line("select all"), snapshot(NOTES), "en")
+    result = Executor(reader, AllowAll(), input_device=hands).run(parse_line("select all"), snapshot(NOTES), "en")
 
     assert result.status == FAILED and result.detail == "this needs the window in front"
     assert pressed == [] and reader.ax.nodes[f"app{NOTES['pid']}"]["AXFocusedWindow"] == "other"
@@ -1048,7 +1045,7 @@ def test_copy_in_another_window_of_the_same_app_does_not_leave_it_in_front(enabl
     pin(reader)
     another_window_of_the_target_app_in_front(reader)
 
-    result = Executor(reader, AllowAll()).run(parse_line("copy"), snapshot(NOTES), "en")
+    result = Executor(reader, AllowAll(), input_device=hands).run(parse_line("copy"), snapshot(NOTES), "en")
 
     assert result.status == FAILED and result.detail == "this needs the window in front"
     assert pressed == [] and reader.ax.nodes[f"app{NOTES['pid']}"]["AXFocusedWindow"] == "other"
@@ -1248,7 +1245,7 @@ def test_a_key_for_a_hardware_input_app_behind_needs_the_window_in_front(enabled
     reader = FakeReader(other=MUSIC)
     pin(reader, record=MIRROR)
 
-    result = Executor(reader, AllowAll()).run(parse_line("key cmd+l"), snapshot(MIRROR), "en")
+    result = Executor(reader, AllowAll(), input_device=hands).run(parse_line("key cmd+l"), snapshot(MIRROR), "en")
 
     assert result.status == FAILED and result.detail == "this needs the window in front"
     assert pressed == [] and reader.ax.front_pid == MUSIC["pid"]
@@ -1260,7 +1257,7 @@ def test_a_key_for_a_hardware_input_app_behind_brings_it_forward_for_that_action
     reader = FakeReader(other=MUSIC)
     pin(reader, record=MIRROR)
 
-    result = Executor(reader, AllowAll()).run(parse_line("key cmd+l"), snapshot(MIRROR), "en")
+    result = Executor(reader, AllowAll(), input_device=hands).run(parse_line("key cmd+l"), snapshot(MIRROR), "en")
 
     assert result.status == DONE and pressed == ["cmd+l"]
     assert "brought to the front for this" in result.detail and reader.ax.front_pid == MUSIC["pid"]
@@ -1273,7 +1270,7 @@ def test_typed_text_to_a_hardware_input_app_behind_needs_the_window_in_front(ena
     reader = FakeReader(other=MUSIC)
     pin(reader, record=MIRROR)
 
-    result = Executor(reader, AllowAll()).run(parse_line('type "hola"'), snapshot(MIRROR), "en")
+    result = Executor(reader, AllowAll(), input_device=hands).run(parse_line('type "hola"'), snapshot(MIRROR), "en")
 
     assert result.status == FAILED and result.detail == "this needs the window in front"
     assert typed == [] and reader.ax.front_pid == MUSIC["pid"]
@@ -1286,7 +1283,7 @@ def test_a_shortcut_for_a_hardware_input_app_behind_needs_the_window_in_front(en
     reader = FakeReader(other=MUSIC)
     pin(reader, record=MIRROR)
 
-    result = Executor(reader, AllowAll()).run(parse_line("back"), snapshot(MIRROR), "en")
+    result = Executor(reader, AllowAll(), input_device=hands).run(parse_line("back"), snapshot(MIRROR), "en")
 
     assert result.status == FAILED and result.detail == "this needs the window in front"
     assert pressed == [] and reader.ax.front_pid == MUSIC["pid"]

@@ -100,42 +100,42 @@ class _MacScreenReader:
 
 
 class _MacInput:
-    """`Input` over `runtime/keys.py`, and the wheel of `runtime/scroll.py`."""
+    def __init__(self, keys_backend: Any = None) -> None:
+        self._keys_backend = keys_backend
+
+    def _keys(self) -> Any:
+        if self._keys_backend is None:
+            from .. import keys
+            self._keys_backend = keys
+        return self._keys_backend
 
     def press(self, combo: str, should_stop: Callable[[], bool] | None = None) -> None:
-        from .. import keys
-        keys.press(combo)
+        self._keys().press(combo)
 
     def type_text(self, text: str, should_stop: Callable[[], bool] | None = None) -> bool:
-        from .. import keys
-        return keys.type_text(text, should_stop=should_stop)
+        return self._keys().type_text(text, should_stop=should_stop)
 
-    def click(self, x: float, y: float, count: int = 1,
-              should_stop: Callable[[], bool] | None = None) -> None:
-        from .. import keys
-        keys.click(x, y, count)
+    def click(self, x: float, y: float, count: int = 1, should_stop: Callable[[], bool] | None = None,
+              button: str = "left", settle_s: float = 0.04) -> None:
+        self._keys().click(x, y, count, should_stop=should_stop, button=button, settle_s=settle_s)
 
     def glide_to(self, x: float, y: float, ms: int = 180,
                  should_stop: Callable[[], bool] | None = None) -> bool:
-        from .. import keys
-        return keys.glide_to(x, y, ms, should_stop=should_stop)
+        return self._keys().glide_to(x, y, ms, should_stop=should_stop)
 
     def drag(self, x1: float, y1: float, x2: float, y2: float, ms: int = 350,
              should_stop: Callable[[], bool] | None = None) -> bool:
-        from .. import keys
-        return keys.drag(x1, y1, x2, y2, ms, should_stop=should_stop)
+        return self._keys().drag(x1, y1, x2, y2, ms, should_stop=should_stop)
 
     def wheel(self, dy: float, should_stop: Callable[[], bool] | None = None) -> None:
         from ..scroll import _QuartzEvents
         _QuartzEvents().wheel(dy)
 
     def pointer_position(self) -> tuple[float, float]:
-        from .. import keys
-        return keys.pointer_position()
+        return self._keys().pointer_position()
 
     def release_modifiers(self) -> None:
-        from .. import keys
-        keys.release_modifiers()
+        self._keys().release_modifiers()
 
 
 class _MacApps:

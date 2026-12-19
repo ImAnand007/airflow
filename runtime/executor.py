@@ -160,9 +160,10 @@ class Executor:
 
     def __init__(self, reader, confirmer: Confirmer | None = None, stop: StopFlag | None = None,
                  dry_run: bool = False, overlay=None, takeover=None, windows=None,
-                 read_point: pointrules.ReadPoint | None = None):
+                 read_point: pointrules.ReadPoint | None = None, input_device: host.Input | None = None):
         self.reader = reader
         self.read_point = read_point
+        self.input_device = input_device
         if not dry_run:
             keys.warm()                               # the system's functions, looked up once, before any thread acts
         self.confirmer = confirmer or DenyAll()
@@ -176,6 +177,9 @@ class Executor:
         self.browser: str | None = None  # the browser this command opened: open_url goes there
         self.last_opened: str | None = None
         self.vault = None                # the user's own data and this utterance's secrets, when there are any
+
+    def _pointer_input(self) -> host.Input:
+        return self.input_device if self.input_device is not None else host.current().input
 
     # ---------------------------------------------------------------- public
     def _acted_on(self, snap: Snapshot | None) -> str | None:
@@ -1089,8 +1093,8 @@ class Executor:
         if f and f[2] > 0 and f[3] > 0:
             if self.overlay is not None:
                 self.overlay.ring(list(f), el.label[:40])
-            done = keys.glide_to(f[0] + f[2] / 2, f[1] + f[3] / 2, int(cfg.get("ms", 180)),
-                                 should_stop=self.stop.is_set)
+            done = self._pointer_input().glide_to(f[0] + f[2] / 2, f[1] + f[3] / 2, int(cfg.get("ms", 180)),
+                                                  should_stop=self.stop.is_set)
             return bool(done) and not self.stop.is_set()
         return not self.stop.is_set()
 
@@ -1139,7 +1143,8 @@ class Executor:
             return Result(STALE, a.line(), "the window or tab changed before the click")
         # No glide and no pause after: the click itself takes the pointer there, and what comes
         # next reads the screen. Of the 180 ms from the planner's line to the click, these were 100.
-        keys.click(x, y, count=2 if a.verb == "open" else 1, button="right" if a.verb == "menu" else "left", settle_s=0.0)
+        self._pointer_input().click(
+            x, y, count=2 if a.verb == "open" else 1, button="right" if a.verb == "menu" else "left", settle_s=0.0)
         return Result(DONE, a.line(), "clicked on the point", fallback="pixel", risk=risk.kind if risk else None)
 
     def _do_open(self, a, el, snap, risk) -> Result:
@@ -1164,7 +1169,7 @@ class Executor:
         changed = self._seen_dispatch_changed(a, snap, a.line())
         if changed is not None:
             return changed
-        keys.click(*self._grip(el), count=2)
+        self._pointer_input().click(*self._grip(el), count=2)
         return Result(DONE, a.line(), "opened", risk=risk.kind if risk else None)
 
     def _do_press(self, a, el, snap, risk) -> Result:
@@ -1206,7 +1211,7 @@ class Executor:
                 return changed
             if self.stop.is_set():
                 return Result(STOPPED, a.line())
-            keys.click(el.frame[0] + el.frame[2] / 2, el.frame[1] + el.frame[3] / 2)
+            self._pointer_input().click(el.frame[0] + el.frame[2] / 2, el.frame[1] + el.frame[3] / 2)
             return Result(DONE, a.line(), "seen on the screen", fallback="pixel", risk=risk.kind if risk else None)
         if self.stop.is_set():
             return Result(STOPPED, a.line())
@@ -1244,9 +1249,8 @@ class Executor:
                 return Result(DONE, a.line(), "unsupported AX action; verified at its place", fallback="pixel")
         return Result(FAILED, a.line(), f"AXPress failed ({err}); the element was not touched at a guess")
 
-    @staticmethod
-    def _click_verified(x: float, y: float) -> None:
-        keys.click(x, y)
+    def _click_verified(self, x: float, y: float) -> None:
+        self._pointer_input().click(x, y)
 
     def _focus(self, a, el, snap, risk, check_secure: bool = True) -> tuple[str | None, Result | None]:
         """Put the keyboard focus on `el` the way `type` does.
@@ -1279,7 +1283,7 @@ class Executor:
             changed = self._seen_dispatch_changed(a, snap, a.line())
             if changed is not None:
                 return fallback, changed
-            keys.click(el.frame[0] + el.frame[2] / 2, el.frame[1] + el.frame[3] / 2)
+            self._pointer_input().click(el.frame[0] + el.frame[2] / 2, el.frame[1] + el.frame[3] / 2)
             fallback = "pixel"
         elif not ok:
             changed = self._seen_dispatch_changed(a, snap, a.line())
@@ -1788,7 +1792,7 @@ class Executor:
             allowed = self._pointer_allowed(a.line())
             if allowed is not None:
                 return allowed
-            keys.click(x, y, button="right")
+            self._pointer_input().click(x, y, button="right")
             fallback = "pixel"
         owner = self._menu_owner(chain)
         if owner is None:
@@ -2075,10 +2079,11 @@ class Executor:
         top = min((f[1] for f in web), default=area[1] + min(120.0, area[3] / 4))
         top = min(max(top, area[1]), area[1] + area[3] * 0.6)
         zone = [area[0], top, area[2], area[1] + area[3] - top]             # the window, below its toolbars
-        x, y = keys.pointer_position()
+        x, y = self._pointer_input().pointer_position()
         if zone[0] + 8 <= x <= zone[0] + zone[2] - 8 and zone[1] + 8 <= y <= zone[1] + zone[3] - 8:
             return                                                        # already over it
-        keys.glide_to(zone[0] + zone[2] / 2, zone[1] + zone[3] / 2, 120, should_stop=self.stop.is_set)
+        self._pointer_input().glide_to(zone[0] + zone[2] / 2, zone[1] + zone[3] / 2, 120,
+                                       should_stop=self.stop.is_set)
 
     def _do_confirm(self, a, el, snap, risk) -> Result:      # reached only without a risk (never)
         return Result(NOOP, a.line())
@@ -2197,7 +2202,7 @@ class Executor:
 
         if self.stop.is_set():
             return Result(STOPPED, a.line())
-        if keys.drag(x1, y1, x2, y2, should_stop=self.stop.is_set) is False:
+        if self._pointer_input().drag(x1, y1, x2, y2, should_stop=self.stop.is_set) is False:
             return Result(STOPPED, a.line(), "stopped while dragging")
         return Result(DONE, a.line(), self._drag_effect(el, b), risk=risk.kind if risk else None)
 

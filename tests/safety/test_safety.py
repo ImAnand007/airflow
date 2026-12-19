@@ -394,29 +394,34 @@ def test_a_refusal_ends_the_request_instead_of_replanning(monkeypatch):
     assert ax.pressed == []
 
 
-class StopOnGlide:
-    def __init__(self, stop=None, stop_flag=True):
+class FakeInput:
+    def __init__(self, glide=None, click=None, stop=None, stop_flag=True):
+        self.glide_handler, self.click_handler = glide, click
         self.stop, self.stop_flag, self.calls = stop, stop_flag, 0
 
-    def __call__(self, *args, **kwargs):
+    def click(self, x, y, count=1, should_stop=None, button="left", settle_s=0.04):
+        if self.click_handler is not None:
+            self.click_handler(x, y)
+
+    def glide_to(self, x, y, ms=180, should_stop=None):
         self.calls += 1
         if self.stop_flag and self.stop is not None:
             self.stop.set()
-        return False
+        if self.glide_handler is not None:
+            return self.glide_handler(x, y, ms, should_stop=should_stop)
+        return self.stop is None and self.stop_flag
 
 
-def test_a_stop_during_the_glide_cannot_still_press(monkeypatch):
+def test_a_stop_during_the_glide_cannot_still_press():
     ax, reader = machine({"h1": {"AXRole": "AXButton", "AXTitle": "Guardar"}})
     s = snap(elements=[el(1, "Guardar", handle="h1", frame=[10.0, 10.0, 30.0, 20.0])])
     stop = StopFlag()
-    monkeypatch.setattr(executor_mod.keys, "glide_to", StopOnGlide(stop))
-    r = Executor(reader, AllowAll(), stop).run(parse_line("press #1"), s, "es")
+    r = Executor(reader, AllowAll(), stop, input_device=FakeInput(stop=stop)).run(parse_line("press #1"), s, "es")
     assert r.status == STOPPED and ax.pressed == []
 
     # Even when the glide reports interruption without the flag having been observed yet.
     ax2, reader2 = machine({"h1": {"AXRole": "AXButton", "AXTitle": "Guardar"}})
-    monkeypatch.setattr(executor_mod.keys, "glide_to", StopOnGlide(stop_flag=False))
-    r2 = Executor(reader2, AllowAll()).run(parse_line("press #1"), s, "es")
+    r2 = Executor(reader2, AllowAll(), input_device=FakeInput(stop_flag=False)).run(parse_line("press #1"), s, "es")
     assert r2.status == STOPPED and ax2.pressed == []
 
 
@@ -427,7 +432,6 @@ def test_stop_is_checked_before_typing_and_scrolling_effects(monkeypatch):
     stop = StopFlag()
     typed = []
     monkeypatch.setattr(executor_mod.keys, "type_text", lambda *a, **k: typed.append(a) or False)
-    monkeypatch.setattr(executor_mod.keys, "glide_to", lambda *a, **k: True)
     monkeypatch.setattr(executor_mod.time, "sleep", lambda s: None)
     r = Executor(reader, AllowAll(), stop, dry_run=False).run(parse_line('type #1 "hola"'), s, "es")
     assert r.status == STOPPED and len(typed) == 1          # one call that reported cancellation
@@ -583,7 +587,7 @@ def quartz(monkeypatch, keyboard_guard) -> Iterator[TapQuartz]:
         events.use_keyboard(keyboard_guard)
 
 
-def test_physical_yes_click_does_not_take_over_and_unrelated_click_does(monkeypatch, quartz):
+def test_physical_yes_click_does_not_take_over_and_unrelated_click_does(quartz):
     ax, reader = machine({"h1": {"AXRole": "AXButton", "AXTitle": "Enviar"}})
     s = snap(elements=[el(1, "Enviar", handle="h1")])
     stop = StopFlag()
@@ -612,8 +616,7 @@ def test_physical_yes_click_does_not_take_over_and_unrelated_click_does(monkeypa
 
     ax2, reader2 = machine({"h1": {"AXRole": "AXButton", "AXTitle": "Guardar"}})
     s2 = snap(elements=[el(1, "Guardar", handle="h1", frame=[10.0, 10.0, 30.0, 20.0])])
-    monkeypatch.setattr(executor_mod.keys, "glide_to", click_during_glide)
-    ex2 = Executor(reader2, AllowAll(), stop2, takeover=watcher2)
+    ex2 = Executor(reader2, AllowAll(), stop2, takeover=watcher2, input_device=FakeInput(glide=click_during_glide))
     r2 = ex2.run(parse_line("press #1"), s2, "es")
     assert r2.status == STOPPED and stop2.is_set() and ax2.pressed == []
 
@@ -658,8 +661,7 @@ def test_target_is_rechecked_after_motion_for_identity_focus_and_editability(mon
         live["h1"]["AXTitle"] = "Cancelar"
         return True
 
-    monkeypatch.setattr(executor_mod.keys, "glide_to", swaps_target)
-    r = Executor(reader, AllowAll()).run(parse_line("press #1"), s, "es")
+    r = Executor(reader, AllowAll(), input_device=FakeInput(glide=swaps_target)).run(parse_line("press #1"), s, "es")
     assert r.status == STALE and ax.pressed == []
 
     # Child-derived labels are verified live too, not accepted when absent from direct attrs.
@@ -680,36 +682,34 @@ def test_target_is_rechecked_after_motion_for_identity_focus_and_editability(mon
     # Focus is verified before the keys are typed.
     ax4, reader4 = machine({"h1": {"AXRole": "AXTextField", "AXTitle": "Nota", "AXFocused": False}})
     field = el(1, "Nota", role="AXTextField", kind="textfield", handle="h1")
-    monkeypatch.setattr(executor_mod.keys, "glide_to", lambda *a, **k: True)
     monkeypatch.setattr(executor_mod.time, "sleep", lambda s: None)
     r4 = Executor(reader4, AllowAll()).run(parse_line('type #1 "x"'), snap(elements=[field]), "es")
     assert r4.status == STALE and "focus" in r4.detail and typed == []
 
 
-def test_press_errors_never_click_at_old_coordinates_without_a_verified_hit(monkeypatch):
+def test_press_errors_never_click_at_old_coordinates_without_a_verified_hit():
     clicks = []
-    monkeypatch.setattr(executor_mod.keys, "click", lambda x, y, count=1: clicks.append((x, y)))
-    monkeypatch.setattr(executor_mod.keys, "glide_to", lambda *a, **k: True)
+    pointer = FakeInput(click=lambda x, y: clicks.append((x, y)))
     el1 = el(1, "Guardar", role="AXButton", kind="button", handle="h1", frame=[100.0, 100.0, 40.0, 20.0])
     s = snap(elements=[el1])
     live = {"h1": {"AXRole": "AXButton", "AXTitle": "Guardar"}}
 
     ax, reader = machine(live, perform_error=-25200)
-    r = Executor(reader, AllowAll()).run(parse_line("press #1"), s, "es")
+    r = Executor(reader, AllowAll(), input_device=pointer).run(parse_line("press #1"), s, "es")
     assert r.status == FAILED and clicks == []
 
     ax2, reader2 = machine(live, perform_error=-25206, hit="h1")
-    r2 = Executor(reader2, AllowAll()).run(parse_line("press #1"), s, "es")
+    r2 = Executor(reader2, AllowAll(), input_device=pointer).run(parse_line("press #1"), s, "es")
     assert (r2.status, r2.fallback) == (DONE, "pixel") and clicks == [(120.0, 110.0)]
 
     clicks.clear()
     ax3, reader3 = machine(live, perform_error=-25206, hit="other")
     reader3.ax.live["other"] = {"AXRole": "AXButton", "AXTitle": "Cancelar"}
-    r3 = Executor(reader3, AllowAll()).run(parse_line("press #1"), s, "es")
+    r3 = Executor(reader3, AllowAll(), input_device=pointer).run(parse_line("press #1"), s, "es")
     assert r3.status == FAILED and clicks == []
 
     reader3.ax.live["other"]["AXTitle"] = "Guardar"
-    duplicate = Executor(reader3, AllowAll()).run(parse_line("press #1"), s, "es")
+    duplicate = Executor(reader3, AllowAll(), input_device=pointer).run(parse_line("press #1"), s, "es")
     assert duplicate.status == FAILED and clicks == []
 
 

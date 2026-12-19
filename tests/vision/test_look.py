@@ -6,7 +6,7 @@ import pytest
 from PIL import Image
 
 import runtime.session as S
-from runtime import ground, keys, look, pointwords, preferences, surface
+from runtime import ground, look, pointwords, preferences, surface
 from runtime.actions import Action, ParseError, parse, parse_line
 from runtime.axtree import Element, Snapshot
 from runtime.binding import Binding
@@ -143,35 +143,35 @@ class Reader(PictureReader):
 
 @pytest.fixture
 def hand(monkeypatch):
-    clicks = []
-    monkeypatch.setattr(keys, "glide_to", lambda x, y, *a, **k: True)
-    monkeypatch.setattr(keys, "click", lambda x, y, count=1, should_stop=None, button="left", settle_s=0.04: clicks.append((x, y, count, button)))
+    clicks, dragged = [], []
     monkeypatch.setattr(pointwords, "under", lambda reader, pid, x, y, **k: pointwords.Under(words=""))
-    return clicks
+    return SimpleNamespace(clicks=clicks, drags=dragged, pointer_position=lambda: (0.0, 0.0),
+        glide_to=lambda *a, **k: True, drag=lambda x1, y1, x2, y2, **k: dragged.append((x1, y1, x2, y2)) or True,
+        click=lambda x, y, count=1, **kwargs: clicks.append((x, y, count, kwargs.get("button", "left"))))
 
 
 def test_each_verb_clicks_its_own_way_on_the_point(hand):
-    ex = Executor(Reader(), AllowAll())
+    ex = Executor(Reader(), AllowAll(), input_device=hand)
 
     for line in ("press #1 300 200", "open #1 300 200", "menu #1 300 200"):
         assert ex.run(parse_line(line), whiteboard(), "en").status == DONE
 
-    assert hand == [(400.0, 300.0, 1, "left"), (400.0, 300.0, 2, "left"), (400.0, 300.0, 1, "right")]
+    assert hand.clicks == [(400.0, 300.0, 1, "left"), (400.0, 300.0, 2, "left"), (400.0, 300.0, 1, "right")]
 
 
 def test_a_point_outside_the_element_is_never_clicked(hand):
-    result = Executor(Reader(), AllowAll()).run(parse_line("press #1 700 200"), whiteboard(), "en")
+    result = Executor(Reader(), AllowAll(), input_device=hand).run(parse_line("press #1 700 200"), whiteboard(), "en")
 
-    assert result.status == FAILED and hand == []
+    assert result.status == FAILED and hand.clicks == []
 
 
 def test_a_click_on_a_point_is_judged_by_the_words_that_are_there(hand, monkeypatch):
     monkeypatch.setattr(pointwords, "under", lambda reader, pid, x, y, **k: pointwords.Under(words="Draft | Send message"))
 
     for line in ("press #1 300 200", "open #1 300 200", "drag #1 300 200 300 200", "drag #1 300 200 303 201"):
-        result = Executor(Reader(), DenyAll()).run(parse_line(line), whiteboard(), "en")
+        result = Executor(Reader(), DenyAll(), input_device=hand).run(parse_line(line), whiteboard(), "en")
         assert result.status == REFUSED, line               # the rules asked, and the answer was no
-    assert hand == []
+    assert hand.clicks == []
 
 
 def at(places: dict):
@@ -180,34 +180,33 @@ def at(places: dict):
 
 
 def test_a_drag_is_judged_by_what_it_is_dropped_on(hand, monkeypatch):
-    dragged = []
-    monkeypatch.setattr(keys, "drag", lambda x1, y1, x2, y2, **k: dragged.append((x1, y1, x2, y2)) or True)
     monkeypatch.setattr(pointwords, "under", at({(600.0, 400.0): pointwords.Under(words="Trash")}))
 
-    onto_the_trash = Executor(Reader(), DenyAll()).run(parse_line("drag #1 300 200 500 300"), whiteboard(), "en")
-    elsewhere = Executor(Reader(), DenyAll()).run(parse_line("drag #1 300 200 400 250"), whiteboard(), "en")
+    ex = Executor(Reader(), DenyAll(), input_device=hand)
+    onto_the_trash = ex.run(parse_line("drag #1 300 200 500 300"), whiteboard(), "en")
+    elsewhere = ex.run(parse_line("drag #1 300 200 400 250"), whiteboard(), "en")
 
     assert onto_the_trash.status == REFUSED and elsewhere.status == DONE
-    assert dragged == [(400.0, 300.0, 500.0, 350.0)]
+    assert hand.drags == [(400.0, 300.0, 500.0, 350.0)]
 
 
 @pytest.mark.parametrize("unknown", [pointwords.Under(readable=False), pointwords.Under(inside=False)])
 def test_a_place_that_cannot_be_read_is_never_clicked_blind(hand, monkeypatch, unknown):
     monkeypatch.setattr(pointwords, "under", lambda reader, pid, x, y, **k: unknown)
 
-    result = Executor(Reader(), DenyAll()).run(parse_line("press #1 300 200"), whiteboard(), "en")
+    result = Executor(Reader(), DenyAll(), input_device=hand).run(parse_line("press #1 300 200"), whiteboard(), "en")
 
-    assert result.status in (REFUSED, FAILED) and hand == []
+    assert result.status in (REFUSED, FAILED) and hand.clicks == []
 
 
 def test_in_a_window_that_is_one_picture_an_icon_with_no_word_and_no_name_is_asked_about(hand, monkeypatch, seeing):
     snap = bare_window()
     picture = render(snap, pixels_for(snap))
 
-    executor = Executor(PictureReader(snap), DenyAll(), read_point=lambda *_: pointwords.Under())
+    executor = Executor(PictureReader(snap), DenyAll(), read_point=lambda *_: pointwords.Under(), input_device=hand)
     result = executor.run(parse_line(f"press #{picture.element_id} 400 300"), snap, "en")
 
-    assert result.status == REFUSED and hand == []
+    assert result.status == REFUSED and hand.clicks == []
 
 
 def page_with_names() -> Snapshot:
@@ -226,11 +225,11 @@ def test_a_point_with_no_word_and_no_name_is_asked_about_whatever_accessibility_
     snap = page_with_names()
     picture = render(snap, pixels_for(snap))
     unnamed = SimpleNamespace(readable=True, inside=True, words="", role="AXGroup")
-    executor = Executor(PictureReader(snap), DenyAll(), read_point=lambda *_: unnamed)
+    executor = Executor(PictureReader(snap), DenyAll(), read_point=lambda *_: unnamed, input_device=hand)
 
     result = executor.run(parse_line(f"press #{picture.element_id} 400 300"), snap, "en")
 
-    assert result.status == REFUSED and hand == []
+    assert result.status == REFUSED and hand.clicks == []
 
 
 def test_a_surface_is_never_acted_on_without_a_point(hand, monkeypatch, seeing):
@@ -238,17 +237,18 @@ def test_a_surface_is_never_acted_on_without_a_point(hand, monkeypatch, seeing):
     picture = render(snap, pixels_for(snap))
 
     for line in (f"press #{picture.element_id}", f"open #{picture.element_id}", f'type #{picture.element_id} "x"', f"drag #{picture.element_id} 40 0"):
-        assert Executor(PictureReader(snap), AllowAll()).run(parse_line(line), snap, "en").status == FAILED, line
-    assert hand == []
+        assert Executor(PictureReader(snap), AllowAll(), input_device=hand).run(
+            parse_line(line), snap, "en").status == FAILED, line
+    assert hand.clicks == []
 
 
 def test_a_yes_is_not_worth_a_place_that_changed_while_the_question_was_asked(hand, monkeypatch):
     reads = iter([pointwords.Under(words="Delete draft"), pointwords.Under(words="Delete account")])
     monkeypatch.setattr(pointwords, "under", lambda reader, pid, x, y, **k: next(reads))
 
-    result = Executor(Reader(), AllowAll()).run(parse_line("press #1 300 200"), whiteboard(), "en")
+    result = Executor(Reader(), AllowAll(), input_device=hand).run(parse_line("press #1 300 200"), whiteboard(), "en")
 
-    assert result.status == "stale" and hand == []
+    assert result.status == "stale" and hand.clicks == []
 
 
 # ------------------------------------------------------------------------ the turn that looks

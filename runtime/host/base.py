@@ -39,6 +39,7 @@ from .levels import UI_LEVEL
 
 # Asked before each step of a long movement: True means the user has taken over, stop now.
 ShouldStop = Callable[[], bool]
+DEFAULT_CLICK_SETTLE_SECONDS = 0.04
 
 
 class ScreenReader(Protocol):
@@ -108,8 +109,9 @@ class Input(Protocol):
     def type_text(self, text: str, should_stop: ShouldStop | None = None) -> bool:
         """Type any Unicode text; False when stopped part way."""
 
-    def click(self, x: float, y: float, count: int = 1, should_stop: ShouldStop | None = None) -> None:
-        """Click at a point; count=2 is a double click (what opens a row of a list)."""
+    def click(self, x: float, y: float, count: int = 1, should_stop: ShouldStop | None = None,
+              button: str = "left", settle_s: float = DEFAULT_CLICK_SETTLE_SECONDS) -> None:
+        """Click at a point; count=2 is a double click, button picks left or right, settle_s pauses after."""
 
     def glide_to(self, x: float, y: float, ms: int = 180, should_stop: ShouldStop | None = None) -> bool:
         """Move the pointer to a point along a visible path; False when stopped."""

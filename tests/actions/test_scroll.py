@@ -336,10 +336,10 @@ class RevealAX:
 def out_of_view_press(monkeypatch, el, window):
     from runtime import executor
     glides = []
-    monkeypatch.setattr(executor.keys, "glide_to", lambda x, y, *a, **k: glides.append((x, y)) or True)
+    hands = types.SimpleNamespace(glide_to=lambda x, y, ms=180, should_stop=None: glides.append((x, y)) or True)
     monkeypatch.setattr(executor.time, "sleep", lambda s: None)
     ax, sc = RevealAX(), FakeScroller()
-    ex = Executor(types.SimpleNamespace(ax=ax), AllowAll())
+    ex = Executor(types.SimpleNamespace(ax=ax), AllowAll(), input_device=hands)
     ex.scroller = sc
     ex._window_frame = lambda snap: window
     snap = Snapshot(app={"pid": 1, "bundle_id": "com.apple.Safari"}, elements=[el])

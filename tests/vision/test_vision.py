@@ -60,34 +60,31 @@ def test_what_was_read_from_the_screen_is_never_in_what_a_cloud_model_is_given()
     assert "Monotributo" in s.serialize() and "Monotributo" not in s.serialize(private=True)
 
 
-def test_an_element_that_was_seen_is_clicked_where_it_is_and_still_passes_the_gate(monkeypatch):
-    from runtime import executor
-    clicks = []
+def test_an_element_that_was_seen_is_clicked_where_it_is_and_still_passes_the_gate():
+    pointer = click_setup()
     reads = []
 
     def read_point(reader, pid, x, y):
         reads.append((x, y))
         return pointwords.Under(words="Monotributo" if x == 500.0 else "Eliminar")
 
-    monkeypatch.setattr(executor.keys, "click", lambda x, y: clicks.append((x, y)))
-    monkeypatch.setattr(executor.keys, "glide_to", lambda *a, **k: True)
     s = snap(0)
     s.add([Element(id=1, role="AXStaticText", kind="link", label="Monotributo", frame=[400.0, 200.0, 200.0, 40.0], seen=True),
                    Element(id=2, role="AXStaticText", kind="link", label="Eliminar", frame=[10.0, 10.0, 50.0, 20.0], seen=True)])
-    r = Executor(object(), AllowAll(), read_point=read_point).run(parse_line("press #1"), s, "es")
-    assert (r.status, r.fallback) == (DONE, "pixel") and clicks == [(500.0, 220.0)]
+    r = Executor(object(), AllowAll(), read_point=read_point, input_device=pointer).run(
+        parse_line("press #1"), s, "es")
+    assert (r.status, r.fallback) == (DONE, "pixel") and pointer.clicks == [(500.0, 220.0)]
     assert reads == [(500.0, 220.0)]
-    r = Executor(object(), DenyAll(), read_point=read_point).run(parse_line("press #2"), s, "es")
-    assert r.status == "refused" and len(clicks) == 1                # "Eliminar" read from the pixels still asks
+    r = Executor(object(), DenyAll(), read_point=read_point, input_device=pointer).run(
+        parse_line("press #2"), s, "es")
+    assert r.status == "refused" and len(pointer.clicks) == 1        # "Eliminar" read from the pixels still asks
     assert reads == [(500.0, 220.0)]
 
 
-def click_setup(monkeypatch):
-    from runtime import executor
+def click_setup():
     clicks = []
-    monkeypatch.setattr(executor.keys, "click", lambda x, y: clicks.append((x, y)))
-    monkeypatch.setattr(executor.keys, "glide_to", lambda *a, **k: True)
-    return clicks
+
+    return SimpleNamespace(clicks=clicks, click=lambda x, y: clicks.append((x, y)), glide_to=lambda *a, **k: True)
 
 
 def seen_snapshot(label="Save"):
@@ -100,30 +97,31 @@ def seen_snapshot(label="Save"):
 @pytest.mark.parametrize("under", [pointwords.Under(words="Delete"), pointwords.Under(words="Save | Delete"),
                                    pointwords.Under(words=""), pointwords.Under(readable=False),
                                    pointwords.Under(inside=False)])
-def test_a_stale_safe_ocr_label_cannot_click_in_the_same_window(monkeypatch, under):
-    clicks = click_setup(monkeypatch)
-    r = Executor(object(), AllowAll(), read_point=lambda *_: under).run(parse_line("press #1"), seen_snapshot(), "es")
+def test_a_stale_safe_ocr_label_cannot_click_in_the_same_window(under):
+    pointer = click_setup()
+    ex = Executor(object(), AllowAll(), read_point=lambda *_: under, input_device=pointer)
+    r = ex.run(parse_line("press #1"), seen_snapshot(), "es")
 
-    assert r.status == STALE and clicks == []
+    assert r.status == STALE and pointer.clicks == []
 
 
-def test_a_seen_click_reads_the_point_only_after_the_glide(monkeypatch):
-    clicks = click_setup(monkeypatch)
+def test_a_seen_click_reads_the_point_only_after_the_glide():
+    pointer = click_setup()
     reads = []
 
     def read_point(reader, pid, x, y):
-        reads.append((x, y, list(clicks)))
+        reads.append((x, y, list(pointer.clicks)))
         return pointwords.Under(words="Save")
 
-    ex = Executor(object(), AllowAll(), read_point=read_point)
+    ex = Executor(object(), AllowAll(), read_point=read_point, input_device=pointer)
     r = ex.run(parse_line("press #1"), seen_snapshot(), "es")
 
-    assert r.status == DONE and clicks == [(500.0, 220.0)]
+    assert r.status == DONE and pointer.clicks == [(500.0, 220.0)]
     assert reads == [(500.0, 220.0, [])]
 
 
-def test_a_front_change_during_the_fresh_read_is_stale(monkeypatch):
-    clicks = click_setup(monkeypatch)
+def test_a_front_change_during_the_fresh_read_is_stale():
+    pointer = click_setup()
 
     class Reader:
         def __init__(self):
@@ -138,23 +136,25 @@ def test_a_front_change_during_the_fresh_read_is_stale(monkeypatch):
         reader.app = {"pid": 8, "bundle_id": "y", "name": "Other App"}
         return pointwords.Under(words="Save")
 
-    r = Executor(reader, AllowAll(), read_point=read_point).run(parse_line("press #1"), seen_snapshot(), "es")
+    ex = Executor(reader, AllowAll(), read_point=read_point, input_device=pointer)
+    r = ex.run(parse_line("press #1"), seen_snapshot(), "es")
 
-    assert r.status == STALE and clicks == []
+    assert r.status == STALE and pointer.clicks == []
 
 
-def test_a_stop_during_the_fresh_read_stops_the_click(monkeypatch):
+def test_a_stop_during_the_fresh_read_stops_the_click():
     from runtime.safety import StopFlag
-    clicks = click_setup(monkeypatch)
+    pointer = click_setup()
     stop = StopFlag()
 
     def read_point(*_args):
         stop.set()
         return pointwords.Under(words="Save")
 
-    r = Executor(object(), AllowAll(), stop, read_point=read_point).run(parse_line("press #1"), seen_snapshot(), "es")
+    ex = Executor(object(), AllowAll(), stop, read_point=read_point, input_device=pointer)
+    r = ex.run(parse_line("press #1"), seen_snapshot(), "es")
 
-    assert r.status == STOPPED and clicks == []
+    assert r.status == STOPPED and pointer.clicks == []
 
 
 # ------------------------------------------------------------------ pointing at an icon

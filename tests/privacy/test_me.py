@@ -2,6 +2,8 @@
 executor is allowed to type. Fakes only: no Mac, no keys, no network (AGENTS.md rules 1 and 2)."""
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 from runtime import keys as keys_mod
@@ -176,10 +178,10 @@ class NoSecureInput(Executor):
 def typing(monkeypatch, live, elements):
     recorded: list[str] = []
     monkeypatch.setattr(keys_mod, "type_text", lambda text, **kw: recorded.append(text) or True)
-    monkeypatch.setattr(keys_mod, "glide_to", lambda *a, **kw: True)
+    pointer = SimpleNamespace(glide_to=lambda *args, **kwargs: True)
     monkeypatch.setattr("runtime.executor.time.sleep", lambda seconds: None)
     snapshot = Snapshot(app={"name": "App", "bundle_id": "app", "pid": 1}, elements=list(elements))
-    return NoSecureInput(FakeReader(live), AllowAll(), StopFlag()), snapshot, recorded
+    return NoSecureInput(FakeReader(live), AllowAll(), StopFlag(), input_device=pointer), snapshot, recorded
 
 
 def text_field(handle="h1", label="Email", secure=False):
