@@ -33,6 +33,7 @@ from .listener_health import (
     ACTIVATION_ERROR_MESSAGE, MICROPHONE_ERROR_MESSAGE, ActivationUnavailable,
     activation_lost, refuse_activation, refuse_microphone, stop_activation,
 )
+from .model_lifecycle import ModelLifecycle, ReleasableModel
 from .model_loading import _load_models_together
 
 if TYPE_CHECKING:
@@ -89,8 +90,8 @@ class Service:
         self._lock = threading.RLock()
         self._building = threading.Lock()
         self._built = False
-        self._command_active = False       # a command is being heard or carried out: nothing is let go
         self._idle_release = None          # runtime.mem.IdleRelease, created by build()
+        self._model_lifecycle = ModelLifecycle(self._releasable_models)
         self._last_warm = 0.0              # monotonic time of the last planner connection warm-up
         self._warm_lock = threading.Lock()
         self.overlay = None
@@ -195,13 +196,13 @@ class Service:
         """The command lifecycle drives the idle timer: the always-loaded models are let go only
         after a long silence, never while a command is being heard or carried out."""
         if value in ("listening", "thinking", "acting"):
-            self._command_active = True
+            self._model_lifecycle.set_active(True)
             self._cancel_idle_release()
             if value == "listening":
                 self._warm_models()
                 self._warm_planner()
             return
-        self._command_active = False
+        self._model_lifecycle.set_active(False)
         if self._idle_release is not None:
             self._idle_release.touch()
 
@@ -209,7 +210,7 @@ class Service:
         if self._idle_release is not None:
             self._idle_release.cancel()
 
-    def _releasable_models(self) -> list:
+    def _releasable_models(self) -> list[ReleasableModel]:
         """The always-loaded models that can be let go and brought back (release and ensure)."""
         brain = getattr(getattr(self, "live", None), "session", None)
         brain = getattr(brain, "brain", None)
@@ -219,26 +220,11 @@ class Service:
 
     def _release_idle_models(self) -> None:
         """Let the models go after a long silence. Never during a command, never after a close."""
-        if self._closed or self._command_active:
-            return
-        for model in self._releasable_models():
-            try:
-                model.release()
-            except Exception:  # noqa: BLE001  freeing memory must never stop the service
-                pass
+        self._model_lifecycle.release()
 
     def _warm_models(self) -> None:
         """Load what the coming command needs, off the listener's thread, while the user speaks."""
-        models = self._releasable_models()
-
-        def ensure_all() -> None:
-            for model in models:
-                try:
-                    model.ensure()
-                except Exception:  # noqa: BLE001  a model that will not load is reported when it is used
-                    pass
-
-        threading.Thread(target=ensure_all, name="freefall-warm", daemon=True).start()
+        self._model_lifecycle.warm()
 
     def _warm_planner(self) -> None:
         """Open the cloud planner's connection while the user speaks, so the first request that
@@ -650,6 +636,7 @@ class Service:
         during loading is completed by the listener thread as soon as the build returns."""
         with self._lock:
             self._closed = True
+        self._model_lifecycle.close()
         self.stop()
         self._teardown()
 
