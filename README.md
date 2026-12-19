@@ -1,11 +1,7 @@
-<p align="center">
-  <img src="media/banner.png" alt="frx" width="100%" />
-</p>
+<img src="media/banner.png" width="100%" alt="Freefall. A voice agent that acts on your computer while you are still speaking. English and Spanish.">
 
 <p align="center">
-  <img src="https://img.shields.io/badge/license-Apache%202.0-ff8a3d?style=flat-square" alt="License: Apache 2.0" />
-  <img src="https://img.shields.io/badge/status-early-f58fb0?style=flat-square" alt="Status: early" />
-  <img src="https://img.shields.io/badge/languages-EN%20%C2%B7%20ES-b4470f?style=flat-square" alt="Languages: English and Spanish" />
-  <img src="https://img.shields.io/badge/input-voice-ffc98f?style=flat-square&labelColor=5d5750" alt="Input: voice" />
-  <img src="https://img.shields.io/badge/runs-local--first-1c1b1a?style=flat-square" alt="Runs local-first" />
+  <a href="LICENSE"><img src="https://shieldcn.dev/badge/license-Apache%202.0.svg?logo=lu:Scale&variant=secondary&mode=dark&font=geist" alt="Apache 2.0 license" /></a>
+  <img src="https://shieldcn.dev/badge/runtime-Python%203.12.svg?logo=python&variant=secondary&mode=dark&font=geist" alt="Runtime in Python 3.12" />
+  <img src="https://shieldcn.dev/badge/languages-es%20%C2%B7%20en.svg?logo=lu:Languages&variant=secondary&mode=dark&font=geist" alt="Spanish and English" />
 </p>
