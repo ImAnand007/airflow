@@ -221,7 +221,7 @@ def test_with_the_local_setting_off_the_selector_is_not_asked_while_speaking(mon
     lc.close()
 
 
-def first_read_given_to_the_session(monkeypatch, local):
+def first_read_given_to_the_session(monkeypatch, local, changed=True):
     """The first read the session is handed for a clause whose draft read no longer stands, with the
     local draft on or off."""
     monkeypatch.setattr(live_mod, "config", lambda: {"soft_close_ms": 160, "min_word_confidence": 0.85,
@@ -230,7 +230,7 @@ def first_read_given_to_the_session(monkeypatch, local):
     text = "press the second button"
     lc, ex, session = make({text: [(0, "other", BRAIN, None, text)]}, selector=Selector(["press #2"]))
     arm(lc)
-    lc.pre_read.watch.changed = True
+    lc.pre_read.watch.changed = changed
 
     lc.finish(text, "en")
 
@@ -239,6 +239,11 @@ def first_read_given_to_the_session(monkeypatch, local):
     return first
 
 
-def test_with_the_local_draft_off_the_session_is_given_the_read_the_base_branch_gave(monkeypatch):
-    assert first_read_given_to_the_session(monkeypatch, False) is SNAP     # exactly as before the draft
-    assert first_read_given_to_the_session(monkeypatch, True) is None      # the draft's read no longer stands
+@pytest.mark.parametrize("local", [False, True])
+def test_an_unverified_read_is_not_given_to_the_session(monkeypatch, local):
+    assert first_read_given_to_the_session(monkeypatch, local) is None
+
+
+@pytest.mark.parametrize("local", [False, True])
+def test_a_watched_bound_read_is_given_to_the_session(monkeypatch, local):
+    assert first_read_given_to_the_session(monkeypatch, local, changed=False) is SNAP

@@ -5,6 +5,7 @@ from runtime import axtree, live as live_mod
 from runtime import localdraft
 from runtime.actions import Action, parse_line
 from runtime.axtree import Element, Snapshot
+from runtime.binding import Binding
 from runtime.executor import DONE, FAILED
 from runtime.live import LiveCommand
 
@@ -12,9 +13,11 @@ from test_live import FakeExecutor, FakeRouter, FakeSession
 
 NOTES = 'open_app "Notes"'
 SNAP = Snapshot(app={"bundle_id": "com.apple.Notes", "name": "Notes", "pid": 1}, window="Notes",
+                binding=Binding("Notes"),
                 elements=[Element(id=i, role="AXButton", kind="button", label=f"b{i}") for i in range(1, 7)])
 SPARSE = Snapshot(app={"bundle_id": "com.apple.Notes", "name": "Notes", "pid": 1},
-                  window="Notes", elements=[Element(id=2, role="AXButton", kind="button", label="b2")])
+                  window="Notes", binding=Binding("Notes"),
+                  elements=[Element(id=2, role="AXButton", kind="button", label="b2")])
 
 FRONT = {"bundle_id": "com.apple.Notes", "name": "Notes", "pid": 1}
 WINDOW_NUMBER = 100

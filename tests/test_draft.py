@@ -1,5 +1,6 @@
 import threading
 import time
+from dataclasses import replace
 
 import pytest
 
@@ -14,12 +15,40 @@ from runtime.executor import DONE, REFUSED, Result
 from runtime.planner import BrainError, Call
 from runtime.safety import StopFlag
 from runtime.session import Session
-from test_live import prepare_board
+from test_live import arm_pre_read, prepare_board
 from test_session import Brain, Reader
 
-SNAP = Snapshot(app={"bundle_id": "com.apple.Notes", "name": "Notes"}, window="Notes")
+NOTES_APP = {"bundle_id": "com.apple.Notes", "name": "Notes", "pid": 1}
+NOTES_WINDOW = "notes-window"
+NOTES_WINDOW_NUMBER = 7
+SNAP = Snapshot(app=dict(NOTES_APP), window="Notes", binding=Binding(NOTES_WINDOW))
 NOTES = parse_line('open_app "Notes"')
 MAPS = parse_line('open_app "Maps"')
+
+
+class NotesAccessibility:
+    def app_element(self, pid: int) -> object:
+        return ("app", pid)
+
+    def attr_raw(self, handle: object, name: str) -> object:
+        if name in ("AXFocusedWindow", "AXMainWindow"):
+            return NOTES_WINDOW
+        return None
+
+    def attr(self, handle: object, name: str) -> object:
+        if handle == NOTES_WINDOW and name == "AXWindowNumber":
+            return NOTES_WINDOW_NUMBER
+        return None
+
+
+class NotesReader:
+    ax = NotesAccessibility()
+
+    def front(self) -> dict:
+        return dict(NOTES_APP)
+
+    def pump(self, seconds: float) -> None:
+        pass
 
 
 class RecordingExecutor:
@@ -44,8 +73,7 @@ class DraftBrain(Brain):
 
 
 def planned_session(monkeypatch, brain=None, executor=None):
-    snap = Snapshot(app={"name": "Notes", "bundle_id": "com.apple.Notes", "pid": 1},
-                    window="Notes", binding=Binding("notes-window"), elements=[])
+    snap = Snapshot(app=dict(NOTES_APP), window="Notes", binding=Binding(NOTES_WINDOW), elements=[])
     monkeypatch.setattr(S.axtree, "capture", lambda *a, **k: snap)
     monkeypatch.setattr(Session, "_write", lambda self, rep: None)
     monkeypatch.setattr(S, "watches", lambda: None)
@@ -304,7 +332,7 @@ def planned_live(monkeypatch, brain=None, table=None, settings=None, **executor_
     cloud.brain = brain or ScriptedBrain()
     notes = []
     lc = LiveCommand(local, ex, router=router, log=lambda *_: None, cloud=cloud, decide=notes.append)
-    lc.pre_snap = SNAP
+    arm_pre_read(lc, SNAP, NotesReader(), Unchanged())
     draft = {"enabled": True, "quiet_ms": 120, "max_calls": 3}
     monkeypatch.setattr(live_mod, "config", lambda: {"soft_close_ms": 160, "min_word_confidence": 0.85,
                                                      "scroll_search_pages": 0, "draft": draft, **(settings or {})})
@@ -341,14 +369,24 @@ def test_a_plan_made_while_speaking_is_used_at_the_end_with_one_planner_call(mon
     assert notes[-1]["draft"] is True and notes[-1]["draft_calls"] == 1
 
 
-class Changed:
+class Watch:
+    changed = False
+    pid = NOTES_APP["pid"]
+    alive = True
+
     def changed_since(self, mark):
-        return True
+        return self.changed
+
+    def has_reported(self, mark):
+        return self.alive and mark > 0
 
 
-class Unchanged:
-    def changed_since(self, mark):
-        return False
+class Changed(Watch):
+    changed = True
+
+
+class Unchanged(Watch):
+    pass
 
 
 @pytest.mark.parametrize("watch, actions_since", [(Changed(), 0), (Unchanged(), 1)])
@@ -357,7 +395,8 @@ def test_a_plan_made_while_speaking_is_not_used_when_the_screen_it_read_may_have
     from runtime import axtree
     brain = ScriptedBrain(['open_url "https://example.com"', "press #1"])
     lc, ex, local, cloud, _ = planned_live(monkeypatch, brain)
-    lc.pre_heard = ((watch, 0), axtree.actions_count() - actions_since)
+    lc.pre_read = replace(lc.pre_read, watch=watch, actions_before=axtree.actions_count() - actions_since)
+    lc.pre_heard = ((watch, lc.pre_read.mark), lc.pre_read.actions_before)
 
     speak(lc)
     assert wait_until(lambda: len(brain.calls) == 1)
@@ -367,10 +406,10 @@ def test_a_plan_made_while_speaking_is_not_used_when_the_screen_it_read_may_have
 
 
 def test_a_plan_made_while_speaking_is_used_when_the_app_reported_no_change_since_its_read(monkeypatch):
-    from runtime import axtree
     brain = ScriptedBrain(['open_url "https://example.com"', "press #1"])
     lc, ex, local, cloud, _ = planned_live(monkeypatch, brain)
-    lc.pre_heard = ((Unchanged(), 0), axtree.actions_count())
+    lc.pre_read = replace(lc.pre_read, watch=Unchanged())
+    lc.pre_heard = ((lc.pre_read.watch, lc.pre_read.mark), lc.pre_read.actions_before)
 
     speak(lc)
     assert wait_until(lambda: len(brain.calls) == 1)

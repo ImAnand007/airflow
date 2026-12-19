@@ -3,14 +3,14 @@ import types
 
 from runtime.axtree import Element, Snapshot
 
-from test_live import make
+from test_live import BOARD, BOARD_APP, BoardReader, arm_pre_read, make
 
 
 class Watch:
     """An app's notifications, scripted: `says` is how many arrive during each read."""
 
-    def __init__(self, heard=0, says=()):
-        self.heard, self.says, self.alive = heard, list(says), True
+    def __init__(self, heard=0, says=(), pid=BOARD_APP["pid"]):
+        self.heard, self.says, self.alive, self.pid = heard, list(says), True, pid
 
     def mark(self):
         return self.heard
@@ -18,10 +18,13 @@ class Watch:
     def changed_since(self, mark):
         return self.heard > mark
 
+    def has_reported(self, mark):
+        return self.alive and mark > 0
+
 
 def page(web=5):
-    return Snapshot(app={"name": "Chrome", "bundle_id": "com.google.Chrome", "pid": 1},
-                    elements=[Element(id=i + 1, role="AXLink", kind="link", label=f"l{i}", in_web=True) for i in range(web)])
+    elements = [Element(id=i + 1, role="AXLink", kind="link", label=f"l{i}", in_web=True) for i in range(web)]
+    return Snapshot(app=BOARD_APP.copy(), binding=BOARD, elements=elements)
 
 
 def reader_of(watch, pages):
@@ -83,6 +86,9 @@ class Cloud:
 def escalate(seen, actions=()):
     from runtime.session import Report
     lc, _, _ = make({})
+    if seen is not None:
+        snap, (watch, _) = seen
+        arm_pre_read(lc, snap, BoardReader(), watch)
     lc.cloud, lc.plans = Cloud(), None
     local = Report(lang="es", transcript="x")
     local.seen, local.actions = seen, list(actions)

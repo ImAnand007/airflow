@@ -4,6 +4,7 @@ import pytest
 from runtime import lang as L
 from runtime.audio import stamped
 from runtime.axtree import Element, Snapshot
+from runtime.binding import Binding
 from runtime.deixis.clauses import deictic_clause
 from runtime.deixis.enums import Deed
 from runtime.deixis.heard import heard_from, tokens_of
@@ -20,13 +21,16 @@ from runtime.safety import StopFlag
 from runtime.session import Report
 from transcription.base import Update
 
+from local_draft_fakes import Screen, arm
+
 
 def router() -> Router:
     return Router(apps_index=lambda: {}, apps_resolve=lambda name, cutoff=0.72, prefix=True: None)
 
 
 def screen() -> Snapshot:
-    return Snapshot(app={"name": "Finder", "bundle_id": "com.apple.finder", "pid": 1}, elements=[
+    return Snapshot(app={"name": "Finder", "bundle_id": "com.apple.finder", "pid": 1},
+                    binding=Binding("Notes"), elements=[
         Element(1, "AXRow", "row", "Informe.pdf", frame=[200.0, 100.0, 600.0, 20.0]),
         Element(2, "AXRow", "row", "Presupuesto.xlsx", frame=[200.0, 120.0, 600.0, 20.0]),
         Element(3, "AXCell", "cell", "Presupuesto.xlsx", frame=[200.0, 120.0, 300.0, 20.0]),
@@ -240,17 +244,9 @@ class Executor:
         return True
 
 
-class Reader:
-    def front(self):
-        return {"name": "Finder", "bundle_id": "com.apple.finder", "path": "/System/Library/CoreServices/Finder.app"}
-
-    def pump(self, seconds):
-        pass
-
-
 class Session:
     def __init__(self):
-        self.reader, self.brain, self.calls, self.first_snaps = Reader(), object(), [], []
+        self.reader, self.brain, self.calls, self.first_snaps = Screen(), object(), [], []
 
     def handle(self, transcript, lang, t0=None, history=None, first_snap=None, forbid=(), look=False, permit=None):
         self.calls.append(transcript)
@@ -265,13 +261,13 @@ def live_command(recorder, statuses=None) -> tuple[LiveCommand, Executor, Sessio
     notes, executor, session = [], Executor(statuses), Session()
     live = LiveCommand(session, executor, router=router(), log=lambda *_: None, decide=notes.append, pointer=recorder)
     live.pointing.enabled = lambda: True
-    live.pre_snap = screen()
+    arm(live, screen())
     return live, executor, session, notes
 
 
 def fake_speech_started(live: LiveCommand) -> None:
     def started() -> None:
-        live.pre_snap = screen()
+        arm(live, screen())
 
     live.speech_started = started
 

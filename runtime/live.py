@@ -51,7 +51,7 @@ from .repetition import HALTED, TOLD_TO_STOP, Repetition, pacing_from, repeat_un
 from .revision import DRAFT_CLAUSE, STALE_READ, SUPERSEDED, Revision, Ticket
 from .routing import Target
 from .sightclaim import Ahead, SightClaim
-from . import localdraft, look, marks, me, negation, proper, surface, surfacewords
+from . import localdraft, look, marks, me, negation, plancontext, proper, surface, surfacewords
 from . import screenwords
 from . import target as command_target
 
@@ -651,35 +651,25 @@ class LiveCommand:
         return (snap, picture)
 
     def _is_pre_read_current(self) -> bool:
-        """Whether the read taken when speech began still shows the app: its watch reported no change
-        since the mark taken before that read, and Freefall has not acted since."""
-        from . import axtree
-        heard, actions = self.pre_heard
-        if heard is None:
-            # Nobody listens to that app. A plan drafted from the words alone keeps running on that
-            # read as before (drafting it is off as shipped); one drafted by sight is never made
-            # without a watch (runtime/live.py: `_draft_plan`).
-            return True
-
-        watch, mark = heard
-        return not watch.changed_since(mark) and axtree.actions_count() == actions
+        """Whether the read taken when speech began still names the accessible app and window, its
+        watch reported no change since the mark taken before that read, and Freefall has not acted."""
+        return self._pre_read_stands()
 
     def _pre_read_stands(self) -> bool:
-        """Whether the read taken when speech began is still the screen in front: the same app and
-        focused window, its watch alive with no change, and no action of Freefall's since. Without a
-        watch, or when any of that cannot be told, it does not stand (runtime/localdraft.py)."""
+        """Whether the read taken when speech began is still the screen in front: the same accessible
+        app and window, its watch alive with no change, and no action of Freefall's since."""
         from . import axtree
-        return localdraft.stands(self.pre_read, self.session.reader, axtree.actions_count())
+        return plancontext.read_is_current(
+            self.pre_snap,
+            self.pre_read,
+            self.session.reader,
+            axtree.actions_count(),
+        )
 
     def _pre_read_usable(self) -> bool:
         """Whether the read taken when speech began may still be handed to the session as its first
-        read: with a local draft on and a watch, the checks that keep a draft; with the local draft
-        off, or without a watch, as before, on the words alone (a plan from the words is made
-        without a watch at all)."""
-        if not self._draft_settings().get("local", False):
-            return True
-        if self.pre_read is None or self.pre_read.watch is None:
-            return True
+        read: it must still stand on the accessible app and window, with a live watch and no action
+        of Freefall's since."""
         return self._pre_read_stands()
 
     def should_close(self, text: str, lang: str, quiet_ms: float) -> bool:
@@ -1554,7 +1544,7 @@ class LiveCommand:
         given = dict(history=done + local.executed, forbid=forbid, permit=permit,
                      max_rounds=int(config().get("task_rounds", 16)))
         seen = getattr(local, "seen", None)
-        if seen is not None and not local.actions and not seen[1][0].changed_since(seen[1][1]):
+        if not local.actions and plancontext.seen_is_current(seen, self.session.reader):
             # The local brain read this screen a moment ago and did nothing, and the app has not
             # reported a change since before that read: the planner is given the same read. On a
             # heavy page a read is 0.7 s (measured live, a page of search results).
@@ -1909,10 +1899,12 @@ class LiveCommand:
         self.drafter.max_calls = int(self._draft_settings().get("max_calls", 3))
         same = same_but_the_verb if drafts_by_sight else None
         snap = self.pre_snap
-        plan = lambda: self._draft_plan(text, lang, snap, drafts_by_sight, sight)
-        if self.drafter.ask(text, lang, snap, plan, same):
+        owner = object()
+        ticket = self.revision.ticket(DRAFT_CLAUSE)
+        plan = lambda: self._draft_plan(text, lang, snap, drafts_by_sight, sight, (owner, ticket))
+        if self.drafter.ask(text, lang, snap, plan, same, owner=owner):
             self.drafted_by_sight = drafts_by_sight
-            self.draft_ticket = self.revision.ticket(DRAFT_CLAUSE)
+            self.draft_ticket = ticket
             self._spare_connection()
 
     def _ask_selector(self, step, lang: str) -> list:
@@ -1972,7 +1964,8 @@ class LiveCommand:
         self.revision.change(DRAFT_CLAUSE)
 
     def _draft_plan(self, text: str, lang: str, snap: Snapshot, by_sight: bool = False,
-                    sight: SightClaim | None = None) -> Iterator[Action]:
+                    sight: SightClaim | None = None,
+                    owner: tuple[object, Ticket] | None = None) -> Iterator[Action]:
         """The first-round call the session would make with no history and no notes. For words that
         can only be worked on by sight, that call is the short one, with the picture taken when
         speech began."""
@@ -1985,31 +1978,49 @@ class LiveCommand:
             return
 
         sight = self._sight if sight is None else sight
-        if not self._is_sight_live(sight) or snap is not self.pre_snap or self.ex.dry_run:
+        revision = getattr(self, "revision", None)
+        ticket = owner[1] if owner is not None else (
+            revision.ticket(DRAFT_CLAUSE) if revision is not None else None)
+
+        def is_draft_current() -> bool:
+            if self.ex.stop.is_set() or self.ex.dry_run or snap is not self.pre_snap:
+                return False
+            if not self._is_sight_live(sight):
+                return False
+            if ticket is not None and revision is not None and not revision.is_current(ticket):
+                return False
+            if owner is None:
+                return True
+            return self.drafter.is_current(owner[0])
+
+        if not is_draft_current():
             return
         brain = self.cloud.brain
         if not getattr(brain, "sees_content", True) or sight.is_claimed:
             return
         ahead = sight.ahead
         changed = ahead is None or ahead[1] is None or ahead[1][0].changed_since(ahead[1][1])
-        if changed or not self._is_sight_live(sight):
+        if changed or not is_draft_current():
             return
         try:
             picture = ahead[0].result(timeout=_PRE_SIGHT_DRAFT_WAIT_IN_SECONDS)
         except TimeoutError:
-            sight.mark_expired()
+            if is_draft_current():
+                sight.mark_expired()
             return
-        if picture is None or "system" not in inspect.signature(brain.plan).parameters:
+        if not is_draft_current() or picture is None:
             return
-        if not self._is_sight_live(sight):
+        if "system" not in inspect.signature(brain.plan).parameters:
+            return
+        if not is_draft_current():
             return
         prompt = look.sight_prompt()
-        if self.ex.stop.is_set() or not sight.claim(snap, picture):
+        if not is_draft_current() or not sight.claim(snap, picture):
             return
-        if not self._is_sight_live(sight):
+        if not is_draft_current():
             return
         self._tell_looked((snap.app or {}).get("name") or "", look.is_of_a_surface(snap, picture))
-        if not self._is_sight_live(sight):
+        if not is_draft_current():
             return
         yield from brain.plan(lang, text, look.alone(snap, picture), [], [picture.note()],
                               picture=picture.data_url, system=prompt)

@@ -6,7 +6,7 @@ import time
 import pytest
 from PIL import Image
 
-from runtime import axtree, live as live_mod, look, target
+from runtime import axtree, live as live_mod, localdraft, look, target
 from runtime.axtree import Element, Snapshot
 from runtime.binding import Binding
 from runtime.executor import DONE, FAILED, REFUSED, Result
@@ -1186,6 +1186,7 @@ def test_a_held_key_hands_the_screen_read_at_the_press_to_the_stream():
 BOARD_APP = {"name": "Chrome", "bundle_id": "com.google.Chrome", "pid": 7}
 BOARD = Binding("board", (0,), "drawing", "https://example.org/board")
 BOARD_WINDOW_NUMBER = 7
+READ_MARK = 4
 
 
 def drawn_page() -> Snapshot:
@@ -1194,13 +1195,24 @@ def drawn_page() -> Snapshot:
         *[Element(i, "AXButton", "button", name, frame=[10.0 * i, 10.0, 30.0, 30.0]) for i, name in enumerate(("Reload", "Share", "This button also zooms the window"), 2)]])
 
 
+def arm_pre_read(command: LiveCommand, snapshot: Snapshot, reader, watch) -> None:
+    """Make the snapshot the read taken when speech began, with its app watch and focused window."""
+    heard = (watch, READ_MARK)
+    actions_before = axtree.actions_count()
+    window = target.window_of(reader, int(snapshot.app["pid"]))
+    command.session.reader = reader
+    command.pre_snap = snapshot
+    command.pre_heard = (heard, actions_before)
+    command.pre_read = localdraft.record(snapshot, heard, actions_before, (window, window))
+
+
 @pytest.mark.parametrize("said, asked_locally", [("press the black cross", 0), ("press the pause button", 0), ("press share", 1)])
-def test_what_can_only_be_seen_is_not_asked_of_the_selector(monkeypatch, said, asked_locally):
+def test_what_can_only_be_seen_is_not_asked_of_the_selector(monkeypatch, request, said, asked_locally):
     monkeypatch.setenv("FREEFALL_LOOK", "1")
     table = {said: [(0, "other", BRAIN, None, said)]}
     ex, session, cloud = FakeExecutor(), FakeSession([]), Cloud([action("press #1 300 200")])
     lc = LiveCommand(session, ex, router=FakeRouter(table), log=lambda *_: None, cloud=cloud)
-    lc.pre_snap = drawn_page()
+    prepare_board(lc, request)
 
     lc.finish(said, "en")
 
@@ -1208,11 +1220,14 @@ def test_what_can_only_be_seen_is_not_asked_of_the_selector(monkeypatch, said, a
 
 
 class Watch:
-    def __init__(self, changed):
-        self.changed = changed
+    def __init__(self, changed, pid=BOARD_APP["pid"]):
+        self.changed, self.pid, self.alive = changed, pid, True
 
     def changed_since(self, mark):
         return self.changed
+
+    def has_reported(self, mark):
+        return self.alive and mark > 0
 
 
 class BoardAccessibility:
@@ -1260,7 +1275,7 @@ def prepare_board(command: LiveCommand, request: pytest.FixtureRequest, words: s
     request.addfinalizer(command.close)
     reader, watch = BoardReader(), Watch(False)
     command.session.reader = reader
-    command.session._listen = lambda snapshot, front=False: (watch, 0)
+    command.session._listen = lambda snapshot, front=False: (watch, READ_MARK)
     assert target.pin_window(reader) is not None
 
     pixels = Pixels(words)
@@ -1268,8 +1283,9 @@ def prepare_board(command: LiveCommand, request: pytest.FixtureRequest, words: s
     pixels.image = Image.new("RGB", (1200, 800))
     screen = BoardScreen(reader, look.is_enabled, lambda: pixels)
     command.picture_request.screen = screen
-    command.pre_snap = screen.read()
-    command.pre_sight = command._see_ahead(command.pre_snap)
+    snapshot = screen.read()
+    arm_pre_read(command, snapshot, reader, watch)
+    command.pre_sight = command._see_ahead(snapshot)
     assert command.pre_sight is not None
 
     return watch

@@ -44,12 +44,15 @@ def test_nothing_is_read_when_the_screen_may_not_be_looked_at():
 
 # ------------------------------------------------------------------------------- in the command
 def live_on_a_board(monkeypatch, said, drawn):
-    from test_live import Cloud, FakeExecutor, FakeRouter, FakeSession, action, drawn_page
+    from test_live import (BOARD, BoardReader, Cloud, FakeExecutor, FakeRouter, FakeSession, Watch, action,
+                           arm_pre_read, drawn_page)
     from runtime.live import LiveCommand
     monkeypatch.setattr(surfacewords, "drawn", lambda pid, frame: drawn)
     ex, session, cloud = FakeExecutor(), FakeSession([]), Cloud([action("press #1 5 5")])
     lc = LiveCommand(session, ex, router=FakeRouter({said: [(0, "other", BRAIN, None, said)]}), log=lambda *_: None, cloud=cloud)
-    lc.pre_snap = drawn_page()                       # its surface is at [0, 100, 1200, 700]
+    snap = drawn_page()                              # its surface is at [0, 100, 1200, 700]
+    snap.binding = BOARD
+    arm_pre_read(lc, snap, BoardReader(), Watch(False))
     return lc, ex, session, cloud
 
 
