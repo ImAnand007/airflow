@@ -27,7 +27,7 @@ import time
 from collections.abc import Callable, Iterator
 from concurrent.futures import CancelledError, Future
 
-from .actions import VERBS, Action, ParseError, parse_line
+from .actions import VERBS, Action, parse_line
 from .activity import Activity, Page
 from .answerrequest import AnswerRequest
 from .axtree import Snapshot
@@ -41,6 +41,8 @@ from .executor import DONE, FAILED, NOOP, PLAYER_WANTS, REFUSED, Result
 from .fast import BRAIN, READY, Router, Step, config, player_key, site_fact
 from .lang import fold
 from .listening import _level_meter as _level_meter, listen as listen
+from .live_results import (REPEAT_MAX_AGE_S, _CATEGORY_ACTION, _action_verb, _failure_summary,
+                           _first_failed_result, _is_repeatable, _last_carried_out, _safe_error_message)
 from .live_types import LiveReport, _ActionResult, _Job, _Run
 from .measurement import Measurement
 from .phase import LongPhase
@@ -49,7 +51,7 @@ from .picturescreen import PictureScreen
 from .ready import has_content
 from .reconcile import FiredClauses, reconcile
 from .repetition import HALTED, TOLD_TO_STOP, Repetition, pacing_from, repeat_until_told, summary_status
-from .revision import DRAFT_CLAUSE, STALE_READ, SUPERSEDED, Revision, Ticket
+from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
 from .routing import Target
 from .sightclaim import Ahead, SightClaim
 from . import localdraft, look, marks, me, negation, plancontext, proper, surface, surfacewords
@@ -58,8 +60,6 @@ from . import target as command_target
 
 
 _WORDS = re.compile(r"\w+")
-_URL_IN_TEXT = re.compile(r"https?://[^\s)\]}>\"']+")
-_CATEGORY_ACTION = "action"
 _CATEGORY_BUTTON = "button"
 _CATEGORY_RESULT = "result"
 _CATEGORY_NAMED_RESULT = "named result"
@@ -69,66 +69,10 @@ _PRE_SIGHT_DRAFT_WAIT_IN_SECONDS = 0.5
 _SEEN_AHEAD_WAIT_IN_SECONDS = 0.3
 
 
-# A request that finished longer ago than this is not what "again" means.
-REPEAT_MAX_AGE_S = 120.0
-
-
-def _repeatable_rules() -> dict:
-    """data/safety.yaml: repeatable (verbs, tab words, key combos). Read once."""
-    from .axtree import safety_rules
-    return (safety_rules().get("repeatable") or {})
-
-
-def _is_repeatable(line: str) -> bool:
-    """Whether this line is harmless to run twice anywhere (data/safety.yaml: repeatable)."""
-    rules = _repeatable_rules()
-    action = parse_line(line)
-    if action is None:
-        return False
-    if action.verb in rules.get("verbs", ()):
-        return True
-    if action.verb == "tab":
-        return action.text in rules.get("tab", ())
-    if action.verb == "key":
-        return action.text in rules.get("key", ())
-    return False
-
-
-def _last_carried_out(actions: list) -> dict | None:
-    """The last entry of a report that was run: a line kept only to say it was not run (planned on
-    an earlier read, or for words that are no longer the request) says nothing of how it ended."""
-    return next((entry for entry in reversed(actions) if entry.get("detail") not in (STALE_READ, SUPERSEDED)), None)
-
-
 def _app_name(path: str) -> str:
     """The app name of a bundle path ("/Applications/Safari.app" becomes "Safari")."""
     name = path.rsplit("/", 1)[-1]
     return name[:-4] if name.endswith(".app") else name
-
-
-def _action_verb(line: str) -> str:
-    """The verb of an action line, or a stable category when it cannot be parsed."""
-    try:
-        action = parse_line(line or "")
-    except ParseError:
-        return _CATEGORY_ACTION
-    return action.verb if action is not None else _CATEGORY_ACTION
-
-
-def _first_failed_result(results: list[_ActionResult]) -> _ActionResult | None:
-    """The first action result that did not come out done, if any."""
-    return next((result for result in results if result.status != DONE), None)
-
-
-def _failure_summary(result: _ActionResult) -> str:
-    """A failed action as its verb and status, without its arguments or detail."""
-    return f"{_action_verb(result.line)} -> {result.status}"
-
-
-def _safe_error_message(error: str) -> str:
-    """An error safe to show: no quoted payload or web address."""
-    from .session import redact_line
-    return _URL_IN_TEXT.sub('"…"', redact_line(error or ""))
 
 
 def _write_decision(note: dict) -> None:

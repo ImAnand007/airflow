@@ -8,7 +8,7 @@ import time
 from collections.abc import Callable
 from dataclasses import asdict, replace
 
-from . import axtree, dictated, historyprivacy, host, longtask, look as looking, me, vision
+from . import axtree, dictated, historyprivacy, longtask, look as looking, me, vision
 from . import environment
 from . import target as command_target
 from .privatelog import LOG_BACKUPS as LOG_BACKUPS
@@ -27,78 +27,23 @@ from .planner import BrainError, ChatBrain
 from .progress.goals import Outcome, parse_goal
 from .progress.reading import Recognizer, read_goal_text
 from .progress.tracker import Progress, UNVERIFIED
-from .revision import STALE_READ, SUPERSEDED, Reply, Revision, is_same_element, is_same_one, is_stale
+from .revision import STALE_READ, SUPERSEDED, Reply, Revision, is_same_element, is_stale
+from .session_policy import keep_words as keep_words
+from .session_policy import public_action_line as public_action_line
+from .session_policy import recognize_lines as recognize_lines
+from .session_policy import redact_line as redact_line
+from .session_policy import should_read_pixels as should_read_pixels
+from .session_policy import still_applies as still_applies
+from .session_policy import takes_conversation as _takes_conversation
+from .session_policy import window_signature as _window_signature
 from .session_types import FrontContext, Report
 
-# Quoted action arguments and detail values are payloads. Also matches escaped quotes so a
-# payload with a quote inside cannot leave its tail in the log.
-_QUOTED = re.compile(r'"(?:[^"\\]|\\.)*"')
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
 SUPERSEDED_LINE = ("skipped", SUPERSEDED)
 STALE_LINE = (STALE, STALE_READ)
 PRIVATE_PAGE_NOTE = "Page text: (this page is private and its content is not available to you; say so to the user)"
 CONTROLS_PAGE_NOTE = "Page text: (its content is not available to you in controls mode; say so to the user)"
 UNMASKED_SECRET_ERROR = "the request carried an unmasked secret"
-
-
-def recognize_lines(encoded: bytes) -> list[tuple[str, list[float]]]:
-    """Recognize whole lines in a previously authorized image through the current host."""
-    try:
-        return host.current().pixels.recognize_lines(encoded)
-    except (AttributeError, ImportError, NotImplementedError, OSError, RuntimeError, TypeError, ValueError):
-        return []
-
-
-def keep_words() -> bool:
-    """Whether the owner explicitly asked the logs to keep the words (FREEFALL_LOG=full)."""
-    return environment.variable("LOG") == "full"
-
-
-def redact_line(line: str) -> str:
-    """Remove every quoted payload from an action or error line before it is shown or saved."""
-    return _QUOTED.sub('"…"', line or "")
-
-
-def public_action_line(line: str) -> str:
-    """The form of an action line that is safe for default logs and display."""
-    return line if keep_words() else redact_line(line)
-
-
-def still_applies(before, after, action) -> bool:
-    """Whether the next line of a reply can still be run after the screen was touched: the same
-    app and window, and the element the line names is still the same one (its id now belongs
-    to the same element, runtime/revision.py)."""
-    if (before.app or {}).get("bundle_id") != (after.app or {}).get("bundle_id") or before.window != after.window:
-        return False
-    if action.target is None:
-        return len(before.elements) == len(after.elements)
-    a, b = before.get(action.target), after.get(action.target)
-    return a is not None and b is not None and is_same_one(a, b)
-
-
-def _takes_conversation(brain) -> bool:
-    """Whether a planner can be handed the one exchange (runtime/conversation.py). A planner whose
-    callable cannot be inspected is taken as incompatible, never as compatible."""
-    try:
-        return "conversation" in inspect.signature(brain.plan).parameters
-    except (TypeError, ValueError):
-        return False
-
-
-def _window_signature(snap) -> tuple:
-    """What a window shows, without its app's menus: two reads of a screen that is not moving
-    give the same one, whether or not the menus were read with them."""
-    return ((snap.app or {}).get("bundle_id"), snap.window, snap.dialog,
-            tuple((e.kind, e.label, e.focused) for e in snap.elements if e.kind != "menu"))
-
-
-def should_read_pixels(snap, look: bool, dry_run: bool) -> bool:
-    """Whether the window's text is also read from its pixels (runtime/vision.py): when asked to
-    look, or when the app does not describe itself. Not when only what is on top of the window was
-    read (runtime/scope.py): its pixels would bring back the window under it."""
-    if look:
-        return True
-    return not dry_run and not snap.scope and vision.needed(snap)
 
 
 def _waits() -> dict:
@@ -110,9 +55,8 @@ def _waits() -> dict:
 _WATCHES: list = []
 
 
-def watches():
-    """The process's one set of app watches (runtime/screencache.py), made the first time it is
-    asked for; None when waiting on the apps' own notifications is switched off or unavailable."""
+def watches() -> object | None:
+    """The process's one set of app watches (runtime/screencache.py), made on first use."""
     if not _WATCHES:
         made = None
         if _waits().get("events", True):
