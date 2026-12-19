@@ -1,5 +1,4 @@
 import threading
-import time
 
 from runtime.pointer import PointerRecorder, PointerSample, PointerTrail
 
@@ -8,8 +7,10 @@ class Hand:
     def __init__(self, position=(10.0, 20.0)):
         self.where = position
         self.read = threading.Event()
+        self.calls = 0
 
     def position(self):
+        self.calls += 1
         self.read.set()
         return self.where
 
@@ -51,20 +52,23 @@ def test_a_pointer_that_cannot_be_read_adds_nothing():
 
 def test_the_recorder_reads_the_pointer_only_between_start_and_stop_and_keeps_nothing_after():
     hand = Hand()
-    recorder = PointerRecorder(hand, interval_in_seconds=0.001)
+    recorder = PointerRecorder(hand, interval_in_seconds=60.0)
 
     recorder.start()
-    assert hand.read.wait(2.0)
+    reader = recorder._thread
+    assert hand.read.wait()
     recorder.stop()
-    hand.read.clear()
 
+    assert hand.calls == 1
+    assert not reader.is_alive()
     assert len(recorder.trail) == 0
-    assert not hand.read.wait(0.05)
 
 
 def test_starting_twice_keeps_one_reader_and_stopping_without_a_start_is_harmless():
-    recorder = PointerRecorder(Hand(), interval_in_seconds=0.001)
+    hand = Hand()
+    recorder = PointerRecorder(hand, interval_in_seconds=60.0)
     recorder.stop()
+    assert hand.calls == 0
 
     recorder.start()
     first = recorder._thread
@@ -72,15 +76,17 @@ def test_starting_twice_keeps_one_reader_and_stopping_without_a_start_is_harmles
 
     assert recorder._thread is first
     recorder.stop()
+    assert not first.is_alive()
 
 
-def test_waiting_for_a_moment_already_read_returns_at_once():
+def test_waiting_for_a_moment_already_read_returns_at_once(monkeypatch):
+    slept = []
+    monkeypatch.setattr("runtime.pointer.time.sleep", slept.append)
     recorder = PointerRecorder(Hand(), clock=lambda: 5.0)
-    started = time.perf_counter()
 
     recorder.wait_until(4.0)
 
-    assert time.perf_counter() - started < 0.05
+    assert slept == []
 
 
 class RestedHand(Hand):
@@ -95,7 +101,7 @@ class RestedHand(Hand):
 def started(hand) -> PointerRecorder:
     recorder = PointerRecorder(hand, clock=lambda: 1.0, interval_in_seconds=60.0)
     recorder.start()
-    hand.read.wait(1.0)
+    assert hand.read.wait()
     return recorder
 
 
