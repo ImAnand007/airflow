@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 import threading
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
@@ -10,10 +11,14 @@ import yaml
 from runtime import lang as L
 
 WORD_MARK = "\u2581"
+_FOLDED_ASCII = re.compile(r"[a-z0-9 ]*")
 
 
 def surface(text: str) -> str:
     """A folded spelling with the word mark as a space, keeping only letters, digits and spaces."""
+    if text.isascii() and _FOLDED_ASCII.fullmatch(text):
+        return text
+
     folded = L.fold(text).replace(WORD_MARK, " ")
     return "".join(character for character in folded if character.isalnum() or character == " ")
 
@@ -42,7 +47,10 @@ class HotWords:
 
     def advance(self, state, text: str, starts_word: bool) -> frozenset[int]:
         """The prefixes still matched after this token, opening a new word when the token does."""
-        folded = surface(text)
+        return self.advance_folded(state, surface(text), starts_word)
+
+    def advance_folded(self, state: frozenset[int], folded: str, starts_word: bool) -> frozenset[int]:
+        """The prefixes still matched after a token whose spelling is already folded."""
         matched = set()
         for node in state:
             end = self._walk(node, folded)
@@ -110,6 +118,9 @@ class HotList:
         self.surfaces = surfaces
         self.bonus = bonus
         self.tokens = hot.interesting(surfaces)
+        self._prepared = [
+            (token, surface(surfaces[token][0]), surfaces[token][1]) for token in self.tokens
+        ]
         self._values: dict[frozenset[int], list[float]] = {}
         self._screen_bias: dict[tuple[frozenset[int], frozenset[int]], object] = {}
 
@@ -117,8 +128,16 @@ class HotList:
         """The bonus of every token in `state`, computed once per state."""
         values = self._values.get(state)
         if values is None:
-            values = bonus_vector(self.hot, self.surfaces, state, self.bonus, self.tokens)
+            values = self._bonus_vector(state)
             self._values[state] = values
+
+        return values
+
+    def _bonus_vector(self, state: frozenset[int]) -> list[float]:
+        values = [0.0] * (len(self.surfaces) + 1)
+        for token, text, starts_word in self._prepared:
+            if self.hot.advance_folded(state, text, starts_word):
+                values[token] = self.bonus
 
         return values
 
@@ -138,6 +157,7 @@ class BiasedJoint:
         self.joint = joint
         self.bonus = float(bonus)
         self.surfaces = token_surfaces(vocabulary)
+        self._folded_surfaces: list[tuple[str, bool] | None] = [None] * len(self.surfaces)
         self.static = HotList(hot, self.surfaces, self.bonus)
         self.screen: HotList | None = None
         self.state: frozenset[int] = frozenset()
@@ -175,10 +195,20 @@ class BiasedJoint:
     def _advance(self, token: int) -> None:
         if token >= len(self.surfaces):
             return
-        text, starts_word = self.surfaces[token]
-        self.state = self.static.hot.advance(self.state, text, starts_word)
+
+        text, starts_word = self._folded_surface(token)
+        self.state = self.static.hot.advance_folded(self.state, text, starts_word)
         if self.screen is not None:
-            self.screen_state = self.screen.hot.advance(self.screen_state, text, starts_word)
+            self.screen_state = self.screen.hot.advance_folded(self.screen_state, text, starts_word)
+
+    def _folded_surface(self, token: int) -> tuple[str, bool]:
+        folded = self._folded_surfaces[token]
+        if folded is None:
+            text, starts_word = self.surfaces[token]
+            folded = (surface(text), starts_word)
+            self._folded_surfaces[token] = folded
+
+        return folded
 
     def _bias_for(self, output):
         if self.screen is None:
