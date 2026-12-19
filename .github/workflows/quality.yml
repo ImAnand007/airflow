@@ -59,6 +59,8 @@ jobs:
           key: actionlint-${{ runner.os }}-${{ runner.arch }}-${{ env.ACTIONLINT_VERSION }}
       - name: Check links
         run: python3 tools/checks/links.py
+      - name: Check source sizes
+        run: python3 tools/checks/sizes.py
       - name: Check whitespace in pull requests
         if: github.event_name == 'pull_request'
         run: git diff --check HEAD^1 HEAD

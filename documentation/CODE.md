@@ -19,7 +19,11 @@ names, logic separated from data and I/O, no cleverness.
 - **One concept per module.** A module is named after what it does (`safety.py`, `preflight.py`,
   `heal.py`). If a file grows, split it into a feature folder with small modules.
 - **Target 150 lines, hard cap 300** for new or heavily edited modules. Long modules only stay
-  while they are being split in a dedicated refactor.
+  while they are being split in a dedicated refactor. The committed Python source ratchet
+  (`python3 tools/checks/sizes.py`) enforces the cap on new files, including tests, tools and
+  benchmarks, and blocks growth above the baseline in `tools/checks/sizes.json`; `vendor/` is
+  excluded. The baseline lists only currently oversized files. Reduce it with
+  `python3 tools/checks/sizes.py --print-baseline`, which never adds or raises a cap.
 - **Organize by feature, then by role.** Inside a feature folder:
   - `schema.py`: models, protocols and type aliases; validation only, no I/O.
   - `enums.py`: enums, kept out of `schema.py`.
