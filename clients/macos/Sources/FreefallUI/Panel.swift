@@ -280,9 +280,12 @@ package struct Panel: View {
 extension Strings {
     func activationDetail(_ settings: FreefallProtocol.Settings) -> String {
         let destination = "\(text(.settings)) > \(copy(.general))"
-        let action = settings.activation == .hold
-            ? text(.holdHint(name(settings.holdKey)))
-            : (spanish ? "Escucha continua" : "Listening continuously")
+        let action: String =
+            switch settings.activation {
+            case .hold: text(.holdHint(name(settings.holdKey)))
+            case .wake: copy(.wakePhraseHint)
+            case .always: copy(.alwaysListeningHint)
+            }
         return "\(action) · \(destination)"
     }
 }

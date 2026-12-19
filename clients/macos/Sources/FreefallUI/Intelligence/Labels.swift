@@ -65,8 +65,8 @@ enum IntelligenceLabel {
         case .session: ("Your subscriptions", "Tus suscripciones")
         case .credits: ("API usage can incur charges. Your key stays in Mac Keychain.",
                         "La API puede generar cargos. Tu clave queda en el llavero de la Mac.")
-        case .consent: ("Freefall may send your request and window text. Controls mode reads no page text and sends no images. With Look on in content mode, only API and gateway planners that accept images can receive an unredacted image; subscriptions stay text-only. Audio and private apps stay on this Mac.",
-                        "Freefall puede enviar tu pedido y el texto de la ventana. El modo controles no lee texto de página ni envía imágenes. Con Mirar activado en modo contenido, solo los planificadores de API y gateway que aceptan imágenes pueden recibir una imagen sin ocultar datos; las suscripciones siguen siendo solo texto. El audio y las apps privadas quedan en tu Mac.")
+        case .consent: ("Freefall may send your request and window text. Controls mode reads no page text and sends no images. With Look on in content mode, only API and gateway planners that accept images can receive an unredacted image; subscriptions stay text-only. Audio and private app content stay on this Mac.",
+                        "Freefall puede enviar tu pedido y el texto de la ventana. El modo controles no lee texto de página ni envía imágenes. Con Mirar activado en modo contenido, solo los planificadores de API y gateway que aceptan imágenes pueden recibir una imagen sin ocultar datos; las suscripciones siguen siendo solo texto. El audio y el contenido de las apps privadas quedan en esta Mac.")
         case .advanced: ("Advanced options", "Opciones avanzadas")
         case .backup: ("Backup account", "Cuenta de respaldo")
         case .backupNote: ("If the primary hits a usage limit before replying, send the same request to this account. Charges may apply.",

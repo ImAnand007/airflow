@@ -13,7 +13,7 @@ strings:
     status_download: "Downloading the models: {percent}% ({done} of {total} MB)"
     # While Freefall is up and waiting: how to talk to it, one line per activation mode.
     status_hold: "Hold {key} and speak"
-    status_wake: Say «che» and what you need
+    status_wake: Say «Hey Freefall» and what you need
     # While Accessibility is missing, the status line and the labels of the grant lines.
     status_permissions: Needs permissions
     permissions:
@@ -35,7 +35,7 @@ strings:
     # How Freefall is woken; the codes are the values of `runtime.activation.MODES`.
     activation:
       hold: Hold a key to talk
-      wake: Wake word
+      wake: Wake phrase
       always: Always listening
     engines:
       auto: Automatic (uses the cloud when a request needs it)
@@ -49,7 +49,7 @@ strings:
     status_acting: Actuando
     status_download: "Bajando los modelos: {percent} % ({done} de {total} MB)"
     status_hold: "Mantené {key} y hablá"
-    status_wake: Decí «che» y lo que necesitás
+    status_wake: Decí «Hola Freefall» y lo que necesitás
     status_permissions: Faltan permisos
     permissions:
       accessibility: Accesibilidad
@@ -68,7 +68,7 @@ strings:
       es: Español
     activation:
       hold: Mantener una tecla para hablar
-      wake: Palabra de activación
+      wake: Frase de activación
       always: Escucha continua
     engines:
       auto: Automático (usa la nube cuando el pedido lo necesita)

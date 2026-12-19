@@ -61,7 +61,8 @@ enum Copy: Hashable {
     case hold, release, again, holdSay, repeatSite, twice, always, hint, hello, heard, say, wiki, opened
     case blank, encyclopedia, recipient, send, question, emailButton, sent, refused, sorting, count, stopped, lives
     case paused, downloading, last, repeatOrder, stopHint, tour, closeHint, general, planner, privacy, profile, models, usage, about
-    case generalHint, plannerHint, privacyHint, profileHint, modelsHint, change, holdHint, claude, chatGPT, key, local
+    case generalHint, plannerHint, privacyHint, profileHint, modelsHint, change, holdHint
+    case wakePhraseHint, alwaysListeningHint, claude, chatGPT, key, local
     case accountHint, keyHint, localHint, cloudHint, banks, government, mail, messages, passwords, terminal
     case name, email, username, phone, current, updates, version, aboutHint, fileError, finished, download
     case launchAtLogin, background, showTargets, look, backgroundHint, showTargetsHint, lookHint
@@ -78,7 +79,8 @@ enum Copy: Hashable {
          .blank, .encyclopedia, .recipient, .send, .question, .emailButton, .sent, .refused, .sorting, .count,
          .stopped, .lives, .paused, .downloading, .last, .repeatOrder, .stopHint, .tour, .closeHint, .general,
          .planner, .privacy, .profile, .models, .usage, .about, .generalHint, .plannerHint, .privacyHint, .profileHint,
-         .modelsHint, .change, .holdHint, .claude, .chatGPT, .key, .local, .accountHint, .keyHint, .localHint,
+         .modelsHint, .change, .holdHint, .wakePhraseHint, .alwaysListeningHint, .claude, .chatGPT, .key, .local,
+         .accountHint, .keyHint, .localHint,
          .cloudHint, .banks, .government, .mail, .messages, .passwords, .terminal, .name, .email, .username,
          .phone, .current, .updates, .version, .aboutHint, .fileError, .finished, .download,
          .launchAtLogin, .background, .showTargets, .look, .backgroundHint, .showTargetsHint, .lookHint,
@@ -100,8 +102,8 @@ enum Copy: Hashable {
         case .title2: ("I act while you speak", "Actúo mientras hablás")
         case .title3: ("I ask before important actions", "Antes de lo importante, pregunto")
         case .title4: ("Escape twice stops everything", "Escape dos veces frena todo")
-        case .intro0: ("I hear you through the microphone, detect the keyboard shortcut and use Accessibility to touch controls.",
-                       "Te escucho por el micrófono, detecto el atajo de teclado y uso Accesibilidad para tocar controles.")
+        case .intro0: ("I hear you through the microphone, watch the keyboard shortcuts and use Accessibility to touch controls.",
+                       "Te escucho por el micrófono, detecto los atajos de teclado y uso Accesibilidad para tocar controles.")
         case .intro1: ("Hold the right Option key, say what you want and let go. Try it here: hold the key on the left.",
                        "Apretá la tecla Option de la derecha, decí lo que querés y soltá. Probalo acá: mantené apretada la tecla de la izquierda.")
         case .intro2: ("I open, search, type and click for you. Hold the key and say “open Wikipedia”: watch the window.",
@@ -113,7 +115,7 @@ enum Copy: Hashable {
         case .intro5: ("Try holding right Option. For complex tasks, connect an account or keep everything on this Mac.",
                        "Mantené Option derecha y pedime algo. Para tareas complejas, conectá una cuenta o seguí solo en esta Mac.")
         case .skip: ("Skip", "Saltear")
-        case .microphone: ("Only while you hold the key.", "Solo mientras tenés la tecla apretada.")
+        case .microphone: ("To hear your voice commands.", "Para escuchar tus órdenes de voz.")
         case .access: ("To read your window and click for you.", "Para leer tu ventana y apretar por vos.")
         case .openSettings: ("Open Settings", "Abrir Ajustes")
         case .microphoneSettingsHint:
@@ -164,19 +166,23 @@ enum Copy: Hashable {
         case .about: ("About", "Acerca de")
         case .generalHint: ("How you talk to me and how I reply.", "Cómo me hablás y cómo te respondo.")
         case .plannerHint: ("Freefall works on this Mac first. Choose an account for complex requests.", "Freefall intenta resolver tus pedidos en esta Mac. Elegí una cuenta para tareas complejas.")
-        case .privacyHint: ("This never leaves your Mac, whatever planner you choose.", "Esto nunca sale de tu Mac, elijas el planificador que elijas.")
+        case .privacyHint:
+            ("Private apps, sites and request history stay on this Mac, whatever planner you choose.",
+             "Las apps y los sitios privados, y el historial de órdenes, quedan en esta Mac, elijas el planificador que elijas.")
         case .profileHint: ("I fill in forms on this Mac using placeholders like {me.email}. Once entered, your details may be visible in the window.", "Completo formularios en esta Mac con marcadores como {me.email}. Una vez ingresados, tus datos pueden quedar visibles en la ventana.")
         case .modelsHint: ("Installed models are reused. Only missing or updated files are installed.",
                           "Los modelos instalados se reutilizan. Solo se instala lo que falta o cambió.")
         case .change: ("Change", "Cambiar")
         case .holdHint: ("Hold it while you speak.", "Mantenela apretada mientras hablás.")
+        case .wakePhraseHint: ("Say “Hey Freefall”", "Decí «Hola Freefall»")
+        case .alwaysListeningHint: ("Listening continuously", "Escucha continua")
         case .claude: ("Your Claude account", "Tu cuenta de Claude")
         case .chatGPT: ("Your ChatGPT account", "Tu cuenta de ChatGPT")
         case .key: ("An API key", "Una clave")
         case .local: ("Only on this Mac", "Solo en esta Mac")
         case .accountHint: ("Uses your plan or available credits.", "Usa tu plan o tus créditos disponibles.")
-        case .keyHint: ("Fastest. Stored in Keychain.", "La más rápida. Queda en el llavero.")
-        case .localHint: ("Nothing leaves. No long tasks.", "Nada sale. Sin tareas largas.")
+        case .keyHint: ("OpenRouter API key. Stored in Keychain.", "Clave de API de OpenRouter. Queda en el llavero.")
+        case .localHint: ("Plans on this Mac. No long tasks.", "Planifica en esta Mac. Sin tareas largas.")
         case .cloudHint:
             ("If you enable cloud planning, the planner can see ordinary window text, including rows and field values. Controls mode reads no page text and sends no images. With Look on in content mode, API and gateway planners that accept images can also receive an unredacted image of the window or work area; subscriptions stay text-only.",
              "Si activás el planificador en la nube, puede ver el texto común de la ventana, incluidas las filas y los valores de los campos. El modo controles no lee texto de página ni envía imágenes. Con Mirar activado en modo contenido, los planificadores de API y gateway que aceptan imágenes también pueden recibir una imagen de la ventana o del área de trabajo sin ocultar nada; las suscripciones siguen siendo solo texto.")
@@ -193,7 +199,9 @@ enum Copy: Hashable {
         case .current: ("Up to date", "Al día")
         case .updates: ("Check for updates", "Buscar actualizaciones")
         case .version: ("Version %@ · open source", "Versión %@ · código abierto")
-        case .aboutHint: ("Control your Mac with your voice. Local first: what I hear stays here.", "Manejá tu Mac con la voz. Local primero: lo que escucho se queda acá.")
+        case .aboutHint:
+            ("Control your Mac with your voice. Local first: audio stays on this Mac.",
+             "Manejá tu Mac con la voz. Local primero: el audio se queda en esta Mac.")
         case .fileError: ("Could not read or save your details.", "No pude leer o guardar tus datos.")
         case .finished: ("Done in", "Hecho en")
         case .download: ("Download", "Bajar")
@@ -214,8 +222,8 @@ enum Copy: Hashable {
         case .add: ("Add", "Agregar")
         case .remove: ("Remove", "Quitar")
         case .privateHint:
-            ("A bundle id or a host name. These never reach the cloud.",
-             "Un bundle id o un nombre de host. Nunca van a la nube.")
+            ("A bundle id or a host name. Their content stays on this Mac.",
+             "Un bundle id o un nombre de host. Su contenido se queda en esta Mac.")
         case .privatePlaceholder: ("com.example.app or example.com", "com.example.app o example.com")
         case .history: ("Request history", "Historial de órdenes")
         case .historyHint:

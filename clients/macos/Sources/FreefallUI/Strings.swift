@@ -79,8 +79,8 @@ public struct Strings: Sendable {
             case .allow: ("Allow", "Permitir")
             case .planner: ("Intelligence", "Inteligencia")
             case .privacy:
-                ("For complex requests, Freefall can send text to a planner. Choose None to stay on this Mac.",
-                 "Para pedidos complejos, Freefall puede enviar texto a un planificador. Elegí Ninguna para usar solo esta Mac.")
+                ("For complex requests, Freefall can send text to a planner. Turn on Only on this Mac to keep planning here.",
+                 "Para pedidos complejos, Freefall puede enviar texto a un planificador. Activá Solo en esta Mac para planificar acá.")
             case .talk: ("Talk to Freefall", "Hablá con Freefall")
             case .option: ("Hold the right Option (⌥) key and speak.", "Mantené apretada la tecla Opción (⌥) derecha y hablá.")
             case .examples:
@@ -105,7 +105,8 @@ public struct Strings: Sendable {
             case .accessibility: ("Accessibility", "Accesibilidad")
             case .inputMonitoring: ("Input Monitoring", "Monitorización de entrada")
             case .inputMonitoringPurpose:
-                ("To watch the stop and hold keys.", "Para detectar las teclas de frenar y mantener.")
+                ("To watch the stop shortcut and the hold key when you hold to talk.",
+                 "Para detectar el atajo de frenar y la tecla para hablar cuando mantenés para hablar.")
             case .microphone: ("Microphone", "Micrófono")
             case .recording: ("Screen Recording", "Grabación de pantalla")
             case .refresh: ("Check permissions", "Revisar permisos")

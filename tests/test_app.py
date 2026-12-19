@@ -465,12 +465,12 @@ def test_the_activation_choices_are_in_both_languages_with_the_current_one_check
 
     en = activation_items(english)
     assert [item["action"] for item in en] == [f"set_activation:{mode}" for mode in ACTIVATION_MODES]
-    assert [item["title"] for item in en] == ["Hold a key to talk", "Wake word", "Always listening"]
+    assert [item["title"] for item in en] == ["Hold a key to talk", "Wake phrase", "Always listening"]
     assert [item["checked"] for item in en] == [mode == "wake" for mode in ACTIVATION_MODES]
 
     es = activation_items(spanish)
     assert [item["title"] for item in es] == ["Mantener una tecla para hablar",
-                                              "Palabra de activación", "Escucha continua"]
+                                              "Frase de activación", "Escucha continua"]
 
 
 def test_the_key_lines_are_only_in_hold_mode_and_use_the_language_label():
@@ -503,7 +503,7 @@ def test_the_status_line_says_how_to_talk():
 
     wake, _ = made(preferred_language="en", settings_store=FakeStore(mode="wake"))
     wake.start()
-    assert wake.menu_model()[0]["title"] == "Say «che» and what you need"
+    assert wake.menu_model()[0]["title"] == "Say «Hey Freefall» and what you need"
 
     always, _ = made(preferred_language="en", settings_store=FakeStore(mode="always"))
     always.start()
@@ -515,7 +515,7 @@ def test_the_status_line_says_how_to_talk():
 
     spanish_wake, _ = made(preferred_language="es", settings_store=FakeStore(mode="wake"))
     spanish_wake.start()
-    assert spanish_wake.menu_model()[0]["title"] == "Decí «che» y lo que necesitás"
+    assert spanish_wake.menu_model()[0]["title"] == "Decí «Hola Freefall» y lo que necesitás"
 
 
 def test_the_status_line_is_a_hint_between_commands_but_not_while_busy():

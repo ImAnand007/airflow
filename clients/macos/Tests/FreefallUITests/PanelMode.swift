@@ -24,9 +24,18 @@ func panelShowsTheHoldKeyOnlyWhileActivationIsHold(_ activation: Activation, _ h
     }
 }
 
-@Test(arguments: [Activation.wake, Activation.always])
-func panelDescribesContinuousListeningInsteadOfShowingAHoldKey(_ activation: Activation) throws {
-    let settings = try panelSettings(activation, holdKey: .option)
+@Test func panelWakeDetailShowsTheWakePhraseInsteadOfAHoldKey() throws {
+    let settings = try panelSettings(.wake, holdKey: .option)
+
+    let english = Strings(language: "en").activationDetail(settings)
+    let spanish = Strings(language: "es-AR").activationDetail(settings)
+
+    #expect(english == "Say “Hey Freefall” · Settings > General")
+    #expect(spanish == "Decí «Hola Freefall» · Ajustes > General")
+}
+
+@Test func panelAlwaysDetailDescribesContinuousListeningInsteadOfShowingAHoldKey() throws {
+    let settings = try panelSettings(.always, holdKey: .option)
 
     let english = Strings(language: "en").activationDetail(settings)
     let spanish = Strings(language: "es-AR").activationDetail(settings)
