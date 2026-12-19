@@ -28,7 +28,7 @@ import time
 from typing import TYPE_CHECKING
 
 from . import environment
-from .model_loading import _load_in_parallel, _load_models_together
+from .model_loading import _load_models_together
 
 if TYPE_CHECKING:
     from desktop.overlay.client import Overlay
