@@ -81,6 +81,84 @@ import Testing
         }
     }
 
+    @Test func newGeminiModelsKeepExpectedAccountOrder() {
+        let addedDirect = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
+        let addedGateway = addedDirect.map { "google/" + $0 }
+        let expectedGateway = ["google/gemini-3.1-flash-lite"] + addedGateway + ["google/gemini-3.5-flash"]
+
+        #expect(Account.gemini.models == ["gemini-3.1-flash-lite"] + addedDirect + ["gemini-3.5-flash"])
+        #expect(Account.vercel.models == expectedGateway)
+        #expect(Array(Account.key.models.prefix(5)) == [
+            "deepseek/deepseek-v4.1-flash-1214:nitro", "deepseek/deepseek-v4.1-flash-1214",
+            "google/gemini-3.5-flash", "google/gemini-3.5-flash-lite", "google/gemini-3.8-flash",
+        ])
+    }
+
+    @Test func newGeminiModelsRoundTripForEveryAccountAndRoutingRole() throws {
+        let directModels = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
+        for model in directModels {
+            let policy = try decode(changes: ["primary": "gemini", "model": model])
+            let saved = try JSONEncoder().encode(policy)
+
+            #expect(try JSONDecoder().decode(IntelligencePolicy.self, from: saved) == policy)
+        }
+
+        let gatewayModels = directModels.map { "google/" + $0 }
+        for model in gatewayModels {
+            let policy = try decode(changes: ["primary": "vercel", "model": model])
+            let saved = try JSONEncoder().encode(policy)
+
+            #expect(try JSONDecoder().decode(IntelligencePolicy.self, from: saved) == policy)
+        }
+
+        for model in gatewayModels {
+            let policy = try decode(changes: [
+                "primary": "key", "model": model, "complex_model": model,
+                "visual_model": model, "recovery_model": model,
+            ])
+            let saved = try JSONEncoder().encode(policy)
+
+            #expect(policy.model == model)
+            #expect(policy.complexModel == model)
+            #expect(policy.visualModel == model)
+            #expect(policy.recoveryModel == model)
+            #expect(try JSONDecoder().decode(IntelligencePolicy.self, from: saved) == policy)
+        }
+    }
+
+    @Test func newGeminiModelsRejectWrongPrefixesAndLiveIdentifiers() throws {
+        let directModels = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
+        let prefixedModels = directModels.map { "google/" + $0 }
+        let liveModels = ["gemini-3.5-flash-live", "gemini-3.8-flash-live", "gemini-3.5-flash-lite-live",
+                          "gemini-live-2.5-flash", "google/gemini-3.5-flash-live", "google/gemini-3.8-flash-live",
+                          "google/gemini-3.5-flash-lite-live", "google/gemini-live-2.5-flash"]
+        for model in prefixedModels + liveModels {
+            #expect(throws: PolicyValidationError.invalidModel) {
+                _ = try decode(changes: ["primary": "gemini", "model": model])
+            }
+        }
+
+        let rejectedGateway = directModels + liveModels
+        for primary in ["key", "vercel"] {
+            for model in rejectedGateway {
+                #expect(throws: PolicyValidationError.invalidModel) {
+                    _ = try decode(changes: ["primary": primary, "model": model])
+                }
+            }
+        }
+
+        for model in rejectedGateway {
+            #expect(throws: PolicyValidationError.invalidVisualModel) {
+                _ = try decode(changes: ["primary": "key", "visual_model": model])
+            }
+            for field in ["complex_model", "recovery_model"] {
+                #expect(throws: PolicyValidationError.invalidRoutingModel) {
+                    _ = try decode(changes: ["primary": "key", field: model])
+                }
+            }
+        }
+    }
+
     @Test func profileLimitAndAlertThresholdMatchOfferedChoices() throws {
         for profile in ["balanced", "fast", "precise"] {
             try #expect(decode(changes: ["profile": profile]).profile == profile)

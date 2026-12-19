@@ -34,7 +34,7 @@ def test_disabled_metrics_or_explicit_model_never_trigger_adaptive_routing(tmp_p
 
 def test_a_faster_but_costlier_model_does_not_win_automatically(tmp_path: Path) -> None:
     store = Store(tmp_path / "usage.sqlite3")
-    first, second = MODELS["gemini"]
+    first, second = MODELS["gemini"][0], MODELS["gemini"][-1]
     for _ in range(6):
         store.record(Event("model", "gemini", first, first_ms=200, cost_usd=0.01))
         store.record(Event("model", "gemini", second, first_ms=50, cost_usd=0.03))

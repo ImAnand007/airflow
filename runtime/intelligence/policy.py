@@ -7,17 +7,22 @@ from pathlib import Path
 API_ACCOUNTS = ("key", "gemini", "vercel")
 ACCOUNTS = (*API_ACCOUNTS, "claude", "chatgpt")
 FLASH = "gemini-3.5-flash"
+GEMINI_3_5_FLASH_LITE = "gemini-3.5-flash-lite"
+GEMINI_3_8_FLASH = "gemini-3.8-flash"
 LITE = "gemini-3.1-flash-lite"
 DEEPSEEK = "deepseek/deepseek-v4.1-flash-1214"
 VISUAL_MODELS = (
-    DEEPSEEK + ":nitro", DEEPSEEK, "google/" + FLASH, "openai/gpt-6.1-terra", "anthropic/claude-sonnet-5",
+    DEEPSEEK + ":nitro", DEEPSEEK, "google/" + FLASH, "google/" + GEMINI_3_5_FLASH_LITE,
+    "google/" + GEMINI_3_8_FLASH, "openai/gpt-6.1-terra", "anthropic/claude-sonnet-5",
 )
 ROUTING_MODELS = (*VISUAL_MODELS, "deepseek/deepseek-v4-pro")
 _REQUIRED = {"primary", "fallback", "profile", "model", "limit_cents", "alert_percent"}
 MODELS = {
     "key": ROUTING_MODELS,
-    "vercel": ("google/" + LITE, "google/" + FLASH),
-    "gemini": (LITE, FLASH),
+    "vercel": (
+        "google/" + LITE, "google/" + GEMINI_3_5_FLASH_LITE, "google/" + GEMINI_3_8_FLASH, "google/" + FLASH,
+    ),
+    "gemini": (LITE, GEMINI_3_5_FLASH_LITE, GEMINI_3_8_FLASH, FLASH),
 }
 PROFILES = ("balanced", "fast", "precise")
 
