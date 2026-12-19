@@ -188,7 +188,7 @@ class MLXSelector:
             if token in self.eos:
                 return
             yield token, math.exp(float(log_prob.item()))
-            logits = step(self.mx.array([[token]]))
+            logits = step(next_token[:, None])
 
     def decide(self, lang: str, transcript: str, snap: Snapshot | None, history: list[str]) -> tuple[str, Call]:
         """The model's reply as text, and what it cost. Holds the model for the whole decision."""
