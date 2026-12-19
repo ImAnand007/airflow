@@ -1,0 +1,209 @@
+# Synthetic vision checks
+
+`benchmark.macos_vision`, `benchmark.label_matrix`, `benchmark.label_scale`,
+`benchmark.text_height`, `benchmark.point_ocr`, `benchmark.pointer_pixels`,
+`benchmark.frame_diff` and `benchmark.overlap` are optional offline checks that build
+deterministic images in memory. None captures the screen, shows a window, launches an app,
+records audio, downloads a model, uses the network or performs an action, and none is part of
+pytest. From the repository root run
+`.venv/bin/python -m benchmark.<name>`. The first six need macOS Vision, AppKit or Core Graphics;
+`frame_diff` and `overlap` use Pillow and the runtime picture renderer. Compare runs only on the
+same machine, OS, libraries, flags and run count, record flags and date, and do not quote synthetic
+results as universal accuracy or latency.
+
+## What the runtime uses now
+
+- **Window text (`runtime/vision.py`).** For a window with fewer than six named controls (outside
+  a dry run or isolated sheet or menu scope), when asked to look, and when no planner picture
+  replaces the read, the runtime reads the front window with
+  `runtime.host.recognition.read_text`. The default `ui` level runs `fast` first, then `accurate`
+  only when `fast` finds no usable label. It requests `es-ES` and `en-US`, confidence at least 0.4,
+  at most 8 words per line and language correction off. Read text becomes `seen` elements up to
+  120; tree text and repeated reads at the same place are left out.
+- **Cloud picture authorization (`runtime/picturescreen.py: is_safe_text`).** Before a captured
+  window picture is authorized for a cloud planner, the runtime reads the same immutable capture
+  with `accurate` first. It rejects the picture when that pass fails, finds no readable label or
+  finds sensitive text. Only then it reads with `fast` and rejects when that pass fails, is
+  malformed or finds sensitive text; empty `fast` labels do not by themselves reject. Both passes
+  must pass, so this is an accurate-then-fast rejection check, not the local fast-first fallback,
+  and recognition errors fail closed.
+- **Point clicks and drags (`runtime/pointwords.py`).** Before judging a point action, the runtime
+  crops at most 240 by 84 points around the point and reads it with `accurate` directly, keeping
+  each text whose box is within 14 points of the point, else using the accessibility name.
+  `runtime/surfacewords.py` reads a page's drawing surface with `accurate` directly.
+- **Previously authorized images (`runtime/host/recognition.py: recognize_lines`).** Whole lines
+  with `accurate` only, `max_words_per_line=1`, no fallback pass.
+
+Pixel-read words are untrusted. `seen` elements are omitted from what a cloud planner receives
+(`runtime/axtree.py: serialize(private=True)`). `runtime/pointrules.py` judges a point click or
+drag from the local read above or the accessibility name; unreadable or unnamed points are refused
+or ask first (a page's own drawing surface keeps its rule), a drag is judged at its destination
+and a point is read again after a yes. `runtime/safety.py` still decides confirmation, never a
+model; picture rules for looking at the screen are unchanged.
+
+## `benchmark.macos_vision`
+
+Draws a 1512 by 982 point Retina window (3024 by 1964 pixels at 2x) with eight English and
+Spanish labels in SF Pro. After one warm-up it runs `--runs` measured repetitions (default 10) in
+two paths: sequential prepares the picture with `runtime.look._picture` (crop, resize, rulers,
+grid, JPEG quality 70) then OCRs; parallel prepares it via `runtime.pipeline.overlap` while OCR
+runs on the calling thread. Vision reads the source at `es-ES` and `en-US`, confidence at least
+0.4, at most 8 words per line, language correction off, at the selected level. Flags: `--runs N`
+(at least 1), `--level fast|accurate` (default `accurate`), `--font-size POINTS` (11 to 40,
+default 17), `--dark` (light by default), `--json`; otherwise short text lines. JSON:
+`warm_up_runs`, `measured_runs`, `level`, `font_size_in_points`, `contrast`, `scale`,
+`image_width`, `image_height`, `picture_width`, `picture_height`, `languages`, `expected_labels`,
+`recognized_labels`, `parallel_recognized_labels`, `recognized_labels_equal`, `missing_labels`,
+`expected_label_count`, `matched_label_count`, `label_accuracy`, `sequential_p50_ms`,
+`sequential_p95_ms`, `parallel_p50_ms`, `parallel_p95_ms`, `ocr_p50_ms`, `ocr_p95_ms`,
+`picture_preparation_p50_ms`, `picture_preparation_p95_ms`, `sequential_digest`,
+`parallel_digest`, `digests_equal`. `label_accuracy` compares exact labels (outer spaces stripped,
+case and accents preserved) from the last sequential run; equality checks labels and picture
+digest. OCR reads the source, not the prepared JPEG; timings exclude capture, permissions, privacy
+checks, planning and actions. One font size, contrast and eight labels per run; Vision loads on
+first use, so compare repeated runs on the same setup.
+
+## `benchmark.label_matrix`
+
+Draws 1460 by 1040 points at 2x (2920 by 2080 pixels) with 48 unique labels in 12 rows of four:
+font sizes 12 to 17 points twice, once at normal light contrast and once at mild contrast. Labels
+include English and Spanish, accents, mixed case, short words, multi-word phrases and brand
+names. One warm-up per mode precedes `--runs` measured reads (default 5) in `accurate` and `fast`
+on the same image, using `es-ES` and `en-US`, confidence at least 0.4, at most 8 words per line
+and language correction off. `--runs N` must be at least 1; `--json` is accepted and ignored
+because it always prints one JSON object.
+JSON: `measured_runs`, `warm_up_runs`, `label_count`, `scale`, `image_width`, `image_height`,
+`languages`, `modes`; `modes.accurate` and `modes.fast` each report `exact_recall`,
+`folded_recall`, `unexpected_tokens`, `median_ms` and `p95_ms`. Recall compares whole entries
+after collapsing whitespace: `exact_recall` requires exact case, accents, punctuation and
+spelling; `folded_recall` matches after `runtime.lang.fold`, which case-folds and removes
+combining accents (`Si` matches `Sí`; `Gardar` does not match `Guardar`). `unexpected_tokens` is
+the count of distinct folded word tokens read anywhere that are absent from every expected label
+token, repeats once; `read_text` also emits individual words of short multi-word lines, which
+count as tokens but do not by themselves satisfy the entry. Exact recall can fall while folded
+recall stays high when Vision drops accents or changes case; unexpected tokens are not a
+per-label false-positive rate. The matrix is one fixed synthetic layout with light or mild
+contrast only, no dark palette; it does not cover real windows, occlusion, scaling, animation,
+cursor overlap, icons without text, wrapping, privacy filtering, capture cost or JPEG artifacts.
+
+## `benchmark.label_scale`
+
+Uses the same 48-label matrix as `label_matrix` (1460 by 1040 points at 2x, 2920 by 2080 pixels)
+and measures `fast` OCR on copies scaled with high-interpolation Core Graphics into an 8-bit RGBA
+bitmap at factors 2.0, 1.5 and 1.0: 2920 by 2080, 2190 by 1560 and 1460 by 1040 pixels. For each
+scale it runs `label_matrix.WARM_UP_RUNS` warm-ups (1) and `--runs` measured iterations (default
+5, at least 1); `--json` is accepted and ignored because it always prints compact JSON. Each
+measured iteration times scaling, then `runtime.host.recognition.read_text` at `fast` with
+`es-ES` and `en-US`, confidence at least 0.4, at most 8 words per line and language correction
+off, and reports the per-run scaling plus OCR sum as total. Scoring uses the same rules as
+`label_matrix`. JSON: `measured_runs`, `warm_up_runs`, `label_count`, `source_width`,
+`source_height`, `level`, `scales`; `scales` has keys `2x`, `1.5x` and `1x`, each with
+`width_pixels`, `height_pixels`, `exact_recall`, `folded_recall`, `unexpected_tokens`,
+`scaling_p50_ms`, `scaling_p95_ms`, `ocr_p50_ms`, `ocr_p95_ms`, `total_p50_ms` and
+`total_p95_ms`. Scaling and OCR are timed separately and total is the per-run sum; it excludes
+capture, JPEG encoding, planning and actions. It covers only the fixed matrix at three scales with
+`fast` OCR, not real windows or `accurate` OCR.
+
+## `benchmark.text_height`
+
+Uses the same 48-label matrix as `label_matrix` (1460 by 1040 points at 2x) and evaluates
+`accurate` and `fast` across `minimumTextHeight` values `None` (leave Vision's default unset),
+0.03125, 0.016, 0.01 and 0.005. It calls Vision directly rather than
+`runtime.host.recognition.read_text`, with `es-ES` and `en-US`, language correction off,
+confidence at least 0.4, at most 8 words per line and the same line, word and label scoring as
+`label_matrix`. One warm-up and `--runs` measured reads run per mode and height (default 5).
+`--runs N` must be at least 1; `--json` is accepted and ignored because it always prints compact
+JSON. JSON: `measured_runs`, `warm_up_runs`, `label_count`, `scale`, `image_width`,
+`image_height`, `languages`, `minimum_text_heights`, `modes`; `modes.accurate` and
+`modes.fast` are arrays in height order, each row with `minimum_text_height`, `exact_recall`,
+`folded_recall`, `unexpected_tokens`, `median_ms` and `p95_ms`. The matrix limits are the same
+as for `label_matrix`. A sweep runs 2 modes by 5 heights by runs measured reads plus warm-ups and
+reports aggregate recall and timing per height, not per-label failures. A `null` minimum height
+leaves the platform default rather than disabling the filter.
+
+## `benchmark.point_ocr`
+
+Draws `Enviar` at 15 points in memory at 2x, centered at point (200, 100) in a 400 by 200 point
+window, then calls `runtime.pointwords.words_at` with `accurate` and the production point
+region. It has no options, prints `'Enviar': '<read>'`, exits 0 when the word is read exactly and
+1 otherwise. It captures no screen, measures no latency and covers one word in one position.
+
+## `benchmark.pointer_pixels`
+
+Compares two picture paths at 1x and 2x on a synthetic Core Graphics window, 640 by 400 points by
+default: a reference path converts the full window to Pillow and resizes to window points; a
+candidate path uses the production pointer image path (`runtime.pointerimage.at_points` through
+`runtime.host.pointer.pointer_picture`), which crops and scales inside Core Graphics
+(`crop_in_points`) then converts to RGB Pillow; an already point-sized Pillow picture is kept as
+is. The scene has two flat panels, four colored markers off center and five Helvetica labels
+across English and Spanish down to 12 points. Flags: `--runs N` (default 12, at least 1),
+`--warm-up N` (default 2, at least 0), `--width POINTS` and `--height POINTS` (defaults 640 and
+400, positive integers). Other sizes scale the same scene proportionally: shape and marker
+frames and label positions by width over 640 and height over 400, label font sizes by the
+smaller ratio, with the same colors, marker names and labels. Invalid counts or dimensions exit
+2. Output is always JSON, and the exit status is 0 when every case matches sizes and markers, 1
+otherwise. JSON: `measured_runs`, `warm_up_runs`, `scales`, `labels`, `cases`. Each case has
+`scale`, `reference_size`, `candidate_size`, `size_matches`, `orientation_matches`,
+`marker_checks` (`name`, `expected_color`, `reference_color`, `candidate_color`, `matches`),
+`difference_red`, `difference_green`, `difference_blue`, `difference_overall`,
+`reference_median_ms`, `reference_p95_ms`, `candidate_median_ms`, `candidate_p95_ms`,
+`median_speedup` and `p95_speedup`. `size_matches` requires both outputs to equal the point size;
+`orientation_matches` requires all four marker centers within 40 per RGB channel of the expected
+and reference colors. `difference_*` are mean absolute RGB differences on a 0 to 255 channel
+scale, not perceptual or OCR accuracy, and speedups are measured reference-to-candidate ratios on
+the same machine. Only this fixed scene, two scales, flat colors and one font are covered, not
+general picture quality, model inference or a screen capture.
+
+## `benchmark.frame_diff`
+
+Takes no arguments and prints pretty JSON. It uses whole-window synthetic frames (1512 by 982
+points) at 1x and 2x in three variants: `identical` (copy), `one-change` (16 by 16 point black
+square centered) and `resized` (75 percent Lanczos). Three warm-ups and 20 measured iterations
+time exact frame equality (`frames_are_equal`: same size, mode and raw `tobytes()` bytes;
+`equality_method` is `pillow-tobytes-bytes-equality`) and full production rendering with
+`runtime.look._picture`. `saved_median_ms` is the median of rendering minus reuse, where reuse
+adds rendering only when frames differ: positive for `identical`, negative for changed frames.
+JSON: `warm_up_runs`, `measured_runs`, `equality_method`, `cases`. Each case has `name`,
+`variant`, `scale`, `reference_width`, `reference_height`, `candidate_width`, `candidate_height`,
+`frames_equal`, `renders_equal`, `equality_median_ms`, `equality_p95_ms`, `rendering_median_ms`,
+`rendering_p95_ms`, `reuse_median_ms`, `saved_median_ms`, and the raw per-run lists
+`equality_runs_ms`, `rendering_runs_ms` and `reuse_runs_ms`. Equality is exact byte comparison
+with no tolerance for compression noise or visual similarity; `renders_equal` compares the
+rendered `data_url`, and reuse avoids the render only when pixels are identical. The six synthetic
+whole-window cases do not cover surface crops, capture, OCR, planning, real windows, animations
+or frame rates; `saved_median_ms` is a measured per-case difference, not a universal saving.
+
+## `benchmark.overlap`
+
+Takes no arguments and prints pretty JSON. It uses whole-window synthetic frames at 1x and 2x
+(`window-1x`, `window-2x`), three warm-ups and 20 iterations comparing sequential picture
+preparation (`runtime.look._picture` then the fixed 65 ms wait) with `runtime.pipeline.overlap`
+preparing on a worker while simulated OCR runs on the calling thread.
+JSON: `warm_up_runs`, `measured_runs`, `simulated_ocr_ms`, `cases`. Each case has `name`,
+`scale`, `image_width`, `image_height`, `picture_width`, `picture_height`, `simulated_ocr_ms`,
+`frame_p50_ms`, `frame_p95_ms` (preparation from sequential runs), `sequential_p50_ms`,
+`sequential_p95_ms`, `overlap_p50_ms`, `overlap_p95_ms`, `sequential_runs_ms`, `overlap_runs_ms`,
+`sequential_digest`, `overlap_digest` and `digests_equal`. The 65 ms delay is a fixed
+simulation, not measured Vision, model or network time, and timings include it. Parity checks
+SHA-256 digests of the encoded picture. Results cover only synthetic whole-window frames and
+preparation/thread overlap, not capture scheduling, real OCR, real windows or end-to-end latency.
+
+## Local synthetic measurements
+
+Verified on 19 Dec 2026 on a local Apple silicon machine. All runs used the synthetic images
+above; exact flags, machine, OS, libraries and run counts are listed because results are only
+comparable under the same setup.
+
+- `benchmark.label_matrix --runs 12`, 48 labels on the 2920 by 2080 matrix: default `accurate`
+  matched 10 of 48 labels exactly, median 106.3 ms, p95 115.4 ms; `fast` matched 41 of 48 exactly
+  and 44 of 48 folded, with 2 unexpected tokens, median 22.8 ms, p95 24.5 ms.
+- `benchmark.label_scale --runs 30`, `fast` total median: 2x scale 26.2 ms and 41 of 48 exact;
+  1.5x scale 20.3 ms and 39 of 48 exact; 1x scale 16.6 ms and 22 of 48 exact.
+- `benchmark.pointer_pixels --runs 30 --width 1512 --height 982`, 2x case: full-resize reference
+  median 153.921 ms, direct production path median 2.039 ms; all marker checks matched;
+  `difference_overall` was 0.122 on a 0 to 255 scale. This times picture preparation only, not
+  model or inference.
+
+These are synthetic measurements from one machine, not promises of accuracy or latency on real
+windows, other hardware or other inputs. They exclude screen capture, planning and actions;
+`label_scale` and `pointer_pixels` cover only the fixed images and paths described above.
