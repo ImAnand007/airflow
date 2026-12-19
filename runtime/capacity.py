@@ -23,11 +23,19 @@ _lock = threading.Lock()
 _current: Settings | None = None
 
 
-def _physical_memory_in_bytes() -> int | None:
-    pages = os.sysconf("SC_PHYS_PAGES")
-    page_size = os.sysconf("SC_PAGE_SIZE")
+def _physical_memory_in_bytes(read_sysconf: Callable[[str], int]) -> int | None:
+    pages = read_sysconf("SC_PHYS_PAGES")
+    page_size = read_sysconf("SC_PAGE_SIZE")
 
     return pages * page_size if pages > 0 and page_size > 0 else None
+
+
+def _read_physical_memory(module: object = os) -> int | None:
+    read_sysconf = getattr(module, "sysconf", None)
+    if not callable(read_sysconf):
+        return None
+
+    return _physical_memory_in_bytes(read_sysconf)
 
 
 def _choose(read: Callable[[], object]) -> Settings:
@@ -50,6 +58,6 @@ def settings(read: Callable[[], object] | None = None) -> Settings:
     global _current
     with _lock:
         if _current is None:
-            _current = _choose(_physical_memory_in_bytes)
+            _current = _choose(_read_physical_memory)
 
         return _current
