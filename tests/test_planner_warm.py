@@ -15,7 +15,7 @@ def make_brain():
     brains = []
 
     def factory(handler, **kwargs) -> ChatBrain:
-        brain = ChatBrain(provider="local", base_url="http://fake", **kwargs)
+        brain = ChatBrain(provider="local", base_url="http://127.0.0.1", **kwargs)
         brain.http.close()
         brain.http = httpx.Client(transport=httpx.MockTransport(handler))
         brains.append(brain)

@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Callable, Iterator, TextIO
 
 import httpx
 
-from . import environment, me
+from . import environment, local_endpoint, me
 from .actions import Action
 from .completions import StreamFailure, actions_from_stream
 from .axtree import ROOT, Snapshot, untrusted_text
@@ -28,7 +28,7 @@ PROVIDERS = {
                "key_env": "AI_GATEWAY_API_KEY", "cloud": True},
     "local": {"base_url": "http://127.0.0.1:8177/v1", "model": "local", "key_env": None, "cloud": False},
 }
-KEEPALIVE_EXPIRY_IN_SECONDS = 30.0      # a connection opened when speech starts outlives the utterance
+KEEPALIVE_EXPIRY_IN_SECONDS = local_endpoint.KEEPALIVE_EXPIRY_IN_SECONDS
 LATENCY_ROUTING = "latency"
 NITRO_ROUTING = "nitro"
 DEFAULT_ROUTING = "default"
@@ -150,7 +150,7 @@ class ChatBrain:
         # controls). Places that belong to the person never reach it either way (runtime/session.py).
         from .fast import config
         self.sees_content = str(config().get("cloud_sees", "content")) == "content"
-        self.base_url = (base_url or p["base_url"]).rstrip("/")
+        self.base_url = local_endpoint.local_base_url(base_url or p["base_url"], p["cloud"], BrainError)
         selected_routing = environment.variable("ROUTING") if routing is None else routing
         self.is_latency_routed = self._is_default_openrouter() and (
             (selected_routing or "").strip().lower() == LATENCY_ROUTING
@@ -160,7 +160,7 @@ class ChatBrain:
         if p["key_env"] and not self.api_key:
             raise BrainError(f"{p['key_env']} is not set")
         self.temperature, self.max_tokens = temperature, max_tokens
-        self.http = httpx.Client(timeout=timeout, limits=httpx.Limits(keepalive_expiry=KEEPALIVE_EXPIRY_IN_SECONDS))
+        self.http = local_endpoint.make_http_client(timeout, self.cloud, httpx.Client)
         self.log_usage: bool = True
         self.last = Call()
         self.vault = None                # the user's own data and this utterance's secrets, when there are any

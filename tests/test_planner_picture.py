@@ -27,7 +27,7 @@ def seen_bodies():
         bodies.append(json.loads(request.content))
         return httpx.Response(200, content=a_closed_stream())
 
-    brain = ChatBrain(provider="local", base_url="http://fake")
+    brain = ChatBrain(provider="local", base_url="http://127.0.0.1")
     brain.http.close()
     brain.http = httpx.Client(transport=httpx.MockTransport(handler))
 

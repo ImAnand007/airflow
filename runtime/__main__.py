@@ -2,11 +2,9 @@
 from __future__ import annotations
 
 import argparse
-import ipaddress
 import os
 import re
 import sys
-import urllib.parse
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -29,19 +27,6 @@ class TextGuards:
     takeover: TakeoverWatcher | None
 
 
-def _is_trusted_local_endpoint(url: str) -> bool:
-    try:
-        parts = urllib.parse.urlsplit(url)
-        if parts.port == 0:
-            return False
-        host = (parts.hostname or "").lower().rstrip(".")
-        is_loopback = host == "localhost" or ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
-
-    return parts.scheme in ("http", "https") and bool(host) and parts.username is None and is_loopback
-
-
 def _dry_run_brain_error(requested: str | None) -> str | None:
     from . import environment
     chosen = requested or environment.variable("BRAIN") or ""
@@ -50,9 +35,10 @@ def _dry_run_brain_error(requested: str | None) -> str | None:
     if chosen != "local":
         return _DRY_RUN_BRAIN_ERROR
 
+    from .local_endpoint import is_trusted_local_endpoint
     from .planner import PROVIDERS
     endpoint = environment.variable("BASE_URL") or PROVIDERS["local"]["base_url"]
-    return None if _is_trusted_local_endpoint(endpoint) else _DRY_RUN_BRAIN_ERROR
+    return None if is_trusted_local_endpoint(endpoint) else _DRY_RUN_BRAIN_ERROR
 
 
 def _display_text(value: object, *, is_misfire: bool = False) -> str:
