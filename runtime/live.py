@@ -2363,6 +2363,8 @@ class LiveCommand:
         if (not last.startswith("open_app") or not self.ex.last_opened or self.ex.dry_run
                 or self.ex.stop.is_set() or self.halted or self.refused):
             return
-        if not self.ex.wait_front(self.ex.last_opened, timeout=1.5) and not self.ex.stop.is_set():
-            import subprocess
-            subprocess.run(["/usr/bin/open", "-a", self.ex.last_opened], capture_output=True, timeout=30)
+        if self.ex.wait_front(self.ex.last_opened, timeout=1.5) or self.ex.stop.is_set():
+            return
+
+        from . import host
+        host.current().apps.launch(self.ex.last_opened)

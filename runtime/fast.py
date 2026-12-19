@@ -385,12 +385,11 @@ def default_browser() -> str | None:
         hit = apps.resolve(forced)
         if hit is not None:
             return hit[0]
+
+    from .host import current
     try:
-        from AppKit import NSWorkspace
-        from Foundation import NSURL
-        u = NSWorkspace.sharedWorkspace().URLForApplicationToOpenURL_(NSURL.URLWithString_("https://example.com"))
-        return str(u.path()) if u is not None else None
-    except Exception:
+        return current().apps.default_browser()
+    except NotImplementedError:
         return None
 
 

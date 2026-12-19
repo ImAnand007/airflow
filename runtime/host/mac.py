@@ -116,7 +116,7 @@ class _MacInput:
 
 
 class _MacApps:
-    """`Apps` over `runtime/apps.py` and `runtime/fast.py`."""
+    """`Apps` over `runtime/apps.py` and the macOS launch services."""
 
     def index(self) -> dict[str, str]:
         from ..apps import index
@@ -128,7 +128,10 @@ class _MacApps:
 
     def launch(self, path: str) -> bool:
         """`open -a`, the same call `runtime/executor.py` makes to start an app."""
-        r = subprocess.run(["/usr/bin/open", "-a", path], capture_output=True, text=True, timeout=30)
+        try:
+            r = subprocess.run(["/usr/bin/open", "-a", path], capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.TimeoutExpired):
+            return False
         return r.returncode == 0
 
     def is_browser(self, path: str) -> bool:
@@ -136,8 +139,15 @@ class _MacApps:
         return is_browser(path)
 
     def default_browser(self) -> str | None:
-        from ..fast import default_browser
-        return default_browser()
+        """The default browser's bundle path, or None when macOS cannot say."""
+        try:
+            from AppKit import NSWorkspace
+            from Foundation import NSURL
+            address = NSURL.URLWithString_("https://example.com")
+            application = NSWorkspace.sharedWorkspace().URLForApplicationToOpenURL_(address)
+            return str(application.path()) if application is not None else None
+        except Exception:  # noqa: BLE001  no browser lookup is never fatal
+            return None
 
 
 class _MacBrowser:
