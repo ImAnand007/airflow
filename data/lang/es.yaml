@@ -85,7 +85,7 @@ fast:
   # before any brain sees it (runtime/me.py).
   secret_words: [contraseña, clave, password, pin]
   secret_particles: [es]
-  # Dedicated vocabulary for runtime/spoken_secrets.py: credential terms and the words around
+  # Dedicated vocabulary for runtime/redaction/spoken_secrets.py: credential terms and the words around
   # them. secret_words stays unchanged for callers that only read single words.
   secret_terms: [contraseña, clave, password, passphrase, pin, token, "frase de contraseña",
                  "código de seguridad"]

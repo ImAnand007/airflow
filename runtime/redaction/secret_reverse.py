@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 
-from . import lang as L
+from .. import lang as L
 from .secret_tokens import (
     PLACEHOLDER,
     TRAILING_PUNCTUATION,

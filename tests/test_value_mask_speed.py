@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from runtime import me
-from runtime.value_mask import LiteralMask, hide_literals
+from runtime.redaction.value_mask import LiteralMask, hide_literals
 
 
 def test_a_long_text_masks_every_value():

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
-from . import lang as L
+from .. import lang as L
 from .credential_context import is_contextual_non_secret
 from .secret_spans import TOKEN, Masking, Vocabulary, find_value
 

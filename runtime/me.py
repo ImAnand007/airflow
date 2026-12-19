@@ -5,8 +5,9 @@ import re
 
 import yaml
 
-from . import environment, spoken_secrets, support
-from .value_mask import LiteralMask, hide_literals
+from . import environment, support
+from .redaction import spoken_secrets
+from .redaction.value_mask import LiteralMask, hide_literals
 
 FILE_NAME = "me.yaml"
 _CASE_INSENSITIVE_KEYS = {"email", "username"}

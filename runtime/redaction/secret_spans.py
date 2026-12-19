@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 
-from . import lang as L
+from .. import lang as L
 from .secret_reverse import (
     collect_reverse_value,
     reverse_value_index,

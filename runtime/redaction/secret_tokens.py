@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from . import lang as L
+from .. import lang as L
 
 TRAILING_PUNCTUATION = ".,;:!?"
 PLACEHOLDER = re.compile(r"\{(?:me\.[A-Za-z0-9_]+|secret\.\d+)\}")

@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 from functools import lru_cache
 
-from . import lang as L
+from .. import lang as L
 from .secret_spans import TRAILING_PUNCTUATION
 
 
