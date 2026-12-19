@@ -51,7 +51,7 @@ def test_the_manifest_lists_the_runtime_and_the_core_first_with_their_digests(re
     checksum, size = digest_and_size(str(release["folder"] / CORE_ARCHIVE))
     assert core == {"id": "core", "kind": "archive", "url": CORE_ARCHIVE, "sha256": checksum,
                     "bytes": size, "unpack_to": "core", "required": True,
-                    "title": {"es": "El nucleo", "en": "The core"}}
+                    "title": {"es": "El núcleo", "en": "The core"}}
 
 
 def test_every_url_is_relative_and_every_item_carries_a_title(release):
@@ -118,7 +118,7 @@ def test_the_published_models_are_copied_with_their_absolute_addresses(release):
          "title": {"es": "El selector", "en": "The selector"}},
         {"id": "models/stt", "kind": "archive", "url": f"{base}/stt-bbbbbbbb.tar.xz",
          "sha256": "b" * 64, "bytes": 34, "unpack_to": "models/stt", "required": True,
-         "title": {"es": "El oido (Parakeet)", "en": "The ear (Parakeet)"}},
+         "title": {"es": "El oído (Parakeet)", "en": "The ear (Parakeet)"}},
     ]
     write(release["root"] / "data" / "models.release.json", json.dumps({"tag": "models-v1", "items": published}))
 

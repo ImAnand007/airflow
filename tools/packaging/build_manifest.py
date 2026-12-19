@@ -17,16 +17,16 @@ from tools.packaging.archives import build_archive, digest_and_size
 from tools.packaging.release import ROOT, release_version
 
 RUNTIME_TITLE = {"es": "El motor", "en": "The engine"}
-CORE_TITLE = {"es": "El nucleo", "en": "The core"}
+CORE_TITLE = {"es": "El núcleo", "en": "The core"}
 MODEL_TITLES = {
     "selector": {"es": "El selector", "en": "The selector"},
     "prefilter": {"es": "El prefiltro", "en": "The prefilter"},
-    "stt": {"es": "El oido (Parakeet)", "en": "The ear (Parakeet)"},
-    "parakeet-tdt-0.6b-v3": {"es": "El oido (Parakeet)", "en": "The ear (Parakeet)"},
+    "stt": {"es": "El oído (Parakeet)", "en": "The ear (Parakeet)"},
+    "parakeet-tdt-0.6b-v3": {"es": "El oído (Parakeet)", "en": "The ear (Parakeet)"},
     "whisper-large-v3-turbo": {"es": "La segunda escucha (Whisper)", "en": "The second hearing (Whisper)"},
-    "moonshine-streaming-tiny-es": {"es": "El oido chico (Moonshine)", "en": "The small ear (Moonshine)"},
-    "moonshine-streaming-small-es": {"es": "El oido mediano (Moonshine)", "en": "The medium ear (Moonshine)"},
-    "Earlybird-29M": {"es": "El oido en ingles (Earlybird)", "en": "The English ear (Earlybird)"},
+    "moonshine-streaming-tiny-es": {"es": "El oído chico (Moonshine)", "en": "The small ear (Moonshine)"},
+    "moonshine-streaming-small-es": {"es": "El oído mediano (Moonshine)", "en": "The medium ear (Moonshine)"},
+    "Earlybird-29M": {"es": "El oído en inglés (Earlybird)", "en": "The English ear (Earlybird)"},
     "cohere-transcribe-2.0-nano": {"es": "La segunda escucha (Cohere)", "en": "The second hearing (Cohere)"},
 }
 
@@ -58,7 +58,9 @@ def public_models(root: str) -> dict[str, bool]:
     stt = _read_yaml(os.path.join(root, "data", "stt.yaml"))
     _remember(found, (stt.get("multilingual") or {}).get("model"), True)
     _remember(found, (stt.get("last_resort") or {}).get("model"), False)
-    _remember(found, (stt.get("second_hearing") or {}).get("model"), False)
+    second_hearing = stt.get("second_hearing") or {}
+    _remember(found, second_hearing.get("model"), False)
+    _remember(found, (second_hearing.get("no_torch") or {}).get("model"), False)
 
     languages = os.path.join(root, "data", "lang")
     for name in sorted(os.listdir(languages)) if os.path.isdir(languages) else []:
