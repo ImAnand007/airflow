@@ -5,10 +5,59 @@ extension Strings {
     }
 }
 
+struct PermissionAccessibility: Equatable {
+    let identifier: String
+    let label: String
+    let value: String
+}
+
+extension Permission {
+    func accessibility(in strings: Strings) -> PermissionAccessibility {
+        let state = strings.text(granted ? .granted : .needed)
+        let key = permissionIdentifier(kind)
+        if granted {
+            return PermissionAccessibility(
+                identifier: "permission.\(key).state",
+                label: strings.text(permissionName(kind)),
+                value: state)
+        }
+        let action = kind == .microphone && needsSettings ? "settings" : "allow"
+        return PermissionAccessibility(
+            identifier: "permission.\(key).\(action)",
+            label: strings.copy(permissionAction(kind, needsSettings: needsSettings)),
+            value: state)
+    }
+}
+
+private func permissionName(_ kind: PermissionKind) -> Strings.Label {
+    switch kind {
+    case .microphone: .microphone
+    case .accessibility: .accessibility
+    case .inputMonitoring: .inputMonitoring
+    }
+}
+
+private func permissionIdentifier(_ kind: PermissionKind) -> String {
+    switch kind {
+    case .microphone: "microphone"
+    case .accessibility: "accessibility"
+    case .inputMonitoring: "inputMonitoring"
+    }
+}
+
+private func permissionAction(_ kind: PermissionKind, needsSettings: Bool) -> Copy {
+    switch kind {
+    case .microphone: needsSettings ? .openSettingsForMicrophone : .allowMicrophone
+    case .accessibility: .allowAccessibility
+    case .inputMonitoring: .allowInputMonitoring
+    }
+}
+
 enum Copy: Hashable {
     case permissions, talk, watch, asks, stop, ready, title0, title1, title2, title3, title4
     case intro0, intro1, intro2, intro3, intro4, intro5, skip, microphone, access, openSettings
     case microphoneSettingsHint
+    case allowMicrophone, allowAccessibility, allowInputMonitoring, openSettingsForMicrophone
     case hold, release, again, holdSay, repeatSite, twice, always, hint, hello, heard, say, wiki, opened
     case blank, encyclopedia, recipient, send, question, emailButton, sent, refused, sorting, count, stopped, lives
     case paused, downloading, last, repeatOrder, stopHint, tour, closeHint, general, planner, privacy, profile, models, usage, about
@@ -24,6 +73,7 @@ enum Copy: Hashable {
         [.permissions, .talk, .watch, .asks, .stop, .ready, .title0, .title1, .title2, .title3, .title4,
          .intro0, .intro1, .intro2, .intro3, .intro4, .intro5, .skip, .microphone, .access, .openSettings,
          .microphoneSettingsHint,
+         .allowMicrophone, .allowAccessibility, .allowInputMonitoring, .openSettingsForMicrophone,
          .hold, .release, .again, .holdSay, .repeatSite, .twice, .always, .hint, .hello, .heard, .say, .wiki, .opened,
          .blank, .encyclopedia, .recipient, .send, .question, .emailButton, .sent, .refused, .sorting, .count,
          .stopped, .lives, .paused, .downloading, .last, .repeatOrder, .stopHint, .tour, .closeHint, .general,
@@ -50,8 +100,8 @@ enum Copy: Hashable {
         case .title2: ("I act while you speak", "Actúo mientras hablás")
         case .title3: ("I ask before important actions", "Antes de lo importante, pregunto")
         case .title4: ("Escape twice stops everything", "Escape dos veces frena todo")
-        case .intro0: ("Without them I can’t hear you, read the keyboard or touch anything. What I hear stays on this Mac.",
-                       "Sin ellos no puedo escucharte, leer el teclado ni tocar nada. Lo que escucho se queda en esta Mac.")
+        case .intro0: ("I hear you through the microphone, detect the keyboard shortcut and use Accessibility to touch controls.",
+                       "Te escucho por el micrófono, detecto el atajo de teclado y uso Accesibilidad para tocar controles.")
         case .intro1: ("Hold the right Option key, say what you want and let go. Try it here: hold the key on the left.",
                        "Apretá la tecla Option de la derecha, decí lo que querés y soltá. Probalo acá: mantené apretada la tecla de la izquierda.")
         case .intro2: ("I open, search, type and click for you. Hold the key and say “open Wikipedia”: watch the window.",
@@ -69,6 +119,10 @@ enum Copy: Hashable {
         case .microphoneSettingsHint:
             ("Turn on Microphone in System Settings > Privacy & Security.",
              "Activá Micrófono en Ajustes del Sistema > Privacidad y seguridad.")
+        case .allowMicrophone: ("Allow Microphone", "Permitir Micrófono")
+        case .allowAccessibility: ("Allow Accessibility", "Permitir Accesibilidad")
+        case .allowInputMonitoring: ("Allow Input Monitoring", "Permitir Monitorización de entrada")
+        case .openSettingsForMicrophone: ("Open Settings for Microphone", "Abrir Ajustes para Micrófono")
         case .hold: ("Press and hold", "Mantené apretado")
         case .release: ("Let go when you finish", "Soltá cuando termines")
         case .again: ("Good. Try it again.", "Bien. Podés repetirlo.")
