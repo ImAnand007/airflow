@@ -1,0 +1,156 @@
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+import numpy as np
+
+from . import langid
+from .base import SR, Update
+
+if TYPE_CHECKING:
+    from .bias import HotList
+    from .parakeet import ParakeetRedecode
+
+
+@dataclass
+class _EmptyDecode:
+    text: str = ""
+    sentences: list = field(default_factory=list)
+
+    @property
+    def tokens(self) -> list:
+        """No tokens are heard in digital silence."""
+        return []
+
+
+class _Stream:
+    """Re-decode the audio heard so far on every hop."""
+    def __init__(self, b: ParakeetRedecode):
+        if b.max_samples <= 0:
+            raise ValueError("max_samples must be positive")
+
+        self.b = b
+        self.audio = np.zeros(0, dtype=np.float32)
+        self.start = 0                 # absolute sample index of audio[0]
+        self.total = 0                 # absolute samples received, == start + len(audio)
+        self.decoded_at = 0            # absolute samples covered by the last decode
+        self.seq = 0
+        self.committed: list[list] = []      # timed words (see _timed_words) for audio that left the buffer
+        self.pending: list[list] = []        # timed words of the last decode
+        self.last = Update(0.0, "", lang=b.lang if b.lang != "auto" else "")
+
+    def feed(self, chunk) -> list[Update]:
+        chunk = np.asarray(chunk, dtype=np.float32).reshape(-1)
+        updates: list[Update] = []
+        offset = 0
+        while offset < len(chunk):
+            piece_size = min(len(chunk) - offset, self.b.max_samples)
+            overflow = max(0, len(self.audio) + piece_size - self.b.max_samples)
+            should_decode_before_trim = overflow > 0 and self.start + overflow > self.decoded_at
+            if should_decode_before_trim:
+                updates.append(self._decode())
+
+            if overflow > 0:
+                self._commit(overflow)
+                self.audio = self.audio[overflow:]
+                self.start += overflow
+
+            self.audio = np.concatenate([self.audio, chunk[offset:offset + piece_size]])
+            self.total += piece_size
+            offset += piece_size
+
+            if self.total - self.decoded_at >= self.b.hop and len(self.audio) >= SR // 4:
+                updates.append(self._decode())
+
+        return updates
+
+    def finish(self) -> Update:
+        if self.total > self.decoded_at and self.total >= SR // 10:
+            self._decode()
+        return self.last
+
+    def _commit(self, cut: int) -> None:
+        """Move the words decoded for the audio about to leave the buffer into the prefix."""
+        boundary = self.start + cut
+        keep = []
+        for word in self.pending:
+            if word[3] <= boundary:
+                self.committed.append(word)
+            else:
+                keep.append(word)
+        self.pending = keep
+
+    def _decode(self) -> Update:
+        t0 = time.perf_counter()
+        r = self._decode_audio()
+        self.decoded_at = self.total
+        self.pending = [p for p in self._timed_words(r) if p[0]]
+        timed = self.committed + self.pending
+        words = [[w[0], w[1]] for w in timed]
+        word_times = [(round(w[2] / SR, 3), round(w[3] / SR, 3)) for w in timed]
+        text = r.text.strip()
+        if self.committed:
+            prefix = " ".join(w[0] for w in self.committed)
+            text = f"{prefix} {text}".strip()
+        lang = self.b.lang if self.b.lang != "auto" else langid.detect(text, self.b.languages, default=self.last.lang)
+        self.seq += 1
+        self.last = Update(round(self.total / SR, 3), text, words, [], lang,
+                           round((time.perf_counter() - t0) * 1e3, 1), seq=self.seq, word_times=word_times,
+                           word_times_exact=bool(timed) and all(w[4] for w in timed))
+        return self.last
+
+    def _timed_words(self, decoded) -> list[list]:
+        """[word, confidence, start sample, end sample, timed] for each word, samples from stream start."""
+        words: list = []
+        for token in (token for sentence in decoded.sentences for token in sentence.tokens):
+            raw = getattr(token, "confidence", None)   # a real 0.0 is certain, not missing
+            confidence = 1.0 if raw is None else float(raw)
+            start = getattr(token, "start", None)
+            end_sample = self._sample(getattr(token, "end", None))
+            if token.text.startswith(" ") or not words:
+                previous_end = words[-1][3] if words else self.start
+                start_sample = previous_end if start is None else self._sample(start)
+                words.append([token.text.strip(), confidence, start_sample, end_sample, start is not None])
+                continue
+
+            words[-1][0] += token.text
+            words[-1][1] *= confidence
+            words[-1][3] = end_sample
+            words[-1][4] = words[-1][4] and start is not None
+
+        return words
+
+    def _sample(self, seconds: float | None) -> int:
+        """The absolute sample of a time the decoder gives in seconds of the current buffer."""
+        return int(round(self.start + (0.0 if seconds is None else seconds) * SR))
+
+    def _decode_audio(self):
+        return self.b.decode(self.audio)
+
+
+class _ScreenStream(_Stream):
+    def __init__(self, b: ParakeetRedecode):
+        super().__init__(b)
+        self.screen: HotList | None = None
+
+    def prefer(self, words: list[str]) -> None:
+        """Favour these words (the labels of the window in front) for the rest of this utterance."""
+        self.screen = self.b.prepare_screen_words(words)
+
+    def feed(self, chunk) -> list[Update]:
+        try:
+            return super().feed(chunk)
+        except Exception:
+            self.screen = None
+            raise
+
+    def finish(self) -> Update:
+        try:
+            return super().finish()
+        finally:
+            self.screen = None
+
+    def _decode_audio(self):
+        return self.b.decode(self.audio, self.screen)
