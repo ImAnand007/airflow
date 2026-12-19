@@ -107,8 +107,8 @@ uv sync --locked
 
 The offline demo (also `make demo`) is the first clean-clone check: it prints the local router's
 action lines using fake browser and desktop fixtures, with no real OS actions, models, microphone
-or network. The test suite also uses fakes only. See [setup](documentation/SETUP.md) for full setup
-and development checks.
+or network. The test suite also uses fakes only. See [setup](documentation/SETUP.md) for local
+setup from a checkout and development checks.
 
 For the live agent, `.venv/bin/python -m runtime --doctor` checks Accessibility permission,
 language packs, provider environment variables and the default microphone. Onboarding requires
@@ -139,6 +139,10 @@ builds and launches the development app against the checkout core. See
 (`python3 tools/checks/dev_launch.py --offline`, which disables model hub and pack downloads and
 the cloud planner in the launched app). `clients/macos/` also builds and tests the client with
 `swift build` and `swift test`.
+
+Source users can also build an optional local [offline disk image](documentation/OFFLINE_IMAGE.md)
+whose first-run installer embeds a release payload assembled from local artifacts. It is not a
+signed or notarized release, and it does not disable cloud planning or network features.
 
 **Model packs and setup limits:** A clean clone can install the Python environment, run the
 offline demo and run tests, but the trained packs needed for the live local agent are not in the

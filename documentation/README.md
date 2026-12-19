@@ -36,6 +36,8 @@ English-language documentation by purpose.
   work to port the engine.
 - [Releasing](RELEASING.md): release workflow for the runtime, core and model archives, signing
   secrets, verification and install checks.
+- [Offline disk image](OFFLINE_IMAGE.md): optional local first-run installer built from a payload
+  of trusted artifacts, with plan and build targets.
 - [Third-party assets](THIRD_PARTY.md): third-party code, models, libraries, services and typeface,
   with licenses and sources.
 - [Agent rules](../AGENTS.md): repository rules for agents working in this codebase.
