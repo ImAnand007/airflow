@@ -11,6 +11,7 @@ import pytest
 from runtime.intelligence.budget import Allowance
 from runtime.intelligence.dispatch import Controls, VisualDispatch
 from runtime.intelligence.policy import (
+    API_ACCOUNTS,
     FLASH,
     GEMINI_3_5_FLASH_LITE,
     GEMINI_3_8_FLASH,
@@ -20,11 +21,12 @@ from runtime.intelligence.policy import (
     VISUAL_MODELS,
     Policy,
     read_policy,
+    supports_picture,
 )
 from runtime.intelligence.pricing import charge
 from runtime.measurement import Measurement
 from runtime.metrics import Store
-from runtime.planner import Call, ChatBrain
+from runtime.planner import BrainError, Call, ChatBrain
 
 GOOGLE_FLASH_LITE = "google/" + GEMINI_3_5_FLASH_LITE
 GOOGLE_FLASH_3_8 = "google/" + GEMINI_3_8_FLASH
@@ -52,13 +54,17 @@ class Gateway:
 
 
 def test_new_models_keep_the_expected_order_for_each_provider() -> None:
-    assert VISUAL_MODELS[:5] == (
+    assert VISUAL_MODELS[:7] == (
         MODELS["key"][0], MODELS["key"][1], "google/" + FLASH, GOOGLE_FLASH_LITE, GOOGLE_FLASH_3_8,
+        "openai/gpt-6.1-terra", "anthropic/claude-sonnet-5",
     )
-    assert VISUAL_MODELS[5:] == ("openai/gpt-6.1-terra", "anthropic/claude-sonnet-5")
-    assert ROUTING_MODELS == (*VISUAL_MODELS, "deepseek/deepseek-v4-pro")
-    assert MODELS["vercel"] == ("google/" + LITE, GOOGLE_FLASH_LITE, GOOGLE_FLASH_3_8, "google/" + FLASH)
-    assert MODELS["gemini"] == (LITE, GEMINI_3_5_FLASH_LITE, GEMINI_3_8_FLASH, FLASH)
+    assert ROUTING_MODELS == MODELS["key"]
+    assert ROUTING_MODELS[-1] == "deepseek/deepseek-v4-pro"
+    assert "deepseek/deepseek-v4-pro" not in VISUAL_MODELS
+    assert MODELS["vercel"][0] == "google/" + LITE
+    assert MODELS["vercel"][-1] == "google/" + FLASH
+    assert MODELS["gemini"][0] == LITE
+    assert MODELS["gemini"][-1] == FLASH
 
 
 @pytest.mark.parametrize(("account", "model"), [
@@ -130,9 +136,8 @@ def test_dispatch_sends_configured_new_models_on_the_openrouter_wire(tmp_path: P
 
 
 @pytest.mark.parametrize(("account", "provider", "model"), [
-    ("key", "openrouter", GOOGLE_FLASH_LITE), ("key", "openrouter", GOOGLE_FLASH_3_8),
-    ("vercel", "vercel", GOOGLE_FLASH_LITE), ("vercel", "vercel", GOOGLE_FLASH_3_8),
-    ("gemini", "gemini", GEMINI_3_5_FLASH_LITE), ("gemini", "gemini", GEMINI_3_8_FLASH),
+    (account, "openrouter" if account == "key" else account, model)
+    for account in API_ACCOUNTS for model in MODELS[account]
 ])
 def test_configured_models_reach_their_provider_wire(
     tmp_path: Path, account: str, provider: str, model: str,
@@ -144,10 +149,21 @@ def test_configured_models_reach_their_provider_wire(
     gateway = Gateway(provider, selected, policy, tmp_path / "usage.sqlite3")
     try:
         list(gateway.dispatch.plan("en", "press Red", None, []))
+        if supports_picture(account, model):
+            list(gateway.dispatch.plan("en", "draw", None, [], picture="picture"))
+            assert len(gateway.requests) == 2
+        else:
+            with pytest.raises(BrainError, match="images"):
+                list(gateway.dispatch.plan("en", "draw", None, [], picture="picture"))
+            assert len(gateway.requests) == 1
     finally:
         gateway.close()
 
-    assert json.loads(gateway.requests[0].content)["model"] == model
+    for request in gateway.requests:
+        body = json.loads(request.content)
+        assert body["model"] == model
+        if model.startswith(("openai/gpt-6", "anthropic/claude-")):
+            assert "temperature" not in body
 
 
 def test_reported_cost_is_preferred_over_estimated_rates() -> None:

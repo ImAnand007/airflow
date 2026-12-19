@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from . import environment, local_endpoint, me
+from . import environment, local_endpoint, me, model_options
 from .actions import Action
 from .axtree import Snapshot, untrusted_text
 from .completions import StreamFailure, actions_from_stream
@@ -212,6 +212,8 @@ class ChatBrain:
         system: the instructions of that turn when they are not the planner's own (the short ones for
         a request that is worked on by sight alone)."""
         model = self.selected_model or self.escalated or self.model
+        if picture:
+            model = model_options.picture_model(self.provider, self.selected_model, self.model)
         call = self.last = Call(provider=self.provider, model=model, route=self.route,
                                 has_picture=bool(picture))
         private = self.cloud and not self.sees_content
@@ -225,10 +227,6 @@ class ChatBrain:
             messages = [{"role": "system", "content": system if system is not None else system_prompt()},
                         {"role": "user", "content": request}]
         if picture:
-            from . import look
-            call.model = self.model
-            if self.provider == "openrouter":
-                call.model = self.selected_model or look.model() or self.model
             said = messages[-1]["content"]
             content = [{"type": "text", "text": said}, {"type": "image_url", "image_url": {"url": picture}}]
             messages = messages[:-1] + [{"role": "user", "content": content}]
@@ -237,8 +235,10 @@ class ChatBrain:
 
     def _stream(self, call: Call, messages: list[dict[str, object]], lang: str,
                 conversation: Conversation | None) -> Iterator[Action]:
-        body = {"model": call.model, "stream": True, "temperature": self.temperature, "max_tokens": self.max_tokens,
-                "messages": messages}
+        body = {"model": call.model, "stream": True, "max_tokens": self.max_tokens, "messages": messages}
+        is_built_in_endpoint = self.base_url == PROVIDERS[self.provider]["base_url"]
+        if model_options.is_temperature_supported(self.provider, call.model, is_built_in_endpoint):
+            body["temperature"] = self.temperature
         if self.provider == "openrouter":
             body["usage"] = {"include": True}
             body["reasoning"] = {"effort": "low"} if self.limited_reasoning else {"enabled": False}

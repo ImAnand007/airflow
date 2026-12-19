@@ -6,19 +6,31 @@ from ..planner import Call
 from .policy import FLASH, GEMINI_3_5_FLASH_LITE, GEMINI_3_8_FLASH, LITE
 
 # Standard text and image rates in USD per million tokens, 2026-12-19.
+_GEMINI_3_6_FLASH = "gemini-3.6-flash"
+_GEMINI_CARBON = "gemini-4-carbon"
+_GEMINI_NEON = "gemini-4-neon"
+_GEMINI_HELIUM = "gemini-helium"
 _RATES = {
     LITE: (0.25, 1.50),
     GEMINI_3_5_FLASH_LITE: (0.30, 2.50),
     FLASH: (1.50, 9.00),
+    _GEMINI_CARBON: (4.00, 20.00),
+    _GEMINI_NEON: (3.00, 15.00),
+    _GEMINI_HELIUM: (1.50, 7.50),
 }
-_GEMINI_3_8_LAUNCH_RATES = (0.75, 3.75)
-_GEMINI_3_8_STANDARD_RATES = (1.50, 7.50)
-_GEMINI_3_8_PRICE_CHANGE_DATE = date(2027, 1, 1)
+_GEMINI_FLASH_LAUNCH_RATES = (0.75, 3.75)
+_GEMINI_FLASH_STANDARD_RATES = (1.50, 7.50)
+_GEMINI_FLASH_PRICE_CHANGE_DATE = date(2027, 1, 1)
+_TRANSITIONAL_FLASH_MODELS = (GEMINI_3_8_FLASH, _GEMINI_3_6_FLASH)
 
 
 def _rates_for(model: str, today: date) -> tuple[float, float] | None:
-    if model == GEMINI_3_8_FLASH:
-        return _GEMINI_3_8_LAUNCH_RATES if today < _GEMINI_3_8_PRICE_CHANGE_DATE else _GEMINI_3_8_STANDARD_RATES
+    if model in _TRANSITIONAL_FLASH_MODELS:
+        return (
+            _GEMINI_FLASH_LAUNCH_RATES
+            if today < _GEMINI_FLASH_PRICE_CHANGE_DATE
+            else _GEMINI_FLASH_STANDARD_RATES
+        )
     return _RATES.get(model)
 
 

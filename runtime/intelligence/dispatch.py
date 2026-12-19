@@ -5,6 +5,7 @@ from copy import copy
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from .. import model_options
 from ..actions import Action
 from ..errors import Interrupted
 from ..snapshot import Snapshot
@@ -13,7 +14,7 @@ from ..providers.base import Brain
 from ..revision import Revision, Ticket
 from .budget import Allowance
 from .feedback import ResearchResult, research_outcome, verified_outcome
-from .policy import ROUTING_MODELS, VISUAL_MODELS, Policy
+from .policy import ROUTING_MODELS, Policy
 from .request import Request, event_for
 from .routing import Routing
 
@@ -77,9 +78,6 @@ class Dispatch:
         yield from self._attempt(backup, request, ticket)
 
     def _route(self, brain: ChatBrain, request: Request) -> None:
-        if request.picture and brain.model in ROUTING_MODELS and brain.model not in VISUAL_MODELS:
-            raise BrainError("The selected model does not accept images")
-
         routing = Routing(self.controls.policy, self.controls.allowance.path, brain.model)
         route = routing.choose(request, brain.escalated)
         if route.category:
@@ -100,6 +98,8 @@ class Dispatch:
             brain.guard = lambda: self._check_current(ticket)
             if provider is self.primary and brain.provider == "openrouter":
                 self._route(brain, request)
+            if request.picture:
+                brain.selected_model = model_options.picture_model(brain.provider, brain.selected_model, brain.model)
         stream = request.stream(brain)
         month = self.controls.allowance.reserve(self.controls.policy) if isinstance(brain, ChatBrain) else None
         try:

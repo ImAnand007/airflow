@@ -1,0 +1,172 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import httpx
+import pytest
+
+from runtime.intelligence.dispatch import Controls, VisualDispatch
+from runtime.intelligence.policy import Policy
+from runtime.planner import PROVIDERS, BrainError, ChatBrain
+
+PICTURE = "data:image/jpeg;base64,AAAA"
+STREAM = 'data: {"choices":[{"delta":{"content":"done\\n"}}]}\n\ndata: [DONE]\n\n'
+
+
+class FakeAllowance:
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.reserves = 0
+
+    def reserve(self, policy: Policy) -> str | None:
+        self.reserves += 1
+
+        return None
+
+    def settle(self, month: str | None, cost: float | None) -> None:
+        return None
+
+
+class FakeMeasurement:
+    def __init__(self) -> None:
+        self.sent_calls = 0
+        self.model_calls = 0
+
+    def sent(self) -> None:
+        self.sent_calls += 1
+
+    def model(self, event: object) -> None:
+        self.model_calls += 1
+
+
+@pytest.fixture(autouse=True)
+def clear_look_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("FREEFALL_LOOK_MODEL", raising=False)
+
+
+def make_brain(provider: str, model: str, bodies: list[dict[str, object]], *,
+               base_url: str | None = None) -> ChatBrain:
+    def respond(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+
+        return httpx.Response(200, text=STREAM)
+
+    api_key = None if provider == "local" else "fake"
+    brain = ChatBrain(provider, model=model, base_url=base_url, api_key=api_key)
+    brain.http.close()
+    brain.http = httpx.Client(transport=httpx.MockTransport(respond))
+    brain.log_usage = False
+
+    return brain
+
+
+def plan_once(provider: str, model: str, *, picture: str | None = None,
+              base_url: str | None = None) -> tuple[ChatBrain, list[dict[str, object]]]:
+    bodies: list[dict[str, object]] = []
+    brain = make_brain(provider, model, bodies, base_url=base_url)
+    try:
+        list(brain.plan("en", "press Red", None, [], picture=picture))
+    finally:
+        brain.http.close()
+
+    return brain, bodies
+
+
+@pytest.mark.parametrize(("provider", "model"), [
+    ("openrouter", "openai/gpt-6.1-terra"),
+    ("openrouter", "anthropic/claude-sonnet-5:nitro"),
+    ("vercel", "openai/gpt-6.1-terra"),
+    ("vercel", "anthropic/claude-sonnet-5"),
+])
+def test_temperature_is_omitted_for_new_openai_and_anthropic_families(provider: str, model: str) -> None:
+    _, bodies = plan_once(provider, model)
+
+    assert len(bodies) == 1
+    assert "temperature" not in bodies[0]
+
+
+@pytest.mark.parametrize(("provider", "model", "base_url"), [
+    ("openrouter", PROVIDERS["openrouter"]["model"], None),
+    ("openrouter", "google/gemini-3.5-flash", None),
+    ("vercel", "google/gemini-3.5-flash", None),
+    ("gemini", "gemini-3.1-flash-lite", None),
+    ("local", "local", None),
+    ("local", "openai/gpt-6.1-terra", None),
+    ("openrouter", "openai/gpt-6.1-terra", "https://custom.example/v1"),
+])
+def test_temperature_stays_for_other_models_providers_and_custom_endpoints(
+    provider: str, model: str, base_url: str | None,
+) -> None:
+    brain, bodies = plan_once(provider, model, base_url=base_url)
+
+    assert bodies[0]["temperature"] == brain.temperature
+
+
+def test_omitting_temperature_keeps_openrouter_usage_and_reasoning() -> None:
+    _, bodies = plan_once("openrouter", "openai/gpt-6.1-terra")
+
+    assert bodies[0]["usage"] == {"include": True}
+    assert bodies[0]["reasoning"] == {"enabled": False}
+    assert bodies[0]["max_tokens"] == 700
+
+
+def test_direct_picture_refuses_known_text_only_model_before_sending() -> None:
+    bodies: list[dict[str, object]] = []
+    brain = make_brain("openrouter", "deepseek/deepseek-v4-pro", bodies)
+    try:
+        with pytest.raises(BrainError):
+            list(brain.plan("en", "draw", None, [], picture=PICTURE))
+    finally:
+        brain.http.close()
+
+    assert bodies == []
+
+
+def test_direct_picture_refuses_text_only_look_override_before_sending(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FREEFALL_LOOK_MODEL", "deepseek/deepseek-v4-pro")
+    bodies: list[dict[str, object]] = []
+    brain = make_brain("openrouter", PROVIDERS["openrouter"]["model"], bodies)
+    try:
+        with pytest.raises(BrainError):
+            list(brain.plan("en", "draw", None, [], picture=PICTURE))
+    finally:
+        brain.http.close()
+
+    assert bodies == []
+
+
+@pytest.mark.parametrize(("account", "provider"), [("key", "openrouter"), ("vercel", "vercel")])
+def test_dispatch_refuses_text_only_picture_before_reserve_or_measurement(
+    tmp_path: Path, account: str, provider: str,
+) -> None:
+    bodies: list[dict[str, object]] = []
+    brain = make_brain(provider, "deepseek/deepseek-v4-pro", bodies)
+    allowance = FakeAllowance(tmp_path / "usage.sqlite3")
+    measurement = FakeMeasurement()
+    policy = Policy(primary=account, model="deepseek/deepseek-v4-pro")
+    controls = Controls(policy, allowance, measurement, lambda: True)
+    dispatch = VisualDispatch(brain, controls)
+    try:
+        with pytest.raises(BrainError):
+            list(dispatch.plan("en", "draw", None, [], picture=PICTURE))
+    finally:
+        brain.http.close()
+
+    assert bodies == []
+    assert allowance.reserves == 0
+    assert (measurement.sent_calls, measurement.model_calls) == (0, 0)
+
+
+def test_unknown_custom_model_with_picture_still_reaches_the_wire() -> None:
+    _, bodies = plan_once("openrouter", "custom/unknown-model", picture=PICTURE)
+
+    assert len(bodies) == 1
+    assert bodies[0]["model"] == "custom/unknown-model"
+    assert isinstance(bodies[0]["messages"][-1]["content"], list)
+
+
+def test_known_visual_model_keeps_picture_requests() -> None:
+    _, bodies = plan_once("vercel", "google/gemini-3.1-flash-lite", picture=PICTURE)
+
+    assert len(bodies) == 1
