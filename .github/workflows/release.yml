@@ -10,13 +10,14 @@ name: release
 # needs is not published. Before the draft is created, a verify job checks the exact files that will
 # be published: the disk image is signed, notarized and accepted by Gatekeeper, and the manifest and
 # checksums match those files byte for byte. An unsigned or incomplete release is never drafted.
+# The draft requires an existing tag at the exact commit and never creates a tag implicitly.
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
   workflow_dispatch:
     inputs:
       version:
-        description: The version to build, without the v (a draft is made; no tag is pushed)
+        description: The version to build, without the v (the tag must exist; no tag is pushed)
         required: true
 
 permissions:
@@ -31,6 +32,8 @@ jobs:
     name: version
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    permissions:
+      contents: read
     outputs:
       version: ${{ steps.read.outputs.version }}
     steps:
@@ -80,6 +83,8 @@ jobs:
     needs: [version, python, swift, quality]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -87,6 +92,12 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.10"
+          python-version: "3.12"
+      - name: Prepare the preflight tools from uv.lock
+        run: |
+          uv run --no-project --python 3.12 python tools/packaging/locked_tools.py \
+            --environment preflight --python 3.12 \
+            --venv "$RUNNER_TEMP/freefall-tools/preflight"
       - name: Check the release is signed for and every required model is published
         env:
           GH_TOKEN: ${{ github.token }}
@@ -95,7 +106,7 @@ jobs:
           NOTARY_KEY_P8_BASE64: ${{ secrets.NOTARY_KEY_P8_BASE64 != '' }}
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID != '' }}
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID != '' }}
-        run: uv run --no-project --with pyyaml==6.0.5 python tools/packaging/preflight.py
+        run: '"$RUNNER_TEMP/freefall-tools/preflight/bin/python" tools/packaging/preflight.py'
 
   engine:
     name: engine
@@ -115,6 +126,11 @@ jobs:
           enable-cache: true
           cache-dependency-glob: uv.lock
           python-version: "3.12"
+      - name: Prepare the engine tools from uv.lock
+        run: |
+          uv run --no-project --python 3.12 python tools/packaging/locked_tools.py \
+            --environment runtime --python 3.12 \
+            --venv "$RUNNER_TEMP/freefall-tools/runtime"
       - uses: ./.github/actions/signing
         with:
           certificate: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
@@ -122,7 +138,7 @@ jobs:
       - name: Name the runtime by what it is made of
         id: key
         run: |
-          key="$(uv run --no-project --python 3.12 --with packaging==26.4 --with pyyaml==6.0.5 python tools/packaging/build_runtime.py --python 3.12 --key)"
+          key="$("$RUNNER_TEMP/freefall-tools/runtime/bin/python" tools/packaging/build_runtime.py --python 3.12 --key)"
           echo "key=$key" >> "$GITHUB_OUTPUT"
       - name: Restore the unsigned runtime
         id: runtime
@@ -132,7 +148,7 @@ jobs:
           key: runtime-${{ steps.key.outputs.key }}-unsigned
       - name: Build the unsigned runtime
         if: steps.runtime.outputs.cache-hit != 'true'
-        run: uv run --no-project --python 3.12 --with packaging==26.4 --with pyyaml==6.0.5 python tools/packaging/build_runtime.py --python 3.12 --out dist --prepare
+        run: '"$RUNNER_TEMP/freefall-tools/runtime/bin/python" tools/packaging/build_runtime.py --python 3.12 --out dist --prepare'
       - name: Save the unsigned runtime
         if: steps.runtime.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -142,14 +158,14 @@ jobs:
       - name: Sign and archive the runtime
         run: |
           : "${FREEFALL_SIGN_IDENTITY:?The runtime requires a signing identity}"
-          uv run --no-project --python 3.12 --with packaging==26.4 --with pyyaml==6.0.5 python tools/packaging/build_runtime.py --python 3.12 --out dist --package
+          "$RUNNER_TEMP/freefall-tools/runtime/bin/python" tools/packaging/build_runtime.py --python 3.12 --out dist --package
       - name: Unpack the runtime to check the core against it
         run: |
           rm -rf dist/runtime
           mkdir -p dist/runtime
           tar -xJf dist/runtime-*.tar.xz -C dist/runtime
       - name: Build the core
-        run: uv run --no-project --python 3.12 --with packaging==26.4 --with pyyaml==6.0.5 python tools/packaging/build_core.py --out dist --release "$VERSION" --runtime dist/runtime
+        run: '"$RUNNER_TEMP/freefall-tools/runtime/bin/python" tools/packaging/build_core.py --out dist --release "$VERSION" --runtime dist/runtime'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: engine
@@ -158,6 +174,15 @@ jobs:
             dist/core-*.tar.xz
           compression-level: 0
           if-no-files-found: error
+      - name: Remove the temporary signing keychain
+        if: always()
+        shell: bash
+        run: |
+          keychain="${FREEFALL_KEYCHAIN:-$RUNNER_TEMP/release.keychain-db}"
+          if [ -e "$keychain" ]; then
+            security delete-keychain "$keychain" || true
+          fi
+          rm -f "$keychain" "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/notary.p8"
 
   app:
     name: app
@@ -177,6 +202,12 @@ jobs:
           version: "0.13.10"
           enable-cache: true
           cache-dependency-glob: uv.lock
+          python-version: "3.12"
+      - name: Prepare the disk image tools from uv.lock
+        run: |
+          uv run --no-project --python 3.12 python tools/packaging/locked_tools.py \
+            --environment dmg --python 3.12 \
+            --venv "$RUNNER_TEMP/freefall-tools/dmg"
       - name: Restore the build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -198,8 +229,7 @@ jobs:
         run: |
           : "${FREEFALL_SIGN_IDENTITY:?The app requires a signing identity}"
           : "${FREEFALL_NOTARY_PROFILE:?The app requires a notary profile}"
-          uv run --no-project --with dmgbuild==2.0.0 --with ds-store==1.3.4 --with mac-alias==2.2.4 \
-            --with pillow==13.0.0 --with numpy==2.5.5 python tools/packaging/build_dmg.py \
+          "$RUNNER_TEMP/freefall-tools/dmg/bin/python" tools/packaging/build_dmg.py \
             --out dist --release "$VERSION" \
             --setup-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}"
           xcrun stapler validate dist/Freefall-*.dmg
@@ -209,6 +239,15 @@ jobs:
           path: dist/Freefall-*.dmg
           compression-level: 0
           if-no-files-found: error
+      - name: Remove the temporary signing keychain
+        if: always()
+        shell: bash
+        run: |
+          keychain="${FREEFALL_KEYCHAIN:-$RUNNER_TEMP/release.keychain-db}"
+          if [ -e "$keychain" ]; then
+            security delete-keychain "$keychain" || true
+          fi
+          rm -f "$keychain" "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/notary.p8"
 
   verify:
     name: verify
@@ -225,16 +264,22 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.10"
+          python-version: "3.12"
+      - name: Prepare the manifest tools from uv.lock
+        run: |
+          uv run --no-project --python 3.12 python tools/packaging/locked_tools.py \
+            --environment manifest --python 3.12 \
+            --venv "$RUNNER_TEMP/freefall-tools/manifest"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
           merge-multiple: true
       - name: Write the manifest and the checksums
         run: |
-          uv run --no-project --with packaging==26.4 --with pyyaml==6.0.5 python tools/packaging/build_manifest.py --folder dist --release "$VERSION"
+          "$RUNNER_TEMP/freefall-tools/manifest/bin/python" tools/packaging/build_manifest.py --folder dist --release "$VERSION"
           cd dist && shasum -a 256 Freefall-*.dmg runtime-*.tar.xz core-*.tar.xz manifest.json > SHA256SUMS
       - name: Verify the exact assets before the draft is created
-        run: uv run --no-project python tools/packaging/verification.py --folder dist --release "$VERSION" --require-signed
+        run: uv run --no-project --python 3.12 python tools/packaging/verification.py --folder dist --release "$VERSION" --require-signed
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
@@ -259,12 +304,22 @@ jobs:
         with:
           name: release
           path: dist
+      - name: Refuse an old tag or an existing release immediately before drafting
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASKED: ${{ inputs.version }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_REF_TYPE: ${{ github.ref_type }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 tools/packaging/version.py --guard
       - name: Make the draft
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_SHA: ${{ github.sha }}
         run: |
           : "${GITHUB_SHA:?The draft requires the exact commit}"
-          gh release create "v$VERSION" --draft --target "$GITHUB_SHA" \
+          gh release create "v$VERSION" --draft --verify-tag --target "$GITHUB_SHA" \
             --title "Freefall $VERSION" --generate-notes \
             dist/Freefall-*.dmg dist/runtime-*.tar.xz dist/core-*.tar.xz dist/manifest.json dist/SHA256SUMS

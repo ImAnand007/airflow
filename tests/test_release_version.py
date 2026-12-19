@@ -1,3 +1,4 @@
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -80,6 +81,12 @@ def _release_response() -> dict[str, object]:
     return {"tag_name": TAG, "draft": False}
 
 
+def _completed(returncode: int, stdout: str = "", stderr: str = "") -> subprocess.CompletedProcess[str]:
+    return subprocess.CompletedProcess(
+        args=["gh", "api"], returncode=returncode, stdout=stdout, stderr=stderr
+    )
+
+
 @pytest.fixture
 def project(tmp_path: Path) -> Path:
     path = tmp_path / "pyproject.toml"
@@ -88,8 +95,10 @@ def project(tmp_path: Path) -> Path:
     return path
 
 
-def test_a_manual_release_on_main_without_a_tag_passes() -> None:
-    assert version.release_guard_problems(_request(), None, False) == []
+def test_a_manual_release_on_main_without_a_tag_is_refused() -> None:
+    problems = version.release_guard_problems(_request(), None, False)
+
+    assert any("does not exist" in problem for problem in problems)
 
 
 def test_a_manual_release_on_main_refuses_a_tag_for_another_commit() -> None:
@@ -106,6 +115,10 @@ def test_a_manual_release_refuses_an_existing_release() -> None:
     problems = version.release_guard_problems(_request(), SHA, True)
 
     assert any("already exists" in problem for problem in problems)
+
+
+def test_a_push_tag_at_the_exact_commit_passes() -> None:
+    assert version.release_guard_problems(_push_request(), SHA, False) == []
 
 
 def test_a_push_tag_must_point_to_the_exact_push_commit() -> None:
@@ -141,10 +154,41 @@ def test_the_guard_requires_a_full_commit_sha(commit_sha: str) -> None:
     assert problems == ["The release guard needs the exact 40-character commit sha"]
 
 
-def test_the_guard_main_accepts_a_new_tag_and_release(project: Path) -> None:
+def test_the_guard_main_accepts_a_new_release_for_an_existing_tag(project: Path) -> None:
+    github = FakeGitHub()
+    github.responses[TAG_ENDPOINT] = _tag_response(SHA)
+
+    status = version.guard_main(_environment(), project, github)
+
+    assert status == 0
+    assert github.requested == [TAG_ENDPOINT, RELEASE_ENDPOINT]
+
+
+def test_the_guard_main_refuses_a_manual_release_without_a_tag(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     github = FakeGitHub()
 
     status = version.guard_main(_environment(), project, github)
+
+    assert status == 1
+    assert "does not exist" in capsys.readouterr().err
+
+
+def test_the_guard_main_accepts_a_push_tag_at_the_exact_commit(project: Path) -> None:
+    github = FakeGitHub()
+    github.responses[TAG_ENDPOINT] = _tag_response(SHA)
+    environment = _environment(
+        **{
+            version.EVENT_NAME: "push",
+            version.EVENT_REF: f"refs/tags/{TAG}",
+            version.EVENT_REF_NAME: TAG,
+            version.EVENT_REF_TYPE: "tag",
+            version.ASKED_VERSION: "",
+        }
+    )
+
+    status = version.guard_main(environment, project, github)
 
     assert status == 0
     assert github.requested == [TAG_ENDPOINT, RELEASE_ENDPOINT]
@@ -258,6 +302,49 @@ def test_the_guard_main_fails_closed_without_a_commit_sha(
     assert github.requested == []
 
 
+def test_the_guard_main_fails_closed_when_the_api_is_unavailable(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def unavailable(endpoint: str) -> object | None:
+        raise version.ReleaseValidationError(f"Could not read GitHub metadata for {endpoint}")
+
+    status = version.guard_main(_environment(), project, unavailable)
+
+    assert status == 1
+    assert capsys.readouterr().err.startswith("::error::")
+
+
+def test_github_metadata_treats_only_a_missing_object_as_absent() -> None:
+    missing = _completed(1, stderr="gh: Not Found (HTTP 404)")
+
+    result = version.github_metadata("repos/x/y/releases/tags/v1", lambda *args, **kwargs: missing)
+
+    assert result is None
+
+
+def test_github_metadata_fails_closed_on_an_api_error() -> None:
+    failed = _completed(1, stderr="gh: Bad credentials (HTTP 401)")
+
+    with pytest.raises(version.ReleaseValidationError):
+        version.github_metadata("repos/x/y/releases/tags/v1", lambda *args, **kwargs: failed)
+
+
+def test_github_metadata_fails_closed_when_the_cli_cannot_run() -> None:
+    def unavailable(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
+        raise OSError("gh is missing")
+
+    with pytest.raises(version.ReleaseValidationError):
+        version.github_metadata("repos/x/y/releases/tags/v1", unavailable)
+
+
+def test_github_metadata_fails_closed_on_a_timeout() -> None:
+    def timed_out(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
+        raise subprocess.TimeoutExpired(["gh", "api"], 30)
+
+    with pytest.raises(version.ReleaseValidationError):
+        version.github_metadata("repos/x/y/releases/tags/v1", timed_out)
+
+
 def test_the_workflow_runs_the_guard_with_exact_event_identity() -> None:
     workflow = yaml.safe_load(WORKFLOW.read_text())
     steps = workflow["jobs"]["version"]["steps"]
@@ -272,3 +359,46 @@ def test_the_workflow_runs_the_guard_with_exact_event_identity() -> None:
     triggers = workflow["on"] if "on" in workflow else workflow[True]
     assert "workflow_dispatch" in triggers
     assert triggers["push"]["tags"] == ["v[0-9]+.[0-9]+.[0-9]+*"]
+
+
+def test_the_workflow_runs_the_guard_immediately_before_the_draft() -> None:
+    workflow = yaml.safe_load(WORKFLOW.read_text())
+    steps = workflow["jobs"]["draft"]["steps"]
+    guard_index = next(
+        index
+        for index, step in enumerate(steps)
+        if step.get("run") == "python3 tools/packaging/version.py --guard"
+    )
+    guard = steps[guard_index]
+
+    assert steps[guard_index + 1]["name"] == "Make the draft"
+    assert guard["env"]["GH_TOKEN"] == "${{ github.token }}"
+    assert guard["env"]["ASKED"] == "${{ inputs.version }}"
+    assert guard["env"]["GITHUB_SHA"] == "${{ github.sha }}"
+    assert guard["env"]["GITHUB_REF"] == "${{ github.ref }}"
+    assert guard["env"]["GITHUB_REF_NAME"] == "${{ github.ref_name }}"
+    assert guard["env"]["GITHUB_REF_TYPE"] == "${{ github.ref_type }}"
+    assert guard["env"]["GITHUB_REPOSITORY"] == "${{ github.repository }}"
+
+
+def test_the_draft_never_creates_a_tag_implicitly_or_overwrites_a_release() -> None:
+    workflow = yaml.safe_load(WORKFLOW.read_text())
+    step = workflow["jobs"]["draft"]["steps"][-1]
+    script = step["run"]
+
+    assert "--verify-tag" in script
+    assert "--draft" in script
+    assert '--target "$GITHUB_SHA"' in script
+    assert "--clobber" not in script
+    assert "--latest" not in script
+
+
+def test_the_workflow_keeps_the_manual_version_input_and_read_only_guards() -> None:
+    workflow = yaml.safe_load(WORKFLOW.read_text())
+    triggers = workflow["on"] if "on" in workflow else workflow[True]
+    version_input = triggers["workflow_dispatch"]["inputs"]["version"]
+
+    assert version_input["required"] is True
+    assert workflow["jobs"]["version"]["permissions"] == {"contents": "read"}
+    assert workflow["jobs"]["preflight"]["permissions"] == {"contents": "read"}
+    assert workflow["jobs"]["draft"]["permissions"] == {"contents": "write"}

@@ -112,8 +112,7 @@ def release_guard_problems(
         return ["The release guard needs the exact 40-character commit sha"]
 
     problems: list[str] = []
-    needs_tag = request.event_name == "push" or request.ref_type == "tag"
-    if needs_tag and tag_commit is None:
+    if tag_commit is None:
         problems.append(f"The tag v{release} does not exist")
     if tag_commit is not None and tag_commit != request.commit_sha:
         problems.append(f"The tag v{release} points to another commit, not {request.commit_sha}")
@@ -172,11 +171,18 @@ def read_release_exists(repository: str, tag: str, github: GitHubLookup) -> bool
     return True
 
 
-def github_metadata(endpoint: str) -> object | None:
+def github_metadata(
+    endpoint: str,
+    run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
+) -> object | None:
     """Read tag or release metadata through the workflow's GitHub CLI."""
-    result = subprocess.run(
-        ["gh", "api", endpoint], check=False, capture_output=True, text=True, timeout=30
-    )
+    try:
+        result = run(
+            ["gh", "api", endpoint], check=False, capture_output=True, text=True, timeout=30
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        raise ReleaseValidationError(f"Could not read GitHub metadata for {endpoint}") from error
+
     if result.returncode != 0:
         if "HTTP 404" in result.stderr:
             return None

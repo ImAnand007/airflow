@@ -20,9 +20,11 @@ input. Before creating a draft, it runs these jobs:
   release must run on `main` or on the matching `v<version>` tag; the input must be a single-line
   version whose base (major, minor, patch) matches `pyproject.toml`. Either form accepts safe
   pre-release and build suffixes. A manual run does not push a tag. A second step, the release
-  guard, refuses a tag that does not point at the exact workflow commit (`GITHUB_SHA`) and refuses
-  a version whose GitHub release already exists, including for a manual run on `main`. Annotated
-  tags are resolved to their commit; missing or malformed metadata fails closed.
+  guard, requires the tag `v<version>` to exist and point at the exact workflow commit
+  (`GITHUB_SHA`), and refuses a version whose GitHub release already exists, draft or published,
+  including for a manual run on `main`. A pushed tag at the exact commit is accepted. Annotated
+  tags are resolved to their commit; missing, malformed or unavailable GitHub metadata fails
+  closed.
 - `python`, `swift` and `quality` call the reusable workflows `python.yml`, `swift.yml` and
   `quality.yml`, the same checks CI runs: the full Python suite on Linux (Python 3.12 and 3.13) and
   macOS (Python 3.12), the portable Python logic subset on Windows (Python 3.12), the Swift tests
@@ -38,10 +40,14 @@ input. Before creating a draft, it runs these jobs:
   the disk image is signed by the expected Developer ID identity and Apple team, notarized,
   accepted by Gatekeeper and unaltered, every Mach-O binary in the runtime archive is signed by the
   same identity and team, and the manifest and checksums match the archives byte for byte.
-- `draft` is the only job with write permission. It creates the GitHub release `v<version>` as a
-  draft with `--draft --target "$GITHUB_SHA"` and `--generate-notes`, so the draft points at the
-  exact workflow commit, and attaches the disk image, runtime, core, manifest and checksums. The
-  owner publishes the draft after review; the workflow never publishes it or marks it latest.
+- `draft` is the only job with write permission. Immediately before creating the release it runs
+  the release guard again with the same event identity, so a tag or release that changed during
+  the build is refused. It creates the GitHub release `v<version>` as a draft with
+  `--draft --verify-tag --target "$GITHUB_SHA"` and `--generate-notes`; `--verify-tag` makes the
+  command fail if the tag does not exist, so the draft never creates a tag implicitly. The draft
+  points at the exact workflow commit and attaches the disk image, runtime, core, manifest and
+  checksums. An existing release is never overwritten. The owner publishes the draft after
+  review; the workflow never publishes it or marks it latest.
 
 To try a build without secrets, use `build_dmg.py --dry-run`, `make dmg-plan` or run the commands
 below in a scratch folder; never the release workflow.
