@@ -73,6 +73,7 @@ def validate(actions: list[Action], shortlist_ids: list[int], allowed_verbs: lis
 
 class MLXSelector:
     cloud = False
+    primes_in_background = True
     provider = "mlx"
     measurement: Measurement | None = None
 

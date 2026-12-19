@@ -57,6 +57,7 @@ from .sightclaim import Ahead, SightClaim
 from . import localdraft, look, marks, me, negation, plancontext, proper, surface, surfacewords
 from . import screenwords
 from . import target as command_target
+from .voice_preparation import VoicePreparation
 
 
 _WORDS = re.compile(r"\w+")
@@ -125,6 +126,7 @@ class LiveCommand:
         self._context_lock = threading.Lock()    # guards the generation of the command's speculative read
         self.command_owner = CommandOwner()      # one spoken or typed command owns the live at a time
         self._context_generation = 0
+        self._preparation = VoicePreparation(self._prime_if_current)
         self.local_drafts = localdraft.LocalDrafts(self)   # answers kept while the user speaks
         self._last_partial = ""
         self.q: queue.Queue = queue.Queue()
@@ -147,6 +149,7 @@ class LiveCommand:
             return
         self._closed = True
         self._begin_context()
+        self._preparation.close()
         self._close_sight()
         self.picture_request.close()
         self.drafter.drop()
@@ -171,6 +174,7 @@ class LiveCommand:
         self.activity.clear()
         self._button_document = None
         self._last_player_size = None
+        self._preparation.invalidate()
         brain = getattr(self.session, "brain", None)
         if hasattr(brain, "clear_history"):
             with self._selector_lock:
@@ -204,6 +208,7 @@ class LiveCommand:
         self._close_sight()
         self.picture_request.close()
         self.drafter.drop()
+        self._preparation.invalidate()
         for future in list(self._pending):
             future.cancel()
         self._drain()
@@ -467,7 +472,9 @@ class LiveCommand:
                 window_after = self._front_window()
             except Exception:  # noqa: BLE001
                 window_after, snapshot = (None, None), None
-            if snapshot is not None:
+            if snapshot is not None and getattr(brain, "primes_in_background", False) is True:
+                self._prime_later(snapshot, generation)
+            elif snapshot is not None:
                 self._prime_if_current(brain.prime, snapshot, generation)
             pre_read = localdraft.record(snapshot, heard, actions_before, (window_before, window_after))
             with self._context_lock:
@@ -974,25 +981,30 @@ class LiveCommand:
             self.session.reader.pump(0.05)
         return None
 
-    def _prime_if_current(self, prime: Callable[[Snapshot], object], snap: Snapshot, generation: int) -> None:
+    def _prime_if_current(self, prime: Callable[[Snapshot], object], snap: Snapshot, generation: int,
+                          clear_epoch: int | None = None) -> None:
         """Prime the selector for this command context, if it is still current, under the selector lock."""
         try:
             with self._selector_lock:
-                if self._is_context_current(generation):
-                    prime(snap)
+                if not self._is_context_current(generation):
+                    return
+                if clear_epoch is not None and not self._preparation.is_current(clear_epoch):
+                    return
+                prime(snap)
         except Exception:  # noqa: BLE001  priming is a head start, never a reason to fail
             pass
 
-    def _prime_later(self, snap) -> None:
-        """Embed the page's labels while the next read is made: on a page of 531 labels the
-        embedding is 0.67 s (measured), as long as the read that follows, so it finds them done."""
+    def _prime_later(self, snap, generation: int | None = None) -> None:
+        """Embed the page's labels on the background worker while the next read is made: on a
+        page of 531 labels the embedding is 0.67 s (measured), as long as the read that follows,
+        so it finds them done."""
         prime = getattr(self.session.brain, "prime", None)
         if snap is None or prime is None or self.ex.dry_run or self._closed:
             return
-        with self._context_lock:
-            generation = self._context_generation
-        threading.Thread(target=lambda: self._prime_if_current(prime, snap, generation),
-                         name="freefall-prime", daemon=True).start()
+        if generation is None:
+            with self._context_lock:
+                generation = self._context_generation
+        self._preparation.schedule(prime, snap, generation)
 
     def _brain_clause(self, step, lang: str) -> None:
         """One clause, decided by the brain on the current screen and executed."""
