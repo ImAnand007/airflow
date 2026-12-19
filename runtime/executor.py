@@ -233,8 +233,8 @@ class Executor:
             return None
 
     def run(self, action: Action, snap: Snapshot | None, lang_code: str, wait: bool = True) -> Result:
-        """wait=False: open_app returns as soon as the launch is requested (the fast path, which
-        runs off the main thread; `wait_front` is then called from the main thread)."""
+        """wait=False returns once the launch is requested; wait_front then runs from the main thread."""
+        previous_text = getattr(self._ctx, "text", None)
         self._ctx.wait, self._ctx.lang, self._ctx.text = wait, lang_code, None
         self._ctx.brought_forward = False
         self._ctx.handback = None
@@ -244,6 +244,7 @@ class Executor:
         try:
             r = self._run(action, snap, lang_code)
         finally:
+            self._ctx.text = previous_text
             self._give_front_back()
         if snap is not None and action.target is not None:
             element = snap.get(action.target)
@@ -270,9 +271,7 @@ class Executor:
             return self.confirmer.ask(question, risk, lang_code)
 
     def _resolve_text(self, a: Action, el, line: str) -> Result | None:
-        """Fill an action's placeholders for the user's own data before the keys are sent. A
-        password only goes into a password field, and a placeholder nothing answers fails with
-        nothing typed."""
+        """Fill placeholders before typing; secrets need a password field, and unanswered ones fail."""
         if self.vault is None or a.text is None or "{" not in a.text:
             return None
         try:
