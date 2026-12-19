@@ -1,0 +1,6 @@
+# Lines that only hold an edit link in each interface language. The page reader writes links in
+# brackets for a model; copying the page for a person drops these lines (runtime/page_text_format.py).
+es:
+  edit_link_lines: ["[editar]"]
+en:
+  edit_link_lines: ["[edit]"]

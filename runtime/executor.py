@@ -1102,9 +1102,9 @@ class Executor:
     def _do_copy_page(self, a, el, snap, risk) -> Result:
         """The whole text of the page or document in front, onto the clipboard: read on this Mac
         and never sent anywhere, so it is exact, quick and private."""
-        from . import pagetext
+        from . import page_text_format, pagetext
         got = pagetext.read(self.reader, max_chars=60000)
-        text = self._plain(got.get("text") or "")
+        text = page_text_format.format_page_text(got.get("text") or "")
         if not text:
             return Result(FAILED, a.line(), "nothing could be read here")
 
@@ -1114,22 +1114,6 @@ class Executor:
         if not clipboard.set(text):
             return Result(FAILED, a.line(), "could not write to the clipboard")
         return Result(DONE, a.line(), f"{len(text)} characters of the page")
-
-    @staticmethod
-    def _plain(text: str) -> str:
-        """A page's text as a person would paste it: without the marks the reader adds for a
-        brain (links in [brackets], headings behind #, bullets, footnote numbers on their own)."""
-        import re
-        lines = []
-        for line in text.split("\n"):
-            if re.fullmatch(r"\s*(\[\[?\d+\]?\]\s*)+", line) or line.strip() in ("[editar]", "[edit]"):
-                continue                               # a footnote mark or an edit link on its own line
-            line = re.sub(r"^#{1,6}\s+", "", line)
-            line = re.sub(r"\[\[?(\d+)\]?\]", "", line)
-            line = re.sub(r"\[([^\[\]\n]+)\]", r"\1", line)
-            line = re.sub(r"\s+([,.;:)])", r"\1", line)
-            lines.append(re.sub(r"[ \t]{2,}", " ", line).rstrip())
-        return "\n".join(lines).strip()
 
     def _do_point(self, a, el, snap, risk) -> Result:
         """A click on a point inside an element: once for press, twice for open, the secondary
