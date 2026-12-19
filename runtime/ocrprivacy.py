@@ -5,7 +5,7 @@ import re
 from collections.abc import Sequence
 from functools import cache
 
-from . import lang, privacy
+from . import lang, ocrrows, privacy
 from .snapshot import Snapshot
 
 _MAXIMUM_FRAGMENT_GAP = 16
@@ -39,16 +39,22 @@ def has_sensitive_labels(found: Sequence[tuple[str, list[float]]]) -> bool:
     if not _has_valid_labels(found):
         return True
 
-    texts = _texts_in_reading_order(found)
+    ordered = sorted(found, key=lambda entry: (entry[1][1], entry[1][0]))
+    texts = _non_blank_texts(ordered)
     if not texts:
         return False
 
-    joined = "\n".join(texts)
-    readings = [joined, "".join(texts), _adjacent_fragments(texts)]
-    if any(privacy.is_sensitive_text(reading) for reading in readings if reading):
+    if _has_sensitive_texts(texts):
         return True
 
-    return _has_split_sensitive_phrase(joined)
+    if len(texts) < 2:
+        return False
+
+    row_texts = ocrrows.row_aligned_texts(ordered)
+    if row_texts is None:
+        return False
+
+    return _has_sensitive_texts(row_texts)
 
 
 def has_readable_labels(found: Sequence[tuple[str, list[float]]]) -> bool:
@@ -86,16 +92,28 @@ def _is_finite_number(value: object) -> bool:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return False
 
-    if isinstance(value, int):
+    if isinstance(value, float):
+        return math.isfinite(value)
+
+    try:
+        converted = float(value)
+    except OverflowError:
+        return False
+
+    return math.isfinite(converted)
+
+
+def _non_blank_texts(ordered: Sequence[tuple[str, list[float]]]) -> list[str]:
+    return [text for text, _ in ordered if text.strip()]
+
+
+def _has_sensitive_texts(texts: list[str]) -> bool:
+    joined = "\n".join(texts)
+    readings = [joined, "".join(texts), _adjacent_fragments(texts)]
+    if any(privacy.is_sensitive_text(reading) for reading in readings if reading):
         return True
 
-    return math.isfinite(value)
-
-
-def _texts_in_reading_order(found: Sequence[tuple[str, list[float]]]) -> list[str]:
-    ordered = sorted(found, key=lambda entry: (entry[1][1], entry[1][0]))
-
-    return [text for text, _ in ordered if text.strip()]
+    return _has_split_sensitive_phrase(joined)
 
 
 def _adjacent_fragments(texts: list[str]) -> str:
