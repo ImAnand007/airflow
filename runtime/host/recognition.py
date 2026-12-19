@@ -4,6 +4,28 @@ from collections.abc import Sequence
 from typing import Protocol
 
 
+Label = tuple[str, list[float]]
+UI_LEVEL = "ui"
+FAST_LEVEL = "fast"
+ACCURATE_LEVEL = "accurate"
+
+
+class RecognitionPass(Protocol):
+    def __call__(self, level: str) -> list[Label]:
+        """Read labels from one image at one recognition level."""
+
+
+class ImageDecoder(Protocol):
+    def __call__(self, encoded: bytes) -> object | None:
+        """Decode image bytes into an image, or None when they cannot be decoded."""
+
+
+class TextReader(Protocol):
+    def __call__(self, image: object, languages: Sequence[str] | None = None, min_confidence: float = 0.4,
+                  max_words_per_line: int = 8, level: str = UI_LEVEL) -> list[Label]:
+        """Read labels in an image at a recognition level."""
+
+
 class ScreenAccess(Protocol):
     def is_denied(self) -> bool:
         """Whether screen access is denied for this process."""
@@ -137,14 +159,48 @@ def grab(pid: int) -> tuple[object | None, list[float] | None]:
     return image, frame
 
 
-def read_text(image: object, languages: Sequence[str] | None = None, min_confidence: float = 0.4,
-              max_words_per_line: int = 8, level: str = "accurate") -> list[tuple[str, list[float]]]:
-    """[(text, [x, y, w, h])] with boxes as fractions of the image, origin at the top left: every
-    line of text, and each word of a short line (a row of menu names is one line to the
-    recogniser, and the user asks for one of the names). `level` is "accurate" or "fast"."""
+def _has_usable_label(labels: Sequence[Label]) -> bool:
+    for text, box in labels:
+        if text.strip() and box[2] > 0 and box[3] > 0:
+            return True
+
+    return False
+
+
+def recognize_levels(level: str, run: RecognitionPass) -> list[Label]:
+    """Read labels at a recognition level, falling back to accurate for UI text.
+
+    "ui" runs fast once and runs accurate only when fast finds no usable label. "fast" and
+    "accurate" run that level once. Any other level is rejected.
+
+    Args:
+        level: "ui", "fast" or "accurate".
+        run: Performs one recognizer pass at the requested level.
+
+    Returns:
+        The labels the selected passes found.
+
+    Raises:
+        ValueError: When level is not one of the supported levels.
+    """
+    if level == UI_LEVEL:
+        labels = run(FAST_LEVEL)
+        if _has_usable_label(labels):
+            return labels
+
+        return run(ACCURATE_LEVEL)
+
+    if level in (FAST_LEVEL, ACCURATE_LEVEL):
+        return run(level)
+
+    raise ValueError(f"unsupported recognition level: {level!r}")
+
+
+def _vision_pass(image: object, languages: Sequence[str] | None, min_confidence: float,
+                 max_words_per_line: int, level: str) -> list[Label]:
     import Vision
     request = Vision.VNRecognizeTextRequest.alloc().init()
-    level_constant = (Vision.VNRequestTextRecognitionLevelFast if level == "fast"
+    level_constant = (Vision.VNRequestTextRecognitionLevelFast if level == FAST_LEVEL
                       else Vision.VNRequestTextRecognitionLevelAccurate)
     request.setRecognitionLevel_(level_constant)
     request.setUsesLanguageCorrection_(False)          # names and labels, not prose: do not "correct" them
@@ -154,7 +210,7 @@ def read_text(image: object, languages: Sequence[str] | None = None, min_confide
     ok, _ = handler.performRequests_error_([request], None)
     if not ok:
         return []
-    out: list[tuple[str, list[float]]] = []
+    out: list[Label] = []
 
     def box(b) -> list[float]:
         return [float(b.origin.x), 1.0 - float(b.origin.y) - float(b.size.height), float(b.size.width), float(b.size.height)]
@@ -184,6 +240,20 @@ def read_text(image: object, languages: Sequence[str] | None = None, min_confide
     return out
 
 
+def read_text(image: object, languages: Sequence[str] | None = None, min_confidence: float = 0.4,
+              max_words_per_line: int = 8, level: str = UI_LEVEL) -> list[Label]:
+    """[(text, [x, y, w, h])] with boxes as fractions of the image, origin at the top left: every
+    line of text, and each word of a short line (a row of menu names is one line to the
+    recogniser, and the user asks for one of the names). `level` is "ui" by default: a fast pass
+    for UI labels, then accurate only when fast finds no usable label. "accurate" and "fast"
+    force that level alone."""
+
+    def run(chosen_level: str) -> list[Label]:
+        return _vision_pass(image, languages, min_confidence, max_words_per_line, chosen_level)
+
+    return recognize_levels(level, run)
+
+
 def to_pil(image: object) -> object:
     """A Quartz image as a PIL one, for the vision model."""
     import io
@@ -195,19 +265,25 @@ def to_pil(image: object) -> object:
     return Image.open(io.BytesIO(bytes(data))).convert("RGB")
 
 
-def recognize_lines(encoded: bytes) -> list[tuple[str, list[float]]]:
-    """Recognize whole lines in a previously authorized image without another capture."""
+def _decode_image(encoded: bytes) -> object | None:
     import Quartz
 
     source = Quartz.CGImageSourceCreateWithData(encoded, None)
     if source is None:
-        return []
+        return None
 
-    image = Quartz.CGImageSourceCreateImageAtIndex(source, 0, None)
+    return Quartz.CGImageSourceCreateImageAtIndex(source, 0, None)
+
+
+def recognize_lines(encoded: bytes, decode: ImageDecoder = _decode_image,
+                    read: TextReader = read_text) -> list[Label]:
+    """Recognize whole lines in a previously authorized image without another capture."""
+    image = decode(encoded)
     if image is None:
         return []
 
     from .. import vision
 
     settings = vision.settings()
-    return read_text(image, settings["languages"], settings["min_confidence"], max_words_per_line=1)
+    return read(image, settings["languages"], settings["min_confidence"], max_words_per_line=1,
+                level=ACCURATE_LEVEL)
