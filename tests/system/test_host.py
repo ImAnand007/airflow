@@ -20,8 +20,9 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 # into sys.modules just by being imported: that is what keeps the engine portable.
 ENGINE_MODULES = (
     "runtime.actions", "runtime.fast", "runtime.live", "runtime.session", "runtime.safety",
-    "runtime.memory", "runtime.ready", "runtime.lang", "runtime.planner", "runtime.activation",
-    "runtime.host.base", "runtime.vision", "transcription.base", "transcription.second", "action.prompt",
+    "runtime.memory", "runtime.ready", "runtime.lang", "runtime.pack", "runtime.planner",
+    "runtime.activation", "runtime.host.base", "runtime.vision", "transcription.base",
+    "transcription.second", "action.prompt", "runtime.listening",
 )
 
 # What a macOS-only import looks like. torch and mlx are here too: a model backend must be
