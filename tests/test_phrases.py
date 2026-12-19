@@ -9,9 +9,8 @@ marked `xfail(strict=True)`, so the suite stays green while the gap is visible, 
 red the moment the runtime is fixed and the mark must be removed.
 
 The router is driven through fakes only (AGENTS.md rule 2): the installed-app index, the
-fuzzy resolver and the default browser are replaced, so nothing depends on this Mac. The
-only real-machine read left is `os.path.isdir` on the standard folders, which the router
-itself uses; a command whose folder does not exist here is skipped, not failed.
+fuzzy resolver, the default browser and the standard folders are supplied by the test, so
+nothing depends on this Mac.
 """
 from __future__ import annotations
 
@@ -20,8 +19,6 @@ import os
 
 import pytest
 
-from runtime import apps
-from runtime import fast
 from runtime.fast import Router
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -49,12 +46,29 @@ FAKE_APPS = {
 }
 
 
-@pytest.fixture(autouse=True)
-def fake_machine(monkeypatch):
-    """No test in this module may look at the installed apps or the real browser."""
-    monkeypatch.setattr(apps, "index", lambda: dict(FAKE_APPS))
-    monkeypatch.setattr(apps, "resolve", lambda name, cutoff=0.72, prefix=True: None)
-    monkeypatch.setattr(fast, "default_browser", lambda: FAKE_APPS["safari"])
+FAKE_HOME = os.path.expanduser("~")
+FAKE_FOLDERS = {
+    FAKE_HOME,
+    "/Applications",
+    os.path.join(FAKE_HOME, "Desktop"),
+    os.path.join(FAKE_HOME, "Documents"),
+    os.path.join(FAKE_HOME, "Downloads"),
+    os.path.join(FAKE_HOME, "Movies"),
+    os.path.join(FAKE_HOME, "Music"),
+    os.path.join(FAKE_HOME, "Pictures"),
+}
+
+
+@pytest.fixture
+def fake_router():
+    """A router whose apps, resolver, browser and standard folders do not touch this Mac."""
+    router = Router(
+        apps_index=lambda: dict(FAKE_APPS),
+        apps_resolve=lambda name, cutoff=0.72, prefix=True: None,
+        is_folder=lambda path: path in FAKE_FOLDERS,
+    )
+    router.browser_path = lambda: FAKE_APPS["safari"]
+    return router
 
 
 def _load(lang: str) -> list[dict]:
@@ -77,9 +91,9 @@ def _expected(entry: dict) -> list[dict]:
     return steps
 
 
-def _actual(entry: dict) -> list[dict]:
+def _actual(entry: dict, router: Router) -> list[dict]:
     """The router's answer, reduced to the fields the catalogue checks."""
-    steps = Router().parse(entry["say"], entry["lang"], final=True, site=entry["site"])
+    steps = router.parse(entry["say"], entry["lang"], final=True, site=entry["site"])
     out = []
     for s in steps:
         step = {"status": s.status}
@@ -89,17 +103,6 @@ def _actual(entry: dict) -> list[dict]:
             step["ordinal"] = s.ordinal
         out.append(step)
     return out
-
-
-def _missing_folder(entry: dict) -> str | None:
-    """A folder command whose folder is absent here cannot be judged; skip it."""
-    if entry["group"] != "folders":
-        return None
-    line = _expected(entry)[0].get("line", "")
-    path = line.split('"')[1] if '"' in line else ""
-    if path and not os.path.isdir(path):
-        return f"{path} does not exist on this machine"
-    return None
 
 
 def _cases() -> list:
@@ -119,10 +122,7 @@ CASES = _cases()
 
 
 @pytest.mark.parametrize("entry", CASES)
-def test_phrase(entry: dict):
-    missing = _missing_folder(entry)
-    if missing:
-        pytest.skip(missing)
+def test_phrase(entry: dict, fake_router: Router):
     want = _expected(entry)
-    got = _actual(entry)
+    got = _actual(entry, fake_router)
     assert got == want, f"{entry['say']!r}: expected {want}, got {got}"

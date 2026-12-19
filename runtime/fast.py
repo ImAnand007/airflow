@@ -433,7 +433,7 @@ def _opened_browser(line: str | None, browser: str | None) -> bool:
 
 
 class Router:
-    def __init__(self, memory=None, apps_index=None, apps_resolve=None):
+    def __init__(self, memory=None, apps_index=None, apps_resolve=None, is_folder=None):
         self._packs: dict[str, _Pack] = {}
         # memory: an optional object with resolve(name, lang) -> line | None and
         # note_use(name, lang). Without it the router behaves exactly as before.
@@ -443,6 +443,7 @@ class Router:
         self.browser_path = default_browser
         self._apps_index = apps_index or apps.index
         self._apps_resolve = apps_resolve or apps.resolve
+        self._is_folder = is_folder or os.path.isdir
 
     def pack(self, code: str) -> _Pack:
         if code not in self._packs:
@@ -769,7 +770,7 @@ class Router:
                 return READY, _app_line(idx[name])
             return WAIT, None
         core = " ".join(t for t in tok if t not in p.articles and t not in p.folder_words)
-        if core in p.folders and os.path.isdir(p.folders[core]):
+        if core in p.folders and self._is_folder(p.folders[core]):
             return READY, f'open_path "{p.folders[core]}"'
         if name in p.aliases:
             target = p.aliases[name]

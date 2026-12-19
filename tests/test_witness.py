@@ -125,10 +125,38 @@ def test_the_key_window_is_an_ordinary_window_of_another_process():
     assert not probe._is_ordinary_window(window_record(), own_pid=41)
 
 
+class FakeInitializable:
+    def __init__(self, instance: object) -> None:
+        self._instance = instance
+
+    def init(self) -> object:
+        return self._instance
+
+
+class FakeObjectiveC:
+    def super(self, owner: type, instance: object) -> FakeInitializable:
+        return FakeInitializable(instance)
+
+
+class FakeObserverBase:
+    @classmethod
+    def alloc(cls) -> FakeObserverBase:
+        return cls()
+
+    def init(self) -> object:
+        return self
+
+
+class FakeObserverRuntime:
+    objective_c = FakeObjectiveC()
+    base_class = FakeObserverBase
+
+
 def test_the_activation_observer_hands_every_notification_to_its_callback():
     heard = []
-    observer = probe._observer_class().alloc().initWithCallback_(heard.append)
+    runtime = FakeObserverRuntime()
+    observer = probe._observer_class(runtime).alloc().initWithCallback_(heard.append)
 
     observer.applicationActivated_("a notification")
 
-    assert heard == ["a notification"] and probe._observer_class() is type(observer)
+    assert heard == ["a notification"] and probe._observer_class(runtime) is type(observer)

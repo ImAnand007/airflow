@@ -555,16 +555,19 @@ def test_opening_with_it_off_takes_the_screen_as_before(monkeypatch):
     assert commands.calls == [["/usr/bin/open", "-a", "/Applications/Notes.app"]]
 
 
-def test_opening_a_folder_does_not_activate_finder(enabled, monkeypatch):
+def test_opening_a_folder_does_not_activate_finder(enabled, monkeypatch, tmp_path):
     commands = Commands()
     monkeypatch.setattr(executor.subprocess, "run", commands)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    folder = tmp_path / "Applications"
+    folder.mkdir()
     reader = FakeReader(other=MUSIC)
     pin(reader)
 
-    result = Executor(reader, AllowAll()).run(parse_line('open_path "/Applications"'), snapshot(NOTES), "en")
+    result = Executor(reader, AllowAll()).run(parse_line(f'open_path "{folder}"'), snapshot(NOTES), "en")
 
     assert result.status == DONE
-    assert commands.calls == [["/usr/bin/open", "-g", "/Applications"]]
+    assert commands.calls == [["/usr/bin/open", "-g", str(folder)]]
 
 
 def test_waiting_for_an_app_opened_in_the_background_waits_for_its_window(enabled):
@@ -578,7 +581,7 @@ def test_waiting_for_an_app_opened_in_the_background_waits_for_its_window(enable
     assert ex.wait_front(NOTES["path"], timeout=0.0) is False
 
 
-def test_a_page_is_opened_in_the_target_browser_window_without_activating_it(enabled, monkeypatch):
+def test_a_page_is_opened_in_the_target_browser_window_without_activating_it(enabled, hands, monkeypatch):
     monkeypatch.setattr(executor, "_browser_scripting_kind", lambda path: "chromium")
     commands = Commands(stdout="ok")
     monkeypatch.setattr(executor.subprocess, "run", commands)
@@ -598,7 +601,7 @@ def test_a_page_is_opened_in_the_target_browser_window_without_activating_it(ena
     assert "activate" not in script and "77" not in script
 
 
-def test_a_page_whose_window_is_gone_is_not_opened_in_another_one(enabled, monkeypatch):
+def test_a_page_whose_window_is_gone_is_not_opened_in_another_one(enabled, hands, monkeypatch):
     monkeypatch.setattr(executor, "_browser_scripting_kind", lambda path: "chromium")
     commands = Commands(stdout="no")
     monkeypatch.setattr(executor.subprocess, "run", commands)

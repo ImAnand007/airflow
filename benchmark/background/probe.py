@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable
+from dataclasses import dataclass
+from functools import lru_cache
+from typing import Protocol
 
 from benchmark.background.schema import AppSighting, Point, Reading, WindowSighting
 
@@ -13,7 +16,26 @@ MINIMUM_WINDOW_HEIGHT_IN_POINTS = 60
 AX_MESSAGE_TIMEOUT_IN_SECONDS = 1.0
 ACTIVATED_SELECTOR = "applicationActivated:"
 
-_OBSERVER_CLASS: type | None = None
+
+class Initializable(Protocol):
+    def init(self) -> object:
+        """Finish initialization in the base object's implementation."""
+
+
+class ObjectiveCModule(Protocol):
+    def super(self, class_: type, instance: object) -> Initializable:
+        """Start the base implementation's call for an instance."""
+
+
+class ObserverRuntime(Protocol):
+    objective_c: ObjectiveCModule
+    base_class: type
+
+
+@dataclass(frozen=True)
+class _PyObjCObserverRuntime:
+    objective_c: ObjectiveCModule
+    base_class: type
 
 
 class MacProbe:
@@ -114,20 +136,24 @@ def _activated_app(notification: object) -> AppSighting:
     return AppSighting(int(application.processIdentifier()), str(application.bundleIdentifier() or ""))
 
 
-def _observer_class() -> type:
-    global _OBSERVER_CLASS
-    if _OBSERVER_CLASS is None:
-        _OBSERVER_CLASS = _define_observer_class()
-    return _OBSERVER_CLASS
+@lru_cache(maxsize=1)
+def _observer_class(runtime: ObserverRuntime | None = None) -> type:
+    if runtime is None:
+        runtime = _load_observer_runtime()
+    return _define_observer_class(runtime)
 
 
-def _define_observer_class() -> type:
+def _load_observer_runtime() -> ObserverRuntime:
     import objc
     from Foundation import NSObject
 
-    class FreefallWitnessActivationObserver(NSObject):
+    return _PyObjCObserverRuntime(objc, NSObject)
+
+
+def _define_observer_class(runtime: ObserverRuntime) -> type:
+    class FreefallWitnessActivationObserver(runtime.base_class):
         def initWithCallback_(self, callback: Callable[[object], None]) -> object:
-            self = objc.super(FreefallWitnessActivationObserver, self).init()
+            self = runtime.objective_c.super(FreefallWitnessActivationObserver, self).init()
             if self is None:
                 return None
             self.callback = callback
