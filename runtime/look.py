@@ -14,7 +14,6 @@ from .picturebudget import PictureBudget, PictureContext, capture_context, reche
 from .pictureencoding import JPEG_QUALITY as JPEG_QUALITY
 from .pictureencoding import Picture as Picture
 from .pictureencoding import marked as marked
-from .pictureencoding import part_of_pillow_image as _part_of_a_pillow_image
 from .pictureencoding import render_picture as _picture
 from .picturescreen import CapturedScreen, Screen
 

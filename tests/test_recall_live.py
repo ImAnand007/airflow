@@ -6,7 +6,8 @@ from runtime.actions import parse_line
 from runtime.fast import BRAIN
 from runtime.live import LiveCommand
 from runtime.plancache import PlanCache
-from test_live import FakeExecutor, FakeRouter, FakeSession, FinishedCloud, action, screen
+from test_live import FakeExecutor, FakeRouter, FakeSession, FinishedCloud, action
+from test_live import screen as screen
 from test_plancache import FakeClock
 
 TEXT = "go to my profile"

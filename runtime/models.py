@@ -155,7 +155,7 @@ def _fetch(url: str, target: str, meta: dict, client, tick: Callable[[int], None
         return
     part = target + ".part"
     os.makedirs(os.path.dirname(target), exist_ok=True)
-    for attempt in range(2):
+    for _ in range(2):
         at = os.path.getsize(part) if os.path.exists(part) else 0
         if at > size:
             os.remove(part)

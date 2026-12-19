@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-from runtime import look
+from runtime.pictureencoding import part_of_pillow_image
 
 
 def generated_picture(width: int, height: int, mode: str, seed: int) -> Image.Image:
@@ -64,7 +64,7 @@ def test_a_full_frame_matches_the_reference_with_a_nonzero_origin(scale: int, mo
     shown = SimpleNamespace(frame=list(window_frame))
     expected = reference_part(whole, window_frame, list(window_frame))
 
-    actual = look._part_of_a_pillow_image(whole, window_frame, shown)
+    actual = part_of_pillow_image(whole, window_frame, shown)
 
     assert actual.mode == expected.mode == "RGB"
     assert actual.size == expected.size
@@ -77,7 +77,7 @@ def test_a_full_frame_resizes_without_an_intermediate_crop(scale: int) -> None:
     whole = RecordingPicture(generated_picture(160 * scale, 120 * scale, "RGBA", seed=3))
     shown = SimpleNamespace(frame=list(window_frame))
 
-    part = look._part_of_a_pillow_image(whole, window_frame, shown)
+    part = part_of_pillow_image(whole, window_frame, shown)
 
     assert part.size == (160, 120) and part.mode == "RGB"
     assert whole.crop_calls == 0
@@ -97,7 +97,7 @@ def test_a_surface_crop_matches_the_reference_at_fractional_and_outside_edges(
     shown = SimpleNamespace(frame=shown_frame)
     expected = reference_part(whole, window_frame, shown_frame)
 
-    actual = look._part_of_a_pillow_image(whole, window_frame, shown)
+    actual = part_of_pillow_image(whole, window_frame, shown)
 
     assert actual.mode == expected.mode == "RGB"
     assert actual.size == expected.size
@@ -109,7 +109,7 @@ def test_a_surface_crop_keeps_the_intermediate_crop() -> None:
     whole = RecordingPicture(generated_picture(320, 240, "RGBA", seed=7))
     shown = SimpleNamespace(frame=[133.4, -16.2, 111.5, 77.3])
 
-    result = look._part_of_a_pillow_image(whole, window_frame, shown)
+    result = part_of_pillow_image(whole, window_frame, shown)
 
     assert whole.crop_calls == 1
     assert whole.boxes == []
@@ -124,7 +124,7 @@ def test_preparing_a_picture_never_modifies_its_source(scale: int, mode: str) ->
     before = whole.tobytes()
     shown = SimpleNamespace(frame=list(window_frame))
 
-    actual = look._part_of_a_pillow_image(whole, window_frame, shown)
+    actual = part_of_pillow_image(whole, window_frame, shown)
 
     assert actual is not whole
     assert whole.mode == mode

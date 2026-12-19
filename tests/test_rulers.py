@@ -8,6 +8,7 @@ import pytest
 from PIL import Image, ImageDraw
 
 from runtime import look, rulers
+from runtime.pictureencoding import part_of_pillow_image
 
 ORIGINAL_GRID_EVERY_IN_POINTS = 50
 ORIGINAL_GRID_ALPHA = 70
@@ -136,6 +137,6 @@ class _StubWindow:
 def test_an_rgb_pillow_picture_is_not_converted_again() -> None:
     shown = SimpleNamespace(frame=[0.0, 0.0, 800.0, 600.0])
 
-    part = look._part_of_a_pillow_image(_StubWindow(), [0.0, 0.0, 800.0, 600.0], shown)
+    part = part_of_pillow_image(_StubWindow(), [0.0, 0.0, 800.0, 600.0], shown)
 
     assert isinstance(part, _AlreadyRgb)

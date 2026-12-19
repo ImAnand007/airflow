@@ -25,7 +25,6 @@ own. `copy #N` and `copy "text"` never touch the screen: they write the clipboar
 """
 from __future__ import annotations
 
-import os
 import subprocess
 import threading
 import time
@@ -919,7 +918,7 @@ class Executor:
             return Result(FAILED, a.line(), "only http(s) URLs are opened")
         if self.stop.is_set():
             return Result(STOPPED, a.line())
-        from .fast import config, default_browser
+        from .fast import default_browser
         browser = self.browser or default_browser()
         background = self._opens_in_background()
         if browser:
