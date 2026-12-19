@@ -5,6 +5,7 @@ for "scroll this element into view", so no scroll and no window of this Mac is e
 """
 import sys
 import types
+from collections.abc import Iterator
 
 import pytest
 
@@ -13,6 +14,7 @@ from runtime.actions import Action, parse_line
 from runtime.axtree import Element, Snapshot
 from runtime.executor import DONE, DRY, FAILED, Executor
 from runtime.fast import BRAIN, READY, WAIT, Router
+from runtime.host import events
 from runtime.safety import AllowAll
 from runtime.scroll import Scroller, _QuartzEvents
 
@@ -172,14 +174,23 @@ class FakeQuartz(types.ModuleType):
         self.posted.append(ev)
 
 
-def test_the_wheel_events_are_tagged_as_ours(monkeypatch):
-    """Untagged, the agent's own scroll would read as the user and stop the agent."""
+@pytest.fixture
+def quartz(monkeypatch, keyboard_guard) -> Iterator[FakeQuartz]:
     fake = FakeQuartz()
     monkeypatch.setitem(sys.modules, "Quartz", fake)
+    events.use_keyboard(fake)
+    try:
+        yield fake
+    finally:
+        events.use_keyboard(keyboard_guard)
+
+
+def test_the_wheel_events_are_tagged_as_ours(quartz):
+    """Untagged, the agent's own scroll would read as the user and stop the agent."""
     assert Scroller(_QuartzEvents()).page("down") is True
-    assert fake.posted
-    assert all(ev.fields[fake.kCGEventSourceUserData] == keys.MAGIC for ev in fake.posted)
-    assert all(keys.is_ours(ev) for ev in fake.posted)
+    assert quartz.posted
+    assert all(ev.fields[quartz.kCGEventSourceUserData] == keys.MAGIC for ev in quartz.posted)
+    assert all(keys.is_ours(ev) for ev in quartz.posted)
 
 
 class StopAfter:

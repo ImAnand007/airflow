@@ -3,7 +3,7 @@ from __future__ import annotations
 import threading
 import time
 from collections.abc import Callable
-from typing import Protocol
+from typing import Literal, NamedTuple, Protocol
 
 
 MAGIC = 0x63686501
@@ -20,15 +20,17 @@ _OWNED_MODIFIERS: set[int] = set()
 _OWNED_MOUSE = False
 _ACTING_ON: str | None = None
 _QUARTZ = (
-    "kCGMouseButtonLeft CGEventCreateMouseEvent kCGEventLeftMouseUp CGEventSetFlags CGEventMaskBit "
-    "CGEventGetIntegerValueField CGEventCreateKeyboardEvent kCGEventKeyDown CGEventSetIntegerValueField "
+    "kCGMouseButtonLeft kCGMouseButtonRight CGEventCreateMouseEvent kCGEventLeftMouseUp "
+    "kCGEventRightMouseUp CGEventSetFlags CGEventMaskBit CGEventGetIntegerValueField "
+    "CGEventCreateKeyboardEvent kCGEventKeyDown CGEventSetIntegerValueField "
     "kCGSessionEventTap kCGKeyboardEventKeycode kCGHeadInsertEventTap kCGEventTapOptionListenOnly "
     "kCGEventSourceUserData kCFRunLoopCommonModes CGEventTapEnable CGEventTapCreate CFRunLoopRun "
     "CFRunLoopGetCurrent CFRunLoopAddSource CFMachPortCreateRunLoopSource kCGMouseEventClickState "
-    "kCGHIDEventTap kCGEventLeftMouseDown kCGEventKeyUp kCGEventFlagsChanged CGEventPost CGEventGetLocation "
-    "CGEventPostToPid kCGScrollEventUnitPixel kCGKeyboardEventAutorepeat kCGEventMouseMoved kCGEventLeftMouseDragged "
-    "CGMainDisplayID CGEventKeyboardSetUnicodeString CGEventGetFlags CGEventCreateScrollWheelEvent CGEventCreate "
-    "CGDisplayBounds CFRunLoopStop").split()
+    "kCGHIDEventTap kCGEventLeftMouseDown kCGEventRightMouseDown kCGEventKeyUp kCGEventFlagsChanged "
+    "CGEventPost CGEventGetLocation CGEventPostToPid kCGScrollEventUnitPixel kCGKeyboardEventAutorepeat "
+    "kCGEventMouseMoved kCGEventLeftMouseDragged CGMainDisplayID CGEventKeyboardSetUnicodeString "
+    "CGEventGetFlags CGEventCreateScrollWheelEvent CGEventCreate CGDisplayBounds CFRunLoopStop "
+    "kCGEventSourceStateHIDSystemState CGEventSourceSecondsSinceLastEventType").split()
 _warm = False
 _warm_lock = threading.Lock()
 
@@ -45,11 +47,50 @@ class Keyboard(Protocol):
     def CGEventPostToPid(self, pid: int, event: object) -> None: ...
 
 
-_keyboard: Keyboard | None = None
+class Point(Protocol):
+    x: float
+    y: float
+
+
+class Mouse(Protocol):
+    kCGMouseButtonLeft: int
+    kCGMouseButtonRight: int
+    kCGEventLeftMouseDown: int
+    kCGEventLeftMouseUp: int
+    kCGEventRightMouseDown: int
+    kCGEventRightMouseUp: int
+    kCGEventMouseMoved: int
+    kCGEventLeftMouseDragged: int
+    kCGMouseEventClickState: int
+    kCGEventSourceStateHIDSystemState: int
+
+    def CGEventCreateMouseEvent(
+        self, source: None, kind: int, point: tuple[float, float], button: int) -> object: ...
+    def CGEventCreate(self, source: None) -> object: ...
+    def CGEventGetLocation(self, event: object) -> Point: ...
+    def CGEventSourceSecondsSinceLastEventType(self, state: int, kind: int) -> float: ...
+
+
+class Bridge(Keyboard, Mouse, Protocol):
+    pass
+
+
+MousePhase = Literal["move", "drag", "down", "up"]
+
+
+class MouseEvent(NamedTuple):
+    phase: MousePhase
+    x: float
+    y: float
+    button: str = "left"
+    click_count: int | None = None
+
+
+_keyboard: Bridge | None = None
 _pause: Callable[[float], None] | None = None
 
 
-def use_keyboard(keyboard: Keyboard | None, pause: Callable[[float], None] | None = None) -> None:
+def use_keyboard(keyboard: Bridge | None, pause: Callable[[float], None] | None = None) -> None:
     """Select the keyboard bridge and clock, or restore system defaults."""
     global _keyboard, _pause
     _keyboard, _pause = keyboard, pause
@@ -60,7 +101,7 @@ def pause(seconds: float) -> None:
     (_pause or time.sleep)(seconds)
 
 
-def _bridge() -> Keyboard:
+def _bridge() -> Bridge:
     if _keyboard is not None:
         return _keyboard
 
@@ -170,18 +211,51 @@ def owns_any() -> bool:
 
 def pointer_position() -> tuple[float, float]:
     """Read the global pointer position."""
-    import Quartz
-
-    point = Quartz.CGEventGetLocation(Quartz.CGEventCreate(None))
+    bridge = _bridge()
+    point = bridge.CGEventGetLocation(bridge.CGEventCreate(None))
 
     return float(point.x), float(point.y)
 
 
-def _release_mouse() -> None:
-    import Quartz
+def pointer_idle_seconds() -> float:
+    """Read seconds since the last physical pointer move."""
+    bridge = _bridge()
+    idle = bridge.CGEventSourceSecondsSinceLastEventType(
+        bridge.kCGEventSourceStateHIDSystemState, bridge.kCGEventMouseMoved)
 
-    position = pointer_position()
-    post(Quartz.CGEventCreateMouseEvent(None, Quartz.kCGEventLeftMouseUp, position, Quartz.kCGMouseButtonLeft))
+    return float(idle)
+
+
+def _mouse_kind(bridge: Bridge, phase: MousePhase, button: str) -> tuple[int, int]:
+    if phase == "move":
+        return bridge.kCGEventMouseMoved, bridge.kCGMouseButtonLeft
+
+    if phase == "drag":
+        return bridge.kCGEventLeftMouseDragged, bridge.kCGMouseButtonLeft
+
+    if button == "right":
+        kind = bridge.kCGEventRightMouseDown if phase == "down" else bridge.kCGEventRightMouseUp
+        return kind, bridge.kCGMouseButtonRight
+
+    kind = bridge.kCGEventLeftMouseDown if phase == "down" else bridge.kCGEventLeftMouseUp
+
+    return kind, bridge.kCGMouseButtonLeft
+
+
+def send_mouse(request: MouseEvent) -> None:
+    """Post one mouse event through the selected bridge."""
+    bridge = _bridge()
+    kind, which = _mouse_kind(bridge, request.phase, request.button)
+    event = bridge.CGEventCreateMouseEvent(None, kind, (request.x, request.y), which)
+    if request.click_count is not None:
+        bridge.CGEventSetIntegerValueField(event, bridge.kCGMouseEventClickState, request.click_count)
+
+    post(event)
+
+
+def _release_mouse() -> None:
+    x, y = pointer_position()
+    send_mouse(MouseEvent("up", x, y))
 
 
 def release_owned() -> int:

@@ -1,10 +1,38 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Protocol
+
+
+class ScreenAccess(Protocol):
+    def is_denied(self) -> bool:
+        """Whether screen access is denied for this process."""
+
+
+_screen_access: ScreenAccess | None = None
+
+
+def use_screen_access(screen_access: ScreenAccess) -> None:
+    """Install a one-way screen access gate; once installed it cannot be replaced.
+
+    Args:
+        screen_access: Gate that can deny screen access.
+    """
+    global _screen_access
+    if _screen_access is None:
+        _screen_access = screen_access
+
+
+def is_screen_access_denied() -> bool:
+    """Whether the installed screen access gate denies access."""
+    return _screen_access is not None and _screen_access.is_denied()
 
 
 def available() -> bool:
     """Whether this process may look at the screen."""
+    if is_screen_access_denied():
+        return False
+
     try:
         import Quartz
         return bool(Quartz.CGPreflightScreenCaptureAccess())
@@ -16,6 +44,9 @@ def window_of(pid: int) -> tuple[int, list[float]] | None:
     """(window id, [x, y, w, h] in screen points) of the window of a process that is being worked
     in: of its normal windows, the one accessibility calls its focused window, else the frontmost.
     A browser in full screen keeps its toolbar in windows of their own, in front of the page."""
+    if is_screen_access_denied():
+        return None
+
     import Quartz
     infos = Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly | Quartz.kCGWindowListExcludeDesktopElements,
                                               Quartz.kCGNullWindowID) or []
@@ -49,6 +80,9 @@ def the_focused(candidates: list[tuple[int, list[float]]], focused: list[float] 
 
 def focused_frame(pid: int) -> list[float] | None:
     """[x, y, w, h] of the window accessibility calls focused (else main) in a process, None when it does not say."""
+    if is_screen_access_denied():
+        return None
+
     try:
         import ApplicationServices as AS
         app = AS.AXUIElementCreateApplication(pid)
@@ -69,6 +103,9 @@ def focused_frame(pid: int) -> list[float] | None:
 
 def window_numbered(number: int) -> list[float] | None:
     """[x, y, w, h] in screen points of the window with this number, wherever it is in the stack."""
+    if is_screen_access_denied():
+        return None
+
     import Quartz
     for w in Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionIncludingWindow, number) or []:
         b = w.get("kCGWindowBounds") or {}
@@ -80,6 +117,9 @@ def grab(pid: int) -> tuple[object | None, list[float] | None]:
     """(image, frame) of the window of `pid` that is being worked in: the one a command is pinned to
     when there is one (it may be behind another window of the same app), else its front window.
     Only that window, at full resolution."""
+    if is_screen_access_denied():
+        return None, None
+
     import Quartz
     from .. import target as command_target
     pinned = command_target.current()

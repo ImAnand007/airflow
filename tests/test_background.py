@@ -16,6 +16,7 @@ from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
 from runtime.executor import DONE, FAILED, STALE, Result, Executor
 from runtime.fast import READY, Step
+from runtime.host import events
 from runtime.live import LiveCommand
 from runtime.safety import AllowAll, Confirmer, StopFlag
 from runtime.takeover import TakeoverWatcher
@@ -255,10 +256,14 @@ def hands(monkeypatch):
 
 
 @pytest.fixture
-def quartz(monkeypatch):
+def quartz(monkeypatch, keyboard_guard):
     fake = FakeQuartz()
     monkeypatch.setitem(sys.modules, "Quartz", fake)
-    return fake
+    events.use_keyboard(fake)
+    try:
+        yield fake
+    finally:
+        events.use_keyboard(keyboard_guard)
 
 
 def pin(reader, record=NOTES, window="win", number=77):

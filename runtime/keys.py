@@ -150,26 +150,18 @@ def _type_as_keys(text: str, should_stop: Callable[[], bool] | None = None) -> b
 def click(x: float, y: float, count: int = 1,
           should_stop: Callable[[], bool] | None = None, button: str = "left", settle_s: float = 0.04) -> bool:
     """Click at a point; count=2 is a double click."""
-    import Quartz as Q
-    down, up, which = ((Q.kCGEventRightMouseDown, Q.kCGEventRightMouseUp, Q.kCGMouseButtonRight) if button == "right"
-                       else (Q.kCGEventLeftMouseDown, Q.kCGEventLeftMouseUp, Q.kCGMouseButtonLeft))
     for n in range(1, count + 1):
         if should_stop is not None and should_stop():
             return False
         _own_codes(set(), set(), mouse=True)
         stopped = False
+        click_count = n if count > 1 else None
         try:
-            ev = Q.CGEventCreateMouseEvent(None, down, (x, y), which)
-            if count > 1:
-                Q.CGEventSetIntegerValueField(ev, Q.kCGMouseEventClickState, n)
-            _post(ev)
+            events.send_mouse(events.MouseEvent("down", x, y, button, click_count))
             time.sleep(0.02)
             stopped = bool(should_stop is not None and should_stop())
         finally:
-            ev = Q.CGEventCreateMouseEvent(None, up, (x, y), which)
-            if count > 1:
-                Q.CGEventSetIntegerValueField(ev, Q.kCGMouseEventClickState, n)
-            _post(ev)
+            events.send_mouse(events.MouseEvent("up", x, y, button, click_count))
             _release_own(set(), set(), mouse=True)
         if stopped:
             return False
@@ -205,20 +197,17 @@ def date_order() -> str:
 
 def pointer_idle_seconds() -> float:
     """Read seconds since the last physical pointer move."""
-    import Quartz as Q
-    return float(Q.CGEventSourceSecondsSinceLastEventType(Q.kCGEventSourceStateHIDSystemState, Q.kCGEventMouseMoved))
+    return events.pointer_idle_seconds()
 
 
 def move_pointer(x: float, y: float) -> None:
     """Put the pointer at (x, y) at once, with nothing held down."""
-    import Quartz as Q
-    _post(Q.CGEventCreateMouseEvent(None, Q.kCGEventMouseMoved, (x, y), Q.kCGMouseButtonLeft))
+    events.send_mouse(events.MouseEvent("move", x, y))
 
 
 def glide_to(x: float, y: float, ms: int = 180, steps: int = 14,
              should_stop: Callable[[], bool] | None = None) -> bool:
     """Move the pointer along an eased path, checking for cancellation at each step."""
-    import Quartz as Q
     x0, y0 = pointer_position()
     if abs(x - x0) + abs(y - y0) < 3:
         return True
@@ -228,8 +217,7 @@ def glide_to(x: float, y: float, ms: int = 180, steps: int = 14,
         t = i / steps
         e = t * t * (3 - 2 * t)
         point = (x0 + (x - x0) * e, y0 + (y - y0) * e)
-        ev = Q.CGEventCreateMouseEvent(None, Q.kCGEventMouseMoved, point, Q.kCGMouseButtonLeft)
-        _post(ev)
+        events.send_mouse(events.MouseEvent("move", point[0], point[1]))
         time.sleep(ms / 1000 / steps)
     return True
 
@@ -237,24 +225,23 @@ def glide_to(x: float, y: float, ms: int = 180, steps: int = 14,
 def drag(x1: float, y1: float, x2: float, y2: float, ms: int = 350, steps: int = 24,
          should_stop: Callable[[], bool] | None = None) -> bool:
     """Drag between two points, releasing the mouse if interrupted."""
-    import Quartz as Q
     if should_stop is not None and should_stop():
         return False
     _own_codes(set(), set(), mouse=True)
-    _post(Q.CGEventCreateMouseEvent(None, Q.kCGEventLeftMouseDown, (x1, y1), Q.kCGMouseButtonLeft))
+    events.send_mouse(events.MouseEvent("down", x1, y1))
     time.sleep(DRAG_HOLD_START_S)
     cx, cy = x1, y1
     for i in range(1, steps + 1):
         if should_stop is not None and should_stop():
-            _post(Q.CGEventCreateMouseEvent(None, Q.kCGEventLeftMouseUp, (cx, cy), Q.kCGMouseButtonLeft))
+            events.send_mouse(events.MouseEvent("up", cx, cy))
             _release_own(set(), set(), mouse=True)
             return False
         t = i / steps
         e = t * t * (3 - 2 * t)
         cx, cy = x1 + (x2 - x1) * e, y1 + (y2 - y1) * e
-        _post(Q.CGEventCreateMouseEvent(None, Q.kCGEventLeftMouseDragged, (cx, cy), Q.kCGMouseButtonLeft))
+        events.send_mouse(events.MouseEvent("drag", cx, cy))
         time.sleep(ms / 1000 / steps)
     time.sleep(DRAG_HOLD_END_S)
-    _post(Q.CGEventCreateMouseEvent(None, Q.kCGEventLeftMouseUp, (x2, y2), Q.kCGMouseButtonLeft))
+    events.send_mouse(events.MouseEvent("up", x2, y2))
     _release_own(set(), set(), mouse=True)
     return True

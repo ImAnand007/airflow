@@ -2,6 +2,7 @@ from runtime import lang as L
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
 from runtime.executor import DONE, DRY, FAILED, REFUSED, STALE, STOPPED, Executor
+from runtime.host import events
 from runtime.safety import AllowAll, DenyAll, StopFlag, classify, label_risk
 
 
@@ -224,6 +225,7 @@ def test_a_drag_in_a_terminal_window_needs_confirmation_like_a_press_there():
 # ===================================================================== issue #2 regressions
 import sys
 import types
+from collections.abc import Iterator
 
 import pytest
 
@@ -505,10 +507,9 @@ class KeyQuartz(types.ModuleType):
         self.posted.append(ev)
 
 
-def test_release_owned_lets_go_only_of_inputs_the_agent_holds(monkeypatch):
+def test_release_owned_lets_go_only_of_inputs_the_agent_holds(monkeypatch, quartz):
     from runtime import keys as K
-    fake = KeyQuartz()
-    monkeypatch.setitem(sys.modules, "Quartz", fake)
+    fake = quartz
     assert K.release_owned() == 0 and fake.posted == []       # nothing of ours is held
 
     during = []
@@ -571,9 +572,19 @@ class TapQuartz(KeyQuartz):
             self.tap_callback(None, self.kCGEventKeyDown, ev, None)
 
 
-def test_physical_yes_click_does_not_take_over_and_unrelated_click_does(monkeypatch):
+@pytest.fixture
+def quartz(monkeypatch, keyboard_guard) -> Iterator[TapQuartz]:
     fake = TapQuartz()
     monkeypatch.setitem(sys.modules, "Quartz", fake)
+    events.use_keyboard(fake)
+    try:
+        yield fake
+    finally:
+        events.use_keyboard(keyboard_guard)
+
+
+def test_physical_yes_click_does_not_take_over_and_unrelated_click_does(monkeypatch, quartz):
+    fake = quartz
     ax, reader = machine({"h1": {"AXRole": "AXButton", "AXTitle": "Enviar"}})
     s = snap(elements=[el(1, "Enviar", handle="h1")])
     stop = StopFlag()
@@ -608,13 +619,12 @@ def test_physical_yes_click_does_not_take_over_and_unrelated_click_does(monkeypa
     assert r2.status == STOPPED and stop2.is_set() and ax2.pressed == []
 
 
-def test_slow_movement_accumulates_and_escape_stays_live_while_paused(monkeypatch):
-    fake = TapQuartz()
+def test_slow_movement_accumulates_and_escape_stays_live_while_paused(quartz):
+    fake = quartz
     e1, e2 = TapEvent(), TapEvent()
     e1.fields.update({9: 53, 8: 0})
     e2.fields.update({9: 53, 8: 0})
     fake.escape_events = [e1, e2]
-    monkeypatch.setitem(sys.modules, "Quartz", fake)
     stop = StopFlag()
     now = [100.0]
     watcher = TakeoverWatcher(stop, clock=lambda: now[0])

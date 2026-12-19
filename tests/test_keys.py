@@ -1,15 +1,14 @@
 """Tests for runtime.keys: the stop that has to win over the rest of the movement.
 
-A fake Quartz module (patched into sys.modules) records every posted event, so nothing here
+A fake bridge passed through events.use_keyboard records every posted event, so nothing here
 touches the real keyboard or pointer.
 """
-import sys
-import types
 from types import SimpleNamespace
 
 import pytest
 
 from runtime import keys
+from runtime.host import events
 
 
 class FakeEvent:
@@ -19,19 +18,26 @@ class FakeEvent:
         self.point = point
 
 
-class FakeQuartz(types.ModuleType):
-    """The slice of Quartz keys.py uses, recording what gets posted."""
+class FakeQuartz:
+    """The slice of the events bridge keys.py uses, recording what gets posted."""
 
     def __init__(self):
-        super().__init__("Quartz")
         self.posted = []
+        self.pointer = (0.0, 0.0)
+        self.idle_in_seconds = 0.0
+        self.idle_query = None
         self.kCGEventSourceUserData = 45
         self.kCGHIDEventTap = 0
         self.kCGEventLeftMouseUp = 2
         self.kCGEventLeftMouseDown = 1
         self.kCGEventLeftMouseDragged = 6
         self.kCGEventMouseMoved = 5
+        self.kCGEventRightMouseDown = 11
+        self.kCGEventRightMouseUp = 12
         self.kCGMouseButtonLeft = 0
+        self.kCGMouseButtonRight = 1
+        self.kCGMouseEventClickState = 13
+        self.kCGEventSourceStateHIDSystemState = 14
 
     def CGEventCreateKeyboardEvent(self, src, code, down):
         return FakeEvent(code=code, down=down)
@@ -40,10 +46,14 @@ class FakeQuartz(types.ModuleType):
         return FakeEvent(point=(float(pos[0]), float(pos[1])), kind=kind, button=button)
 
     def CGEventCreate(self, src):
-        return FakeEvent()
+        return FakeEvent(point=self.pointer)
 
     def CGEventGetLocation(self, ev):
         return SimpleNamespace(x=ev.point[0], y=ev.point[1])
+
+    def CGEventSourceSecondsSinceLastEventType(self, state, kind):
+        self.idle_query = (state, kind)
+        return self.idle_in_seconds
 
     def CGEventKeyboardSetUnicodeString(self, ev, length, text):
         ev.data["text"] = text
@@ -73,10 +83,13 @@ class StopAfter:
 
 
 @pytest.fixture
-def quartz(monkeypatch):
+def quartz(keyboard_guard):
     fake = FakeQuartz()
-    monkeypatch.setitem(sys.modules, "Quartz", fake)
-    return fake
+    events.use_keyboard(fake)
+    try:
+        yield fake
+    finally:
+        events.use_keyboard(keyboard_guard)
 
 
 def typed(quartz):
@@ -126,10 +139,39 @@ def test_a_glide_that_is_already_there_moves_nothing_and_stops_nothing(quartz):
     assert quartz.posted == []
 
 
+def test_pointer_position_reads_through_the_bridge(quartz):
+    quartz.pointer = (12.0, 34.0)
+    assert keys.pointer_position() == (12.0, 34.0)
+
+
+def test_pointer_idle_seconds_reads_through_the_bridge(quartz):
+    quartz.idle_in_seconds = 7.5
+    assert keys.pointer_idle_seconds() == 7.5
+    assert quartz.idle_query == (quartz.kCGEventSourceStateHIDSystemState, quartz.kCGEventMouseMoved)
+
+
+def test_move_pointer_posts_one_tagged_move_through_the_bridge(quartz):
+    keys.move_pointer(8.0, 9.0)
+    assert len(quartz.posted) == 1
+    event = quartz.posted[0]
+    assert event.data["kind"] == quartz.kCGEventMouseMoved
+    assert event.point == (8.0, 9.0)
+    assert keys.is_ours(event)
+
+
 @pytest.fixture
 def no_sleep(monkeypatch):
     """The holds of a drag are real seconds; the test does not wait for them."""
     monkeypatch.setattr(keys.time, "sleep", lambda s: None)
+
+
+def test_a_double_right_click_posts_two_tagged_pairs_with_click_counts(quartz, no_sleep):
+    assert keys.click(4.0, 5.0, count=2, button="right", settle_s=0.0) is True
+    down_up = [quartz.kCGEventRightMouseDown, quartz.kCGEventRightMouseUp]
+    assert [ev.data["kind"] for ev in quartz.posted] == down_up * 2
+    assert [ev.fields[quartz.kCGMouseEventClickState] for ev in quartz.posted] == [1, 1, 2, 2]
+    assert all(ev.data["button"] == quartz.kCGMouseButtonRight for ev in quartz.posted)
+    assert all(keys.is_ours(ev) for ev in quartz.posted)
 
 
 def test_drag_presses_steps_and_releases_all_tagged_in_order(quartz, no_sleep):

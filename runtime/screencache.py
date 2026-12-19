@@ -30,6 +30,30 @@ class MakeObserver(Protocol):
     def __call__(self, pid: int) -> Observer: ...
 
 
+_default_make_observer: MakeObserver = ready.Observer
+
+
+def use_observer(make_observer: MakeObserver | None) -> MakeObserver:
+    """Select the factory for watches not given one, or restore ready.Observer with None.
+
+    Args:
+        make_observer: Factory for new observers, or None for ready.Observer.
+
+    Returns:
+        The factory that was selected before this call.
+    """
+    global _default_make_observer
+    previous = _default_make_observer
+    _default_make_observer = ready.Observer if make_observer is None else make_observer
+    return previous
+
+
+def _resolve_make_observer(make_observer: MakeObserver | None) -> MakeObserver:
+    if make_observer is not None:
+        return make_observer
+    return _default_make_observer
+
+
 @dataclass(frozen=True, slots=True)
 class StoredRead:
     snapshot: Snapshot
@@ -38,11 +62,11 @@ class StoredRead:
 
 
 class Watch:
-    def __init__(self, pid: int, make_observer: MakeObserver = ready.Observer,
+    def __init__(self, pid: int, make_observer: MakeObserver | None = None,
                  clock: Callable[[], float] = time.monotonic) -> None:
         self.pid = pid
         self._clock = clock
-        self._observer = make_observer(pid)
+        self._observer = _resolve_make_observer(make_observer)(pid)
         self.alive = self._start_observer()
 
     def _start_observer(self) -> bool:
@@ -104,7 +128,7 @@ class Watch:
 
 class ScreenCache:
     def __init__(self, max_age_s: float = 1.5, max_watches: int = 3,
-                 make_observer: MakeObserver = ready.Observer,
+                 make_observer: MakeObserver | None = None,
                  clock: Callable[[], float] = time.monotonic) -> None:
         self._max_age_in_seconds = max_age_s
         self._max_watches = max(1, max_watches)

@@ -72,7 +72,7 @@ class Keyboard:
 
 
 @pytest.fixture
-def keyboard() -> Iterator[Keyboard]:
+def keyboard(keyboard_guard) -> Iterator[Keyboard]:
     """Keep all keyboard effects in memory."""
     fake = Keyboard()
     events.use_keyboard(fake, fake.delays.append)
@@ -84,7 +84,7 @@ def keyboard() -> Iterator[Keyboard]:
     finally:
         keys.acting_on(None)
         layout.use(None)
-        events.use_keyboard(None)
+        events.use_keyboard(keyboard_guard)
 
 
 @pytest.mark.parametrize(('word', 'codes'), [('autos', [0, 32, 17, 31, 1]), ('punta', [35, 32, 45, 17, 0])])

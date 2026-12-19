@@ -476,3 +476,63 @@ def test_a_slow_observer_does_not_block_another_app():
     slow.join(1.0)
 
     assert finished
+
+
+# --- Selecting the observer factory --------------------------------------------------------
+
+def test_a_watch_without_a_factory_uses_the_selected_observer_factory():
+    clock = Clock()
+    observers = Observers(clock)
+    previous = screencache.use_observer(observers)
+    try:
+        watch = screencache.Watch(7, clock=clock)
+    finally:
+        screencache.use_observer(previous)
+
+    assert watch.alive is True
+    assert [observer.pid for observer in observers.made] == [7]
+
+
+def test_a_screen_cache_without_a_factory_uses_the_selected_observer_factory():
+    clock = Clock()
+    observers = Observers(clock)
+    previous = screencache.use_observer(observers)
+    try:
+        cache = screencache.ScreenCache(clock=clock)
+        cache.store(1, snapshot())
+    finally:
+        screencache.use_observer(previous)
+
+    assert [observer.pid for observer in observers.made] == [1]
+    assert cache.fresh(1) is not None
+
+
+def test_an_explicit_factory_wins_over_the_selected_observer_factory():
+    clock = Clock()
+    selected = Observers(clock)
+    explicit = Observers(clock)
+    previous = screencache.use_observer(selected)
+    try:
+        cache = screencache.ScreenCache(make_observer=explicit, clock=clock)
+        cache.store(1, snapshot())
+    finally:
+        screencache.use_observer(previous)
+
+    assert [observer.pid for observer in explicit.made] == [1]
+    assert selected.made == []
+
+
+def test_the_selected_factory_is_read_when_a_watch_is_made():
+    clock = Clock()
+    first = Observers(clock)
+    second = Observers(clock)
+    previous = screencache.use_observer(first)
+    try:
+        cache = screencache.ScreenCache(clock=clock)
+        screencache.use_observer(second)
+        cache.store(1, snapshot())
+    finally:
+        screencache.use_observer(previous)
+
+    assert first.made == []
+    assert [observer.pid for observer in second.made] == [1]

@@ -5,7 +5,7 @@ replaced, so no drag and no window of this Mac is ever touched.
 """
 import pytest
 
-from runtime import keys
+from runtime import keys, pointwords
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
 from runtime.executor import DONE, DRY, FAILED, REFUSED, STALE, STOPPED, Executor
@@ -43,6 +43,11 @@ def reader_for(*elements):
 def snap(*elements):
     return Snapshot(app={"name": "Finder", "bundle_id": "com.apple.finder", "pid": 1},
                     elements=list(elements))
+
+
+def read_safe_point(*_args: object) -> pointwords.Under:
+    """A point read that finds nothing and never touches the screen or Accessibility."""
+    return pointwords.Under(readable=True, inside=True, words="", name="")
 
 
 class Gesture:
@@ -101,7 +106,8 @@ def test_the_offset_form_ends_at_the_centre_plus_the_offset(gesture):
 def test_a_drag_between_two_points_is_counted_from_the_elements_corner(gesture):
     canvas = element(1, "drawing surface 1512 wide 784 high", frame=(0.0, 120.0, 1512.0, 784.0), handle="h1",
                      role="AXImage", kind="canvas", in_web=True)
-    ex = Executor(FakeReader({"h1": {"AXRole": "AXImage"}}), AllowAll())      # the live picture has no name of its own
+    ex = Executor(FakeReader({"h1": {"AXRole": "AXImage"}}), AllowAll(),
+                  read_point=read_safe_point)      # the live picture has no name of its own
 
     r = ex.run(parse_line("drag #1 300 200 520 320"), snap(canvas), "es")
 
@@ -116,7 +122,7 @@ def test_a_drag_between_two_points_is_counted_from_the_elements_corner(gesture):
 def test_a_point_outside_the_element_is_never_dragged_to(gesture, language: str, detail: str) -> None:
     canvas = element(1, "drawing surface 1512 wide 784 high", frame=(0.0, 120.0, 1512.0, 784.0), handle="h1",
                      role="AXImage", kind="canvas", in_web=True)
-    ex = Executor(reader_for(canvas), AllowAll())
+    ex = Executor(reader_for(canvas), AllowAll(), read_point=read_safe_point)
 
     r = ex.run(parse_line("drag #1 300 200 1600 320"), snap(canvas), language)
 

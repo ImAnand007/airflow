@@ -58,13 +58,13 @@ class TapQuartz(types.ModuleType):
 
 
 @pytest.fixture
-def taps() -> Iterator[TapQuartz]:
+def taps(keyboard_guard) -> Iterator[TapQuartz]:
     fake = TapQuartz()
     events.use_keyboard(fake)
     try:
         yield fake
     finally:
-        events.use_keyboard(None)
+        events.use_keyboard(keyboard_guard)
 
 
 def escape_press(quartz: TapQuartz, keycode: int = ESCAPE, repeat: int = 0, ours: bool = False) -> None:

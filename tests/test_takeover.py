@@ -80,10 +80,14 @@ class FakeQuartz(types.ModuleType):
 
 
 @pytest.fixture
-def quartz(monkeypatch):
+def quartz(monkeypatch, keyboard_guard):
     fake = FakeQuartz()
     monkeypatch.setitem(sys.modules, "Quartz", fake)
-    return fake
+    events.use_keyboard(fake)
+    try:
+        yield fake
+    finally:
+        events.use_keyboard(keyboard_guard)
 
 
 def test_classify_every_kind():
