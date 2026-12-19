@@ -26,6 +26,7 @@ import yaml
 
 from . import environment, support
 from . import lang as L
+from .holdstate import HoldPress
 
 MODES = ("hold", "wake", "always")
 DEFAULT_MODE = "hold"
@@ -176,8 +177,14 @@ class HoldKey:
         self.held = False
         self.chord = False
         self.ok = False
+        self._press: HoldPress | None = None
         self._ready = threading.Event()
         self._unloop = None
+
+    @property
+    def current_press(self) -> HoldPress | None:
+        """The cancellation state of the latest hold, when one has started."""
+        return self._press
 
     def handle(self, kind: str, keycode: int, flags: int, ours: bool = False) -> None:
         """Feed one event. `kind` is "flags", "down" or "up"; `flags` is the event's flags."""
@@ -185,7 +192,7 @@ class HoldKey:
             return
         if kind == "down" and keycode != self.keycode:
             if self.held:
-                self.chord = True
+                self._mark_chord()
             return
         if self.modifier:
             if kind != "flags" or keycode != self.keycode:
@@ -194,6 +201,11 @@ class HoldKey:
         elif keycode == self.keycode and kind in ("down", "up"):
             self._change(kind == "down")
 
+    def _mark_chord(self) -> None:
+        self.chord = True
+        if self._press is not None:
+            self._press.cancel()
+
     def _change(self, down: bool) -> None:
         """Move to `down`, calling the callback once per transition; a repeat is not a change."""
         if down == self.held:
@@ -201,6 +213,7 @@ class HoldKey:
         self.held = down
         if down:
             self.chord = False
+            self._press = HoldPress()
             if self.on_down:
                 self.on_down()
         elif self.on_up:
@@ -388,6 +401,14 @@ class Activation:
     def cancelled(self) -> bool:
         """True when a chord during the current press says this was a shortcut, not speech."""
         return self._key.chord if self.mode == "hold" else False
+
+    @property
+    def current_press(self) -> HoldPress | None:
+        """The cancellation state for the current press, when the key reports one."""
+        if self.mode != "hold":
+            return None
+        press = getattr(self._key, "current_press", None)
+        return press if isinstance(press, HoldPress) else None
 
     @property
     def keycode(self) -> int | None:

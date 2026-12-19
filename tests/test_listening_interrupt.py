@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import threading
+
 import pytest
 
 from runtime.listening import listen
@@ -19,14 +21,9 @@ class FakePointing:
         self.ended += 1
 
 
-class FakeStop:
-    def clear(self) -> None:
-        pass
-
-
 class FakeExecutor:
     def __init__(self) -> None:
-        self.stop = FakeStop()
+        self.stop = threading.Event()
 
 
 class FakeReport:

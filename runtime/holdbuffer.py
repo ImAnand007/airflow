@@ -5,9 +5,10 @@ from collections.abc import Callable, Iterable, Iterator
 from typing import Protocol
 
 from .audio import capture_time, unstamped
-from .heldmic import capture_ownership
+from .heldmic import capture_ownership, capture_press
+from .holdstate import HoldPress
 
-HeardChunk = tuple[float | None, object, bool | None, int | None]
+HeardChunk = tuple[float | None, object, bool | None, int | None, HoldPress | None]
 
 
 class StopHearing(Protocol):
@@ -70,7 +71,8 @@ class HoldBuffer:
         ownership = capture_ownership(raw) if self._is_hold else None
         if ownership is None:
             is_open = self._is_key_open() if self._is_hold else None
-            return capture_time(raw), unstamped(raw), is_open, None
+            return capture_time(raw), unstamped(raw), is_open, None, None
 
         epoch, is_held = ownership
-        return capture_time(raw), unstamped(raw), is_held, epoch
+        press = capture_press(raw) if self._is_hold else None
+        return capture_time(raw), unstamped(raw), is_held, epoch, press

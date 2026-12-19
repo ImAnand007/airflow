@@ -1,19 +1,17 @@
 from __future__ import annotations
 
-import functools
-import threading
-from concurrent.futures import Future
 from contextlib import nullcontext
 from typing import TYPE_CHECKING
 
-from .hush import StopListener
 from .measurement.local import SpeechTiming
 from . import screenwords
+from .utterance import RunningCommand, prefer_screen_words
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from .axtree import Snapshot
-    from .live import LiveCommand, LiveReport
+    from .holdstate import HoldPress
+    from .live import LiveCommand
+
 
 def _level_meter(factory):
     """The meter's floor and ceiling from data/stt.yaml, or the measured defaults."""
@@ -25,47 +23,21 @@ def _level_meter(factory):
         return factory()
 
 
-def _prefer_screen_words(stream, snapshot: Snapshot | None, limits: screenwords.ScreenWordLimits) -> None:
-    """Hand the labels of the window in front to the speech model, for this utterance only.
-    Backends that cannot favour words have no `prefer`."""
-    prefer = getattr(stream, "prefer", None)
-    if prefer is None or snapshot is None:
-        return
-
-    prefer(screenwords.screen_words(snapshot, limits))
-
-
-def _finish_into(finished: Future, finish: Callable[[], LiveReport]) -> None:
-    """Run a command's finish on a thread of its own, keeping its report, or what it raised, for
-    the listening thread, which goes on reading the audio meanwhile."""
-    try:
-        finished.set_result(finish())
-    except BaseException as error:  # noqa: BLE001  raised again on the listening thread, as if finish had run there
-        finished.set_exception(error)
-
-
 def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=None, once: bool = False, activation=None,
            second=None, should_stop=None, endpointer_factory: Callable[[], object] | None = None):
-    """Yield a LiveReport per utterance heard on `source` that was meant for the agent. Every
-    utterance that was acted on is finished, even when its last decode came back empty or failed;
-    one closed or interrupted before then cancels and drains what it had started.
+    """Yield a LiveReport per utterance heard on `source` that was meant for the agent.
 
-    activation (runtime.activation.Activation) says what "meant for the agent" is:
-    - hold: the audio between the key going down and coming up is the command. The release ends
-      it at once, with no wait for silence; a pause while the key is held does not.
-    - wake: every sentence is transcribed, and only one that starts with the wake phrase is a
-      command (the phrase is removed). Until the phrase is heard nothing is shown or prepared.
-    - always, or None: every sentence is a command.
+    Every utterance acted on is finished even when its last decode was empty, or failed. An
+    interruption cancels the command; one with no command cancels and drains what it started.
 
-    second (stt.second.SecondOpinion): when an accepted command was not acted on and the rules
-    find no verb they know in its final transcript, its audio is heard again by a per-language model.
+    activation says what is meant for the agent: hold reads the audio between press and release
+    (a chord cancels it as a shortcut), wake strips a wake phrase, always or None hears every
+    sentence. second re-hears an accepted command whose rules found no verb they know. While a
+    command runs the source is still read: what is read is kept for after the command, or heard
+    for a stop in a long phase and dropped.
 
-    While a command is carried out the source is still read. What is read then is kept and heard
-    once the command ends, in order, as if it had been read then; but while the command is in a
-    long phase (live.long_running) it is only heard for a spoken stop, and then dropped.
-
-    endpointer_factory makes the utterance endpointer; tests pass a scripted one, the real
-    Endpointer is the default."""
+    endpointer_factory makes the utterance endpointer; tests pass a scripted one.
+    """
     from .audio import SR, Endpointer, LevelMeter, stream_origin
     from .holdbuffer import HoldBuffer
     from collections import deque
@@ -79,6 +51,7 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
     last = None
     accepted = False                      # this utterance is for the agent: the command has been started
     active = False                        # an utterance is open (a key was pressed, or speech began)
+    is_rejected = False                   # the utterance could not start: the service is stopping
     voiced = None                         # when the last voiced chunk of this utterance arrived
     pre: deque = deque(maxlen=4)          # audio just before speech was detected: the first sounds of the command
     audio: list = []
@@ -86,36 +59,39 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
     stream_error = ""
     screen_limits = screenwords.configured_limits()
     held = HoldBuffer(source, hold, lambda: activation.open)
+    command_runner = RunningCommand(live, held, backend)
+    utterance_press: HoldPress | None = None
 
-    def finish_while_listening(command: str, lang: str, t_end):
-        """live.finish on a thread of its own, while this thread goes on reading the source: what is
-        read is kept for after the command, or heard for a stop in a long phase. start() and
-        update() are only called from the loop below, never while this runs."""
-        finished: Future = Future()
-        threading.Thread(target=_finish_into, args=(finished, functools.partial(live.finish, command, lang, t_end)),
-                         name="command", daemon=True).start()
-        stop_listener = StopListener(backend, live.long_running, live.ex.stop)
-        while not finished.done():
-            if not held.read_during_command(stop_listener, live.ex.stop):
-                break
-        return finished.result()
+    def is_cancelled() -> bool:
+        if not hold:
+            return False
 
-    def accept() -> None:
-        nonlocal active
+        return utterance_press.cancelled if utterance_press is not None else bool(activation.cancelled)
+
+    def accept() -> bool:
+        nonlocal active, is_rejected
+        live.ex.stop.clear()
         if should_stop is not None and should_stop():
-            return                        # the service is stopping: a new utterance must not clear its stop
+            live.ex.stop.set()
+            is_rejected = True
+            return False
         active = True
         live.start()
-        live.ex.stop.clear()
+        if live.ex.stop.is_set() or (should_stop is not None and should_stop()):
+            live.ex.stop.set()
+            active, is_rejected = False, True
+            live.cancel()
+            return False
         live.speech_started()
         if stream is not None:
-            _prefer_screen_words(stream, live.pre_snap, screen_limits)
+            prefer_screen_words(stream, live.pre_snap, screen_limits)
+        return True
 
     def close_utterance(error: str = "", finish=None, is_abandoned: bool = False):
         """Finish the open utterance with what was heard, or cancel and drain it when there was no
         command. Returns its report, if any, and always leaves no job running for the next one.
         finish: how the command is finished; is_abandoned cancels without carrying out a command."""
-        nonlocal stream, last, accepted, active, pressed, last_raw_text, last_raw_lang
+        nonlocal stream, last, accepted, active, pressed, last_raw_text, last_raw_lang, is_rejected
         if stream is None and not accepted and not active:
             return None
         report = None
@@ -145,11 +121,10 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
                 # Acted on a partial: the command still has to be closed with the words that started it.
                 text, lang = last_raw_text, last_raw_lang
             lang = lang or default_lang
-            typing = hold and activation.cancelled and not live.fired   # a shortcut, not a request
+            typing = is_cancelled()
             command = meant(text, lang) if text else None
-            if command is not None and not accepted and not typing:
-                accepted = True
-                accept()
+            if command is not None and not accepted and not typing and not is_rejected:
+                accepted = accept()
             if second is not None and accepted and command and not typing and not live.fired:
                 better = second.better(audio, text, lang)
                 if better is not None:
@@ -159,14 +134,14 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
                 if measurement is not None and isinstance(decoding, SpeechTiming):
                     measurement.model(decoding.event(sum(map(len, audio)) / SR, bool(error)))
                 try:
-                    report = (finish or live.finish)(command, lang, voiced or ep.speech_end_time)
+                    report = (finish or command_runner.finish)(command, lang, voiced or ep.speech_end_time)
                 except Exception as exc:  # noqa: BLE001  finish must not leave the worker or inputs behind
                     error = error or f"{type(exc).__name__}: {exc}"
                     accepted, active = False, False
                     live.cancel()
                 if report is not None and error:
                     report.error = report.error or error
-            elif accepted:
+            elif accepted or active:
                 accepted, active = False, False
                 live.cancel()
             if error:
@@ -177,7 +152,7 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
                 live.cancel()
             raise
         finally:
-            accepted, active, last = False, False, None
+            accepted, active, last, is_rejected = False, False, None, False
             last_raw_text, last_raw_lang = "", default_lang
             live.pointing.end()
 
@@ -187,26 +162,42 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
     try:
         for item in held.heard_in_order():
             while True:
-                captured_at, chunk, is_open, epoch = item
+                captured_at, chunk, is_open, epoch, press = item
                 if not hold or epoch is None or epoch == current_epoch:
                     break
                 current_epoch = epoch
                 pre.clear()
                 if stream is not None:
-                    report = close_utterance(stream_error, finish_while_listening)
+                    report = close_utterance(stream_error, command_runner.finish)
                     stream_error = ""
+                    utterance_press = press
                     if report is not None:
                         yield report
                     if once:
                         return
                     continue
                 if active:
-                    active, pressed = False, False
+                    active, accepted, pressed = False, False, False
                     live.cancel()
                 elif pressed:
                     pressed = False
                     live.notify("state", value="idle")
+                utterance_press = press
                 break
+            if hold and is_cancelled():
+                if stream is not None:
+                    close_utterance(stream_error, is_abandoned=True)
+                    stream_error = ""
+                elif active:
+                    active, accepted = False, False
+                    live.cancel()
+                ep.reset()
+                pre.clear()
+                was_pressed = pressed
+                pressed = bool(is_open)
+                if not is_open and was_pressed:
+                    live.notify("state", value="idle")
+                continue
             ev = ep.feed(chunk)
             if active or pressed:
                 live.notify("level", value=meter.level(chunk))
@@ -216,6 +207,7 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
                 # words for it) and measures the pauses.
                 if is_open and not pressed:
                     pressed = True
+                    is_rejected = False
                     accept()                      # read the screen while the user draws breath
                 elif not is_open and pressed and stream is None:
                     pressed = False               # pressed and let go without a word
@@ -244,11 +236,16 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
                 live.pointing.begin(stream_origin(captured_at, [*pre, chunk]))
                 stream_error, last_raw_text, last_raw_lang = "", "", default_lang
                 audio = list(pre)                     # this sentence's audio, kept until it ends, for a second hearing
-                accepted = hold or activation is None or activation.mode != "wake"
-                if accepted and not hold:
-                    accept()
                 if hold:
-                    _prefer_screen_words(stream, live.pre_snap, screen_limits)   # the screen was read when the key went down
+                    accepted = active
+                elif activation is None or activation.mode != "wake":
+                    is_rejected = False
+                    accepted = accept()
+                else:
+                    accepted = False
+                if hold:
+                    # The screen was read when the key went down.
+                    prefer_screen_words(stream, live.pre_snap, screen_limits)
                 with decoding:
                     for old in pre:
                         stream.feed(old)
@@ -271,17 +268,16 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
                 text = meant(last.text, lang)
                 if (last.text or "").strip():
                     last_raw_text, last_raw_lang = last.text.strip(), lang
-                if text is not None and not accepted:
-                    accepted = True               # the wake phrase was heard: from here on it is a command
-                    accept()
-                if accepted:
+                if text is not None and not accepted and not is_rejected:
+                    accepted = accept()           # the wake phrase was heard: from here on it is a command
+                if accepted and not is_cancelled():
                     if fresh and on_partial:
                         on_partial(last)
                     live.update(text or "", lang, ep.quiet_ms, last.words[-1][1] if last.words else 1.0, fresh)
                     if not hold and live.should_close(text or "", lang, ep.quiet_ms):
                         ev = ep.close()
             if ev == "end":
-                report = close_utterance(stream_error, finish_while_listening)
+                report = close_utterance(stream_error, command_runner.finish)
                 stream_error = ""
                 if report is not None:
                     yield report

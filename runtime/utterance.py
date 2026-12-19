@@ -1,0 +1,64 @@
+from __future__ import annotations
+
+import functools
+import threading
+from concurrent.futures import Future
+from typing import TYPE_CHECKING
+
+from . import screenwords
+from .hush import StopListener
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from .axtree import Snapshot
+    from .holdbuffer import HoldBuffer
+    from .hush import SpeechBackend
+    from .live import LiveCommand, LiveReport
+
+
+def prefer_screen_words(stream, snapshot: Snapshot | None, limits: screenwords.ScreenWordLimits) -> None:
+    """Hand the labels of the window in front to the speech model, for this utterance only.
+    Backends that cannot favour words have no `prefer`."""
+    prefer = getattr(stream, "prefer", None)
+    if prefer is None or snapshot is None:
+        return
+
+    prefer(screenwords.screen_words(snapshot, limits))
+
+
+def _finish_into(finished: Future[LiveReport], finish: Callable[[], LiveReport]) -> None:
+    try:
+        finished.set_result(finish())
+    except BaseException as error:  # noqa: BLE001  raised again on the listening thread, as if finish had run there
+        finished.set_exception(error)
+
+
+class RunningCommand:
+    def __init__(self, live: LiveCommand, held: HoldBuffer, backend: SpeechBackend) -> None:
+        """Bind the command, its audio buffer and the speech backend."""
+        self._live = live
+        self._held = held
+        self._backend = backend
+
+    def finish(self, command: str, lang: str, t_end: float | None) -> LiveReport:
+        """Finish a command on a thread of its own while the listening thread reads the audio.
+
+        Args:
+            command: Command text accepted for the agent.
+            lang: Language code of the command.
+            t_end: When the speech ended.
+
+        Returns:
+            The report from `live.finish`, or the exception it raised.
+        """
+        finished: Future[LiveReport] = Future()
+        threading.Thread(target=_finish_into,
+                         args=(finished, functools.partial(self._live.finish, command, lang, t_end)),
+                         name="command", daemon=True).start()
+        stop_listener = StopListener(self._backend, self._live.long_running, self._live.ex.stop)
+        while not finished.done():
+            if not self._held.read_during_command(stop_listener, self._live.ex.stop):
+                break
+
+        return finished.result()
