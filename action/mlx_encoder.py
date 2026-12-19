@@ -24,6 +24,8 @@ import os
 
 import numpy as np
 
+from .embedding_batches import EmbeddingBatch, plan_embedding_batches
+
 MAX_TOKENS = 48
 PAD_TOKEN = "<pad>"
 UNKNOWN_PAD_ID = 0
@@ -57,11 +59,36 @@ class MlxEncoder:
         if not texts:
             return np.zeros((0, self.hidden_size), dtype=np.float32)
         encoded = self.tokenizer.encode_batch([prefix + text for text in texts])
-        ids = self.mx.array([e.ids for e in encoded], dtype=self.mx.int32)
-        mask = self.mx.array([e.attention_mask for e in encoded], dtype=self.mx.float32)
-        pooled = self._forward(ids, mask)
+        pooled = self._forward_batches(encoded)
         self.mx.eval(pooled)
         return np.array(pooled)
+
+    def _forward_batches(self, encoded):
+        batches = plan_embedding_batches([entry.attention_mask for entry in encoded])
+        if len(batches) == 1:
+            ids, mask = self._batch_arrays(encoded, batches[0])
+            return self._forward(ids, mask)
+
+        outputs = []
+        positions = []
+        for batch in batches:
+            ids, mask = self._batch_arrays(encoded, batch)
+            outputs.append(self._forward(ids, mask))
+            positions.extend(batch.indices)
+
+        inverse = [0] * len(encoded)
+        for position, original_index in enumerate(positions):
+            inverse[original_index] = position
+
+        combined = self.mx.concatenate(outputs, axis=0)
+        return self.mx.take(combined, self.mx.array(inverse, dtype=self.mx.int32), axis=0)
+
+    def _batch_arrays(self, encoded, batch: EmbeddingBatch):
+        rows = [encoded[index] for index in batch.indices]
+        ids = [row.ids if len(row.ids) == batch.width else row.ids[:batch.width] for row in rows]
+        masks = [row.attention_mask if len(row.attention_mask) == batch.width
+                 else row.attention_mask[:batch.width] for row in rows]
+        return (self.mx.array(ids, dtype=self.mx.int32), self.mx.array(masks, dtype=self.mx.float32))
 
     def _forward(self, ids, mask):
         mx = self.mx
