@@ -2,18 +2,20 @@ from __future__ import annotations
 
 import json
 
+from runtime.wire_values import (
+    SIMPLE_READERS, encode_utf8, read_enum, read_frame, read_number, read_string,
+)
 from runtime.wiretypes import (
-    ACCOUNT_VALUES, ACTIVATION_MODES, CLOSE_REASONS, CLOUD_VALUES, DRAW_SHAPES,
-    MAX_RECORD_BYTES, OVERLAY_OPS, PERMISSION_STATES, PRIVACY_KINDS, PROTOCOL_VERSION,
-    RISKS, SETTINGS_FIELDS as SETTINGS_FIELDS, STATES, WireError,
-    Accounts, Action, Answer, Background, Bye, Cancel, Changes, ConfirmClosed,
-    ConfirmReply, ConfirmRequest, Download, Error, Hello, HistoryClear,
-    HistoryCleared, Level, Looked, Overlay, Permissions, PermissionsCheck,
-    PrivacyAdd, PrivacyRemove, ProfileReload, Quit, Ready, Say, Settings,
-    SettingsChanged, SettingsSet, Start, State, Stop, Transcript, Warning,
+    ACCOUNT_VALUES, ACTIVATION_MODES, CLOSE_REASONS, CLOUD_VALUES, DRAW_SHAPES, MAX_RECORD_BYTES, OVERLAY_OPS,
+    PERMISSION_STATES, PRIVACY_KINDS, PROTOCOL_VERSION, RISKS, SETTINGS_FIELDS as SETTINGS_FIELDS, STATES,
+    WireError, Accounts, Action, Answer, Background, Bye, Cancel, Changes, ConfirmClosed, ConfirmReply,
+    ConfirmRequest, Download, Error, Hello, HistoryClear, HistoryCleared, Level, Looked, Overlay, Permissions,
+    PermissionsCheck, PrivacyAdd, PrivacyRemove, ProfileReload, Quit, Ready, Say, Settings, SettingsChanged,
+    SettingsSet, Start, State, Stop, Transcript, Warning,
 )
 
 _VALUE_SHAPES = ("settings_values", "accounts", "changes", "background")
+_MAXIMUM_JSON_DEPTH = 256
 
 
 # name -> (dataclass, ((field, kind, required, choices), ...)); "kind" is a simple type or "object"
@@ -114,7 +116,14 @@ def encode(record: object) -> str:
         payload = _encode_overlay(record)
     else:
         payload = {"v": PROTOCOL_VERSION, "type": kind, **_encode_fields(record, _SHAPES[kind][1])}
-    return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    try:
+        line = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        encoded = line.encode("utf-8")
+    except (TypeError, ValueError, RecursionError) as error:
+        raise WireError(f"{type(record).__name__} cannot be encoded") from error
+    if len(encoded) > MAX_RECORD_BYTES:
+        raise WireError(f"a record is at most {MAX_RECORD_BYTES} bytes")
+    return line
 
 
 def _decode_fields(raw: dict, spec: tuple, where: str) -> dict:
@@ -138,16 +147,16 @@ def _encode_fields(record: object, spec: tuple) -> dict:
 
 def _read(kind: str, value: object, choices: tuple, where: str) -> object:
     if kind == "enum":
-        return _enum(value, choices, where)
+        return read_enum(value, choices, where)
     if kind == "object":
         return _decode_object(value, choices[0], where)
-    return _SIMPLE[kind](value, where)
+    return SIMPLE_READERS[kind](value, where)
 
 
 def _write(kind: str, value: object, choices: tuple, where: str) -> object:
     if kind == "object":
         return _encode_fields(value, _SHAPES[choices[0]][1])
-    return _SIMPLE[kind](value, where)
+    return SIMPLE_READERS[kind](value, where)
 
 
 def _decode_object(value: object, shape: str, where: str) -> object:
@@ -166,127 +175,79 @@ def _as_object(line: str | bytes) -> dict:
     if not isinstance(line, str):
         raise WireError("a record is a string or UTF-8 bytes")
     text = line.rstrip("\r\n")
-    if len(text.encode("utf-8")) > MAX_RECORD_BYTES:
+    encoded = encode_utf8(text, "the line")
+    if len(encoded) > MAX_RECORD_BYTES:
         raise WireError(f"a record is at most {MAX_RECORD_BYTES} bytes")
     try:
         raw = json.loads(text)
-    except ValueError as error:
+    except (ValueError, RecursionError) as error:
         raise WireError(f"the line is not JSON ({error})") from error
     if not isinstance(raw, dict):
         raise WireError("a record is one JSON object")
+
+    _check_nesting_depth(raw)
+
     return raw
 
 
-def _string(value: object, where: str) -> str:
-    if not isinstance(value, str):
-        raise WireError(f"{where} must be a string")
-    return value
-
-
-def _boolean(value: object, where: str) -> bool:
-    if not isinstance(value, bool):
-        raise WireError(f"{where} must be a boolean")
-    return value
-
-
-def _integer(value: object, where: str) -> int:
-    if not isinstance(value, int) or isinstance(value, bool):
-        raise WireError(f"{where} must be an integer")
-    return value
-
-
-def _positive_integer(value: object, where: str) -> int:
-    number = _integer(value, where)
-    if number < 1:
-        raise WireError(f"{where} must be positive")
-
-    return number
-
-
-def _number(value: object, where: str) -> float:
-    if not isinstance(value, (int, float)) or isinstance(value, bool):
-        raise WireError(f"{where} must be a number")
-    return float(value)
-
-
-def _enum(value: object, choices: tuple, where: str) -> str:
-    text = _string(value, where)
-    if text not in choices:
-        raise WireError(f"{where} must be one of {', '.join(choices)}")
-    return text
-
-
-def _unit(value: object, where: str) -> float:
-    number = _number(value, where)
-    if not 0.0 <= number <= 1.0:
-        raise WireError(f"{where} must be between 0 and 1")
-    return number
-
-
-def _strings(value: object, where: str) -> tuple[str, ...]:
-    if not isinstance(value, (list, tuple)) or not all(isinstance(entry, str) for entry in value):
-        raise WireError(f"{where} must be a list of strings")
-    return tuple(value)
-
-
-def _frame(value: object, where: str) -> tuple[float, ...]:
-    if not isinstance(value, list) or len(value) != 4 or not all(_is_number(entry) for entry in value):
-        raise WireError(f"{where} must be four numbers")
-    return tuple(float(entry) for entry in value)
-
-
-def _is_number(value: object) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
-
-
-_SIMPLE = {"string": _string, "boolean": _boolean, "integer": _integer, "number": _number,
-           "positive_integer": _positive_integer,
-           "languages": _strings, "strings": _strings, "unit": _unit, "enum": _string}
+def _check_nesting_depth(raw: object) -> None:
+    pending: list[tuple[object, int]] = [(raw, 0)]
+    while pending:
+        current, depth = pending.pop()
+        if not isinstance(current, (dict, list)):
+            continue
+        if depth >= _MAXIMUM_JSON_DEPTH:
+            raise WireError("the line is not JSON (it nests too deeply)")
+        children = current.values() if isinstance(current, dict) else current
+        pending.extend((entry, depth + 1) for entry in children if isinstance(entry, (dict, list)))
 
 
 def _decode_overlay(raw: dict) -> Overlay:
-    op = _enum(raw.get("op"), OVERLAY_OPS, "overlay.op")
+    op = read_enum(raw.get("op"), OVERLAY_OPS, "overlay.op")
     if op == "clear":
         return Overlay(op="clear")
     if op == "note":
         return _decode_note(raw)
-    frame = _frame(raw.get("frame"), "overlay.frame")
-    label = "" if "label" not in raw else _string(raw["label"], "overlay.label")
+    frame = read_frame(raw.get("frame"), "overlay.frame")
+    label = "" if "label" not in raw else read_string(raw["label"], "overlay.label")
     if op == "draw":
-        shape = _string(raw.get("shape"), "overlay.shape")
+        shape = read_string(raw.get("shape"), "overlay.shape")
         if shape not in DRAW_SHAPES:
             shape = "box"
         return Overlay(op="draw", frame=frame, label=label, shape=shape, ms=_optional_ms(raw))
-    ms = 1200.0 if "ms" not in raw else _number(raw["ms"], "overlay.ms")
+    ms = 1200.0 if "ms" not in raw else read_number(raw["ms"], "overlay.ms")
     return Overlay(op="ring", frame=frame, label=label, ms=ms)
 
 
 def _decode_note(raw: dict) -> Overlay:
-    text = _string(raw.get("text"), "overlay.text")
-    frame = _frame(raw["frame"], "overlay.frame") if "frame" in raw else None
+    text = read_string(raw.get("text"), "overlay.text")
+    frame = read_frame(raw["frame"], "overlay.frame") if "frame" in raw else None
     return Overlay(op="note", frame=frame, text=text, ms=_optional_ms(raw))
 
 
 def _optional_ms(raw: dict) -> float | None:
-    return None if "ms" not in raw else _number(raw["ms"], "overlay.ms")
+    return None if "ms" not in raw else read_number(raw["ms"], "overlay.ms")
 
 
 def _encode_overlay(record: Overlay) -> dict:
     payload = {"v": PROTOCOL_VERSION, "type": "overlay", "op": record.op}
     if record.op == "ring":
-        payload.update(frame=list(record.frame), label=record.label,
-                       ms=1200.0 if record.ms is None else record.ms)
+        payload.update(frame=list(read_frame(record.frame, "overlay.frame")),
+                       label=read_string(record.label, "overlay.label"),
+                       ms=1200.0 if record.ms is None else read_number(record.ms, "overlay.ms"))
     elif record.op == "draw":
-        payload.update(shape=record.shape, frame=list(record.frame), label=record.label)
+        payload.update(shape=read_string(record.shape, "overlay.shape"),
+                       frame=list(read_frame(record.frame, "overlay.frame")),
+                       label=read_string(record.label, "overlay.label"))
         _write_optional_ms(payload, record.ms)
     elif record.op == "note":
-        payload["text"] = record.text
+        payload["text"] = read_string(record.text, "overlay.text")
         if record.frame is not None:
-            payload["frame"] = list(record.frame)
+            payload["frame"] = list(read_frame(record.frame, "overlay.frame"))
         _write_optional_ms(payload, record.ms)
     return payload
 
 
 def _write_optional_ms(payload: dict, ms: float | None) -> None:
     if ms is not None:
-        payload["ms"] = ms
+        payload["ms"] = read_number(ms, "overlay.ms")

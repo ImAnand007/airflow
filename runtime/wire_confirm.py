@@ -23,7 +23,7 @@ class _Question:
 
 
 class WireConfirmer(Confirmer):
-    def __init__(self, send: Callable[[object], None], timeout: float = 30.0,
+    def __init__(self, send: Callable[[object], bool | None], timeout: float = 30.0,
                  is_stopped: Callable[[], bool] | None = None) -> None:
         self._send = send
         self.timeout = timeout
@@ -81,7 +81,12 @@ class WireConfirmer(Confirmer):
         if self._stopped():
             return False
 
-        self._send(request)
+        try:
+            if self._send(request) is False:
+                return False
+        except wire.WireError:
+            return False
+
         replied = self._wait_until_answered(pending)
         if self._stopped():
             self.cancel_pending()

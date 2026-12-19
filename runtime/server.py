@@ -34,7 +34,7 @@ class OverlayBridge:
     confirmer's, so they are not repeated here; only the drawing primitives are overlay records.
     """
 
-    def __init__(self, send: Callable[[object], None]) -> None:
+    def __init__(self, send: Callable[[object], bool | None]) -> None:
         self._send = send
 
     def start(self) -> bool:
@@ -191,6 +191,7 @@ class Server:
         self._built = False
         self._warned = 0
         self._quit = False
+        self._state_events_suppressed = False
         self._say_jobs = CommandQueue()
         self._worker = threading.Thread(target=self._work, name="freefall-say", daemon=True)
 
@@ -255,6 +256,7 @@ class Server:
         elif isinstance(record, wire.PermissionsCheck):
             self._permissions_check()
         elif isinstance(record, wire.Quit):
+            self._state_events_suppressed = True
             self._cancel()
             self._send(wire.Bye())
             self._quit = True
@@ -263,11 +265,18 @@ class Server:
         self._ensure_service()
         if not self._built:
             self._send(self._state("loading"))
-        self._service.start()
+        was_suppressed = self._state_events_suppressed
+        self._resume_state_events()
+        try:
+            self._service.start()
+        except BaseException:
+            self._state_events_suppressed = was_suppressed
+            raise
         self._built = True
         self._flush_warnings()
 
     def _stop(self) -> None:
+        self._state_events_suppressed = True
         self._cancel()
         if self._service is not None:
             self._service.stop()
@@ -394,6 +403,8 @@ class Server:
             return
         self._built = True
         self._flush_warnings()
+        if not self._say_jobs.run_when_current(generation, self._resume_state_events):
+            return
         callbacks = TypedCommandCallbacks(self._send, self._send_final_transcript, self._log)
         runner = TypedCommandRunner(self._say_jobs, self._service.live, callbacks)
         runner.run(Command(text, lang, generation), getattr(self._service, "stop_flag", None))
@@ -406,6 +417,10 @@ class Server:
         hidden = mask_transcript(final, language, is_secure_input=self._is_secure_input_active())
         if hidden:
             self._send(wire.Transcript(hidden, language, True))
+
+    def _resume_state_events(self) -> None:
+        """Let service state events through again."""
+        self._state_events_suppressed = False
 
     @staticmethod
     def _final_transcript(report, text: str) -> str:
@@ -431,6 +446,8 @@ class Server:
 
     def _on_event(self, kind: str, data: dict) -> None:
         if kind == "state" and data.get("value") in wire.STATES:
+            if self._state_events_suppressed:
+                return
             self._send(self._state(data["value"]))
         elif kind == "transcript":
             self._send(wire.Transcript(_text(data.get("text")), _text(data.get("lang")), False))
@@ -476,8 +493,16 @@ class Server:
         except Exception as error:  # noqa: BLE001  the core is exiting: a service that will not close must not stop it
             self._log(f"closing the service failed: {_error_category(error)}")
 
-    def _send(self, record: object) -> None:
-        text = wire.encode(record)
+    def _send(self, record: object) -> bool:
+        """Write one record; False when it cannot be encoded or the stream is closed."""
+        try:
+            text = wire.encode(record)
+        except wire.WireError as error:
+            category = _error_category(error)
+            self._log(f"skipping a record that cannot be encoded: {category}")
+            self._send(wire.Error(category, False))
+            return False
+
         try:
             with self._send_lock:
                 self._writer.write(text + "\n")
@@ -485,6 +510,9 @@ class Server:
         except (BrokenPipeError, ValueError, OSError) as error:
             self._log(f"the record stream is closed: {_error_category(error)}")
             self._quit = True
+            return False
+
+        return True
 
     def _log(self, message: str) -> None:
         try:
