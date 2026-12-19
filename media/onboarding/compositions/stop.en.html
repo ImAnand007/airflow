@@ -1,0 +1,66 @@
+<template>
+  <style>
+@font-face { font-family: "Figtree"; src: url("assets/fonts/Figtree-Variable.ttf"); font-weight: 300 900; }
+#root { position: absolute; inset: 0; background: #F1F0EE; overflow: hidden; font-family: "Figtree", sans-serif; color: #1C1B1A; }
+.stage { position: absolute; left: 0; top: 0; width: 520px; height: 514px; transform: scale(2); transform-origin: 0 0; }
+.layer { position: absolute; left: 0; right: 0; display: flex; justify-content: center; align-items: center; }
+.key { min-width: 104px; height: 64px; box-sizing: border-box; padding: 0 18px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
+       font-size: 15px; font-weight: 600; background: rgba(255,255,255,0.92); border: 1px solid rgba(30,25,20,0.14); box-shadow: 0 3px 0 rgba(30,25,20,0.16); }
+.hint { font-size: 13px; color: #5F5A54; white-space: nowrap; }
+.pill { position: relative; overflow: hidden; height: 44px; box-sizing: border-box; border-radius: 22px; background: rgba(255,255,255,0.86);
+        border: 1px solid rgba(255,255,255,0.95); box-shadow: 0 10px 30px rgba(30,25,20,0.12), 0 0 0 0.5px rgba(30,25,20,0.12); font-size: 14px; line-height: 1.35; }
+.row { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
+.aura { position: absolute; left: 50%; top: 50%; width: 170px; height: 116px; margin: -58px 0 0 -85px; border-radius: 50%; filter: blur(9px);
+        background: radial-gradient(closest-side, rgba(255,138,61,0.66), rgba(245,143,176,0.42) 52%, rgba(196,181,253,0.22) 78%, rgba(196,181,253,0) 100%); }
+.word { display: inline-block; white-space: pre; font-weight: 500; }
+.window { width: 400px; height: 214px; box-sizing: border-box; border-radius: 16px; background: rgba(255,255,255,0.9); border: 1px solid rgba(30,25,20,0.08);
+          box-shadow: 0 14px 34px rgba(30,25,20,0.08); overflow: hidden; position: relative; }
+.bar { height: 34px; display: flex; align-items: center; padding: 0 12px; border-bottom: 1px solid rgba(30,25,20,0.07); }
+.address { flex: 1; height: 18px; border-radius: 9px; background: rgba(30,25,20,0.06); position: relative; font-size: 11.5px; color: #5F5A54; }
+.address span { position: absolute; left: 10px; top: 2px; white-space: nowrap; }
+.body { position: absolute; left: 20px; right: 20px; top: 52px; display: flex; flex-direction: column; gap: 10px; }
+.line { height: 9px; border-radius: 5px; background: rgba(30,25,20,0.10); }
+.muted { color: #5F5A54; }
+.small { font-size: 12.5px; color: #5F5A54; }
+.btn { height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; flex: 1; }
+.dark { background: #1C1B1A; color: #FFFFFF; }
+.light { background: rgba(255,255,255,0.7); border: 1px solid rgba(30,25,20,0.16); font-weight: 500; }
+.ring { position: absolute; box-sizing: border-box; border-radius: 11px; border: 1.5px solid #E8742A; box-shadow: 0 0 0 4px rgba(232,116,42,0.14); }
+</style>
+  <div id="root" data-composition-id="stop-en" data-width="1040" data-height="1028" data-start="0" data-duration="6.0"
+       data-composition-variables='[{"id": "key", "type": "string", "label": "key", "default": "esc"}, {"id": "hint_a", "type": "string", "label": "hint_a", "default": "Twice in a row"}, {"id": "hint_b", "type": "string", "label": "hint_b", "default": "It always works."}, {"id": "doing", "type": "string", "label": "doing", "default": "Tidying the Downloads folder"}, {"id": "n2", "type": "string", "label": "n2", "default": "2 of 5"}, {"id": "n3", "type": "string", "label": "n3", "default": "3 of 5"}, {"id": "done", "type": "string", "label": "done", "default": "Stopped. Nothing else was touched."}]'>
+    <div class="stage">
+      <div class="layer" style="top: 171px"><div class="key" id="stop-en-key" data-var-text="key"></div></div>
+      <div class="layer" style="top: 261px; height: 18px">
+        <div class="hint" id="stop-en-hint-a" data-var-text="hint_a" style="position: absolute"></div>
+        <div class="hint" id="stop-en-hint-b" data-var-text="hint_b" style="position: absolute; opacity: 0"></div>
+      </div>
+      <div class="layer" style="bottom: 28px"><div class="pill" id="stop-en-pill" style="width: 330px">
+        <div class="row" id="stop-en-doing"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5F5A54" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 8-6 2-2 6z"/></svg><span data-var-text="doing"></span>
+          <span style="position: relative; width: 44px; height: 18px"><span class="small" id="stop-en-n2" data-var-text="n2" style="position: absolute; left: 0; top: 0"></span><span class="small" id="stop-en-n3" data-var-text="n3" style="position: absolute; left: 0; top: 0; opacity: 0"></span></span></div>
+        <div class="row" id="stop-en-done" style="opacity: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3341B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg><span data-var-text="done"></span></div>
+      </div></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+tl.to("#stop-en-n2", {opacity: 0, filter: "blur(4px)", duration: 0.16, ease: "power2.in"}, 1.0);
+tl.fromTo("#stop-en-n3", {opacity: 0, y: 8, filter: "blur(3px)"}, {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "power3.out"}, 1.12);
+tl.to("#stop-en-key", {y: 3, boxShadow: "0 0px 0 rgba(30,25,20,0.16)", duration: 0.08, ease: "power2.out"}, 2.0);
+tl.to("#stop-en-key", {y: 0, boxShadow: "0 3px 0 rgba(30,25,20,0.16)", duration: 0.14, ease: "power2.out"}, 2.1);
+tl.to("#stop-en-key", {y: 3, boxShadow: "0 0px 0 rgba(30,25,20,0.16)", duration: 0.08, ease: "power2.out"}, 2.32);
+tl.to("#stop-en-key", {y: 0, boxShadow: "0 3px 0 rgba(30,25,20,0.16)", duration: 0.14, ease: "power2.out"}, 2.42);
+tl.to("#stop-en-doing", {opacity: 0, filter: "blur(4px)", duration: 0.14, ease: "power2.in"}, 2.44);
+tl.fromTo("#stop-en-done", {opacity: 0, y: 8, filter: "blur(3px)"}, {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "power3.out"}, 2.54);
+tl.to("#stop-en-hint-a", {opacity: 0, filter: "blur(4px)", duration: 0.16, ease: "power2.in"}, 2.6);
+tl.fromTo("#stop-en-hint-b", {opacity: 0, y: 8, filter: "blur(3px)"}, {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "power3.out"}, 2.72);
+tl.to("#stop-en-done", {opacity: 0, filter: "blur(4px)", duration: 0.2, ease: "power2.in"}, 5.4);
+tl.to("#stop-en-doing", {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.3, ease: "power2.out"}, 5.58);
+tl.to("#stop-en-hint-b", {opacity: 0, filter: "blur(4px)", duration: 0.2, ease: "power2.in"}, 5.4);
+tl.to("#stop-en-hint-a", {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.3, ease: "power2.out"}, 5.58);
+tl.set("#stop-en-n3", {opacity: 0}, 5.4);
+tl.set("#stop-en-n2", {opacity: 1, y: 0, filter: "blur(0px)"}, 5.4);
+    tl.to({}, { duration: 0.001 }, 5.999);
+    window.__timelines["stop-en"] = tl;
+  </script>
+</template>

@@ -1,0 +1,181 @@
+extension Strings {
+    func copy(_ key: Copy) -> String {
+        let pair = key.translations
+        return spanish ? pair.es : pair.en
+    }
+}
+
+enum Copy: Hashable {
+    case permissions, talk, watch, asks, stop, ready, title0, title1, title2, title3, title4
+    case intro0, intro1, intro2, intro3, intro4, intro5, skip, microphone, access, openSettings
+    case microphoneSettingsHint
+    case hold, release, again, holdSay, repeatSite, twice, always, hint, hello, heard, say, wiki, opened
+    case blank, encyclopedia, recipient, send, question, emailButton, sent, refused, sorting, count, stopped, lives
+    case paused, downloading, last, repeatOrder, stopHint, tour, closeHint, general, planner, privacy, profile, models, usage, about
+    case generalHint, plannerHint, privacyHint, profileHint, modelsHint, change, holdHint, claude, chatGPT, key, local
+    case accountHint, keyHint, localHint, cloudHint, banks, government, mail, messages, passwords, terminal
+    case name, email, username, phone, current, updates, version, aboutHint, fileError, finished, download
+    case launchAtLogin, background, showTargets, look, backgroundHint, showTargetsHint, lookHint
+    case addPrivate, privateApp, privateSite, add, remove, privateHint, privatePlaceholder
+    case history, historyHint, clearHistory, cleared(Int), nothingCleared, privatePage, continuesIn(String)
+    case stepOf(Int, Int), lookedAt(String)
+
+    static var allCases: [Copy] {
+        [.permissions, .talk, .watch, .asks, .stop, .ready, .title0, .title1, .title2, .title3, .title4,
+         .intro0, .intro1, .intro2, .intro3, .intro4, .intro5, .skip, .microphone, .access, .openSettings,
+         .microphoneSettingsHint,
+         .hold, .release, .again, .holdSay, .repeatSite, .twice, .always, .hint, .hello, .heard, .say, .wiki, .opened,
+         .blank, .encyclopedia, .recipient, .send, .question, .emailButton, .sent, .refused, .sorting, .count,
+         .stopped, .lives, .paused, .downloading, .last, .repeatOrder, .stopHint, .tour, .closeHint, .general,
+         .planner, .privacy, .profile, .models, .usage, .about, .generalHint, .plannerHint, .privacyHint, .profileHint,
+         .modelsHint, .change, .holdHint, .claude, .chatGPT, .key, .local, .accountHint, .keyHint, .localHint,
+         .cloudHint, .banks, .government, .mail, .messages, .passwords, .terminal, .name, .email, .username,
+         .phone, .current, .updates, .version, .aboutHint, .fileError, .finished, .download,
+         .launchAtLogin, .background, .showTargets, .look, .backgroundHint, .showTargetsHint, .lookHint,
+         .addPrivate, .privateApp, .privateSite, .add, .remove, .privateHint, .privatePlaceholder,
+         .history, .historyHint, .clearHistory, .cleared(0), .nothingCleared, .privatePage, .continuesIn(""),
+         .stepOf(1, 2), .lookedAt("Figma"), .lookedAt("")]
+    }
+
+    var translations: (en: String, es: String) {
+        switch self {
+        case .permissions: ("Permissions", "Permisos")
+        case .talk: ("Speak", "Hablá")
+        case .watch: ("Watch it work", "Mirá cómo actúa")
+        case .asks: ("It asks you", "Te pregunta")
+        case .stop: ("Stop", "Frená")
+        case .ready: ("Ready", "Listo")
+        case .title0: ("Two permissions to get started", "Dos permisos y empezamos")
+        case .title1: ("Hold and speak", "Mantené y hablá")
+        case .title2: ("I act while you speak", "Actúo mientras hablás")
+        case .title3: ("I ask before important actions", "Antes de lo importante, pregunto")
+        case .title4: ("Escape twice stops everything", "Escape dos veces frena todo")
+        case .intro0: ("Without them I can’t hear you or touch anything. What I hear stays on this Mac.",
+                       "Sin ellos no puedo escucharte ni tocar nada. Lo que escucho se queda en esta Mac.")
+        case .intro1: ("Hold the right Option key, say what you want and let go. Try it here: hold the key on the left.",
+                       "Apretá la tecla Option de la derecha, decí lo que querés y soltá. Probalo acá: mantené apretada la tecla de la izquierda.")
+        case .intro2: ("I open, search, type and click for you. Hold the key and say “open Wikipedia”: watch the window.",
+                       "Abro, busco, escribo y hago clic por vos. Mantené la tecla y decí «abrí Wikipedia»: mirá la ventana.")
+        case .intro3: ("Sending, deleting, paying or using a password always goes through you. Answer either way: it’s practice.",
+                       "Enviar, borrar, pagar o usar una contraseña siempre pasa por vos. Respondé como quieras: es una práctica.")
+        case .intro4: ("Any time, no exceptions. Try pressing esc twice in a row.",
+                       "En cualquier momento, sin excepción. Probalo: apretá dos veces seguidas la tecla esc.")
+        case .intro5: ("Try holding right Option. For complex tasks, connect an account or keep everything on this Mac.",
+                       "Mantené Option derecha y pedime algo. Para tareas complejas, conectá una cuenta o seguí solo en esta Mac.")
+        case .skip: ("Skip", "Saltear")
+        case .microphone: ("Only while you hold the key.", "Solo mientras tenés la tecla apretada.")
+        case .access: ("To read your window and click for you.", "Para leer tu ventana y apretar por vos.")
+        case .openSettings: ("Open Settings", "Abrir Ajustes")
+        case .microphoneSettingsHint:
+            ("Turn on Microphone in System Settings > Privacy & Security.",
+             "Activá Micrófono en Ajustes del Sistema > Privacidad y seguridad.")
+        case .hold: ("Press and hold", "Mantené apretado")
+        case .release: ("Let go when you finish", "Soltá cuando termines")
+        case .again: ("Good. Try it again.", "Bien. Podés repetirlo.")
+        case .holdSay: ("Hold and say it", "Mantené apretado y decilo")
+        case .repeatSite: ("Good. Try any app or site.", "Bien. Así con cualquier app o sitio.")
+        case .twice: ("Twice in a row", "Dos veces seguidas")
+        case .always: ("Good. It always works.", "Bien. Funciona siempre.")
+        case .hint: ("Hold ⌥ to speak", "Mantené ⌥ para hablar")
+        case .hello: ("hello, can you hear me?", "hola, ¿me escuchás bien?")
+        case .heard: ("That’s it: hold, speak, release.", "Eso es todo: mantené, hablá, soltá.")
+        case .say: ("Say: “open Wikipedia”", "Decí: «abrí Wikipedia»")
+        case .wiki: ("open Wikipedia", "abrí Wikipedia")
+        case .opened: ("Opened Wikipedia in your browser.", "Abrí Wikipedia en tu navegador.")
+        case .blank: ("New tab", "Nueva pestaña")
+        case .encyclopedia: ("The free encyclopedia", "La enciclopedia libre")
+        case .recipient: ("To: team@example.com", "Para: equipo@ejemplo.com")
+        case .send: ("Send", "Enviar")
+        case .question: ("Send this?", "¿Envío esto?")
+        case .emailButton: ("“Send” button in this email", "Botón «Enviar» de este correo")
+        case .sent: ("Sent. That was practice.", "Enviado. Era una práctica.")
+        case .refused: ("I sent nothing.", "No envié nada.")
+        case .sorting: ("Organizing Downloads", "Ordenando la carpeta Descargas")
+        case .count: ("2 of 5", "2 de 5")
+        case .stopped: ("Stopped. I touched nothing else.", "Frenado. No toqué nada más.")
+        case .lives: ("Lives in the menu bar", "Vive en la barra de menú")
+        case .paused: ("Download paused", "Descarga en pausa")
+        case .downloading: ("Preparing local models", "Preparando modelos locales")
+        case .last: ("Last request", "Última orden")
+        case .repeatOrder: ("Repeat", "Repetir")
+        case .stopHint: ("or esc twice", "o esc dos veces")
+        case .tour: ("Take the tour", "Ver el recorrido")
+        case .closeHint: ("You can talk to me when this finishes. You can close this.", "Vas a poder hablarme apenas termine. Podés cerrar esto.")
+        case .general: ("General", "General")
+        case .planner: ("Intelligence", "Inteligencia")
+        case .usage: ("Usage & metrics", "Uso y métricas")
+        case .privacy: ("Privacy", "Privacidad")
+        case .profile: ("Your details", "Tus datos")
+        case .models: ("Models", "Modelos")
+        case .about: ("About", "Acerca de")
+        case .generalHint: ("How you talk to me and how I reply.", "Cómo me hablás y cómo te respondo.")
+        case .plannerHint: ("Freefall works on this Mac first. Choose an account for complex requests.", "Freefall intenta resolver tus pedidos en esta Mac. Elegí una cuenta para tareas complejas.")
+        case .privacyHint: ("This never leaves your Mac, whatever planner you choose.", "Esto nunca sale de tu Mac, elijas el planificador que elijas.")
+        case .profileHint: ("I fill in forms on this Mac using placeholders like {me.email}. Once entered, your details may be visible in the window.", "Completo formularios en esta Mac con marcadores como {me.email}. Una vez ingresados, tus datos pueden quedar visibles en la ventana.")
+        case .modelsHint: ("Installed models are reused. Only missing or updated files are installed.",
+                          "Los modelos instalados se reutilizan. Solo se instala lo que falta o cambió.")
+        case .change: ("Change", "Cambiar")
+        case .holdHint: ("Hold it while you speak.", "Mantenela apretada mientras hablás.")
+        case .claude: ("Your Claude account", "Tu cuenta de Claude")
+        case .chatGPT: ("Your ChatGPT account", "Tu cuenta de ChatGPT")
+        case .key: ("An API key", "Una clave")
+        case .local: ("Only on this Mac", "Solo en esta Mac")
+        case .accountHint: ("Uses your plan or available credits.", "Usa tu plan o tus créditos disponibles.")
+        case .keyHint: ("Fastest. Stored in Keychain.", "La más rápida. Queda en el llavero.")
+        case .localHint: ("Nothing leaves. No long tasks.", "Nada sale. Sin tareas largas.")
+        case .cloudHint:
+            ("If you enable cloud planning, the planner can see ordinary window text, including rows and field values. If you also enable Look, it can receive an unredacted picture of the window or work area.",
+             "Si activás el planificador en la nube, puede ver el texto común de la ventana, incluidas las filas y los valores de los campos. Si también activás Mirar, puede recibir una imagen de la ventana o del área de trabajo sin ocultar nada.")
+        case .banks: ("Banks", "Bancos")
+        case .government: ("Government", "Gobierno")
+        case .mail: ("Mail", "Mail")
+        case .messages: ("Messages", "Mensajes")
+        case .passwords: ("Passwords", "Contraseñas")
+        case .terminal: ("Terminal", "Terminal")
+        case .name: ("Name", "Nombre")
+        case .email: ("Email", "Correo")
+        case .username: ("Username", "Usuario")
+        case .phone: ("Phone", "Teléfono")
+        case .current: ("Up to date", "Al día")
+        case .updates: ("Check for updates", "Buscar actualizaciones")
+        case .version: ("Version %@ · open source", "Versión %@ · código abierto")
+        case .aboutHint: ("Control your Mac with your voice. Local first: what I hear stays here.", "Manejá tu Mac con la voz. Local primero: lo que escucho se queda acá.")
+        case .fileError: ("Could not read or save your details.", "No pude leer o guardar tus datos.")
+        case .finished: ("Done in", "Hecho en")
+        case .download: ("Download", "Bajar")
+        case .launchAtLogin: ("Open at login", "Abrir al iniciar sesión")
+        case .background: ("Keep going in the background", "Seguir en segundo plano")
+        case .showTargets: ("Show what I am about to touch", "Mostrar lo que voy a tocar")
+        case .look: ("Look at the screen when it has to", "Mirar la pantalla cuando hace falta")
+        case .backgroundHint:
+            ("I keep working in my window while you use another.", "Sigo en mi ventana mientras usás otra.")
+        case .showTargetsHint:
+            ("An orange ring over the element, before I act.", "Un borde naranja sobre el elemento, antes de actuar.")
+        case .lookHint:
+            ("Sends an unredacted window image to the cloud when needed.",
+             "Envía a la nube una captura de la ventana sin ocultar datos.")
+        case .addPrivate: ("Add an app or a site", "Agregar una app o un sitio")
+        case .privateApp: ("App", "App")
+        case .privateSite: ("Site", "Sitio")
+        case .add: ("Add", "Agregar")
+        case .remove: ("Remove", "Quitar")
+        case .privateHint:
+            ("A bundle id or a host name. These never reach the cloud.",
+             "Un bundle id o un nombre de host. Nunca van a la nube.")
+        case .privatePlaceholder: ("com.example.app or example.com", "com.example.app o example.com")
+        case .history: ("Request history", "Historial de órdenes")
+        case .historyHint:
+            ("Kept on this Mac to repeat what you already did.", "Se guarda en esta Mac para repetir lo que ya hiciste.")
+        case .clearHistory: ("Clear", "Borrar")
+        case .cleared(let entries):
+            (entries == 1 ? "1 entry cleared" : "\(entries) entries cleared",
+             entries == 1 ? "1 entrada borrada" : "\(entries) entradas borradas")
+        case .nothingCleared: ("Nothing to clear", "No había nada para borrar")
+        case .privatePage: ("This page is private. I only resolve it here.", "Esta página es privada. La resuelvo solo acá.")
+        case .continuesIn(let app): ("Still in \(app)", "Sigue en \(app)")
+        case .stepOf(let step, let total): ("\(step) of \(total)", "\(step) de \(total)")
+        case .lookedAt(let app):
+            app.isEmpty ? ("Looked at the screen", "Miró la pantalla") : ("Looked at \(app)", "Miró \(app)")
+        }
+    }
+}

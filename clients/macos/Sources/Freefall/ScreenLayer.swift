@@ -1,0 +1,111 @@
+import FreefallCore
+import FreefallProtocol
+import FreefallUI
+import SwiftUI
+
+@MainActor
+final class ScreenLayer {
+    private var canvases: [NSValue: MarkCanvas] = [:]
+    private var captions: NSPanel?
+    private var hosting: NSHostingView<Caption>?
+    private var refresh: Task<Void, Never>?
+
+    func display(_ status: CoreStatus, strings: Strings, session: CoreSession) {
+        refresh?.cancel()
+        let layer = LayerModel(status)
+        renderAnnotations(layer)
+        renderBubble(status, layer: layer, strings: strings, session: session)
+        guard let deadline = layer.nextRefresh else {
+            refresh = nil
+            return
+        }
+        refresh = Task { [weak self] in
+            do { try await Task.sleep(until: deadline, clock: .continuous) } catch { return }
+            guard !Task.isCancelled else { return }
+            self?.display(status, strings: strings, session: session)
+        }
+    }
+
+    private func renderAnnotations(_ layer: LayerModel) {
+        guard !layer.marks.isEmpty || !layer.notes.isEmpty || !canvases.isEmpty ||
+              layer.transcript != nil || layer.answer != nil || captions != nil else { return }
+
+        let screens = NSScreen.screens
+        let main = NSScreen.main ?? screens.first
+        let annotations = Annotation.collect(layer, screens: screens, main: main)
+        let groups = Dictionary(grouping: annotations) { NSValue(rect: $0.visible) }
+        for area in Array(canvases.keys) where groups[area] == nil {
+            canvases.removeValue(forKey: area)?.dismiss()
+        }
+        for (area, marks) in groups {
+            let canvas = canvases[area] ?? MarkCanvas(panel: panel(), visible: area.rectValue)
+            canvas.display(marks)
+            canvases[area] = canvas
+        }
+
+    }
+
+    private func renderBubble(_ status: CoreStatus, layer: LayerModel, strings: Strings, session: CoreSession) {
+        guard let message = Message.live(status, strings: strings), let screen = NSScreen.main else {
+            captions?.orderOut(nil)
+            captions = nil
+            hosting = nil
+            return
+        }
+
+        let request = status.pending
+        var bubble = Bubble(message, strings: strings) { accept in
+            guard let request else { return }
+            Task { await session.answer(confirmation: request.id, accept: accept) }
+        }
+        bubble.level = layer.level
+        bubble.looked = status.looked
+        let layout = AnswerLayout(visible: screen.visibleFrame, bottom: screen.frame.minY + Design.bottom)
+        if case .answer = message {
+            let id = status.answerID
+            bubble.answerLayout = layout
+            bubble.dismiss = { Task { await session.dismissAnswer(id: id) } }
+        }
+        let caption = Caption(bubble: bubble, answerID: status.answerID)
+        let window = captions ?? panel()
+        if let hosting {
+            hosting.rootView = caption
+        } else {
+            hosting = NSHostingView(rootView: caption)
+            window.contentView = hosting
+        }
+        guard let size = hosting?.fittingSize else { return }
+        window.ignoresMouseEvents = layer.question == nil && bubble.dismiss == nil
+        window.setFrame(CGRect(x: screen.frame.midX - size.width / 2, y: layout.bottom - AnswerLayout.inset,
+                               width: size.width, height: size.height), display: true)
+        window.orderFrontRegardless()
+        captions = window
+    }
+
+    private func panel() -> NSPanel {
+        let panel = PassivePanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
+                                 backing: .buffered, defer: true)
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.level = .statusBar
+        panel.hidesOnDeactivate = false
+        panel.ignoresMouseEvents = true
+        panel.isOpaque = false
+        panel.hasShadow = false
+        panel.backgroundColor = .clear
+        return panel
+    }
+}
+
+private struct Caption: View {
+    let bubble: Bubble
+    let answerID: UInt64
+
+    var body: some View {
+        bubble.id(answerID).frame(maxWidth: 600).padding(AnswerLayout.inset)
+    }
+}
+
+private final class PassivePanel: NSPanel {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+}

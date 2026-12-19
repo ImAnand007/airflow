@@ -1,0 +1,184 @@
+/// Startup capabilities.
+public struct Ready: Codable, Equatable, Sendable {
+    /// Server release.
+    public let coreVersion: String
+    /// Initial preferences.
+    public let settings: Settings
+    /// Installed language codes.
+    public let languages: [String]
+    /// Available planner accounts.
+    public let accounts: Accounts
+    enum CodingKeys: String, CodingKey { case coreVersion = "core_version", settings, languages, accounts }
+}
+
+/// Local account availability.
+public struct Accounts: Codable, Equatable, Sendable {
+    /// Claude, ChatGPT and stored key availability.
+    public let claude, chatgpt, key: Bool
+}
+
+/// Current activity.
+public enum CoreState: String, Codable, Sendable, CaseIterable {
+    /// Startup, waiting, hearing, planning, executing or off.
+    case loading, idle, listening, thinking, acting, stopped
+}
+
+/// The app whose window a command works in while another app is in front.
+public struct Background: Codable, Equatable, Sendable {
+    /// App name.
+    public let app: String
+
+    /// Names one app.
+    public init(app: String) { self.app = app }
+}
+
+/// One activity transition with what it is worth saying about the screen.
+public struct Activity: Codable, Equatable, Sendable {
+    /// Current activity.
+    public let value: CoreState
+    /// What is in front is on the never-to-the-cloud list.
+    public let isPrivate: Bool?
+    /// The command works on a window that is not in front.
+    public let background: Background?
+    enum CodingKeys: String, CodingKey { case value, background, isPrivate = "private" }
+
+    /// Captures an activity and its optional presence.
+    public init(_ value: CoreState, private isPrivate: Bool? = nil, background: Background? = nil) {
+        self.value = value
+        self.isPrivate = isPrivate
+        self.background = background
+    }
+}
+
+/// Microphone loudness from 0 to 1.
+public struct Level: Codable, Equatable, Sendable {
+    /// Loudness, never the audio.
+    public let value: Double
+
+    /// Rejects a value outside 0 through 1.
+    public init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        let value = try fields.decode(Double.self, forKey: .value)
+        guard (0...1).contains(value) else {
+            throw DecodingError.dataCorruptedError(forKey: .value, in: fields,
+                                                   debugDescription: "level must be between 0 and 1")
+        }
+        self.value = value
+    }
+
+    /// Names the only field.
+    public init(value: Double) { self.value = value }
+}
+
+/// A picture of the screen given to the cloud planner: never the picture, its place or the window's text.
+public struct Looked: Codable, Equatable, Sendable {
+    /// The app whose window was pictured.
+    public let app: String
+    /// Whether the picture is of a drawing surface of a page rather than of the whole window.
+    public let surface: Bool
+
+    /// Names the app and the kind of picture.
+    public init(app: String, surface: Bool) {
+        self.app = app
+        self.surface = surface
+    }
+}
+
+/// How much stored history was forgotten.
+public struct HistorySummary: Codable, Equatable, Sendable {
+    /// Stored entries that went.
+    public let entries: Int
+
+    /// Counts the entries a clear forgot.
+    public init(entries: Int) { self.entries = entries }
+}
+
+/// Partial or complete speech.
+public struct Transcript: Codable, Equatable, Sendable {
+    /// Heard words and language code.
+    public let text, lang: String
+    /// Whether recognition finished.
+    public let final: Bool
+}
+
+/// Execution feedback.
+public struct Action: Codable, Equatable, Sendable {
+    /// Verb and outcome.
+    public let line, status: String
+    /// One short sentence for the interface.
+    public let description: String?
+    /// App the action acted in.
+    public let app: String?
+    /// This action's number and the plan's total, when the length is known.
+    public let step, of: Int?
+    /// How many times a repetition ran, when the step repeated.
+    public let count: Int?
+    package var succeeded: Bool { status == "done" || status == "ok" }
+}
+
+/// Response displayed by the client.
+public struct Answer: Codable, Equatable, Sendable {
+    /// Response and language code.
+    public let text, lang: String
+}
+
+/// A time-limited question from the safety gate.
+public struct Confirmation: Codable, Equatable, Sendable {
+    /// Reason for asking.
+    public enum Risk: String, Codable, Sendable {
+        /// Gate categories.
+        case send, delete, pay, credentials, terminal, install, model
+    }
+    /// Request identifier and wording.
+    public let id, question: String
+    /// Gate category.
+    public let risk: Risk
+    /// Time until automatic denial.
+    public let timeoutSeconds: UInt32
+    /// What the question is about: the control and the app.
+    public let detail: String?
+    enum CodingKeys: String, CodingKey { case id, question, risk, detail, timeoutSeconds = "timeout_s" }
+}
+
+/// End of a question.
+public struct Closed: Codable, Equatable, Sendable {
+    /// How the question ended.
+    public enum Reason: String, Codable, Sendable {
+        /// User decision, expiry or interruption.
+        case answered, timeout, cancelled
+    }
+    /// Original request.
+    public let id: String
+    /// Closure cause.
+    public let reason: Reason
+}
+
+/// Model transfer progress.
+public struct Download: Codable, Equatable, Sendable {
+    /// Model identifier.
+    public let name: String
+    /// Received and expected byte counts.
+    public let done, total: UInt64
+}
+
+/// System access reported by the core.
+public struct Permissions: Codable, Equatable, Sendable {
+    /// Authorization state.
+    public enum Access: String, Codable, Sendable {
+        /// Only granted counts as usable.
+        case granted, denied, unknown
+    }
+    /// Privacy pane states.
+    public let accessibility, microphone, screenRecording, automation: Access
+    enum CodingKeys: String, CodingKey {
+        case accessibility, microphone, automation, screenRecording = "screen_recording"
+    }
+}
+
+/// Core failure report.
+public struct Failure: Codable, Equatable, Sendable {
+    /// Explanation from the core.
+    public let message: String
+    /// Whether the core will exit.
+    public let fatal: Bool
+}

@@ -1,0 +1,107 @@
+import Foundation
+import FreefallCore
+import FreefallProtocol
+
+extension Account {
+    static let subscriptions: [Self] = [.chatgpt, .claude]
+    static let gateways: [Self] = [.gemini, .key, .vercel]
+
+    var requiresKey: Bool { Self.gateways.contains(self) }
+
+    var resource: URL? {
+        switch self {
+        case .key: URL(string: "https://openrouter.ai/settings/keys")
+        case .vercel: URL(string: "https://vercel.com/dashboard/ai-gateway")
+        case .gemini: URL(string: "https://aistudio.google.com/apikey")
+        case .chatgpt: URL(string: "https://developers.openai.com/codex/cli/")
+        case .claude: URL(string: "https://code.claude.com/docs/en/setup")
+        default: nil
+        }
+    }
+
+    var program: String {
+        switch self {
+        case .chatgpt: "Codex"
+        case .claude: "Claude Code"
+        case .gemini: "Google AI Studio"
+        default: ""
+        }
+    }
+
+    var models: [String] {
+        switch self {
+        case .key: ["deepseek/deepseek-v4.1-flash-1214:nitro", "deepseek/deepseek-v4.1-flash-1214",
+                    "google/gemini-3.5-flash", "openai/gpt-6.1-terra", "anthropic/claude-sonnet-5",
+                    "deepseek/deepseek-v4-pro"]
+        case .gemini: ["gemini-3.1-flash-lite", "gemini-3.5-flash"]
+        case .vercel: ["google/gemini-3.1-flash-lite", "google/gemini-3.5-flash"]
+        default: []
+        }
+    }
+}
+
+struct IntelligencePolicy: Codable, Equatable {
+    var primary = Account.none
+    var fallback = Account.none
+    var profile = "balanced"
+    var model = ""
+    var limitCents = 0
+    var alertPercent = 80
+
+    var complexModel = ""
+    var visualModel = ""
+    var recoveryModel = ""
+    var reasoning = false
+    var adaptive = false
+    var allowRecovery = true
+
+    enum CodingKeys: String, CodingKey {
+        case primary, fallback, profile, model, reasoning, adaptive
+        case complexModel = "complex_model", visualModel = "visual_model"
+        case recoveryModel = "recovery_model", allowRecovery = "allow_recovery"
+        case limitCents = "limit_cents", alertPercent = "alert_percent"
+    }
+
+    func resumable(in states: [Account: ConnectionState]) -> Account? {
+        guard primary != .auto, primary != .none, states[primary] == .connected else { return nil }
+        return primary
+    }
+
+    mutating func select(_ account: Account) {
+        guard primary != account else { return }
+        self = Self(primary: account, limitCents: limitCents, alertPercent: alertPercent)
+    }
+
+    func save(to url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true,
+                                                attributes: [.posixPermissions: 0o700])
+        try JSONEncoder().encode(self).write(to: url, options: .atomic)
+    }
+
+    static func read(from url: URL) throws -> Self {
+        guard FileManager.default.fileExists(atPath: url.path) else { return Self() }
+        return try JSONDecoder().decode(Self.self, from: Data(contentsOf: url))
+    }
+
+    static var location: URL {
+        CoreLocator.support(FileManager.default.homeDirectoryForCurrentUser).appending(path: "intelligence.json")
+    }
+}
+
+extension IntelligencePolicy {
+    init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        primary = try fields.decode(Account.self, forKey: .primary)
+        fallback = try fields.decode(Account.self, forKey: .fallback)
+        profile = try fields.decode(String.self, forKey: .profile)
+        model = try fields.decode(String.self, forKey: .model)
+        limitCents = try fields.decode(Int.self, forKey: .limitCents)
+        alertPercent = try fields.decode(Int.self, forKey: .alertPercent)
+        if fields.contains(.complexModel) { complexModel = try fields.decode(String.self, forKey: .complexModel) }
+        if fields.contains(.visualModel) { visualModel = try fields.decode(String.self, forKey: .visualModel) }
+        if fields.contains(.recoveryModel) { recoveryModel = try fields.decode(String.self, forKey: .recoveryModel) }
+        if fields.contains(.reasoning) { reasoning = try fields.decode(Bool.self, forKey: .reasoning) }
+        if fields.contains(.adaptive) { adaptive = try fields.decode(Bool.self, forKey: .adaptive) }
+        if fields.contains(.allowRecovery) { allowRecovery = try fields.decode(Bool.self, forKey: .allowRecovery) }
+    }
+}

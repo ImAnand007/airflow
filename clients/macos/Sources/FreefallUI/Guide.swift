@@ -1,0 +1,161 @@
+import FreefallCore
+import FreefallProtocol
+import FreefallSetup
+import Observation
+
+@MainActor @Observable public final class Guide {
+    public let setup: Setup
+    public let strings: Strings
+    public var visible = false
+    package var status = CoreStatus()
+    package var practice = Practice()
+    package var microphone = false
+    package var microphoneNeedsSettings = false
+    package var accessibility = false
+    package var grantMicrophone: (() -> Void)?
+    package var grantAccessibility: (() -> Void)?
+    package var showTour: (() -> Void)?
+    package var showSettings: (() -> Void)?
+    package var quit: (() -> Void)?
+    package var finish: (() -> Void)?
+    package var progressSample: ProgressSummary?
+    package var progress: ProgressSummary { progressSample ?? ProgressSummary(self) }
+    package var clips = ClipLibrary.bundled()
+    package var profile = Profile("")
+    package var profileError = false
+    package var save: ((Profile) -> Void)?
+    package var tab = 0
+    package var modelSamples: [ModelRow]?
+    package var loginItem: (any LoginItem)?
+    package var launchAtLogin = false
+    package var canPractice: Bool { !status.isReady || status.state == .stopped }
+    package var granted: Bool { microphone && accessibility }
+
+    package func needsWelcome(previouslyShown: Bool) -> Bool {
+        !previouslyShown || !granted
+    }
+
+    package func finishPractice() {
+        guard granted else {
+            practice = Practice()
+            return
+        }
+        finish?()
+    }
+
+    package func toggle() {
+        guard let session, !visible else { return }
+        let starts = status.state == .stopped
+        if starts && !granted {
+            showTour?()
+            return
+        }
+        Task {
+            if starts { await session.start() } else { await session.stop() }
+        }
+    }
+
+    /// Ask for one of the two permissions the guide and the menu show.
+    package func request(_ permission: PermissionKind) {
+        switch permission {
+        case .microphone: grantMicrophone?()
+        case .accessibility: grantAccessibility?()
+        }
+    }
+
+    func stop() {
+        Task { await session?.stop() }
+    }
+
+    package func repeatLast() {
+        guard let text = status.transcript?.text, !visible else { return }
+        Task { await session?.say(text) }
+    }
+    public var failure: Strings.Label?
+    private var session: CoreSession?
+    private var pending: Changes?
+    private var account: Account = .auto
+    private var connected = false
+    private var checkedPermissions = false
+    public var ready: Bool { connected && setup.requiredDone }
+    public var planner: Preference { .planner(pending?.account ?? account, strings: strings) }
+
+    /// Keep navigation independent of installation and handshake updates.
+    public init(setup: Setup, strings: Strings) {
+        self.setup = setup
+        self.strings = strings
+    }
+
+    /// Retain only the latest explicit selection while the core is unavailable.
+    public func select(_ changes: Changes) async {
+        guard connected, let session else {
+            pending = changes
+            return
+        }
+        await session.set(changes)
+    }
+
+    /// Keep one app or site off the cloud.
+    public func addPrivate(_ kind: PrivacyKind, _ value: String) async {
+        guard let session, !value.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        await session.addPrivate(PrivacyEntry(kind: kind, value: value))
+    }
+
+    /// Drop one of the person's own apps or sites.
+    public func removePrivate(_ kind: PrivacyKind, _ value: String) async {
+        await session?.removePrivate(PrivacyEntry(kind: kind, value: value))
+    }
+
+    /// Forget what was learnt from past requests.
+    public func clearHistory() async {
+        await session?.clearHistory()
+    }
+
+    /// Read the person's data file again after the editor saved it.
+    public func reloadProfile() {
+        guard connected, let session else { return }
+        Task { await session.reloadProfile() }
+    }
+
+    /// Turn the login item on or off and remember what the system answered.
+    public func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            try loginItem?.setEnabled(enabled)
+        } catch {
+            launchAtLogin = loginItem?.isEnabled ?? launchAtLogin
+            return
+        }
+        launchAtLogin = loginItem?.isEnabled ?? enabled
+    }
+
+    /// Send a queued choice once when the core accepts commands.
+    public func update(_ status: CoreStatus, session: CoreSession) async {
+        if self.session !== session { checkedPermissions = false }
+        self.status = status
+        self.session = session
+        connected = status.isReady
+        account = status.settings?.account ?? .auto
+        if status.issue != nil || status.error?.fatal == true { failure = .disconnected }
+        await refreshPermissions()
+        guard connected, let pending else { return }
+        self.pending = nil
+        await select(pending)
+    }
+
+    /// Wait for native approval so the headless child never caches a first-launch denial.
+    package func refreshPermissions() async {
+        guard granted, connected, let session else {
+            checkedPermissions = false
+            return
+        }
+        guard !checkedPermissions else { return }
+        checkedPermissions = true
+        await session.checkPermissions()
+    }
+}
+
+/// Whether the core should start by itself once the person leaves the guide.
+package func shouldStartAfterOnboarding(skipped: Bool, granted: Bool, setupDone: Bool,
+                                        windowVisible: Bool) -> Bool {
+    skipped && granted && setupDone && !windowVisible
+}

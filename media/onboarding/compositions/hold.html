@@ -1,0 +1,80 @@
+<template>
+  <style>
+@font-face { font-family: "Figtree"; src: url("assets/fonts/Figtree-Variable.ttf"); font-weight: 300 900; }
+#root { position: absolute; inset: 0; background: #F1F0EE; overflow: hidden; font-family: "Figtree", sans-serif; color: #1C1B1A; }
+.stage { position: absolute; left: 0; top: 0; width: 520px; height: 514px; transform: scale(2); transform-origin: 0 0; }
+.layer { position: absolute; left: 0; right: 0; display: flex; justify-content: center; align-items: center; }
+.key { min-width: 104px; height: 64px; box-sizing: border-box; padding: 0 18px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
+       font-size: 15px; font-weight: 600; background: rgba(255,255,255,0.92); border: 1px solid rgba(30,25,20,0.14); box-shadow: 0 3px 0 rgba(30,25,20,0.16); }
+.hint { font-size: 13px; color: #5F5A54; white-space: nowrap; }
+.pill { position: relative; overflow: hidden; height: 44px; box-sizing: border-box; border-radius: 22px; background: rgba(255,255,255,0.86);
+        border: 1px solid rgba(255,255,255,0.95); box-shadow: 0 10px 30px rgba(30,25,20,0.12), 0 0 0 0.5px rgba(30,25,20,0.12); font-size: 14px; line-height: 1.35; }
+.row { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
+.aura { position: absolute; left: 50%; top: 50%; width: 170px; height: 116px; margin: -58px 0 0 -85px; border-radius: 50%; filter: blur(9px);
+        background: radial-gradient(closest-side, rgba(255,138,61,0.66), rgba(245,143,176,0.42) 52%, rgba(196,181,253,0.22) 78%, rgba(196,181,253,0) 100%); }
+.word { display: inline-block; white-space: pre; font-weight: 500; }
+.window { width: 400px; height: 214px; box-sizing: border-box; border-radius: 16px; background: rgba(255,255,255,0.9); border: 1px solid rgba(30,25,20,0.08);
+          box-shadow: 0 14px 34px rgba(30,25,20,0.08); overflow: hidden; position: relative; }
+.bar { height: 34px; display: flex; align-items: center; padding: 0 12px; border-bottom: 1px solid rgba(30,25,20,0.07); }
+.address { flex: 1; height: 18px; border-radius: 9px; background: rgba(30,25,20,0.06); position: relative; font-size: 11.5px; color: #5F5A54; }
+.address span { position: absolute; left: 10px; top: 2px; white-space: nowrap; }
+.body { position: absolute; left: 20px; right: 20px; top: 52px; display: flex; flex-direction: column; gap: 10px; }
+.line { height: 9px; border-radius: 5px; background: rgba(30,25,20,0.10); }
+.muted { color: #5F5A54; }
+.small { font-size: 12.5px; color: #5F5A54; }
+.btn { height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; flex: 1; }
+.dark { background: #1C1B1A; color: #FFFFFF; }
+.light { background: rgba(255,255,255,0.7); border: 1px solid rgba(30,25,20,0.16); font-weight: 500; }
+.ring { position: absolute; box-sizing: border-box; border-radius: 11px; border: 1.5px solid #E8742A; box-shadow: 0 0 0 4px rgba(232,116,42,0.14); }
+</style>
+  <div id="root" data-composition-id="hold" data-width="1040" data-height="1028" data-start="0" data-duration="6.0"
+       data-composition-variables='[{"id": "key", "type": "string", "label": "key", "default": "⌥ option"}, {"id": "hint_a", "type": "string", "label": "hint_a", "default": "Mantené apretado"}, {"id": "hint_b", "type": "string", "label": "hint_b", "default": "Soltá cuando termines"}, {"id": "hint_c", "type": "string", "label": "hint_c", "default": "Eso es todo."}, {"id": "idle", "type": "string", "label": "idle", "default": "Mantené ⌥ para hablar"}, {"id": "w1", "type": "string", "label": "w1", "default": "hola, "}, {"id": "w2", "type": "string", "label": "w2", "default": "¿me "}, {"id": "w3", "type": "string", "label": "w3", "default": "escuchás "}, {"id": "w4", "type": "string", "label": "w4", "default": "bien?"}, {"id": "done", "type": "string", "label": "done", "default": "Te escucho."}]'>
+    <div class="stage">
+      <div class="layer" style="top: 171px"><div class="key" id="hold-key" data-var-text="key"></div></div>
+      <div class="layer" style="top: 261px; height: 18px">
+        <div class="hint" id="hold-hint-a" data-var-text="hint_a" style="position: absolute"></div>
+        <div class="hint" id="hold-hint-b" data-var-text="hint_b" style="position: absolute; opacity: 0"></div>
+        <div class="hint" id="hold-hint-c" data-var-text="hint_c" style="position: absolute; opacity: 0"></div>
+      </div>
+      <div class="layer" style="bottom: 28px"><div class="pill" id="hold-pill" style="width: 250px">
+        <div class="aura" id="hold-aura" style="opacity: 0"></div>
+        <div class="row" id="hold-idle"><svg width="22" height="15" viewBox="0 0 64 44"><defs><linearGradient id="hold-cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC98F"/><stop offset="0.55" stop-color="#FF8A3D"/><stop offset="1" stop-color="#F58FB0"/></linearGradient></defs><path fill="url(#hold-cg)" d="M17 42a13 13 0 0 1-2.2-25.8A18 18 0 0 1 49.5 14 14 14 0 0 1 48 42z"/></svg><span class="muted" data-var-text="idle"></span></div>
+        <div class="row" id="hold-said" style="gap: 0"><span class="word" id="hold-w1" data-var-text="w1"></span><span class="word" id="hold-w2" data-var-text="w2"></span><span class="word" id="hold-w3" data-var-text="w3"></span><span class="word" id="hold-w4" data-var-text="w4"></span></div>
+        <div class="row" id="hold-done" style="opacity: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F6B3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-var-text="done"></span></div>
+      </div></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+gsap.set("#hold-w1, #hold-w2, #hold-w3, #hold-w4", {opacity: 0});
+tl.to("#hold-key", {y: 3, boxShadow: "0 0px 0 rgba(30,25,20,0.16)", duration: 0.08, ease: "power2.out"}, 0.7);
+tl.to("#hold-key", {y: 0, boxShadow: "0 3px 0 rgba(30,25,20,0.16)", duration: 0.14, ease: "power2.out"}, 3.6);
+tl.to("#hold-hint-a", {opacity: 0, filter: "blur(4px)", duration: 0.16, ease: "power2.in"}, 0.75);
+tl.fromTo("#hold-hint-b", {opacity: 0, y: 8, filter: "blur(3px)"}, {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "power3.out"}, 0.87);
+tl.to("#hold-idle", {opacity: 0, filter: "blur(4px)", duration: 0.16, ease: "power2.in"}, 0.75);
+tl.fromTo("#hold-aura", {scaleX: 0.15, opacity: 0}, {scaleX: 0.7, opacity: 1, duration: 0.22, ease: "power2.out"}, 0.8);
+tl.to("#hold-aura", {scaleX: 1.25, duration: 0.31, ease: "sine.inOut"}, 1.02);
+tl.to("#hold-aura", {scaleX: 0.6, duration: 0.31, ease: "sine.inOut"}, 1.33);
+tl.to("#hold-aura", {scaleX: 1.45, duration: 0.31, ease: "sine.inOut"}, 1.64);
+tl.to("#hold-aura", {scaleX: 0.9, duration: 0.31, ease: "sine.inOut"}, 1.95);
+tl.to("#hold-aura", {scaleX: 1.5, duration: 0.31, ease: "sine.inOut"}, 2.26);
+tl.to("#hold-aura", {scaleX: 0.7, duration: 0.31, ease: "sine.inOut"}, 2.57);
+tl.to("#hold-aura", {scaleX: 1.2, duration: 0.31, ease: "sine.inOut"}, 2.88);
+tl.to("#hold-aura", {scaleX: 0.5, duration: 0.31, ease: "sine.inOut"}, 3.19);
+tl.to("#hold-aura", {scaleX: 0.15, opacity: 0, duration: 0.25, ease: "power2.in"}, 3.5);
+tl.fromTo("#hold-w1", {opacity: 0, y: 10, filter: "blur(3px)"}, {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.55, ease: "power3.out"}, 1.0);
+tl.fromTo("#hold-w2", {opacity: 0, y: 10, filter: "blur(3px)"}, {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.55, ease: "power3.out"}, 1.36);
+tl.fromTo("#hold-w3", {opacity: 0, y: 10, filter: "blur(3px)"}, {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.55, ease: "power3.out"}, 1.72);
+tl.fromTo("#hold-w4", {opacity: 0, y: 10, filter: "blur(3px)"}, {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.55, ease: "power3.out"}, 2.08);
+tl.to("#hold-said", {opacity: 0, filter: "blur(4px)", duration: 0.18, ease: "power2.in"}, 3.62);
+tl.to("#hold-hint-b", {opacity: 0, filter: "blur(4px)", duration: 0.16, ease: "power2.in"}, 3.7);
+tl.fromTo("#hold-hint-c", {opacity: 0, y: 8, filter: "blur(3px)"}, {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "power3.out"}, 3.82);
+tl.fromTo("#hold-done", {opacity: 0, y: 8, filter: "blur(3px)"}, {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "power3.out"}, 3.86);
+tl.to("#hold-done", {opacity: 0, filter: "blur(4px)", duration: 0.2, ease: "power2.in"}, 5.4);
+tl.to("#hold-idle", {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.3, ease: "power2.out"}, 5.58);
+tl.to("#hold-hint-c", {opacity: 0, filter: "blur(4px)", duration: 0.2, ease: "power2.in"}, 5.4);
+tl.to("#hold-hint-a", {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.3, ease: "power2.out"}, 5.58);
+    tl.to({}, { duration: 0.001 }, 5.999);
+    window.__timelines["hold"] = tl;
+  </script>
+</template>

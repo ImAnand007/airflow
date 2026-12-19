@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1040, height=1028" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1040px; height: 1028px; overflow: hidden; background: #F1F0EE; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="54.0" data-width="1040" data-height="1028">
+      <div id="hold" data-composition-id="hold" data-composition-src="compositions/hold.html" data-start="0.0" data-duration="6.0" data-track-index="1" data-track-kind="graphics" data-width="1040" data-height="1028"></div>
+      <div id="act" data-composition-id="act" data-composition-src="compositions/act.html" data-start="6.0" data-duration="7.5" data-track-index="1" data-track-kind="graphics" data-width="1040" data-height="1028"></div>
+      <div id="ask" data-composition-id="ask" data-composition-src="compositions/ask.html" data-start="13.5" data-duration="7.5" data-track-index="1" data-track-kind="graphics" data-width="1040" data-height="1028"></div>
+      <div id="stop" data-composition-id="stop" data-composition-src="compositions/stop.html" data-start="21.0" data-duration="6.0" data-track-index="1" data-track-kind="graphics" data-width="1040" data-height="1028"></div>
+      <div id="hold-en" data-composition-id="hold-en" data-composition-src="compositions/hold.en.html" data-start="27.0" data-duration="6.0" data-track-index="1" data-track-kind="graphics" data-width="1040" data-height="1028"></div>
+      <div id="act-en" data-composition-id="act-en" data-composition-src="compositions/act.en.html" data-start="33.0" data-duration="7.5" data-track-index="1" data-track-kind="graphics" data-width="1040" data-height="1028"></div>
+      <div id="ask-en" data-composition-id="ask-en" data-composition-src="compositions/ask.en.html" data-start="40.5" data-duration="7.5" data-track-index="1" data-track-kind="graphics" data-width="1040" data-height="1028"></div>
+      <div id="stop-en" data-composition-id="stop-en" data-composition-src="compositions/stop.en.html" data-start="48.0" data-duration="6.0" data-track-index="1" data-track-kind="graphics" data-width="1040" data-height="1028"></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

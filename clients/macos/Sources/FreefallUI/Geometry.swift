@@ -1,0 +1,134 @@
+import FreefallProtocol
+import CoreGraphics
+
+/// Geometry in global, bottom-left AppKit coordinates.
+public struct MarkGeometry {
+    /// Outline, stroke or highlight band. Text has no path.
+    public let path: CGPath?
+    /// Padded label bounds, absent for an empty label.
+    public let bubble: CGRect?
+}
+
+/// Positions annotations inside one display's usable area.
+public struct MarkLayout {
+    private let area: CGRect
+    private let margin: CGFloat = 6
+    private let gap: CGFloat = 8
+
+    /// Reserves room for the stroke and its shadow.
+    public init(visible: CGRect) {
+        area = visible.insetBy(dx: 3, dy: 3)
+    }
+
+    /// Space reserved for the transcript and answer.
+    public var captions: CGRect {
+        fit(CGRect(x: area.midX - 300, y: area.minY + 80, width: 600, height: 200))
+    }
+
+    /// Positions a measured bubble beside a target or in a stack above the transcript.
+    public func note(_ size: CGSize, beside target: CGRect? = nil, row: Int = 0) -> CGRect {
+        if let target { return callout(beside: target, size: size, arrow: false).bounds }
+
+        let bottom = captions.maxY + gap + CGFloat(row) * (size.height + gap)
+        return fit(CGRect(x: area.midX - size.width / 2, y: bottom, width: size.width, height: size.height))
+    }
+
+    /// Resolves a shape and its optional measured caption.
+    public func mark(_ shape: MarkShape, around target: CGRect, bubble: CGSize = .zero) -> MarkGeometry {
+        let clipped = target.intersection(area)
+        let frame = clipped.isEmpty ? fit(target) : clipped
+        if shape == .arrow {
+            if let curved = toolbarArrow(frame, label: bubble) { return curved }
+            let pointer = callout(beside: frame, size: bubble, arrow: true)
+            return MarkGeometry(path: pointer.path, bubble: bubble == .zero ? nil : pointer.bounds)
+        }
+
+        let path = outline(shape, frame: frame)
+        let anchor = path?.boundingBoxOfPath.union(frame) ?? frame
+        return MarkGeometry(path: path, bubble: bubble == .zero ? nil : note(bubble, beside: anchor))
+    }
+
+    private func toolbarArrow(_ frame: CGRect, label: CGSize) -> MarkGeometry? {
+        let reach = Design.arrowTip.x - Design.arrowTail.x
+        let space = Design.arrowTail.y - Design.arrowTip.y
+        guard area.maxY - frame.maxY < 2 * space, frame.minY - area.minY > space + label.height,
+              label.width + reach < area.width / 2 else { return nil }
+
+        let left = frame.midX > area.midX
+        let tip = CGPoint(x: left ? frame.minX : frame.maxX, y: frame.minY)
+        func location(_ point: CGPoint) -> CGPoint {
+            CGPoint(x: tip.x + (left ? 1 : -1) * (point.x - Design.arrowTip.x),
+                    y: tip.y - (point.y - Design.arrowTip.y))
+        }
+        let tail = location(Design.arrowTail)
+        let path = CGMutablePath()
+        path.move(to: tail)
+        path.addCurve(to: location(Design.arrowEnd), control1: location(Design.arrowControls.0),
+                      control2: location(Design.arrowControls.1))
+        path.addLines(between: [location(Design.arrowWings.0), tip, location(Design.arrowWings.1)])
+        guard area.contains(path.boundingBoxOfPath) else { return nil }
+        let origin = CGPoint(x: left ? tail.x - label.width : tail.x, y: tail.y - label.height)
+        return MarkGeometry(path: path, bubble: label == .zero ? nil : fit(CGRect(origin: origin, size: label)))
+    }
+
+    private func outline(_ shape: MarkShape, frame: CGRect) -> CGPath? {
+        switch shape {
+        case .circle:
+            let diameter = min(hypot(frame.width, frame.height) + 2 * margin, area.width, area.height)
+            let circle = CGRect(x: frame.midX - diameter / 2, y: frame.midY - diameter / 2,
+                                width: diameter, height: diameter)
+            return CGPath(ellipseIn: fit(circle), transform: nil)
+        case .box:
+            let box = fit(frame.insetBy(dx: -margin, dy: -margin))
+            return CGPath(roundedRect: box, cornerWidth: Design.ringRadius, cornerHeight: Design.ringRadius, transform: nil)
+        case .underline:
+            let bottom = max(area.minY, frame.minY - margin)
+            let line = CGMutablePath()
+            line.move(to: CGPoint(x: frame.minX, y: bottom))
+            line.addLine(to: CGPoint(x: frame.maxX, y: bottom))
+            return line
+        case .highlight:
+            return CGPath(roundedRect: frame, cornerWidth: 4, cornerHeight: 4, transform: nil)
+        case .text, .arrow: return nil
+        }
+    }
+
+    private func callout(beside frame: CGRect, size: CGSize, arrow: Bool) -> (bounds: CGRect, path: CGPath?) {
+        let left = frame.minX - area.minX
+        let right = area.maxX - frame.maxX
+        let above = area.maxY - frame.maxY
+        let below = frame.minY - area.minY
+        let length: CGFloat = arrow ? 44 : 0
+        let vertical = max(left, right) < size.width + length + gap &&
+            max(above, below) >= size.height + length + gap
+        let direction: CGFloat = (vertical ? above >= below : right >= left) ? 1 : -1
+        let room = vertical ? max(above, below) : max(left, right)
+        let edge = vertical ? (direction > 0 ? frame.maxY : frame.minY) : (direction > 0 ? frame.maxX : frame.minX)
+        let center = vertical ? frame.midX : frame.midY
+        func point(_ distance: CGFloat, _ offset: CGFloat = 0) -> CGPoint {
+            let along = edge + direction * distance
+            return vertical ? CGPoint(x: center + offset, y: along) : CGPoint(x: along, y: center + offset)
+        }
+
+        let available = room - length - gap
+        let width = vertical || available < 40 ? size.width : min(size.width, available)
+        let middle = point(length + gap + (vertical ? size.height : width) / 2)
+        let bounds = fit(CGRect(x: middle.x - width / 2, y: middle.y - size.height / 2,
+                                width: width, height: size.height))
+        guard arrow else { return (bounds, nil) }
+
+        let wing = min(6, vertical ? frame.midX - area.minX : frame.midY - area.minY,
+                       vertical ? area.maxX - frame.midX : area.maxY - frame.midY)
+        let path = CGMutablePath()
+        path.addLines(between: [point(min(length, room)), point(0)])
+        path.addLines(between: [point(min(10, room), wing), point(0), point(min(10, room), -wing)])
+        return (bounds, path)
+    }
+
+    private func fit(_ rect: CGRect) -> CGRect {
+        let width = min(rect.width, area.width)
+        let height = min(rect.height, area.height)
+        return CGRect(x: max(area.minX, min(rect.minX, area.maxX - width)),
+                      y: max(area.minY, min(rect.minY, area.maxY - height)), width: width, height: height)
+    }
+}
