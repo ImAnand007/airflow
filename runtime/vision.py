@@ -38,9 +38,10 @@ import threading
 import time
 
 from . import capacity
-from . import ground, groundboard, lang as L, ocrprivacy, pointerimage
+from . import ground, groundboard, lang as L, nameless as nameless_lookup, ocrprivacy, pointerimage
 from .axtree import Element, Snapshot
 from .coordinates import DEFAULT_GRID, _is_number, parse_point
+from .host import ScreenReader
 from .host.recognition import (available, focused_frame as focused_frame, grab, read_text,
                                the_focused as the_focused, to_pil as to_pil,
                                window_numbered as window_numbered, window_of as window_of)
@@ -60,8 +61,7 @@ HOLO_PROFILE = {"prompt": ('Localize an element on the GUI image according to th
                            'Your target is: {target}'),
                 "grid": DEFAULT_GRID}
 # Roles a nameless thing under the pointer may have for it to count as "an icon one can press".
-PRESSABLE_ROLES = {"AXButton", "AXImage", "AXCheckBox", "AXRadioButton", "AXMenuButton", "AXPopUpButton", "AXDisclosureTriangle",
-                   "AXCell", "AXToolbar", "AXGroup", "AXUnknown", "AXLink", "AXTabGroup", "AXSlider"}
+PRESSABLE_ROLES = nameless_lookup.PRESSABLE_ROLES
 _POINTER: dict = {}
 _POINTER_LOCK = threading.Lock()
 _UNAVAILABLE_REPORTED = False
@@ -346,19 +346,10 @@ def _locate_with_pointer(image, target: str, measurement: Measurement | None) ->
     return point, grid
 
 
-def nameless_control_at(reader, pid: int, x: float, y: float) -> bool:
-    """Whether what the accessibility tree has at this point is something pressable without a
-    name: the only kind of thing a point from the vision model is trusted for."""
-    try:
-        import ApplicationServices as AS
-        err, el = AS.AXUIElementCopyElementAtPosition(reader.ax.app_element(pid), float(x), float(y), None)
-        if err != 0 or el is None:
-            return False
-        raw = reader.ax.attrs(el, ["AXRole", "AXTitle", "AXDescription", "AXHelp", "AXValue"]) or {}
-    except Exception:  # noqa: BLE001
-        return False
-    named = any(str(raw.get(k) or "").strip() for k in ("AXTitle", "AXDescription", "AXHelp"))
-    return raw.get("AXRole") in PRESSABLE_ROLES and not named
+def nameless_control_at(reader: object, pid: int, x: float, y: float,
+                        screen: ScreenReader | None = None) -> bool:
+    """Whether what accessibility finds at a point is a pressable control without a name."""
+    return nameless_lookup.nameless_control_at(reader, pid, x, y, screen)
 
 
 def point_at(snap: Snapshot, reader, request: str, grab=grab, locate=locate, nameless=nameless_control_at,
@@ -366,6 +357,8 @@ def point_at(snap: Snapshot, reader, request: str, grab=grab, locate=locate, nam
     """An element for what the request names, found by looking at the window: None when looking is
     off or not allowed, when the model gives no point, or when the point is not on a nameless
     control (and the window is not one that describes almost nothing)."""
+    if snap.scope or snap.context_menu or ocrprivacy.has_sensitive_snapshot(snap):
+        return None
     configuration = settings()
     pid = (snap.app or {}).get("pid")
     if not configuration.get("pointing") or not pid or not request.strip() or not allowed():
@@ -390,6 +383,8 @@ def point_at(snap: Snapshot, reader, request: str, grab=grab, locate=locate, nam
         return None
     x, y = located.point
     if not (needed(snap) or nameless(reader, pid, x, y)):
+        return None
+    if not allowed():
         return None
     return Element(id=len(snap.elements) + 1, role="AXButton", kind="button", label=request.strip()[:80],
                    frame=[round(x - 12, 1), round(y - 12, 1), 24.0, 24.0], seen=True)
