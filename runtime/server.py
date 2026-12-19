@@ -9,6 +9,7 @@ from typing import IO
 from . import version, wire
 from .command_queue import Command, CommandQueue, signal_stop
 from .service import HIDDEN_TEXT, mask_transcript
+from .state_events import StateEvents
 from .typed_command import COMMAND_BUSY_MESSAGE as COMMAND_BUSY_MESSAGE
 from .typed_command import TypedCommandCallbacks, TypedCommandRunner
 from .wire_confirm import WireConfirmer
@@ -191,7 +192,7 @@ class Server:
         self._built = False
         self._warned = 0
         self._quit = False
-        self._state_events_suppressed = False
+        self._state_events = StateEvents()
         self._say_jobs = CommandQueue()
         self._worker = threading.Thread(target=self._work, name="freefall-say", daemon=True)
 
@@ -256,31 +257,30 @@ class Server:
         elif isinstance(record, wire.PermissionsCheck):
             self._permissions_check()
         elif isinstance(record, wire.Quit):
-            self._state_events_suppressed = True
             self._cancel()
+            self._state_events.suppress()
             self._send(wire.Bye())
             self._quit = True
 
     def _start(self) -> None:
         self._ensure_service()
         if not self._built:
-            self._send(self._state("loading"))
-        was_suppressed = self._state_events_suppressed
-        self._resume_state_events()
+            self._state_events.emit_transition("loading", self._state, self._send)
+        ticket = self._state_events.begin_resume()
         try:
             self._service.start()
         except BaseException:
-            self._state_events_suppressed = was_suppressed
+            self._state_events.restore_suppression(ticket)
             raise
         self._built = True
         self._flush_warnings()
 
     def _stop(self) -> None:
-        self._state_events_suppressed = True
         self._cancel()
+        self._state_events.suppress()
         if self._service is not None:
             self._service.stop()
-        self._send(self._state("stopped"))
+        self._state_events.emit_transition("stopped", self._state, self._send)
 
     def _change_privacy(self, kind: str, value: str, add: bool) -> None:
         """Add or drop one app or site; a value that is neither is answered, never saved."""
@@ -403,7 +403,7 @@ class Server:
             return
         self._built = True
         self._flush_warnings()
-        if not self._say_jobs.run_when_current(generation, self._resume_state_events):
+        if not self._say_jobs.run_when_current(generation, lambda: self._resume_state_events(generation)):
             return
         callbacks = TypedCommandCallbacks(self._send, self._send_final_transcript, self._log)
         runner = TypedCommandRunner(self._say_jobs, self._service.live, callbacks)
@@ -418,9 +418,9 @@ class Server:
         if hidden:
             self._send(wire.Transcript(hidden, language, True))
 
-    def _resume_state_events(self) -> None:
-        """Let service state events through again."""
-        self._state_events_suppressed = False
+    def _resume_state_events(self, generation: int) -> bool:
+        """Let service state events through only while the typed command is current."""
+        return self._state_events.resume_when(lambda: self._say_jobs.is_current(generation))
 
     @staticmethod
     def _final_transcript(report, text: str) -> str:
@@ -446,9 +446,7 @@ class Server:
 
     def _on_event(self, kind: str, data: dict) -> None:
         if kind == "state" and data.get("value") in wire.STATES:
-            if self._state_events_suppressed:
-                return
-            self._send(self._state(data["value"]))
+            self._state_events.emit_service(data["value"], self._state, self._send)
         elif kind == "transcript":
             self._send(wire.Transcript(_text(data.get("text")), _text(data.get("lang")), False))
         elif kind == "action":
@@ -493,8 +491,8 @@ class Server:
         except Exception as error:  # noqa: BLE001  the core is exiting: a service that will not close must not stop it
             self._log(f"closing the service failed: {_error_category(error)}")
 
-    def _send(self, record: object) -> bool:
-        """Write one record; False when it cannot be encoded or the stream is closed."""
+    def _send(self, record: object, is_allowed: Callable[[], bool] | None = None) -> bool:
+        """Write one record; False when it cannot be encoded, is stale or the stream is closed."""
         try:
             text = wire.encode(record)
         except wire.WireError as error:
@@ -505,6 +503,9 @@ class Server:
 
         try:
             with self._send_lock:
+                if is_allowed is not None and not is_allowed():
+                    return False
+
                 self._writer.write(text + "\n")
                 self._writer.flush()
         except (BrokenPipeError, ValueError, OSError) as error:
