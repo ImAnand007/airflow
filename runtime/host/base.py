@@ -110,8 +110,9 @@ class Input(Protocol):
         """Type any Unicode text; False when stopped part way."""
 
     def click(self, x: float, y: float, count: int = 1, should_stop: ShouldStop | None = None,
-              button: str = "left", settle_s: float = DEFAULT_CLICK_SETTLE_SECONDS) -> None:
-        """Click at a point; count=2 is a double click, button picks left or right, settle_s pauses after."""
+              button: str = "left", settle_s: float = DEFAULT_CLICK_SETTLE_SECONDS) -> bool:
+        """Click at a point; count=2 is a double click, button picks left or right, settle_s pauses after.
+        False when stopped."""
 
     def glide_to(self, x: float, y: float, ms: int = 180, should_stop: ShouldStop | None = None) -> bool:
         """Move the pointer to a point along a visible path; False when stopped."""

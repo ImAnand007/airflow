@@ -116,8 +116,8 @@ class _MacInput:
         return self._keys().type_text(text, should_stop=should_stop)
 
     def click(self, x: float, y: float, count: int = 1, should_stop: Callable[[], bool] | None = None,
-              button: str = "left", settle_s: float = 0.04) -> None:
-        self._keys().click(x, y, count, should_stop=should_stop, button=button, settle_s=settle_s)
+              button: str = "left", settle_s: float = 0.04) -> bool:
+        return self._keys().click(x, y, count, should_stop=should_stop, button=button, settle_s=settle_s)
 
     def glide_to(self, x: float, y: float, ms: int = 180,
                  should_stop: Callable[[], bool] | None = None) -> bool:

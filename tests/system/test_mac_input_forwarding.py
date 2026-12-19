@@ -7,7 +7,7 @@ from runtime.host.mac import _MacInput
 
 
 class FakeKeys:
-    def __init__(self, drag_finished: bool = True) -> None:
+    def __init__(self, drag_finished: bool = True, click_finished: bool = True) -> None:
         self.clicks: list[tuple[float, float, int, Callable[[], bool] | None, str, float]] = []
         self.drags: list[tuple[float, float, float, float, int, Callable[[], bool] | None]] = []
         self.presses: list[str] = []
@@ -16,6 +16,7 @@ class FakeKeys:
         self.released_modifiers = 0
         self.position = (12.0, 34.0)
         self.drag_finished = drag_finished
+        self.click_finished = click_finished
 
     def press(self, combo: str) -> bool:
         self.presses.append(combo)
@@ -29,7 +30,7 @@ class FakeKeys:
               should_stop: Callable[[], bool] | None = None,
               button: str = "left", settle_s: float = DEFAULT_CLICK_SETTLE_SECONDS) -> bool:
         self.clicks.append((x, y, count, should_stop, button, settle_s))
-        return True
+        return self.click_finished
 
     def glide_to(self, x: float, y: float, ms: int = 180,
                  should_stop: Callable[[], bool] | None = None) -> bool:
@@ -52,9 +53,19 @@ def test_click_forwards_unchanged_defaults() -> None:
     keys = FakeKeys()
     input_adapter = _MacInput(keys)
 
-    input_adapter.click(10.5, 20.5)
+    finished = input_adapter.click(10.5, 20.5)
 
+    assert finished is True
     assert keys.clicks == [(10.5, 20.5, 1, None, "left", 0.04)]
+
+
+def test_click_returns_false_when_backend_cancels_the_click() -> None:
+    keys = FakeKeys(click_finished=False)
+    input_adapter = _MacInput(keys)
+
+    finished = input_adapter.click(10.5, 20.5)
+
+    assert finished is False
 
 
 def test_click_forwards_right_button_count_stop_and_settle() -> None:

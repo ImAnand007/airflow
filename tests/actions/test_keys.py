@@ -274,3 +274,27 @@ def test_other_apps_are_typed_to_as_before(quartz):
 
     assert [ev.data.get("text") for ev in quartz.posted if ev.data.get("down") is True] == ["hola"]
     keys.acting_on(None)
+
+
+def test_click_stopped_before_it_starts_posts_nothing(quartz):
+    stop = StopAfter(0)
+    assert keys.click(4.0, 5.0, should_stop=stop) is False
+    assert quartz.posted == []
+    assert stop.asked == 1
+
+
+def test_click_stopped_after_the_button_down_still_releases_it(quartz):
+    stop = StopAfter(1)
+    assert keys.click(4.0, 5.0, settle_s=0.0, should_stop=stop) is False
+    assert [ev.data["kind"] for ev in quartz.posted] == [quartz.kCGEventLeftMouseDown, quartz.kCGEventLeftMouseUp]
+    assert not events.owns_any()
+    assert stop.asked == 2
+
+
+def test_double_click_stopped_between_counts_posts_one_pair(quartz):
+    stop = StopAfter(2)
+    assert keys.click(4.0, 5.0, count=2, settle_s=0.0, should_stop=stop) is False
+    assert [ev.data["kind"] for ev in quartz.posted] == [quartz.kCGEventLeftMouseDown, quartz.kCGEventLeftMouseUp]
+    assert [ev.fields[quartz.kCGMouseEventClickState] for ev in quartz.posted] == [1, 1]
+    assert not events.owns_any()
+    assert stop.asked == 3
