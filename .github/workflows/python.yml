@@ -89,8 +89,12 @@ jobs:
           tests/test_escalation.py
           tests/test_fast.py
           tests/test_host_contract.py
+          tests/test_pixel_consumers.py
+          tests/test_pixels_contract.py
           tests/test_planner.py
+          tests/test_pointerimage.py
           tests/test_routing.py
           tests/test_safety.py
           tests/test_session.py
           tests/test_treediff.py
+          tests/test_wire_board.py
