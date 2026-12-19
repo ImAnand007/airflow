@@ -2,6 +2,44 @@ import Foundation
 import FreefallCore
 import FreefallProtocol
 
+private let flashModel = "gemini-3.5-flash"
+private let liteModel = "gemini-3.1-flash-lite"
+private let deepSeekModel = "deepseek/deepseek-v4.1-flash-1214"
+private let visualModels = [deepSeekModel + ":nitro", deepSeekModel, "google/" + flashModel,
+                            "openai/gpt-6.1-terra", "anthropic/claude-sonnet-5"]
+private let routingModels = visualModels + ["deepseek/deepseek-v4-pro"]
+private let gatewayModels = ["google/" + liteModel, "google/" + flashModel]
+private let savedAccounts: [Account] = [.key, .gemini, .vercel, .claude, .chatgpt, .none]
+private let policyProfiles = ["balanced", "fast", "precise"]
+private let alertPercents = [50, 75, 80, 90, 100]
+private let maximumLimitCents = 100_000_000
+
+enum PolicyValidationError: Error, Equatable, Sendable {
+    case unknownField(String)
+    case invalidProvider
+    case invalidProfile
+    case invalidModel
+    case invalidLimit
+    case invalidAlert
+    case invalidVisualModel
+    case invalidRoutingModel
+    case routingRequiresOpenRouter
+}
+
+private struct PolicyKey: CodingKey {
+    let stringValue: String
+
+    var intValue: Int? { nil }
+
+    init?(stringValue: String) {
+        self.stringValue = stringValue
+    }
+
+    init?(intValue: Int) {
+        return nil
+    }
+}
+
 extension Account {
     static let subscriptions: [Self] = [.chatgpt, .claude]
     static let gateways: [Self] = [.gemini, .key, .vercel]
@@ -30,11 +68,9 @@ extension Account {
 
     var models: [String] {
         switch self {
-        case .key: ["deepseek/deepseek-v4.1-flash-1214:nitro", "deepseek/deepseek-v4.1-flash-1214",
-                    "google/gemini-3.5-flash", "openai/gpt-6.1-terra", "anthropic/claude-sonnet-5",
-                    "deepseek/deepseek-v4-pro"]
-        case .gemini: ["gemini-3.1-flash-lite", "gemini-3.5-flash"]
-        case .vercel: ["google/gemini-3.1-flash-lite", "google/gemini-3.5-flash"]
+        case .key: routingModels
+        case .gemini: [liteModel, flashModel]
+        case .vercel: gatewayModels
         default: []
         }
     }
@@ -56,7 +92,7 @@ struct IntelligencePolicy: Codable, Equatable {
     var allowRecovery = true
     var latencyRouting = false
 
-    enum CodingKeys: String, CodingKey {
+    enum CodingKeys: String, CodingKey, CaseIterable {
         case primary, fallback, profile, model, reasoning, adaptive
         case complexModel = "complex_model", visualModel = "visual_model"
         case recoveryModel = "recovery_model", allowRecovery = "allow_recovery"
@@ -74,7 +110,32 @@ struct IntelligencePolicy: Codable, Equatable {
         self = Self(primary: account, limitCents: limitCents, alertPercent: alertPercent)
     }
 
+    func validate() throws {
+        guard savedAccounts.contains(primary), savedAccounts.contains(fallback) else {
+            throw PolicyValidationError.invalidProvider
+        }
+
+        guard policyProfiles.contains(profile) else {
+            throw PolicyValidationError.invalidProfile
+        }
+
+        guard model.isEmpty || primary.models.contains(model) else {
+            throw PolicyValidationError.invalidModel
+        }
+
+        guard (0...maximumLimitCents).contains(limitCents) else {
+            throw PolicyValidationError.invalidLimit
+        }
+
+        guard alertPercents.contains(alertPercent) else {
+            throw PolicyValidationError.invalidAlert
+        }
+
+        try validateRoutes()
+    }
+
     func save(to url: URL) throws {
+        try validate()
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true,
                                                 attributes: [.posixPermissions: 0o700])
         try JSONEncoder().encode(self).write(to: url, options: .atomic)
@@ -92,6 +153,12 @@ struct IntelligencePolicy: Codable, Equatable {
 
 extension IntelligencePolicy {
     init(from decoder: Decoder) throws {
+        let raw = try decoder.container(keyedBy: PolicyKey.self)
+        let allowed = Set(CodingKeys.allCases.map(\.rawValue))
+        if let unknown = raw.allKeys.first(where: { !allowed.contains($0.stringValue) }) {
+            throw PolicyValidationError.unknownField(unknown.stringValue)
+        }
+
         let fields = try decoder.container(keyedBy: CodingKeys.self)
         primary = try fields.decode(Account.self, forKey: .primary)
         fallback = try fields.decode(Account.self, forKey: .fallback)
@@ -106,5 +173,27 @@ extension IntelligencePolicy {
         if fields.contains(.adaptive) { adaptive = try fields.decode(Bool.self, forKey: .adaptive) }
         if fields.contains(.allowRecovery) { allowRecovery = try fields.decode(Bool.self, forKey: .allowRecovery) }
         if fields.contains(.latencyRouting) { latencyRouting = try fields.decode(Bool.self, forKey: .latencyRouting) }
+
+        try validate()
+    }
+
+    private func validateRoutes() throws {
+        guard visualModel.isEmpty || visualModels.contains(visualModel) else {
+            throw PolicyValidationError.invalidVisualModel
+        }
+
+        guard isAllowedRoutingModel(complexModel), isAllowedRoutingModel(recoveryModel) else {
+            throw PolicyValidationError.invalidRoutingModel
+        }
+
+        let hasOverride = !complexModel.isEmpty || !visualModel.isEmpty || !recoveryModel.isEmpty
+        let hasOption = reasoning || adaptive || !allowRecovery || latencyRouting
+        guard primary == .key || !(hasOverride || hasOption) else {
+            throw PolicyValidationError.routingRequiresOpenRouter
+        }
+    }
+
+    private func isAllowedRoutingModel(_ model: String) -> Bool {
+        model.isEmpty || routingModels.contains(model)
     }
 }
