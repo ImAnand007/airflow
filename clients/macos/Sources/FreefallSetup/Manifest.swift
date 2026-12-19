@@ -7,9 +7,32 @@ public enum SetupIssue: Error, Sendable, Equatable {
 
 public enum Source: Equatable, Sendable {
     case development, invalid, folder(URL)
+    case payload(URL, release: String)
 
     /// Explicit overrides take precedence; invalid addresses must not bypass setup.
     public init(environment: [String: String], bundled: String?) {
+        self.init(environment: environment, bundled: bundled, bundledPayload: false, resources: nil, release: nil)
+    }
+
+    /// A bundled payload is fixed to its resource folder and ignores every override.
+    public init(environment: [String: String], bundled: String?, bundledPayload: Bool,
+                resources: URL?, release: String?) {
+        if bundledPayload {
+            let hasRelease = release?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+            guard let resources, resources.isFileURL, hasRelease, let release else {
+                self = .invalid
+                return
+            }
+            let folder = resources.appending(path: "Payload")
+            var isDirectory: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDirectory),
+                  isDirectory.boolValue else {
+                self = .invalid
+                return
+            }
+            self = .payload(folder, release: release)
+            return
+        }
         guard let address = environment["FREEFALL_SETUP_URL"] ?? bundled else {
             self = .development
             return

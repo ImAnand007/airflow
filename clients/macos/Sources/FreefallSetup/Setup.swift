@@ -1,6 +1,13 @@
 import Foundation
 import Observation
 
+protocol SetupSource: Sendable {
+    func manifest() async throws -> Manifest
+    func fetch(_ item: Manifest.Item, to destination: URL, progress: @Sendable (Phase) async -> Void) async throws
+}
+
+extension Fetcher: SetupSource {}
+
 @Observable @MainActor public final class Setup {
     public let source: Source
     public private(set) var transfers: [Transfer] = []
@@ -103,11 +110,10 @@ import Observation
     private func run() async {
         do {
             try Task.checkCancellation()
-            guard case .folder(let folder) = source else { throw SetupIssue.manifest }
-            let fetcher = Fetcher(folder: folder, configuration: configuration)
-            try await prepare(fetcher)
-            try await install(required: true, using: fetcher)
-            try await install(required: false, using: fetcher)
+            let origin = try setupSource()
+            try await prepare(origin)
+            try await install(required: true, using: origin)
+            try await install(required: false, using: origin)
             current = nil
         } catch {
             guard !Task.isCancelled else { return }
@@ -120,9 +126,25 @@ import Observation
         changed?()
     }
 
-    private func prepare(_ fetcher: Fetcher) async throws {
+    private func setupSource() throws -> any SetupSource {
+        switch source {
+        case .folder(let folder):
+            return Fetcher(folder: folder, configuration: configuration)
+        case .payload(let folder, let release):
+            return PayloadReader(folder: folder, release: release)
+        default:
+            throw SetupIssue.manifest
+        }
+    }
+
+    private var hasBundledPayload: Bool {
+        if case .payload = source { return true }
+        return false
+    }
+
+    private func prepare(_ origin: any SetupSource) async throws {
         if transfers.isEmpty {
-            let items = try await fetcher.manifest().items
+            let items = try await origin.manifest().items
             let ordered = items.filter(\.required) + items.filter { !$0.required }
             transfers = ordered.map { Transfer(item: $0) }
         }
@@ -132,35 +154,46 @@ import Observation
         for index in transfers.indices {
             let item = transfers[index].item
             let done = try installer.contains(item, recorded: recorded)
-            let bytes = done ? item.bytes : try item.bytes - installer.remaining(item)
+            let bytes = try completedBytes(item, isDone: done)
             transfers[index] = Transfer(item: item, phase: done ? .done : .waiting, bytes: bytes)
         }
         changed?()
     }
 
-    private func install(required: Bool, using fetcher: Fetcher) async throws {
+    private func completedBytes(_ item: Manifest.Item, isDone: Bool) throws -> Int64 {
+        if isDone { return item.bytes }
+        if hasBundledPayload { return 0 }
+        return try item.bytes - installer.remaining(item)
+    }
+
+    private func install(required: Bool, using origin: any SetupSource) async throws {
         let pending = transfers.indices.filter {
             let transfer = transfers[$0]
             return transfer.item.required == required && includes(transfer.item) && transfer.phase != .done
         }
         guard let first = pending.first else { return }
         current = first
-        let needed = pending.reduce(Int64.zero) { $0 + (transfers[$1].item.bytes - transfers[$1].bytes) }
+        let needed = pending.reduce(Int64.zero) { $0 + remainingBytes(transfers[$1]) }
         let missing = needed - (try capacity(installer.root))
         if missing > 0 { throw SetupIssue.space(missing) }
 
         for index in pending {
             try Task.checkCancellation()
             current = index
-            try await download(index, using: fetcher)
+            try await download(index, using: origin)
         }
     }
 
-    private func download(_ index: Int, using fetcher: Fetcher) async throws {
+    private func remainingBytes(_ transfer: Transfer) -> Int64 {
+        if hasBundledPayload { return transfer.item.bytes }
+        return transfer.item.bytes - transfer.bytes
+    }
+
+    private func download(_ index: Int, using origin: any SetupSource) async throws {
         let item = transfers[index].item
         let cache = installer.cache(item)
         if FileManager.default.fileExists(atPath: cache.path) { try FileManager.default.removeItem(at: cache) }
-        try await fetcher.fetch(item, to: cache) { phase in
+        try await origin.fetch(item, to: cache) { phase in
             await self.update(index, phase: phase)
         }
         try Task.checkCancellation()

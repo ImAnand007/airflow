@@ -23,7 +23,11 @@ import SwiftUI
         let strings = Strings(language: Locale.preferredLanguages.first ?? "en")
         let root = CoreLocator.support(FileManager.default.homeDirectoryForCurrentUser)
         let bundled = Bundle.main.object(forInfoDictionaryKey: "FreefallSetupURL") as? String
-        let source = Source(environment: CoreLocator.normalized(ProcessInfo.processInfo.environment), bundled: bundled)
+        let bundledPayload = Bundle.main.object(forInfoDictionaryKey: "FreefallBundledPayload") as? Bool ?? false
+        let release = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        let source = Source(environment: CoreLocator.normalized(ProcessInfo.processInfo.environment),
+                            bundled: bundled, bundledPayload: bundledPayload,
+                            resources: Bundle.main.resourceURL, release: release)
         let guide = Guide(setup: Setup(source: source, root: root), strings: strings)
         let login = LoginItemService()
         guide.loginItem = login
