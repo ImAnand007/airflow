@@ -108,6 +108,7 @@ public struct CoreStatus: Sendable, Equatable {
             settings = ready.settings
             isReady = true
             state = .stopped
+            dismiss()
         case .state(let activity):
             isPrivate = activity.isPrivate ?? false
             backgroundApp = activity.background?.app
@@ -145,6 +146,10 @@ public struct CoreStatus: Sendable, Equatable {
     }
 
     private mutating func transition(_ activity: CoreState, at now: ContinuousClock.Instant) {
+        if activity == .stopped {
+            dismiss()
+        }
+
         let wasWorking = working
         if state == .stopped && (activity == .loading || activity == .idle) && error?.fatal != true {
             error = nil

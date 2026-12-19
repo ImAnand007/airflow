@@ -10,6 +10,7 @@ public actor CoreSession {
     private var connected = false
     private var ended = false
     private var expiry: Task<Void, Never>?
+    private var expiryGeneration: UInt64 = 0
 
     /// Takes ownership of one transport.
     public init(transport: any CoreTransport) { self.transport = transport }
@@ -41,9 +42,15 @@ public actor CoreSession {
     /// Begin listening.
     public func start() async { await send(.start) }
     /// Stop listening and executing.
-    public func stop() async { await send(.stop) }
+    public func stop() async {
+        dismissPending()
+        await send(.stop)
+    }
     /// Interrupt the current command.
-    public func cancel() async { await send(.cancel) }
+    public func cancel() async {
+        dismissPending()
+        await send(.cancel)
+    }
     /// Submit typed text.
     public func say(_ text: String) async { await send(.say(Say(text))) }
     /// Request a settings update.
@@ -59,13 +66,19 @@ public actor CoreSession {
     /// Refresh privacy access.
     public func checkPermissions() async { await send(.permissionsCheck) }
     /// Request graceful exit.
-    public func quit() async { await send(.quit) }
+    public func quit() async {
+        dismissPending()
+        await send(.quit)
+    }
 
-    /// Consumes only the current, unexpired request before suspending.
+    /// Clears the matching request and replies only before its deadline.
     public func answer(confirmation id: String, accept: Bool) async {
-        guard status.pending?.id == id, let deadline = status.deadline, deadline > .now else { return }
-        status.dismiss()
-        publish()
+        guard status.pending?.id == id else { return }
+
+        let deadline = status.deadline
+        dismissPending()
+        guard let deadline, deadline > .now else { return }
+
         await send(.confirmReply(Reply(id: id, accept: accept)))
     }
 
@@ -80,7 +93,11 @@ public actor CoreSession {
                 guard !ended else { return }
                 guard let event = try CoreMessage.decode(line: line.get()) else { continue }
                 status.apply(event)
-                if case .confirmRequest = event { scheduleExpiry() }
+                if case .confirmRequest = event {
+                    scheduleExpiry()
+                } else if status.pending == nil {
+                    cancelExpiry()
+                }
                 if event == .bye || status.error?.fatal == true {
                     await finish(nil)
                     return
@@ -94,12 +111,30 @@ public actor CoreSession {
     }
 
     private func scheduleExpiry() {
-        expiry?.cancel()
-        guard let deadline = status.deadline else { return }
+        cancelExpiry()
+        guard let pending = status.pending, let deadline = status.deadline else { return }
+
+        let generation = expiryGeneration
         expiry = Task {
             do { try await Task.sleep(until: deadline, clock: .continuous) } catch { return }
-            guard status.deadline == deadline else { return }
-            status.dismiss()
+            guard expiryGeneration == generation,
+                  status.pending?.id == pending.id,
+                  status.deadline == deadline else { return }
+            dismissPending()
+        }
+    }
+
+    private func cancelExpiry() {
+        expiry?.cancel()
+        expiry = nil
+        expiryGeneration += 1
+    }
+
+    private func dismissPending() {
+        let hadPending = status.pending != nil || status.deadline != nil
+        cancelExpiry()
+        status.dismiss()
+        if hadPending {
             publish()
         }
     }
@@ -124,7 +159,7 @@ public actor CoreSession {
     private func finish(_ issue: SessionIssue?) async {
         guard !ended else { return }
         ended = true
-        expiry?.cancel()
+        cancelExpiry()
         status.finish(issue)
         publish()
         for observer in observers.values { observer.finish() }
