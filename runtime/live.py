@@ -1415,6 +1415,7 @@ class LiveCommand:
         rep.t0 = t0
         for number, line in enumerate(lines, start=1):
             if self.ex.stop.is_set():
+                rep.stopped = True
                 break
             res = self.ex.run(parse_line(line), None, lang)
             rep.actions.append({"line": res.action, "status": res.status, "detail": "remembered", "fallback": res.fallback,
@@ -1422,6 +1423,9 @@ class LiveCommand:
             self.notify("action", line=line.split(" ")[0], status=res.status,
                         description=line_description(line, lang, res.label), app=res.app or None,
                         step=number, of=len(lines))
+            if res.status == "stopped" or self.ex.stop.is_set():
+                rep.stopped = True
+                break
             if not res.ok:
                 self.plans.forget(plan.request, plan.place, plan.lang, plan.app)
                 if len(rep.actions) == 1 and res.status != "refused":
@@ -1431,8 +1435,11 @@ class LiveCommand:
             if len(lines) > 1:
                 self.session.reader.pump(0.35)
         else:
-            self.plans.used(plan)
-            rep.finished = True
+            if self.ex.stop.is_set():
+                rep.stopped = True
+            else:
+                self.plans.used(plan)
+                rep.finished = True
         self._note({"intent": step.intent, "words": len(step.text.split())}, "remembered", rep)
         self.brain_reports.append(rep)
         return True
@@ -1444,6 +1451,9 @@ class LiveCommand:
         belongs to `app`, the one the request was made in, not to whatever the steps opened."""
         if self.plans is None or step.is_private or not r.finished or getattr(r, "answer", "") \
                 or getattr(r, "refused", False) or r.stopped:
+            return
+        if self.ex.stop.is_set() or any(a.get("status") == "stopped" for a in r.actions):
+            r.stopped = True
             return
         if not self.router.remembers(step.text, lang):
             return                            # only a place that stays where it is: "pause the video" twice is not a plan
@@ -1460,8 +1470,14 @@ class LiveCommand:
                 and not self.ex.stop.is_set():
             self.session.reader.pump(0.15)    # the last press is still taking the browser there
             end_url = self._front_url()
+        if self.ex.stop.is_set():
+            r.stopped = True
+            return
         end_app = self._bundle()
         if privacy.is_private(start_url, app or None) or privacy.is_private(end_url, end_app or None):
+            return
+        if self.ex.stop.is_set():
+            r.stopped = True
             return
         self.plans.learn(step.text, place, lang, happened, start_url, end_url, app)
 
