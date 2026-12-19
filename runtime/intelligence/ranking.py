@@ -4,7 +4,7 @@ import sqlite3
 from pathlib import Path
 
 from ..metrics import database
-from .policy import MODELS, Policy
+from .policy import API_ACCOUNTS, MODELS, Policy
 
 _MINIMUM_SAMPLES = 5
 _HISTORY = 100
@@ -40,12 +40,12 @@ SELECT DISTINCT model FROM (
 def preferred(path: Path, account: str, policy: Policy) -> str | None:
     """Prefer a previously used faster same-family option without higher observed cost."""
     selected = policy.selection(account)
-    if selected or policy.primary != account or account not in MODELS or not path.exists():
+    if selected or policy.primary != account or account not in API_ACCOUNTS or not path.exists():
         return selected
 
     provider = "openrouter" if account == "key" else account
     choices = MODELS[account]
-    family = choices[:2] if account == "key" else choices
+    family = _automatic_family(account, choices)
     try:
         with database.connection(path) as connection:
             if not database.is_enabled_in(connection) or not database.has_table(connection, "events"):
@@ -67,6 +67,16 @@ def preferred(path: Path, account: str, policy: Policy) -> str | None:
         return None
 
     return fastest
+
+
+def _automatic_family(account: str, choices: tuple[str, ...]) -> tuple[str, ...]:
+    if account == "key":
+        return choices[:2]
+
+    if account == "vercel":
+        return tuple(model for model in choices if model.startswith("google/"))
+
+    return choices
 
 
 def _has_first_line_column(connection: sqlite3.Connection) -> bool:

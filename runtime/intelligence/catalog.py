@@ -1,0 +1,99 @@
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+CATALOG_PATH = Path(__file__).resolve().parents[2] / "data" / "model_menu.json"
+MENU_ACCOUNTS = ("key", "vercel", "gemini", "chatgpt", "claude")
+RECOMMENDATIONS = frozenset({"", "fast", "balanced", "precise"})
+_ENTRY_FIELDS = frozenset({"id", "name", "recommendation", "vision"})
+_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]*\Z")
+_UNSAFE_NAME_CHARACTERS = frozenset('<>"\'`$\\|;&{}[]*?!=')
+
+
+@dataclass(frozen=True)
+class ModelOption:
+    id: str
+    name: str
+    recommendation: str
+    vision: bool
+
+
+def read_catalog(path: Path = CATALOG_PATH) -> dict[str, tuple[ModelOption, ...]]:
+    """Load and strictly validate the model menu from a JSON file."""
+    payload = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_reject_duplicate_keys)
+    return parse_catalog(payload)
+
+
+def parse_catalog(payload: object) -> dict[str, tuple[ModelOption, ...]]:
+    """Validate decoded model menu data and return options per account."""
+    if not isinstance(payload, dict) or set(payload) != set(MENU_ACCOUNTS):
+        raise ValueError("model menu must contain exactly the account keys")
+
+    return {account: _parse_account(account, payload[account]) for account in MENU_ACCOUNTS}
+
+
+def _reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    decoded: dict[str, object] = {}
+    for key, value in pairs:
+        if key in decoded:
+            raise ValueError("model menu has duplicate JSON keys")
+        decoded[key] = value
+    return decoded
+
+
+def _parse_account(account: str, raw: object) -> tuple[ModelOption, ...]:
+    if not isinstance(raw, list) or not raw:
+        raise ValueError(f"model menu account {account!r} must be a non-empty array")
+
+    options: list[ModelOption] = []
+    seen_ids: set[str] = set()
+    for entry in raw:
+        option = _parse_option(entry)
+        if option.id in seen_ids:
+            raise ValueError(f"duplicate model id {option.id!r} for {account!r}")
+
+        seen_ids.add(option.id)
+        options.append(option)
+
+    return tuple(options)
+
+
+def _parse_option(raw: object) -> ModelOption:
+    if not isinstance(raw, dict) or set(raw) != _ENTRY_FIELDS:
+        raise ValueError("model menu entries must have exactly id, name, recommendation and vision")
+
+    model_id = _parse_id(raw["id"])
+    name = _parse_name(raw["name"])
+    recommendation = _parse_recommendation(raw["recommendation"])
+    vision = raw["vision"]
+    if type(vision) is not bool:
+        raise ValueError("model vision must be a boolean")
+
+    return ModelOption(model_id, name, recommendation, vision)
+
+
+def _parse_id(raw: object) -> str:
+    if not isinstance(raw, str) or not _ID_PATTERN.fullmatch(raw) or ".." in raw:
+        raise ValueError(f"invalid model id {raw!r}")
+
+    return raw
+
+
+def _parse_name(raw: object) -> str:
+    if not isinstance(raw, str) or not raw or raw != raw.strip() or raw.startswith("-"):
+        raise ValueError(f"invalid model name {raw!r}")
+
+    if any(not character.isprintable() or character in _UNSAFE_NAME_CHARACTERS for character in raw):
+        raise ValueError(f"invalid model name {raw!r}")
+
+    return raw
+
+
+def _parse_recommendation(raw: object) -> str:
+    if not isinstance(raw, str) or raw not in RECOMMENDATIONS:
+        raise ValueError(f"invalid model recommendation {raw!r}")
+
+    return raw

@@ -1,0 +1,73 @@
+{
+  "key": [
+    {"id": "deepseek/deepseek-v4.1-flash-1214:nitro", "name": "DeepSeek V4.1 Flash 1214 Nitro", "recommendation": "fast", "vision": true},
+    {"id": "deepseek/deepseek-v4.1-flash-1214", "name": "DeepSeek V4.1 Flash 1214", "recommendation": "", "vision": true},
+    {"id": "google/gemini-3.5-flash", "name": "Gemini 3.5 Flash", "recommendation": "", "vision": true},
+    {"id": "google/gemini-3.5-flash-lite", "name": "Gemini 3.5 Flash Lite", "recommendation": "", "vision": true},
+    {"id": "google/gemini-3.8-flash", "name": "Gemini 3.8 Flash", "recommendation": "", "vision": true},
+    {"id": "openai/gpt-6.1-terra", "name": "GPT-6.1 Terra", "recommendation": "", "vision": true},
+    {"id": "anthropic/claude-sonnet-5", "name": "Claude Sonnet 5", "recommendation": "", "vision": true},
+    {"id": "anthropic/claude-haiku-5.5", "name": "Claude Haiku 5.5", "recommendation": "", "vision": true},
+    {"id": "anthropic/claude-sonnet-5.5", "name": "Claude Sonnet 5.5", "recommendation": "balanced", "vision": true},
+    {"id": "anthropic/claude-opus-5.5", "name": "Claude Opus 5.5", "recommendation": "", "vision": true},
+    {"id": "openai/gpt-6.2-sol", "name": "GPT-6.2 Sol", "recommendation": "", "vision": true},
+    {"id": "openai/gpt-6.3-astra", "name": "GPT-6.3 Astra", "recommendation": "precise", "vision": true},
+    {"id": "openai/gpt-6.2-astra", "name": "GPT-6.2 Astra", "recommendation": "", "vision": true},
+    {"id": "google/gemini-4-neon", "name": "Gemini 4 Neon", "recommendation": "", "vision": true},
+    {"id": "google/gemini-4-carbon", "name": "Gemini 4 Carbon", "recommendation": "", "vision": true},
+    {"id": "google/gemini-helium", "name": "Gemini Helium", "recommendation": "", "vision": true},
+    {"id": "google/gemini-3.1-flash-lite", "name": "Gemini 3.1 Flash Lite", "recommendation": "", "vision": true},
+    {"id": "google/gemini-3.6-flash", "name": "Gemini 3.6 Flash", "recommendation": "", "vision": true},
+    {"id": "moonshotai/kimi-k3.1-pro", "name": "Kimi K3.1 Pro", "recommendation": "", "vision": true},
+    {"id": "deepseek/deepseek-v4-pro", "name": "DeepSeek V4 Pro", "recommendation": "", "vision": false}
+  ],
+  "vercel": [
+    {"id": "google/gemini-3.1-flash-lite", "name": "Gemini 3.1 Flash Lite", "recommendation": "", "vision": true},
+    {"id": "deepseek/deepseek-v4.1-flash-1214-fast", "name": "DeepSeek V4.1 Flash 1214 Fast", "recommendation": "fast", "vision": true},
+    {"id": "deepseek/deepseek-v4.1-flash-1214", "name": "DeepSeek V4.1 Flash 1214", "recommendation": "", "vision": true},
+    {"id": "google/gemini-3.5-flash-lite", "name": "Gemini 3.5 Flash Lite", "recommendation": "", "vision": true},
+    {"id": "google/gemini-3.8-flash", "name": "Gemini 3.8 Flash", "recommendation": "", "vision": true},
+    {"id": "openai/gpt-6.1-terra", "name": "GPT-6.1 Terra", "recommendation": "", "vision": true},
+    {"id": "anthropic/claude-sonnet-5", "name": "Claude Sonnet 5", "recommendation": "", "vision": true},
+    {"id": "anthropic/claude-haiku-5.5", "name": "Claude Haiku 5.5", "recommendation": "", "vision": true},
+    {"id": "anthropic/claude-sonnet-5.5", "name": "Claude Sonnet 5.5", "recommendation": "balanced", "vision": true},
+    {"id": "anthropic/claude-opus-5.5", "name": "Claude Opus 5.5", "recommendation": "", "vision": true},
+    {"id": "openai/gpt-6.2-sol", "name": "GPT-6.2 Sol", "recommendation": "", "vision": true},
+    {"id": "openai/gpt-6.3-astra", "name": "GPT-6.3 Astra", "recommendation": "precise", "vision": true},
+    {"id": "openai/gpt-6.2-astra", "name": "GPT-6.2 Astra", "recommendation": "", "vision": true},
+    {"id": "google/gemini-4-neon", "name": "Gemini 4 Neon", "recommendation": "", "vision": true},
+    {"id": "google/gemini-4-carbon", "name": "Gemini 4 Carbon", "recommendation": "", "vision": true},
+    {"id": "google/gemini-helium", "name": "Gemini Helium", "recommendation": "", "vision": true},
+    {"id": "google/gemini-3.6-flash", "name": "Gemini 3.6 Flash", "recommendation": "", "vision": true},
+    {"id": "moonshotai/kimi-k3.1-pro", "name": "Kimi K3.1 Pro", "recommendation": "", "vision": true},
+    {"id": "deepseek/deepseek-v4-pro", "name": "DeepSeek V4 Pro", "recommendation": "", "vision": false},
+    {"id": "google/gemini-3.5-flash", "name": "Gemini 3.5 Flash", "recommendation": "", "vision": true}
+  ],
+  "gemini": [
+    {"id": "gemini-3.1-flash-lite", "name": "Gemini 3.1 Flash Lite", "recommendation": "", "vision": true},
+    {"id": "gemini-3.5-flash-lite", "name": "Gemini 3.5 Flash Lite", "recommendation": "fast", "vision": true},
+    {"id": "gemini-3.8-flash", "name": "Gemini 3.8 Flash", "recommendation": "", "vision": true},
+    {"id": "gemini-3.6-flash", "name": "Gemini 3.6 Flash", "recommendation": "", "vision": true},
+    {"id": "gemini-helium", "name": "Gemini Helium", "recommendation": "balanced", "vision": true},
+    {"id": "gemini-4-neon", "name": "Gemini 4 Neon", "recommendation": "", "vision": true},
+    {"id": "gemini-4-carbon", "name": "Gemini 4 Carbon", "recommendation": "precise", "vision": true},
+    {"id": "gemini-3.5-flash", "name": "Gemini 3.5 Flash", "recommendation": "", "vision": true}
+  ],
+  "chatgpt": [
+    {"id": "gpt-6.1-terra", "name": "GPT-6.1 Terra", "recommendation": "fast", "vision": false},
+    {"id": "gpt-6.2-sol", "name": "GPT-6.2 Sol", "recommendation": "balanced", "vision": false},
+    {"id": "gpt-6.3-astra", "name": "GPT-6.3 Astra", "recommendation": "precise", "vision": false},
+    {"id": "gpt-6.2-astra", "name": "GPT-6.2 Astra", "recommendation": "", "vision": false},
+    {"id": "gpt-6-astra", "name": "GPT-6 Astra", "recommendation": "", "vision": false},
+    {"id": "gpt-6.1-sol", "name": "GPT-6.1 Sol", "recommendation": "", "vision": false},
+    {"id": "gpt-6-luna", "name": "GPT-6 Luna", "recommendation": "", "vision": false}
+  ],
+  "claude": [
+    {"id": "haiku", "name": "Claude Haiku", "recommendation": "fast", "vision": false},
+    {"id": "sonnet", "name": "Claude Sonnet", "recommendation": "balanced", "vision": false},
+    {"id": "opus", "name": "Claude Opus", "recommendation": "precise", "vision": false},
+    {"id": "claude-haiku-5-5", "name": "Claude Haiku 5.5", "recommendation": "", "vision": false},
+    {"id": "claude-sonnet-5-5", "name": "Claude Sonnet 5.5", "recommendation": "", "vision": false},
+    {"id": "claude-opus-5-5", "name": "Claude Opus 5.5", "recommendation": "", "vision": false}
+  ]
+}

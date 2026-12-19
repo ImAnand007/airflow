@@ -4,6 +4,8 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from .catalog import read_catalog
+
 API_ACCOUNTS = ("key", "gemini", "vercel")
 ACCOUNTS = (*API_ACCOUNTS, "claude", "chatgpt")
 FLASH = "gemini-3.5-flash"
@@ -11,20 +13,23 @@ GEMINI_3_5_FLASH_LITE = "gemini-3.5-flash-lite"
 GEMINI_3_8_FLASH = "gemini-3.8-flash"
 LITE = "gemini-3.1-flash-lite"
 DEEPSEEK = "deepseek/deepseek-v4.1-flash-1214"
-VISUAL_MODELS = (
-    DEEPSEEK + ":nitro", DEEPSEEK, "google/" + FLASH, "google/" + GEMINI_3_5_FLASH_LITE,
-    "google/" + GEMINI_3_8_FLASH, "openai/gpt-6.1-terra", "anthropic/claude-sonnet-5",
+_CATALOG = read_catalog()
+MODELS = {account: tuple(option.id for option in _CATALOG[account]) for account in ACCOUNTS}
+ROUTING_MODELS = MODELS["key"]
+VISUAL_MODELS = tuple(option.id for option in _CATALOG["key"] if option.vision)
+_PICTURE_MODELS = frozenset(
+    (account, option.id)
+    for account, options in _CATALOG.items()
+    for option in options
+    if option.vision
 )
-ROUTING_MODELS = (*VISUAL_MODELS, "deepseek/deepseek-v4-pro")
 _REQUIRED = {"primary", "fallback", "profile", "model", "limit_cents", "alert_percent"}
-MODELS = {
-    "key": ROUTING_MODELS,
-    "vercel": (
-        "google/" + LITE, "google/" + GEMINI_3_5_FLASH_LITE, "google/" + GEMINI_3_8_FLASH, "google/" + FLASH,
-    ),
-    "gemini": (LITE, GEMINI_3_5_FLASH_LITE, GEMINI_3_8_FLASH, FLASH),
-}
 PROFILES = ("balanced", "fast", "precise")
+
+
+def supports_picture(account: str, model: str) -> bool:
+    """Return whether the account catalog lists the model as able to see images."""
+    return (account, model) in _PICTURE_MODELS
 
 
 @dataclass(frozen=True)
@@ -51,15 +56,24 @@ class Policy:
         return None
 
     def selection(self, account: str) -> str | None:
-        """Choose a supported model, leaving subscriptions under their own program's control."""
+        """Use explicit selections before resolving automatic API profiles."""
         if account != self.primary or account not in MODELS:
             return None
+
+        supported = MODELS[account]
         if self.model:
-            return self.model
+            return self.model if self.model in supported else None
+
+        if account not in API_ACCOUNTS:
+            return None
+
         if self.profile == "precise":
-            return "google/" + FLASH if account == "key" else MODELS[account][-1]
+            preferred = FLASH if account == "gemini" else "google/" + FLASH
+            return preferred if preferred in supported else None
+
         if self.profile == "fast":
-            return MODELS[account][0]
+            return supported[0]
+
         return None
 
 
