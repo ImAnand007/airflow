@@ -47,8 +47,8 @@ def _finish_into(finished: Future, finish: Callable[[], LiveReport]) -> None:
 def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=None, once: bool = False, activation=None,
            second=None, should_stop=None, endpointer_factory: Callable[[], object] | None = None):
     """Yield a LiveReport per utterance heard on `source` that was meant for the agent. Every
-    utterance that was acted on is finished, even when its last decode came back empty, failed
-    or was interrupted; one that produced no command cancels and drains what it had started.
+    utterance that was acted on is finished, even when its last decode came back empty or failed;
+    one closed or interrupted before then cancels and drains what it had started.
 
     activation (runtime.activation.Activation) says what "meant for the agent" is:
     - hold: the audio between the key going down and coming up is the command. The release ends
@@ -111,60 +111,75 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
         if stream is not None:
             _prefer_screen_words(stream, live.pre_snap, screen_limits)
 
-    def close_utterance(error: str = "", finish=None):
+    def close_utterance(error: str = "", finish=None, is_abandoned: bool = False):
         """Finish the open utterance with what was heard, or cancel and drain it when there was no
         command. Returns its report, if any, and always leaves no job running for the next one.
-        finish: how the command is finished, live.finish on this thread when not given."""
+        finish: how the command is finished; is_abandoned cancels without carrying out a command."""
         nonlocal stream, last, accepted, active, pressed, last_raw_text, last_raw_lang
         if stream is None and not accepted and not active:
             return None
-        text, lang, u = "", "", None
-        if stream is not None:
-            try:
-                with decoding:
-                    u = stream.finish()
-            except Exception as exc:  # noqa: BLE001  a failed final decode still ends the utterance
-                error = error or f"{type(exc).__name__}: {exc}"
-            stream = None
-            if hold:
-                ep.reset()
-                pressed = False
-            if u is not None:
-                live.pointing.hear(u)
-                text, lang = (getattr(u, "text", "") or "").strip(), (getattr(u, "lang", "") or "")
-        if not text and (live.fired or live.submitted) and last_raw_text:
-            # Acted on a partial: the command still has to be closed with the words that started it.
-            text, lang = last_raw_text, last_raw_lang
-        lang = lang or default_lang
-        typing = hold and activation.cancelled and not live.fired   # a shortcut, not a request
-        command = meant(text, lang) if text else None
-        if command is not None and not accepted and not typing:
-            accepted = True
-            accept()
-        if second is not None and accepted and command and not typing and not live.fired:
-            better = second.better(audio, text, lang)
-            if better is not None:
-                text, lang = better
-                command = meant(text, lang) if text else None
         report = None
-        if accepted and command and not typing:
-            if measurement is not None and isinstance(decoding, SpeechTiming):
-                measurement.model(decoding.event(sum(map(len, audio)) / SR, bool(error)))
-            try:
-                report = (finish or live.finish)(command, lang, voiced or ep.speech_end_time)
-            except Exception as exc:  # noqa: BLE001  finish must not leave the worker or inputs behind
-                error = error or f"{type(exc).__name__}: {exc}"
+        current_stream, stream = stream, None
+        if current_stream is not None and hold:
+            ep.reset()
+            pressed = False
+        try:
+            if is_abandoned:
+                if accepted or active:
+                    accepted, active = False, False
+                    live.cancel()
+                if error:
+                    live.notify("error", message=error)
+                return None
+            text, lang, u = "", "", None
+            if current_stream is not None:
+                try:
+                    with decoding:
+                        u = current_stream.finish()
+                except Exception as exc:  # noqa: BLE001  a failed final decode still ends the utterance
+                    error = error or f"{type(exc).__name__}: {exc}"
+                if u is not None:
+                    live.pointing.hear(u)
+                    text, lang = (getattr(u, "text", "") or "").strip(), (getattr(u, "lang", "") or "")
+            if not text and (live.fired or live.submitted) and last_raw_text:
+                # Acted on a partial: the command still has to be closed with the words that started it.
+                text, lang = last_raw_text, last_raw_lang
+            lang = lang or default_lang
+            typing = hold and activation.cancelled and not live.fired   # a shortcut, not a request
+            command = meant(text, lang) if text else None
+            if command is not None and not accepted and not typing:
+                accepted = True
+                accept()
+            if second is not None and accepted and command and not typing and not live.fired:
+                better = second.better(audio, text, lang)
+                if better is not None:
+                    text, lang = better
+                    command = meant(text, lang) if text else None
+            if accepted and command and not typing:
+                if measurement is not None and isinstance(decoding, SpeechTiming):
+                    measurement.model(decoding.event(sum(map(len, audio)) / SR, bool(error)))
+                try:
+                    report = (finish or live.finish)(command, lang, voiced or ep.speech_end_time)
+                except Exception as exc:  # noqa: BLE001  finish must not leave the worker or inputs behind
+                    error = error or f"{type(exc).__name__}: {exc}"
+                    accepted, active = False, False
+                    live.cancel()
+                if report is not None and error:
+                    report.error = report.error or error
+            elif accepted:
+                accepted, active = False, False
                 live.cancel()
-            if report is not None and error:
-                report.error = report.error or error
-        elif accepted:
-            live.cancel()
-        if error:
-            live.notify("error", message=error)
-        live.pointing.end()
-        accepted, active, last = False, False, None
-        last_raw_text, last_raw_lang = "", default_lang
-        return report
+            if error:
+                live.notify("error", message=error)
+            return report
+        except BaseException:
+            if accepted or active:
+                live.cancel()
+            raise
+        finally:
+            accepted, active, last = False, False, None
+            last_raw_text, last_raw_lang = "", default_lang
+            live.pointing.end()
 
     pressed = False                       # hold mode: the key is down and the command has been prepared
     current_epoch: int | None = None
@@ -273,10 +288,10 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
                 if once:
                     return
     except GeneratorExit:
-        close_utterance("the listener was closed mid-utterance")
+        close_utterance("the listener was closed mid-utterance", is_abandoned=True)
         raise
     except BaseException:
-        close_utterance("the audio source failed mid-utterance")
+        close_utterance("the audio source failed mid-utterance", is_abandoned=True)
         raise
     else:
         if stream is not None or accepted or active:
