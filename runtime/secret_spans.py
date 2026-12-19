@@ -1,56 +1,35 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from functools import lru_cache
 
 from . import lang as L
+from .secret_reverse import (
+    collect_reverse_value,
+    reverse_value_index,
+    starts_reverse_announcement,
+)
+from .secret_tokens import (
+    MAX_DESCRIPTOR_WORDS,
+    TRAILING_PUNCTUATION,
+    Found,
+    Masking,
+    ValueScan,
+    Vocabulary,
+    has_placeholder,
+    is_quoted,
+    is_word,
+    match_term,
+    split_separator,
+)
 
-TRAILING_PUNCTUATION = ".,;:!?"
 TOKEN = re.compile(r'"[^"]*"|\'[^\']*\'|\S+')
-PLACEHOLDER = re.compile(r"\{(?:me\.[A-Za-z0-9_]+|secret\.\d+)\}")
-MAX_DESCRIPTOR_WORDS = 4
-
-
-@dataclass(frozen=True)
-class Vocabulary:
-    terms: tuple[tuple[str, ...], ...]
-    particles: frozenset[str]
-    owners: frozenset[str]
-    for_words: frozenset[str]
-    breaks: frozenset[str]
-    verbs: frozenset[str]
-    joiners: frozenset[str]
-    nonvalues: frozenset[str]
-
-
-@dataclass(frozen=True)
-class Found:
-    value: str
-    start: int
-    end: int
-    next_index: int
-
-
-@dataclass(frozen=True)
-class Masking:
-    text: str
-    tokens: list[re.Match[str]]
-    vocabulary: Vocabulary
-
-
-@dataclass(frozen=True)
-class ValueScan:
-    index: int
-    allow_verb_first: bool = False
-    seed: tuple[int, int] | None = None
-
-
-TermMatch = tuple[int, bool, Found | None]
 
 
 def find_value(context: Masking, index: int, floor: int = 0) -> Found | None:
     """Find a secret value announced by the credential term at the token index."""
-    term = _match_term(context, index)
+    term = match_term(context, index)
     if term is None:
         return None
     end, has_separator, inline = term
@@ -59,11 +38,12 @@ def find_value(context: Masking, index: int, floor: int = 0) -> Found | None:
     if has_separator:
         return _collect_after(context, end + 1, allow_verb_first=True)
 
+    reverse_start = reverse_value_index(context, index)
     particle_end = _particle_end(context, end + 1)
     if particle_end is not None:
         found = _collect_after(context, particle_end, allow_verb_first=True)
         candidate_start = particle_end
-    elif _has_reverse_prefix(context, index) and _starts_reverse_value(
+    elif reverse_start is not None and starts_reverse_announcement(
         context, _skip_joiners(context, end + 1)
     ):
         found = None
@@ -74,46 +54,10 @@ def find_value(context: Masking, index: int, floor: int = 0) -> Found | None:
 
     if found is not None or _starts_with_placeholder(context, candidate_start):
         return found
-    if not _has_reverse_prefix(context, index):
+    if reverse_start is None:
         return None
-    return _collect_before(context, index - 3, end + 1, floor)
 
-
-def _match_term(context: Masking, index: int) -> TermMatch | None:
-    token = context.tokens[index].group()
-    if _is_quoted(token) or _has_placeholder(token):
-        return None
-    for words in context.vocabulary.terms:
-        match = _match_words(context.tokens, index, words)
-        if match is not None:
-            return match
-    return None
-
-
-def _match_words(tokens: list[re.Match[str]], index: int, words: tuple[str, ...]) -> TermMatch | None:
-    end = index + len(words) - 1
-    if end >= len(tokens):
-        return None
-    for offset, expected in enumerate(words[:-1]):
-        token = tokens[index + offset].group()
-        stripped = token.rstrip(TRAILING_PUNCTUATION)
-        if _is_quoted(token) or stripped != token or _split_separator(token) or L.fold(stripped) != expected:
-            return None
-    token_match = tokens[end]
-    token = token_match.group()
-    if _is_quoted(token) or _has_placeholder(token):
-        return None
-    separator = _split_separator(token)
-    head = separator[0] if separator is not None else token
-    if L.fold(head.rstrip(TRAILING_PUNCTUATION)) != words[-1]:
-        return None
-    if separator is None:
-        return end, False, None
-    tail = separator[1].rstrip(TRAILING_PUNCTUATION)
-    if not tail:
-        return end, True, None
-    start = token_match.start() + len(separator[0]) + 1
-    return end, True, Found(tail, start, start + len(tail), end + 1)
+    return collect_reverse_value(context, reverse_start, end + 1, floor)
 
 
 def _particle_end(context: Masking, start: int) -> int | None:
@@ -121,30 +65,47 @@ def _particle_end(context: Masking, start: int) -> int | None:
     if start >= len(context.tokens):
         return None
     token = context.tokens[start].group()
-    if _is_word(token, vocabulary.particles):
+    if is_word(token, vocabulary.particles):
         return start + 1
-    if not _is_word(token, vocabulary.for_words):
+    if not is_word(token, vocabulary.for_words):
         return None
     for offset in range(MAX_DESCRIPTOR_WORDS):
         index = start + 1 + offset
         if index >= len(context.tokens):
             return None
         descriptor = context.tokens[index].group()
+        if descriptor in (":", "="):
+            return index + 1
+        separator = split_separator(descriptor)
+        if separator is not None:
+            head, tail = separator
+            if tail.rstrip(TRAILING_PUNCTUATION) or not _is_descriptor_word(head, vocabulary):
+                return None
+            return index + 1
         stripped = descriptor.rstrip(TRAILING_PUNCTUATION)
         word = L.fold(stripped)
-        if _is_quoted(descriptor) or _has_placeholder(descriptor) or not word or stripped != descriptor:
+        if is_quoted(descriptor) or has_placeholder(descriptor) or not word or stripped != descriptor:
             return None
         if word in vocabulary.particles:
             return index + 1
-        if word in vocabulary.breaks or word in vocabulary.verbs:
+        if word in vocabulary.breaks:
             return None
+
     return None
+
+
+def _is_descriptor_word(token: str, vocabulary: Vocabulary) -> bool:
+    stripped = token.rstrip(TRAILING_PUNCTUATION)
+    word = L.fold(stripped)
+
+    return bool(word) and stripped == token and word not in vocabulary.breaks
 
 
 def _collect_inline(context: Masking, end: int, inline: Found) -> Found | None:
     if inline.end < context.tokens[end].end():
         return inline
     scan = ValueScan(end + 1, seed=(inline.start, inline.end))
+
     return _collect_words_after(context, scan) or inline
 
 
@@ -152,23 +113,25 @@ def _collect_after(context: Masking, start: int, allow_verb_first: bool) -> Foun
     index = _skip_joiners(context, start)
     if index >= len(context.tokens):
         joiners = [match for match in context.tokens[start:index]
-                   if allow_verb_first and _is_word(match.group(), context.vocabulary.joiners)]
+                   if allow_verb_first and is_word(match.group(), context.vocabulary.joiners)]
         if not joiners:
             return None
         value = context.text[joiners[0].start():joiners[-1].end()]
+
         return Found(value, joiners[0].start(), joiners[-1].end(), index)
     if not allow_verb_first and _is_nonvalue(context, context.tokens[index].group()):
         return None
     token_match = context.tokens[index]
     token = token_match.group()
-    if _is_quoted(token):
+    if is_quoted(token):
         inner = token[1:-1]
-        return None if not inner or _has_placeholder(inner) else Found(
+        return None if not inner or has_placeholder(inner) else Found(
             inner, token_match.start(), token_match.end(), index + 1
         )
-    if _has_placeholder(token):
+    if has_placeholder(token):
         return None
     scan = ValueScan(index, allow_verb_first=allow_verb_first)
+
     return _collect_words_after(context, scan)
 
 
@@ -176,124 +139,156 @@ def _skip_joiners(context: Masking, start: int) -> int:
     index = start
     while index < len(context.tokens):
         token = context.tokens[index].group()
-        if _is_quoted(token) and not token[1:-1]:
+        if is_quoted(token) and not token[1:-1]:
             index += 1
             continue
-        if _has_placeholder(token) or token.rstrip(TRAILING_PUNCTUATION) != token:
+        if has_placeholder(token) or token.rstrip(TRAILING_PUNCTUATION) != token:
             break
-        if not _is_word(token, context.vocabulary.joiners):
+        if not is_word(token, context.vocabulary.joiners):
             break
         index += 1
+
     return index
 
 
+@dataclass
+class _Draft:
+    parts: list[str] = field(default_factory=list)
+    pending: list[str] = field(default_factory=list)
+    leading_start: int | None = None
+    leading_end: int = 0
+    start: int | None = None
+    end: int = 0
+
+
 def _collect_words_after(context: Masking, scan: ValueScan) -> Found | None:
-    spans: list[tuple[int, int]] = [] if scan.seed is None else [scan.seed]
+    draft = _start_draft(context, scan)
     index = scan.index
     while index < len(context.tokens):
-        token = context.tokens[index].group()
+        token_match = context.tokens[index]
+        token = token_match.group()
+        if _is_disfluency(token):
+            _add_disfluency(draft, token_match, token)
+            index += 1
+            continue
         stripped = token.rstrip(TRAILING_PUNCTUATION)
-        word = L.fold(stripped)
-        if not word or _is_quoted(token) or _has_placeholder(token) or word in context.vocabulary.breaks:
+        if not stripped:
+            _include_leading(draft, token_match.start())
+            index += 1
+            continue
+        if _breaks_value(context, index, token, stripped, draft.parts, scan.allow_verb_first):
             break
-        if word in context.vocabulary.verbs and not (scan.allow_verb_first and not spans):
-            break
-        if spans and (_starts_announcement(context, index) or _starts_announcement(context, index, owned=True)):
-            break
-        if spans and _starts_reverse_value(context, index):
-            break
-        spans.append((context.tokens[index].start(), context.tokens[index].start() + len(stripped)))
+        _add_word(draft, token_match, stripped)
         index += 1
-        if stripped != token:
-            break
-    if not spans:
-        return None
-    return Found(context.text[spans[0][0]:spans[-1][1]], spans[0][0], spans[-1][1], index)
+
+    return _finish_draft(draft, index)
+
+
+def _start_draft(context: Masking, scan: ValueScan) -> _Draft:
+    if scan.seed is None:
+        return _Draft()
+    start, end = scan.seed
+
+    return _Draft(parts=[context.text[start:end]], start=start, end=end)
+
+
+def _add_disfluency(draft: _Draft, token_match: re.Match[str], token: str) -> None:
+    if draft.parts:
+        return
+    stripped = token.rstrip(TRAILING_PUNCTUATION)
+    _include_leading(draft, token_match.start())
+    draft.leading_end = token_match.start() + len(stripped)
+    draft.pending.append(stripped)
+
+
+def _include_leading(draft: _Draft, position: int) -> None:
+    if not draft.parts and draft.leading_start is None:
+        draft.leading_start = position
+
+
+def _breaks_value(
+    context: Masking,
+    index: int,
+    token: str,
+    stripped: str,
+    parts: list[str],
+    allow_verb_first: bool,
+) -> bool:
+    word = L.fold(stripped)
+    if is_quoted(token) or has_placeholder(token) or not word or word in context.vocabulary.breaks:
+        return True
+    if word in context.vocabulary.verbs and not (allow_verb_first and not parts):
+        return True
+    if not parts:
+        return False
+    if _starts_announcement(context, index) or _starts_announcement(context, index, owned=True):
+        return True
+
+    return starts_reverse_announcement(context, index)
+
+
+def _add_word(draft: _Draft, token_match: re.Match[str], stripped: str) -> None:
+    if draft.start is None:
+        draft.start = draft.leading_start if draft.leading_start is not None else token_match.start()
+        draft.pending.clear()
+    draft.parts.append(stripped)
+    draft.end = token_match.start() + len(stripped)
+
+
+def _finish_draft(draft: _Draft, index: int) -> Found | None:
+    if draft.parts and draft.start is not None:
+        return Found(" ".join(draft.parts), draft.start, draft.end, index)
+    if draft.pending and draft.leading_start is not None:
+        return Found(" ".join(draft.pending), draft.leading_start, draft.leading_end, index)
+
+    return None
 
 
 def _starts_announcement(context: Masking, index: int, owned: bool = False) -> bool:
     token = context.tokens[index].group()
     if owned:
-        if not _is_word(token, context.vocabulary.owners) or index + 1 >= len(context.tokens):
+        if not is_word(token, context.vocabulary.owners) or index + 1 >= len(context.tokens):
             return False
         index += 1
-    term = _match_term(context, index)
+    term = match_term(context, index)
     if term is None:
         return False
     end, has_separator, _ = term
+
     return has_separator or _particle_end(context, end + 1) is not None
-
-
-def _has_reverse_prefix(context: Masking, index: int) -> bool:
-    tokens = context.tokens
-    if index < 2 or not _is_word(tokens[index - 1].group(), context.vocabulary.owners):
-        return False
-    return _is_word(tokens[index - 2].group(), context.vocabulary.particles)
 
 
 def _starts_with_placeholder(context: Masking, start: int) -> bool:
     index = _skip_joiners(context, start)
-    return index < len(context.tokens) and _has_placeholder(context.tokens[index].group())
 
-
-def _starts_reverse_value(context: Masking, index: int) -> bool:
-    tokens = context.tokens
-    if index + 3 >= len(tokens):
-        return False
-    particle = _is_word(tokens[index + 1].group(), context.vocabulary.particles)
-    owner = _is_word(tokens[index + 2].group(), context.vocabulary.owners)
-    return particle and owner and _match_term(context, index + 3) is not None
-
-
-def _collect_before(context: Masking, start: int, next_index: int, floor: int) -> Found | None:
-    if start < 0 or context.tokens[start].start() < floor:
-        return None
-    token = context.tokens[start].group()
-    if _is_quoted(token):
-        inner = token[1:-1]
-        return None if not inner or _has_placeholder(inner) else Found(
-            inner, context.tokens[start].start(), context.tokens[start].end(), next_index
-        )
-    spans: list[tuple[int, int]] = []
-    for index in range(start, -1, -1):
-        token_match = context.tokens[index]
-        if token_match.start() < floor or (index < start and _match_term(context, index) is not None):
-            break
-        token = token_match.group()
-        stripped = token.rstrip(TRAILING_PUNCTUATION)
-        word = L.fold(stripped)
-        invalid = _is_quoted(token) or _has_placeholder(token) or not word or stripped != token
-        if invalid or word in context.vocabulary.breaks:
-            break
-        if word in context.vocabulary.verbs:
-            return None
-        spans.append((token_match.start(), token_match.end()))
-    if not spans:
-        return None
-    return Found(context.text[spans[-1][0]:spans[0][1]], spans[-1][0], spans[0][1], next_index)
-
-
-def _is_quoted(token: str) -> bool:
-    return len(token) >= 2 and token[0] in "\"'" and token[-1] == token[0]
-
-
-def _has_placeholder(token: str) -> bool:
-    return PLACEHOLDER.search(token) is not None
-
-
-def _is_word(token: str, words: frozenset[str]) -> bool:
-    word = L.fold(token.rstrip(TRAILING_PUNCTUATION))
-    return bool(word) and not _is_quoted(token) and not _has_placeholder(token) and word in words
+    return index < len(context.tokens) and has_placeholder(context.tokens[index].group())
 
 
 def _is_nonvalue(context: Masking, token: str) -> bool:
     vocabulary = context.vocabulary
-    return any(_is_word(token, words) for words in (vocabulary.nonvalues, vocabulary.particles, vocabulary.for_words))
+
+    return any(
+        is_word(token, words)
+        for words in (vocabulary.nonvalues, vocabulary.particles, vocabulary.for_words)
+    )
 
 
-def _split_separator(token: str) -> tuple[str, str] | None:
-    for separator in (":", "="):
-        if separator in token:
-            head, _, tail = token.partition(separator)
-            return head, tail
-    return None
+def _is_disfluency(token: str) -> bool:
+    if is_quoted(token) or has_placeholder(token):
+        return False
+    word = L.fold(token.rstrip(TRAILING_PUNCTUATION))
+
+    return bool(word) and word in _fillers()
+
+
+@lru_cache(maxsize=1)
+def _fillers() -> frozenset[str]:
+    words: set[str] = set()
+    for pack in L.all_packs():
+        fast = pack.fast or {}
+        for filler in fast.get("fillers") or []:
+            folded = L.fold(str(filler)).strip()
+            if folded and " " not in folded:
+                words.add(folded)
+
+    return frozenset(words)
