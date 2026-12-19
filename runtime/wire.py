@@ -6,7 +6,7 @@ from dataclasses import dataclass
 PROTOCOL_VERSION = 1
 MAX_RECORD_BYTES = 1024 * 1024
 STATES = ("loading", "idle", "listening", "thinking", "acting", "stopped")
-RISKS = ("send", "delete", "pay", "credentials", "terminal", "install", "model")
+RISKS = ("send", "delete", "pay", "credentials", "terminal", "install", "model", "board")
 CLOSE_REASONS = ("answered", "timeout", "cancelled")
 PERMISSION_STATES = ("granted", "denied", "unknown")
 ACTIVATION_MODES = ("hold", "wake", "always")

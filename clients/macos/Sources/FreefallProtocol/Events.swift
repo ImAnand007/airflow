@@ -127,7 +127,7 @@ public struct Confirmation: Codable, Equatable, Sendable {
     /// Reason for asking.
     public enum Risk: String, Codable, Sendable {
         /// Gate categories.
-        case send, delete, pay, credentials, terminal, install, model
+        case send, delete, pay, credentials, terminal, install, model, board
     }
     /// Request identifier and wording.
     public let id, question: String

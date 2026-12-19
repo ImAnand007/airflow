@@ -180,7 +180,7 @@
         "type": {"const": "confirm_request"},
         "id": {"type": "string"},
         "question": {"type": "string"},
-        "risk": {"enum": ["send", "delete", "pay", "credentials", "terminal", "install", "model"]},
+        "risk": {"enum": ["send", "delete", "pay", "credentials", "terminal", "install", "model", "board"]},
         "timeout_s": {"type": "number", "minimum": 0},
         "detail": {"type": "string"}
       },
