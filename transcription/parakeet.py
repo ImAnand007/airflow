@@ -15,6 +15,7 @@ from .bias import BiasedJoint, HotList, apply_hotword_bias, hot_words_for, prepa
 from .local import is_complete_model_folder, is_hugging_face_offline, resolve_model_source
 from .quantize import quantize_model as _quantize_model
 from .scripts import apply_script_mask
+from .token_index import TokenIndex
 
 
 def _is_digital_silence(audio: np.ndarray) -> bool:
@@ -57,7 +58,7 @@ class ParakeetRedecode(Backend):
         self.lang, self.languages = lang, languages
         self._hot = hot_words_for(lang, languages) if self._bonus else []
         self.bias_joint: BiasedJoint | None = None
-        self._surfaces: tuple[tuple[str, bool], ...] | None = None
+        self._token_index: TokenIndex | None = None
         self.ensure()
         self._decode_with_model(np.zeros(SR // 2, dtype=np.float32))          # warm up
 
@@ -78,7 +79,7 @@ class ParakeetRedecode(Backend):
         if self.model is None:
             model = self._build()
             bias = apply_hotword_bias(model, self._hot, self._bonus)
-            self._surfaces = None if bias is None else tuple(bias.surfaces)
+            self._token_index = None if bias is None else bias.token_index
             self.bias_joint = bias
             self.model = model
         return self.model, self.bias_joint
@@ -102,11 +103,11 @@ class ParakeetRedecode(Backend):
 
     def prepare_screen_words(self, words: list[str]) -> HotList | None:
         """The labels on screen as one utterance's hot list; None when the bias is off."""
-        surfaces = self._surfaces
-        if surfaces is None:
+        index = self._token_index
+        if index is None:
             return None
 
-        return prepare_hot_list(words, surfaces, self._bonus)
+        return prepare_hot_list(words, index.surfaces, self._bonus, index)
 
     def decode(self, audio: np.ndarray, screen: HotList | None = None):
         """Decode the audio so far; a completely zero window has no words."""

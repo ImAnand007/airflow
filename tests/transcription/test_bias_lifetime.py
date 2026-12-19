@@ -69,7 +69,7 @@ def make_backend(models: list[FakeModel], hop: int = SR // 4, max_samples: int =
     backend = BuildableParakeet.__new__(BuildableParakeet)
     backend.model = None
     backend.bias_joint = None
-    backend._surfaces = None
+    backend._token_index = None
     backend._lock = threading.Lock()
     backend.mx = FakeMx()
     backend.get_logmel = FakeLogMel()

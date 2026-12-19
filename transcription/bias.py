@@ -10,6 +10,8 @@ import yaml
 
 from runtime import lang as L
 
+from .token_index import TokenIndex
+
 WORD_MARK = "\u2581"
 _FOLDED_ASCII = re.compile(r"[a-z0-9 ]*")
 
@@ -32,10 +34,13 @@ class HotWords:
             for character in word:
                 node = self._next.setdefault((node, character), len(self._next) + 1)
 
-    def interesting(self, surfaces) -> list[int]:
+    def interesting(self, surfaces, index: TokenIndex | None = None) -> list[int]:
         """The token ids whose spelling sits inside a hot word: no other token can ever be
         favoured, so the bonus is computed only over these."""
         haystack = " ".join(self._entries)
+        if index is not None:
+            return index.interesting(haystack)
+
         return [token for token, (text, _starts) in enumerate(surfaces) if text.strip() and text.strip() in haystack]
 
     def _walk(self, node: int, text: str) -> int | None:
@@ -113,11 +118,12 @@ def hot_words_for(lang: str, languages: list[str] | None) -> list[str]:
 
 
 class HotList:
-    def __init__(self, hot: HotWords, surfaces: Sequence[tuple[str, bool]], bonus: float):
+    def __init__(self, hot: HotWords, surfaces: Sequence[tuple[str, bool]], bonus: float,
+                 index: TokenIndex | None = None):
         self.hot = hot
         self.surfaces = surfaces
         self.bonus = bonus
-        self.tokens = hot.interesting(surfaces)
+        self.tokens = hot.interesting(surfaces, index)
         self._prepared = [
             (token, surface(surfaces[token][0]), surfaces[token][1]) for token in self.tokens
         ]
@@ -142,12 +148,13 @@ class HotList:
         return values
 
 
-def prepare_hot_list(words: list[str], surfaces: Sequence[tuple[str, bool]], bonus: float) -> HotList | None:
+def prepare_hot_list(words: list[str], surfaces: Sequence[tuple[str, bool]], bonus: float,
+                     index: TokenIndex | None = None) -> HotList | None:
     """A hot list for one utterance (the labels on screen), its first bonus already computed."""
     if not words:
         return None
 
-    hot_list = HotList(HotWords(words), surfaces, bonus)
+    hot_list = HotList(HotWords(words), surfaces, bonus, index)
     hot_list.values_for(frozenset())
     return hot_list
 
@@ -157,8 +164,9 @@ class BiasedJoint:
         self.joint = joint
         self.bonus = float(bonus)
         self.surfaces = token_surfaces(vocabulary)
+        self.token_index = TokenIndex(self.surfaces)
         self._folded_surfaces: list[tuple[str, bool] | None] = [None] * len(self.surfaces)
-        self.static = HotList(hot, self.surfaces, self.bonus)
+        self.static = HotList(hot, self.surfaces, self.bonus, self.token_index)
         self.screen: HotList | None = None
         self.state: frozenset[int] = frozenset()
         self.screen_state: frozenset[int] = frozenset()
@@ -167,7 +175,7 @@ class BiasedJoint:
 
     def prepare(self, words: list[str]) -> HotList | None:
         """A hot list for one utterance (the labels on screen), its first bonus already computed."""
-        return prepare_hot_list(words, self.surfaces, self.bonus)
+        return prepare_hot_list(words, self.surfaces, self.bonus, self.token_index)
 
     def reset(self, screen: HotList | None = None) -> None:
         """Start a new decode with no token emitted yet, keeping the static cache warm."""
