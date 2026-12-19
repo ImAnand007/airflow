@@ -18,7 +18,7 @@ import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
 
-from . import axtree, dictated, longtask, look as looking, vision
+from . import axtree, dictated, historyprivacy, longtask, look as looking, vision
 from . import environment
 from . import target as command_target
 from .actions import TREE_CHANGING
@@ -261,6 +261,9 @@ class Session:
         ticket = self.revision.ticket() if self.revision is not None else None
         takes_picture = "picture" in inspect.signature(self.brain.plan).parameters
         sees = bool(getattr(self.brain, "sees_content", True))     # told only the names of controls: it is shown no window either
+        controls = cloud and not sees
+        private_history_before = 0
+        previous_was_private = False
         asked_to_look = cannot_see = by_sight = False
         pressed = None                     # the control the last step pressed: a read waits while it is shown as busy
         budget = self._budget(max_rounds or self.max_rounds)
@@ -332,6 +335,9 @@ class Session:
                 front = (self._front_context((snap.app or {}).get("bundle_id"), cloud)
                          if cloud or takes_notes else None)
                 is_private_front = front is not None and front.is_private
+                private_round = cloud and is_private_front
+                if conversation is not None and (private_round or previous_was_private):
+                    conversation.reset()
                 where = self._where(snap, cloud, front) if takes_notes else ""
                 if is_private_front:
                     # A task wandered into a place that is the person's own: the planner is told so
@@ -384,7 +390,13 @@ class Session:
                     history.append(f"look   -> {looking.ATTACHED if picture is not None else looking.NOT_TAKEN}")
                     cannot_see = picture is None
                     asked_to_look = False
-                told = longtask.shown(history) if budget.long else history
+                planner_view = historyprivacy.planner_history(
+                    history,
+                    controls=controls,
+                    hidden_before=private_history_before,
+                    private=private_round,
+                )
+                told = longtask.shown(planner_view) if budget.long else planner_view
                 drafted = pending_plan is not None
                 if pending_plan is not None:
                     plan, pending_plan = iter(pending_plan), None
@@ -471,7 +483,7 @@ class Session:
                         requested_evidence = True
                         note, read_results = self._read(cloud)
                         notes[:] = [note]
-                        history.append("read   -> the text is in the notes")
+                        history.append(historyprivacy.READ_HINT)
                         replan = True
                         break
                     if is_stale(action, bound, self.generation) and not is_same_element(reply.snapshot, snap, action):
@@ -588,6 +600,9 @@ class Session:
                 if escalation is not None and escalation.should_escalate(progress):
                     escalation.apply(progress)
                     replan = True
+                if private_round:
+                    private_history_before = len(history)
+                previous_was_private = private_round
                 if rep.finished or rep.stopped or rep.refused or rep.error or not replan or not got_any:
                     break
                 if rounds >= budget.rounds and progress and not progress.awaiting_effect:
