@@ -11,6 +11,7 @@ names, logic separated from data and I/O, no cleverness.
 
 - Code, identifiers, docstrings, comments, logs, commit messages, pull requests and issues are in
   English.
+- Public text uses the product name Freefall and does not name or compare competitors.
 - Never use the em dash character. Use a comma, a colon, parentheses or two sentences.
 
 ## Files and folders
@@ -28,6 +29,10 @@ names, logic separated from data and I/O, no cleverness.
   `pre_flight_check.py`). Follow the platform only when a tool requires another name.
 - **Do not mix layers in one function or module:** parsing, domain rules, I/O, OS calls and UI
   belong in separate modules. Platform code lives behind the platform contract (`documentation/ARCHITECTURE.md`).
+- **Keep portable logic portable.** Modules such as `runtime/pack.py` and `runtime/listening.py`
+  run on every platform: no platform import at module load time, and tests pass fakes through
+  the real interface. Operating-system work goes behind `runtime/host/`; `runtime/host/mac.py`
+  is the macOS adapter and `runtime/host/recognition.py` holds its capture and OCR path.
 - **No dead code, no TODOs, no placeholder implementations, no commented-out code.** If something
   cannot be done within these rules, say so in the report.
 
@@ -122,7 +127,9 @@ explains **why** when the reason is not visible in the code.
   one blank line between groups.
 - No wildcard imports. No import cycles. A module imports the layer below it, never the layer
   above.
-- Platform APIs and external libraries stay behind one thin module or adapter; never spread
+- Platform APIs and external libraries stay behind one thin module or adapter: operating-system
+  capabilities use the protocols in `runtime/host/`, with the macOS adapter in
+  `runtime/host/mac.py` and capture and OCR in `runtime/host/recognition.py`; never spread
   `Quartz`, `pyobjc`, `ctypes`, `subprocess` or network clients across business logic.
 - Protocols describe collaborators. Concrete implementations satisfy them; tests pass fakes that
   satisfy them too.
@@ -146,6 +153,10 @@ Rejected on sight:
 
 - pytest, fakes only. Never touch the real screen, microphone, keyboard, network, installed apps,
   paid APIs or model downloads.
+- Portable logic tests must run on Linux and Windows as well as macOS. Keep them framework-free
+  and include quality cases: malformed or missing input, boundary values and the expected
+  decision or quality summary, not only the happy path. Keep the quality summary cases
+  (`tests/test_quality.py`) portable.
 - Test names describe the behavior in a full sentence:
   `test_approval_does_not_carry_to_the_next_action`.
 - One behavior per test. Arrange, act, assert separated by blank lines.

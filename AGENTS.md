@@ -1,6 +1,6 @@
 # Project rules for agents
 
-Freefall is a voice agent that drives a Mac: the user speaks (Spanish or English), and the Mac acts while they are still speaking. Everything runs on the Mac. Read `README.md`, `documentation/DECISIONS.md`, `documentation/LATER.md`, `documentation/ARCHITECTURE.md` and `documentation/CODE.md` for context. **Before writing or changing any code, read `documentation/CODE.md`: it is the binding style, structure, security and git standard for agents.**
+Freefall is a voice agent that drives a Mac: the user speaks (Spanish or English), and the Mac acts while they are still speaking. Everything runs on the Mac. Read `README.md`, `documentation/DECISIONS.md`, `documentation/LATER.md`, `documentation/ARCHITECTURE.md`, `documentation/PORTING.md` and `documentation/CODE.md` for context. **Before writing or changing any code, read `documentation/CODE.md`: it is the binding style, structure, security and git standard for agents.**
 
 ## How it fits together
 
@@ -9,24 +9,26 @@ selector, then the window's text read from its pixels when the accessibility tre
 then the cloud planner by itself for what is left.
 
 ```
-mic -> transcription/ (partial transcripts) -> runtime/live.py (LiveCommand)
+mic -> transcription/ (partial transcripts)
+        -> runtime/listening.py (activation and speech loop) -> runtime/live.py (LiveCommand)
         -> runtime/fast.py (Router: rules, no model) -> action lines
         -> action/ (prefilter + small model, for what the rules cannot do) -> action lines
-        -> runtime/vision.py (the window's text from its pixels, when the tree has nothing) -> action lines
+        -> runtime/vision.py (pixels via runtime/host/recognition.py, when the tree has nothing) -> action lines
         -> the cloud planner by itself, for what is left -> action lines
         -> runtime/executor.py (Executor: macOS Accessibility) -> runtime/safety.py (confirmation gate)
 ```
 
+- **Host boundary** (`runtime/host/`): `base.py` and `schema.py` define the capability protocols and the typed `Host`; `runtime/host/mac.py` is the only platform adapter today, with window capture and OCR in `runtime/host/recognition.py`. Engine modules import no platform framework at module load time.
 - **Action lines** (`runtime/actions.py`) are the only contract between whatever decides and the executor: `open_app "Notes"`, `open_url "https://..."`, `open_path "~/Downloads"`, `press #12`, `type #7 "text"`, `key cmd+l`, `confirm "question"`, `done`, `wait`. `#N` is an element id of a `Snapshot`.
-- **Snapshot / Element** (`runtime/axtree.py`): the front app's accessibility tree with ids. Elements carry `kind`, `label`, `frame` (global points, origin top-left), `in_web`, `region`, `handle` (live AX element).
-- **Language packs** (`data/lang/<code>.yaml`) hold every word that depends on the language. Logic never contains Spanish or English words: it reads them from data.
+- **Snapshot / Element** (`runtime/axtree.py`): the front app's accessibility tree with ids. Elements carry `kind`, `label`, `frame` (global points, origin top-left), `in_web`, `region`, `handle` (opaque host handle, a live AX element on macOS).
+- **Language packs** (`data/lang/<code>.yaml`, loaded by `runtime/lang.py` and parsed into matching tables by `runtime/pack.py`) hold every word that depends on the language. Logic never contains Spanish or English words: it reads them from data.
 
 ## Rules
 
-1. **Never drive the real Mac.** Do not launch apps, open URLs, run `open`, `osascript`, `python -m runtime`, `python -m benchmark.run`, `python -m training.*` or anything that posts keyboard or mouse events, shows a window, records audio, downloads a model or calls a paid API. The user is working on this machine. Code that touches macOS must take its system calls through an injectable object so tests use a fake.
+1. **Never drive the real Mac.** Do not launch apps, open URLs, run `open`, `osascript`, `python -m runtime`, `python -m benchmark.run`, `python -m training.*` or anything that posts keyboard or mouse events, shows a window, records audio, downloads a model or calls a paid API. The user is working on this machine. Code that touches macOS must take its system calls through an injectable object (`runtime/host/mac.py` behind the `runtime/host/` protocols) so tests use a fake.
 2. **Tests use fakes only**, never the screen, the microphone, the network or the installed apps. Run them from your worktree with the project's interpreter:
    `.venv/bin/python -m pytest -q`
-   All existing tests must still pass. Do not install or upgrade packages; no new dependencies.
+   All existing tests must still pass. Portable logic (including `runtime/pack.py`, `runtime/listening.py` and the quality summary cases in `tests/test_quality.py`) must stay runnable on Linux and Windows with fakes, not only on macOS. Do not install or upgrade packages; no new dependencies.
 3. **Language-agnostic logic.** New words, phrases or patterns go in a YAML data file keyed by language code (`es`, `en`), with both languages filled in. Spanish includes Rioplatense forms (voseo: "abrí", "bajá", "mostrame") and the infinitive ("abrir"), which is how the speech model often writes voseo.
 4. **Privacy.** Nothing the user says, sees or types leaves the Mac. No telemetry, no network calls in runtime code you add.
 5. **Safety.** Sending, deleting, paying, typing into password fields and anything in a terminal need a confirmation decided by `runtime/safety.py`, never by a model. Do not weaken it.
@@ -37,3 +39,4 @@ mic -> transcription/ (partial transcripts) -> runtime/live.py (LiveCommand)
 10. **Git and pull requests.** Commits are one-line conventional commits in English. **No co-author line, no "Generated with" line, no AI attribution** in commits, pull requests or reviews; only the maintainers (`@francogalfre`, `@galfrevn`) appear. One concern per commit; do not mix refactors with behavior changes. Do not commit virtual environments, models, recordings, logs, generated artifacts or secrets.
 11. **Readability and anti-slop.** No dead code, no TODOs, no placeholder implementations, no swallowing `except`, no premature abstractions, no magic values, no module mocking in tests (pass fakes through the real interface). Every bug fix gets a test that fails before the fix. If something cannot be done within the rules, say so in the report.
 12. **Third-party code** in `vendor/` is vendored unchanged. Do not edit it.
+13. **Public voice.** Use the product name Freefall in public docs, issues, commits and reviews. Do not name or compare competitors; describe what Freefall does on its own terms.

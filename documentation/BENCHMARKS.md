@@ -10,20 +10,131 @@ are:
 - `data/eval/sight_tasks.yaml`: canvas-only pages served from `benchmark/sight/`.
 - `data/eval/background_tasks.yaml`: tasks that run while another app stays in front.
 
-This page covers the generated set, its local fixtures, and how to compare runs without leaking a
-holdout.
+This page covers the screen reading checks, the generated set, its local fixtures, and how to
+compare runs without leaking a holdout.
 
-## Point text recognition check
+## Screen reading checks
 
-`benchmark.point_ocr` is an optional macOS-only check that the system recogniser reads a rendered
-word through `runtime.pointwords`. It draws `Enviar` at 15 points in memory at 2x scale, captures
-no screen and uses no network. It is not part of the test suite:
+`benchmark.macos_vision`, `benchmark.label_matrix` and `benchmark.point_ocr` are optional
+macOS-only checks of the local text recogniser. They build synthetic images in memory and pass
+them to the system Vision recogniser through `runtime.host.recognition`. None captures the screen,
+shows a window, launches an app, records audio, downloads a model, uses the network or performs an
+action. They are not part of the pytest suite. Run them from the repository root with the project
+interpreter on a Mac with Vision installed.
+
+These checks measure one building block, not task completion, planning or speech. Their numbers
+depend on the Mac, macOS version, Vision build, font rendering, flags and run count, so compare
+runs made on the same machine and software. Record the command, flags, machine and date alongside
+any result, and do not quote a synthetic result as universal OCR accuracy or latency.
+
+### What the runtime uses now
+
+- **Window text (`runtime/vision.py`).** For a window with fewer than six named controls (outside
+  a dry run or an isolated sheet or menu scope), or when asked to look, and when no planner
+  picture replaces the read, the runtime reads the front window with
+  `runtime.host.recognition.read_text`. The default `ui` level runs `fast`, then runs `accurate`
+  only when `fast` finds no usable label. The call asks for `es-ES` and `en-US`, a minimum
+  confidence of 0.4 and at most 8 words per line. The Vision request disables language correction
+  so names and labels are not rewritten. Read text becomes `seen` snapshot elements, up to 120;
+  text already named by the tree and repeated reads at the same place are left out.
+- **Point clicks and drags (`runtime/pointwords.py`).** Before judging a point action, the runtime
+  crops at most 240 by 84 points around the point and reads it with `accurate` directly, with no
+  `fast` pass. It keeps every text whose box is within 14 points of the point. If there are no
+  words, it falls back to the accessibility name at that point. `runtime/surfacewords.py` also
+  reads a page's drawing surface with `accurate` directly.
+- **Previously authorized images (`runtime/host/recognition.py: recognize_lines`).** This path
+  reads whole lines with `accurate` only, `max_words_per_line=1`, and no fallback pass.
+
+The words read from pixels are untrusted screen content. `seen` elements are omitted from the
+form a cloud planner receives (`runtime/axtree.py: serialize(private=True)`). A point click or
+drag is judged by `runtime/pointrules.py` using the local read above, or the accessibility name
+when there are no words. Unreadable or unnamed points are refused or ask first (a page's own
+drawing surface keeps its own rule), a drag is judged at its destination, and a point is read
+again after a yes. `runtime/safety.py` still decides confirmation, never a model; the picture
+rules for looking at the screen are unchanged.
+
+### `benchmark.macos_vision`
+
+This is the window-level timing check. It draws a deterministic 1512 by 982 point Retina window
+(3024 by 1964 pixels at 2x) in memory with eight English and Spanish control labels in SF Pro.
+After one warm-up it runs `--runs` measured repetitions (default 10) in two paths:
+
+- **Sequential:** prepare the production picture with `runtime.look._picture` (crop, resize,
+  rulers and faint grid, JPEG quality 70), then run OCR.
+- **Parallel:** use `runtime.pipeline.overlap` to prepare the picture on a worker while OCR runs
+  on the calling thread, matching a picture request.
+
+OCR uses Vision at `es-ES` and `en-US`, minimum confidence 0.4, at most 8 words per line, with
+language correction off. The default level is `accurate`, font size 17 points and light
+contrast. `--level` selects `fast` or `accurate`; `--font-size` accepts 11 to 40 points; `--dark`
+selects dark contrast; `--runs` must be at least 1; `--json` prints the full JSON summary instead
+of short text lines.
+
+```
+.venv/bin/python -m benchmark.macos_vision
+.venv/bin/python -m benchmark.macos_vision --runs 20 --level fast --font-size 13 --dark --json
+```
+
+The summary reports matched and missing expected labels, `label_accuracy` on exact labels
+(outer spaces stripped, no case or accent folding), whether sequential and parallel OCR found
+the same labels, p50 and p95 for both totals, OCR alone and picture preparation, and whether
+both paths produced the same picture digest. OCR reads the source synthetic image, not the
+compressed picture, and timings exclude capture, permissions, privacy checks, planning and
+actions.
+
+### `benchmark.label_matrix`
+
+This check tests label recall across a harder synthetic matrix: 1460 by 1040 points at 2x
+(2920 by 2080 pixels), 48 unique labels in 12 rows of four. The rows cover font sizes 12 to 17
+points twice, once at normal light contrast and once at mild contrast. Labels cover English and
+Spanish, accents, mixed case, short words, multi-word phrases and brand names. It runs one
+warm-up then `--runs` measured reads per OCR mode (default 5) on the same in-memory image, using
+`accurate` and `fast`, `es-ES` and `en-US`, minimum confidence 0.4 and at most 8 words per line.
+It rejects fewer than one run. The command prints one JSON object; `--json` is accepted and the
+output format does not change.
+
+```
+.venv/bin/python -m benchmark.label_matrix
+.venv/bin/python -m benchmark.label_matrix --runs 10
+```
+
+Each mode reports `exact_recall`, `folded_recall`, `unexpected_tokens`, `median_ms` and `p95_ms`:
+
+| Field | Meaning |
+|---|---|
+| `exact_recall` | Fraction of expected labels found as an exact full entry after collapsing whitespace. Case, accents, punctuation and spelling must match. |
+| `folded_recall` | Fraction of expected labels matched after `runtime.lang.fold`, which case-folds and removes combining accents. `Si` matches `Sí`; `Gardar` does not match `Guardar`. |
+| `unexpected_tokens` | Count of distinct folded word tokens read anywhere in the image that are absent from every expected label token. Repeats count once, so inserted words or new misreadings raise the count. |
+
+Recall compares whole entries, not substrings. `read_text` also emits the individual words of a
+short multi-word line; those words do not by themselves satisfy the multi-word entry, though they
+do count as recognized tokens. Exact recall can fall while folded recall stays high when Vision
+drops accents or changes case. Unexpected tokens help catch over-reading that recall alone would
+hide; they are not a per-label false-positive rate.
+
+### `benchmark.point_ocr`
+
+`benchmark.point_ocr` is a smoke check for the point-word path. It draws `Enviar` at 15 points
+in memory at 2x scale, centered at point (200, 100) in a 400 by 200 point window, then calls
+`runtime.pointwords.words_at` with the `accurate` level and the production point region. It
+prints `'Enviar': '<read>'`, exits 0 when the word is read exactly and 1 otherwise. It has no
+options, captures no screen and measures no latency.
 
 ```
 .venv/bin/python -m benchmark.point_ocr
 ```
 
-It exits 0 when the word is read exactly and 1 otherwise.
+### Limits for an actual app
+
+All three checks use clean, generated images with SF Pro, fixed layouts, known font sizes and
+known labels. They do not test real app windows, Screen Recording permission, occlusion, window
+scaling, transparency, animations, cursor overlap, custom fonts, icons without text, wrapping,
+privacy filtering, JPEG artifacts in OCR, or the cost of capture. `macos_vision` covers one font
+size and contrast per run and reads eight labels; `label_matrix` covers light contrast only;
+`point_ocr` covers one word in one position. Vision also loads on first use, so a single run can
+be slower than later ones. These tools are useful for detecting local OCR regressions and
+comparing recognition settings under identical conditions, not for certifying an app or claiming
+performance on unseen screens.
 
 ## The generated set
 

@@ -1,11 +1,12 @@
 # Porting Freefall to Windows and Linux
 
 Freefall drives a Mac. Windows and Linux are not implemented and are not supported yet: the
-engine (the rules, the command life cycle, the session loop, the selector, the planner) has no
-business knowing the operating system, and `runtime/host/` is the boundary where the operating
-system is named. This document describes that boundary, the macOS code that still has to move
-behind it, and concrete steps for a Windows host. See [ARCHITECTURE.md](ARCHITECTURE.md),
-[SECURITY.md](SECURITY.md) and [LATER.md](LATER.md) for the rest of the design.
+engine (the rules, the pack parser, the listening loop, the command life cycle, the session
+loop, the selector, the planner) has no business knowing the operating system, and
+`runtime/host/` is the boundary where the operating system is named. This document describes
+that boundary, the macOS code that still has to move behind it, and concrete steps for a
+Windows host. See [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md) and
+[LATER.md](LATER.md) for the rest of the design.
 
 ## What is in place now
 
@@ -27,8 +28,11 @@ behind it, and concrete steps for a Windows host. See [ARCHITECTURE.md](ARCHITEC
 - `runtime/host/recognition.py` is the macOS window capture and OCR adapter. It holds
   `available`, `window_of`, `focused_frame`, `window_numbered`, `the_focused`, `grab`, `read_text`,
   `to_pil` and `recognize_lines`. `runtime/vision.py` re-exports the capture and OCR functions so
-  existing callers keep the same public API; `vision.py` keeps the higher-level augmentation,
-  pointer-model and element-placement logic.
+  existing callers keep the same public API; `runtime/vision.py` keeps the higher-level
+  augmentation, pointer-model and element-placement logic.
+- `runtime/pack.py` builds the language pack word tables and matching indexes from the loaded
+  YAML data, and `runtime/listening.py` holds the activation, endpointer and speech-stream loop.
+  Both stay free of platform imports and delegate platform work elsewhere.
 - `runtime/coordinates.py` is the pure parser for pointer-model answers: `parse_point` and
   `DEFAULT_GRID`. It handles JSON objects and lists, ignores reasoning blocks, takes the centre of
   a four-number box and rejects malformed or out-of-grid answers without importing a model, image
@@ -38,8 +42,9 @@ behind it, and concrete steps for a Windows host. See [ARCHITECTURE.md](ARCHITEC
   `Vision`, `mlx` or `torch`. It also checks that `MacHost` covers every protocol and that the
   server starts without torch or transformers. `tests/test_host_contract.py` checks the typed
   `Host` properties, adapter signatures and the refusal of `win32` and `linux` by `_make`.
-  `tests/test_crop.py` tests clipping and point-to-pixel scaling with a fake graphics backend, and
-  `tests/test_vision.py` covers the pure coordinates parser and vision behavior.
+  `tests/test_crop.py` tests clipping and point-to-pixel scaling with a fake graphics backend,
+  `tests/test_vision.py` covers the pure coordinates parser and vision behavior, and
+  `tests/test_quality.py` covers the portable quality summary with fakes.
 
 A new host is a new module (`runtime/host/windows.py`, `runtime/host/linux.py`) with one adapter
 per protocol and one property per protocol on the host object. Nothing in `runtime/` outside
@@ -58,9 +63,12 @@ that still has to move behind the interface before that is true.
   unavailable guard or unknown permission state must not be treated as safe. The confirmation gate
   stays in `runtime/safety.py`; a host reports state, it never authorizes an action. See
   [SECURITY.md](SECURITY.md).
+- **Existing protocols only.** A platform implements the capability protocols in
+  `runtime/host/base.py` directly, with one property per protocol on a host. Do not add a second
+  generic platform abstraction or a speculative capability before a real host needs it.
 - **No framework at import time.** Platform libraries and model backends load on demand. Keep
   the fresh-interpreter checks in `tests/test_host.py` passing, and expand the checked module
-  list as modules move behind the host.
+  list as modules move behind the host, including `runtime.pack` and `runtime.listening`.
 - **Data stays language- and platform-neutral.** New words, phrases, app identifiers, role
   mappings and shortcut names belong in `data/` keyed by language and platform, not in logic.
   Follow [CODE.md](CODE.md).
@@ -77,7 +85,7 @@ Linux, and what is hard about it.
 | `Apps` | Foundation `NSFileManager`/`NSBundle` for the display name and bundle id; `.app` bundles in `/Applications`; `InfoPlist.loctable` for the localized name; `/usr/bin/open -a` to launch; `NSWorkspace.URLForApplicationToOpenURL_` for the default browser | Start Menu `.lnk` shortcuts and `HKLM\SOFTWARE\...\App Paths`; `RegisteredApplications`/`Capabilities` and `HKCU\...\UrlAssociations\http\UserChoice` for the default browser; `ShellExecuteW` to launch | freedesktop `.desktop` files in `/usr/share/applications` and `~/.local/share/applications` (`Name`, `Name[es]`, `Exec`); `xdg-open`/`gio launch` to launch; the default browser from `xdg-settings get default-web-browser` or `mimeapps.list` | The localized display name comes from a different place on each platform; launching has to cope with flatpak/snap wrappers; the default browser is a registry or association lookup, not an API |
 | `Browser` | AppleScript through `osascript` (`set URL of front document to ...`), the script chosen by bundle id; `NSRunningApplication.isFinishedLaunching` to wait | No cross-browser scripting API: focus the address bar (`Ctrl+L`), type the URL, press Enter; read the address from the address bar through UIA | Same: no scripting API; drive the address bar with synthetic input; a few browsers expose D-Bus, but not reliably | macOS is the only platform with a scripting bridge for the browser; elsewhere `navigate` becomes "focus the address bar and type", which the engine can already express as `key ctrl+l` + `type`, and `front_url` needs UIA on the address bar or the window title |
 | `Guards` | Quartz listen-only event taps (`CGEventTapCreate`) for the stop key, the takeover watcher and the hold key; Carbon `IsSecureEventInputEnabled`; `kCGEventSourceUserData` to recognise our own events | `SetWindowsHookEx(WH_KEYBOARD_LL/WH_MOUSE_LL)` for the watchers, `GetAsyncKeyState` for the hold key, `LLKHF_INJECTED`/`LLMHF_INJECTED` to ignore our own; secure input: no direct equivalent (closest: the UAC secure desktop, `UIA_IsPasswordPropertyId` on the focused element and the focused control's password state) | X11 `XRecord`/XInput2 raw events or `evdev` on `/dev/input/event*`; `XGrabKey` for the hold key; secure input: none (Wayland has no global grab for unprivileged clients) | Global hooks need different permissions on each platform; "ignore our own events" exists on Windows but not on X11 XTEST; Wayland blocks global input entirely, so the stop key and the hold key need a portal or a compositor plugin; if the secure-field probe cannot be asked, typing and reading must fail closed instead of assuming a field is safe |
-| `Pixels` | Quartz `CGWindowListCopyWindowInfo`, `CGWindowListCreateImage`, `CGPreflightScreenCaptureAccess`, `CGRequestScreenCaptureAccess`; macOS Vision (`VNRecognizeTextRequest`) for OCR; AppKit `NSBitmapImageRep` to convert; implemented in `runtime/host/recognition.py` | `PrintWindow`/`BitBlt`, or Windows.Graphics.Capture (WinRT), for the window image; OCR through `Windows.Media.Ocr` or Tesseract | X11 `XGetImage`/`XComposite` for the window image, or the Screenshot portal on Wayland; OCR through Tesseract | Capturing one window (not the whole screen) has a different API everywhere; Wayland needs the portal (a user prompt) and cannot capture an arbitrary window; the OCR box coordinate systems differ (Vision returns normalized boxes with the origin bottom-left, which the code flips; the host must return normalized boxes with origin top-left); scale must come from the captured image width and never from an assumed 2x factor |
+| `Pixels` | Quartz `CGWindowListCopyWindowInfo`, `CGWindowListCreateImage`, `CGPreflightScreenCaptureAccess`, `CGRequestScreenCaptureAccess`; macOS Vision (`VNRecognizeTextRequest`) for OCR; AppKit `NSBitmapImageRep` to convert; delegated by `runtime/host/mac.py` to `runtime/host/recognition.py` | `PrintWindow`/`BitBlt`, or Windows.Graphics.Capture (WinRT), for the window image; OCR through `Windows.Media.Ocr` or Tesseract | X11 `XGetImage`/`XComposite` for the window image, or the Screenshot portal on Wayland; OCR through Tesseract | Capturing one window (not the whole screen) has a different API everywhere; Wayland needs the portal (a user prompt) and cannot capture an arbitrary window; the OCR box coordinate systems differ (Vision returns normalized boxes with the origin bottom-left, which the code flips; the host must return normalized boxes with origin top-left); scale must come from the captured image width and never from an assumed 2x factor |
 | `Clipboard` | AppKit `NSPasteboard` | `OpenClipboard`/`GetClipboardData(CF_UNICODETEXT)`/`SetClipboardData` | X11 `CLIPBOARD` selection (owned by a process) or `wl-clipboard` on Wayland | X11's clipboard is owned by a process and lost when it exits; Wayland has no clipboard API for a background process |
 | `Permissions` | `AXIsProcessTrusted(WithOptions)`, `CGPreflightScreenCaptureAccess`/`CGRequestScreenCaptureAccess`, `IOHIDCheckAccess`/`IOHIDRequestAccess`, `AVCaptureDevice.authorizationStatusForMediaType_`; `x-apple.systempreferences:` pane URLs | No per-app permission model for UIA or input; the microphone is governed by privacy settings (`ms-settings:privacy-microphone`), and elevation/UIPI restricts access to elevated windows | No per-app permission model for AT-SPI or input; the microphone and screen capture may go through PipeWire or a portal prompt; the settings app differs per desktop | The whole concept is macOS-specific. On Windows and Linux report True, False or None honestly (never claim a capability that cannot be checked), and have `settings_url` point to the relevant settings or portal UI |
 | `Secrets` | `/usr/bin/security` (the login keychain) | Credential Manager (`CredRead`/`CredWrite`) or DPAPI | Secret Service over D-Bus (`libsecret`, `org.freedesktop.secrets`), or a file with mode 0600 | The environment-variable fallback is the same everywhere; headless Linux may have no Secret Service |
@@ -90,23 +98,23 @@ Y down, and negative coordinates are valid when a monitor sits left of or above 
 display. The platform-native pixel space is a host detail.
 
 - **Captures are in pixels, frames are in points.** On Retina, HiDPI and scaled desktops the
-  captured image can be wider than the window frame in points. `host/crop.py` computes
+  captured image can be wider than the window frame in points. `runtime/host/crop.py` computes
   `scale = image_width / window_frame[2]` from the actual image and the window frame, clips the
   requested frame to the window (including negative window offsets) and only then maps it to an
   integer pixel region. Do not assume a fixed 1x or 2x factor, and do not round-trip a frame
   through pixels and back into points.
-- **Validate frames at the edge.** `host/crop.py` rejects non-finite, non-positive or malformed
-  frames and invalid image widths, returning `None` without calling the graphics backend.
+- **Validate frames at the edge.** `runtime/host/crop.py` rejects non-finite, non-positive or
+  malformed frames and invalid image widths, returning `None` without calling the graphics backend.
 - **OCR boxes are normalized.** `Pixels.read_text` returns `(text, [x, y, w, h])` as fractions of
-  the image, origin top-left. `vision.py` and `surfacewords`/`pointwords` convert those fractions
-  using the cropped frame size in points, so the result stays in global points. A new host must
-  normalize its OCR backend's boxes to the same convention (for example, flip a bottom-left origin)
-  before returning.
+  the image, origin top-left. `runtime/vision.py`, `runtime/surfacewords.py` and
+  `runtime/pointwords.py` convert those fractions using the cropped frame size in points, so the
+  result stays in global points. A new host must normalize its OCR backend's boxes to the same
+  convention (for example, flip a bottom-left origin) before returning.
 - **Pointer-model answers use a grid, not pixels.** `runtime/coordinates.py:parse_point` reads
-  the model's answer on its configured grid and rejects anything outside it. `vision.point_at`
-  resizes the picture to the window size in points before asking and maps the answer back through
-  the window frame in points. Keep the ruler and grid labels in the same point space the answer is
-  interpreted in.
+  the model's answer on its configured grid and rejects anything outside it.
+  `runtime/vision.py:point_at` resizes the picture to the window size in points before asking and
+  maps the answer back through the window frame in points. Keep the ruler and grid labels in the
+  same point space the answer is interpreted in.
 - **Windows specifics.** Make the process per-monitor DPI aware (manifest and/or
   `SetProcessDpiAwarenessContext`), query the actual scale for the monitor that owns each window,
   and convert between UIA/input physical screen coordinates and the canonical logical points in
@@ -161,10 +169,14 @@ engine, and they should stay as they are:
 | Module | Why it is neutral |
 |---|---|
 | `runtime/actions.py` | Parses action lines; pure text |
-| `runtime/lang.py` | Language packs; pure data |
+| `runtime/lang.py` | Loads language packs from `data/lang/<code>.yaml`; no platform call |
+| `runtime/pack.py` | Builds pack word tables and matching indexes from `runtime/lang.py`; no platform call |
 | `runtime/planner.py` | The cloud planner; network only |
 | `runtime/memory.py` | Taught preferences; JSON (the default path is macOS, see below) |
-| `runtime/session.py` | The session loop; delegates to the executor and recognition adapter |
+| `runtime/listening.py` | Activation, endpointer and speech-stream loop; delegates to audio and `LiveCommand` |
+| `runtime/live.py` | Command life cycle and action scheduling; OS actions go through `runtime/host/` |
+| `runtime/fast.py` | Rules and router; reads `runtime/pack.py`, default browser through `runtime/host/` |
+| `runtime/session.py` | Session loop; delegates to the executor and `runtime/host/recognition.py` |
 | `runtime/service.py` | Wiring; delegates |
 | `runtime/audio.py` | `sounddevice`/`soundfile` are cross-platform and loaded lazily |
 | `runtime/host/base.py`, `runtime/host/schema.py`, `runtime/host/__init__.py` | The capability protocols, the typed `Host` aggregate and platform dispatch |
@@ -190,23 +202,21 @@ engine, and they should stay as they are:
 | `runtime/stop.py` | Quartz listen-only event tap through `runtime/host/taps.py` |
 | `runtime/activation.py` | Quartz event tap; the keycodes come from `data/activation.yaml` |
 | `runtime/secure.py` | Carbon `IsSecureEventInputEnabled`, `defaults` for period substitution |
-| `runtime/vision.py` | After the recognition move: pointer-model pointing, `ApplicationServices`/AX in `nameless_control_at`, AX role mapping, torch/MPS pointer backend; re-exports capture and OCR from the host adapter |
-| `runtime/host/recognition.py` | Quartz window capture and image conversion, Vision OCR, AppKit bitmap conversion |
+| `runtime/vision.py` | Pointer-model pointing, `ApplicationServices`/AX in `nameless_control_at`, AX role mapping, torch/MPS pointer backend; re-exports capture and OCR from `runtime/host/recognition.py` |
+| `runtime/host/recognition.py` | Quartz window capture and image conversion, Vision OCR, AppKit bitmap conversion, and the OCR fallback helper |
 | `runtime/host/crop.py` | Default `_QuartzGraphics` and `blank_image` use Quartz; the geometry functions are neutral |
 | `runtime/permissions.py` | ApplicationServices, Quartz, IOKit, AVFoundation, the settings-pane URLs |
 | `runtime/secrets.py` | `/usr/bin/security` (the keychain) |
-| `runtime/fast.py` | Only `default_browser()` (AppKit/NSWorkspace); everything else is data |
 | `runtime/safety.py` | Only `DialogConfirmer` (`osascript`); the rules themselves are data |
 | `runtime/ready.py` | Only `Observer` (ApplicationServices/CoreFoundation); the wait loops are pure |
-| `runtime/live.py` | A `/usr/bin/open -a` retry in `_ensure_front`; no other direct macOS call |
 | `runtime/clipboard.py` | AppKit `NSPasteboard`, imported lazily |
 | `runtime/pixels.py` | Quartz image helpers, capture and Core Graphics crop/byte conversion |
 | `runtime/mac_windows.py` | AppKit and ApplicationServices window geometry |
 | `runtime/target.py` | Quartz window list, `AXRaise` and screen coordinates |
 | `runtime/layout.py` | Carbon keyboard layout and ANSI keycodes; non-darwin uses a fallback keymap |
-| `runtime/surfacewords.py`, `runtime/pointwords.py` | Default window capture and OCR through `vision`, AX hit-testing and role attributes; crop geometry itself comes from `host/crop.py` |
+| `runtime/surfacewords.py`, `runtime/pointwords.py` | Default window capture and OCR through `runtime/vision.py`, AX hit-testing and role attributes; crop geometry itself comes from `runtime/host/crop.py` |
 | `runtime/backgroundedit.py`, `runtime/finderguard.py` | Direct `AXUIElementCopyActionNames`, `AXUIElementCopyAttributeValue`, `AXUIElementPerformAction` and `AXUIElementCopyElementAtPosition` calls with AX role rules |
-| `runtime/host/mac.py`, `runtime/host/carbon.py`, `runtime/host/events.py`, `runtime/host/recognition.py`, `runtime/host/taps.py` | The macOS host and its helper bridges |
+| `runtime/host/mac.py`, `runtime/host/carbon.py`, `runtime/host/events.py`, `runtime/host/recognition.py`, `runtime/host/taps.py` | The macOS `Host` implementation and its helper bridges |
 | `transcription/langid.py` | Foundation `NSLocale` for the system language |
 | `transcription/moonshine.py`, `transcription/parakeet.py`, `transcription/whisper.py`, `transcription/cohere.py`, `transcription/packed.py`, `transcription/bias.py` | torch and MLX (Apple-only) |
 | `action/mlx_selector.py`, `action/mlx_encoder.py`, `action/torch_encoder.py` | MLX (Apple-only) and the torch fallback encoder |
@@ -251,20 +261,23 @@ say Windows is unsupported.
 1. **Tighten the contract and its security invariants.** Make secure-field state able to express
    "unknown" and fail closed in `Guards` and the executor, keep `Host` typed, and add fake-host
    tests for permission status, coordinate conversion, secure-field refusal and guard failure.
-   Expand `ENGINE_MODULES` in `tests/test_host.py` as modules become framework-free.
+   Expand `ENGINE_MODULES` in `tests/test_host.py` as modules become framework-free, including
+   `runtime.pack` and `runtime.listening`, and keep the portable quality summary cases
+   (`tests/test_quality.py`) in the Windows logic subset.
 2. **Finish the macOS cutover behind the host.** Move `axtree`, `executor`, `keys`, `scroll`,
    `apps`, `context`, `takeover`, `stop`, `activation`, `secure`, `vision`'s pointer path,
-   `permissions`, `secrets`, `fast.default_browser`, `DialogConfirmer`, `Observer`, `langid`,
-   `backgroundedit`, `finderguard`, `target`, `live`'s reopen retry and the remaining capture and
-   image helpers onto host calls. Replace direct `Quartz`, `AXUIElement`, `osascript`,
+   `permissions`, `secrets`, `service`'s reader wiring, `DialogConfirmer`, `Observer`, `langid`,
+   `backgroundedit`, `finderguard`, `target` and the remaining capture and image helpers onto
+   host calls. `runtime/fast.py:default_browser` and `runtime/live.py:_ensure_front` already go
+   through `apps`; replace the remaining direct `Quartz`, `AXUIElement`, `osascript`,
    `/usr/bin/open` and `defaults` calls in engine paths. Add the platform blocks from the data
-   table and test that
-   `MacHost` is the only place `darwin` code is selected.
+   table and test that `MacHost` is the only place `darwin` code is selected.
 3. **Build the Windows `ScreenReader` first, in isolation.** Implement `runtime/host/windows.py`
    with UI Automation for front-window discovery, tree traversal, attributes, hit-testing,
-   patterns/actions, web document detection and trust state. Normalize roles, labels and frames
-   into the existing `Snapshot` shape and keep all COM/UIA imports lazy. Test it through a fake
-   UIA boundary; do not automate the real desktop in the test suite.
+   patterns/actions, web document detection and trust state. Implement the existing protocol
+   directly with no new platform abstraction layer. Normalize roles, labels and frames into the
+   existing `Snapshot` shape and keep all COM/UIA imports lazy. Test it through a fake UIA
+   boundary; do not automate the real desktop in the test suite.
 4. **Add Windows `Input` and coordinate conversion.** Implement `SendInput` keyboard, Unicode text,
    pointer, drag and wheel events, layout-aware key mapping and `should_stop` checks. Add
    per-monitor DPI awareness, virtual-screen origin handling and conversion between physical
@@ -282,9 +295,9 @@ say Windows is unsupported.
    fail closed when weights are missing. Keep the server startable without torch or transformers.
 7. **Enable the host only after the readiness gate.** Require passing contract and fake tests for
    every protocol, fail-closed safety and guard tests, coordinate and DPI tests, fresh-interpreter
-   import checks and a maintainer smoke test on a real Windows machine. Only then update `_make`,
-   packaging and user documentation. Linux follows the same gate with AT-SPI2, X11/Wayland input
-   and portal capture caveats.
+   import checks, portable quality cases and a maintainer smoke test on a real Windows machine.
+   Only then update `_make`, packaging and user documentation. Linux follows the same gate with
+   AT-SPI2, X11/Wayland input and portal capture caveats.
 
 ## Order to port capabilities
 
@@ -296,13 +309,14 @@ say Windows is unsupported.
 3. **`Guards` and secure state.** The stop key, takeover watcher, hold key and fail-closed secure
    input. The agent must not run without a way to stop it.
 4. **`Pixels`.** Reading the window when the accessibility tree says almost nothing, using
-   `host/crop.py` scaling and `host/recognition.py` as the macOS reference backend.
+   `runtime/host/crop.py` scaling and `runtime/host/recognition.py` as the macOS reference backend.
 5. **`Permissions` and `Secrets`.** The app shell: report what is missing, keep the API key.
 6. **`Clipboard` and `Audio`.** `Audio` is already cross-platform; `Clipboard` has no host caller
    yet.
 7. **Then the engine.** Replace the direct macOS calls listed above with host calls, add the
-   platform blocks to the data files, and keep `tests/test_host.py`, `tests/test_host_contract.py`
-   and the crop/coordinates tests green.
+   platform blocks to the data files, and keep `tests/test_host.py`,
+   `tests/test_host_contract.py`, `tests/test_crop.py`, `tests/test_vision.py` and the quality
+   summary tests green.
 
 ## Profile before Rust
 

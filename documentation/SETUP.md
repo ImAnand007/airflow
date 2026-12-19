@@ -1,7 +1,7 @@
 # Set up Freefall on another Mac
 
 Freefall is a voice agent for macOS. It listens in English or Spanish and works the Mac through
-macOS Accessibility. Everything runs on this machine; cloud planning is optional and off until you
+macOS Accessibility. The agent runs on this machine; cloud planning is optional and off until you
 choose it.
 
 ## Prerequisites
@@ -156,9 +156,10 @@ Current runtime flags:
 ```
 
 This starts the Python menu bar client from the checkout. The menu starts and stops listening,
-selects language, activation mode, hold key and brain, shows the last transcript and error, offers
-a permission grant action for missing permissions, and opens the memory file. Start is disabled
-while Accessibility is missing.
+selects language, activation mode, hold key and brain, and saves the selected language with the
+other preferences so it is restored on the next start. It shows the last transcript and error,
+offers a permission grant action for missing permissions, and opens the memory file. Start is
+disabled while Accessibility is missing.
 
 ### Installed launcher app
 
@@ -223,23 +224,26 @@ Consent is resolved in this order (`runtime/cloud.py`):
 1. `FREEFALL_CLOUD` when set to a recognized value: `1`, `true`, `yes`, `on` or `auto` enables;
    `0`, `false`, `no` or `off` disables.
 2. The saved menu choice in the settings file: **Automatic** (`"cloud": true`) or **Only on this
-   Mac** (`"cloud": false`).
+   Mac** (`"cloud": false`). An explicit `"cloud": false` keeps planning local even when an account
+   is named or a stored key exists. Changing only `account` keeps that saved `cloud` choice, so an
+   explicit off stays off; `account: none` saves `cloud: false`.
 3. When neither is set: naming an account in the settings file `account` field or in
    `FREEFALL_PLANNER` counts as consent, except `none` and unknown values. Account values are
    `auto`, `key`, `claude`, `chatgpt`, `gemini`, `vercel` and `none` (`openrouter` is an alias for
-   `key`; `codex` is an alias for `chatgpt`). `auto` is not consent by itself: the CLI accepts it
-   only with `OPENROUTER_API_KEY` stored in Freefall's keychain entry, and the Mac app sets
-   `FREEFALL_REQUIRE_ACCOUNT_CHOICE=1`, so it requires an explicit account choice. Naming an
-   account does not install its program or store its key; the chosen planner still fails closed if
-   it is unavailable.
+   `key`; `codex` is an alias for `chatgpt`). `auto` is not consent by itself: in the terminal it
+   counts only with `OPENROUTER_API_KEY` stored in Freefall's keychain entry (a shell key alone is
+   not consent), and the Mac app sets `FREEFALL_REQUIRE_ACCOUNT_CHOICE=1`, so it requires an
+   explicit account choice. Naming an account does not install its program or store its key; the
+   chosen planner still fails closed if it is unavailable.
 
 To enable cloud planning explicitly:
 
-- **Mac app:** open **Settings > Intelligence**, choose a provider and complete its authorization
-  (paste and verify a key, or sign in with the installed `claude` or `codex` program). Choosing and
-  authorizing a provider saves the account and enables **Automatic**. To stop remote requests, turn
-  on **Only on this Mac**, which keeps saved connections while blocking remote planning. A stored
-  key by itself does not enable the Mac app.
+- **Mac app:** open **Settings > Intelligence**, choose a provider (OpenRouter, Gemini, Vercel AI
+  Gateway, Claude or ChatGPT) and complete its authorization (paste and verify a key, or sign in
+  with the installed `claude` or `codex` program). Choosing and authorizing a provider saves the
+  account and enables **Automatic**. To stop remote requests, turn on **Only on this Mac**, which
+  keeps saved connections while blocking remote planning. A stored key by itself does not enable
+  the Mac app.
 - **Terminal:** store an API key in the login keychain under Freefall's service `freefall`, never in
   a project file:
 
@@ -251,21 +255,29 @@ To enable cloud planning explicitly:
   run with `FREEFALL_CLOUD=1` and, when needed, select the account with `FREEFALL_PLANNER` (for
   example `key` for OpenRouter, `gemini` or `vercel` for their keys, `claude` or `chatgpt` for the
   signed-in programs). Storing `OPENROUTER_API_KEY` also counts as CLI consent only when
-  `FREEFALL_CLOUD` does not decide and the settings file has no saved cloud choice; storing a Gemini
-  or Vercel key is not consent by itself. A key present only in the shell environment is not consent
-  for automatic cloud use. `FREEFALL_CLOUD=0` forces local planning for one run even after consent
-  is saved.
+  `FREEFALL_CLOUD` does not decide and the settings file has no saved cloud choice; an explicit
+  `"cloud": false` keeps that stored key from enabling cloud use, and storing a Gemini or Vercel key
+  is not consent by itself. A key present only in the shell environment is not consent for
+  automatic cloud use. `FREEFALL_CLOUD=0` forces local planning for one run even after consent is
+  saved.
 
 Subscription accounts run the installed, already signed-in `claude` or `codex` program unmodified;
 Freefall never reads or copies their credential files and leaves sign-in to those programs.
+Subscription planners receive text only, never a screen picture.
 
 When cloud planning is enabled, non-private requests can include the transcript, app and window
-metadata, control labels, visible text, non-secure field values and prior action lines. Private
-apps and sites (banks, government and tax sites, mail, messaging, password managers, terminals)
-stay local. A screen picture can leave only when looking is on (`FREEFALL_LOOK=1` or
-`look.enabled`, off as shipped) and `cloud_sees` is `content`. Execution and confirmation stay
-local; `runtime/safety.py` decides risky effects. See [PRIVACY.md](PRIVACY.md) for the exact egress
-rules and [INTELLIGENCE.md](INTELLIGENCE.md) for accounts and budgets.
+metadata, control labels, visible text, non-secure field values and prior action lines. For long
+tasks only, action history above 80 lines is bounded to an 80-line window (the first 6 and last 74
+lines, with a marker for omitted actions); other requests send their full history. Private apps and
+sites (banks, government and tax sites, mail, messaging, password managers, terminals) keep their
+content local; the planner receives at most the app name and a notice that the place is private.
+Looking is
+off by default: a screen picture can leave only when cloud planning is enabled by consent, looking
+is on (`FREEFALL_LOOK=1` or `look.enabled`), `cloud_sees` is `content`, and the selected planner is
+a vision-capable API or gateway planner (`key`, `gemini` or `vercel`). Subscription CLI planners
+(`claude` and `chatgpt`) are text-only, and a local planner never receives a picture. Execution
+and confirmation stay local; `runtime/safety.py` decides risky effects. See [PRIVACY.md](PRIVACY.md)
+for the exact egress rules and [INTELLIGENCE.md](INTELLIGENCE.md) for accounts and budgets.
 
 ## Disk image development preview
 

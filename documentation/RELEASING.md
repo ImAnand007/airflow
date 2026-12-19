@@ -10,36 +10,52 @@ blocks the workflow until they are published and listed in `data/models.release.
 Packaging runs on an Apple silicon Mac with [uv](https://docs.astral.sh/uv/) and the Xcode command
 line tools, and never opens an app or a window. `X` below is the release string carried by
 `pyproject.toml` (0.2.0 today); `--release` overrides it. The local commands below use `python`;
-the workflow runs each packaging step through `uv run --no-project` with pinned package versions
-(see [Pinned release tooling](#pinned-release-tooling)).
+the workflow prepares isolated tool environments from `uv.lock` with
+`tools/packaging/locked_tools.py` and runs each packaging step from its own interpreter (see
+[Pinned release tooling](#pinned-release-tooling)).
 
 The workflow runs on a pushed tag `v<version>` or on a manual `workflow_dispatch` with a version
 input. Before creating a draft, it runs these jobs:
 
-- `version` validates the event and version. A pushed tag must be a `v<version>` tag. A manual
-  release must run on `main` or on the matching `v<version>` tag; the input must be a single-line
-  version whose base (major, minor, patch) matches `pyproject.toml`. Either form accepts safe
-  pre-release and build suffixes. A manual run does not push a tag. A second step, the release
-  guard, requires the tag `v<version>` to exist and point at the exact workflow commit
-  (`GITHUB_SHA`), and refuses a version whose GitHub release already exists, draft or published,
-  including for a manual run on `main`. A pushed tag at the exact commit is accepted. Annotated
-  tags are resolved to their commit; missing, malformed or unavailable GitHub metadata fails
-  closed.
+- `version` validates the event and version with `python3 tools/packaging/version.py`. A pushed
+  tag must be a `v<version>` tag. A manual release must run on `main` or on the matching
+  `v<version>` tag; the input must be a single-line version whose base (major, minor, patch)
+  matches `pyproject.toml`. Either form accepts safe pre-release and build suffixes. A manual run
+  does not push a tag. A second step runs `python3 tools/packaging/version.py --guard` with
+  `GH_TOKEN`, `GITHUB_REPOSITORY` and the exact event identity. The guard requires the tag
+  `v<version>` to exist and point at the exact workflow commit (`GITHUB_SHA`), and refuses a
+  version whose GitHub release already exists, draft or published, including for a manual run on
+  `main`. A pushed tag at the exact commit is accepted. Annotated tags are resolved through their
+  tag objects (up to four levels) to their commit; missing, malformed or unavailable GitHub
+  metadata fails closed.
 - `python`, `swift` and `quality` call the reusable workflows `python.yml`, `swift.yml` and
   `quality.yml`, the same checks CI runs: the full Python suite on Linux (Python 3.12 and 3.13) and
   macOS (Python 3.12), the portable Python logic subset on Windows (Python 3.12), the Swift tests
   (`swift test --parallel`) and release build, and ruff, actionlint, link checks, Python
-  compilation and shell syntax; the whitespace check runs on pull requests. They get read-only
-  permissions and no secrets.
-- `preflight` depends on `version` and the three checks. It refuses the whole workflow when one of
-  the five signing secrets below is missing, or when a required model pack is missing or not
-  published. It receives only presence flags for the secrets, not their values.
-- `engine` builds the runtime and core archives with a signing identity.
-- `app` builds, signs and notarizes the disk image, and checks the signature and staple.
-- `verify` reads the exact files the draft would publish and refuses to let it be created unless
-  the disk image is signed by the expected Developer ID identity and Apple team, notarized,
-  accepted by Gatekeeper and unaltered, every Mach-O binary in the runtime archive is signed by the
-  same identity and team, and the manifest and checksums match the archives byte for byte.
+  compilation and shell syntax; the whitespace check runs on pull requests. The reusable workflows
+  declare `permissions: contents: read` and receive no secrets.
+- `preflight` depends on `version` and the three checks. It prepares its tools from `uv.lock` with
+  `locked_tools.py` and refuses the whole workflow when one of the five signing secrets below is
+  missing, or when a required model pack is missing or not published. It receives only presence
+  flags for the secrets, not their values, plus a read-only `GH_TOKEN` for the publication check.
+- `engine` prepares its runtime tools from `uv.lock`, restores or builds and caches the unsigned
+  runtime, signs and archives it, unpacks the signed archive to check the core against it, and
+  uploads the runtime and core archives. It receives only the certificate and its password. A
+  final `if: always()` step deletes the temporary keychain and any decoded secret files.
+- `app` prepares its disk image tools from `uv.lock`, restores the Swift build cache, builds,
+  signs and notarizes the disk image, checks the signature and staple with
+  `xcrun stapler validate`, and uploads the disk image. It receives all five secrets and records
+  the signing identity for `verify`. A final `if: always()` step deletes the temporary keychain
+  and any decoded secret files.
+- `verify` prepares its manifest tools from `uv.lock`, downloads the engine and app artifacts,
+  writes `manifest.json` and `SHA256SUMS` (`shasum -a 256` over the disk image, runtime archive,
+  core archive and manifest), and runs `verification.py --require-signed` with the identity
+  recorded by `app`. It refuses to let the draft be created unless the disk image is signed by
+  the expected Developer ID identity and Apple team, notarized, accepted by Gatekeeper and
+  unaltered, every Mach-O binary in the runtime archive is signed by the same identity and team
+  and the app and main runtime interpreter carry their required hardened runtime and
+  entitlements, and the manifest and checksums match the archives byte for byte. Remote model
+  URLs are validated for HTTPS syntax and not fetched. It uploads the checked release folder.
 - `draft` is the only job with write permission. Immediately before creating the release it runs
   the release guard again with the same event identity, so a tag or release that changed during
   the build is refused. It creates the GitHub release `v<version>` as a draft with
@@ -48,6 +64,15 @@ input. Before creating a draft, it runs these jobs:
   points at the exact workflow commit and attaches the disk image, runtime, core, manifest and
   checksums. An existing release is never overwritten. The owner publishes the draft after
   review; the workflow never publishes it or marks it latest.
+
+Permissions are read-only by default: the workflow sets `permissions: contents: read`, and the
+`version`, `preflight`, `engine`, `app` and `verify` jobs and the reusable `python`, `swift` and
+`quality` workflows have read-only contents access. `draft` is the only job with
+`contents: write`. Checkout steps use `persist-credentials: false`. The signing secrets reach only
+`engine` (the certificate and its password) and `app` (all five); `preflight` receives only
+presence flags, `verify` receives only the identity string recorded by `app`, and `draft` receives
+no signing secrets. `version` and `preflight` use a read-only `GH_TOKEN`; `draft` uses its
+`contents: write` token to create the draft.
 
 To try a build without secrets, use `build_dmg.py --dry-run`, `make dmg-plan` or run the commands
 below in a scratch folder; never the release workflow.
@@ -60,19 +85,25 @@ what changes with every release: the project's packages, the data they read and 
 
 They are separate so that a one-line fix rebuilds and re-downloads the small core instead of the
 whole interpreter. The runtime is cached by its build key, twelve lowercase hex characters over
-`uv.lock`, the exact Python patch version, the canonicalized excluded package names, the runtime
-packaging scripts and `runtime.entitlements`, the product import list, the export and install flags,
+`uv.lock`, the exact Python patch version and the SHA-256 of the standalone interpreter executable,
+the uv version, the canonicalized excluded package names, the runtime packaging scripts and
+`runtime.entitlements`, the product import list, the export, prune and install flags,
 `MACOSX_DEPLOYMENT_TARGET=14.0` and the `macos-arm64` architecture. The signing identity is not part
 of the key, so an unsigned prepared tree can be signed later. The same inputs always give the same
 key and the same archive name. The core is named after the release, because a release always
 changes it.
 
 In the workflow's `engine` job, `--key` names the cache entry `runtime-<key>-unsigned`, which holds
-`dist/runtime`. The restore step uses `actions/cache` (saving the path after the job on a miss);
-when there is no cache hit, the build step runs `build_runtime.py --out dist --prepare` to create
-the unsigned folder. A separate step then runs `build_runtime.py --out dist --package`, which signs
-the prepared folder and writes the archive on every run. The job unpacks that signed archive into
-`dist/runtime` and passes it to `build_core.py --runtime dist/runtime`.
+`dist/runtime`. `actions/cache/restore` restores that path under that key. On a miss,
+`build_runtime.py --out dist --prepare` creates the unsigned folder and `actions/cache/save` saves
+it under the same key; a hit skips both. Every run then runs
+`build_runtime.py --out dist --package`, which signs the prepared folder and writes the archive.
+The job unpacks that signed archive into `dist/runtime` and passes it to
+`build_core.py --runtime dist/runtime`. The `app` job restores `clients/macos/.build` with a key
+built from `swift-release`, the runner OS and architecture, a hash of `Package.swift` and
+`Package.resolved`, and a hash of `Sources/**`, plus a prefix restore key, so an unchanged Swift
+build is reused. `setup-uv` caching is enabled in `engine` and `app` with `uv.lock` as the
+dependency glob.
 
 ## The five commands
 
@@ -165,18 +196,32 @@ core and manifest for a complete local release folder.
 ## Pinned release tooling
 
 The release workflow does not use the project environment for packaging. It pins uv to 0.13.10
-through `astral-sh/setup-uv` (actions are pinned to commit SHAs) and runs each packaging command in
-an isolated environment with exact package versions:
+through `astral-sh/setup-uv` (actions are pinned to commit SHAs) and prepares each tool
+environment with `tools/packaging/locked_tools.py`, which reads `uv.lock`:
 
-- `preflight`: `uv run --no-project --with pyyaml==6.0.5 python tools/packaging/preflight.py`.
-- `engine` (`build_runtime.py --key`, `--prepare`, `--package` and `build_core.py`):
-  `uv run --no-project --with packaging==26.4 --with pyyaml==6.0.5 ...`.
-- `app` (`build_dmg.py`):
-  `uv run --no-project --with dmgbuild==2.0.0 --with ds-store==1.3.4 --with mac-alias==2.2.4
-  --with pillow==13.0.0 --with numpy==2.5.5 ...`.
-- `verify`: `build_manifest.py` uses the same `packaging==26.4` and `pyyaml==6.0.5`;
-  `verification.py` runs with `uv run --no-project` and needs only the standard library.
-- Quality checks pin ruff 0.17.8 and actionlint v1.7.12.
+```sh
+uv run --no-project --python 3.12 python tools/packaging/locked_tools.py \
+    --environment <environment> --python 3.12 \
+    --venv "$RUNNER_TEMP/freefall-tools/<environment>"
+```
+
+`locked_tools.py` resolves the requested packages and their dependencies from `uv.lock`, requires
+every package to have a valid `sha256` hash, writes
+`$RUNNER_TEMP/freefall-tools/<environment>.requirements.txt` with every matching `--hash`, creates
+the virtual environment with `uv venv --python 3.12`, and installs with
+`uv pip install --require-hashes --no-deps --only-binary :all:`. It refuses the project's `.venv`
+and any Python version other than 3.12, and fails closed when a package or hash is missing or
+malformed. The four environments are:
+
+- `preflight`: `pyyaml`.
+- `runtime`: `packaging` and `pyyaml`.
+- `dmg`: `dmgbuild`, `ds-store`, `mac-alias`, `pillow` and `numpy`.
+- `manifest`: `packaging` and `pyyaml`.
+
+Each packaging script runs from its environment's interpreter
+(`$RUNNER_TEMP/freefall-tools/<environment>/bin/python`). `verification.py` runs with
+`uv run --no-project --python 3.12 python tools/packaging/verification.py` and needs only the
+standard library. Quality checks pin ruff 0.17.8 and actionlint v1.7.12.
 
 Local `make dmg` uses `uv run --locked --group release`, which takes `dmgbuild` from `uv.lock`.
 
@@ -261,37 +306,54 @@ identity string used by `codesign` (the workflow uses the certificate common nam
 and requires the certificate's Team ID in parentheses to match `TeamIdentifier`.
 `FREEFALL_NOTARY_PROFILE` names a `notarytool` profile, normally `freefall-release`, created in
 the local Keychain with `xcrun notarytool store-credentials freefall-release --key <path>
---key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID"`. A malformed fingerprint or unavailable
-signing key stops the build. With no identity configured, the app uses an ad hoc signature,
-runtime Mach-O files are left unsigned and macOS may request permissions again after each
-rebuild. The disk image is signed when an identity is configured; notarization also requires a
-notary profile.
+--key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID"`. `FREEFALL_KEYCHAIN` is optional locally;
+when set, `build_dmg.py` passes `--keychain` to `notarytool submit` and to `codesign` for the disk
+image. The workflow sets it to its temporary keychain; local builds leave it unset and use the
+login Keychain. A malformed fingerprint or unavailable signing key stops the build. With no
+identity configured, the app uses an ad hoc signature, runtime Mach-O files are left unsigned and
+macOS may request permissions again after each rebuild. The disk image is signed when an identity
+is configured; notarization also requires a notary profile.
 
 The workflow stores no Apple ID password. Signing uses the `Developer ID Application` certificate
 and its private key; notarization uses an App Store Connect API key (Key ID, Issuer ID and `.p8`).
 The certificate common name carries the 10-character Apple Developer Team ID in parentheses, which
 is the team `verify` checks against both the app and every runtime Mach-O binary.
 
+Both signing jobs use the composite action `.github/actions/signing/action.yml` and clean up in a
+final step that runs `if: always()`. The action decodes the certificate to
+`$RUNNER_TEMP/certificate.p12` with `umask 077` and a trap that removes it on exit, creates a
+temporary keychain at `$RUNNER_TEMP/release.keychain-db` with a random password, imports the
+certificate with `security import ... -t cert -f pkcs12 -T /usr/bin/codesign -k "$keychain"`, sets
+its partition list, and sets the user keychain search list to that keychain plus
+`/Library/Keychains/System.keychain` and
+`/System/Library/Keychains/SystemRootCertificates.keychain`. It sets `FREEFALL_SIGN_IDENTITY` to
+the first `Developer ID Application` common name reported by
+`security find-identity -v -p codesigning "$keychain"` and exports `FREEFALL_KEYCHAIN` to later
+steps. The notary key is decoded to `$RUNNER_TEMP/notary.p8` with `umask 077` and a trap that
+removes it on exit, and `xcrun notarytool store-credentials freefall-release --key "$notary_file"
+--key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" --keychain "$keychain"` stores the profile
+in the temporary keychain and sets `FREEFALL_NOTARY_PROFILE=freefall-release`. The final cleanup
+step in both `engine` and `app` runs even when the job fails: it resolves
+`keychain="${FREEFALL_KEYCHAIN:-$RUNNER_TEMP/release.keychain-db}"`, deletes the keychain with
+`security delete-keychain "$keychain" || true` when it exists, and removes the keychain file,
+`$RUNNER_TEMP/certificate.p12` and `$RUNNER_TEMP/notary.p8`.
+
 Five secrets are required; `preflight` blocks the workflow when any is absent.
 
 - **`MACOS_CERTIFICATE_P12_BASE64`**. In Keychain Access, export the `Developer ID Application`
   certificate *with its private key* as a `.p12` with a password, then
   `base64 -i DeveloperID.p12 | pbcopy`. The signing action decodes it to
-  `$RUNNER_TEMP/certificate.p12`, creates and unlocks a temporary keychain
-  (`$RUNNER_TEMP/release.keychain-db`), imports the certificate with `security import ... -t cert
-  -f pkcs12 -T /usr/bin/codesign`, sets its partition list, removes the `.p12` file, and sets
-  `FREEFALL_SIGN_IDENTITY` to the first `Developer ID Application` common name reported by
-  `security find-identity -v -p codesigning "$keychain"`.
+  `$RUNNER_TEMP/certificate.p12` (removed on exit), imports it into the temporary keychain, and
+  sets `FREEFALL_SIGN_IDENTITY` and `FREEFALL_KEYCHAIN` as described above.
 - **`MACOS_CERTIFICATE_PASSWORD`**. The password chosen for that `.p12` export.
 - **`NOTARY_KEY_ID`**. App Store Connect, Users and Access, Integrations, App Store Connect API:
   the ten-character Key ID of an API key with the Developer role.
 - **`NOTARY_ISSUER_ID`**. The Issuer ID shown on the same page.
 - **`NOTARY_KEY_P8_BASE64`**. The `AuthKey_<KEY_ID>.p8` file that page lets you download once,
   `base64 -i AuthKey_XXXXXXXXXX.p8 | pbcopy`. The signing action decodes it to
-  `$RUNNER_TEMP/notary.p8`, creates the profile with `xcrun notarytool store-credentials
-  freefall-release --key <path> --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID"`, removes
-  the file and sets `FREEFALL_NOTARY_PROFILE=freefall-release`. The `engine` job receives only the
-  two certificate secrets; the `app` job receives all five.
+  `$RUNNER_TEMP/notary.p8` (removed on exit), stores the `freefall-release` profile in the
+  temporary keychain, and sets `FREEFALL_NOTARY_PROFILE=freefall-release`. The `engine` job
+  receives only the two certificate secrets; the `app` job receives all five.
 
 ## Where the files go
 
@@ -333,16 +395,22 @@ under `core/`.
 ## How to verify a release
 
 The workflow's `verify` job runs the same checks on the exact files before the draft is created.
-It checks that the release folder holds exactly one `runtime-*-macos-arm64.tar.xz`, one
-`core-<release>.tar.xz` and one `Freefall-<release>.dmg`; that `manifest.json` is version 1, names
-this release, lists the runtime and core archives with matching SHA-256 digests and byte sizes,
-has unique ids and non-overlapping destinations, and that every local file it names matches its
-declared digest and size; that `SHA256SUMS` lists exactly the manifest, disk image, runtime archive
-and core archive with matching SHA-256 digests. With `--require-signed`, it also refuses a disk
-image or app that is unsigned, signed by another Developer ID identity or Apple team, not
-notarized, rejected by Gatekeeper or altered, and extracts the runtime archive to verify that it
-is safe to read and that every Mach-O binary in it verifies and carries the app's Developer ID
-authority and `TeamIdentifier`. Remote model URLs are validated for HTTPS syntax and not fetched.
+It downloads the engine and app artifacts, writes `manifest.json` with `build_manifest.py`, writes
+`SHA256SUMS` with `shasum -a 256 Freefall-*.dmg runtime-*.tar.xz core-*.tar.xz manifest.json`, and
+runs `verification.py --folder dist --release "$VERSION" --require-signed` with
+`FREEFALL_SIGN_IDENTITY` set from the identity recorded by `app`. It checks that the release folder
+holds exactly one `runtime-*-macos-arm64.tar.xz`, one `core-<release>.tar.xz` and one
+`Freefall-<release>.dmg`, all regular files; that `manifest.json` is version 1, names this release,
+lists the runtime and core archives with matching SHA-256 digests and byte sizes, has unique ids
+and non-overlapping destinations, and that every local file it names matches its declared digest
+and size; and that `SHA256SUMS` lists exactly the manifest, disk image, runtime archive and core
+archive with matching SHA-256 digests. With `--require-signed`, it also refuses a disk image or app
+that is unsigned, signed by another Developer ID identity or Apple team, not notarized, rejected by
+Gatekeeper or altered, and extracts the runtime archive to verify that it is safe to read and that
+every Mach-O binary in it verifies and carries the app's Developer ID authority and
+`TeamIdentifier`; the app and main runtime interpreter must also carry the hardened runtime and
+the entitlements in `app.entitlements` and `runtime.entitlements`. Remote model URLs are validated
+for HTTPS syntax and not fetched.
 
 Run it by hand on a release folder with:
 
@@ -425,9 +493,11 @@ product needs loaded from the result.
 
 The runtime archive's SHA-256 in that run was
 `1de784e7c37dc69b38174c9b8ad1c7919433f897bc8dcdcdf739365582dc0a2b`. That key and digest belong to
-that run. The current key inputs include the runtime packaging scripts, `runtime.entitlements`, the
-export and install recipe, deployment target and architecture, so a new build can get a different
-key and archive name; run `python tools/packaging/build_runtime.py --key` for the current value.
+that run. The current key inputs include `uv.lock`, the exact Python patch version and interpreter
+executable SHA-256, the uv version, the excluded packages, the runtime packaging scripts,
+`runtime.entitlements`, the product imports, the export, prune and install recipe, deployment
+target and architecture, so a new build can get a different key and archive name; run
+`python tools/packaging/build_runtime.py --key` for the current value.
 
 The runtime folder holds the interpreter and the third-party packages only: no project `runtime/`
 or `data/` (those are in the core) and no `torch` (`RUNTIME_EXCLUDES` leaves it out).
