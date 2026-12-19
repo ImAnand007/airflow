@@ -40,7 +40,11 @@ extension Fetcher: SetupSource {}
     /// Own downloads independently of the lifetime of a window.
     public init(source: Source, root: URL, configuration: URLSessionConfiguration = .ephemeral) {
         self.source = source
-        installer = Installer(root: root)
+        if case .payload(_, _) = source {
+            installer = Installer(root: root, validatesLayout: true)
+        } else {
+            installer = Installer(root: root)
+        }
         self.configuration = configuration
     }
 

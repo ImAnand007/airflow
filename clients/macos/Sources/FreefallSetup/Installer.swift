@@ -3,21 +3,32 @@ import Foundation
 
 struct Installer: Sendable {
     let root: URL
-    var extract: @Sendable (URL, URL) throws -> Void = Installer.unpack
+    var extract: @Sendable (URL, URL) throws -> Void
+    private let validatesLayout: Bool
     private var files: FileManager { .default }
     private var receipt: URL { root.appending(path: "installed.json") }
 
+    init(root: URL, extract: @escaping @Sendable (URL, URL) throws -> Void = Installer.unpack,
+         validatesLayout: Bool = false) {
+        self.root = root
+        self.extract = extract
+        self.validatesLayout = validatesLayout
+    }
+
     func installed() throws -> [String: String] {
-        try files.createDirectory(at: root, withIntermediateDirectories: true)
-        guard files.fileExists(atPath: receipt.path) else { return [:] }
-        return try JSONDecoder().decode([String: String].self, from: Data(contentsOf: receipt))
+        try Receipt(root: root).load()
     }
 
     func contains(_ item: Manifest.Item, recorded: [String: String]) throws -> Bool {
         let target = try destination(item)
         var directory: ObjCBool = false
-        return recorded[item.id] == item.sha256 && files.fileExists(atPath: target.path, isDirectory: &directory)
-            && directory.boolValue == (item.kind == .archive)
+        guard recorded[item.id] == item.sha256,
+              files.fileExists(atPath: target.path, isDirectory: &directory),
+              directory.boolValue == (item.kind == .archive) else { return false }
+        if validatesLayout && item.kind == .archive {
+            return InstalledLayout.accepts(item.unpackTo, at: target)
+        }
+        return true
     }
 
     func cache(_ item: Manifest.Item) -> URL {
@@ -32,19 +43,45 @@ struct Installer: Sendable {
     }
 
     func install(_ item: Manifest.Item) async throws {
+        let payload = cache(item)
+        do {
+            try await installItem(item, payload: payload)
+        } catch {
+            if validatesLayout && item.kind == .archive {
+                discardCachedPayload(payload)
+            }
+            throw error
+        }
+    }
+
+    private func installItem(_ item: Manifest.Item, payload: URL) async throws {
         let target = try destination(item)
         let parent = target.deletingLastPathComponent()
         try files.createDirectory(at: parent, withIntermediateDirectories: true)
-        let payload = cache(item)
         if item.kind == .archive {
-            try installArchive(payload, at: target)
-            try files.removeItem(at: payload)
+            try installArchive(payload, at: target, destination: item.unpackTo)
+            guard discardCachedPayload(payload) else { throw SetupIssue.storage }
         } else {
             try publish(payload, at: target)
         }
         var recorded = try installed()
         recorded[item.id] = item.sha256
         try JSONEncoder().encode(recorded).write(to: receipt, options: .atomic)
+    }
+
+    @discardableResult
+    private func discardCachedPayload(_ payload: URL) -> Bool {
+        var info = stat()
+        guard lstat(payload.path, &info) == 0 else { return errno == ENOENT }
+        guard (info.st_mode & S_IFMT) == S_IFREG else { return true }
+        return unlink(payload.path) == 0
+    }
+
+    private func discardStage(_ stage: URL) {
+        var info = stat()
+        guard lstat(stage.path, &info) == 0, (info.st_mode & S_IFMT) == S_IFDIR else { return }
+        // Cleanup failure must not replace the installation error.
+        _ = try? files.removeItem(at: stage)
     }
 
     private func destination(_ item: Manifest.Item) throws -> URL {
@@ -58,15 +95,18 @@ struct Installer: Sendable {
         return path
     }
 
-    private func installArchive(_ payload: URL, at target: URL) throws {
+    private func installArchive(_ payload: URL, at target: URL, destination: String) throws {
         let stage = target.deletingLastPathComponent().appending(path: ".\(UUID().uuidString)")
         try files.createDirectory(at: stage, withIntermediateDirectories: false)
         do {
             try extract(payload, stage)
             try Task.checkCancellation()
+            if validatesLayout && !InstalledLayout.accepts(destination, at: stage) {
+                throw SetupIssue.unpack
+            }
             try publish(stage, at: target)
         } catch {
-            try files.removeItem(at: stage)
+            discardStage(stage)
             throw error
         }
     }
