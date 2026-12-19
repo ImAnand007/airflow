@@ -8,10 +8,13 @@ from .host import events
 from .host.events import (
     MAGIC as MAGIC, MEDIA, MODIFIER_KEYCODES as MODIFIER_KEYCODES, MODS, acting_on as acting_on,
     is_hardware_app, is_ours as is_ours, media, own_codes as _own_codes, owns_any as owns_any,
-    pointer_position, post as _post, release_modifiers as release_modifiers, release_own as _release_own,
-    release_owned as release_owned, tap as _tap, warm as warm,
+    pointer_position, release_modifiers as release_modifiers, release_own as _release_own,
+    release_owned as release_owned, warm as warm,
 )
 from .layout import KEYCODES, Stroke
+
+_post = events.post
+_tap = events.tap
 
 _MODIFIER_CODES = {"cmd": 55, "command": 55, "shift": 56, "alt": 58, "option": 58, "opt": 58,
                    "ctrl": 59, "control": 59}

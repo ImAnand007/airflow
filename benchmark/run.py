@@ -486,7 +486,7 @@ def main(argv=None) -> int:
     if a.browser != "default":
         os.environ["FREEFALL_BROWSER"] = a.browser
     from runtime.executor import Executor
-    from runtime.planner import BrainError, ChatBrain
+    from runtime.planner import BrainError
     from runtime.safety import DenyAll, StopFlag
     from runtime.session import Session
     from runtime.fast import Router
@@ -511,7 +511,7 @@ def main(argv=None) -> int:
     cloud = None
     if a.brain in (None, "auto") and not a.dry_run:
         # The product's own cascade: the cloud planner behind the local selector, when there is a key.
-        from runtime.planner import BrainError, ChatBrain
+        from runtime.planner import ChatBrain
         try:
             cloud = Session(ChatBrain("openrouter"), session.ex, reader, log=lambda *_: None)
         except BrainError:

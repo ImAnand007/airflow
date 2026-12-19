@@ -14,7 +14,7 @@ from . import pixels, surface, vision
 from .axtree import Element, Snapshot
 from .picturebudget import PictureBudget, PictureContext, capture_context, recheck_before_sending
 from .picturescreen import CapturedScreen, Screen
-from .rulers import GRID_ALPHA, GRID_EVERY_IN_POINTS, RULER_COLOR, draw_rulers
+from .rulers import draw_rulers
 
 # Everything is done on the names of controls, with no picture taken: that is what makes it fast.
 # A picture is taken for one turn of the planner, and only then: when the window says almost

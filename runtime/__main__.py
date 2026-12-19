@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-import time
 
 
 def doctor() -> int:
@@ -62,10 +61,10 @@ def main(argv=None) -> int:
     if a.doctor:
         return doctor()
 
-    from . import axtree, lang
+    from . import axtree
     from . import preferences
     from .executor import Executor
-    from .planner import BrainError, ChatBrain
+    from .planner import BrainError
     from .safety import DenyAll, DialogConfirmer, StopFlag
     from .session import Session
     from .stop import EscapeWatcher
@@ -89,7 +88,7 @@ def main(argv=None) -> int:
         print("warning: the double-Escape stop key could not be installed (Input Monitoring permission?)", file=sys.stderr)
     session = Session(brain, Executor(reader, DialogConfirmer() if a.confirm == "dialog" else DenyAll(), stop, dry_run=a.dry_run), reader)
 
-    from .live import LiveCommand, listen
+    from .live import LiveCommand
     live = LiveCommand(session, session.ex, trigger=_trigger.load() if not a.no_trigger else None)
 
     def show(rep):

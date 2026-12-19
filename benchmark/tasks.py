@@ -648,7 +648,7 @@ def _real(args: argparse.Namespace) -> dict:
     from runtime.executor import Executor
     from runtime.fast import Router
     from runtime.live import LiveCommand
-    from runtime.planner import BrainError, ChatBrain
+    from runtime.planner import BrainError
     from runtime.safety import StopFlag
     from runtime.session import Session
     reader = axtree.make_reader()

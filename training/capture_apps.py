@@ -178,7 +178,8 @@ def capture_web(reader, limit: int, log) -> int:
             log("  the browser does not accept navigation: stopping the web part")
             break
         reader.pump(1.2)
-        res = ready.wait_page(reader, functools.partial(axtree.capture, menus=False, max_nodes=900, budget_s=1.0), timeout_s=6.0, min_web=8, interval_s=0.4)
+        ready.wait_page(reader, functools.partial(axtree.capture, menus=False, max_nodes=900, budget_s=1.0),
+                        timeout_s=6.0, min_web=8, interval_s=0.4)
         snap = cap(reader)
         web = [e for e in snap.elements if e.in_web]
         if len(web) >= 12:

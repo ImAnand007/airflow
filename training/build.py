@@ -70,7 +70,7 @@ def main(argv=None) -> int:
     held_golds, held_hits = [], []
 
     def ex(sid, lang, say, history, lines, kind, src, force: tuple = ()):
-        meta, snap = scr[sid]
+        _, snap = scr[sid]
         ids = pre.top(snap, say, P.K, keep=force)
         return {"screen": sid, "lang": lang, "kind": kind, "src": src, "say": say, "candidates": ids,
                 "messages": P.messages(snap, ids, lang, say, history), "completion": "\n".join(lines)}

@@ -120,7 +120,7 @@ def main(argv=None) -> int:
         for command in commands:
             stream = backend.stream()
             audio = load_audio(os.path.join(a.audio, command["id"] + ".wav"))
-            for update in stream.feed(audio):
+            for _ in stream.feed(audio):
                 pass
             first_texts[command["id"]] = stream.finish().text
 

@@ -28,7 +28,7 @@ import httpx
 from runtime import keys
 from runtime import lang as L
 from runtime.actions import ParseError, parse_line
-from runtime.axtree import ROOT, TEXT_ROLES
+from runtime.axtree import ROOT
 from runtime.planner import PROVIDERS, USAGE_LOG
 
 from . import screens

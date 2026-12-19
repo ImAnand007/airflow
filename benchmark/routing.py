@@ -10,7 +10,8 @@ from benchmark.comparison_report import fmt_number
 from benchmark.paired import PairSummary, percentile
 from benchmark.quality import quality_table
 from benchmark.reports import (
-    LATENCY_METRIC, Configuration, Key, TaskRow, load_configurations, matched_configurations, read_report,
+    LATENCY_METRIC, Configuration, Key, TaskRow, load_configurations, matched_configurations,
+    read_report as read_report,
 )
 
 PERCENTILES = (50.0, 90.0)

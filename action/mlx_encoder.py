@@ -83,7 +83,6 @@ class MlxEncoder:
         return pooled / norm
 
     def _attention(self, hidden, blocked, prefix):
-        mx = self.mx
         batch, length = hidden.shape[0], hidden.shape[1]
         query = self._split(self._project(hidden, prefix + ".self.query"))
         key = self._split(self._project(hidden, prefix + ".self.key"))

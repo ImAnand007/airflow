@@ -41,8 +41,9 @@ from . import capacity
 from . import ground, groundboard, lang as L
 from .axtree import Element, Snapshot
 from .coordinates import DEFAULT_GRID, _is_number, parse_point
-from .host.recognition import (available, focused_frame, grab, read_text, the_focused, to_pil, window_numbered,
-                               window_of)
+from .host.recognition import (available, focused_frame as focused_frame, grab, read_text,
+                               the_focused as the_focused, to_pil, window_numbered as window_numbered,
+                               window_of as window_of)
 from .measurement import Measurement
 from .measurement.local import PointerCall
 

@@ -13,9 +13,9 @@ if not __package__:
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from tools.packaging import entitlement_checks
-from tools.packaging.integrity import (CHECKSUMS, CORE_GLOB, DMG_GLOB, MANIFEST, RUNTIME_PATTERN, ReleaseAssets,
-                                       asset_problems, checksum_problems, item_problems, manifest_problems,
-                                       named_assets, read_checksums, read_manifest)
+from tools.packaging.integrity import (CHECKSUMS as CHECKSUMS, MANIFEST as MANIFEST, ReleaseAssets,
+                                       asset_problems, checksum_problems, manifest_problems,
+                                       named_assets, read_manifest)
 from tools.packaging.release import release_version
 from tools.packaging.runtime_archive import RuntimeBinary, extract_runtime_machos
 
