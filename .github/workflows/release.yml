@@ -197,6 +197,31 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Read the Swift and Xcode versions
+        id: toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          swift_version="$(
+            swift --version |
+              sed -n 's/.*Swift version \([0-9][^ ]*\).*/\1/p' |
+              head -n 1
+          )"
+          xcode_versions="$(xcodebuild -version)"
+          xcode_version="$(
+            printf '%s\n' "${xcode_versions}" |
+              awk '/^Xcode / { print $2; exit }'
+          )"
+          xcode_build="$(
+            printf '%s\n' "${xcode_versions}" |
+              awk '/^Build version / { print $3; exit }'
+          )"
+          if [ -z "${swift_version}" ] || [ -z "${xcode_version}" ] || [ -z "${xcode_build}" ]; then
+            echo "::error::Could not identify the installed Swift and Xcode versions"
+            exit 1
+          fi
+          printf 'id=swift-%s-xcode-%s-%s\n' \
+            "${swift_version}" "${xcode_version}" "${xcode_build}" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.10"
@@ -212,9 +237,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: clients/macos/.build
-          key: swift-release-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('clients/macos/Package.swift', 'clients/macos/Package.resolved') }}-${{ hashFiles('clients/macos/Sources/**') }}
+          key: swift-release-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('clients/macos/Package.swift', 'clients/macos/Package.resolved') }}-${{ hashFiles('clients/macos/Sources/**', 'clients/macos/Resources/**') }}
           restore-keys: |
-            swift-release-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('clients/macos/Package.swift', 'clients/macos/Package.resolved') }}-
+            swift-release-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('clients/macos/Package.swift', 'clients/macos/Package.resolved') }}-
       - uses: ./.github/actions/signing
         with:
           certificate: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}

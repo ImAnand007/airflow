@@ -215,6 +215,20 @@ def test_preflight_depends_on_the_three_reusable_workflows() -> None:
         assert "secrets" not in jobs[name]
 
 
+def test_the_app_cache_key_matches_the_swift_toolchain_and_resources() -> None:
+    steps = _jobs()["app"]["steps"]
+    toolchain = next(step for step in steps if step.get("id") == "toolchain")
+    cache = next(step for step in steps if step.get("uses", "").startswith("actions/cache@"))
+    swift = yaml.safe_load((WORKFLOW.parent / "swift.yml").read_text())
+    swift_toolchain = next(step for step in swift["jobs"]["test"]["steps"] if step.get("id") == "toolchain")
+
+    assert toolchain["run"] == swift_toolchain["run"]
+    key = cache["with"]["key"]
+    assert "${{ steps.toolchain.outputs.id }}" in key
+    assert "'clients/macos/Resources/**'" in key
+    assert "${{ steps.toolchain.outputs.id }}" in cache["with"]["restore-keys"]
+
+
 def test_every_checkout_disables_persisted_credentials() -> None:
     checkouts = [
         step
