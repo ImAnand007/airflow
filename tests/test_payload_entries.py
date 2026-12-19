@@ -22,7 +22,7 @@ SPECIAL_TYPES = {
     "fifo": tarfile.FIFOTYPE,
 }
 RUNTIME_ENTRIES = [
-    ("bin/python3.12", "file", b"python"),
+    ("bin/python3.12", "executable", b"python"),
     ("bin/python3", "symlink", "python3.12"),
 ]
 CORE_ENTRIES = [
@@ -31,15 +31,15 @@ CORE_ENTRIES = [
     ("data/models.lock.json", "file", b"{}"),
 ]
 MODEL_ENTRIES = [
-    ("weights.bin", "file", b"weights"),
-    ("config", "dir", b""),
+    ("config.json", "file", b"{}"),
+    ("model.safetensors", "file", b"weights"),
 ]
 
 
 def _member(name: str, kind: str, mode: int | None) -> tarfile.TarInfo:
     info = tarfile.TarInfo(name)
-    info.mode = mode if mode is not None else (0o755 if kind == "dir" else 0o644)
-    if kind == "file":
+    info.mode = mode if mode is not None else (0o755 if kind in ("dir", "executable") else 0o644)
+    if kind in ("file", "executable"):
         return info
     if kind == "dir":
         info.type = tarfile.DIRTYPE
@@ -97,7 +97,7 @@ def test_valid_payload_archives_pass(tmp_path: Path, destination: str,
 
 
 def test_a_regular_bin_python3_is_a_valid_runtime_interpreter(tmp_path: Path) -> None:
-    path = _archive(tmp_path / "runtime.tar.xz", [("bin/python3", "file", b"python")])
+    path = _archive(tmp_path / "runtime.tar.xz", [("bin/python3", "executable", b"python")])
 
     validate_entries(path, "runtime")
 

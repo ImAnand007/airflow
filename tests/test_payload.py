@@ -42,7 +42,8 @@ def archive_files(identifier: str, without: str = "") -> dict[str, tuple[bytes, 
         files = {"runtime/server.py": (b"server", REGULAR), "VERSION": (b"0.2.0\n", REGULAR),
                  "data/models.lock.json": (b"{}\n", REGULAR)}
     else:
-        files = {"model.bin": (identifier.encode(), REGULAR)}
+        files = {"config.json": (b"config", REGULAR), "model.safetensors": (b"weights", REGULAR)}
+        files.update({"packed.json": (b"packed", REGULAR)} if identifier == "models/stt" else {})
     files.pop(without, None)
     return files
 
@@ -198,8 +199,7 @@ def test_manifest_size_limit_is_enforced(payload: PayloadFixture, target_size: i
     ("url", "https://example.com/archive.tar.xz"), ("bytes", "12"), ("url", "archive.TAR.XZ"), ("sha256", "a" * 63),
     ("sha256", "a" * 65), ("url", "archive.tar.xz\n"), ("bytes", 12.0), ("bytes", True),
 ])
-def test_invalid_archive_fields_and_titles_are_rejected(
-    payload: PayloadFixture, field: str, replacement: object) -> None:
+def test_archive_fields_and_titles_are_rejected(payload: PayloadFixture, field: str, replacement: object) -> None:
     record_for(payload.document, "runtime")[field] = replacement
     reject_document(payload)
 

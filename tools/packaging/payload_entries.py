@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import lzma
 import posixpath
+import re
 import stat
 import tarfile
 import unicodedata
@@ -17,13 +18,27 @@ MAXIMUM_PATH_BYTES = 1024
 MAXIMUM_COMPONENT_BYTES = 255
 MAXIMUM_TRAILING_BYTES = 1 << 20
 SETUID_SETGID = stat.S_ISUID | stat.S_ISGID
+EXECUTABLE_BITS = 0o111
 RUNTIME_DESTINATION = "runtime"
 CORE_DESTINATION = "core"
 MODELS_PREFIX = "models/"
+MODEL_SLUG_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*")
 RUNTIME_INTERPRETER = "bin/python3"
 REQUIRED_CORE_FILES = ("runtime/server.py", "VERSION", "data/models.lock.json")
+REQUIRED_MODEL_FILES = ("config.json", "model.safetensors")
+REQUIRED_MODEL_FILES_BY_DESTINATION = {
+    "models/selector": REQUIRED_MODEL_FILES,
+    "models/prefilter": REQUIRED_MODEL_FILES,
+    "models/stt": (*REQUIRED_MODEL_FILES, "packed.json"),
+}
 DIRECTORY_KIND = "directory"
 FILE_KIND = "file"
+
+
+@dataclass(frozen=True)
+class RegularFile:
+    size: int
+    mode: int
 
 
 @dataclass
@@ -35,7 +50,7 @@ class ArchiveScan:
     explicit_keys: set[str] = field(default_factory=set)
     kinds: dict[str, str] = field(default_factory=dict)
     directory_names: dict[str, str] = field(default_factory=dict)
-    regular_files: set[str] = field(default_factory=set)
+    regular_files: dict[str, RegularFile] = field(default_factory=dict)
     symlinks: dict[str, str] = field(default_factory=dict)
 
     def add(self, member: tarfile.TarInfo) -> None:
@@ -90,7 +105,7 @@ class ArchiveScan:
         if member.issym():
             self._record_symlink(member.linkname, name)
             return
-        self.regular_files.add(name)
+        self.regular_files[name] = RegularFile(member.size, member.mode)
 
     def _record_symlink(self, target: str, name: str) -> None:
         if self.destination != RUNTIME_DESTINATION:
@@ -118,16 +133,40 @@ class ArchiveScan:
             self._check_runtime_interpreter()
         elif self.destination == CORE_DESTINATION:
             self._check_core_files()
+        else:
+            self._check_model_files()
 
     def _check_runtime_interpreter(self) -> None:
-        if RUNTIME_INTERPRETER in self.regular_files or RUNTIME_INTERPRETER in self.symlinks:
+        if RUNTIME_INTERPRETER not in self.symlinks:
+            self._require_executable_regular(RUNTIME_INTERPRETER, RUNTIME_INTERPRETER)
             return
-        raise ValueError("runtime archive is missing bin/python3")
+        target = self.symlinks[RUNTIME_INTERPRETER]
+        sibling = posixpath.join(posixpath.dirname(RUNTIME_INTERPRETER), target)
+        self._require_executable_regular(sibling, f"bin/python3 link target {target}")
+
+    def _require_executable_regular(self, path: str, label: str) -> None:
+        file = self.regular_files.get(path)
+        if file is None:
+            raise ValueError(f"runtime archive is missing {label}")
+        if file.size == 0:
+            raise ValueError(f"runtime archive has an empty {label}")
+        if (file.mode & EXECUTABLE_BITS) == 0:
+            raise ValueError(f"runtime archive has a non-executable {label}")
 
     def _check_core_files(self) -> None:
         for required in REQUIRED_CORE_FILES:
-            if required not in self.regular_files:
-                raise ValueError(f"core archive is missing {required}")
+            self._require_nonempty_regular(required, CORE_DESTINATION)
+
+    def _check_model_files(self) -> None:
+        for required in REQUIRED_MODEL_FILES_BY_DESTINATION.get(self.destination, ()):
+            self._require_nonempty_regular(required, self.destination)
+
+    def _require_nonempty_regular(self, required: str, archive_label: str) -> None:
+        file = self.regular_files.get(required)
+        if file is None:
+            raise ValueError(f"{archive_label} archive is missing {required}")
+        if file.size == 0:
+            raise ValueError(f"{archive_label} archive has an empty {required}")
 
 
 def validate_entries(path: Path, destination: str) -> None:
@@ -147,9 +186,12 @@ def validate_entries(path: Path, destination: str) -> None:
     scan = ArchiveScan(destination)
     try:
         with lzma.open(path, "rb") as stream:
-            with tarfile.open(fileobj=stream, mode="r|") as archive:
+            with tarfile.open(fileobj=stream, mode="r:") as archive:
                 for member in archive:
                     scan.add(member)
+            end_marker = stream.read(tarfile.BLOCKSIZE)
+            if end_marker.strip(b"\0"):
+                raise ValueError("archive has unexpected trailing data")
             _check_trailing_data(stream)
     except (tarfile.TarError, lzma.LZMAError, OSError, EOFError, UnicodeError) as error:
         raise ValueError("invalid or malformed .tar.xz archive") from error
@@ -163,7 +205,7 @@ def _validate_destination(destination: str) -> None:
     if not destination.startswith(MODELS_PREFIX):
         raise ValueError("unsupported payload destination")
     slug = destination[len(MODELS_PREFIX):]
-    if not slug or slug in (".", "..") or any(character in slug for character in ("/", "\\", "\x00")):
+    if MODEL_SLUG_PATTERN.fullmatch(slug) is None:
         raise ValueError("unsupported payload destination")
 
 
