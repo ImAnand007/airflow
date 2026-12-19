@@ -83,6 +83,20 @@ The [Makefile](../Makefile) is the local entry point; [SETUP.md](SETUP.md) lists
   images. See [LOCAL_APP.md](LOCAL_APP.md), [RELEASING.md](RELEASING.md) and
   [OFFLINE_IMAGE.md](OFFLINE_IMAGE.md).
 
+### Stress
+
+`make stress` runs a subset of the Python tests in five reproducible file orders starting from
+seed `210000`. Each round increments the seed, runs a fresh process with varying switch intervals
+and stops on the first failed round. The following command replays the second round.
+
+```sh
+.venv/bin/python -m tools.checks.stress --rounds 1 --seed 210001
+```
+
+The manual `stress` GitHub workflow runs on Ubuntu with `rounds` (`1`, `5`, `10`, `25`, `50`) and
+`seed` inputs. It is advisory and separate from the default CI. It helps expose order-dependent
+state leaks between keyboard, cancellation, privacy and other tests that use fakes.
+
 ## Repository structure
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the current folder map, the runtime flow and the planned

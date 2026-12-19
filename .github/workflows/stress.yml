@@ -1,0 +1,52 @@
+name: stress
+
+# Manual offline stress check.
+on:
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: Rounds to run
+        required: true
+        type: choice
+        options:
+          - "1"
+          - "5"
+          - "10"
+          - "25"
+          - "50"
+        default: "5"
+      seed:
+        description: Seed for the run
+        required: true
+        type: string
+        default: "210000"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stress-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  stress:
+    name: offline stress
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      STRESS_ROUNDS: ${{ inputs.rounds }}
+      STRESS_SEED: ${{ inputs.seed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.10"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          python-version: "3.12"
+      - name: Install what the lock names
+        run: uv sync --locked --python 3.12
+      - name: Run offline stress
+        run: uv run --no-sync python -m tools.checks.stress --seed "$STRESS_SEED" --rounds "$STRESS_ROUNDS"
