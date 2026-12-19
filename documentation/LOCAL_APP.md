@@ -31,6 +31,8 @@ access; provide existing packs or a cache to avoid that. `make demo` works offli
 ```sh
 make app-plan
 make dev-app
+python3 tools/checks/dev_launch.py --dry-run --offline
+python3 tools/checks/dev_launch.py --offline
 ```
 
 - `make app-plan` runs `python3 tools/checks/dev_launch.py --dry-run`. It only prints the build,
@@ -42,10 +44,24 @@ make dev-app
   `clients/macos/build/development/Freefall.app/Contents/MacOS/Freefall` directly with
   `FREEFALL_CORE_DIR` and `FREEFALL_CORE_PYTHON` pointing at the checkout. It does not use
   `open`, `osascript`, disk images, destructive commands or shell interpolation.
+- `--offline` is opt-in and works with `--dry-run` or a real launch. It sets
+  `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1` and `FREEFALL_CLOUD=0` only in the launched child
+  environment. It does not change the build or sign commands, the invoking shell or the parent
+  process. Without the flag, the launcher does not add those variables.
 
 The launcher only changes `FREEFALL_CORE_DIR`, `FREEFALL_CORE_PYTHON`,
-`FREEFALL_SETUP_URL` and `CHE_SETUP_URL` in the app environment. Other inherited environment
-variables are left alone.
+`FREEFALL_SETUP_URL` and `CHE_SETUP_URL` in the app environment, plus the three offline variables
+when `--offline` is passed. Other inherited environment variables are left alone.
+
+`--offline` disables model hub downloads in libraries that honor the Hugging Face offline
+variables and disables the cloud planner, forcing local planning. It is not process network
+isolation, a firewall or a sandbox: it does not block OS-level navigation or other network
+requests. In particular, `runtime/models.py` can still fetch the project's own locked model packs
+over direct HTTP when they are missing and a fetch address is configured through
+`FREEFALL_MODELS_URL` or a non-empty `base_url` in `data/models.yaml`; that path does not read the
+Hugging Face offline variables. In this checkout `data/models.yaml` has an empty `base_url`, so
+keeping local `models/` packs, leaving `FREEFALL_MODELS_URL` unset and `base_url` empty avoids that
+fetch. The `--dry-run --offline` plan prints the same scope and limits.
 
 The development app is compiled with `FREEFALL_DEVELOPMENT`, uses bundle identifier
 `app.freefall.mac.dev`, and exclusively uses the explicit checkout variables
@@ -71,8 +87,10 @@ the permissions the client needs as it uses them:
 
 - Microphone and Speech Recognition for listening and transcription.
 - Accessibility for the core to read and act on the front app.
-- Input Monitoring for the activation key when prompted.
-- Screen Recording when the client shows screen content.
+- Input Monitoring for the safety shortcuts (the hold-to-talk key and double Escape). It is
+  mandatory, and the development app menu presents it with the other permissions and opens the
+  matching System Settings pane.
+- Screen Recording is optional: the client reads image controls only when it is granted.
 - Automation when the core controls a browser.
 
 Because `make dev-app` launches the bundle executable directly from the terminal, macOS can
@@ -81,3 +99,8 @@ The local bundle is ad hoc signed, so a rebuild can make macOS ask for permissio
 "Freefall" does not appear on its own in System Settings, add
 `clients/macos/build/development/Freefall.app` with the plus button. Nothing outside the checkout
 is installed by `make dev-app`.
+
+If the hold key does not start listening, grant Input Monitoring to Freefall (or the launching
+terminal) in System Settings > Privacy & Security > Input Monitoring, then restart. See the
+[Apple guide](https://support.apple.com/guide/mac-help/mchl4cedafb6/mac) for the pane. A missing
+hold hotkey prevents listening instead of reverting to always listening.

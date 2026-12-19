@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -188,3 +189,76 @@ def test_make_targets_expose_the_plan_and_dev_launch() -> None:
     assert "tools/checks/dev_launch.py --dry-run" in makefile
     assert "dev-app:" in makefile
     assert "tools/checks/dev_launch.py" in makefile
+
+
+def test_default_environment_leaves_offline_variables_as_inherited(tmp_path: Path) -> None:
+    root = make_checkout(tmp_path)
+
+    plan = dev_launch.build_plan(root, {"KEEP": "1", "FREEFALL_CLOUD": "1"})
+
+    assert plan.is_offline is False
+    assert "HF_HUB_OFFLINE" not in plan.environment
+    assert "TRANSFORMERS_OFFLINE" not in plan.environment
+    assert plan.environment["FREEFALL_CLOUD"] == "1"
+    assert plan.environment["KEEP"] == "1"
+
+
+def test_offline_environment_sets_offline_variables_and_keeps_other_options(tmp_path: Path) -> None:
+    root = make_checkout(tmp_path)
+    inherited = {
+        "KEEP": "1",
+        "HF_HUB_OFFLINE": "0",
+        "TRANSFORMERS_OFFLINE": "0",
+        "FREEFALL_CLOUD": "1",
+        "FREEFALL_SETUP_URL": "https://example.test/setup",
+    }
+
+    environment = dev_launch.checkout_environment(root, inherited, is_offline=True)
+
+    assert environment["HF_HUB_OFFLINE"] == "1"
+    assert environment["TRANSFORMERS_OFFLINE"] == "1"
+    assert environment["FREEFALL_CLOUD"] == "0"
+    assert environment["KEEP"] == "1"
+    assert "FREEFALL_SETUP_URL" not in environment
+
+
+def test_offline_sets_variables_only_in_the_launched_child_environment(tmp_path: Path) -> None:
+    root = make_checkout(tmp_path)
+    make_app_binary(root)
+    runner = FakeRunner()
+    context = dev_launch.LaunchContext(root, {"KEEP": "1"}, runner)
+    expected_plan = dev_launch.build_plan(root, {}, is_offline=True)
+    process_environment = dict(os.environ)
+
+    code = dev_launch.main(["--offline"], context)
+
+    assert code == 0
+    assert dict(os.environ) == process_environment
+    assert [call[0] for call in runner.calls] == [
+        list(expected_plan.build_command),
+        list(expected_plan.sign_command),
+        list(expected_plan.launch_command),
+    ]
+    assert "env" not in runner.calls[0][1]
+    assert "env" not in runner.calls[1][1]
+    launch_environment = runner.calls[2][1]["env"]
+    assert launch_environment["HF_HUB_OFFLINE"] == "1"
+    assert launch_environment["TRANSFORMERS_OFFLINE"] == "1"
+    assert launch_environment["FREEFALL_CLOUD"] == "0"
+    assert launch_environment["KEEP"] == "1"
+
+
+def test_dry_run_with_offline_prints_the_offline_environment_and_limits(tmp_path: Path, capsys) -> None:
+    runner = FakeRunner()
+    context = dev_launch.LaunchContext(make_checkout(tmp_path), {}, runner)
+
+    code = dev_launch.main(["--dry-run", "--offline"], context)
+
+    output = capsys.readouterr().out
+    assert code == 0
+    assert "HF_HUB_OFFLINE=1" in output
+    assert "TRANSFORMERS_OFFLINE=1" in output
+    assert "FREEFALL_CLOUD=0" in output
+    assert "not process network isolation or OS navigation" in output
+    assert "runtime/models.py" in output
+    assert runner.calls == []

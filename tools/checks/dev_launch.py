@@ -17,6 +17,11 @@ APP_BINARY = APP_BUNDLE / "Contents/MacOS/Freefall"
 CODESIGN = "/usr/bin/codesign"
 CHECKOUT_PYTHON = Path(".venv/bin/python")
 SETUP_VARIABLES = ("FREEFALL_SETUP_URL", "CHE_SETUP_URL")
+OFFLINE_VARIABLES = {
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "FREEFALL_CLOUD": "0",
+}
 SERVER_FILES = (Path("runtime/server.py"), Path("runtime/server/__main__.py"))
 Runner = Callable[..., subprocess.CompletedProcess]
 
@@ -28,6 +33,7 @@ class DevPlan:
     launch_command: tuple[str, ...]
     environment: dict[str, str]
     missing_prerequisites: tuple[str, ...]
+    is_offline: bool = False
 
 
 @dataclass(frozen=True)
@@ -65,25 +71,28 @@ def missing_prerequisites(root: Path) -> tuple[str, ...]:
     return tuple(missing)
 
 
-def checkout_environment(root: Path, inherited: Mapping[str, str]) -> dict[str, str]:
+def checkout_environment(root: Path, inherited: Mapping[str, str], is_offline: bool = False) -> dict[str, str]:
     """Build the launch environment with the checkout overrides and no setup address."""
     environment = dict(inherited)
     environment["FREEFALL_CORE_DIR"] = str(root)
     environment["FREEFALL_CORE_PYTHON"] = str(root / CHECKOUT_PYTHON)
     for variable in SETUP_VARIABLES:
         environment.pop(variable, None)
+    if is_offline:
+        environment.update(OFFLINE_VARIABLES)
     return environment
 
 
-def build_plan(root: Path, environment: Mapping[str, str]) -> DevPlan:
+def build_plan(root: Path, environment: Mapping[str, str], is_offline: bool = False) -> DevPlan:
     """Build the build, sign and launch plan without changing anything on disk."""
     resolved = root.resolve()
     return DevPlan(
         build_command=("sh", str(resolved / BUILD_SCRIPT), *BUILD_ARGUMENTS),
         sign_command=(CODESIGN, "--force", "--sign", "-", str(resolved / APP_BUNDLE)),
         launch_command=(str(resolved / APP_BINARY),),
-        environment=checkout_environment(resolved, environment),
+        environment=checkout_environment(resolved, environment, is_offline),
         missing_prerequisites=missing_prerequisites(resolved),
+        is_offline=is_offline,
     )
 
 
@@ -98,6 +107,13 @@ def format_plan(plan: DevPlan) -> str:
         "  FREEFALL_CORE_PYTHON=" + shlex.quote(plan.environment["FREEFALL_CORE_PYTHON"]),
         "  setup downloads disabled: " + ", ".join(SETUP_VARIABLES) + " removed",
     ]
+    if plan.is_offline:
+        lines.append("offline environment:")
+        for name, value in OFFLINE_VARIABLES.items():
+            lines.append(f"  {name}={value}")
+        lines.append("offline scope: disables model hub downloads and cloud planner for the child")
+        lines.append("offline limits: not process network isolation or OS navigation")
+        lines.append("offline note: runtime/models.py project pack fetch with an address is not blocked")
     if plan.missing_prerequisites:
         for problem in plan.missing_prerequisites:
             lines.append("missing: " + problem)
@@ -130,13 +146,18 @@ def parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
         description="Build and launch the native Swift development app against the checkout core.",
     )
     parser.add_argument("--dry-run", action="store_true", help="print the plan without building or launching")
+    parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="disable model hub downloads and the cloud planner in the launched child environment",
+    )
     return parser.parse_args(argv)
 
 
 def execute(argv: Sequence[str] | None, context: LaunchContext) -> int:
     """Run one command line invocation against a launch context."""
     arguments = parse_arguments(argv)
-    plan = build_plan(context.root, context.environment)
+    plan = build_plan(context.root, context.environment, arguments.offline)
     if arguments.dry_run:
         print(format_plan(plan))
         return 0
