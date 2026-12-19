@@ -139,9 +139,8 @@ class OverlayBridge:
 class SettingsStore:
     """The settings the menu bar keeps, read and written through the same stores it uses."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         from . import preferences
-        self.language = "auto"
         preferences.load()
 
     def read(self) -> wire.Settings:
@@ -153,7 +152,7 @@ class SettingsStore:
         background_default = bool((config().get("background") or {}).get("enabled", False))
         look_default = bool((config().get("look") or {}).get("enabled", False))
         current = preferences.current()
-        return wire.Settings(language=self.language, activation=saved.mode, hold_key=saved.hold_key,
+        return wire.Settings(language=current.language, activation=saved.mode, hold_key=saved.hold_key,
                              cloud="auto" if cloud.allowed() and cloud.planner_name() != "none" else "off",
                              account=cloud.planner_name(),
                              background=preferences.background_enabled(background_default),
@@ -166,8 +165,7 @@ class SettingsStore:
         from . import activation, cloud
         saved = activation.load_settings()
         saved_changed = False
-        if changes.language is not None and changes.language in ("auto", *_languages()):
-            self.language = changes.language
+        language = _valid_language(changes.language)
         if changes.activation is not None:
             saved.mode = changes.activation
             saved_changed = True
@@ -177,10 +175,15 @@ class SettingsStore:
         if saved_changed:
             activation.save_settings(saved)
         if changes.account is not None:
-            cloud.choose_account(changes.account, enabled=changes.cloud != "off")
+            enabled: bool | None = None
+            if changes.cloud is not None:
+                enabled = changes.cloud == "auto"
+            elif changes.account == "none":
+                enabled = False
+            cloud.choose_account(changes.account, enabled=enabled)
         elif changes.cloud is not None:
             cloud.choose(changes.cloud == "auto")
-        self._save_preferences(changes)
+        self._save_preferences(changes, language)
         return self.read()
 
     def add_private(self, kind: str, value: str) -> wire.Settings:
@@ -196,7 +199,7 @@ class SettingsStore:
         return self.read()
 
     @staticmethod
-    def _save_preferences(changes: wire.Changes) -> None:
+    def _save_preferences(changes: wire.Changes, language: str | None) -> None:
         from dataclasses import replace
         from . import preferences
         current = preferences.current()
@@ -205,6 +208,8 @@ class SettingsStore:
             value = getattr(changes, name)
             if value is not None:
                 updated = replace(updated, **{name: value})
+        if language is not None:
+            updated = replace(updated, language=language)
         if updated != current:
             preferences.save(updated)
 
@@ -510,6 +515,13 @@ def _permission_word(value) -> str:
     if value is False:
         return "denied"
     return "unknown"
+
+
+def _valid_language(language: str | None) -> str | None:
+    if language is None:
+        return None
+    from . import preferences
+    return language if language == preferences.DEFAULT_LANGUAGE or language in _languages() else None
 
 
 def _languages() -> tuple[str, ...]:

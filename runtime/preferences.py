@@ -8,6 +8,9 @@ from dataclasses import dataclass, replace
 from . import activation
 
 
+DEFAULT_LANGUAGE = "auto"
+
+
 @dataclass(frozen=True)
 class Preferences:
     background: bool | None = None
@@ -15,6 +18,7 @@ class Preferences:
     look: bool | None = None
     private_apps: tuple[str, ...] = ()
     private_sites: tuple[str, ...] = ()
+    language: str = DEFAULT_LANGUAGE
 
 
 _CURRENT: Preferences | None = None
@@ -97,12 +101,20 @@ def _read(path: str | None) -> Preferences:
     if not isinstance(data, dict):
         return Preferences()
     return Preferences(
+        language=_language(data.get("language")),
         background=_boolean(data.get("background")),
         show_targets=_boolean(data.get("show_targets")),
         look=_boolean(data.get("look")),
         private_apps=_entries(data.get("private_apps"), "app"),
         private_sites=_entries(data.get("private_sites"), "site"),
     )
+
+
+def _language(value: object) -> str:
+    if not isinstance(value, str):
+        return DEFAULT_LANGUAGE
+    from . import lang
+    return value if value == DEFAULT_LANGUAGE or value in lang.available() else DEFAULT_LANGUAGE
 
 
 def _boolean(value: object) -> bool | None:
@@ -129,7 +141,7 @@ def _with(entries: tuple[str, ...], value: str) -> tuple[str, ...]:
 
 
 def _written(preferences: Preferences) -> dict:
-    values = {"background": preferences.background,
+    values = {"language": preferences.language, "background": preferences.background,
               "show_targets": preferences.show_targets, "look": preferences.look}
     written = {name: value for name, value in values.items() if value is not None}
     written["private_apps"] = list(preferences.private_apps)
