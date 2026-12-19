@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import gc
 import threading
+import weakref
 
 import pytest
 
@@ -28,13 +30,14 @@ def test_an_abandoned_draft_does_not_yield_buffered_actions() -> None:
     assert drafter.ask("open notes", "en", SNAP, plan)
     draft = drafter.take("open notes")
     assert draft is not None and buffered.wait(2)
+    cursor = draft.lines()
 
     draft.abandon()
     gate.set()
 
     assert draft.is_abandoned
+    assert list(cursor) == []
     assert list(draft.lines()) == []
-    assert draft._line_at(0) is None
 
 
 def test_a_superseded_draft_does_not_yield_buffered_actions() -> None:
@@ -53,13 +56,14 @@ def test_a_superseded_draft_does_not_yield_buffered_actions() -> None:
     assert drafter.ask("open notes and maps", "en", SNAP, old_plan)
     old = drafter.take("open notes and maps")
     assert old is not None and buffered.wait(2)
+    cursor = old.lines()
 
     assert drafter.ask("open maps", "en", SNAP, lambda: iter([MAPS]))
     gate.set()
 
     assert closed.wait(2) and old.is_abandoned
+    assert list(cursor) == []
     assert list(old.lines()) == []
-    assert old._line_at(0) is None
 
 
 def test_lines_returns_one_cursor_and_never_replays_consumed_actions() -> None:
@@ -260,3 +264,36 @@ def test_closing_a_generator_that_fails_preserves_the_error() -> None:
         draft.close_generator()
 
     assert draft.is_closed
+
+
+def test_a_cursor_keeps_its_draft_alive_until_the_cursor_is_dropped() -> None:
+    draft = Draft("open notes", "en", SNAP)
+    draft.add(NOTES)
+    draft.finish()
+    cursor = draft.lines()
+    draft_ref, cursor_ref = weakref.ref(draft), weakref.ref(cursor)
+
+    del draft
+    gc.collect()
+
+    assert draft_ref() is not None
+    assert list(cursor) == [NOTES]
+
+    del cursor
+    gc.collect()
+
+    assert cursor_ref() is None
+    assert draft_ref() is None
+
+
+def test_an_abandoned_cursor_is_garbage_collected_while_the_draft_lives() -> None:
+    draft = Draft("open notes", "en", SNAP)
+    cursor = draft.lines()
+    cursor_ref = weakref.ref(cursor)
+    draft.abandon()
+
+    del cursor
+    gc.collect()
+
+    assert cursor_ref() is None
+    assert list(draft.lines()) == []

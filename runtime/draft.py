@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 import threading
+import weakref
 from collections.abc import Callable, Iterator
 
 from .actions import Action
@@ -49,14 +50,14 @@ class Draft:
         self.taken = False
         self._actions: list[Action] = []
         self._generator = None
+        self._error: Exception | None = None
         self._done = False
         self._failed = False
-        self._error: Exception | None = None
         self._abandoned = False
         self._closed = False
         self._stopped = False
-        self._lines: _Lines | None = None
         self._lines_finished = False
+        self._lines: weakref.ref[_Lines] | None = None
         self._changed = threading.Condition()
 
     @property
@@ -131,10 +132,9 @@ class Draft:
             generator = self._generator
             self._generator = None
         try:
-            if generator is not None:
-                close = getattr(generator, "close", None)
-                if close is not None:
-                    close()
+            close = getattr(generator, "close", None)
+            if close is not None:
+                close()
         finally:
             self.mark_closed()
 
@@ -148,61 +148,65 @@ class Draft:
         with self._changed:
             if cursor._is_closed:
                 return
+
             cursor._is_closed = True
-            if is_exhausted and self._lines is cursor:
+            current = self._lines() if self._lines is not None else None
+            if is_exhausted and current is cursor:
                 self._lines_finished = True
+
             self._stopped = True
             self._changed.notify_all()
 
-    def _line_at(self, index: int) -> Action | None:
+    def _take_line(self, cursor: _Lines) -> Action | None:
+        """Consume a cursor's next action atomically, waiting while the plan runs."""
         with self._changed:
-            while (index >= len(self._actions) and not self._done and not self._stopped
-                   and not self._closed and not self._abandoned):
+            while not cursor._is_closed and not self._abandoned:
+                if cursor._index < len(self._actions):
+                    action = self._actions[cursor._index]
+                    cursor._index += 1
+                    if action.verb == "done":
+                        self._finish_lines(cursor, True)
+                    return action
+                if self._error is not None:
+                    raise self._error
+                if self._done or self._stopped or self._closed:
+                    break
                 self._changed.wait()
-            if self._abandoned:
-                return None
-            if index < len(self._actions):
-                return self._actions[index]
-            if self._error is not None:
-                raise self._error
+            if not cursor._is_closed:
+                self._finish_lines(cursor, True)
             return None
 
     def lines(self) -> Iterator[Action]:
         """The lines as they arrive; at most one active cursor per draft."""
         with self._changed:
-            cursor = self._lines
+            cursor = self._lines() if self._lines is not None else None
             is_finished = self._lines_finished or self._abandoned
             if cursor is not None and (not cursor._is_closed or is_finished):
                 return cursor
-            self._lines = cursor = _Lines(self)
-            cursor._is_closed = is_finished
+
+            cursor = _Lines(self, is_finished)
+            self._lines = weakref.ref(cursor)
             return cursor
 
 
 class _Lines:
-    def __init__(self, draft: Draft) -> None:
-        self._draft, self._index, self._is_closed = draft, 0, False
+    def __init__(self, draft: Draft, is_closed: bool = False) -> None:
+        self._draft = draft
+        self._index = 0
+        self._is_closed = is_closed
 
     def __iter__(self) -> _Lines:
         return self
 
     def __next__(self) -> Action:
-        if self._is_closed:
-            raise StopIteration
-        action = self._draft._line_at(self._index)
+        action = self._draft._take_line(self)
         if action is None:
-            self._finish(is_exhausted=True)
             raise StopIteration
-        self._index += 1
-        if action.verb == "done":
-            self._finish(is_exhausted=True)
+
         return action
 
     def close(self) -> None:
-        self._finish(is_exhausted=False)
-
-    def _finish(self, is_exhausted: bool) -> None:
-        self._draft._finish_lines(self, is_exhausted)
+        self._draft._finish_lines(self, is_exhausted=False)
 
     def __del__(self) -> None:
         self.close()
@@ -244,10 +248,7 @@ class Drafter:
     def is_current(self, owner: object) -> bool:
         """Whether the draft with this owner is the one being worked on and was not abandoned."""
         with self._lock:
-            draft = self._draft
-            if draft is None or draft.owner is not owner:
-                return False
-            return not draft.is_abandoned
+            return (draft := self._draft) is not None and draft.owner is owner and not draft.is_abandoned
 
     def take(self, text: str, same: _SAME | None = None) -> Draft | None:
         """The draft for these words, when it can be used, or None."""
@@ -262,7 +263,8 @@ class Drafter:
     def drop(self) -> None:
         """Drop the draft being worked on, and reset the count for the next utterance."""
         with self._lock:
-            draft, self._draft = self._draft, None
+            draft = self._draft
+            self._draft = None
             self.calls = 0
         if draft is not None:
             draft.abandon()
