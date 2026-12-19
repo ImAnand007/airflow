@@ -9,7 +9,9 @@ from collections.abc import Callable
 from dataclasses import asdict, replace
 
 from . import axtree, dictated, historyprivacy, longtask, look as looking, me, vision
-from . import environment, preferences, privacy
+from . import environment, preferences, privacy, researchnote
+from .noteproof import NoteProof
+
 from . import target as command_target
 from .privatelog import LOG_BACKUPS as LOG_BACKUPS
 from .privatelog import LOG_BACKUPS_CEILING as LOG_BACKUPS_CEILING
@@ -42,6 +44,7 @@ from .sessionfront import SessionFront
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
 SUPERSEDED_LINE = ("skipped", SUPERSEDED)
 STALE_LINE = (STALE, STALE_READ)
+MAX_RESEARCH_REJECTIONS = 3
 UNMASKED_SECRET_ERROR = "the request carried an unmasked secret"
 
 
@@ -135,6 +138,10 @@ class Session(SessionFront):
         if first_plan is not None and first_snap is None:
             raise ValueError("first_plan needs the snapshot it was planned for")
         t0 = t_start if t0 is None else t0
+        research = None
+        if cloud and not self.ex.dry_run and researchnote.matches_request(transcript, lang):
+            research = researchnote.ResearchNote(lang, transcript)
+        proof = None
         request = AnswerRequest(transcript, lang)
         read_results: list[str] = []
         requested_evidence = False
@@ -143,11 +150,16 @@ class Session(SessionFront):
         notes: list[str] = []              # what the brain asked to know: the text of a page, what a copy took
         takes_notes = "notes" in inspect.signature(self.brain.plan).parameters
         conversation = self._conversation(cloud and not blind)
-        pending_plan = first_plan
+        pending_plan = None if research else first_plan
         ticket = self.revision.ticket() if self.revision is not None else None
         takes_picture = "picture" in inspect.signature(self.brain.plan).parameters
         sees = bool(getattr(self.brain, "sees_content", True))     # told only the names of controls: it is shown no window either
         controls = cloud and not sees
+        if research and controls:
+            rep.error = research.failure()
+            rep.ms_total = round((time.perf_counter() - t_start) * 1e3, 1)
+            self._write(rep)
+            return rep
         private_history_before = 0
         previous_was_private = False
         asked_to_look = cannot_see = by_sight = False
@@ -160,11 +172,13 @@ class Session(SessionFront):
                 replay_picture = self._take_picture
             screen = PictureScreen(self.reader, self._picture_enabled if replay_picture else looking.is_enabled)
             pictures = looking.PictureRequest(screen, PictureBudget(budget.pictures))
-        progress = Progress(rep, history, parse_goal(transcript, lang)) if cloud and not self.ex.dry_run else None
+        progress = (Progress(rep, history, parse_goal(transcript, lang))
+                    if cloud and not self.ex.dry_run and research is None else None)
         escalation = Escalation(self.brain) if progress is not None and can_escalate(self.brain) else None
         rounds = 0
+        research_rejections = 0
         try:
-            while rounds < budget.rounds or (progress and progress.awaiting_effect):
+            while rounds < budget.rounds or proof is not None or (progress and progress.awaiting_effect):
                 rounds += 1
                 if self.ex.stop.is_set():
                     rep.stopped = True
@@ -182,7 +196,8 @@ class Session(SessionFront):
                     except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
                         bundle = None
                     if (not bundle or not preferences.browser_commands()
-                            or not navigated and (not self._is_browser(bundle) or privacy.is_private(context.url, bundle))):
+                            or privacy.is_private(context.url, bundle)
+                            or not navigated and not self._is_browser(bundle)):
                         rep.stopped, rep.error = True, "Browser command unavailable"
                         break
                     if navigated and not context.is_private:
@@ -212,11 +227,11 @@ class Session(SessionFront):
                     if "cannot complete" in str((snap.stats.get("window") or {}).get("error") or ""):
                         rep.note = rep.error = "the app in front is not answering"
                         break
-                may_show = (cloud and not blind and takes_picture and sees and not self.ex.dry_run and pictures is not None
+                may_show = (cloud and not blind and not research and takes_picture and sees and not self.ex.dry_run and pictures is not None
                             and (early and first_picture is not None or not pictures.budget.is_spent)
                             and pictures.screen.is_enabled())
                 shown_instead = may_show and not look
-                if not blind and not shown_instead and should_read_pixels(snap, look, self.ex.dry_run):
+                if not blind and not research and not shown_instead and should_read_pixels(snap, look, self.ex.dry_run):
                     # A planner that is about to be shown the window needs no list of the words in it:
                     # reading them took 294 ms for a whole window, and the picture says more.
                     vision.augment(snap, reader=self.reader)
@@ -249,7 +264,14 @@ class Session(SessionFront):
                     # A task wandered into a place that is the person's own: the planner is told so
                     # and is given nothing of it.
                     snap = axtree.Snapshot(app={"name": (snap.app or {}).get("name", ""), "bundle_id": (snap.app or {}).get("bundle_id", "")})
-                given = ([where] if where else []) + notes
+                if research and proof is not None:
+                    rep.finished = not private_round and proof.verifies(self.reader, snap)
+                    if not rep.finished:
+                        rep.error = research.failure()
+                    break
+                hint = research.hint(snap) if research is not None and not private_round else ""
+                page_notes = [] if private_round else notes
+                given = ([where] if where else []) + ([hint] if hint else []) + page_notes
                 picture = None
                 if (may_show and pending_plan is None and snap.elements
                         and (asked_to_look or by_sight or looking.is_needed(snap))):
@@ -284,7 +306,8 @@ class Session(SessionFront):
                 if picture is not None:
                     if conversation is not None:
                         conversation.reset()   # a turn worked on by sight alone is not part of the exchange
-                    if sight and "system" in inspect.signature(self.brain.plan).parameters:
+                    if (sight and "system" in inspect.signature(self.brain.plan).parameters
+                            and research is None):
                         short_prompt = looking.sight_prompt()
                     self._tell_picture(snap, picture)
                     if ((replay_picture is None and not pictures.ok_to_send(snap, picture)) or self.ex.stop.is_set()
@@ -338,13 +361,26 @@ class Session(SessionFront):
                         rep.stopped = True              # nothing more is done for words that are not the request
                         break
                     got_any = True
-                    if blind and action.verb not in ("answer", "done", "open_app", "open_url"):
+                    if blind and (action.verb not in ("answer", "done", "open_app", "open_url")
+                                  or navigated and action.verb not in ("answer", "done")):
                         rep.not_run(action.line(), ("skipped", "page hidden"), round((time.perf_counter() - t0) * 1e3, 1))
                         break
                     if not request.allows(action, snap):
                         rep.answer = rep.answer or request.abstention()
                         rep.finished = True
                         break
+                    if research is not None:
+                        correction = research.retry(action, snap)
+                        if correction:
+                            history.append(correction)
+                        if (correction or private_round
+                                or self._is_private_research_action(action, snap)):
+                            research_rejections += 1
+                            replan = True
+                            if research_rejections >= MAX_RESEARCH_REJECTIONS:
+                                rep.error = research.failure()
+                            break
+                        action = research.prepare(action, snap)
                     if action.verb == "done":
                         if progress:
                             replan = progress.request_finish()
@@ -393,6 +429,10 @@ class Session(SessionFront):
                         note, read_results = self._read(cloud)
                         notes[:] = [note]
                         history.append(historyprivacy.READ_HINT)
+                        if (research is not None and not private_round and front is not None
+                                and not front.is_private and self._is_browser((snap.app or {}).get("bundle_id"))
+                                and self._is_web_url(front.url) and len(read_results) == 2 and read_results[1]):
+                            research.read(read_results[1:])
                         replan = True
                         break
                     if is_stale(action, bound, self.generation) and not is_same_element(reply.snapshot, snap, action):
@@ -417,7 +457,14 @@ class Session(SessionFront):
                         rep.repeated = action.line()
                         break
                     heard = self._listen(snap)                # what the app says from here on is about this action
+                    if research and action.verb == "type":
+                        proof = NoteProof()
+                        if not proof.prepare(self.reader, snap, action.text or ""):
+                            rep.error = research.failure()
+                            break
                     res = self.ex.run(action, snap, lang)
+                    if research and res.status == DONE:
+                        research.applied(action)
                     if res.status == DONE and action.verb in ("type", "paste"):
                         request.record_word(action, snap)
                     now = time.perf_counter()
@@ -463,6 +510,10 @@ class Session(SessionFront):
                     if blind and action.verb in ("open_app", "open_url"):
                         navigated = replan = True
                         self.generation += 1
+                        break
+                    if research and action.verb in (*TREE_CHANGING, "type", "focus"):
+                        self.generation += 1
+                        replan = True
                         break
                     if progress and progress.goal is not None:
                         replan = True
@@ -534,6 +585,8 @@ class Session(SessionFront):
             if escalation is not None:
                 escalation.restore()
         rep.ms_total = round((time.perf_counter() - t_start) * 1e3, 1)
+        if research and not (rep.finished or rep.error or rep.stopped or rep.refused):
+            rep.error = research.failure()
         record_outcome = getattr(self.brain, "record_outcome", None)
         if progress and record_outcome:
             record_outcome(progress)

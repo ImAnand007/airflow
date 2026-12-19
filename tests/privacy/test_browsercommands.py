@@ -180,7 +180,7 @@ def test_successful_open_waits_for_fresh_non_private_context_before_leaving_blin
     assert planner.calls[1]["notes"] and planner.calls[1]["notes"][0].startswith("In front:")
 
 
-def test_blind_stays_for_the_next_round_when_the_fresh_context_is_private(tmp_path) -> None:
+def test_a_private_destination_ends_planning_with_no_second_cloud_request(tmp_path) -> None:
     enable_browser_commands(tmp_path)
     holder: dict[str, Reader] = {}
 
@@ -193,8 +193,8 @@ def test_blind_stays_for_the_next_round_when_the_fresh_context_is_private(tmp_pa
 
     report = session.handle("go to the bank", "en", browser_command=True)
 
-    assert report.finished and session.screen_reads == 0
-    assert len(planner.calls) == 2
+    assert report.stopped and report.error and session.screen_reads == 0
+    assert len(planner.calls) == 1
     assert all(call["snap"].elements == [] and call["history"] == [] and call["notes"] == []
                for call in planner.calls)
     assert [line for line, _ in executor.ran] == ['open_url "https://www.afip.gob.ar/"']

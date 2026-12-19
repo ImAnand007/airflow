@@ -48,7 +48,7 @@ from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
 from .routing import Target
 from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .sightclaim import Ahead, SightClaim
-from . import browsercommands, contextanswer
+from . import browsercommands, contextanswer, researchnote
 from . import draftprivacy, localdraft, look, marks, me, negation, plancontext, proper, surface, surfacewords
 from . import screenwords
 from . import target as command_target
@@ -602,7 +602,7 @@ class LiveCommand(ResultNavigation):
         and the trigger says what was heard is a complete command."""
         if self.trigger is None or quiet_ms < config().get("soft_close_ms", 160) or not text.strip():
             return False
-        if contextanswer.matches_request(text, lang):
+        if researchnote.matches_request(text, lang) or contextanswer.matches_request(text, lang):
             return False
         steps = self.router.parse(text, lang, final=True)
         if not any(s.status == BRAIN for s in steps):
@@ -1023,6 +1023,20 @@ class LiveCommand(ResultNavigation):
         snap = self.pre_snap if not (had_fast or self.brain_reports) and self._pre_read_usable() else None
         done = [line for line, status, *_ in self.results if status == DONE] + [x for r in self.brain_reports for x in r.executed]
         t0 = self.t_ref if self.t_ref is not None else time.perf_counter()
+        if step.intent == "task" and researchnote.matches_request(step.text, lang):
+            if self.cloud is None or self.ex.dry_run:
+                self.halted = researchnote.unavailable(lang)
+                return
+            from .session import Report
+            local = Report(lang=lang, transcript=step.text)
+            result = self._escalate(step, local, lang, t0, done, (), learn=False)
+            if result is local:
+                self.halted = researchnote.unavailable(lang)
+                return
+            if getattr(result, "refused", False):
+                self.refused, self.halted = True, "the user said no"
+            self.brain_reports.append(result)
+            return
         if step.intent == "answer":
             self._answer_clause(step, lang, t0)
             return
@@ -1675,7 +1689,7 @@ class LiveCommand(ResultNavigation):
             return
         self._heard_request = True
         if (negation.should_wait(text, lang) or AnswerRequest(text, lang).needs_planner()
-                or contextanswer.matches_request(text, lang)):
+                or researchnote.matches_request(text, lang) or contextanswer.matches_request(text, lang)):
             self._hold_negation()
             return
 
@@ -1984,9 +1998,10 @@ class LiveCommand(ResultNavigation):
         again = self._repeat(text, lang)
         silenced = again is not None and not again            # "again", with nothing that may be repeated
         protected = AnswerRequest(text, lang).needs_planner()
+        research = not protected and researchnote.matches_request(text, lang)
         context = not protected and contextanswer.matches_request(text, lang)
-        if protected or context:
-            steps = [Step(0, "answer", BRAIN, None, text)]
+        if protected or research or context:
+            steps = [Step(0, "task" if research else "answer", BRAIN, None, text)]
         else:
             steps = again if again is not None else self.router.parse(text, lang, final=True, site=self.site)
 
@@ -2001,7 +2016,9 @@ class LiveCommand(ResultNavigation):
         self._supersede_draft(text)
         if context and not self.halted:
             return self._answer_context(text, lang, rep)
-        if not protected:
+        if research and (self.cloud is None or self.ex.dry_run):
+            self.halted = researchnote.unavailable(lang)
+        if not protected and not research:
             steps = self._as_task(steps, text, lang)
         self._fire(steps, lang, True, final=True)
         self._drain()
