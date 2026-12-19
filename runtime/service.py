@@ -32,6 +32,7 @@ from . import environment
 if TYPE_CHECKING:
     from desktop.overlay.client import Overlay
 
+    from .activation import Activation, Settings
     from .lessons import FailureReport
     from .lessonsstore import LessonStore
     from .safety import Confirmer, StopFlag
@@ -41,6 +42,14 @@ if TYPE_CHECKING:
 PLANNER_WARM_INTERVAL_IN_SECONDS = 5.0    # at most one connection warm-up to the planner this often
 HIDDEN_TEXT = "•••"
 _SECRET_PLACEHOLDER = re.compile(r"\{secret\.\d+\}")
+ACTIVATION_ERROR_MESSAGE = (
+    "the key to talk could not be watched. Allow Freefall in "
+    "System Settings > Privacy & Security > Input Monitoring, then start again"
+)
+
+
+class ActivationUnavailable(PermissionError):
+    pass
 
 
 def mask_transcript(text: str, lang: str, is_secure_input: bool) -> str:
@@ -537,7 +546,7 @@ class Service:
                     self._record_lesson(rep)
         finally:
             if activation is not None:
-                activation.stop()
+                self._stop_activation(activation)
 
     @staticmethod
     def _microphone(activation):
@@ -550,21 +559,43 @@ class Service:
         from .audio import Mic
         return Mic()
 
-    def _activation(self, live_mic: bool):
+    def _new_activation(self, settings: Settings) -> Activation:
+        from .activation import Activation
+        return Activation(settings)
+
+    @staticmethod
+    def _stop_activation(activation: Activation) -> None:
+        """Stop a partial or finished activation; a failing stop must not hide the activation result."""
+        try:
+            activation.stop()
+        except Exception:  # noqa: BLE001  cleanup must not hide the activation failure
+            pass
+
+    def _refuse_activation(self) -> ActivationUnavailable:
+        self.warnings.append(ACTIVATION_ERROR_MESSAGE)
+        self._emit("error", {"message": ACTIVATION_ERROR_MESSAGE})
+        return ActivationUnavailable(ACTIVATION_ERROR_MESSAGE)
+
+    def _activation(self, live_mic: bool) -> Activation | None:
         """How the user says "this is for you": a held key, a wake phrase, or nothing at all
-        (runtime/activation.py). A recording played from a file is always a command. When the
-        key cannot be watched the agent says so and listens to everything."""
+        (runtime/activation.py). A recording played from a file is always a command. A chosen
+        activation that cannot start refuses to listen instead of falling back to the microphone."""
         if not live_mic:
             self._deliberate(True)
             return None
-        from .activation import Activation, load_settings
+        from .activation import load_settings
         chosen = self.activation_settings or load_settings()
-        act = Activation(chosen)
-        if not act.start():
-            self.warnings.append("the key to talk could not be watched (Input Monitoring permission): listening all the time")
-            self._emit("error", {"message": self.warnings[-1]})
-            self._deliberate(False)
-            return None
+        act = self._new_activation(chosen)
+        try:
+            started = act.start()
+        except Exception as error:
+            self._stop_activation(act)
+            raise self._refuse_activation() from error
+
+        if not started:
+            self._stop_activation(act)
+            raise self._refuse_activation()
+
         self._deliberate(getattr(chosen, "mode", "hold") != "always")
         takeover = Service._guards.takeover if Service._guards else None
         if takeover is not None:

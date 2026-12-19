@@ -26,6 +26,37 @@ class SingleStreamBackend:
         return BlankFinalStream()
 
 
+class RecordingStop:
+    def __init__(self, is_set: bool) -> None:
+        self._is_set = is_set
+        self.clear_calls = 0
+
+    def set(self) -> None:
+        self._is_set = True
+
+    def clear(self) -> None:
+        self.clear_calls += 1
+        self._is_set = False
+
+    def is_set(self) -> bool:
+        return self._is_set
+
+
+def test_a_halted_service_does_not_clear_a_previous_stop() -> None:
+    table = {"open notes and": [(0, "open", READY, NOTES, "open notes"), (1, "none", "wait", None, "")]}
+    live, executor, _ = make(table)
+    live.speech_started = lambda: None
+    stop = RecordingStop(is_set=True)
+    executor.stop = stop
+
+    reports = list(listen([b"x", b"y", b"z"], SingleStreamBackend(), live, "en", once=True,
+                          should_stop=lambda: True,
+                          endpointer_factory=lambda: Script(["start", None, "end"])))
+
+    assert reports == [] and executor.ran == []
+    assert stop.clear_calls == 0 and stop.is_set()
+
+
 def test_a_service_stop_during_live_start_stays_set_and_prevents_execution() -> None:
     table = {"open notes and": [(0, "open", READY, NOTES, "open notes"), (1, "none", "wait", None, "")]}
     live, executor, _ = make(table)

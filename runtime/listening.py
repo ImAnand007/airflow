@@ -70,11 +70,11 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
 
     def accept() -> bool:
         nonlocal active, is_rejected
-        live.ex.stop.clear()
         if should_stop is not None and should_stop():
             live.ex.stop.set()
             is_rejected = True
             return False
+        live.ex.stop.clear()
         active = True
         live.start()
         if live.ex.stop.is_set() or (should_stop is not None and should_stop()):
