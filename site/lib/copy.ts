@@ -3,8 +3,8 @@ export type Lang = "en" | "es";
 const en = {
   nav: { bench: "benchmarks", sound: "sound", other: "es" },
   lead: [
-    "Freefall drives your Mac by ", ["voice"], ". It can act ", ["before you finish"], " the sentence. It transcribes audio ",
-    ["on your Mac"], ". A ", ["local model"], " picks what to press. Cloud planning is optional.",
+    "Freefall drives your Mac by ", ["voice"], ". It can act ", ["before you finish"], " the sentence. Microphone audio stays ",
+    ["on your Mac"], " and is transcribed locally. A ", ["local model"], " picks what to press. Cloud planning is optional.",
   ] as (string | [string])[],
   second: ["open safari", "press export", "write a note and save it", "the second one"],
   secondTail: " all work today on macOS. Windows and Linux come after.",
@@ -34,7 +34,7 @@ const en = {
       note: "noted", cloud: "one more cloud", size: "resized", go: "there it is", tab: "there it is", sound: "sound changed",
       language: "switching", undo: "undone", reset: "everything is back", yes: "", no: "",
     },
-    privacy: "your browser may send demo audio to a speech service. The Mac app transcribes audio locally.",
+    privacy: "your browser may send demo audio to a speech service. The Mac app transcribes audio locally. Cloud planning is optional; with cloud planning, Look and content mode on, a vision-capable API or gateway planner may receive a partial transcript while you speak for sight drafting and a window image on eligible sight turns.",
   },
   clipsLink: "4 clips",
   bench: {
@@ -77,8 +77,8 @@ const en = {
 const es: typeof en = {
   nav: { bench: "benchmarks", sound: "sonido", other: "en" },
   lead: [
-    "Freefall maneja tu Mac con la ", ["voz"], ". Puede actuar ", ["antes de que termines"], " la frase. Transcribe el audio ",
-    ["en tu Mac"], ". Un ", ["modelo local"], " elige qué apretar. El planificador en la nube es opcional.",
+    "Freefall maneja tu Mac con la ", ["voz"], ". Puede actuar ", ["antes de que termines"], " la frase. El audio del micrófono se queda ",
+    ["en tu Mac"], " y se transcribe localmente. Un ", ["modelo local"], " elige qué apretar. El planificador en la nube es opcional.",
   ],
   second: ["abrí safari", "apretá exportar", "escribí una nota y guardala", "el segundo"],
   secondTail: " ya funcionan en macOS. Windows y Linux vienen después.",
@@ -108,7 +108,7 @@ const es: typeof en = {
       note: "anotado", cloud: "una nube más", size: "tamaño cambiado", go: "ahí está", tab: "ahí está", sound: "sonido cambiado",
       language: "cambiando", undo: "deshecho", reset: "todo como estaba", yes: "", no: "",
     },
-    privacy: "tu navegador puede enviar el audio de la demo a un servicio de reconocimiento de voz. La app lo transcribe en tu Mac.",
+    privacy: "tu navegador puede enviar el audio de la demo a un servicio de reconocimiento de voz. La app transcribe el audio en tu Mac. El planificador en la nube es opcional; con el planificador, Mirar y el modo contenido activados, un planificador de API o gateway que acepta imágenes puede recibir una transcripción parcial mientras hablás para el borrador de vista y una imagen de ventana en turnos de vista elegibles.",
   },
   clipsLink: "4 clips",
   bench: {

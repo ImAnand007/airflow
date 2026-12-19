@@ -4,7 +4,7 @@ import "../globals.css";
 export const metadata: Metadata = {
   title: "Freefall: drive your Mac by voice",
   icons: { icon: "/icon.svg" },
-  description: "Freefall drives your Mac by voice. It starts before you finish the sentence, and what it hears stays on your Mac.",
+  description: "Freefall drives your Mac by voice. It can start acting before you finish the sentence, microphone audio is transcribed on your Mac, and cloud planning is optional.",
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
