@@ -4,12 +4,14 @@ import argparse
 import json
 import math
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
 from typing import Protocol
 
 from benchmark import paired
 from benchmark.tally import tally_scene
+from benchmark.vision_chain_scale import (Allowed, GrabFactory, Scaler, TextGraphics, allow_looking,
+                                          deny_looking, memory_grab_for, scale_grab_factory, scaler_for)
 from benchmark.vision_scene import SCALES, Scene, build_scene, snapshot_for
 from runtime import vision
 from runtime.snapshot import Element, Snapshot
@@ -38,31 +40,6 @@ class Reader(Protocol):
         """Read labels and boxes from one window image at a recognition level."""
 
 
-Grab = Callable[[int], tuple[object, list[float]]]
-GrabFactory = Callable[[Scene], Grab]
-Allowed = Callable[[], bool]
-
-
-def allow_looking() -> bool:
-    """Allow reading an in-memory synthetic window without querying the screen."""
-    return True
-
-
-def deny_looking() -> bool:
-    """Deny looking so the suppression path can be measured."""
-    return False
-
-
-def memory_grab_for(scene: Scene) -> Grab:
-    """Return a grab that serves the scene image and frame that are already in memory."""
-    frame = [float(value) for value in scene.frame]
-
-    def grab(pid: int) -> tuple[object, list[float]]:
-        return scene.image, list(frame)
-
-    return grab
-
-
 @dataclass(frozen=True)
 class BenchmarkSetup:
     runs: int = MEASURED_RUNS
@@ -71,6 +48,9 @@ class BenchmarkSetup:
     read: Reader = read_text
     allowed: Allowed = allow_looking
     grab_factory: GrabFactory = memory_grab_for
+    scale_1x: bool = False
+    scaler: Scaler | None = None
+    graphics: TextGraphics | None = None
 
 
 @dataclass(frozen=True)
@@ -109,6 +89,7 @@ class BenchmarkSummary:
     measured_runs: int
     warm_up_runs: int
     languages: tuple[str, ...]
+    scale_1x: bool
     modes: dict[str, ModeSummary]
 
 
@@ -138,10 +119,14 @@ def reader_for_mode(mode: str, read: Reader) -> Reader:
 def run_benchmark(setup: BenchmarkSetup = BenchmarkSetup()) -> BenchmarkSummary:
     """Run production vision augment on in-memory scenes for every mode and privacy case."""
     scenes = _validate_setup(setup)
+    if setup.scale_1x:
+        grab_factory = scale_grab_factory(setup.grab_factory, scaler_for(setup.scaler, setup.graphics))
+        setup = replace(setup, grab_factory=grab_factory)
+
     modes = {mode: _measure_mode(scenes, setup, mode) for mode in MODES}
 
     return BenchmarkSummary(measured_runs=setup.runs, warm_up_runs=setup.warm_up_runs,
-                            languages=LANGUAGES, modes=modes)
+                            languages=LANGUAGES, scale_1x=setup.scale_1x, modes=modes)
 
 
 def main(argv: Sequence[str] | None = None, *, setup: BenchmarkSetup | None = None) -> int:
@@ -151,12 +136,15 @@ def main(argv: Sequence[str] | None = None, *, setup: BenchmarkSetup | None = No
         description="Measure production vision augment on in-memory synthetic windows with local OCR.",
     )
     parser.add_argument("--runs", type=int, default=MEASURED_RUNS, help="measured runs per mode per scene")
+    parser.add_argument("--scale-1x", action="store_true",
+                        help="scale 1x synthetic grabs with production scale_for_text")
     parser.add_argument("--json", action="store_true", help="print the summary as JSON (the default)")
     options = parser.parse_args(argv)
     if options.runs < 1:
         parser.error("--runs must be at least 1")
 
-    selected = replace(setup if setup is not None else BenchmarkSetup(), runs=options.runs)
+    base = setup if setup is not None else BenchmarkSetup()
+    selected = replace(base, runs=options.runs, scale_1x=options.scale_1x or base.scale_1x)
     print(json.dumps(asdict(run_benchmark(selected)), ensure_ascii=False, indent=2))
 
     return 0
