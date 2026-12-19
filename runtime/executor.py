@@ -39,6 +39,7 @@ from . import environment
 from . import lang as L
 from . import livecontrol
 from . import me
+from . import selection as text_selection
 from . import target as command_target
 from .actions import Action
 from .axtree import Element, Snapshot, safety_rules
@@ -1822,28 +1823,13 @@ class Executor:
     def _find_text(value: str, text: str) -> tuple[int, int]:
         """Where `text` is in `value`: (start, length) in characters, (-1, 0) when it is not.
         Exact first; then without regard to case; then with any run of spaces between words."""
-        at = value.find(text)
-        if at >= 0:
-            return at, len(text)
-        low, want = value.lower(), text.lower()
-        if len(low) == len(value) and len(want) == len(text):
-            at = low.find(want)
-            if at >= 0:
-                return at, len(text)
-        import re
-        words = [re.escape(w) for w in text.split()]
-        if words:
-            m = re.search(r"\s+".join(words), value, re.I)
-            if m:
-                return m.start(), m.end() - m.start()
-        return -1, 0
+        return text_selection.find_text(value, text)
 
     @staticmethod
     def _text_range(location: int, length: int):
         """The value accessibility takes for a range of text."""
-        import ApplicationServices as A
-        from Foundation import NSRange
-        return A.AXValueCreate(A.kAXValueCFRangeType, NSRange(location, length))
+        from .host import text as host_text
+        return host_text.text_range(location, length)
 
     def _focused_handle(self, snap):
         el = next((e for e in snap.elements if e.focused and e.handle is not None and not e.seen), None) if snap is not None else None
@@ -1897,13 +1883,11 @@ class Executor:
             return Result(FAILED, a.line(), "that text is not in it")
         if self.stop.is_set():
             return Result(STOPPED, a.line())
-        # Accessibility counts in UTF-16 units; Python in characters.
-        location = len(value[:at].encode("utf-16-le")) // 2
-        length = len(value[at:at + n].encode("utf-16-le")) // 2
+        location, length = text_selection.utf16_range(value, at, n)
         if ax.set_attr(handle, "AXSelectedTextRange", self._text_range(location, length)) != 0:
             return Result(FAILED, a.line(), "this text does not let a part of it be selected")
         now = ax.attr(handle, "AXSelectedText")
-        if not isinstance(now, str) or " ".join(now.split()) != " ".join(value[at:at + n].split()):
+        if not text_selection.is_selection_matching(value, (at, n), now):
             return Result(FAILED, a.line(), "the selection did not take")
         return Result(DONE, a.line(), "selected", fallback=fallback, risk=risk.kind if risk else None)
 
