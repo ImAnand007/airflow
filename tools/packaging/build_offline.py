@@ -30,6 +30,7 @@ PayloadValidator = Callable[[Path, str], None]
 PayloadStager = Callable[[Path, Path, str], None]
 Runner = Callable[..., subprocess.CompletedProcess[str]]
 BackgroundDrawer = Callable[[str], str]
+Linker = Callable[[Path, Path], None]
 BUILD_ERRORS = (OSError, ValueError, RuntimeError, subprocess.SubprocessError)
 
 
@@ -47,6 +48,7 @@ class OfflineDependencies:
     stage: PayloadStager = field(default_factory=lambda: stage_payload)
     app_bundle: Path = field(default_factory=lambda: Path(build_dmg.APP_BUNDLE))
     draw_background: BackgroundDrawer = field(default_factory=lambda: build_dmg.draw_background)
+    link: Linker = field(default_factory=lambda: os.link)
 
 
 def validate_release(release: str) -> None:
@@ -141,14 +143,17 @@ def sign_and_verify(app_copy: Path, runner: Runner) -> None:
     run_command(verification, runner)
 
 
-def publish_image(staged: Path, target: Path) -> None:
-    """Move the staged disk image into place without overwriting an existing one."""
+def publish_image(staged: Path, target: Path, link: Linker = os.link) -> None:
+    """Link the staged disk image into place without overwriting an existing one."""
     if not staged.is_file():
         raise FileNotFoundError(f"the disk image was not created: {staged}")
-    if target.exists() or target.is_symlink():
-        raise FileExistsError(f"refusing to overwrite {target}")
 
-    os.replace(staged, target)
+    try:
+        link(staged, target)
+    except FileExistsError as error:
+        raise FileExistsError(f"refusing to overwrite {target}") from error
+    finally:
+        staged.unlink(missing_ok=True)
 
 
 def build_image(request: OfflineRequest, dependencies: OfflineDependencies, work: Path) -> Path:
@@ -165,7 +170,7 @@ def build_image(request: OfflineRequest, dependencies: OfflineDependencies, work
         image_target = build_dmg.DmgTarget(str(settings), str(staged))
         for command in build_dmg.image_commands(image_target, None, None, str(work)):
             run_command(command, dependencies.run)
-        publish_image(staged, target)
+        publish_image(staged, target, dependencies.link)
 
     return target
 
