@@ -416,7 +416,7 @@ def test_a_pointer_fallback_brings_the_window_forward_for_that_action(enabled, h
     result = ex.run(parse_line("press #1"), snapshot(NOTES, item), "es")
 
     assert result.status == DONE and "brought to the front for this" in result.detail
-    assert hands.clicks == [(120.0, 110.0, 1, "left", 0.04, None)]
+    assert hands.clicks == [(120.0, 110.0, 1, "left", 0.04, ex.stop.is_set)]
     assert front_at_click == [NOTES["pid"]]
 
 
@@ -784,7 +784,7 @@ def test_the_pointer_goes_back_where_the_user_left_it_after_the_click(enabled, h
 
     ex.run(parse_line("press #1"), snapshot(NOTES, item), "es")
 
-    assert hands.clicks == [(120.0, 110.0, 1, "left", 0.04, None)]
+    assert hands.clicks == [(120.0, 110.0, 1, "left", 0.04, ex.stop.is_set)]
     assert hands.moves == [(700.0, 400.0)] and hands.position == (700.0, 400.0)
 
 

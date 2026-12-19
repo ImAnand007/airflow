@@ -157,7 +157,7 @@ def test_a_point_click_uses_the_injected_input_with_its_exact_coordinates() -> N
     result = executor.run(parse_line("press #1 300 200"), snapshot(button()), "en")
 
     assert (result.status, result.fallback) == (DONE, "pixel")
-    assert recording.clicks == [(400.0, 300.0, 1, "left", 0.0, None)]
+    assert recording.clicks == [(400.0, 300.0, 1, "left", 0.0, executor.stop.is_set)]
 
 
 def test_a_secondary_point_click_uses_the_right_button() -> None:
@@ -167,7 +167,7 @@ def test_a_secondary_point_click_uses_the_right_button() -> None:
     result = executor.run(parse_line("menu #1 300 200"), snapshot(button()), "en")
 
     assert result.status == DONE
-    assert recording.clicks == [(400.0, 300.0, 1, "right", 0.0, None)]
+    assert recording.clicks == [(400.0, 300.0, 1, "right", 0.0, executor.stop.is_set)]
 
 
 def test_a_double_click_through_the_injected_input_uses_count_two() -> None:
@@ -177,7 +177,7 @@ def test_a_double_click_through_the_injected_input_uses_count_two() -> None:
     result = executor.run(parse_line("open #1 300 200"), snapshot(button()), "en")
 
     assert result.status == DONE
-    assert recording.clicks == [(400.0, 300.0, 2, "left", 0.0, None)]
+    assert recording.clicks == [(400.0, 300.0, 2, "left", 0.0, executor.stop.is_set)]
 
 
 def test_opening_a_row_glides_then_double_clicks_with_the_default_settle_time() -> None:
@@ -190,7 +190,7 @@ def test_opening_a_row_glides_then_double_clicks_with_the_default_settle_time() 
 
     assert result.status == DONE
     assert [(x, y, ms) for x, y, ms, _ in recording.glides] == [(250.0, 110.0, 180)]
-    assert recording.clicks == [(170.0, 110.0, 2, "left", 0.04, None)]
+    assert recording.clicks == [(170.0, 110.0, 2, "left", 0.04, executor.stop.is_set)]
 
 
 def test_the_pointer_glides_through_the_injected_input_before_a_press() -> None:
@@ -277,7 +277,7 @@ def test_the_executor_resolves_the_host_input_lazily_only_when_used() -> None:
     result = executor.run(parse_line("press #1 300 200"), snapshot(button()), "en")
 
     assert result.status == DONE and lazy_host.input_reads == 1
-    assert recording.clicks == [(400.0, 300.0, 1, "left", 0.0, None)]
+    assert recording.clicks == [(400.0, 300.0, 1, "left", 0.0, executor.stop.is_set)]
 
 
 def test_an_injected_input_does_not_consult_the_host() -> None:
@@ -289,7 +289,7 @@ def test_an_injected_input_does_not_consult_the_host() -> None:
     result = executor.run(parse_line("press #1 300 200"), snapshot(button()), "en")
 
     assert result.status == DONE
-    assert recording.clicks == [(400.0, 300.0, 1, "left", 0.0, None)]
+    assert recording.clicks == [(400.0, 300.0, 1, "left", 0.0, executor.stop.is_set)]
 
 
 def test_an_unsupported_host_input_raises_instead_of_falling_back() -> None:

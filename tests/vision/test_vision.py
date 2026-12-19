@@ -84,7 +84,7 @@ def test_an_element_that_was_seen_is_clicked_where_it_is_and_still_passes_the_ga
 def click_setup():
     clicks = []
 
-    return SimpleNamespace(clicks=clicks, click=lambda x, y: clicks.append((x, y)), glide_to=lambda *a, **k: True)
+    return SimpleNamespace(clicks=clicks, click=lambda x, y, **k: clicks.append((x, y)), glide_to=lambda *a, **k: True)
 
 
 def seen_snapshot(label="Save"):
