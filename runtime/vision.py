@@ -6,7 +6,9 @@ import threading
 import time
 
 from . import capacity, pointermodel
-from . import ground, groundboard, lang as L, localcapture, nameless as nameless_lookup, ocrprivacy, pointerimage
+from . import (ground, groundboard, lang as L, localcapture, localocr, nameless as nameless_lookup, ocrprivacy,
+               pointerimage)
+from .localocr import elements_from_text as elements_from_text
 from .snapshot import Element, Snapshot
 from .coordinates import DEFAULT_GRID as DEFAULT_GRID, parse_point
 from .host.recognition import (available, focused_frame as focused_frame, grab, read_text,
@@ -18,8 +20,7 @@ from .measurement.local import PointerCall
 _DEFAULT_GRAB = grab
 _pointing_dependencies_present = pointermodel.dependencies_present
 _load_pointer = pointermodel.load_pointer
-_BOX_TOLERANCE = 1e-9
-DEFAULTS = {"min_elements": 6, "max_elements": 120, "max_words_per_line": 8, "min_confidence": 0.4,
+DEFAULTS = {"min_elements": 6, "max_elements": 120, "min_confidence": 0.4,
             "languages": ["es-ES", "en-US"], "pointing": True, "pointer_model": "inclusionAI/UI-Venus-1.5-2B",
             # On the same 179 named controls UI-Venus was right 101 times at 768 px, 126 at 896 and
             # 135 at 1024, a median answer taking 995, 1248 and 1509 ms: lowering it costs clicks.
@@ -49,36 +50,8 @@ def needed(snap: Snapshot) -> bool:
     return len(named) < settings()["min_elements"]
 
 
-def elements_from_text(found: list[tuple[str, list[float]]], frame: list[float], known: set[str], first_id: int,
-                       limit: int) -> list[Element]:
-    """Elements for what was read, placed on the screen. Text the accessibility tree already
-    names is left out (it has a real element), and so is the same text at the same place."""
-    if limit <= 0 or not ground.is_frame(frame):
-        return []
-
-    out: list[Element] = []
-    taken: set = set()
-    for text, raw in found:
-        if not ground.is_frame(raw):
-            continue
-        x, y, w, h = (float(value) for value in raw)
-        if x < -_BOX_TOLERANCE or y < -_BOX_TOLERANCE or x + w > 1 + _BOX_TOLERANCE or y + h > 1 + _BOX_TOLERANCE:
-            continue
-        x, y, w, h = max(x, 0.0), max(y, 0.0), min(x + w, 1.0) - max(x, 0.0), min(y + h, 1.0) - max(y, 0.0)
-        label = text.strip()[:80]
-        key = (L.fold(label), round(x, 2), round(y, 2))
-        if not label or L.fold(label) in known or key in taken or w <= 0 or h <= 0:
-            continue
-        taken.add(key)
-        place = [round(frame[0] + x * frame[2], 1), round(frame[1] + y * frame[3], 1), round(w * frame[2], 1), round(h * frame[3], 1)]
-        out.append(Element(id=first_id + len(out), role="AXStaticText", kind="link", label=label, frame=place, seen=True))
-        if len(out) >= limit:
-            break
-
-    return out
-
-
-def augment(snap: Snapshot, grab=_DEFAULT_GRAB, read=read_text, allowed=available, reader=None) -> int:
+def augment(snap: Snapshot, grab=_DEFAULT_GRAB, read=read_text, allowed=available, reader=None,
+            scaler: localocr.Scaler | None = None) -> int:
     """Add what can be read in the front window to the snapshot. Returns how many elements were
     added (0 when the screen may not be looked at, the window is private or sensitive, or there
     is no window)."""
@@ -104,8 +77,15 @@ def augment(snap: Snapshot, grab=_DEFAULT_GRAB, read=read_text, allowed=availabl
         return 0
     if not allowed():
         return 0
-    found = read(image, configuration["languages"], configuration["min_confidence"],
-                 configuration["max_words_per_line"])
+    if local is not None and (scaler is not None or read is read_text):
+        captured = image
+        image = localocr.scale_window(image, frame, scaler)
+        if not allowed():
+            return 0
+        if image is not captured and not localcapture.is_current(local, snap, reader):
+            snap.stats["vision"] = {"added": 0, "ms": round((time.perf_counter() - t0) * 1e3, 1)}
+            return 0
+    found = read(image, configuration["languages"], configuration["min_confidence"], 1)
     if not allowed():
         return 0
     if local is not None and not localcapture.is_current(local, snap, reader):

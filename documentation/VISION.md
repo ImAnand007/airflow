@@ -18,8 +18,10 @@ quote synthetic results as universal accuracy or latency.
   replaces the read, the runtime reads the front window with
   `runtime.host.recognition.read_text`. The default `ui` level runs `fast` first, then `accurate`
   only when `fast` finds no usable label. It requests `es-ES` and `en-US`, confidence at least 0.4,
-  at most 8 words per line and language correction off. Read text becomes `seen` elements up to
-  120; tree text and repeated reads at the same place are left out.
+  whole lines without individual word targets and no language correction. Local capture upscales a 1x
+  window image to 2x with Lanczos when point-sized and within limits, else reads it unchanged.
+  Read text becomes `seen` elements up to 120; tree text and repeated reads at the same place are
+  left out.
 - **Cloud picture authorization (`runtime/picturescreen.py: is_safe_text`).** Before a captured
   window picture is authorized for a cloud planner, the runtime reads the same immutable capture
   with `accurate` first. It rejects the picture when that pass fails, finds no readable label or
@@ -34,8 +36,10 @@ quote synthetic results as universal accuracy or latency.
 - **Previously authorized images (`runtime/host/recognition.py: recognize_lines`).** Whole lines
   with `accurate` only, `max_words_per_line=1`, no fallback pass.
 
-Pixel-read words are untrusted. `seen` elements are omitted from what a cloud planner receives
-(`runtime/axtree.py: serialize(private=True)`). `runtime/pointrules.py` judges a point click or
+Pixel-read words are untrusted. Local planning can receive `seen` text; with cloud planning enabled
+by consent, `cloud_sees: content` can send it to a planner; `cloud_sees: controls` omits `seen`
+elements (`runtime/snapshot.py: serialize(private=True)`). A screen picture needs separate
+consent (off by default) in content mode. `runtime/pointrules.py` judges a point click or
 drag from the local read above or the accessibility name; unreadable or unnamed points are refused
 or ask first (a page's own drawing surface keeps its rule), a drag is judged at its destination
 and a point is read again after a yes. `runtime/safety.py` still decides confirmation, never a

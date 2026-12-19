@@ -113,7 +113,7 @@ def test_benchmark_scores_injected_scenes_in_every_mode_with_known_ax_labels() -
 
     levels = [call[4] for call in reader.calls]
     assert {level: levels.count(level) for level in set(levels)} == {"accurate": 7, "fast": 7, "ui": 7}
-    assert all(call[1] == ("es-ES", "en-US") and call[2] == 0.4 and call[3] == 8 for call in reader.calls)
+    assert all(call[1] == ("es-ES", "en-US") and call[2] == 0.4 and call[3] == 1 for call in reader.calls)
     assert {id(call[0]) for call in reader.calls} == {id(scene.image) for scene in scenes}
 
 
