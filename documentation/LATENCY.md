@@ -17,15 +17,16 @@ never go to a cloud planner. The runtime supports these accounts (`runtime/cloud
 | `key` | OpenRouter | `deepseek/deepseek-v4.1-flash-1214:nitro` |
 | `gemini` | Gemini API | `gemini-3.1-flash-lite` |
 | `vercel` | Vercel AI Gateway | `google/gemini-3.1-flash-lite` |
-| `claude` | Authenticated `claude` CLI | `sonnet`, low effort, pinned in `data/planners.yaml` |
-| `chatgpt` | Authenticated `codex` CLI | `gpt-reserve`, low effort, pinned in `data/planners.yaml` |
+| `claude` | Authenticated `claude` CLI | `sonnet`, low effort, default in `data/planners.yaml` |
+| `chatgpt` | Authenticated `codex` CLI | `gpt-reserve`, low effort, default in `data/planners.yaml` |
 
 `auto` picks the first usable account among `key`, `claude` and `chatgpt`. `none` disables the
 cloud planner. A shell key alone is not consent; keys live in the login keychain.
 
 For the subscription accounts, the authenticated CLI program controls which models are available.
-The runtime pins the model and effort, and the user selects only the account. Claude Haiku 5.5 and
-OpenAI GPT-6 Luna are possible comparison candidates only, not current defaults:
+Choose a model under [Advanced options](INTELLIGENCE.md#advanced-options) or leave it on
+**Automatic** for the defaults above. Two alternatives worth comparing on your own tasks are
+the following models.
 
 - [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview)
 - [OpenAI GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna)

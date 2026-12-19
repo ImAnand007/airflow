@@ -25,16 +25,28 @@ For an optional text-only connection to Gemini, see [Live planning](LIVE_PLANNIN
 
 ## Advanced options
 
-For a key-based account, **Advanced options** lets you choose an API model or, with **Model** set
-to **Automatic**, a priority. **Balanced** can use recorded successful calls to prefer a faster
-model in the same family when its observed average cost is no higher. It compares time to the
-first complete action line over at least five successful text calls per model. If there are no
-such timings in the family, it can use older time-to-first-token measurements. The two measures
-are never mixed.
+Choose a provider, expand **Advanced options**, select a **Model**, and save. **Recommended**
+groups three starting points by speed, balance, and precision. These suggestions reflect provider
+guidance. Results depend on the task, account, and service load. **Other models** lists the
+remaining choices. The selected identifier appears below the menu.
 
-Gemini 3.5 Flash-Lite and Gemini 3.8 Flash are available in the model picker for Gemini, OpenRouter
-and Vercel AI Gateway. Existing defaults are unchanged. The [published 3.8 Flash rates](https://aistudio.google.com/docs/models/gemini-3.8-flash#pricing)
-change on January 1, 2027. Local estimates use the date of the call.
+For Claude and ChatGPT, Freefall passes the selection to the installed program. Access depends
+on your plan and CLI version. Claude's `haiku`, `sonnet`, and `opus` aliases follow the CLI's
+current choices. Select an explicit version to keep requesting that version. Both subscription
+connections receive text only.
+
+The app and runtime share `data/model_menu.json`. Opening the menu makes no network requests.
+**Automatic** preserves the provider defaults independently of recommendation labels. With a
+key-based account, it also unlocks **Priority**. **Balanced** can use
+recorded successful calls to prefer a faster model in the same family when its observed average
+cost is no higher. It compares time to the first complete action line over at least five
+successful text calls per model. If there are no such timings in the family, it can use older
+time-to-first-token measurements. The two measures are never mixed.
+
+Local estimates use the date of the call. The published rates for
+[Gemini 3.6 Flash](https://aistudio.google.com/docs/models/gemini-3.6-flash#pricing) and
+[Gemini 3.8 Flash](https://aistudio.google.com/docs/models/gemini-3.8-flash#pricing) change on
+January 1, 2027.
 
 An optional backup account can send a request once when the primary returns a quota or rate limit
 error before any action has run. Freefall skips this retry for pictures, custom system
@@ -58,10 +70,10 @@ these options starts a remote planner.
 | Low reasoning effort | Requests low effort on these routes. Support and charges depend on the provider. |
 | Learn from verified results | Compares the role's model with the default DeepSeek V4.1 Flash route using local metrics. |
 
-Available choices include DeepSeek V4.1 Flash with either provider ordering, GPT-6.1 Terra, Claude
-Sonnet 5, Gemini 3.5 Flash, Gemini 3.5 Flash-Lite and Gemini 3.8 Flash. DeepSeek V4 Pro is text only: a fixed V4 Pro choice rejects picture
-requests. Automatic recovery uses DeepSeek V4 Pro by default; you can choose another recovery model
-or turn recovery off. A recovery model is distinct from the backup account used for quota errors.
+The picker offers the models listed for OpenRouter in `data/model_menu.json`. Some models are
+text-only, and a fixed text-only choice rejects picture requests. Automatic recovery uses DeepSeek
+V4 Pro by default; you can choose another recovery model or turn recovery off. A recovery model
+is distinct from the backup account used for quota errors.
 
 Choosing a model authorizes its provider to process the existing planner request for that role. A
 switch starts a fresh conversation containing the current request, relevant action history, and

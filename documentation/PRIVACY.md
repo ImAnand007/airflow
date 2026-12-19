@@ -71,9 +71,9 @@ microphone has its own 250-chunk capture queue. If that queue fills, the stream 
   described above. A named account is never silently replaced by another; an optional backup
   account selected in Advanced options may retry once before the first action after a quota or
   rate-limit failure, except for pictures, custom system instructions, ongoing conversations, or
-  any retry that would expose more window content. Subscription models are pinned in
-  `data/planners.yaml`; supported API and gateway models and routing are defined in
-  `runtime/planner.py` and `runtime/intelligence/policy.py`. See [INTELLIGENCE.md](INTELLIGENCE.md).
+  any retry that would expose more window content. The model picker reads
+  `data/model_menu.json` locally. Subscription defaults live in `data/planners.yaml`. Only the
+  selected primary receives a model override. See [Intelligence](INTELLIGENCE.md).
 - For a subscription, Freefall runs the installed program unmodified, as the user would from a
   terminal, in an empty temporary folder, with tools disabled or sandboxed read-only, no saved
   session and none of the user's settings. It receives text only, never a picture. Freefall itself
