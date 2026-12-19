@@ -21,10 +21,7 @@ def _is_same(drafted: str, wanted: str, same: _SAME | None) -> bool:
 
 
 def same_but_the_verb(drafted: str, wanted: str) -> bool:
-    """Whether two requests differ only in a first word heard a letter or two off ("afreta el
-    triángulo verde", "apreta el triángulo verde"): the speech model settles the verb last, and
-    what was planned for the one is the plan for the other. A first word that is another word
-    ("borrá", "apretá") is another request."""
+    """Whether two requests differ only in the first word, which may be heard a letter or two off."""
     a, b = drafted.split(), wanted.split()
     if len(a) < 3 or a[1:] != b[1:]:
         return False
@@ -46,8 +43,8 @@ def key(text: str) -> str:
 
 
 class Draft:
-    def __init__(self, text: str, lang: str, snap: Snapshot) -> None:
-        self.text, self.lang, self.snap = text, lang, snap
+    def __init__(self, text: str, lang: str, snap: Snapshot, owner: object | None = None) -> None:
+        self.text, self.lang, self.snap, self.owner = text, lang, snap, owner
         self.text_key = key(text)
         self.taken = False
         self._actions: list[Action] = []
@@ -58,6 +55,8 @@ class Draft:
         self._abandoned = False
         self._closed = False
         self._stopped = False
+        self._lines: _Lines | None = None
+        self._lines_finished = False
         self._changed = threading.Condition()
 
     @property
@@ -145,31 +144,44 @@ class Draft:
             self._closed = True
             self._changed.notify_all()
 
-    def _stop_consuming(self) -> None:
+    def _finish_lines(self, cursor: _Lines, is_exhausted: bool) -> None:
         with self._changed:
+            if cursor._is_closed:
+                return
+            cursor._is_closed = True
+            if is_exhausted and self._lines is cursor:
+                self._lines_finished = True
             self._stopped = True
             self._changed.notify_all()
 
     def _line_at(self, index: int) -> Action | None:
         with self._changed:
-            while index >= len(self._actions) and not self._done:
+            while (index >= len(self._actions) and not self._done and not self._stopped
+                   and not self._closed and not self._abandoned):
                 self._changed.wait()
-            if index >= len(self._actions):
-                if self._error is not None:
-                    raise self._error
+            if self._abandoned:
                 return None
-            return self._actions[index]
+            if index < len(self._actions):
+                return self._actions[index]
+            if self._error is not None:
+                raise self._error
+            return None
 
     def lines(self) -> Iterator[Action]:
-        """The lines as they arrive; blocks for the rest of a plan still streaming."""
-        return _Lines(self)
+        """The lines as they arrive; at most one active cursor per draft."""
+        with self._changed:
+            cursor = self._lines
+            is_finished = self._lines_finished or self._abandoned
+            if cursor is not None and (not cursor._is_closed or is_finished):
+                return cursor
+            self._lines = cursor = _Lines(self)
+            cursor._is_closed = is_finished
+            return cursor
 
 
 class _Lines:
     def __init__(self, draft: Draft) -> None:
-        self._draft = draft
-        self._index = 0
-        self._is_closed = False
+        self._draft, self._index, self._is_closed = draft, 0, False
 
     def __iter__(self) -> _Lines:
         return self
@@ -179,18 +191,18 @@ class _Lines:
             raise StopIteration
         action = self._draft._line_at(self._index)
         if action is None:
-            self.close()
+            self._finish(is_exhausted=True)
             raise StopIteration
         self._index += 1
         if action.verb == "done":
-            self.close()
+            self._finish(is_exhausted=True)
         return action
 
     def close(self) -> None:
-        if self._is_closed:
-            return
-        self._is_closed = True
-        self._draft._stop_consuming()
+        self._finish(is_exhausted=False)
+
+    def _finish(self, is_exhausted: bool) -> None:
+        self._draft._finish_lines(self, is_exhausted)
 
     def __del__(self) -> None:
         self.close()
@@ -209,9 +221,11 @@ class Drafter:
         with self._lock:
             return self._draft
 
-    def ask(self, text: str, lang: str, snap: Snapshot, plan: _PLAN, same: _SAME | None = None) -> bool:
+    def ask(self, text: str, lang: str, snap: Snapshot, plan: _PLAN, same: _SAME | None = None,
+            owner: object | None = None) -> bool:
         """Start planning these words, unless the same words already are or were planned.
-        same: what else counts as the same words (a verb heard a letter off), besides equal ones."""
+        same: what else counts as the same words (a verb heard a letter off), besides equal ones.
+        owner: optional token stored on the new draft so its plan can tell it is still current."""
         wanted = key(text)
         with self._lock:
             current = self._draft
@@ -221,11 +235,19 @@ class Drafter:
                 return False
             if current is not None:
                 current.abandon()
-            draft = Draft(text, lang, snap)
+            draft = Draft(text, lang, snap, owner)
             self._draft = draft
             self.calls += 1
         threading.Thread(target=self._run, args=(draft, plan), name="draft", daemon=True).start()
         return True
+
+    def is_current(self, owner: object) -> bool:
+        """Whether the draft with this owner is the one being worked on and was not abandoned."""
+        with self._lock:
+            draft = self._draft
+            if draft is None or draft.owner is not owner:
+                return False
+            return not draft.is_abandoned
 
     def take(self, text: str, same: _SAME | None = None) -> Draft | None:
         """The draft for these words, when it can be used, or None."""
