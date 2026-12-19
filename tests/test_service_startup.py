@@ -7,11 +7,24 @@ from __future__ import annotations
 
 import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from types import SimpleNamespace
 
 import pytest
 
+from runtime import capacity
 from runtime.service import PLANNER_WARM_INTERVAL_IN_SECONDS, Service
+
+
+@contextmanager
+def capacity_policy(gigabytes: int) -> Iterator[None]:
+    previous = capacity._current
+    capacity._current = capacity.settings(lambda: gigabytes * capacity.GIGABYTE)
+    try:
+        yield
+    finally:
+        capacity._current = previous
 
 
 class FakeBrain:
@@ -54,9 +67,10 @@ class LoadingService(Service):
 
 
 def test_the_models_load_at_the_same_time():
-    service = LoadingService(delay_in_seconds=0.2)
+    with capacity_policy(24):
+        service = LoadingService(delay_in_seconds=0.2)
 
-    service._load_models()
+        service._load_models()
 
     starts = [started for started, _ in service.spans.values()]
     ends = [ended for _, ended in service.spans.values()]
@@ -64,11 +78,25 @@ def test_the_models_load_at_the_same_time():
     assert max(starts) < min(ends)
 
 
-def test_a_failing_loader_fails_the_build_after_the_others_are_joined():
-    service = LoadingService(delay_in_seconds=0.1, fail_loader="selector")
+def test_the_models_load_one_after_another_on_a_low_memory_mac():
+    with capacity_policy(8):
+        service = LoadingService(delay_in_seconds=0.05)
 
-    with pytest.raises(RuntimeError, match="selector did not load"):
         service._load_models()
+
+    assert service.finished == ["selector", "trigger", "speech"]
+    selector_started, selector_ended = service.spans["selector"]
+    trigger_started, trigger_ended = service.spans["trigger"]
+    speech_started, _speech_ended = service.spans["speech"]
+    assert selector_started < selector_ended <= trigger_started < trigger_ended <= speech_started
+
+
+def test_a_failing_loader_fails_the_build_after_the_others_are_joined():
+    with capacity_policy(24):
+        service = LoadingService(delay_in_seconds=0.1, fail_loader="selector")
+
+        with pytest.raises(RuntimeError, match="selector did not load"):
+            service._load_models()
 
     assert set(service.finished) == {"selector", "trigger", "speech"}
 

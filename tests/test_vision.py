@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from runtime import vision
+from runtime import capacity, vision
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
 from runtime.executor import DONE, Executor
@@ -13,6 +13,7 @@ from runtime.safety import AllowAll, DenyAll
 
 REASONING_START = "<" + "think" + ">"
 REASONING_END = "<" + "/think" + ">"
+CAPABLE_POLICY = capacity.settings(lambda: 16 * capacity.GIGABYTE)
 
 
 @pytest.fixture(autouse=True)
@@ -78,9 +79,9 @@ def test_locating_an_icon_without_torch_says_so_once(monkeypatch, capsys):
     monkeypatch.setattr(vision, "_UNAVAILABLE_REPORTED", False)
     monkeypatch.setattr(vision, "_pointing_dependencies_present", lambda: False)
 
-    assert vision.locate(object(), "tocá el tacho") is None
+    assert vision.locate(object(), "tocá el tacho", policy=CAPABLE_POLICY) is None
     first = capsys.readouterr().err
-    assert vision.locate(object(), "tocá el tacho") is None
+    assert vision.locate(object(), "tocá el tacho", policy=CAPABLE_POLICY) is None
     assert capsys.readouterr().err == ""
     assert "torch" in first
 
@@ -328,7 +329,7 @@ def cfg_for(model, pointers=PROFILES, side=1024):
 def test_locate_reads_the_centre_of_a_box_on_the_models_grid(monkeypatch):
     processor, model, _ = locate_with(monkeypatch, cfg_for("inclusionAI/UI-Venus-1.5-2B"))
 
-    found = vision.locate(FakePicture(1000, 600), "tocá el tacho")
+    found = vision.locate(FakePicture(1000, 600), "tocá el tacho", policy=CAPABLE_POLICY)
 
     assert found == ((140.0, 910.0), (1000.0, 1000.0))
     assert model.seen["max_new_tokens"] == 32
@@ -338,7 +339,7 @@ def test_locate_reads_the_centre_of_a_box_on_the_models_grid(monkeypatch):
 def test_the_picture_given_to_the_model_is_downscaled_to_pointer_side(monkeypatch):
     processor, _, _ = locate_with(monkeypatch, cfg_for("inclusionAI/UI-Venus-1.5-2B"))
 
-    vision.locate(FakePicture(2000, 1000), "tocá el tacho")
+    vision.locate(FakePicture(2000, 1000), "tocá el tacho", policy=CAPABLE_POLICY)
 
     assert processor.messages[0]["content"][0]["image"].size == (1024, 512)
 
@@ -347,7 +348,7 @@ def test_a_picture_smaller_than_pointer_side_is_not_enlarged(monkeypatch):
     processor, _, _ = locate_with(monkeypatch, cfg_for("inclusionAI/UI-Venus-1.5-2B"))
     picture = FakePicture(500, 300)
 
-    vision.locate(picture, "tocá el tacho")
+    vision.locate(picture, "tocá el tacho", policy=CAPABLE_POLICY)
 
     assert processor.messages[0]["content"][0]["image"] is picture and picture.resized is None
 
@@ -355,8 +356,8 @@ def test_a_picture_smaller_than_pointer_side_is_not_enlarged(monkeypatch):
 def test_the_pointer_model_is_loaded_once_and_kept(monkeypatch):
     _, _, loads = locate_with(monkeypatch, cfg_for("inclusionAI/UI-Venus-1.5-2B"))
 
-    vision.locate(FakePicture(800, 600), "one")
-    vision.locate(FakePicture(800, 600), "two")
+    vision.locate(FakePicture(800, 600), "one", policy=CAPABLE_POLICY)
+    vision.locate(FakePicture(800, 600), "two", policy=CAPABLE_POLICY)
 
     assert loads == ["inclusionAI/UI-Venus-1.5-2B"]
 
@@ -365,9 +366,9 @@ def test_changing_pointer_model_loads_and_asks_the_new_one(monkeypatch):
     cfg = cfg_for("inclusionAI/UI-Venus-1.5-2B")
     processor, _, loads = locate_with(monkeypatch, cfg)
 
-    vision.locate(FakePicture(800, 600), "one")
+    vision.locate(FakePicture(800, 600), "one", policy=CAPABLE_POLICY)
     cfg["pointer_model"] = "Hcompany/Holo-3.1-0.8B"
-    vision.locate(FakePicture(800, 600), "two")
+    vision.locate(FakePicture(800, 600), "two", policy=CAPABLE_POLICY)
 
     assert loads == ["inclusionAI/UI-Venus-1.5-2B", "Hcompany/Holo-3.1-0.8B"]
     assert processor.messages[0]["content"][1]["text"] == "target is two"
@@ -377,7 +378,7 @@ def test_thinking_is_asked_off_of_a_model_whose_template_reads_the_flag(monkeypa
     reading = "{%- if enable_thinking is defined and enable_thinking is true %}a{%- endif %}"
     processor, _, _ = locate_with(monkeypatch, cfg_for("inclusionAI/UI-Venus-1.5-2B"), template=reading)
 
-    vision.locate(FakePicture(800, 600), "one")
+    vision.locate(FakePicture(800, 600), "one", policy=CAPABLE_POLICY)
 
     assert processor.arguments["enable_thinking"] is False
 
@@ -385,7 +386,7 @@ def test_thinking_is_asked_off_of_a_model_whose_template_reads_the_flag(monkeypa
 def test_a_model_whose_template_does_not_read_the_flag_is_not_given_it(monkeypatch):
     processor, _, _ = locate_with(monkeypatch, cfg_for("inclusionAI/UI-Venus-1.5-2B"))
 
-    vision.locate(FakePicture(800, 600), "one")
+    vision.locate(FakePicture(800, 600), "one", policy=CAPABLE_POLICY)
 
     assert "enable_thinking" not in processor.arguments
 
@@ -405,12 +406,13 @@ def test_the_configured_pointer_not_on_this_mac_points_with_holo_and_says_so_onc
     monkeypatch.setattr(vision, "settings", lambda: cfg_for("inclusionAI/UI-Venus-1.5-2B"))
     monkeypatch.setattr(vision, "_load_pointer", load)
 
-    assert vision.locate(FakePicture(800, 600), "tocá el tacho") == ((140.0, 910.0), (1000.0, 1000.0))
+    assert vision.locate(FakePicture(800, 600), "tocá el tacho", policy=CAPABLE_POLICY) == (
+        (140.0, 910.0), (1000.0, 1000.0))
     assert loads == ["inclusionAI/UI-Venus-1.5-2B", vision.HOLO_MODEL]
     assert processor.messages[0]["content"][1]["text"] == "target is tocá el tacho"
     first = capsys.readouterr().err
     assert vision.HOLO_MODEL in first
-    vision.locate(FakePicture(800, 600), "again")
+    vision.locate(FakePicture(800, 600), "again", policy=CAPABLE_POLICY)
     assert capsys.readouterr().err == ""
 
 
@@ -427,9 +429,9 @@ def test_with_no_pointer_model_on_this_mac_pointing_is_unavailable_once(monkeypa
     monkeypatch.setattr(vision, "settings", lambda: cfg_for("inclusionAI/UI-Venus-1.5-2B"))
     monkeypatch.setattr(vision, "_load_pointer", load)
 
-    assert vision.locate(FakePicture(800, 600), "one") is None
+    assert vision.locate(FakePicture(800, 600), "one", policy=CAPABLE_POLICY) is None
     first = capsys.readouterr().err
-    assert vision.locate(FakePicture(800, 600), "two") is None
+    assert vision.locate(FakePicture(800, 600), "two", policy=CAPABLE_POLICY) is None
     assert capsys.readouterr().err == ""
     assert "setup_models.sh" in first
     assert loads == ["inclusionAI/UI-Venus-1.5-2B", vision.HOLO_MODEL, "inclusionAI/UI-Venus-1.5-2B", vision.HOLO_MODEL]
