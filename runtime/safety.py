@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 from functools import cache
 
-from . import lang
+from . import keys, lang, layout
 from .actions import Action
 from .axtree import Element, Snapshot, safety_rules
 from .consent import Approval as Approval
@@ -25,6 +25,8 @@ _KEY_ALIASES = {
 }
 _MODIFIER_NAMES = {"cmd", "shift", "alt", "ctrl"}
 _PASTE_KEYS = {"cmd+v"}
+_PASTE_MODIFIERS = {"cmd"}
+_PASTE_KEYCODE = layout.KEYCODES["v"]
 _MAX_SELECTED_NAMES = 3
 
 
@@ -43,9 +45,23 @@ def normalized_keys(combo: str) -> str:
     return "+".join(others + [key])
 
 
+def _is_resolved_paste(combo: str) -> bool:
+    try:
+        stroke = keys.resolve_combo(combo, keys.is_hardware_app(), layout.resolve)
+    except keys.KeyError_:
+        return False
+
+    if stroke.keycode != _PASTE_KEYCODE:
+        return False
+
+    modifiers = {_KEY_ALIASES.get(modifier, modifier) for modifier in stroke.modifiers}
+
+    return modifiers == _PASTE_MODIFIERS
+
+
 def is_paste_key(combo: str) -> bool:
-    """Whether a key combo is the paste shortcut, including modifier aliases."""
-    return normalized_keys(combo) in _PASTE_KEYS
+    """Whether a key combo is the paste shortcut, by alias or by resolved layout key."""
+    return normalized_keys(combo) in _PASTE_KEYS or _is_resolved_paste(combo)
 
 
 def is_erase(action: Action) -> bool:
@@ -191,7 +207,7 @@ def _enter(snapshot: Snapshot | None) -> Risk | None:
 
 def _key(keys: str, snapshot: Snapshot | None) -> Risk | None:
     combo = normalized_keys(keys)
-    if combo in _PASTE_KEYS:
+    if is_paste_key(keys):
         return _typing(Action("paste"), None, snapshot)
     if _in_terminal(snapshot):
         return Risk("terminal", combo)
