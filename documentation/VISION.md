@@ -2,14 +2,14 @@
 
 `benchmark.macos_vision`, `benchmark.label_matrix`, `benchmark.label_scale`,
 `benchmark.text_height`, `benchmark.point_ocr`, `benchmark.pointer_pixels`,
-`benchmark.frame_diff` and `benchmark.overlap` are optional offline checks that build
-deterministic images in memory. None captures the screen, shows a window, launches an app,
-records audio, downloads a model, uses the network or performs an action, and none is part of
-pytest. From the repository root run
-`.venv/bin/python -m benchmark.<name>`. The first six need macOS Vision, AppKit or Core Graphics;
-`frame_diff` and `overlap` use Pillow and the runtime picture renderer. Compare runs only on the
-same machine, OS, libraries, flags and run count, record flags and date, and do not quote synthetic
-results as universal accuracy or latency.
+`benchmark.pointer_scale`, `benchmark.frame_diff` and `benchmark.overlap` are optional offline
+checks that build deterministic images in memory. None captures the screen, shows a window,
+launches an app, records audio, downloads a model, uses the network or performs an action, and
+none is part of pytest. From the repository root run
+`.venv/bin/python -m benchmark.<name>`. The first seven need macOS Vision, AppKit or Core
+Graphics; `frame_diff` and `overlap` use Pillow and the runtime picture renderer. Compare runs
+only on the same machine, OS, libraries, flags and run count, record flags and date, and do not
+quote synthetic results as universal accuracy or latency.
 
 ## What the runtime uses now
 
@@ -154,6 +154,41 @@ scale, not perceptual or OCR accuracy, and speedups are measured reference-to-ca
 the same machine. Only this fixed scene, two scales, flat colors and one font are covered, not
 general picture quality, model inference or a screen capture.
 
+## `benchmark.pointer_scale`
+
+Draws a 1512 by 982 point Retina window (3024 by 1964 pixels at 2x) with the shapes and markers
+from `pointer_pixels` and five small English and Spanish labels from 8 to 11 points. It compares
+two picture paths at pointer side 1024, target 1024 by 665 pixels: `current` prepares the
+point-sized picture with `runtime.pointerimage.at_points` (crop and scale inside Core Graphics to
+one pixel a point, then Pillow RGB decode) and resizes it to the target with `fit_to_side`;
+`direct` draws the whole Core Graphics window image straight into a new 1024 by 665 RGB bitmap
+with `runtime.pixels.draw_window_picture` using high interpolation. In production,
+`runtime.vision.point_at` routes a captured window through
+`runtime.pointerimage.at_fitted_points`: for an image without a `size` attribute (not already an
+in-memory picture) and an integer point frame, it calls the host `pointer_fitted_picture` and
+`runtime.pixels.fitted_window_picture`, which draws directly only when the backing pixels are an
+exact integer multiple of the point size at one uniform scale (1x, 2x or another equal integer
+scale). Otherwise, and when the direct result is missing, mis-sized, or fails, it falls back to
+the previous point-size `at_points` path.
+
+After `--warm-up N` warm-up runs (default 2, at least 0), `--runs N` measured runs (default 12, at
+least 1) alternate which path goes first: even runs time `current` then `direct`, odd runs time
+`direct` then `current`. Always prints one JSON object; invalid counts exit 2. Output JSON:
+`measured_runs`, `warm_up_runs`, `window_width_points`, `window_height_points`, `source_scale`,
+`source_width`, `source_height`, `pointer_side`, `target_width`, `target_height`, `current_size`,
+`direct_size`, `size_matches`, `orientation_matches`, `marker_checks`, `small_text_checks`,
+`small_text_matches`, `difference_red`, `difference_green`, `difference_blue`,
+`difference_overall`, `current_p50_ms`, `current_p95_ms`, `direct_p50_ms`, `direct_p95_ms`.
+`size_matches` requires both pictures to equal the target size. Marker checks compare expected,
+current and direct channel values within 40 per RGB channel, and `orientation_matches` requires
+all marker checks to pass. Each small-text check compares text-box luma contrast against
+thresholds of at least 0.05 in both pictures and at least 0.8 of the current picture's contrast
+in the direct one; `small_text_matches` requires all of them. `difference_*` are mean absolute
+RGB differences between current and direct on a 0 to 255 channel scale, not OCR accuracy. The
+exit status is 0 when size, orientation, marker and small-text checks all pass, and 1 otherwise.
+Timings cover rendering alone, excluding capture, model inference, IPC, planning and decision
+accuracy.
+
 ## `benchmark.frame_diff`
 
 Takes no arguments and prints pretty JSON. It uses whole-window synthetic frames (1512 by 982
@@ -203,7 +238,14 @@ comparable under the same setup.
   median 153.921 ms, direct production path median 2.039 ms; all marker checks matched;
   `difference_overall` was 0.122 on a 0 to 255 scale. This times picture preparation only, not
   model or inference.
+- `benchmark.pointer_scale --runs 120` (2 warm-up runs, alternating paths), local Mac synthetic
+  1512 by 982 point window at 2x, target side 1024 (1024 by 665): prior two-stage `current` path
+  p50 11.276 ms, p95 11.651 ms; direct full-window `direct` path p50 0.839 ms, p95 0.991 ms.
+  Sizes matched; orientation, marker and small-text contrast checks passed; mean absolute RGB
+  difference 0.032 on a 0 to 255 scale. This measures rendering alone, excluding model, capture,
+  IPC or decision accuracy.
 
 These are synthetic measurements from one machine, not promises of accuracy or latency on real
 windows, other hardware or other inputs. They exclude screen capture, planning and actions;
-`label_scale` and `pointer_pixels` cover only the fixed images and paths described above.
+`label_scale`, `pointer_pixels` and `pointer_scale` cover only the fixed images and paths
+described above.
