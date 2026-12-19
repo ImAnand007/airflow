@@ -6,12 +6,12 @@ import math
 import time
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
-from typing import Protocol
 
 from benchmark import paired
 from benchmark.tally import tally_scene
-from benchmark.vision_chain_scale import (Allowed, GrabFactory, Scaler, TextGraphics, allow_looking,
-                                          deny_looking, memory_grab_for, scale_grab_factory, scaler_for)
+from benchmark.vision_chain_scale import (Allowed, GrabFactory, Reader, ReaderObservation, Scaler, TextGraphics,
+                                          allow_looking, count_readings, deny_looking, memory_grab_for,
+                                          observing_reader, scale_grab_factory, scaler_for)
 from benchmark.vision_scene import SCALES, Scene, build_scene, snapshot_for
 from runtime import vision
 from runtime.snapshot import Element, Snapshot
@@ -31,13 +31,6 @@ SENSITIVE_WINDOW = "Password settings"
 SENSITIVE_LABEL = "Password"
 SENSITIVE_BOX = [0.05, 0.05, 0.2, 0.05]
 PRIVACY_CASES = ("permission_denied", "private_app", "sensitive_snapshot", "sensitive_reading")
-
-
-class Reader(Protocol):
-    def __call__(self, image: object, languages: Sequence[str] | None = None, min_confidence: float = 0.4,
-                 max_words_per_line: int = 8,
-                 level: str = UI_LEVEL) -> list[tuple[str, list[float]]]:
-        """Read labels and boxes from one window image at a recognition level."""
 
 
 @dataclass(frozen=True)
@@ -65,6 +58,9 @@ class SceneSummary:
     missing: int
     unmatched: int
     wrong_position: int
+    readings_without_labels: int
+    readings_with_labels_without_added_elements: int
+    readings_with_added_elements: int
     p50_ms: float
     p95_ms: float
 
@@ -199,13 +195,21 @@ def _measure_mode(scenes: Sequence[Scene], setup: BenchmarkSetup, mode: str) -> 
 
 
 def _measure_scene(scene: Scene, setup: BenchmarkSetup, reader: Reader) -> tuple[SceneSummary, list[float]]:
-    measurement = _Measurement(scene, setup.grab_factory, reader, setup.allowed)
+    observation = ReaderObservation()
+    measurement = _Measurement(scene, setup.grab_factory, observing_reader(reader, observation), setup.allowed)
     for _ in range(setup.warm_up_runs):
         _run_augment(snapshot_for(scene), measurement)
 
-    runs = [_run_augment(snapshot_for(scene), measurement) for _ in range(setup.runs)]
+    runs = []
+    label_counts: list[int | None] = []
+    for _ in range(setup.runs):
+        observation.returned_label_count = None
+        runs.append(_run_augment(snapshot_for(scene), measurement))
+        label_counts.append(observation.returned_label_count)
+
     timings = [elapsed_ms for _, elapsed_ms in runs]
     frames = [added for added, _ in runs]
+    readings = count_readings(label_counts, [len(added) for added in frames])
 
     counts = tally_scene(scene.labels, frames)
     summary = SceneSummary(
@@ -213,6 +217,9 @@ def _measure_scene(scene: Scene, setup: BenchmarkSetup, reader: Reader) -> tuple
         expected=counts.expected, known_in_ax=counts.known_in_ax,
         matched=counts.matched, missing=counts.missing, unmatched=counts.unmatched,
         wrong_position=counts.wrong_position,
+        readings_without_labels=readings.readings_without_labels,
+        readings_with_labels_without_added_elements=readings.readings_with_labels_without_added_elements,
+        readings_with_added_elements=readings.readings_with_added_elements,
         p50_ms=_percentile(timings, P50_PERCENT), p95_ms=_percentile(timings, P95_PERCENT),
     )
 
