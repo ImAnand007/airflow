@@ -27,7 +27,8 @@ currently targets macOS. Before opening a pull request, read [AGENTS.md](../AGEN
    dash character.
 9. **No AI attribution.** Use one-line conventional commits (`type(scope): summary`) with no body,
    footer or trailers, and no co-author or "Generated with" lines. Only the maintainers
-   (`@francogalfre`, `@galfrevn`) appear as authors.
+   (`@francogalfre`, `@galfrevn`) appear as authors. Pull request titles follow the same
+   conventional format and are checked by the `title` workflow.
 
 ## Workflow
 

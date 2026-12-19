@@ -11,7 +11,7 @@ Closes #
 - [ ] No new dependencies (or approved in the issue)
 - [ ] New words/patterns are in `data/lang/<code>.yaml` with both `es` and `en` complete
 - [ ] Does not weaken `runtime/safety.py` or privacy-by-default
-- [ ] README/README.es updated if user-visible behavior changed
+- [ ] README updated if user-visible behavior changed
 - [ ] New numbers recorded in `documentation/RESEARCH.md` when applicable
 
 ## Notes for the reviewer
