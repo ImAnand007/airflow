@@ -42,6 +42,8 @@ from .consent import focus_matches, selection_matches
 from .controls import reports_enabled
 from .droprisk import grip, offset_matches
 from .finderguard import FinderGuard, FinderScreen
+from .host.window_script import browser_scripting_kind as _browser_scripting_kind
+from .host.window_script import is_chromium_loading, navigate_current_tab, run_window_script, window_script
 from .result import DONE, DRY, FAILED, NOOP, REFUSED, Result, STALE, STOPPED
 from .safety import Confirmer, Consent, DenyAll, Risk, StopFlag, action_fingerprint, classify, is_erase
 from .safety import question as risk_question
@@ -108,45 +110,6 @@ def _mac_windows(reader):
     """The real Mac's window collaborator, imported lazily so tests never load AppKit."""
     from .mac_windows import MacWindows
     return MacWindows(reader)
-
-
-def window_script(app: str, kind: str, frame: list[float], title: str, url: str) -> str:
-    """The AppleScript that loads `url` in the one window of a browser that is at `frame`
-    ([x, y, w, h] in screen points) and, when several are there, whose title begins the window's
-    title as accessibility gives it; it answers "ok", or "no" when that is not exactly one window."""
-    def quoted(text: str) -> str:
-        return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
-
-    x, y, w, h = (int(round(v)) for v in frame)
-    tab, name = ("current tab", "name") if kind == "safari" else ("active tab", "title")
-    return (f"tell application {quoted(app)}\n"
-            f" set there to {{}}\n"
-            f" repeat with w in windows\n"
-            f"  if (bounds of w) is {{{x}, {y}, {x + w}, {y + h}}} then set end of there to (id of w)\n"
-            f" end repeat\n"
-            f" if (count of there) > 1 then\n"
-            f"  set matching to {{}}\n"
-            f"  repeat with n in there\n"
-            f"   set its_title to ({name} of (first window whose id is (contents of n))) as text\n"
-            f"   if its_title is not \"\" and {quoted(title)} starts with its_title then set end of matching to (contents of n)\n"
-            f"  end repeat\n"
-            f"  set there to matching\n"
-            f" end if\n"
-            f" if (count of there) is not 1 then return \"no\"\n"
-            f" set URL of {tab} of (first window whose id is (item 1 of there)) to {quoted(url)}\n"
-            f" return \"ok\"\n"
-            f"end tell")
-
-
-def _browser_scripting_kind(browser_path: str) -> str | None:
-    """How this browser is scripted (data/fast.yaml: browser_scripting), or None."""
-    try:
-        from Foundation import NSBundle
-        bundle_id = str(NSBundle.bundleWithPath_(browser_path).bundleIdentifier())
-    except Exception:
-        return None
-    from .fast import config
-    return (config().get("browser_scripting") or {}).get(bundle_id)
 
 
 def _restore(window, windows, original) -> None:
@@ -912,19 +875,8 @@ class Executor:
         kind = _browser_scripting_kind(browser_path)
         if kind is None:
             return None
-        q = '"' + url.replace("\\", "\\\\").replace('"', '\\"') + '"'
-        app = '"' + browser_path.rsplit("/", 1)[-1][:-4] + '"'
-        if kind == "safari":
-            script = (f"tell application {app}\n if (count of windows) = 0 then\n make new document with properties {{URL:{q}}}\n"
-                      f" else\n set URL of front document to {q}\n end if\n activate\nend tell")
-        else:
-            script = (f"tell application {app}\n if (count of windows) = 0 then\n make new window\n end if\n"
-                      f" set URL of active tab of front window to {q}\n activate\nend tell")
-        try:
-            r = subprocess.run(["/usr/bin/osascript", "-e", script], capture_output=True, text=True, timeout=8)
-        except (OSError, subprocess.TimeoutExpired):
-            return None
-        return "same tab" if r.returncode == 0 else None
+
+        return navigate_current_tab(browser_path, url, kind)
 
     def _open_in_background(self, action: Action, browser: str, url: str) -> Result:
         pinned = command_target.current()
@@ -976,14 +928,7 @@ class Executor:
 
     def _chromium_loading(self, pinned: command_target.Target) -> bool:
         """Whether the pinned Chromium window's tab is still loading."""
-        app = '"' + pinned.path.rsplit("/", 1)[-1][:-4] + '"'
-        script = f"tell application {app} to get loading of active tab of front window"
-        try:
-            r = subprocess.run(["/usr/bin/osascript", "-e", script], capture_output=True, text=True, timeout=3)
-        except (OSError, subprocess.TimeoutExpired):
-            return False
-
-        return r.returncode == 0 and (r.stdout or "").strip() == "true"
+        return is_chromium_loading(pinned.path)
 
     def _scripting_kind(self, browser_path: str) -> str | None:
         """How this browser is scripted (data/fast.yaml: browser_scripting), or None."""
@@ -1011,11 +956,8 @@ class Executor:
             return None
         if self.stop.is_set() or not command_target.is_in_background():
             return None
-        try:
-            r = subprocess.run(["/usr/bin/osascript", "-e", script], capture_output=True, text=True, timeout=8)
-        except (OSError, subprocess.TimeoutExpired):
-            return None
-        return "same tab" if r.returncode == 0 and (r.stdout or "").strip() == "ok" else None
+
+        return "same tab" if run_window_script(script) else None
 
     def _wait_launched(self, app_path: str, timeout: float = 6.0) -> None:
         """A URL sent to a browser that is still starting can land behind its first, empty window:
