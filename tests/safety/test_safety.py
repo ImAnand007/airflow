@@ -845,7 +845,7 @@ def test_automatic_search_enter_requires_a_fresh_focused_search_control(monkeypa
     class Ex:
         dry_run = False
         consent = object()
-
+        stop = StopFlag()
         def run(self, action, snap_, lang):
             calls.append(action.line())
             return executor_mod.Result(DONE, action.line())
