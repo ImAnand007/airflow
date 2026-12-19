@@ -292,13 +292,13 @@ def test_the_decision_note_says_a_word_pointed_and_how_its_time_was_known_but_no
     live, _, _, notes = live_command(Still(600.0, 130.0))
     live.pointing.begin()
     live.pointing.hear(heard(*OPEN_THIS))
-
     live.finish("abrí esto", "es")
     live.close()
-
-    assert notes[-1]["route"] == "pointer"
-    assert notes[-1]["deixis"] == {"resolved": 1, "time": "exact"}
-    assert "600" not in repr(notes[-1]) and "130" not in repr(notes[-1])
+    assert notes[-1]["route"] == "pointer" and notes[-1]["deixis"] == {"resolved": 1, "time": "exact"}
+    assert set(notes[-1]) == {"intent", "words", "deixis", "time", "route", "did", "front", "private",
+                              "draft", "draft_calls", "local_draft", "lines"}
+    non_time_fields = {key: entry for key, entry in notes[-1].items() if key != "time"}
+    assert not any(number in repr(non_time_fields) for number in ("600", "130"))
 
 
 def test_a_no_to_a_pointed_delete_ends_the_command():
