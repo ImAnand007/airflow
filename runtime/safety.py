@@ -27,7 +27,7 @@ _MODIFIER_NAMES = {"cmd", "shift", "alt", "ctrl"}
 _MAX_SELECTED_NAMES = 3
 
 
-def _normalized_keys(combo: str) -> str:
+def normalized_keys(combo: str) -> str:
     """Fold a combo to its modifiers and its key, wherever the key was written."""
     parts = [part for part in combo.lower().replace(" ", "").split("+") if part]
     if not parts:
@@ -44,13 +44,13 @@ def _normalized_keys(combo: str) -> str:
 
 def is_erase(action: Action) -> bool:
     """Recognize deletion keys including aliases and modified shortcuts."""
-    return action.verb == "key" and _normalized_keys(action.text or "").rsplit("+", 1)[-1] in _ERASE_KEYS
+    return action.verb == "key" and normalized_keys(action.text or "").rsplit("+", 1)[-1] in _ERASE_KEYS
 
 
 @cache
 def _shortcuts() -> dict[str, str]:
     return {
-        _normalized_keys(combo): kind
+        normalized_keys(combo): kind
         for kind, combos in safety_rules()["risky_keys"].items()
         for combo in combos
     }
@@ -184,7 +184,7 @@ def _enter(snapshot: Snapshot | None) -> Risk | None:
 
 
 def _key(keys: str, snapshot: Snapshot | None) -> Risk | None:
-    combo = _normalized_keys(keys)
+    combo = normalized_keys(keys)
     if _in_terminal(snapshot):
         return Risk("terminal", combo)
     if combo.rsplit("+", 1)[-1] in _ERASE_KEYS:

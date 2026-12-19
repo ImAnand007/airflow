@@ -33,7 +33,7 @@ from dataclasses import replace
 
 from vendor.opendive.mac import tree as T
 
-from . import apps, backgroundedit, capabilities, clipboard, controlaction, environment, handback, host, keys
+from . import apps, backgroundedit, capabilities, clipboard, controlaction, copyguard, environment, handback, host, keys
 from . import lang as L, livecontrol, me, pointrules, seencheck, selection as text_selection, surface
 from . import target as command_target, vision
 from .actions import Action
@@ -389,6 +389,9 @@ class Executor:
             judged = pointed.snapshot
         if pointed is None and a.verb == "key" and not self.dry_run:
             judged = self._with_the_focus(a, judged)
+        refused = self._copy_refused(a, el, judged)
+        if refused is not None:
+            return refused
         risk = pointed.risk if pointed is not None else classify(a, judged)
         if risk is None and is_erase(a) and judged:
             if not any(e.focused and e.handle is not None for e in judged.elements):
@@ -470,6 +473,52 @@ class Executor:
             return bool(host.current().guards.secure_input_active())
         except Exception:  # noqa: BLE001  fail closed: an unreadable host or probe means secure
             return True
+
+    def _copy_refused(self, a: Action, el: Element | None, snap: Snapshot | None) -> Result | None:
+        """Refuse any copy that could take text from a secure or credential field."""
+        if self.dry_run or not copyguard.is_copy_action(a) or copyguard.is_literal_copy(a):
+            return None
+        if self._secure() or copyguard.has_protected_focus(snap, el) or self._copy_live_refused(el, snap):
+            return Result(FAILED, a.line(), copyguard.COPY_REFUSAL)
+        return None
+
+    def _copy_live_refused(self, el: Element | None, snap: Snapshot | None) -> bool:
+        """Whether the live target or focused input is protected or cannot be read."""
+        handles = [el.handle] if el is not None and el.handle is not None else []
+        if snap is not None:
+            handles.extend(item.handle for item in snap.elements if item.focused and item.handle is not None)
+        readable, focused = self._copy_focused_handle(snap)
+        if not readable:
+            return True
+        if focused is not None:
+            handles.append(focused)
+        return any(self._copy_handle_refused(handle) for handle in handles)
+
+    def _copy_focused_handle(self, snap: Snapshot | None) -> tuple[bool, object | None]:
+        """The process's live focused element and whether it could be asked for."""
+        pinned = command_target.current()
+        pid = pinned.pid if pinned is not None and command_target.is_enabled() else None
+        if pid is None and snap is not None and (snap.app or {}).get("pid"):
+            pid = int(snap.app["pid"])
+        if pid is None:
+            front = getattr(self.reader, "front", None)
+            try:
+                pid = int((front() or {}).get("pid") or 0) if callable(front) else None
+            except Exception:  # noqa: BLE001  an unreadable front may be a secure field
+                return False, None
+        ax = getattr(self.reader, "ax", None)
+        app_element, attr_raw = getattr(ax, "app_element", None), getattr(ax, "attr_raw", None)
+        if pid is None or not callable(app_element) or not callable(attr_raw):
+            return True, None
+        try:
+            return True, attr_raw(app_element(pid), "AXFocusedUIElement")
+        except Exception:  # noqa: BLE001  an unreadable focus may be a secure field
+            return False, None
+
+    def _copy_handle_refused(self, handle: object) -> bool:
+        """Whether the live element is protected or its attributes cannot be read."""
+        raw = self._live_attrs(handle)
+        return not raw or copyguard.is_protected_attributes(raw)
 
     def _control_attributes(self, element: Element) -> dict[str, object]:
         return livecontrol.control_attributes(getattr(self.reader, "ax", None), element)
@@ -1385,12 +1434,17 @@ class Executor:
                 if allowed is not None:
                     return allowed
             else:
+                if self._secure() or self._copy_handle_refused(field):
+                    return Result(FAILED, a.line(), copyguard.COPY_REFUSAL)
                 try:
                     chosen = self.reader.ax.attr_raw(field, "AXSelectedText")
                 except Exception:  # noqa: BLE001
                     chosen = None
                 if isinstance(chosen, str) and chosen:
                     return self._put(a.line(), str(chosen))
+        refused = self._copy_refused(a, None, snap)
+        if refused is not None:
+            return refused
         before = clipboard.get()
         r = self._send_shortcut(a, risk)
         if r.status != DONE:
@@ -1890,6 +1944,9 @@ class Executor:
     def _do_key(self, a, el, snap, risk) -> Result:
         if self.stop.is_set():
             return Result(STOPPED, a.line())
+        refused = self._copy_refused(a, el, snap)
+        if refused is not None:
+            return refused
         combo = (a.text or "").replace(" ", "").lower()
         if not self.dry_run and combo in PLAYER_CONTROLS:
             return self._do_player_key(a, snap, risk, combo)
