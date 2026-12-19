@@ -1,21 +1,15 @@
-"""The verbs that carry a task across apps: copy, paste, select, history, tabs, focus, read.
-
-Every test uses fakes: the keys pressed, the clipboard, the Accessibility reads and the Carbon
-secure-input check are replaced, so nothing here touches this Mac's keyboard, pasteboard or
-windows.
-"""
+"""The verbs that carry a task across apps: copy, paste, select, history, tabs, focus, read."""
 import types
 
 import pytest
 
-from runtime import clipboard, keys
+from runtime import clipboard, host, keys
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
 from runtime.executor import DONE, DRY, FAILED, NOOP, REFUSED, STALE, STOPPED, Executor
 from runtime.safety import AllowAll, DenyAll
 
 
-# --------------------------------------------------------------------- the clipboard
 class FakePasteboard:
     """The two AppKit calls runtime.clipboard makes, and nothing else."""
 
@@ -62,7 +56,6 @@ def test_importing_the_clipboard_does_not_load_appkit():
     assert not hasattr(module, "AppKit")                 # the framework is imported inside the calls
 
 
-# --------------------------------------------------------------------- the executor
 class FakeAX:
     """The slice of the Accessibility layer these verbs read and set."""
 
@@ -138,27 +131,34 @@ class FakeClipboard:
 
     def __init__(self, text="", answers=None):
         self.text, self.answers, self.sets = text, list(answers or []), []
+        self.revision = 0
 
     def get(self):
         if self.answers:
             self.text = self.answers.pop(0)
+            self.revision += 1
         return self.text
 
     def set(self, text):
         self.sets.append(text)
         self.text = text
+        self.revision += 1
         return True
+
+    def change_count(self):
+        return self.revision
 
 
 @pytest.fixture
-def board(monkeypatch):
+def board():
     b = FakeClipboard()
-    monkeypatch.setattr(clipboard, "get", b.get)
-    monkeypatch.setattr(clipboard, "set", b.set)
-    return b
+    host.set_host(types.SimpleNamespace(clipboard=b))
+    try:
+        yield b
+    finally:
+        host.set_host(None)
 
 
-# --------------------------------------------------------------------- copy
 def test_a_plain_copy_presses_the_shortcut_and_reports_what_is_now_copied(fake_keys, board):
     board.text, board.answers = "antes", ["antes", "lo que quedó copiado"]
     r = Executor(FakeReader(), AllowAll()).run(parse_line("copy"), None, "es")
@@ -219,7 +219,6 @@ def test_a_clipboard_that_cannot_be_written_fails(fake_keys, monkeypatch):
     assert r.status == FAILED and "clipboard" in r.detail
 
 
-# --------------------------------------------------------------------- paste
 def test_pasting_an_empty_clipboard_fails_before_touching_the_keys(fake_keys, board):
     board.text = ""
     r = Executor(FakeReader(), AllowAll()).run(parse_line("paste"), snap(), "es")
@@ -302,7 +301,6 @@ def test_a_plain_paste_where_the_system_reports_secure_input_is_asked_about_once
     assert fake_keys.combos == ["cmd+v"]
 
 
-# --------------------------------------------------------------------- focus, shortcuts, read
 def test_a_focus_gives_the_keyboard_away_without_typing(fake_keys):
     el = element(1, "documento")
     reader = reader_for(el)
@@ -358,7 +356,6 @@ def test_read_and_answer_do_nothing_but_carry_their_words(fake_keys):
     assert fake_keys.combos == [] and fake_keys.typed == []
 
 
-# --------------------------------------------------------------------- dry run and stop
 @pytest.mark.parametrize("line", ["copy", 'copy "x"', "paste", "select all", "back", "forward",
                                   "tab new", "focus #1"])
 def test_a_dry_run_touches_nothing(line, fake_keys, board):
