@@ -251,9 +251,8 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
                 if hold and accepted:
                     prefer_screen_words(stream, live.pre_snap, screen_limits)
                 with decoding:
-                    for old in pre:
-                        stream.feed(old)
-                pre.clear()
+                    while pre:
+                        stream.feed(pre.popleft())
             voiced = ep.speech_end_time or voiced
             replay.append(chunk)
             fresh = False
@@ -263,6 +262,7 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
             except Exception as exc:  # noqa: BLE001  a broken decode ends the utterance instead of the listener
                 stream_error = f"{type(exc).__name__}: {exc}"
                 updates, ev = (), "end"
+                ep.reset()
             for u in updates:
                 last, fresh = u, True
             if last is not None and ev != "end":
