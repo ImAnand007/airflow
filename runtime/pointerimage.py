@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from . import ground
+from . import ground, host
 
 Size = tuple[int, int]
 
@@ -19,21 +19,11 @@ def target_size(frame: ground.Frame) -> Size:
 
 
 def graphics_picture(image: object, frame: ground.Frame, size: Size) -> object | None:
-    """Crop and scale a Core Graphics window image to points without a PNG round trip."""
-    from . import pixels
-
-    width, height = size
-    element_frame = [frame[0], frame[1], float(width), float(height)]
-
+    """Crop and scale a window image to points through the current host."""
     try:
-        cropped = pixels.crop_in_points(image, frame, element_frame)
-        if cropped is None:
-            return None
-        picture = pixels.as_rgb_image(cropped)
-    except (AttributeError, ImportError, OSError, RuntimeError, TypeError, ValueError):
+        return host.current().pixels.pointer_picture(image, list(frame), size)
+    except (AttributeError, ImportError, NotImplementedError, OSError, RuntimeError, TypeError, ValueError):
         return None
-
-    return picture if picture.mode == "RGB" else picture.convert("RGB")
 
 
 def at_points(image: object, frame: object, convert: PictureConverter = graphics_picture) -> object | None:

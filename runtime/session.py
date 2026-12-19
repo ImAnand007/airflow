@@ -18,7 +18,7 @@ import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
 
-from . import axtree, dictated, historyprivacy, longtask, look as looking, vision
+from . import axtree, dictated, historyprivacy, host, longtask, look as looking, vision
 from . import environment
 from . import target as command_target
 from .actions import TREE_CHANGING
@@ -26,7 +26,6 @@ from .answerrequest import AnswerRequest, TurnEvidence
 from .chain import STALE_CHAIN, can_chain
 from .escalation import Escalation, can_escalate
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
-from .host.recognition import recognize_lines
 from .picturebudget import PictureBudget
 from .picturescreen import PictureScreen
 from .planner import BrainError, ChatBrain
@@ -45,6 +44,14 @@ SUPERSEDED_LINE = ("skipped", SUPERSEDED)
 STALE_LINE = (STALE, STALE_READ)
 PRIVATE_PAGE_NOTE = "Page text: (this page is private and its content is not available to you; say so to the user)"
 CONTROLS_PAGE_NOTE = "Page text: (its content is not available to you in controls mode; say so to the user)"
+
+
+def recognize_lines(encoded: bytes) -> list[tuple[str, list[float]]]:
+    """Recognize whole lines in a previously authorized image through the current host."""
+    try:
+        return host.current().pixels.recognize_lines(encoded)
+    except (AttributeError, ImportError, NotImplementedError, OSError, RuntimeError, TypeError, ValueError):
+        return []
 
 
 def keep_words() -> bool:

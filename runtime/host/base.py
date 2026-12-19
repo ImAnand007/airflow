@@ -35,6 +35,8 @@ import subprocess
 from collections.abc import Callable, Sequence
 from typing import Any, Protocol
 
+from .recognition import UI_LEVEL
+
 # Asked before each step of a long movement: True means the user has taken over, stop now.
 ShouldStop = Callable[[], bool]
 
@@ -194,9 +196,10 @@ class Pixels(Protocol):
     """The window read from its pixels, for apps and pages that do not describe themselves.
 
     `available` says whether the process may look at the screen at all; `window_of` and `grab`
-    give a window's place and its image; `read_text` turns that image into text with a place.
-    An implementation must return None or an empty list when it may not look or there is no
-    window, never raise.
+    give a window's place and its image; `read_text` turns that image into text with a place,
+    `recognize_lines` reads a previously authorized encoded image, and `pointer_picture` prepares
+    a window image for the pointer model. An implementation must return None or an empty list
+    when it may not look or there is no window, never raise.
     """
 
     def available(self) -> bool:
@@ -212,8 +215,17 @@ class Pixels(Protocol):
         """Capture only this native window number, or return None if unsupported."""
 
     def read_text(self, image: Any, languages: Sequence[str] | None = None, min_confidence: float = 0.4,
-                  max_words_per_line: int = 8) -> list[tuple[str, list[float]]]:
-        """[(text, [x, y, w, h])] read in the image; boxes are fractions of it, origin top-left."""
+                  max_words_per_line: int = 8, level: str = UI_LEVEL) -> list[tuple[str, list[float]]]:
+        """[(text, [x, y, w, h])] read in the image; boxes are fractions of it, origin top-left.
+
+        `level` selects "ui", "fast" or "accurate".
+        """
+
+    def recognize_lines(self, encoded: bytes) -> list[tuple[str, list[float]]]:
+        """[(text, [x, y, w, h])] of whole lines in a previously authorized encoded image."""
+
+    def pointer_picture(self, image: object, frame: list[float], size: tuple[int, int]) -> object | None:
+        """A window image cropped and scaled to `size` in points, or None when it cannot be made."""
 
 
 class Clipboard(Protocol):

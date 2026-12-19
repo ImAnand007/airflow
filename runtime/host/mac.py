@@ -11,6 +11,7 @@ from typing import Any
 
 from .base import (Apps, Audio, Browser, Clipboard, Guards, Input, Permissions, Pixels,
                    ScreenReader, Secrets)
+from .recognition import UI_LEVEL
 
 
 class _MacScreenReader:
@@ -54,9 +55,29 @@ class _MacScreenReader:
 
     def element_at(self, pid: int, x: float, y: float) -> Any | None:
         """`AXUIElementCopyElementAtPosition`, whose pyobjc result is (error, element)."""
-        import ApplicationServices as AS
-        err, el = AS.AXUIElementCopyElementAtPosition(self.app_element(pid), float(x), float(y), None)
-        return el if err == 0 else None
+        if isinstance(pid, bool) or not isinstance(pid, int):
+            return None
+
+        accessibility = self._r().ax
+
+        try:
+            error, element = accessibility.AS.AXUIElementCopyElementAtPosition(
+                accessibility.app_element(pid), float(x), float(y), None)
+        except Exception:  # noqa: BLE001  a failed platform hit test means no element
+            return None
+
+        if error != 0 or element is None:
+            return None
+
+        try:
+            owner = accessibility.pid_of(element)
+        except Exception:  # noqa: BLE001  an owner that cannot be read cannot be trusted
+            return None
+
+        if isinstance(owner, bool) or not isinstance(owner, int) or owner != pid:
+            return None
+
+        return element
 
     def perform(self, handle: Any, action: str) -> int:
         """`AXUIElementPerformAction`; pyobjc reports some calls as (error, result)."""
@@ -212,9 +233,17 @@ class _MacPixels:
         return grab_window(window_number, Quartz)
 
     def read_text(self, image: Any, languages: Sequence[str] | None = None, min_confidence: float = 0.4,
-                  max_words_per_line: int = 8) -> list[tuple[str, list[float]]]:
+                  max_words_per_line: int = 8, level: str = UI_LEVEL) -> list[tuple[str, list[float]]]:
         from .recognition import read_text
-        return read_text(image, languages, min_confidence, max_words_per_line)
+        return read_text(image, languages, min_confidence, max_words_per_line, level)
+
+    def recognize_lines(self, encoded: bytes) -> list[tuple[str, list[float]]]:
+        from .recognition import recognize_lines
+        return recognize_lines(encoded)
+
+    def pointer_picture(self, image: object, frame: list[float], size: tuple[int, int]) -> object | None:
+        from . import pointer
+        return pointer.pointer_picture(image, frame, size)
 
 
 class _MacClipboard:
