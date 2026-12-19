@@ -47,6 +47,7 @@ from .phase import LongPhase
 from .picturebudget import MOST_PICTURES, PictureBudget
 from .picturescreen import PictureScreen
 from .ready import has_content
+from .reconcile import FiredClauses, reconcile
 from .repetition import HALTED, TOLD_TO_STOP, Repetition, pacing_from, repeat_until_told, summary_status
 from .revision import DRAFT_CLAUSE, STALE_READ, SUPERSEDED, Revision, Ticket
 from .routing import Target
@@ -2092,33 +2093,16 @@ class LiveCommand:
         return steps[:first] + [Step(steps[first].index, "task", BRAIN, None, text)]
 
     def _reconcile(self, steps) -> list[str]:
-        """Compare what was acted on with the final transcript. Returns the misfires.
+        """Compare what was acted on with the final transcript. Returns the misfires."""
+        decision = reconcile(steps, FiredClauses(self.fired, self.fired_text, self.acted))
 
-        A rule's action that the final words no longer lead to has already happened. If nothing
-        else was done after it, its clause is released so the corrected one runs now; if later
-        clauses were already acted on, they were built on the wrong step and the rest of the
-        command is not run. A clause the brain acted on is not run twice; one it did nothing
-        for is released like a rule's."""
-        final = {s.index: (s.line if s.status == READY else "@brain") for s in steps}
-        words = {s.index: fold(s.text).split() for s in steps}
-        repeats = {s.index for s in steps if s.repeat}     # never fired before the final: it ran once at most
-        misfires = []
-        for i in sorted(self.fired):
-            line = self.fired[i]
-            changed = final.get(i) != line or (line == "@brain" and words.get(i) != fold(self.fired_text[i]).split())
-            changed = changed or i in repeats
-            if not changed:
-                continue
-            misfires.append(line if line != "@brain" else f"@brain {self.fired_text[i]}")
-            undone = line != "@brain" or not self.acted.get(i, False)     # a brain clause that did nothing can run again
-            if undone and i == max(self.fired) and i in final:
-                del self.fired[i]                                 # the corrected clause runs in its place
-                self.revision.change(i)
-            else:
-                self.halted = "the words changed after part of the command had been carried out"
-                self.revision.change()
-            break
-        return misfires
+        if decision.released_clause is not None:
+            del self.fired[decision.released_clause]
+            self.revision.change(decision.released_clause)
+        elif decision.should_halt:
+            self.halted = "the words changed after part of the command had been carried out"
+            self.revision.change()
+        return list(decision.misfires)
 
     def finish(self, text: str, lang: str, t_end: float | None = None) -> LiveReport:
         """Run a completed command and count its outcome once across all return paths."""
