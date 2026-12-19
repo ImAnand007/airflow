@@ -162,6 +162,16 @@ def _choice(event: dict[str, object]) -> tuple[str, str]:
     return reason, text
 
 
+def _next_finish_reason(ended: str, reason: str) -> str:
+    """Keep the first finish reason and reject a conflicting one."""
+    if not ended:
+        return reason or ended
+    if reason and reason != ended:
+        raise StreamFailure()
+
+    return ended
+
+
 def actions_from_stream(lines: Iterable[str], call: Call, started: float) -> Iterator[Action]:
     """Emit complete action lines without ever executing a truncated final line."""
     stream = LineStream()
@@ -176,7 +186,9 @@ def actions_from_stream(lines: Iterable[str], call: Call, started: float) -> Ite
 
         read_chat_usage(call, event)
         reason, text = _choice(event)
-        ended = reason or ended
+        if ended and text:
+            raise StreamFailure()
+        ended = _next_finish_reason(ended, reason)
         if not text:
             continue
         if len(call.text) + len(text) > MAXIMUM_REPLY_CHARACTERS:
