@@ -116,8 +116,13 @@ class ParakeetRedecode(Backend):
         mel = self.get_logmel(self.mx.array(audio), model.preprocessor_config)
         return model.generate(mel)[0]
 
-    def stream(self):
+    def stream(self) -> _ScreenStream:
+        """Open an unfiltered stream for stop detection or raw transcription."""
         return _ScreenStream(self)
+
+    def command_stream(self) -> _ScreenStream:
+        """Open the stream used for a normal voice command."""
+        return _ScreenStream(self, should_suppress_stationary_noise=True)
 
 
 def packed_folder(bits: int) -> str | None:

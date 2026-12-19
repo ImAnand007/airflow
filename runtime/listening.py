@@ -232,7 +232,7 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
                 pre.append(chunk)
                 continue
             if ev == "start":
-                stream, last, voiced = backend.stream(), None, None
+                stream, last, voiced = getattr(backend, "command_stream", backend.stream)(), None, None
                 if measurement is not None:
                     decoding = SpeechTiming(getattr(backend, "name", ""))
                 # The pointer is read only while the sentence is open; its origin is when the first audio was captured.

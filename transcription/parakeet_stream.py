@@ -131,9 +131,10 @@ class _Stream:
 
 
 class _ScreenStream(_Stream):
-    def __init__(self, b: ParakeetRedecode):
+    def __init__(self, b: ParakeetRedecode, should_suppress_stationary_noise: bool = False):
         super().__init__(b)
         self.screen: HotList | None = None
+        self.should_suppress_stationary_noise = should_suppress_stationary_noise
 
     def prefer(self, words: list[str]) -> None:
         """Favour these words (the labels of the window in front) for the rest of this utterance."""
@@ -153,4 +154,15 @@ class _ScreenStream(_Stream):
             self.screen = None
 
     def _decode_audio(self):
+        if self._is_stationary_noise():
+            return _EmptyDecode()
+
         return self.b.decode(self.audio, self.screen)
+
+    def _is_stationary_noise(self) -> bool:
+        if not self.should_suppress_stationary_noise:
+            return False
+
+        from .stationary import is_stationary_noise
+
+        return is_stationary_noise(self.audio)
