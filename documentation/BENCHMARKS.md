@@ -13,6 +13,18 @@ are:
 This page covers the generated set, its local fixtures, and how to compare runs without leaking a
 holdout.
 
+## Point text recognition check
+
+`benchmark.point_ocr` is an optional macOS-only check that the system recogniser reads a rendered
+word through `runtime.pointwords`. It draws `Enviar` at 15 points in memory at 2x scale, captures
+no screen and uses no network. It is not part of the test suite:
+
+```
+.venv/bin/python -m benchmark.point_ocr
+```
+
+It exits 0 when the word is read exactly and 1 otherwise.
+
 ## The generated set
 
 `benchmark/generate.py` writes a task file in the same YAML format as `agent_tasks.yaml`, so the

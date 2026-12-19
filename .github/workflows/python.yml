@@ -8,19 +8,19 @@ on:
     branches: [main]
     paths-ignore:
       - "clients/**"
+      - "site/**"
       - "documentation/**"
       - "**/*.md"
       - ".github/workflows/swift.yml"
-      - ".github/workflows/release.yml"
-      - ".github/actions/**"
+      - ".github/workflows/site.yml"
   pull_request:
     paths-ignore:
       - "clients/**"
+      - "site/**"
       - "documentation/**"
       - "**/*.md"
       - ".github/workflows/swift.yml"
-      - ".github/workflows/release.yml"
-      - ".github/actions/**"
+      - ".github/workflows/site.yml"
   workflow_call:
 
 permissions:

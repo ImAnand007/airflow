@@ -32,6 +32,9 @@ jobs:
         run: |
           mkdir -p benchmark/out
           uv run --no-sync python -m benchmark.frames > benchmark/out/frames.json
+          uv run --no-sync python -m benchmark.routing_latency > benchmark/out/routing_latency.json
+          python3 -c 'import json, sys; json.load(open(sys.argv[1]))' benchmark/out/routing_latency.json
+          uv run --no-sync python -m benchmark.archive_latency > benchmark/out/archive_latency.txt
 
           run_challenge() {
             name="$1"
@@ -75,5 +78,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: performance-json
-          path: benchmark/out/*.json
+          path: |
+            benchmark/out/*.json
+            benchmark/out/*.txt
           if-no-files-found: error
