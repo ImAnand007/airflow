@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import threading
-from collections.abc import Callable
+import math
+from dataclasses import dataclass
 from typing import Protocol
 
 from .. import ground
@@ -19,7 +19,14 @@ INPUT_IMAGE_KEY = "inputImage"
 INPUT_SCALE_KEY = "inputScale"
 INPUT_ASPECT_RATIO_KEY = "inputAspectRatio"
 IDENTITY_ASPECT_RATIO = 1.0
-CONTEXT_SCALE_METHOD_NAME = "createCGImage_fromRect_"
+EXTENT_TOLERANCE = 1e-6
+
+
+@dataclass(frozen=True)
+class ScaledImage:
+    ci_image: object
+    width: int
+    height: int
 
 
 class TextGraphics(Protocol):
@@ -32,36 +39,15 @@ class TextGraphics(Protocol):
         ...
 
 
-class _ContextCache:
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._context: object | None = None
-
-    def acquire(self, create: Callable[[], object | None]) -> object | None:
-        """Return the shared context, creating it once when usable."""
-        if self._context is not None:
-            return self._context
-
-        with self._lock:
-            if self._context is None:
-                self._context = create()
-
-            return self._context
-
-    def discard(self, context: object) -> None:
-        """Forget a context that failed so the next call can create a replacement."""
-        with self._lock:
-            if self._context is context:
-                self._context = None
-
-
 class _CoreImageGraphics:
     def __init__(self, quartz: object | None = None, objc_module: object | None = None) -> None:
         self._quartz = quartz
         self._objc = objc_module
-        self._contexts = _ContextCache()
 
     def image_size(self, image: object) -> ImageSize | None:
+        if isinstance(image, ScaledImage):
+            return image.width, image.height
+
         try:
             quartz = self._quartz_module()
             width = int(quartz.CGImageGetWidth(image))
@@ -74,13 +60,13 @@ class _CoreImageGraphics:
 
         return width, height
 
-    def scale_image(self, image: object, width: int, height: int) -> object | None:
+    def scale_image(self, image: object, width: int, height: int) -> ScaledImage | None:
         try:
             quartz = self._quartz_module()
             objc = self._objc_module()
             # Worker threads may have no pool; draining it releases temporary Core Image objects.
             with objc.autorelease_pool():
-                return self._scaled_image(quartz, image, width, height)
+                return _scaled_image(quartz, image, width, height)
         except Exception:  # noqa: BLE001 any platform failure falls back to the captured image
             return None
 
@@ -100,48 +86,48 @@ class _CoreImageGraphics:
 
         return objc
 
-    def _scaled_image(self, quartz: object, image: object, width: int, height: int) -> object | None:
-        context = self._contexts.acquire(lambda: _create_context(quartz))
-        if context is None:
-            return None
 
-        return self._scale_with_context(quartz, context, image, width, height)
-
-    def _scale_with_context(self, quartz: object, context: object, image: object,
-                            width: int, height: int) -> object | None:
-        source = quartz.CIImage.alloc().initWithCGImage_(image)
-        if source is None:
-            return None
-
-        lanczos = _lanczos_filter(quartz, source)
-        if lanczos is None:
-            return None
-
-        output = lanczos.outputImage()
-        if output is None:
-            return None
-
-        try:
-            scaled = context.createCGImage_fromRect_(output, quartz.CGRectMake(0, 0, width, height))
-        except Exception:  # noqa: BLE001 a failed context is replaced on the next call
-            self._contexts.discard(context)
-            return None
-
-        if scaled is None:
-            self._contexts.discard(context)
-
-        return scaled
-
-
-def _create_context(quartz: object) -> object | None:
-    try:
-        context = quartz.CIContext.contextWithOptions_({})
-        if context is None or not callable(getattr(context, CONTEXT_SCALE_METHOD_NAME, None)):
-            return None
-    except Exception:  # noqa: BLE001 any platform failure means no usable context
+def _scaled_image(quartz: object, image: object, width: int, height: int) -> ScaledImage | None:
+    source = quartz.CIImage.alloc().initWithCGImage_(image)
+    if source is None:
         return None
 
-    return context
+    lanczos = _lanczos_filter(quartz, source)
+    if lanczos is None:
+        return None
+
+    output = lanczos.outputImage()
+    if output is None:
+        return None
+
+    cropped = _crop_to_size(quartz, output, width, height)
+    if cropped is None:
+        return None
+
+    return ScaledImage(cropped, width, height)
+
+
+def _crop_to_size(quartz: object, output: object, width: int, height: int) -> object | None:
+    cropped = output.imageByCroppingToRect_(quartz.CGRectMake(0, 0, width, height))
+    if cropped is None:
+        return None
+
+    if not _matches_size(cropped, width, height):
+        return None
+
+    return cropped
+
+
+def _matches_size(image: object, width: int, height: int) -> bool:
+    extent = image.extent()
+    origin = extent.origin
+    size = extent.size
+    return (
+        math.isclose(float(origin.x), 0.0, abs_tol=EXTENT_TOLERANCE)
+        and math.isclose(float(origin.y), 0.0, abs_tol=EXTENT_TOLERANCE)
+        and math.isclose(float(size.width), float(width), abs_tol=EXTENT_TOLERANCE)
+        and math.isclose(float(size.height), float(height), abs_tol=EXTENT_TOLERANCE)
+    )
 
 
 def _lanczos_filter(quartz: object, source: object) -> object | None:

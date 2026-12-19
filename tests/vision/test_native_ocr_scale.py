@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import threading
-from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 
@@ -16,6 +14,34 @@ class FakeImage:
     height: int
 
 
+@dataclass(frozen=True)
+class FakePoint:
+    x: float
+    y: float
+
+
+@dataclass(frozen=True)
+class FakeSize:
+    width: float
+    height: float
+
+
+@dataclass(frozen=True)
+class FakeRect:
+    x: float
+    y: float
+    width: float
+    height: float
+
+    @property
+    def origin(self) -> FakePoint:
+        return FakePoint(self.x, self.y)
+
+    @property
+    def size(self) -> FakeSize:
+        return FakeSize(self.width, self.height)
+
+
 class QuartzFailure(Exception):
     pass
 
@@ -25,56 +51,96 @@ class FakeObjc:
         return nullcontext()
 
 
-@dataclass(frozen=True)
-class FakeOutput:
-    source: object
+class FakeSource:
+    def __init__(self, image: object) -> None:
+        self.image = image
+
+
+class FakeCIImage:
+    def __init__(self, extent: FakeRect, cropped_image: object | None = None,
+                 crop_failure: Exception | None = None, returns_none: bool = False) -> None:
+        self._extent = extent
+        self._cropped_image = cropped_image
+        self._crop_failure = crop_failure
+        self._returns_none = returns_none
+        self.crop_rects: list[FakeRect] = []
+
+    def extent(self) -> FakeRect:
+        return self._extent
+
+    def imageByCroppingToRect_(self, rect: FakeRect) -> object | None:
+        self.crop_rects.append(rect)
+        if self._crop_failure is not None:
+            raise self._crop_failure
+
+        if self._returns_none:
+            return None
+
+        if self._cropped_image is not None:
+            return self._cropped_image
+
+        return FakeCIImage(FakeRect(0.0, 0.0, rect.width, rect.height))
 
 
 class FakeFilter:
-    def __init__(self, source: object) -> None:
-        self.source = source
+    def __init__(self, output: object | None) -> None:
+        self._output = output
         self.values: dict[str, object] = {}
 
     def setValue_forKey_(self, value: object, key: str) -> None:
         self.values[key] = value
 
-    def outputImage(self) -> object:
-        return FakeOutput(self.source)
+    def outputImage(self) -> object | None:
+        return self._output
 
 
 class FakeFilterFactory:
-    def __init__(self) -> None:
+    def __init__(self, output: object | None, returns_none: bool = False) -> None:
+        self._output = output
+        self._returns_none = returns_none
         self.names: list[str] = []
+        self.filters: list[FakeFilter] = []
 
-    def filterWithName_(self, name: str) -> FakeFilter:
+    def filterWithName_(self, name: str) -> FakeFilter | None:
         self.names.append(name)
-        return FakeFilter(name)
+        if self._returns_none:
+            return None
+
+        lanczos = FakeFilter(self._output)
+        self.filters.append(lanczos)
+        return lanczos
 
 
 class FakeImageAllocator:
-    def initWithCGImage_(self, image: object) -> object:
-        return FakeOutput(image)
+    def __init__(self, source: object | None) -> None:
+        self._source = source
+        self.images: list[object] = []
+
+    def initWithCGImage_(self, image: object) -> object | None:
+        self.images.append(image)
+        return self._source
 
 
-class FakeCIImage:
-    @staticmethod
-    def alloc() -> FakeImageAllocator:
-        return FakeImageAllocator()
+class FakeCIImageFactory:
+    def __init__(self, source: object | None) -> None:
+        self._source = source
+        self.allocators: list[FakeImageAllocator] = []
+
+    def alloc(self) -> FakeImageAllocator:
+        allocator = FakeImageAllocator(self._source)
+        self.allocators.append(allocator)
+        return allocator
 
 
-class FakeCIContext:
-    def __init__(self, create_context: Callable[[], object]) -> None:
-        self._create_context = create_context
-
-    def contextWithOptions_(self, options: object) -> object:
-        return self._create_context()
+_DEFAULT_SOURCE = object()
 
 
 class FakeQuartz:
-    def __init__(self, create_context: Callable[[], object]) -> None:
-        self.CIContext = FakeCIContext(create_context)
-        self.CIImage = FakeCIImage
-        self.CIFilter = FakeFilterFactory()
+    def __init__(self, output: object | None = None, source: object = _DEFAULT_SOURCE,
+                 filter_returns_none: bool = False) -> None:
+        selected_source = FakeSource(object()) if source is _DEFAULT_SOURCE else source
+        self.CIImage = FakeCIImageFactory(selected_source)
+        self.CIFilter = FakeFilterFactory(output, filter_returns_none)
         self.size_failure: Exception | None = None
 
     def CGImageGetWidth(self, image: object) -> int:
@@ -89,169 +155,123 @@ class FakeQuartz:
 
         return int(image.height)
 
-    def CGRectMake(self, x: float, y: float, width: float, height: float) -> tuple[float, float, float, float]:
-        return x, y, width, height
+    def CGRectMake(self, x: float, y: float, width: float, height: float) -> FakeRect:
+        return FakeRect(x, y, width, height)
 
 
-class FakeContext:
-    def __init__(self, failure: Exception | None = None, returns_none: bool = False) -> None:
-        self.failure = failure
-        self.returns_none = returns_none
-
-    def createCGImage_fromRect_(self, output: object, rect: tuple[float, float, float, float]) -> object | None:
-        if self.failure is not None:
-            raise self.failure
-
-        if self.returns_none:
-            return None
-
-        return FakeImage(int(rect[2]), int(rect[3]))
-
-
-class FakeContextFactory:
-    def __init__(self, factories: list[Callable[[], object]]) -> None:
-        self._factories = factories
-        self._lock = threading.Lock()
-        self.attempts = 0
-
-    def create(self) -> object:
-        with self._lock:
-            index = self.attempts
-            self.attempts += 1
-
-        factory = self._factories[min(index, len(self._factories) - 1)]
-        return factory()
-
-
-def scale_native(quartz: FakeQuartz, image: object,
-                 graphics: ocr_scale._CoreImageGraphics | None = None) -> object:
-    active = graphics if graphics is not None else ocr_scale._CoreImageGraphics(
-        quartz=quartz, objc_module=FakeObjc())
-
-    return ocr_scale.scale_for_text(image, [0.0, 0.0, 400.0, 300.0], graphics=active)
-
-
-def test_the_native_adapter_scales_an_image_and_reuses_its_context() -> None:
-    factory = FakeContextFactory([FakeContext])
-    quartz = FakeQuartz(factory.create)
+def scale_native(quartz: FakeQuartz, image: object) -> object:
     graphics = ocr_scale._CoreImageGraphics(quartz=quartz, objc_module=FakeObjc())
 
-    first = scale_native(quartz, FakeImage(400, 300), graphics)
-    second = scale_native(quartz, FakeImage(400, 300), graphics)
-
-    assert first == FakeImage(800, 600)
-    assert second == FakeImage(800, 600)
-    assert factory.attempts == 1
+    return ocr_scale.scale_for_text(image, [0.0, 0.0, 400.0, 300.0], graphics=graphics)
 
 
-def test_native_context_creation_is_thread_safe() -> None:
-    first_started = threading.Event()
-    release_first = threading.Event()
-    extra_started = threading.Event()
-    attempts_lock = threading.Lock()
-    attempts = 0
-
-    def create_context() -> object:
-        nonlocal attempts
-        with attempts_lock:
-            attempts += 1
-            attempt = attempts
-
-        if attempt == 1:
-            first_started.set()
-            release_first.wait(timeout=2.0)
-        else:
-            extra_started.set()
-
-        return FakeContext()
-
-    quartz = FakeQuartz(create_context)
-    graphics = ocr_scale._CoreImageGraphics(quartz=quartz, objc_module=FakeObjc())
-    scaled_images: list[object] = []
-
-    def scale() -> None:
-        scaled_images.append(scale_native(quartz, FakeImage(400, 300), graphics))
-
-    first = threading.Thread(target=scale)
-    first.start()
-    assert first_started.wait(timeout=2.0)
-
-    second_call_started = threading.Event()
-
-    def scale_second() -> None:
-        second_call_started.set()
-        scale()
-
-    second = threading.Thread(target=scale_second)
-    second.start()
-    assert second_call_started.wait(timeout=2.0)
-    assert not extra_started.wait(timeout=0.05)
-
-    release_first.set()
-    first.join(timeout=2.0)
-    second.join(timeout=2.0)
-
-    assert not first.is_alive()
-    assert not second.is_alive()
-    assert attempts == 1
-    assert scaled_images == [FakeImage(800, 600), FakeImage(800, 600)]
-
-
-@pytest.mark.parametrize("placeholder", [None, object()])
-def test_an_unusable_context_placeholder_is_not_cached(placeholder: object) -> None:
-    factory = FakeContextFactory([lambda: placeholder, FakeContext])
-    quartz = FakeQuartz(factory.create)
-    graphics = ocr_scale._CoreImageGraphics(quartz=quartz, objc_module=FakeObjc())
+def test_the_native_adapter_returns_a_cropped_scaled_ci_image_wrapper() -> None:
+    output = FakeCIImage(FakeRect(0.0, 0.0, 800.0, 600.0))
+    quartz = FakeQuartz(output)
     image = FakeImage(400, 300)
 
-    first = scale_native(quartz, image, graphics)
-    second = scale_native(quartz, image, graphics)
+    scaled = scale_native(quartz, image)
 
-    assert first is image
-    assert second == FakeImage(800, 600)
-    assert factory.attempts == 2
+    assert isinstance(scaled, ocr_scale.ScaledImage)
+    assert (scaled.width, scaled.height) == (800, 600)
+    assert scaled.ci_image.extent() == FakeRect(0.0, 0.0, 800.0, 600.0)
+    assert output.crop_rects == [FakeRect(0.0, 0.0, 800.0, 600.0)]
+    assert quartz.CIImage.allocators[0].images == [image]
 
 
-def test_a_context_creation_error_is_retried_after_fallback() -> None:
-    def fail_creation() -> object:
-        raise QuartzFailure("Core Image context creation failed")
+def test_the_native_adapter_scales_with_lanczos_at_twice_size_and_identity_aspect_ratio() -> None:
+    source = FakeSource("source")
+    output = FakeCIImage(FakeRect(0.0, 0.0, 800.0, 600.0))
+    quartz = FakeQuartz(output, source=source)
 
-    factory = FakeContextFactory([fail_creation, FakeContext])
-    quartz = FakeQuartz(factory.create)
-    graphics = ocr_scale._CoreImageGraphics(quartz=quartz, objc_module=FakeObjc())
+    scale_native(quartz, FakeImage(400, 300))
+
+    assert quartz.CIFilter.names == [ocr_scale.LANCZOS_FILTER_NAME]
+    assert quartz.CIFilter.filters[0].values == {
+        ocr_scale.INPUT_IMAGE_KEY: source,
+        ocr_scale.INPUT_SCALE_KEY: 2.0,
+        ocr_scale.INPUT_ASPECT_RATIO_KEY: 1.0,
+    }
+
+
+def test_a_scaled_image_wrapper_reports_its_target_size_without_platform_calls() -> None:
+    graphics = ocr_scale._CoreImageGraphics(quartz=object(), objc_module=FakeObjc())
+    wrapped = ocr_scale.ScaledImage(object(), 800, 600)
+
+    assert graphics.image_size(wrapped) == (800, 600)
+
+
+def test_a_missing_ci_image_source_leaves_the_image_unchanged() -> None:
+    quartz = FakeQuartz(FakeCIImage(FakeRect(0.0, 0.0, 800.0, 600.0)), source=None)
     image = FakeImage(400, 300)
 
-    first = scale_native(quartz, image, graphics)
-    second = scale_native(quartz, image, graphics)
-
-    assert first is image
-    assert second == FakeImage(800, 600)
-    assert factory.attempts == 2
+    assert scale_native(quartz, image) is image
+    assert quartz.CIFilter.names == []
 
 
-@pytest.mark.parametrize("failed_context", [
-    lambda: FakeContext(failure=QuartzFailure("Core Image scaling failed")),
-    lambda: FakeContext(returns_none=True),
+def test_a_missing_lanczos_filter_leaves_the_image_unchanged() -> None:
+    quartz = FakeQuartz(filter_returns_none=True)
+    image = FakeImage(400, 300)
+
+    assert scale_native(quartz, image) is image
+    assert quartz.CIFilter.names == [ocr_scale.LANCZOS_FILTER_NAME]
+
+
+def test_a_missing_filter_output_leaves_the_image_unchanged() -> None:
+    quartz = FakeQuartz(None)
+    image = FakeImage(400, 300)
+
+    assert scale_native(quartz, image) is image
+    assert len(quartz.CIFilter.filters) == 1
+
+
+def test_a_missing_cropped_image_leaves_the_image_unchanged() -> None:
+    output = FakeCIImage(FakeRect(0.0, 0.0, 800.0, 600.0), returns_none=True)
+    quartz = FakeQuartz(output)
+    image = FakeImage(400, 300)
+
+    assert scale_native(quartz, image) is image
+    assert output.crop_rects == [FakeRect(0.0, 0.0, 800.0, 600.0)]
+
+
+def test_a_crop_failure_leaves_the_image_unchanged() -> None:
+    output = FakeCIImage(FakeRect(0.0, 0.0, 800.0, 600.0), crop_failure=QuartzFailure("crop failed"))
+    quartz = FakeQuartz(output)
+    image = FakeImage(400, 300)
+
+    assert scale_native(quartz, image) is image
+    assert output.crop_rects == [FakeRect(0.0, 0.0, 800.0, 600.0)]
+
+
+@pytest.mark.parametrize("extent", [
+    FakeRect(0.0, 0.0, 800.0, 601.0),
+    FakeRect(0.0, 0.0, 799.0, 600.0),
+    FakeRect(1.0, 0.0, 800.0, 600.0),
+    FakeRect(0.0, 1.0, 800.0, 600.0),
 ])
-def test_a_failed_context_is_replaced_on_the_next_call(failed_context: Callable[[], object]) -> None:
-    factory = FakeContextFactory([failed_context, FakeContext])
-    quartz = FakeQuartz(factory.create)
-    graphics = ocr_scale._CoreImageGraphics(quartz=quartz, objc_module=FakeObjc())
+def test_a_cropped_image_with_the_wrong_extent_leaves_the_image_unchanged(extent: FakeRect) -> None:
+    cropped = FakeCIImage(extent)
+    output = FakeCIImage(FakeRect(0.0, 0.0, 800.0, 600.0), cropped_image=cropped)
+    quartz = FakeQuartz(output)
     image = FakeImage(400, 300)
 
-    first = scale_native(quartz, image, graphics)
-    second = scale_native(quartz, image, graphics)
+    assert scale_native(quartz, image) is image
 
-    assert first is image
-    assert second == FakeImage(800, 600)
-    assert factory.attempts == 2
+
+def test_a_cropped_image_with_a_rounding_extent_stays_scaled() -> None:
+    cropped = FakeCIImage(FakeRect(0.0, 0.0, 800.0000001, 600.0))
+    output = FakeCIImage(FakeRect(0.0, 0.0, 800.0, 600.0), cropped_image=cropped)
+    quartz = FakeQuartz(output)
+    image = FakeImage(400, 300)
+
+    assert scale_native(quartz, image) == ocr_scale.ScaledImage(cropped, 800, 600)
 
 
 def test_a_quartz_size_failure_leaves_the_image_unchanged() -> None:
-    quartz = FakeQuartz(FakeContext)
+    quartz = FakeQuartz(FakeCIImage(FakeRect(0.0, 0.0, 800.0, 600.0)))
     quartz.size_failure = QuartzFailure("Quartz size lookup failed")
-    graphics = ocr_scale._CoreImageGraphics(quartz=quartz, objc_module=FakeObjc())
     image = FakeImage(400, 300)
 
-    assert scale_native(quartz, image, graphics) is image
+    assert scale_native(quartz, image) is image
     assert quartz.CIFilter.names == []
+    assert quartz.CIImage.allocators == []

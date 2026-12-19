@@ -6,6 +6,7 @@ from typing import Protocol
 from .levels import (ACCURATE_LEVEL as ACCURATE_LEVEL, FAST_LEVEL as FAST_LEVEL, ImageDecoder as ImageDecoder,
                      Label as Label, RecognitionPass as RecognitionPass, TextReader as TextReader,
                      UI_LEVEL as UI_LEVEL, recognize_levels as recognize_levels)
+from .ocr_scale import ScaledImage
 
 
 class ScreenAccess(Protocol):
@@ -141,6 +142,14 @@ def grab(pid: int) -> tuple[object | None, list[float] | None]:
     return image, frame
 
 
+def _create_vision_handler(vision: object, image: object) -> object:
+    allocator = vision.VNImageRequestHandler.alloc()
+    if isinstance(image, ScaledImage):
+        return allocator.initWithCIImage_options_(image.ci_image, {})
+
+    return allocator.initWithCGImage_options_(image, {})
+
+
 def _vision_pass(image: object, languages: Sequence[str] | None, min_confidence: float,
                  max_words_per_line: int, level: str) -> list[Label]:
     import Vision
@@ -151,7 +160,7 @@ def _vision_pass(image: object, languages: Sequence[str] | None, min_confidence:
     request.setUsesLanguageCorrection_(False)          # names and labels, not prose: do not "correct" them
     if languages:
         request.setRecognitionLanguages_(list(languages))
-    handler = Vision.VNImageRequestHandler.alloc().initWithCGImage_options_(image, {})
+    handler = _create_vision_handler(Vision, image)
     ok, _ = handler.performRequests_error_([request], None)
     if not ok:
         return []
