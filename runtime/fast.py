@@ -31,8 +31,21 @@ from . import lang as L
 from . import playback
 from . import quoted
 from . import routing
+from .pack import (
+    PackSource,
+    _Pack,
+    _content,
+    _content_phrases,
+    _control_index,
+    _control_words,
+    _phrases,
+    _player_line,
+    _scroll_index,
+    _strip_phrases,
+    _window_index,
+)
+from .pack import scroll_phrases as _cached_scroll_phrases
 from .playback import TOKEN as _TOKEN, bare as _bare, ends as _ends, starts as _starts
-from .scrollgrammar import ScrollGrammar
 from .progress.goals import parse_goal
 from .until import repeatable_line, without_until
 
@@ -45,7 +58,6 @@ _POSSESSIVE = re.compile(r"['’]s$", re.I)
 _HANDLE = re.compile(r"^[A-Za-z0-9._-]+$")
 _AT_HANDLE = re.compile(r"(?<!\w)@([A-Za-z0-9._-]+)")
 _CFG: dict | None = None
-_SCROLL: dict | None = None
 
 
 def config() -> dict:
@@ -86,13 +98,14 @@ def config() -> dict:
     return _CFG
 
 
+def _read_scroll_phrases() -> dict:
+    with open(os.path.join(L.ROOT, "data", "scroll.yaml"), encoding="utf-8") as f:
+        return yaml.safe_load(f) or {}
+
+
 def scroll_phrases() -> dict:
     """data/scroll.yaml (direction -> the phrases people say), read once."""
-    global _SCROLL
-    if _SCROLL is None:
-        with open(os.path.join(L.ROOT, "data", "scroll.yaml"), encoding="utf-8") as f:
-            _SCROLL = yaml.safe_load(f) or {}
-    return _SCROLL
+    return _cached_scroll_phrases(_read_scroll_phrases)
 
 
 def _load_catalogue(cfg: dict) -> None:
@@ -326,203 +339,6 @@ class Step:
     is_private: bool = False  # a search or play target kept off the web: never sent to the cloud planner
 
 
-def _phrases(items) -> list[tuple]:
-    out = {tuple(L.fold(str(p)).split()) for p in items or []}
-    return sorted((p for p in out if p), key=len, reverse=True)
-
-
-def _content(toks: list[str], fillers, articles) -> tuple:
-    """The words of a clause that carry its meaning: fillers and articles dropped, so that
-    "che, bajá un poco" and "bajá un poco" are the same request."""
-    out: list[str] = []
-    i = 0
-    while i < len(toks):
-        n = _starts(toks, i, fillers)
-        if n:
-            i += n
-        elif toks[i] in articles:
-            i += 1
-        else:
-            out.append(toks[i])
-            i += 1
-    return tuple(out)
-
-
-def _control_words(p: _Pack, toks: list[str]) -> tuple:
-    """Drop fillers and articles except a press verb that starts with a filler ("dale al")."""
-    phrase = p.controls.press_prefix(tuple(toks))
-    if not phrase:
-        return _content(toks, p.fillers, p.articles)
-
-    return phrase + _content(toks[len(phrase):], p.fillers, p.articles)
-
-
-def _strip_phrases(tokens: list[str], phrases) -> list[str]:
-    """The tokens left after every occurrence of the phrases is gone, longest first."""
-    out: list[str] = []
-    i = 0
-    while i < len(tokens):
-        n = _starts(tokens, i, phrases)
-        if n:
-            i += n
-        else:
-            out.append(tokens[i])
-            i += 1
-    return out
-
-
-def _scroll_index(code: str, fillers, articles) -> list[tuple[tuple, str]]:
-    """[(words, direction)] for one language, longest first. Both sides of the match drop
-    fillers and articles, because an article sits inside many of the phrases."""
-    out: dict[tuple, str] = {}
-    for direction, phrases in (scroll_phrases().get(code) or {}).items():
-        for phrase in phrases or []:
-            words = _content(L.fold(str(phrase)).split(), fillers, articles)
-            if words:
-                out.setdefault(words, str(direction))     # two spellings of one phrase are one
-    return sorted(out.items(), key=lambda item: len(item[0]), reverse=True)
-
-
-def _content_phrases(items, fillers, articles) -> list[tuple]:
-    """Phrases folded with fillers and articles dropped, longest first."""
-    out = {_content(L.fold(str(item)).split(), fillers, articles) for item in items or []}
-    return sorted((phrase for phrase in out if phrase), key=len, reverse=True)
-
-
-def _window_index(window_words, fillers, articles) -> list[tuple[tuple, str]]:
-    """[(words, side)] for one language, longest first: the phrases that put the front window on
-    a side of its screen, with fillers and articles dropped on both sides of the match."""
-    out: dict[tuple, str] = {}
-    for side, phrases in (window_words or {}).items():
-        for phrase in phrases or []:
-            words = _content(L.fold(str(phrase)).split(), fillers, articles)
-            if words:
-                out.setdefault(words, str(side))
-    return sorted(out.items(), key=lambda item: len(item[0]), reverse=True)
-
-
-def _control_index(control_words, fillers, articles) -> list[tuple[tuple, str]]:
-    """[(words, control)] for one language, longest first: the phrases that ask a video page for
-    one of its controls, with fillers and articles dropped on both sides of the match."""
-    out: dict[tuple, str] = {}
-    for control, phrases in (control_words or {}).items():
-        for phrase in phrases or []:
-            words = _content(L.fold(str(phrase)).split(), fillers, articles)
-            if words:
-                out.setdefault(words, str(control))
-    return sorted(out.items(), key=lambda item: len(item[0]), reverse=True)
-
-
-def _player_line(control: str) -> str:
-    """The action line that asks for a player control. Play and pause is the Mac's own media
-    line, which the executor already sends to the page when a video page is in front; the rest
-    name the control for the executor to look up in the page's own keys."""
-    return "key playpause" if control == "play" else f"key player.{control}"
-
-
-class _Pack:
-    def __init__(self, code: str):
-        f = L.load(code).fast or {}
-        self.code = code
-        self.conj = _phrases(f.get("conjunctions"))
-        self.fillers = _phrases(f.get("fillers"))
-        self.articles = {L.fold(str(a)) for a in f.get("articles") or []}
-        self.verbs = [(p, intent) for intent, vs in (f.get("verbs") or {}).items() for p in _phrases(vs)]
-        self.media_verbs = _phrases(f.get("media_verbs"))
-        known_verbs = {phrase for phrase, _ in self.verbs}
-        self.verbs.extend((phrase, "other") for phrase in self.media_verbs if phrase not in known_verbs)
-        self.verbs.sort(key=lambda x: len(x[0]), reverse=True)
-        self.folder_words = {L.fold(str(w)) for w in f.get("folder_words") or []}
-        self.app_words = {L.fold(str(w)) for w in f.get("app_words") or []}
-        self.page_words = _phrases(f.get("page_words"))
-        self.target_noise = _phrases(f.get("target_noise"))
-        self.open_actions = _phrases(f.get("open_actions"))
-        self.open_prefixes = _phrases(f.get("open_prefixes"))
-        self.want_words = _phrases(f.get("want_words"))
-        self.open_states = {L.fold(str(w)) for w in f.get("open_state_words") or []}
-        self.video_prefixes = _phrases(f.get("video_prefixes"))
-        self.media_words = {L.fold(str(w)) for w in f.get("media_words") or []}
-        self.media_suffixes = _phrases(f.get("media_suffixes"))
-        self.search_suffixes = _phrases(f.get("search_suffixes"))
-        self.search_articles = {L.fold(word) for word in f.get("search_articles", [])}
-        self.indefinite_articles = {L.fold(word) for word in f.get("indefinite_articles", [])}
-        self.search_prefixes = _phrases(f.get("search_prefixes"))
-        self.contractions = {L.fold(str(key)): tuple(token for part in value for token in L.fold(str(part)).split())
-                             for key, value in (f.get("contractions") or {}).items()}
-        self.search_particles = {L.fold(str(w)) for w in f.get("search_particles") or []}
-        self.site_before_joins = _phrases(f.get("search_particles"))
-        self.site_joins = _phrases([*(f.get("search_particles") or []), *(f.get("search_connectors") or [])])
-        self.site_before_words = {phrase[0] for phrase in self.site_before_joins if len(phrase) == 1}
-        self.search_join = min((word for word in self.search_particles if " " not in word), key=len, default="")
-        self.search_sections = {L.fold(str(w)) for w in f.get("search_sections") or []}
-        self.search_instruction_patterns = _phrases(f.get("search_instruction_patterns"))
-        self.search_nouns = {L.fold(str(w)) for w in f.get("search_nouns") or []}
-        self.search_noun_verbs = _phrases(f.get("search_noun_verbs"))
-        self.search_noun_prefixes = _phrases(f.get("search_noun_prefixes"))
-        self.spoken_dots = {L.fold(str(w)) for w in f.get("spoken_dots") or []}
-        self.folders = {L.fold(str(k)): os.path.expanduser(str(v)) for k, v in (f.get("folders") or {}).items()}
-        self.aliases = {L.fold(str(k)): str(v) for k, v in (f.get("aliases") or {}).items()}
-        self.ordinals = {L.fold(str(k)): int(v) for k, v in (f.get("ordinals") or {}).items()}
-        self.result_words = {L.fold(str(w)) for w in f.get("result_words") or []}
-        self.play_controls = {L.fold(str(w)) for w in f.get("play_controls") or []}
-        self.play_generic = set(_phrases(f.get("play_generic")))
-        # "the web" said as the place to search is not part of what is searched for
-        self.web_place = sorted((tuple(L.fold(str(x)).split()) for x in f.get("web_place") or []), key=len, reverse=True)
-        self.sort_words = {how: _content_phrases(words, self.fillers, self.articles)
-                           for how, words in (f.get("sort_words") or {}).items()}
-        self.sort_frames = _content_phrases(f.get("sort_frames"), self.fillers, self.articles)
-        self.task_markers = sorted(_phrases(f.get("task_markers")), key=len, reverse=True)
-        self.account_words = _phrases(f.get("account_words"))
-        self.remember_words = {L.fold(str(w)) for w in f.get("remember_words") or []}
-        self.repeat = _phrases(f.get("repeat_words"))
-        self.until = _phrases(f.get("until_words"))
-        self.bare_scroll = set(_phrases(f.get("bare_scroll_words")))
-        self.scroll_ways = {phrase: way for way, said in (f.get("scroll_ways") or {}).items() for phrase in _phrases(said)}
-        patterns = f.get("scroll_patterns") or {}
-        verbs = patterns.get("verbs") or {}
-        scroll_verbs = [
-            (phrase, None) for phrase in _content_phrases(verbs.get("neutral"), self.fillers, self.articles)
-        ]
-        for direction in ("down", "up"):
-            scroll_verbs.extend(
-                (phrase, direction) for phrase in _content_phrases(verbs.get(direction), self.fillers, self.articles))
-        scroll_verbs.sort(key=lambda item: len(item[0]), reverse=True)
-        ways = f.get("scroll_ways") or {}
-        scroll_directions = sorted(
-            ((phrase, direction) for direction in ways
-             for phrase in _content_phrases(ways[direction], self.fillers, self.articles)),
-            key=lambda item: len(item[0]), reverse=True)
-        self.scroll_grammar = ScrollGrammar(
-            prefixes=tuple(_content_phrases(patterns.get("prefixes"), self.fillers, self.articles)),
-            verbs=tuple(scroll_verbs),
-            targets=tuple(_content_phrases(patterns.get("targets"), self.fillers, self.articles)),
-            amounts=tuple(_content_phrases(patterns.get("amounts"), self.fillers, self.articles)),
-            directions=tuple(scroll_directions),
-        )
-        self.point = {shape: _phrases(phrases) for shape, phrases in (f.get("point_words") or {}).items()}
-        self.math = f.get("math") or {}
-        self.math_lead_in = _phrases(self.math.get("lead_in"))
-        self.math_articles = {L.fold(str(w)) for w in self.math.get("articles") or []}
-        # Tasks that are always done the same way ("write a note that says ...", "record a voice
-        # memo"): [(the words before the free text, whether free text follows, the action lines)].
-        self.recipes = []
-        for r in f.get("recipes") or []:
-            for phrase in r.get("say") or []:
-                before, free, after = str(phrase).partition("{text}")
-                words = tuple(L.fold(w) for w in _TOKEN.findall(before))
-                tail = tuple(L.fold(w) for w in _TOKEN.findall(after))      # "go back to the {text} page"
-                self.recipes.append((words, bool(free), tuple(str(x) for x in r.get("do") or []), tail))
-        self.recipes.sort(key=lambda x: len(x[0]) + len(x[3]), reverse=True)
-        self.scroll = _scroll_index(code, self.fillers, self.articles)
-        self.window = _window_index(f.get("window_words"), self.fillers, self.articles)
-        self.player = _control_index(f.get("player_words"), self.fillers, self.articles)
-        self.controls = routing.phrases(code)
-        self.player.extend(_control_index({"fullscreen": self.controls.fullscreen}, self.fillers, self.articles))
-        self.people_words = {L.fold(str(w)) for w in f.get("people_words") or []}
-        self.people_particles = {L.fold(str(w)) for w in f.get("people_particles") or []}
-        self.people_at_words = {L.fold(str(w)) for w in f.get("people_at_words") or []}
-
-
 def _near(word: str, verb: str) -> bool:
     """Whether `word` is `verb` with one letter missing, added or changed. Short words are left
     alone (with three letters almost anything is one letter away from something), and so is a
@@ -612,7 +428,13 @@ class Router:
 
     def pack(self, code: str) -> _Pack:
         if code not in self._packs:
-            self._packs[code] = _Pack(code)
+            source = PackSource(
+                data=L.load(code).fast or {},
+                scroll=scroll_phrases(),
+                controls=routing.phrases(code),
+                expand_folder=os.path.expanduser,
+            )
+            self._packs[code] = _Pack(code, source)
         return self._packs[code]
 
     @staticmethod
