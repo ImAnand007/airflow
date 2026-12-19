@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import inspect
 import re
+from dataclasses import asdict, replace
 
 from . import environment, host, vision
+from .session_types import Report
 from .revision import is_same_one
 
 # Quoted action arguments and detail values are payloads. Also matches escaped quotes so a
@@ -64,3 +66,25 @@ def should_read_pixels(snapshot, look: bool, dry_run: bool) -> bool:
     if look:
         return True
     return not dry_run and not snapshot.scope and vision.needed(snapshot)
+
+
+def log_fields(report: Report, include_words: bool) -> dict[str, object]:
+    """Exclude transient screen references and apply the local logging preference."""
+    fields = asdict(replace(report, seen=None))      # the screen it read is for whoever is asked next, never for the log
+    fields.pop("seen", None)
+    for call in fields["brain_calls"]:
+        call.pop("_id", None)
+    if not include_words:
+        # What was said, shown and typed stays out of the file unless the owner explicitly
+        # asks for it (FREEFALL_LOG=full): by default the log is timings and outcomes only.
+        fields["transcript"] = ""
+        fields["answer"] = ""
+        fields["repeated"] = redact_line(fields.get("repeated", ""))
+        fields["error"] = redact_line(fields.get("error", ""))
+        for action in fields["actions"]:
+            action["line"] = redact_line(action["line"])
+            action["detail"] = ""
+            action.pop("label", None)
+        for call in fields["brain_calls"]:
+            call.pop("text", None)
+    return fields

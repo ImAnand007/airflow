@@ -6,7 +6,7 @@ import os
 import re
 import time
 from collections.abc import Callable
-from dataclasses import asdict, replace
+from dataclasses import replace
 
 from . import axtree, dictated, historyprivacy, longtask, look as looking, me, vision
 from . import environment, preferences, privacy, researchnote
@@ -30,6 +30,7 @@ from .progress.goals import Outcome, parse_goal
 from .progress.reading import Recognizer, read_goal_text
 from .progress.tracker import Progress, UNVERIFIED
 from .revision import STALE_READ, SUPERSEDED, Reply, Revision, is_same_element, is_stale
+from .session_policy import log_fields
 from .session_policy import keep_words as keep_words
 from .session_policy import public_action_line as public_action_line
 from .session_policy import recognize_lines as recognize_lines
@@ -771,21 +772,5 @@ class Session(SessionFront):
             rep.cost_usd = round(rep.cost_usd + (c.cost_usd or 0.0), 6)
 
     def _write(self, rep: Report) -> None:
-        d = asdict(replace(rep, seen=None))      # the screen it read is for whoever is asked next, never for the log
-        d.pop("seen", None)
-        for c in d["brain_calls"]:
-            c.pop("_id", None)
-        if not keep_words():
-            # What was said, shown and typed stays out of the file unless the owner explicitly
-            # asks for it (FREEFALL_LOG=full): by default the log is timings and outcomes only.
-            d["transcript"] = ""
-            d["answer"] = ""
-            d["repeated"] = redact_line(d.get("repeated", ""))
-            d["error"] = redact_line(d.get("error", ""))
-            for a in d["actions"]:
-                a["line"] = redact_line(a["line"])
-                a["detail"] = ""
-                a.pop("label", None)
-            for c in d["brain_calls"]:
-                c.pop("text", None)
-        append_jsonl(LOG, {"time": round(time.time(), 3), **d})
+        fields = log_fields(rep, keep_words())
+        append_jsonl(LOG, {"time": round(time.time(), 3), **fields})
