@@ -6,6 +6,9 @@ looking, the screen picture described below. This page states what can leave the
 how to turn it off. If the code and this page disagree, the code wins and an issue should be
 opened.
 
+If the browser address is unavailable, [Browser commands](BROWSER.md) lets you opt into
+sending a final request without sharing the page. The setting is off by default.
+
 ## What stays on the Mac
 
 - Microphone audio is transcribed locally and is not sent to a planner. Window pixels stay local
