@@ -6,11 +6,12 @@ import re
 import yaml
 
 from . import environment, spoken_secrets, support
+from .value_mask import LiteralMask, hide_literals
 
 FILE_NAME = "me.yaml"
 _CASE_INSENSITIVE_KEYS = {"email", "username"}
 _PLACEHOLDER = re.compile(r"\{(me\.[A-Za-z0-9_]+|secret\.\d+)\}")
-_SECRET_PLACEHOLDER = re.compile(r"\{secret\.(\d+)\}")
+_SECRET_PLACEHOLDER = re.compile(r"\{secret\.([0-9]+)\}")
 
 _PROFILE: dict[str, str] | None = None
 
@@ -95,26 +96,56 @@ class Vault:
 
     def hide(self, text: str) -> str:
         """Put the placeholders back, for anything about to leave the Mac. Longest values first."""
-        pairs = [(value, f"{{me.{key}}}", key in _CASE_INSENSITIVE_KEYS)
-                 for key, value in self.profile.items() if len(value) >= 4]
-        pairs += [(value, f"{{secret.{number + 1}}}", False) for number, value in enumerate(self.secrets) if value]
-        pairs.sort(key=lambda pair: len(pair[0]), reverse=True)
-        for value, placeholder, ignore_case in pairs:
-            text = re.sub(re.escape(value), placeholder, text, flags=re.IGNORECASE if ignore_case else 0)
-        return text
+        masks = [
+            LiteralMask(value, f"{{me.{key}}}", key in _CASE_INSENSITIVE_KEYS)
+            for key, value in self.profile.items() if len(value) >= 4
+        ]
+        masks += [
+            LiteralMask(value, f"{{secret.{number + 1}}}", False)
+            for number, value in enumerate(self.secrets) if value
+        ]
+
+        if not masks:
+            return text
+        return hide_literals(text, masks, self._known_placeholders(text))
+
+    def _known_placeholders(self, text: str) -> dict[int, int]:
+        known = frozenset(self.names())
+        return {match.start(): match.end() for match in _PLACEHOLDER.finditer(text)
+                if match.group(1).lower() in known}
 
     def renumber(self, masked: str, local: list[str]) -> str:
         """Number a decode's placeholders the way this utterance numbers its secrets."""
         if not local:
             return masked
+
         position = {value: number + 1 for number, value in enumerate(self.secrets)}
-        return _SECRET_PLACEHOLDER.sub(lambda m: f"{{secret.{position[local[int(m.group(1)) - 1]]}}}", masked)
+        max_digits = len(str(len(local)))
+
+        def replace(match: re.Match[str]) -> str:
+            digits = match.group(1)
+            if digits.startswith("0") or len(digits) > max_digits:
+                return match.group(0)
+            number = int(digits)
+            if number > len(local):
+                return match.group(0)
+            mapped = position.get(local[number - 1])
+            if mapped is None:
+                return match.group(0)
+            return f"{{secret.{mapped}}}"
+
+        return _SECRET_PLACEHOLDER.sub(replace, masked)
 
     def _secret(self, name: str) -> str:
-        number = int(name.split(".", 1)[1])
-        if 1 <= number <= len(self.secrets):
-            return self.secrets[number - 1]
-        raise Missing(name)
+        digits = name.removeprefix("secret.")
+        if digits.startswith("0") or not digits.isascii() or not digits.isdigit():
+            raise Missing(name)
+        if len(digits) > len(str(len(self.secrets))):
+            raise Missing(name)
+        number = int(digits)
+        if number > len(self.secrets):
+            raise Missing(name)
+        return self.secrets[number - 1]
 
     def _profile(self, name: str) -> str:
         key = name.split(".", 1)[1].lower()
