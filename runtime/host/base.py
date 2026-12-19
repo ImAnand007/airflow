@@ -171,8 +171,8 @@ class Guards(Protocol):
     The watchers are built here and started by the caller; `start` on each returns False when
     the platform will not let it install (a missing permission), never raises. The watchers
     are plain objects with `start()`, `stop()` and the state the engine reads.
-    `secure_input_active` must return False when it cannot be asked: not knowing is not a
-    reason to block typing.
+    `secure_input_active` must return True when it cannot be asked: an unreadable probe fails
+    closed and blocks typing.
     """
 
     def escape_watcher(self, stop: Any, window_s: float = 0.45,
@@ -187,7 +187,7 @@ class Guards(Protocol):
         """A watcher for the key held to talk, by its name in the data file."""
 
     def secure_input_active(self) -> bool:
-        """Whether the system says a password field holds the keyboard."""
+        """Whether the system says a password field holds the keyboard; True when unknown."""
 
 
 class Pixels(Protocol):

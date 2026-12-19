@@ -146,10 +146,7 @@ not copying AX names into shared logic:
   `runtime/safety.py` and must not be weakened by a new host. If the secure state cannot be
   determined, treat it as unsafe: block typing or reading (or require the existing confirmation
   path where applicable) rather than returning "not secure". Do not cache a safe result across a
-  focus change. Note that `Guards.secure_input_active` currently documents returning False when
-  macOS cannot be asked, while [SECURITY.md](SECURITY.md) requires unknown secure state to fail
-  closed; tightening that contract and its callers is required before another host enables
-  typing.
+  focus change. The macOS implementation blocks typing if it cannot query secure input.
 - **Guards are mandatory.** The stop key, takeover watcher and hold key must be installed and
   working before execution is allowed. A failed installation or lost hook stops execution; it is
   not an optional capability. On Windows the secure desktop and UIPI restrictions must be handled

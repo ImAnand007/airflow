@@ -1,9 +1,9 @@
 """Two macOS facts the runtime has to know but must never change behind the user's back.
 
 `secure_input_active` asks Carbon whether secure event input is on (a password field holds
-the keyboard), so the agent can refuse to type there. `period_substitution` turns the user's
-"double space inserts a period" setting off while the agent types, and always puts the
-original value back, even if the action fails.
+the keyboard), so the agent can refuse to type there; an unreadable probe fails closed.
+`period_substitution` turns the user's "double space inserts a period" setting off while the
+agent types, and always puts the original value back, even if the action fails.
 
 Both take their system call through an injectable argument, so tests never load Carbon or run
 `defaults`; importing this module touches neither.
@@ -21,15 +21,14 @@ PERIOD_KEY = "NSAutomaticPeriodSubstitutionEnabled"
 def secure_input_active(lib=None) -> bool:
     """True when macOS has secure event input on (usually a password field).
 
-    False when it cannot be asked: not knowing is not a reason to block typing, and the
-    confirmation gate already covers credentials by element.
+    True also when the state cannot be read, so an unreadable probe never allows typing.
     """
     try:
         if lib is None:
             lib = ctypes.cdll.LoadLibrary(CARBON)
         return bool(lib.IsSecureEventInputEnabled())
     except (OSError, AttributeError):
-        return False
+        return True
 
 
 def _read(run) -> str | None:

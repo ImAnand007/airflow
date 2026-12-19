@@ -27,8 +27,17 @@ def test_secure_input_active_reads_the_library():
     assert secure.secure_input_active(FakeLib(False)) is False
 
 
-def test_secure_input_active_is_false_when_it_cannot_be_asked():
-    assert secure.secure_input_active(FakeLib(boom=True)) is False
+def test_secure_input_active_fails_closed_when_it_cannot_be_asked():
+    assert secure.secure_input_active(FakeLib(boom=True)) is True
+
+
+class FakeUnreadableLib:
+    def IsSecureEventInputEnabled(self):
+        raise OSError("Carbon is unavailable")
+
+
+def test_secure_input_active_fails_closed_when_the_probe_raises_oserror():
+    assert secure.secure_input_active(FakeUnreadableLib()) is True
 
 
 class FakeDefaults:
