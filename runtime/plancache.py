@@ -32,7 +32,6 @@ VERSION = 2
 MAX_PLANS = 300
 EXPIRY_IN_DAYS = 30
 
-# Punctuation carries no meaning for a request, so it becomes a space before the words are matched.
 _PUNCTUATION = re.compile(r"[^\w\s]+")
 # A request that shows either of these is not remembered: it may be a code, an email or a handle.
 _SECRET = re.compile(r"@|\d{6,}")
@@ -47,13 +46,9 @@ _TRACKING_PREFIX = ("utm_", "ref_")
 _UNSAFE_VERBS = frozenset({"press", "open", "menu", "type", "paste", "copy", "copy_page", "select_text",
                            "drag", "erase", "confirm", "answer", "note", "draw", "look", "long",
                            "scroll", "open_path"})
-# The only keys a fixed plan may replay: opening the location bar and opening a new window or tab.
-# Everything else is left out, so a plan can never repeat a destructive key, press Enter or send a
-# combo on its own.
+# The only keys a fixed plan may replay: opening the location bar, a new window or a tab.
 _SAFE_KEYS = frozenset({"cmd+l", "cmd+n", "cmd+t"})
-# The statuses an action can end with and still count as having happened. `noop` is how the
-# executor reports a line that has nothing to do (`done`, `wait`, `read`), so it must not stop a
-# plan being learnt; everything else (failed, refused, stopped, stale, a dry run) does.
+# The statuses that still count as having happened: `noop` lines have nothing to do.
 _OK_STATUS = {"done", "noop"}
 
 _FILLERS: dict[str, list[tuple[str, ...]]] = {}
@@ -289,6 +284,7 @@ class PlanCache:
         return [plan for plan in (_from_dict(e) for e in entries) if plan is not None][-MAX_PLANS:]
 
     def _write(self) -> None:
+        self._prune()
         folder = os.path.dirname(os.path.abspath(self.path))
         os.makedirs(folder, exist_ok=True)
         fd, tmp = tempfile.mkstemp(dir=folder, prefix=".plans-", suffix=".json")
@@ -331,13 +327,15 @@ class PlanCache:
         A stored request matches when it normalises to the same words, including the language's
         equivalent phrases; any other difference fails closed and the request is planned again.
         """
-        self._prune()
         place, app = _place(place), _place(app)
         wanted = normalise(request, lang)
-        for plan in self._plans:
-            if (_place(plan.place) == place and plan.lang == lang and _place(plan.app) == app
+        for plan in list(self._plans):
+            if not (_place(plan.place) == place and plan.lang == lang and _place(plan.app) == app
                     and plan.request == wanted):
+                continue
+            if self._is_valid(plan):
                 return plan
+            self._plans.remove(plan)
         return None
 
     def learn(self, request: str, place: str, lang: str, actions: list[dict],
@@ -403,6 +401,7 @@ class PlanCache:
 
     def items(self) -> list[Plan]:
         """Every plan, least recently used first."""
+        self._prune()
         return list(self._plans)
 
     def clear(self) -> int:

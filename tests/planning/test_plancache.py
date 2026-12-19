@@ -336,11 +336,11 @@ def test_a_missing_or_broken_file_is_an_empty_cache(tmp_path):
 def test_a_malformed_entry_is_skipped_not_fatal(tmp_path):
     path = tmp_path / "plans.json"
     path.write_text(json.dumps({"version": plancache.VERSION, "plans": [
-        {"request": "uno", "place": "x.com", "lang": "es", "kind": "url", "url": "https://x.com/1"},
+        {"request": "uno", "place": "x.com", "lang": "es", "kind": "url", "url": "https://x.com/1", "last": "2026-01-01"},
         "not a plan",
         {"place": "x.com", "lang": "es", "kind": "url"},
     ]}), encoding="utf-8")
-    items = plancache.PlanCache(str(path)).items()
+    items = plancache.PlanCache(str(path), clock=FakeClock()).items()
     assert [p.request for p in items] == ["uno"]
 
 
