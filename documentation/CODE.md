@@ -164,8 +164,10 @@ Rejected on sight:
 - Test names describe the behavior in a full sentence:
   `test_approval_does_not_carry_to_the_next_action`.
 - One behavior per test. Arrange, act, assert separated by blank lines.
-- Test modules mirror the source module they cover. New tests go next to the existing related
-  tests: `tests/safety/test_safety.py`, `tests/commands/test_live.py`, and so on.
+- Group tests by behavior under `tests/<domain>/`. For example,
+  `tests/safety/test_paste_dispatch.py` checks paste safety. Import shared fakes and fixtures
+  from `tests/support/` through their full package paths. See the
+  [test layout guide](CONTRIBUTING.md#test-layout).
 - Every bug fix gets a test that fails before the fix.
 - Run the full suite before reporting: `.venv/bin/python -m pytest -q`.
 

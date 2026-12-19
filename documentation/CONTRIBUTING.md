@@ -45,6 +45,18 @@ currently targets macOS. Before opening a pull request, read [AGENTS.md](../AGEN
 - Open a pull request explaining what changed, why and how it was tested, and link the issue it
   closes. Do not add co-author or AI attribution lines.
 
+## Test layout
+
+Choose a domain by the behavior under test. Put new cases in
+`tests/<domain>/test_<behavior>.py` and include `__init__.py` in each package.
+For example, `tests/privacy/test_draft_egress.py` covers the privacy of draft commands.
+`tests/safety/test_paste_dispatch.py` checks what happens if the clipboard changes before a paste.
+
+Keep shared deterministic fakes and fixtures in `tests/support/`. Use package imports such as
+`from tests.support.focus_fakes import FakeReader`. Pass fakes through the production interface
+for platform operations. The keyboard, layout and clipboard guards in `tests/conftest.py`
+illustrate this pattern.
+
 ## Checks
 
 The [Makefile](../Makefile) is the local entry point; [SETUP.md](SETUP.md) lists the prerequisites.
