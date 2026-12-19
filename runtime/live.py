@@ -1709,9 +1709,27 @@ class LiveCommand:
         """The name a site goes by in its address: openai for https://www.openai.com/research,
         arca for https://www.arca.gob.ar."""
         import urllib.parse
-        parts = [p for p in urllib.parse.urlparse(href).netloc.lower().split(":")[0].split(".") if p and p != "www"]
+
+        from . import hosts
+
+        text = href.strip()
+
+        try:
+            parsed = urllib.parse.urlsplit(text)
+            host = hosts.canonical_url_host(text)
+        except ValueError:
+            return ""
+
+        if parsed.scheme not in ("http", "https"):
+            return ""
+
+        if parsed.username is not None or parsed.password is not None:
+            return ""
+
+        parts = [part for part in host.split(".") if part and part != "www"]
         while len(parts) > 1 and (len(parts[-1]) <= 3 or parts[-1] in config().get("address_endings", ())):
             parts.pop()                                        # com, ar, gob, co, org...
+
         return parts[-1] if parts else ""
 
     def _named_result(self, step, lang: str, t0: float):
