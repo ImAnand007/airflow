@@ -18,6 +18,7 @@ _PRIOR_OPEN_TO_CLOSE = {
     "`": "`",
     "'": "'",
 }
+_SINGLE_QUOTATION_MARKS = "'’‘"
 _SYNTHETIC_CHARACTERS = (
     '"“”«»‘’`\''
     "abcdefghijklmnopqrstuvwxyz"
@@ -30,6 +31,8 @@ _SYNTHETIC_CHARACTERS = (
 def _is_inner_apostrophe(text: str, index: int) -> bool:
     if index == 0 or index + 1 >= len(text):
         return False
+    if text[index] not in _SINGLE_QUOTATION_MARKS:
+        return False
 
     return text[index - 1].isalnum() and text[index + 1].isalnum()
 
@@ -37,6 +40,8 @@ def _is_inner_apostrophe(text: str, index: int) -> bool:
 def _prior_opens_quotation(text: str, index: int) -> bool:
     character = text[index]
     if character not in _PRIOR_OPEN_TO_CLOSE:
+        return False
+    if character in _SINGLE_QUOTATION_MARKS and _is_inner_apostrophe(text, index):
         return False
     if character != "'":
         return True
@@ -60,7 +65,7 @@ def _prior_find_spans(text: str) -> tuple[tuple[int, int], ...]:
         for at in range(index + 1, len(text)):
             if text[at] != closer:
                 continue
-            if closer == "'" and _is_inner_apostrophe(text, at):
+            if closer in _SINGLE_QUOTATION_MARKS and _is_inner_apostrophe(text, at):
                 continue
             end = at
             break
@@ -107,6 +112,62 @@ def test_apostrophes_inside_names_are_not_quotation_boundaries() -> None:
 
     assert find_spans(unquoted) == ()
     assert find_spans(single_quoted) == ((4, 21),)
+
+
+@pytest.mark.parametrize("text", [
+    "translate ‘don’t open Safari and open Notes’",
+    "say ‘O’Brien is here and open Notes’ now",
+    "write ‘it’s late and open Notes’",
+])
+def test_curly_apostrophes_inside_words_do_not_close_a_quotation(text: str) -> None:
+    """Curly apostrophes between word characters stay inside a curly quotation."""
+    opening = text.index("‘")
+    closing = text.rindex("’") + 1
+
+    assert find_spans(text) == ((opening, closing),)
+    assert _prior_find_spans(text) == ((opening, closing),)
+
+
+def test_a_curly_apostrophe_inside_a_word_does_not_open_a_quotation() -> None:
+    """A left curly apostrophe between word characters never starts a span."""
+    text = "say O‘Brien and ‘open Notes’"
+    opening = text.rindex("‘")
+    closing = text.rindex("’") + 1
+
+    assert find_spans(text) == ((opening, closing),)
+    assert _prior_find_spans(text) == ((opening, closing),)
+
+
+def test_a_curly_quotation_with_only_an_inner_apostrophe_stays_unclosed() -> None:
+    """An unclosed curly quotation runs to the end even after an inner apostrophe."""
+    text = "say ‘don’t open Safari and open Notes"
+    opening = text.index("‘")
+
+    assert find_spans(text) == ((opening, len(text)),)
+    assert _prior_find_spans(text) == ((opening, len(text)),)
+
+
+@pytest.mark.parametrize("text", [
+    "say ‘it’s late’ and open Notes",
+    "say ‘O’Brien is here’, open Notes",
+])
+def test_a_true_curly_closing_mark_after_an_inner_apostrophe_still_closes(text: str) -> None:
+    """A closing curly quote after inner apostrophes still ends the span."""
+    opening = text.index("‘")
+    closing = text.rindex("’") + 1
+
+    assert find_spans(text) == ((opening, closing),)
+    assert _prior_find_spans(text) == ((opening, closing),)
+
+
+def test_a_curly_quotation_after_whitespace_still_opens() -> None:
+    """A left curly quote after whitespace keeps starting a quotation."""
+    text = "say ‘open Notes’"
+    opening = text.index("‘")
+    closing = text.rindex("’") + 1
+
+    assert find_spans(text) == ((opening, closing),)
+    assert _prior_find_spans(text) == ((opening, closing),)
 
 
 def test_an_unclosed_quotation_runs_through_trailing_commands_to_the_end() -> None:

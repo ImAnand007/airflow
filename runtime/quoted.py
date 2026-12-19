@@ -10,13 +10,16 @@ _OPEN_TO_CLOSE: dict[str, str] = {
     "`": "`",
     "'": "'",
 }
+_SINGLE_QUOTATION_MARKS = "'’‘"
 _QUOTATION_MARKS = "".join(dict.fromkeys([*_OPEN_TO_CLOSE, *_OPEN_TO_CLOSE.values()]))
 _QUOTATION_PATTERN = re.compile(f"[{re.escape(_QUOTATION_MARKS)}]")
 
 
 def _is_inner_apostrophe(text: str, index: int) -> bool:
-    """Whether a straight quote is an apostrophe inside a word."""
+    """Whether a single quotation mark is an apostrophe inside a word."""
     if index == 0 or index + 1 >= len(text):
+        return False
+    if text[index] not in _SINGLE_QUOTATION_MARKS:
         return False
 
     return text[index - 1].isalnum() and text[index + 1].isalnum()
@@ -26,6 +29,8 @@ def _opens_quotation(text: str, index: int) -> bool:
     """Whether a quotation starts at this character."""
     character = text[index]
     if character not in _OPEN_TO_CLOSE:
+        return False
+    if character in _SINGLE_QUOTATION_MARKS and _is_inner_apostrophe(text, index):
         return False
     if character != "'":
         return True
@@ -40,8 +45,10 @@ def _closes_quotation(text: str, index: int, closer: str) -> bool:
     """Whether the closing character ends a quotation here."""
     if text[index] != closer:
         return False
+    if closer in _SINGLE_QUOTATION_MARKS and _is_inner_apostrophe(text, index):
+        return False
 
-    return not (closer == "'" and _is_inner_apostrophe(text, index))
+    return True
 
 
 def _find_closer_end(text: str, opening: int, closer: str) -> int | None:
