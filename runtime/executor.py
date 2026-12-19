@@ -34,13 +34,14 @@ from dataclasses import replace
 from vendor.opendive.mac import tree as T
 
 from . import apps, backgroundedit, capabilities, clipboard, controlaction, handback, keys
-from . import pointrules, pointwords, surface, vision
+from . import pointrules, seencheck, surface, vision
 from . import environment
 from . import lang as L
+from . import livecontrol
 from . import me
 from . import target as command_target
 from .actions import Action
-from .axtree import Element, Snapshot, TEXT_ROLES, safety_rules, plain
+from .axtree import Element, Snapshot, safety_rules
 from .consent import focus_matches, selection_matches
 from .controls import reports_enabled
 from .droprisk import grip, offset_matches
@@ -53,9 +54,6 @@ from .windows import TOLERANCE_POINTS, Placement, place
 
 AX_CANNOT_COMPLETE, AX_INVALID_ELEMENT = -25204, -25202
 AX_ACTION_UNSUPPORTED = -25206
-_AX_LIVE_ATTRS = ["AXRole", "AXTitle", "AXDescription", "AXPlaceholderValue", "AXHelp",
-                  "AXEnabled", "AXFocused", "AXSubrole", "AXReadOnly", "AXEditable",
-                  "AXMenuItemMarkChar"]
 # The player controls a video page answers with its own key, and the Mac's media key each falls
 # back to when no page in front has that control (data/sites.yaml: player_keys).
 PLAYER_CONTROLS = {
@@ -511,10 +509,7 @@ class Executor:
         return bool(secure.secure_input_active())
 
     def _control_attributes(self, element: Element) -> dict[str, object]:
-        if element.in_web and element.offscreen:
-            return self._live_attrs(element.handle, ["AXRole", "AXEnabled", "AXReadOnly", "AXEditable", "AXFocused"])
-
-        return self._live_attrs(element.handle)
+        return livecontrol.control_attributes(getattr(self.reader, "ax", None), element)
 
     def _refuse_text_control(self, el, line: str, is_focused: bool = False) -> Result | None:
         reason = controlaction.typing_refusal(el, is_focused=is_focused)
@@ -532,80 +527,14 @@ class Executor:
         return Result(FAILED, line, reason)
 
     def _live_attrs(self, handle: object, names: list[str] | None = None) -> dict[str, object]:
-        try:
-            raw = self.reader.ax.attrs(handle, names or _AX_LIVE_ATTRS)
-            return raw if isinstance(raw, dict) else {}
-        except Exception:  # noqa: BLE001  an unreadable element is treated as changed
-            return {}
+        return livecontrol.live_attrs(getattr(self.reader, "ax", None), handle, names)
 
     def _live_child_text(self, handle, depth: int = 0) -> str | None:
         """The child-derived label read live, for rows and buttons named by their content."""
-        if depth > 2:
-            return None
-        try:
-            raw = self.reader.ax.attrs(handle, ["AXChildren"])
-        except Exception:  # noqa: BLE001
-            return None
-        children = raw.get("AXChildren") if isinstance(raw, dict) else None
-        if not isinstance(children, (list, tuple)) or not children:
-            return None
-        parts: list[str] = []
-        for child in children:
-            if isinstance(child, dict):
-                cur = child
-            else:
-                try:
-                    cur = self.reader.ax.attrs(child, ["AXRole", "AXValue", "AXTitle", "AXDescription"])
-                except Exception:  # noqa: BLE001
-                    continue
-                if not isinstance(cur, dict):
-                    continue
-            # the same texts the reader builds such a label from (runtime/axtree.py: _descendant_text)
-            v = plain(cur.get("AXValue")) if cur.get("AXRole") in ("AXStaticText", "AXTextField") and isinstance(cur.get("AXValue"), str) else ""
-            v = v or plain(cur.get("AXTitle")) or plain(cur.get("AXDescription"))
-            if v and v not in parts:
-                parts.append(v[:60])
-            elif not v and not isinstance(child, dict):
-                nested = self._live_child_text(child, depth + 1)
-                for piece in (nested or "").split(" | "):
-                    if piece and piece not in parts:
-                        parts.append(piece)
-            if len(parts) >= 4:
-                break
-        return " | ".join(parts) if parts else None
+        return livecontrol.live_child_text(getattr(self.reader, "ax", None), handle, depth)
 
     def _still_same(self, el, raw=None) -> bool:
-        if el.handle is None:
-            return False
-        if el.in_web and el.offscreen:
-            # Out of view in a page: its name is not asked for (runtime/axtree.py: NAMING, a
-            # browser can crash on it). That it is still there, with the same role, is enough.
-            return self.reader.ax.attr(el.handle, "AXRole") == el.role
-        if raw is None:
-            raw = self._control_attributes(el)
-        if not raw or raw.get("AXRole") != el.role:
-            return False
-        if el.kind == surface.SURFACE_KIND:
-            return True                    # its label is its size, given here (runtime/surface.py): the role is what it is
-        if el.kind in ("menu", "menuitem"):
-            if T.clean(raw.get("AXTitle")) != el.label.rsplit(" > ", 1)[-1]:
-                return False
-            return el.marked == bool(str(raw.get("AXMenuItemMarkChar") or "").strip())
-        if el.child_derived:
-            # The label was put together from the texts inside (a row of files: name, date, size).
-            # Read again it need not come out letter for letter the same (a clock that moved on, a
-            # piece more or less), so what is asked is that the thing is still the same one: its
-            # first text, which is its name, is still in there.
-            child = self._live_child_text(el.handle)
-            if child is None:
-                return False
-            first = T.clean(el.label.split(" | ", 1)[0])[:60]
-            return bool(first) and first in [T.clean(piece) for piece in child.split(" | ")]
-        now = [T.clean(raw.get(k))[:80] for k in ("AXTitle", "AXDescription", "AXPlaceholderValue", "AXHelp")]
-        now = [v for v in now if v]
-        if el.label:
-            return el.label in now
-        return True if el.role in TEXT_ROLES else not raw or raw.get("AXRole") == el.role
+        return livecontrol.still_same(getattr(self.reader, "ax", None), el, raw)
 
     def _point_change_reason(self, action: Action, snapshot: Snapshot, previous: pointrules.Judged, lang: str) -> str | None:
         """Why the point may no longer be acted on, or None when what is there is unchanged."""
@@ -619,12 +548,32 @@ class Executor:
         return "what is at the point changed before dispatch"
 
     def _drawn_label(self, snapshot: Snapshot, target: Element) -> str:
-        if not target.frame:
-            return ""
+        pid = (snapshot.app or {}).get("pid")
 
-        point = pointwords.under(self.reader, snapshot.app.get("pid"), *grip(target))
+        return seencheck.fresh_words(self.reader, pid, target, self.read_point)
 
-        return point.words if point.inside and point.readable else ""
+    def _seen_dispatch_changed(self, action: Action, snapshot: Snapshot | None, line: str) -> Result | None:
+        """Re-read every seen endpoint right before dispatch: unchanged or stale, never guessed."""
+        targets = seencheck.seen_targets(action, snapshot)
+        if not targets:
+            return None
+
+        if self.stop.is_set():
+            return Result(STOPPED, line)
+        if not self._front_same(snapshot):
+            return Result(STALE, line, "the destination changed before dispatch")
+
+        pid = (snapshot.app or {}).get("pid") if snapshot is not None else None
+        reason = seencheck.verify_targets(targets, self.reader, pid, self.read_point)
+
+        if self.stop.is_set():
+            return Result(STOPPED, line)
+        if not self._front_same(snapshot):
+            return Result(STALE, line, "the destination changed before dispatch")
+        if reason is not None:
+            return Result(STALE, line, reason)
+
+        return None
 
     def _verify_dispatch(self, action: Action, snapshot: Snapshot | None, risk: Risk | None) -> Result | None:
         line = action.line()
@@ -1224,6 +1173,8 @@ class Executor:
         cells of a list are double-clicked; anything else is pressed."""
         if a.start is not None:
             return self._do_point(a, el, snap, risk)
+        if el.seen and not seencheck.has_usable_frame(el):
+            return Result(STALE, a.line(), seencheck.STALE_SEEN)
         if el.kind not in ("row", "cell") or el.in_web or not (el.frame and el.frame[2] > 0 and el.frame[3] > 0):
             return self._do_press(a, el, snap, risk)
         self._point_at(el, snap)
@@ -1235,12 +1186,17 @@ class Executor:
         changed = self._verify_target(el, snap, a.line())
         if changed is not None:
             return changed
+        changed = self._seen_dispatch_changed(a, snap, a.line())
+        if changed is not None:
+            return changed
         keys.click(*self._grip(el), count=2)
         return Result(DONE, a.line(), "opened", risk=risk.kind if risk else None)
 
     def _do_press(self, a, el, snap, risk) -> Result:
         if a.start is not None:
             return self._do_point(a, el, snap, risk)
+        if el.seen and not seencheck.has_usable_frame(el):
+            return Result(STALE, a.line(), seencheck.STALE_SEEN)
         if not self._point_at(el, snap):                # stopped before or while the pointer was on its way
             return Result(STOPPED, a.line())
         if self.stop.is_set():
@@ -1257,13 +1213,16 @@ class Executor:
                 return Result(DONE, a.line(), "selected", risk=risk.kind if risk else None)
         if el.seen:
             # Found by reading the pixels (runtime/vision.py): it has a place, not a handle.
-            if not (el.frame and el.frame[2] > 0 and el.frame[3] > 0):
-                return Result(FAILED, a.line(), "the element read from the screen has no place")
             if self.stop.is_set():
                 return Result(STOPPED, a.line())
             allowed = self._pointer_allowed(a.line())
             if allowed is not None:
                 return allowed
+            changed = self._seen_dispatch_changed(a, snap, a.line())
+            if changed is not None:
+                return changed
+            if self.stop.is_set():
+                return Result(STOPPED, a.line())
             keys.click(el.frame[0] + el.frame[2] / 2, el.frame[1] + el.frame[3] / 2)
             return Result(DONE, a.line(), "seen on the screen", fallback="pixel", risk=risk.kind if risk else None)
         if self.stop.is_set():
@@ -1311,6 +1270,8 @@ class Executor:
         is how one the snapshot did not mark as secure is still caught.
         """
         fallback = None
+        if el.seen and not seencheck.has_usable_frame(el):
+            return fallback, Result(STALE, a.line(), seencheck.STALE_SEEN)
         if not self._point_at(el, snap):
             return fallback, Result(STOPPED, a.line(), "stopped while moving to the target")
         changed = self._verify_target(el, snap, a.line())
@@ -1329,9 +1290,15 @@ class Executor:
             allowed = self._pointer_allowed(a.line())
             if allowed is not None:
                 return fallback, allowed
+            changed = self._seen_dispatch_changed(a, snap, a.line())
+            if changed is not None:
+                return fallback, changed
             keys.click(el.frame[0] + el.frame[2] / 2, el.frame[1] + el.frame[3] / 2)
             fallback = "pixel"
         elif not ok:
+            changed = self._seen_dispatch_changed(a, snap, a.line())
+            if changed is not None:
+                return fallback, changed
             return fallback, Result(FAILED, a.line(), "could not focus the element")
         time.sleep(0.08)
         if self.stop.is_set():
@@ -2195,6 +2162,8 @@ class Executor:
         for name, target in (("", el), ("destination ", b)):
             if target is None:
                 continue
+            if target.seen and not seencheck.has_usable_frame(target):
+                return Result(STALE, a.line(), seencheck.STALE_SEEN)
             f = target.frame
             if not (f and f[2] > 0 and f[3] > 0):
                 return Result(FAILED, a.line(), f"the {name}element has no place on the screen")
@@ -2239,6 +2208,9 @@ class Executor:
             if current.binding != snap.binding or not offset_matches(a, snap, current):
                 return Result(STALE, a.line(), "the offset destination changed before the drag")
 
+        changed = self._seen_dispatch_changed(a, snap, a.line())
+        if changed is not None:
+            return changed
         if snap.app.get("bundle_id") == "com.apple.finder" and self._needs_file_guard(el, risk):
             screen = getattr(self.reader.ax, "element_at", None)
             guard = FinderGuard(self.reader.ax if screen else FinderScreen(self.reader.ax), snap.app.get("pid"))

@@ -202,12 +202,65 @@ def test_a_changed_destination_is_stale(gesture):
     assert gesture.drags == []
 
 
-def test_an_element_read_from_the_screen_is_not_checked_for_staleness(gesture):
+def test_a_seen_element_drag_is_checked_with_a_fresh_read(gesture):
     a = element(1, "archivo.txt", frame=(0.0, 0.0, 20.0, 20.0), seen=True)
     b = element(2, "Carpeta", frame=(200.0, 100.0, 20.0, 20.0), seen=True)
-    r = Executor(FakeReader({}), AllowAll()).run(parse_line("drag #1 #2"), snap(a, b), "es")
+    reads = []
+
+    def read_point(reader, pid, x, y):
+        reads.append((x, y))
+        return pointwords.Under(words="archivo.txt" if x == 10.0 else "Carpeta")
+
+    r = Executor(FakeReader({}), AllowAll(), read_point=read_point).run(parse_line("drag #1 #2"), snap(a, b), "es")
     assert r.status == DONE
     assert gesture.drags == [(10.0, 10.0, 210.0, 110.0)]
+    assert reads == [(10.0, 10.0), (210.0, 110.0)]
+
+
+def test_a_stale_safe_ocr_source_becoming_delete_is_not_dragged(gesture):
+    a = element(1, "Save", frame=(0.0, 0.0, 20.0, 20.0), seen=True)
+    b = element(2, "Carpeta", frame=(200.0, 100.0, 20.0, 20.0), seen=True)
+
+    def read_point(reader, pid, x, y):
+        return pointwords.Under(words="Delete" if x == 10.0 else "Carpeta")
+
+    r = Executor(FakeReader({}), AllowAll(), read_point=read_point).run(parse_line("drag #1 #2"), snap(a, b), "es")
+    assert r.status == STALE
+    assert gesture.drags == []
+
+
+def test_a_stale_seen_destination_is_not_dragged_onto(gesture):
+    a = element(1, "archivo.txt", frame=(0.0, 0.0, 20.0, 20.0), seen=True)
+    b = element(2, "Save", frame=(200.0, 100.0, 20.0, 20.0), seen=True)
+
+    def read_point(reader, pid, x, y):
+        return pointwords.Under(words="archivo.txt" if x == 10.0 else "Delete")
+
+    r = Executor(FakeReader({}), AllowAll(), read_point=read_point).run(parse_line("drag #1 #2"), snap(a, b), "es")
+    assert r.status == STALE
+    assert gesture.drags == []
+
+
+def test_a_confirmed_destination_that_changed_before_dispatch_is_not_dragged(gesture):
+    a = element(1, "archivo.txt", handle="h1")
+    b = element(2, "Mover a la papelera", frame=(200.0, 100.0, 20.0, 20.0), seen=True)
+    words = iter(("Mover a la papelera", "Carpeta"))
+
+    def read_point(*_args):
+        return pointwords.Under(words=next(words))
+
+    r = Executor(reader_for(a, b), AllowAll(), read_point=read_point).run(parse_line("drag #1 #2"), snap(a, b), "es")
+    assert r.status == STALE
+    assert gesture.drags == []
+
+
+def test_a_seen_element_without_a_usable_frame_is_stale(gesture):
+    a = element(1, "archivo.txt", frame=None, seen=True)
+    b = element(2, "Carpeta", frame=(200.0, 100.0, 20.0, 20.0), seen=True)
+    r = Executor(FakeReader({}), AllowAll(), read_point=lambda *_: pointwords.Under(words="archivo.txt")).run(
+        parse_line("drag #1 #2"), snap(a, b), "es")
+    assert r.status == STALE
+    assert gesture.drags == []
 
 
 def test_a_stop_before_the_drag_stops_it(gesture):
