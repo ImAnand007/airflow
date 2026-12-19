@@ -149,18 +149,59 @@ struct Stage: View {
 
     private var permissions: some View {
         VStack(spacing: Design.Space.group) {
-            permission(true)
-            permission(false)
+            permission(.microphone)
+            permission(.accessibility)
+            permission(.inputMonitoring)
         }.frame(width: Design.stageCardWidth)
     }
 
-    private func permission(_ microphone: Bool) -> some View {
-        let kind: PermissionKind = microphone ? .microphone : .accessibility
-        let permission = Permission(
-            kind: kind,
-            granted: microphone ? guide.microphone : guide.accessibility,
-            needsSettings: microphone && guide.microphoneNeedsSettings)
-        return PermissionRow(permission: permission, strings: strings) { guide.request(kind) }
+    @ViewBuilder private func permission(_ kind: PermissionKind) -> some View {
+        switch kind {
+        case .microphone:
+            PermissionRow(
+                permission: Permission(
+                    kind: .microphone, granted: guide.microphone,
+                    needsSettings: guide.microphoneNeedsSettings),
+                strings: strings) { guide.request(.microphone) }
+        case .accessibility:
+            PermissionRow(
+                permission: Permission(kind: .accessibility, granted: guide.accessibility,
+                                       needsSettings: false),
+                strings: strings) { guide.request(.accessibility) }
+        case .inputMonitoring:
+            InputMonitoringRow(granted: guide.inputMonitoring, strings: strings) {
+                guide.request(.inputMonitoring)
+            }
+        }
+    }
+}
+
+struct InputMonitoringRow: View {
+    let granted: Bool
+    let strings: Strings
+    let action: () -> Void
+    @Environment(\.colorScheme) private var scheme
+    private var palette: Palette { Palette(scheme) }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Design.keyRadius)
+        return HStack(spacing: Design.Space.section) {
+            Image(systemName: "keyboard").font(.system(size: Design.iconSize)).foregroundStyle(palette.muted)
+                .frame(width: Design.iconSize, height: Design.iconSize).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Design.Space.caption) {
+                Text(strings.text(.inputMonitoring)).figtree(Design.TypeSize.permission, .semibold)
+                Text(strings.text(.inputMonitoringPurpose)).figtree(Design.TypeSize.detail).foregroundStyle(
+                    palette.muted)
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            if granted {
+                Text(strings.text(.granted)).figtree(Design.TypeSize.detail, .semibold).foregroundStyle(palette.success)
+            } else {
+                Button(strings.text(.allow), action: action).buttonStyle(Press()).fixedSize()
+            }
+        }.padding(.horizontal, Design.Space.inset).padding(.vertical, Design.Space.control).background(
+            palette.paper.opacity(Design.Alpha.field), in: shape
+        )
+        .overlay(shape.strokeBorder(palette.shade.opacity(Design.Alpha.hairline)))
     }
 }
 

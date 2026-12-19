@@ -38,6 +38,8 @@ public enum PermissionKind: Sendable, Equatable {
     case microphone
     /// Reading and touching the screen.
     case accessibility
+    /// Watching the keyboard for the stop and hold keys.
+    case inputMonitoring
 }
 
 /// Microphone authorization as the client reads it from the system.
@@ -77,6 +79,11 @@ public func microphoneAction(for state: MicrophoneState) -> PermissionAction {
     }
 }
 
+/// What the Input Monitoring state calls for.
+public func inputMonitoringAction(granted: Bool) -> PermissionAction {
+    granted ? .nothing : .askSystem
+}
+
 /// What the Accessibility trust state calls for.
 public func accessibilityAction(trusted: Bool) -> TrustAction {
     trusted ? .nothing : .prompt
@@ -107,7 +114,7 @@ public struct PermissionLink: Sendable {
             (permissions.accessibility, .accessibility, "Accessibility", .accessibility),
             (permissions.microphone, .microphone, "Microphone", .microphone),
             (permissions.screenRecording, .recording, "ScreenCapture", nil),
-            (permissions.automation, .automation, "Automation", nil),
+            (permissions.automation, .inputMonitoring, "ListenEvent", .inputMonitoring),
         ]
         return panes.compactMap { access, label, pane, permission in
             let address = "x-apple.systempreferences:com.apple.preference.security?Privacy_\(pane)"

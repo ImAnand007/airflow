@@ -20,6 +20,14 @@ func accessibilityAsksTheSystemWhileTheAppIsNotTrusted(_ trusted: Bool, _ expect
 }
 
 @Test(arguments: [
+    (false, PermissionAction.askSystem),
+    (true, PermissionAction.nothing),
+])
+func inputMonitoringAsksTheSystemOnlyWhenNotGranted(_ granted: Bool, _ expected: PermissionAction) {
+    #expect(inputMonitoringAction(granted: granted) == expected)
+}
+
+@Test(arguments: [
     (false, true, true, false, false),
     (true, false, true, false, false),
     (true, true, false, false, false),

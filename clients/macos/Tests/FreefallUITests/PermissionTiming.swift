@@ -31,6 +31,7 @@ import Testing
         let ready = try readyStatus()
         await guide.update(ready, session: session)
         guide.microphone = true
+        guide.inputMonitoring = true
         await guide.refreshPermissions()
         #expect(try await commands().isEmpty)
 
@@ -50,6 +51,7 @@ import Testing
     @Test func alreadyGrantedChecksExactlyOnceAtHandshake() async throws {
         guide.microphone = true
         guide.accessibility = true
+        guide.inputMonitoring = true
         await guide.refreshPermissions()
         #expect(try await commands().isEmpty)
         let session = CoreSession(transport: pipe)

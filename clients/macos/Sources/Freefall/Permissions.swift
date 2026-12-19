@@ -1,5 +1,6 @@
 import AVFoundation
 import ApplicationServices
+import CoreGraphics
 import FreefallUI
 import SwiftUI
 
@@ -9,14 +10,17 @@ private let accessibilityPromptKey = "AXTrustedCheckOptionPrompt"
 @MainActor protocol Access {
     var microphoneState: MicrophoneState { get }
     var accessibility: Bool { get }
+    var inputMonitoring: Bool { get }
     func requestMicrophone()
     func requestAccessibility()
+    func requestInputMonitoring()
 }
 
 struct SystemAccess: Access {
     let workspace: NSWorkspace
     var microphoneState: MicrophoneState { Self.state(of: AVCaptureDevice.authorizationStatus(for: .audio)) }
     var accessibility: Bool { AXIsProcessTrusted() }
+    var inputMonitoring: Bool { CGPreflightListenEventAccess() }
 
     func requestMicrophone() {
         switch microphoneAction(for: microphoneState) {
@@ -34,6 +38,12 @@ struct SystemAccess: Access {
         let prompt = [accessibilityPromptKey: true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(prompt)
         if !accessibility { openPane("Accessibility") }
+    }
+
+    func requestInputMonitoring() {
+        guard inputMonitoringAction(granted: inputMonitoring) == .askSystem else { return }
+        _ = CGRequestListenEventAccess()
+        if !inputMonitoring { openPane("ListenEvent") }
     }
 
     private static func state(of status: AVAuthorizationStatus) -> MicrophoneState {
@@ -60,11 +70,12 @@ struct SystemAccess: Access {
         self.access = access
         guide.grantMicrophone = access.requestMicrophone
         guide.grantAccessibility = access.requestAccessibility
+        guide.grantInputMonitoring = access.requestInputMonitoring
         refresh()
         startPolling()
     }
 
-    /// Keep the two permission states fresh for as long as the app runs.
+    /// Keep the three permission states fresh for as long as the app runs.
     func observe() async {
         startPolling()
     }
@@ -82,13 +93,15 @@ struct SystemAccess: Access {
     private func refresh() {
         let state = access.microphoneState
         let trusted = access.accessibility
+        let listening = access.inputMonitoring
         let needsSettings = state == .refused
         let changed = guide.microphone != (state == .granted) || guide.accessibility != trusted
-            || guide.microphoneNeedsSettings != needsSettings
+            || guide.inputMonitoring != listening || guide.microphoneNeedsSettings != needsSettings
         guard changed else { return }
 
         guide.microphone = state == .granted
         guide.accessibility = trusted
+        guide.inputMonitoring = listening
         guide.microphoneNeedsSettings = needsSettings
         Task { [weak guide] in await guide?.refreshPermissions() }
     }

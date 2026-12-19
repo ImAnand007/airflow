@@ -64,6 +64,9 @@ package struct Panel: View {
         if !guide.microphone {
             missing.append(Permission(kind: .microphone, granted: false, needsSettings: guide.microphoneNeedsSettings))
         }
+        if !guide.inputMonitoring {
+            missing.append(Permission(kind: .inputMonitoring, granted: false, needsSettings: false))
+        }
         return missing
     }
 
@@ -71,10 +74,20 @@ package struct Panel: View {
         if !requests.isEmpty {
             VStack(alignment: .leading, spacing: Design.Space.actions) {
                 ForEach(requests.indices, id: \.self) { index in
-                    let permission = requests[index]
-                    PermissionRow(permission: permission, strings: strings) { guide.request(permission.kind) }
+                    permissionRow(requests[index])
                 }
             }
+        }
+    }
+
+    @ViewBuilder private func permissionRow(_ permission: Permission) -> some View {
+        switch permission.kind {
+        case .inputMonitoring:
+            InputMonitoringRow(granted: permission.granted, strings: strings) {
+                guide.request(permission.kind)
+            }
+        case .microphone, .accessibility:
+            PermissionRow(permission: permission, strings: strings) { guide.request(permission.kind) }
         }
     }
 

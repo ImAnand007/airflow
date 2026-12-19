@@ -74,21 +74,55 @@ private func snapshot(_ records: [String], at now: ContinuousClock.Instant = .no
 }
 
 @Test(arguments: [
-    (true, true),
-    (true, false),
-    (false, true),
-    (false, false),
+    (true, true, true),
+    (true, true, false),
+    (true, false, true),
+    (true, false, false),
+    (false, true, true),
+    (false, true, false),
+    (false, false, true),
+    (false, false, false),
 ])
-func thePanelListsOnlyThePermissionsTheGuideCanAskFor(_ microphone: Bool, _ accessibility: Bool) throws {
+func thePanelListsOnlyThePermissionsTheGuideCanAskFor(
+    _ microphone: Bool, _ accessibility: Bool, _ inputMonitoring: Bool) throws {
     let access = { (granted: Bool) in granted ? "granted" : "denied" }
-    let record = #""type":"permissions","accessibility":"\#(access(accessibility))","microphone":"\#(access(microphone))","screen_recording":"denied","automation":"denied""#
+    let record = #""type":"permissions","accessibility":"\#(access(accessibility))","microphone":"\#(access(microphone))","screen_recording":"denied","automation":"\#(access(inputMonitoring))""#
     let requests = MenuModel(try snapshot([record]), strings: Strings(language: "en")).requests
     var expected: [PermissionKind] = []
     if !accessibility { expected.append(.accessibility) }
     if !microphone { expected.append(.microphone) }
+    if !inputMonitoring { expected.append(.inputMonitoring) }
 
     #expect(requests.map(\.kind) == expected)
     #expect(requests.allSatisfy { !$0.granted })
+}
+
+@Test func deniedInputMonitoringLinksToItsPrivacyPaneInBothLanguages() throws {
+    let record = #""type":"permissions","accessibility":"granted","microphone":"granted","screen_recording":"granted","automation":"denied""#
+    let english = MenuModel(try snapshot([record]), strings: Strings(language: "en"))
+    let spanish = MenuModel(try snapshot([record]), strings: Strings(language: "es-AR"))
+    let url = "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent"
+
+    #expect(english.missing.map(\.title) == ["Input Monitoring"])
+    #expect(spanish.missing.map(\.title) == ["Monitorización de entrada"])
+    #expect(english.missing.map(\.url.absoluteString) == [url])
+    #expect(spanish.missing.map(\.url.absoluteString) == [url])
+    #expect(english.missing.map(\.permission) == [.inputMonitoring])
+}
+
+@Test func grantedInputMonitoringIsNeitherMissingNorRequested() throws {
+    let record = #""type":"permissions","accessibility":"granted","microphone":"granted","screen_recording":"granted","automation":"granted""#
+    let menu = MenuModel(try snapshot([record]), strings: Strings(language: "en"))
+
+    #expect(menu.missing.isEmpty)
+    #expect(menu.requests.isEmpty)
+}
+
+@Test func aMissingInputMonitoringRowDoesNotRequireTheSettingsPane() throws {
+    let record = #""type":"permissions","accessibility":"granted","microphone":"granted","screen_recording":"granted","automation":"denied""#
+    let requests = MenuModel(try snapshot([record]), strings: Strings(language: "en")).requests
+
+    #expect(requests == [Permission(kind: .inputMonitoring, granted: false, needsSettings: false)])
 }
 
 @Test func aRefusedMicrophoneOnlyOffersSystemSettings() throws {

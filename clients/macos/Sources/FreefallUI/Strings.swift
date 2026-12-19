@@ -34,7 +34,8 @@ public struct Strings: Sendable {
         /// Activity descriptions.
         case loading, idle, listening, thinking, acting, stopped
         /// Setup and permission rows.
-        case setup, accessibility, microphone, recording, automation, refresh, complete, downloads
+        case setup, accessibility, inputMonitoring, inputMonitoringPurpose, microphone, recording
+        case refresh, complete, downloads
         case welcome, introduction, permissions, granted, needed, allow, planner, privacy
         case talk, option, examples, escape, readyHint, back, next, finish
         case pause, paused, resume, retry, installed, required, verifying, unpacking
@@ -102,9 +103,11 @@ public struct Strings: Sendable {
             case .remaining(let time): ("\(time) left", "quedan \(time)")
             case .problem(let issue): Self.describe(issue)
             case .accessibility: ("Accessibility", "Accesibilidad")
+            case .inputMonitoring: ("Input Monitoring", "Monitorización de entrada")
+            case .inputMonitoringPurpose:
+                ("To watch the stop and hold keys.", "Para detectar las teclas de frenar y mantener.")
             case .microphone: ("Microphone", "Micrófono")
             case .recording: ("Screen Recording", "Grabación de pantalla")
-            case .automation: ("Automation", "Automatización")
             case .refresh: ("Check permissions", "Revisar permisos")
             case .complete: ("Permissions granted", "Permisos concedidos")
             case .downloads: ("Downloading models", "Descargando modelos")

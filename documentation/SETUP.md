@@ -37,10 +37,18 @@ For the live agent, `.venv/bin/python -m runtime --doctor` checks Accessibility 
 available language packs, provider environment variables and the default microphone. It does not
 check trained model packs or Screen Recording permission.
 
-The first launch requests the permissions the feature needs: Accessibility, Input Monitoring,
-Microphone, Screen Recording and browser automation. When you start from a terminal, macOS asks for
-the terminal; when you start from the app, it asks for "Freefall". If "Freefall" does not appear on
-its own in System Settings, add it with the plus button from `~/Applications/Freefall.app`.
+The first launch requests the permissions the feature needs. Accessibility, Microphone and browser
+automation are requested when their features are used. Input Monitoring is mandatory for the
+safety shortcuts (the hold-to-talk key and double Escape), and Screen Recording is optional:
+Freefall reads image controls only when it is granted. The menu presents any missing permission and
+opens the matching System Settings pane. When you start from a terminal, macOS asks for the
+terminal; when you start from the app, it asks for "Freefall". If "Freefall" does not appear on its
+own in System Settings, add it with the plus button from `~/Applications/Freefall.app`.
+
+If the hold key does not start listening, grant
+[Input Monitoring](https://support.apple.com/guide/mac-help/mchl4cedafb6/mac) to the app or
+terminal you launch from and restart. A missing hold hotkey prevents listening instead of reverting
+to always listening.
 
 ## Offline rehearsal without trained packs
 

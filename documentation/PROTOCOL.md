@@ -80,7 +80,7 @@ person's own entries only, never the built-in list.
 | `confirm_closed` | `id`, `reason` (`answered`, `timeout`, `cancelled`) | The question is over; remove it from the screen. |
 | `overlay` | `op`: `ring` (`frame`, `label`, `ms`), `draw` (`shape`, `frame`, `label`, optional `ms`), `note` (`text`, optional `frame`, optional `ms`), or `clear` | What to show over the screen. `frame` is `[x, y, width, height]` in global points with origin at the top left. See "Marks" below. |
 | `download` | `name`, `done`, `total` (bytes) | Models being fetched on first start. `done == total` ends it. |
-| `permissions` | `accessibility`, `microphone`, `screen_recording`, `automation`, each `granted`, `denied`, or `unknown` | What macOS allows the app; `automation` carries the input monitoring state. |
+| `permissions` | `accessibility`, `microphone`, `screen_recording`, `automation`, each `granted`, `denied`, or `unknown` | What macOS allows the app. For compatibility, protocol v1 keeps `automation` for the Input Monitoring state; it is not the browser automation permission. |
 | `settings` | `settings` (object) | The settings after a change. |
 | `history_cleared` | `entries` (integer) | The answer to `history_clear`: how many stored entries were removed. |
 | `level` | `value` (number from 0 to 1) | The microphone's loudness while the core listens, about twelve times a second. Never the audio. |

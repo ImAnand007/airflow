@@ -59,6 +59,9 @@ import SwiftUI
         let ready = #"{"v":1,"type":"ready","core_version":"1","settings":{"language":"es","activation":"hold","hold_key":"right_option","cloud":"auto","account":"claude","background":false,"show_targets":true,"look":false,"private_apps":["com.tinyspeck.slackmacgap"],"private_sites":["example.com"]},"languages":["es","en"],"accounts":{"claude":true,"chatgpt":false,"key":false}}"#
         guide.status.apply(try decode(ready))
         guide.status.apply(.state(.idle))
+        guide.microphone = true
+        guide.accessibility = true
+        guide.inputMonitoring = true
         return guide
     }
 
@@ -78,6 +81,7 @@ import SwiftUI
                 guide.practice.accepted = true
                 guide.microphone = step > 0 || done
                 guide.accessibility = guide.microphone
+                guide.inputMonitoring = guide.microphone
                 let title = step == 5 ? strings.text(.installed) : "Bajando lo necesario · \(percent) %"
                 guide.progressSample = ProgressSummary(fraction: Double(percent) / 100, title: title,
                     size: "", remaining: step == 5 ? "" : "quedan \(5 - step) min")
@@ -116,7 +120,10 @@ import SwiftUI
                                                size: "472 de 749 MB", remaining: "quedan 2 min")
         try render(Panel(guide), "panel-download")
         let asking = try sample()
-        asking.status.apply(try decode(#"{"v":1,"type":"permissions","accessibility":"denied","microphone":"denied","screen_recording":"granted","automation":"granted"}"#))
+        asking.microphone = false
+        asking.accessibility = false
+        asking.inputMonitoring = false
+        asking.status.apply(try decode(#"{"v":1,"type":"permissions","accessibility":"denied","microphone":"denied","screen_recording":"granted","automation":"denied"}"#))
         try render(Panel(asking), "panel-permission")
     }
 

@@ -12,8 +12,10 @@ import Observation
     package var microphone = false
     package var microphoneNeedsSettings = false
     package var accessibility = false
+    package var inputMonitoring = false
     package var grantMicrophone: (() -> Void)?
     package var grantAccessibility: (() -> Void)?
+    package var grantInputMonitoring: (() -> Void)?
     package var showTour: (() -> Void)?
     package var showSettings: (() -> Void)?
     package var quit: (() -> Void)?
@@ -29,7 +31,7 @@ import Observation
     package var loginItem: (any LoginItem)?
     package var launchAtLogin = false
     package var canPractice: Bool { !status.isReady || status.state == .stopped }
-    package var granted: Bool { microphone && accessibility }
+    package var granted: Bool { microphone && accessibility && inputMonitoring }
 
     package func needsWelcome(previouslyShown: Bool) -> Bool {
         !previouslyShown || !granted
@@ -55,11 +57,12 @@ import Observation
         }
     }
 
-    /// Ask for one of the two permissions the guide and the menu show.
+    /// Ask for one of the three permissions the guide and the menu show.
     package func request(_ permission: PermissionKind) {
         switch permission {
         case .microphone: grantMicrophone?()
         case .accessibility: grantAccessibility?()
+        case .inputMonitoring: grantInputMonitoring?()
         }
     }
 

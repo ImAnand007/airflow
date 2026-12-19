@@ -35,8 +35,9 @@ import Testing
     let setup = Setup(source: .development, root: URL(filePath: "/unused"))
     let guide = Guide(setup: setup, strings: Strings(language: "es"))
     guide.microphone = true
-    #expect(guide.needsWelcome(previouslyShown: true))
     guide.accessibility = true
+    #expect(guide.needsWelcome(previouslyShown: true))
+    guide.inputMonitoring = true
     #expect(!guide.needsWelcome(previouslyShown: true))
     #expect(guide.needsWelcome(previouslyShown: false))
     guide.microphone = false
@@ -54,6 +55,11 @@ import Testing
     #expect(guide.practice.step == 0)
     guide.microphone = true
     guide.accessibility = true
+    guide.practice.step = 5
+    guide.finishPractice()
+    #expect(!finished)
+    #expect(guide.practice.step == 0)
+    guide.inputMonitoring = true
     guide.practice.step = 5
     guide.finishPractice()
     #expect(finished)

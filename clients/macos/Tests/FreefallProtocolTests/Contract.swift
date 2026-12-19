@@ -162,3 +162,19 @@ private func examples(_ group: String) throws -> [Data] {
 
     #expect(try CoreMessage.decode(line: Data(line.utf8)) == nil)
 }
+
+@Test func permissionsDecodeInputMonitoringFromTheAutomationField() throws {
+    let denied = #"{"v":1,"type":"permissions","accessibility":"granted","microphone":"granted","screen_recording":"granted","automation":"denied"}"#
+    let granted = #"{"v":1,"type":"permissions","accessibility":"granted","microphone":"granted","screen_recording":"granted","automation":"granted"}"#
+
+    let deniedEvent = try #require(try CoreMessage.decode(line: Data(denied.utf8)))
+    let grantedEvent = try #require(try CoreMessage.decode(line: Data(granted.utf8)))
+    guard case .permissions(let deniedPermissions) = deniedEvent,
+          case .permissions(let grantedPermissions) = grantedEvent else {
+        Issue.record("permissions records did not decode")
+        return
+    }
+
+    #expect(deniedPermissions.automation == .denied)
+    #expect(grantedPermissions.automation == .granted)
+}
