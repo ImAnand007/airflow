@@ -11,7 +11,6 @@ logs/session.jsonl; the benchmark reads its numbers from these reports.
 from __future__ import annotations
 
 import inspect
-import json
 import os
 import re
 import time
@@ -21,6 +20,11 @@ from dataclasses import asdict, dataclass, field, replace
 from . import axtree, dictated, historyprivacy, host, longtask, look as looking, vision
 from . import environment
 from . import target as command_target
+from .privatelog import LOG_BACKUPS as LOG_BACKUPS
+from .privatelog import LOG_BACKUPS_CEILING as LOG_BACKUPS_CEILING
+from .privatelog import LOG_BYTES_CEILING as LOG_BYTES_CEILING
+from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES
+from .privatelog import append_jsonl as append_jsonl
 from .actions import TREE_CHANGING
 from .answerrequest import AnswerRequest, TurnEvidence
 from .chain import STALE_CHAIN, can_chain
@@ -38,10 +42,6 @@ from .revision import STALE_READ, SUPERSEDED, Reply, Revision, is_same_element, 
 # payload with a quote inside cannot leave its tail in the log.
 _QUOTED = re.compile(r'"(?:[^"\\]|\\.)*"')
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
-MAX_LOG_BYTES = 2_000_000         # per file; older content rolls to .1, .2 ...
-LOG_BACKUPS = 3
-LOG_BYTES_CEILING = 100_000_000
-LOG_BACKUPS_CEILING = 100
 SUPERSEDED_LINE = ("skipped", SUPERSEDED)
 STALE_LINE = (STALE, STALE_READ)
 PRIVATE_PAGE_NOTE = "Page text: (this page is private and its content is not available to you; say so to the user)"
@@ -69,81 +69,6 @@ def redact_line(line: str) -> str:
 def public_action_line(line: str) -> str:
     """The form of an action line that is safe for default logs and display."""
     return line if keep_words() else redact_line(line)
-
-
-def _log_option(name: str, default: int, ceiling: int) -> int:
-    """Read a bounded numeric log option, falling back to its default when malformed."""
-    raw = environment.variable(name)
-    if raw is None or not raw.strip():
-        return default
-
-    try:
-        value = int(raw)
-    except ValueError:
-        return default
-
-    if value < 0 or value > ceiling:
-        return default
-
-    return value
-
-
-def _rotation_number(name: str, prefix: str) -> int | None:
-    """The index of a rotation file named with `prefix`, or None for any other name."""
-    if not name.startswith(prefix):
-        return None
-
-    suffix = name[len(prefix):]
-    if not suffix or not suffix.isascii() or not suffix.isdigit():
-        return None
-
-    try:
-        return int(suffix)
-    except ValueError:
-        return LOG_BACKUPS_CEILING + 1
-
-
-def _rotate(path: str, backups: int) -> None:
-    """Move the current file to its first backup and shift older backups up."""
-    if backups <= 0:
-        os.remove(path)
-        return
-
-    for number in range(backups - 1, 0, -1):
-        source, destination = f"{path}.{number}", f"{path}.{number + 1}"
-        if os.path.exists(source):
-            os.replace(source, destination)
-    os.replace(path, f"{path}.1")
-
-
-def _remove_stale_rotations(folder: str, path: str, backups: int) -> None:
-    """Delete rotation files whose number exceeds the configured backup count."""
-    prefix = os.path.basename(path) + "."
-    for name in os.listdir(folder):
-        number = _rotation_number(name, prefix)
-        if number is not None and number > backups:
-            os.remove(os.path.join(folder, name))
-
-
-def append_jsonl(path: str, payload: dict) -> None:
-    """Append one JSON row, rotating the file so logs have bounded retention.
-
-    Rotation is by size and keeps a small number of backups; any failure is ignored because a
-    log must never break the command it is recording.
-    """
-    try:
-        folder = os.path.dirname(path) or "."
-        os.makedirs(folder, exist_ok=True)
-        data = (json.dumps(payload, ensure_ascii=False) + "\n").encode("utf-8")
-        limit = _log_option("LOG_MAX_BYTES", MAX_LOG_BYTES, LOG_BYTES_CEILING)
-        backups = _log_option("LOG_BACKUPS", LOG_BACKUPS, LOG_BACKUPS_CEILING)
-        if os.path.exists(path) and os.path.getsize(path) + len(data) > max(1, limit):
-            _rotate(path, backups)
-        _remove_stale_rotations(folder, path, backups)
-        with open(path, "ab") as file:
-            file.write(data)
-    except OSError:
-        pass
 
 
 @dataclass(frozen=True)
