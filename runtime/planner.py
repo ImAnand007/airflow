@@ -5,7 +5,8 @@ import os
 import time
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Iterator
+from functools import lru_cache
+from typing import TYPE_CHECKING, Callable, Iterator, TextIO
 
 import httpx
 
@@ -65,11 +66,17 @@ LOOK_LINE = "look "
 LOOK_FIRST = " With no picture, look first."
 
 
+@lru_cache(maxsize=8)
+def _read_prompt_file(path: str, signature: tuple[int, int, int],
+                      read_file: Callable[..., TextIO] = open) -> str:
+    with read_file(path, encoding="utf-8") as prompt_file:
+        return prompt_file.read().strip()
+
+
 def system_prompt() -> str:
-    """The planner's instructions. With looking at the screen off, the line that offers `look` is
-    left out: offering it cost a turn that could only answer that it is off."""
-    with open(os.path.join(ROOT, "data", "prompts", "planner.txt"), encoding="utf-8") as f:
-        text = f.read().strip()
+    """The planner's instructions, without the look line when looking is off."""
+    info = os.stat(path := os.path.join(ROOT, "data", "prompts", "planner.txt"))
+    text = _read_prompt_file(path, (info.st_ino, info.st_mtime_ns, info.st_size))
     from . import look
     if look.is_enabled():
         return text
