@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Protocol
 
 from .levels import (ACCURATE_LEVEL as ACCURATE_LEVEL, FAST_LEVEL as FAST_LEVEL, ImageDecoder as ImageDecoder,
@@ -150,48 +151,99 @@ def _create_vision_handler(vision: object, image: object) -> object:
     return allocator.initWithCGImage_options_(image, {})
 
 
+@dataclass(frozen=True)
+class _RecognitionOptions:
+    image: object
+    languages: Sequence[str] | None
+    min_confidence: float
+    max_words_per_line: int
+    level: str
+
+
 def _vision_pass(image: object, languages: Sequence[str] | None, min_confidence: float,
                  max_words_per_line: int, level: str) -> list[Label]:
+    import objc
     import Vision
-    request = Vision.VNRecognizeTextRequest.alloc().init()
-    level_constant = (Vision.VNRequestTextRecognitionLevelFast if level == FAST_LEVEL
-                      else Vision.VNRequestTextRecognitionLevelAccurate)
-    request.setRecognitionLevel_(level_constant)
-    request.setUsesLanguageCorrection_(False)          # names and labels, not prose: do not "correct" them
-    if languages:
-        request.setRecognitionLanguages_(list(languages))
-    handler = _create_vision_handler(Vision, image)
+
+    options = _RecognitionOptions(image, languages, min_confidence, max_words_per_line, level)
+
+    return _recognize_inside_pool(objc, Vision, options)
+
+
+def _recognize_inside_pool(objc_module: object, vision: object, options: _RecognitionOptions) -> list[Label]:
+    """Run one Apple Vision recognition pass inside a scoped autorelease pool."""
+    with objc_module.autorelease_pool():
+        return _recognize(vision, options)
+
+
+def _recognize(vision: object, options: _RecognitionOptions) -> list[Label]:
+    request = _build_request(vision, options)
+    handler = _create_vision_handler(vision, options.image)
     ok, _ = handler.performRequests_error_([request], None)
     if not ok:
         return []
-    out: list[Label] = []
 
-    def box(b) -> list[float]:
-        return [float(b.origin.x), 1.0 - float(b.origin.y) - float(b.size.height), float(b.size.width), float(b.size.height)]
+    return _labels_from_results(request.results() or [], options)
 
-    for obs in request.results() or []:
-        candidates = obs.topCandidates_(1)
-        if not candidates:
+
+def _build_request(vision: object, options: _RecognitionOptions) -> object:
+    request = vision.VNRecognizeTextRequest.alloc().init()
+    level_constant = (vision.VNRequestTextRecognitionLevelFast if options.level == FAST_LEVEL
+                      else vision.VNRequestTextRecognitionLevelAccurate)
+    request.setRecognitionLevel_(level_constant)
+    request.setUsesLanguageCorrection_(False)          # names and labels, not prose: do not "correct" them
+    if options.languages:
+        request.setRecognitionLanguages_(list(options.languages))
+
+    return request
+
+
+def _labels_from_results(results: Sequence[object], options: _RecognitionOptions) -> list[Label]:
+    labels: list[Label] = []
+    for observation in results:
+        labels.extend(_labels_from_observation(observation, options))
+
+    return labels
+
+
+def _labels_from_observation(observation: object, options: _RecognitionOptions) -> list[Label]:
+    candidates = observation.topCandidates_(1)
+    if not candidates:
+        return []
+
+    best = candidates[0]
+    text = str(best.string()).strip()
+    if not text or float(best.confidence()) < options.min_confidence:
+        return []
+
+    labels: list[Label] = [(text, _box(observation.boundingBox()))]
+    labels.extend(_word_labels(best, text, options))
+    return labels
+
+
+def _word_labels(best: object, text: str, options: _RecognitionOptions) -> list[Label]:
+    words = text.split()
+    if not 2 <= len(words) <= options.max_words_per_line:
+        return []
+
+    labels: list[Label] = []
+    at = 0
+    for word in words:
+        start = text.index(word, at)
+        at = start + len(word)
+        if len(word) < 3:
             continue
-        best = candidates[0]
-        text = str(best.string()).strip()
-        if not text or float(best.confidence()) < min_confidence:
-            continue
-        out.append((text, box(obs.boundingBox())))
-        words = text.split()
-        if not 2 <= len(words) <= max_words_per_line:
-            continue
-        at = 0
-        for word in words:
-            start = text.index(word, at)
-            at = start + len(word)
-            if len(word) < 3:
-                continue
-            found = best.boundingBoxForRange_error_((start, len(word)), None)
-            rect = found[0] if isinstance(found, tuple) else found
-            if rect is not None:
-                out.append((word, box(rect.boundingBox())))
-    return out
+        found = best.boundingBoxForRange_error_((start, len(word)), None)
+        rect = found[0] if isinstance(found, tuple) else found
+        if rect is not None:
+            labels.append((word, _box(rect.boundingBox())))
+
+    return labels
+
+
+def _box(box: object) -> list[float]:
+    return [float(box.origin.x), 1.0 - float(box.origin.y) - float(box.size.height),
+            float(box.size.width), float(box.size.height)]
 
 
 def read_text(image: object, languages: Sequence[str] | None = None, min_confidence: float = 0.4,
