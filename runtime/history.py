@@ -13,14 +13,16 @@ def decisions_path(folder: str | None = None) -> str:
 def clear_decisions(folder: str | None = None) -> int:
     """Remove the decision log and its rotations, and say how many lines went."""
     path = decisions_path(folder)
-    location, base = os.path.dirname(path), os.path.basename(path)
+    location, base = os.path.dirname(path) or ".", os.path.basename(path)
     entries = 0
     for name in _files(location, base):
-        entries += _count(os.path.join(location, name))
+        file_path = os.path.join(location, name)
+        count = _count(file_path)
         try:
-            os.remove(os.path.join(location, name))
+            os.remove(file_path)
         except OSError:
             continue
+        entries += count
     return entries
 
 
@@ -29,11 +31,17 @@ def _files(folder: str, base: str) -> list[str]:
         names = os.listdir(folder)
     except OSError:
         return []
+
     return sorted(name for name in names if name == base or _is_rotation(name, base))
 
 
 def _is_rotation(name: str, base: str) -> bool:
-    return name.startswith(base + ".") and name[len(base) + 1:].isdigit()
+    prefix = base + "."
+    if not name.startswith(prefix):
+        return False
+
+    suffix = name[len(prefix):]
+    return bool(suffix) and suffix.isascii() and suffix.isdigit()
 
 
 def _count(path: str) -> int:
