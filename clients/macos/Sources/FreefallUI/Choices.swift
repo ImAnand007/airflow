@@ -11,18 +11,21 @@ struct General: View {
         VStack(spacing: 0) {
             if let settings = guide.status.settings {
                 SettingRow(title: strings.text(.language)) { languages(settings) }
-                SettingRow(title: strings.text(.key), hint: strings.copy(.holdHint)) {
-                    let label = strings.name(settings.holdKey) + " · " + strings.copy(.change)
-                    Group {
-                        if snapshot { Text(label).figtree(Design.TypeSize.body, .medium) } else { keyMenu(label) }
-                    }.padding(.horizontal, Design.Space.control).frame(height: Design.compactButton)
-                        .background(
-                            Palette(scheme).paper.opacity(Design.Alpha.button),
-                            in: RoundedRectangle(cornerRadius: Design.buttonRadius)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: Design.buttonRadius).strokeBorder(
-                                Palette(scheme).shade.opacity(Design.Alpha.border)))
+                ActivationControl(guide: guide)
+                if settings.activation == .hold {
+                    SettingRow(title: strings.text(.key), hint: strings.copy(.holdHint)) {
+                        let label = strings.name(settings.holdKey) + " · " + strings.copy(.change)
+                        Group {
+                            if snapshot { Text(label).figtree(Design.TypeSize.body, .medium) } else { keyMenu(label) }
+                        }.padding(.horizontal, Design.Space.control).frame(height: Design.compactButton)
+                            .background(
+                                Palette(scheme).paper.opacity(Design.Alpha.button),
+                                in: RoundedRectangle(cornerRadius: Design.buttonRadius)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: Design.buttonRadius).strokeBorder(
+                                    Palette(scheme).shade.opacity(Design.Alpha.border)))
+                    }
                 }
                 SettingRow(title: strings.copy(.launchAtLogin)) {
                     Flip(on: guide.launchAtLogin, label: strings.copy(.launchAtLogin)) {
