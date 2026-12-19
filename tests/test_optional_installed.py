@@ -144,7 +144,7 @@ def test_an_installed_folder_with_a_partial_download_falls_back_to_the_cache_loo
 
 
 def test_an_installed_folder_with_earlybird_incomplete_layout_falls_back_to_cache(models_root: Path) -> None:
-    installed = write_complete_model(models_root / "Earlybird-29M")
+    write_complete_model(models_root / "Earlybird-29M")
     lookup = RecordingLookup(CACHE_FOLDER)
 
     assert_lookup_is_used(lookup, models_root, "sahilmahendrakar/Earlybird-29M")
