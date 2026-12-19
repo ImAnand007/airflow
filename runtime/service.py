@@ -38,6 +38,7 @@ if TYPE_CHECKING:
     from .takeover import TakeoverWatcher
 
 PLANNER_WARM_INTERVAL_IN_SECONDS = 5.0    # at most one connection warm-up to the planner this often
+HIDDEN_TEXT = "•••"
 
 
 def _load_in_parallel(loaders: list[tuple[str, Callable[[], object]]]) -> dict[str, object]:
@@ -129,19 +130,13 @@ class Service:
     def _emit(self, kind: str, data: dict) -> None:
         if self._closed:
             return                       # a retired generation must not wake the one that replaced it
-        if kind == "transcript" and data.get("text") and self._secure():
-            # A password field has the keyboard: whatever is being said is not put on the screen.
-            data = {**data, "text": "•••"}
-        elif kind == "transcript" and data.get("text"):
-            # Nor is a password that is being said: what is shown while speaking has it hidden too.
-            import re
-            from . import me
-            try:
-                shown, said = me.mask_secrets(data["text"], data.get("lang") or "")
-            except Exception:  # noqa: BLE001  a language with no pack hides nothing and shows as before
-                said = []
-            if said:
-                data = {**data, "text": re.sub(r"\{secret\.\d+\}", "•••", shown)}
+        if kind == "transcript" and data.get("text"):
+            if self._secure():
+                # A password field has the keyboard: whatever is being said is not put on the screen.
+                data = {**data, "text": HIDDEN_TEXT}
+            else:
+                # Nor is a password that is being said: what is shown while speaking has it hidden too.
+                data = self._masked_transcript(data)
         if kind == "state":
             self._on_state(data.get("value", "idle"))
         if kind == "answer" and data.get("text"):
@@ -158,6 +153,19 @@ class Service:
                 self.on_event(kind, data)
             except Exception:  # noqa: BLE001  a listener that fails must not stop the agent
                 pass
+
+    @staticmethod
+    def _masked_transcript(data: dict) -> dict:
+        """Hide spoken secrets; fail closed and hide the whole transcript when masking fails."""
+        import re
+        from . import me
+        try:
+            shown, said = me.mask_secrets(data["text"], data.get("lang") or "")
+            hidden = re.sub(r"\{secret\.\d+\}", HIDDEN_TEXT, shown) if said else shown
+        except Exception:  # noqa: BLE001  fail closed: unmasked speech never reaches a listener
+            return {**data, "text": HIDDEN_TEXT}
+
+        return {**data, "text": hidden}
 
     @staticmethod
     def _secure() -> bool:
