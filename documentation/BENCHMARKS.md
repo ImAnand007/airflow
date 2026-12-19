@@ -221,8 +221,8 @@ or action validity.
 Direct HTTP planner calls append metadata-only rows to `logs/usage.jsonl` (`FREEFALL_LOGS` changes
 the directory). In the normal runtime path, `Dispatch` copies each planner, disables its direct
 usage-log write and records metadata events in the local metrics database (`usage.sqlite3`) when
-recording is enabled. The database events use `first_ms` for first-token or first-action time and
-`duration_ms` for call or command duration, with no `ms_first_line` field. The usage log and
+recording is enabled. The database events use `first_ms` for first-token or first-action time,
+`first_line_ms` for the first parsed action line and `duration_ms` for call or command duration. The usage log and
 metrics database contain no prompts, replies or image data; collecting these timings does not
 require recording user content.
 

@@ -21,11 +21,20 @@ reads their credential files. Disconnecting from Freefall leaves their sessions 
 verification uses provider metadata; a successful check does not guarantee model access or
 remaining credits. See [Privacy](PRIVACY.md) for what can leave the Mac.
 
+For an optional text-only connection to Gemini, see [Live planning](LIVE_PLANNING.md).
+
 ## Advanced options
 
 For a key-based account, **Advanced options** lets you choose an API model or, with **Model** set
 to **Automatic**, a priority. **Balanced** can use recorded successful calls to prefer a faster
-model in the same family when its observed average cost is no higher.
+model in the same family when its observed average cost is no higher. It compares time to the
+first complete action line over at least five successful text calls per model. If there are no
+such timings in the family, it can use older time-to-first-token measurements. The two measures
+are never mixed.
+
+Gemini 3.5 Flash-Lite and Gemini 3.8 Flash are available in the model picker for Gemini, OpenRouter
+and Vercel AI Gateway. Existing defaults are unchanged. The [published 3.8 Flash rates](https://aistudio.google.com/docs/models/gemini-3.8-flash#pricing)
+change on January 1, 2027. Local estimates use the date of the call.
 
 An optional backup account can send a request once when the primary returns a quota or rate limit
 error before any action has run. Freefall skips this retry for pictures, custom system
@@ -50,7 +59,7 @@ these options starts a remote planner.
 | Learn from verified results | Compares the role's model with the default DeepSeek V4.1 Flash route using local metrics. |
 
 Available choices include DeepSeek V4.1 Flash with either provider ordering, GPT-6.1 Terra, Claude
-Sonnet 5, and Gemini 3.5 Flash. DeepSeek V4 Pro is text only: a fixed V4 Pro choice rejects picture
+Sonnet 5, Gemini 3.5 Flash, Gemini 3.5 Flash-Lite and Gemini 3.8 Flash. DeepSeek V4 Pro is text only: a fixed V4 Pro choice rejects picture
 requests. Automatic recovery uses DeepSeek V4 Pro by default; you can choose another recovery model
 or turn recovery off. A recovery model is distinct from the backup account used for quota errors.
 
@@ -68,6 +77,12 @@ before a switch. A 10 percentage-point difference in success rate takes priority
 latency break close ties. Try different choices to build history. Pausing usage recording suspends
 learning, and clearing recorded metrics deletes these samples without resetting the monthly
 allowance.
+
+Web research that writes to Notes uses the complex route when configured. After two consecutive
+public planning corrections the existing recovery option can switch models once. The rejection
+limit still applies. Freefall checks the inserted body locally before recording success. A title
+alone, a private turn or an unverified write cannot earn credit. When the command stays on a
+complex route, a control disappearing from the next screen no longer forces a model change.
 
 ## OpenRouter latency routing
 

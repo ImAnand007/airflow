@@ -81,8 +81,9 @@ planning; the explicit account and consent rules still apply.
   and [lowest latency](https://providerbench.ai/models/deepseek/deepseek-v4.1-flash-1214/lowest-latency/).
   These rankings fluctuate, are not guaranteed, and measure provider throughput or first-token
   latency, not Freefall time to a valid action or picture latency.
-- Compare Gemini 3.1 Flash-Lite and Gemini 3.5 Flash for speed versus grounding on the same
-  fixtures. The runtime currently selects Gemini 3.1 Flash-Lite directly and through Vercel:
+- Evaluate [Gemini 3.5 Flash-Lite](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)
+  and [Gemini 3.8 Flash](https://aistudio.google.com/docs/models/gemini-3.8-flash) on the same fixtures.
+  Both are available as explicit choices for direct Gemini, OpenRouter and Vercel. The runtime currently selects Gemini 3.1 Flash-Lite directly and through Vercel:
   [Gemini 3.1 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-lite) and
   [Gemini 3.5 Flash](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash).
 - Vercel AI Gateway provider options are documented at
@@ -108,7 +109,8 @@ The runtime records several clocks, and none is output throughput:
   content delta. The local usage database stores it as `first_ms` and uses it for model preference.
 - `Call.ms_first_line`: milliseconds from the start of the planner request to the first complete
   action line accepted by the stream parser (`runtime/actions.py: LineStream`). It is recorded in
-  the session report's `brain_calls` and, for calls that log usage, in `logs/usage.jsonl`. The line
+  the session report's `brain_calls`, local model metrics as `first_line_ms` when enabled,
+  and in `logs/usage.jsonl` for calls that log usage. The line
   is syntactically valid, not necessarily right for the command, allowed by safety, or executed;
   blank and invalid lines do not count, and a reply with no valid line leaves it empty.
 - `Call.ms_total`: request or program start to the end of the stream.

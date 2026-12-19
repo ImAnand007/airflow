@@ -95,6 +95,12 @@ microphone has its own 250-chunk capture queue. If that queue fills, the stream 
 
 ## What can leave, and when
 
+[Gemini Live text planning](LIVE_PLANNING.md) requires a separate opt-in. Freefall sends permitted
+text over an encrypted WebSocket to the Gemini Live Interactions API. A request to use a tool can
+propose one action. The next permitted observation goes back over the same connection. The
+connection closes when the command ends or crosses a privacy boundary. This option sends no
+recordings, camera frames or screenshots, even when image sharing is enabled elsewhere.
+
 When the planner is enabled by consent (see above), each request is text. A picture of the screen
 is included only when looking is on (see "Looking at the screen"; off by default), `cloud_sees` is
 `content`, and the selected planner is a vision-capable API or gateway planner (`key`, `gemini`, or
