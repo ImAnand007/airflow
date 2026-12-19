@@ -1,8 +1,8 @@
 # Architecture and repository map
 
-This document explains how Freefall is laid out today, what each folder does, and the planned
-shape of the cross-platform work. Product decisions are in [STARTUP.md](STARTUP.md); the
-measurements are in [RESEARCH.md](RESEARCH.md).
+This document explains how Freefall is laid out today, what each folder does, and the platform
+boundary. Product decisions are in [DECISIONS.md](DECISIONS.md), measurements are in
+[RESEARCH.md](RESEARCH.md), and the cross-platform plan is in [PORTING.md](PORTING.md).
 
 ## Main flow
 
@@ -10,22 +10,23 @@ measurements are in [RESEARCH.md](RESEARCH.md).
 mic -> transcription/ (partial transcripts) -> runtime/live.py (LiveCommand)
         -> runtime/fast.py (Router: rules, no model) -> action lines
         -> action/ (prefilter + small model, for what the rules cannot do) -> action lines
-        -> runtime/vision.py (window text from pixels, when the tree has nothing) -> action lines
-        -> runtime/planner.py (cloud planner, or local server, only what is left) -> action lines
-        -> runtime/executor.py (Executor: macOS Accessibility) -> runtime/safety.py (confirmation gate)
+        -> runtime/vision.py (local OCR or pointer model, when the tree has nothing) -> action lines
+        -> runtime/planner.py (consented cloud planner or local server, only what is left) -> action lines
+        -> runtime/executor.py (Executor: accessibility actions) -> runtime/safety.py (confirmation gate)
 ```
 
 The contract between every decider and the executor is `runtime/actions.py` (`Action` and action
-lines). The screen contract is `runtime/axtree.py` (`Snapshot` and `Element`). Whatever picks the
-next action, execution and the confirmation gate stay on the Mac.
+lines). The screen contract is `runtime/snapshot.py` (`Snapshot` and `Element`), re-exported by
+`runtime/axtree.py`, whose accessibility read stays Mac-only. Whatever picks the next action,
+execution and the confirmation gate stay on the Mac; OS calls use `runtime/host/` or seams below.
 
 ## Repository layout
 
 | Folder | What it is | Notes |
 |---|---|---|
-| `runtime/` | Core agent: live loop, rules, accessibility tree, executor, safety, memory, planner, permissions, vision and overlay bridge | Main package. macOS-specific code still lives here (executor, tree, vision, apps, keys); `runtime/host/` holds the platform protocols and the macOS host. |
-| `action/` | Local selector: multilingual prefilter, prompt, output validation, MLX selector and trigger | Trigger weights are loaded from `action/weights/`. |
-| `transcription/` | Streaming speech recognition (Parakeet MLX, Moonshine/Earlybird, language identification, second pass) | Models are downloaded to `models/`. |
+| `runtime/` | Core agent: live loop, rules, accessibility tree, executor, safety, memory, planner, permissions, vision, capture gating and overlay bridge | Main package. Platform protocols and the macOS adapter are in `runtime/host/`; macOS imports left outside it are listed under Platform boundary. |
+| `action/` | Local selector: multilingual prefilter, prompt, output validation, MLX selector and trigger | The trigger reads `action/weights/trigger.npz` when present; trained weights are not committed. |
+| `transcription/` | Streaming speech recognition (Parakeet MLX, Moonshine/Earlybird, language identification, second pass) | Local model packs live under `models/` in a checkout or in Freefall's app-support folder. The runtime trusts a non-empty local `models/<name>` folder as is; fetched packs must match the file sizes in `data/models.lock.json`, and each download is checked for size and SHA-256 before being kept. The release manifest (`data/models.release.json`) is separate. |
 | `desktop/application/` | macOS menu bar app (controller and menu) | Desktop UI. |
 | `desktop/overlay/` | On-screen overlay (drawings, rings, arrows) and its client | Runs as a separate process. |
 | `clients/macos/` | Native macOS client in Swift: menu bar app, settings, overlay and setup | Talks to the core over the JSON-lines protocol. |
@@ -36,30 +37,143 @@ next action, execution and the confirmation gate stay on the Mac.
 | `training/` | Data generation, training and evaluation for the selector, prefilter and trigger | `training/remote/` runs on rented GPUs. |
 | `benchmark/` | End-to-end benchmark and human voice recording | Outputs go to `benchmark/out/` (ignored). |
 | `tools/scripts/` | Model installation, local brain and remote pod scripts | |
-| `tools/packaging/` | App build (`build_app.py`) and native launcher | Signed installers per operating system are future work. |
+| `tools/packaging/` | macOS app bundle, native launcher, runtime and core archives, signing, notarization and disk image tools | Other operating systems are not implemented. |
 | `vendor/` | Third-party code vendored unchanged | Own licenses and notices; see [THIRD_PARTY.md](THIRD_PARTY.md). |
 | `tests/` | Suite with fakes only (no real Mac, network, microphone or apps) | `.venv/bin/python -m pytest -q` |
 | `documentation/` | Working documentation, strategy, audits and decisions | See [README.md](README.md). |
 
-## Platform boundary and planned work
+## Platform boundary
 
 `runtime/host/` is the operating-system boundary. `runtime/host/base.py` defines one
 `typing.Protocol` per capability (screen reader, input, apps, browser, guards, pixels, clipboard,
 permissions, secrets and audio), `runtime/host/schema.py` ties them into the `Host` object, and
 `runtime/host/mac.py` is the only implementation today. There is no speech protocol or speech
 output in the host: speech recognition uses the streaming backend interface in
-`transcription/base.py`, and answers are text only. Engine modules must not import macOS
-frameworks, MLX or torch when imported. Windows (UI Automation) and Linux (AT-SPI2) hosts are future
-work; the porting plan and the remaining modules to move behind the boundary are in
-[PORTING.md](PORTING.md).
+`transcription/base.py`, and answers are text only. [PORTING.md](PORTING.md) holds the full
+porting plan, per-platform alternatives and the remaining host work.
 
-Not in the repository yet:
+Portable logic imports no macOS framework, MLX or torch at module load time, and tests pass
+fakes through the interfaces instead of mocking modules. This core includes the action,
+language-pack, listening and routing logic (`runtime/actions.py`, `runtime/lang.py`,
+`runtime/pack.py`, `runtime/listening.py`), the capture-gating and picture modules
+(`runtime/picturebudget.py`, `runtime/picturescreen.py`, `runtime/localcapture.py`,
+`runtime/look.py`, `runtime/pictureencoding.py`), the crop geometry and recognition policy
+(`runtime/host/crop.py`, `recognize_levels` and `the_focused` in `runtime/host/recognition.py`),
+the pure grounding helpers (`runtime/coordinates.py`, `runtime/ground.py`), the memory store and
+policy (`runtime/memory.py`, `runtime/mem.py`, `runtime/capacity.py`; default paths, the
+physical-memory probe and MLX hooks stay platform-specific), and the keyboard layout and input
+seam (`runtime/layout.py`, `runtime/host/events.py`) with injectable providers.
+`runtime/vision.py`, `runtime/pointwords.py` and `runtime/surfacewords.py` import cleanly and
+take injected capture and OCR functions; their default backends are served by
+`runtime/host/recognition.py` and `runtime/host/crop.py`.
+`tests/test_host.py` checks framework-free imports in a fresh interpreter.
 
-- `routes/`: versioned local routines with recorder, compiler, runner, healer and store. A
-  `RouteRunner` will execute a versioned route and verify the effect of each step, without a VLM
-  except on deviation.
-- An optional worker swarm where a `Machine` is a local host or a VM, Xvfb or sandbox instance.
-- A separate paid edition under `proprietary/` with its own license.
+macOS imports remain lazy and unavoidable inside the host adapters (`runtime/host/mac.py`,
+`recognition.py`, `events.py`, `taps.py`, `carbon.py`) and, until they move behind the host, in
+the modules that still call platform APIs directly: `runtime/axtree.py` and
+`runtime/executor.py` (accessibility, Foundation, `open`, `osascript`), `runtime/keys.py` and
+`runtime/layout.py` (locale and active keyboard layout), `runtime/scroll.py`, `runtime/stop.py`,
+`runtime/takeover.py` and `runtime/activation.py` (Quartz taps and wheel),
+`runtime/secure.py` (Carbon secure-input state and `defaults`), `runtime/apps.py`,
+`runtime/permissions.py`, `runtime/secrets.py`, `runtime/clipboard.py`, `runtime/target.py`,
+`runtime/mac_windows.py`, `runtime/ready.py` (accessibility notifications), `runtime/pixels.py`
+and the default graphics in `runtime/host/crop.py`, `runtime/vision.py`'s optional torch pointer
+backend and `runtime/pointwords.py`'s AX fallback hit test, and `runtime/safety.py`'s
+`DialogConfirmer`. The rest of `runtime/` consumes these through plain data and fakes.
+
+## Module seams and responsibilities
+
+### Vision frame gating
+
+- `runtime/picturebudget.py` binds a picture to a complete, non-private read (`PictureContext`:
+  process, bundle id, window, document binding and content hash), rejects missing or inconsistent
+  identity, and enforces the shared `PictureBudget` (at most 16 pictures per request).
+  `recheck_before_sending` reapplies the checks on a fresh read.
+- `runtime/picturescreen.py` gates a captured frame. `PictureScreen.capture` resolves the exact
+  foreground app, accessibility binding, window number and frame through `host.Pixels`, captures
+  only that window number, and requires the same selection before and after the grab. It refuses
+  hosts without exact-window capture. `is_safe_text` runs accurate and fast OCR on the captured
+  image and discards unreadable or sensitive labels; `grab` combines capture, safe-text and
+  consent checks before returning a frame.
+- `runtime/localcapture.py` binds a local capture to a snapshot's process and bundle id, requires
+  the verified window number through `PictureScreen`, and lets `runtime/vision.py` recheck
+  `is_current` after OCR or pointing. A changed focus, binding, window number or frame rejects
+  the result.
+- `runtime/look.py` owns `PictureRequest`: consent, budget reservation, capture, and single-use
+  `ok_to_send` verification at the planner boundary. `runtime/pictureencoding.py` crops, draws
+  rulers and encodes the JPEG; `runtime/ocrprivacy.py` detects sensitive readings;
+  `runtime/seencheck.py` verifies that a seen target has a finite, positive frame and fresh words
+  under its point before dispatch.
+
+### Memory
+
+Two modules share the word and have different jobs:
+
+- `runtime/memory.py` stores per-language user-taught aliases (`memory.json`, versioned, atomic
+  writes, `FREEFALL_MEMORY` or app-support default). It accepts only `open_app`, `open_url` and
+  `open_path` lines, keeps only folded names, destination lines, counts and timestamps, and
+  receives the resolver as a parameter instead of importing the router. Portable apart from the
+  default path in `runtime/support.py`.
+- `runtime/mem.py` holds the model memory policy: MLX buffer-cache limit (applied once, with a
+  lazy `mlx` import), prefilter device, idle-release timer (`IdleRelease` with injectable clock
+  and timer) and concurrent-load flag. `runtime/capacity.py` decides the physical-memory tier
+  that gates optional pointer, second-hearing and whole-sentence models; tests can inject a byte
+  count.
+
+### Keyboard and input injection
+
+- `runtime/host/events.py` is the injectable input bridge for Quartz-style keyboard and mouse
+  events: `use_keyboard(keyboard, pause)` selects a bridge and clock for tests, and the default
+  resolves `Quartz` lazily on first use. It tags Freefall events with a magic user-data field,
+  tracks keys, modifiers and mouse buttons the agent still holds, routes events to the session
+  tap, hardware tap or target pid, and exposes pointer position, idle time, release and media
+  keys (AppKit imported lazily).
+- `runtime/keys.py` builds on `events`: parses combos, chooses layout strokes, types in chunks or
+  physical key strokes for hardware apps, clicks, glides and drags while checking `should_stop`,
+  and releases only inputs it owns. It reads locale settings from Foundation lazily.
+- `runtime/layout.py` maps characters to keycodes and modifiers: US keycodes and a non-darwin
+  fallback keymap, with an injectable `KeyboardLayout` (`use`) and the macOS Carbon adapter in
+  `runtime/host/carbon.py`, which loads Carbon through ctypes only when used on darwin.
+  `runtime/scroll.py` injects an events object (`Scroller`), defaulting to lazy Quartz wheel
+  events through `runtime/keys.py`.
+- `runtime/host/mac.py` (`_MacInput`) adapts these for the `Input` host protocol.
+
+### Capture and recognition injection
+
+- `runtime/host/recognition.py` is the macOS capture and OCR backend. Its framework imports
+  (Quartz, ApplicationServices, Vision, AppKit) are lazy inside functions. `use_screen_access`
+  installs a one-way denial gate checked before availability checks, window lookups and capture,
+  so tests and a revoked permission fail closed without loading frameworks. `recognize_levels`
+  is pure policy (`ui` tries fast then accurate, `fast` and `accurate` run alone, any other level
+  raises) and takes an injected pass; `recognize_lines` takes an injected decoder and reader;
+  `the_focused` is pure selection logic.
+- `runtime/vision.py` exposes `augment` and `point_at` with injectable `grab`, `read`, `allowed`,
+  `reader`, `locate`, `nameless` and `prepare`; when the default grab is selected it goes through
+  `localcapture` gating. The pointer model loads torch and transformers lazily and only from
+  local files.
+- `runtime/pixels.py` validates a window number in `grab_window(window_number, graphics)` and
+  takes a `WindowGraphics` adapter; its crop and RGB helpers import Quartz lazily.
+  `runtime/host/crop.py` has pure frame clipping and point-to-pixel geometry with an injectable
+  `Graphics` protocol; only the default `_QuartzGraphics` and `blank_image` use Quartz.
+  `runtime/host/pointer.py` wraps the same idea in `PictureBuilder(graphics)`.
+- `runtime/screencache.py` keeps a read only while its injected observer reports no change and
+  its clock is within the age limit; `use_observer` swaps the observer factory (default
+  `runtime/ready.Observer`, which uses accessibility notifications lazily).
+  `runtime/surfacewords.py` and `runtime/pointwords.py` accept injected grab, read and allowed
+  functions for local OCR at a point.
+
+### Smaller seams
+
+- `runtime/snapshot.py` defines the portable `Snapshot` and `Element` schema, `quote_field` and the
+  escaped text/private forms; `runtime/axtree.py` re-exports them and owns the Mac-only AX read.
+- `runtime/searchgrammar.py` is pure: it takes a language `_Pack`, folded and raw tokens and
+  `SearchRoots`, and returns match lengths, intents, site mentions, sort order and split decisions.
+- `runtime/reconcile.py` is pure: it compares final `Step` entries with `FiredClauses` (fired line,
+  words, whether the brain acted) and returns misfires plus `released_clause` or `should_halt`.
+- `runtime/wiretypes.py` holds frozen protocol records, allowed values and `MAX_RECORD_BYTES`;
+  `runtime/wire.py` validates and encodes JSON lines per `protocol/freefall-protocol.v1.json`.
+- `runtime/privatelog.py` appends a JSON payload as one JSONL row per path under owner-only modes
+  and rotation (`LOG_MAX_BYTES`, `LOG_BACKUPS`), rejecting unsafe paths, links and owners.
 
 ## Cloud consent, history and local secrets
 
@@ -93,8 +207,8 @@ sensitive phrases.
 ## Looking at the screen: one picture per turn
 
 Everything runs on control names without a picture unless looking is on. Looking is off by default
-(`data/fast.yaml: look.enabled`); a saved choice in the app wins, and `FREEFALL_LOOK=1` or `0`
-overrides both for one run (`runtime/look.py`, `runtime/preferences.py`).
+(`data/fast.yaml: look.enabled`); a saved choice in the app wins, and `FREEFALL_LOOK=1` turns it
+on (any other value turns it off) for one run (`runtime/look.py`, `runtime/preferences.py`).
 A vision-capable API or gateway planner (`key`, `gemini`, or `vercel`) can receive one picture on
 a turn when looking is on, cloud planning is enabled by consent, and `cloud_sees` is `content`, at
 most 16 per request shared with sight drafts. Subscription CLI planners (`claude`, `chatgpt`) are
