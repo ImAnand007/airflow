@@ -1,13 +1,15 @@
 import hashlib
 import json
 import shlex
+import shutil
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
-from tools.packaging import verification
+from entitlement_fakes import ENTITLEMENTS_XML
+from tools.packaging import archives, verification
 
 RELEASE = "0.2.0"
 RUNTIME = "runtime-0f0f0f0f0f0f-macos-arm64.tar.xz"
@@ -15,6 +17,7 @@ CORE = "core-0.2.0.tar.xz"
 DMG = "Freefall-0.2.0.dmg"
 IDENTITY = "Developer ID Application: Example (TEAM123456)"
 MODEL_URL = "https://github.com/owner/repo/releases/download/models-v1/selector-aaaaaaaa.tar.xz"
+MACHO = b"\xcf\xfa\xed\xfe" + b"runtime"
 
 
 def _digest(path: Path) -> str:
@@ -51,7 +54,11 @@ def _write_checksums(root: Path, names: tuple[str, ...] = (verification.MANIFEST
 
 @pytest.fixture
 def folder(tmp_path: Path) -> Path:
-    (tmp_path / RUNTIME).write_bytes(b"runtime")
+    source = tmp_path / ".runtime-source"
+    (source / "bin").mkdir(parents=True)
+    (source / "bin" / "python3.12").write_bytes(MACHO)
+    archives.build_archive(str(source), str(tmp_path / RUNTIME))
+    shutil.rmtree(source)
     (tmp_path / CORE).write_bytes(b"core")
     (tmp_path / DMG).write_bytes(b"dmg")
     (tmp_path / verification.MANIFEST).write_text(json.dumps(_manifest(tmp_path)))
@@ -70,11 +77,12 @@ class FakeRunner:
     def __call__(self, command: list[str], **_kwargs: object) -> subprocess.CompletedProcess:
         self.commands.append(list(command))
         if command[0] == verification.CODESIGN and "-dvvv" in command:
-            printed = f"Authority={self.authority}\nTeamIdentifier={self.team}\n"
+            printed = f"flags=0x10000(runtime)\nAuthority={self.authority}\nTeamIdentifier={self.team}\n"
             return subprocess.CompletedProcess(command, 0, printed, "")
 
         refused = bool(self.refuse) and self.refuse in " ".join(command)
-        return subprocess.CompletedProcess(command, 1 if refused else 0, "", "refused" if refused else "")
+        return subprocess.CompletedProcess(command, 1 if refused else 0, "" if refused else ENTITLEMENTS_XML,
+                                          "refused" if refused else "")
 
 
 def _problems(folder: Path) -> list[str]:

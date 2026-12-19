@@ -2,6 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <!-- The runtime records the microphone in its Python child process. -->
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
     <!-- Python loads its own extension modules and the dylibs of the packages, signed by us and
          not by Apple; the hardened runtime would refuse them without this. -->
     <key>com.apple.security.cs.disable-library-validation</key>
