@@ -53,6 +53,9 @@ jobs:
           run_challenge quick --quick --json
           run_challenge cloud --reference --engine cloud --json
           run_challenge local --reference --engine local --json
+      - name: Verify benchmark outputs
+        if: always()
+        run: python3 tools/checks/benchmark_contract.py benchmark/out
       - name: Summarize performance
         if: always()
         run: |
