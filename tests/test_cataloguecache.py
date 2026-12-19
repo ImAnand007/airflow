@@ -1,4 +1,7 @@
+import threading
+
 import runtime.fast as fast
+from runtime import site_catalog
 from runtime.fast import Router
 
 
@@ -84,12 +87,58 @@ def test_leading_site_uses_the_indexed_root_with_its_joining_particle() -> None:
 
 def test_resetting_the_shared_configuration_rebuilds_the_search_root_index() -> None:
     first = fast.config()["search_roots"]
-    fast._CFG = None
+    site_catalog.reset_configuration()
     second = fast.config()["search_roots"]
 
     assert second == first
     assert second is not first
     assert Router._site_in_range(["youtube"], 0, 1) == (0, 1, "https://www.youtube.com")
+
+
+def test_concurrent_first_reads_wait_for_one_complete_configuration() -> None:
+    loading = threading.Event()
+    attempted = threading.Event()
+    release = threading.Event()
+    loaded: list[dict] = []
+    results: list[dict] = []
+
+    def fake_loader() -> dict:
+        configuration = {"sites": {}, "search_roots": {}}
+        loaded.append(configuration)
+        loading.set()
+        assert release.wait(2.0)
+        return configuration
+
+    def read() -> None:
+        results.append(site_catalog.config(loader=fake_loader))
+
+    def read_second() -> None:
+        attempted.set()
+        read()
+
+    site_catalog.reset_configuration()
+    first = threading.Thread(target=read)
+    second = threading.Thread(target=read_second)
+    try:
+        first.start()
+        assert loading.wait(2.0)
+        second.start()
+        assert attempted.wait(2.0)
+        second.join(0.2)
+        assert second.is_alive()
+    finally:
+        release.set()
+        if first.ident is not None:
+            first.join(2.0)
+        if second.ident is not None:
+            second.join(2.0)
+        site_catalog.reset_configuration()
+
+    assert not first.is_alive()
+    assert not second.is_alive()
+    assert len(loaded) == 1
+    assert len(results) == 2
+    assert results[0] is results[1] is loaded[0]
 
 
 def test_parsing_user_words_does_not_change_the_catalogue_index() -> None:
