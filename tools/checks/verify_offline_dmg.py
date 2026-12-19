@@ -46,6 +46,7 @@ class Context:
     host: Host
     timeout_in_seconds: float = COMMAND_TIMEOUT_IN_SECONDS
     workspace_parent: Path | None = None
+    is_mounted: Callable[[Path], bool] = Path.is_mount
 
 
 def parse_macos_version(version: str) -> tuple[int, int]:
@@ -145,10 +146,13 @@ def run_command(context: Context, command: Sequence[str], environment: Mapping[s
 
 
 def _release(context: Context, workspace: Path, is_attached: bool) -> list[str]:
-    if is_attached:
-        problem = run_command(context, [HDIUTIL, "detach", str(workspace / MOUNT_NAME)])
+    mountpoint = workspace / MOUNT_NAME
+    if is_attached or context.is_mounted(mountpoint):
+        problem = run_command(context, [HDIUTIL, "detach", str(mountpoint)])
         if problem is not None:
             return [problem, f"workspace kept because detach failed: {workspace}"]
+    if context.is_mounted(mountpoint):
+        return [f"workspace kept because {mountpoint} is still mounted"]
     try:
         shutil.rmtree(workspace)
     except OSError as error:
@@ -220,18 +224,15 @@ def _verify_image(context: Context, image: Path, sources: Sequence[Path]) -> lis
         workspace = _create_workspace(context)
     except OSError as error:
         return [f"could not create temporary workspace: {error}"]
-
     problem = run_command(context, [HDIUTIL, "verify", str(image)])
     if problem is not None:
         return [problem, *_release(context, workspace, False)]
-
     mountpoint = workspace / MOUNT_NAME
     attach = [HDIUTIL, "attach", str(image), "-readonly", "-nobrowse", "-noautoopen",
               "-mountpoint", str(mountpoint)]
     problem = run_command(context, attach)
     if problem is not None:
         return [problem, *_release(context, workspace, False)]
-
     problems: list[str] = []
     try:
         problems.extend(_mounted_problems(context, workspace, sources))
