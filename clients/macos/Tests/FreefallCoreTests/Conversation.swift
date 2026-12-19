@@ -171,6 +171,10 @@ import Testing
 #endif
 }
 
+private func event(_ fields: String) throws -> CoreMessage {
+    try #require(try CoreMessage.decode(line: Data("{\"v\":1,\(fields)}".utf8)))
+}
+
 private func readyLine() throws -> Data {
     let root = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../..")
     let bytes = try Data(contentsOf: root.appending(path: "protocol/fixtures/messages.json"))
@@ -258,6 +262,72 @@ private func readyLine() throws -> Data {
 
     status.apply(.state(.acting), at: now)
     #expect(!status.isPrivate && status.backgroundApp == nil)
+}
+
+@Test func historyClearedDropsTheLastRequestAndKeepsTheSession() throws {
+    let now = ContinuousClock.now
+    var status = CoreStatus()
+    status.apply(try #require(try CoreMessage.decode(line: try readyLine())), at: now)
+    status.apply(try event(#""type":"state","value":"listening""#), at: now)
+    status.apply(.level(Level(value: 0.42)), at: now)
+    status.apply(try event(#""type":"transcript","text":"open Notes","lang":"en","final":true"#), at: now)
+    status.apply(try event(#""type":"state","value":"acting""#), at: now)
+    status.apply(try event(#""type":"action","line":"open_app","status":"done""#), at: now)
+    status.apply(try event(#""type":"answer","text":"Opened Notes","lang":"en""#), at: now)
+    status.apply(try event(#""type":"error","message":"Missed","fatal":false"#), at: now)
+    status.apply(.state(.idle), at: now + .milliseconds(400))
+    status.apply(try event(#""type":"looked","app":"Notes","surface":false"#), at: now + .milliseconds(500))
+    status.apply(try event(#""type":"confirm_request","id":"q","question":"Send?","risk":"send","timeout_s":30"#),
+                 at: now + .milliseconds(600))
+    #expect(status.elapsed == .milliseconds(400) && status.completedUntil != nil)
+    #expect(status.transcript != nil && status.action != nil && status.answer != nil && status.steps.count == 1)
+    #expect(status.looked != nil && status.error != nil && status.errorUntil != nil)
+    #expect(status.pending?.id == "q" && status.deadline != nil)
+
+    status.apply(.historyCleared(HistorySummary(entries: 3)), at: now + .seconds(1))
+
+    #expect(status.historyCleared?.entries == 3)
+    #expect(status.transcript == nil && status.action == nil && status.actionUntil == nil)
+    #expect(status.steps.isEmpty && status.answer == nil && status.elapsed == nil)
+    #expect(status.completedUntil == nil && status.error == nil && status.errorUntil == nil)
+    #expect(status.looked == nil)
+    #expect(status.isReady && status.state == .idle && status.settings != nil)
+    #expect(status.level == 0.42 && status.levelUntil == now + .milliseconds(400))
+    #expect(status.pending?.id == "q" && status.deadline != nil)
+}
+
+@Test(.timeLimit(.minutes(1))) func clearHistoryClearsTheLastRequestOnlyAfterTheAcknowledgment() async throws {
+    let pipe = MemoryTransport()
+    let session = CoreSession(transport: pipe)
+    await session.connect()
+    var updates = await session.updates().makeAsyncIterator()
+    _ = await updates.next()
+    pipe.receive(try readyLine())
+    #expect(await updates.next()?.isReady == true)
+    pipe.receive(Data(#"{"v":1,"type":"state","value":"idle"}"#.utf8))
+    #expect(await updates.next()?.state == .idle)
+    pipe.receive(Data(#"{"v":1,"type":"level","value":0.42}"#.utf8))
+    #expect(await updates.next()?.level == 0.42)
+    pipe.receive(Data(#"{"v":1,"type":"transcript","text":"open Notes","lang":"en","final":true}"#.utf8))
+    #expect(await updates.next()?.transcript?.text == "open Notes")
+
+    await session.clearHistory()
+    let waiting = await session.status
+    let commands = try await pipe.sent.compactMap { try ClientMessage.decode(line: $0) }
+    #expect(waiting.transcript?.text == "open Notes")
+    #expect(commands.last == .historyClear)
+
+    pipe.receive(Data(#"{"v":1,"type":"history_cleared","entries":2}"#.utf8))
+    let cleared = try #require(await updates.next())
+    #expect(cleared.historyCleared?.entries == 2)
+    #expect(cleared.transcript == nil && cleared.action == nil && cleared.answer == nil)
+    #expect(cleared.steps.isEmpty && cleared.elapsed == nil)
+    #expect(cleared.isReady && cleared.state == .idle && cleared.level == 0.42)
+    await session.say("again")
+    let sent = try await pipe.sent.compactMap { try ClientMessage.decode(line: $0) }
+    #expect(sent.last == .say(Say("again")))
+    await pipe.close()
+    _ = await updates.next()
 }
 
 @Test func theNewCommandsReachTheChild() async throws {

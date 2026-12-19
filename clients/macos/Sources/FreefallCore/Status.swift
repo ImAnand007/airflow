@@ -127,7 +127,9 @@ public struct CoreStatus: Sendable, Equatable {
         case .level(let loudness):
             level = loudness.value
             levelUntil = now + .milliseconds(400)
-        case .historyCleared(let summary): historyCleared = summary
+        case .historyCleared(let summary):
+            historyCleared = summary
+            clearLastRequest()
         case .looked(let picture): looked = picture
         case .confirmRequest(let question):
             pending = question
@@ -143,6 +145,19 @@ public struct CoreStatus: Sendable, Equatable {
             if failure.fatal { finish(nil) }
         case .bye: finish(nil)
         }
+    }
+
+    private mutating func clearLastRequest() {
+        transcript = nil
+        action = nil
+        actionUntil = nil
+        steps.removeAll()
+        answer = nil
+        completedUntil = nil
+        elapsed = nil
+        looked = nil
+        error = nil
+        errorUntil = nil
     }
 
     private mutating func transition(_ activity: CoreState, at now: ContinuousClock.Instant) {
