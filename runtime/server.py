@@ -260,7 +260,6 @@ class Server:
             self._cancel()
             self._state_events.suppress()
             self._send(wire.Bye())
-            self._quit = True
 
     def _start(self) -> None:
         self._ensure_service()
@@ -475,6 +474,7 @@ class Server:
             self._warned += 1
 
     def _shutdown(self) -> None:
+        self._state_events.suppress()
         self._cancel()
         self._say_jobs.close()
         self._worker.join(2.0)
@@ -503,8 +503,11 @@ class Server:
 
         try:
             with self._send_lock:
-                if is_allowed is not None and not is_allowed():
+                if self._quit or (is_allowed is not None and not is_allowed()):
                     return False
+
+                if isinstance(record, wire.Bye):
+                    self._quit = True
 
                 self._writer.write(text + "\n")
                 self._writer.flush()
