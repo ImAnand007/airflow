@@ -1,14 +1,12 @@
 #!/bin/sh
-# Fetch everything the agent needs that is not in the repository: the two models trained for
-# this project (from the repository's own release) and the public models it uses (from
-# Hugging Face). Run it once, from the repository's folder, after `uv sync`.
+# Fetch everything the agent needs that is not in the repository: the project's own model
+# packs (from a verified release index) and the public models it uses (from Hugging Face).
+# Run it once, from the repository's folder, after `uv sync`.
 set -e
 cd "$(dirname "$0")/../.."
-mkdir -p models
-if [ ! -d models/selector ] || [ ! -d models/prefilter ]; then
-  echo "trained models (release models-v1) ..."
-  gh release download models-v1 --dir models --clobber
-  for f in models/*.tgz; do tar -xzf "$f" -C models && rm "$f"; done
+if [ ! -d models/selector ] || [ ! -d models/prefilter ] || [ ! -d models/stt ]; then
+  echo "trained models (data/models.release.json) ..."
+  .venv/bin/python tools/packaging/install_models.py --download
 fi
 echo "public models (Hugging Face) ..."
 .venv/bin/python - <<'PY'
