@@ -280,14 +280,7 @@ class Executor:
         return command_target.is_target_behind(self.reader)
 
     def _pointer_allowed(self, line: str) -> Result | None:
-        """None when the pointer may act; a result to give back when it may not.
-
-        The pointer and the wheel go to whatever is under them, which in a window that is not in
-        front is another app's window. So the target's window is brought forward first, for this
-        action only (`_give_front_back`), or the action fails without touching anything. A front
-        that cannot be given back (the target's own app in another window, or an app the system
-        does not name) is not taken: the action fails instead.
-        """
+        """None when the pointer may act, or the result to give back when it may not."""
         if not command_target.is_target_behind(self.reader):
             return None
         if not command_target.brings_window_forward():
@@ -307,18 +300,13 @@ class Executor:
         return None
 
     def _hardware_input_allowed(self, line: str) -> Result | None:
-        """None when the keys may be posted; a result to give back when the target app takes input
-        only at the hardware's level (data/fast.yaml: input.hardware_apps) and its window is not in
-        front: such events reach whatever is in front, so the window is brought forward for this
-        action only or the action fails without sending anything."""
+        """None when keys may be posted, or the result when hardware input needs the target in front."""
         if not keys.is_hardware_app() or not command_target.is_target_behind(self.reader):
             return None
         return self._pointer_allowed(line)
 
     def _front_is_the_target_app(self) -> bool:
-        """Whether the app already in front is the target's own app, in another window. Bringing the
-        pinned window forward then cannot be given back (runtime/handback.py remembers another app
-        only), so an action that would do it fails instead of leaving the person in another window."""
+        """Whether the target app is already in front in another window, which cannot be given back."""
         pinned = command_target.current()
         if pinned is None:
             return False
@@ -1116,8 +1104,7 @@ class Executor:
         return Result(DONE, a.line(), f"{len(text)} characters of the page")
 
     def _do_point(self, a, el, snap, risk) -> Result:
-        """A click on a point inside an element: once for press, twice for open, the secondary
-        button for menu."""
+        """A click on a point inside an element: once for press, twice for open, secondary for menu."""
         x, y = surface.point_inside(el.frame, a.start)
         allowed = self._pointer_allowed(a.line())
         if allowed is not None:
@@ -1126,6 +1113,8 @@ class Executor:
             return Result(STOPPED, a.line())
         if not self._front_same(snap):
             return Result(STALE, a.line(), "the window or tab changed before the click")
+        if self.stop.is_set():
+            return Result(STOPPED, a.line())
         # No glide and no pause after: the click itself takes the pointer there, and what comes
         # next reads the screen. Of the 180 ms from the planner's line to the click, these were 100.
         self._pointer_input().click(
@@ -1146,14 +1135,20 @@ class Executor:
         allowed = self._pointer_allowed(a.line())
         if allowed is not None:
             return allowed
+        if self.stop.is_set():
+            return Result(STOPPED, a.line())
         changed = self._verify_target(el, snap, a.line()) or pasteguard.dispatch_refused(self, a, risk, el, snap)
         if changed is not None:
             return changed
         if risk is not None and not self._same_selection(snap):
             return Result(STALE, a.line(), "the selection changed before the open")
+        if self.stop.is_set():
+            return Result(STOPPED, a.line())
         changed = self._seen_dispatch_changed(a, snap, a.line())
         if changed is not None:
             return changed
+        if self.stop.is_set():
+            return Result(STOPPED, a.line())
         self._pointer_input().click(*self._grip(el), count=2)
         return Result(DONE, a.line(), "opened", risk=risk.kind if risk else None)
 
@@ -1238,12 +1233,7 @@ class Executor:
         self._pointer_input().click(x, y)
 
     def _focus(self, a, el, snap, risk, check_secure: bool = True) -> tuple[str | None, Result | None]:
-        """Put the keyboard focus on `el` the way `type` does.
-
-        Returns (fallback, a result to give back); the result is None when the focus is there.
-        With check_secure the system is asked whether a password field now has the keys, which
-        is how one the snapshot did not mark as secure is still caught.
-        """
+        """Put keyboard focus on `el` like `type` does; returns the fallback and a result when not focused."""
         fallback = None
         if el.seen and not seencheck.has_usable_frame(el):
             return fallback, Result(STALE, a.line(), seencheck.STALE_SEEN)
@@ -1265,15 +1255,21 @@ class Executor:
             allowed = self._pointer_allowed(a.line())
             if allowed is not None:
                 return fallback, allowed
+            if self.stop.is_set():
+                return fallback, Result(STOPPED, a.line())
             changed = self._seen_dispatch_changed(a, snap, a.line())
             if changed is not None:
                 return fallback, changed
+            if self.stop.is_set():
+                return fallback, Result(STOPPED, a.line())
             self._pointer_input().click(el.frame[0] + el.frame[2] / 2, el.frame[1] + el.frame[3] / 2)
             fallback = "pixel"
         elif not ok:
             changed = self._seen_dispatch_changed(a, snap, a.line())
             if changed is not None:
                 return fallback, changed
+            if self.stop.is_set():
+                return fallback, Result(STOPPED, a.line())
             return fallback, Result(FAILED, a.line(), "could not focus the element")
         time.sleep(0.08)
         if self.stop.is_set():
@@ -1746,6 +1742,8 @@ class Executor:
         changed = self._verify_target(el, snap, a.line()) or pasteguard.dispatch_refused(self, a, risk, el, snap)
         if changed is not None:
             return changed
+        if self.stop.is_set():
+            return Result(STOPPED, a.line())
         AS = self.reader.ax.AS
         chain = self._ancestors(el.handle)
         asked, fallback = None, None
@@ -1777,6 +1775,8 @@ class Executor:
             allowed = self._pointer_allowed(a.line())
             if allowed is not None:
                 return allowed
+            if self.stop.is_set():
+                return Result(STOPPED, a.line())
             self._pointer_input().click(x, y, button="right")
             fallback = "pixel"
         owner = self._menu_owner(chain)
