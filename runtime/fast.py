@@ -441,6 +441,11 @@ def default_browser() -> str | None:
         if hit is not None:
             return hit[0]
 
+    from .host import appcatalog
+    catalog = appcatalog.current()
+    if catalog is not None:
+        return catalog.default_browser()
+
     from .host import current
     try:
         return current().apps.default_browser()

@@ -4,8 +4,27 @@ from string import printable
 
 import pytest
 
-from runtime import layout, screencache
-from runtime.host import events, recognition
+from runtime import host, layout, screencache
+from runtime.host import appcatalog, events, recognition
+
+_TEST_APP_PATHS = {
+    "safari": "/Applications/Safari.app",
+    "notes": "/System/Applications/Notes.app",
+    "notas": "/System/Applications/Notes.app",
+    "voice memos": "/System/Applications/VoiceMemos.app",
+    "notas de voz": "/System/Applications/VoiceMemos.app",
+    "calendar": "/System/Applications/Calendar.app",
+    "calendario": "/System/Applications/Calendar.app",
+    "maps": "/System/Applications/Maps.app",
+    "mapas": "/System/Applications/Maps.app",
+    "music": "/System/Applications/Music.app",
+    "calculator": "/System/Applications/Calculator.app",
+    "calculadora": "/System/Applications/Calculator.app",
+    "finder": "/System/Library/CoreServices/Finder.app",
+    "system settings": "/System/Applications/System Settings.app",
+}
+_TEST_DEFAULT_BROWSER = "/Applications/Safari.app"
+_TEST_BROWSER_NAMES = {"safari", "google chrome", "firefox", "brave browser", "microsoft edge", "arc"}
 
 
 class _BlockedKeyboard:
@@ -93,6 +112,54 @@ class _InactiveObserver:
 class _DeniedScreen:
     def is_denied(self) -> bool:
         return True
+
+
+class _FakeAppCatalog:
+    def __init__(self) -> None:
+        self.app_paths = dict(_TEST_APP_PATHS)
+        self.browser_path = _TEST_DEFAULT_BROWSER
+
+    def index(self) -> dict[str, str]:
+        """Return the deterministic installed app inventory."""
+        return dict(self.app_paths)
+
+    def default_browser(self) -> str | None:
+        """Return the injected browser unless a test installed its own host."""
+        try:
+            active_host = host.current()
+        except NotImplementedError:
+            return self.browser_path
+
+        from runtime.host.mac import MacHost
+        if isinstance(active_host, MacHost):
+            return self.browser_path
+
+        try:
+            return active_host.apps.default_browser()
+        except NotImplementedError:
+            return None
+
+    def is_browser(self, app_path: str) -> bool:
+        """Return whether the app name is one of the known browsers."""
+        bundle_name = app_path.rsplit("/", 1)[-1]
+        if bundle_name.endswith(".app"):
+            bundle_name = bundle_name[:-4]
+        return bundle_name.casefold() in _TEST_BROWSER_NAMES
+
+
+@pytest.fixture(scope="session")
+def _session_app_catalog_guard() -> _FakeAppCatalog:
+    return _FakeAppCatalog()
+
+
+@pytest.fixture(autouse=True)
+def app_catalog_guard(_session_app_catalog_guard: _FakeAppCatalog) -> Iterator[_FakeAppCatalog]:
+    """Keep deterministic apps and default browser selected in every test."""
+    previous = appcatalog.use(_session_app_catalog_guard)
+    try:
+        yield _session_app_catalog_guard
+    finally:
+        appcatalog.use(previous)
 
 
 @pytest.fixture(scope="session", autouse=True)

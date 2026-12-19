@@ -10,6 +10,7 @@ import difflib
 import os
 from functools import lru_cache
 
+from .host import appcatalog
 from .lang import available, fold
 
 APP_DIRS = ("/Applications", "/System/Applications", "/System/Applications/Utilities",
@@ -19,7 +20,7 @@ EXTRA_APPS = ("/System/Library/CoreServices/Finder.app",)
 
 
 @lru_cache(maxsize=1)
-def index() -> dict[str, str]:
+def _system_index() -> dict[str, str]:
     """{folded name: bundle path}"""
     try:
         from Foundation import NSFileManager
@@ -47,6 +48,14 @@ def index() -> dict[str, str]:
             for k in keys:
                 out.setdefault(fold(k), path)
     return out
+
+
+def index() -> dict[str, str]:
+    """Return folded app names mapped to bundle paths from the selected catalogue or installed apps."""
+    catalog = appcatalog.current()
+    if catalog is not None:
+        return catalog.index()
+    return _system_index()
 
 
 def _localized_names(app_path: str) -> set:
@@ -88,6 +97,10 @@ def resolve(name: str, cutoff: float = 0.72, prefix: bool = True) -> tuple[str, 
 
 def is_browser(app_path: str) -> bool:
     """Is this bundle one of the browsers of data/fast.yaml?"""
+    catalog = appcatalog.current()
+    if catalog is not None:
+        return catalog.is_browser(app_path)
+
     try:
         from Foundation import NSBundle
         from .fast import config
