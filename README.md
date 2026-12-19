@@ -30,7 +30,9 @@ off by default; without explicit consent, requests stay local.
 
 - **Only on this Mac** saves `"cloud": false` and keeps planning local even if an account is named
   or a key is stored. **Automatic** (`"cloud": true`) allows escalation when the local model cannot
-  finish, and a planner account selects the destination.
+  finish, and a planner account selects the destination. With Automatic cloud planning enabled,
+  requests identified as a task, or workable only by sight (looking on and `cloud_sees: content`),
+  skip the local selector and go to the cloud planner unless private.
 - Five planner options are available: `key` (OpenRouter API key), `gemini` (Gemini API key) and
   `vercel` (Vercel AI Gateway key), stored in the login keychain (service `freefall`), plus
   `claude` and `chatgpt`, which run the already signed-in `claude` or `codex` subscription CLI.
@@ -80,14 +82,17 @@ to 16 pictures per request. Capture is refused for private places, credential co
 numbers or sensitive phrases (including text visible only in the pixels), or when the exact app,
 window or document changes before sending; it is checked again on a fresh read before sending.
 Subscription CLI planners (Claude and ChatGPT) are text-only and never receive a picture, and a
-local planner never receives one. With cloud planning enabled, looking on and
-`cloud_sees: content`, a vision-capable API or gateway planner (`key`, `gemini`, or `vercel`) can
-also receive an unredacted picture and the current partial transcript while you are still
-speaking, before the final command is known; cancelling, replacing or not using the command later
-does not retract what was already sent. A click or drag on a picture point, including on a page's
-drawing surface, is judged by the words read locally at that point (for a drag, at its destination):
-unreadable or unnamed points ask first, ambiguous or out-of-window points are refused, and after a
-yes the point is read again before acting. `cloud_sees: controls` in `data/fast.yaml` sends no
+local planner never receives one. A sight draft (`draft.sight`, on by default in `data/fast.yaml`
+and independent of `draft.enabled`) can send an unredacted picture and the current partial
+transcript to a vision-capable API or gateway planner (`key`, `gemini`, or `vercel`) while you are
+still speaking, before the final command is known. It requires cloud planning enabled by consent,
+looking on, `cloud_sees: content`, a non-private front, and an unchanged picture that passes the
+capture checks above. Cancelling, replacing or not using the command later does not retract what
+was already sent. See the [privacy notes](documentation/PRIVACY.md) for what can leave the Mac.
+A click or drag on a picture point, including on a page's drawing surface, is judged by the words
+read locally at that point (for a drag, at its destination): unreadable or unnamed points ask
+first, ambiguous or out-of-window points are refused, and after a yes the point is read again
+before acting. `cloud_sees: controls` in `data/fast.yaml` sends no
 picture, omits the window title, visible texts, field values, OCR elements and content-bearing
 element labels, and returns no page text for `read`; it still sends the command transcript, app name
 and page address. Prior action history is reduced to action verbs with element ids (both ids for a
@@ -150,9 +155,10 @@ launched child, disabling model hub and project pack downloads and the cloud pla
 required packs fail closed). `clients/macos/` also builds and tests the client with
 `swift build` and `swift test`.
 
-Source users can also build an optional local [offline disk image](documentation/OFFLINE_IMAGE.md)
-whose first-run installer embeds a release payload assembled from local artifacts. It is not a
-signed or notarized release, and it does not disable cloud planning or network features.
+You can [build and verify an offline disk image](documentation/OFFLINE_IMAGE.md) from trusted
+local artifacts. The installer includes everything needed for first-run setup. The app carries
+an ad hoc signature for local use. Public distribution requires Developer ID signing and
+notarization. Cloud planning and network preferences still apply after installation.
 
 **Model packs and setup limits:** A clean clone can install the Python environment, run the
 offline demo and run tests, but the trained packs needed for the live local agent are not in the
