@@ -1,6 +1,9 @@
 from __future__ import annotations
 
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from PIL import Image
 
 MAX_WINDOW_NUMBER = (1 << 32) - 1
 BITS_PER_COMPONENT = 8
@@ -66,18 +69,23 @@ def crop_in_points(image, window_frame: list, element_frame: list):
     return Quartz.CGBitmapContextCreateImage(context)
 
 
-def as_rgb_image(image):
-    """A Core Graphics image as a Pillow one, straight from its bytes: no PNG round trip.
+def as_rgb_image(image: object) -> Image.Image:
+    """A Core Graphics image as an RGB Pillow one, straight from its bytes: no PNG round trip.
 
     Only for the images `crop_in_points` makes, which are in the byte order its context writes.
     """
     import Quartz
-    from PIL import Image
     width = int(Quartz.CGImageGetWidth(image))
     height = int(Quartz.CGImageGetHeight(image))
     stride = int(Quartz.CGImageGetBytesPerRow(image))
     pixels = bytes(Quartz.CGDataProviderCopyData(Quartz.CGImageGetDataProvider(image)))
-    return Image.frombytes("RGBX", (width, height), pixels, "raw", RAW_MODE, stride, 1)
+    return decode_rgb_image(pixels, (width, height), stride)
+
+
+def decode_rgb_image(pixels: bytes, size: tuple[int, int], stride: int) -> Image.Image:
+    """Decode BGRX rows with a source stride into a packed RGB Pillow image."""
+    from PIL import Image
+    return Image.frombytes("RGB", size, pixels, "raw", RAW_MODE, stride, 1)
 
 
 def _crop_in_pixels(element_frame: list, window_frame: list, scale: float) -> tuple[int, int, int, int]:
