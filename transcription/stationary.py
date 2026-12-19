@@ -15,6 +15,7 @@ FREQUENCY_BAND_COUNT = 32
 FREQUENCY_BAND_WIDTH_BINS = 7
 MINIMUM_SINE = 0.2
 STRIDE_LIMIT = 256
+MINIMUM_RECURRENCE_MARGIN = 1e-9
 RESIDUAL_LIMIT = 0.02
 AMPLITUDE_LIMIT = 0.03
 MAXIMUM_WINDOW_RMS_COEFFICIENT = 0.07
@@ -71,7 +72,7 @@ def is_stationary_noise(audio: np.ndarray) -> bool:
             return False
         return not _has_pitched_section(frame_power / np.mean(frame_power, axis=1, keepdims=True))
 
-    return _is_pure_tone(samples)
+    return _is_pure_tone(centered)
 
 
 def _has_uncorrelated_frames(frames: np.ndarray) -> bool:
@@ -117,26 +118,45 @@ def _is_flat_noise(frame_power: np.ndarray, average_power: np.ndarray) -> bool:
     return bool(np.all(geometric_mean >= MINIMUM_FRAME_SPECTRAL_FLATNESS * np.mean(floored, axis=1)))
 
 
-def _is_pure_tone(samples: np.ndarray) -> bool:
-    angular_frequency = _estimate_angular_frequency(samples)
-    if not 0.0 < angular_frequency < np.pi:
+def _is_pure_tone(signal: np.ndarray) -> bool:
+    fit = _fit_tone_recurrence(signal)
+    if fit is None:
         return False
 
+    angular_frequency, offset = fit
+    tone = signal - offset
     stride = _choose_stride(angular_frequency)
-    return _has_small_residual(samples, angular_frequency, stride) and _has_steady_amplitude(
-        samples, angular_frequency, stride
+    return _has_small_residual(tone, angular_frequency, stride) and _has_steady_amplitude(
+        tone, angular_frequency, stride
     )
 
 
-def _estimate_angular_frequency(signal: np.ndarray) -> float:
+def _fit_tone_recurrence(signal: np.ndarray) -> tuple[float, float] | None:
+    """Fit the two-step tone recurrence by centered least squares.
+
+    Returns:
+        Angular frequency and constant offset, or None when the fit is ill-conditioned.
+    """
     middle = signal[1:-1]
-    denominator = float(np.sum(middle * middle))
-    if denominator <= 0.0:
-        return 0.0
-    ratio = float(np.sum(middle * (signal[2:] + signal[:-2]))) / denominator
-    if abs(ratio) > 2.0:
-        return 0.0
-    return float(np.arccos(ratio / 2.0))
+    neighbor_average = (signal[2:] + signal[:-2]) / 2.0
+    middle_mean = float(np.mean(middle))
+    average_mean = float(np.mean(neighbor_average))
+    centered_middle = middle - middle_mean
+    variance = float(np.dot(centered_middle, centered_middle))
+
+    if variance <= 0.0:
+        return None
+
+    # The centered middle sums to zero, so the neighbor average mean cancels out.
+    covariance = float(np.dot(centered_middle, neighbor_average))
+    slope = covariance / variance
+
+    if not -1.0 + MINIMUM_RECURRENCE_MARGIN < slope < 1.0 - MINIMUM_RECURRENCE_MARGIN:
+        return None
+
+    intercept = average_mean - slope * middle_mean
+    offset = intercept / (1.0 - slope)
+    return float(np.arccos(slope)), offset
 
 
 def _choose_stride(angular_frequency: float) -> int:
