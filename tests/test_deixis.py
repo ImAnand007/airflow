@@ -250,10 +250,11 @@ class Reader:
 
 class Session:
     def __init__(self):
-        self.reader, self.brain, self.calls = Reader(), object(), []
+        self.reader, self.brain, self.calls, self.first_snaps = Reader(), object(), [], []
 
     def handle(self, transcript, lang, t0=None, history=None, first_snap=None, forbid=(), look=False, permit=None):
         self.calls.append(transcript)
+        self.first_snaps.append(first_snap)
         report = Report(lang=lang, transcript=transcript)
         report.actions = [{"line": "press #5", "status": DONE, "detail": "", "fallback": None, "risk": None,
                            "ms": 1.0, "t": 1.0}]
@@ -268,16 +269,25 @@ def live_command(recorder, statuses=None) -> tuple[LiveCommand, Executor, Sessio
     return live, executor, session, notes
 
 
+def fake_speech_started(live: LiveCommand) -> None:
+    def started() -> None:
+        live.pre_snap = screen()
+
+    live.speech_started = started
+
+
 def test_a_pointing_sentence_runs_the_resolved_line_on_the_screen_it_was_resolved_on():
     live, executor, session, notes = live_command(Still(600.0, 130.0))
     live.pointing.begin()
     live.pointing.hear(heard(*OPEN_THIS))
 
     report = live.finish("abrí esto", "es")
+    resolved_snapshot = live.pre_snap
     live.close()
 
     assert [line for line, _ in executor.ran] == ["open #2"]
-    assert executor.ran[0][1] is live.pre_snap
+    assert executor.ran[0][1] is resolved_snapshot
+    assert live.pre_snap is None
     assert session.calls == []
     assert [a["line"] for a in report.actions] == ["open #2"]
 
@@ -337,7 +347,7 @@ class Speech:
 def test_the_pointer_is_read_from_the_first_sound_to_the_end_of_the_sentence_and_then_forgotten():
     recorder = Still(600.0, 130.0)
     live, executor, _, _ = live_command(recorder)
-    live.speech_started = lambda: None
+    fake_speech_started(live)
     loud, quiet = np.full(1280, 0.2, dtype=np.float32), np.zeros(1280, dtype=np.float32)
 
     reports = list(listen([quiet] * 3 + [loud] * 6 + [quiet] * 8, Speech(), live, "es", once=True))
@@ -359,6 +369,18 @@ def test_closing_the_live_command_stops_a_pointer_still_being_read():
 
     assert recorder.events == ["start", "stop"]
     assert len(recorder.trail) == 0
+
+
+def test_a_typed_request_does_not_receive_the_screen_read_for_the_previous_speech():
+    live, _, session, _ = live_command(Still(50.0, 900.0))
+    fake_speech_started(live)
+    live.speech_started()
+    live.start()
+
+    live.finish("abrí esto", "es")
+    live.close()
+
+    assert session.first_snaps == [None]
 
 
 class Moving(Still):
@@ -539,7 +561,7 @@ def test_a_listening_thread_behind_the_microphone_still_resolves_the_word_to_whe
     recorder = ButtonThenRow(0.0, 0.0)
     recorder.clock = lambda: now[0]
     live, executor, _, _ = live_command(recorder)
-    live.speech_started = lambda: None
+    fake_speech_started(live)
     loud, quiet = np.full(1280, 0.2, dtype=np.float32), np.zeros(1280, dtype=np.float32)
     chunks = lagging_microphone([quiet] * 3 + [loud] * 6 + [quiet] * 8, now, lag_in_seconds)
 

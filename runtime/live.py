@@ -52,6 +52,7 @@ from .ready import has_content
 from .repetition import HALTED, TOLD_TO_STOP, Repetition, pacing_from, repeat_until_told, summary_status
 from .revision import DRAFT_CLAUSE, STALE_READ, SUPERSEDED, Revision, Ticket
 from .routing import Target
+from .sightclaim import Ahead, SightClaim
 from . import localdraft, look, marks, me, negation, proper, surface, surfacewords
 from . import screenwords
 from . import target as command_target
@@ -69,6 +70,8 @@ class _ActionResult(NamedTuple):
 _WORDS = re.compile(r"\w+")
 _PLAYER_SIZE_LINES = ("key player.fullscreen", "key player.windowed")
 _PLAYER_TRANSITION_SECONDS = 2.0
+_PRE_SIGHT_DRAFT_WAIT_IN_SECONDS = 0.5
+_SEEN_AHEAD_WAIT_IN_SECONDS = 0.3
 
 
 @dataclass
@@ -205,6 +208,8 @@ class LiveCommand:
         self.draft_used = False
         self.draft_calls = 0
         self._selector_lock = threading.Lock()   # the local selector never runs on two threads at once
+        self._context_lock = threading.Lock()    # guards the generation of the command's speculative read
+        self._context_generation = 0
         self.local_drafts = localdraft.LocalDrafts(self)   # answers kept while the user speaks
         self._last_partial = ""
         self.q: queue.Queue = queue.Queue()
@@ -227,6 +232,8 @@ class LiveCommand:
         if self._closed:
             return
         self._closed = True
+        self._begin_context()
+        self._close_sight()
         self.picture_request.close()
         self.drafter.drop()
         self.pointing.end()
@@ -267,6 +274,7 @@ class LiveCommand:
     def cancel(self) -> None:
         """Close an utterance that produced no command: unstarted work is cancelled, running work
         is awaited, and inputs are released before the next command resets command-local state."""
+        self._close_sight()
         self.picture_request.close()
         self.drafter.drop()
         for future in list(self._pending):
@@ -278,8 +286,27 @@ class LiveCommand:
             self.measurement.cancel(requested, sum(action.status == DONE for action in self.results))
         self.notify("state", value="idle")
 
+    def _begin_context(self) -> int:
+        """Start a new command context and return its generation; older speculative reads become stale."""
+        with self._context_lock:
+            self._context_generation += 1
+            self.pre_snap = None
+            self.pre_names = ()
+            self.pre_heard = (None, 0)
+            self.pre_read = None
+            self.drafted_by_sight = False
+            self._lesson_allowed = False
+            return self._context_generation
+
+    def _is_context_current(self, generation: int) -> bool:
+        """Whether no newer command context has started since `generation`."""
+        with self._context_lock:
+            return not self._closed and generation == self._context_generation
+
     def start(self) -> None:
         """Reset command state before the first partial or typed request."""
+        self._close_sight()
+        self._begin_context()
         self._drain()                         # every action of the previous command has finished
         self._release()
         self.drafter.drop()
@@ -336,10 +363,46 @@ class LiveCommand:
         limit = min(limit, getattr(self.cloud, "max_pictures", MOST_PICTURES))
         screen = PictureScreen(getattr(self.session, "reader", None), look.is_enabled)
         self.picture_request = look.PictureRequest(screen, PictureBudget(limit))
-        self.pre_sight = None
+        self._reset_sight()
         for session in (self.session, self.cloud):
             if session is not None:
                 session.picture_request = self.picture_request
+
+    def _close_sight(self) -> None:
+        """Close the current sight state so nothing more is claimed or delivered."""
+        previous = getattr(self, "_sight", None)
+        if previous is not None:
+            previous.close()
+
+    def _reset_sight(self) -> None:
+        """Start a sight state for this command, retiring the previous one."""
+        self._close_sight()
+        if getattr(self, "_closed", False):
+            return
+        self._sight = SightClaim(self.picture_request)
+
+    @property
+    def pre_sight(self) -> Ahead | None:
+        """The picture prepared for this command and the watch that vouches for it."""
+        return self._sight.ahead
+
+    @pre_sight.setter
+    def pre_sight(self, ahead: Ahead | None) -> None:
+        if getattr(self, "_closed", False):
+            return
+        self._sight.set_ahead(ahead)
+
+    @property
+    def _pre_sight_claimed(self) -> bool:
+        return self._sight.is_claimed
+
+    @property
+    def _pre_sight_reusable(self) -> bool:
+        return self._sight.is_reusable
+
+    @property
+    def _pre_sight_expired(self) -> bool:
+        return self._sight.is_expired
 
     def _hand_vault(self) -> None:
         """Keep the utterance's vault with the executor that types and the brains that plan: no
@@ -412,6 +475,8 @@ class LiveCommand:
         command_target.clear()
 
     def notify(self, kind: str, **data) -> None:
+        if self._closed:
+            return
         if self.on_event is not None:
             try:
                 self.on_event(kind, data)
@@ -433,12 +498,10 @@ class LiveCommand:
         """Speech just began. Note what is in front (a search is made in the site that is open,
         in the browser that is open) and, with a local selector, read the front app now and
         pre-compute its part of the prompt, so the decision only pays for the command's words."""
-        self.pre_snap = None
-        self.pre_names = ()
-        self.pre_heard = (None, 0)
-        self.pre_read = None
-        self.pre_sight = None
-        self.drafted_by_sight = False
+        if self._closed:
+            return
+        generation = self._begin_context()
+        self._reset_sight()
         self.vault = self._vault_factory()
         self._hand_vault()
         self.drafter.drop()
@@ -466,40 +529,62 @@ class LiveCommand:
                 self.site = self.last_site[0]
         self.site0 = self.site
         brain = self.session.brain
+        snapshot: Snapshot | None = None
         if hasattr(brain, "prime") and not self.ex.dry_run:
+            if not self._is_context_current(generation):
+                return
             from . import axtree
             heard = self._heard_front()
             actions_before = axtree.actions_count()
-            self.pre_heard = (heard, actions_before)
             window_before = self._front_window()
             try:
                 snap = self._read_front(menus=True)
                 window_after = self._front_window()
+                if not self._is_context_current(generation):
+                    return
                 brain.prime(snap)
-                self.pre_snap = snap
+                snapshot = snap
             except Exception:  # noqa: BLE001
                 window_after = (None, None)
-                self.pre_snap = None
-            self.pre_read = localdraft.record(self.pre_snap, heard, actions_before, (window_before, window_after))
+                snapshot = None
+            pre_read = localdraft.record(snapshot, heard, actions_before, (window_before, window_after))
+            with self._context_lock:
+                if self._closed or generation != self._context_generation:
+                    return
+                self.pre_heard = (heard, actions_before)
+                self.pre_snap = snapshot
+                self.pre_read = pre_read
+        if not self._is_context_current(generation):
+            return
+        origin = self._player_origin
         if initial_window and player_key(self.site, "fullscreen") and not self.ex.dry_run:
             try:
-                self._player_origin = (self.pre_snap or self._read_front(menus=False)).binding
+                origin = (snapshot or self._read_front(menus=False)).binding
             except (AttributeError, RuntimeError, OSError):
-                self._player_origin = None
-            origin = self._player_origin
+                origin = None
             if (not origin or origin.window != initial_window[0] or origin.url != self.site
                     or self._front_window() != initial_window):
-                self._player_origin = None
-        self.pre_names = self._grounded_names()
-        self.pre_sight = self._see_ahead(self.pre_snap)
+                origin = None
+        names = self._grounded_names_of(snapshot)
+        sight = self._see_ahead(snapshot)
+        with self._context_lock:
+            if self._closed or generation != self._context_generation:
+                return
+            self._player_origin = origin
+            self.pre_names = names
+            self.pre_sight = sight
 
     def _grounded_names(self) -> tuple[str, ...]:
         """The names the window shows that read as one thing: what a mis-heard word is put back
         from (runtime/screenwords.py, runtime/proper.py)."""
-        if self.pre_snap is None:
+        return self._grounded_names_of(self.pre_snap)
+
+    @staticmethod
+    def _grounded_names_of(snapshot: Snapshot | None) -> tuple[str, ...]:
+        if snapshot is None:
             return ()
 
-        return tuple(screenwords.grounded_names(self.pre_snap, screenwords.configured_limits(), set()))
+        return tuple(screenwords.grounded_names(snapshot, screenwords.configured_limits(), set()))
 
     def _see_ahead(self, snap):
         """While the user speaks: the picture a planner will need of what is in front, when that can
@@ -525,20 +610,47 @@ class LiveCommand:
         threading.Thread(target=take, name="see-ahead", daemon=True).start()
         return taken, heard
 
+    def _claim_pre_sight(self, snapshot: Snapshot, picture: look.Picture | None) -> bool:
+        """Consume the prepared picture's ticket once for one planner call."""
+        if getattr(self, "_closed", False):
+            return False
+        return self._sight.claim(snapshot, picture)
+
+    def _is_sight_live(self, sight: SightClaim) -> bool:
+        """Whether this sight state still belongs to the command and is open."""
+        return not getattr(self, "_closed", False) and sight is self._sight and sight.is_active
+
     def _seen_ahead(self):
         """(the read, its picture) made while the user spoke, when the app has reported no change
-        since and nothing was done yet; None otherwise."""
-        ahead, self.pre_sight = getattr(self, "pre_sight", None), None
-        if ahead is None or self.pre_snap is None or self.submitted or self.brain_reports:
+        since and nothing was done yet; None otherwise. The read is reused without the picture
+        when that picture was already claimed or its capture wait already expired."""
+        if getattr(self, "_closed", False):
+            return None
+        sight = self._sight
+        snap = self.pre_snap
+        ahead = sight.take_ahead()
+        if ahead is None or snap is None or self.submitted or self.brain_reports:
             return None
         taken, (watch, mark) = ahead
-        if watch.changed_since(mark):
+        if watch.changed_since(mark) or not self._is_sight_live(sight):
             return None
+        if sight.is_claimed:
+            return (snap, None) if sight.is_reusable and self._is_sight_live(sight) else None
+        if not taken.done() and sight.is_expired:
+            return (snap, None) if self._is_sight_live(sight) else None
         try:
-            picture = taken.result(timeout=0.3)
+            picture = taken.result(timeout=_SEEN_AHEAD_WAIT_IN_SECONDS)
+        except TimeoutError:
+            if not self._is_sight_live(sight) or watch.changed_since(mark):
+                return None
+            return (snap, None) if self._is_sight_live(sight) else None
         except Exception:  # noqa: BLE001
             return None
-        return (self.pre_snap, picture) if picture is not None and not watch.changed_since(mark) else None
+        if picture is None or not self._is_sight_live(sight):
+            return None
+        if watch.changed_since(mark) or not self._is_sight_live(sight):
+            return None
+        return (snap, picture)
 
     def _is_pre_read_current(self) -> bool:
         """Whether the read taken when speech began still shows the app: its watch reported no change
@@ -1020,7 +1132,8 @@ class LiveCommand:
             self._pointed_clause(step, lang, t0, done, shape)
             return
         forbid, named = self._clause_forbid(step)
-        if (step.intent == "task" or self._only_by_sight(step, snap)) and not self._private_front():
+        bypasses_local = step.intent == "task" or self._only_by_sight(step, snap)
+        if bypasses_local and not self._private_front() and not step.is_private:
             from .session import Report
             r = Report(lang=lang, transcript=step.text)       # nothing is asked of the selector: the planner plans it
             brain = object()
@@ -1311,9 +1424,10 @@ class LiveCommand:
                           and last.get("kind") in ("popup", "menubutton", "combobox", "disclosure") and step.intent != "none")
         if not (last is None or last["status"] not in (DONE, "noop") or bool(r.error) or opened_choices):
             return False                          # ... or it pressed what only opens a list: the choice is still to be made
-        if self._private_front():
-            self.notify("error", message="this page or app is private: it is not sent to the cloud model, and the local "
-                                         "model could not do what was asked")
+        if self._private_front() or step.is_private:
+            reason = "this search or playback target is private" if step.is_private else "this page or app is private"
+            self.notify("error", message=f"{reason}: it is not sent to the cloud model, and the local model could "
+                                         "not do what was asked")
             return False
         return True
 
@@ -1360,7 +1474,7 @@ class LiveCommand:
         """Do again what this same request came to the last time it was asked in this place and
         app (runtime/plancache.py). True when it was done; a plan that is stale, belongs to another
         app or no longer works is forgotten and the request goes the usual way."""
-        if self.plans is None or self.ex.dry_run or self._private_front():
+        if self.plans is None or self.ex.dry_run or self._private_front() or step.is_private:
             return False
         place, _ = self._place()
         plan = self.plans.lookup(step.text, place, lang, self._bundle())
@@ -1399,7 +1513,8 @@ class LiveCommand:
         is (the pack's remember words: a profile, an account, the settings), so that next time
         nobody has to be asked. Answers, typed text and private places are never kept. The plan
         belongs to `app`, the one the request was made in, not to whatever the steps opened."""
-        if self.plans is None or not r.finished or getattr(r, "answer", "") or getattr(r, "refused", False) or r.stopped:
+        if self.plans is None or step.is_private or not r.finished or getattr(r, "answer", "") \
+                or getattr(r, "refused", False) or r.stopped:
             return
         if not self.router.remembers(step.text, lang):
             return                            # only a place that stays where it is: "pause the video" twice is not a plan
@@ -1759,7 +1874,7 @@ class LiveCommand:
         """Whether a plan may be asked for while the user is still speaking, on a screen nothing of
         this utterance has changed yet. What is in front being private is asked in _maybe_draft."""
         settings = self._draft_settings()
-        if not (settings.get("enabled") or settings.get("sight")):
+        if self._closed or not (settings.get("enabled") or settings.get("sight")):
             return False
         if self.cloud is None or self.ex.dry_run or self.ex.stop.is_set() or self.refused:
             return False
@@ -1785,15 +1900,20 @@ class LiveCommand:
         # Words that do not even start like a command are usually a sentence still being misheard:
         # asking for those spent the three calls an utterance has before its real words arrived.
         by_sight = len(steps) == 1 and steps[0].intent != "none" and self._only_by_sight(steps[0], self.pre_snap)
+        drafts_by_sight = bool(by_sight and settings.get("sight"))
         text_draft = settings.get("enabled") and not config().get("planner_conversation")
-        wanted = (by_sight and settings.get("sight")) or (text_draft and self.router.is_task(steps, text, lang))
-        if not wanted or self._private_front():
+        wanted = drafts_by_sight or (text_draft and self.router.is_task(steps, text, lang))
+        if not wanted or self._private_front() or any(step.is_private for step in steps):
             return                 # asked last: it reads the front window, and most sentences are not tasks
+        sight = self._sight
+        if drafts_by_sight and (not self._is_sight_live(sight) or sight.is_claimed):
+            return                 # its one picture already went to a draft: another call cannot use it
         self.drafter.max_calls = int(self._draft_settings().get("max_calls", 3))
-        self.drafted_by_sight = bool(by_sight and settings.get("sight"))
-        same = same_but_the_verb if self.drafted_by_sight else None
+        same = same_but_the_verb if drafts_by_sight else None
         snap = self.pre_snap
-        if self.drafter.ask(text, lang, snap, lambda: self._draft_plan(text, lang, snap, by_sight), same):
+        plan = lambda: self._draft_plan(text, lang, snap, drafts_by_sight, sight)
+        if self.drafter.ask(text, lang, snap, plan, same):
+            self.drafted_by_sight = drafts_by_sight
             self.draft_ticket = self.revision.ticket(DRAFT_CLAUSE)
             self._spare_connection()
 
@@ -1853,30 +1973,48 @@ class LiveCommand:
             return                            # the verb settled a letter away: the same request
         self.revision.change(DRAFT_CLAUSE)
 
-    def _draft_plan(self, text: str, lang: str, snap: Snapshot, by_sight: bool = False) -> Iterator[Action]:
+    def _draft_plan(self, text: str, lang: str, snap: Snapshot, by_sight: bool = False,
+                    sight: SightClaim | None = None) -> Iterator[Action]:
         """The first-round call the session would make with no history and no notes. For words that
         can only be worked on by sight, that call is the short one, with the picture taken when
         speech began."""
+        if not by_sight:
+            brain = self.cloud.brain
+            if "notes" in inspect.signature(brain.plan).parameters:
+                yield from brain.plan(lang, text, snap, [], [])
+            else:
+                yield from brain.plan(lang, text, snap, [])
+            return
+
+        sight = self._sight if sight is None else sight
+        if not self._is_sight_live(sight) or snap is not self.pre_snap or self.ex.dry_run:
+            return
         brain = self.cloud.brain
-        if by_sight:
-            pictures = self.picture_request
-            if snap is not self.pre_snap or self.ex.dry_run or not getattr(brain, "sees_content", True):
-                return
-            ahead = getattr(self, "pre_sight", None)
-            changed = ahead is None or ahead[1] is None or ahead[1][0].changed_since(ahead[1][1])
-            picture = None if changed else ahead[0].result(timeout=0.5)      # only of the screen that is still there
-            if picture is None or "system" not in inspect.signature(brain.plan).parameters:
-                return
-            prompt = look.sight_prompt()
-            self._tell_looked((snap.app or {}).get("name") or "", look.is_of_a_surface(snap, picture))
-            if not pictures.ok_to_send(snap, picture) or self.ex.stop.is_set():
-                return
-            yield from brain.plan(lang, text, look.alone(snap, picture), [], [picture.note()],
-                                  picture=picture.data_url, system=prompt)
-        elif "notes" in inspect.signature(brain.plan).parameters:
-            yield from brain.plan(lang, text, snap, [], [])
-        else:
-            yield from brain.plan(lang, text, snap, [])
+        if not getattr(brain, "sees_content", True) or sight.is_claimed:
+            return
+        ahead = sight.ahead
+        changed = ahead is None or ahead[1] is None or ahead[1][0].changed_since(ahead[1][1])
+        if changed or not self._is_sight_live(sight):
+            return
+        try:
+            picture = ahead[0].result(timeout=_PRE_SIGHT_DRAFT_WAIT_IN_SECONDS)
+        except TimeoutError:
+            sight.mark_expired()
+            return
+        if picture is None or "system" not in inspect.signature(brain.plan).parameters:
+            return
+        if not self._is_sight_live(sight):
+            return
+        prompt = look.sight_prompt()
+        if self.ex.stop.is_set() or not sight.claim(snap, picture):
+            return
+        if not self._is_sight_live(sight):
+            return
+        self._tell_looked((snap.app or {}).get("name") or "", look.is_of_a_surface(snap, picture))
+        if not self._is_sight_live(sight):
+            return
+        yield from brain.plan(lang, text, look.alone(snap, picture), [], [picture.note()],
+                              picture=picture.data_url, system=prompt)
 
     def _as_task(self, steps: list, text: str, lang: str) -> list:
         """When the request is a task (runtime/fast.py: is_task) and a planner can be asked, what
@@ -1885,7 +2023,8 @@ class LiveCommand:
         if steps and steps[0].intent == "goal" and (self.cloud is None or self.ex.dry_run or self._private_front()):
             self.halted = "this goal needs a planner and a readable, non-private page"
             return steps
-        if self.cloud is None or self.ex.dry_run or not self.router.is_task(steps, text, lang):
+        if self.cloud is None or self.ex.dry_run or not self.router.is_task(steps, text, lang) \
+                or any(step.is_private for step in steps):
             return steps
         first = next(i for i, s in enumerate(steps) if s.status != READY)
         if any(s.index in self.fired and s.status != READY for s in steps[first:]):
