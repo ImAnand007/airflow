@@ -488,7 +488,7 @@ class Executor:
 
     def _copy_refused(self, a: Action, el: Element | None, snap: Snapshot | None) -> Result | None:
         """Refuse any copy that could take text from a secure or credential field."""
-        if self.dry_run or not copyguard.is_copy_action(a) or copyguard.is_literal_copy(a):
+        if self.dry_run or not copyguard.is_copy_action(a, el, snap) or copyguard.is_literal_copy(a):
             return None
         if self._secure() or copyguard.has_protected_focus(snap, el) or self._copy_live_refused(el, snap):
             return Result(FAILED, a.line(), copyguard.COPY_REFUSAL)

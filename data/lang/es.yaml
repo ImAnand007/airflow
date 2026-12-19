@@ -141,6 +141,8 @@ fast:
     menu: "Abriendo el menú de «{label}»"
     select_text: "Seleccionando texto"
     window: "Acomodando la ventana"
+  # Labels of controls and menu commands that copy or cut the selection (runtime/copyguard.py).
+  clipboard_labels: [copiar, "copiar texto", "copiar selección", cortar, "cortar texto"]
   verbs:
     # A polite or modal request is the verb: the whole phrase asks for the action, so the
     # target is clean afterwards ("quiero abrir Safari" -> Safari).
