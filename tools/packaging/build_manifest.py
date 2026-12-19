@@ -4,6 +4,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -41,6 +42,8 @@ class Model:
 
 
 PACKED_SPEECH = "stt"
+ARCHIVE_SUFFIX = ".tar.xz"
+ARCHIVE_DIGEST_PATTERN = re.compile(r"[0-9a-fA-F]{8,}\Z")
 
 
 def project_models(root: str) -> list[str]:
@@ -101,13 +104,35 @@ def title_for(slug: str) -> dict[str, str]:
     return MODEL_TITLES.get(slug) or {"es": slug, "en": slug}
 
 
+def _is_model_archive(name: str, slug: str) -> bool:
+    if name == f"{slug}{ARCHIVE_SUFFIX}":
+        return True
+    prefix = f"{slug}-"
+    if not name.startswith(prefix) or not name.endswith(ARCHIVE_SUFFIX):
+        return False
+
+    digest = name[len(prefix):-len(ARCHIVE_SUFFIX)]
+
+    return ARCHIVE_DIGEST_PATTERN.fullmatch(digest) is not None
+
+
 def find_archive(folder: str, slug: str) -> str | None:
-    """The archive of a model in the release folder, whatever digest its name carries."""
-    for pattern in (f"{slug}-*.tar.xz", f"{slug}.tar.xz"):
-        found = sorted(glob.glob(os.path.join(folder, pattern)))
-        if found:
-            return found[0]
-    return None
+    """The one archive of a model in the release folder."""
+    if not os.path.isdir(folder):
+        return None
+
+    found = sorted(
+        os.path.join(folder, name)
+        for name in os.listdir(folder)
+        if _is_model_archive(name, slug)
+    )
+    if not found:
+        return None
+    if len(found) > 1:
+        names = ", ".join(os.path.basename(path) for path in found)
+        raise FileNotFoundError(f"more than one archive for model {slug}: {names}")
+
+    return found[0]
 
 
 def pack_models(models_folder: str, folder: str) -> list[str]:
