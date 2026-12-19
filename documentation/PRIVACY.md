@@ -26,6 +26,18 @@ opened.
 - With `--brain mlx` or `--brain local`, planner requests stay local. `--brain local` talks only
   to a local llama.cpp server on `127.0.0.1`.
 
+The listening buffers keep audio in memory and never write it to disk. With second hearing off,
+Freefall tracks the sample count without keeping a replay copy. With second hearing on, it keeps
+the current utterance, including pre-roll, up to 60 seconds or 4,096 non-empty chunks. Exceeding
+either limit drops the entire replay and skips the second hearing for that utterance. Primary
+streaming transcription continues. Freefall releases the replay buffer at the end of the utterance.
+
+While a command runs, Freefall keeps at most 250 chunks for later commands. The stop listener
+gets each chunk first. On overflow, Freefall discards audio through the last quiet interval or
+key release in the backlog. If it finds no such boundary, it discards incoming audio until the
+next one. This prevents a fragment of an earlier command from becoming a new request. The
+microphone has its own 250-chunk capture queue. If that queue fills, the stream stops.
+
 ## Fail closed local by default
 
 - `selector.make()` and the default runtime path use the local MLX selector. If the trained
