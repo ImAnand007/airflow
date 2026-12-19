@@ -45,13 +45,13 @@ enum Copy: Hashable {
         case .asks: ("It asks you", "Te pregunta")
         case .stop: ("Stop", "Frená")
         case .ready: ("Ready", "Listo")
-        case .title0: ("Two permissions to get started", "Dos permisos y empezamos")
+        case .title0: ("Permissions to get started", "Permisos para empezar")
         case .title1: ("Hold and speak", "Mantené y hablá")
         case .title2: ("I act while you speak", "Actúo mientras hablás")
         case .title3: ("I ask before important actions", "Antes de lo importante, pregunto")
         case .title4: ("Escape twice stops everything", "Escape dos veces frena todo")
-        case .intro0: ("Without them I can’t hear you or touch anything. What I hear stays on this Mac.",
-                       "Sin ellos no puedo escucharte ni tocar nada. Lo que escucho se queda en esta Mac.")
+        case .intro0: ("Without them I can’t hear you, read the keyboard or touch anything. What I hear stays on this Mac.",
+                       "Sin ellos no puedo escucharte, leer el teclado ni tocar nada. Lo que escucho se queda en esta Mac.")
         case .intro1: ("Hold the right Option key, say what you want and let go. Try it here: hold the key on the left.",
                        "Apretá la tecla Option de la derecha, decí lo que querés y soltá. Probalo acá: mantené apretada la tecla de la izquierda.")
         case .intro2: ("I open, search, type and click for you. Hold the key and say “open Wikipedia”: watch the window.",

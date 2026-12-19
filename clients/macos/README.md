@@ -18,8 +18,9 @@ and five for notes. The client keeps the newest 24 marks and four notes, fades t
 
 ## First launch
 
-Freefall opens the six-step guide on first launch. Grant Microphone and Accessibility access,
-then practice with the on-screen key, Space or right Option. Press Escape twice to stop.
+Freefall opens the six-step guide on first launch. Grant Input Monitoring, Microphone and
+Accessibility access, then practice with the on-screen key, Space or right Option. Press Escape
+twice to stop.
 Practice uses simulated pages and local responses. Reopening **How to use** stops the listener
 before the window appears. Closing with Command-W restores the previous listening mode.
 
@@ -78,9 +79,24 @@ child. Update the [protocol](../../documentation/PROTOCOL.md) and
 [shared examples](../../protocol/fixtures/messages.json) together. Tests read those examples
 directly, including the handshake used by the shell child.
 
-## Run against a checkout
+## Production launcher
 
-From `clients/macos`, with the core environment installed at the repository root:
+`swift run Freefall` runs the production client. From `clients/macos`, `scripts/build-app.sh`
+assembles and signs the client-only production bundle at `build/Freefall.app` with bundle
+identifier `app.freefall.mac`, using `../../tools/packaging/signing.py` unless `--defer-signing` is
+passed.
+
+Production lookup checks installed runtimes first, under
+`~/Library/Application Support/Freefall/runtime` and then legacy
+`~/Library/Application Support/che/runtime`. Under each runtime it checks `bin/python3`,
+`python/bin/python3` and `venv/bin/python` with the runtime server module in `core/` beside the
+runtime, `runtime/freefall/`, the runtime root or the legacy `che/` directory. A usable
+installation takes precedence over environment overrides.
+
+When no usable installation exists, production lookup uses both absolute `FREEFALL_CORE_DIR` and
+`FREEFALL_CORE_PYTHON` and runs the interpreter with `-m runtime.server` in `FREEFALL_CORE_DIR`.
+`FREEFALL_*` names take precedence over legacy `CHE_*` aliases. To run the production client
+against a checkout, export both paths from `clients/macos`:
 
 ```sh
 export FREEFALL_CORE_DIR="$(cd ../.. && pwd)"
@@ -88,11 +104,26 @@ export FREEFALL_CORE_PYTHON="$FREEFALL_CORE_DIR/.venv/bin/python"
 swift run Freefall
 ```
 
-Both paths must be absolute. The client runs the interpreter with `-m runtime.server` in
-`FREEFALL_CORE_DIR` when there is no installed runtime. Under `~/Library/Application Support/Freefall/runtime`
-it checks `bin/python3`, `python/bin/python3` and `venv/bin/python` with the core in `freefall/`,
-the runtime root or the legacy code directory. The old installation and environment names
-are fallbacks during migration. `FREEFALL_*` overrides take precedence.
+This still prefers an installed runtime. Use the development launcher to ignore installed runtimes.
 
-Run `scripts/build-app.sh` to assemble and ad hoc sign `build/Freefall.app`. The bundle contains
-the client only and uses the same runtime lookup.
+## Development launcher
+
+From the repository root:
+
+```sh
+make app-plan
+make dev-app
+```
+
+`make app-plan` runs `python3 tools/checks/dev_launch.py --dry-run`. It prints the build, sign and
+launch commands, the checkout environment and any missing prerequisites without building, signing
+or launching anything. `make dev-app` builds with
+`sh clients/macos/scripts/build-app.sh --defer-signing --development` into
+`clients/macos/build/development/Freefall.app` (bundle identifier `app.freefall.mac.dev`), signs it
+ad hoc with `/usr/bin/codesign --force --sign -`, and runs the bundle executable directly with
+`FREEFALL_CORE_DIR` and `FREEFALL_CORE_PYTHON` set to the checkout. It clears
+`FREEFALL_SETUP_URL` and `CHE_SETUP_URL` so setup downloads are disabled, and it installs nothing.
+
+The development launcher needs `python3` on `PATH`, `.venv/bin/python` from `make setup`, the
+runtime server module, and `clients/macos/scripts/build-app.sh`. The development client is compiled
+with `FREEFALL_DEVELOPMENT`, requires both checkout variables, and ignores any installed runtime.
