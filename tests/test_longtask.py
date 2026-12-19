@@ -8,7 +8,7 @@ from runtime.axtree import Element, Snapshot
 from runtime.executor import DONE, Result
 from runtime.planner import Call
 from runtime.safety import StopFlag
-from runtime.session import Report, Session
+from runtime.session import FrontContext, Report, Session
 
 
 class Planner:
@@ -83,7 +83,7 @@ class BoardSession(Session):
     def _take_picture(self, snapshot: Snapshot) -> look.Picture:
         return look.Picture("data:image/jpeg;base64,AAAA", 1, 600, 400, 1.0)
 
-    def _where(self, snapshot: Snapshot, cloud: bool) -> str:
+    def _where(self, snapshot: Snapshot, cloud: bool, front: FrontContext | None = None) -> str:
         return ""
 
     def _write(self, report: Report) -> None:

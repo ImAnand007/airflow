@@ -1,5 +1,3 @@
-import pytest
-
 from runtime.actions import parse
 from runtime.axtree import Element, Snapshot
 from runtime.executor import Executor
@@ -31,7 +29,8 @@ def session(monkeypatch, replies):
     monkeypatch.setattr(S.axtree, "capture", lambda reader: snap)
     monkeypatch.setattr(Session, "_write", lambda self, rep: None)
     brain = Brain(replies)
-    return Session(brain, Executor(Reader(), AllowAll(), dry_run=True), Reader(), log=lambda *_: None), brain
+    return Session(brain, Executor(Reader(), AllowAll(), dry_run=True), Reader(), log=lambda *_: None,
+                   watch_factory=lambda: None), brain
 
 
 def test_done_after_a_window_changing_action_ends_without_another_call(monkeypatch):
@@ -87,7 +86,7 @@ def test_the_lines_of_one_reply_run_in_a_row_while_the_screen_stays_the_same(mon
     monkeypatch.setattr(S.axtree, "capture", lambda reader: snap)
     monkeypatch.setattr(Session, "_write", lambda self, rep: None)
     brain, ex = Brain(["press #1\npress #3\npress #2\npress #4\ndone"]), Keys()
-    rep = Session(brain, ex, Reader(), log=lambda *_: None).handle("siete más ocho", "es")
+    rep = Session(brain, ex, Reader(), log=lambda *_: None, watch_factory=lambda: None).handle("siete más ocho", "es")
     assert ex.pressed == ["7", "Sumar", "8", "Es igual a"] and len(brain.calls) == 1 and rep.finished
 
 
@@ -97,7 +96,7 @@ def test_a_screen_that_changed_under_the_reply_is_read_again(monkeypatch):
     monkeypatch.setattr(S.axtree, "capture", lambda reader: (last.append(next(screens, None) or last[-1]) or last[-1]))
     monkeypatch.setattr(Session, "_write", lambda self, rep: None)
     brain, ex = Brain(["press #1\npress #2\ndone", "done"]), Keys()
-    Session(brain, ex, Reader(), log=lambda *_: None).handle("siete y ocho", "es")
+    Session(brain, ex, Reader(), log=lambda *_: None, watch_factory=lambda: None).handle("siete y ocho", "es")
     assert ex.pressed == ["7"] and len(brain.calls) == 2          # #2 is another button now: the brain is asked again
 
 
@@ -134,10 +133,8 @@ def waiting(monkeypatch, says, screens, alive=True):
     other = Snapshot(app={"name": "X", "bundle_id": "x", "pid": 42}, window="w",
                      elements=[Element(1, "AXButton", "button", "Ok", handle="h"),
                                Element(2, "AXRow", "row", "carpeta sin título", handle="r")])
-    monkeypatch.setattr(S, "watches", lambda: None)
-    s = Session(Brain([]), Keys(), Reader(), log=lambda *_: None)
     watch = Watch(says, alive)
-    s.watches = Watches(watch)
+    s = Session(Brain([]), Keys(), Reader(), log=lambda *_: None, watch_factory=lambda: Watches(watch))
     reads, pumps = [], []
     given = [{"same": snap, "other": other}[name] for name in screens]
     s._window_only = lambda: (reads.append(1), given.pop(0) if len(given) > 1 else given[0])[1]
@@ -205,6 +202,25 @@ def test_the_watches_are_off_when_the_setting_says_so(monkeypatch):
     assert S.watches() is None
 
 
+def test_an_injected_watch_factory_is_used_only_when_not_a_dry_run():
+    made = object()
+    calls = []
+
+    def watch_factory():
+        calls.append(1)
+        return made
+
+    reader = Reader()
+    dry = Executor(reader, AllowAll(), dry_run=True)
+    session = Session(Brain([]), dry, reader, log=lambda *_: None, watch_factory=watch_factory)
+
+    assert session.watches is None and calls == []
+
+    session = Session(Brain([]), Keys(), reader, log=lambda *_: None, watch_factory=watch_factory)
+
+    assert session.watches is made and calls == [1]
+
+
 # ------------------------------------------------------ one exchange with the planner per task
 class TalkingBrain:
     """A cloud planner that takes a conversation and remembers the ones it was given."""
@@ -220,16 +236,23 @@ class TalkingBrain:
         yield from parse(self.replies.pop(0) if self.replies else "done")
 
 
+class ConversationSession(Session):
+    def _write(self, rep) -> None:
+        pass
+
+    def _where(self, snap, cloud, front=None) -> str:
+        return ""
+
+
 def talking(monkeypatch, on: bool, replies):
     snap = Snapshot(app={"name": "X", "bundle_id": "x", "pid": 1}, elements=[Element(1, "AXButton", "button", "Ok", handle="h")])
     monkeypatch.setattr(S.axtree, "capture", lambda reader, *a, **k: snap)
-    monkeypatch.setattr(Session, "_write", lambda self, rep: None)
-    monkeypatch.setattr(Session, "_where", lambda self, snap, cloud: "")
     import runtime.fast as F
     real = F.config
     monkeypatch.setattr(F, "config", lambda: {**real(), "planner_conversation": on})
     brain = TalkingBrain(replies)
-    return Session(brain, Executor(Reader(), AllowAll(), dry_run=True), Reader(), log=lambda *_: None), brain
+    return ConversationSession(brain, Executor(Reader(), AllowAll(), dry_run=True), Reader(), log=lambda *_: None,
+                               watch_factory=lambda: None), brain
 
 
 def test_the_rounds_of_one_request_share_one_conversation(monkeypatch):
@@ -271,19 +294,16 @@ class TalkingHistory:
 
 
 def test_a_conversation_planner_gets_the_bounded_history_of_a_long_request(monkeypatch):
-    from runtime import longtask
     snap = Snapshot(app={"name": "X", "bundle_id": "x", "pid": 1}, elements=[Element(1, "AXButton", "button", "Ok", handle="h")])
     monkeypatch.setattr(S.axtree, "capture", lambda reader, *a, **k: snap)
-    monkeypatch.setattr(Session, "_write", lambda self, rep: None)
-    monkeypatch.setattr(Session, "_where", lambda self, snap, cloud: "")
     import runtime.fast as F
     real = F.config
     monkeypatch.setattr(F, "config", lambda: {**real(), "planner_conversation": True})
     brain = TalkingHistory(["long\npress #1", "done"])
     many = [f"press #{i}" for i in range(120)]
 
-    Session(brain, Executor(Reader(), AllowAll(), dry_run=True), Reader(), log=lambda *_: None).handle(
-        "play a game", "en", history=many)
+    ConversationSession(brain, Executor(Reader(), AllowAll(), dry_run=True), Reader(), log=lambda *_: None,
+                        watch_factory=lambda: None).handle("play a game", "en", history=many)
 
     stalled = brain.histories[1]
     assert stalled != many and stalled[:6] == many[:6]
@@ -330,7 +350,8 @@ def test_a_closed_target_window_ends_the_session_without_reading_the_users_app(m
     monkeypatch.setattr(Session, "_write", lambda self, rep: None)
     brain = Brain(["press #1"] * 6)
     try:
-        Session(brain, ClosingTarget(), Reader(), log=lambda *_: None).handle("press ok", "en")
+        Session(brain, ClosingTarget(), Reader(), log=lambda *_: None,
+                watch_factory=lambda: None).handle("press ok", "en")
     finally:
         command_target.clear()
 
@@ -380,7 +401,8 @@ def test_a_closed_target_window_is_the_reason_the_report_gives(monkeypatch):
     from runtime import target as command_target
     users_app_reads(monkeypatch)
     try:
-        rep = Session(Brain(["press #1"] * 6), ClosingTarget(), Reader(), log=lambda *_: None).handle("press ok", "en")
+        rep = Session(Brain(["press #1"] * 6), ClosingTarget(), Reader(), log=lambda *_: None,
+                      watch_factory=lambda: None).handle("press ok", "en")
     finally:
         command_target.clear()
 
@@ -393,7 +415,8 @@ def test_a_window_closed_after_an_action_makes_no_further_cloud_planner_call(mon
     brain = CloudBrain(["press #1"] * 6)
     executor = ClosesAfterActing()
     try:
-        rep = Session(brain, executor, Reader(), log=lambda *_: None).handle("press ok", "en")
+        rep = Session(brain, executor, Reader(), log=lambda *_: None,
+                      watch_factory=lambda: None).handle("press ok", "en")
     finally:
         command_target.clear()
 
@@ -406,7 +429,8 @@ def test_a_read_that_finds_the_window_closed_is_never_given_to_the_planner(monke
     read = users_app_reads(monkeypatch, close_on_read=2)
     brain = CloudBrain(["press #1"] * 6)
     try:
-        rep = Session(brain, Presses(), Reader(), log=lambda *_: None).handle("press ok", "en")
+        rep = Session(brain, Presses(), Reader(), log=lambda *_: None,
+                      watch_factory=lambda: None).handle("press ok", "en")
     finally:
         command_target.clear()
 
@@ -425,7 +449,8 @@ def test_a_session_with_no_target_pinned_replans_after_a_failure_as_before(monke
     read = users_app_reads(monkeypatch)
     brain = Brain(["press #1", "done"])
 
-    rep = Session(brain, Fails(), Reader(), log=lambda *_: None).handle("press ok", "en")
+    rep = Session(brain, Fails(), Reader(), log=lambda *_: None,
+                  watch_factory=lambda: None).handle("press ok", "en")
 
     assert len(brain.calls) == 2 and len(read) == 2 and rep.finished and not rep.error
 

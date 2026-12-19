@@ -89,10 +89,10 @@ enabled.
   `cloud_sees: controls` mode;
 - for a **private** page or app (banks, government and tax sites, mail, messages, password managers,
   terminals: `private: true` in `data/sites.yaml`, `private_host_suffixes` and `private_bundles` in
-  `data/fast.yaml`, plus apps and sites added in settings): **no content**. The planner may receive
-  the app's name and be told that the place is private; its window title, address, elements, visible
-  text and notes stay on the Mac, and `read` returns no page text there. The local selector can
-  still work there; when it cannot finish, the agent says so and does nothing.
+  `data/fast.yaml`, plus apps and sites added in settings): **no content**. The planner receives at
+  most the app's name and a notice that the place is private; its window title, address, elements,
+  visible text and notes stay on the Mac, and `read` returns no page text there. The local selector
+  can still work there; when it cannot finish, the agent says so and does nothing.
 
 **`cloud_sees: content` (the default).** For a place that is not private the planner is shown what
 a person looking at the window would need in order to act in it:
@@ -120,10 +120,11 @@ safe control labels such as text fields and check boxes; and menu-bar items that
 Content-bearing labels (links, buttons, rows, cells, icons, columns, tables, outlines, lists,
 browsers and grids, open context-menu items, and any label derived from child text) are omitted,
 along with window title, visible texts, text-field values and OCR elements read from pixels. The
-page's address is still given, `read` still returns up to 12,000 characters of a non-private page's
-text when the planner asks, and no picture is sent. The command transcript, app name and prior
-action lines are still sent as described above; this mode does not redact action history. Tasks
-that need the names on the screen do not work with this value.
+page's address is still given, but `read` returns no page text: the planner is told that content
+is not available to it in controls mode, and no picture is sent. The command transcript, app name
+and prior action lines are still sent as described above; this mode does not redact action
+history or its arguments. Tasks that need the names on the screen, or page text from `read`, do
+not work with this value.
 
 **Looking at the screen (off as shipped).** The shipped `data/fast.yaml` default is
 `look.enabled: false`; the runtime reads the saved app setting and `FREEFALL_LOOK`, with
@@ -175,24 +176,25 @@ and direct HTTP planner runs append `logs/usage.jsonl`.
 
 ## Logs and local data
 
-Default logs keep metadata, timings and target labels, not transcripts, generated text or quoted
-action arguments:
+Default logs keep metadata, timings, action verbs, element ids and kinds, and app names, not
+transcripts, generated text, action details, target labels or quoted action arguments:
 
-- `logs/session.jsonl` keeps timings, statuses, action verbs and targets, target labels, app names
-  and outcomes. The transcript, generated text, `answer`, action `detail` and field values are
-  omitted; quoted action arguments (typed text, opened paths/URLs, questions) are replaced with
-  `"…"`, and `repeated` / `error` are redacted the same way. This applies before anything is
-  written or sent to the log callback.
+- `logs/session.jsonl` keeps timings, statuses, action verbs and targets (element ids and kinds),
+  app names and outcomes. The transcript, generated text, `answer`, action `detail`, field values
+  and target `label` are omitted; quoted action arguments (typed text, opened paths/URLs,
+  questions) are replaced with `"…"`, and `repeated` / `error` are redacted the same way. Only
+  quoted text is masked: action verbs, element ids, app names and unquoted arguments such as `key`
+  combinations stay. This applies before anything is written or sent to the log callback.
 - `logs/decisions.jsonl` keeps one decision per clause: intent, word count, confidence, route,
   private flag, front bundle id and only `verb:status` entries. It does not keep labels or words.
 - `logs/usage.jsonl` is written by direct HTTP planner runs and keeps provider/model/language,
   timings, tokens and cost; no prompts or output. The app records its own metadata in
   `usage.sqlite3` (below).
-- `FREEFALL_LOG=full` is the only way to keep the words (transcript, quoted arguments, details and
-  generated text) in session logs; it is off by default. `FREEFALL_TRACE=<folder>` is a
-  development-only option for HTTP planner runs that writes each turn's user-message text and full
-  response to that folder; a picture is recorded only as `[a picture is attached]`. It is off unless
-  set and is not used by subscription CLI planners.
+- `FREEFALL_LOG=full` is the only way to keep the words and target labels (transcript, quoted
+  arguments, details, generated text and element labels) in session logs; it is off by default.
+  `FREEFALL_TRACE=<folder>` is a development-only option for HTTP planner runs that writes each
+  turn's user-message text and full response to that folder; a picture is recorded only as
+  `[a picture is attached]`. It is off unless set and is not used by subscription CLI planners.
 - Retention is bounded by size: session and decision logs rotate to `.1`, `.2`, ... when a file
   exceeds `FREEFALL_LOG_MAX_BYTES` (default 2,000,000 bytes), keeping `FREEFALL_LOG_BACKUPS`
   backups (default 3). Cloud call records in session logs add provider/model, route, timings, tokens

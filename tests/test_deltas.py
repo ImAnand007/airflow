@@ -12,7 +12,7 @@ from runtime.conversation import Conversation
 from runtime.executor import Executor
 from runtime.planner import Call
 from runtime.safety import AllowAll
-from runtime.session import Report, Session
+from runtime.session import FrontContext, Report, Session
 
 
 def page(elements: list[Element], name: str = "Safari", bundle: str = "com.apple.Safari",
@@ -165,7 +165,7 @@ class TalkSession(Session):
     def _read_front(self, heard: object | None) -> Snapshot:
         return self._snap
 
-    def _where(self, snap: Snapshot, cloud: bool) -> str:
+    def _where(self, snap: Snapshot, cloud: bool, front: FrontContext | None = None) -> str:
         return ""
 
     def _write(self, rep: Report) -> None:

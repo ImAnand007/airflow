@@ -12,7 +12,7 @@ from runtime.axtree import Element, Snapshot
 from runtime.binding import Binding
 from runtime.live import LiveCommand
 from runtime.picturebudget import PictureBudget
-from runtime.session import Report, Session
+from runtime.session import FrontContext, Report, Session
 
 
 def test_budget_count_and_remaining() -> None:
@@ -190,7 +190,7 @@ class PlanningSession(Session):
         hands.dry_run = False
         self.reports: list[Report] = []
 
-    def _where(self, snap: Snapshot, cloud: bool) -> str:
+    def _where(self, snap: Snapshot, cloud: bool, front: FrontContext | None = None) -> str:
         return ""
 
     def _write(self, rep: Report) -> None:

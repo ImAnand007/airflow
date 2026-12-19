@@ -9,7 +9,7 @@ from runtime.look import Picture
 from runtime.planner import Call
 from runtime.progress.tracker import STUCK, UNVERIFIED
 from runtime.safety import StopFlag
-from runtime.session import Report, Session
+from runtime.session import FrontContext, Report, Session
 
 
 class RecordingPlanner:
@@ -235,7 +235,7 @@ class CanvasReplay(Replay):
         encoded = "YWZ0ZXI=" if self.ex.lines else "YmVmb3Jl"
         return Picture(f"data:image/jpeg;base64,{encoded}", 1, 600, 400, 1.0)
 
-    def _where(self, snapshot: Snapshot, cloud: bool) -> str:
+    def _where(self, snapshot: Snapshot, cloud: bool, front: FrontContext | None = None) -> str:
         return ""
 
     def _read_front(self, heard: object) -> Snapshot:

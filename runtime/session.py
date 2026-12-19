@@ -43,6 +43,8 @@ MAX_LOG_BYTES = 2_000_000         # per file; older content rolls to .1, .2 ...
 LOG_BACKUPS = 3
 SUPERSEDED_LINE = ("skipped", SUPERSEDED)
 STALE_LINE = (STALE, STALE_READ)
+PRIVATE_PAGE_NOTE = "Page text: (this page is private and its content is not available to you; say so to the user)"
+CONTROLS_PAGE_NOTE = "Page text: (its content is not available to you in controls mode; say so to the user)"
 
 
 def keep_words() -> bool:
@@ -90,6 +92,12 @@ def append_jsonl(path: str, payload: dict) -> None:
             f.write(data)
     except OSError:
         pass
+
+
+@dataclass(frozen=True)
+class FrontContext:
+    url: str | None
+    is_private: bool
 
 
 @dataclass
@@ -211,11 +219,14 @@ class Session:
     revision: Revision | None = None     # the request's words (runtime/live.py): a line for older words never runs
     on_picture: Callable[[str, bool], None] | None = None   # (app, is a surface): a picture is about to go to the planner
 
-    def __init__(self, brain, executor: Executor, reader, max_rounds: int = 6, settle_s: float = 0.35, log=print):
+    def __init__(self, brain, executor: Executor, reader, max_rounds: int = 6, settle_s: float = 0.35,
+                 log=print, *, watch_factory: Callable[[], object | None] | None = None):
+        """Store the collaborators; watch_factory builds the app watches, or runtime watches by default."""
         self.brain, self.ex, self.reader = brain, executor, reader
         self.max_rounds, self.settle_s, self.log = max_rounds, settle_s, log
         self.generation = 0      # one more for every read of the screen and every action that changes it
-        self.watches = None if getattr(executor, "dry_run", False) else watches()
+        make_watches = watches if watch_factory is None else watch_factory
+        self.watches = None if getattr(executor, "dry_run", False) else make_watches()
 
     def handle(self, transcript: str, lang: str, t0: float | None = None, history: list[str] | None = None,
                first_snap=None, forbid: tuple = (), look: bool = False, permit=None, max_rounds: int | None = None,
@@ -318,8 +329,11 @@ class Session:
                 replan = False
                 got_any = False
                 chained = 0
-                where = self._where(snap, cloud) if takes_notes else ""
-                if cloud and where.endswith("is not shown to you)"):
+                front = (self._front_context((snap.app or {}).get("bundle_id"), cloud)
+                         if cloud or takes_notes else None)
+                is_private_front = front is not None and front.is_private
+                where = self._where(snap, cloud, front) if takes_notes else ""
+                if is_private_front:
                     # A task wandered into a place that is the person's own: the planner is told so
                     # and is given nothing of it.
                     snap = axtree.Snapshot(app={"name": (snap.app or {}).get("name", ""), "bundle_id": (snap.app or {}).get("bundle_id", "")})
@@ -634,7 +648,7 @@ class Session:
 
         picture = None
         if progress.current and progress.current.pixels and pictures and pictures.screen.is_enabled():
-            if not self._where(fresh, True).endswith("is not shown to you)"):
+            if not self._is_private_front(fresh, True):
                 picture = pictures.take(fresh)
 
         return self._observe(progress, fresh, picture) and progress.request_finish()
@@ -743,18 +757,57 @@ class Session:
         """A quick read of the window in front, for knowing whether it is still moving."""
         return axtree.capture(self.reader, menus=False, max_nodes=600, budget_s=0.4)
 
-    def _where(self, snap, cloud: bool) -> str:
+    def _front_url(self) -> str | None:
+        """The address of the page in front, or None when the front app is not a browser."""
+        from .context import front_url
+        return front_url(self.reader)
+
+    def _front_context(self, bundle_id: str | None, cloud: bool) -> FrontContext:
+        """Read the front page address once and decide whether the place belongs to the person."""
+        if not cloud:
+            try:
+                return FrontContext(self._front_url(), False)
+            except Exception:  # noqa: BLE001
+                return FrontContext(None, False)
+
+        try:
+            url = self._front_url()
+            return FrontContext(url, self._is_private_page(url, bundle_id))
+        except Exception:  # noqa: BLE001
+            return FrontContext(None, True)
+
+    def _is_private_page(self, url: str | None, bundle_id: str | None) -> bool:
+        from . import privacy
+        if privacy.is_private(url, bundle_id):
+            return True
+
+        has_front = callable(getattr(self.reader, "front", None))
+        return url is None and has_front and self._is_browser(bundle_id)
+
+    @staticmethod
+    def _is_browser(bundle_id: str | None) -> bool:
+        if not bundle_id:
+            return False
+
+        from .fast import config
+        return bundle_id in (config().get("browser_bundles") or [])
+
+    def _is_private_front(self, snap, cloud: bool) -> bool:
+        """Whether the front app or page belongs to the person and stays off a cloud planner."""
+        if not cloud:
+            return False
+
+        return self._front_context((snap.app or {}).get("bundle_id"), cloud).is_private
+
+    def _where(self, snap, cloud: bool, front: FrontContext | None = None) -> str:
         """One line that says where the screen is: the app, its window, and for a page its address.
         Without it a planner cannot tell that "back" worked or that a search landed. Nothing is
         said about a place that belongs to the person when the brain is a cloud model."""
-        from .context import front_url
-        from . import privacy
         app = snap.app or {}
-        try:
-            url = front_url(self.reader)
-        except Exception:  # noqa: BLE001
-            url = None
-        if cloud and privacy.is_private(url, app.get("bundle_id")):
+        if front is None:
+            front = self._front_context(app.get("bundle_id"), cloud)
+        url = front.url
+        if cloud and front.is_private:
             return f"In front: {app.get('name', '')} (a private place: its content is not shown to you)"
         if cloud:
             # A window title is the document, note or conversation name: never sent to the cloud.
@@ -803,17 +856,18 @@ class Session:
 
     def _read(self, cloud: bool) -> tuple[str, list[str]]:
         """The text of the page or window in front, as a note for the brain. What is in a place
-        that belongs to the person (a bank, mail, a tax site) is not read out to a cloud model."""
+        that belongs to the person (a bank, mail, a tax site) is not read out to a cloud model, nor
+        is any page text when the cloud planner is shown only the names of controls."""
         from . import pagetext
-        from .context import front_url
-        from . import privacy
-        try:
-            front = self.reader.front() or {}
-            url = front_url(self.reader)
-        except Exception:  # noqa: BLE001
-            front, url = {}, None
-        if cloud and privacy.is_private(url, front.get("bundle_id")):
-            return "Page text: (this page is private and its content is not available to you; say so to the user)", []
+        if cloud and not getattr(self.brain, "sees_content", True):
+            return CONTROLS_PAGE_NOTE, []
+        if cloud:
+            try:
+                front = self.reader.front() or {}
+            except Exception:  # noqa: BLE001
+                return PRIVATE_PAGE_NOTE, []
+            if self._front_context(front.get("bundle_id"), True).is_private:
+                return PRIVATE_PAGE_NOTE, []
         got = pagetext.read(self.reader)
         if not got.get("text"):
             return "Page text: (nothing could be read here)", []
@@ -859,6 +913,7 @@ class Session:
             for a in d["actions"]:
                 a["line"] = redact_line(a["line"])
                 a["detail"] = ""
+                a.pop("label", None)
             for c in d["brain_calls"]:
                 c.pop("text", None)
         append_jsonl(LOG, {"time": round(time.time(), 3), **d})
