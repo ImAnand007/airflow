@@ -1,15 +1,36 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 
+from . import keys, layout
 from .actions import Action
 from .axtree import Element, Snapshot, is_secure_subrole
 from .risklabels import is_protected, label_risk, matches
-from .safety import normalized_keys
 
 COPY_REFUSAL = "a secure or credential field is never copied"
 _LABEL_ATTRIBUTES = ("AXTitle", "AXDescription", "AXPlaceholderValue", "AXHelp")
-_CLIPBOARD_SHORTCUTS = frozenset({"cmd+c", "cmd+x"})
+_CLIPBOARD_KEYCODES = frozenset({layout.KEYCODES["c"], layout.KEYCODES["x"]})
+_CLIPBOARD_MODIFIERS = frozenset({"cmd"})
+_MODIFIER_ALIASES = {"command": "cmd", "option": "alt", "opt": "alt", "control": "ctrl"}
+
+
+def _canonical_modifiers(modifiers: Iterable[str]) -> frozenset[str]:
+    return frozenset(_MODIFIER_ALIASES.get(modifier, modifier) for modifier in modifiers)
+
+
+def _resolved_clipboard_stroke(combo: str) -> layout.Stroke | None:
+    try:
+        _, modifiers = keys.parse_combo_parts(combo)
+    except keys.KeyError_:
+        return None
+
+    if _canonical_modifiers(modifiers) != _CLIPBOARD_MODIFIERS:
+        return None
+
+    try:
+        return keys._resolve_combo(combo, keys.is_hardware_app())
+    except keys.KeyError_:
+        return None
 
 
 def is_keyboard_copy(action: Action) -> bool:
@@ -17,7 +38,12 @@ def is_keyboard_copy(action: Action) -> bool:
     if action.verb != "key" or action.text is None:
         return False
 
-    return normalized_keys(action.text) in _CLIPBOARD_SHORTCUTS
+    stroke = _resolved_clipboard_stroke(action.text)
+    if stroke is None:
+        return False
+
+    return (stroke.keycode in _CLIPBOARD_KEYCODES
+            and _canonical_modifiers(stroke.modifiers) == _CLIPBOARD_MODIFIERS)
 
 
 def is_copy_action(action: Action) -> bool:
