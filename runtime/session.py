@@ -40,6 +40,8 @@ _QUOTED = re.compile(r'"(?:[^"\\]|\\.)*"')
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
 MAX_LOG_BYTES = 2_000_000         # per file; older content rolls to .1, .2 ...
 LOG_BACKUPS = 3
+LOG_BYTES_CEILING = 100_000_000
+LOG_BACKUPS_CEILING = 100
 SUPERSEDED_LINE = ("skipped", SUPERSEDED)
 STALE_LINE = (STALE, STALE_READ)
 PRIVATE_PAGE_NOTE = "Page text: (this page is private and its content is not available to you; say so to the user)"
@@ -69,6 +71,60 @@ def public_action_line(line: str) -> str:
     return line if keep_words() else redact_line(line)
 
 
+def _log_option(name: str, default: int, ceiling: int) -> int:
+    """Read a bounded numeric log option, falling back to its default when malformed."""
+    raw = environment.variable(name)
+    if raw is None or not raw.strip():
+        return default
+
+    try:
+        value = int(raw)
+    except ValueError:
+        return default
+
+    if value < 0 or value > ceiling:
+        return default
+
+    return value
+
+
+def _rotation_number(name: str, prefix: str) -> int | None:
+    """The index of a rotation file named with `prefix`, or None for any other name."""
+    if not name.startswith(prefix):
+        return None
+
+    suffix = name[len(prefix):]
+    if not suffix or not suffix.isascii() or not suffix.isdigit():
+        return None
+
+    try:
+        return int(suffix)
+    except ValueError:
+        return LOG_BACKUPS_CEILING + 1
+
+
+def _rotate(path: str, backups: int) -> None:
+    """Move the current file to its first backup and shift older backups up."""
+    if backups <= 0:
+        os.remove(path)
+        return
+
+    for number in range(backups - 1, 0, -1):
+        source, destination = f"{path}.{number}", f"{path}.{number + 1}"
+        if os.path.exists(source):
+            os.replace(source, destination)
+    os.replace(path, f"{path}.1")
+
+
+def _remove_stale_rotations(folder: str, path: str, backups: int) -> None:
+    """Delete rotation files whose number exceeds the configured backup count."""
+    prefix = os.path.basename(path) + "."
+    for name in os.listdir(folder):
+        number = _rotation_number(name, prefix)
+        if number is not None and number > backups:
+            os.remove(os.path.join(folder, name))
+
+
 def append_jsonl(path: str, payload: dict) -> None:
     """Append one JSON row, rotating the file so logs have bounded retention.
 
@@ -79,24 +135,13 @@ def append_jsonl(path: str, payload: dict) -> None:
         folder = os.path.dirname(path) or "."
         os.makedirs(folder, exist_ok=True)
         data = (json.dumps(payload, ensure_ascii=False) + "\n").encode("utf-8")
-        limit = int(environment.variable("LOG_MAX_BYTES") or MAX_LOG_BYTES)
-        backups = int(environment.variable("LOG_BACKUPS") or LOG_BACKUPS)
+        limit = _log_option("LOG_MAX_BYTES", MAX_LOG_BYTES, LOG_BYTES_CEILING)
+        backups = _log_option("LOG_BACKUPS", LOG_BACKUPS, LOG_BACKUPS_CEILING)
         if os.path.exists(path) and os.path.getsize(path) + len(data) > max(1, limit):
-            if backups > 0:
-                for i in range(backups - 1, 0, -1):
-                    src, dst = f"{path}.{i}", f"{path}.{i + 1}"
-                    if os.path.exists(src):
-                        os.replace(src, dst)
-                os.replace(path, f"{path}.1")
-            else:
-                os.remove(path)
-        for name in os.listdir(folder):
-            prefix = os.path.basename(path) + "."
-            if name.startswith(prefix) and name[len(prefix):].isdigit():
-                if int(name[len(prefix):]) > max(1, backups):
-                    os.remove(os.path.join(folder, name))
-        with open(path, "ab") as f:
-            f.write(data)
+            _rotate(path, backups)
+        _remove_stale_rotations(folder, path, backups)
+        with open(path, "ab") as file:
+            file.write(data)
     except OSError:
         pass
 
