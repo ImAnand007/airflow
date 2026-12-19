@@ -1,0 +1,79 @@
+name: performance
+
+# Repeatable offline performance report. Run manually; failures are reported, not gated.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: performance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  performance:
+    name: offline benchmarks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.10"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          python-version: "3.12"
+      - name: Install what the lock names
+        run: uv sync --locked --python 3.12
+      - name: Run offline benchmarks
+        run: |
+          mkdir -p benchmark/out
+          uv run --no-sync python -m benchmark.frames > benchmark/out/frames.json
+
+          run_challenge() {
+            name="$1"
+            shift
+            status=0
+            uv run --no-sync python -m benchmark.challenges "$@" > "benchmark/out/$name.json" || status=$?
+            if [ "$status" -gt 1 ]; then
+              echo "challenges $name failed with status $status" >&2
+              exit "$status"
+            fi
+            python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "benchmark/out/$name.json"
+          }
+
+          run_challenge quick --quick --json
+          run_challenge cloud --reference --engine cloud --json
+      - name: Summarize performance
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          import statistics
+          from pathlib import Path
+
+          out = Path("benchmark/out")
+          frames = json.loads((out / "frames.json").read_text())
+          print("## Performance")
+          print()
+          print(f"Frames ({frames['measured_runs']} runs after {frames['warm_up_runs']} warm-up):")
+          print()
+          print("| Case | Median ms | P95 ms | Bytes |")
+          print("| --- | ---: | ---: | ---: |")
+          for case in frames["cases"]:
+              print(f"| {case['name']} | {case['median_ms']} | {case['p95_ms']} | {case['size_bytes']} |")
+          print()
+          for name, label in (("quick", "Quick rules"), ("cloud", "Scripted cloud")):
+              document = json.loads((out / f"{name}.json").read_text())
+              tasks = document["tasks"]
+              passed = sum(task["ok"] for task in tasks)
+              median_ms = statistics.median(task["ms_done"] for task in tasks)
+              print(f"- **{label}:** {passed}/{len(tasks)} passed, median {median_ms:.2f} ms")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: performance-json
+          path: benchmark/out/*.json
+          if-no-files-found: error

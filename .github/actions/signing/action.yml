@@ -1,0 +1,66 @@
+name: Signing identity
+description: >
+  Puts the Developer ID certificate and the notary key of the repository's secrets into a keychain
+  of this run, and says in the environment what was found. With no secrets it does nothing, and
+  the build that follows is left unsigned and says so.
+
+inputs:
+  certificate:
+    description: The Developer ID Application certificate with its key, a .p12 in base64.
+    required: false
+  certificate-password:
+    description: The password of that .p12.
+    required: false
+  notary-key:
+    description: An App Store Connect API key, the .p8 in base64.
+    required: false
+  notary-key-id:
+    description: The identifier of that key.
+    required: false
+  notary-issuer:
+    description: The issuer of that key.
+    required: false
+
+runs:
+  using: composite
+  steps:
+    - name: Import the certificate
+      if: inputs.certificate != ''
+      shell: bash
+      env:
+        CERTIFICATE: ${{ inputs.certificate }}
+        CERTIFICATE_PASSWORD: ${{ inputs.certificate-password }}
+      run: |
+        keychain="$RUNNER_TEMP/release.keychain-db"
+        password="$(uuidgen)"
+        security create-keychain -p "$password" "$keychain"
+        security set-keychain-settings -lut 21600 "$keychain"
+        security unlock-keychain -p "$password" "$keychain"
+        printf '%s' "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+        security import "$RUNNER_TEMP/certificate.p12" -P "$CERTIFICATE_PASSWORD" -t cert -f pkcs12 \
+          -T /usr/bin/codesign -k "$keychain"
+        rm "$RUNNER_TEMP/certificate.p12"
+        security set-key-partition-list -S apple-tool:,apple: -k "$password" "$keychain" > /dev/null
+        security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+        identity="$(security find-identity -v -p codesigning "$keychain" | awk -F'"' '/Developer ID Application/ {print $2; exit}')"
+        test -n "$identity"
+        echo "FREEFALL_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+        echo "FREEFALL_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+    - name: Store the notary key
+      if: inputs.notary-key != '' && inputs.certificate != ''
+      shell: bash
+      env:
+        NOTARY_KEY: ${{ inputs.notary-key }}
+        NOTARY_KEY_ID: ${{ inputs.notary-key-id }}
+        NOTARY_ISSUER: ${{ inputs.notary-issuer }}
+      run: |
+        printf '%s' "$NOTARY_KEY" | base64 --decode > "$RUNNER_TEMP/notary.p8"
+        xcrun notarytool store-credentials freefall-release --key "$RUNNER_TEMP/notary.p8" \
+          --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER"
+        rm "$RUNNER_TEMP/notary.p8"
+        echo "FREEFALL_NOTARY_PROFILE=freefall-release" >> "$GITHUB_ENV"
+    - name: Say what the build will be
+      shell: bash
+      run: |
+        if [ -n "${FREEFALL_SIGN_IDENTITY:-}" ]; then echo "::notice::Signing as $FREEFALL_SIGN_IDENTITY"; else echo "::warning::No certificate in the secrets: this build is not signed"; fi
+        if [ -z "${FREEFALL_NOTARY_PROFILE:-}" ]; then echo "::warning::No notary key in the secrets: this build is not notarized"; fi

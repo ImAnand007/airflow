@@ -1,0 +1,11 @@
+# Default owners for the whole repository
+* @francogalfre @galfrevn
+
+# Sensitive areas: owner review required
+/runtime/safety.py @francogalfre @galfrevn
+/runtime/secure.py @francogalfre @galfrevn
+/runtime/secrets.py @francogalfre @galfrevn
+/data/lang/ @francogalfre @galfrevn
+/LICENSE @francogalfre @galfrevn
+/documentation/SECURITY.md @francogalfre @galfrevn
+/documentation/PRIVACY.md @francogalfre @galfrevn

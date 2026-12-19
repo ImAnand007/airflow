@@ -1,0 +1,245 @@
+name: release
+
+# A tag v<version> builds a release and leaves it as a draft for the owner to publish:
+#   Freefall-<version>.dmg            the signed and notarized app
+#   runtime-<key>-macos-arm64.tar.xz  the interpreter and the packages; rebuilt only when they change
+#   core-<version>.tar.xz           the project's own code and data, a megabyte
+#   manifest.json                   what the app downloads on its first run, with sizes and hashes
+# The engine and the app are built side by side; documentation/RELEASING.md has the whole story.
+# A preflight job refuses to build anything when a signing secret is missing or a model the release
+# needs is not published. Before the draft is created, a verify job checks the exact files that will
+# be published: the disk image is signed, notarized and accepted by Gatekeeper, and the manifest and
+# checksums match those files byte for byte. An unsigned or incomplete release is never drafted.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to build, without the v (a draft is made; no tag is pushed)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the version and check it is the project's
+        id: read
+        env:
+          ASKED: ${{ inputs.version }}
+        run: python3 tools/packaging/version.py
+
+  python:
+    name: python
+    uses: ./.github/workflows/python.yml
+    permissions:
+      contents: read
+
+  swift:
+    name: swift
+    uses: ./.github/workflows/swift.yml
+    permissions:
+      contents: read
+
+  quality:
+    name: quality
+    uses: ./.github/workflows/quality.yml
+    permissions:
+      contents: read
+
+  preflight:
+    name: preflight
+    needs: [version, python, swift, quality]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.10"
+      - name: Check the release is signed for and every required model is published
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 != '' }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD != '' }}
+          NOTARY_KEY_P8_BASE64: ${{ secrets.NOTARY_KEY_P8_BASE64 != '' }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID != '' }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID != '' }}
+        run: uv run --no-project --with pyyaml==6.0.5 python tools/packaging/preflight.py
+
+  engine:
+    name: engine
+    needs: [version, preflight]
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.10"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - uses: ./.github/actions/signing
+        with:
+          certificate: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+          certificate-password: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      - name: Name the runtime by what it is made of
+        id: key
+        run: |
+          : "${FREEFALL_SIGN_IDENTITY:?The runtime requires a signing identity}"
+          key="$(uv run --no-project --with packaging==26.4 --with pyyaml==6.0.5 python tools/packaging/build_runtime.py --key)"
+          echo "key=$key-signed" >> "$GITHUB_OUTPUT"
+      - name: Restore the runtime
+        id: runtime
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: dist/runtime-*.tar.xz
+          key: runtime-${{ steps.key.outputs.key }}
+      - name: Build the runtime
+        if: steps.runtime.outputs.cache-hit != 'true'
+        run: uv run --no-project --with packaging==26.4 --with pyyaml==6.0.5 python tools/packaging/build_runtime.py --out dist
+      - name: Unpack the runtime to check the core against it
+        run: |
+          rm -rf dist/runtime
+          mkdir -p dist/runtime
+          tar -xJf dist/runtime-*.tar.xz -C dist/runtime
+      - name: Build the core
+        run: uv run --no-project --with packaging==26.4 --with pyyaml==6.0.5 python tools/packaging/build_core.py --out dist --release "$VERSION" --runtime dist/runtime
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engine
+          path: |
+            dist/runtime-*.tar.xz
+            dist/core-*.tar.xz
+          compression-level: 0
+          if-no-files-found: error
+
+  app:
+    name: app
+    needs: [version, preflight]
+    runs-on: macos-15
+    timeout-minutes: 30
+    outputs:
+      identity: ${{ steps.identity.outputs.identity }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.10"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Restore the build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: clients/macos/.build
+          key: swift-release-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('clients/macos/Package.swift', 'clients/macos/Package.resolved') }}-${{ hashFiles('clients/macos/Sources/**') }}
+          restore-keys: |
+            swift-release-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('clients/macos/Package.swift', 'clients/macos/Package.resolved') }}-
+      - uses: ./.github/actions/signing
+        with:
+          certificate: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+          certificate-password: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          notary-key: ${{ secrets.NOTARY_KEY_P8_BASE64 }}
+          notary-key-id: ${{ secrets.NOTARY_KEY_ID }}
+          notary-issuer: ${{ secrets.NOTARY_ISSUER_ID }}
+      - name: Record the signing identity for the verify job
+        id: identity
+        run: echo "identity=${FREEFALL_SIGN_IDENTITY}" >> "$GITHUB_OUTPUT"
+      - name: Build, sign and notarize the disk image
+        run: |
+          : "${FREEFALL_SIGN_IDENTITY:?The app requires a signing identity}"
+          : "${FREEFALL_NOTARY_PROFILE:?The app requires a notary profile}"
+          uv run --no-project --with dmgbuild==2.0.0 --with ds-store==1.3.4 --with mac-alias==2.2.4 \
+            --with pillow==13.0.0 --with numpy==2.5.5 python tools/packaging/build_dmg.py \
+            --out dist --release "$VERSION" \
+            --setup-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}"
+          xcrun stapler validate dist/Freefall-*.dmg
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app
+          path: dist/Freefall-*.dmg
+          compression-level: 0
+          if-no-files-found: error
+
+  verify:
+    name: verify
+    needs: [version, engine, app]
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      FREEFALL_SIGN_IDENTITY: ${{ needs.app.outputs.identity }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.10"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Write the manifest and the checksums
+        run: |
+          uv run --no-project --with packaging==26.4 --with pyyaml==6.0.5 python tools/packaging/build_manifest.py --folder dist --release "$VERSION"
+          cd dist && shasum -a 256 Freefall-*.dmg runtime-*.tar.xz core-*.tar.xz manifest.json > SHA256SUMS
+      - name: Verify the exact assets before the draft is created
+        run: uv run --no-project python tools/packaging/verification.py --folder dist --release "$VERSION" --require-signed
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: dist
+          compression-level: 0
+          if-no-files-found: error
+
+  draft:
+    name: draft release
+    needs: [version, preflight, engine, app, verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: dist
+      - name: Make the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          : "${GITHUB_SHA:?The draft requires the exact commit}"
+          gh release create "v$VERSION" --draft --target "$GITHUB_SHA" \
+            --title "Freefall $VERSION" --generate-notes \
+            dist/Freefall-*.dmg dist/runtime-*.tar.xz dist/core-*.tar.xz dist/manifest.json dist/SHA256SUMS

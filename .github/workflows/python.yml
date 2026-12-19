@@ -1,0 +1,96 @@
+name: python
+
+# The core's tests: fakes only, no screen, microphone or network. Linux runs Python 3.12 and
+# 3.13 on every change; macOS runs Python 3.12 on main, and Windows runs the portable logic subset
+# on main. Windows is not a supported runtime: only platform-independent logic is tested there.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "clients/**"
+      - "documentation/**"
+      - "**/*.md"
+      - ".github/workflows/swift.yml"
+      - ".github/workflows/release.yml"
+      - ".github/actions/**"
+  pull_request:
+    paths-ignore:
+      - "clients/**"
+      - "documentation/**"
+      - "**/*.md"
+      - ".github/workflows/swift.yml"
+      - ".github/workflows/release.yml"
+      - ".github/actions/**"
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    name: pytest (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-15"]') }}
+        python-version: ["3.12", "3.13"]
+        exclude:
+          - os: macos-15
+            python-version: "3.13"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.10"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          cache-suffix: ${{ runner.os }}-${{ runner.arch }}-py${{ matrix.python-version }}
+          python-version: ${{ matrix.python-version }}
+      - name: Install what the lock names
+        run: uv sync --locked --python ${{ matrix.python-version }}
+      - name: Test
+        run: uv run --no-sync pytest -q
+
+  windows-logic:
+    name: portable logic (windows-latest, Python 3.12)
+    if: github.event_name != 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.10"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          python-version: "3.12"
+      - name: Install what the lock names
+        run: uv sync --locked --python 3.12
+      - name: Test the portable logic
+        run: >-
+          uv run --no-sync pytest -q
+          tests/test_actions.py
+          tests/test_answerevidence.py
+          tests/test_answerrequest.py
+          tests/test_binding.py
+          tests/test_chain.py
+          tests/test_conversation.py
+          tests/test_describe.py
+          tests/test_escalation.py
+          tests/test_fast.py
+          tests/test_host_contract.py
+          tests/test_planner.py
+          tests/test_routing.py
+          tests/test_safety.py
+          tests/test_session.py
+          tests/test_treediff.py
