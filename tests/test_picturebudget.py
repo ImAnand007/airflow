@@ -218,7 +218,7 @@ class Command(LiveCommand):
 
 
 def test_draft_and_session_share_one_budget_including_the_last_turn() -> None:
-    screen = Screen(*[_snapshot() for _ in range(6)])
+    screen = Screen(*[_snapshot() for _ in range(7)])
     command = Command(screen)
 
     list(command._draft_plan("draw", "en", command.pre_snap, by_sight=True))
@@ -247,6 +247,15 @@ def test_session_never_attaches_a_prepared_picture_after_a_tab_switch(sight: boo
 
 def test_draft_rechecks_on_iteration_even_when_the_watch_reported_no_changes() -> None:
     command = Command(Screen(_snapshot(), _snapshot(), replace(_snapshot(), texts=["Password"])))
+    assert command.pre_sight[0].result() is not None
+
+    assert not list(command._draft_plan("draw", "en", command.pre_snap, by_sight=True))
+    assert not command.cloud.brain.attachments
+
+
+def test_draft_suppresses_attachment_when_the_final_revalidation_read_changes() -> None:
+    changed = replace(_snapshot(), texts=["Password"])
+    command = Command(Screen(_snapshot(), _snapshot(), _snapshot(), changed))
     assert command.pre_sight[0].result() is not None
 
     assert not list(command._draft_plan("draw", "en", command.pre_snap, by_sight=True))

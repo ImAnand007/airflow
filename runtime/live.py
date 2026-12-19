@@ -32,6 +32,7 @@ from .activity import Activity, Page
 from .answerrequest import AnswerRequest
 from .axtree import Snapshot
 from .binding import Binding
+from .command_owner import CommandOwner
 from .deixis.act import carry_out
 from .deixis.pointing import Pointing
 from .draft import Drafter, key as draft_key, same_but_the_verb
@@ -43,7 +44,7 @@ from .listening import _level_meter as _level_meter, listen as listen
 from .live_types import LiveReport, _ActionResult, _Job, _Run
 from .measurement import Measurement
 from .phase import LongPhase
-from .picturebudget import MOST_PICTURES, PictureBudget
+from .picturebudget import MOST_PICTURES, PictureBudget, capture_context, recheck_before_sending
 from .picturescreen import PictureScreen
 from .ready import has_content
 from .reconcile import FiredClauses, reconcile
@@ -178,6 +179,7 @@ class LiveCommand:
         self.draft_calls = 0
         self._selector_lock = threading.Lock()   # the local selector never runs on two threads at once
         self._context_lock = threading.Lock()    # guards the generation of the command's speculative read
+        self.command_owner = CommandOwner()      # one spoken or typed command owns the live at a time
         self._context_generation = 0
         self.local_drafts = localdraft.LocalDrafts(self)   # answers kept while the user speaks
         self._last_partial = ""
@@ -475,9 +477,8 @@ class LiveCommand:
             return None
 
     def speech_started(self) -> None:
-        """Speech just began. Note what is in front (a search is made in the site that is open,
-        in the browser that is open) and, with a local selector, read the front app now and
-        pre-compute its part of the prompt, so the decision only pays for the command's words."""
+        """Speech just began. Note what is in front and, with a local selector, read the front app
+        now and pre-compute its part of the prompt, so the decision only pays for the command's words."""
         if self._closed:
             return
         generation = self._begin_context()
@@ -518,15 +519,12 @@ class LiveCommand:
             actions_before = axtree.actions_count()
             window_before = self._front_window()
             try:
-                snap = self._read_front(menus=True)
+                snapshot = self._read_front(menus=True)
                 window_after = self._front_window()
-                if not self._is_context_current(generation):
-                    return
-                brain.prime(snap)
-                snapshot = snap
             except Exception:  # noqa: BLE001
-                window_after = (None, None)
-                snapshot = None
+                window_after, snapshot = (None, None), None
+            if snapshot is not None:
+                self._prime_if_current(brain.prime, snapshot, generation)
             pre_read = localdraft.record(snapshot, heard, actions_before, (window_before, window_after))
             with self._context_lock:
                 if self._closed or generation != self._context_generation:
@@ -1032,21 +1030,25 @@ class LiveCommand:
             self.session.reader.pump(0.05)
         return None
 
-    def _prime_later(self, snap) -> None:
-        """Embed the labels of the page that was just waited for while the next read of it is
-        made: on a page of 531 labels the embedding is 0.67 s (measured), and the read that
-        follows is as long, so the decision finds them done."""
-        prime = getattr(self.session.brain, "prime", None)
-        if snap is None or prime is None or self.ex.dry_run:
-            return
-
-        def run():
-            try:
-                with self._selector_lock:
+    def _prime_if_current(self, prime: Callable[[Snapshot], object], snap: Snapshot, generation: int) -> None:
+        """Prime the selector for this command context, if it is still current, under the selector lock."""
+        try:
+            with self._selector_lock:
+                if self._is_context_current(generation):
                     prime(snap)
-            except Exception:  # noqa: BLE001  priming is a head start, never a reason to fail
-                pass
-        threading.Thread(target=run, name="freefall-prime", daemon=True).start()
+        except Exception:  # noqa: BLE001  priming is a head start, never a reason to fail
+            pass
+
+    def _prime_later(self, snap) -> None:
+        """Embed the page's labels while the next read is made: on a page of 531 labels the
+        embedding is 0.67 s (measured), as long as the read that follows, so it finds them done."""
+        prime = getattr(self.session.brain, "prime", None)
+        if snap is None or prime is None or self.ex.dry_run or self._closed:
+            return
+        with self._context_lock:
+            generation = self._context_generation
+        threading.Thread(target=lambda: self._prime_if_current(prime, snap, generation),
+                         name="freefall-prime", daemon=True).start()
 
     def _brain_clause(self, step, lang: str) -> None:
         """One clause, decided by the brain on the current screen and executed."""
@@ -1858,8 +1860,7 @@ class LiveCommand:
         return not (self.pre_snap is None or self.submitted or self.fired or self.brain_reports)
 
     def _maybe_draft(self, text: str, lang: str, quiet_ms: float) -> None:
-        """Ask the planner for a task while its last words are still being spoken, once the
-        partial is settled and when its first step is the plan itself."""
+        """Ask the planner for a task while its words are still being spoken, once settled."""
         current = draft_key(text)
         settled = quiet_ms >= float(self._draft_settings().get("quiet_ms", 120)) or current == self._last_partial
         self._last_partial = current
@@ -1890,7 +1891,8 @@ class LiveCommand:
         snap = self.pre_snap
         owner = object()
         ticket = self.revision.ticket(DRAFT_CLAUSE)
-        plan = lambda: self._draft_plan(text, lang, snap, drafts_by_sight, sight, (owner, ticket))
+        planner = (self.cloud, getattr(self.cloud, "brain", None))
+        plan = lambda: self._draft_plan(text, lang, snap, drafts_by_sight, sight, (owner, ticket), planner)
         if self.drafter.ask(text, lang, snap, plan, same, owner=owner):
             self.drafted_by_sight = drafts_by_sight
             self.draft_ticket = ticket
@@ -1954,14 +1956,14 @@ class LiveCommand:
 
     def _draft_plan(self, text: str, lang: str, snap: Snapshot, by_sight: bool = False,
                     sight: SightClaim | None = None,
-                    owner: tuple[object, Ticket] | None = None) -> Iterator[Action]:
-        """The first-round call the session would make with no history and no notes. For words that
-        can only be worked on by sight, that call is the short one, with the picture taken when
-        speech began."""
+                    owner: tuple[object, Ticket] | None = None,
+                    planner: tuple[object, object] | None = None) -> Iterator[Action]:
+        """Plan ahead on the read taken while speaking, by text or one sight picture."""
         sight = self._sight if sight is None else sight
         revision = getattr(self, "revision", None)
         ticket = owner[1] if owner is not None else (
             revision.ticket(DRAFT_CLAUSE) if revision is not None else None)
+        cloud, brain = planner if planner is not None else (self.cloud, getattr(self.cloud, "brain", None))
 
         def is_draft_current() -> bool:
             if self.ex.stop.is_set() or self.ex.dry_run or snap is not self.pre_snap:
@@ -1973,26 +1975,39 @@ class LiveCommand:
                 return False
             if ticket is not None and revision is not None and not revision.is_current(ticket):
                 return False
-            if owner is None:
-                return True
-            return self.drafter.is_current(owner[0])
+            return owner is None or self.drafter.is_current(owner[0])
 
-        if not is_draft_current():
-            return
+        def can_dispatch() -> bool:
+            from . import ocrprivacy
+            try:
+                settings = self._draft_settings()
+                if (self.cloud is not cloud or getattr(cloud, "brain", None) is not brain or brain is None
+                        or not getattr(brain, "sees_content", True)
+                        or not settings.get("sight" if by_sight else "enabled")
+                        or (not by_sight and config().get("planner_conversation"))
+                        or (by_sight and not self.picture_request.screen.is_enabled())
+                        or self._private_front() or ocrprivacy.has_sensitive_snapshot(snap)):
+                    return False
+                if not by_sight:
+                    return True
+                reader = getattr(self.session, "reader", None)
+                return owner is None if reader is None else plancontext.snapshot_is_current(snap, reader)
+            except Exception:  # noqa: BLE001  a failed check cannot authorize a draft
+                return False
+
         if not by_sight:
-            brain = self.cloud.brain
+            if not is_draft_current() or not can_dispatch():
+                return
             if "notes" in inspect.signature(brain.plan).parameters:
                 yield from brain.plan(lang, text, snap, [], [])
             else:
                 yield from brain.plan(lang, text, snap, [])
             return
 
-        brain = self.cloud.brain
-        if not getattr(brain, "sees_content", True) or sight.is_claimed:
+        if not is_draft_current() or brain is None or not getattr(brain, "sees_content", True) or sight.is_claimed:
             return
         ahead = sight.ahead
-        changed = ahead is None or ahead[1] is None or ahead[1][0].changed_since(ahead[1][1])
-        if changed or not is_draft_current():
+        if ahead is None or ahead[1] is None or ahead[1][0].changed_since(ahead[1][1]) or not is_draft_current():
             return
         try:
             picture = ahead[0].result(timeout=_PRE_SIGHT_DRAFT_WAIT_IN_SECONDS)
@@ -2000,19 +2015,22 @@ class LiveCommand:
             if is_draft_current():
                 sight.mark_expired()
             return
-        if not is_draft_current() or picture is None:
+        if ahead[1][0].changed_since(ahead[1][1]) or not is_draft_current() or picture is None \
+                or "system" not in inspect.signature(brain.plan).parameters:
             return
-        if "system" not in inspect.signature(brain.plan).parameters:
+        prompt, context = look.sight_prompt(), capture_context(snap)
+        if context is None or not is_draft_current() or not sight.claim(snap, picture):
             return
-        if not is_draft_current():
-            return
-        prompt = look.sight_prompt()
-        if not is_draft_current() or not sight.claim(snap, picture):
-            return
-        if not is_draft_current():
+        if not is_draft_current() or not can_dispatch():
             return
         self._tell_looked((snap.app or {}).get("name") or "", look.is_of_a_surface(snap, picture))
-        if not is_draft_current():
+        if not is_draft_current() or not can_dispatch():
+            return
+        try:
+            current = None if ahead[1][0].changed_since(ahead[1][1]) else self.picture_request.screen.read()
+        except Exception:  # noqa: BLE001  a failed fresh read cannot authorize a picture
+            return
+        if not recheck_before_sending(current, context) or not is_draft_current():
             return
         yield from brain.plan(lang, text, look.alone(snap, picture), [], [picture.note()],
                               picture=picture.data_url, system=prompt)
