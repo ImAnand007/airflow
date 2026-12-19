@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 _OPEN_TO_CLOSE: dict[str, str] = {
     '"': '"',
     "“": "”",
@@ -8,7 +10,8 @@ _OPEN_TO_CLOSE: dict[str, str] = {
     "`": "`",
     "'": "'",
 }
-_QUOTATION_MARKS = "".join({*_OPEN_TO_CLOSE, *_OPEN_TO_CLOSE.values()})
+_QUOTATION_MARKS = "".join(dict.fromkeys([*_OPEN_TO_CLOSE, *_OPEN_TO_CLOSE.values()]))
+_QUOTATION_PATTERN = re.compile(f"[{re.escape(_QUOTATION_MARKS)}]")
 
 
 def _is_inner_apostrophe(text: str, index: int) -> bool:
@@ -41,6 +44,17 @@ def _closes_quotation(text: str, index: int, closer: str) -> bool:
     return not (closer == "'" and _is_inner_apostrophe(text, index))
 
 
+def _find_closer_end(text: str, opening: int, closer: str) -> int | None:
+    """Return the index just after the closing mark, or None when it stays unclosed."""
+    closing = text.find(closer, opening + 1)
+    while closing != -1:
+        if _closes_quotation(text, closing, closer):
+            return closing + 1
+        closing = text.find(closer, closing + 1)
+
+    return None
+
+
 def find_spans(text: str) -> tuple[tuple[int, int], ...]:
     """Return the character spans of quoted text, quotation marks included.
 
@@ -49,16 +63,22 @@ def find_spans(text: str) -> tuple[tuple[int, int], ...]:
     found: list[tuple[int, int]] = []
     index = 0
     while index < len(text):
+        match = _QUOTATION_PATTERN.search(text, index)
+        if match is None:
+            break
+
+        index = match.start()
         if not _opens_quotation(text, index):
             index += 1
             continue
-        closer = _OPEN_TO_CLOSE[text[index]]
-        end = next((at for at in range(index + 1, len(text)) if _closes_quotation(text, at, closer)), None)
+
+        end = _find_closer_end(text, index, _OPEN_TO_CLOSE[text[index]])
         if end is None:
             found.append((index, len(text)))
             break
-        found.append((index, end + 1))
-        index = end + 1
+
+        found.append((index, end))
+        index = end
 
     return tuple(found)
 
