@@ -30,12 +30,13 @@ from .deixis.pointing import Pointing
 from .draft import Drafter, key as draft_key, same_but_the_verb
 from .describe import line_description
 from .executor import DONE, FAILED, NOOP, PLAYER_WANTS, REFUSED, Result
-from .fast import BRAIN, READY, Router, Step, config, player_key, site_fact
+from .fast import BRAIN, READY, Router, Step, config, player_key
 from .lang import fold
 from .listening import _level_meter as _level_meter, listen as listen
-from .live_results import (REPEAT_MAX_AGE_S, _CATEGORY_ACTION, _action_verb, _failure_summary,
+from .live_results import (REPEAT_MAX_AGE_S, _action_verb, _failure_summary,
                            _first_failed_result, _is_repeatable, _last_carried_out, _safe_error_message)
 from .live_types import LiveReport, _ActionResult, _Job, _Run
+from .liveresults import ResultNavigation
 from .measurement import Measurement
 from .phase import LongPhase
 from .picturebudget import MOST_PICTURES, PictureBudget, capture_context, recheck_before_sending
@@ -43,7 +44,6 @@ from .picturescreen import PictureScreen
 from .ready import has_content
 from .reconcile import FiredClauses, reconcile
 from .repetition import HALTED, TOLD_TO_STOP, Repetition, pacing_from, repeat_until_told, summary_status
-from .result_links import ResultLinkRules, rank_result_links, site_name, site_name_candidates
 from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
 from .routing import Target
 from .run_history import RunConditions, collect_run_lines, is_clean_request
@@ -56,8 +56,6 @@ from .voice_preparation import VoicePreparation
 
 _WORDS = re.compile(r"\w+")
 _CATEGORY_BUTTON = "button"
-_CATEGORY_RESULT = "result"
-_CATEGORY_NAMED_RESULT = "named result"
 _PLAYER_SIZE_LINES = ("key player.fullscreen", "key player.windowed")
 _PLAYER_TRANSITION_SECONDS = 2.0
 _PRE_SIGHT_DRAFT_WAIT_IN_SECONDS = 0.5
@@ -83,7 +81,7 @@ def _clear_decisions() -> int:
     return clear_decisions()
 
 
-class LiveCommand:
+class LiveCommand(ResultNavigation):
     def __init__(self, session, executor, router: Router | None = None, log=print, trigger=None, on_event=None, cloud=None,
                  plans=None, decide=None, forget=None, pointer=None, on_top=None,
                  vault_factory: Callable[[], me.Vault] | None = None):
@@ -1607,20 +1605,6 @@ class LiveCommand:
         rep.finished = True
         self.brain_reports.append(rep)
 
-    def _follow(self, step, lang: str) -> None:
-        """After a step that went to a page of results, open its nth one: "play X" is a search
-        for X and then the first result. Nothing is guessed when the results do not come."""
-        if self.ex.dry_run or self.ex.stop.is_set():
-            return
-        why = self._settle()
-        if why:
-            self.halted = why
-            return
-        t0 = self.t_ref if self.t_ref is not None else time.perf_counter()
-        r = self._nth_result(Step(step.index, step.intent, BRAIN, None, step.text, ordinal=step.follow), lang, t0)
-        if r is not None:
-            self.brain_reports.append(r)
-
     def _send_search(self, step, r, lang: str) -> None:
         """A search is not done until it is sent: when the last thing the brain did was type the
         query, press Enter. The gate judges that Enter on the screen as it is now."""
@@ -1649,100 +1633,6 @@ class LiveCommand:
         if res.status == REFUSED:
             r.refused = True
             self.refused, self.halted = True, "the user said no"
-
-    def _result_links(self, snap, front: str | None, n: int) -> tuple[list, bool]:
-        """The results the page in front shows, in the order of the page, and whether they are
-        links that leave it (a search engine's). At least `n` are wanted."""
-        # "the first" one in view. A link that leaves the site is not one of its results: at
-        # the top of a page of results it is an ad (asked for a singer's music, the first link
-        # of the video site once opened an online game's page).
-        # On a search engine it is the other way round: its results are the links that leave
-        # it, and what stays ("only results from this site", "more like this") is its own.
-        outward = site_fact(front, "result_links") == "external"
-        rules = ResultLinkRules(
-            outward=outward,
-            skip_parts=tuple(site_fact(front, "result_skip") or ()),
-            minimum_label_chars=config().get("result_min_chars", 22),
-            result_path=site_fact(front, "result_path"),
-        )
-        return rank_result_links(snap.elements, rules, n), outward
-
-    def _press_result(self, el, snap, lang: str):
-        """Press a result once through its accessibility element, without a follow-up pointer click."""
-        return self.ex.run(parse_line(f"press #{el.id}"), snap, lang)
-
-    def _result_report(self, step, lang: str, t0: float, res, detail: str, category: str = _CATEGORY_ACTION):
-        from .session import Report
-        rep = Report(lang=lang, transcript=step.text)
-        rep.actions.append({"line": res.action, "status": res.status, "detail": detail, "fallback": res.fallback,
-                            "risk": res.risk, "ms": res.ms, "label": res.label, "app": res.app,
-                            "t": round((time.perf_counter() - t0) * 1e3 - res.ms, 1)})
-        rep.finished = True
-        rep.t0 = t0
-        if res.status == REFUSED:
-            rep.refused = True
-            self.refused, self.halted = True, "the user said no"      # a no ends the whole command
-        self.log(f"  {res.status:8s} {_action_verb(res.action)}   [{category}]")
-        return rep
-
-    def _nth_result(self, step, lang: str, t0: float):
-        """"The first one", "the second video": press the nth result of the page in front. Results
-        are the links of the page's main region, in screen order (not the header's or the menu's)."""
-        n, links, snap = step.ordinal, [], None
-        deadline = time.monotonic() + config().get("result_wait_s", 6.0)
-        while not self.ex.stop.is_set():                       # a page takes seconds to show its results
-            snap = self._read_fresh()
-            links, _ = self._result_links(snap, self._front_url(), n)
-            if len(links) >= max(n, 1) or time.monotonic() > deadline:
-                break
-            self.session.reader.pump(0.3)
-        if not links and snap is not None:
-            # Not a page: the rows of the list in front (songs, notes, files, messages).
-            rows, seen = [], set()
-            for e in snap.elements:
-                if e.kind in ("row", "cell") and e.enabled and e.label and not e.offscreen and e.label not in seen:
-                    seen.add(e.label)
-                    rows.append(e)
-            links = rows
-        origin, destination = self._player_origin, self._player_destination
-        self._player_destination = ""
-        if not links or n > len(links):
-            return None
-        el = links[n - 1] if n > 0 else links[-1]
-        if (origin and snap.binding and destination and destination != origin.url
-                and snap.binding.url == destination and snap.binding.window == origin.window):
-            self._player_origin = snap.binding
-        is_row_open = (not el.in_web and el.kind in ("row", "cell") and step.intent in ("open", "play")
-                       and bool(el.frame) and el.frame[2] > 0 and el.frame[3] > 0)
-        if is_row_open:
-            res = self.ex.run(parse_line(f"open #{el.id}"), snap, lang)
-        else:
-            res = self._press_result(el, snap, lang)
-        self._player_destination = el.href if res.status == DONE and el.in_web else ""
-        return self._result_report(step, lang, t0, res, f"result {n}: {el.label[:50]}", _CATEGORY_RESULT)
-
-    @staticmethod
-    def _site_name(href: str) -> str:
-        """The name a site goes by in its address: openai for https://www.openai.com/research,
-        arca for https://www.arca.gob.ar."""
-        return site_name(href, config().get("address_endings", ()))
-
-    def _named_result(self, step, lang: str, t0: float):
-        """"Open the site of X", said on a page of search results: the first result whose site is
-        called X is opened, and nobody has to be asked. None when the page in front is not a
-        search engine's or no result's site has a name that was said."""
-        if site_fact(self._front_url(), "result_links") != "external":
-            return None
-        said = site_name_candidates(step.text, self.router.pack(lang).app_words)
-        if not said:
-            return None
-        snap = self._read_fresh()
-        links, _ = self._result_links(snap, self._front_url(), 1)
-        el = next((e for e in links if self._site_name(e.href) in said), None)
-        if el is None:
-            return None
-        res = self._press_result(el, snap, lang)
-        return self._result_report(step, lang, t0, res, f"the result of {self._site_name(el.href)}", _CATEGORY_NAMED_RESULT)
 
     def update(self, text: str, lang: str, quiet_ms: float = 0.0, last_conf: float = 1.0, fresh: bool = True) -> None:
         """A partial transcript. fresh: it is a new decode, not the last one seen again while
