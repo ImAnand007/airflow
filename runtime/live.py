@@ -249,10 +249,19 @@ class LiveCommand:
 
     def clear_history(self) -> int:
         """Forget the learnt plans, the last run "again" repeats and the decision log."""
+        from . import environment
+        from .plancache import clear_stored_plans
+
         self.activity.clear()
         self._button_document = None
         self._last_player_size = None
-        entries = self.plans.clear() if self.plans is not None else 0
+        plans_path = getattr(self, "plans_path", "")
+        if self.plans is not None:
+            entries = self.plans.clear()
+        elif plans_path or environment.variable("PLANS"):
+            entries = clear_stored_plans(plans_path or None)
+        else:
+            entries = 0
         if self.last_run is not None:
             self.last_run = None
             entries += 1

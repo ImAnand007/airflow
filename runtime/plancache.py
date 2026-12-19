@@ -253,6 +253,15 @@ def _from_dict(data) -> Plan | None:
                 made=str(data.get("made") or ""), last=str(data.get("last") or ""))
 
 
+def configured_path() -> str:
+    """The plans file path: FREEFALL_PLANS when set, else the Freefall app-support file."""
+    chosen = environment.variable("PLANS")
+    if chosen:
+        return os.path.expanduser(chosen)
+
+    return support.user_file(FILE_NAME)
+
+
 class PlanCache:
     """The plans of one Mac, at `path` or FREEFALL_PLANS or the app-support default.
 
@@ -261,8 +270,7 @@ class PlanCache:
     """
 
     def __init__(self, path: str | None = None, clock=None):
-        chosen = path or environment.variable("PLANS")
-        self.path = os.path.expanduser(chosen) if chosen else support.user_file(FILE_NAME)
+        self.path = os.path.expanduser(path) if path else configured_path()
         self._clock = clock or (lambda: datetime.now(timezone.utc))
         self._plans = self._read()
 
@@ -448,3 +456,12 @@ class PlanCache:
         if len(self._plans) > MAX_PLANS:
             self._plans = self._plans[-MAX_PLANS:]
         self._write()
+
+
+def clear_stored_plans(path: str | None = None) -> int:
+    """Clear the plans file at path or the configured location and return how many plans it held."""
+    target = configured_path() if path is None else os.path.expanduser(path)
+    if not target or not os.path.exists(target):
+        return 0
+
+    return PlanCache(target).clear()

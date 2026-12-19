@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from .. import cloud, providers, support
 from ..measurement import Measurement
 from ..metrics import Store
-from ..plancache import PlanCache
+from ..plancache import PlanCache, configured_path
 from ..planner import BrainError, ChatBrain
 from ..providers.base import Brain, Provider
 from ..session import Session
@@ -46,6 +46,8 @@ class Connection:
         self._generation = 0
         self._loaded = -1
         self.lock = RLock()
+        self.plans_path = configured_path()
+        self.live.plans_path = self.plans_path
 
     def invalidate(self) -> None:
         """Retire the old credentials immediately, including in-flight draft results."""
@@ -87,16 +89,16 @@ class Connection:
         session.revision = self.live.revision
         session.on_picture = self.live._tell_looked
         self.live.cloud = session
-        self.live.plans = PlanCache()
+        self.live.plans = PlanCache(self.plans_path)
 
 
 def configure(live: LiveCommand, automatic: bool, warn: Callable[[str], None]) -> Connection | None:
-    """Bind local statistics even when every cloud provider is disabled."""
+    """Bind local statistics and the plans location even when every cloud provider is disabled."""
     folder = Path(support.APPLICATION_SUPPORT).expanduser() / support.FOLDER_NAME
     live.measurement = Measurement(Store(folder / "usage.sqlite3"))
+    connection = Connection(live, folder, warn)
     if not automatic:
         return None
-    connection = Connection(live, folder, warn)
     live.refresh_planner = connection.refresh
     connection.refresh()
     if live.cloud is not None:
