@@ -54,6 +54,7 @@ from .repetition import HALTED, TOLD_TO_STOP, Repetition, pacing_from, repeat_un
 from .result_links import ResultLinkRules, rank_result_links, site_name, site_name_candidates
 from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
 from .routing import Target
+from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .sightclaim import Ahead, SightClaim
 from . import draftprivacy, localdraft, look, marks, me, negation, plancontext, proper, surface, surfacewords
 from . import screenwords
@@ -2205,38 +2206,19 @@ class LiveCommand:
         return front == bundle_id
 
     def _remember_run(self, rep: LiveReport, complete: bool) -> None:
-        """Keep the lines of the request that just finished, in the order they ran, and whether they
-        may be run again: only a request that ran whole, all of it done, nothing the gate was asked
-        about, nothing that carried a risk and no line that names an element, whose id means
-        something else on another screen."""
-        every_clause_did_something = complete and all(
-            self.acted.get(i, True) for i in self.fired if self.fired.get(i) == "@brain")
-        clean = every_clause_did_something and not self.risky and not rep.error and not rep.refused and not rep.misfires
+        """Keep the lines of the request that just finished and whether they may run again."""
         if self.ex.stop.is_set():
             self.last_run = None
             return
-        lines: list[str] = []
-        has_ids = False
-        for action in sorted(rep.actions, key=lambda a: a.get("t", 0.0)):
-            status = action.get("status")
-            if status in ("noop", "skipped"):
-                continue
-            if status != DONE:
-                clean = False
-                continue
-            line = str(action.get("line") or "")
-            if not line:
-                continue
-            if action.get("risk"):
-                clean = False
-            parsed = parse_line(line)
-            if parsed is not None and parsed.target is not None:
-                has_ids = True
-            lines.append(line)
+
+        conditions = RunConditions(complete, self.fired, self.acted, self.risky, rep.error, rep.refused, rep.misfires)
+        collected = collect_run_lines(rep.actions, is_clean_request(conditions))
+
         if self.ex.stop.is_set():
             self.last_run = None
             return
-        self.last_run = _Run(tuple(lines), time.monotonic(), has_ids, clean,
+
+        self.last_run = _Run(collected.lines, time.monotonic(), collected.has_ids, collected.is_clean,
                              self.sent_bundle_id or "")
 
     def _front_bundle_id(self) -> str:
