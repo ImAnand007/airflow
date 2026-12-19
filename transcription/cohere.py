@@ -249,7 +249,8 @@ def _with_end_times(words: list[Token], duration: float) -> list[Token]:
     return timed
 
 
-def _choose_device(device: str | None, mlx_available: bool | None) -> str:
+def _choose_device(device: str | None, mlx_available: bool | None,
+                   mps_available: bool | None = None) -> str:
     """Where to decode: the caller's choice, MLX when mlx-audio is installed, else torch."""
     if device is not None:
         return device
@@ -259,7 +260,10 @@ def _choose_device(device: str | None, mlx_available: bool | None) -> str:
     if mlx_available:
         return "mlx"
 
-    return "mps" if _has_mps() else "cpu"
+    if mps_available is None:
+        mps_available = _has_mps()
+
+    return "mps" if mps_available else "cpu"
 
 
 def _has_mlx_audio() -> bool:

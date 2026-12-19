@@ -82,26 +82,33 @@ def test_a_whole_sentence_model_that_fails_loses_nothing():
     assert s.better([b"a"], "nada", "es") is None
 
 
-def test_the_configured_second_hearing_is_built_from_the_settings(monkeypatch):
-    import transcription
+def test_the_configured_second_hearing_is_built_from_the_settings():
     from transcription import second
-    monkeypatch.setattr(transcription, "config", lambda: {"second_hearing": {"engine": "cohere", "model": "m"}})
-    assert second.from_config(understood)._whole is not None
-    monkeypatch.setattr(transcription, "config", lambda: {})
-    built = second.from_config(understood)
-    assert built._whole is None and built._last is not None
+
+    cohere = second.from_config(
+        understood,
+        torch_installed=True,
+        configuration={"second_hearing": {"engine": "cohere", "model": "m"}},
+    )
+    assert cohere._whole is not None and cohere._last is None
+
+    per_language = second.from_config(
+        understood,
+        torch_installed=True,
+        configuration={"second_hearing": {"engine": "per_language"}},
+    )
+    assert per_language._whole is None and per_language._last is not None
 
 
-def test_a_runtime_without_torch_hears_the_sentence_with_one_model(monkeypatch):
-    import transcription
+def test_a_runtime_without_torch_hears_the_sentence_with_one_model():
     from transcription import second
-    monkeypatch.setattr(transcription, "config",
-                        lambda: {"second_hearing": {"engine": "per_language", "no_torch": {"model": "m"}}})
 
-    stripped = second.from_config(understood, torch_installed=False)
+    configuration = {"second_hearing": {"engine": "per_language", "no_torch": {"model": "m"}}}
+
+    stripped = second.from_config(understood, torch_installed=False, configuration=configuration)
     assert stripped._whole is not None and stripped._last is None
 
-    full = second.from_config(understood, torch_installed=True)
+    full = second.from_config(understood, torch_installed=True, configuration=configuration)
     assert full._whole is None and full._last is not None
 
 

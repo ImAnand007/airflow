@@ -119,7 +119,8 @@ class SecondOpinion:
 
 
 def from_config(understood, torch_installed: bool | None = None,
-                policy: capacity.Settings | None = None) -> SecondOpinion:
+                policy: capacity.Settings | None = None,
+                configuration: dict | None = None) -> SecondOpinion:
     """The second hearing data/stt.yaml names (`second_hearing.engine`): `cohere`, one model that
     hears the whole sentence again; or `per_language` (the default), the small model of each
     language and then the last resort. A runtime without torch cannot load the per-language
@@ -130,11 +131,13 @@ def from_config(understood, torch_installed: bool | None = None,
         understood: understood(text, lang) -> bool, whether the rules recognise a command.
         torch_installed: whether this runtime has torch; None checks.
         policy: the memory settings, resolved on first use by default.
+        configuration: the settings to read; None reads data/stt.yaml.
     """
     from . import config
 
     policy = policy or capacity.settings()
-    chosen = config().get("second_hearing") or {}
+    settings = config() if configuration is None else configuration
+    chosen = settings.get("second_hearing") or {}
     if chosen.get("engine") == "cohere":
         return _whole_sentence(understood, str(chosen["model"]), policy)
 

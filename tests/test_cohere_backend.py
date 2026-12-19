@@ -259,8 +259,9 @@ def test_mlx_is_chosen_when_it_can_be_imported():
     assert _choose_device(None, True) == "mlx"
 
 
-def test_torch_is_chosen_when_mlx_cannot_be_imported():
-    assert _choose_device(None, False) in ("mps", "cpu")
+@pytest.mark.parametrize(("mps_available", "expected"), [(True, "mps"), (False, "cpu")])
+def test_torch_is_chosen_when_mlx_cannot_be_imported(mps_available: bool, expected: str):
+    assert _choose_device(None, False, mps_available) == expected
 
 
 def test_an_explicit_device_wins_over_what_is_importable():
