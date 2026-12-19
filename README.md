@@ -1,4 +1,4 @@
-<img src="media/banner.png" width="100%" alt="Freefall. A voice agent that acts on your computer while you are still speaking. English and Spanish.">
+<img src=".github/assets/banner.png" width="100%" alt="Freefall. A voice agent that acts on your computer while you are still speaking. English and Spanish.">
 
 <p align="center">
   <a href="LICENSE"><img src="https://shieldcn.dev/badge/license-Apache%202.0.svg?logo=lu:Scale&variant=secondary&mode=dark&font=geist" alt="Apache 2.0 license" /></a>
