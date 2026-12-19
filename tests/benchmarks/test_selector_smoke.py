@@ -29,10 +29,12 @@ class FakeSelector:
         self.timings = timings or []
         self.calls: list[tuple[str, str, int]] = []
         self.primed: list[int] = []
+        self.primed_labels: list[tuple[str, ...]] = []
         self.last = FakeCall(0.0, None, 0.0)
 
     def prime(self, snapshot: Snapshot) -> float:
         self.primed.append(len(snapshot.elements))
+        self.primed_labels.append(tuple(element.label for element in snapshot.elements))
         return 0.0
 
     def plan(self, language: str, transcript: str, snapshot: Snapshot,
@@ -266,3 +268,33 @@ def test_run_smoke_rejects_nonpositive_repeats_before_validating(tmp_path: Path)
     with pytest.raises(ValueError):
         run_smoke(tmp_path / "missing", repeats=0, selector_factory=factory)
     assert factory.calls == []
+
+
+LONG_LABEL = "Project {index} - building an example from the Documents folder - file details 2026"
+
+
+def test_mixed_labels_replace_every_twentieth_filler_starting_at_zero() -> None:
+    fillers = synthetic_snapshot(148, mixed_labels=True).elements[12:]
+    long_labels = [element.label for element in fillers if element.label.startswith("Project ")]
+    assert long_labels == [LONG_LABEL.format(index=index) for index in range(0, 148, 20)]
+    assert fillers[1].label == "File 2" and fillers[21].label == "File 22"
+
+
+def test_cli_mixed_labels_is_opt_in_and_keeps_workload(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    root = write_models(tmp_path / "models")
+    default_selector = FakeSelector(correct_answers(synthetic_snapshot(36)))
+    mixed_selector = FakeSelector(correct_answers(synthetic_snapshot(36)))
+
+    assert main(["--models", str(root)], selector_factory=FakeFactory(default_selector)) == 0
+    default_sizes = json.loads(capsys.readouterr().out)["sizes"]
+    assert main(["--models", str(root), "--mixed-labels"], selector_factory=FakeFactory(mixed_selector)) == 0
+    mixed_sizes = json.loads(capsys.readouterr().out)["sizes"]
+
+    assert default_sizes == mixed_sizes
+    default_labels, mixed_labels = default_selector.primed_labels, mixed_selector.primed_labels
+    assert default_labels[0][12] == "File 1" and not any(label.startswith("Project ") for label in default_labels[0])
+    assert [mixed_labels[0][index] for index in (12, 32)] == [
+        LONG_LABEL.format(index=offset) for offset in (0, 20)]
+    assert mixed_labels[1][12:].count(LONG_LABEL.format(index=140)) == 1
+    assert mixed_selector.primed == default_selector.primed == [48, 160]
+    assert len(mixed_selector.calls) == 2 + len(FILLER_COUNTS) * len(REQUESTS)

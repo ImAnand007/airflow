@@ -18,6 +18,8 @@ BUTTON_LABELS = (
     "Help", "Preview", "Find", "Export", "Options", "Refresh",
 )
 FILLER_COUNTS = (36, 148)
+MIXED_LABEL_EVERY = 20
+MIXED_LABEL_TEMPLATE = "Project {index} - building an example from the Documents folder - file details 2026"
 LANGUAGES = ("en", "es")
 WARM_UP_RUNS = 1
 DEFAULT_REPEATS = 1
@@ -118,7 +120,7 @@ class SmokeReport:
     sizes: dict[str, SizeSummary]
 
 
-def synthetic_snapshot(filler_count: int) -> Snapshot:
+def synthetic_snapshot(filler_count: int, mixed_labels: bool = False) -> Snapshot:
     """Build the reproducible screen with the fixed buttons and File N fillers."""
     if filler_count < 0:
         raise ValueError("filler_count must not be negative")
@@ -126,10 +128,18 @@ def synthetic_snapshot(filler_count: int) -> Snapshot:
     elements = [Element(id=index, role="AXButton", kind="button", label=label)
                 for index, label in enumerate(BUTTON_LABELS, start=1)]
     filler_start = len(elements) + 1
-    fillers = [Element(id=filler_start + offset, role="AXButton", kind="button", label=f"File {offset + 1}")
+    fillers = [Element(id=filler_start + offset, role="AXButton", kind="button",
+                       label=_filler_label(offset, mixed_labels))
                for offset in range(filler_count)]
 
     return Snapshot(app={"name": "Freefall"}, window="Selector smoke", elements=elements + fillers)
+
+
+def _filler_label(offset: int, mixed_labels: bool) -> str:
+    if mixed_labels and offset % MIXED_LABEL_EVERY == 0:
+        return MIXED_LABEL_TEMPLATE.format(index=offset)
+
+    return f"File {offset + 1}"
 
 
 def validate_models_folder(models_folder: Path) -> ModelFolders:
@@ -185,14 +195,15 @@ def measure_request(selector: Selector, snapshot: Snapshot, request: Request) ->
 
 
 def run_smoke(models_folder: Path, repeats: int = DEFAULT_REPEATS,
-               selector_factory: SelectorFactory = build_selector) -> SmokeReport:
+               selector_factory: SelectorFactory = build_selector,
+               mixed_labels: bool = False) -> SmokeReport:
     """Run the synthetic bilingual requests over both filler sizes with plan only."""
     if repeats < 1:
         raise ValueError("repeats must be at least one")
 
     folders = validate_models_folder(models_folder)
     selector = selector_factory(folders)
-    snapshots = {count: synthetic_snapshot(count) for count in FILLER_COUNTS}
+    snapshots = {count: synthetic_snapshot(count, mixed_labels=mixed_labels) for count in FILLER_COUNTS}
     first_snapshot = snapshots[FILLER_COUNTS[0]]
     selector.prime(first_snapshot)
     initial_cold = _timing_fields(measure_request(selector, first_snapshot, REQUESTS[0]))
@@ -219,11 +230,14 @@ def main(argv: Sequence[str] | None = None, *, selector_factory: SelectorFactory
     )
     parser.add_argument("--models", required=True, help="folder with local selector and prefilter folders")
     parser.add_argument("--repeats", type=int, default=DEFAULT_REPEATS, help="measured passes over each size")
+    parser.add_argument("--mixed-labels", action="store_true",
+                        help="replace every 20th filler with a realistic long project label")
     arguments = parser.parse_args(argv)
     if arguments.repeats < 1:
         parser.error("--repeats must be at least 1")
     try:
-        report = run_smoke(Path(arguments.models), arguments.repeats, selector_factory)
+        report = run_smoke(Path(arguments.models), arguments.repeats, selector_factory,
+                           mixed_labels=arguments.mixed_labels)
     except ValueError as error:
         parser.error(str(error))
 
