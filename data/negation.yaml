@@ -2,8 +2,8 @@
 # (runtime/negation.py). The logic only sees a language code; every word lives here, in es and en.
 # `negators`: what negates. `dictation`: verbs that open dictated text, where a "no" is content.
 # `danger`: verbs and objects of the safety gate (sending, deleting, paying, passwords, terminal):
-# when what is negated is one of them, the sentence never reaches a planner. Accents do not matter:
-# both sides are folded before comparing.
+# when what is negated is one of them, the sentence never reaches a planner. Accents and curly
+# apostrophes do not matter: both sides are folded before comparing.
 es:
   negators: ["no", nunca, jamás, jamas, tampoco, ni]
   correction: "no"
@@ -39,7 +39,13 @@ es:
     dangerous: "No hice nada. ¿Qué querés hacer con esa acción riesgosa?"
     partial: "Ya hice parte del pedido y frené el resto. ¿Qué querés que haga ahora?"
 en:
-  negators: ["no", not, never, don't, dont, cannot, can't, cant, won't, wont, wouldn't, wouldnt]
+  negators: ["no", not, never, cannot,
+             don't, dont, can't, cant, won't, wont, wouldn't, wouldnt,
+             shouldn't, shouldnt, couldn't, couldnt, mustn't, mustnt, needn't, neednt,
+             mightn't, mightnt, mayn't, maynt, oughtn't, oughtnt, daren't, darent,
+             shan't, shant, ain't, aint, isn't, isnt, aren't, arent, wasn't, wasnt,
+             weren't, werent, hasn't, hasnt, haven't, havent, hadn't, hadnt,
+             doesn't, doesnt, didn't, didnt]
   correction: "no"
   restart: [open, launch]
   boundaries: [but, however, instead]

@@ -11,8 +11,9 @@ import yaml
 from . import lang
 
 _DATA = os.path.join(lang.ROOT, "data", "negation.yaml")
-_TOKEN = re.compile(r"\w+(?:['’]\w+)*")
+_TOKEN = re.compile(r"\w+(?:['’‘ʼʹ`´]\w+)*")
 _PAUSE = re.compile(r"[.,;!?]")
+_APOSTROPHES = str.maketrans({"’": "'", "‘": "'", "ʼ": "'", "ʹ": "'", "`": "'", "´": "'"})
 
 
 @dataclass(frozen=True)
@@ -38,7 +39,11 @@ class _Words:
 
 
 def _fold(token: str) -> str:
-    return lang.fold(token).replace("’", "'")
+    return lang.fold(token).translate(_APOSTROPHES)
+
+
+def _normalize(text: str) -> str:
+    return re.sub(r"(?<=\w)\s+(?=['’‘ʼ]?[tT]\b)", "", text)
 
 
 def _phrases(entries: list[str]) -> tuple[tuple[str, ...], ...]:
@@ -50,19 +55,29 @@ def _words(code: str) -> _Words:
     with open(_DATA, encoding="utf-8") as stream:
         packs = yaml.safe_load(stream)
 
-    section = packs.get(code, packs["en"])
-    fast = lang.load(code if code in packs else "en").fast
-    conjunctions = {word for phrase in _phrases(fast["conjunctions"]) for word in phrase}
-    replies = section["replies"]
+    sections = [section for section in packs.values() if isinstance(section, dict)]
+    primary = packs.get(code, packs["en"])
+    available = set(lang.available())
+    fast_packs = [lang.load(name).fast for name in packs if name in available]
+    conjunctions = {
+        word for fast in fast_packs for phrase in _phrases(fast["conjunctions"]) for word in phrase
+    }
+    replies = primary["replies"]
+
+    def collect_words(key: str) -> frozenset[str]:
+        return frozenset(_fold(word) for section in sections for word in section[key])
+
+    def collect_phrases(key: str) -> tuple[tuple[str, ...], ...]:
+        return tuple(phrase for section in sections for phrase in _phrases(section[key]))
 
     return _Words(
-        negators=frozenset(map(_fold, section["negators"])),
-        correction=_fold(section["correction"]),
-        restart=frozenset(map(_fold, section["restart"])),
-        boundaries=frozenset(map(_fold, section["boundaries"])) | conjunctions,
-        dictation=_phrases(section["dictation"]),
-        fillers=_phrases(fast["fillers"]),
-        danger=frozenset(map(_fold, section["danger"])),
+        negators=collect_words("negators"),
+        correction=_fold(primary["correction"]),
+        restart=collect_words("restart"),
+        boundaries=collect_words("boundaries") | conjunctions,
+        dictation=collect_phrases("dictation"),
+        fillers=tuple(phrase for fast in fast_packs for phrase in _phrases(fast["fillers"])),
+        danger=collect_words("danger"),
         negated_reply=replies["negated"],
         dangerous_reply=replies["dangerous"],
         partial_reply=replies["partial"],
@@ -108,7 +123,7 @@ def should_wait(text: str, code: str) -> bool:
     known = _words(code)
     sensitive = known.negators | known.danger
 
-    return any(_fold(token) in sensitive for token in _TOKEN.findall(text))
+    return any(_fold(token) in sensitive for token in _TOKEN.findall(_normalize(text)))
 
 
 def partial_reply(code: str) -> str:
@@ -119,6 +134,7 @@ def partial_reply(code: str) -> str:
 def guard(text: str, code: str) -> Guard:
     """Hold ambiguous commands, allowing only a clear leading restart or dictated content."""
     known = _words(code)
+    text = _normalize(text)
     tokens = list(_TOKEN.finditer(text))
     words = [_fold(token.group()) for token in tokens]
     if known.negators.isdisjoint(words):
