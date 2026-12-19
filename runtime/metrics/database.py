@@ -53,11 +53,27 @@ def connection(path: Path) -> Iterator[sqlite3.Connection]:
 
 
 def ensure_schema(connection: sqlite3.Connection) -> None:
-    """Create the events and preferences tables and time index when missing."""
+    """Create the tables and time index or migrate an existing events table."""
+    if connection.in_transaction:
+        _apply_schema(connection)
+        return
+
+    with connection:
+        connection.execute(queries.BEGIN_IMMEDIATE)
+        _apply_schema(connection)
+
+
+def _apply_schema(connection: sqlite3.Connection) -> None:
     connection.execute(queries.CREATE_EVENTS_TABLE)
+    _ensure_first_line_column(connection)
     connection.execute(queries.CREATE_EVENTS_TIME_INDEX)
     connection.execute(queries.CREATE_PREFERENCES_TABLE)
-    connection.commit()
+
+
+def _ensure_first_line_column(connection: sqlite3.Connection) -> None:
+    columns = {row[1] for row in connection.execute(queries.EVENTS_COLUMNS)}
+    if "first_line_ms" not in columns:
+        connection.execute(queries.ADD_EVENTS_FIRST_LINE_COLUMN)
 
 
 def has_table(connection: sqlite3.Connection, name: str) -> bool:

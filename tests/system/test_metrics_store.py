@@ -41,6 +41,7 @@ def test_store_creates_the_shared_schema(tmp_path):
         "actions",
         "audio_seconds",
         "outcome",
+        "first_line_ms",
     ]
     assert preferences_columns == ["id", "enabled"]
 

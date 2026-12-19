@@ -23,6 +23,7 @@ def test_event_defaults_match_the_contract():
         "actions",
         "audio_seconds",
         "outcome",
+        "first_line_ms",
     ]
     assert event.model == ""
     assert event.duration_ms is None

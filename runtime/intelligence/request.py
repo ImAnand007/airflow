@@ -40,6 +40,7 @@ def event_for(call: Call, outcome: str, picture: bool) -> Event:
     """Record only model identifiers, numeric usage and a fixed status."""
     return Event(
         "model", call.provider, call.model, duration_ms=call.ms_total, first_ms=call.ms_first_token,
+        first_line_ms=call.ms_first_line,
         input_tokens=call.prompt_tokens if call.usage_reported else None,
         output_tokens=call.completion_tokens if call.usage_reported else None,
         cached_tokens=call.cached_tokens if call.usage_reported else None,

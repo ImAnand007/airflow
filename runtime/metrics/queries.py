@@ -20,8 +20,17 @@ CREATE TABLE IF NOT EXISTS events (
     images INTEGER NOT NULL,
     actions INTEGER NOT NULL,
     audio_seconds REAL,
-    outcome TEXT NOT NULL
+    outcome TEXT NOT NULL,
+    first_line_ms REAL
 )
+"""
+
+ADD_EVENTS_FIRST_LINE_COLUMN = """
+ALTER TABLE events ADD COLUMN first_line_ms REAL
+"""
+
+EVENTS_COLUMNS = """
+PRAGMA table_info(events)
 """
 
 CREATE_EVENTS_TIME_INDEX = """
@@ -39,8 +48,8 @@ INSERT_EVENT = """
 INSERT INTO events (
     at, kind, provider, model, duration_ms, first_ms,
     input_tokens, output_tokens, cached_tokens, reasoning_tokens,
-    cost_usd, images, actions, audio_seconds, outcome
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    cost_usd, images, actions, audio_seconds, outcome, first_line_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 """
 
 UPSERT_PREFERENCE = """

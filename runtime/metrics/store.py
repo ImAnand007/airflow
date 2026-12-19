@@ -39,6 +39,7 @@ class Store:
             try:
                 database.prepare_storage(self.path)
                 with database.connection(self.path) as connection:
+                    connection.execute(queries.BEGIN_IMMEDIATE)
                     database.ensure_schema(connection)
                     connection.execute(
                         queries.UPSERT_PREFERENCE, (queries.PREFERENCES_ROW_ID, int(enabled))
@@ -92,12 +93,12 @@ class Store:
         database.prepare_storage(self.path)
 
         with database.connection(self.path) as connection:
-            database.ensure_schema(connection)
             connection.execute(queries.BEGIN_IMMEDIATE)
             if not database.is_enabled_in(connection):
                 connection.rollback()
                 return False
 
+            database.ensure_schema(connection)
             connection.execute(queries.INSERT_EVENT, _event_values(event, at))
             connection.commit()
 
@@ -131,4 +132,5 @@ def _event_values(event: Event, at: float) -> tuple[object, ...]:
         event.actions,
         event.audio_seconds,
         event.outcome,
+        event.first_line_ms,
     )
