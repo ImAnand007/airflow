@@ -178,6 +178,7 @@ def test_a_corrected_clause_runs_when_nothing_was_built_on_the_wrong_one():
                       "open maps": [(0, "open", READY, MAPS, "open maps")]})
     lc.update("open notes and", "en")
     lc.update("open notes and", "en")
+    lc.q.join()
     rep = lc.finish("open maps", "en")
     assert ex.ran == [NOTES, MAPS] and rep.misfires == [NOTES] and rep.error == ""
 
@@ -190,6 +191,7 @@ def test_the_rest_is_not_run_when_the_words_change_under_work_already_done():
                                     (2, "other", BRAIN, None, "press send")]})
     lc.update(partial, "en")
     lc.update(partial, "en")
+    lc.q.join()
     rep = lc.finish(final, "en")
     assert ex.ran == [NOTES] and len(session.calls) == 1           # Maps is not opened over it, send is not pressed
     assert rep.misfires == [NOTES] and "words changed" in rep.error
