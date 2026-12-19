@@ -4,7 +4,7 @@
 VERSION := $(shell sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)
 export FREEFALL_SETUP_URL ?= https://github.com/galfrevn/frx/releases/download/v$(VERSION)
 
-.PHONY: help setup test doctor dry-run app bench clean ci lint swift-test site-check dmg-plan dmg
+.PHONY: help setup demo test doctor dry-run app bench clean ci lint swift-test site-check dmg-plan dmg
 
 help: ## Show the available targets
 	@awk 'BEGIN {FS = ":.*## "}; /^[a-zA-Z0-9_.-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -12,13 +12,16 @@ help: ## Show the available targets
 setup: ## Install the locked Python environment
 	uv sync --locked
 
+demo: ## Run the offline demo with fake browser and desktop routes
+	.venv/bin/python -m tools.checks.demo --lang en "open Notes"
+
 test: ## Run the Python test suite
 	.venv/bin/python -m pytest -q
 
 doctor: ## Check the local runtime setup
 	.venv/bin/python -m runtime --doctor
 
-dry-run: ## Simulate a command without acting
+dry-run: ## Plan one command without acting (needs Accessibility and a brain)
 	.venv/bin/python -m runtime --dry-run --text "open notes"
 
 app: ## Run the menu bar app from source
@@ -41,8 +44,9 @@ lint: ## Check workflows, shell scripts and Python bytecode
 swift-test: ## Run the macOS client tests
 	swift test --package-path clients/macos
 
-site-check: ## Lint, typecheck and build the static site
+site-check: ## Lint, generate types, typecheck and build the static site
 	npm --prefix site run lint
+	cd site && ./node_modules/.bin/next typegen
 	npm --prefix site run typecheck
 	npm --prefix site run build
 
