@@ -23,6 +23,11 @@ MINIMUM_FRAME_SPECTRAL_FLATNESS = 0.60
 PITCH_BAND_START_BIN = 1
 PITCH_BAND_END_BIN = 65
 STRONG_PITCH_POWER_RATIO = 14.0
+LOW_BAND_START = 2
+LOW_BAND_END = 45
+DENSE_BIN_COUNT = 8
+LOW_BAND_SHARE_LIMIT = 0.36
+DENSE_SHARE_LIMIT = 0.195
 PITCH_PERSISTENCE_WINDOWS = (2, 4, 8)
 PITCH_PERSISTENCE_LIMITS = (8.5, 5.5, 3.5)
 
@@ -62,7 +67,7 @@ def is_stationary_noise(audio: np.ndarray) -> bool:
     average_power = np.mean(frame_power, axis=0)
 
     if _is_flat_noise(frame_power, average_power):
-        if not _has_uncorrelated_frames(frames):
+        if not _has_uncorrelated_frames(frames) or _has_low_band_structure(frame_power):
             return False
         return not _has_pitched_section(frame_power / np.mean(frame_power, axis=1, keepdims=True))
 
@@ -171,6 +176,17 @@ def _remove_digital_padding(samples: np.ndarray) -> np.ndarray:
     start = int(nonzero.argmax())
     end = samples.size - int(nonzero[::-1].argmax())
     return samples[start:end]
+
+
+def _has_low_band_structure(frame_power: np.ndarray) -> bool:
+    # The first non-DC bin is at index zero. The slice covers 100 to 1500 Hz.
+    low_band = frame_power[:, LOW_BAND_START:LOW_BAND_END]
+    totals = frame_power.sum(axis=1)
+    if np.any(low_band.sum(axis=1) > LOW_BAND_SHARE_LIMIT * totals):
+        return True
+
+    strongest = np.partition(low_band, -DENSE_BIN_COUNT, axis=1)[:, -DENSE_BIN_COUNT:]
+    return bool(np.any(strongest.sum(axis=1) > DENSE_SHARE_LIMIT * totals))
 
 
 def _has_pitched_section(normalized: np.ndarray) -> bool:

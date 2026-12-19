@@ -136,3 +136,15 @@ def test_voice_mixed_with_tone_is_not_stationary_noise() -> None:
     audio = (voice + tone).astype(np.float32)
 
     assert is_stationary_noise(audio) is False
+
+
+def test_short_harmonics_under_white_noise_are_kept() -> None:
+    times = time_axis(DURATION_SECONDS)
+    envelope = np.exp(-0.5 * ((times - DURATION_SECONDS / 2) / 0.02) ** 2)
+    frequencies = range(250, 1251, 125)
+    harmonics = sum(np.sin(2 * np.pi * frequency * times) for frequency in frequencies)
+    burst = 0.016 * harmonics / np.sqrt(len(frequencies)) * envelope
+
+    for seed in range(20):
+        samples = white_noise(DURATION_SECONDS, seed=seed) + burst
+        assert not is_stationary_noise(samples), seed
