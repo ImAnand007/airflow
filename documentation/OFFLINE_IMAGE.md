@@ -136,23 +136,23 @@ reading window text with macOS Vision is unchanged.
 
 ## Optional verification
 
-The offline setup check can be compiled locally with Swift and run against the mounted offline app.
-It requires an Apple Silicon Mac with macOS 14 or later and enough available capacity for important
-usage on the volume holding the system temporary directory for the required items: their compressed
-bytes plus, when `sizes.json` is present, their declared uncompressed bytes. Optional models stay
-waiting and are not counted.
+The offline setup check is opt-in and runs against a locally built offline disk image:
 
 ```sh
-swiftc -swift-version 6 -parse-as-library -package-name Freefall \
-    -target arm64-apple-macos14.0 \
-    clients/macos/Sources/FreefallSetup/*.swift tools/checks/VerifyOfflineSetup.swift \
-    -o dist/verify-offline-setup
-
-dist/verify-offline-setup /Volumes/Freefall/Freefall.app
+make verify-offline-dmg IMAGE=/absolute/path/to/Freefall-0.2.0-offline.dmg
 ```
 
-Pass the path to the locally built `Freefall.app` from a mounted read-only offline image. The check
-creates a private `freefall-offline-verify-<UUID>` directory (mode `0700`) under the system
+`IMAGE` must be an absolute path to a locally built image from a trusted source. The target checks
+the image checksum, mounts it read-only, compiles the current source `Setup` verification harness
+and runs it against the mounted `Freefall.app`. It requires an Apple Silicon Mac with macOS 14 or
+later. It transfers no data over the network and does not launch `Freefall.app` or show any app or
+GUI.
+
+The check also needs enough available capacity for important usage on the volume holding the system
+temporary directory for the required items: their compressed bytes plus, when `sizes.json` is
+present, their declared uncompressed bytes. Optional models stay waiting and are not counted.
+
+The check creates a private `freefall-offline-verify-<UUID>` directory (mode `0700`) under the system
 temporary directory and runs `Setup` twice against that installation root. The first, cold pass
 installs the required payload items into the temporary directory; optional models stay waiting.
 The second pass checks that the installed receipt and layout are reused without reinstalling. On
@@ -163,7 +163,8 @@ attempts cleanup and prints `verification failed: <code>` with a non-zero exit s
 
 The check reads `Info.plist` and the bundled payload only. It never launches `Freefall.app` or
 executes the installed runtime or model programs, although `Setup` uses `/usr/bin/tar` to unpack
-archives. It is an integrity and setup-reuse check, not a security boundary: it verifies the bundle
-marker, release, required items, sizes, SHA-256 digests, extraction and installed layout, but it
-does not authenticate the manifest, verify code signatures or notarization, or isolate the network.
-A tampered bundle with a matching manifest is inside its trust boundary.
+archives. Signature checks cover only the local ad-hoc signature; they do not verify a Developer ID
+signature, notarization or Gatekeeper acceptance. The check is an integrity and setup-reuse check,
+not a security boundary: it verifies the bundle marker, release, required items, sizes, SHA-256
+digests, extraction and installed layout, but it does not authenticate the manifest or isolate the
+network. A tampered bundle with a matching manifest is inside its trust boundary.
