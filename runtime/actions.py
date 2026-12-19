@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field, replace
 
+from .actiontext import escape, escape_line_breaks, unescape
 from .linestream import MAX_ERROR_LENGTH, MAX_ERRORS, MAX_LINE_LENGTH, LineBuffer
 
 VERBS = ("open_app", "press", "type", "key", "open_url", "open_path", "draw", "note", "erase", "scroll", "drag",
@@ -95,13 +96,11 @@ class Action:
         if self.start is not None:
             parts.append(f"{self.start[0]} {self.start[1]}")
         if self.text is not None:
-            parts.append(self.text if self.verb in ("key", "scroll", "select", "tab", "window")
-                         else '"' + self.text.replace('\\', '\\\\').replace('"', '\\"') + '"')
+            if self.verb in ("key", "scroll", "select", "tab", "window"):
+                parts.append(escape_line_breaks(self.text))
+            else:
+                parts.append(f'"{escape(self.text)}"')
         return " ".join(parts)
-
-
-def _unescape(s: str) -> str:
-    return re.sub(r"\\(.)", r"\1", s)
 
 
 def _line_excerpt(raw: str) -> str:
@@ -146,7 +145,7 @@ def parse_line(line: str) -> Action | None:
         raise ParseError(f"not an action line: {shown}")
     verb = m["verb"]
     target = _parse_number(m["target"], shown) if m["target"] is not None else None
-    text = _unescape(m["text"]) if m["text"] is not None else None
+    text = unescape(m["text"]) if m["text"] is not None else None
     bare = (m["bare"] or "").strip() or None
     shape = m["shape"]
     if verb == "key":
