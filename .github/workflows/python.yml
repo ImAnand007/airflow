@@ -82,26 +82,75 @@ jobs:
           tests/test_actions.py
           tests/test_answerevidence.py
           tests/test_answerrequest.py
+          tests/test_audio_failures.py
+          tests/test_bias.py
           tests/test_binding.py
+          tests/test_capacity.py
+          tests/test_capacity_paths.py
           tests/test_chain.py
+          tests/test_chord_epoch.py
+          tests/test_cohere_backend.py
           tests/test_conversation.py
+          tests/test_crop.py
           tests/test_describe.py
+          tests/test_dictated.py
+          tests/test_empty_bias.py
+          tests/test_empty_recording.py
           tests/test_escalation.py
           tests/test_fast.py
+          tests/test_freefall_wake.py
+          tests/test_gold.py
+          tests/test_held_epoch.py
+          tests/test_held_inactive.py
+          tests/test_held_mic_loss.py
+          tests/test_held_mic_races.py
+          tests/test_held_open.py
+          tests/test_held_teardown.py
+          tests/test_heldmic.py
+          tests/test_hold_health.py
+          tests/test_hold_lifecycle.py
+          tests/test_hold_shutdown.py
           tests/test_host_contract.py
+          tests/test_hostindex.py
+          tests/test_hostprivacy.py
+          tests/test_hush.py
+          tests/test_idle_unload.py
+          tests/test_listener_error.py
+          tests/test_listener_state.py
+          tests/test_listening_interrupt.py
+          tests/test_local_endpoint.py
+          tests/test_microphone_cli.py
+          tests/test_missing_hold.py
+          tests/test_names_grounding.py
+          tests/test_oversized_audio.py
+          tests/test_packed.py
+          tests/test_parakeet_light.py
           tests/test_phrase_index.py
           tests/test_pixel_consumers.py
           tests/test_pixels_contract.py
           tests/test_planner.py
           tests/test_pointerimage.py
+          tests/test_prefilter_limits.py
+          tests/test_proper.py
           tests/test_quality.py
-          tests/test_reconcile.py
+          tests/test_quiet_decode.py
           tests/test_quotation_scan.py
+          tests/test_recognition_policy.py
+          tests/test_reconcile.py
           tests/test_routing.py
           tests/test_safety.py
           tests/test_search_grammar.py
+          tests/test_second.py
           tests/test_selection_logic.py
+          tests/test_selector_guard.py
+          tests/test_selector_preflight.py
+          tests/test_service_startup.py
           tests/test_session.py
+          tests/test_speech_cache.py
+          tests/test_speech_dependencies.py
+          tests/test_spokencontrols.py
+          tests/test_stopphrases.py
+          tests/test_stt_parakeet.py
           tests/test_treediff.py
           tests/test_verb_index.py
           tests/test_verbprecision.py
