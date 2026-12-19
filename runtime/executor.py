@@ -393,23 +393,21 @@ class Executor:
         refused = self._copy_refused(a, el, judged)
         if refused is not None:
             return refused
-        is_paste_action = pasteguard.is_paste_action(a)
+        is_paste_action = pasteguard.is_paste_action(a, el, judged)
         risk = pointed.risk if pointed is not None else classify(a, judged)
         if risk is None and is_erase(a) and judged:
             if not any(e.focused and e.handle is not None for e in judged.elements):
                 risk = classify(a, None)
-        if (risk is None and (a.verb == "type" or is_paste_action)
-                and el is None and not self.dry_run and self._secure()):
+        if (risk is None and ((a.verb == "type" and el is None) or is_paste_action)
+                and not self.dry_run and self._secure()):
             risk = Risk("credentials", "")           # the system says a password field has the keyboard
         fingerprint, revision = None, None
         if risk is not None:
             if self.dry_run:
                 return Result(DRY, line, f"would ask: {risk_question(risk, lang_code)}", risk=risk.kind)
             self.consent.clear()
-            if is_paste_action:
-                revision = pasteguard.capture_revision()
-                if revision is None:
-                    return Result(STALE, line, pasteguard.UNAVAILABLE, risk=risk.kind)
+            if is_paste_action and (revision := pasteguard.capture_revision()) is None:
+                return Result(STALE, line, pasteguard.UNAVAILABLE, risk=risk.kind)
             fingerprint = pasteguard.fingerprint(a, judged, risk, revision)
             if not self._ask(risk, lang_code):
                 self.consent.clear()
@@ -476,7 +474,8 @@ class Executor:
                 if self.stop.is_set():
                     return Result(STOPPED, line)
 
-                return getattr(self, "_do_" + a.verb)(a, el, destination, risk)
+                refused = pasteguard.dispatch_preflight(self, pasteguard.PasteRequest(a, el, destination, risk))
+                return refused if refused is not None else getattr(self, "_do_" + a.verb)(a, el, destination, risk)
         except Exception as e:  # noqa: BLE001  one failing action must not kill the session
             return Result(FAILED, line, f"{type(e).__name__}: {e}")
 
@@ -1205,7 +1204,7 @@ class Executor:
             return Result(STOPPED, a.line())
         if self.stop.is_set():
             return Result(STOPPED, a.line())
-        changed = self._verify_target(el, snap, a.line())
+        changed = self._verify_target(el, snap, a.line()) or pasteguard.dispatch_refused(self, a, risk, el, snap)
         if changed is not None:
             return changed
         if risk is not None and not self._same_selection(snap):
@@ -1320,8 +1319,9 @@ class Executor:
             lang = getattr(self._ctx, "lang", L.available()[0])
             effective = Risk("credentials", el.label or el.kind)
             self.consent.clear()
-            revision = pasteguard.capture_revision() if pasteguard.is_paste_action(a) else None
-            if pasteguard.is_paste_action(a) and revision is None:
+            is_paste_action = pasteguard.is_paste_action(a)
+            revision = pasteguard.capture_revision() if is_paste_action else None
+            if is_paste_action and revision is None:
                 return fallback, Result(STALE, a.line(), pasteguard.UNAVAILABLE, risk="credentials")
             fingerprint = pasteguard.fingerprint(a, snap, effective, revision)
             if not self._ask(effective, lang):
@@ -1341,7 +1341,7 @@ class Executor:
             if not self.consent.consume(pasteguard.fingerprint(a, snap, effective, revision), effective.kind):
                 self.consent.clear()
                 return fallback, Result(STALE, a.line(), "the action changed after it was confirmed")
-            if pasteguard.is_paste_action(a):
+            if is_paste_action:
                 self._ctx.paste_confirmation = pasteguard.PasteConfirmation(revision, has_credentials_confirmation=True)
         return fallback, None
 
@@ -1766,7 +1766,7 @@ class Executor:
             return Result(FAILED, a.line(), "an element read from the pixels has no menu that can be read")
         if not self._point_at(el, snap):
             return Result(STOPPED, a.line())
-        changed = self._verify_target(el, snap, a.line())
+        changed = self._verify_target(el, snap, a.line()) or pasteguard.dispatch_refused(self, a, risk, el, snap)
         if changed is not None:
             return changed
         AS = self.reader.ax.AS
@@ -1944,7 +1944,7 @@ class Executor:
         if self.stop.is_set():
             return Result(STOPPED, a.line())
         if pasteguard.is_paste_action(a):
-            return pasteguard.perform_paste(self, pasteguard.PasteRequest(a, el, snap, risk))
+            return self._do_paste(a, el, snap, risk)
         refused = self._copy_refused(a, el, snap)
         if refused is not None:
             return refused
@@ -1960,7 +1960,7 @@ class Executor:
         allowed = self._hardware_input_allowed(a.line())
         if allowed is not None:
             return allowed
-        changed = self._verify_active_focus(snap, a.line())
+        changed = self._verify_active_focus(snap, a.line()) or pasteguard.dispatch_refused(self, a, risk, el, snap)
         if changed is not None:
             return changed
         if risk is not None and not self._same_selection(snap, is_erase(a) and risk.kind == "delete"):

@@ -1,86 +1,31 @@
 from __future__ import annotations
 
-import re
-import unicodedata
-from collections.abc import Iterable, Mapping
-from functools import cache
+from collections.abc import Mapping
 
-from . import keys, layout
-from . import lang as L
+from . import clipboard_shortcuts
 from .actions import Action
-from .axtree import Element, Snapshot, is_secure_subrole
+from .axtree import is_secure_subrole
 from .risklabels import is_protected, label_risk, matches
-from .safety import normalized_keys
+from .snapshot import Element, Snapshot
 
 COPY_REFUSAL = "a secure or credential field is never copied"
 _LABEL_ATTRIBUTES = ("AXTitle", "AXDescription", "AXPlaceholderValue", "AXHelp")
 _CLIPBOARD_KEYS = frozenset({"c", "x"})
-_CLIPBOARD_KEYCODES = frozenset({layout.KEYCODES[key] for key in _CLIPBOARD_KEYS})
-_CLIPBOARD_MODIFIERS = frozenset({"cmd"})
-_MODIFIER_ALIASES = {"command": "cmd", "option": "alt", "opt": "alt", "control": "ctrl"}
+_CLIPBOARD_LABEL_KEY = "clipboard_labels"
 _CLIPBOARD_SHORTCUTS = frozenset({"cmd+c", "cmd+x"})
 _CLIPBOARD_VERBS = frozenset({"copy", "copy_page"})
 _ELEMENT_VERBS = frozenset({"press", "open", "menu"})
 _ACTIVATION_KEYS = frozenset({"enter", "space"})
-_MENU_SEPARATOR = re.compile(r"\s*>\s*")
-
-
-def _canonical_modifiers(modifiers: Iterable[str]) -> frozenset[str]:
-    return frozenset(_MODIFIER_ALIASES.get(modifier, modifier) for modifier in modifiers)
-
-
-def _resolve_clipboard_character(character: str) -> layout.Stroke | None:
-    if character in _CLIPBOARD_KEYS:
-        return layout.Stroke(layout.KEYCODES[character], ())
-
-    return layout.resolve(character)
-
-
-def _resolved_clipboard_stroke(combo: str) -> layout.Stroke | None:
-    try:
-        stroke = keys.resolve_combo(combo, keys.is_hardware_app(), _resolve_clipboard_character)
-    except keys.KeyError_:
-        return None
-
-    if (_canonical_modifiers(stroke.modifiers) == _CLIPBOARD_MODIFIERS
-            and stroke.keycode in _CLIPBOARD_KEYCODES):
-        return stroke
-
-    return None
-
-
-@cache
-def _clipboard_labels() -> frozenset[str]:
-    labels: set[str] = set()
-    for pack in L.all_packs():
-        for label in (pack.fast or {}).get("clipboard_labels") or ():
-            folded = _normalize(str(label))
-            if folded:
-                labels.add(folded)
-
-    return frozenset(labels)
-
-
-def _normalize(text: str) -> str:
-    visible = "".join(character for character in text if unicodedata.category(character) != "Cf")
-    return L.fold(" ".join(visible.split()))
-
-
-def _command_name(label: str) -> str:
-    return _MENU_SEPARATOR.split(_normalize(label))[-1].strip()
 
 
 def is_clipboard_label(label: str) -> bool:
     """Whether a label names an explicit Copy or Cut control or menu command."""
-    if not label.strip():
-        return False
-
-    return _command_name(label) in _clipboard_labels()
+    return clipboard_shortcuts.matches_label(label, _CLIPBOARD_LABEL_KEY)
 
 
 def is_clipboard_shortcut(shortcut: str) -> bool:
     """Whether a menu item shortcut is a copy or cut key combination."""
-    return bool(shortcut) and normalized_keys(shortcut) in _CLIPBOARD_SHORTCUTS
+    return bool(shortcut) and clipboard_shortcuts.normalized_keys(shortcut) in _CLIPBOARD_SHORTCUTS
 
 
 def is_keyboard_copy(action: Action) -> bool:
@@ -88,7 +33,7 @@ def is_keyboard_copy(action: Action) -> bool:
     if action.verb != "key" or action.text is None:
         return False
 
-    return _resolved_clipboard_stroke(action.text) is not None
+    return clipboard_shortcuts.is_command_shortcut(action.text, _CLIPBOARD_KEYS)
 
 
 def is_clipboard_element(element: Element | None) -> bool:
@@ -106,7 +51,7 @@ def _is_activation_copy(action: Action, snapshot: Snapshot | None) -> bool:
     if action.verb != "key" or snapshot is None:
         return False
 
-    if normalized_keys(action.text or "") not in _ACTIVATION_KEYS:
+    if clipboard_shortcuts.normalized_keys(action.text or "") not in _ACTIVATION_KEYS:
         return False
 
     focused = next((element for element in snapshot.elements if element.focused), None)

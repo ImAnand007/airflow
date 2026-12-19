@@ -143,6 +143,9 @@ fast:
     window: "Acomodando la ventana"
   # Labels of controls and menu commands that copy or cut the selection (runtime/copyguard.py).
   clipboard_labels: [copiar, "copiar texto", "copiar selección", cortar, "cortar texto"]
+  # Labels of controls and menu commands that paste the clipboard (runtime/pastecontrols.py).
+  paste_labels: [pegar, "pegar y coincidir estilo", "pegar y adaptar estilo",
+                 "pegar sin formato", "pegar como texto sin formato"]
   verbs:
     # A polite or modal request is the verb: the whole phrase asks for the action, so the
     # target is clean afterwards ("quiero abrir Safari" -> Safari).

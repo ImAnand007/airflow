@@ -4,18 +4,18 @@ import threading
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from . import clipboard
+from . import clipboard, pastecontrols
 from . import lang as L
 from .actions import Action
 from .snapshot import Element, Snapshot
 from .consent import Consent, Risk, action_fingerprint
 from .result import DONE, FAILED, REFUSED, STALE, STOPPED, Result
-from .safety import is_paste_key
 from .stopflag import StopFlag
 
 UNAVAILABLE = "the clipboard revision is unavailable"
 CHANGED = "the clipboard changed after it was confirmed"
 SECURE = "secure input became active before dispatch"
+UNVERIFIED = "the paste target cannot be verified in a context menu"
 
 
 @dataclass(frozen=True)
@@ -56,12 +56,10 @@ def revision_is_current(revision: PasteRevision | None) -> bool:
     return revision is None or revision.matches_current()
 
 
-def is_paste_action(action: Action) -> bool:
-    """Whether the action pastes the clipboard, by verb or direct shortcut."""
-    if action.verb == "paste":
-        return True
-
-    return action.verb == "key" and is_paste_key(action.text or "")
+def is_paste_action(action: Action, element: Element | None = None,
+                    snapshot: Snapshot | None = None) -> bool:
+    """Whether the action pastes the clipboard, by verb, shortcut, control or activation."""
+    return pastecontrols.is_paste_action(action, element, snapshot)
 
 
 @dataclass(frozen=True)
@@ -160,9 +158,27 @@ def perform_paste(host: PasteHost, request: PasteRequest) -> Result:
     return result
 
 
-def dispatch_refused(host: PasteHost, action: Action, risk: Risk | None) -> Result | None:
-    """Recheck a paste's confirmed revision and secure state immediately before its shortcut."""
-    if not is_paste_action(action):
+def is_context_paste(action: Action, element: Element | None = None,
+                     snapshot: Snapshot | None = None) -> bool:
+    """Whether a paste action targets or runs under an open context menu."""
+    return pastecontrols.is_context_paste(action, element, snapshot)
+
+
+def dispatch_preflight(host: PasteHost, request: PasteRequest) -> Result | None:
+    """Recheck a paste before dispatch on paths that do not go through perform_paste."""
+    action, element, snapshot, risk = request.action, request.element, request.snapshot, request.risk
+    if not is_paste_action(action, element, snapshot):
+        return None
+    if is_paste_action(action) and not is_context_paste(action, element, snapshot):
+        return None
+
+    return dispatch_refused(host, action, risk, element, snapshot)
+
+
+def dispatch_refused(host: PasteHost, action: Action, risk: Risk | None,
+                     element: Element | None = None, snapshot: Snapshot | None = None) -> Result | None:
+    """Recheck a paste's confirmed revision, secure state and focus immediately before its effect."""
+    if not is_paste_action(action, element, snapshot):
         return None
 
     confirmation = getattr(host._ctx, "paste_confirmation", None)
@@ -171,4 +187,8 @@ def dispatch_refused(host: PasteHost, action: Action, risk: Risk | None) -> Resu
         return Result(STALE, action.line(), CHANGED, risk=kind)
     if host._secure() and not (confirmation is not None and confirmation.has_credentials_confirmation):
         return Result(REFUSED, action.line(), SECURE, risk="credentials")
+    if not pastecontrols.is_context_paste(action, element, snapshot):
+        return None
+    if not pastecontrols.has_verified_editable_focus(snapshot):
+        return Result(REFUSED, action.line(), UNVERIFIED, risk=risk.kind if risk else None)
     return None

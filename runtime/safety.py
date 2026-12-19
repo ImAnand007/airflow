@@ -3,65 +3,25 @@ from __future__ import annotations
 from dataclasses import replace
 from functools import cache
 
-from . import keys, lang, layout
+from . import lang, pastecontrols
 from .actions import Action
-from .axtree import Element, Snapshot, safety_rules
+from .axtree import safety_rules
 from .consent import Approval as Approval
 from .consent import Consent as Consent
 from .consent import Risk, selected_rows
 from .consent import action_fingerprint as action_fingerprint
 from .consent import deletion_state_matches as deletion_state_matches
 from .droprisk import drop_risk
+from .pastecontrols import is_paste_key as is_paste_key, normalized_keys as normalized_keys
 from .risklabels import is_protected, is_terminal, label_risk, mask_command, matches
+from .snapshot import Element, Snapshot
 from .stopflag import StopFlag as StopFlag
 
 _EDIT_ROLES = {"AXTextField", "AXTextArea", "AXSearchField"}
 _EDIT_KINDS = {"textfield", "textarea", "searchfield"}
 _ENTER_CONTROLS = {"button", "link", "menu", "menubutton", "popup"}
 _ERASE_KEYS = {"delete", "forwarddelete"}
-_KEY_ALIASES = {
-    "command": "cmd", "option": "alt", "opt": "alt", "control": "ctrl", "return": "enter",
-    "backspace": "delete", "del": "delete",
-}
-_MODIFIER_NAMES = {"cmd", "shift", "alt", "ctrl"}
-_PASTE_KEYS = {"cmd+v"}
-_PASTE_MODIFIERS = {"cmd"}
-_PASTE_KEYCODE = layout.KEYCODES["v"]
 _MAX_SELECTED_NAMES = 3
-
-
-def normalized_keys(combo: str) -> str:
-    """Fold a combo to its modifiers and its key, wherever the key was written."""
-    parts = [part for part in combo.lower().replace(" ", "").split("+") if part]
-    if not parts:
-        return ""
-
-    names = [_KEY_ALIASES.get(part, part) for part in parts]
-    key_index = max((index for index, name in enumerate(names) if name not in _MODIFIER_NAMES),
-                    default=len(names) - 1)
-    key = names[key_index]
-    others = sorted({name for index, name in enumerate(names) if index != key_index})
-
-    return "+".join(others + [key])
-
-
-def _is_resolved_paste(combo: str) -> bool:
-    try:
-        stroke = keys.resolve_combo(combo, keys.is_hardware_app(), layout.resolve)
-    except keys.KeyError_:
-        return False
-
-    if stroke.keycode != _PASTE_KEYCODE:
-        return False
-
-    modifiers = {_KEY_ALIASES.get(modifier, modifier) for modifier in stroke.modifiers}
-
-    return modifiers == _PASTE_MODIFIERS
-
-
-def is_paste_key(combo: str) -> bool:
-    """Whether a key combo is the paste shortcut, by alias or by resolved layout key."""
-    return normalized_keys(combo) in _PASTE_KEYS or _is_resolved_paste(combo)
 
 
 def is_erase(action: Action) -> bool:
@@ -146,9 +106,26 @@ def _erase(combo: str, snapshot: Snapshot | None) -> Risk | None:
     return Risk("delete", ", ".join(names) or combo)
 
 
+def _paste_control_risk(element: Element, snapshot: Snapshot) -> Risk | None:
+    field = _focused(snapshot)
+    if field and is_protected(field):
+        return Risk("credentials", field.label or field.kind)
+    if not field and any(is_protected(item) for item in snapshot.elements if item.focused):
+        return Risk("credentials", "")
+    if _in_terminal(snapshot):
+        return Risk("terminal", element.label or element.kind)
+
+    return None
+
+
 def _press(element: Element | None, snapshot: Snapshot | None) -> Risk | None:
     if element is None or snapshot is None:
         return None
+
+    if pastecontrols.is_paste_element(element):
+        risk = _paste_control_risk(element, snapshot)
+        if risk is not None:
+            return risk
 
     label = element.label
     if snapshot.app.get("bundle_id") not in safety_rules()["harmless_label_bundles"]:
@@ -205,10 +182,22 @@ def _enter(snapshot: Snapshot | None) -> Risk | None:
     return Risk("send", focused.label or application)
 
 
+def _paste_activation_risk(combo: str, snapshot: Snapshot | None) -> Risk | None:
+    if snapshot is None or not pastecontrols.is_paste_activation_key(combo):
+        return None
+    focused = pastecontrols.focused_paste_element(snapshot)
+    if focused is None:
+        return None
+
+    return _paste_control_risk(focused, snapshot)
+
+
 def _key(keys: str, snapshot: Snapshot | None) -> Risk | None:
     combo = normalized_keys(keys)
     if is_paste_key(keys):
         return _typing(Action("paste"), None, snapshot)
+    if (risk := _paste_activation_risk(combo, snapshot)) is not None:
+        return risk
     if _in_terminal(snapshot):
         return Risk("terminal", combo)
     if combo.rsplit("+", 1)[-1] in _ERASE_KEYS:
@@ -244,6 +233,10 @@ def _classify(action: Action, snapshot: Snapshot | None) -> Risk | None:
         return _typing(action, target, snapshot)
     if action.verb == "tab" and action.text == "close" and _in_terminal(snapshot):
         return Risk("terminal", "cmd+w")
+    if action.verb in ("press", "open", "menu") and snapshot is not None and pastecontrols.is_paste_element(target):
+        risk = _paste_control_risk(target, snapshot)
+        if risk is not None:
+            return risk
     if action.verb in ("press", "open", "drag"):
         if _in_terminal(snapshot) and (not target or target.kind != "menu"):
             return Risk("terminal", target.label if target else "")
