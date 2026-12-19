@@ -22,7 +22,9 @@ def test_the_marker_says_what_the_pack_is(tmp_path):
 
 
 def test_the_pack_is_used_only_at_the_bits_it_was_made_for(tmp_path, monkeypatch):
-    (tmp_path / "packed.json").write_text('{"bits": 8}')
+    (tmp_path / "config.json").write_text("{}")
+    (tmp_path / "model.safetensors").write_bytes(b"weights")
+    (tmp_path / "packed.json").write_text('{"bits": 8, "group_size": 64, "source": "parakeet-tdt-0.6b-v3"}')
     monkeypatch.setattr("runtime.models.path", lambda name: str(tmp_path) if name == "stt" else None)
 
     assert parakeet.packed_folder(8) == str(tmp_path)

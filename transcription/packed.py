@@ -15,7 +15,7 @@ import json
 import os
 import shutil
 
-from .parakeet import QUANTIZATION_GROUP_SIZE, _quantize_model
+from .quantize import QUANTIZATION_GROUP_SIZE, quantize_model
 
 CONFIG_FILE = "config.json"
 WEIGHTS_FILE = "model.safetensors"
@@ -37,7 +37,7 @@ def pack(source: str, destination: str, bits: int) -> dict:
     import mlx.core as mx
     from parakeet_mlx import from_pretrained
     model = from_pretrained(source)
-    _quantize_model(model, bits)
+    quantize_model(model, bits)
     mx.eval(model.parameters())
     os.makedirs(destination, exist_ok=True)
     shutil.copy2(os.path.join(source, CONFIG_FILE), os.path.join(destination, CONFIG_FILE))
@@ -57,7 +57,7 @@ def load(folder: str, bits: int):
     from parakeet_mlx.utils import from_config
     with open(os.path.join(folder, CONFIG_FILE), encoding="utf-8") as handle:
         model = from_config(json.load(handle))
-    _quantize_model(model, bits, evaluate=False)
+    quantize_model(model, bits, evaluate=False)
     model.load_weights(os.path.join(folder, WEIGHTS_FILE))
     model.eval()
     mx.eval(model.parameters())

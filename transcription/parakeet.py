@@ -17,10 +17,9 @@ import numpy as np
 from . import langid
 from .base import SR, Backend, Update
 from .bias import BiasedJoint, HotList, apply_hotword_bias, hot_words_for
-from .local import is_hugging_face_offline, resolve_model_source
+from .local import is_complete_model_folder, is_hugging_face_offline, resolve_model_source
+from .quantize import quantize_model as _quantize_model
 from .scripts import apply_script_mask
-
-QUANTIZATION_GROUP_SIZE = 64
 
 
 def _is_digital_silence(audio: np.ndarray) -> bool:
@@ -131,6 +130,9 @@ class _Stream:
     words as a committed prefix, so a later update is the prefix joined to the re-decode.
     """
     def __init__(self, b: ParakeetRedecode):
+        if b.max_samples <= 0:
+            raise ValueError("max_samples must be positive")
+
         self.b = b
         self.audio = np.zeros(0, dtype=np.float32)
         self.start = 0                 # absolute sample index of audio[0]
@@ -143,16 +145,30 @@ class _Stream:
 
     def feed(self, chunk) -> list[Update]:
         chunk = np.asarray(chunk, dtype=np.float32).reshape(-1)
-        self.audio = np.concatenate([self.audio, chunk])
-        self.total += len(chunk)
-        if len(self.audio) > self.b.max_samples:
-            cut = len(self.audio) - self.b.max_samples
-            self._commit(cut)
-            self.audio = self.audio[cut:]
-            self.start += cut
-        if self.total - self.decoded_at < self.b.hop or len(self.audio) < SR // 4:
-            return []
-        return [self._decode()]
+        updates: list[Update] = []
+        offset = 0
+        while offset < len(chunk):
+            piece_size = min(len(chunk) - offset, self.b.max_samples)
+            overflow = max(0, len(self.audio) + piece_size - self.b.max_samples)
+            should_decode_before_trim = (
+                overflow > 0 and self.start + overflow > self.decoded_at
+            )
+            if should_decode_before_trim:
+                updates.append(self._decode())
+
+            if overflow > 0:
+                self._commit(overflow)
+                self.audio = self.audio[overflow:]
+                self.start += overflow
+
+            self.audio = np.concatenate([self.audio, chunk[offset:offset + piece_size]])
+            self.total += piece_size
+            offset += piece_size
+
+            if self.total - self.decoded_at >= self.b.hop and len(self.audio) >= SR // 4:
+                updates.append(self._decode())
+
+        return updates
 
     def finish(self) -> Update:
         if self.total > self.decoded_at and self.total >= SR // 10:
@@ -237,17 +253,16 @@ class _ScreenStream(_Stream):
 
 
 def packed_folder(bits: int) -> str | None:
-    """The project's own pack of the speech weights (transcription/packed.py) when it is installed
-    and was packed at `bits`; None means: use the published model."""
+    """The installed speech pack when complete and packed at `bits`; None means use the published model."""
     if bits <= 0:
         return None
     from runtime import models
     folder = models.path("stt")
-    if not folder:
+    if not folder or not is_complete_model_folder(folder):
         return None
     from . import packed
     marker = packed.read_marker(folder)
-    if not marker or int(marker.get("bits", 0)) != bits:
+    if not isinstance(marker, dict) or marker.get("bits") != bits:
         return None
     return folder
 
@@ -270,23 +285,3 @@ def _resolve_voice_settings(bits: int | None, scripts: tuple | None, settings: d
 def _resolve_bias(bias: float | None, settings: dict) -> float:
     """The hot-word bonus: an explicit argument wins, a missing one comes from the settings."""
     return float(bias if bias is not None else settings.get("bias", 0) or 0)
-
-
-def _is_quantizable_linear(path: str, module) -> bool:
-    """Whether a module is a Linear layer whose input size a quantization group divides."""
-    import mlx.nn as nn
-    return isinstance(module, nn.Linear) and module.weight.shape[-1] % QUANTIZATION_GROUP_SIZE == 0
-
-
-def _quantize_model(model, bits: int, evaluate: bool = True) -> None:
-    """Quantize the model's Linear layers in place; 0 keeps the published weights. A loader that
-    puts its own weights in afterwards skips the evaluation: what it computes here is thrown
-    away, and forcing it costs about 0.3 s on the 0.6B model."""
-    if bits <= 0:
-        return
-    import mlx.core as mx
-    import mlx.nn as nn
-    nn.quantize(model, group_size=QUANTIZATION_GROUP_SIZE, bits=bits,
-                class_predicate=_is_quantizable_linear)
-    if evaluate:
-        mx.eval(model.parameters())
