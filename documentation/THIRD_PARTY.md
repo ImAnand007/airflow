@@ -1,7 +1,7 @@
 # Third-party assets
 
 All third-party assets are used under permissive or open licenses: MIT, Apache 2.0, CC BY 4.0,
-and the SIL Open Font License 1.1 for the bundled font.
+and the SIL Open Font License 1.1 for the bundled fonts.
 
 ## Code in this repository
 
@@ -61,11 +61,22 @@ when looking is enabled, a screenshot. See [PRIVACY.md](PRIVACY.md) for details.
 | Non-streaming `moonshine-tiny-<lang>` models | `license: other` |
 | Holo4-27B, AgentNet | Non-commercial license |
 
+## Fonts
+
+- Figtree (variable), Copyright 2022 The Figtree Project Authors, under the SIL Open Font License
+  1.1: `clients/macos/Resources/Fonts/Figtree-Variable.ttf`, notice at
+  `clients/macos/Resources/Fonts/Figtree-OFL.txt`, and
+  `media/onboarding/assets/fonts/Figtree-Variable.ttf`, notice at
+  `media/onboarding/assets/fonts/Figtree-OFL.txt`. <https://github.com/erikdkennedy/figtree>
+- Anton, Copyright 2020 The Anton Project Authors, under the SIL Open Font License 1.1:
+  `site/public/fonts/anton.woff2`, notice at `site/public/fonts/Anton-OFL.txt`.
+  <https://github.com/googlefonts/AntonFont.git>
+- Recursive Mono, Copyright 2019 The Recursive Project Authors, under the SIL Open Font License
+  1.1: `site/public/fonts/recursive-mono.woff2`, notice at `site/public/fonts/Recursive-OFL.txt`.
+  <https://github.com/arrowtype/recursive>
+
 ## Assets in the macOS client
 
-- Figtree (variable), by Erik Kennedy, under the SIL Open Font License 1.1:
-  `clients/macos/Resources/Fonts/`, with the license beside it.
-  <https://github.com/erikdkennedy/figtree>
 - Provider logos, from LobeHub icons, MIT, © 2023 LobeHub:
-  `clients/macos/Resources/Providers/`, with the license beside it.
+  `clients/macos/Resources/Providers/`, notice at `clients/macos/Resources/Providers/LICENSE`.
   <https://github.com/lobehub/lobe-icons>
