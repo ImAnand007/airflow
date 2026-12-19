@@ -11,6 +11,8 @@ from runtime.axtree import Element, Snapshot
 from runtime.executor import DONE, FAILED, Executor
 from runtime.safety import AllowAll, StopFlag
 
+from providers_fakes import FakeProcess, FakeRunner
+
 
 @pytest.fixture(autouse=True)
 def no_me(monkeypatch):
@@ -246,31 +248,23 @@ def test_a_planner_reached_through_a_subscription_is_given_names_and_never_value
     # The planner behind a Claude or ChatGPT account is a cloud model like the one behind a key.
     from runtime.providers.program import ProgramBrain
 
-    sent = []
-
-    class Process:
-        def lines(self):
-            return iter(())
-
-        def result(self):
-            return None
-
-    def runner(arguments, cwd, timeout):
-        sent.append(" ".join(arguments))
-        return Process()
-
     class Parser:
-        finished = True
+        def __init__(self, call):
+            self.finished = False
 
         def feed(self, raw):
-            return ""
+            return raw
 
+    process = FakeProcess(lines=["done\n"])
+    runner = FakeRunner(process)
     brain = ProgramBrain("claude", "model", lambda system, request: [request], Parser, runner, ".", 5.0, True)
     brain.vault = me.Vault({"email": "ada.prueba@example.com"}, ["hunter2"])
-    try:
-        list(brain.plan("es", "entrá con ada.prueba@example.com y la contraseña hunter2", None, []))
-    except Exception:  # noqa: BLE001  the fake process answers nothing: only what was sent matters here
-        pass
 
+    plan = brain.plan("es", "entrá con ada.prueba@example.com y la contraseña hunter2", None, [])
+    actions = [action.line() for action in plan]
+
+    assert actions == ["done"]
+    assert process.stopped is True
+    sent = [" ".join(arguments) for arguments, _, _ in runner.calls]
     assert sent and "{me.email}" in sent[0] and "{secret.1}" in sent[0]
     assert "ada.prueba@example.com" not in sent[0] and "hunter2" not in sent[0]
