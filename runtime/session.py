@@ -460,7 +460,8 @@ class Session:
                         self.log(f"  {res.status:8s} {res.action}" + (f"   ({res.detail})" if res.detail else ""))
                     else:
                         self.log(f"  {res.status:8s} {redact_line(res.action)}")
-                    if res.ok and rep.ms_to_first_action is None and action.verb not in ("draw", "confirm"):
+                    from .actiontiming import is_effective_action
+                    if rep.ms_to_first_action is None and is_effective_action(res.status, action.verb):
                         rep.ms_to_first_action = round((now - t0 - res.ms / 1e3) * 1e3, 1)
                     if res.status == STOPPED:
                         rep.stopped = True

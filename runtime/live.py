@@ -2143,10 +2143,13 @@ class LiveCommand:
         if rep.error:
             self.notify("error", message=rep.error)
         self.notify("state", value="idle")
+        from .actiontiming import first_effective_start
         ran = [a for a in rep.actions if a["status"] == DONE and a["source"] != "memory"]
         if ran:
-            rep.ms_first_action = min(a["t"] for a in ran)
             rep.ms_done = max(a["t_done"] for a in ran)
+        first = first_effective_start(rep.actions)
+        if first is not None:
+            rep.ms_first_action = first
         self._remember_run(rep, complete)
         self._drop_drafts()
         return rep
