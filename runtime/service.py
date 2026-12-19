@@ -143,8 +143,12 @@ class Service:
 
     @staticmethod
     def _secure() -> bool:
-        from . import secure
-        return bool(secure.secure_input_active())
+        from . import host
+
+        try:
+            return bool(host.current().guards.secure_input_active())
+        except Exception:  # noqa: BLE001  fail closed: an unreadable host or probe means secure
+            return True
 
     def _lesson_store(self) -> LessonStore:
         """A fresh store for this Mac's lessons; `data/lessons.yaml` is read here and may be bad."""
@@ -345,7 +349,8 @@ class Service:
                 from . import axtree, lang, mem
                 from .executor import Executor
                 from .live import LiveCommand
-                from .safety import Confirmer, DenyAll, DialogConfirmer
+                from .host.dialog import DialogConfirmer
+                from .safety import Confirmer, DenyAll
                 from .session import Session
 
                 self.reader = axtree.make_reader()

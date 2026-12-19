@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import subprocess
 import threading
 from dataclasses import replace
 from functools import cache
@@ -285,22 +284,3 @@ class AllowAll(Confirmer):
     def ask(self, question: str, risk: Risk, lang_code: str) -> bool:
         """Accept a simulated action in tests."""
         return True
-
-
-class DialogConfirmer(Confirmer):
-    def __init__(self, timeout: float = 30.0):
-        self.timeout = timeout
-
-    def ask(self, question, risk, lang_code):
-        pack = lang.load(lang_code)
-        c = pack.confirm
-        yes, no, title = str(c.get("button_yes", "OK")), str(c.get("button_no", "Cancel")), str(c.get("title", ""))
-        q = lambda s: '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
-        script = (f"display dialog {q(question)} with title {q(title)} buttons {{{q(no)}, {q(yes)}}} "
-                  f"default button {q(no)} cancel button {q(no)} with icon caution giving up after {int(self.timeout)}")
-        try:
-            r = subprocess.run(["/usr/bin/osascript", "-e", script], capture_output=True, text=True,
-                               timeout=self.timeout + 5)
-        except (OSError, subprocess.TimeoutExpired):
-            return False
-        return r.returncode == 0 and f"button returned:{yes}" in r.stdout and "gave up:true" not in r.stdout

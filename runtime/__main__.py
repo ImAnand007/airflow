@@ -112,7 +112,8 @@ class CommandLine:
         return trigger_model.load()
 
     def _make_confirmer(self) -> object:
-        from .safety import DenyAll, DialogConfirmer
+        from .host.dialog import DialogConfirmer
+        from .safety import DenyAll
         return DialogConfirmer() if self.arguments.confirm == "dialog" else DenyAll()
 
     def _detect_language(self, text: str) -> str:

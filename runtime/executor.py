@@ -33,14 +33,9 @@ from dataclasses import replace
 
 from vendor.opendive.mac import tree as T
 
-from . import apps, backgroundedit, capabilities, clipboard, controlaction, handback, keys
-from . import pointrules, seencheck, surface, vision
-from . import environment
-from . import lang as L
-from . import livecontrol
-from . import me
-from . import selection as text_selection
-from . import target as command_target
+from . import apps, backgroundedit, capabilities, clipboard, controlaction, environment, handback, host, keys
+from . import lang as L, livecontrol, me, pointrules, seencheck, selection as text_selection, surface
+from . import target as command_target, vision
 from .actions import Action
 from .axtree import Element, Snapshot, safety_rules
 from .consent import focus_matches, selection_matches
@@ -263,11 +258,14 @@ class Executor:
     def _ask(self, risk: Risk, lang_code: str) -> bool:
         """The user's yes or no to one action. The takeover watcher is paused: the click on the
         dialog is the answer, not the user taking the Mac back."""
+        if self.stop.is_set():
+            return False
+
         question = risk_question(risk, lang_code)
         pause = getattr(self.takeover, "paused", None)
-        if pause is None:
-            return self.confirmer.ask(question, risk, lang_code)
-        with pause():
+        with pause() if pause is not None else nullcontext():
+            if self.stop.is_set():
+                return False
             return self.confirmer.ask(question, risk, lang_code)
 
     def _resolve_text(self, a: Action, el, line: str) -> Result | None:
@@ -505,8 +503,10 @@ class Executor:
 
     @staticmethod
     def _secure() -> bool:
-        from . import secure
-        return bool(secure.secure_input_active())
+        try:
+            return bool(host.current().guards.secure_input_active())
+        except Exception:  # noqa: BLE001  fail closed: an unreadable host or probe means secure
+            return True
 
     def _control_attributes(self, element: Element) -> dict[str, object]:
         return livecontrol.control_attributes(getattr(self.reader, "ax", None), element)
