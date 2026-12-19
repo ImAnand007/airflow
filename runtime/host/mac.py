@@ -11,7 +11,7 @@ from typing import Any
 
 from .base import (Apps, Audio, Browser, Clipboard, Guards, Input, Permissions, Pixels,
                    ScreenReader, Secrets)
-from .recognition import UI_LEVEL
+from .levels import UI_LEVEL
 
 
 class _MacScreenReader:

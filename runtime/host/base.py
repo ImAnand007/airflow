@@ -35,7 +35,7 @@ import subprocess
 from collections.abc import Callable, Sequence
 from typing import Any, Protocol
 
-from .recognition import UI_LEVEL
+from .levels import UI_LEVEL
 
 # Asked before each step of a long movement: True means the user has taken over, stop now.
 ShouldStop = Callable[[], bool]
