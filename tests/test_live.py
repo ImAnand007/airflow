@@ -28,6 +28,28 @@ class FakeReader:
         time.sleep(min(seconds, 0.01))
 
 
+class FakeInput:
+    def __init__(self):
+        self.clicks = []
+
+    def click(self, x: float, y: float, count: int = 1, should_stop=None) -> None:
+        self.clicks.append((x, y, count))
+
+
+class FakeHost:
+    def __init__(self):
+        self.input = FakeInput()
+
+
+@pytest.fixture(autouse=True)
+def fake_host():
+    from runtime import host
+    fake = FakeHost()
+    host.set_host(fake)
+    yield fake.input
+    host.set_host(None)
+
+
 class FakeExecutor:
     def __init__(self, statuses=None, gate=None, dry_run=False, front=True):
         self.stop, self.dry_run, self.browser, self.last_opened = StopFlag(), dry_run, None, None
@@ -610,7 +632,7 @@ def kept_before_scrolling(session, snap):
     session.reader.front = lambda: {"name": "Music", "pid": 42}
 
 
-def test_the_nth_row_is_chosen_on_a_fresh_read_not_on_one_kept_from_before(monkeypatch):
+def test_the_nth_row_is_chosen_on_a_fresh_read_not_on_one_kept_from_before(monkeypatch, fake_host):
     song_list(monkeypatch)                         # now: "Song one" is #1
     text = "open the first one"
     lc, ex, session = make({text: [(0, "open", BRAIN, None, text, 1)]})
@@ -621,7 +643,7 @@ def test_the_nth_row_is_chosen_on_a_fresh_read_not_on_one_kept_from_before(monke
 
     lc.finish(text, "en")
 
-    assert ex.ran == ["press #1"]
+    assert ex.ran == ["press #1"] and fake_host.clicks == [(100.0, 10.0, 2)]
 
 
 def test_a_no_to_the_nth_result_ends_the_command(monkeypatch):

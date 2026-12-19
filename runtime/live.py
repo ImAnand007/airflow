@@ -1639,8 +1639,8 @@ class LiveCommand:
                 self.session.reader.pump(0.1)
             if self._front_url() == before and not self.ex.stop.is_set() \
                     and not command_target.is_target_behind(self.session.reader):
-                from . import keys
-                keys.click(el.frame[0] + min(el.frame[2] / 2, 120.0), el.frame[1] + el.frame[3] / 2)
+                from . import host
+                host.current().input.click(el.frame[0] + min(el.frame[2] / 2, 120.0), el.frame[1] + el.frame[3] / 2)
         return res
 
     def _result_report(self, step, lang: str, t0: float, res, detail: str):
@@ -1690,8 +1690,8 @@ class LiveCommand:
                 and el.frame and el.frame[2] > 0 and el.frame[3] > 0 \
                 and not command_target.is_target_behind(self.session.reader):
             # Pressing a row selects it; opening or playing it is a double click, as with the mouse.
-            from . import keys
-            keys.click(el.frame[0] + min(el.frame[2] / 2, 120.0), el.frame[1] + el.frame[3] / 2, count=2)
+            from . import host
+            host.current().input.click(el.frame[0] + min(el.frame[2] / 2, 120.0), el.frame[1] + el.frame[3] / 2, count=2)
         return self._result_report(step, lang, t0, res, f"result {n}: {el.label[:50]}")
 
     @staticmethod
