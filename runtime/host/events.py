@@ -5,6 +5,8 @@ import time
 from collections.abc import Callable
 from typing import Literal, NamedTuple, Protocol
 
+from .input_mode import acting_on as acting_on, current as current_app
+
 
 MAGIC = 0x63686501
 MODIFIER_KEYCODES = (55, 56, 58, 59)
@@ -18,7 +20,6 @@ _OWNED_LOCK = threading.Lock()
 _OWNED_CODES: set[int] = set()
 _OWNED_MODIFIERS: set[int] = set()
 _OWNED_MOUSE = False
-_ACTING_ON: str | None = None
 _QUARTZ = (
     "kCGMouseButtonLeft kCGMouseButtonRight CGEventCreateMouseEvent kCGEventLeftMouseUp kCGEventRightMouseUp "
     "CGEventSetFlags CGEventMaskBit CGEventGetIntegerValueField CGEventCreateKeyboardEvent kCGEventKeyDown "
@@ -126,16 +127,11 @@ def warm() -> None:
         _warm = True
 
 
-def acting_on(bundle_id: str | None) -> None:
-    """Select the target application's input mode."""
-    global _ACTING_ON
-    _ACTING_ON = bundle_id or None
-
-
 def is_hardware_app() -> bool:
     """Check whether the app requires hardware-level delivery."""
     from ..fast import config
-    return _ACTING_ON is not None and _ACTING_ON in ((config().get("input") or {}).get("hardware_apps") or [])
+    bundle_id = current_app()
+    return bundle_id is not None and bundle_id in ((config().get("input") or {}).get("hardware_apps") or [])
 
 
 def tap(bridge: object) -> int:

@@ -43,6 +43,7 @@ from .consent import focus_matches, selection_matches
 from .controls import reports_enabled
 from .droprisk import grip, offset_matches
 from .finderguard import FinderGuard, FinderScreen
+from .host import input_mode
 from .host.base import DEFAULT_CLICK_SETTLE_SECONDS
 from .host.window_script import browser_scripting_kind as _browser_scripting_kind
 from .host.window_script import is_chromium_loading, navigate_current_tab, run_window_script, window_script
@@ -184,13 +185,16 @@ class Executor:
         self._ctx.handback = None
         self._ctx.expected_editor = None
         self._ctx.paste_confirmation = None
-        keys.acting_on(self._acted_on(snap))
+        acting_token = input_mode.acting_on(self._acted_on(snap))
         t0 = time.perf_counter()
         try:
             r = self._run(action, snap, lang_code)
         finally:
             self._ctx.text = previous_text
-            self._give_front_back()
+            try:
+                self._give_front_back()
+            finally:
+                input_mode.restore(acting_token)
         if snap is not None and action.target is not None:
             element = snap.get(action.target)
             if element is not None:
