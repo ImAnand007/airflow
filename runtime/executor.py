@@ -34,7 +34,7 @@ from dataclasses import replace
 from vendor.opendive.mac import tree as T
 
 from . import apps, backgroundedit, capabilities, clipboard, controlaction, copyguard, environment, handback, host, keys
-from . import lang as L, livecontrol, me, pointrules, seencheck, selection as text_selection, surface
+from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
 from . import target as command_target, vision
 from .actions import Action
 from .axtree import Element, Snapshot, safety_rules
@@ -1496,36 +1496,8 @@ class Executor:
         return self._refuse_text_control(element, line)
 
     def _do_paste(self, a, el, snap, risk) -> Result:
-        """Paste the clipboard where the keyboard focus is, or into #N after focusing it, with
-        the same checks `type` makes: a password field needs the same confirmation."""
-        if not clipboard.get():
-            return Result(FAILED, a.line(), "the clipboard is empty")
-        fallback = None
-        if el is not None:
-            fallback, refused = self._focus(a, el, snap, risk)
-            if refused is not None:
-                return refused
-        if self.stop.is_set():
-            return Result(STOPPED, a.line())
-        if el is None and self._secure() and (risk is None or risk.kind != "credentials"):
-            lang = getattr(self._ctx, "lang", L.available()[0])
-            effective = Risk("credentials", "")
-            self.consent.clear()
-            fingerprint = action_fingerprint(a, snap, effective)
-            if not self._ask(effective, lang):
-                self.consent.clear()
-                return Result(REFUSED, a.line(), "not confirmed", risk="credentials")
-            self.consent.grant(fingerprint, effective.kind)
-            if self.stop.is_set() or not self.consent.consume(action_fingerprint(a, snap, effective), effective.kind):
-                self.consent.clear()
-                return Result(STOPPED if self.stop.is_set() else STALE, a.line())
-        changed = self._verify_input(el, snap, a.line())
-        if changed is not None:
-            return changed
-        r = self._send_shortcut(a, risk)
-        if r.status == DONE:
-            r.fallback = fallback
-        return r
+        """Paste the clipboard where the keyboard focus is, or into #N after focusing it."""
+        return pasteguard.perform_paste(self, pasteguard.PasteRequest(a, el, snap, risk))
 
     def _do_select(self, a, el, snap, risk) -> Result:
         if self._opens_in_background():
