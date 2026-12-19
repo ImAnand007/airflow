@@ -9,11 +9,11 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from typing import IO
 
-from . import wire
+from . import version, wire
 from .safety import Confirmer, Risk
 from .service import HIDDEN_TEXT, mask_transcript
 
-CORE_VERSION = "0.1.0"
+CORE_VERSION = version.CORE_VERSION
 
 
 def reserve_stdout() -> IO[str]:

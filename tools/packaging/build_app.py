@@ -46,13 +46,13 @@ from packaging.utils import canonicalize_name
 if not __package__:
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from runtime import environment
+from runtime import environment, version
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HOME = os.path.expanduser("~")
 RUNTIME = os.path.join(HOME, "Library", "Application Support", "Freefall", "runtime")
 APP = os.path.join(HOME, "Applications", "Freefall.app")
-VERSION = "0.1.0"
+VERSION = version.CORE_VERSION
 CODE = ("runtime", "action", "transcription", "desktop", "vendor")
 CODE_FOLDER = "freefall"
 MODELS = ("selector", "prefilter")
