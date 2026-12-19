@@ -26,16 +26,24 @@ from .base import Backend
 from .local import cached_model
 
 DEFAULT_WHOLE = "CohereLabs/cohere-transcribe-2.0-nano"
+_PER_LANGUAGE_NAME = "the per-language model"
+_WHOLE_SENTENCE_NAME = "the whole-sentence model"
+_LAST_RESORT_NAME = "the last resort"
 _REPORTED: set = set()
 
 
 def _report_once(name: str, message: str) -> None:
     """Say it once, on the error stream: a configured hearing that cannot load must not fall back
-    in silence (the log names the model and why)."""
+    in silence (the log names the model and the error type)."""
     if name in _REPORTED:
         return
     _REPORTED.add(name)
     print(f"second hearing: {message}", file=sys.stderr)
+
+
+def _report_cannot_hear(name: str, error: BaseException) -> None:
+    """Report a hearing failure by model name and error type, without exception text."""
+    _report_once(name, f"{name} cannot hear ({type(error).__name__})")
 
 
 def _torch_installed() -> bool:
@@ -91,27 +99,28 @@ class SecondOpinion:
         if not chunks or self.understood(text, lang):
             return None
         if self._whole is not None:
-            return self._ask(self._whole, chunks, "the whole-sentence model")
+            return self._ask(self._whole, chunks, _WHOLE_SENTENCE_NAME)
         for code in self._order():
             try:
                 heard = self.hear(code, chunks)
-            except Exception:  # noqa: BLE001  a model that is not installed is not a reason to lose the command
+            except Exception as error:  # noqa: BLE001  a model that fails is not a reason to lose the command
+                _report_cannot_hear(_PER_LANGUAGE_NAME, error)
                 continue
             if heard and self.understood(heard, code):
                 return heard, code
         if self._last is not None:
-            return self._ask(self._last, chunks, "the last resort")
+            return self._ask(self._last, chunks, _LAST_RESORT_NAME)
         return None
 
     def _ask(self, listen, chunks: list, name: str) -> tuple[str, str] | None:
         """What `listen(chunks, code)` heard in the first language whose rules understand it. A
-        model that cannot hear is reported once, by name and reason, and the next language is
+        model that cannot hear is reported once, by name and error type, and the next language is
         tried: nothing is lost, and nothing falls back in silence."""
         for code in self._order():
             try:
                 heard = listen(chunks, code)
             except Exception as error:  # noqa: BLE001  a model that fails is not a reason to lose the command
-                _report_once(name, f"{name} cannot hear ({type(error).__name__}: {error})")
+                _report_cannot_hear(name, error)
                 continue
             if heard and self.understood(heard, code):
                 return heard, code

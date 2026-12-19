@@ -1,6 +1,7 @@
 """A sentence the first model did not make sense of is heard again by a per-language one."""
 from types import SimpleNamespace
 
+from runtime import capacity
 from transcription.second import SecondOpinion
 
 
@@ -88,6 +89,7 @@ def test_the_configured_second_hearing_is_built_from_the_settings():
     cohere = second.from_config(
         understood,
         torch_installed=True,
+        policy=capacity.Settings(),
         configuration={"second_hearing": {"engine": "cohere", "model": "m"}},
     )
     assert cohere._whole is not None and cohere._last is None
@@ -95,6 +97,7 @@ def test_the_configured_second_hearing_is_built_from_the_settings():
     per_language = second.from_config(
         understood,
         torch_installed=True,
+        policy=capacity.Settings(),
         configuration={"second_hearing": {"engine": "per_language"}},
     )
     assert per_language._whole is None and per_language._last is not None
@@ -105,10 +108,12 @@ def test_a_runtime_without_torch_hears_the_sentence_with_one_model():
 
     configuration = {"second_hearing": {"engine": "per_language", "no_torch": {"model": "m"}}}
 
-    stripped = second.from_config(understood, torch_installed=False, configuration=configuration)
+    stripped = second.from_config(understood, torch_installed=False,
+                                  policy=capacity.Settings(), configuration=configuration)
     assert stripped._whole is not None and stripped._last is None
 
-    full = second.from_config(understood, torch_installed=True, configuration=configuration)
+    full = second.from_config(understood, torch_installed=True,
+                              policy=capacity.Settings(), configuration=configuration)
     assert full._whole is None and full._last is not None
 
 
@@ -125,7 +130,8 @@ def test_a_configured_model_that_cannot_load_is_reported_once(capsys):
     assert opinion.better([b"a"], "nada", "es") is None
 
     said = capsys.readouterr().err
-    assert said.count("whole-sentence model") == 1 and "no mlx_audio" in said
+    assert said.count("whole-sentence model") == 1 and "RuntimeError" in said
+    assert "no mlx_audio" not in said
 
 
 def test_the_whole_sentence_listener_loads_its_model_once_and_skips_silence():
