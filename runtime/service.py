@@ -213,7 +213,7 @@ class Service:
             self.lessons = None          # a consent that is gone also drops the store it built
             return
 
-        if self._private_context(report) or self._secure():
+        if self._private_context(report) or self._is_secure_input():
             return
 
         failure = lessons.failure_of(report)
@@ -596,7 +596,7 @@ class Service:
                 try:
                     self._listen(None, False)
                 except Exception as e:  # noqa: BLE001
-                    self._emit("error", {"message": f"{type(e).__name__}: {e}"})
+                    self._emit("error", {"message": type(e).__name__})
                 finally:
                     if self._closed:
                         self._teardown()

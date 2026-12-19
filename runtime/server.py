@@ -449,13 +449,13 @@ class Server:
 
     @staticmethod
     def _final_transcript(report, text: str) -> str:
-        """Read the report transcript without falling back to raw text when it is empty."""
+        """Read the report transcript, hiding malformed or empty reports instead of raw text."""
         transcript = getattr(report, "transcript", None)
         if isinstance(transcript, str):
             if transcript:
                 return transcript
             return HIDDEN_TEXT if _text(text) else ""
-        return _text(text)
+        return HIDDEN_TEXT
 
     def _is_secure_input_active(self) -> bool:
         """Ask the injected probe or the service; an unreadable probe hides the transcript."""

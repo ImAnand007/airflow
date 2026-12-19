@@ -150,6 +150,44 @@ def test_an_empty_report_transcript_does_not_fall_back_to_the_raw_command() -> N
     assert "hunter2" not in writer.getvalue()
 
 
+def test_a_missing_report_transcript_does_not_fall_back_to_the_raw_command() -> None:
+    report = SimpleNamespace(lang="es")
+    server, writer = make_server(FakeService(report))
+
+    server._run_command("la contraseña es hunter2", "es")
+
+    assert records(writer) == [wire.Transcript(HIDDEN_TEXT, "es", True)]
+    assert "hunter2" not in writer.getvalue()
+
+
+def test_a_non_string_report_transcript_does_not_fall_back_to_the_raw_command() -> None:
+    report = SimpleNamespace(transcript=None, lang="es")
+    server, writer = make_server(FakeService(report))
+
+    server._run_command("la contraseña es hunter2", "es")
+
+    assert records(writer) == [wire.Transcript(HIDDEN_TEXT, "es", True)]
+    assert "hunter2" not in writer.getvalue()
+
+
+def test_a_missing_report_transcript_on_the_voice_route_stays_hidden() -> None:
+    report = SimpleNamespace(lang="es")
+    server, writer = make_server(FakeService(report))
+
+    server._on_event("report", {"report": report})
+
+    assert records(writer) == [wire.Transcript(HIDDEN_TEXT, "es", True)]
+
+
+def test_a_non_string_report_transcript_on_the_voice_route_stays_hidden() -> None:
+    report = SimpleNamespace(transcript=7, lang="es")
+    server, writer = make_server(FakeService(report))
+
+    server._on_event("report", {"report": report})
+
+    assert records(writer) == [wire.Transcript(HIDDEN_TEXT, "es", True)]
+
+
 def test_a_final_transcript_whose_masking_fails_is_hidden_and_keeps_its_language() -> None:
     report = SimpleNamespace(transcript="the password is hunter2", lang="zz")
     server, writer = make_server(FakeService(report))
