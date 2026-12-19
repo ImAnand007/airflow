@@ -4,8 +4,9 @@ from collections.abc import Mapping
 
 from . import clipboard_shortcuts
 from .actions import Action
-from .axtree import is_secure_subrole
+from .axtree import context_menu_owner, is_context_menu_noted, is_secure_subrole
 from .risklabels import is_protected, label_risk, matches
+from .scope import CONTEXT_MENU
 from .snapshot import Element, Snapshot
 
 COPY_REFUSAL = "a secure or credential field is never copied"
@@ -26,6 +27,26 @@ def is_clipboard_label(label: str) -> bool:
 def is_clipboard_shortcut(shortcut: str) -> bool:
     """Whether a menu item shortcut is a copy or cut key combination."""
     return bool(shortcut) and clipboard_shortcuts.normalized_keys(shortcut) in _CLIPBOARD_SHORTCUTS
+
+
+def is_context_menu(snapshot: Snapshot | None, element: Element | None) -> bool:
+    """Whether the element or snapshot belongs to an open context menu."""
+    if element is not None and element.region == "context":
+        return True
+    if snapshot is None:
+        return False
+
+    return bool(snapshot.context_menu) or snapshot.scope == CONTEXT_MENU
+
+
+def context_menu_owner_handles(snapshot: Snapshot | None, element: Element | None) -> list[object | None]:
+    """Owner handles a copy on an open context menu must validate; [None] fails closed."""
+    if not is_context_menu(snapshot, element) and not is_context_menu_noted():
+        return []
+
+    owner = context_menu_owner()
+
+    return [owner]
 
 
 def is_keyboard_copy(action: Action) -> bool:

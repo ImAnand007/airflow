@@ -149,3 +149,32 @@ def test_space_in_a_live_focused_plain_text_field_is_typed_without_confirmation(
 
     assert (result.status, executor.presses) == (DONE, ["space"])
     assert confirmer.questions == []
+
+
+@pytest.mark.parametrize("combo", ["+return", "++enter++", "return+", "+space"])
+def test_normalized_activation_keys_on_a_live_focused_paste_item_ask_about_secure_input(
+        state: dict[str, object], combo: str) -> None:
+    state["secure"] = True
+    confirmer = Confirmer(answer=False)
+    executor = RecordingExecutor(FakeReader(focused_nodes("Paste")), confirmer)
+
+    result = executor.run(parse_line(f"key {combo}"), snapshot(), "en")
+
+    assert (result.status, result.risk) == (REFUSED, "credentials")
+    assert [risk.kind for risk in confirmer.questions] == ["credentials"]
+    assert executor.presses == []
+
+
+@pytest.mark.parametrize("combo", ["+return", "++enter++", "return+", "+space"])
+@pytest.mark.parametrize("label", ["Copy", "Cut"])
+def test_normalized_activation_keys_on_a_live_focused_copy_or_cut_item_refuse_secure_input(
+        state: dict[str, object], combo: str, label: str) -> None:
+    state["secure"] = True
+    confirmer = Confirmer(answer=True)
+    executor = RecordingExecutor(FakeReader(focused_nodes(label)), confirmer)
+
+    result = executor.run(parse_line(f"key {combo}"), snapshot(), "en")
+
+    assert (result.status, result.detail) == (FAILED, copyguard.COPY_REFUSAL)
+    assert confirmer.questions == []
+    assert executor.presses == []

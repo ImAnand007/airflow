@@ -83,17 +83,13 @@ def _descendant_text(node: dict, limit: int = 4) -> str:
     return ax_labels.descendant_text(node, is_secure_subrole, limit)
 
 
-# The menu bar of the app in front, kept for a moment: reading it costs 40 to 85 ms (measured on
-# Finder, Chrome and iTerm2) and it is read when speech starts and again, a second or two later,
-# for the decision. It is thrown away as soon as Freefall acts (an action can enable, disable or tick
-# an item), when the app or its window changes, and after MENU_KEEP_S in any case.
+# The app's menu bar, kept briefly (measured 40 to 85 ms); actions, window changes and MENU_KEEP_S discard it.
 MENU_KEEP_S = 4.0
 _MENU: dict = {}
 
 
-# The menu a secondary click shows hangs from the element it was asked of, and the walk of the
-# window does not go into it. The executor says which element that was, and every read of the
-# screen lists the menu's items for as long as it is open.
+# The menu a secondary click shows hangs from the element it was asked of, outside the window walk.
+# The executor notes that owner; every read lists the menu's items while it stays open.
 _CONTEXT: dict = {}
 CONTEXT_ITEMS = 60          # of the menu, and of all its submenus together
 CONTEXT_SUB_ITEMS = 12      # of one submenu ("Open With" can list every app)
@@ -107,6 +103,11 @@ def note_context_menu(owner) -> None:
 
 def forget_context_menu() -> None:
     _CONTEXT.clear()
+
+
+def context_menu_owner() -> object | None:
+    """The live element an open context menu hangs from, or None."""
+    return _CONTEXT.get("owner")
 
 
 def is_context_menu_noted() -> bool:
@@ -125,8 +126,7 @@ def open_menu(ax, owner):
 
 
 def _context_items(reader) -> list[tuple]:
-    """(path, handle, enabled, marked) for each item of the open context menu; [] and nothing
-    kept when it is no longer open. One level of submenus is read: "Open With > Preview"."""
+    """(path, handle, enabled, marked) per open context menu item; [] when closed; one submenu level."""
     owner = _CONTEXT.get("owner")
     if owner is None:
         return []

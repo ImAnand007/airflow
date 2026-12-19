@@ -33,7 +33,8 @@ from dataclasses import replace
 
 from vendor.opendive.mac import tree as T
 
-from . import apps, backgroundedit, capabilities, clipboard, controlaction, copyguard, environment, handback, host, keys
+from . import apps, backgroundedit, capabilities, clipboard, controlaction, copydispatch, copyguard
+from . import clipboard_shortcuts, environment, handback, host, keys
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
 from . import target as command_target, vision
 from .actions import Action
@@ -488,49 +489,15 @@ class Executor:
 
     def _copy_refused(self, a: Action, el: Element | None, snap: Snapshot | None) -> Result | None:
         """Refuse any copy that could take text from a secure or credential field."""
-        if self.dry_run or not copyguard.is_copy_action(a, el, snap) or copyguard.is_literal_copy(a):
-            return None
-        if self._secure() or copyguard.has_protected_focus(snap, el) or self._copy_live_refused(el, snap):
-            return Result(FAILED, a.line(), copyguard.COPY_REFUSAL)
-        return None
+        return copydispatch.copy_refused(self, a, el, snap)
 
     def _copy_live_refused(self, el: Element | None, snap: Snapshot | None) -> bool:
         """Whether the live target or focused input is protected or cannot be read."""
-        handles = [el.handle] if el is not None and el.handle is not None else []
-        if snap is not None:
-            handles.extend(item.handle for item in snap.elements if item.focused and item.handle is not None)
-        readable, focused = self._copy_focused_handle(snap)
-        if not readable:
-            return True
-        if focused is not None:
-            handles.append(focused)
-        return any(self._copy_handle_refused(handle) for handle in handles)
-
-    def _copy_focused_handle(self, snap: Snapshot | None) -> tuple[bool, object | None]:
-        """The process's live focused element and whether it could be asked for."""
-        pinned = command_target.current()
-        pid = pinned.pid if pinned is not None and command_target.is_enabled() else None
-        if pid is None and snap is not None and (snap.app or {}).get("pid"):
-            pid = int(snap.app["pid"])
-        if pid is None:
-            front = getattr(self.reader, "front", None)
-            try:
-                pid = int((front() or {}).get("pid") or 0) if callable(front) else None
-            except Exception:  # noqa: BLE001  an unreadable front may be a secure field
-                return False, None
-        ax = getattr(self.reader, "ax", None)
-        app_element, attr_raw = getattr(ax, "app_element", None), getattr(ax, "attr_raw", None)
-        if pid is None or not callable(app_element) or not callable(attr_raw):
-            return True, None
-        try:
-            return True, attr_raw(app_element(pid), "AXFocusedUIElement")
-        except Exception:  # noqa: BLE001  an unreadable focus may be a secure field
-            return False, None
+        return copydispatch.live_refused(self, el, snap)
 
     def _copy_handle_refused(self, handle: object) -> bool:
         """Whether the live element is protected or its attributes cannot be read."""
-        raw = self._live_attrs(handle)
-        return not raw or copyguard.is_protected_attributes(raw)
+        return copydispatch.handle_refused(self, handle)
 
     def _control_attributes(self, element: Element) -> dict[str, object]:
         return livecontrol.control_attributes(getattr(self.reader, "ax", None), element)
@@ -1135,6 +1102,10 @@ class Executor:
         text = self._plain(got.get("text") or "")
         if not text:
             return Result(FAILED, a.line(), "nothing could be read here")
+
+        refused = self._copy_refused(a, None, snap)
+        if refused is not None:
+            return refused
         if not clipboard.set(text):
             return Result(FAILED, a.line(), "could not write to the clipboard")
         return Result(DONE, a.line(), f"{len(text)} characters of the page")
@@ -1178,7 +1149,8 @@ class Executor:
             return self._do_point(a, el, snap, risk)
         if el.seen and not seencheck.has_usable_frame(el):
             return Result(STALE, a.line(), seencheck.STALE_SEEN)
-        if el.kind not in ("row", "cell") or el.in_web or not (el.frame and el.frame[2] > 0 and el.frame[3] > 0):
+        if (copydispatch.is_explicit_copy(a, el, snap) or el.kind not in ("row", "cell")
+                or el.in_web or not (el.frame and el.frame[2] > 0 and el.frame[3] > 0)):
             return self._do_press(a, el, snap, risk)
         self._point_at(el, snap)
         if self.stop.is_set():
@@ -1201,16 +1173,20 @@ class Executor:
         if el.seen and not seencheck.has_usable_frame(el):
             return Result(STALE, a.line(), seencheck.STALE_SEEN)
         is_paste_action = pasteguard.is_paste_action(a, el, snap)
+        is_copy_action = copydispatch.is_explicit_copy(a, el, snap)
         if not self._point_at(el, snap):                # stopped before or while the pointer was on its way
             return Result(STOPPED, a.line())
         if self.stop.is_set():
             return Result(STOPPED, a.line())
+        refused = self._copy_refused(a, el, snap)
+        if refused is not None:
+            return refused
         changed = self._verify_target(el, snap, a.line()) or pasteguard.dispatch_refused(self, a, risk, el, snap)
         if changed is not None:
             return changed
         if risk is not None and not self._same_selection(snap):
             return Result(STALE, a.line(), "the selection changed before the press")
-        if not el.seen and el.role in ("AXRow", "AXCell") and not el.in_web:
+        if not el.seen and el.role in ("AXRow", "AXCell") and not el.in_web and not is_copy_action:
             # A row of a native list: pressing it selects it (in Finder, AXPress would open the
             # file). Opening is `open #N`.
             if self._select_row(el):
@@ -1218,6 +1194,8 @@ class Executor:
         if el.seen:
             if is_paste_action:
                 return Result(FAILED, a.line(), "the paste control read from the pixels has no accessibility handle")
+            if is_copy_action:
+                return Result(FAILED, a.line(), copydispatch.SEEN_COPY_REFUSAL)
             if self.stop.is_set():
                 return Result(STOPPED, a.line())
             allowed = self._pointer_allowed(a.line())
@@ -1232,6 +1210,9 @@ class Executor:
             return Result(DONE, a.line(), "seen on the screen", fallback="pixel", risk=risk.kind if risk else None)
         if self.stop.is_set():
             return Result(STOPPED, a.line())
+        refused = self._copy_refused(a, el, snap)
+        if refused is not None:
+            return refused
         AS = self.reader.ax.AS
         err = AS.AXUIElementPerformAction(el.handle, "AXPress")
         err = err[0] if isinstance(err, tuple) else err
@@ -1243,10 +1224,12 @@ class Executor:
             return Result(DONE, a.line(), "sent; the app did not answer in time", risk=risk.kind if risk else None)
         if err == AX_INVALID_ELEMENT:
             return Result(STALE, a.line(), "the element is gone")
-        if err == AX_ACTION_UNSUPPORTED and el.role in ("AXRow", "AXCell") and not is_paste_action:
+        if (err == AX_ACTION_UNSUPPORTED and el.role in ("AXRow", "AXCell")
+                and not is_paste_action and not is_copy_action):
             if self.reader.ax.set_attr(el.handle, "AXSelected", True) == 0:
                 return Result(DONE, a.line(), "selected")
-        if err == AX_ACTION_UNSUPPORTED and not is_paste_action and el.frame and el.frame[2] > 0 and el.frame[3] > 0:
+        if (err == AX_ACTION_UNSUPPORTED and not is_paste_action and not is_copy_action
+                and el.frame and el.frame[2] > 0 and el.frame[3] > 0):
             x, y = el.frame[0] + el.frame[2] / 2, el.frame[1] + el.frame[3] / 2
             allowed = self._pointer_allowed(a.line())
             if allowed is not None:
@@ -1430,6 +1413,9 @@ class Executor:
         refused = pasteguard.dispatch_refused(self, a, risk)
         if refused is not None:
             return refused
+        refused = self._copy_refused(a, None, None)
+        if refused is not None:
+            return refused
         try:
             self._press(combo)
         except keys.KeyError_ as e:
@@ -1547,8 +1533,8 @@ class Executor:
         known, it is judged by what that control is and says. A control with no name of its own is
         not added: the rules have nothing to judge, so the read stays as it was and the activation
         is asked about. Any doubt leaves the read as it was."""
-        combo = (a.text or "").replace(" ", "").lower()
-        if snap is None or combo not in ("enter", "return", "space"):
+        combo = clipboard_shortcuts.normalized_keys(a.text or "")
+        if snap is None or combo not in ("enter", "space"):
             return snap
         if any(e.focused for e in snap.elements):
             return snap
@@ -1966,6 +1952,9 @@ class Executor:
             return Result(STALE, a.line(), "the selection changed before the key")
         if self.stop.is_set():
             return Result(STOPPED, a.line())
+        refused = self._copy_refused(a, el, snap)
+        if refused is not None:
+            return refused
         try:
             self._press(a.text or "")
         except keys.KeyError_ as e:
