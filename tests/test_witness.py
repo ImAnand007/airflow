@@ -48,7 +48,10 @@ def watch(script: Script) -> tuple:
     witness = Witness(scripted, WATCHED, clock=clock)
     scripted.declare = witness.declare_user_switch
     witness.start()
-    assert scripted.finished.wait(timeout=10.0)
+
+    if not scripted.finished.wait(timeout=10.0):
+        witness.stop()
+        pytest.fail("the witness did not finish the script")
 
     return witness.stop(), scripted
 
@@ -69,18 +72,26 @@ class TimedProbe(ScriptedProbe):
     def __init__(self, script: Script) -> None:
         super().__init__(script)
         self.read_at: list[float] = []
+        self.finished = threading.Event()
 
-    def read(self):
+    def read(self) -> Reading:
         self.read_at.append(time.monotonic())
-        return super().read()
+        reading = super().read()
+        if self.exhausted:
+            self.finished.set()
+
+        return reading
 
 
 def test_the_thread_spaces_its_reads_by_the_twenty_millisecond_interval():
     timed = TimedProbe(Script(tuple(run_of(12))))
     witness = Witness(timed, WATCHED)
     witness.start()
-    while not timed.exhausted:
-        time.sleep(0.005)
+
+    if not timed.finished.wait(timeout=10.0):
+        witness.stop()
+        pytest.fail("the witness did not finish the script")
+
     witness.stop()
 
     gaps = [later - earlier for earlier, later in zip(timed.read_at, timed.read_at[1:])]
@@ -88,9 +99,13 @@ def test_the_thread_spaces_its_reads_by_the_twenty_millisecond_interval():
 
 
 def test_a_witness_whose_screen_reads_fail_fails_loudly():
-    witness = Witness(ScriptedProbe(quiet(), fail_at_read=3), WATCHED)
+    probe = ScriptedProbe(quiet(), fail_at_read=3)
+    witness = Witness(probe, WATCHED)
     witness.start()
-    time.sleep(0.15)
+
+    if not probe.failed.wait(timeout=10.0):
+        witness.stop()
+        pytest.fail("the witness did not reach the failing read")
 
     with pytest.raises(WitnessFailed, match="did not answer"):
         witness.stop()

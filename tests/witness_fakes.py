@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -65,6 +66,7 @@ class ScriptedProbe:
     on_activation: Callable[[AppSighting], None] | None = None
     fail_at_read: int | None = None
     fired: list[int] = field(default_factory=list)
+    failed: threading.Event = field(default_factory=threading.Event)
 
     @property
     def exhausted(self) -> bool:
@@ -74,6 +76,7 @@ class ScriptedProbe:
     def read(self) -> Reading:
         """The next scripted reading."""
         if self.fail_at_read is not None and self.reads == self.fail_at_read:
+            self.failed.set()
             raise OSError("the accessibility server did not answer")
 
         self._fire_what_comes_before(self.reads + 1)
