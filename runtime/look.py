@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import base64
-import io
 import os
 import time
 from collections.abc import Callable
@@ -10,38 +8,25 @@ from threading import Lock
 from weakref import ReferenceType, ref
 
 from . import environment, pipeline
-from . import pixels, surface, vision
+from . import surface, vision
 from .axtree import Element, Snapshot
 from .picturebudget import PictureBudget, PictureContext, capture_context, recheck_before_sending
+from .pictureencoding import JPEG_QUALITY as JPEG_QUALITY
+from .pictureencoding import Picture as Picture
+from .pictureencoding import marked as marked
+from .pictureencoding import part_of_pillow_image as _part_of_a_pillow_image
+from .pictureencoding import render_picture as _picture
 from .picturescreen import CapturedScreen, Screen
-from .rulers import draw_rulers
 
 # Everything is done on the names of controls, with no picture taken: that is what makes it fast.
 # A picture is taken for one turn of the planner, and only then: when the window says almost
 # nothing about itself, or when the planner asks for it with `look`.
 POINT_VERBS = ("press", "open", "menu")
-JPEG_QUALITY = 70
 TURNED_OFF = "looking at the screen is turned off: work with the list, or tell the user what cannot be found"
 ATTACHED = "a picture is attached to this turn"
 NOT_TAKEN = "the screen could not be pictured: work with the list, or tell the user what cannot be found"
 WINDOW_ROLE = "AXWindow"
 _SIGHT_PROMPT: str | None = None
-
-
-@dataclass(frozen=True)
-class Picture:
-    data_url: str
-    element_id: int      # the element whose top-left corner the picture's points are counted from
-    width: int
-    height: int
-    ms: float
-
-    def note(self) -> str:
-        """What the planner is told about the picture it is given."""
-        return (f"The attached picture shows element #{self.element_id} as it is now, {self.width} points wide and "
-                f"{self.height} high. The red numbers on its top and left edges count points from its top-left corner, and a faint line crosses it every 50 points: "
-                f"read a place off them and act on it with press #{self.element_id} x y, open #{self.element_id} x y, "
-                f"menu #{self.element_id} x y or drag #{self.element_id} x1 y1 x2 y2.")
 
 
 def is_needed(snap: Snapshot) -> bool:
@@ -131,53 +116,6 @@ def _render(snap: Snapshot, context: PictureContext,
 
     shown, is_added = _shown(snap, frame)
     return _picture(image, frame, shown, started), shown if is_added else None
-
-
-def _picture(whole, window_frame: list, shown: Element, started: float) -> Picture:
-    part = _part_of(whole, window_frame, shown)
-    _draw_rulers(part)
-    return _encoded(part, shown, started)
-
-
-def _part_of(whole, window_frame: list, shown: Element):
-    from PIL import Image
-    if isinstance(whole, Image.Image):
-        return _part_of_a_pillow_image(whole, window_frame, shown)
-
-    part = pixels.as_rgb_image(pixels.crop_in_points(whole, window_frame, shown.frame))
-    return part if part.mode == "RGB" else part.convert("RGB")
-
-
-def _part_of_a_pillow_image(whole, window_frame: list, shown: Element):
-    from PIL import Image
-    scale = whole.width / window_frame[2]
-    x, y, width, height = shown.frame
-    left, top = (x - window_frame[0]) * scale, (y - window_frame[1]) * scale
-    crop_box = (round(left), round(top), round(left + width * scale), round(top + height * scale))
-    size = (round(width), round(height))
-    if getattr(whole, "height", None) is not None and crop_box == (0, 0, whole.width, whole.height):
-        part = whole.resize(size, Image.LANCZOS, box=crop_box)
-    else:
-        part = whole.crop(crop_box).resize(size, Image.LANCZOS)
-    return part if part.mode == "RGB" else part.convert("RGB")
-
-
-def _draw_rulers(part) -> None:
-    """Draw the planner's ruler numbers and faint grid lines on a picture."""
-    draw_rulers(part)
-
-
-def marked(part):
-    """A Pillow picture with the numbers and the faint lines a planner reads places off, drawn on it."""
-    _draw_rulers(part)
-    return part
-
-
-def _encoded(part, shown: Element, started: float) -> Picture:
-    encoded = io.BytesIO()
-    part.save(encoded, "JPEG", quality=JPEG_QUALITY)
-    data_url = "data:image/jpeg;base64," + base64.b64encode(encoded.getvalue()).decode()
-    return Picture(data_url, shown.id, part.width, part.height, round((time.perf_counter() - started) * 1e3, 1))
 
 
 @dataclass(frozen=True)
