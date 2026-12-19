@@ -4,6 +4,7 @@ import json
 import shutil
 import tempfile
 import time
+from dataclasses import replace
 from typing import Callable, Iterator, Protocol
 
 from ..actions import Action, LineStream
@@ -52,6 +53,13 @@ class ProgramProvider:
         self._runner = runner
         self._cwd = cwd
         self._sees_content = sees_content
+
+    def with_model(self, model: str) -> ProgramProvider:
+        """Return a provider pinned to model with the same collaborators."""
+        return self._with_settings(replace(self._settings, model=model))
+
+    def _with_settings(self, settings: ProgramSettings) -> ProgramProvider:
+        raise BrainError(f"the {self.name} program does not support model selection")
 
     def usable(self) -> bool:
         """Whether the program is on this machine's PATH."""

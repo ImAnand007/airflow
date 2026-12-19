@@ -17,6 +17,10 @@ STRICT_FLAGS = ("--tools", "", "--no-session-persistence", "--setting-sources", 
                 "--output-format", "stream-json", "--include-partial-messages", "--verbose")
 
 
+def _is_haiku(model: str) -> bool:
+    return "haiku" in model.lower()
+
+
 class ClaudeParser:
     def __init__(self, call: Call) -> None:
         self._usage = ClaudeUsage(call)
@@ -72,7 +76,13 @@ class ClaudeProvider(ProgramProvider):
                  cwd: str | None = None, sees_content: bool | None = None,
                  timer: Callable[..., object] = threading.Timer):
         super().__init__(settings, which, runner, cwd, sees_content)
+        self._clock = clock
+        self._timer = timer
         self._pool = WarmPool(self._start_waiting, clock=clock, timer=timer)
+
+    def _with_settings(self, settings: ProgramSettings) -> ClaudeProvider:
+        return ClaudeProvider(settings, which=self._which, runner=self._runner, clock=self._clock,
+                              cwd=self._cwd, sees_content=self._sees_content, timer=self._timer)
 
     def warm(self) -> None:
         """Start one claude waiting for a request, so its start-up is not on the request's clock."""
@@ -80,7 +90,7 @@ class ClaudeProvider(ProgramProvider):
             self._pool.warm()
 
     def brain(self) -> ProgramBrain:
-        """The streaming brain over the claude program, pinned to the measured model and effort."""
+        """The streaming brain over the claude program, using the selected model and effort."""
         self._binary_path()
 
         return ProgramBrain(name=self.name, model=self._settings.model, arguments=self._arguments,
@@ -97,7 +107,7 @@ class ClaudeProvider(ProgramProvider):
 
     def _flags(self) -> list[str]:
         flags = ["--model", self._settings.model]
-        if self._settings.effort:
+        if self._settings.effort and not _is_haiku(self._settings.model):
             flags += ["--effort", self._settings.effort]
 
         return flags + list(STRICT_FLAGS)

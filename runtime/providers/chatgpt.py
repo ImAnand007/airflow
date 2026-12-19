@@ -75,8 +75,12 @@ class ChatGptProvider(ProgramProvider):
                  runner: Runner = subprocess_runner, cwd: str | None = None, sees_content: bool | None = None):
         super().__init__(settings, which, runner, cwd, sees_content)
 
+    def _with_settings(self, settings: ProgramSettings) -> ChatGptProvider:
+        return ChatGptProvider(settings, which=self._which, runner=self._runner, cwd=self._cwd,
+                               sees_content=self._sees_content)
+
     def brain(self) -> ProgramBrain:
-        """The brain over the codex program, pinned to the measured model and effort."""
+        """The brain over the codex program, using the selected model and effort."""
         self._binary_path()
 
         return ProgramBrain(name=self.name, model=self._settings.model, arguments=self._arguments,

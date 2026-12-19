@@ -11,10 +11,11 @@ from ..metrics import Store
 from ..plancache import PlanCache, configured_path
 from ..planner import BrainError, ChatBrain
 from ..providers.base import Brain, Provider
+from ..providers.program import ProgramProvider
 from ..session import Session
 from .budget import Allowance
 from .dispatch import Controls, Dispatch, VisualDispatch
-from .policy import read_policy
+from .policy import MODELS, read_policy
 from .ranking import preferred
 
 if TYPE_CHECKING:
@@ -23,16 +24,32 @@ if TYPE_CHECKING:
 
 def _build(account: str, selected: str | None = None, latency_routing: bool = False,
            choose: Callable[[str], Provider | None] | None = None) -> Brain:
+    model = _selected_model(account, selected)
     provider = (choose or providers.choose)(account)
     if provider is None:
         raise BrainError("Account unavailable")
 
+    is_program = isinstance(provider, ProgramProvider)
+    if model is not None and is_program:
+        provider = provider.with_model(model)
     brain = provider.brain()
     if isinstance(brain, ChatBrain):
-        if selected:
-            brain.model = selected
+        if model is not None:
+            brain.model = model
         brain.configure_latency_routing(latency_routing)
+    elif model is not None and not is_program:
+        raise BrainError("The selected provider does not support model selection")
+
     return brain
+
+
+def _selected_model(account: str, selected: str | None) -> str | None:
+    if selected is None:
+        return None
+    if not isinstance(selected, str) or selected not in MODELS.get(account, ()):
+        raise BrainError("The selected model is unavailable for this account")
+
+    return selected
 
 
 def _build_live_planner(primary: ChatBrain, controls: Controls) -> Brain:

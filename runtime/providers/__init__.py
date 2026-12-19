@@ -14,7 +14,7 @@ from .process import Runner, subprocess_runner
 # The order `auto` picks in, fastest first as measured on this Mac on 17 Dec 2026: the stored key
 # path answers with its first action line in about 0.55 s (runtime/planner.py), claude (sonnet, low
 # effort) in about 2.7 s (median of 9 runs), codex (gpt-reserve, low effort) in about 5.6 s (median
-# of 4). The user only chooses the account, never the model.
+# of 4).
 AUTO_ORDER = ("key", "claude", "chatgpt")
 
 
