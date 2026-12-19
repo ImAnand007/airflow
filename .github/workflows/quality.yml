@@ -67,6 +67,7 @@ jobs:
       - name: Compile Python
         run: |
           python3 -m compileall -q \
-            action benchmark desktop runtime tests tools training transcription
+            action benchmark desktop runtime tests tools training transcription \
+            media/onboarding/build.py
       - name: Check shell syntax
         run: git ls-files -z '*.sh' | xargs -0 -r -n 1 bash -n

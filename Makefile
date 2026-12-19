@@ -45,7 +45,7 @@ ci: lint test swift-test site-check ## Run all local checks
 lint: ## Check workflows, shell scripts, Python bytecode and source sizes
 	actionlint
 	shellcheck clients/macos/scripts/build-app.sh
-	.venv/bin/python -m compileall -q runtime action desktop transcription benchmark tests tools
+	.venv/bin/python -m compileall -q runtime action desktop transcription benchmark tests tools training media/onboarding/build.py
 	python3 tools/checks/sizes.py
 
 swift-test: ## Run the macOS client tests
