@@ -18,6 +18,20 @@ from __future__ import annotations
 import os
 
 
+def load_preferences() -> None:
+    """Load the saved privacy settings once before the menu can build a service.
+
+    Settings already loaded or changed in this process are kept, so the menu never replaces
+    newer values with what the file held earlier.
+    """
+    from runtime import preferences
+
+    if preferences.current() != preferences.Preferences():
+        return
+
+    preferences.load()
+
+
 def _service_error() -> str:
     """The message when `runtime.service` cannot be imported, else "".
 
@@ -109,6 +123,7 @@ def main() -> None:
         return cache["service"]
 
     preferred = (NSLocale.preferredLanguages() or [None])[0]
+    load_preferences()
     # The engine the menu shows as chosen is the one in use: "Automatic" only when the user let
     # complex requests go to the cloud (runtime/cloud.py), "Only on this Mac" otherwise.
     from runtime import cloud
