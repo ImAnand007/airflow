@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from . import environment
 from .axtree import ROOT
-from .privatelog import _ensure_directory, append_jsonl
+from .privatelog import _ensure_directory, append_jsonl, is_owned_regular
 
 if TYPE_CHECKING:
     from .planner import Call
@@ -57,18 +57,47 @@ def _is_supported_trace_name(name: str) -> bool:
     return any(name.endswith(f"-{kind}.txt") for kind in TRACE_KINDS)
 
 
-def _open_trace_file(folder: str, name: str) -> int:
+def _canonical_folder(folder: str) -> str:
+    return os.path.normpath(folder) if folder else ""
+
+
+def _open_trace_file(folder: str, name: str) -> tuple[int, tuple[int, int]]:
+    folder = _canonical_folder(folder)
     _ensure_directory(folder)
     descriptor = os.open(os.path.join(folder, name), TRACE_OPEN_FLAGS, TRACE_FILE_MODE)
     try:
-        fchmod = getattr(os, "fchmod", None)
-        if fchmod is not None:
-            os.fchmod(descriptor, TRACE_FILE_MODE)
+        entry = os.fstat(descriptor)
+        if not is_owned_regular(entry):
+            raise OSError("unsafe trace file")
     except OSError:
         os.close(descriptor)
         raise
 
-    return descriptor
+    return descriptor, (entry.st_dev, entry.st_ino)
+
+
+def _write_trace_file(descriptor: int, text: str) -> None:
+    try:
+        fchmod = getattr(os, "fchmod", None)
+        if fchmod is not None:
+            fchmod(descriptor, TRACE_FILE_MODE)
+        trace_file = os.fdopen(descriptor, "w", encoding="utf-8")
+    except OSError:
+        os.close(descriptor)
+        raise
+
+    with trace_file:
+        trace_file.write(text)
+
+
+def _remove_partial_trace(folder: str, name: str, identity: tuple[int, int]) -> None:
+    path = os.path.join(folder, name)
+    try:
+        entry = os.lstat(path)
+        if is_owned_regular(entry) and (entry.st_dev, entry.st_ino) == identity:
+            os.remove(path)
+    except OSError:
+        return
 
 
 def _create_trace_file(folder: str, name: str, text: str) -> bool:
@@ -76,15 +105,16 @@ def _create_trace_file(folder: str, name: str, text: str) -> bool:
     if not _is_supported_trace_name(name):
         return False
 
+    canonical_folder = _canonical_folder(folder)
     try:
-        descriptor = _open_trace_file(folder, name)
+        descriptor, identity = _open_trace_file(canonical_folder, name)
     except OSError:
         return False
 
     try:
-        with os.fdopen(descriptor, "w", encoding="utf-8") as trace_file:
-            trace_file.write(text)
-    except OSError:
+        _write_trace_file(descriptor, text)
+    except (OSError, UnicodeError):
+        _remove_partial_trace(canonical_folder, name, identity)
         return False
 
     return True

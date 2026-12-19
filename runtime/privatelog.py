@@ -63,6 +63,9 @@ def _require_owned_regular_if_present(path: str) -> bool:
 
 
 def _ensure_directory(folder: str) -> None:
+    if not folder:
+        raise OSError("unsafe log directory")
+    folder = os.path.normpath(folder)
     try:
         entry = os.lstat(folder)
     except FileNotFoundError:
@@ -148,27 +151,38 @@ def _rotate(path: str, backups: int) -> None:
         os.replace(path, f"{path}.1")
 
 
+def _remove_stale_rotation(path: str) -> None:
+    try:
+        if is_owned_regular(os.lstat(path)):
+            os.remove(path)
+    except OSError:
+        return
+
+
 def _remove_stale_rotations(folder: str, name: str, backups: int) -> None:
     prefix = name + "."
-    for entry_name in os.listdir(folder):
+    try:
+        entries = os.listdir(folder)
+    except OSError:
+        return
+
+    for entry_name in entries:
         number = _rotation_number(entry_name, prefix)
-        entry_path = os.path.join(folder, entry_name)
         if number is None or number <= backups:
             continue
-        try:
-            if is_owned_regular(os.lstat(entry_path)):
-                os.remove(entry_path)
-        except FileNotFoundError:
-            continue
+
+        _remove_stale_rotation(os.path.join(folder, entry_name))
 
 
 def append_jsonl(path: str, payload: dict[str, object]) -> None:
     """Append one JSON row to a private log, rotating it and ignoring logging failures."""
     try:
-        folder = os.path.dirname(path) or "."
-        name = os.path.basename(path)
-        if not name or name in (".", ".."):
+        raw_name = os.path.basename(path)
+        if not raw_name or raw_name in (".", ".."):
             raise OSError("unsafe log path")
+        canonical_path = os.path.normpath(path)
+        folder = os.path.dirname(canonical_path) or "."
+        name = os.path.basename(canonical_path)
         data = (json.dumps(payload, ensure_ascii=False) + "\n").encode("utf-8")
         _ensure_directory(folder)
         _append_to_file(os.path.join(folder, name), data)
