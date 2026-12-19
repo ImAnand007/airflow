@@ -10,6 +10,8 @@ from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
 
 OPEN_NOTES = 'open_app "Notes"'
 TABLE = {"open notes": [(0, "open", READY, OPEN_NOTES, "open notes")]}
+SAFARI_FRONT = {"bundle_id": "com.apple.Safari", "name": "Safari", "path": "/Fake/Safari.app", "pid": 1}
+NOTES_FRONT = {"bundle_id": "com.apple.Notes", "name": "Notes", "path": "/Fake/Notes.app", "pid": 2}
 
 
 class PrimeBrain:
@@ -33,6 +35,46 @@ class ReadCommand(LiveCommand):
         self.entered.set()
         if self.reader_gate is not None:
             self.reader_gate.wait(2)
+        return self.snapshot
+
+
+class GatedFrontReader:
+    def __init__(self, fronts: list[dict], gate: threading.Event) -> None:
+        self.fronts = fronts
+        self.gate = gate
+        self.entered = threading.Event()
+        self.calls = 0
+
+    def front(self) -> dict:
+        call = self.calls
+        self.calls += 1
+        if call == 0:
+            self.entered.set()
+            self.gate.wait(2)
+        return self.fronts[min(call, len(self.fronts) - 1)]
+
+
+class FrontReadCommand(LiveCommand):
+    def __init__(self, session: FakeSession, snap: Snapshot) -> None:
+        self.snapshot = snap
+        self.url = "https://example.test/page"
+        self.window: tuple[object, int] = (object(), 7)
+        self.window_reads = 0
+        self.url_reads = 0
+        self.front_reads = 0
+        super().__init__(session, FakeExecutor(), router=FakeRouter(TABLE), log=lambda *_: None,
+                         decide=lambda note: None, vault_factory=lambda: me.Vault(profile_data={}))
+
+    def _front_window(self) -> tuple[object, int]:
+        self.window_reads += 1
+        return self.window
+
+    def _front_url(self) -> str | None:
+        self.url_reads += 1
+        return self.url
+
+    def _read_front(self, menus: bool) -> Snapshot:
+        self.front_reads += 1
         return self.snapshot
 
 
@@ -124,6 +166,82 @@ def test_a_late_read_after_finish_does_not_restore_the_context() -> None:
 
 def test_a_late_read_after_cancel_does_not_restore_the_context() -> None:
     assert_late_read_does_not_restore_context(lambda command: command.cancel())
+
+
+def make_front_command(fronts: list[dict], gate: threading.Event) -> tuple[FrontReadCommand, GatedFrontReader,
+                                                                             PrimeBrain]:
+    session = FakeSession()
+    brain = PrimeBrain()
+    session.brain = brain
+    reader = GatedFrontReader(fronts, gate)
+    session.reader = reader
+    return FrontReadCommand(session, snapshot()), reader, brain
+
+
+def assert_retired_front_read_is_discarded(end_command: Callable[[LiveCommand], object]) -> None:
+    gate = threading.Event()
+    command, reader, brain = make_front_command([SAFARI_FRONT], gate)
+    command.site, command.site0 = "https://before.test/", "https://before0.test/"
+    command.ex.browser = "/Fake/Before.app"
+    worker = threading.Thread(target=command.speech_started, daemon=True)
+    try:
+        worker.start()
+        assert reader.entered.wait(2)
+
+        end_command(command)
+        gate.set()
+        worker.join(2)
+
+        assert not worker.is_alive()
+        assert reader.calls == 1
+        assert command.window_reads == 0
+        assert command.url_reads == 0
+        assert command.front_reads == 0
+        assert brain.primed == []
+        assert command.site == "https://before.test/"
+        assert command.site0 == "https://before0.test/"
+        assert command.ex.browser == "/Fake/Before.app"
+        assert command._lesson_allowed is False
+    finally:
+        gate.set()
+        command.close()
+
+
+def test_close_during_the_front_read_does_not_publish_the_stale_context() -> None:
+    assert_retired_front_read_is_discarded(lambda command: command.close())
+
+
+def test_cancel_during_the_front_read_does_not_publish_the_stale_context() -> None:
+    assert_retired_front_read_is_discarded(lambda command: command.cancel())
+
+
+def test_another_command_during_the_front_read_keeps_its_own_context() -> None:
+    gate = threading.Event()
+    command, reader, brain = make_front_command([SAFARI_FRONT, NOTES_FRONT], gate)
+    command.site, command.site0 = "https://before.test/", "https://before0.test/"
+    command.ex.browser = "/Fake/Before.app"
+    worker = threading.Thread(target=command.speech_started, daemon=True)
+    try:
+        worker.start()
+        assert reader.entered.wait(2)
+
+        command.speech_started()
+        gate.set()
+        worker.join(2)
+
+        assert not worker.is_alive()
+        assert reader.calls == 2
+        assert command.site is None
+        assert command.site0 is None
+        assert command.ex.browser == "/Fake/Before.app"
+        assert command.pre_snap is command.snapshot
+        assert brain.primed == [command.snapshot]
+        assert command.window_reads == 2
+        assert command.url_reads == 0
+        assert command.front_reads == 1
+    finally:
+        gate.set()
+        command.close()
 
 
 def test_finishing_an_utterance_does_not_clear_a_newer_context() -> None:

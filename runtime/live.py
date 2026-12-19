@@ -423,8 +423,7 @@ class LiveCommand:
             return None
 
     def speech_started(self) -> None:
-        """Speech just began. Note what is in front and, with a local selector, read the front app
-        now and pre-compute its part of the prompt, so the decision only pays for the command's words."""
+        """Note what is in front and pre-compute the local selector's part of the prompt."""
         if self._closed:
             return
         generation = self._change_context()
@@ -443,18 +442,19 @@ class LiveCommand:
             browser = bool(path) and apps.is_browser(path)
         except Exception:  # noqa: BLE001
             front, path, browser = {}, "", False
+        if not self._is_context_current(generation):
+            return
         initial_window = self._front_window() if browser else None
-        self.site = self._front_url() if browser else None
-        self._lesson_allowed = lessons.enabled() and self._lesson_context(front, self.site, browser)
-        if browser:
-            self.ex.browser = path                            # the browser the user is looking at, default or not
-        if not self.site and self.last_site:
-            age = time.monotonic() - self.last_site[1]
-            # The page this session just opened is still loading (a browser that is starting
-            # is not even in front yet). With another app in front, that page is not the context.
-            if age < 6 or (browser and age < 20):
-                self.site = self.last_site[0]
-        self.site0 = self.site
+        site = self._front_url() if browser else None
+        lesson_allowed = lessons.enabled() and self._lesson_context(front, site, browser)
+        if not site and self.last_site and time.monotonic() - self.last_site[1] < (20 if browser else 6):
+            site = self.last_site[0]    # the page this session opened may still be loading
+        with self._context_lock:
+            if self._closed or generation != self._context_generation:
+                return
+            self.site, self.site0, self._lesson_allowed = site, site, lesson_allowed
+            if browser:
+                self.ex.browser = path
         brain = self.session.brain
         snapshot: Snapshot | None = None
         if hasattr(brain, "prime") and not self.ex.dry_run:
