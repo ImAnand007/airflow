@@ -43,10 +43,12 @@ struct ScreenCost: View {
 
 private enum Metrics {
     static let tileGap: CGFloat = 10
-    static let tilePadding = EdgeInsets(top: 11, leading: 14, bottom: 11, trailing: 14)
+    /// The design's tile box is 61 pt, so the caption keeps 11.5 pt above the bottom edge.
+    static let tilePadding = EdgeInsets(top: 11, leading: 14, bottom: 11.5, trailing: 14)
     static let tileRadius: CGFloat = 12
     static let tileFill = 0.04
     static let tileValue: CGFloat = 18
+    static let tileValueHeight: CGFloat = 21.6
     static let tileCaptionTop: CGFloat = 2
 }
 
@@ -59,13 +61,25 @@ private struct CostTile: View {
         let palette = Palette(scheme)
 
         return VStack(alignment: .leading, spacing: Metrics.tileCaptionTop) {
-            Text(value).figtree(Metrics.tileValue, .semibold)
+            valueText(value).figtree(Metrics.tileValue, .semibold)
                 .tracking(Metrics.tileValue * Design.smallTracking).monospacedDigit()
+                .frame(height: Metrics.tileValueHeight, alignment: .leading)
                 .foregroundStyle(palette.ink)
             Text(caption).figtree(SettingsDesign.rowHint).foregroundStyle(palette.muted)
         }
         .padding(Metrics.tilePadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.shade.opacity(Metrics.tileFill), in: RoundedRectangle(cornerRadius: Metrics.tileRadius))
+    }
+
+    private func valueText(_ value: String) -> Text {
+        var attributed = AttributedString(value)
+
+        // Figtree has no approximation mark, so it takes the system font the design falls back to.
+        if let mark = attributed.range(of: ScreenCopy.approximationMark) {
+            attributed[mark].font = .system(size: Metrics.tileValue, weight: .semibold)
+        }
+
+        return Text(attributed)
     }
 }

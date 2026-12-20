@@ -19,7 +19,8 @@ enum ScreenCopy {
     static let prepareEachPicture = Phrase("preparing each picture", "preparar cada imagen")
     static let perPictureSent = Phrase("per picture sent", "por imagen enviada")
     static let whileTaskLasts = Phrase("while the task lasts", "mientras dure la tarea")
-    static let approximately = "≈ "
+    static let approximationMark = "≈"
+    static let approximately = approximationMark + " "
     static let milliseconds = Phrase("ms", "ms")
     static let kilobytes = Phrase("kB", "kB")
     static let perTurn = Phrase("per turn", "por turno")
