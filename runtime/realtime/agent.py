@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from ..actions import Action, ParseError
 from ..judge.enums import QuestionKind
-from ..judge.schema import Answer, Evidence, Judge, Question
+from ..judge.schema import Evidence, Judge, Question
 from ..result import Result
 from ..snapshot import Projection, Snapshot
 from ..stopflag import StopFlag
@@ -50,6 +50,7 @@ class LiveAgent:
         self._reference_count = 0
         self._pending: list[str] = []
         self._bargein_revision: int | None = None
+        self._interrupt_count = 0
         self.is_closed = False
         self.failures: list[str] = []
 
@@ -67,7 +68,10 @@ class LiveAgent:
             self._handle(terminal)
             return
 
+        interrupt_count = self._interrupt_count
         for event in events:
+            if event.kind == EventKind.AUDIO and self._interrupt_count != interrupt_count:
+                continue
             self._handle(event)
         self._send_picture_if_due()
 
@@ -81,6 +85,7 @@ class LiveAgent:
 
     def _barged_in(self) -> None:
         """The user talked over the reply: cancel it, go silent and stop the long task too."""
+        self._interrupt_count += 1
         self._deps.task.stop()
         revision = self._deps.stop_flag.revision()
         was_stopped = self._deps.stop_flag.is_set()
@@ -244,11 +249,7 @@ def _check(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
     answers = agent._deps.judge.decide([asked], evidence, settings.judge_timeout_seconds())
     if not answers:
         return settings.result("failed")
-    return settings.result("yes") if _is_yes(answers[0]) else settings.result("no")
-
-
-def _is_yes(answer: Answer) -> bool:
-    return (answer.probability or 0.0) >= MINIMUM_YES_PROBABILITY
+    return settings.result("yes" if (answers[0].probability or 0.0) >= MINIMUM_YES_PROBABILITY else "no")
 
 
 def _say(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
