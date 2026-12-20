@@ -277,7 +277,11 @@ session. `refusals.py` refuses the shortcuts the system owns, from
 `data/fast.yaml: background.system_shortcuts`. `runtime/executor.py` tries this delivery first for
 a press, type, scroll or key when the target is behind, and falls back to the ordinary rules (bring
 the window forward for that action, or fail) when nothing verifies. `background.enabled` and
-`background.bring_forward` are on by default.
+`background.bring_forward` are on by default. The strategies are implemented and unit tested with
+fake ports, but `runtime/service.py` does not set `Executor.pid_events` yet, so a running command
+still takes the earlier paths: keys and text posted to the target pid through `runtime/keys.py`,
+Finder's name field through `runtime/backgroundedit.py`, and browser scripting. Wiring the bridge
+into the service is the remaining step.
 
 ### Live conversation and spoken output
 

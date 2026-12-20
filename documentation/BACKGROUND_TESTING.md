@@ -152,6 +152,11 @@ The shortcuts the system owns (Command-Tab, Spotlight, Mission Control, the scre
 the rest of `data/fast.yaml: background.system_shortcuts`) are never posted to a process: the
 command refuses them and the planner replans (`runtime/background/refusals.py`).
 
+The strategies and the `PidBridge` are implemented and unit tested with fake ports. The running
+service does not set `Executor.pid_events` yet, so a benchmark run still takes the earlier paths:
+keys and text posted to the target pid, Finder's name field and browser scripting. The tasks below
+measure the behaviour either way.
+
 ## Per-app capabilities (observed vs unknown)
 
 Two operations have no general strategy and are carried out only in an app observed to support
