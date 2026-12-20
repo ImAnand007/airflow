@@ -8,27 +8,33 @@ from .. import controlaction, widget
 from ..snapshot import Snapshot
 from ..longtask import signature
 from ..look import Picture
+from . import gestures
 
 THUMBNAIL = (64, 40)
 BRIGHTNESS_CHANGE = 16
 MINIMUM_REGION_PIXELS = 6
 LONG_LINE_SHARE = 0.015
 MAX_EXTENSION_LENGTH = 8
+DRAWING_CHANGED = "The drawing changed. Inspect the new picture before continuing."
 
 
-def thumbnail(picture: Picture | None) -> bytes | None:
+def _previews(snapshot: Snapshot, picture: Picture | None) -> tuple[bytes | None, gestures.Sample | None]:
     """Sample only a picture already authorized for this turn."""
     if picture is None:
-        return None
+        return None, None
 
     from PIL import Image
     try:
         encoded = picture.data_url.partition(",")[2]
         with Image.open(BytesIO(base64.b64decode(encoded, validate=True))) as image:
-            image.draft("L", THUMBNAIL)
-            return image.convert("L").resize(THUMBNAIL, Image.Resampling.BOX).tobytes()
+            shown = gestures.surface(snapshot, picture)
+            detail = gestures.sample(image, shown) if shown and image.size == shown.size else None
+            if not detail:
+                image.draft("L", THUMBNAIL)
+            preview = image.convert("L").resize(THUMBNAIL, Image.Resampling.BOX)
+            return preview.tobytes(), detail
     except (OSError, ValueError):
-        return None
+        return None, None
 
 
 def visibly_different(before: bytes, after: bytes) -> bool:
@@ -96,12 +102,15 @@ class Screen:
     window: int
     texts: int
     observable: bool
-    pixels: bytes | None
+    pixels: bytes | None = field(repr=False)
     named_native_window: bool = False
     window_handle: object | None = field(default=None, repr=False)
     document_title: tuple[int, int] | None = field(default=None, repr=False)
     numbers: int = 0
     menus: int = 0
+    detail: gestures.Sample | None = field(default=None, repr=False)
+    appearance: int = 0
+    controls: int = 0
 
     @classmethod
     def read(cls, snapshot: Snapshot, picture: Picture | None) -> Screen:
@@ -116,11 +125,14 @@ class Screen:
 
         named_native = bool(snapshot.window.strip() and window_handle is not None and snapshot.binding.page is None)
         numbers, menus = controlaction.control_fingerprints(snapshot.elements)
-        return cls(signature(replace(snapshot, window="")), window, hash(tuple(snapshot.texts)),
-                   observable, thumbnail(picture), named_native, window_handle, _document_title(snapshot),
-                   numbers, menus)
+        pixels, detail = _previews(snapshot, picture)
+        tree = signature(replace(snapshot, window=""))
+        controls = signature(replace(snapshot, window="", texts=[])) if detail and snapshot.texts else tree
+        return cls(tree, window, hash(tuple(snapshot.texts)), observable, pixels, named_native,
+                   window_handle, _document_title(snapshot), numbers, menus, detail,
+                   hash(detail.pixels) if detail else 0, controls)
 
-    def change(self, after: Screen) -> str:
+    def change(self, after: Screen, destination: tuple[int, int] | None = None) -> str:
         """Summarize the difference without revealing field values, labels or private content."""
         if self.window != after.window:
             return "The window or dialog changed."
@@ -131,6 +143,11 @@ class Screen:
                     and self.document_title[1] == after.document_title[1]
                     and self.document_title[0] != after.document_title[0]):
                 return "The window title changed. Inspect the latest window."
+        if destination and self.detail and self.menus == after.menus and self.numbers == after.numbers:
+            if not after.detail:
+                return ""
+            if self.controls == after.controls:
+                return DRAWING_CHANGED if self.detail.changed(after.detail, destination) else ""
         if self.texts != after.texts:
             return "Visible text changed. Check the latest text for the result or a rejection."
         if self.menus != after.menus:
@@ -140,6 +157,6 @@ class Screen:
         if self.tree != after.tree:
             return "Controls or their state changed. Inspect the latest controls."
         if self.pixels and after.pixels and visibly_different(self.pixels, after.pixels):
-            return "The drawing changed. Inspect the new picture before continuing."
+            return DRAWING_CHANGED
 
         return ""

@@ -35,6 +35,8 @@ class Progress:
         self.reached = False
         self.current: Screen | None = None
         self._last: Action | None = None
+        self._destination: tuple[int, int] | None = None
+        self._origin: Screen | None = None
         self._counter: int | None = None
         self._delayed = False
         self._pending_edits: list[edits.ControlEdit] = []
@@ -75,9 +77,12 @@ class Progress:
             counter_result, self._counter = self.goal.counter_result(snapshot)
         self._pending_edits = [edit for edit in self._pending_edits if not edit.appears(snapshot)]
         if before and (action or self._feedback in {NO_EFFECT, UNKNOWN}):
-            change = before.change(after)
-            if not change and before.pixels and after.pixels and before.pixels != after.pixels:
-                self.current = replace(after, pixels=before.pixels)
+            change = (self._origin or before).change(after, self._destination)
+            if change:
+                self._origin = None
+                self._destination = None
+            if not change and before.pixels and after.pixels:
+                self.current = replace(after, pixels=before.pixels, appearance=before.appearance)
             if (not change and action and action.verb == "key" and action.text in ("cmd+n", "command+n")
                     and before.window_handle is not None and not before.named_native_window and after.named_native_window):
                 change = "A new document window appeared."
@@ -172,6 +177,9 @@ class Progress:
             self._pending_edits.append(edit)
 
         self._readouts = None if self.goal else readouts.read(snapshot, action, self.report.transcript)
+        detail = self.current.detail
+        self._destination = detail.surface.destination(action) if detail else None
+        self._origin = self.current if self._destination else None
         self._last = action
         self._attempts.append((self._identities.action(action, snapshot), self._fingerprint()))
 
@@ -183,7 +191,7 @@ class Progress:
 
     def _check_cycle(self, action: Action) -> bool:
         recent = list(self._attempts)
-        if self._pending_edits and self._no_effect_run >= MAX_REPEATS and len(recent) >= MAX_REPEATS:
+        if (self._pending_edits or self._destination) and self._no_effect_run >= MAX_REPEATS and len(recent) >= MAX_REPEATS:
             if all(operation == recent[-1][0] for operation, _ in recent[-MAX_REPEATS:]):
                 return self._halt(action)
 
@@ -210,7 +218,7 @@ class Progress:
         if self._counter is not None:
             return hash((screen.window, self._identities.handle(screen.window_handle), self._counter))
 
-        return hash((screen.tree, screen.pixels, screen.menus, screen.numbers,
+        return hash((screen.tree, screen.pixels, screen.appearance, screen.menus, screen.numbers,
                      self._identities.handle(screen.window_handle), screen.document_title))
 
     def _halt(self, action: Action) -> bool:
