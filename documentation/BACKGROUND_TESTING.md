@@ -140,7 +140,9 @@ that operation in order:
   whole value when the selection covers it, and a scroll uses `AXScrollToVisible`.
 - **Then events to that process.** Keys and text are posted to the target pid, and a click or a
   wheel turn goes to the target window, never to the session stream (`runtime/background/keys.py`,
-  `PidBridge`).
+  `PidBridge`). A key is posted to a process only when the system will deliver it there: while the
+  app in front takes its input at the hardware level, no process-targeted key is posted, and the
+  action brings the target's window forward or fails instead.
 - **Read back.** Every strategy that has a control reads it or its window after the delivery
   (`runtime/background/verify.py`). A press must change a state attribute or the window, a typed
   text must arrive, an inserted element must move. A key or a text with no target control cannot be
@@ -148,14 +150,44 @@ that operation in order:
   session and not tried again (`runtime/capabilities.py`), and the executor falls back to the
   ordinary rules: bring the target's window forward for that action or fail it.
 
+### Scrolling a page that is not in front
+
+A direction scroll of a page behind another app is delivered with the paging keys first, posted to
+the target process only: down is Page Down, up is Page Up, top is Home, bottom is End
+(`runtime/background/scroll.py`, the keys named in `PAGING_KEYS`). The wheel stays as the second
+strategy, for an app that takes a wheel turn aimed at its process.
+
+The read-back is mandatory for a scroll, and it has to reach the page. The scroll bar's value is
+read when the window has one, because only a bar also says where the ends of the page are.
+Otherwise the tops of several elements inside the window's scroll area or web area are read by a
+bounded walk (`runtime/background/verify.py`, `page_position`): bounded by depth, by nodes and by
+time, because a browser window keeps its web area eight levels down. The same reading is taken
+before and after the delivery, and any element that moved means the page moved:
+
+| what the read-back says | the result |
+|---|---|
+| the page moved | done |
+| nothing moved, and the bar is at the end the scroll asks for | done, `already at the top` or `already at the bottom` |
+| nothing moved, and no end is known | failed, `the page did not move` |
+| the page's place could not be read | failed, `the scroll could not be confirmed` |
+
+A scroll is never reported as accepted: an app says nothing back about a scroll, so a delivery
+whose page cannot be read is a failure, not a success. A first strategy that fails lets the second
+one try, and each is read back the same way.
+
+This is measured on the real Mac. With a browser window pinned behind another app, a wheel turn
+posted to the process moved nothing, and the paging keys posted to the process moved the page.
+That window exposed no scroll bar near its page, so the read-back comes from the elements inside
+its web area, which the walk above reaches.
+
 The shortcuts the system owns (Command-Tab, Spotlight, Mission Control, the screenshot keys, and
 the rest of `data/fast.yaml: background.system_shortcuts`) are never posted to a process: the
 command refuses them and the planner replans (`runtime/background/refusals.py`).
 
 The strategies and the `PidBridge` are implemented and unit tested with fake ports, and the
 running service and the typed command set `Executor.pid_events` (`runtime/service.py`,
-`runtime/__main__.py`), so a live command takes this path. It has not been measured on the real
-Mac yet: the tasks below are the measurement, and they still need a run.
+`runtime/__main__.py`), so a live command takes this path. The background scroll is the part
+measured so far; the tasks below are the measurement for the rest, and they still need a run.
 
 ## Per-app capabilities (observed vs unknown)
 
@@ -188,14 +220,16 @@ the action or falls back to the same action without the background, never tries 
 - **The pointer and the wheel.** A press, a typed text, a scroll and a key combo are first
   delivered inside the target process, with a read-back. What still needs the pointer is a click
   the control does not take (a double click that opens a row or a cell, a drag, a right click on
-  an element with no menu action), a wheel scroll with no element to bring into view, and a
-  window move or resize: all of those go to whatever window is under the pointer, which in a
-  background window is the user's. The executor brings the target's window forward for that
-  action (`background.bring_forward: true`) or fails it with `this needs the window in front`
-  (`runtime/executor.py`, `_pointer_allowed`). Nothing is ever clicked at coordinates over another
-  app's window. When the action ends, whatever its outcome, the app the user was in gets the front
-  back and the pointer goes back where the user left it (`runtime/handback.py`); not when the user
-  went to a third app meanwhile, and the pointer not when the user's hand moved it.
+  an element with no menu action), and a window move or resize: all of those go to whatever window
+  is under the pointer, which in a background window is the user's. The executor brings the
+  target's window forward for that action (`background.bring_forward: true`) or fails it with
+  `this needs the window in front` (`runtime/executor.py`, `_pointer_allowed`). A direction scroll
+  never takes the pointer: it goes out as the paging keys aimed at the process, then as a wheel
+  turn aimed at the process, and when neither can be read back the scroll fails instead of falling
+  back to the pointer. Nothing is ever clicked at coordinates over another app's window. When the
+  action ends, whatever its outcome, the app the user was in gets the front back and the pointer
+  goes back where the user left it (`runtime/handback.py`); not when the user went to a third app
+  meanwhile, and the pointer not when the user's hand moved it.
 - **The result clicks of the live path.** Opening or playing a native row is routed through the
   executor's `open #N`, with the same bring-forward or refusal rules; no extra direct click follows
   an external web link press when its address does not change (`runtime/live.py`).
@@ -233,7 +267,9 @@ the action or falls back to the same action without the background, never tries 
   they take keys posted to them in the background is what the typing tasks measure.
 - An app that ignores a posted event, or exposes no readable state to prove the delivery worked,
   cannot be driven in the background: the delivery is not believed and the action falls back to
-  the ordinary rules. A silent no-op is never reported as done.
+  the ordinary rules. A silent no-op is never reported as done. A scroll has no fallback: a page
+  whose place cannot be read, or a page too far down the tree for the bounded walk to reach, fails
+  the action with `the scroll could not be confirmed`.
 - The menu bar belongs to the active app; pressing a background app's menu items through
   Accessibility is not verified.
 

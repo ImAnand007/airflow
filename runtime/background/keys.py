@@ -79,20 +79,19 @@ def _type(request: Request, ports: Ports) -> Delivery | None:
 
 
 def _wheel(request: Request, ports: Ports) -> Delivery | None:
-    if request.direction:
-        return deliver_wheel(request, ports)
-    if not request.delta:
+    if not request.direction:
         return None
-    if not ports.events.wheel(request.delta, request.pid):
-        return Delivery(PidEvents.name, False, "the wheel was not sent")
 
-    return Delivery(PidEvents.name, True)
+    return deliver_wheel(request, ports)
 
 
 class PidBridge:
     def press(self, combo: str, pid: int) -> bool:
-        """Press a key combo for one process only."""
+        """Press a key combo for one process only, never the session stream."""
         from .. import keys
+        if keys.is_hardware_app():
+            return False
+
         return keys.press(combo, pid=pid) is not False
 
     def type_text(self, text: str, pid: int) -> bool:
