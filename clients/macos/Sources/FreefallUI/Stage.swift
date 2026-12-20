@@ -34,9 +34,12 @@ struct Stage: View {
     }
 
     @ViewBuilder private func speakerView(_ message: Message) -> some View {
-        if case .listening(let text) = message {
+        switch message {
+        case .rest(let hint):
+            RestingPill(hint)
+        case .listening(let text):
             PracticeListening(text: text, strings: strings, interval: step == 2 ? Design.demoInterval : Design.wordInterval)
-        } else {
+        default:
             practiceBubble(message)
         }
     }
