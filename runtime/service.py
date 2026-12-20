@@ -375,10 +375,8 @@ class Service:
                 if not self.dry_run:
                     self.connection = configure(self.live, automatic and self._selector_is_trained(), self.warnings.append)
                 from transcription import second as second_hearing
-                router = self.live.router
-                self.second = second_hearing.from_config(
-                    lambda text, code: any(c[0] != "none" for c in router.clauses(text, router.language(text, code))[:1]))
-                self.default_lang = lang.available()[0]
+                self.second = second_hearing.from_config(self.live.router.understood, language=self.lang)
+                self.default_lang = lang.available()[0] if self.lang == "auto" else self.lang
                 self._check_open()
                 self._idle_release = mem.IdleRelease(self._release_idle_models, mem.idle_release_seconds())
                 self._require_guards()

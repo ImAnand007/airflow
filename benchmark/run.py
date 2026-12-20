@@ -505,9 +505,7 @@ def main(argv=None) -> int:
     session = Session(brain, Executor(reader, DenyAll(), StopFlag(), dry_run=a.dry_run), reader, log=lambda *_: None)
     # The second hearing the product gives a sentence the first model did not make sense of.
     from transcription import second as second_hearing
-    _router = Router()
-    second = second_hearing.from_config(
-        lambda text, code: any(c[0] != "none" for c in _router.clauses(text, _router.language(text, code))[:1]))
+    second = second_hearing.from_config(Router().understood)
     cloud = None
     if a.brain in (None, "auto") and not a.dry_run:
         # The product's own cascade: the cloud planner behind the local selector, when there is a key.

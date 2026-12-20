@@ -129,7 +129,7 @@ class SecondOpinion:
 
 def from_config(understood, torch_installed: bool | None = None,
                 policy: capacity.Settings | None = None,
-                configuration: dict | None = None) -> SecondOpinion:
+                configuration: dict | None = None, *, language: str = "auto") -> SecondOpinion:
     """The second hearing data/stt.yaml names (`second_hearing.engine`): `cohere`, one model that
     hears the whole sentence again; or `per_language` (the default), the small model of each
     language and then the last resort. A runtime without torch cannot load the per-language
@@ -141,30 +141,37 @@ def from_config(understood, torch_installed: bool | None = None,
         torch_installed: whether this runtime has torch; None checks.
         policy: the memory settings, resolved on first use by default.
         configuration: the settings to read; None reads data/stt.yaml.
+        language: the requested speech language or automatic detection.
     """
     from . import config
 
     policy = policy or capacity.settings()
     settings = config() if configuration is None else configuration
     chosen = settings.get("second_hearing") or {}
+    if language != "auto" and language not in L.available():
+        raise ValueError("Unknown speech language")
+
+    selected = None if language == "auto" else [language]
+    whole_languages = selected if policy.whole_sentence_models else []
     if chosen.get("engine") == "cohere":
-        return _whole_sentence(understood, str(chosen["model"]), policy)
+        return _whole_sentence(understood, str(chosen["model"]), whole_languages)
+
+    from . import whisper
+
+    last = partial(whisper.transcribe, policy=policy)
+    if selected and language not in L.standalone():
+        return SecondOpinion(understood, whole_languages, whole=last)
 
     present = _torch_installed() if torch_installed is None else torch_installed
     if not present:
         fallback = chosen.get("no_torch") or {}
-        return _whole_sentence(understood, str(fallback.get("model") or DEFAULT_WHOLE), policy)
+        return _whole_sentence(understood, str(fallback.get("model") or DEFAULT_WHOLE), whole_languages)
 
-    from . import whisper
-
-    languages = None if policy.second_hearing else []
-
-    return SecondOpinion(understood, languages, last=partial(whisper.transcribe, policy=policy))
+    languages = selected if policy.second_hearing else []
+    return SecondOpinion(understood, languages, last=last)
 
 
-def _whole_sentence(understood, model: str, policy: capacity.Settings) -> SecondOpinion:
+def _whole_sentence(understood, model: str, languages: list[str] | None) -> SecondOpinion:
     from .cohere import whole_sentence
-
-    languages = None if policy.whole_sentence_models else []
 
     return SecondOpinion(understood, languages, whole=whole_sentence(model))

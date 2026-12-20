@@ -24,7 +24,7 @@ from dataclasses import dataclass
 
 import yaml
 
-from . import apps, environment, playback, quoted, routing, searchgrammar
+from . import apps, environment, negation, playback, quoted, routing, searchgrammar
 from . import lang as L
 from .pack import (
     PackSource,
@@ -216,7 +216,6 @@ class Router:
     def _verb(p: _Pack, tok: list[str], start: int) -> tuple[str, int]:
         return searchgrammar.verb(p, tok, start)
 
-    # ---------------------------------------------------------------- clauses
     def _leading_site(self, p: _Pack, tokens: list[str], start: int, end: int) -> tuple[int, str] | None:
         """(length, url) for a site named at the start of these words, with its joining particle."""
         offset = 1 if start < end and tokens[start] in p.search_particles else 0
@@ -426,7 +425,6 @@ class Router:
         control, _ = Router._player(p, clauses[0][2])
         return control
 
-    # ---------------------------------------------------------------- targets
     @staticmethod
     def _clean(p: _Pack, tok: list[str]) -> list[str]:
         """The words that name the target: possessive markers, generic page phrases, request
@@ -708,7 +706,6 @@ class Router:
             return p.ordinals[rest[0]]
         return 0
 
-    # ---------------------------------------------------------------- scroll
     def _scroll_step(self, p: _Pack, tok: list[str], closed: bool) -> tuple[str, str | None]:
         """(status, line) for a scroll clause. Ready the moment its words are one whole phrase,
         like an app name; the beginning of a longer phrase ("bajá") waits for a close."""
@@ -729,7 +726,6 @@ class Router:
             return WAIT, None
         return READY, f"window {side}"
 
-    # ---------------------------------------------------------------- public
     def resolve(self, words: str, code: str) -> str | None:
         """The action line for a spoken name ("google calendar", "notas"), ignoring what the user
         has taught: this is what a taught name is made to point at."""
@@ -785,6 +781,11 @@ class Router:
                 if any(tuple(toks[i:i + len(phrase)]) == phrase for i in range(len(toks) - len(phrase) + 1)):
                     return shape
         return None
+
+    def understood(self, text: str, code: str) -> bool:
+        """Keep recognized commands and refusals when comparing alternative transcripts."""
+        _, clauses = self._language_and_clauses(text, code)
+        return bool(clauses and clauses[0][0] != "none") or negation.guard(text, code).holds
 
     def language(self, text: str, code: str) -> str:
         """The language whose pack understands the command's verb: the detected one when it
