@@ -9,7 +9,7 @@ import httpx
 from .. import local_endpoint, secrets
 from ..providers import registry
 from .chain import FallbackJudge
-from .client import chat_completer
+from .client import ChatEndpoint, chat_completer
 from .local import LocalJudge
 from .schema import Judge
 from .settings import JudgeSettings
@@ -62,7 +62,9 @@ def _planner_judge(settings: JudgeSettings, planner: object | None,
         from .messages import messages_completer
         complete = messages_completer(viewer.base_url, viewer.api_key, model, viewer.http)
     else:
-        complete = chat_completer(viewer.base_url, viewer.api_key, model, viewer.http)
+        endpoint = ChatEndpoint(provider=viewer.provider, base_url=viewer.base_url, model=model,
+                                api_key=viewer.api_key)
+        complete = chat_completer(endpoint, viewer.http)
 
     return StructuredJudge(complete=complete, name=viewer.provider)
 
@@ -83,7 +85,9 @@ def _spec_judge(choice: registry.Choice, http: httpx.Client | None,
         from .messages import messages_completer
         complete = messages_completer(None, api_key, choice.model, client)
     else:
-        complete = chat_completer(base_url, api_key, choice.model, client)
+        endpoint = ChatEndpoint(provider=vendor.name, base_url=base_url, model=choice.model,
+                                api_key=api_key)
+        complete = chat_completer(endpoint, client)
 
     return StructuredJudge(complete=complete, name=vendor.name)
 

@@ -5,6 +5,7 @@ from collections.abc import Callable
 from threading import Lock
 
 from ..judge import factory
+from ..judge.chain import FallbackJudge
 from ..judge.schema import Evidence, Judge, JudgeError, Question
 from ..judge.settings import JudgeSettings, current
 from .answer import model_probability
@@ -26,6 +27,16 @@ def build(planner: object, settings: JudgeSettings | None = None) -> Judging | N
     return Judging(factory.build(settings, planner), settings, done_timeout_in_seconds(settings))
 
 
+class Counters:
+    def __init__(self) -> None:
+        """Keep what the judge has cost, shared by every judge a settings change replaces."""
+        self.calls = 0
+        self.milliseconds = 0.0
+        self.fallbacks = 0
+        self.last_fallback_reason = ""
+        self.lock = Lock()
+
+
 class Judging:
     on_checking: Callable[[bool], None] | None = None
 
@@ -37,10 +48,35 @@ class Judging:
         self.done_threshold = settings.done_threshold
         self.early_done_threshold = settings.early_done_threshold
         self.replan_threshold = settings.replan_threshold
-        self.calls = 0
-        self.milliseconds = 0.0
+        self.counters = Counters()
+        self._fallbacks_from_earlier_judges = 0
         self._in_flight = 0
         self._lock = Lock()
+
+    @property
+    def calls(self) -> int:
+        """How many questions the session has put to a judge."""
+        return self.counters.calls
+
+    @property
+    def milliseconds(self) -> float:
+        """What those questions have cost in time."""
+        return self.counters.milliseconds
+
+    @property
+    def fallbacks(self) -> int:
+        """How many questions the model judge could not answer."""
+        return self.counters.fallbacks
+
+    @property
+    def last_fallback_reason(self) -> str:
+        """Why the model judge last fell back to the local answer."""
+        return self.counters.last_fallback_reason
+
+    def use_counters(self, counters: Counters) -> None:
+        """Report into the counters the session keeps across a settings change."""
+        self.counters = counters
+        self._fallbacks_from_earlier_judges = counters.fallbacks
 
     def probability(self, question: Question, evidence: Evidence, timeout_in_seconds: float) -> float | None:
         """Ask for one probability, or None when the judge fell back or could not answer in time."""
@@ -75,6 +111,9 @@ class Judging:
             self.on_checking(is_checking)
 
     def _record(self, seconds: float) -> None:
-        with self._lock:
-            self.calls += 1
-            self.milliseconds += seconds * MILLISECONDS_IN_A_SECOND
+        with self.counters.lock:
+            self.counters.calls += 1
+            self.counters.milliseconds += seconds * MILLISECONDS_IN_A_SECOND
+            if isinstance(self.judge, FallbackJudge):
+                self.counters.fallbacks = self._fallbacks_from_earlier_judges + self.judge.fallbacks
+                self.counters.last_fallback_reason = self.judge.last_fallback_reason

@@ -35,6 +35,7 @@ class Report:
     picture_failures: list[str] = field(default_factory=list)  # short codes for wanted pictures that could not be taken
     judge_calls: int = 0                              # questions put to the judge this task
     judge_ms: float = 0.0                             # what those questions cost in time
+    judge_fallbacks: int = 0                          # questions the model judge could not answer
     early_done: bool = False                          # the judge finished the task before the next reply ran
     stale_kept: int = 0                               # lines kept on a fresh read because their picture did not change
     stale_dropped: int = 0                            # lines of the same check that were stale and replanned

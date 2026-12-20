@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 
 from runtime.judge import questions
-from runtime.judge.chain import FallbackJudge
+from runtime.judge.chain import FallbackJudge, LATE_REASON
 from runtime.judge.local import LocalJudge
 from runtime.judge.schema import Answer, Evidence, JudgeError
 
@@ -77,6 +77,34 @@ def test_an_in_time_primary_is_kept_and_the_fallback_is_not_asked() -> None:
     assert answer.backend == "primary"
     assert answer.probability == 0.9
     assert fallback.calls == 0
+
+
+def test_an_in_time_primary_records_no_fallback() -> None:
+    judge = FallbackJudge(primary=AnsweringJudge(), fallback=LocalJudge(), clock=FakeClock(0.0, 0.5))
+
+    judge.decide([QUESTION], Evidence(text="x"), 1.0)
+
+    assert judge.fallbacks == 0
+    assert judge.last_fallback_reason == ""
+
+
+def test_a_failed_primary_records_the_fallback_and_its_reason() -> None:
+    judge = FallbackJudge(primary=FailingJudge(), fallback=LocalJudge(), clock=time.monotonic)
+
+    judge.decide([QUESTION], Evidence(text="x"), 1.0)
+
+    assert judge.fallbacks == 1
+    assert judge.last_fallback_reason == "the fake judge cannot answer"
+
+
+def test_a_late_primary_records_the_timeout_as_its_reason() -> None:
+    clock = FakeClock(0.0, 5.0, 5.0, 5.1)
+    judge = FallbackJudge(primary=AnsweringJudge(), fallback=LocalJudge(), clock=clock)
+
+    judge.decide([QUESTION], Evidence(text="x"), 1.0)
+
+    assert judge.fallbacks == 1
+    assert judge.last_fallback_reason == LATE_REASON
 
 
 def test_the_fallback_answers_keep_question_order() -> None:

@@ -1,29 +1,39 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+from threading import Lock
 from typing import TYPE_CHECKING
 
+from ..judge.settings import JudgeSettings, current
 from .completion import Completion, should_replan
-from .core import Judging, build
+from .core import Counters, Judging, build
 from .staleness import Change, asks_for_a_new_plan
 
 if TYPE_CHECKING:
     from ..session_types import Report
 
-UNBUILT = object()
+SettingsReader = Callable[[], JudgeSettings]
 
 
 class Desk:
-    def __init__(self, planner: object, judging: Judging | None = None) -> None:
-        """Hold the planner: the judge is built from it on first use unless one is given."""
+    def __init__(self, planner: object, judging: Judging | None = None, *,
+                 settings: SettingsReader | None = None) -> None:
+        """Hold the planner: the judge is built from the current settings when first asked."""
         self._planner = planner
-        self._judging: object = UNBUILT if judging is None else judging
+        self._read_settings = settings if settings is not None else current
+        self._counters = judging.counters if judging is not None else Counters()
+        self._judging = judging
+        self._built_from = self._read_settings() if judging is not None else None
+        self._lock = Lock()
 
     def judge(self) -> Judging | None:
-        """This session's one judge, or None when the judge is off or has no model."""
-        if self._judging is UNBUILT:
-            self._judging = build(self._planner)
+        """The judge for the current settings, rebuilt when the person turns it on, off or changes model."""
+        settings = self._read_settings()
+        with self._lock:
+            if settings != self._built_from:
+                self._replace(settings)
 
-        return self._judging if isinstance(self._judging, Judging) else None
+            return self._judging
 
     def complete(self, completion: Completion) -> bool:
         """Whether a declared done needs another planner turn."""
@@ -35,6 +45,18 @@ class Desk:
 
     def record(self, report: Report) -> None:
         """Keep what the judge cost in the session report, without building an unused one."""
-        if isinstance(self._judging, Judging):
-            report.judge_calls = self._judging.calls
-            report.judge_ms = round(self._judging.milliseconds, 1)
+        report.judge_calls = self._counters.calls
+        report.judge_ms = round(self._counters.milliseconds, 1)
+        report.judge_fallbacks = self._counters.fallbacks
+
+    def _replace(self, settings: JudgeSettings) -> None:
+        """Build the judge for the new settings and let it report into the session's counters."""
+        previous = self._judging
+        judging = build(self._planner, settings)
+        if judging is not None:
+            judging.use_counters(self._counters)
+            if previous is not None:
+                judging.on_checking = previous.on_checking
+
+        self._judging = judging
+        self._built_from = settings
