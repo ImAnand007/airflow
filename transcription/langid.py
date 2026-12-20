@@ -17,7 +17,7 @@ _FUNCTION_KEYS = ("articles", "fillers", "conjunctions")
 class _WordIndex:
     command_verbs: frozenset[str]
     common_words: frozenset[str]
-    negators: frozenset[str]
+    negators: PhraseIndex
     danger: frozenset[str]
     commands: frozenset[tuple[str, ...]]
     task_openings: PhraseIndex
@@ -43,8 +43,9 @@ def _index(code: str) -> _WordIndex:
     commands = frozenset(tuple(re.findall(r"\w+", fold(phrase))) for phrase in actions)
     secrets = _tokens(fast.get("secret_terms")) - function_words
 
+    negatives = PhraseIndex(tuple(re.findall(r"\w+", fold(word))) for word in guard["negators"])
     return _WordIndex(_tokens(verbs) - function_words, common | secrets | _tokens(fast.get("web_place")),
-                      frozenset(fold(word) for word in guard["negators"]), _tokens(guard.get("danger")) | risk_words(code),
+                      negatives, _tokens(guard.get("danger")) | risk_words(code),
                       commands, openings)
 
 
@@ -71,7 +72,7 @@ def _score(tokens: tuple[str, ...], index: _WordIndex) -> tuple[int, int, int]:
             command_verbs += 1
         elif token in index.common_words:
             common_words += 1
-    guarded = not index.negators.isdisjoint(tokens) and not index.danger.isdisjoint(tokens)
+    guarded = not index.danger.isdisjoint(tokens) and index.negators.occurs_in(tokens)
     complete = tokens in index.commands or index.task_openings.width_at(tokens, 0) > 0
     return (2 if guarded else int(complete), command_verbs, common_words)
 
@@ -126,7 +127,7 @@ def detect(text: str, candidates: list[str] | None = None, default: str = "") ->
     if any(best):
         leaders = [code for code in candidate_codes if scores[code] == best]
     else:
-        leaders = [code for code in candidate_codes if not _index(code).negators.isdisjoint(tokens)]
+        leaders = [code for code in candidate_codes if _index(code).negators.occurs_in(tokens)]
         if not leaders:
             return default or preferred(candidate_codes)
 

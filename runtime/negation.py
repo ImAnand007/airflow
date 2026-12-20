@@ -9,6 +9,7 @@ from functools import cache
 import yaml
 
 from . import lang
+from .phrases import PhraseIndex
 
 _DATA = os.path.join(lang.ROOT, "data", "negation.yaml")
 _TOKEN = re.compile(rf"{lang.WORD_PATTERN}(?:['’‘ʼʹ`´]{lang.WORD_PATTERN})*")
@@ -26,7 +27,7 @@ class Guard:
 
 @dataclass(frozen=True)
 class _Words:
-    negators: frozenset[str]
+    negators: PhraseIndex
     correction: str
     restart: frozenset[str]
     boundaries: frozenset[str]
@@ -90,7 +91,7 @@ def _known_words(code: str) -> _Words:
         return tuple(phrase for section in sections for phrase in _phrases(section[key]))
 
     return _Words(
-        negators=collect_words("negators"),
+        negators=PhraseIndex(collect_phrases("negators")),
         correction=_fold(primary["correction"]),
         restart=collect_words("restart"),
         boundaries=collect_words("boundaries") | conjunctions,
@@ -134,15 +135,15 @@ def _is_dictation(clause: tuple[str, ...], known: _Words) -> bool:
     if known.danger.isdisjoint(content):
         return True
 
-    return known.negators.isdisjoint(content[1:])
+    return not known.negators.occurs_in(content[1:])
 
 
 def should_wait(text: str, code: str) -> bool:
     """Keep risk and possible corrections out of speculative routing and drafts."""
     known = _words(code)
-    sensitive = known.negators | known.danger
+    words = tuple(_fold(token) for token in _TOKEN.findall(_normalize(text)))
 
-    return any(_fold(token) in sensitive for token in _TOKEN.findall(_normalize(text)))
+    return not known.danger.isdisjoint(words) or known.negators.occurs_in(words)
 
 
 def partial_reply(code: str) -> str:
@@ -155,18 +156,18 @@ def guard(text: str, code: str) -> Guard:
     known = _words(code)
     text = _normalize(text)
     tokens = list(_TOKEN.finditer(text))
-    words = [_fold(token.group()) for token in tokens]
-    if known.negators.isdisjoint(words):
+    words = tuple(_fold(token.group()) for token in tokens)
+    if not known.negators.occurs_in(words):
         return Guard(False)
 
     if len(words) > 1 and words[0] == known.correction and words[1] in known.restart:
         gap = text[tokens[0].end():tokens[1].start()]
-        if _PAUSE.search(gap) and known.danger.isdisjoint(words) and known.negators.isdisjoint(words[1:]):
+        if _PAUSE.search(gap) and known.danger.isdisjoint(words) and not known.negators.occurs_in(words[1:]):
             return Guard(False, corrected=text[tokens[1].start():])
 
     holds = False
     for clause in _clauses(text, known):
-        if known.negators.isdisjoint(clause) or _is_dictation(clause, known):
+        if not known.negators.occurs_in(clause) or _is_dictation(clause, known):
             continue
 
         holds = True

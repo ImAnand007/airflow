@@ -148,7 +148,7 @@ scroll:
   top: [gå til toppen, gå øverst]
   bottom: [gå til bunden, gå nederst]
 negation:
-  negators: [nej, ikke, aldrig]
+  negators: [nej, ikke, aldrig, undlad, lad være]
   correction: nej
   restart: [åbn, åbne]
   boundaries: [men]

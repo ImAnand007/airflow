@@ -152,12 +152,14 @@ scroll:
   bottom: [choď na koniec]
 negation:
   negators: [nie, ne, nikdy,
+    nezmaž, nezmažte, nezaplať, nezaplaťte, neplať, neplaťte, nepošli, nepošlite,
     nemaž, nevymaž, neodstraňuj, neposielaj, neodosielaj, nekupuj, neotváraj]
   correction: nie
   restart: [otvor]
   boundaries: [ale]
   dictation: [napíš, píš]
   danger: [zmaž, odstráň, pošli, zverejni, zaplať, kúp, heslo, terminál,
+    nezmaž, nezmažte, nezaplať, nezaplaťte, neplať, neplaťte, nepošli, nepošlite,
     nemaž, nevymaž, neodstraňuj, neposielaj, neodosielaj, nekupuj]
   replies:
     negated: Neurobil som nič. Čo by ste chceli, aby som urobil?

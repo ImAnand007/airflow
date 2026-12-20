@@ -155,12 +155,14 @@ scroll:
   bottom: [dodies uz leju, uz beigām, pašā lejā]
 negation:
   negators: [nē, ne, nekad, nav,
+    neizdzēs, neizdzēsiet, nemaksā, nemaksājiet, nesamaksā, nenosūtiet,
     nedzēs, nenosūti, nesūti, nepērc, neatver]
   correction: nē
   restart: [atver]
   boundaries: [bet]
   dictation: [ieraksti, raksti]
   danger: [dzēs, noņem, sūti, publicē, maksā, pērc, parole, terminālis,
+    neizdzēs, neizdzēsiet, nemaksā, nemaksājiet, nesamaksā, nenosūtiet,
     nedzēs, nenosūti, nesūti, nepērc]
   replies:
     negated: Es neko nedarīju. Ko tu vēlētos, lai es daru?
