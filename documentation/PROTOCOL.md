@@ -40,7 +40,9 @@ Every record has `v` (the protocol version, the integer `1`) and `type`.
 | `stop` | | Stop listening and stop any command in progress. |
 | `cancel` | | Stop the current command and keep listening (the stop button). |
 | `say` | `text` (string), `lang` (optional string) | A request typed instead of spoken. |
-| `settings_set` | `changes` (object: any of `language`, `activation`, `hold_key`, `cloud`, `account`, `background`, `show_targets`, `look`, `browser_commands`) | Change settings. The core answers `settings`. |
+| `settings_set` | `changes` (object: any of `language`, `activation`, `hold_key`, `cloud`, `account`, `background`, `show_targets`, `look`, `browser_commands`, `mode`, `speak_replies`, `conversation`, `look_always`) | Change settings. The core answers `settings`. |
+| `key_set` | `vendor` (string), `value` (string) | Store one vendor's API key in Freefall's own keychain entry. The value is never echoed, logged or reported back. The core answers `accounts`, or `error` when the vendor has no key or the value is not a single line. |
+| `models_list` | `vendor` (string) | Ask for the model ids a vendor offers. The core answers `models`. |
 | `privacy_add` | `kind` (`app` or `site`), `value` (string) | Keep an app (bundle ID) or a site (host name) off the cloud. The core answers `settings`, or `error` when the value is neither. |
 | `privacy_remove` | `kind`, `value` | Remove one of the person's own entries. The core answers `settings`, or `error` when the value is neither. |
 | `history_clear` | | Forget what was learned from past requests: stored plans, the last run, and the decision log. The core answers `history_cleared`. |
@@ -52,19 +54,32 @@ Every record has `v` (the protocol version, the integer `1`) and `type`.
 Settings values: `language` is a language pack code or `auto` and is saved in the settings file, so
 it survives a core restart and is left unchanged by partial updates; `activation` is `hold`, `wake`,
 or `always`; `hold_key` is a key name from `data/activation.yaml`; `cloud` is `auto` (Automatic) or
-`off` (Only on this Mac); `account` is `auto`, `claude`, `chatgpt`, `key` (OpenRouter), `gemini`,
-`vercel`, or `none`. An `account`-only change keeps the saved `cloud` choice, so an explicit `off`
-stays `off`; send `cloud` as well to change it. Setting `account` to `none` saves `cloud: off`. The
-core answers with the resulting settings; an unknown language or key name is left unchanged.
-Credentials never travel in a protocol record. See [Accounts, budgets and usage](INTELLIGENCE.md).
+`off` (Only on this Mac); `account` is `auto`, `none`, a vendor name from `accounts.vendors`, or a
+vendor with its model (`groq:some-model`). `auto` takes the first available of a stored key,
+`claude` and `chatgpt`. An `account`-only change keeps the saved `cloud` choice, so an explicit
+`off` stays `off`; send `cloud` as well to change it. Setting `account` to `none` saves
+`cloud: off`. The core answers with the resulting settings; an unknown language, key name or
+account is left unchanged. Credentials never travel in a protocol record: a key is stored with
+`key_set` and only the resulting `accounts` record comes back. See
+[Accounts, budgets and usage](INTELLIGENCE.md).
 
-`background` keeps commands working in their window while another app is in front; `show_targets`
-shows the pointer glide and the ring over what is about to be touched. `look` is saved and off by
-default: a vision-capable API or gateway planner (`key`, `gemini`, or `vercel`) can receive a
-picture of the front surface or window for turns that cannot be resolved from control names when
-`look` is on, cloud planning is enabled by consent, and `cloud_sees` is `content`. Subscription CLI
-planners (`claude` and `chatgpt`) are text-only and never receive a picture, and no picture is
-taken for a private app or site. `settings` also carries `private_apps` and `private_sites`: the
+`background` keeps commands working in their window while another app is in front; it is on by
+default. `show_targets` shows the pointer glide and the ring over what is about to be touched.
+`mode` is `act` or `guide` (show and explain, never change the Mac; the policy, prompt and steps
+are in `runtime/guide/`, and the saved mode is not read by the command loop yet). `speak_replies`
+says whether answers, questions and notes are spoken as well as shown; it is on by default and its
+policy is `runtime/speak.py`. `conversation`
+chooses the continuous audio conversation: `off` (the shipped default), `gemini` or `openai`; its
+backend needs the matching key and the microphone. `look` is saved and on by default: with
+`cloud_sees: content`, every turn of a cloud planner that accepts a picture carries one picture of
+the window in front, from any vendor of `data/providers.yaml` whose model reads images or the
+native Anthropic Messages brain. Subscription programs (`claude` and `chatgpt`), a local planner
+and a dry run never receive one. A private app or site, a read with sensitive content and pixels
+that read as sensitive no longer block that picture while `look.strict` is false in
+`data/fast.yaml` (the shipped setting); `look.strict: true` restores those gates, which are data,
+not a protocol setting. `look_always` is saved and on by default: a live conversation sends the
+picture of the window as it changes; the command loop's every-turn picture comes from
+`data/fast.yaml: look.always`. `settings` also carries `private_apps` and `private_sites`: the
 person's own entries only, never the built-in list.
 
 The optional `browser_commands` boolean defaults to false. With cloud planning enabled,
@@ -77,7 +92,9 @@ not override a known private site, a blocked app or an action confirmation.
 
 | type | fields | meaning |
 |---|---|---|
-| `ready` | `core_version`, `settings` (object), `languages` (array of codes), `accounts` (object: `claude`, `chatgpt`, `key` availability flags, each boolean; the macOS client checks all five connections separately) | The answer to `hello`. |
+| `ready` | `core_version`, `settings` (object), `languages` (array of codes), `accounts` (object: `claude`, `chatgpt` and `key` availability flags, each boolean, and `vendors`, one entry per account with `name`, `key_env`, `local` and `usable`) | The answer to `hello`. |
+| `accounts` | `accounts` (object: the same shape as in `ready`) | The accounts after a key was stored or the availability changed. |
+| `models` | `vendor` (string), `ids` (array of strings) | The model ids a vendor offers, for the settings menu; an unavailable listing answers with the shipped menu. |
 | `state` | `value`: `loading`, `idle`, `listening`, `thinking`, `acting`, or `stopped`; optional `private` (boolean: what is in front is on the never-to-the-cloud list) and `background` (`{"app": name}`: the command works on a window that is not in front) | What the core is doing. |
 | `transcript` | `text`, `lang`, `final` (boolean) | What was heard so far. While a secure input field is active the text is masked, and spoken passwords are hidden as well. |
 | `action` | `line` (the action line's verb or its redacted form with quoted arguments replaced unless `FREEFALL_LOG=full`), `status`; optional `description` (one short sentence in the interface language, which may name the target control), `app` (the app it acted in), `step` and `of` (its number and the total when the plan's length is known), `count` (how many times a repetition ran) | One step and how it came out. |
@@ -90,7 +107,7 @@ not override a known private site, a blocked app or an action confirmation.
 | `settings` | `settings` (object) | The settings after a change. |
 | `history_cleared` | `entries` (integer) | The answer to `history_clear`: how many stored entries were removed. |
 | `level` | `value` (number from 0 to 1) | The microphone's loudness while the core listens, about twelve times a second. Never the audio. |
-| `looked` | `app` (the app whose window was pictured), `surface` (boolean: the picture shows a drawing surface of a page, not the whole window) | Sent before a picture of the screen is given to a vision-capable cloud planner; a client shows it. Never the picture or the window's text. |
+| `looked` | `app` (the app whose window was pictured), `surface` (boolean: the picture shows a drawing surface of a page, not the whole window) | Sent before a picture of the screen is given to a cloud planner that accepts one; a client shows it. Never the picture or the window's text. |
 | `warning` | `message` | Something the person should know; the core goes on. |
 | `error` | `message`, `fatal` (boolean) | Something failed. The core exits after a fatal error. |
 | `bye` | | The last record before the core exits on `quit`. |
@@ -119,11 +136,14 @@ on an older client.
 
 Audio, screen pictures, the element list, page text and window titles never travel to a client;
 they stay on the core side, or a picture goes to the cloud planner. A picture of the screen is
-given to a vision-capable API or gateway planner only when cloud planning is enabled by consent,
-`look` is on, and `cloud_sees` is `content`; it goes from the core to the planner, never to a
-client: the client is only told when one is about to be sent (`looked`, with the app name and a
-surface flag, never the picture). Subscription CLI planners are text-only and never receive a
-picture. Looking is off by default (`data/fast.yaml: look.enabled`).
+given to a cloud planner that accepts one only when cloud planning is enabled by consent, `look`
+is on, and `cloud_sees` is `content`; it goes from the core to the planner, never to a client: the
+client is only told when one is about to be sent (`looked`, with the app name and a surface flag,
+never the picture). Looking is on by default, so a picture of the window in front goes with every
+turn of that planner. While `look.strict` is false in `data/fast.yaml`, a private app or site, a
+read with sensitive content and pixels that read as sensitive do not block that picture; setting
+`look.strict: true` restores those gates. Subscription programs are text-only and never receive a
+picture.
 
 A client does receive what was heard or typed as `say` (masked for secure input and spoken
 passwords), which step ran and its short description (which may name the target control), the
