@@ -33,18 +33,18 @@ KEY_DIRECTIONS = {"pagedown": "down", "pageup": "up", "home": "top", "end": "bot
 class FakePage:
     """A page behind another app, as it was measured: the keys move it, the wheel does nothing."""
 
-    def __init__(self, ax, rows=(0.0, 40.0, 80.0), bar=None, depth=PAGE_DEPTH):
+    def __init__(self, ax, rows=(0.0, 40.0, 80.0), bar=None):
         self.ax = ax
         self.rows = [f"row{index}" for index in range(len(rows))]
-        self._build(rows, bar, depth)
+        self._build(rows, bar)
 
-    def _build(self, rows, bar, depth):
+    def _build(self, rows, bar):
         self.ax.nodes["win"] = {"AXRole": "AXWindow", "AXChildren": ["level1"]}
-        for level in range(1, depth):
+        for level in range(1, PAGE_DEPTH):
             self.ax.nodes[f"level{level}"] = {"AXRole": "AXGroup",
                                               "AXChildren": [f"level{level + 1}"]}
         area = {"AXRole": "AXScrollArea", "AXChildren": ["web"] if rows else []}
-        self.ax.nodes[f"level{depth}"] = area
+        self.ax.nodes[f"level{PAGE_DEPTH}"] = area
         if bar is not None:
             value, maximum = bar
             area["AXVerticalScrollBar"] = "bar"
