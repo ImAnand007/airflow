@@ -11,9 +11,11 @@ from . import ground
 from .pointerimage import target_size
 
 DEFAULT_REPROBE_INTERVAL_IN_SECONDS = 60.0
-SAMPLE_FRACTIONS = ((0.1, 0.1), (0.5, 0.1), (0.9, 0.1),
-                    (0.1, 0.5), (0.5, 0.5), (0.9, 0.5),
-                    (0.1, 0.9), (0.5, 0.9), (0.9, 0.9))
+# A window with one flat background (a terminal, an empty document) still has a title bar, text
+# or a border: a 24 by 24 grid meets them where nine points often landed on the background alone.
+SAMPLES_PER_SIDE = 24
+SAMPLE_FRACTIONS = tuple(((across + 0.5) / SAMPLES_PER_SIDE, (down + 0.5) / SAMPLES_PER_SIDE)
+                         for down in range(SAMPLES_PER_SIDE) for across in range(SAMPLES_PER_SIDE))
 CAPTURE_WARNING_KEY = "capture"
 
 
