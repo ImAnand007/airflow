@@ -2,6 +2,7 @@ import pytest
 
 from runtime.fast import Router
 from runtime.lang import available
+from transcription.langid import detect
 
 
 def _router() -> Router:
@@ -59,3 +60,15 @@ def test_registered_task_openings_never_dispatch_a_direct_action() -> None:
 
             assert steps and all(step.line is None for step in steps), (language, command)
             assert router.is_task(steps, command, language), (language, command)
+
+
+def test_automatic_language_preserves_a_complete_task_opening() -> None:
+    router = _router()
+    for language in available():
+        for phrase in router.pack(language).task_openings:
+            command = " ".join((*phrase, "Atlas", "Nova"))
+            selected = detect(command, default="en")
+            steps = router.parse(command, selected, final=True)
+
+            assert router.is_task(steps, command, selected), (language, command, selected)
+            assert all(step.line is None for step in steps), (language, command, selected)

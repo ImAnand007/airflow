@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from functools import cache
 
 from runtime.lang import available, document, fold, risk_words
+from runtime.phrases import PhraseIndex
 
 _FUNCTION_KEYS = ("articles", "fillers", "conjunctions")
 
@@ -17,6 +18,7 @@ class _WordIndex:
     negators: frozenset[str]
     danger: frozenset[str]
     commands: frozenset[tuple[str, ...]]
+    task_openings: PhraseIndex
 
 
 def _tokens(phrases: list | None) -> frozenset[str]:
@@ -30,7 +32,7 @@ def _index(code: str) -> _WordIndex:
     fast = pack.get("fast") or {}
     function_words = frozenset(token for key in _FUNCTION_KEYS for token in _tokens(fast.get(key)))
     verbs = [phrase for phrases in fast.get("verbs", {}).values() for phrase in phrases]
-    verbs.extend(phrase for phrase in fast.get("task_openings", ()) if " " not in phrase)
+    openings = PhraseIndex(tuple(fold(phrase).split()) for phrase in fast.get("task_openings", ()))
     common = _tokens(pack.get("langid_words")) | _tokens(fast.get("folder_words")) | function_words
 
     guard = pack.get("negation") or {}
@@ -40,7 +42,8 @@ def _index(code: str) -> _WordIndex:
     secrets = _tokens(fast.get("secret_terms")) - function_words
 
     return _WordIndex(_tokens(verbs) - function_words, common | secrets | _tokens(fast.get("web_place")),
-                      _tokens(guard.get("negators")), _tokens(guard.get("danger")) | risk_words(code), commands)
+                      _tokens(guard.get("negators")), _tokens(guard.get("danger")) | risk_words(code),
+                      commands, openings)
 
 
 def preferred(candidates: list[str]) -> str:
@@ -67,7 +70,8 @@ def _score(tokens: tuple[str, ...], index: _WordIndex) -> tuple[int, int, int]:
         elif token in index.common_words:
             common_words += 1
     guarded = not index.negators.isdisjoint(tokens) and not index.danger.isdisjoint(tokens)
-    return (int(guarded or tokens in index.commands), command_verbs, common_words)
+    complete = tokens in index.commands or index.task_openings.width_at(tokens, 0) > 0
+    return (2 if guarded else int(complete), command_verbs, common_words)
 
 
 def detect(text: str, candidates: list[str] | None = None, default: str = "") -> str:

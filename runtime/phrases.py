@@ -38,7 +38,7 @@ class PhraseIndex(Sequence[Phrase]):
         return any(_first_match_width(tokens, start, phrases)
                    for start, word in enumerate(tokens) if (phrases := self._by_first_token.get(word)))
 
-    def width_at(self, tokens: list[str], start: int) -> int:
+    def width_at(self, tokens: Sequence[str], start: int) -> int:
         """Length of the longest phrase found at tokens[start:], zero when none."""
         if start < 0:
             return _negative_start_width(tokens, start, self._ordered)
@@ -74,7 +74,7 @@ def _first_match_width(tokens: Sequence[str], start: int, phrases: Sequence[Phra
     return 0
 
 
-def _negative_start_width(tokens: list[str], start: int, ordered: Sequence[Phrase]) -> int:
+def _negative_start_width(tokens: Sequence[str], start: int, ordered: Sequence[Phrase]) -> int:
     for phrase in ordered:
         if tuple(tokens[start:start + len(phrase)]) == phrase:
             return len(phrase)
