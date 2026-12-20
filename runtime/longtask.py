@@ -76,9 +76,14 @@ class Budget:
         return None if self.waits > int(limits.get("most_waits", 30)) else float(limits.get("wait_s", 1.0))
 
 
+def is_wait(line: str) -> bool:
+    """Identify the only history line a later round may replace."""
+    return isinstance(line, str) and line.startswith("wait   ->")
+
+
 def waited(history: list[str], n: int) -> None:
     """Say in the history that the brain waited, in one line however many times in a row."""
-    if history and history[-1].startswith("wait   ->"):
+    if history and is_wait(history[-1]):
         history.pop()
     history.append(WAITED.format(n=n))
 

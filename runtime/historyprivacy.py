@@ -153,17 +153,44 @@ def planner_history(
     Returns:
         A new list holding only the lines this planner may see.
     """
-    raw = list(history)
-    boundary = len(raw) if private else max(0, min(hidden_before, len(raw)))
-    visible: list[str] = []
-    for index, line in enumerate(raw):
-        if index < boundary:
-            safe = _safe_hint(line) if isinstance(line, str) else None
-        elif controls:
-            safe = safe_controls_line(line)
-        else:
-            safe = line if isinstance(line, str) else None
-        if safe is not None:
-            visible.append(safe)
+    return PlannerHistory(list(history), controls=controls).view(hidden_before=hidden_before, private=private)
 
-    return visible
+
+class PlannerHistory:
+    def __init__(self, history: list[str], *, controls: bool) -> None:
+        self._history = history
+        self._controls = controls
+        self._hidden_before = 0
+        self._processed = 0
+        self._visible: list[str] = []
+
+    def view(self, *, private: bool = False, hidden_before: int = 0) -> list[str]:
+        """Project an append-only session log. Only the final wait can be replaced."""
+        size = len(self._history)
+        boundary = size if private else min(hidden_before, size)
+        if boundary > self._hidden_before:
+            self._hidden_before = boundary
+            self._processed = 0
+            self._visible.clear()
+
+        while self._processed < size:
+            index = self._processed
+            line = self._history[index]
+            projected = self._project(index, line)
+            if index == size - 1 and longtask.is_wait(line):
+                return [*self._visible, projected] if projected is not None else self._visible.copy()
+
+            if projected is not None:
+                self._visible.append(projected)
+
+            self._processed += 1
+
+        return self._visible.copy()
+
+    def _project(self, index: int, line: str) -> str | None:
+        if not isinstance(line, str):
+            return None
+        if index < self._hidden_before:
+            return _safe_hint(line)
+
+        return safe_controls_line(line) if self._controls else line

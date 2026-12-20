@@ -159,6 +159,7 @@ class Session(SessionFront):
             rep.ms_total = round((time.perf_counter() - t_start) * 1e3, 1)
             self._write(rep)
             return rep
+        projection = historyprivacy.PlannerHistory(history, controls=controls)
         private_history_before = 0
         previous_was_private = False
         asked_to_look = cannot_see = by_sight = False
@@ -346,9 +347,7 @@ class Session(SessionFront):
                     history.append(f"look   -> {looking.ATTACHED if picture is not None else looking.NOT_TAKEN}")
                     cannot_see = picture is None
                     asked_to_look = False
-                planner_view = [] if blind else historyprivacy.planner_history(
-                    history,
-                    controls=controls,
+                planner_view = [] if blind else projection.view(
                     hidden_before=private_history_before,
                     private=private_round,
                 )
