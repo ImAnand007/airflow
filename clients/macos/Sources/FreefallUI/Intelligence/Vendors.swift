@@ -104,6 +104,9 @@ struct Vendors: View {
         return VStack(alignment: .leading, spacing: Design.Space.caption) {
             Text(strings.intelligence(.model)).figtree(Design.TypeSize.caption, .semibold)
                 .foregroundStyle(.secondary)
+            if guide.isListingModels(account) {
+                ProgressView(strings.intelligence(.checking)).controlSize(.small)
+            }
             Picker("", selection: Binding(get: { currentModel(account) }, set: { use(account, model: $0) })) {
                 Text(strings.text(.automatic)).tag("")
                 ForEach(guide.models(for: account), id: \.self) { Text(verbatim: $0).tag($0) }
