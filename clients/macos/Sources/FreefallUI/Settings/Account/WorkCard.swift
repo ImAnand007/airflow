@@ -15,19 +15,20 @@ struct WorkCard: View {
     let account: Account
     let policy: IntelligencePolicy
     let states: [Account: ConnectionState]
+    let models: [PlannerModel]
     let save: (IntelligencePolicy) -> Void
 
     var body: some View {
         SettingsSection(strings(Words.work)) {
             SettingsCard {
                 SettingsRow(strings(Words.complex), compact: true) {
-                    select(Words.complex, options: models(role: .general), selection: policy.complexModel) {
+                    select(Words.complex, options: modelOptions(role: .general), selection: policy.complexModel) {
                         pick(\.complexModel, $0)
                     }
                     .disabled(account != .key)
                 }
                 SettingsRow(strings(Words.visual), compact: true) {
-                    select(Words.visual, options: models(role: .visionOnly), selection: policy.visualModel) {
+                    select(Words.visual, options: modelOptions(role: .visionOnly), selection: policy.visualModel) {
                         pick(\.visualModel, $0)
                     }
                     .disabled(account != .key)
@@ -46,8 +47,8 @@ struct WorkCard: View {
         AccountSelect(label: strings(label), options: options, selection: selection, select: pick)
     }
 
-    private func models(role: ModelRole) -> [AccountSelect<String>.Option] {
-        let menu = ModelMenu(models: account.menuModels, role: role)
+    private func modelOptions(role: ModelRole) -> [AccountSelect<String>.Option] {
+        let menu = ModelMenu(models: models, role: role)
         let automatic = AccountSelect<String>.Option(value: "", title: strings(Words.plannerModel))
 
         return [automatic]

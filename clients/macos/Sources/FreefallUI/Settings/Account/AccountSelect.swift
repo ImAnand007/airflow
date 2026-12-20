@@ -73,6 +73,7 @@ struct AccountSelect<Value: Hashable>: View {
             IconView(.chevronDown, size: SettingsDesign.selectChevron, color: palette.muted)
         }
         .padding(.leading, SettingsDesign.selectLeading).padding(.trailing, SettingsDesign.selectTrailing)
+        .padding(.horizontal, SettingsDesign.border)
         .frame(minWidth: Metrics.minimumWidth, alignment: .leading)
         .frame(height: SettingsDesign.selectHeight).foregroundStyle(palette.ink)
         .background(palette.paper.opacity(SettingsDesign.controlFill), in: shape)

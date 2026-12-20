@@ -42,7 +42,7 @@ struct BudgetCard: View {
 
     private var hint: String {
         String(format: strings(Words.usage), Amounts.money(spent, strings),
-               Amounts.money(limitDollars, strings), String(alertPercent))
+               Amounts.plain(limitDollars, strings), String(alertPercent))
     }
 
     private var fraction: Double {
