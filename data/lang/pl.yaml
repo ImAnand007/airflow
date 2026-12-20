@@ -177,7 +177,9 @@ routing:
 stt: {}
 visible_goals:
   label: ["Licznik"]
-  counter: ["aż licznik osiągnie {number}", "dopóki licznik nie osiągnie {number}"]
-  text: ["aż pojawi się {text}", "aż zobaczysz {text}", "dopóki nie pojawi się {text}"]
-  list_row: ["aż znajdziesz {text} na liście", "dopóki nie znajdziesz {text} na liście"]
+  counter: ["aż licznik pokaże {number}", "aż licznik osiągnie {number}", "dopóki licznik nie osiągnie
+    {number}"]
+  text: ["aż ujrzysz {text}", "aż pojawi się {text}", "aż zobaczysz {text}", "dopóki nie pojawi się {text}"]
+  list_row: ["aż na liście zobaczysz {text}", "aż znajdziesz {text} na liście", "dopóki nie znajdziesz {text}
+    na liście"]
   list_end: ["aż dotrzesz do końca listy", "aż dojdziesz do końca listy", "dopóki nie dotrzesz do końca listy"]

@@ -14,6 +14,7 @@ en:
     - '\buntil (?:you |i )?(?:reach|get to|hit) (?:the )?(?:end|bottom) of (?:the )?(?:list|table|results)'
     - '\buntil (?:the )?(?:end|bottom) of (?:the )?(?:list|table|results)'
   list_row:
+    - '\buntil (?P<text>.+?) (?:appears|shows up|is visible) (?:in|on) (?:the )?(?:list|table|results)'
     - '\buntil (?:you |i )?(?:find|see|reach|get to) (?P<text>.+?) (?:in|on) (?:the )?(?:list|table|results)'
   controls:
     slider:
@@ -49,7 +50,7 @@ es:
     - '\bhasta (?:que )?(?:llegar|llegues|llegas) (?:al )?(?:final|fondo) de (?:la )?(?:lista|tabla|resultados)'
     - '\bhasta (?:el )?(?:final|fondo) de (?:la )?(?:lista|tabla|resultados)'
   list_row:
-    - '\bhasta (?:que )?(?:encontrar|encontres|encontras|hallar|halles|hallas|ver|veas|ves|llegar|llegues|llegas)(?: a)? (?P<text>.+?) (?:en|de) (?:la )?(?:lista|tabla|resultados)'
+    - '\bhasta (?:que )?(?:encontrar|encontres|encontras|aparezca|se vea|hallar|halles|hallas|ver|veas|ves|llegar|llegues|llegas)(?: a)? (?P<text>.+?) (?:en|de) (?:(?:la|los) )?(?:lista|tabla|resultados)'
   controls:
     slider:
       - >-

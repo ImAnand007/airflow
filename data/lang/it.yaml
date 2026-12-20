@@ -180,7 +180,10 @@ routing:
 stt: {}
 visible_goals:
   label: ["Contatore"]
-  counter: ["finché il contatore non arriva a {number}", "finché il contatore raggiunge {number}", "finché il contatore non raggiunge {number}"]
-  text: ["finché non appare {text}", "finché non vedi {text}", "finché {text} non appare"]
-  list_row: ["finché non trovi {text} nella lista", "finché trovi {text} nella lista", "finché {text} non appare nella lista"]
+  counter: ["finché il contatore non mostra {number}", "finché il contatore non arriva a {number}", "finché il
+    contatore raggiunge {number}", "finché il contatore non raggiunge {number}"]
+  text: ["finché non compare {text}", "finché non appare {text}", "finché non vedi {text}", "finché {text} non
+    appare"]
+  list_row: ["finché non trovi {text} nell'elenco", "finché non trovi {text} nella lista", "finché trovi
+    {text} nella lista", "finché {text} non appare nella lista"]
   list_end: ["finché non raggiungi la fine della lista", "finché la fine della lista non è raggiunta"]

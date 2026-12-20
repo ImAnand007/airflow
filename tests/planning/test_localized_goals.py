@@ -66,3 +66,14 @@ def test_quoted_goal_is_payload_but_the_target_may_be_quoted(language: str) -> N
     assert parse_goal('Alpha "Beta ' + phrase.format(text="Gamma") + '"', language) is None
     goal = parse_goal("Alpha " + phrase.format(text='"Gamma"'), language)
     assert goal and goal.target == "gamma"
+
+
+@pytest.mark.parametrize(("language", "command"), [
+    ("en", "Scroll until Gamma appears in the table"),
+    ("es", "Bajá hasta que aparezca Gamma en la lista"),
+    ("es", "Avanzar hasta que se vea Gamma en los resultados"),
+])
+def test_a_target_appearing_in_a_collection_must_be_a_row(language: str, command: str) -> None:
+    goal = parse_goal(command, language)
+    assert goal and goal.traverses_list and goal.target == "gamma"
+    assert goal.inspect(Snapshot({}, texts=["Gamma"])) != Outcome.REACHED

@@ -182,7 +182,9 @@ routing:
 stt: {}
 visible_goals:
   label: ["počítadlo"]
-  counter: ["kým počítadlo nedosiahne {number}", "kým sa počítadlo nedostane na {number}"]
-  text: ["kým sa nezobrazí {text}", "kým sa neobjaví {text}"]
-  list_row: ["kým nenájdeš {text} v zozname", "kým sa v zozname nenájde {text}", "kým sa v zozname neobjaví {text}"]
+  counter: ["kým počítadlo neukáže {number}", "kým počítadlo nedosiahne {number}", "kým sa počítadlo nedostane
+    na {number}"]
+  text: ["kým neuvidíš {text}", "kým sa nezobrazí {text}", "kým sa neobjaví {text}"]
+  list_row: ["kým v zozname neuvidíš {text}", "kým nenájdeš {text} v zozname", "kým sa v zozname nenájde
+    {text}", "kým sa v zozname neobjaví {text}"]
   list_end: ["kým sa nedostaneš na koniec zoznamu", "kým sa nedosiahne koniec zoznamu", "kým sa nedostaneme na koniec zoznamu"]

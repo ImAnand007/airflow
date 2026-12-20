@@ -186,7 +186,9 @@ routing:
 stt: {}
 visible_goals:
   label: ["Zähler"]
-  counter: ["bis der Zähler {number} erreicht", "bis der Zähler bei {number} ankommt"]
-  text: ["bis {text} erscheint", "bis du {text} siehst"]
-  list_row: ["bis {text} in der Liste gefunden wird", "bis du {text} in der Liste findest"]
+  counter: ["bis der Zähler {number} anzeigt", "bis der Zähler {number} erreicht", "bis der Zähler bei
+    {number} ankommt"]
+  text: ["bis {text} zu sehen ist", "bis {text} erscheint", "bis du {text} siehst"]
+  list_row: ["bis {text} in der Liste steht", "bis {text} in der Liste gefunden wird", "bis du {text} in der
+    Liste findest"]
   list_end: ["bis du das Ende der Liste erreichst", "bis das Ende der Liste erreicht ist", "bis das Listenende erreicht wird"]

@@ -173,7 +173,9 @@ routing:
 stt: {}
 visible_goals:
   label: ["Tæller"]
-  counter: ["indtil tælleren når {number}", "indtil tælleren er oppe på {number}"]
-  text: ["indtil {text} vises", "indtil du ser {text}"]
-  list_row: ["indtil du finder {text} på listen", "indtil {text} findes i listen", "indtil {text} står i listen"]
+  counter: ["indtil tælleren viser {number}", "indtil tælleren når {number}", "indtil tælleren er oppe på
+    {number}"]
+  text: ["indtil {text} dukker op", "indtil {text} vises", "indtil du ser {text}"]
+  list_row: ["indtil du ser {text} på listen", "indtil du finder {text} på listen", "indtil {text} findes i
+    listen", "indtil {text} står i listen"]
   list_end: ["indtil du når slutningen af listen", "indtil slutningen af listen nås", "indtil listen slutter"]

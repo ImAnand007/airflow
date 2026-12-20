@@ -184,7 +184,14 @@ routing:
 stt: {}
 visible_goals:
   label: ["Compteur"]
-  counter: ["jusqu'à ce que le compteur atteigne {number}", "jusqu'à ce que le compteur arrive à {number}"]
-  text: ["jusqu'à ce qu'{text} apparaisse", "jusqu'à ce que {text} apparaisse", "jusqu'à ce que vous voyiez {text}"]
-  list_row: ["jusqu'à ce que tu trouves {text} dans la liste", "jusqu'à ce que {text} apparaisse dans la liste", "jusqu'à trouver {text} dans la liste"]
-  list_end: ["jusqu'à ce que tu arrives à la fin de la liste", "jusqu'à la fin de la liste", "jusqu'à atteindre la fin de la liste"]
+  counter: ["jusqu'à ce que le compteur affiche {number}", "jusqu'à ce que le compteur atteigne {number}",
+    "jusqu'à ce que le compteur arrive à {number}"]
+  text: ["jusqu'à ce que tu voies {text}", "jusqu'à ce qu'{text} apparaisse", "jusqu'à ce que {text}
+    apparaisse", "jusqu'à ce que vous voyiez {text}"]
+  list_row:
+    - "jusqu'à ce que tu trouves {text} dans la liste"
+    - "jusqu'à ce que {text} apparaisse dans la liste"
+    - "jusqu'à trouver {text} dans la liste"
+    - "jusqu'à {text} dans la liste"
+  list_end: ["jusqu'en bas de la liste", "jusqu'à ce que tu arrives à la fin de la liste", "jusqu'à la fin de
+    la liste", "jusqu'à atteindre la fin de la liste"]

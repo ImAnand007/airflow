@@ -177,7 +177,9 @@ routing:
 stt: {}
 visible_goals:
   label: ["Contor"]
-  counter: ["până când contorul ajunge la {number}", "până când contorul atinge {number}"]
-  text: ["până când vezi {text}", "până când apare {text}"]
-  list_row: ["până când găsești {text} în listă", "până când {text} apare în listă"]
-  list_end: ["până când ajungi la sfârșitul listei", "până la sfârșitul listei"]
+  counter: ["până când contorul arată {number}", "până când contorul ajunge la {number}", "până când contorul
+    atinge {number}"]
+  text: ["până când dai de {text}", "până când vezi {text}", "până când apare {text}"]
+  list_row: ["până când vezi {text} în listă", "până când găsești {text} în listă", "până când {text} apare în
+    listă"]
+  list_end: ["până la capătul listei", "până când ajungi la sfârșitul listei", "până la sfârșitul listei"]

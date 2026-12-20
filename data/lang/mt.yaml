@@ -181,7 +181,9 @@ routing:
 stt: {}
 visible_goals:
   label: ["Kontatur"]
-  counter: ["sakemm il-kontatur jilħaq {number}", "sakemm il-kontatur jasal għal {number}"]
-  text: ["sakemm tidher {text}", "sakemm tara {text}", "sakemm jidher {text}"]
-  list_row: ["sakemm issib {text} fil-lista", "sakemm tara {text} fil-lista"]
+  counter: ["sakemm il-kontatur juri {number}", "sakemm il-kontatur jilħaq {number}", "sakemm il-kontatur
+    jasal għal {number}"]
+  text: ["sakemm jidher it-test {text}", "sakemm tidher {text}", "sakemm tara {text}", "sakemm jidher {text}"]
+  list_row: ["sakemm jidher {text} fil-lista", "sakemm issib {text} fil-lista", "sakemm tara {text}
+    fil-lista"]
   list_end: ["sakemm jintlaħaq l-aħħar tal-lista", "sakemm tasal sal-aħħar tal-lista"]

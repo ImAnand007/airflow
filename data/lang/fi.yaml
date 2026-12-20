@@ -179,7 +179,8 @@ routing:
 stt: {}
 visible_goals:
   label: ["Laskuri"]
-  counter: ["kunnes laskurin arvo on {number}", "kunnes laskuri saavuttaa {number}", "kunnes laskuri on {number}"]
-  text: ["kunnes näet {text}", "kunnes {text} ilmestyy"]
-  list_row: ["kunnes löydät {text} listasta", "kunnes {text} löytyy listasta"]
+  counter: ["kunnes laskuri näyttää {number}", "kunnes laskurin arvo on {number}", "kunnes laskuri saavuttaa
+    {number}", "kunnes laskuri on {number}"]
+  text: ["kunnes {text} näkyy", "kunnes näet {text}", "kunnes {text} ilmestyy"]
+  list_row: ["kunnes {text} näkyy listassa", "kunnes löydät {text} listasta", "kunnes {text} löytyy listasta"]
   list_end: ["kunnes saavut listan loppuun", "kunnes lista päättyy", "kunnes listan loppu saavutetaan"]
