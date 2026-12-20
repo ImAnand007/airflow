@@ -82,14 +82,7 @@ struct Vendors: View {
 
     @ViewBuilder private func keyEntry(_ vendor: Vendor) -> some View {
         if editingKey == vendor.name {
-            HStack(spacing: Design.Space.inline) {
-                SecureField(strings.intelligence(.key), text: $entry).textFieldStyle(.roundedBorder)
-                Button(strings.intelligence(.verify)) { sendKey(vendor.name) }
-                    .buttonStyle(Press(primary: true, height: Design.compactButton))
-                    .disabled(entry.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-            Text(strings.intelligence(.vendorKeyHint)).figtree(Design.TypeSize.caption)
-                .foregroundStyle(.secondary)
+            ProviderKeyField(strings: strings, entry: $entry) { sendKey(vendor.name) }
         } else {
             Button(strings.intelligence(.vendorKey)) {
                 entry = ""
