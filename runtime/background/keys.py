@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from ..capabilities import BackgroundOperation
 from . import refusals, verify
+from .press import ACCEPTED
 from .schema import Delivery, Ports, Request
-from .scroll import deliver_wheel
+from .scroll import deliver_wheel, wheel_in_steps
 
 
 class PidEvents:
@@ -34,11 +35,14 @@ def _send_keys(request: Request, ports: Ports) -> Delivery | None:
     if not ports.events.press(combo, request.pid):
         return Delivery(PidEvents.name, False, "the keys were not sent")
     if request.handle is None:
-        return Delivery(PidEvents.name, True)
+        return Delivery(PidEvents.name, True, ACCEPTED)
 
     before = verify.signature(ports.accessibility, request.handle)
     changed = verify.until(ports, lambda: verify.signature(ports.accessibility, request.handle) != before)
-    return Delivery(PidEvents.name, changed, "" if changed else "the keys changed nothing")
+    if changed:
+        return Delivery(PidEvents.name, True)
+
+    return Delivery(PidEvents.name, True, ACCEPTED, is_final=True)
 
 
 def _click(request: Request, ports: Ports) -> Delivery | None:
@@ -52,8 +56,10 @@ def _click(request: Request, ports: Ports) -> Delivery | None:
     if not ports.events.click(x, y, request.pid):
         return Delivery(PidEvents.name, False, "the click was not sent")
 
-    changed = verify.until(ports, lambda: _clicked(ports, request, before, window_before))
-    return Delivery(PidEvents.name, changed, "" if changed else "the click could not be verified")
+    if verify.until(ports, lambda: _clicked(ports, request, before, window_before)):
+        return Delivery(PidEvents.name, True)
+
+    return Delivery(PidEvents.name, True, ACCEPTED, is_final=True)
 
 
 def _clicked(ports: Ports, request: Request, before: tuple, window_before: tuple) -> bool:
@@ -72,10 +78,13 @@ def _type(request: Request, ports: Ports) -> Delivery | None:
     if not ports.events.type_text(text, request.pid):
         return Delivery(PidEvents.name, False, "the text was not typed")
     if request.handle is None:
-        return Delivery(PidEvents.name, True)
+        return Delivery(PidEvents.name, True, ACCEPTED)
 
     arrived = verify.until(ports, lambda: verify.contains_text(ports.accessibility, request.handle, text))
-    return Delivery(PidEvents.name, arrived, "" if arrived else "the text did not arrive")
+    if arrived:
+        return Delivery(PidEvents.name, True)
+
+    return Delivery(PidEvents.name, True, ACCEPTED, is_final=True)
 
 
 def _wheel(request: Request, ports: Ports) -> Delivery | None:
@@ -109,11 +118,15 @@ class PidBridge:
         return True
 
     def wheel(self, dy: float, pid: int) -> bool:
-        """Turn the wheel one pixel step for one process only, never the session stream."""
+        """Turn the wheel for one process only, in small steps, never the session stream."""
         import Quartz
         from ..host import events
-        event = Quartz.CGEventCreateScrollWheelEvent(None, Quartz.kCGScrollEventUnitPixel, 1, dy)
-        events.post(event, pid)
+        create = Quartz.CGEventCreateScrollWheelEvent
+
+        def post(step: float) -> None:
+            events.post(create(None, Quartz.kCGScrollEventUnitPixel, 1, step), pid)
+
+        wheel_in_steps(post, dy)
 
         return True
 
