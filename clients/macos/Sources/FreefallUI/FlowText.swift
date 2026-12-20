@@ -10,22 +10,27 @@ struct FlowText: View {
     var size = Design.TypeSize.body
     var weight = Font.Weight.regular
     var lineHeight = 1.2
+    var tracking: CGFloat = 0
+    var centred = false
 
+    /// `tracking` is the CSS letter spacing in points; `centred` centres each line, as `text-align: center`.
     init(_ text: String, size: CGFloat = Design.TypeSize.body, weight: Font.Weight = .regular,
-         lineHeight: Double = 1.2) {
+         lineHeight: Double = 1.2, tracking: CGFloat = 0, centred: Bool = false) {
         self.text = text
         self.size = size
         self.weight = weight
         self.lineHeight = lineHeight
+        self.tracking = tracking
+        self.centred = centred
     }
 
     var body: some View {
-        let face = FlowFace(size: size, weight: weight)
+        let face = FlowFace(size: size, weight: weight, tracking: tracking)
         let words = text.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
 
-        return FlowLines(words: words, face: face, lineBox: size * lineHeight) {
+        return FlowLines(words: words, face: face, lineBox: size * lineHeight, centred: centred) {
             ForEach(Array(words.enumerated()), id: \.offset) { word in
-                Text(verbatim: word.element).font(Font(face.font)).fixedSize()
+                Text(verbatim: word.element).font(Font(face.font)).tracking(tracking).fixedSize()
             }
         }
         .accessibilityElement(children: .ignore).accessibilityLabel(text)
@@ -35,8 +40,10 @@ struct FlowText: View {
 /// The Figtree instance the browser picks for a CSS weight, for measuring and for drawing alike.
 struct FlowFace {
     let font: CTFont
+    let tracking: CGFloat
 
-    init(size: CGFloat, weight: Font.Weight) {
+    init(size: CGFloat, weight: Font.Weight, tracking: CGFloat = 0) {
+        self.tracking = tracking
         let axis = 0x7767_6874
         let attributes: [CFString: Any] = [
             kCTFontFamilyNameAttribute: Design.family,
@@ -48,7 +55,9 @@ struct FlowFace {
     /// Where each word of a line starts, and how wide the line is.
     func measure(_ words: ArraySlice<String>) -> (starts: [CGFloat], width: CGFloat) {
         let string = words.joined(separator: " ")
-        let attributed = NSAttributedString(string: string, attributes: [.init(kCTFontAttributeName as String): font])
+        let attributed = NSAttributedString(string: string, attributes: [
+            .init(kCTFontAttributeName as String): font, .init(kCTKernAttributeName as String): tracking
+        ])
         let line = CTLineCreateWithAttributedString(attributed)
         var starts: [CGFloat] = []
         var index = 0
@@ -57,7 +66,8 @@ struct FlowFace {
             starts.append(CTLineGetOffsetForStringIndex(line, index, nil))
             index += word.utf16.count + 1
         }
-        return (starts, CTLineGetTypographicBounds(line, nil, nil, nil) - CTLineGetTrailingWhitespaceWidth(line))
+        let width = CTLineGetTypographicBounds(line, nil, nil, nil) - CTLineGetTrailingWhitespaceWidth(line)
+        return (starts, max(0, width - tracking))
     }
 
     /// Distance from the top of a line box to the baseline, with the leading split above and below.
@@ -80,6 +90,7 @@ private struct FlowLines: Layout {
     let words: [String]
     let face: FlowFace
     let lineBox: CGFloat
+    let centred: Bool
 
     struct Line {
         let range: Range<Int>
@@ -89,7 +100,9 @@ private struct FlowLines: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let lines = lines(fitting: proposal.width)
-        return CGSize(width: lines.map(\.width).max() ?? 0, height: CGFloat(lines.count) * lineBox)
+        let widest = lines.map(\.width).max() ?? 0
+        let width = centred ? max(widest, proposal.width ?? widest) : widest
+        return CGSize(width: width, height: CGFloat(lines.count) * lineBox)
     }
 
     /// Lines are broken for the proposed width, not for the narrower size reported from it: a size rounded to
@@ -100,7 +113,8 @@ private struct FlowLines: Layout {
         for (row, line) in lines(fitting: proposal.width ?? bounds.width).enumerated() {
             for (column, index) in line.range.enumerated() {
                 let rise = subviews[index].dimensions(in: .unspecified)[.firstTextBaseline]
-                let point = CGPoint(x: bounds.minX + line.starts[column],
+                let lead = centred ? (bounds.width - line.width) / 2 : 0
+                let point = CGPoint(x: bounds.minX + lead + line.starts[column],
                                     y: bounds.minY + CGFloat(row) * lineBox + baseline - rise)
                 subviews[index].place(at: point, proposal: .unspecified)
             }

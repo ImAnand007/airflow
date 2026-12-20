@@ -51,12 +51,12 @@ package struct Welcome: View {
 
     private var introduction: some View {
         VStack(alignment: .leading, spacing: Design.Space.group) {
-            FlowText(
+            OnboardingParagraph(
                 strings.copy(titles[step]), size: Design.TypeSize.title, weight: .semibold,
                 tracking: Design.TypeSize.title * Design.largeTracking,
                 lineHeight: Design.TypeSize.title * Design.headingLineHeight, lift: Metrics.titleLift,
                 color: palette.ink)
-            FlowText(
+            OnboardingParagraph(
                 strings.copy(descriptions[step]), size: Design.TypeSize.lead, weight: .regular,
                 tracking: Design.TypeSize.lead * Metrics.leadTracking, lineHeight: Design.TypeSize.lead * Design.welcomeLineHeight,
                 lift: Metrics.leadLift, color: palette.copy)
@@ -106,7 +106,7 @@ package struct Welcome: View {
 }
 
 /// A paragraph that is broken into lines of an exact height, so the spacing matches the design.
-struct FlowText: View {
+struct OnboardingParagraph: View {
     let text: String
     let size: CGFloat
     let weight: Font.Weight
@@ -130,7 +130,7 @@ struct FlowText: View {
 
     var body: some View {
         let words = text.split(separator: " ").map(String.init)
-        FlowLayout(lineHeight: lineHeight, lift: lift, centred: alignment == .center) {
+        OnboardingParagraphLayout(lineHeight: lineHeight, lift: lift, centred: alignment == .center) {
             line(" ")
             ForEach(words.indices, id: \.self) { index in
                 line(words[index])
@@ -143,7 +143,7 @@ struct FlowText: View {
     }
 }
 
-private struct FlowLayout: Layout {
+private struct OnboardingParagraphLayout: Layout {
     let lineHeight: CGFloat
     let lift: CGFloat
     let centred: Bool

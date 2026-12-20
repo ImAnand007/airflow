@@ -35,7 +35,7 @@ struct PracticeQuestion: View {
     private func answerButton(_ title: String, primary: Bool, inset: CGFloat, action: @escaping () -> Void) -> some View {
         let shape = RoundedRectangle(cornerRadius: Design.buttonRadius)
         return Button(action: action) {
-            FlowText(
+            OnboardingParagraph(
                 title, size: Design.TypeSize.body, weight: primary ? .semibold : .medium, tracking: 0,
                 lineHeight: Metrics.buttonLine, lift: Metrics.buttonLift,
                 color: primary ? palette.paper : palette.ink, alignment: .center)
