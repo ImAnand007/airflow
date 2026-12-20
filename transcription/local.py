@@ -1,15 +1,28 @@
 import os
 from collections.abc import Mapping
+from functools import partial
 from typing import Protocol
 
 from .installed import MODEL_CONFIG_FILE, MODEL_WEIGHTS_FILE, installed_model_folder, is_nonempty_regular_file
 
 OFFLINE_ENVIRONMENT_VARIABLE = "HF_HUB_OFFLINE"
 OFFLINE_TRUE_VALUES = frozenset({"1", "ON", "YES", "TRUE"})
+NON_MODEL_FILE_IGNORE_PATTERNS = (
+    "README.md",
+    ".gitattributes",
+    "assets/*.png",
+    "tests/audio/*.wav",
+)
 
 
 class SnapshotLookup(Protocol):
     def __call__(self, name: str, /, *, local_files_only: bool) -> str: ...
+
+
+class SnapshotDownload(Protocol):
+    def __call__(
+        self, name: str, /, *, local_files_only: bool, ignore_patterns: list[str]
+    ) -> str: ...
 
 
 class LocalModelUnavailable(FileNotFoundError):
@@ -42,6 +55,12 @@ def cached_model(
     return _cached_repository_folder(name, lookup)
 
 
+def build_hugging_face_lookup(snapshot_download: SnapshotDownload) -> SnapshotLookup:
+    """Build the local-only cache lookup that skips repository prose and test assets."""
+
+    return partial(snapshot_download, ignore_patterns=list(NON_MODEL_FILE_IGNORE_PATTERNS))
+
+
 def _default_installed_root() -> str:
     from runtime import models
 
@@ -52,7 +71,7 @@ def _cached_repository_folder(name: str, lookup: SnapshotLookup | None) -> str:
     if lookup is None:
         from huggingface_hub import snapshot_download
 
-        lookup = snapshot_download
+        lookup = build_hugging_face_lookup(snapshot_download)
 
     return lookup(name, local_files_only=True)
 
