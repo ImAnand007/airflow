@@ -47,13 +47,14 @@ struct PrivacyPanel: View {
         let ink = tone == .leaves ? leavesInk(palette) : palette.success
 
         return VStack(alignment: .leading, spacing: Metrics.panelGap) {
-            SwiftUI.Text(title).figtree(Metrics.titleSize, .semibold).foregroundStyle(ink)
+            FlowText(title, size: Metrics.titleSize, weight: .semibold)
+                .foregroundStyle(ink).frame(maxWidth: .infinity, alignment: .leading)
             ForEach(lines, id: \.self) { line in
                 HStack(alignment: .top, spacing: Metrics.rowGap) {
                     IconView(tone == .leaves ? .arrowRight : .check, size: Metrics.icon, color: ink)
-                    SwiftUI.Text(line).figtree(Metrics.textSize)
-                        .frame(height: Metrics.textSize * Metrics.lineHeight, alignment: .leading)
-                        .foregroundStyle(palette.ink).fixedSize(horizontal: false, vertical: true)
+                    FlowText(line, size: Metrics.textSize, lineHeight: Metrics.lineHeight)
+                        .foregroundStyle(palette.ink)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }
@@ -77,7 +78,7 @@ struct PrivacyPanel: View {
 private enum Metrics {
     static let gap: CGFloat = 12
     static let radius: CGFloat = 13
-    /// The design pads each panel by 13; the row's line box rounds up half a point, so the padding gives it back.
+    /// The design pads each panel by 13; the browser rounds the panel's own line boxes, so the render lands on the half point.
     static let padding = EdgeInsets(top: 12.5, leading: 15, bottom: 12.5, trailing: 15)
     static let panelGap: CGFloat = 6
     static let rowGap: CGFloat = 8
