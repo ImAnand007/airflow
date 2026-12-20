@@ -26,10 +26,10 @@ struct PanelStepRow: View {
         HStack(spacing: PanelDesign.stepGap) {
             marker
             if !step.text.isEmpty {
-                Text(verbatim: step.text)
-                    .figtree(PanelDesign.stepSize, step.kind == .current ? .semibold : .regular)
+                FlowText(step.text, size: PanelDesign.stepSize,
+                         weight: step.kind == .current ? .semibold : .regular)
                     .foregroundStyle(ink)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }.frame(minHeight: PanelDesign.stepRowHeight)
     }
