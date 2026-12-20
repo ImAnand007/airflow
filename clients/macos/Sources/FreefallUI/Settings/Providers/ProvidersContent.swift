@@ -36,7 +36,7 @@ struct ProvidersContent: View {
             LazyVGrid(columns: grid(Metrics.subscriptionColumns), spacing: Metrics.gridGap) {
                 ForEach(subscriptionAccounts, id: \.self) { account in
                     ProviderTile(strings: strings, name: subscriptionTitle(account),
-                                 state: subscriptionState(account), logo: account,
+                                 state: subscriptionState(account),
                                  action: { presentation = .connection(account) })
                 }
             }
@@ -48,8 +48,7 @@ struct ProvidersContent: View {
             LazyVGrid(columns: grid(Metrics.keyColumns), spacing: Metrics.gridGap) {
                 ForEach(remoteVendors) { vendor in
                     ProviderTile(strings: strings, name: ProviderDirectory.name(of: vendor, strings: strings),
-                                 state: state(of: vendor), logo: ProviderDirectory.logoAccount(of: vendor),
-                                 action: { open(vendor) })
+                                 state: state(of: vendor), action: { open(vendor) })
                 }
             }
         }
@@ -60,7 +59,7 @@ struct ProvidersContent: View {
             LazyVGrid(columns: grid(Metrics.localColumns), spacing: Metrics.gridGap) {
                 ForEach(localVendors) { vendor in
                     ProviderTile(strings: strings, name: ProviderDirectory.name(of: vendor, strings: strings),
-                                 state: state(of: vendor), logo: ProviderDirectory.logoAccount(of: vendor))
+                                 state: state(of: vendor))
                 }
             }
         }
@@ -80,7 +79,12 @@ struct ProvidersContent: View {
 
     private func subscriptionState(_ account: Account) -> ProviderState {
         if isSelected(account) { return .inUse }
-        return isConnected(states[account.rawValue]) ? .connected : .signIn
+        return isConnected(connectionState(account)) ? .connected : .signIn
+    }
+
+    private func connectionState(_ account: Account) -> ConnectionState? {
+        if snapshot { return ProviderSamples.connections[account.rawValue] }
+        return states[account.rawValue]
     }
 
     private func state(of vendor: Vendor) -> ProviderState {
@@ -121,7 +125,6 @@ struct ProvidersContent: View {
     }
 
     private func load() {
-        guard !snapshot else { return }
         for account in Account.subscriptions {
             states[account.rawValue] = connections.summary(account.rawValue)
         }
