@@ -17,7 +17,6 @@ struct BehaviorContent: View {
     }
 
     private enum Metrics {
-        static let columnCount = 2
         static let gridGap: CGFloat = 10
     }
 
@@ -46,16 +45,12 @@ struct BehaviorContent: View {
 
     private var values: BehaviorValues { BehaviorValues(guide.status.settings) }
 
-    private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible()), count: Metrics.columnCount)
-    }
-
     private var modeSection: some View {
         SettingsSection(strings.copy(.mode)) {
-            LazyVGrid(columns: columns, spacing: Metrics.gridGap) {
+            HStack(alignment: .top, spacing: Metrics.gridGap) {
                 modeCard(.act, strings.copy(.modeAct), strings(Text.actHint))
                 modeCard(.guide, strings.copy(.modeGuide), strings(Text.guideHint))
-            }
+            }.fixedSize(horizontal: false, vertical: true)
         }
     }
 
