@@ -1551,7 +1551,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         controls that do have one. The selector chooses among names, so it is not asked: on a
         drawn page it once pressed a button of the browser for "press the black cross"."""
         if (self.cloud is None or self._cloud_is_single_action() or snap is None or self.ex.dry_run
-                or not look.is_enabled() or not (look.is_needed(snap) or look.always())):
+                or not look.is_enabled() or not look.is_needed(snap)):
             return False
         if not getattr(self.cloud.brain, "sees_content", True):
             return False                      # a planner told only the names of controls is shown no picture
