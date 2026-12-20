@@ -45,7 +45,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def is_secure_subrole(subrole: str) -> bool:
     """Whether an AX subrole is a field of credentials (data/safety.yaml: secure_subroles)."""
-    return subrole in set(safety_rules().get("secure_subroles") or [])
+    return subrole in secure_roles()
 
 
 def untrusted_text(text: str, limit: int | None = None) -> str:
@@ -79,8 +79,9 @@ def _leaves(url, page_host: str) -> str:
     return host
 
 
-def _descendant_text(node: dict, limit: int = 4) -> str:
-    return ax_labels.descendant_text(node, is_secure_subrole, limit)
+def secure_roles() -> frozenset[str]:
+    """Return the roles and subroles protected by the local safety policy."""
+    return frozenset(safety_rules().get("secure_subroles") or [])
 
 
 # The app's menu bar, kept briefly (measured 40 to 85 ms); actions, window changes and MENU_KEEP_S discard it.
@@ -263,12 +264,11 @@ class _WindowRead:
 
 def _window_read(tree: dict, max_offscreen: int) -> _WindowRead:
     """The elements, visible texts and open dialog of a window's tree."""
-    secure = set(safety_rules().get("secure_subroles") or [])
     read = _WindowRead()
     seen_labels: set = set()
     row_labels: dict[int, str] = {}
-    for node, region in _with_regions(tree):
-        role, sub = node.get("role", ""), node.get("subrole", "")
+    for node, region, protected in _with_regions(tree, secure_roles()):
+        role = node.get("role", "")
         _note_page_and_dialog(read, node)
         # What is scrolled out of view (the rest of a sidebar, the links below the fold) is still
         # something the user can ask for. The walk does not read below such a node, so only the
@@ -277,16 +277,16 @@ def _window_read(tree: dict, max_offscreen: int) -> _WindowRead:
         if hidden and (role == "AXStaticText" or read.hidden_count >= max_offscreen):
             continue
         if role == "AXStaticText":
-            v = plain(node.get("value")) or plain(node.get("title"))
+            v = "" if protected else plain(node.get("value")) or plain(node.get("title"))
             if v and v not in seen_labels and len(read.texts) < 60:
                 read.texts.append(v[:80])
                 seen_labels.add(v)
             continue
-        if read.surface is None and surface.is_surface(node, _label(node)):
+        if not protected and read.surface is None and surface.is_surface(node, _label(node)):
             read.surface = Element(id=0, role=role, kind=surface.SURFACE_KIND, label=surface.surface_label(node["frame"]),
                                    frame=node.get("frame"), handle=node.get(T.HANDLE), in_web=True, region=region)
             continue
-        element = _element(node, region, read, sub in secure)
+        element = _element(node, region, read, protected)
         if element is None:
             continue
         if role == "AXRow":
@@ -353,8 +353,8 @@ def _element(node: dict, region: str, read: _WindowRead, is_secure: bool) -> Ele
         return None
     label = _label(node)
     child_derived = False
-    if not label and role in _NAMED_BY_CONTENT:
-        label = _descendant_text(node)
+    if not is_secure and not label and role in _NAMED_BY_CONTENT:
+        label = ax_labels.descendant_text(node, secure_roles())
         child_derived = bool(label)
     if not label and role not in TEXT_ROLES:
         return None                                     # nothing a brain could refer to

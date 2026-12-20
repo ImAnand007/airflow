@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 
 from vendor.opendive.mac import tree as T
 
@@ -30,12 +30,12 @@ def label(node: dict) -> str:
     return ""
 
 
-def descendant_text(node: dict, is_secure_subrole: Callable[[str], bool],
+def descendant_text(node: dict, secure: frozenset[str],
                     limit: int = DESCENDANT_LIMIT) -> str:
     """The text an element holds, joined in reading order, skipping secure fields."""
     parts: list[str] = []
-    for child in T.iter_nodes(node):
-        if child is node or is_secure_subrole(child.get("subrole", "")):
+    for child, _, protected in with_regions(node, secure):
+        if child is node or protected:
             continue
         text = _child_text(child)
         if text and text not in parts:
@@ -77,7 +77,16 @@ def _modifier_bits(encoded: object) -> int:
         return 0
 
 
-def with_regions(tree: dict) -> Iterator[tuple[dict, str]]:
+def is_protected(node: dict, secure: frozenset[str]) -> bool:
+    """Identify a protected control even when the reader only marks its role."""
+    role, subrole = node.get("role", ""), node.get("subrole", "")
+    if not isinstance(role, str) or not isinstance(subrole, str):
+        return True
+
+    return bool(node.get("secure") or role in secure or subrole in secure)
+
+
+def with_regions(tree: dict, secure: frozenset[str]) -> Iterator[tuple[dict, str, bool]]:
     """Pre-order walk yielding each node and its nearest enclosing page landmark."""
     stack = [(tree, "")]
     while stack:
@@ -87,6 +96,10 @@ def with_regions(tree: dict) -> Iterator[tuple[dict, str]]:
         subrole = node.get("subrole", "")
         if isinstance(subrole, str) and subrole.startswith("AXLandmark"):
             region = subrole[len("AXLandmark"):].lower()
-        yield node, region
+        protected = is_protected(node, secure)
+        yield node, region, protected
+        if protected:
+            continue
+
         for child in reversed(node.get("children") or ()):
             stack.append((child, region))

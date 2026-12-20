@@ -9,7 +9,6 @@
   "runtime/fast.py": 1141,
   "runtime/host/mac.py": 306,
   "runtime/live.py": 2342,
-  "runtime/pagetext.py": 304,
   "runtime/plancache.py": 467,
   "runtime/server.py": 593,
   "runtime/service.py": 663,

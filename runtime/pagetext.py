@@ -1,22 +1,3 @@
-"""The text of what is in front, read from the accessibility tree.
-
-The agent finds the controls of a window in the snapshot; to answer a question about a page,
-or to copy a paragraph from it, it also needs the page's words. This module turns the tree
-`runtime.axtree` already walks into plain text, in reading order:
-
-    text = pagetext.read(reader)["text"]
-    quote = pagetext.find(text, "política de privacidad")
-    selection = pagetext.selected(reader)
-
-`text_of` is pure: it takes the neutral tree (a plain dict) and nothing else, so it is tested
-with trees written by hand. `read` is the only part that talks to the Mac, and it does so
-through the `reader` it is given: tests pass a fake and no window is touched.
-
-Only what a person can read is kept. Controls (buttons, fields) are named elsewhere, in the
-snapshot, and are not page text; a page with nothing but controls falls back to their labels.
-When a page marks a main landmark, the site's menus, banners and footer are left out: the
-question about a page is a question about its content, not about its chrome.
-"""
 from __future__ import annotations
 
 import re
@@ -25,7 +6,7 @@ import time
 from vendor.opendive.mac import tree as T
 from vendor.opendive.mac.walk import Limits
 
-from . import celltext
+from . import ax_labels, celltext
 from . import lang as L
 
 MAX_CHARS = 12000
@@ -142,8 +123,10 @@ def _is_list_item(node: dict, parent: dict | None) -> bool:
 
 def _fallback(lines: _Lines, tree: dict, web_only: bool, has_web: bool, has_main: bool) -> None:
     """A page that is nothing but controls: their labels are the only text there is."""
-    from .axtree import _with_regions
-    for node, region in _with_regions(tree):
+    from .axtree import secure_roles
+    for node, region, protected in ax_labels.with_regions(tree, secure_roles()):
+        if protected:
+            continue
         if web_only and has_web and not node.get("in_web"):
             continue
         if has_main and region in _NAV:
@@ -156,14 +139,16 @@ def _fallback(lines: _Lines, tree: dict, web_only: bool, has_web: bool, has_main
 def _render(tree: dict, max_chars: int, web_only: bool) -> tuple[str, bool]:
     if not isinstance(tree, dict):
         return "", False
-    nodes = list(T.iter_nodes(tree))
+    from .axtree import secure_roles
+    secure = secure_roles()
+    nodes = [node for node, _, protected in ax_labels.with_regions(tree, secure) if not protected]
     has_web = any(n.get("in_web") or n.get("role") == "AXWebArea" for n in nodes)
     has_main = any(n.get("subrole") == "AXLandmarkMain" for n in nodes)
     lines = _Lines()
     stack = [(tree, None, "", False)]
     while stack:
         node, parent, region, in_web = stack.pop()
-        if not isinstance(node, dict) or node.get("unread"):
+        if not isinstance(node, dict) or node.get("unread") or ax_labels.is_protected(node, secure):
             continue
         sub = node.get("subrole", "")
         if isinstance(sub, str) and sub.startswith("AXLandmark"):
