@@ -41,6 +41,7 @@ public struct LayerModel: Sendable {
         default: transcript = nil
         }
         isGuiding = status.isGuiding || status.settings?.mode == .guide
+            || (status.guidingUntil.map { $0 > now } ?? false)
         answer = status.answer.flatMap { $0.until > now ? $0 : nil }
         marks = status.marks.filter { $0.until > now }
         notes = status.notes.filter { $0.until > now }

@@ -43,7 +43,10 @@ class StatusFlags:
         self._publish()
 
     def change(self, *, checking: bool | None = None, guiding: bool | None = None) -> None:
-        """Set a flag and publish each change on the current state."""
+        """Set a flag and publish each change on the current state, unless events are held back."""
+        if self._events.is_suppressed():
+            return
+
         if checking is not None and checking != self._checking:
             self._checking = checking
             self._publish()
@@ -52,8 +55,12 @@ class StatusFlags:
             self._publish()
 
     def clear(self) -> None:
-        """Drop both flags, as a cancel or a stop does."""
+        """Drop both flags and publish the drop, as a cancel or a stop does."""
+        if not (self._checking or self._guiding):
+            return
+
         self._checking = self._guiding = False
+        self._publish()
 
     def _publish(self) -> None:
         self._events.emit_service(self.value, self.build, self._send)

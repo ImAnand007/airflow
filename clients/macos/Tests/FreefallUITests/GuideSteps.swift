@@ -16,11 +16,11 @@ import Testing
     #expect(guideSteps([]).isEmpty)
 }
 
-private func layerStatus(_ records: [String]) throws -> CoreStatus {
+private func layerStatus(_ records: [String], at now: ContinuousClock.Instant = .now) throws -> CoreStatus {
     var status = CoreStatus()
     for record in records {
         let line = Data("{\"v\":1,\(record)}".utf8)
-        status.apply(try #require(try CoreMessage.decode(line: line)))
+        status.apply(try #require(try CoreMessage.decode(line: line)), at: now)
     }
     return status
 }
@@ -36,4 +36,17 @@ private func layerStatus(_ records: [String]) throws -> CoreStatus {
 
     let acting = try layerStatus([draw, draw])
     #expect(!LayerModel(acting).isGuiding)
+}
+
+@Test func guideStepsOutliveTheIdleStateThatEndsTheirCommand() throws {
+    let settings = #""type":"settings","settings":{"language":"en","activation":"hold","# +
+        #""hold_key":"right_option","cloud":"auto","account":"key","mode":"act"}"#
+    let guiding = #""type":"state","value":"acting","guiding":true"#
+    let idle = #""type":"state","value":"idle""#
+    let draw = #""type":"overlay","op":"draw","shape":"box","label":"a","frame":[0,0,30,40]"#
+    let now = ContinuousClock.now
+    let status = try layerStatus([settings, guiding, draw, draw, idle], at: now)
+
+    #expect(LayerModel(status, at: now).isGuiding)
+    #expect(!LayerModel(status, at: now + .seconds(7)).isGuiding)
 }

@@ -34,19 +34,19 @@ class RunningSession:
         if self.checks:
             self.on_checking(True)
         try:
-            rep = Report(lang=lang, transcript=transcript)
+            report = Report(lang=lang, transcript=transcript)
             for line in self.lines:
-                res = self.ex.run(parse_line(line), first_snap, lang)
-                rep.actions.append({"line": res.action, "status": res.status, "detail": res.detail,
-                                    "fallback": res.fallback, "risk": res.risk, "ms": res.ms, "t": 0.0})
-            rep.finished = True
-            return rep
+                result = self.ex.run(parse_line(line), first_snap, lang)
+                report.actions.append({"line": result.action, "status": result.status, "detail": result.detail,
+                                       "fallback": result.fallback, "risk": result.risk, "ms": result.ms, "t": 0.0})
+            report.finished = True
+            return report
         finally:
             if self.checks:
                 self.on_checking(False)
 
 
-def command(lines: list[str], checks: bool = False):
+def command(lines: list[str], checks: bool = False) -> tuple[LiveCommand, list[tuple[str, dict]]]:
     events: list[tuple[str, dict]] = []
     raw = FakeExecutor()
     gated = gate.wrap(raw)

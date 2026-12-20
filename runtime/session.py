@@ -22,6 +22,7 @@ from .escalation import Escalation, ResearchRecovery, can_escalate
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
 from .intelligence.catalog import FAST, THINKING
 from .intelligence.feedback import ResearchResult
+from .judging.completion import Completion
 from .judging.evidence import EvidenceRequest
 from .judging.hooks import JudgedSession, early_for
 from .judging.progress import JudgingProgress
@@ -369,7 +370,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     rep.pictures += 1
                 early_done = early_for(self, EvidenceRequest(rep, snap, picture),
                                        wants_early and not private_round and not budget.long and not blind)
-                self._tell_checking(early_done is not None)
                 wants_early = False
                 if asked_to_look:
                     history.append(f"look   -> {looking.ATTACHED if picture is not None else looking.NOT_TAKEN}")
@@ -452,7 +452,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         if recovery is not None:
                             recovery.accepted()
                     if action.verb == "done":
-                        replan = self._judged_completion(progress, EvidenceRequest(rep, snap, picture), private_round)
+                        completion_evidence = EvidenceRequest(rep, snap, picture)
+                        replan = self.judging.complete(Completion(progress, completion_evidence, private_round))
                         break
                     if action.verb in forbid and not (permit is not None and permit(action)):
                         rep.actions.append({"line": action.line(), "status": "skipped", "detail": "not allowed for a sentence without a known verb",
@@ -629,7 +630,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                                 transition = replace(action, text=opened) if opened else action
                                 if not can_chain(snap, fresh, transition):
                                     change = Change(EvidenceRequest(rep, fresh, picture), snap)
-                                    verdict = self._judged_replan(change, private_round)
+                                    verdict = self.judging.replan(change, private_round)
                                     if verdict is False:
                                         snap, chained = fresh, chained + 1
                                         if progress and not progress.observe(snap):
@@ -654,7 +655,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                                 continue
                             if still_applies(snap, fresh, nxt) and (
                                     is_same_element(reply.snapshot, fresh, nxt) or can_chain_points(snap, fresh, nxt)
-                                    or self._judged_replan(
+                                    or self.judging.replan(
                                         Change(EvidenceRequest(rep, fresh, picture), snap), private_round) is False):
                                 if progress and not progress.observe(fresh):
                                     break
@@ -664,7 +665,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         replan = True
                         break
                 plan.close()
-                self._tell_checking(False)
                 rep.sent_again += len(reply.sent_again)
                 if not traversal:
                     self._account(rep)
@@ -691,7 +691,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
 
             self._account(rep)
         finally:
-            self._tell_checking(False)
             if escalation is not None:
                 escalation.restore()
             if recovery is not None:

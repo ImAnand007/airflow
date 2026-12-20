@@ -9,10 +9,10 @@ from tests.support.server_fakes import FakePermissions, FakeService, FakeSetting
 from tests.support.server_streams import Recording
 
 
-def make_server() -> tuple[server_module.Server, Recording]:
+def make_server(service: object | None = None) -> tuple[server_module.Server, Recording]:
     records = Recording()
     server = server_module.Server(
-        factory_for(FakeService()),
+        factory_for(service if service is not None else FakeService()),
         [],
         records,
         error_writer=io.StringIO(),
@@ -90,3 +90,25 @@ def test_a_stopped_state_never_carries_a_check_or_guiding() -> None:
     server._stop()
 
     assert states(records)[-1] == wire.State("stopped")
+
+
+def test_a_cancel_publishes_the_flags_it_drops() -> None:
+    server, records = make_server()
+    server._on_event("state", {"value": "thinking"})
+    server._on_event("checking", {"value": True})
+
+    server._cancel()
+
+    assert states(records)[-1] == wire.State("thinking")
+
+
+def test_a_report_that_arrives_after_a_cancel_adds_no_record() -> None:
+    server, records = make_server()
+    server._on_event("state", {"value": "thinking"})
+    server._on_event("checking", {"value": True})
+    server._cancel()
+    sent = len(states(records))
+
+    server._on_event("checking", {"value": False})
+
+    assert len(states(records)) == sent

@@ -68,6 +68,8 @@ public struct CoreStatus: Sendable, Equatable {
     package private(set) var isChecking = false
     /// Whether the current command runs under guide behaviour, whatever the saved mode.
     package private(set) var isGuiding = false
+    /// When the drawings of the reply that guided stop being on screen.
+    package private(set) var guidingUntil: ContinuousClock.Instant?
     /// The app a command works in while another app is in front.
     public private(set) var backgroundApp: String?
     /// Last microphone loudness and when it stops being current.
@@ -266,6 +268,7 @@ public struct CoreStatus: Sendable, Equatable {
         issue = reason
         marks.removeAll()
         notes.removeAll()
+        guidingUntil = nil
         downloads.removeAll()
         answer = nil
         historyClear = .idle
@@ -277,7 +280,9 @@ public struct CoreStatus: Sendable, Equatable {
         let lifetime: Duration
         switch overlay {
         case .ring(let ring): lifetime = .milliseconds(ring.milliseconds)
-        case .draw(let drawing): lifetime = .milliseconds(drawing.milliseconds ?? 6000)
+        case .draw(let drawing):
+            lifetime = .milliseconds(drawing.milliseconds ?? 6000)
+            if isGuiding { guidingUntil = max(guidingUntil ?? now, now + lifetime) }
         case .note(let note):
             lifetime = .milliseconds(note.milliseconds ?? 5000)
             guard lifetime > .zero else { return }
@@ -287,6 +292,7 @@ public struct CoreStatus: Sendable, Equatable {
         case .clear:
             marks.removeAll()
             notes.removeAll()
+            guidingUntil = nil
             return
         }
         guard lifetime > .zero else { return }

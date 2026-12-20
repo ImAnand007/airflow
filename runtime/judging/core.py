@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from threading import Lock
 
 from ..judge import factory
@@ -26,6 +27,8 @@ def build(planner: object, settings: JudgeSettings | None = None) -> Judging | N
 
 
 class Judging:
+    on_checking: Callable[[bool], None] | None = None
+
     def __init__(self, judge: Judge, settings: JudgeSettings, done_wait_in_seconds: float) -> None:
         """Keep the session's one judge, its thresholds and what it has cost so far."""
         self.judge = judge
@@ -36,19 +39,40 @@ class Judging:
         self.replan_threshold = settings.replan_threshold
         self.calls = 0
         self.milliseconds = 0.0
+        self._in_flight = 0
         self._lock = Lock()
 
     def probability(self, question: Question, evidence: Evidence, timeout_in_seconds: float) -> float | None:
         """Ask for one probability, or None when the judge fell back or could not answer in time."""
         started = time.perf_counter()
+        self._begin_request()
         try:
             answers = self.judge.decide([question], evidence, timeout_in_seconds)
         except JudgeError:
             return None
         finally:
             self._record(time.perf_counter() - started)
+            self._end_request()
 
         return model_probability(answers, question.name)
+
+    def _begin_request(self) -> None:
+        with self._lock:
+            self._in_flight += 1
+            is_first_request = self._in_flight == 1
+        if is_first_request:
+            self._tell_checking(True)
+
+    def _end_request(self) -> None:
+        with self._lock:
+            self._in_flight -= 1
+            is_last_request = self._in_flight == 0
+        if is_last_request:
+            self._tell_checking(False)
+
+    def _tell_checking(self, is_checking: bool) -> None:
+        if self.on_checking is not None:
+            self.on_checking(is_checking)
 
     def _record(self, seconds: float) -> None:
         with self._lock:
