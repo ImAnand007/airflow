@@ -11,7 +11,7 @@ struct ProfilePage: View {
                 ProfileFields(guide: guide)
                 ProfileFootnote(strings: guide.strings)
                 if guide.profileError {
-                    Text(guide.strings.copy(.fileError)).figtree(Metrics.errorSize)
+                    FlowText(guide.strings.copy(.fileError), size: Metrics.errorSize)
                         .foregroundStyle(Palette(scheme).failure)
                 }
             }
