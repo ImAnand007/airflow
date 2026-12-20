@@ -102,6 +102,32 @@ def test_a_model_outside_every_family_has_no_quirk() -> None:
     assert registry.quirk_for("google/gemini-3.5-flash") is None
 
 
+@pytest.mark.parametrize("model", [
+    "openai/gpt-6.2", "openai/gpt-6.3-terra", "gpt-6.2", "gpt-6.3-flash",
+    "google/gemini-3.6-flash", "gemini-3.6-pro",
+])
+def test_the_families_measured_today_refuse_disabled_reasoning(model: str) -> None:
+    quirk = registry.quirk_for(model)
+
+    assert quirk is not None and quirk.rejects_disabled_reasoning is True
+
+
+def test_a_narrower_prefix_overrides_the_family_it_belongs_to() -> None:
+    wider = registry.quirk_for("openai/gpt-6.1-terra")
+    narrower = registry.quirk_for("openai/gpt-6.2-terra")
+
+    assert wider is not None and wider.rejects_disabled_reasoning is False
+    assert narrower is not None and narrower.rejects_disabled_reasoning is True
+
+
+def test_a_narrower_prefix_keeps_the_rest_of_its_family_options() -> None:
+    gpt = registry.quirk_for("openai/gpt-6.3-terra")
+    gemini = registry.quirk_for("google/gemini-3.6-flash")
+
+    assert gpt is not None and gpt.rejects_temperature is True
+    assert gemini is not None and gemini.rejects_temperature is False
+
+
 def test_a_claude_prefix_asks_for_a_cacheable_system_block() -> None:
     quirk = registry.quirk_for("anthropic/claude-sonnet-5")
 
