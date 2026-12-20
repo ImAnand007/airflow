@@ -30,6 +30,10 @@ class JudgedSession:
         if self._judging is None:
             self._judging = Desk(self.brain)
 
+        judge = self._judging.judge()
+        if judge is not None:
+            judge.on_checking = self._tell_checking
+
         return self._judging
 
     def record_judging(self, report: Report) -> None:
