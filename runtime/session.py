@@ -7,7 +7,7 @@ import time
 from collections.abc import Callable
 from dataclasses import replace
 
-from . import axtree, dictated, historyprivacy, longtask, look as looking, me, replanwait, vision
+from . import axtree, dictated, historyprivacy, longtask, look as looking, me, replanwait, roundpicture, settling, vision
 from . import environment, preferences, privacy, researchnote
 from .noteproof import NoteProof
 from .appnotes import select, store
@@ -42,7 +42,6 @@ from .session_policy import redact_line as redact_line
 from .session_policy import should_read_pixels as should_read_pixels
 from .session_policy import still_applies as still_applies
 from .session_policy import takes_conversation as _takes_conversation
-from .session_policy import window_signature as _window_signature
 from .session_types import FrontContext as FrontContext, Report
 from .sessionfront import SessionFront
 
@@ -104,6 +103,7 @@ class Session(SessionFront, JudgedSession):
         self.brain, self.ex, self.reader = brain, executor, reader
         self.max_rounds, self.settle_s, self.log = max_rounds, settle_s, log
         self.generation = 0      # one more for every read of the screen and every action that changes it
+        self._settle_seconds: list[float] = []   # how long each wait after an action took, for the report
         make_watches = watches if watch_factory is None else watch_factory
         self.watches = None if getattr(executor, "dry_run", False) else make_watches()
 
@@ -118,6 +118,7 @@ class Session(SessionFront, JudgedSession):
         if traversal and (cloud or self.ex.dry_run or first_snap is not None or first_plan is not None):
             raise ValueError("local traversal requires a fresh local session")
         rep = Report(lang=lang, transcript=transcript)
+        self._settle_seconds = []
         if cloud:
             try:
                 masked, secrets = me.mask_secrets(transcript, lang)
@@ -188,7 +189,7 @@ class Session(SessionFront, JudgedSession):
         research_public_invalid_only = True
         research_exhausted = False
         research_touched_private = False
-        replan_wait = replanwait.ReplanWait(self.settle_s, _waits() if cloud else {})
+        replan_wait = replanwait.ReplanWait(self.settle_s, _waits() if cloud else {}, clock=self.monotonic)
         conversation = self._conversation(cloud and not blind)
         wants_early = False
         try:
@@ -294,16 +295,19 @@ class Session(SessionFront, JudgedSession):
                 page_notes = [] if private_round else notes
                 app_given = [] if private_round else select.for_app(app_notes, snap)
                 given = ([where] if where else []) + ([hint] if hint else []) + page_notes + app_given
+                wants_picture = (may_show and pending_plan is None and bool(snap.elements)
+                                 and (looking.always() or asked_to_look or by_sight or looking.is_needed(snap)))
+                heard_front = None if blind else self._listen(None, front=True)
+                ahead = roundpicture.start(pictures, snap, wants_picture and heard_front is None
+                                           and replay_picture is None and first_picture is None)
                 picture = None
-                if may_show and pending_plan is None and snap.elements and (
-                        looking.always() or asked_to_look or by_sight or looking.is_needed(snap)):
+                if wants_picture:
                     # With look.always every turn sees; otherwise a surface, no names, `look` or a click.
-                    heard_front = self._listen(None, front=True)
                     if replay_picture is not None:
                         picture = replay_picture(snap) if pictures.budget.count() else None
                     else:
-                        picture = first_picture if early and first_picture is not None else pictures.take_reusing(
-                            snap, heard_front)
+                        picture = first_picture if early and first_picture is not None else roundpicture.take(
+                            ahead, pictures, snap, heard_front)
                     if picture is None:
                         rep.record_picture_failure(looking.why_not_taken(pictures))
                 if progress and not self._observe(progress, snap, picture):
@@ -534,12 +538,12 @@ class Session(SessionFront, JudgedSession):
                             rep.error = research.failure()
                             break
                     res = self.ex.run(action, snap, lang)
-                    if cloud:
-                        is_browser = self._is_browser((snap.app or {}).get("bundle_id"))
-                        direct = res.status == DONE and not (self.ex.dry_run or res.fallback or res.risk)
-                        round_wait.record_action(action, heard, is_browser=is_browser,
-                                                 requires_proof=proof is not None,
-                                                 snapshot=snap if direct and research is None else None)
+                    is_browser = cloud and self._is_browser((snap.app or {}).get("bundle_id"))
+                    direct = res.status == DONE and not (self.ex.dry_run or res.fallback or res.risk)
+                    round_wait.record_action(action, heard if cloud else None, is_browser=is_browser,
+                                             requires_proof=proof is not None,
+                                             snapshot=snap if direct and research is None else None,
+                                             read_back=settling.effect_was_read_back(res.detail))
                     if research and res.status == DONE:
                         research.applied(action)
                     now = time.perf_counter()
@@ -612,7 +616,7 @@ class Session(SessionFront, JudgedSession):
                         if nxt is not None and chained < self.max_chain and not self.ex.dry_run:
                             free = nxt.target is None and nxt.target2 is None
                             if free:
-                                fresh = self._settled(snap, heard)
+                                fresh = self._settled(snap, heard, settling.effect_was_read_back(res.detail))
                                 self.generation += 1
                                 opened = getattr(self.ex, "last_opened", None) if action.verb == "open_app" else None
                                 transition = replace(action, text=opened) if opened else action
@@ -668,8 +672,9 @@ class Session(SessionFront, JudgedSession):
                 if rounds >= budget.rounds and progress and not progress.awaiting_effect:
                     rep.error = UNVERIFIED
                     break
-                replan_wait.finish_round(self.reader, round_wait, cloud=cloud, stopped=self.ex.stop.is_set,
-                                         research_rejected=research_rejections > rejections_before)
+                self._settle_seconds.append(replan_wait.finish_round(
+                    self.reader, round_wait, cloud=cloud, stopped=self.ex.stop.is_set,
+                    research_rejected=research_rejections > rejections_before, read_window=self._window_only))
         except BrainError as error:
             if self.ex.stop.is_set():
                 rep.stopped = True
@@ -696,6 +701,8 @@ class Session(SessionFront, JudgedSession):
         if research and record_research:
             proved = proof is not None and rep.finished and not research_touched_private
             record_research(ResearchResult(rep, proved, research_exhausted and not research_touched_private))
+        rep.settle_ms = list(self._settle_seconds)
+        rep.picture_ms = roundpicture.timing_ms(pictures)
         self._write(rep)
         return rep
 
@@ -749,31 +756,14 @@ class Session(SessionFront, JudgedSession):
             self.generation += 1
         return snap
 
-    def _settled(self, snap, heard):
+    def _settled(self, snap, heard, read_back: bool = False):
         """Wait for the current window to settle before sending an element-free action."""
-        from . import ready
-        said = ""
-        if heard is not None:
-            watch, mark = heard
-            waits = _waits()
-            try:
-                said = watch.settle(mark, first_s=float(waits.get("first_s", 0.3)), quiet_s=float(waits.get("quiet_s", 0.08)),
-                                    timeout_s=1.5, sleep=self.reader.pump)
-            except Exception:  # noqa: BLE001
-                said = ""
-        if said == "quiet":
-            return self._window_only()
-        if said != "silent":                           # nobody listening, or it is still reporting changes
-            self.reader.pump(self.chain_settle_s)
-        fresh = self._window_only()
-        if said != "silent" and _window_signature(fresh) == _window_signature(snap):
-            self.reader.pump(self.chain_confirm_s)
-            fresh = self._window_only()
-        if _window_signature(fresh) != _window_signature(snap):
-            first = [fresh]
-            waited = ready.wait_stable(lambda: first.pop() if first else self._window_only(),
-                                       timeout_s=1.5, interval_s=self.chain_poll_s, sleep=self.reader.pump)
-            fresh = waited.get("last") or fresh
+        settle = settling.Settle(settling.waits_for(_waits(), self.chain_settle_s + self.chain_confirm_s),
+                                 self._window_only, self.reader.pump, self.ex.stop.is_set, self.monotonic,
+                                 self.chain_settle_s, self.chain_confirm_s, self.chain_poll_s)
+        fresh, spent = settle.before_next(snap, heard, read_back)
+        self._settle_seconds.append(spent)
+
         return fresh
 
     def _window_only(self):

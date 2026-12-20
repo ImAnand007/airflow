@@ -41,9 +41,11 @@ The first table is what the loop saw, before any subtraction:
 - `done`: from the end of speech until the loop returned.
 
 The second table is Freefall's own overhead: the same two clocks with the simulated model time
-and app delay removed. Its `done` column for the scenarios that span more than one turn is not
-near zero: it includes the loop's own settle waits between turns (`settle_s`, `chain_settle_s`,
-`chain_confirm_s`), which are part of the product's latency and not the model's.
+and app delay removed. Its `done` column for the scenarios that span more than one turn is the
+loop's own settling between turns (`runtime/settling.py`): after an action the cheap screen
+signature is read again and again until it has changed and then held still, or the settle budget
+(`settle_s`, `chain_settle_s` plus `chain_confirm_s`) runs out. An action the executor already
+read back is not waited for at all.
 
 ## One run on this machine
 
@@ -51,23 +53,28 @@ Apple silicon Mac, macOS, `/Users/galfrevn/Documents/ideas/freefall/.venv/bin/py
 `python -m benchmark.speed --runs 30 --seed 1 --first-line-ms 600 --line-gap-ms 40 --app-delay-ms 20`:
 
     scenario                 first p50 first p95  done p50  done p95 calls  acts    ok
-    one-line                     617.1     688.6     672.9     753.2     1     1  1.00
-    three-lines-one-reply        616.8     680.6    1177.1    1253.6     1     3  1.00
-    two-rounds                   610.6     681.4    1650.6    1789.4     2     2  1.00
-    eight-strokes                611.2     683.2    1090.6    1180.2     1     8  1.00
+    one-line                     617.1     688.7     672.9     753.3     1     1  1.00
+    three-lines-one-reply        616.8     680.7     837.0     919.9     1     3  1.00
+    two-rounds                   610.6     681.5    1340.8    1475.1     2     2  1.00
+    eight-strokes                611.2     683.3    1090.6    1180.3     1     8  1.00
     ends-with-done               581.8     671.9     639.5     731.8     1     1  1.00
+    app-reports-late             638.2     674.5    1515.8    1594.3     2     2  1.00
 
     overhead, the simulated model and app time removed (ms)
     scenario                 first p50 first p95  done p50  done p95
-    one-line                       0.1       0.2       0.2       0.3
-    three-lines-one-reply          0.1       0.2     390.6     390.7
-    two-rounds                     0.1       0.2     350.3     350.4
-    eight-strokes                  0.1       0.2       0.2       0.3
-    ends-with-done                 0.1       0.2       0.2       0.2
+    one-line                       0.1       0.3       0.2       0.4
+    three-lines-one-reply          0.2       0.2      50.7      60.7
+    two-rounds                     0.2       0.3      40.6      41.3
+    eight-strokes                  0.2       0.2       0.3       0.4
+    ends-with-done                 0.1       0.2       0.2       0.3
+    app-reports-late               0.2       0.2     160.6     160.8
 
 The first-action overhead is a fraction of a millisecond in every scenario: the loop adds nothing
-measurable between the model's first line and the action. What shows up in the `done` column is
-the loop's own waiting between turns.
+measurable between the model's first line and the action. The adaptive settle cut the multi-turn
+`done` overhead well below 100 ms: `three-lines-one-reply` went from about 390 ms to about 51 ms
+and `two-rounds` from about 350 ms to about 41 ms. `app-reports-late` is the deliberate slow case:
+its app shows what came of an action only after 120 ms, so the loop waits for that change instead
+of a fixed time, at about 161 ms and no more.
 
 ## The scenarios
 
@@ -76,6 +83,8 @@ the loop's own waiting between turns.
 - `two-rounds`: a `press` the app reacts to, then a second round with another `press`.
 - `eight-strokes`: eight `draw text` strokes on one surface in one reply.
 - `ends-with-done`: a `press` whose reply ends with `done`.
+- `app-reports-late`: two rounds on an app that shows its change only after `report_delay_ms`
+  (120 ms here): the settle has to wait for the app, and stops as soon as the change has held.
 
 ## The regression guard
 

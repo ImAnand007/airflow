@@ -66,7 +66,7 @@ def _measure_once(scenario: Scenario, run: int, seed: int, first_line_ms: float,
     first_line = _jittered(jitter, first_line_ms)
     line_gap = _jittered(jitter, line_gap_ms)
     clock, usage = SimulatedClock(), SimulatedUsage()
-    app = SimulatedApp(scenario.app)
+    app = SimulatedApp(scenario.app, clock=clock)
     reader = SimulatedReader(app, clock)
     executor = SimulatedExecutor(app, clock, usage, app_delay_ms)
     brain = SimulatedBrain(scenario.replies, clock, usage, first_line, line_gap)
