@@ -51,6 +51,9 @@ answers:
   no_answer: Je ne pourrais pas le dire
 wake: [hey freefall]
 fast:
+  search_references: [ça, cela, ceci, celui, celle]
+  reference_joins: [sur, de, pour]
+  reference_question: "Quel sujet dois-je rechercher ?"
   conjunctions: [et, et puis, puis]
   fillers: [hé, s'il te plaît, euh, hum, ok, d'accord, allez, vas-y, fais-moi une faveur]
   articles: [le, la, les, un, une, mon, ma, à, dans, de]

@@ -52,6 +52,9 @@ answers:
   no_answer: Não saberia dizer
 wake: [ei freefall, hey freefall]
 fast:
+  search_references: [isso, isto, aquilo, esse, essa, este, esta]
+  reference_joins: [sobre, de, para, por]
+  reference_question: "Qual assunto devo pesquisar?"
   conjunctions: [e, e então, então, aí, depois]
   fillers: [ei, por favor, por gentileza, hã, hum, ok, okay, vamos, vai em frente, pode ir, me faz
       um favor]

@@ -24,7 +24,7 @@ from dataclasses import dataclass
 
 import yaml
 
-from . import apps, environment, negation, playback, quoted, routing, searchgrammar, visible
+from . import apps, environment, negation, playback, quoted, references, routing, searchgrammar, visible
 from . import lang as L
 from .pack import (
     PackSource,
@@ -91,6 +91,7 @@ class Step:
     repeat: bool = False   # said with "until I tell you to stop": the line runs again and again (runtime/repetition.py)
     control: routing.Request | None = None
     is_private: bool = False  # a search or play target kept off the web: never sent to the cloud planner
+    reference: references.Reference | None = None
 
 
 def _near(word: str, verb: str) -> bool:
@@ -905,10 +906,7 @@ class Router:
         return steps + [Step(len(steps), "math", READY, None, said, recipe=lines)]
 
     def parse(self, text: str, code: str, final: bool = False, quiet_ms: float = 0.0, site: str | None = None) -> list[Step]:
-        """site: the URL of the page already in front when the command started (so "buscame una
-        licuadora", said while Mercado Libre is open, searches there). A clause said with "until I
-        tell you to stop" is one line run again and again, when the rules resolve the rest of it to
-        a line that may repeat."""
+        """Route an utterance, keeping context-dependent searches intact until speech ends."""
         if parse_goal(text, code) is not None or routing.phrases(code).is_game(text):
             return [Step(0, "goal", BRAIN if final else WAIT, None, text)]
         resolved, clauses = self._language_and_clauses(text, code)
@@ -967,6 +965,8 @@ class Router:
             lines = self._recipe(p, text)
             if lines:
                 return [Step(0, "recipe", READY, None, text, recipe=lines)]
+        if reference := references.detect(p, cl, text):
+            return [Step(0, "reference", BRAIN if final else WAIT, None, text, is_private=True, reference=reference)]
         if final:
             trailing = self._trailing_search(p, text)
             if trailing is not None:

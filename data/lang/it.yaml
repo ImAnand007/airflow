@@ -50,6 +50,9 @@ answers:
   no_answer: Non saprei dire
 wake: [hey freefall]
 fast:
+  search_references: [questo, questa, quello, quella, ciò]
+  reference_joins: [su, di, per]
+  reference_question: "Quale argomento devo cercare?"
   conjunctions: [e, e poi, poi]
   fillers: [hey, per favore, ehm, um, ok, okay, dai, vai avanti, vai avanti e, fammi un favore]
   articles: [il, lo, la, un, una, mio, a, in, di]

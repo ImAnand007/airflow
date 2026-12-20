@@ -51,7 +51,7 @@ from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
 from .routing import Target
 from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .sightclaim import Ahead, SightClaim
-from . import browsercommands, contextanswer, longtask, orientation, researchnote
+from . import browsercommands, contextanswer, longtask, orientation, references, researchnote
 from . import draftprivacy, localdraft, look, marks, me, negation, plancontext, proper, surface, surfacewords
 from . import screenwords
 from . import target as command_target
@@ -1158,6 +1158,10 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
             if not plancontext.snapshot_is_current(snap, self.session.reader):
                 snap = None
         answer = contextanswer.answer(text, lang, snap, inferred=inferred)
+        return self._local_answer(rep, answer)
+
+    def _local_answer(self, rep: LiveReport, answer: str) -> LiveReport:
+        lang = rep.lang
         rep.answer, rep.finished, self.last_run = answer, True, None
         self.answers.append(answer)
         self.notify("answer", text=answer, lang=lang)
@@ -2062,6 +2066,11 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
                     and orientation.inferred(text, lang, self.session.brain))
         if (context or inferred) and not self.halted:
             return self._answer_context(text, lang, rep, inferred=inferred)
+        if len(steps) == 1 and steps[0].reference:
+            bound = self._resolve_search(steps[0], lang)
+            if not bound:
+                return self._local_answer(rep, references.question(lang))
+            steps = [bound]
         if research and (self.cloud is None or self.ex.dry_run):
             self.halted = researchnote.unavailable(lang)
         if not protected and not research:

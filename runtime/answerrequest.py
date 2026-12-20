@@ -2,7 +2,7 @@ import re
 from dataclasses import dataclass, field
 from functools import cached_property
 
-from . import safety
+from . import references, safety
 from . import wordchoice
 from .actions import Action
 from .answerevidence import check_answer, repair, visible_rows
@@ -61,6 +61,10 @@ class AnswerRequest:
     def _explicit_publication(self) -> bool:
         return bool(re.fullmatch(phrases(self.code).explicit, fold(self.text).strip(' .!?')))
 
+    @cached_property
+    def _references(self) -> frozenset[str]:
+        return references.unquoted(self.text, self.code)
+
     def abstention(self) -> str:
         """Give the localized reason for stopping an unsafe plan."""
         language = phrases(self.code)
@@ -76,6 +80,9 @@ class AnswerRequest:
 
         if self.word_action:
             return wordchoice.refusal(self.code)
+
+        if self._references:
+            return references.question(self.code)
 
         return language.blocked
 
@@ -169,6 +176,9 @@ class AnswerRequest:
         """Restrict advice, inspection and draft steps before they can reach the executor."""
         if action.verb in ('read', 'look', 'answer', 'done', 'wait', 'scroll'):
             return True
+
+        if action.verb in ("open_url", "type", "paste") and references.unresolved(action, snapshot, self._references):
+            return False
 
         if self.workplace or self.advice or self._is_word_advice(snapshot) or self.inspection:
             return False

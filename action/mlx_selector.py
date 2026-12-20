@@ -179,6 +179,13 @@ class MLXSelector:
     def _encode(self, text: str) -> list[int]:
         return self.tok.encode(text, add_special_tokens=False)
 
+    def resolve_reference(self, text: str) -> str:
+        """Propose a subject in isolation from the action cache."""
+        from .reference import extract
+
+        with self._lock:
+            return extract(self.ensure(), self.tok, text)
+
     def similarities(self, command: str, labels: list[str]) -> list[float]:
         """Compare screen labels locally under the selector lifecycle lock."""
         with self._lock:

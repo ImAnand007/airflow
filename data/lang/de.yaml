@@ -53,6 +53,9 @@ answers:
   no_answer: Das kann ich nicht sagen
 wake: [hey freefall]
 fast:
+  search_references: [das, danach, darüber, dazu, dafür]
+  reference_joins: [über, für, nach]
+  reference_question: "Wonach soll ich suchen?"
   conjunctions: [und, und dann, dann]
   target_noise: [bitte]
   fillers: [hey, bitte, äh, ähm, ok, okay, komm schon, los, mach weiter, tu mir einen gefallen]

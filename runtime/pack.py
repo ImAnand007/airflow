@@ -143,6 +143,12 @@ class _Pack:
         self.references = {L.fold(str(word)) for word in (f.get("deixis") or {}).get("words", [])}
         self.articles = {L.fold(str(a)) for a in f.get("articles") or []}
         self.verbs = [(p, intent) for intent, vs in (f.get("verbs") or {}).items() for p in _phrases(vs)]
+        clitics = f.get("search_clitics", {})
+        indirect = [(phrase[:-1] + (L.fold(word), phrase[-1]), intent) for phrase, intent in self.verbs
+                    if intent == "search" and len(phrase) > 1 for word in clitics.get(phrase[-2], [])]
+        self.verbs.extend(indirect)
+        self.search_references = {L.fold(word) for word in f.get("search_references", [])}
+        self.reference_joins = {L.fold(word) for word in f.get("reference_joins", [])}
         self.media_verbs = _phrases(f.get("media_verbs"))
         known_verbs = {phrase for phrase, _ in self.verbs}
         self.verbs.extend((phrase, "other") for phrase in self.media_verbs if phrase not in known_verbs)

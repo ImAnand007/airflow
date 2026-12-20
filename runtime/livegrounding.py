@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from . import menumarks, target, visible
+from . import menumarks, references, target, visible
 from .actions import Action
 from .executor import REFUSED
-from .fast import Step
+from .fast import READY, Step
 from .grounding import Query, local_encoder
 from .live_results import _safe_error_message
 from .revision import is_same_element
@@ -21,6 +21,25 @@ class Selection:
 
 
 class ScreenNavigation:
+    def _resolve_search(self, step: Step, code: str) -> Step | None:
+        if self.halted or self.fired or self.ex.stop.is_set() or target.window_closed():
+            return None
+
+        ticket = self.revision.ticket(step.index)
+        request = references.resolve(step, self.session.brain)
+        if not request or self.ex.stop.is_set() or not self.revision.is_current(ticket) or target.window_closed():
+            return None
+
+        commands = self.router.parse(request, code, final=True, site=self.site)
+        if len(commands) != 1:
+            return None
+
+        bound = commands[0]
+        if bound.intent not in {"search", "play"} or bound.status != READY or bound.is_private:
+            return None
+
+        return bound if bound.line and bound.line.startswith("open_url ") else None
+
     def _resolve_mark(self, step: Step, code: str, shape: str) -> Selection | None:
         reader = self.session.reader
         if step.control and step.control.target is Target.STATUS:
