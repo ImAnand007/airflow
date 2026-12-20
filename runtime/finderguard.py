@@ -83,6 +83,19 @@ class FinderGuard:
 
             selected = self.screen.attr_raw(parent, "AXSelectedRows")
             if selected is not None:
-                return isinstance(selected, (tuple, list)) and len(selected) == 1 and selected[0] == row
+                return _is_only_selected_row(selected, row)
 
         return False
+
+
+def _is_only_selected_row(selected: object, row: object) -> bool:
+    """Whether the host's selection array holds exactly `row` (an NSArray is not a plain list)."""
+    if isinstance(selected, (str, bytes)):
+        return False
+
+    try:
+        rows = list(selected)
+    except TypeError:
+        return False
+
+    return len(rows) == 1 and rows[0] == row
