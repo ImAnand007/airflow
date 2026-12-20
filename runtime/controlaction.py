@@ -73,21 +73,17 @@ def is_text_input(element: ControlView) -> bool:
     return element.role in controls.TEXT_ROLES or element.kind in TEXT_INPUT_KINDS
 
 
-def numeric_fingerprint(elements: Iterable[ControlView]) -> int:
-    """Fingerprint the visible numeric controls without keeping their values."""
-    states = (
-        (element.kind, element.label, element.value, element.value_range)
-        for element in elements
-        if widget.is_numeric(element.kind) and not element.secure and not element.offscreen
-    )
-    return hash(tuple(states))
+def control_fingerprints(elements: Iterable[ControlView]) -> tuple[int, int]:
+    """Hash numeric and menu states together without retaining their values in history."""
+    numbers = []
+    menus = []
+    for element in elements:
+        if element.offscreen or element.secure:
+            continue
 
+        if element.kind in widget.NUMERIC_KINDS:
+            numbers.append((element.kind, element.label, element.value, element.value_range))
+        if element.kind in MENU_KINDS:
+            menus.append((element.kind, element.label, element.enabled, element.marked, element.shortcut))
 
-def menu_fingerprint(elements: Iterable[ControlView]) -> int:
-    """Fingerprint the visible menu state without keeping labels or choices in history."""
-    states = (
-        (element.kind, element.label, element.enabled, element.marked, element.shortcut)
-        for element in elements
-        if element.kind in MENU_KINDS and not element.offscreen and not element.secure
-    )
-    return hash(tuple(states))
+    return hash(tuple(numbers)), hash(tuple(menus))

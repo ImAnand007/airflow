@@ -115,10 +115,10 @@ class Screen:
         )
 
         named_native = bool(snapshot.window.strip() and window_handle is not None and snapshot.binding.page is None)
+        numbers, menus = controlaction.control_fingerprints(snapshot.elements)
         return cls(signature(replace(snapshot, window="")), window, hash(tuple(snapshot.texts)),
                    observable, thumbnail(picture), named_native, window_handle, _document_title(snapshot),
-                   controlaction.numeric_fingerprint(snapshot.elements),
-                   controlaction.menu_fingerprint(snapshot.elements))
+                   numbers, menus)
 
     def change(self, after: Screen) -> str:
         """Summarize the difference without revealing field values, labels or private content."""
