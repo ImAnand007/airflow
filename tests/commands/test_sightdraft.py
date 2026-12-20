@@ -16,6 +16,7 @@ from tests.support.vision_pixels import Pixels
 
 TEXT = "press the black cross"
 OTHER = "press the blue cross"
+ACTIVITY = "draw a landscape"
 
 
 class Pending:
@@ -110,6 +111,28 @@ def sight_command(monkeypatch, request, brain, table=None):
     assert lc.pre_sight is not None
 
     return lc, brain, pixels, ex
+
+
+def test_no_sight_draft_is_asked_while_the_words_of_a_task_are_still_spoken(monkeypatch, request):
+    brain = SightBrain([["copy_page"]])
+    lc, _, _, _ = sight_command(monkeypatch, request, brain)
+    lc.router.tasks = True
+
+    lc.update(TEXT, "en", quiet_ms=120)
+
+    assert lc.drafter.calls == 0 and lc.drafter.current is None
+    assert brain.calls == []
+
+
+def test_no_sight_draft_is_asked_while_the_words_of_an_activity_are_still_spoken(monkeypatch, request):
+    brain = SightBrain([["copy_page"]])
+    table = {ACTIVITY: [(0, "other", BRAIN, None, ACTIVITY)]}
+    lc, _, _, _ = sight_command(monkeypatch, request, brain, table=table)
+
+    lc.update(ACTIVITY, "en", quiet_ms=120)
+
+    assert lc.drafter.calls == 0 and lc.drafter.current is None
+    assert brain.calls == []
 
 
 def test_a_failed_sight_draft_does_not_hand_its_consumed_picture_to_the_next_planner_call(monkeypatch, request):

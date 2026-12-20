@@ -13,7 +13,7 @@ from .axtree import Element, Snapshot
 from .lookidentity import (BUDGET_SPENT, IDENTITY_CHANGED, NOT_CAPTURED, NOT_PERMITTED, WINDOW_ROLE, Gate,
                            Phases, TakeTiming, _render, _shown, holds)
 from .picturebudget import (PictureBudget, PictureContext, always as always, capture_context,
-                            still_matches, take_context)
+                            is_enabled as is_enabled, still_matches, take_context)
 from .pictureencoding import JPEG_QUALITY as JPEG_QUALITY
 from .pictureencoding import Picture as Picture
 from .pictureencoding import marked as marked
@@ -36,18 +36,6 @@ def is_needed(snap: Snapshot) -> bool:
     from the read alone, before any picture is taken; every other window is never looked at unless
     the planner asks."""
     return any(e.kind == surface.SURFACE_KIND for e in snap.elements) or vision.needed(snap)
-
-
-def is_enabled() -> bool:
-    """Whether a picture may be taken for the planner: the environment for one run, else the
-    person's saved choice, else the shipped setting (data/fast.yaml: look.enabled)."""
-    asked = environment.variable("LOOK")
-    if asked is not None:
-        return asked == "1"
-
-    from . import preferences
-    from .fast import config
-    return preferences.look(bool((config().get("look") or {}).get("enabled", False)))
 
 
 def model() -> str:

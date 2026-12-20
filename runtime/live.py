@@ -1551,7 +1551,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         controls that do have one. The selector chooses among names, so it is not asked: on a
         drawn page it once pressed a button of the browser for "press the black cross"."""
         if (self.cloud is None or self._cloud_is_single_action() or snap is None or self.ex.dry_run
-                or not look.is_enabled() or not (look.is_needed(snap) or look.always())):
+                or not look.is_enabled() or not look.is_needed(snap)):
             return False
         if not getattr(self.cloud.brain, "sees_content", True):
             return False                      # a planner told only the names of controls is shown no picture
@@ -1762,7 +1762,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         return not (self.pre_snap is None or self.submitted or self.fired or self.brain_reports)
 
     def _maybe_draft(self, text: str, lang: str, quiet_ms: float) -> None:
-        """Ask the planner for a task while its words are still being spoken, once settled."""
+        """Ask the planner ahead of the end of speech, once what is heard has settled."""
         if self._cloud_is_single_action():
             return
         current = draft_key(text)
@@ -1781,10 +1781,10 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
             return
         # Words that do not even start like a command are usually a sentence still being misheard:
         # asking for those spent the three calls an utterance has before its real words arrived.
+        tasks = self.router.is_task(steps, text, lang)
         by_sight = len(steps) == 1 and steps[0].intent != "none" and self._only_by_sight(steps[0], self.pre_snap)
-        drafts_by_sight = bool(by_sight and settings.get("sight"))
-        text_draft = settings.get("enabled") and not config().get("planner_conversation")
-        wanted = drafts_by_sight or (text_draft and self.router.is_task(steps, text, lang))
+        drafts_by_sight = bool(by_sight and settings.get("sight") and not tasks and not activity_like(text, lang))
+        wanted = drafts_by_sight or (tasks and settings.get("enabled") and not config().get("planner_conversation"))
         if (not wanted or self._private_front() or any(step.is_private for step in steps)
                 or not draftprivacy.snapshot_may_stand(self.pre_snap, self.session.reader)):
             return                 # asked last: it reads the front window, and most sentences are not tasks
