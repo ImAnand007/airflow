@@ -1,0 +1,73 @@
+"""Changing the live-conversation setting restarts a listening service at once.
+
+A fake service, in-memory streams and no model, microphone or screen: the settings change
+stops and starts the running listener, a stopped service only keeps the value, and setting
+the same backend again changes nothing (AGENTS.md rules 1 and 2).
+"""
+from __future__ import annotations
+
+from runtime import wire
+from tests.support.server_fakes import FakeService, FakeSettings, factory_for
+from tests.support.server_harness import Harness
+
+
+def start_listening(harness: Harness) -> None:
+    harness.pipe.feed({"v": 1, "type": "start"})
+    harness.records.wait_for(lambda r: isinstance(r, wire.State) and r.value == "idle")
+
+
+def test_turning_the_conversation_on_restarts_a_listening_service():
+    service = FakeService()
+    store = FakeSettings(wire.Settings())
+    with Harness(factory_for(service), settings=store) as harness:
+        start_listening(harness)
+        harness.pipe.feed({"v": 1, "type": "settings_set", "changes": {"conversation": "gemini"}})
+        harness.records.wait_for(lambda r: isinstance(r, wire.SettingsChanged))
+
+    assert service.restarts == 1
+    assert store.settings.conversation == "gemini"
+
+
+def test_ending_the_conversation_restarts_the_listening_service():
+    service = FakeService()
+    store = FakeSettings(wire.Settings(conversation="openai"))
+    with Harness(factory_for(service), settings=store) as harness:
+        start_listening(harness)
+        harness.pipe.feed({"v": 1, "type": "settings_set", "changes": {"conversation": "off"}})
+        harness.records.wait_for(lambda r: isinstance(r, wire.SettingsChanged))
+
+    assert service.restarts == 1
+    assert store.settings.conversation == "off"
+
+
+def test_a_conversation_change_while_the_service_is_stopped_is_only_saved():
+    service = FakeService()
+    store = FakeSettings(wire.Settings())
+    with Harness(factory_for(service), settings=store) as harness:
+        harness.pipe.feed({"v": 1, "type": "settings_set", "changes": {"conversation": "gemini"}})
+        harness.records.wait_for(lambda r: isinstance(r, wire.SettingsChanged))
+
+    assert service.restarts == 0
+    assert store.settings.conversation == "gemini"
+
+
+def test_setting_the_same_conversation_backend_again_restarts_nothing():
+    service = FakeService()
+    store = FakeSettings(wire.Settings(conversation="gemini"))
+    with Harness(factory_for(service), settings=store) as harness:
+        start_listening(harness)
+        harness.pipe.feed({"v": 1, "type": "settings_set", "changes": {"conversation": "gemini"}})
+        harness.records.wait_for(lambda r: isinstance(r, wire.SettingsChanged))
+
+    assert service.restarts == 0
+
+
+def test_a_settings_change_that_is_not_the_conversation_restarts_nothing():
+    service = FakeService()
+    store = FakeSettings(wire.Settings())
+    with Harness(factory_for(service), settings=store) as harness:
+        start_listening(harness)
+        harness.pipe.feed({"v": 1, "type": "settings_set", "changes": {"look": False}})
+        harness.records.wait_for(lambda r: isinstance(r, wire.SettingsChanged))
+
+    assert service.restarts == 0
