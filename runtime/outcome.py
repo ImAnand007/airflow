@@ -69,9 +69,8 @@ def _opens_results(steps: Sequence[Step]) -> bool:
 def _judging(live: LiveCommand) -> Judging | None:
     """The cloud planner's judge, or None when the planner or the judge cannot answer."""
     desk = getattr(getattr(live, "cloud", None), "judging", None)
-    resolver = getattr(desk, "judge", None)
 
-    return resolver() if callable(resolver) else desk
+    return desk.judge() if desk is not None else None
 
 
 def _ask(judging: Judging, request_text: str) -> Future[float | None]:
