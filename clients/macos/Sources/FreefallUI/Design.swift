@@ -86,7 +86,6 @@ package enum Design {
     static let plannerHeight: CGFloat = 74
     static let settingHeight: CGFloat = 52
     static let chipHeight: CGFloat = 32
-    static let aboutWidth: CGFloat = 420
     static let fieldWidth: CGFloat = 180
     static let menuRowHeight: CGFloat = 36
     static let toggleSize = CGSize(width: 38, height: 22)
@@ -99,7 +98,6 @@ package enum Design {
     static let questionWidth: CGFloat = 300
     static let logoWidth: CGFloat = 22
     static let brandWidth: CGFloat = 26
-    static let aboutLogo: CGFloat = 72
     static let welcomeLogo: CGFloat = 96
     static let logoRatio: CGFloat = 44 / 64
     static let wordSpace: CGFloat = 3.5
