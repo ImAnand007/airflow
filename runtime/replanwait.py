@@ -44,6 +44,7 @@ def is_same_app_change(action: Action) -> bool:
 class RoundState:
     host_action_ran: bool = False
     read_only_replan: bool = False
+    idle_wait: bool = False
     quiet_watch: tuple[Watch, int] | None = None
     can_wait_for_quiet: bool = True
 
@@ -79,6 +80,11 @@ class ReplanWait:
 
         if state.host_action_ran:
             self.unsettled_effect = not self._settle_action(reader, state)
+            return
+
+        if state.idle_wait:
+            # The planner's own wait already gave the screen the settle time: it is not added
+            # again, and an unsettled effect from an earlier action is left for the next read.
             return
 
         if (state.read_only_replan or research_rejected) and not self.unsettled_effect:

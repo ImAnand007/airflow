@@ -74,8 +74,7 @@ def watches() -> object | None:
 
 
 def _ends_for_closed_window(rep: Report) -> bool:
-    """Whether the command's target window is gone. The report then says the command stopped and
-    why: a new read would be of the app the user is in, which is not the command's."""
+    """Stop before a read could escape the closed target window."""
     if not command_target.window_closed():
         return False
 
@@ -416,13 +415,14 @@ class Session(SessionFront):
                         if cloud and budget.lengthen():
                             history.append(longtask.LENGTHENED.format(rounds=budget.rounds))
                         continue
-                    if action.verb == "wait" and cloud:       # nothing to do yet: the other side moves, a page loads
+                    if action.verb == "wait" and cloud:
                         seconds = budget.wait()
                         if seconds is None:
                             rep.note = rep.error = longtask.NOTHING_CAME
                             break
                         longtask.waited(history, budget.waits)
                         self.reader.pump(seconds)
+                        round_wait.idle_wait = True
                         replan = True
                         break
                     if action.verb == "wait":                 # the selector thinks the command is unfinished
