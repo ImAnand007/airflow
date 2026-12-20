@@ -51,7 +51,7 @@ from .routing import Target
 from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .sightclaim import Ahead, SightClaim
 from . import browsercommands, contextanswer, longtask, researchnote
-from . import draftprivacy, localdraft, look, marks, me, negation, plancontext, proper, surface, surfacewords
+from . import draftprivacy, localdraft, look, marks, me, menumarks, negation, plancontext, proper, surface, surfacewords, visible
 from . import screenwords
 from . import target as command_target
 from .voice_preparation import VoicePreparation
@@ -763,15 +763,8 @@ class LiveCommand(ResultNavigation):
     def _fire(self, steps, lang: str, settled: bool, confident: bool = True, fresh: bool = True, final: bool = False) -> None:
         """Run the clauses that are ready, in spoken order, each one once.
 
-        A clause the rules resolve goes to the worker. A clause that needs the brain runs here,
-        on the screen the previous clauses left, while the user may still be speaking the next.
-
-        The words of a sentence keep changing while it is spoken, also the early ones ("Avris
-        Afari y" becomes "abrí Safari y" three decodes later). So before the final transcript a
-        clause is acted on only when two different decodes in a row (fresh: this call brings a
-        new one) agree on it; the last clause, still being spoken, also needs a confident last
-        word or a short silence (settled); and words that are not a command we recognise wait
-        for the final transcript, because that is what a mis-heard clause looks like."""
+        Wait for stable partial transcripts before dispatching early actions.
+        Screen controls and unrecognized requests require the final transcript."""
         self._final_request = final
         if self.site0 is None and not self.ex.dry_run and any(step.line in _PLAYER_SIZE_LINES for step in steps):
             self.site0 = self.site
@@ -1063,6 +1056,27 @@ class LiveCommand(ResultNavigation):
             return
         if step.intent == "answer":
             self._answer_clause(step, lang, t0)
+            return
+        if step.control and step.control.target is Target.STATUS:
+            current = menumarks.locate(self.session.reader, step.control)
+            if current is None:
+                self.halted = menumarks.missing(lang)
+                return
+            result = self.ex.run(Action("draw", target=1, shape="arrow"), current, lang)
+            if result.status != DONE:
+                self.halted = menumarks.missing(lang)
+            self.brain_reports.append(self._result_report(step, lang, t0, result, result.detail))
+            return
+        if step.control and step.control.target in (Target.MEDIA, Target.TOPIC):
+            current = self._read_fresh()
+            item = visible.find(current, step.control)
+            if item is None:
+                self.halted = visible.missing(step.control.target, lang)
+                return
+            result = self.ex.run(Action("press", target=item.id), current, lang)
+            if not result.ok and result.status != REFUSED:
+                self.halted = _safe_error_message(result.detail) or visible.missing(step.control.target, lang)
+            self.brain_reports.append(self._result_report(step, lang, t0, result, result.detail))
             return
         if shape is None and self._pointed_at(step, lang, snap, t0):
             return
@@ -1767,7 +1781,7 @@ class LiveCommand(ResultNavigation):
         if config().get("planner_conversation") and not settings.get("sight"):
             return
         steps = self.router.parse(text, lang, final=True, site=self.site)
-        if not steps or steps[0].status == READY or self._point_shape(steps[0], lang) is not None:
+        if not steps or steps[0].control or steps[0].status == READY or self._point_shape(steps[0], lang) is not None:
             return
         # Words that do not even start like a command are usually a sentence still being misheard:
         # asking for those spent the three calls an utterance has before its real words arrived.

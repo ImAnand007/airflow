@@ -1,0 +1,93 @@
+es:
+  media: >-
+    (?:(?:che|por favor|podes|podrias|puedes|me podes|me podrias|quiero que|quiero) )?(?:reproducir|reproduci|reproduce|reproduzca|reproduzcas|reproducime|pone|poneme|pon|dale play a|dale play al|dale play|play)
+    (?:(?:el|este|ese|aquel|al) )?video(?: (?:actual|de aca|de aqui|de la pantalla|que (?:esta|tengo|tenemos|se ve|ves|veo|aparece) (?:aca|aqui|abierto|visible)|(?:(?:que (?:esta|tengo|tenemos|se ve|ves|veo|aparece|hay)|visible) )?en (?:(?:la|mi|esta) )?pantalla))?(?: por favor)?
+  labels: [reproducir, reproducir video, reproducir el video, iniciar reproducción, reproducir multimedia, reproducir vídeo, botón de reproducción]
+  topic: >-
+    (?:(?:che|por favor|podes|podrias|puedes) )?(?:vamos|anda|andate|ir|ve|llevarme|llevame|volve|volvamos|cambia|cambiar|abri|abrime|abre|abrir|selecciona|seleccionar|entra|entrar)
+    (?:(?:al|a la|a el|a|el|la) )?(?:chat|conversacion|hilo|proyecto|documento|canal|pestana)
+    (?:donde (?:estamos |estabamos |estuvimos |estoy |estaba )?(?:trabajando en|trabajamos en|hablamos de|hablabamos de|hablando de|haciendo|creando)|en (?:el|la) que (?:estamos trabajando en|trabajamos en|hablamos de)|sobre|acerca de|del|de|llamad[oa]|titulado|titulada)
+    (?:(?:un|una|el|la|las|los) )?(?P<topic>\w+(?: \w+){0,7}?)(?: por favor)?
+  missing_media: No encontré un único botón de reproducción visible. Dejá un solo reproductor a la vista.
+  missing_topic: No encontré una única coincidencia visible. Mostrame la lista y decime el título.
+en:
+  media: >-
+    (?:(?:please|can you|could you|would you|please can you) )?(?:play|start|play back|resume playing)
+    (?:(?:the|this|that|current|the current|the visible|the on screen) )?video(?: (?:here|on display|(?:(?:that is|that s|that i have|i have|you see|visible|currently|that is currently) )?on (?:(?:the|my|this) )?screen))?(?: please)?
+  labels: [play, play video, play the video, play media, start playback, play movie, play button]
+  topic: >-
+    (?:(?:please|can you|could you|would you) )?(?:open|go to|take me to|switch to|go back to|let s go to|select)
+    (?:the )?(?:chat|conversation|thread|project|document|channel|tab)
+    (?:where (?:we are|we re|we were|i am|i m|i was) (?:working on|talking about|making|creating)|where we (?:worked on|discussed|talked about)|about|for|named|called|titled)
+    (?:(?:a|an|the) )?(?P<topic>\w+(?: \w+){0,7}?)(?: please)?
+  missing_media: I couldn't identify a single visible play button. Keep one player in view.
+  missing_topic: I couldn't find a unique visible match. Show the list and name the entry.
+pt:
+  media: '(?:reproduzir|reproduza|reproduz|tocar|toca|dar play) (?:(?:o|este|esse) )?video(?: (?:que esta )?na (?:tela|minha tela|ecra))?'
+  labels: [reproduzir, reproduzir vídeo]
+fr:
+  media: '(?:lire|lis|joue|jouer|lance|lancer) (?:(?:la|cette) )?video(?: (?:qui est )?(?:a l|sur l|sur mon) ecran)?'
+  labels: [lecture, lire, lire la vidéo, lancer la lecture]
+de:
+  media: '(?:spiele |spiel )?(?:(?:das|dieses) )?video(?: auf dem bildschirm)? (?:abspielen|wiedergeben|ab)'
+  labels: [abspielen, video abspielen, wiedergeben]
+it:
+  media: '(?:riproduci|riprodurre|avvia) (?:(?:il|questo) )?video(?: (?:che e )?sullo schermo)?'
+  labels: [riproduci, riproduci video]
+bg:
+  media: '(?:пусни|възпроизведи) (?:това )?видео(?:то)?(?: на екрана)?'
+  labels: [възпроизведи, пусни видео]
+cs:
+  media: '(?:prehraj|prehrat|pust) (?:toto |tohle )?video(?: na obrazovce)?'
+  labels: [přehrát, přehrát video]
+da:
+  media: '(?:afspil|spil) (?:denne )?video(?:en)?(?: pa skaermen| pa skærmen)?'
+  labels: [afspil, afspil video]
+el:
+  media: 'παιξε (?:αυτο )?(?:το )?βιντεο(?: στην οθονη)?'
+  labels: [αναπαραγωγή, αναπαραγωγή βίντεο]
+et:
+  media: 'mangi (?:seda )?video(?:t)?(?: ekraanil)?'
+  labels: [mängi, mängi videot]
+fi:
+  media: 'toista (?:tama |naytolla oleva )?video'
+  labels: [toista, toista video]
+hr:
+  media: 'pusti (?:ovaj )?video(?: na ekranu)?'
+  labels: [pusti, reproduciraj video]
+hu:
+  media: 'jatszd le (?:ezt )?(?:a |az )?(?:kepernyon levo )?videot'
+  labels: [lejátszás, videó lejátszása]
+lt:
+  media: '(?:leisti|paleisk) (?:si )?vaizdo irasa(?: ekrane)?'
+  labels: [leisti, leisti vaizdo įrašą]
+lv:
+  media: '(?:atskano|atskanot|palaid) (?:so )?video(?: ekrana)?'
+  labels: [atskaņot, atskaņot video]
+mt:
+  media: 'ilgħab (?:dan )?(?:il )?vidjo(?: fuq l iskrin)?'
+  labels: [ilgħab, ilgħab il-vidjo]
+nl:
+  media: 'speel (?:de |deze )?video(?: op het scherm)? af'
+  labels: [afspelen, video afspelen]
+pl:
+  media: '(?:odtworz|wlacz) (?:ten |to )?(?:film|wideo)(?: na ekranie)?'
+  labels: [odtwórz, odtwórz film]
+ro:
+  media: 'reda (?:acest )?(?:video|videoclipul|videoclip)(?: de pe ecran)?'
+  labels: [redă, redă videoclipul]
+ru:
+  media: '(?:включи|запусти|воспроизведи|воспроизвести) (?:это )?видео(?: на экране)?'
+  labels: [воспроизвести, воспроизвести видео]
+sk:
+  media: 'prehraj (?:toto )?video(?: na obrazovke)?'
+  labels: [prehrať, prehrať video]
+sl:
+  media: 'predvajaj (?:ta )?video(?: na zaslonu)?'
+  labels: [predvajaj, predvajaj video]
+sv:
+  media: 'spela (?:upp )?(?:den har )?video(?:n)?(?: pa skarmen)?'
+  labels: [spela upp, spela upp video]
+uk:
+  media: '(?:відтвори|відтворити|увімкни|увімкнути) (?:це )?відео(?: на екрані)?'
+  labels: [відтворити, відтворити відео]

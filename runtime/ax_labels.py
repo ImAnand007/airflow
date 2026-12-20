@@ -15,7 +15,7 @@ CONTROL_ROLES = {
 }
 
 
-NONCONTENT_REGIONS = frozenset({"banner", "navigation", "search", "contentinfo"})
+NONCONTENT_REGIONS = frozenset({"banner", "navigation", "sidebar", "search", "contentinfo"})
 DOCUMENT_ROLES = frozenset({"AXHeading", "AXLink", "AXStaticText", "AXRow", "AXCell"})
 DOCUMENT_LABELS = 400
 MAX_LABELS = 60
@@ -113,7 +113,9 @@ def with_regions(tree: dict, secure: frozenset[str]) -> Iterator[tuple[dict, str
         if not isinstance(node, dict) or node.get("unread"):
             continue
         subrole = node.get("subrole", "")
-        if isinstance(subrole, str) and subrole.startswith("AXLandmark"):
+        if subrole in ("AXSidebar", "AXSourceList"):
+            region = "sidebar"
+        elif isinstance(subrole, str) and subrole.startswith("AXLandmark"):
             region = subrole[len("AXLandmark"):].lower()
         protected = is_protected(node, secure)
         content = (content and not protected and region not in NONCONTENT_REGIONS

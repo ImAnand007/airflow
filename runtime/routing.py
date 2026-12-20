@@ -16,6 +16,9 @@ class Target(Enum):
     CLOSE = auto()
     PLAY = auto()
     PREVIOUS = auto()
+    MEDIA = auto()
+    TOPIC = auto()
+    STATUS = auto()
 
 
 @dataclass(frozen=True)

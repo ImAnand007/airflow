@@ -24,7 +24,7 @@ from dataclasses import dataclass
 
 import yaml
 
-from . import apps, environment, negation, playback, quoted, routing, searchgrammar
+from . import apps, environment, negation, playback, quoted, routing, searchgrammar, visible
 from . import lang as L
 from .pack import (
     PackSource,
@@ -916,9 +916,9 @@ class Router:
         a line that may repeat."""
         if parse_goal(text, code) is not None or routing.phrases(code).is_game(text):
             return [Step(0, "goal", BRAIN if final else WAIT, None, text)]
-        code, clauses = self._language_and_clauses(text, code)
-        steps = self._parse(text, code, final, quiet_ms, site, clauses=clauses)
-        return [self._repeating(step, code, site, final or step.index < len(steps) - 1) for step in steps]
+        resolved, clauses = self._language_and_clauses(text, code)
+        steps = self._parse(text, resolved, final, quiet_ms, site, clauses=clauses, spoken=code)
+        return [self._repeating(step, resolved, site, final or step.index < len(steps) - 1) for step in steps]
 
     def _repeating(self, step: Step, code: str, site: str | None, closed: bool) -> Step:
         """The step as one line repeated until the user says stop, or the step as it was."""
@@ -955,13 +955,15 @@ class Router:
         quiet_ms: float,
         site: str | None,
         clauses: list[tuple[str, int, list[str], list[str], str]] | None = None,
+        spoken: str | None = None,
     ) -> list[Step]:
         p = self.pack(code)
         context = playback.PlaybackContext(p, _SITES)
         if not final and self._dictates(p, [L.fold(token) for token in _TOKEN.findall(text)]):
             return [Step(0, "none", WAIT, None, text)]
         cl = self.clauses(text, code) if clauses is None else clauses
-        requests = [p.controls.request(_control_words(p, tokens)) for _, _, tokens, _, _ in cl]
+        requests = [visible.request(" ".join(tokens), spoken or code) or p.controls.request(_control_words(p, tokens))
+                    for _, _, tokens, _, _ in cl]
         has_control_request = len(cl) == 1 and bool(requests[0])
         if final and not has_control_request:
             control = self._whole_player(p, cl)

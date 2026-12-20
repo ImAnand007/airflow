@@ -1,0 +1,22 @@
+es:
+  request: >-
+    (?:(?:che|por favor|podes|podrias|me podes|me podrias) )?(?:(?:senalame|senala|marcame|marca|mostrame|muestrame|indicame|indica|mostrarme|mostra)(?: (?:en )?donde (?:esta|queda|se encuentra))?|donde (?:esta|queda|se encuentra|encuentro))
+    (?:(?:el|la|mi) )?(?P<item>[\w ]+?)(?: (?:de|en) (?:(?:la|mi|el) )?(?:mac|compu|computadora|sistema|pantalla|barra de menus|barra de menu|barra superior))?(?: arriba| arriba a la derecha)?(?: por favor)?
+  missing: No pude ubicar ese indicador. Comprobá que la barra de menús esté visible.
+  items:
+    clock: [reloj, hora, fecha y hora]
+    battery: [batería, nivel de batería]
+    wifi: [wifi, wi fi]
+    controlcenter: [centro de control]
+    sound: [volumen, sonido]
+en:
+  request: >-
+    (?:(?:please|can you|could you) )?(?:where is|where s|where can i find|show me where|show me where is|show me|point to|point out|point me to|highlight)
+    (?:(?:the|my|system|the system|the menu bar) )?(?P<item>[\w ]+?)(?: is)?(?: (?:on|in|of) (?:(?:my|the|this) )?(?:mac|computer|system|screen|menu bar|top bar))?(?: at the top| at the top right)?(?: please)?
+  missing: I couldn't locate that indicator. Check that the menu bar is visible.
+  items:
+    clock: [clock, time, date and time]
+    battery: [battery, battery level]
+    wifi: [wifi, wi fi]
+    controlcenter: [control center, control centre]
+    sound: [volume, sound]
