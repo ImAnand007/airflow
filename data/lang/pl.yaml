@@ -221,6 +221,18 @@ activity:
           ulepsz, gra, partia, piosenka, wiersz, opowiadanie, historia, komiks, mural,
           portret, krajobraz, diagram, krzyżówka, sudoku, łamigłówka, puzzle, scenariusz,
           przemówienie, choreografia, rysunek, szkic, esej]
+  # The noun and verb split for this language needs a native review.
+  verbs: [grać, graj, gramy, zagrać, pograć, rysować, rysuj, narysować, narysuj, malować, maluj,
+          pomalować, pisz, pisać, napisać, napisz, komponować, komponuj, zaprojektować, zaprojektuj,
+          projektować, projektuj, organizować, organizuj, uporządkować, uporządkuj, ułożyć, ułóż,
+          posortować, posortuj, wypełnić, wypełnij, uzupełnić, uzupełnij, rozwiązać, rozwiąż,
+          skończyć, skończ, dokończyć, dokończ, wygrać, wygrywaj, pobić, pokonaj, zbudować, zbuduj,
+          budować, buduj, edytować, edytuj, poprawić, popraw, posprzątać, posprzątaj, szkicować,
+          szkicuj, naszkicować, naszkicuj, gryzmolić, gryzmol, ulepszyć, ulepsz, gra, partia,
+          piosenka, wiersz, opowiadanie, historia, komiks, mural, portret, krajobraz, diagram,
+          krzyżówka, sudoku, łamigłówka, puzzle, scenariusz, przemówienie, choreografia, rysunek,
+          szkic, esej]
+  nouns: []
   needs_planner: "To wymaga planera w chmurze: to zadanie złożone z kilku kroków."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an

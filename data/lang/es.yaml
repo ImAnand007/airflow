@@ -65,17 +65,18 @@ password_labels: [contraseña, clave, pin, cvv, "código de seguridad", código]
 # Open-ended activities: a request that names one is a task for the planner, never one press on
 # one control. Verbs in voseo, infinitive and common forms, plus the nouns of the activity.
 activity:
-  words: [jugá, jugar, juega, juegan, juguemos, juego, dibujá, dibujar, dibuja, dibujame,
-          pintá, pintar, pinta, pintame, escribí, escribir, escribe, escribime, redactá,
-          redactar, redacta, componé, componer, compone, diseñá, diseñar, diseña, organizá,
-          organizar, organiza, ordená, ordenar, ordena, armá, armar, arma, armame, completá,
-          completar, completa, llená, llenar, llena, rellená, rellenar, resolvé, resolver,
-          resuelve, terminá, terminar, termina, ganá, ganar, gana, ganale, vencé, vencer,
-          vence, construí, construir, construye, editá, editar, edita, limpiá, limpiar,
-          limpia, mejorá, mejorar, mejora, corregí, corregir, corrige,
-          partida, dibujo, boceto, pintura, ensayo, canción, poema, cuento, historieta,
-          cómic, mural, retrato, paisaje, esquema, diagrama, crucigrama, sudoku,
-          rompecabezas, coreografía, guion, discurso]
+  # verbs name the activity; nouns are what it produces.
+  verbs: [jugá, jugar, juega, juegan, juguemos, juego, dibujá, dibujar, dibuja, dibujame, pintá,
+          pintar, pinta, pintame, escribí, escribir, escribe, escribime, redactá, redactar, redacta,
+          componé, componer, compone, diseñá, diseñar, diseña, organizá, organizar, organiza,
+          ordená, ordenar, ordena, armá, armar, arma, armame, completá, completar, completa, llená,
+          llenar, llena, rellená, rellenar, resolvé, resolver, resuelve, terminá, terminar, termina,
+          ganá, ganar, gana, ganale, vencé, vencer, vence, construí, construir, construye, editá,
+          editar, edita, limpiá, limpiar, limpia, mejorá, mejorar, mejora, corregí, corregir,
+          corrige]
+  nouns: [partida, dibujo, boceto, pintura, ensayo, canción, poema, cuento, historieta, cómic,
+          mural, retrato, paisaje, esquema, diagrama, crucigrama, sudoku, rompecabezas, coreografía,
+          guion, discurso]
   needs_planner: "Para esto necesito el planificador en la nube: es una tarea de varios pasos."
 # Fast path without a model (runtime/fast.py): verbs, connectors and closed-set targets.
 fast:
@@ -89,7 +90,7 @@ fast:
     deslizador, deslizante, desplegable, menú contextual, tabla, texto enriquecido, tamaño
     de fuente, arrastrá, arrastra, arrastrar, reemplazá, reemplaza, reemplazar, hasta que
   ]
-  conjunctions: ["y", "y después", "después", "y luego", "luego", "y entonces"]
+  conjunctions: ["y", "y después", "después", "entonces", "y luego", "luego", "y entonces"]
   # Polite or discourse words before the request: they carry no action of their own.
   fillers: [che, ahora, dale, por favor, porfa, eh, bueno, a ver, mirá, mira, "mirá si", "mira si",
             "si no te molesta", "si no les molesta", "hacéme el favor de", "haceme el favor de",

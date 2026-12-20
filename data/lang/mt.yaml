@@ -223,6 +223,16 @@ activity:
           tiskerċja, tejjeb, ittejjeb, logħba, kanzunetta, poeżija, storja, komiks,
           mural, ritratt, pajsaġġ, dijagramma, tisliba, sudoku, puzzle, skript, diskors,
           koreografija, tpinġija, abbozz, esej]
+  # The noun and verb split for this language needs a native review.
+  verbs: [ilgħab, tilgħab, nilgħab, nilagħbu, logħob, pinġi, tpinġi, ippinġi, pitter, tpitter,
+          żebagħ, iżebbagħ, ikteb, tikteb, nikteb, ikkomponi, tikkomponi, iddisinja, tiddisinja,
+          ifforma, organizza, torganizza, irranġa, tirranġa, ippjana, imla, timla, issolvi,
+          tissolvi, lesti, tlesti, temm, ttemm, għeleb, tgħeleb, irbaħ, tirbaħ, rebaħ, ibni, tibni,
+          bena, editja, teditja, ikkoreġi, tikkoreġi, sewwi, nnaddaf, tnaddaf, naddaf, abbozza,
+          tabbozza, iskerċja, tiskerċja, tejjeb, ittejjeb, logħba, kanzunetta, poeżija, storja,
+          komiks, mural, ritratt, pajsaġġ, dijagramma, tisliba, sudoku, puzzle, skript, diskors,
+          koreografija, tpinġija, abbozz, esej]
+  nouns: []
   needs_planner: "Dan jeħtieġ il-planner tal-cloud: huwa kompitu b'diversi passi."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an

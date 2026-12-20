@@ -209,6 +209,16 @@ activity:
           korrigeerima,
           essee, laul, luuletus, lugu, jutt, koomiks, seinamaal, portree, maastik, diagramm,
           ristsõna, sudoku, pusle, mõistatus, stsenaarium, kõne, rutiin, koreograafia]
+  # The noun and verb split for this language needs a native review.
+  verbs: [mängi, mängima, mängin, mängime, joonista, joonistama, joonistan, värvi, värvima, värvin,
+          kirjuta, kirjutama, kirjutan, koosta, koostama, koostan, kujunda, kujundama, kujundan,
+          korralda, korraldama, korraldan, paiguta, paigutama, täida, täitma, täidan, lahenda,
+          lahendama, lahendan, lõpeta, lõpetama, lõpetan, viimistle, võida, võitma, võidan, ehita,
+          ehitama, ehitan, redigeeri, redigeerima, korista, koristama, koristan, visanda, visandama,
+          kritselda, kritseldama, paranda, parandama, parandan, korrigeeri, korrigeerima, essee,
+          laul, luuletus, lugu, jutt, koomiks, seinamaal, portree, maastik, diagramm, ristsõna,
+          sudoku, pusle, mõistatus, stsenaarium, kõne, rutiin, koreograafia]
+  nouns: []
   needs_planner: "See vajab pilveplaneerijat: see on mitme sammuga ülesanne."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for

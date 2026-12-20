@@ -228,6 +228,16 @@ activity:
           liedje, lied, gedicht, verhaal, strip, muurschildering, portret, landschap,
           diagram, kruiswoordpuzzel, sudoku, puzzel, script, toespraak, choreografie,
           tekening, essay]
+  # The noun and verb split for this language needs a native review.
+  verbs: [spelen, speel, speelt, "laten we spelen", tekenen, teken, "teken maar", schilderen,
+          schilder, schrijven, schrijf, "schrijf op", opschrijven, componeren, componeer, ontwerpen,
+          ontwerp, organiseren, organiseer, ordenen, orden, opruimen, "ruim op", indelen, "deel in",
+          invullen, "vul in", oplossen, "los op", afmaken, "maak af", voltooien, voltooi, winnen,
+          win, verslaan, versla, bouwen, bouw, bewerken, bewerk, schetsen, schets, verbeteren,
+          verbeter, corrigeren, corrigeer, spel, potje, liedje, lied, gedicht, verhaal, strip,
+          muurschildering, portret, landschap, diagram, kruiswoordpuzzel, sudoku, puzzel, script,
+          toespraak, choreografie, tekening, essay]
+  nouns: []
   needs_planner: "Dit heeft de cloudplanner nodig: het is een taak van meerdere stappen."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an

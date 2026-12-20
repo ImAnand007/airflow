@@ -1978,8 +1978,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
 
     def _as_task(self, steps: list, text: str, lang: str) -> list:
         """When the request is a task (runtime/fast.py: is_task) and a planner can be asked, what
-        the rules resolve at its start still runs at once (the app opens while the plan is made),
-        and everything after it becomes one step that carries the whole request to the planner."""
+        the rules resolve at its start still runs at once, and the rest becomes one planner step."""
         if steps and steps[0].intent == "goal" and (self.ex.dry_run or self._private_front()):
             self.halted = "this goal needs a planner and a readable, non-private page"
             return steps
@@ -1989,7 +1988,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         first = next(i for i, s in enumerate(steps) if s.status != READY)
         if any(s.index in self.fired and s.status != READY for s in steps[first:]):
             return steps                                  # part of it was already decided locally: carry on as it was
-        return steps[:first] + [Step(steps[first].index, "task", BRAIN, None, text)]
+        carried = steps[first].text if steps[first].intent == "task" else text
+        return steps[:first] + [Step(steps[first].index, "task", BRAIN, None, carried)]
 
     def _reconcile(self, steps) -> list[str]:
         """Compare what was acted on with the final transcript. Returns the misfires."""

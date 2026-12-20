@@ -231,6 +231,18 @@ activity:
           partida, jogo, desenho, esboço, pintura, ensaio, canção, poema, conto, história,
           quadrinho, mural, retrato, paisagem, esquema, diagrama, palavras cruzadas, sudoku,
           quebra-cabeça, roteiro, discurso, coreografia]
+  # The noun and verb split for this language needs a native review.
+  verbs: [jogar, joga, jogue, jogando, brincar, brinca, brinque, desenhar, desenha, desenhe, pintar,
+          pinta, pinte, escrever, escreve, escreva, redigir, redige, compor, compõe, projetar,
+          projeta, organizar, organiza, organize, ordenar, ordena, ordene, arrumar, arruma, arrume,
+          montar, monta, monte, preencher, preenche, preencha, completar, completa, complete,
+          resolver, resolve, resolva, terminar, termina, termine, ganhar, ganha, vencer, vence,
+          construir, constrói, editar, edita, edite, limpar, limpa, limpe, esboçar, esboça,
+          rabiscar, rabisca, melhorar, melhora, melhore, corrigir, corrige, corrija, partida, jogo,
+          desenho, esboço, pintura, ensaio, canção, poema, conto, história, quadrinho, mural,
+          retrato, paisagem, esquema, diagrama, "palavras cruzadas", sudoku, quebra-cabeça, roteiro,
+          discurso, coreografia]
+  nouns: []
   needs_planner: "Isso precisa do planejador na nuvem: é uma tarefa de vários passos."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for

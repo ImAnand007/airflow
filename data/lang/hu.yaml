@@ -237,6 +237,18 @@ activity:
           esszé, fogalmazás, dal, vers, történet, mese, képregény, falfestmény, portré, arckép,
           táj, tájkép, diagram, ábra, keresztrejtvény, sudoku, kirakó, kirakós, rejtvény,
           forgatókönyv, beszéd, rutin, koreográfia]
+  # The noun and verb split for this language needs a native review.
+  verbs: [játssz, játsszunk, játszani, játszd, rajzolj, rajzolni, fess, festeni, írj, írni, megírj,
+          megírni, komponálj, komponálni, fogalmazz, fogalmazni, tervezz, tervezni, tervezd,
+          megtervezni, szervezz, szervezni, rendezz, rendezni, rendezd, elrendezni, "töltsd ki",
+          "tölts ki", kitölteni, kitölt, "oldd meg", "oldj meg", megoldani, "fejezd be",
+          "fejezz be", befejezni, "győzd le", legyőzni, győzz, győzni, nyerj, nyerni, építs,
+          építeni, megépíteni, szerkessz, szerkeszteni, szerkeszd, takaríts, takarítani, tisztíts,
+          tisztítani, vázolj, vázolni, firkálj, firkálni, javíts, javítani, javítsd, fejlessz,
+          fejleszteni, korrigálj, korrigálni, esszé, fogalmazás, dal, vers, történet, mese,
+          képregény, falfestmény, portré, arckép, táj, tájkép, diagram, ábra, keresztrejtvény,
+          sudoku, kirakó, kirakós, rejtvény, forgatókönyv, beszéd, rutin, koreográfia]
+  nouns: []
   needs_planner: "Ehhez a felhőtervező kell: ez egy több lépésből álló feladat."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for

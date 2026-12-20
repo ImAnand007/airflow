@@ -209,6 +209,15 @@ activity:
           ret, rette, "ryd op", "rydde op", parti, tegning, skitse, maleri, essay, sang, digt,
           historie, tegneserie, vægmaleri, portræt, landskab, diagram, skema, krydsord, sudoku,
           puslespil, manuskript, tale, koreografi]
+  # The noun and verb split for this language needs a native review.
+  verbs: [spil, spille, spiller, leg, lege, tegn, tegne, tegner, mal, male, maler, skriv, skrive,
+          skriver, komponér, komponere, design, designe, organisér, organisere, arrangér, arrangere,
+          udfyld, udfylde, løs, løse, løser, afslut, afslutte, besejr, besejre, vind, vinde, vinder,
+          byg, bygge, bygger, redigér, redigere, skitsér, skitsere, forbedr, forbedre, ret, rette,
+          "ryd op", "rydde op", parti, tegning, skitse, maleri, essay, sang, digt, historie,
+          tegneserie, vægmaleri, portræt, landskab, diagram, skema, krydsord, sudoku, puslespil,
+          manuskript, tale, koreografi]
+  nouns: []
   needs_planner: "Det her kræver cloud-planlæggeren: det er en opgave med flere trin."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an

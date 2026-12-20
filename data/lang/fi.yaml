@@ -213,6 +213,16 @@ activity:
           luonnostele, luonnostella, paranna, parantaa, parannan, korjaa, korjata, korjaan,
           essee, laulu, runo, tarina, sarjakuva, seinämaalaus, muotokuva, maisema, kaavio,
           ristikko, sudoku, palapeli, arvoitus, käsikirjoitus, puhe, rutiini, koreografia]
+  # The noun and verb split for this language needs a native review.
+  verbs: [pelaa, pelata, pelaan, piirrä, piirtää, piirrän, maalaa, maalata, maalaan, kirjoita,
+          kirjoittaa, kirjoitan, sävellä, säveltää, suunnittele, suunnitella, suunnittelen,
+          järjestä, järjestää, järjestän, asettele, asetella, täytä, täyttää, täytän, ratkaise,
+          ratkaista, ratkaisen, viimeistele, viimeistellä, voita, voittaa, voitan, rakenna,
+          rakentaa, rakennan, muokkaa, muokata, muokkaan, siivoa, siivota, siivoan, luonnostele,
+          luonnostella, paranna, parantaa, parannan, korjaa, korjata, korjaan, essee, laulu, runo,
+          tarina, sarjakuva, seinämaalaus, muotokuva, maisema, kaavio, ristikko, sudoku, palapeli,
+          arvoitus, käsikirjoitus, puhe, rutiini, koreografia]
+  nouns: []
   needs_planner: "Tämä tarvitsee pilvisuunnittelijan: se on usean vaiheen tehtävä."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for

@@ -229,6 +229,20 @@ activity:
           esej, pjesma, pjesmu, poema, priča, priču, strip, mural, freska, portret, pejzaž,
           krajolik, dijagram, shema, skica, križaljka, sudoku, slagalica, puzzle, scenarij,
           skripta, govor, rutina, koreografija]
+  # The noun and verb split for this language needs a native review.
+  verbs: [igraj, igrajmo, igrati, crtaj, crtati, nacrtaj, nacrtati, slikaj, slikati, obojaj,
+          obojiti, bojaj, bojati, piši, pisati, napiši, napisati, skladaj, skladati, sastavi,
+          sastaviti, komponiraj, komponirati, dizajniraj, dizajnirati, osmisli, osmisliti, oblikuj,
+          oblikovati, organiziraj, organizirati, posloži, posložiti, rasporedi, rasporediti, ispuni,
+          ispuniti, popuni, popuniti, riješi, riješiti, rješavaj, završi, završiti, dovrši,
+          dovršiti, pobijedi, pobijediti, pobjedi, svladaj, svladati, osvoji, osvojiti, izgradi,
+          izgraditi, sagradi, sagraditi, napravi, napraviti, uredi, urediti, očisti, očistiti,
+          počisti, počistiti, pospremi, pospremiti, skiciraj, skicirati, škrabaj, škrabati, žvrljaj,
+          žvrljati, poboljšaj, poboljšati, unaprijedi, unaprijediti, ispravi, ispraviti, korigiraj,
+          korigirati, esej, pjesma, pjesmu, poema, priča, priču, strip, mural, freska, portret,
+          pejzaž, krajolik, dijagram, shema, skica, križaljka, sudoku, slagalica, puzzle, scenarij,
+          skripta, govor, rutina, koreografija]
+  nouns: []
   needs_planner: "Za ovo treba planer u oblaku: to je zadatak s više koraka."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for

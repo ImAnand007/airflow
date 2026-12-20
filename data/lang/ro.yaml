@@ -219,6 +219,16 @@ activity:
           joc, partidă, desen, schiță, pictură, eseu, cântec, poezie, poem, poveste,
           bandă desenată, comic, mural, portret, peisaj, schemă, diagramă, cuvinte încrucișate,
           sudoku, puzzle, scenariu, discurs, coregrafie]
+  # The noun and verb split for this language needs a native review.
+  verbs: [juca, joacă, joc, cânta, cântă, desena, desenează, desenez, picta, pictează, scrie, scriu,
+          compune, compun, proiecta, proiectează, organiza, organizează, ordona, ordonează, aranja,
+          aranjează, completa, completează, umple, rezolva, rezolvă, termina, termină, bate, bat,
+          câștiga, câștigă, construi, construiește, edita, editează, curăța, curăță, schița,
+          schițează, mâzgăli, mâzgălește, îmbunătăți, îmbunătățește, corecta, corectează, joc,
+          partidă, desen, schiță, pictură, eseu, cântec, poezie, poem, poveste, "bandă desenată",
+          comic, mural, portret, peisaj, schemă, diagramă, "cuvinte încrucișate", sudoku, puzzle,
+          scenariu, discurs, coregrafie]
+  nouns: []
   needs_planner: "Pentru asta am nevoie de planificatorul din cloud: este o sarcină cu mai mulți pași."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for

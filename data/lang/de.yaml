@@ -224,6 +224,16 @@ activity:
           verbessern, korrigiere, korrigieren, partie, zeichnung, skizze, gemälde, aufsatz, lied,
           gedicht, geschichte, comic, wandbild, porträt, landschaft, diagramm, schaubild,
           kreuzworträtsel, sudoku, rätsel, drehbuch, rede, choreografie]
+  # The noun and verb split for this language needs a native review.
+  verbs: [spiel, spiele, spielen, spielt, zeichne, zeichnen, mal, male, malen, schreib, schreibe,
+          schreiben, schreibt, verfasse, verfassen, entwirf, entwerfen, gestalte, gestalten,
+          organisiere, organisieren, ordne, ordnen, "füll aus", ausfüllen, löse, lösen, beende,
+          beenden, fertigstellen, besiege, besiegen, gewinne, gewinnen, baue, bauen, bearbeite,
+          bearbeiten, ändere, ändern, "räum auf", aufräumen, skizziere, skizzieren, verbessere,
+          verbessern, korrigiere, korrigieren, partie, zeichnung, skizze, gemälde, aufsatz, lied,
+          gedicht, geschichte, comic, wandbild, porträt, landschaft, diagramm, schaubild,
+          kreuzworträtsel, sudoku, rätsel, drehbuch, rede, choreografie]
+  nouns: []
   needs_planner: "Dafür brauche ich den Cloud-Planer: das ist eine Aufgabe mit mehreren Schritten."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an

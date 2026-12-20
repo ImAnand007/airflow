@@ -42,6 +42,7 @@ class Phrases:
     fullscreen: frozenset[str]
     interactive: re.Pattern[str]
     activity: PhraseIndex = field(default_factory=PhraseIndex)
+    activity_verbs: PhraseIndex = field(default_factory=PhraseIndex)
 
     def is_interactive(self, command: str) -> bool:
         """Recognize a request to interact with the current screen."""
@@ -123,6 +124,22 @@ def _packs() -> dict[str, dict]:
     return {code: bundled.get(code) or document(code).get("routing", {}) for code in available()}
 
 
+def _section(value: object) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def _listed_words(activity: dict, key: str) -> list:
+    listed = activity.get(key)
+    return listed if isinstance(listed, list) else []
+
+
+def _activity_index(activity: dict, key: str = "") -> PhraseIndex:
+    """The activity words of one language: every list, or the one under `key`."""
+    keys = (key,) if key else ("words", "verbs", "nouns")
+    listed = [word for name in keys for word in _listed_words(activity, name)]
+    return PhraseIndex(_phrases({"words": listed}, "words"))
+
+
 @lru_cache(maxsize=None)
 def phrases(code: str) -> Phrases:
     """Load spoken phrases in one language and visible labels in all UI languages."""
@@ -130,7 +147,7 @@ def phrases(code: str) -> Phrases:
     pack = packs.get(code, {})
     close_labels = frozenset.union(*(_words(other, "close_labels") for other in packs.values()))
     play_labels = frozenset.union(*(_words(other, "play_labels") for other in packs.values()))
-    activity = document(code).get("activity") or {}
+    activity = _section(document(code).get("activity"))
 
     return Phrases(
         _phrases(pack, "polite"),
@@ -144,7 +161,8 @@ def phrases(code: str) -> Phrases:
         _words(pack, "same"),
         _words(pack, "fullscreen"),
         re.compile(pack.get("interactive", "(?!)")),
-        PhraseIndex(_phrases(activity, "words")),
+        _activity_index(activity),
+        _activity_index(activity, "verbs"),
     )
 
 
@@ -185,3 +203,95 @@ def _search_verbs(code: str) -> frozenset[str]:
     fast = document(code).get("fast") or {}
     verbs = fast.get("verbs") or {}
     return frozenset(fold(str(word)) for word in verbs.get("search") or [] if " " not in str(word))
+
+
+def _fast(code: str) -> dict:
+    return _section(document(code).get("fast"))
+
+
+@lru_cache(maxsize=None)
+def _joiners(code: str) -> PhraseIndex:
+    """The conjunction and sequence phrases that join two parts of a request."""
+    return PhraseIndex(_phrases(_fast(code), "conjunctions"))
+
+
+@lru_cache(maxsize=None)
+def _open_index(code: str) -> PhraseIndex:
+    """The verbs that open a named app, page or folder."""
+    return PhraseIndex(_phrases(_fast(code), "open_actions"))
+
+
+@lru_cache(maxsize=None)
+def _filler_index(code: str) -> PhraseIndex:
+    """The polite or discourse phrases that carry no action."""
+    return PhraseIndex(_phrases(_fast(code), "fillers"))
+
+
+def split_open_and_activity(text: str, code: str) -> tuple[str, str] | None:
+    """Split a request that opens something and then starts an activity ("abrí Ajedrez y jugá").
+
+    Args:
+        text: The whole request as it was spoken.
+        code: The language of the request.
+
+    Returns:
+        The opening request and the activity that follows it, or None when the request is not a
+        plain open joined to an activity verb of the language.
+    """
+    for opening, activity in _split_after_joiners(text, code):
+        if _opens_something(opening, code) and _carries_activity_verb(activity, code) \
+                and activity_like(activity, code):
+            return _tidy(opening), _tidy(activity)
+
+    return None
+
+
+def _split_after_joiners(text: str, code: str) -> list[tuple[str, str]]:
+    """Every (opening, activity) pair a conjunction or a pause in the request allows."""
+    tokens = list(re.finditer(r"\w+", text))
+    folded = [fold(token.group(0)) for token in tokens]
+    joiners = _joiners(code)
+    splits: list[tuple[str, str]] = []
+    index = 0
+    while index < len(folded):
+        width = joiners.width_at(folded, index) if index else 0
+        if width and index + width < len(folded):
+            splits.append((text[:tokens[index].start()], text[tokens[index + width - 1].end():]))
+            index += width
+            continue
+        if index and _has_pause(text, tokens[index - 1].end(), tokens[index].start()):
+            splits.append((text[:tokens[index - 1].end()], text[tokens[index].start():]))
+        index += 1
+
+    return splits
+
+
+def _opens_something(opening: str, code: str) -> bool:
+    """Whether these words are one plain request to open something, with nothing else."""
+    words = tuple(fold(word) for word in re.findall(r"\w+", opening))
+    start = _skip_fillers(words, code)
+    width = _open_index(code).width_at(words, start)
+    return bool(width) and start + width < len(words) and not _joiners(code).occurs_in(words)
+
+
+def _skip_fillers(words: tuple[str, ...], code: str) -> int:
+    fillers = _filler_index(code)
+    position = 0
+    while (width := fillers.width_at(words, position)):
+        position += width
+
+    return position
+
+
+def _carries_activity_verb(text: str, code: str) -> bool:
+    """Whether these words carry one of the language's activity verbs."""
+    words = tuple(fold(word) for word in re.findall(r"\w+", text))
+    return bool(words) and phrases(code).activity_verbs.occurs_in(words)
+
+
+def _has_pause(text: str, start: int, end: int) -> bool:
+    return bool(re.search(r"[.,;!?]", text[start:end]))
+
+
+def _tidy(text: str) -> str:
+    return text.strip(" ,.;:¿¡")

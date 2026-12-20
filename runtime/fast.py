@@ -79,9 +79,7 @@ class Step:
 
 
 def _near(word: str, verb: str) -> bool:
-    """Whether `word` is `verb` with one letter missing, added or changed. Short words are left
-    alone (with three letters almost anything is one letter away from something), and so is a
-    first letter that is changed rather than added or missing: "danza" is not "lanza"."""
+    """Whether `word` is `verb` with one letter missing, added or changed."""
     if word == verb or len(word) < 3 or len(verb) < 4 or abs(len(word) - len(verb)) > 1:
         return False
 
@@ -696,8 +694,7 @@ class Router:
 
     @staticmethod
     def _nth(p: _Pack, words: list[str]) -> int:
-        """Which of the results on screen the words ask for ("el primer video" -> 1, "the last
-        one" -> -1), or 0 when they are not an ordinal followed only by words for a result."""
+        """Which of the results on screen the words ask for, or 0 when they ask for none."""
         rest = [t for t in words if t not in p.articles]
         if rest and rest[0] in p.ordinals and all(t in p.result_words for t in rest[1:]):
             return p.ordinals[rest[0]]
@@ -903,6 +900,9 @@ class Router:
         """Route an utterance, keeping context-dependent searches intact until speech ends."""
         if parse_goal(text, code) is not None or routing.phrases(code).is_interactive(text):
             return [Step(0, "goal", BRAIN if final else WAIT, None, text)]
+        if final and (parts := routing.split_open_and_activity(text, code)):
+            opened = self.parse(parts[0], code, final=True, site=site)
+            return [*opened, Step(len(opened), "task", BRAIN, None, parts[1])]
         resolved, clauses = self._language_and_clauses(text, code)
         steps = self._parse(text, resolved, final, quiet_ms, site, clauses=clauses, spoken=code)
         return [self._repeating(step, resolved, site, final or step.index < len(steps) - 1) for step in steps]
