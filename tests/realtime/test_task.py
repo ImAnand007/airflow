@@ -64,7 +64,7 @@ def test_a_new_task_runs_once_the_previous_one_finished() -> None:
     assert task.status() == "done: second"
 
 
-def test_stopping_a_task_sets_the_stop_flag_and_reports_stopped() -> None:
+def test_stopping_a_task_sets_the_executor_stop_flag_and_reports_stopped() -> None:
     stop = StopFlag()
 
     def run(text: str) -> TaskOutcome:
@@ -82,7 +82,7 @@ def test_stopping_a_task_sets_the_stop_flag_and_reports_stopped() -> None:
     assert task.status() == "stopped"
 
 
-def test_stopping_a_task_that_finished_does_not_set_the_stop_flag() -> None:
+def test_stopping_a_finished_task_does_not_set_the_executor_flag() -> None:
     stop = StopFlag()
     task = DelegatedTask(lambda text: finished("ok"), stop)
     task.start("book a table")
@@ -112,6 +112,129 @@ def test_a_failed_report_keeps_its_reason() -> None:
 
 
 def test_a_finished_report_keeps_its_answer() -> None:
-    report = Report(lang="en", transcript="book a table", answer="the table is booked")
+    report = Report(lang="en", transcript="book a table", answer="the table is booked", finished=True)
 
     assert outcome_of(report) == TaskOutcome(TaskState.DONE, "the table is booked")
+
+
+def test_a_refused_report_is_failed_not_done() -> None:
+    report = Report(lang="en", transcript="book a table", refused=True)
+
+    outcome = outcome_of(report)
+
+    assert outcome.state == TaskState.FAILED
+
+
+def test_an_unfinished_report_is_failed_not_done() -> None:
+    report = Report(lang="en", transcript="book a table", finished=False)
+
+    outcome = outcome_of(report)
+
+    assert outcome.state == TaskState.FAILED
+
+
+def test_a_refused_report_uses_the_note_as_detail() -> None:
+    report = Report(lang="en", transcript="book a table", refused=True, note="the user said no",
+                    answer="the table is booked")
+
+    outcome = outcome_of(report)
+
+    assert outcome.state == TaskState.FAILED
+    assert outcome.detail == "the user said no"
+
+
+def test_task_stop_does_not_set_a_separate_shared_flag() -> None:
+    """Stop uses the executor flag passed at construction, not the conversation's."""
+    executor_stop = StopFlag()
+    conversation_stop = StopFlag()
+
+    def run(text: str) -> TaskOutcome:
+        while not executor_stop.is_set():
+            time.sleep(0.001)
+        return TaskOutcome(TaskState.STOPPED)
+
+    task = DelegatedTask(run, executor_stop)
+    task.start("work")
+
+    task.stop()
+
+    assert executor_stop.is_set()
+    assert not conversation_stop.is_set()
+
+
+def test_exception_messages_are_sanitized_to_one_line() -> None:
+    """Messages forwarded to the conversation provider must not leak raw data."""
+    def run(text: str) -> TaskOutcome:
+        raise RuntimeError("secret token: abc123\nrequest body: {password: s3cret}\nmore data")
+
+    task = DelegatedTask(run, StopFlag())
+    task.start("do something")
+
+    assert task.wait(2.0)
+    status = task.status()
+
+    assert status.startswith("failed:")
+    assert "\n" not in status
+
+
+def test_exception_messages_are_truncated() -> None:
+    """Very long exception messages are truncated to a safe length."""
+    def run(text: str) -> TaskOutcome:
+        raise ValueError("x" * 500)
+
+    task = DelegatedTask(run, StopFlag())
+    task.start("do something")
+
+    assert task.wait(2.0)
+    status = task.status()
+
+    assert status.startswith("failed:")
+    assert len(status) < 500
+
+
+def test_a_worker_can_be_cancelled_and_joined() -> None:
+    """After the conversation ends, cancel signals the worker and joins it."""
+    entrance = threading.Event()
+    release = threading.Event()
+
+    def run(text: str) -> TaskOutcome:
+        entrance.set()
+        assert release.wait(2.0)
+        return finished("ok")
+
+    task = DelegatedTask(run, StopFlag())
+    task.start("run this")
+    assert entrance.wait(2.0)
+
+    release.set()
+    task.cancel()
+
+    assert task.wait(2.0)
+
+
+def test_cancel_stops_and_joins_an_idle_task() -> None:
+    """Cancel on a task that never ran must not block."""
+    task = DelegatedTask(lambda text: finished("ok"), StopFlag())
+
+    task.cancel()
+
+    assert task.wait(2.0)
+
+
+def test_should_stop_reflects_the_stopping_state() -> None:
+    task = DelegatedTask(lambda text: finished("ok"), StopFlag())
+
+    assert not task.should_stop()
+
+    task.cancel()
+
+    assert task.should_stop()
+
+
+def test_outcome_of_a_refused_report_falls_back_to_answer_when_note_is_empty() -> None:
+    report = Report(lang="en", transcript="book a table", refused=True, answer="the table is booked")
+
+    outcome = outcome_of(report)
+
+    assert outcome.state == TaskState.FAILED
+    assert outcome.detail == "the table is booked"

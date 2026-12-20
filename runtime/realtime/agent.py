@@ -226,7 +226,10 @@ def _task(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
     if operation == "delegate":
         if agent._deps.is_guided():
             return settings.result("failed")
-        return agent._deps.task.start(str(arguments.get("text") or ""))
+        text = arguments.get("text")
+        if not isinstance(text, str) or not text.strip():
+            return settings.result("failed")
+        return agent._deps.task.start(text.strip())
     if operation == "stop":
         return agent._deps.task.stop()
     if operation == "status":
