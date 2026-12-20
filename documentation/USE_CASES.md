@@ -157,6 +157,25 @@ screen. Local rules classify risky effects. Actions run without confirmation by 
 | `type hello in the search box` | `brain` |
 | `send the message` | `brain` |
 
+### Open-ended activities (a long task)
+
+A phrase that names an activity rather than one control routes whole to the planner as a long task
+(`runtime/routing.py: activity_like`, the pack's `activity` block): the activity verbs (`play`,
+`draw`, `write`, `compose`, `organize`, `solve`, `finish`) and the nouns of what is made (a song, a
+story, a diagram, a crossword). The decision is made from the words before any model runs. Without a
+cloud planner the pack's `activity.needs_planner` line is shown instead. These are not in the
+catalogue above; they are a `brain` clause the caller sends whole to the planner rather than one
+control at a time.
+
+| say | steps |
+|---|---|
+| `dibujá un gato` | `brain` (task, sent whole) |
+| `escribime una canción` | `brain` (task, sent whole) |
+| `resolvé el crucigrama` | `brain` (task, sent whole) |
+| `draw a cat` | `brain` (task, sent whole) |
+| `write me a song` | `brain` (task, sent whole) |
+| `solve the crossword` | `brain` (task, sent whole) |
+
 ### Media keys (es 2 / en 2)
 
 Known recipes for playback and volume send the Mac's top-row media and volume keys, with fixed
