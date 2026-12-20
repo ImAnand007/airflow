@@ -194,6 +194,13 @@ def _next_finish_reason(ended: str, reason: str) -> str:
     return ended
 
 
+CUT_REPLY = "the reply was cut at its limit before any action"
+
+
+class ReplyCut(Exception):
+    """The reply ended at its limit before it gave one whole line."""
+
+
 def actions_from_stream(lines: Iterable[str], call: Call, started: float) -> Iterator[Action]:
     """Emit complete action lines without ever executing a truncated final line."""
     stream = LineStream()
@@ -222,6 +229,8 @@ def actions_from_stream(lines: Iterable[str], call: Call, started: float) -> Ite
         yield from _timed(stream.feed(text), call, started)
 
     call.cut = ended != "stop" if ended else not closed
+    if call.cut and call.ms_first_line is None:
+        raise ReplyCut()
     if call.cut and stream.buf.strip():
         stream.errors.append("unfinished line not run")
         return

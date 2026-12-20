@@ -81,16 +81,16 @@ class Routing:
         if request.picture:
             if not self.policy.visual_model and look.model():
                 return self._clear_complex_route(
-                    request, Route("", self.primary, reasoning=tier == THINKING, tier=tier))
+                    request, Route("", self._own_model(tier), reasoning=tier == THINKING, tier=tier))
             return self._clear_complex_route(
-                request, self._select("visual", self.policy.visual_model or self.primary, tier))
+                request, self._select("visual", self.policy.visual_model or self._own_model(tier), tier))
 
         if recovery and self.policy.allow_recovery:
             return self._clear_complex_route(
                 request, self._select("recovery", self.policy.recovery_model or recovery, tier))
 
         if self._should_keep_complex_route(request):
-            route = self._select("complex", self.policy.complex_model or self.primary, tier)
+            route = self._select("complex", self.policy.complex_model or self._own_model(tier), tier)
             self._remember_complex_route(request, route)
             return route
 
@@ -105,6 +105,14 @@ class Routing:
                 return Route("", model, reasoning=tier == THINKING, tier=tier)
 
         return Route("", self.primary, reasoning=tier == THINKING, tier=tier)
+
+    def _own_model(self, tier: str) -> str:
+        """The model of this tier when the user left the choice automatic: a task keeps its own
+        model on every route, with or without a picture."""
+        if tier != THINKING:
+            return self.primary
+
+        return tier_model(self.policy.primary, tier) or self.primary
 
     def _is_automatic(self) -> bool:
         return self.policy.primary == "key" and not self.policy.model and self.policy.profile == "balanced"
@@ -130,10 +138,10 @@ class Routing:
 
     def _select(self, category: str, default: str, tier: str = FAST) -> Route:
         model = default
-        if self.policy.adaptive:
+        if self.policy.adaptive and tier != THINKING:
             allowed = VISUAL_MODELS if category == "visual" else ROUTING_MODELS
             candidates = tuple(dict.fromkeys(name for name in (default, self.primary) if name in allowed))
             if len(candidates) > 1:
                 model = outcomes.preferred(self.path, category, candidates)
 
-        return Route(category, model, self.policy.reasoning, tier)
+        return Route(category, model, self.policy.reasoning or tier == THINKING, tier)

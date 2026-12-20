@@ -1111,9 +1111,9 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
             # The cloud planner first, when it may be asked: it is the quickest way to an answer.
             r = self._escalate(step, r, lang, t0, done, forbid, named, use=use)
             route = "cloud"
-        settled = route == "cloud" and (r.finished or bool(getattr(r, "answer", "")))
+        settled = route == "cloud" and (r.finished or bool(getattr(r, "answer", "")) or step.intent == "task")
         if settled:
-            pass                # the planner looked and said there is nothing (more) to do: that is an answer too
+            pass    # the planner answered, or it is a task: one press by the local selector is never a task's answer
         elif self._nothing_done(r) and step.intent != "none" and not self.ex.dry_run:
             # Nobody with a name for it answered: look at the window itself. First the text in
             # its pixels, then a vision model for a control that is only an icon, then further

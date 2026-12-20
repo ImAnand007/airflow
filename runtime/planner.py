@@ -11,7 +11,7 @@ import httpx
 from . import environment, local_endpoint, model_options
 from .actions import Action
 from .axtree import Snapshot
-from .completions import StreamFailure, actions_from_stream, refusal_reason
+from .completions import CUT_REPLY, ReplyCut, StreamFailure, actions_from_stream, refusal_reason
 from .errors import BrainError, Interrupted
 from .interruption import guarded_lines
 from .prompt import LOOK_FIRST as LOOK_FIRST, LOOK_LINE as LOOK_LINE, _read_prompt_file as _read_prompt_file
@@ -263,6 +263,8 @@ class ChatBrain:
                     if conversation is not None:
                         delivered.append(action.line())
                     yield action
+        except ReplyCut:
+            raise BrainError(f"{self.provider}: {CUT_REPLY}") from None
         except StreamFailure as failure:
             raise BrainError(f"{self.provider} stream failed", failure.status_code) from None
         except httpx.HTTPError as error:
