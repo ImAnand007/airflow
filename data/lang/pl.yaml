@@ -197,3 +197,65 @@ list_navigation:
   page_actions: ["przewiń w dół", "przewiń"]
   actions: ["przewiń w dół", "przewiń", "zejdź", "schodź w dół"]
   destinations: ["do końca listy", "na koniec listy"]
+
+# Guide mode: the words that open a request to be shown how something is done instead of done
+# (runtime/guide/request.py). Only the words before the request matter: fillers in front of them
+# are ignored, and so is everything after the opener.
+guide:
+  openers: ["jak zrobić", "jak mam", "jak mogę", "jak można", "jak się", "jak używać",
+            "jak korzystać", "gdzie jest", "gdzie są", "gdzie znajdę",
+            "gdzie mogę znaleźć", "pokaż mi jak", "pokaż jak", "naucz mnie jak",
+            "wyjaśnij jak", "wytłumacz jak"]
+
+# Open-ended activities: a request that names one is a task for the planner, never one press on
+# one control. Verbs in the imperative and the infinitive, plus the nouns of the activity.
+activity:
+  words: [grać, graj, gramy, zagrać, pograć, rysować, rysuj, narysować, narysuj, malować,
+          maluj, pomalować, pisz, pisać, napisać, napisz, komponować, komponuj,
+          zaprojektować, zaprojektuj, projektować, projektuj, organizować, organizuj,
+          uporządkować, uporządkuj, ułożyć, ułóż, posortować, posortuj, wypełnić,
+          wypełnij, uzupełnić, uzupełnij, rozwiązać, rozwiąż, skończyć, skończ,
+          dokończyć, dokończ, wygrać, wygrywaj, pobić, pokonaj, zbudować, zbuduj,
+          budować, buduj, edytować, edytuj, poprawić, popraw, posprzątać, posprzątaj,
+          szkicować, szkicuj, naszkicować, naszkicuj, gryzmolić, gryzmol, ulepszyć,
+          ulepsz, gra, partia, piosenka, wiersz, opowiadanie, historia, komiks, mural,
+          portret, krajobraz, diagram, krzyżówka, sudoku, łamigłówka, puzzle, scenariusz,
+          przemówienie, choreografia, rysunek, szkic, esej]
+  needs_planner: "To wymaga planera w chmurze: to zadanie złożone z kilku kroków."
+
+# Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an
+# element's kind. The ordinal words a target is counted with are the fast block's ordinals above.
+realtime:
+  roles:
+    button: [przycisk]
+    link: [link, odnośnik, hiperłącze]
+    textfield: [pole tekstowe, pole wprowadzania, pole]
+    searchfield: [pole wyszukiwania, pasek wyszukiwania, wyszukiwarka]
+    textarea: [obszar tekstowy]
+    checkbox: [pole wyboru, checkbox, znacznik, ptaszek]
+    radio: [przycisk opcji, przycisk radiowy]
+    popup: [lista rozwijana, menu rozwijane, rozwijane]
+    menubutton: [przycisk menu]
+    combobox: [pole kombi, lista kombinowana]
+    slider: [suwak]
+    row: [wiersz]
+    cell: [komórka]
+    tab: [karta, zakładka]
+    disclosure: [trójkąt rozwijania, trójkąt]
+    menuitem: [element menu, pozycja menu, element menu kontekstowego]
+    menu: [menu]
+    switch: [przełącznik]
+    stepper: [licznik krokowy, stepper]
+    icon: [ikona, obraz, obrazek]
+    list: [lista]
+    table: [tabela]
+    outline: [konspekt]
+    grid: [siatka]
+    column: [kolumna]
+    securefield: [pole hasła, pole bezpieczne, hasło]
+    dockitem: [element docku]
+    datefield: [pole daty, wybór daty]
+
+# What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "Nie widzę ekranu: sprawdź uprawnienie do nagrywania ekranu w Ustawieniach systemowych. macOS wiąże to uprawnienie z tą aplikacją, więc przebudowana aplikacja potrzebuje go ponownie."
