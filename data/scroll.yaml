@@ -80,6 +80,7 @@ es:
 en:
   down:
     - scroll down
+    - scroll down once
     - scroll down a bit
     - scroll down a little
     - scroll a little down
@@ -96,6 +97,7 @@ en:
     - a little down
   up:
     - scroll up
+    - scroll up once
     - scroll up a bit
     - scroll up a little
     - scroll the page up

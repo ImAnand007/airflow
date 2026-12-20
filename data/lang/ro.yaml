@@ -148,8 +148,10 @@ fast:
   months: [Ianuarie, Februarie, Martie, Aprilie, Mai, Iunie, Iulie, August, Septembrie, Octombrie, Noiembrie,
     Decembrie]
 scroll:
-  down: [derulează în jos, pagina în jos]
-  up: [derulează în sus, pagina în sus]
+  down: ["derulează o dată în jos",
+    derulează în jos, pagina în jos]
+  up: ["derulează o dată în sus",
+    derulează în sus, pagina în sus]
   top: [mergi la început]
   bottom: [mergi la sfârșit]
 negation:

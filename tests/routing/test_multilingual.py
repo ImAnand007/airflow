@@ -150,3 +150,21 @@ def test_an_application_whose_name_starts_with_a_filler_wins() -> None:
     steps = router.parse("open Please Edit", "en", final=True)
 
     assert [step.line for step in steps] == ['open_app "Please Edit"']
+
+
+@pytest.mark.parametrize(("up", "down"), [
+    ("Ανέβα λίγο προς τα πάνω", "Κατέβα λίγο προς τα κάτω"),
+    ("Scroll up once", "Scroll down once"),
+    ("Skrolaj malo gore", "Skrolaj malo dolje"),
+    ("Görgess felfelé egyet", "Görgess lefelé egyet"),
+    ("Iskrollja ftit 'il fuq", "Iskrollja ftit 'l isfel"),
+    ("Scroll een stukje omhoog", "Scroll een stukje omlaag"),
+    ("Przewiń do góry", "Przewiń do dołu"),
+    ("Sobe um pouco", "Desce um pouco"),
+    ("Derulează o dată în sus", "Derulează o dată în jos"),
+])
+def test_one_short_scroll_preserves_direction_in_auto_mode(up: str, down: str) -> None:
+    router = _router()
+    for direction, command in (("up", up), ("down", down)):
+        code = detect(command, default="en")
+        assert [step.line for step in router.parse(command, code, final=True)] == [f"scroll {direction}"]

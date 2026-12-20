@@ -148,9 +148,11 @@ fast:
   months: [siječanj, veljača, ožujak, travanj, svibanj, lipanj, srpanj, kolovoz, rujan, listopad, studeni,
     prosinac]
 scroll:
-  down: [skrolaj dolje, listaj dolje, stranica dolje, "pomakni se prema dolje", "pomakni se malo prema dolje",
+  down: ["skrolaj malo dolje",
+    skrolaj dolje, listaj dolje, stranica dolje, "pomakni se prema dolje", "pomakni se malo prema dolje",
       "skrolaj prema dolje", "listaj prema dolje", "pomakni dolje", "idi dolje"]
-  up: [skrolaj gore, listaj gore, stranica gore, "pomakni se prema gore", "pomakni se malo prema gore",
+  up: ["skrolaj malo gore",
+    skrolaj gore, listaj gore, stranica gore, "pomakni se prema gore", "pomakni se malo prema gore",
       "skrolaj prema gore", "listaj prema gore", "pomakni gore", "idi gore"]
   top: [idi na vrh]
   bottom: [idi na dno]

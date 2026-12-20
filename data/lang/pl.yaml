@@ -145,9 +145,11 @@ fast:
   months: [styczeń, luty, marzec, kwiecień, maj, czerwiec, lipiec, sierpień, wrzesień, październik, listopad,
     grudzień]
 scroll:
-  down: [przewiń w dół, strona w dół, "przewiń stronę w dół", "przewiń ekran w dół", "ekran w dół",
+  down: ["przewiń do dołu",
+    przewiń w dół, strona w dół, "przewiń stronę w dół", "przewiń ekran w dół", "ekran w dół",
       "strona na dół"]
-  up: [przewiń w górę, strona w górę, "przewiń stronę w górę", "przewiń ekran w górę", "ekran w górę",
+  up: ["przewiń do góry",
+    przewiń w górę, strona w górę, "przewiń stronę w górę", "przewiń ekran w górę", "ekran w górę",
       "strona do góry"]
   top: [na górę, przejdź na górę]
   bottom: [na dół, przejdź na dół]

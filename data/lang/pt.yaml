@@ -157,9 +157,11 @@ fast:
   weekdays: [segunda-feira, terça-feira, quarta-feira, quinta-feira, sexta-feira, sábado, domingo]
   months: [janeiro, fevereiro, março, abril, maio, junho, julho, agosto, setembro, outubro, novembro, dezembro]
 scroll:
-  down: [rolar para baixo, página para baixo, descer,
+  down: ["desce um pouco",
+    rolar para baixo, página para baixo, descer,
     rola para baixo, "role a tela para baixo", "role a página para baixo"]
-  up: [rolar para cima, página para cima, subir,
+  up: ["sobe um pouco",
+    rolar para cima, página para cima, subir,
     rola para cima, "role a tela para cima", "role a página para cima"]
   top: [ir para o topo, voltar ao topo, ir ao início]
   bottom: [ir para o fim, ir ao final, ir para baixo até o fim]

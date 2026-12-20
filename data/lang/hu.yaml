@@ -157,8 +157,10 @@ fast:
   months: [január, február, március, április, május, június, július, augusztus, szeptember, október, november,
     december]
 scroll:
-  down: [görgess le, lapozz le, "görgess lejjebb", "menj lejjebb", "lapozz lejjebb", "görgess le az oldalon"]
-  up: [görgess fel, lapozz fel, "görgess feljebb", "menj feljebb", "lapozz feljebb", "görgess fel az oldalon"]
+  down: ["görgess lefelé egyet",
+    görgess le, lapozz le, "görgess lejjebb", "menj lejjebb", "lapozz lejjebb", "görgess le az oldalon"]
+  up: ["görgess felfelé egyet",
+    görgess fel, lapozz fel, "görgess feljebb", "menj feljebb", "lapozz feljebb", "görgess fel az oldalon"]
   top: [menj a tetejére, ugorj az elejére]
   bottom: [menj az aljára, ugorj a végére]
 negation:
