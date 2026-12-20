@@ -5,7 +5,7 @@ struct BehaviorPage: View {
 
     var body: some View {
         SettingsScaffold(.behavior, strings: guide.strings) {
-            EmptyView()
+            BehaviorContent(guide: guide)
         }
     }
 }
