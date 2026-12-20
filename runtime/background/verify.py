@@ -61,9 +61,9 @@ def window_signature(accessibility: Accessibility, window: object | None) -> tup
     if window is None:
         return ()
 
-    children = accessibility.attr_raw(window, CHILDREN_ATTRIBUTE)
+    children = _children(accessibility, window)
     focused = accessibility.attr_raw(window, "AXFocusedUIElement")
-    return (len(children) if isinstance(children, (list, tuple)) else None, focused)
+    return (len(children) if children is not None else None, focused)
 
 
 def until(ports: Ports, predicate, timeout_in_seconds: float = DEFAULT_TIMEOUT_IN_SECONDS) -> bool:
@@ -174,12 +174,15 @@ def _bar_position(accessibility: Accessibility, bar: object) -> Position | None:
 
     minimum = _number(attributes.get("AXMinValue"))
     maximum = _number(attributes.get("AXMaxValue"))
-    return Position(value, SCROLL_MINIMUM if minimum is None else minimum,
-                    SCROLL_MAXIMUM if maximum is None else maximum)
+    if minimum is None or maximum is None or maximum <= minimum:
+        # Some apps report no range, or an empty one: the bar then runs over its usual range.
+        return Position(value, SCROLL_MINIMUM, SCROLL_MAXIMUM)
+
+    return Position(value, minimum, maximum)
 
 
 def _frame_top(accessibility: Accessibility, node: object) -> float | None:
-    frame = accessibility.attr_raw(node, FRAME_ATTRIBUTE)
+    frame = accessibility.attr(node, FRAME_ATTRIBUTE)
     if not isinstance(frame, (list, tuple)) or len(frame) <= TOP_INDEX:
         return None
 
@@ -202,9 +205,18 @@ def _walk(accessibility: Accessibility, root: object,
         yield node, role, is_page
         if depth >= SCROLL_WALK_DEPTH:
             continue
-        children = accessibility.attr_raw(node, CHILDREN_ATTRIBUTE)
-        if isinstance(children, (list, tuple)):
-            frontier.extend((child, depth + 1, is_page) for child in children)
+        frontier.extend((child, depth + 1, is_page) for child in _children(accessibility, node) or ())
+
+
+def _children(accessibility: Accessibility, node: object) -> list | None:
+    """The children of a node as a list: a host answers with its own array type, not a Python list."""
+    children = accessibility.attr_raw(node, CHILDREN_ATTRIBUTE)
+    if children is None or isinstance(children, (str, bytes)):
+        return None
+    try:
+        return list(children)
+    except TypeError:
+        return None
 
 
 def _plain(value: object) -> object:
