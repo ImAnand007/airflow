@@ -42,6 +42,8 @@ from .phase import LongPhase
 from .picturebudget import MOST_PICTURES, PictureBudget, capture_context, recheck_before_sending
 from .picturescreen import PictureScreen
 from .ready import has_content
+from .progress.goals import direct_list_goal
+from .progress.traversal import Traversal
 from .reconcile import FiredClauses, reconcile
 from .repetition import HALTED, TOLD_TO_STOP, Repetition, pacing_from, repeat_until_told, summary_status
 from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
@@ -1033,6 +1035,18 @@ class LiveCommand(ResultNavigation):
         snap = self.pre_snap if not (had_fast or self.brain_reports) and self._pre_read_usable() else None
         done = [line for line, status, *_ in self.results if status == DONE] + [x for r in self.brain_reports for x in r.executed]
         t0 = self.t_ref if self.t_ref is not None else time.perf_counter()
+        if step.intent == "goal" and self.cloud is None:
+            goal = direct_list_goal(step.text, lang)
+            if goal is None or step.is_private or self.ex.dry_run or self._private_front():
+                self.halted = "this goal needs a planner and a readable, non-private page"
+                return
+            turns = longtask.AutomaticTurns(int(config().get("task_rounds", 16)))
+            with self.long_running.held():
+                result = self.session.handle(step.text, lang, t0, max_rounds=turns, traversal=Traversal(goal))
+            if result.stopped and not result.error:
+                result.error = "the list traversal was interrupted"
+            self.brain_reports.append(result)
+            return
         if step.intent == "task" and researchnote.matches_request(step.text, lang):
             if self.cloud is None or self.ex.dry_run:
                 self.halted = researchnote.unavailable(lang)
@@ -1954,7 +1968,7 @@ class LiveCommand(ResultNavigation):
         """When the request is a task (runtime/fast.py: is_task) and a planner can be asked, what
         the rules resolve at its start still runs at once (the app opens while the plan is made),
         and everything after it becomes one step that carries the whole request to the planner."""
-        if steps and steps[0].intent == "goal" and (self.cloud is None or self.ex.dry_run or self._private_front()):
+        if steps and steps[0].intent == "goal" and (self.ex.dry_run or self._private_front()):
             self.halted = "this goal needs a planner and a readable, non-private page"
             return steps
         if self.cloud is None or self.ex.dry_run or not self.router.is_task(steps, text, lang) \
@@ -2094,7 +2108,8 @@ class LiveCommand(ResultNavigation):
         first = first_effective_start(rep.actions)
         if first is not None:
             rep.ms_first_action = first
-        self._remember_run(rep, complete)
+        # A verified traversal cannot be replayed as a fixed number of scrolls.
+        self._remember_run(rep, complete and not any(step.intent == "goal" for step in steps))
         self._drop_drafts()
         return rep
 

@@ -185,27 +185,33 @@ def is_rejected(snapshot: Snapshot) -> bool:
     return any(pattern.fullmatch(label) for label in _labels(snapshot) for pattern in rejections)
 
 
-def _terminal_match(pattern: re.Pattern[str], command: str) -> re.Match[str] | None:
+def _terminal_match(pattern: re.Pattern[str], command: str, direct: str = "") -> re.Match[str] | None:
     match = pattern.search(command)
     if match is None or not match.start():
         return None
     if is_inside(find_spans(command), match.start(), match.start() + 1):
         return None
 
+    if direct:
+        terms = document(direct).get("list_navigation")
+        prefix = command[:match.start()].strip()
+        if not terms or not any(fold(action) == prefix for action in terms["actions"]):
+            return None
+
     return match
 
 
-def _list_goal(command: str, lang: str) -> Goal | None:
+def _list_goal(command: str, lang: str, direct: bool = False) -> Goal | None:
     if lang in navigation_languages(command):
         return Goal("", (), ends_at_list_end=True)
 
     _, _, endings, row_targets, _ = _rules()
     for pattern in endings.get(lang, ()):
-        if _terminal_match(pattern, command):
+        if _terminal_match(pattern, command, lang if direct else ""):
             return Goal("", (), ends_at_list_end=True)
 
     for pattern in row_targets.get(lang, ()):
-        if match := _terminal_match(pattern, command):
+        if match := _terminal_match(pattern, command, lang if direct else ""):
             target = _normalize(match.group(1))
             if target:
                 return Goal(target, (), traverses_list=True)
@@ -234,3 +240,9 @@ def parse_goal(transcript: str, lang: str) -> Goal | None:
                 return Goal(target, rule.readings, counter=rule.counter)
 
     return None
+
+
+def direct_list_goal(transcript: str, lang: str) -> Goal | None:
+    """Require the entire request to describe a forward scroll and its destination."""
+    command = " ".join(fold(transcript).split()).strip(" .?!¡¿")
+    return _list_goal(command, lang, direct=True)

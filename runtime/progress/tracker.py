@@ -106,7 +106,7 @@ class Progress:
 
     def _still_pending(self, snapshot: Snapshot, action: Action | None, counter_result: Outcome | None) -> bool:
         outcome = counter_result or self.goal.inspect(snapshot, action)
-        if self.goal.ends_at_list_end and is_forward_scroll(action):
+        if (self.goal.ends_at_list_end or self.goal.traverses_list) and is_forward_scroll(action):
             self.needs_final_scroll = self.goal.traversal.needs_final_scroll
         if outcome == Outcome.UNKNOWN:
             self.report.error = UNOBSERVABLE

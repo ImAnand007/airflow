@@ -18,7 +18,7 @@ from .privatelog import LOG_BACKUPS_CEILING as LOG_BACKUPS_CEILING
 from .privatelog import LOG_BYTES_CEILING as LOG_BYTES_CEILING
 from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES
 from .privatelog import append_jsonl as append_jsonl
-from .actions import TREE_CHANGING
+from .actions import Action, TREE_CHANGING
 from .answerrequest import AnswerRequest, TurnEvidence
 from .chain import STALE_CHAIN, can_chain
 from .escalation import Escalation, ResearchRecovery, can_escalate
@@ -30,6 +30,7 @@ from .planner import BrainError, ChatBrain
 from .progress.goals import Outcome, parse_goal
 from .progress.reading import Recognizer, read_goal_text
 from .progress.tracker import Progress, UNVERIFIED
+from .progress.traversal import Traversal
 from .revision import STALE_READ, SUPERSEDED, Reply, Revision, is_same_element, is_stale
 from .rows import is_forward_scroll
 from .session_policy import log_fields
@@ -110,14 +111,12 @@ class Session(SessionFront):
                first_snap=None, forbid: tuple = (), look: bool = False, permit=None,
                max_rounds: int | longtask.AutomaticTurns | None = None,
                first_plan=None, sight: bool = False, first_picture=None,
-               browser_command: bool = False) -> Report:
-        """Run a request with a fixed caller limit or an adaptive task allowance.
-
-        A drafted first plan requires its original snapshot. An explicit integer caps all
-        planner calls, including requests the planner marks as long.
-        """
+               browser_command: bool = False, traversal: Traversal | None = None) -> Report:
+        """Run with a fixed planner limit or an adaptive allowance for progress."""
         t_start = time.perf_counter()
         cloud = bool(getattr(self.brain, "cloud", False))
+        if traversal and (cloud or self.ex.dry_run or first_snap is not None or first_plan is not None):
+            raise ValueError("local traversal requires a fresh local session")
         rep = Report(lang=lang, transcript=transcript)
         if cloud:
             try:
@@ -175,8 +174,11 @@ class Session(SessionFront):
                 replay_picture = self._take_picture
             screen = PictureScreen(self.reader, self._picture_enabled if replay_picture else looking.is_enabled)
             pictures = looking.PictureRequest(screen, PictureBudget(budget.pictures))
-        progress = (Progress(rep, history, parse_goal(transcript, lang))
-                    if cloud and not self.ex.dry_run and research is None else None)
+        progress = None
+        if traversal:
+            progress = Progress(rep, history, traversal.goal)
+        elif cloud and not self.ex.dry_run and research is None:
+            progress = Progress(rep, history, parse_goal(transcript, lang))
         escalation = Escalation(self.brain) if progress is not None and can_escalate(self.brain) else None
         recovery = ResearchRecovery(self.brain) if research is not None and can_escalate(self.brain) else None
         rounds = 0
@@ -219,7 +221,7 @@ class Session(SessionFront):
                 elif first_snap is not None:
                     snap, rep.seen = first_snap, None     # read by someone else, some time ago: not vouched for
                 else:
-                    heard = self._listen(None, front=True)
+                    heard = None if traversal else self._listen(None, front=True)
                     snap = self._once_it_answers(self._read_front(heard), pressed)
                     pressed = None
                     rep.seen = (snap, heard) if heard is not None else None
@@ -228,8 +230,7 @@ class Session(SessionFront):
                 if _ends_for_closed_window(rep):
                     break                            # what was read is the user's app, never the planner's to see
                 if "cannot complete" in str((snap.stats.get("window") or {}).get("error") or ""):
-                    # The app in front does not answer (it hangs, or is busy for long): one more
-                    # try, and then the user is told, instead of sixteen rounds of ten seconds.
+                    # Retry a busy window once instead of consuming the whole task budget.
                     self.reader.pump(0.6)
                     snap = axtree.capture(self.reader)
                     first_picture = None
@@ -242,7 +243,10 @@ class Session(SessionFront):
                             and (early and first_picture is not None or not pictures.budget.is_spent)
                             and pictures.screen.is_enabled())
                 shown_instead = may_show and not look
-                if not blind and not research and not shown_instead and should_read_pixels(snap, look, self.ex.dry_run):
+                if traversal and not traversal.accepts(snap):
+                    rep.error = UNVERIFIED
+                    break
+                if not traversal and not blind and not research and not shown_instead and should_read_pixels(snap, look, self.ex.dry_run):
                     # A planner that is about to be shown the window needs no list of the words in it:
                     # reading them took 294 ms for a whole window, and the picture says more.
                     vision.augment(snap, reader=self.reader)
@@ -351,7 +355,9 @@ class Session(SessionFront):
                 )
                 told = longtask.shown(planner_view) if budget.long or automatic else planner_view
                 drafted = pending_plan is not None
-                if pending_plan is not None:
+                if traversal:
+                    plan = iter((Action("scroll", text="down"),))
+                elif pending_plan is not None:
                     plan, pending_plan = iter(pending_plan), None
                 elif picture is not None and short_prompt:
                     # Worked on by sight alone: the short instructions, and of the read only what the picture shows.
@@ -494,7 +500,7 @@ class Session(SessionFront):
                     again = key == previous if action.target is not None else action.line() in history
                     if progress and not progress.can_run(action, snap):
                         break
-                    if cloud and len(rep.actions) >= self.max_steps:
+                    if (cloud or traversal) and len(rep.actions) >= self.max_steps:
                         rep.note = rep.error = longtask.STEP_LIMIT
                         break
                     if not cloud and again and action.verb not in ("key", "scroll"):
@@ -538,6 +544,9 @@ class Session(SessionFront):
                         break
                     if res.detail == command_target.WINDOW_CLOSED:
                         rep.stopped, rep.error = True, res.detail
+                        break
+                    if traversal and res.status != DONE:
+                        rep.error = UNVERIFIED
                         break
                     if not res.ok:
                         history.append(f"{res.action}   -> {res.status}: {res.detail}")
@@ -611,7 +620,8 @@ class Session(SessionFront):
                         break
                 plan.close()
                 rep.sent_again += len(reply.sent_again)
-                self._account(rep)
+                if not traversal:
+                    self._account(rep)
                 if escalation is not None and escalation.should_escalate(progress):
                     escalation.apply(progress)
                     replan = True
