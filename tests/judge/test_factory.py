@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import httpx
 
+from runtime.intelligence.catalog import FAST
+from runtime.intelligence.policy import Policy, tier_model
 from runtime.judge import questions
 from runtime.judge.chain import FallbackJudge
 from runtime.judge.factory import build
@@ -114,3 +117,49 @@ def test_the_native_claude_brain_builds_a_messages_judge() -> None:
 
     assert answer.probability == 0.9 and answer.backend == "anthropic"
     assert str(captured[0].url) == "https://api.anthropic.com/v1/messages"
+
+
+def _routed(brain: object, account: str = "key") -> SimpleNamespace:
+    return SimpleNamespace(primary=brain, controls=SimpleNamespace(policy=Policy(primary=account)))
+
+
+def test_a_routed_planner_is_judged_through_its_primary_brain() -> None:
+    brain = _brain()
+    captured: list[httpx.Request] = []
+    brain.http = httpx.Client(transport=httpx.MockTransport(_reply(captured, json.dumps({"task_done": 0.8}))))
+
+    answer = build(JudgeSettings(), _routed(brain)).decide([questions.task_done()], Evidence(text="done"), 1.0)[0]
+
+    assert answer.probability == 0.8 and answer.backend == "openrouter"
+
+
+def test_a_routed_planner_is_judged_by_the_fast_model_of_its_account() -> None:
+    brain = _brain()
+    brain.model = "slow/model"
+    captured: list[httpx.Request] = []
+    brain.http = httpx.Client(transport=httpx.MockTransport(_reply(captured, json.dumps({"task_done": 0.5}))))
+
+    build(JudgeSettings(), _routed(brain)).decide([questions.task_done()], Evidence(), 1.0)
+
+    assert json.loads(captured[0].content)["model"] == tier_model("key", FAST) != "slow/model"
+
+
+def test_a_routed_planner_keeps_the_configured_judge_model() -> None:
+    brain = _brain()
+    captured: list[httpx.Request] = []
+    brain.http = httpx.Client(transport=httpx.MockTransport(_reply(captured, json.dumps({"task_done": 0.5}))))
+
+    build(JudgeSettings(model="custom/model"), _routed(brain)).decide([questions.task_done()], Evidence(), 1.0)
+
+    assert json.loads(captured[0].content)["model"] == "custom/model"
+
+
+def test_a_routed_private_planner_stays_local() -> None:
+    brain = _brain()
+    brain.sees_content = False
+
+    assert isinstance(build(JudgeSettings(), _routed(brain)), LocalJudge)
+
+
+def test_a_routed_planner_with_no_chat_brain_stays_local() -> None:
+    assert isinstance(build(JudgeSettings(), _routed(object())), LocalJudge)

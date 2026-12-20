@@ -57,7 +57,7 @@ def _model_judge(settings: JudgeSettings, planner: object | None, http: httpx.Cl
 
 def _planner_judge(settings: JudgeSettings, planner: object | None,
                    viewer: ChatBrain | AnthropicBrain) -> StructuredJudge:
-    model = settings.model or viewer.model
+    model = settings.model or _fast_model(planner) or viewer.model
     if _native_brain(planner) is not None:
         from .messages import messages_completer
         complete = messages_completer(viewer.base_url, viewer.api_key, model, viewer.http)
@@ -126,10 +126,31 @@ def _content_brain(planner: object | None) -> ChatBrain | AnthropicBrain | None:
 def _chat_brain(planner: object | None) -> ChatBrain | None:
     from ..planner import ChatBrain
 
-    return planner if isinstance(planner, ChatBrain) else None
+    brain = _primary(planner)
+
+    return brain if isinstance(brain, ChatBrain) else None
 
 
 def _native_brain(planner: object | None) -> AnthropicBrain | None:
     from ..providers.anthropic import AnthropicBrain
 
-    return planner if isinstance(planner, AnthropicBrain) else None
+    brain = _primary(planner)
+
+    return brain if isinstance(brain, AnthropicBrain) else None
+
+
+def _primary(planner: object | None) -> object | None:
+    """The brain a routed planner sends its own requests through, else the planner itself."""
+    return getattr(planner, "primary", planner)
+
+
+def _fast_model(planner: object | None) -> str | None:
+    """The fast model of a routed chat planner's account: the judge answers within a time limit."""
+    policy = getattr(getattr(planner, "controls", None), "policy", None)
+    if policy is None or _chat_brain(planner) is None:
+        return None
+
+    from ..intelligence.catalog import FAST
+    from ..intelligence.policy import tier_model
+
+    return tier_model(policy.primary, FAST)
