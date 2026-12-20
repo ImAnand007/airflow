@@ -119,3 +119,4 @@ def test_the_threshold_of_the_configured_file_is_read() -> None:
     from runtime.addressing import limits
 
     assert limits().threshold == 0.5
+    assert limits().timeout_in_seconds == 1.5

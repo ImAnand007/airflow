@@ -1,13 +1,23 @@
+from collections.abc import Callable
+
 from . import host
 from .host import Guards
 from .stop import GuardSet, GuardStop
 
 
-def install(guards: Guards | None = None) -> GuardSet:
-    """Start both guards against one reset-resistant stop flag."""
+def install(guards: Guards | None = None, on_stop: Callable[[], None] | None = None) -> GuardSet:
+    """Start both guards against one reset-resistant stop flag.
+
+    Args:
+        guards: The platform watchers to build; the current host's by default.
+        on_stop: Run the moment the stop key fires, before the next event is handled.
+
+    Returns:
+        The started guard set, with a warning for any watcher that would not start.
+    """
     adapter = guards if guards is not None else host.current().guards
     stop = GuardStop()
-    escape = adapter.escape_watcher(stop)
+    escape = adapter.escape_watcher(stop, on_stop=on_stop)
     if not escape.start():
         return GuardSet(stop, escape, None, ["the double-Escape stop key could not be installed"])
 

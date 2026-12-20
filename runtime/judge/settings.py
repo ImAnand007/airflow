@@ -5,9 +5,11 @@ from dataclasses import dataclass
 from .schema import JudgeError
 
 DEFAULT_TIMEOUT_MS = 400.0
+DEFAULT_DONE_TIMEOUT_MS = 2500.0
 DEFAULT_DONE_THRESHOLD = 0.7
 DEFAULT_EARLY_DONE_THRESHOLD = 0.9
 DEFAULT_REPLAN_THRESHOLD = 0.6
+DEFAULT_ADDRESSED_THRESHOLD = 0.5
 MINIMUM_TIMEOUT_MS = 50.0
 
 
@@ -15,9 +17,11 @@ MINIMUM_TIMEOUT_MS = 50.0
 class JudgeSettings:
     enabled: bool = True
     timeout_ms: float = DEFAULT_TIMEOUT_MS
+    done_timeout_ms: float = DEFAULT_DONE_TIMEOUT_MS
     done_threshold: float = DEFAULT_DONE_THRESHOLD
     early_done_threshold: float = DEFAULT_EARLY_DONE_THRESHOLD
     replan_threshold: float = DEFAULT_REPLAN_THRESHOLD
+    addressed_threshold: float = DEFAULT_ADDRESSED_THRESHOLD
     model: str = ""
 
 
@@ -34,10 +38,12 @@ def load(block: object) -> JudgeSettings:
 
     return JudgeSettings(
         enabled=_boolean(block, "enabled", True),
-        timeout_ms=_timeout_ms(block),
+        timeout_ms=_milliseconds(block, "timeout_ms", DEFAULT_TIMEOUT_MS),
+        done_timeout_ms=_milliseconds(block, "done_timeout_ms", DEFAULT_DONE_TIMEOUT_MS),
         done_threshold=_fraction(block, "done_threshold", DEFAULT_DONE_THRESHOLD),
         early_done_threshold=_fraction(block, "early_done_threshold", DEFAULT_EARLY_DONE_THRESHOLD),
         replan_threshold=_fraction(block, "replan_threshold", DEFAULT_REPLAN_THRESHOLD),
+        addressed_threshold=_fraction(block, "addressed_threshold", DEFAULT_ADDRESSED_THRESHOLD),
         model=_text(block, "model", ""),
     )
 
@@ -73,10 +79,10 @@ def _fraction(block: dict, key: str, fallback: float) -> float:
     return number
 
 
-def _timeout_ms(block: dict) -> float:
-    number = _number(block, "timeout_ms", DEFAULT_TIMEOUT_MS)
+def _milliseconds(block: dict, key: str, fallback: float) -> float:
+    number = _number(block, key, fallback)
     if number < MINIMUM_TIMEOUT_MS:
-        raise JudgeError(f"judge.timeout_ms must be at least {MINIMUM_TIMEOUT_MS}")
+        raise JudgeError(f"judge.{key} must be at least {MINIMUM_TIMEOUT_MS}")
 
     return number
 

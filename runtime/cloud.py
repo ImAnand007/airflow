@@ -25,14 +25,13 @@ from __future__ import annotations
 import json
 import os
 
-from . import environment
+from . import environment, wiretypes
 from .providers import registry
 
 ON = ("1", "true", "yes", "on", "auto")
 OFF = ("0", "false", "no", "off")
 KEY = "OPENROUTER_API_KEY"
-PROGRAM_ACCOUNTS = ("claude", "chatgpt")
-ACCOUNTS = ("auto", *registry.accounts(), *PROGRAM_ACCOUNTS, "none")
+ACCOUNTS = ("auto", *registry.accounts(), *wiretypes.PROGRAM_ACCOUNTS, "none")
 ALIASES = {"openrouter": "key", "codex": "chatgpt"}
 
 
@@ -53,7 +52,7 @@ def _account(value: str) -> str:
 
 def is_known_account(account: str) -> bool:
     """Whether the account is one the user may choose or a vendor with a model spec."""
-    if account in ("auto", "none", *PROGRAM_ACCOUNTS):
+    if account in ("auto", "none", *wiretypes.PROGRAM_ACCOUNTS):
         return True
     try:
         registry.choice(account)

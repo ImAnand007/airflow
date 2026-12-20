@@ -8,23 +8,12 @@ from ..judge.schema import Evidence, Judge, JudgeError, Question
 from ..judge.settings import JudgeSettings, current
 from .answer import model_probability
 
-DEFAULT_DONE_TIMEOUT_MS = 2500.0
-MINIMUM_DONE_TIMEOUT_MS = 50.0
 MILLISECONDS_IN_A_SECOND = 1e3
-CONFIGURATION_KEY = "judge"
-DONE_TIMEOUT_KEY = "done_timeout_ms"
 
 
-def done_timeout_in_seconds() -> float:
+def done_timeout_in_seconds(settings: JudgeSettings) -> float:
     """The time the completion check may wait (data/fast.yaml: judge.done_timeout_ms)."""
-    from ..fast import config
-
-    block = config().get(CONFIGURATION_KEY)
-    value = block.get(DONE_TIMEOUT_KEY, DEFAULT_DONE_TIMEOUT_MS) if isinstance(block, dict) else None
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < MINIMUM_DONE_TIMEOUT_MS:
-        value = DEFAULT_DONE_TIMEOUT_MS
-
-    return float(value) / MILLISECONDS_IN_A_SECOND
+    return settings.done_timeout_ms / MILLISECONDS_IN_A_SECOND
 
 
 def build(planner: object, settings: JudgeSettings | None = None) -> Judging | None:
@@ -33,7 +22,7 @@ def build(planner: object, settings: JudgeSettings | None = None) -> Judging | N
     if not settings.enabled:
         return None
 
-    return Judging(factory.build(settings, planner), settings, done_timeout_in_seconds())
+    return Judging(factory.build(settings, planner), settings, done_timeout_in_seconds(settings))
 
 
 class Judging:

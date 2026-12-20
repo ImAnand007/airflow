@@ -10,8 +10,8 @@ from . import version, vendors, wire
 from .command_queue import Command, CommandQueue, signal_stop
 from .historyclear import handle_history_clear
 from .overlaybridge import OverlayBridge
-from .service import HIDDEN_TEXT, mask_transcript
 from .state_events import StateEvents
+from .transcriptmask import HIDDEN_TEXT, mask_transcript
 from .typed_command import COMMAND_BUSY_MESSAGE as COMMAND_BUSY_MESSAGE
 from .typed_command import TypedCommandCallbacks, TypedCommandRunner
 from .wire_confirm import WireConfirmer
