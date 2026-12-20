@@ -29,11 +29,7 @@ PROVIDERS = {
                   "key_env": vendor.key_env, "cloud": vendor.cloud}
     for vendor in provider_directory.vendors()
 }
-KEEPALIVE_EXPIRY_IN_SECONDS = local_endpoint.KEEPALIVE_EXPIRY_IN_SECONDS
 LATENCY_ROUTING = "latency"
-NITRO_ROUTING = "nitro"
-DEFAULT_ROUTING = "default"
-NITRO_SUFFIX = ":nitro"
 
 
 @dataclass
@@ -54,7 +50,7 @@ class Call:
     text: str = ""
     errors: list = field(default_factory=list)
     route: str = ""
-    effective_route: str = DEFAULT_ROUTING
+    effective_route: str = model_options.DEFAULT_ROUTING
     has_picture: bool = False
     cut: bool = False                 # the reply ended before the model did: its unfinished last line was not run
 
@@ -107,20 +103,6 @@ class ChatBrain:
 
     def _is_default_openrouter(self) -> bool:
         return self.provider == "openrouter" and self.base_url == PROVIDERS["openrouter"]["base_url"]
-
-    def _effective_route(self, body: dict[str, object]) -> str:
-        if self.provider != "openrouter":
-            return DEFAULT_ROUTING
-
-        provider_options = body.get("provider")
-        if isinstance(provider_options, dict) and provider_options.get("sort") == LATENCY_ROUTING:
-            return LATENCY_ROUTING
-
-        model = body.get("model")
-        if isinstance(model, str) and model.endswith(NITRO_SUFFIX):
-            return NITRO_ROUTING
-
-        return DEFAULT_ROUTING
 
     def _retry_without_picture(self, call: Call) -> None:
         """Remember the model reads no pictures and let this turn continue without one."""
@@ -227,7 +209,7 @@ class ChatBrain:
             max_tokens=self.max_tokens, limited_reasoning=limited_reasoning,
             is_latency_routed=self.is_latency_routed, is_built_in_endpoint=is_built_in_endpoint),
             self.reasoning_memory)
-        call.effective_route = self._effective_route(body)
+        call.effective_route = model_options.effective_route(self.provider, body)
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"

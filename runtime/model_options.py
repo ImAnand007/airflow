@@ -7,6 +7,8 @@ from .intelligence import policy
 from .providers import registry
 
 NITRO_SUFFIX = ":nitro"
+NITRO_ROUTING = "nitro"
+DEFAULT_ROUTING = "default"
 LATENCY_SORT = "latency"
 PICTURE_REJECTION_STATUS = 400
 REASONING_REFUSAL_STATUS = 400
@@ -82,6 +84,22 @@ def chat_body(request: ChatRequest, memory: ReasoningMemory | None = None) -> di
         body["messages"] = cacheable_system(request.messages)
 
     return body
+
+
+def effective_route(provider: str, body: dict[str, object]) -> str:
+    """Which route a body of this provider took: latency sorted, a nitro model, or the default one."""
+    if provider != "openrouter":
+        return DEFAULT_ROUTING
+
+    provider_options = body.get("provider")
+    if isinstance(provider_options, dict) and provider_options.get("sort") == LATENCY_SORT:
+        return LATENCY_SORT
+
+    model = body.get("model")
+    if isinstance(model, str) and model.endswith(NITRO_SUFFIX):
+        return NITRO_ROUTING
+
+    return DEFAULT_ROUTING
 
 
 def picture_model(provider: str, selected_model: str | None, model: str) -> str:
