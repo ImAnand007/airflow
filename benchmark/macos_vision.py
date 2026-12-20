@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass, replace
 from typing import Protocol
 
 from benchmark import frames, paired
-from benchmark.retina import (DARK_CONTRAST, FONT_SIZE_IN_POINTS, LIGHT_CONTRAST,
+from benchmark.retina import (validate_measurement, DARK_CONTRAST, FONT_SIZE_IN_POINTS, LIGHT_CONTRAST,
                               MAX_FONT_SIZE_IN_POINTS, MIN_FONT_SIZE_IN_POINTS, SCALE,
                               SyntheticWindow, build_window, validate_rendering)
 from runtime import look, pipeline, surface
@@ -133,7 +133,10 @@ def run_benchmark(setup: BenchmarkSetup = BenchmarkSetup()) -> BenchmarkSummary:
 
 def measure_window(window: SyntheticWindow, setup: BenchmarkSetup = BenchmarkSetup()) -> BenchmarkSummary:
     """Measure sequential and overlapped OCR and picture preparation for one window."""
-    _validate_setup(window, setup)
+    validate_measurement(window, setup.runs, setup.warm_up_runs)
+    if setup.level not in LEVELS:
+        raise ValueError(f"level must be one of {LEVELS}")
+    validate_rendering(setup.font_size_in_points, setup.contrast)
     window_frame = list(frames.WINDOW_FRAME)
     shown = Element(id=1, role=look.WINDOW_ROLE, kind=surface.SURFACE_KIND,
                     label=surface.window_label(window_frame), frame=list(window_frame), seen=True)
@@ -161,14 +164,14 @@ def measure_window(window: SyntheticWindow, setup: BenchmarkSetup = BenchmarkSet
         recognized_labels_equal=recognized == parallel_recognized,
         missing_labels=missing, expected_label_count=len(expected),
         matched_label_count=matched, label_accuracy=accuracy,
-        sequential_p50_ms=_percentile(sequential.total_runs_ms, P50_PERCENT),
-        sequential_p95_ms=_percentile(sequential.total_runs_ms, P95_PERCENT),
-        parallel_p50_ms=_percentile(overlapped.total_runs_ms, P50_PERCENT),
-        parallel_p95_ms=_percentile(overlapped.total_runs_ms, P95_PERCENT),
-        ocr_p50_ms=_percentile(sequential.ocr_runs_ms, P50_PERCENT),
-        ocr_p95_ms=_percentile(sequential.ocr_runs_ms, P95_PERCENT),
-        picture_preparation_p50_ms=_percentile(sequential.picture_runs_ms, P50_PERCENT),
-        picture_preparation_p95_ms=_percentile(sequential.picture_runs_ms, P95_PERCENT),
+        sequential_p50_ms=paired.required_percentile(sequential.total_runs_ms, P50_PERCENT),
+        sequential_p95_ms=paired.required_percentile(sequential.total_runs_ms, P95_PERCENT),
+        parallel_p50_ms=paired.required_percentile(overlapped.total_runs_ms, P50_PERCENT),
+        parallel_p95_ms=paired.required_percentile(overlapped.total_runs_ms, P95_PERCENT),
+        ocr_p50_ms=paired.required_percentile(sequential.ocr_runs_ms, P50_PERCENT),
+        ocr_p95_ms=paired.required_percentile(sequential.ocr_runs_ms, P95_PERCENT),
+        picture_preparation_p50_ms=paired.required_percentile(sequential.picture_runs_ms, P50_PERCENT),
+        picture_preparation_p95_ms=paired.required_percentile(sequential.picture_runs_ms, P95_PERCENT),
         sequential_digest=sequential.digest, parallel_digest=overlapped.digest,
         digests_equal=sequential.digest == overlapped.digest,
     )
@@ -223,18 +226,6 @@ def _print_summary(summary: BenchmarkSummary) -> None:
     print(f"image digests equal: {summary.digests_equal}")
 
 
-def _validate_setup(window: SyntheticWindow, setup: BenchmarkSetup) -> None:
-    if setup.warm_up_runs < 0:
-        raise ValueError("warm_up_runs must not be negative")
-    if setup.runs < 1:
-        raise ValueError("runs must be at least one")
-    if not window.expected_labels:
-        raise ValueError("expected_labels must not be empty")
-    if setup.level not in LEVELS:
-        raise ValueError(f"level must be one of {LEVELS}")
-    validate_rendering(setup.font_size_in_points, setup.contrast)
-
-
 def _sequential_run(context: _RunContext) -> _RunSample:
     started = time.perf_counter()
     picture, picture_ms = context.setup.prepare(context.image, context.window_frame, context.shown)
@@ -285,14 +276,6 @@ def _missing_labels(expected: tuple[str, ...], recognized: Sequence[str]) -> tup
     recognized_set = set(recognized)
 
     return tuple(label for label in expected if label not in recognized_set)
-
-
-def _percentile(values: Sequence[float], percent: float) -> float:
-    value = paired.percentile(values, percent)
-    if value is None:
-        raise ValueError("a percentile needs at least one measurement")
-
-    return value
 
 
 if __name__ == "__main__":

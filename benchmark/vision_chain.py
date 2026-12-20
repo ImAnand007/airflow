@@ -188,8 +188,8 @@ def _measure_mode(scenes: Sequence[Scene], setup: BenchmarkSetup, mode: str) -> 
         wrong_position=sum(item.wrong_position for item in results.values()),
         privacy_checked=len(PRIVACY_CASES),
         privacy_suppressed=suppressed,
-        p50_ms=_percentile(timings, P50_PERCENT),
-        p95_ms=_percentile(timings, P95_PERCENT),
+        p50_ms=paired.required_percentile(timings, P50_PERCENT),
+        p95_ms=paired.required_percentile(timings, P95_PERCENT),
         scenes=results,
     )
 
@@ -220,7 +220,7 @@ def _measure_scene(scene: Scene, setup: BenchmarkSetup, reader: Reader) -> tuple
         readings_without_labels=readings.readings_without_labels,
         readings_with_labels_without_added_elements=readings.readings_with_labels_without_added_elements,
         readings_with_added_elements=readings.readings_with_added_elements,
-        p50_ms=_percentile(timings, P50_PERCENT), p95_ms=_percentile(timings, P95_PERCENT),
+        p50_ms=paired.required_percentile(timings, P50_PERCENT), p95_ms=paired.required_percentile(timings, P95_PERCENT),
     )
 
     return summary, timings
@@ -280,14 +280,6 @@ def _sensitive_reader(reader: Reader) -> Reader:
         return [*found, (SENSITIVE_LABEL, list(SENSITIVE_BOX))]
 
     return read
-
-
-def _percentile(values: Sequence[float], percent: float) -> float:
-    value = paired.percentile(values, percent)
-    if value is None:
-        raise ValueError("a percentile needs at least one measurement")
-
-    return value
 
 
 if __name__ == "__main__":

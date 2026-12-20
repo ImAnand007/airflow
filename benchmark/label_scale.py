@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass, replace
 from typing import Protocol
 
 from benchmark import label_matrix, paired, retina
-from benchmark.retina import SyntheticWindow
+from benchmark.retina import validate_measurement, SyntheticWindow
 
 FAST_LEVEL = "fast"
 SCALE_FACTORS = (2.0, 1.5, 1.0)
@@ -87,7 +87,7 @@ def run_scales(setup: ScaleSetup = ScaleSetup()) -> ScaleExperimentSummary:
 
 def measure_scales(window: SyntheticWindow, setup: ScaleSetup = ScaleSetup()) -> ScaleExperimentSummary:
     """Measure fast OCR accuracy and latency of each scaled copy of a matrix window."""
-    _validate_setup(window, setup)
+    validate_measurement(window, setup.runs, setup.warm_up_runs)
     scales = {
         _scale_name(factor): _measure_scale(window, setup, factor)
         for factor in SCALE_FACTORS
@@ -130,15 +130,6 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _validate_setup(window: SyntheticWindow, setup: ScaleSetup) -> None:
-    if setup.warm_up_runs < 0:
-        raise ValueError("warm_up_runs must not be negative")
-    if setup.runs < 1:
-        raise ValueError("runs must be at least one")
-    if not window.expected_labels:
-        raise ValueError("expected_labels must not be empty")
-
-
 def _measure_scale(window: SyntheticWindow, setup: ScaleSetup, factor: float) -> ScaleSummary:
     width, height = _scaled_size(factor)
     _warm_up(window.image, setup, width, height)
@@ -152,12 +143,12 @@ def _measure_scale(window: SyntheticWindow, setup: ScaleSetup, factor: float) ->
         exact_recall=evaluation.exact_recall,
         folded_recall=evaluation.folded_recall,
         unexpected_tokens=evaluation.unexpected_tokens,
-        scaling_p50_ms=_percentile(scaling_ms, label_matrix.P50_PERCENT),
-        scaling_p95_ms=_percentile(scaling_ms, label_matrix.P95_PERCENT),
-        ocr_p50_ms=_percentile(ocr_ms, label_matrix.P50_PERCENT),
-        ocr_p95_ms=_percentile(ocr_ms, label_matrix.P95_PERCENT),
-        total_p50_ms=_percentile(total_ms, label_matrix.P50_PERCENT),
-        total_p95_ms=_percentile(total_ms, label_matrix.P95_PERCENT),
+        scaling_p50_ms=paired.required_percentile(scaling_ms, label_matrix.P50_PERCENT),
+        scaling_p95_ms=paired.required_percentile(scaling_ms, label_matrix.P95_PERCENT),
+        ocr_p50_ms=paired.required_percentile(ocr_ms, label_matrix.P50_PERCENT),
+        ocr_p95_ms=paired.required_percentile(ocr_ms, label_matrix.P95_PERCENT),
+        total_p50_ms=paired.required_percentile(total_ms, label_matrix.P50_PERCENT),
+        total_p95_ms=paired.required_percentile(total_ms, label_matrix.P95_PERCENT),
     )
 
 
@@ -199,14 +190,6 @@ def _scaled_size(factor: float) -> tuple[int, int]:
     height = round(label_matrix.WINDOW_HEIGHT_IN_POINTS * factor)
 
     return width, height
-
-
-def _percentile(values: Sequence[float], percent: float) -> float:
-    value = paired.percentile(values, percent)
-    if value is None:
-        raise ValueError("a percentile needs at least one measurement")
-
-    return value
 
 
 if __name__ == "__main__":

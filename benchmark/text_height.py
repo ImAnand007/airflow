@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass, replace
 from typing import Protocol
 
 from benchmark import label_matrix, paired
-from benchmark.retina import SCALE, SyntheticWindow
+from benchmark.retina import validate_measurement, SCALE, SyntheticWindow
 from runtime.host.recognition import FAST_LEVEL
 
 Label = tuple[str, list[float]]
@@ -178,7 +178,7 @@ def run_sweep(setup: SweepSetup = SweepSetup()) -> SweepSummary:
 
 def measure_sweep(window: SyntheticWindow, setup: SweepSetup = SweepSetup()) -> SweepSummary:
     """Measure every recognition mode and minimum text height on one matrix window."""
-    _validate_setup(window, setup)
+    validate_measurement(window, setup.runs, setup.warm_up_runs)
     modes = {level: _measure_mode(window, setup, level) for level in MODES}
 
     return SweepSummary(
@@ -212,15 +212,6 @@ def main(argv: Sequence[str] | None = None, *, setup: SweepSetup | None = None) 
     return 0
 
 
-def _validate_setup(window: SyntheticWindow, setup: SweepSetup) -> None:
-    if setup.warm_up_runs < 0:
-        raise ValueError("warm_up_runs must not be negative")
-    if setup.runs < 1:
-        raise ValueError("runs must be at least one")
-    if not window.expected_labels:
-        raise ValueError("expected_labels must not be empty")
-
-
 def _measure_mode(window: SyntheticWindow, setup: SweepSetup, level: str) -> tuple[HeightResult, ...]:
     return tuple(_measure_height(window, setup, level, height) for height in MINIMUM_TEXT_HEIGHTS)
 
@@ -237,8 +228,8 @@ def _measure_height(window: SyntheticWindow, setup: SweepSetup, level: str,
         exact_recall=evaluation.exact_recall,
         folded_recall=evaluation.folded_recall,
         unexpected_tokens=evaluation.unexpected_tokens,
-        median_ms=_percentile(timings_ms, P50_PERCENT),
-        p95_ms=_percentile(timings_ms, P95_PERCENT),
+        median_ms=paired.required_percentile(timings_ms, P50_PERCENT),
+        p95_ms=paired.required_percentile(timings_ms, P95_PERCENT),
     )
 
 
@@ -285,14 +276,6 @@ def _fraction_box(rectangle: _Rectangle) -> list[float]:
     height = float(rectangle.size.height)
 
     return [x, 1.0 - y - height, width, height]
-
-
-def _percentile(values: Sequence[float], percent: float) -> float:
-    value = paired.percentile(values, percent)
-    if value is None:
-        raise ValueError("a percentile needs at least one measurement")
-
-    return value
 
 
 if __name__ == "__main__":

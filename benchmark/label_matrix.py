@@ -11,7 +11,7 @@ from typing import Protocol
 from PIL import Image, ImageDraw, ImageFont
 
 from benchmark import paired, retina
-from benchmark.retina import SyntheticWindow
+from benchmark.retina import validate_measurement, SyntheticWindow
 from runtime.host.recognition import read_text
 from runtime.lang import fold
 
@@ -172,7 +172,7 @@ def run_matrix(setup: MatrixSetup = MatrixSetup()) -> MatrixSummary:
 
 def measure_matrix(window: SyntheticWindow, setup: MatrixSetup = MatrixSetup()) -> MatrixSummary:
     """Measure recall, unexpected tokens and latency of both OCR modes on one matrix window."""
-    _validate_setup(window, setup)
+    validate_measurement(window, setup.runs, setup.warm_up_runs)
     modes = {level: _measure_mode(window, setup, level) for level in MODES}
 
     return MatrixSummary(
@@ -211,15 +211,6 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _validate_setup(window: SyntheticWindow, setup: MatrixSetup) -> None:
-    if setup.warm_up_runs < 0:
-        raise ValueError("warm_up_runs must not be negative")
-    if setup.runs < 1:
-        raise ValueError("runs must be at least one")
-    if not window.expected_labels:
-        raise ValueError("expected_labels must not be empty")
-
-
 def _measure_mode(window: SyntheticWindow, setup: MatrixSetup, level: str) -> ModeSummary:
     _warm_up(window.image, setup, level)
     found, timings_ms = _run_reads(window.image, setup, level)
@@ -229,8 +220,8 @@ def _measure_mode(window: SyntheticWindow, setup: MatrixSetup, level: str) -> Mo
         exact_recall=evaluation.exact_recall,
         folded_recall=evaluation.folded_recall,
         unexpected_tokens=evaluation.unexpected_tokens,
-        median_ms=_percentile(timings_ms, P50_PERCENT),
-        p95_ms=_percentile(timings_ms, P95_PERCENT),
+        median_ms=paired.required_percentile(timings_ms, P50_PERCENT),
+        p95_ms=paired.required_percentile(timings_ms, P95_PERCENT),
     )
 
 
@@ -263,14 +254,6 @@ def _unexpected_tokens(expected: Sequence[str], recognized: Sequence[str]) -> se
     recognized_tokens = {token for text in recognized for token in _tokens(text)}
 
     return recognized_tokens - expected_tokens
-
-
-def _percentile(values: Sequence[float], percent: float) -> float:
-    value = paired.percentile(values, percent)
-    if value is None:
-        raise ValueError("a percentile needs at least one measurement")
-
-    return value
 
 
 def _draw_row(pen: ImageDraw.ImageDraw, row_index: int) -> None:

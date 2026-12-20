@@ -230,3 +230,12 @@ def percentile(values: Sequence[float], percent: float) -> float | None:
 
     weight = rank - lower
     return round(ordered[lower] * (1 - weight) + ordered[upper] * weight, 1)
+
+
+def required_percentile(values: Sequence[float], percent: float) -> float:
+    """Compute the percentile of a required nonempty sample."""
+    value = percentile(values, percent)
+    if value is None:
+        raise ValueError("a percentile needs at least one measurement")
+
+    return value

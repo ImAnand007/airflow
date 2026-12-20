@@ -115,3 +115,13 @@ def _memory_image(picture: Image.Image) -> tuple[object, object]:
         raise ValueError("the Core Graphics image does not match the synthetic window")
 
     return bitmap, image
+
+
+def validate_measurement(window: SyntheticWindow, runs: int, warm_up_runs: int) -> None:
+    """Require a labeled window and at least one measured run."""
+    if warm_up_runs < 0:
+        raise ValueError("warm_up_runs must not be negative")
+    if runs < 1:
+        raise ValueError("runs must be at least one")
+    if not window.expected_labels:
+        raise ValueError("expected_labels must not be empty")
