@@ -175,12 +175,15 @@ def _runner(backend: RealtimeBackend, host: Host, parts: ServiceParts) -> Conver
 
 
 class OpenMicrophone:
-    """The microphone the conversation listens through, opened for as long as the loop runs."""
+    """The microphone the conversation listens through, opened for as long as the loop runs.
+
+    The source is the host's microphone (`runtime/audio.py`): its chunks arrive in `q` as 16 kHz
+    mono float32, and a read waits no longer than it is given.
+    """
 
     sample_rate = MICROPHONE_RATE
 
     def __init__(self, source: object) -> None:
-        """Listen through `source`: a stream of 16 kHz mono float32 chunks of 80 ms."""
         self._source = source
 
     def __enter__(self) -> OpenMicrophone:
@@ -195,12 +198,8 @@ class OpenMicrophone:
 
     def read(self, timeout_in_seconds: float) -> np.ndarray | None:
         """The next chunk of audio, or None when none arrived in time."""
-        queue_of_chunks = getattr(self._source, "q", None)
-        if queue_of_chunks is None:
-            return None
-
         try:
-            return queue_of_chunks.get(timeout=timeout_in_seconds)
+            return self._source.q.get(timeout=timeout_in_seconds)
         except queue.Empty:
             return None
 
