@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import unicodedata
 from dataclasses import dataclass
+from decimal import Decimal
 
 from ..actions import Action
 from ..ax_labels import plain
@@ -10,10 +11,13 @@ from ..axtree import VALUE_LIMIT
 from ..controlaction import typing_refusal
 from ..mathrule import DECIMAL
 from ..snapshot import Element, Snapshot
+from ..widget import is_numeric
+from .controls import NUMBER_PATTERN
 
 SINGLE_LINE_KINDS = frozenset({"textfield", "searchfield", "combobox"})
 TOGGLES = frozenset({"checkbox", "switch"})
 SELECTIONS = frozenset({"radio", "tab"})
+ARROWS = frozenset({"up", "down", "left", "right"})
 PLACEHOLDER = "{"
 
 
@@ -33,15 +37,16 @@ class ControlEdit:
         if isinstance(self.expected, bool):
             return element.selected == self.expected
 
+        if is_numeric(self.kind):
+            observed = _number(element.value)
+            return observed is not None and observed != self.expected
+
         return _digest(element.value) == self.expected
 
 
 def build(action: Action, snapshot: Snapshot) -> ControlEdit | None:
     """Require a visible readback for a direct edit or state change on a native control."""
-    if action.target is None or action.verb not in {"type", "press"} or action.start is not None:
-        return None
-
-    element = snapshot.get(action.target)
+    element = _target(action, snapshot)
     if not element or element.handle is None or element.secure or element.offscreen or element.seen:
         return None
 
@@ -56,7 +61,33 @@ def build(action: Action, snapshot: Snapshot) -> ControlEdit | None:
     return ControlEdit(element.handle, pid, expected, element.kind)
 
 
+def _target(action: Action, snapshot: Snapshot) -> Element | None:
+    if action.verb == "key" and action.text in ARROWS:
+        focused = [element for element in snapshot.elements if element.focused and not element.seen]
+        return focused[0] if len(focused) == 1 else None
+
+    if action.target is None:
+        return None
+    if action.verb == "drag" and action.target2 is None:
+        return snapshot.get(action.target)
+    if action.verb in {"type", "press"} and action.start is None:
+        return snapshot.get(action.target)
+
+    return None
+
+
+def _number(value: str) -> bytes | None:
+    compact = value.strip()
+    if len(compact) > VALUE_LIMIT or not NUMBER_PATTERN.fullmatch(compact):
+        return None
+
+    return _digest(str(Decimal(compact).as_integer_ratio()))
+
+
 def _expectation(action: Action, element: Element) -> bytes | bool | None:
+    if action.verb in {"key", "drag"}:
+        return _number(element.value) if is_numeric(element.kind) else None
+
     if action.verb == "press":
         if element.kind in TOGGLES:
             return not element.selected
