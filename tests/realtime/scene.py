@@ -63,6 +63,12 @@ class FakeTaskRunner:
         self.started.append(text)
         return "working"
 
+    def is_running(self) -> bool:
+        return False
+
+    def consume_screen_change(self) -> bool:
+        return False
+
     def status(self) -> str:
         return self.reply
 

@@ -10,6 +10,8 @@ from ..session_types import Report
 from ..stopflag import StopFlag
 from . import settings
 
+TASK_JOIN_TIMEOUT_IN_SECONDS = 0.25
+
 
 class TaskState(StrEnum):
     WORKING = "working"
@@ -26,6 +28,12 @@ class TaskOutcome:
 
 @runtime_checkable
 class TaskRunner(Protocol):
+    def is_running(self) -> bool:
+        """Whether the worker is still alive."""
+
+    def consume_screen_change(self) -> bool:
+        """Consume the worker's notification that screen references are stale."""
+
     def start(self, text: str) -> str:
         """Begin one task, or report the one already running."""
 
@@ -47,6 +55,7 @@ class DelegatedTask:
         self._thread: threading.Thread | None = None
         self._outcome = TaskOutcome(TaskState.DONE)
         self._stopping = threading.Event()
+        self._screen_changed = False
 
     def start(self, text: str) -> str:
         """Begin one task on its own thread, or report the one already running."""
@@ -64,17 +73,35 @@ class DelegatedTask:
         with self._lock:
             return _describe(self._outcome)
 
+    def is_running(self) -> bool:
+        """Whether the worker is still alive."""
+        with self._lock:
+            return self._is_running()
+
+    def consume_screen_change(self) -> bool:
+        """Consume the worker's notification that screen references are stale."""
+        with self._lock:
+            changed = self._screen_changed
+            self._screen_changed = False
+            return changed
+
     def stop(self) -> str:
         """Ask the running task to stop, and report it stopped.
 
         The executor's flag also stops the cloud session's action loop.
         """
         with self._lock:
-            running = self._is_running()
-            if running:
-                self._stopping.set()
-                self._executor_stop.set()
-                self._outcome = TaskOutcome(TaskState.STOPPED)
+            if not self._is_running():
+                return settings.result("stopped")
+            self._stopping.set()
+            self._outcome = TaskOutcome(TaskState.STOPPED)
+
+        revision = self._executor_stop.revision()
+        was_stopped = self._executor_stop.is_set()
+        owns_stop = self._executor_stop.set_if_current(revision)
+        exited = self.wait(TASK_JOIN_TIMEOUT_IN_SECONDS)
+        if exited and owns_stop and not was_stopped:
+            self._executor_stop.clear_if_current(revision + 1)
         return settings.result("stopped")
 
     def cancel(self) -> None:
@@ -83,11 +110,7 @@ class DelegatedTask:
         Used when the conversation ends: close, failure, or microphone loss.
         Signals an active worker and joins it.
         """
-        with self._lock:
-            if self._is_running():
-                self._stopping.set()
-                self._executor_stop.set()
-        self.wait()
+        self.stop()
 
     def should_stop(self) -> bool:
         """Whether the task has been asked to stop."""
@@ -105,17 +128,14 @@ class DelegatedTask:
         return self._thread is not None and self._thread.is_alive()
 
     def _work(self, text: str) -> None:
-        if self._stopping.is_set():
-            self._outcome = TaskOutcome(TaskState.STOPPED)
-            return
-
         try:
-            outcome = self._run(text)
+            outcome = TaskOutcome(TaskState.STOPPED) if self._stopping.is_set() else self._run(text)
         except Exception:  # noqa: BLE001  a task that blows up is reported, not raised
             outcome = TaskOutcome(TaskState.FAILED, "the task failed")
 
         with self._lock:
             self._outcome = TaskOutcome(TaskState.STOPPED) if self._stopping.is_set() else outcome
+            self._screen_changed = True
 
 
 def _describe(outcome: TaskOutcome) -> str:

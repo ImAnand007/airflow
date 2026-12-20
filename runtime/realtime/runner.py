@@ -81,9 +81,6 @@ class StopSignal(Protocol):
     def is_set(self) -> bool:
         """Whether the conversation must stop."""
 
-    def clear(self) -> None:
-        """Forget a stop that only the reply in progress asked for."""
-
 
 def is_talking_over(heard_level: float, played_level: float) -> bool:
     """Whether the microphone is hearing the user over the reply rather than the reply itself.
@@ -112,7 +109,6 @@ class ConversationRunner:
         self._task = task
         self._thread: threading.Thread | None = None
         self._last_chunk_at = clock()
-        self._interrupts = 0
         self.reason: Reason | None = None
 
     def start(self) -> None:
@@ -147,14 +143,13 @@ class ConversationRunner:
         """Forward what the microphone heard, let the agent work, and see whether to go on."""
         chunk = self._read_chunk()
         state = self._backend.session_state()
-        barge_ins = state.barge_ins + self._interrupts
         if chunk is not None:
             self._forward(chunk, state.played_level)
 
         self._agent.step(0.0 if chunk is not None else BACKEND_POLL_TIMEOUT_IN_SECONDS)
 
         ending = self._backend.session_state()
-        self._forget_a_barge_in(barge_ins, ending.barge_ins + self._interrupts)
+        self._agent.forget_barge_in()
         self.reason = self._ending(ending)
 
     def _read_chunk(self) -> np.ndarray | None:
@@ -167,17 +162,9 @@ class ConversationRunner:
     def _forward(self, chunk: np.ndarray, played_level: float) -> None:
         """Send microphone audio on, and take the user's own voice over the reply as a barge-in."""
         if is_talking_over(level(chunk), played_level):
-            self._interrupts += 1
             self._agent.interrupt()
 
         self._backend.send_audio(to_pcm16(chunk, self._microphone.sample_rate, self._backend.input_rate))
-
-    def _forget_a_barge_in(self, barge_ins: int, barge_ins_after: int) -> None:
-        """A barge-in stops the reply, not the conversation: forget the stop it left behind."""
-        if not self._stop.is_set() or barge_ins_after <= barge_ins:
-            return
-
-        self._stop.clear()
 
     def _ending(self, state: SessionState) -> Reason | None:
         if state.ending is not None:
