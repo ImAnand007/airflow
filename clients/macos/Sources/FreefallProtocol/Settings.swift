@@ -60,8 +60,9 @@ public struct Account: RawRepresentable, CaseIterable, Codable, Hashable, Sendab
     public static let vercel = Account("vercel")
     public static let none = Account("none")
 
-    /// Known accounts in presentation order.
-    public static let allCases: [Account] = [.auto, .claude, .chatgpt, .key, .gemini, .vercel, .none]
+    /// Known accounts in presentation order: automatic, the subscriptions, every vendor, then none.
+    public static let allCases: [Account] =
+        [.auto, .claude, .chatgpt] + VendorRegistry.all.map { Account($0.account) } + [.none]
 
     /// Reads the account name or spec as a single string.
     public init(from decoder: Decoder) throws {
@@ -76,17 +77,15 @@ public struct Account: RawRepresentable, CaseIterable, Codable, Hashable, Sendab
 }
 
 extension Account {
-    private static let localVendorName = "local"
-
     private static let knownWireAccounts: Set<String> =
-        Set(allCases.map(\.rawValue)).union([localVendorName])
+        Set(allCases.map(\.rawValue)).union(VendorRegistry.all.map(\.name))
 
     /// Whether the core accepts this value: a known account or a vendor:model with a single-line model.
     var isValidWireAccount: Bool {
         if Self.knownWireAccounts.contains(rawValue) { return true }
 
         let parts = rawValue.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
-        guard parts.count == 2, !parts[0].isEmpty else { return false }
+        guard parts.count == 2, VendorRegistry.vendor(named: String(parts[0])) != nil else { return false }
 
         return Self.isSingleLineModel(String(parts[1]))
     }
