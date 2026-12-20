@@ -1,0 +1,11 @@
+# Defaults for the OpenAI Realtime backend (runtime/realtime/openai.py).
+# The model id is empty on purpose: set it to a Realtime model the account can use, or pass one
+# when the backend is built. An empty model raises RealtimeError on open.
+model: ""
+# Voice for the spoken replies, one the Realtime API accepts.
+voice: alloy
+# Model that transcribes the user's audio into HEARD events. Empty turns transcription off.
+transcription_model: whisper-1
+# Input and output PCM16 sample rate in hertz. The Realtime API sends and expects 24000.
+input_rate: 24000
+output_rate: 24000
