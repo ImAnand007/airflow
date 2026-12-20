@@ -25,6 +25,8 @@ SCROLL_MAXIMUM = 1.0
 SCROLL_WALK_DEPTH = 12
 SCROLL_WALK_NODES = 400
 SCROLL_WALK_SECONDS = 0.08
+# The reading before a scroll waits for a tree that was not read yet: nothing has been sent, so it only costs time.
+SCROLL_FIRST_WALK_SECONDS = 0.5
 PAGE_ELEMENT_LIMIT = 24
 TOP_INDEX = 1
 EDGE_DIRECTIONS = ("up", "top")
@@ -110,7 +112,8 @@ def selection_covers_whole(accessibility: Accessibility, handle: object) -> bool
     return isinstance(selected, str) and selected == value
 
 
-def page_position(accessibility: Accessibility, window: object | None) -> Page | None:
+def page_position(accessibility: Accessibility, window: object | None,
+                  walk_in_seconds: float = SCROLL_WALK_SECONDS) -> Page | None:
     """Where the window's page sits: its scroll bar value, else the tops of the elements in it.
 
     The bar is the only reading that also says where the ends of the page are. Without one the
@@ -121,7 +124,7 @@ def page_position(accessibility: Accessibility, window: object | None) -> Page |
         return None
 
     tops: list[float] = []
-    for node, role, inside_page in _walk(accessibility, window):
+    for node, role, inside_page in _walk(accessibility, window, walk_in_seconds):
         if role in SCROLL_AREA_ROLES:
             position = _node_position(accessibility, node)
             if position is not None:
@@ -183,9 +186,10 @@ def _frame_top(accessibility: Accessibility, node: object) -> float | None:
     return _number(frame[TOP_INDEX])
 
 
-def _walk(accessibility: Accessibility, root: object) -> Iterator[tuple[object, object, bool]]:
+def _walk(accessibility: Accessibility, root: object,
+          walk_in_seconds: float) -> Iterator[tuple[object, object, bool]]:
     """Walk the tree breadth first, saying for each node whether it sits inside the page."""
-    deadline = time.monotonic() + SCROLL_WALK_SECONDS
+    deadline = time.monotonic() + walk_in_seconds
     frontier = [(root, 0, False)]
     seen = 0
     while frontier and seen < SCROLL_WALK_NODES:

@@ -48,7 +48,9 @@ class Paging:
         if combo is None or ports.events is None:
             return None
 
-        before = verify.page_position(ports.accessibility, request.target.window)
+        before = _page_before(request, ports)
+        if not before.is_readable:
+            return Delivery(self.name, False, SCROLL_UNCONFIRMED, is_final=True)
         if not ports.events.press(combo, request.pid):
             return Delivery(self.name, False, KEYS_NOT_SENT, is_final=True)
 
@@ -61,12 +63,21 @@ def deliver_wheel(request: Request, ports: Ports) -> Delivery | None:
     if events is None:
         return None
 
-    before = verify.page_position(ports.accessibility, request.target.window)
+    before = _page_before(request, ports)
+    if not before.is_readable:
+        return Delivery(WHEEL, False, SCROLL_UNCONFIRMED, is_final=True)
     delta = direction_delta(request.direction, events.screen_height())
     if not events.wheel(delta, request.pid):
         return Delivery(WHEEL, False, WHEEL_NOT_SENT, is_final=True)
 
     return _page_delivery(WHEEL, request, ports, before)
+
+
+def _page_before(request: Request, ports: Ports) -> verify.Page:
+    """Where the page sits before anything is sent: a page that cannot be read is not scrolled."""
+    page = verify.page_position(ports.accessibility, request.target.window, verify.SCROLL_FIRST_WALK_SECONDS)
+
+    return page if page is not None else verify.Page()
 
 
 def _page_delivery(via: str, request: Request, ports: Ports, before: verify.Page | None) -> Delivery:
