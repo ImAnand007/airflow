@@ -71,6 +71,8 @@ public struct CoreStatus: Sendable, Equatable {
     public private(set) var levelUntil: ContinuousClock.Instant?
     /// Last acknowledged preferences.
     public private(set) var settings: Settings?
+    /// Model ids the core reported for each vendor.
+    public private(set) var modelsByVendor: [String: [String]] = [:]
     /// Last heard words.
     public private(set) var transcript: Transcript?
     /// Last execution result.
@@ -131,6 +133,7 @@ public struct CoreStatus: Sendable, Equatable {
             backgroundApp = activity.background?.app
             transition(activity.value, at: now)
         case .settings(let preferences): settings = preferences
+        case .models(let list): modelsByVendor[list.vendor] = list.ids
         case .transcript(let words): transcript = words
         case .action(let step):
             action = step

@@ -22,10 +22,57 @@ public enum Cloud: String, Codable, Sendable {
     case auto, off
 }
 
-/// Account preference, independent of model selection.
-public enum Account: String, Codable, CaseIterable, Sendable {
+/// How the agent handles a request.
+public enum Mode: String, Codable, CaseIterable, Sendable {
+    /// Act on the request right away.
+    case act
+    /// Show the steps and wait for approval.
+    case guide
+}
+
+/// Vendor for a live spoken conversation.
+public enum Conversation: String, Codable, CaseIterable, Sendable {
+    /// No live conversation.
+    case off
+    /// Gemini live conversation.
+    case gemini
+    /// OpenAI live conversation.
+    case openai
+}
+
+/// Planner account: a vendor name the core reports or a vendor:model spec.
+public struct Account: RawRepresentable, CaseIterable, Codable, Hashable, Sendable {
+    /// Account name or vendor:model spec.
+    public let rawValue: String
+
+    /// Wraps any account name the core reports.
+    public init(rawValue: String) { self.rawValue = rawValue }
+
+    /// Names an account or a vendor:model spec.
+    public init(_ rawValue: String) { self.rawValue = rawValue }
+
     /// Automatic, provider, stored key or no account.
-    case auto, claude, chatgpt, key, gemini, vercel, none
+    public static let auto = Account("auto")
+    public static let claude = Account("claude")
+    public static let chatgpt = Account("chatgpt")
+    public static let key = Account("key")
+    public static let gemini = Account("gemini")
+    public static let vercel = Account("vercel")
+    public static let none = Account("none")
+
+    /// Known accounts in presentation order.
+    public static let allCases: [Account] = [.auto, .claude, .chatgpt, .key, .gemini, .vercel, .none]
+
+    /// Reads the account name or spec as a single string.
+    public init(from decoder: Decoder) throws {
+        rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+
+    /// Writes the account name or spec as a single string.
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
 }
 
 /// Full preferences reported by the core.
@@ -52,12 +99,22 @@ public struct Settings: Codable, Equatable, Sendable {
     public let privateSites: [String]
     /// Let the cloud planner process browser commands when the page address is unreadable.
     public let browserCommands: Bool
+    /// Whether requests run at once or wait for approval.
+    public let mode: Mode
+    /// Whether the agent speaks its replies.
+    public let speakReplies: Bool
+    /// Vendor for a live spoken conversation.
+    public let conversation: Conversation
+    /// Whether the screen always goes to the model.
+    public let lookAlways: Bool
+    private let presentFields: Set<CodingKeys>
 
     enum CodingKeys: String, CodingKey {
         case language, activation, cloud, account, background, holdKey = "hold_key"
         case showTargets = "show_targets", look
         case privateApps = "private_apps", privateSites = "private_sites"
         case browserCommands = "browser_commands"
+        case mode, speakReplies = "speak_replies", conversation, lookAlways = "look_always"
     }
 
     /// Reads a core that may predate these fields with the shipped defaults.
@@ -68,12 +125,37 @@ public struct Settings: Codable, Equatable, Sendable {
         holdKey = try fields.decode(HoldKey.self, forKey: .holdKey)
         cloud = try fields.decode(Cloud.self, forKey: .cloud)
         account = try fields.decode(Account.self, forKey: .account)
-        background = try fields.decodeIfPresent(Bool.self, forKey: .background) ?? false
+        background = try fields.decodeIfPresent(Bool.self, forKey: .background) ?? true
         showTargets = try fields.decodeIfPresent(Bool.self, forKey: .showTargets) ?? true
-        look = try fields.decodeIfPresent(Bool.self, forKey: .look) ?? false
+        look = try fields.decodeIfPresent(Bool.self, forKey: .look) ?? true
         privateApps = try fields.decodeIfPresent([String].self, forKey: .privateApps) ?? []
         privateSites = try fields.decodeIfPresent([String].self, forKey: .privateSites) ?? []
         browserCommands = try fields.decodeIfPresent(Bool.self, forKey: .browserCommands) ?? false
+        mode = try fields.decodeIfPresent(Mode.self, forKey: .mode) ?? .act
+        speakReplies = try fields.decodeIfPresent(Bool.self, forKey: .speakReplies) ?? true
+        conversation = try fields.decodeIfPresent(Conversation.self, forKey: .conversation) ?? .off
+        lookAlways = try fields.decodeIfPresent(Bool.self, forKey: .lookAlways) ?? true
+        presentFields = Set(fields.allKeys)
+    }
+
+    /// Keeps fields a core older than this build never sent out of the shape it reads back.
+    public func encode(to encoder: Encoder) throws {
+        var fields = encoder.container(keyedBy: CodingKeys.self)
+        try fields.encode(language, forKey: .language)
+        try fields.encode(activation, forKey: .activation)
+        try fields.encode(holdKey, forKey: .holdKey)
+        try fields.encode(cloud, forKey: .cloud)
+        try fields.encode(account, forKey: .account)
+        try fields.encode(background, forKey: .background)
+        try fields.encode(showTargets, forKey: .showTargets)
+        try fields.encode(look, forKey: .look)
+        try fields.encode(privateApps, forKey: .privateApps)
+        try fields.encode(privateSites, forKey: .privateSites)
+        try fields.encode(browserCommands, forKey: .browserCommands)
+        if presentFields.contains(.mode) { try fields.encode(mode, forKey: .mode) }
+        if presentFields.contains(.speakReplies) { try fields.encode(speakReplies, forKey: .speakReplies) }
+        if presentFields.contains(.conversation) { try fields.encode(conversation, forKey: .conversation) }
+        if presentFields.contains(.lookAlways) { try fields.encode(lookAlways, forKey: .lookAlways) }
     }
 }
 
@@ -97,12 +179,21 @@ public struct Changes: Codable, Equatable, Sendable {
     public var look: Bool?
     /// Let the cloud planner process browser commands when the page address is unreadable.
     public var browserCommands: Bool?
+    /// Act at once or wait for approval.
+    public var mode: Mode?
+    /// Speak the replies.
+    public var speakReplies: Bool?
+    /// Vendor for a live spoken conversation.
+    public var conversation: Conversation?
+    /// Always show the screen to the model.
+    public var lookAlways: Bool?
 
     /// Wire keys of the fields a change may carry.
     enum CodingKeys: String, CodingKey {
         case language, activation, cloud, account, background, holdKey = "hold_key"
         case showTargets = "show_targets", look
         case browserCommands = "browser_commands"
+        case mode, speakReplies = "speak_replies", conversation, lookAlways = "look_always"
     }
 
     /// Builds a patch from one preference.

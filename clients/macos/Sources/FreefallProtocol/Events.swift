@@ -11,10 +11,49 @@ public struct Ready: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey { case coreVersion = "core_version", settings, languages, accounts }
 }
 
+/// One planner vendor the core reports.
+public struct Vendor: Codable, Equatable, Sendable, Identifiable {
+    /// Vendor name.
+    public let name: String
+    /// Keychain and environment name of the vendor's key, when it needs one.
+    public let keyEnv: String?
+    /// Whether the vendor runs on this Mac.
+    public let local: Bool
+    /// Whether the vendor is ready to use.
+    public let usable: Bool
+    enum CodingKeys: String, CodingKey { case name, keyEnv = "key_env", local, usable }
+
+    /// Vendor name, used to identify the row.
+    public var id: String { name }
+}
+
 /// Local account availability.
 public struct Accounts: Codable, Equatable, Sendable {
     /// Claude, ChatGPT and stored key availability.
     public let claude, chatgpt, key: Bool
+    /// Every vendor the core can plan with.
+    public let vendors: [Vendor]
+    private let presentVendors: Bool
+    enum CodingKeys: String, CodingKey { case claude, chatgpt, key, vendors }
+
+    /// Reads a core that predates the vendor list.
+    public init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        claude = try fields.decode(Bool.self, forKey: .claude)
+        chatgpt = try fields.decode(Bool.self, forKey: .chatgpt)
+        key = try fields.decode(Bool.self, forKey: .key)
+        vendors = try fields.decodeIfPresent([Vendor].self, forKey: .vendors) ?? []
+        presentVendors = fields.contains(.vendors)
+    }
+
+    /// Keeps the vendor list out of the shape an older core reads back.
+    public func encode(to encoder: Encoder) throws {
+        var fields = encoder.container(keyedBy: CodingKeys.self)
+        try fields.encode(claude, forKey: .claude)
+        try fields.encode(chatgpt, forKey: .chatgpt)
+        try fields.encode(key, forKey: .key)
+        if presentVendors { try fields.encode(vendors, forKey: .vendors) }
+    }
 }
 
 /// Current activity.

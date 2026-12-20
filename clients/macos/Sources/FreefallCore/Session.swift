@@ -55,6 +55,14 @@ public actor CoreSession {
     public func say(_ text: String) async { await send(.say(Say(text))) }
     /// Request a settings update.
     public func set(_ changes: Changes) async { await send(.settingsSet(changes)) }
+    /// Store one vendor's API key in the core.
+    public func setKey(vendor: String, value: String) async {
+        await send(.keySet(KeySet(vendor: vendor, value: value)))
+    }
+    /// Ask the core for one vendor's model ids.
+    public func listModels(vendor: String) async {
+        await send(.modelsList(ModelsList(vendor: vendor)))
+    }
     /// Keep one app or site off the cloud.
     public func addPrivate(_ entry: PrivacyEntry) async { await send(.privacyAdd(entry)) }
     /// Drop one of the person's own entries.

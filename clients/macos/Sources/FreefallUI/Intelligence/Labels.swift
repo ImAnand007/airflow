@@ -9,6 +9,8 @@ enum IntelligenceLabel {
     case exhausted, incomplete, account, guide, budget, automatic, recheck, loginNote
     case geminiLive, geminiLiveNote, geminiLiveRequirements
     case catalogUnavailable, recommended, otherModels, textOnly, modelId, recommendedNote
+    case conversation, conversationHint, conversationOff, conversationGemini, conversationOpenAI
+    case vendors, vendorLocal, vendorKey, vendorReady, vendorUnusable, vendorKeyHint, vendorFreeModel, vendorFreeHint
 
     var translations: (en: String, es: String) {
         switch self {
@@ -115,6 +117,20 @@ enum IntelligenceLabel {
             "Suggested starting points. Availability depends on your plan.",
             "Sugerencias para empezar. La disponibilidad depende de tu plan."
         )
+        case .conversation: ("Live conversation", "Conversación en vivo")
+        case .conversationHint: (
+            "Talk back and forth with a live model.", "Hablá de ida y vuelta con un modelo en vivo.")
+        case .conversationOff: ("Off", "Apagada")
+        case .conversationGemini: ("Gemini", "Gemini")
+        case .conversationOpenAI: ("OpenAI", "OpenAI")
+        case .vendors: ("Vendors", "Proveedores")
+        case .vendorLocal: ("Runs on this Mac", "Corre en esta Mac")
+        case .vendorKey: ("Add API key", "Agregar clave de API")
+        case .vendorReady: ("Available", "Disponible")
+        case .vendorUnusable: ("Not available", "No disponible")
+        case .vendorKeyHint: ("Stored in Mac Keychain.", "Queda en el llavero de la Mac.")
+        case .vendorFreeModel: ("Other model id", "Otro id de modelo")
+        case .vendorFreeHint: ("Type an id that is not listed.", "Escribí un id que no esté en la lista.")
         }
     }
 }

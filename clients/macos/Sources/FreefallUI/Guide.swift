@@ -147,6 +147,22 @@ import Observation
         await session.set(changes)
     }
 
+    /// Every planner vendor the core reports.
+    package var vendors: [Vendor] { status.capabilities?.accounts.vendors ?? [] }
+
+    /// Model ids the core reported for one vendor.
+    package func models(for vendor: String) -> [String] { status.modelsByVendor[vendor] ?? [] }
+
+    /// Store one vendor's API key in the core and keep no copy here.
+    package func setKey(vendor: String, value: String) async {
+        await session?.setKey(vendor: vendor, value: value)
+    }
+
+    /// Ask the core which models a vendor offers.
+    package func listModels(vendor: String) async {
+        await session?.listModels(vendor: vendor)
+    }
+
     /// Keep one app or site off the cloud.
     public func addPrivate(_ kind: PrivacyKind, _ value: String) async {
         guard let session, !value.trimmingCharacters(in: .whitespaces).isEmpty else { return }

@@ -1,3 +1,17 @@
+/// Model ids one vendor offers.
+public struct Models: Codable, Sendable, Equatable {
+    /// Vendor name.
+    public let vendor: String
+    /// Model identifiers.
+    public let ids: [String]
+
+    /// Names the vendor and its model ids.
+    public init(vendor: String, ids: [String]) {
+        self.vendor = vendor
+        self.ids = ids
+    }
+}
+
 /// Records on the child's standard output.
 public enum CoreMessage: Message {
     /// Handshake response.
@@ -22,6 +36,8 @@ public enum CoreMessage: Message {
     case permissions(Permissions)
     /// Updated preferences.
     case settings(Settings)
+    /// Model ids for one vendor.
+    case models(Models)
     /// How much history was forgotten.
     case historyCleared(HistorySummary)
     /// Microphone loudness.
@@ -52,6 +68,7 @@ public enum CoreMessage: Message {
         case .download: "download"
         case .permissions: "permissions"
         case .settings: "settings"
+        case .models: "models"
         case .historyCleared: "history_cleared"
         case .level: "level"
         case .looked: "looked"
@@ -76,6 +93,7 @@ public enum CoreMessage: Message {
         case "download": self = .download(try Download(from: decoder))
         case "permissions": self = .permissions(try Permissions(from: decoder))
         case "settings": self = .settings(try fields.decode(Settings.self, forKey: .settings))
+        case "models": self = .models(try Models(from: decoder))
         case "history_cleared": self = .historyCleared(try HistorySummary(from: decoder))
         case "level": self = .level(try Level(from: decoder))
         case "looked": self = .looked(try Looked(from: decoder))
@@ -104,6 +122,7 @@ public enum CoreMessage: Message {
         case .download(let download): try download.encode(to: encoder)
         case .permissions(let permissions): try permissions.encode(to: encoder)
         case .settings(let settings): try fields.encode(settings, forKey: .settings)
+        case .models(let list): try list.encode(to: encoder)
         case .historyCleared(let summary): try summary.encode(to: encoder)
         case .level(let level): try level.encode(to: encoder)
         case .looked(let picture): try picture.encode(to: encoder)

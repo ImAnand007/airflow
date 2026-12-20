@@ -67,6 +67,8 @@ enum Copy: Hashable {
     case name, email, username, phone, current, updates, version, aboutHint, fileError, finished, download
     case launchAtLogin, background, showTargets, look, backgroundHint, showTargetsHint, lookHint
     case browserCommands, browserCommandsHint
+    case mode, modeAct, modeGuide, modeActHint, modeGuideHint
+    case speakReplies, speakRepliesHint, lookAlways, lookAlwaysHint
     case addPrivate, privateApp, privateSite, add, remove, privateHint, privatePlaceholder
     case history, historyHint, clearHistory, clearingHistory, clearHistoryFailed, cleared(Int), nothingCleared
     case privatePage, staleAction, continuesIn(String)
@@ -87,6 +89,8 @@ enum Copy: Hashable {
          .phone, .current, .updates, .version, .aboutHint, .fileError, .finished, .download,
          .launchAtLogin, .background, .showTargets, .look, .backgroundHint, .showTargetsHint, .lookHint,
          .browserCommands, .browserCommandsHint,
+         .mode, .modeAct, .modeGuide, .modeActHint, .modeGuideHint,
+         .speakReplies, .speakRepliesHint, .lookAlways, .lookAlwaysHint,
          .addPrivate, .privateApp, .privateSite, .add, .remove, .privateHint, .privatePlaceholder,
          .history, .historyHint, .clearHistory, .clearingHistory, .clearHistoryFailed, .cleared(0),
          .nothingCleared, .privatePage, .staleAction, .continuesIn(""),
@@ -221,6 +225,18 @@ enum Copy: Hashable {
         case .browserCommandsHint:
             ("When the browser address cannot be read, allow cloud planning to process the command. That page stays hidden from the planner, and blocked sites stay blocked.",
              "Cuando no se puede leer la dirección del navegador, permití que el planificador en la nube procese la orden. Esa página sigue oculta para el planificador y los sitios bloqueados siguen bloqueados.")
+        case .mode: ("Mode", "Modo")
+        case .modeAct: ("Act", "Actuar")
+        case .modeGuide: ("Guide", "Guiar")
+        case .modeActHint: ("I act on the request right away.", "Actúo apenas pedís algo.")
+        case .modeGuideHint:
+            ("I show each step and wait for your approval.", "Te muestro cada paso y espero tu aprobación.")
+        case .speakReplies: ("Speak replies", "Decir las respuestas")
+        case .speakRepliesHint: ("Read answers out loud.", "Lee las respuestas en voz alta.")
+        case .lookAlways: ("Always show the screen to the model", "Mostrar siempre la pantalla al modelo")
+        case .lookAlwaysHint:
+            ("Send the screen on every request, not only when it is needed.",
+             "Envía la pantalla en cada pedido, no solo cuando hace falta.")
         case .addPrivate: ("Add an app or a site", "Agregar una app o un sitio")
         case .privateApp: ("App", "App")
         case .privateSite: ("Site", "Sitio")
