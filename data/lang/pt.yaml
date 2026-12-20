@@ -70,7 +70,7 @@ fast:
   complex_controls: [controle deslizante, controle, lista suspensa, menu de contexto, tabela, texto
       rico, tamanho da fonte, arrastar, substituir, até]
   folder_words: [pasta, diretório]
-  app_words: [app, aplicativo, página, site, sítio, website]
+  app_words: [app, aplicativo, página, site, sítio, website, "programa", "aplicação"]
   open_actions: [abrir, abre, abrir o, abrir a, lançar, lança, iniciar, inicia]
   spoken_dots: [ponto]
   repeat_words: [de novo, faça de novo, faça isso de novo, mais uma vez, outra vez, repita, repita
@@ -86,8 +86,8 @@ fast:
   result_words: [resultado, resultados, vídeo, vídeos, opção, link, produto, item, artigo, publicação,
     post]
   verbs:
-    open: [abrir, abre, abro, lançar, iniciar, mostrar, mostra]
-    search: [pesquisar, pesquisa, buscar, busca, procurar, localizar, encontrar]
+    open: [abrir, abre, abro, lançar, iniciar, mostrar, mostra, "abra", "inicie"]
+    search: [pesquisar, pesquisa, buscar, busca, procurar, localizar, encontrar, "procure", "procure por"]
     other: [digitar, digita, escrever, escreve, fechar, fecha, enviar, envia, apagar, apaga, excluir,
       clicar, clica, criar, cria, selecionar, seleciona, copiar, copiar, colar, salvar, salva, desenhar,
       mover, arrastar, renomear, ordenar, resumir, resuma]
@@ -155,9 +155,9 @@ fast:
   months: [janeiro, fevereiro, março, abril, maio, junho, julho, agosto, setembro, outubro, novembro, dezembro]
 scroll:
   down: [rolar para baixo, página para baixo, descer,
-    rola para baixo]
+    rola para baixo, "role a tela para baixo", "role a página para baixo"]
   up: [rolar para cima, página para cima, subir,
-    rola para cima]
+    rola para cima, "role a tela para cima", "role a página para cima"]
   top: [ir para o topo, voltar ao topo, ir ao início]
   bottom: [ir para o fim, ir ao final, ir para baixo até o fim]
 negation:

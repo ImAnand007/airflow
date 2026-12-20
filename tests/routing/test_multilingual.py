@@ -116,3 +116,16 @@ def test_automatic_routing_with_independent_phrasing(code: str) -> None:
 @pytest.mark.parametrize("code", LANGUAGES)
 def test_general_answer_feedback_uses_the_spoken_language(code: str) -> None:
     assert answerlanguage.phrases(code).no_answer == lang.document(code)["answers"]["no_answer"]
+
+
+@pytest.mark.parametrize(("code", "request_text"), [
+    ("pl", "Proszę otworzyć aplikację Safari"),
+    ("sv", "Öppna appen Safari"),
+    ("hu", "Nyisd meg a Safari alkalmazást"),
+    ("fr", "Ouvre l’application Safari"),
+    ("ro", "Deschide aplicația Safari"),
+])
+def test_inflected_application_nouns_are_not_part_of_the_name(code: str, request_text: str) -> None:
+    steps = _router().parse(request_text, code, final=True)
+
+    assert [step.line for step in steps] == ['open_app "Safari"']

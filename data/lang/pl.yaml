@@ -62,7 +62,7 @@ fast:
   complex_controls: [suwak, lista rozwijana, menu kontekstowe, tabela, tekst sformatowany, rozmiar
       czcionki, przeciągnij, zamień, do]
   folder_words: [folder, katalog]
-  app_words: [aplikacja, program, strona, witryna]
+  app_words: [aplikacja, program, strona, witryna, "aplikację"]
   open_actions: [otwórz, otworzyć, uruchom, uruchomić, włącz, otwieranie]
   spoken_dots: [kropka]
   repeat_words: [jeszcze raz, zrób to jeszcze raz, powtórz, powtórz to, raz jeszcze]
@@ -76,8 +76,8 @@ fast:
     ostatni: -1
   result_words: [wynik, wyniki, film, filmy, opcja, link, produkt, artykuł, post]
   verbs:
-    open: [otwórz, uruchom, pokaż mi]
-    search: [wyszukaj, znajdź, poszukaj]
+    open: [otwórz, uruchom, pokaż mi, "otworzyć", "uruchomić"]
+    search: [wyszukaj, znajdź, poszukaj, "wyszukać", "poszukać"]
     other: [wpisz, napisz, zamknij, wyślij, usuń, kliknij, utwórz, wybierz, kopiuj, wklej, zapisz,
       narysuj, przenieś, przeciągnij, zmień nazwę, posortuj, podsumuj]
   task_markers: [zapisz jako, zmień nazwę, przenieś, przeciągnij, posortuj, powiedz mi, podsumuj,
@@ -142,8 +142,10 @@ fast:
   months: [styczeń, luty, marzec, kwiecień, maj, czerwiec, lipiec, sierpień, wrzesień, październik, listopad,
     grudzień]
 scroll:
-  down: [przewiń w dół, strona w dół]
-  up: [przewiń w górę, strona w górę]
+  down: [przewiń w dół, strona w dół, "przewiń stronę w dół", "przewiń ekran w dół", "ekran w dół",
+      "strona na dół"]
+  up: [przewiń w górę, strona w górę, "przewiń stronę w górę", "przewiń ekran w górę", "ekran w górę",
+      "strona do góry"]
   top: [na górę, przejdź na górę]
   bottom: [na dół, przejdź na dół]
 negation:

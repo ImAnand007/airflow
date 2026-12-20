@@ -70,7 +70,7 @@ fast:
   complex_controls: [schieberegler, dropdown, aufklappmenü, kontextmenü, tabelle, rich text, schriftgröße,
     ziehen, ersetzen, bis]
   folder_words: [ordner, verzeichnis]
-  app_words: [app, anwendung, seite, website, webseite]
+  app_words: [app, anwendung, seite, website, webseite, "programm"]
   open_actions: [öffne, öffnen, aufmachen, starte, starten, los]
   spoken_dots: [punkt]
   repeat_words: [nochmal, mach es nochmal, mach das nochmal, noch einmal, wiederhole, wiederhole
@@ -86,7 +86,7 @@ fast:
   result_words: [ergebnis, ergebnisse, video, videos, option, link, produkt, artikel, beitrag]
   verbs:
     open: [öffne, öffnen, starte, zeig mir, zeige mir]
-    search: [suche nach, suche, finde, finden, schlage nach]
+    search: [suche nach, suche, finde, finden, schlage nach, "suche bitte nach", "such bitte nach"]
     other: [tippe, schreibe, schließe, sende, lösche, klicke, erstelle, wähle, kopiere, füge ein,
       speichere, zeichne, bewege, ziehe, benenne um, sortiere, fasse zusammen]
   task_markers: [speichern unter, umbenennen, bewegen, ziehen, sortieren, sag mir, fasse zusammen,

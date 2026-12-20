@@ -145,9 +145,9 @@ fast:
   months: [Jannar, Frar, Marzu, April, Mejju, Ġunju, Lulju, Awwissu, Settembru, Ottubru, Novembru, Diċembru]
 scroll:
   down: [iskrollja 'l isfel, paġna 'l isfel,
-    skrollja isfel]
+    skrollja isfel, "skrollja lejn isfel"]
   up: [iskrollja 'l fuq, paġna 'l fuq,
-    skrollja fuq]
+    skrollja fuq, "skrollja lejn fuq"]
   top: [mur fil-bidu]
   bottom: [mur fl-aħħar]
 negation:

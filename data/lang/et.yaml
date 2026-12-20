@@ -60,7 +60,7 @@ fast:
   complex_controls: [liugur, rippmenüü, ripploend, kontekstimenüü, tabel, rikas tekst, fondi suurus,
     lohista, asenda, kuni]
   folder_words: [kaust, kataloog]
-  app_words: [rakendus, app, leht, sait, veebileht]
+  app_words: [rakendus, app, leht, sait, veebileht, "rakenduse", "programmi"]
   open_actions: [ava, tee lahti, käivita, start, avamine]
   spoken_dots: [punkt]
   repeat_words: [uuesti, tee uuesti, tee seda uuesti, veel kord, veel üks kord, korda, korda seda]
@@ -138,8 +138,8 @@ fast:
   weekdays: [esmaspäev, teisipäev, kolmapäev, neljapäev, reede, laupäev, pühapäev]
   months: [jaanuar, veebruar, märts, aprill, mai, juuni, juuli, august, september, oktoober, november, detsember]
 scroll:
-  down: [keri alla, lehekülg alla]
-  up: [keri üles, lehekülg üles]
+  down: [keri alla, lehekülg alla, "keri allapoole", "ekraan alla", "lehekülge alla", "keri lehekülg alla"]
+  up: [keri üles, lehekülg üles, "keri ülespoole", "ekraan üles", "lehekülge üles", "keri lehekülg üles"]
   top: [mine tippu, mine päris üles]
   bottom: [mine põhja, mine päris alla]
 negation:

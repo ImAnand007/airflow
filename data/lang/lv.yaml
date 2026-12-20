@@ -66,7 +66,7 @@ fast:
   complex_controls: [slīdnis, nolaižamā izvēlne, nolaižamā izvēlne, konteksta izvēlne, tabula, bagātināts
       teksts, burtu izmērs, velc, aizstāt, līdz]
   folder_words: [mape, direktorija, katalogs]
-  app_words: [lietotne, aplikācija, lapa, vietne, mājaslapa]
+  app_words: [lietotne, aplikācija, lapa, vietne, mājaslapa, "lietotni", "aplikāciju", "programmu"]
   open_actions: [atver, atvērt, palaid, palaist, sāc, startēt, atverot]
   spoken_dots: [punkts]
   repeat_words: [vēlreiz, atkārto, atkārtot, izdari vēlreiz, izdari to vēlreiz, vēl vienu reizi,
@@ -146,8 +146,9 @@ fast:
   months: [janvāris, februāris, marts, aprīlis, maijs, jūnijs, jūlijs, augusts, septembris, oktobris, novembris,
     decembris]
 scroll:
-  down: [ritini uz leju, lapu uz leju]
-  up: [ritini uz augšu, lapu uz augšu]
+  down: [ritini uz leju, lapu uz leju, "ritini lejup", "pārvietojies uz leju", "ekrānu uz leju", "skrollē uz leju"]
+  up: [ritini uz augšu, lapu uz augšu, "ritini augšup", "pārvietojies uz augšu", "ekrānu uz augšu",
+      "skrollē uz augšu"]
   top: [dodies uz augšu, uz sākumu, pašā augšā]
   bottom: [dodies uz leju, uz beigām, pašā lejā]
 negation:

@@ -51,7 +51,7 @@ fast:
   conjunctions: [en, en dan, dan]
   target_noise: [alsjeblieft]
   fillers: [hey, alsjeblieft, even, uh, eh, ok, oké, kom op, ga je gang, ga je gang en, doe me een
-      plezier]
+      plezier, "alstublieft"]
   articles: [de, het, een, mijn, naar, in, van]
   determiners: [de, het, een, mijn, jouw, zijn, haar, onze, hun, deze, dit]
   secret_words: [wachtwoord, toegangscode, pincode, pin]
@@ -67,7 +67,7 @@ fast:
   complex_controls: [schuifregelaar, keuzemenu, vervolgkeuzemenu, contextmenu, tabel, opgemaakte
       tekst, lettergrootte, slepen, vervangen, tot]
   folder_words: [map, directory]
-  app_words: [app, applicatie, pagina, site, website]
+  app_words: [app, applicatie, pagina, site, website, "programma", "toepassing"]
   open_actions: [open, openen, start, starten, lanceren]
   spoken_dots: [punt]
   repeat_words: [opnieuw, nog een keer, doe het opnieuw, doe dat opnieuw, nogmaals, herhaal, herhaal
@@ -151,9 +151,9 @@ fast:
   months: [Januari, Februari, Maart, April, Mei, Juni, Juli, Augustus, September, Oktober, November, December]
 scroll:
   down: [scroll omlaag, pagina omlaag,
-    scroll naar beneden]
+    scroll naar beneden, "scroll naar omlaag", "pagina naar beneden", "scherm omlaag", "scherm naar beneden"]
   up: [scroll omhoog, pagina omhoog,
-    scroll naar boven]
+    scroll naar boven, "pagina naar boven", "scherm omhoog", "scherm naar boven", "ga naar boven"]
   top: [ga naar boven]
   bottom: [ga naar beneden]
 negation:

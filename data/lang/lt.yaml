@@ -65,7 +65,7 @@ fast:
   complex_controls: [slankiklis, išskleidžiamasis sąrašas, išskleidžiamasis meniu, kontekstinis
       meniu, lentelė, turtingas tekstas, šrifto dydis, vilkimo, pakeisti, iki]
   folder_words: [aplankas, katalogas]
-  app_words: [programa, programėlė, puslapis, svetainė, tinklalapis]
+  app_words: [programa, programėlė, puslapis, svetainė, tinklalapis, "aplikaciją"]
   open_actions: [atidaryti, atverk, paleisti, pradėti, atidarant]
   spoken_dots: [taškas]
   repeat_words: [vėl, padaryk tai vėl, padaryk tai dar kartą, dar kartą, pakartok, pakartok tai]
@@ -147,9 +147,9 @@ fast:
     Gruodis]
 scroll:
   down: [slinkti žemyn, puslapis žemyn,
-    slink žemyn]
+    slink žemyn, "slinkite žemyn", "ekranas žemyn", "ekraną žemyn", "puslapį žemyn"]
   up: [slinkti aukštyn, puslapis aukštyn,
-    slink aukštyn]
+    slink aukštyn, "slinkite aukštyn", "ekranas aukštyn", "ekraną aukštyn", "puslapį aukštyn"]
   top: [eiti į viršų]
   bottom: [eiti į apačią]
 negation:

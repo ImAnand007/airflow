@@ -47,7 +47,7 @@ answers:
 wake: [hey freefall]
 fast:
   conjunctions: [og, og så, så, derefter]
-  fillers: [hey, tak, øh, hmm, ok, okay, kom nu, bare gør det, vær sød, gør mig en tjeneste]
+  fillers: [hey, tak, øh, hmm, ok, okay, kom nu, bare gør det, vær sød, gør mig en tjeneste, "venligst"]
   articles: [den, en, et, min, til, i, af]
   determiners: [den, en, et, min, din, hans, hendes, vores, deres, denne]
   secret_words: [adgangskode, kode, pin]
@@ -62,7 +62,7 @@ fast:
   complex_controls: [skyder, rullemenu, dropdown, kontekstmenu, tabel, rig tekst, skriftstørrelse,
     træk, erstat, indtil]
   folder_words: [mappe, katalog]
-  app_words: [app, applikation, side, websted, hjemmeside]
+  app_words: [app, applikation, side, websted, hjemmeside, "appen", "programmet", "applikationen"]
   open_actions: [åbn, åbne, åbner, start, starte, sæt i gang]
   spoken_dots: [punktum, prik, dot]
   repeat_words: [igen, gør det igen, gør det en gang til, en gang til, endnu en gang, gentag, gentag
@@ -79,7 +79,7 @@ fast:
     opslag]
   verbs:
     open: [åbn, åbne, start, vis mig, sæt i gang]
-    search: [søg efter, find, slå op, led efter]
+    search: [søg efter, find, slå op, led efter, "søg venligst efter"]
     other: [skriv, luk, send, slet, klik, opret, vælg, kopier, indsæt, gem, tegn, flyt, træk, omdøb,
       sortér, opsummer]
   task_markers: [gem som, omdøb, flyt, træk, sortér, fortæl mig, opsummer, oversæt, tegn, opret]
@@ -141,8 +141,8 @@ fast:
   weekdays: [Mandag, Tirsdag, Onsdag, Torsdag, Fredag, Lørdag, Søndag]
   months: [Januar, Februar, Marts, April, Maj, Juni, Juli, August, September, Oktober, November, December]
 scroll:
-  down: [rul ned, side ned]
-  up: [rul op, side op]
+  down: [rul ned, side ned, "rul nedad", "scroll ned", "scroll nedad", "gå ned"]
+  up: [rul op, side op, "rul opad", "scroll op", "scroll opad", "gå op"]
   top: [gå til toppen, gå øverst]
   bottom: [gå til bunden, gå nederst]
 negation:

@@ -63,7 +63,7 @@ fast:
   complex_controls: [posuvník, rozbaľovací zoznam, rozbaľovacia ponuka, kontextová ponuka, tabuľka,
     formátovaný text, veľkosť písma, ťahať, nahradiť, kým]
   folder_words: [priečinok, adresár]
-  app_words: [aplikácia, program, stránka, stránka, webová stránka]
+  app_words: [aplikácia, program, stránka, stránka, webová stránka, "aplikáciu"]
   open_actions: [otvor, otvoriť, spusti, spustiť, otváram]
   spoken_dots: [bodka]
   repeat_words: [znova, urob to znova, urob to znovu, ešte raz, ešte jedenkrát, zopakuj, zopakuj
@@ -142,8 +142,10 @@ fast:
   weekdays: [pondelok, utorok, streda, štvrtok, piatok, sobota, nedeľa]
   months: [január, február, marec, apríl, máj, jún, júl, august, september, október, november, december]
 scroll:
-  down: [posuň nadol, stránka nadol]
-  up: [posuň nahor, stránka nahor]
+  down: [posuň nadol, stránka nadol, "posuň sa nadol", "posuň stránku nadol", "posuň obrazovku nadol",
+      "skroluj nadol"]
+  up: [posuň nahor, stránka nahor, "posuň sa nahor", "posuň stránku nahor", "posuň obrazovku nahor",
+      "skroluj nahor"]
   top: [choď na začiatok]
   bottom: [choď na koniec]
 negation:

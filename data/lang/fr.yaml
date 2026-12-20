@@ -67,7 +67,7 @@ fast:
   complex_controls: [curseur, liste déroulante, menu contextuel, tableau, texte enrichi, taille
       de police, glisser, remplacer, jusqu'à]
   folder_words: [dossier, répertoire]
-  app_words: [app, application, page, site, site web]
+  app_words: [app, application, page, site, site web, "l'application", "l'appli", "appli", "logiciel"]
   open_actions: [ouvre, ouvrir, lance, lancer, démarre, démarrer, ouverture]
   spoken_dots: [point]
   repeat_words: [encore, refais-le, refais ça, une fois de plus, encore une fois, répète, répète

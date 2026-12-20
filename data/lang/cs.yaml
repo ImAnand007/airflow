@@ -65,7 +65,7 @@ fast:
   complex_controls: [posuvník, rozbalovací nabídka, rozbalovací seznam, kontextové menu, tabulka,
     formátovaný text, velikost písma, táhnout, táhni, nahradit, nahraď, dokud]
   folder_words: [složka, adresář]
-  app_words: [aplikace, program, stránka, web, webová stránka]
+  app_words: [aplikace, program, stránka, web, webová stránka, "aplikaci"]
   open_actions: [otevřít, otevři, spustit, spusť, start, otevírání]
   spoken_dots: [tečka, tečku]
   repeat_words: [znovu, udělej to znovu, udělej to znovu, ještě jednou, ještě jedenkrát, zopakovat,
@@ -80,7 +80,7 @@ fast:
     poslední: -1
   result_words: [výsledek, výsledky, video, videa, možnost, odkaz, produkt, položka, článek, příspěvek]
   verbs:
-    open: [otevřít, otevři, spustit, spusť, ukaž mi]
+    open: [otevřít, otevři, spustit, spusť, ukaž mi, "otevřete", "spusťte"]
     search: [hledat, hledej, najít, najdi, vyhledat, vyhledej]
     other: [napsat, napiš, zavřít, zavři, poslat, pošli, smazat, smaž, kliknout, klikni, vytvořit,
       vytvoř, vybrat, vyber, kopírovat, kopíruj, vložit, vlož, uložit, ulož, kreslit, kresli, přesunout,
@@ -145,8 +145,10 @@ fast:
   weekdays: [pondělí, úterý, středa, čtvrtek, pátek, sobota, neděle]
   months: [leden, únor, březen, duben, květen, červen, červenec, srpen, září, říjen, listopad, prosinec]
 scroll:
-  down: [posunout dolů, posuň dolů, stránku dolů, rolovat dolů, srolovat dolů]
-  up: [posunout nahoru, posuň nahoru, stránku nahoru, rolovat nahoru, srolovat nahoru]
+  down: [posunout dolů, posuň dolů, stránku dolů, rolovat dolů, srolovat dolů, "posuň se dolů", "posuňte dolů",
+      "jeď dolů", "sjeď dolů", "posuň stránku dolů"]
+  up: [posunout nahoru, posuň nahoru, stránku nahoru, rolovat nahoru, srolovat nahoru, "posuň se nahoru",
+      "posuňte nahoru", "jeď nahoru", "vyjeď nahoru", "posuň stránku nahoru"]
   top: [jdi nahoru, jdi na začátek, na začátek, nahoru na začátek]
   bottom: [jdi dolů, jdi na konec, na konec, dolů na konec]
 negation:

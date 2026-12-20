@@ -61,7 +61,7 @@ fast:
   complex_controls: [reglage, rullningslist, dropdown, rullgardinsmeny, snabbmeny, kontextmeny,
     tabell, rik text, teckenstorlek, dra, ersätt, tills]
   folder_words: [mapp, katalog]
-  app_words: [app, applikation, sida, webbplats, webbplatser]
+  app_words: [app, applikation, sida, webbplats, webbplatser, "program", "programmet", "appen"]
   open_actions: [öppna, starta, öppna upp, start, öppningar]
   spoken_dots: [punkt]
   repeat_words: [igen, gör om det, gör om, en gång till, en gång till, upprepa, upprepa det]
@@ -139,8 +139,8 @@ fast:
   weekdays: [måndag, tisdag, onsdag, torsdag, fredag, lördag, söndag]
   months: [januari, februari, mars, april, maj, juni, juli, augusti, september, oktober, november, december]
 scroll:
-  down: [skrolla ner, bläddra ner, sida ner]
-  up: [skrolla upp, bläddra upp, sida upp]
+  down: [skrolla ner, bläddra ner, sida ner, "rulla ner", "scrolla ner", "gå ner", "längre ner"]
+  up: [skrolla upp, bläddra upp, sida upp, "rulla upp", "scrolla upp", "gå upp", "högre upp"]
   top: [gå till toppen, till toppen]
   bottom: [gå till botten, till botten]
 negation:

@@ -47,7 +47,7 @@ answers:
 wake: [hei freefall]
 fast:
   conjunctions: [ja, ja sitten, sitten]
-  fillers: [hei, ole hyvä, öö, hmm, ok, okei, no niin, anna mennä, tee palvelus]
+  fillers: [hei, ole hyvä, öö, hmm, ok, okei, no niin, anna mennä, tee palvelus, "voisitko"]
   articles: [se, minun, sinun, jollekin, kohdassa]
   determiners: [se, minun, sinun, hänen, meidän, heidän, tämä]
   secret_words: [salasana, pääsykoodi, pin]
@@ -63,7 +63,7 @@ fast:
   complex_controls: [liukusäädin, pudotusvalikko, kontekstivalikko, taulukko, rikas teksti, fonttikoko,
     vedä, korvaa, kunnes]
   folder_words: [kansio, hakemisto]
-  app_words: [sovellus, ohjelma, sivu, sivusto, verkkosivu]
+  app_words: [sovellus, ohjelma, sivu, sivusto, verkkosivu, "sovelluksen", "ohjelman"]
   open_actions: [avaa, aukaise, käynnistä, aloita, avataan]
   spoken_dots: [piste]
   repeat_words: [uudelleen, tee se uudelleen, tee se taas, vielä kerran, kerran vielä, toista, toista
@@ -78,8 +78,8 @@ fast:
     viimeinen: -1
   result_words: [tulos, tulokset, video, videot, vaihtoehto, linkki, tuote, kohde, artikkeli, julkaisu]
   verbs:
-    open: [avaa, käynnistä, näytä minulle]
-    search: [hae, etsi, katso]
+    open: [avaa, käynnistä, näytä minulle, "avata", "käynnistää"]
+    search: [hae, etsi, katso, "etsiä", "etsiä sanan", "hakea"]
     other: [kirjoita, näppäile, sulje, lähetä, poista, klikkaa, luo, valitse, kopioi, liitä, tallenna,
       piirrä, siirrä, vedä, nimeä uudelleen, lajittele, tiivistä]
   task_markers: [tallenna nimellä, nimeä uudelleen, siirrä, vedä, lajittele, kerro minulle, tiivistä,
@@ -144,8 +144,8 @@ fast:
   months: [tammikuu, helmikuu, maaliskuu, huhtikuu, toukokuu, kesäkuu, heinäkuu, elokuu, syyskuu, lokakuu,
     marraskuu, joulukuu]
 scroll:
-  down: [vieritä alas, sivu alas]
-  up: [vieritä ylös, sivu ylös]
+  down: [vieritä alas, sivu alas, "rullaa alas", "skrollaa alas", "vieritä alaspäin", "sivu alaspäin"]
+  up: [vieritä ylös, sivu ylös, "rullaa ylös", "skrollaa ylös", "vieritä ylöspäin", "sivu ylöspäin"]
   top: [siirry ylälaitaan, mene alkuun]
   bottom: [siirry alalaitaan, mene loppuun]
 negation:

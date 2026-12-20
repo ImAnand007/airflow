@@ -146,9 +146,9 @@ fast:
     Dicembre]
 scroll:
   down: [scorri in basso, pagina giù,
-    scorri giù]
+    scorri giù, "vai giù", "vai in basso", "scorri verso il basso", "pagina in basso"]
   up: [scorri in alto, pagina su,
-    scorri su]
+    scorri su, "vai su", "vai in alto", "scorri verso l'alto", "pagina in alto"]
   top: [vai all'inizio, vai in cima]
   bottom: [vai alla fine, vai in fondo]
 negation:

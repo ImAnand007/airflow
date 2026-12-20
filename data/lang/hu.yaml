@@ -71,7 +71,7 @@ fast:
   complex_controls: [csúszka, legördülő menü, lenyíló menü, helyi menü, táblázat, formázott szöveg,
     betűméret, húzás, csere, amíg]
   folder_words: [mappa, könyvtár]
-  app_words: [alkalmazás, app, oldal, webhely, weboldal]
+  app_words: [alkalmazás, app, oldal, webhely, weboldal, "alkalmazást", "applikációt", "programot"]
   open_actions: [nyisd meg, nyit, indítsd, indíts, megnyitás, nyitás]
   spoken_dots: [pont]
   repeat_words: [újra, csináld újra, tedd meg újra, még egyszer, még egy alkalommal, ismételd, ismételd
@@ -155,8 +155,8 @@ fast:
   months: [január, február, március, április, május, június, július, augusztus, szeptember, október, november,
     december]
 scroll:
-  down: [görgess le, lapozz le]
-  up: [görgess fel, lapozz fel]
+  down: [görgess le, lapozz le, "görgess lejjebb", "menj lejjebb", "lapozz lejjebb", "görgess le az oldalon"]
+  up: [görgess fel, lapozz fel, "görgess feljebb", "menj feljebb", "lapozz feljebb", "görgess fel az oldalon"]
   top: [menj a tetejére, ugorj az elejére]
   bottom: [menj az aljára, ugorj a végére]
 negation:

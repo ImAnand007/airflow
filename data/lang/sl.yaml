@@ -62,7 +62,7 @@ fast:
   complex_controls: [drsnik, spustni seznam, spustni meni, kontekstni meni, tabela, obogateno besedilo,
     velikost pisave, povleci, zamenjaj, do]
   folder_words: [mapa, imenik]
-  app_words: [aplikacija, program, stran, spletna stran, spletno mesto]
+  app_words: [aplikacija, program, stran, spletna stran, spletno mesto, "aplikacijo"]
   open_actions: [odpri, zaženi, poženi, startaj, odpiram]
   spoken_dots: [pika]
   repeat_words: [znova, ponovi, naredi znova, naredi to znova, še enkrat, ponovi to]
@@ -142,9 +142,9 @@ fast:
   months: [januar, februar, marec, april, maj, junij, julij, avgust, september, oktober, november, december]
 scroll:
   down: [pomakni se dol, stran dol,
-    pomakni se navzdol]
+    pomakni se navzdol, "pomakni dol", "premakni se dol", "stran navzdol", "pomakni stran navzdol"]
   up: [pomakni se gor, stran gor,
-    pomakni se navzgor]
+    pomakni se navzgor, "pomakni gor", "premakni se gor", "stran navzgor", "pomakni stran navzgor"]
   top: [pojdi na vrh]
   bottom: [pojdi na dno]
 negation:
