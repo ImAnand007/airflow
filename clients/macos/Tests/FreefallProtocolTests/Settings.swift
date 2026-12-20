@@ -69,3 +69,12 @@ private func encodedFields(_ settings: Settings) throws -> [String: Any] {
     let fields = try #require(JSONSerialization.jsonObject(with: change) as? [String: Any])
     #expect((fields["changes"] as? [String: Any])?["account"] as? String == "openai")
 }
+
+@Test func aKnownVendorAccountDecodesButAnUnknownAccountIsRejected() throws {
+    let local = try decodeSettings(
+        #"{"language":"es","activation":"hold","hold_key":"right_option","cloud":"auto","account":"local"}"#)
+    #expect(local.account == Account("local"))
+
+    let record = Data(#"{"v":1,"type":"settings_set","changes":{"account":"bogus"}}"#.utf8)
+    #expect(throws: ProtocolError.self) { _ = try ClientMessage.decode(line: record) }
+}
