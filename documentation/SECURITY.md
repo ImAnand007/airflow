@@ -37,6 +37,11 @@ tab than requested, and using credentials or tokens the app should not touch.
   fingerprint includes the revision number, not clipboard contents. The revision is checked again
   before sending the paste shortcut, but the check is not atomic with pasting,
   so a clipboard change in that window is not detected.
+- **Background delivery.** With `background.enabled` (on), a command keeps working in its app and
+  window after the user switches away: reads and presses use Accessibility, keys are posted to that
+  process, and a click, drag, right click, wheel scroll or window move brings its window forward for
+  that action or fails with "this needs the window in front". A system-owned shortcut is refused
+  rather than posted to a process (`data/fast.yaml: background.system_shortcuts`).
 - **Stop and takeover.** Double Escape and physical mouse or keyboard input stop the current
   command. Cancellation is checked before every effect and before each typing or scroll chunk, and
   the runtime releases the inputs it holds when it stops. A running service and a real `--text`
@@ -66,11 +71,14 @@ tab than requested, and using credentials or tokens the app should not touch.
   opt-in. A saved `"cloud": false` keeps planning local even if an account is named or a stored key
   exists; with no saved cloud choice, naming an account is consent, while the terminal `auto`
   account needs `OPENROUTER_API_KEY` in Freefall's keychain and the Mac app requires an explicit
-  account choice. Private pages and apps (banks, government sites, mail, messaging, password
-  managers, terminals, plus apps and sites added in settings) withhold their content even with
-  the cloud planner enabled: the planner receives at most the app name and a notice that the
-  place is private, and leading action lines from before or during that place stay hidden
-  afterwards. Stored API keys live in the login keychain, not in a project file; usage logs keep
+  account choice. An account names a vendor from `data/providers.yaml` (or a `vendor:model` spec),
+  validated before use. Private pages and apps (banks, government sites, mail, messaging, password
+  managers, terminals, plus apps and sites added in settings) withhold their content from the
+  turn-based planner even with the cloud planner enabled: the planner receives at most the app name
+  and a notice that the place is private, and leading action lines from before or during that place
+  stay hidden afterwards. (The opt-in live conversation and the `look.strict` false picture gate are
+  separate paths, described under "Looking at the screen" and "A live conversation".) Stored API
+  keys live in the login keychain, not in a project file; usage logs keep
   timings, tokens and cost without payloads. Runtime JSONL logs are owner-only and reject symlinks,
   hard links, special files and foreign ownership; trace files are created owner-only with
   exclusive creation and no symlink following. Opt-in `FREEFALL_LOG=full` and `FREEFALL_TRACE` can
@@ -81,8 +89,8 @@ tab than requested, and using credentials or tokens the app should not touch.
   screen read taken when speech began, after non-private, unchanged-screen and sensitive-content
   checks, with no history or notes; it is limited to `max_calls` (3) per utterance. A sight draft
   (`draft.sight`, on in `data/fast.yaml`) sends the partial transcript and one picture only when
-  looking is on (off by default), `cloud_sees` is `content`, the planner is vision-capable, the
-  front is not private and the picture is unchanged and passes the sensitive-content checks.
+  looking is on (on by default), `cloud_sees` is `content`, the planner is vision-capable, the
+  front is not private and the picture is unchanged and from the shared allowance.
   Only a plan matching the final request and unchanged read is used, but a draft request is an
   ordinary outbound request: replacing, cancelling or not using it does not retract what was
   sent, and a later final transcript can send another request. A local-selector draft
@@ -108,23 +116,44 @@ tab than requested, and using credentials or tokens the app should not touch.
   locally and never uploaded, and the executor fills placeholders locally when typing. The cloud
   session refuses a request if secret masking fails or leaves anything other than a `{secret.N}`
   placeholder.
-- **Looking at the screen.** Off by default. A picture can leave only when cloud planning is
-  enabled by consent, looking is on, `cloud_sees` is `content`, and the selected planner is a
-  vision-capable API or gateway planner; subscription CLI planners are text-only and do not
-  receive one. In that case the planner receives an image of the front window or page drawing
-  surface, at most 16 per request shared with sight drafts, in turns that cannot be resolved from
-  control names, after a click or drag on a pictured point, or when the planner asks for it
-  (`runtime/look.py`). A sight draft can send such a picture with partial words while the user is
-  still speaking, under the draft conditions above. The image is cropped to that surface or
-  window, scaled to one pixel per point and marked with rulers and a faint grid; it is not
-  blurred or redacted inside, so what is visible in it leaves as shown. It is not taken from a
-  private page or app or when the read contains protected fields, sensitive text or card
-  numbers, and it is rechecked before sending. A local planner and `cloud_sees: controls` do not
-  receive a picture. A click or drag on a point is judged by the rules on what is at that point,
-  read locally just before acting: every word around the point, or the accessibility name for an
-  icon with no text. Ambiguous or out-of-window points are refused. Direct mode rejects unreadable
-  points. A readable area can have no text, so a visual action can still miss the intended object.
-  The executor checks the point again before acting.
+- **Looking at the screen.** On by default (`look.enabled`, `look.always`): a picture of the window
+  in front is attached to every turn of a picture-capable planner. A picture can leave only when
+  cloud planning is enabled by consent, looking is on, `cloud_sees` is `content`, and the selected
+  planner is a vision-capable API or gateway planner; subscription CLI planners are text-only and
+  do not receive one. In that case the planner receives an image of the front window or page
+  drawing surface, one per turn shared with sight drafts and capped by `long_task.pictures`, in
+  turns that cannot be resolved from control names, after a click or drag on a pictured point, or
+  whenever `look.always` is on (`runtime/look.py`). A sight draft can send such a picture with
+  partial words while the user is still speaking, under the draft conditions above. The image is
+  cropped to that surface or window, scaled to one pixel per point and marked with rulers and a
+  faint grid; it is not blurred or redacted inside, so what is visible in it leaves as shown. The
+  exact app, window and document are verified and the picture is rechecked before sending. With
+  `look.strict: true` the capture is also refused for a private page or app, protected fields,
+  sensitive text or card numbers, and the pixels are read for sensitive words; as shipped
+  `look.strict` is false, so those capture-level checks are suspended (a private app or site is
+  still withheld whole by the turn-based planner, and the live picture path is not). A local
+  planner and `cloud_sees: controls` do not receive a picture. A click or drag on a point is judged
+  by the rules on what is at that point, read locally just before acting: every word around the
+  point, or the accessibility name for an icon with no text. Ambiguous or out-of-window points are
+  refused. Direct mode rejects unreadable points. A readable area can have no text, so a visual
+  action can still miss the intended object. The executor checks the point again before acting.
+- **A live conversation.** With `conversation` set to `gemini` or `openai`, Freefall streams the
+  microphone audio to that provider and follows the turn as it happens. While its `look_always`
+  setting is on (the default) it sends the provider pictures of the front window through the same
+  picture gate as above (governed by `look.strict`, so with `strict` false it pictures a private app
+  or site too, and there is no session-level private filter on this path), and the short answers
+  its tools return about the screen (a found reference, or a yes or no). The provider's spoken reply
+  plays on the Mac. Both backends are implemented and unit tested with fakes; live verification
+  against the services is pending. A normal spoken command never sends audio.
+- **Result checks.** With `judge.enabled` (on), a fast model is asked typed yes or no questions
+  about the screen (is the task done, did the last step work, is the plan stale) with a time limit
+  and a deterministic local fallback; a private planner and a disabled judge are never asked. The
+  question carries bounded screen evidence, never credentials, and only the judge's own model
+  receives it.
+- **Guide mode.** With `mode: guide`, only the showing lines run (draw, note, erase, read, answer,
+  look, wait, done) and every other action line is refused with a reason the planner is told
+  (`runtime/guide/`), so a guide session cannot change the Mac. The MCP server exposes guide as an
+  action mode that carries out no action.
 - **Other credentials.** The app does not read, copy or open another program's credential files or
   settings. When a subscription planner is selected, it runs the provider's official CLI
   unmodified, as the user would from a terminal, in an empty temporary folder, with tools disabled

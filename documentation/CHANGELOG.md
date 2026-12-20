@@ -7,6 +7,78 @@ All notable changes to Freefall are documented in this file. The format is based
 
 ## [Unreleased]
 
+### Looking on every turn, frames, judge and providers (2026-12-20)
+
+- **Looking is on as shipped.** `data/fast.yaml` sets `look.enabled: true` and `look.always: true`,
+  so a picture of the window in front is attached to every turn of a picture-capable cloud planner,
+  not only a turn with no names, when the planner asks, or after a point click. The capture-level
+  privacy gates are suspended (`look.strict: false`): a read with protected fields, card-like
+  numbers or sensitive phrases no longer blocks the capture, and the pixels are not read for a
+  sensitive-word check before sending; an unredacted picture of such a window can leave. The exact
+  app, window and document are still verified and the picture is rechecked before sending, and the
+  allowance is one picture per turn shared with sight drafts (`data/fast.yaml: long_task.pictures`).
+  The turn-based planner still withholds a private app or site whole (no text, no picture), and live
+  speech-time capture refuses a private front; setting `look.strict: true` restores the private,
+  sensitive-content and pixel checks. This is an owner decision for this phase, stated plainly in
+  [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md).
+- **The picture pipeline (frames).** `runtime/frames/` downscales one capture to a longest edge of
+  1024 pixels (1568 for a model named in `model_longest_edge`), encodes it as JPEG once at quality
+  70 and caches it; a change smaller than a mean absolute difference of 2.0 on a coarse grayscale
+  grid is skipped, and an unchanged window is not encoded again for 2.5 s. The offline pipeline
+  (`python3 tools/checks/frames.py`, 50 runs) takes a median of 15.2 ms in total for a 1512x982
+  window and 45.0 ms for 3024x1964.
+- **The judge.** `runtime/judge/` and `runtime/judging/` ask a fast model typed questions about the
+  screen (task done, step done, plan stale) with a time limit and a deterministic local fallback
+  (`judge.enabled` on, `timeout_ms` 400, completion check 2500 ms). A private planner and a disabled
+  judge are never asked. Unit tested with fakes.
+- **One list of model vendors.** `data/providers.yaml` with `runtime/providers/` is every vendor
+  Freefall can plan with: registry, the `vendor:model` spec, model discovery with a one-day cache, a
+  native Anthropic Messages API brain and the request quirks each vendor needs. An account names any
+  vendor there, so adding a vendor is an entry and no code. The vendors beyond the three already in
+  use are implemented and unit tested with fakes; live verification against them is pending.
+- **Background work is on by default** (`background.enabled: true`): actions are delivered inside
+  the target process (accessibility first, then events to that process, with a read-back), and a
+  click, drag, right click, wheel scroll or window move brings its window forward for that action or
+  fails with "this needs the window in front". A system-owned shortcut is refused instead.
+- **A live conversation and spoken replies.** `runtime/realtime/` is an opt-in audio session
+  (`conversation`: `gemini` or `openai`): an agent with tools, a target resolver, barge-in, a
+  runner, the Gemini Live and OpenAI Realtime backends and a host WebSocket. While its `look_always`
+  setting is on (the default) it sends the provider pictures of the front window, it sends the short
+  answers its tools return about the screen, and it plays the provider's spoken audio through the
+  new host `Voice` capability (`runtime/host/speech.py`). A turn-based reply has a spoken-reply
+  policy (`runtime/speak.py`, `data/fast.yaml: speech`, `speak_replies`). Both backends and the
+  policy are unit tested with fakes; live verification against the services is pending.
+- **Guide mode.** `runtime/guide/` and `data/prompts/guide.txt` are a session that explains and
+  points instead of acting: only the showing lines (draw, note, erase, read, answer, look, wait,
+  done) run and every other line is refused with a reason. The MCP server also exposes guide as an
+  action mode that carries out no action.
+- **Open-ended activities route as long tasks.** A phrase naming an activity (`play`, `draw`,
+  `write`, `solve`, `organize` and the nouns of the activity, every pack's `activity` block) goes
+  whole to the planner as a long task (`runtime/routing.py: activity_like`); without a cloud planner
+  the user is told it needs one.
+- **App notes.** `runtime/appnotes/` keeps short per-app notes the user writes (`app-notes.json` in
+  Application Support, owner-only, at most 10 apps and 5 notes each) and gives them to the planner
+  when that app is in front.
+- **MCP server.** Freefall can be served over the Model Context Protocol (`python -m runtime.mcp`,
+  [MCP.md](MCP.md)): another agent observes the screen, starts a task, sends action lines, asks the
+  screen a question and stops, on the same executor and local safety rules. Without `--live` nothing
+  acts. Unit tested with fakes.
+- **Capture self-test.** `python -m runtime --doctor` captures the front window once and reports the
+  result and its time, and a running service with looking on re-runs the same check every 60 s and
+  warns once, in the user's language, when the screen cannot be captured
+  (`runtime/captureprobe.py`). Screen Recording is tied to the app build, so a rebuild can need it
+  granted again.
+- **Offline speed benchmark.** `benchmark/speed/` measures the loop's own cost with a fake planner,
+  app and executor, subtracting the simulated model and app time. On this Mac the first-action
+  overhead is 0.1 ms p50 in every scenario; a multi-turn `done` overhead is the loop's own settle
+  waits (about 350 to 391 ms p50), not the model's.
+- **Protocol.** The client protocol adds `mode`, `speak_replies`, `conversation` and `look_always`
+  to settings, `vendors` to the accounts record, and `key_set`, `models_list`, `models` and
+  `accounts` messages, so a client names a vendor, stores its key and lists its models
+  (`protocol/freefall-protocol.v1.json`, `runtime/vendors.py`).
+- **Language packs.** Every pack (all 25) adds `guide`, `activity`, `realtime` and `warnings`
+  blocks; logic still reads the words from data by language code.
+
 ### Hold-to-talk microphone (2026-12-18)
 
 With the hold-to-talk key, the core used to open the microphone at startup and keep capturing, so

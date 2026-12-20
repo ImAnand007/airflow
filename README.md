@@ -27,7 +27,23 @@ controls, or speak consecutive sentences that act on the screen left by the prev
   once in that language using local Whisper weights if memory permits. Retrying adds latency.
   Automatic detection keeps its existing second pass. Recognized negations skip the retry.
 - **Long tasks** can earn more turns after new observed effects. Explicit caller limits, action,
-  time and cost limits still apply. Progress on a custom canvas may require enabling Look.
+  time and cost limits still apply. Progress on a custom canvas uses Look (on by default).
+- **A live conversation** is a separate, opt-in session (`conversation`: `gemini` or `openai` in
+  Settings). Freefall streams the microphone audio to that provider, follows the turn as it
+  happens, and runs the same executor, local safety rules, resolver, barge-in and stop guards as a
+  spoken command. While its `look_always` setting is on (the default) it sends pictures of the
+  front window and the short answers its tools return about the screen (see
+  [Privacy](documentation/PRIVACY.md)); the provider's spoken reply plays on the Mac. Both backends
+  are implemented and unit tested with fakes; live verification is pending.
+- **Guide mode** (`mode`: `act` or `guide` in Settings) explains and points instead of acting: only
+  the showing lines (draw, note, erase, read, answer, look, wait, done) run, and every other line
+  is refused with a reason the planner is told. Its policy and prompt are `runtime/guide/` and
+  `data/prompts/guide.txt`; the MCP server also offers it as an action mode.
+- **Spoken replies.** `speak_replies` and `data/fast.yaml: speech` decide whether a short reply may
+  be spoken with the Mac's own voice, and nothing is spoken while the microphone is capturing a
+  command unless the settings allow it. The policy is in `runtime/speak.py` and the synthesizer is
+  the host `Voice` capability (`runtime/host/speech.py`). A live conversation always plays the
+  provider's spoken audio.
 - **Activation:** hold right Option while speaking by default, use a wake phrase, or listen continuously. Change it in the menu or with `--activation`.
 - **Stop** the current command with two presses of Escape. Releasing the activation key finishes dictation and can start an action. Ctrl+C quits the terminal core.
 
@@ -41,17 +57,31 @@ off by default; without explicit consent, requests stay local.
   finish, and a planner account selects the destination. With Automatic cloud planning enabled,
   requests identified as a task, or workable only by sight (looking on and `cloud_sees: content`),
   skip the local selector and go to the cloud planner unless private.
-- Five planner options are available: `key` (OpenRouter API key), `gemini` (Gemini API key) and
-  `vercel` (Vercel AI Gateway key), stored in the login keychain (service `freefall`), plus
-  `claude` and `chatgpt`, which run the already signed-in `claude` or `codex` subscription CLI.
-  `auto` tries the stored OpenRouter key, Claude, then ChatGPT; `none` turns remote planning off.
+- The model vendors live in one file, `data/providers.yaml` (`runtime/providers/`). An account names
+  a vendor from that list, or a `vendor:model` spec; `key` is the account name for OpenRouter. An
+  API vendor's key is stored in the login keychain (service `freefall`) under the variable that
+  file gives it, and the vendor's own models are discovered for the picker. That file also drives
+  the native Anthropic Messages API, the request quirks each vendor needs and the loopback servers.
+  `claude` and `chatgpt` run the already signed-in `claude` or `codex` subscription CLI. `auto`
+  tries the stored OpenRouter key, Claude, then ChatGPT; `none` turns remote planning off. The
+  vendors beyond the three already in use are implemented and unit tested with fakes; live
+  verification against them is pending.
 - With no saved cloud choice and `FREEFALL_CLOUD` unset, naming an account counts as consent, except
   `none` and unknown values; `auto` counts in the terminal only when `OPENROUTER_API_KEY` is stored
   in Freefall's keychain entry, and the Mac app requires an explicit account choice. A key only in
-  the shell environment, or a stored Gemini or Vercel key, is not consent by itself. Automatic
-  escalation also requires the trained local selector.
+  the shell environment, or a stored key for any vendor other than OpenRouter, is not consent by
+  itself. Automatic escalation also requires the trained local selector.
 - `FREEFALL_CLOUD=1`, `true`, `yes`, `on` or `auto` enables cloud planning for one run;
   `0`, `false`, `no` or `off` forces local planning even after consent is saved.
+- **A fast model judges results.** With `judge.enabled` (on), a small model answers typed yes or no
+  questions about the screen (is the task done, did the last step work, is the plan stale) inside a
+  time limit, and the deterministic local judge answers past it. A private planner and a disabled
+  judge are never asked.
+- **Background work is on by default.** With `background.enabled: true`, actions are delivered
+  inside the target process (accessibility first, then events to that process, with a read-back),
+  and a click, drag, right click, wheel scroll or window move brings its window forward for that
+  action or fails with "this needs the window in front". A system shortcut the system owns is
+  refused instead.
 - **Actions run immediately by default.** Sending, deleting, paying, installing, entering
   passwords and running terminal commands can take effect without a second prompt. Check the
   destination before speaking. Press Escape twice to stop remaining actions. This cannot undo
@@ -82,22 +112,27 @@ A password said aloud that phrase-based masking recognizes is masked as `{secret
 rule, model, report or log sees it and is typed only into a password field. Masking is phrase-based, so it cannot cover a value spoken before its type is
 identified, including in a partial transcript sent while you are still speaking.
 
-Looking is off by default. It can be enabled in the app settings or with `FREEFALL_LOOK=1` (`0`
-turns it off for one run). When cloud planning is enabled by consent, looking is on, and
-`cloud_sees` is `content`, a vision-capable API or gateway planner (`key`, `gemini`, or `vercel`)
-can also receive a picture on turns that need it: cropped to the page's drawing surface or the
-window, one pixel per point, marked with rulers and a grid, and not blurred or redacted inside, up
-to 16 pictures per request. Capture is refused for private places, credential controls, card-like
-numbers or sensitive phrases (including text visible only in the pixels), or when the exact app,
-window or document changes before sending; it is checked again on a fresh read before sending.
-Subscription CLI planners (Claude and ChatGPT) are text-only and never receive a picture, and a
-local planner never receives one. A sight draft (`draft.sight`, on by default in `data/fast.yaml`
-and independent of `draft.enabled`) can send an unredacted picture and the current partial
-transcript to a vision-capable API or gateway planner (`key`, `gemini`, or `vercel`) while you are
-still speaking, before the final command is known. It requires cloud planning enabled by consent,
-looking on, `cloud_sees: content`, a non-private front, and an unchanged picture that passes the
-capture checks above. Cancelling, replacing or not using the command later does not retract what
-was already sent. See the [privacy notes](documentation/PRIVACY.md) for what can leave the Mac.
+Looking is on by default and takes a picture on every turn. It can be changed in the app settings or
+with `FREEFALL_LOOK=1` (`0` turns it off for one run). When cloud planning is enabled by consent,
+looking is on, and `cloud_sees` is `content`, a vision-capable API or gateway planner receives a
+picture of the window on every turn of a request: cropped to the page's drawing surface or the
+window, one pixel per point, marked with rulers and a grid, and not blurred or redacted inside.
+The capture-level privacy gates are suspended while `look.strict` is false as shipped: a read that
+holds protected fields, card-like numbers or sensitive phrases no longer blocks the capture, and
+the pixels are no longer read to look for sensitive words before sending. So an unredacted picture
+of such a window can leave. The exact app, window and document are still verified in both modes,
+and a picture is checked again on a fresh read before it is sent. A private app or site is still
+withheld whole by the turn-based planner: it receives no text and no picture of that place. Setting
+`look.strict: true` restores the private, sensitive-content and pixel checks. The allowance is one
+picture per turn, shared with sight drafts, capped by `long_task.pictures` (16, or a long task's
+own turn count). Subscription CLI planners (Claude and ChatGPT) are text-only and never receive a
+picture, and a local planner never receives one. A sight draft (`draft.sight`, on by default in
+`data/fast.yaml` and independent of `draft.enabled`) can send an unredacted picture and the current
+partial transcript to a vision-capable API or gateway planner while you are still speaking, before
+the final command is known. It requires cloud planning enabled by consent, looking on,
+`cloud_sees: content`, a non-private front, and an unchanged picture from the shared allowance.
+Cancelling, replacing or not using the command later does not retract what was already sent.
+See the [privacy notes](documentation/PRIVACY.md) for what can leave the Mac.
 A click or drag on a picture point, including on a page's drawing surface, is judged by the words
 read locally at that point. Direct mode rejects unreadable, ambiguous and out-of-window
 points and checks the target again before acting. `cloud_sees: controls` in `data/fast.yaml` sends no
@@ -130,8 +165,10 @@ action lines using fake browser and desktop fixtures, with no real OS actions, m
 or network. See [testing](documentation/TESTING.md) for focused checks with fakes. See [setup](documentation/SETUP.md) for local
 setup from a checkout and development checks.
 
-For the live agent, `.venv/bin/python -m runtime --doctor` checks Accessibility permission,
-language packs, provider environment variables and the default microphone. Onboarding requires
+For the live agent, `.venv/bin/python -m runtime --doctor` checks Accessibility permission, the
+screen capture self-test (a real front-window capture, with its time), language packs, provider
+environment variables and the default microphone. A running service with looking on also re-runs
+the capture check and warns in the app when the screen cannot be captured. Onboarding requires
 three permissions: Microphone, Accessibility and Input Monitoring (for the hold-to-talk key and
 double Escape). Screen Recording and browser automation are optional and requested on demand:
 screen pixels are read only when Screen Recording is granted, and macOS asks for browser
@@ -213,7 +250,16 @@ mic -> transcription/ -> runtime/live.py -> runtime/fast.py (rules, no model)
 
 Action lines from `runtime/actions.py` are the contract between decision layers and the executor.
 Language-specific words live in `data/lang/`, and the Swift client in `clients/macos/` talks to the
-Python core over JSON lines. See [architecture](documentation/ARCHITECTURE.md).
+Python core over JSON lines. Around the loop: `runtime/frames/` downsizes and encodes one cached
+picture per window for a planner turn, `runtime/judge/` and `runtime/judging/` ask a fast model
+typed questions with a local fallback, `runtime/providers/` with `data/providers.yaml` is every
+model vendor, `runtime/realtime/` is the opt-in live conversation, `runtime/guide/` is guide mode,
+`runtime/appnotes/` keeps per-app notes the planner is given when that app is in front, and
+`runtime/background/` delivers actions inside the target process. Freefall can also be driven by
+another agent over the Model Context Protocol (`python -m runtime.mcp`); see
+[MCP](documentation/MCP.md). The offline speed benchmark in `benchmark/speed/` measures the loop's
+own cost with a fake planner, app and executor. See
+[architecture](documentation/ARCHITECTURE.md).
 
 ## Useful links
 
@@ -221,6 +267,7 @@ Python core over JSON lines. See [architecture](documentation/ARCHITECTURE.md).
 - [Setup](documentation/SETUP.md) and [use cases](documentation/USE_CASES.md)
 - [Architecture](documentation/ARCHITECTURE.md) and [contributing](documentation/CONTRIBUTING.md)
 - [Privacy](documentation/PRIVACY.md), [security](documentation/SECURITY.md) and [third-party notices](documentation/THIRD_PARTY.md)
+- [MCP](documentation/MCP.md) to drive Freefall from another agent
 - [Project rules](AGENTS.md) and [source repository](https://github.com/galfrevn/freefall)
 
 ## License and notices

@@ -1,10 +1,10 @@
 # Privacy
 
 By default, **what you say, see and type stays on your computer**. The paths that can send task
-content off the Mac are the optional cloud planner you consent to and, when you also turn on
-looking, the screen picture described below. This page states what can leave the Mac, when, and
-how to turn it off. If the code and this page disagree, the code wins and an issue should be
-opened.
+content off the Mac are the optional cloud planner you consent to, the picture of the screen it is
+given (looking is on by default), and the opt-in live conversation, which streams audio to its
+provider. This page states what can leave the Mac, when, and how to turn it off. If the code and
+this page disagree, the code wins and an issue should be opened.
 
 If the browser address is unavailable, [Browser commands](BROWSER.md) lets you opt into
 sending a final request without sharing the page. The setting is off by default.
@@ -12,20 +12,23 @@ sending a final request without sharing the page. The setting is off by default.
 ## What stays on the Mac
 
 - Microphone audio is transcribed locally and is not sent to a planner. Window pixels stay local
-  except for the optional picture described under "Looking at the screen": local OCR and the local
-  pointer model (`runtime/vision.py`) run on this Mac, and looking is off by default.
+  except for the picture described under "Looking at the screen" (looking is on by default) and the
+  opt-in live conversation: local OCR and the local pointer model (`runtime/vision.py`) run on this
+  Mac.
 - Passwords and secure fields. The contents of a secure field are not read or serialized; the
   field is listed only as a secure field so the planner can avoid it. Passwords said aloud that
   phrase-based masking recognizes are masked before they reach any rule, model, report or log
-  (see below). Credential controls, card-like numbers and sensitive phrases block local OCR and
-  screen capture for looking, but are not filtered out of ordinary window text in `content` mode
-  (see below).
+  (see below). Protected fields, card-like numbers and sensitive phrases block local OCR; they no
+  longer block a screen capture or a picture while `look.strict` is false (see "Looking at the
+  screen"), and they are not filtered out of ordinary window text in `content` mode (see below).
 - Private apps and sites: banks, government and tax sites, mail, messaging, password managers and
   terminals (`private: true` in `data/sites.yaml`; `private_host_suffixes` and `private_bundles`
   in `data/fast.yaml`), plus any app or site added in settings (`private_apps` and `private_sites`,
   matched by bundle id or host suffix). Their content stays local even when the cloud planner is
-  enabled; the planner receives at most the app name and a notice that the place is private. The
-  local selector still works there, and when it cannot finish the agent says so and does nothing.
+  enabled; the turn-based planner receives at most the app name and a notice that the place is
+  private, and is given no picture of it. (The opt-in live conversation is a separate path; see "A
+  live conversation".) The local selector still works there, and when it cannot finish the agent
+  says so and does nothing.
 - With `--brain mlx` or `--brain local`, planner requests stay local. `--brain local` talks only
   to a local llama.cpp server on `127.0.0.1`.
 
@@ -64,16 +67,18 @@ microphone has its own 250-chunk capture queue. If that queue fills, the stream 
   - Changing only the account in a settings patch keeps an explicit `"cloud": false`; setting
     `account` to `none` saves `"cloud": false`.
 - Which planner is asked is the user's account choice (`runtime/providers/`, `runtime/cloud.py`:
-  `"account"` in the settings file, or `FREEFALL_PLANNER`): `key` (OpenRouter API key), `gemini`
-  (Gemini API key), `vercel` (Vercel AI Gateway key), `claude` or `chatgpt` (the `claude` or
-  `codex` program the user is already signed in to with their subscription), `none`, or `auto`.
-  `auto` takes the first usable of key, Claude and ChatGPT, and only when cloud use is on as
-  described above. A named account is never silently replaced by another; an optional backup
+  `"account"` in the settings file, or `FREEFALL_PLANNER`). `data/providers.yaml` is the single list
+  of vendors; an account names one of them, or a `vendor:model` spec. `key` is the account name for
+  OpenRouter, `gemini` and `vercel` are API keys, and `claude` or `chatgpt` run the `claude` or
+  `codex` program the user is already signed in to with their subscription; `none` and `auto` are
+  specials. `auto` takes the first usable of key, Claude and ChatGPT, and only when cloud use is on
+  as described above. A named account is never silently replaced by another; an optional backup
   account selected in Advanced options may retry once before the first action after a quota or
   rate-limit failure, except for pictures, custom system instructions, ongoing conversations, or
   any retry that would expose more window content. The model picker reads
-  `data/model_menu.json` locally. Subscription defaults live in `data/planners.yaml`. Only the
-  selected primary receives a model override. See [Intelligence](INTELLIGENCE.md).
+  `data/model_menu.json` locally and can discover a vendor's own model list. Subscription defaults
+  live in `data/planners.yaml`. Only the selected primary receives a model override. See
+  [Intelligence](INTELLIGENCE.md).
 - For a subscription, Freefall runs the installed program unmodified, as the user would from a
   terminal, in an empty temporary folder, with tools disabled or sandboxed read-only, no saved
   session and none of the user's settings. It receives text only, never a picture. Freefall itself
@@ -84,14 +89,14 @@ microphone has its own 250-chunk capture queue. If that queue fills, the stream 
   instead of the API gateway. It only plans, and every proposed action still passes the local safety
   gate.
 - API keys are kept in the login keychain (`runtime/secrets.py`, `python -m runtime.secrets`), never
-  in a project file: service `freefall`, accounts `OPENROUTER_API_KEY`, `GEMINI_API_KEY` and
-  `AI_GATEWAY_API_KEY`. `secrets.get` reads a key from the environment first, then the login
-  keychain; a key that is only in the shell is not consent and does not enable cloud use. In the CLI
-  path, storing `OPENROUTER_API_KEY` in Freefall's keychain entry enables cloud use under the `auto`
-  account unless the user has saved an explicit cloud choice (such as `"cloud": false`, "Only on
-  this Mac"); storing a Gemini or Vercel key is not consent by itself. Naming an account in the
-  settings file or `FREEFALL_PLANNER` is also consent when no cloud choice is saved, as described
-  above.
+  in a project file: service `freefall`, account names are the `key_env` variables in
+  `data/providers.yaml` (`OPENROUTER_API_KEY`, `GEMINI_API_KEY`, `AI_GATEWAY_API_KEY` and the rest).
+  `secrets.get` reads a key from the environment first, then the login keychain; a key that is only
+  in the shell is not consent and does not enable cloud use. In the CLI path, storing
+  `OPENROUTER_API_KEY` in Freefall's keychain entry enables cloud use under the `auto` account
+  unless the user has saved an explicit cloud choice (such as `"cloud": false`, "Only on this Mac");
+  a stored key for another vendor is not consent by itself. Naming an account in the settings file
+  or `FREEFALL_PLANNER` is also consent when no cloud choice is saved, as described above.
 
 ## What can leave, and when
 
@@ -101,17 +106,25 @@ propose one action. The next permitted observation goes back over the same conne
 connection closes when the command ends or crosses a privacy boundary. This option sends no
 recordings, camera frames or screenshots, even when image sharing is enabled elsewhere.
 
+**A live conversation** (`conversation`: `gemini` or `openai`) is a separate opt-in session. While
+it is on, Freefall streams the microphone audio to that provider (Gemini Live or the OpenAI
+Realtime API) and follows the turn as it happens. While its `look_always` setting is on (the
+default) it sends the provider pictures of the front window, governed by `look.strict`: while
+`strict` is off it pictures a private app or site too. It also sends the short answers its tools
+return about the screen (a found reference, or a yes or no). The provider's spoken reply plays on
+the Mac. Both backends are implemented and unit tested with fakes; live verification against the
+services is pending. The normal turn-based planner is a separate path and never receives audio.
+
 When the planner is enabled by consent (see above), each request is text. A picture of the screen
-is included only when looking is on (see "Looking at the screen"; off by default), `cloud_sees` is
-`content`, and the selected planner is a vision-capable API or gateway planner (`key`, `gemini`, or
-`vercel`). The subscription CLI planners (`claude` and `chatgpt`) are text-only, and a local
-planner never receives a picture. The `cloud_sees` setting in `data/fast.yaml` controls how much of
-the window is described, and this section says what each value sends. In `cloud_sees: controls`, no
-picture is sent even if looking is enabled. With cloud planning enabled, looking on and
-`cloud_sees: content`, a supported vision-capable API or gateway planner can also receive an
-unredacted picture and the current partial transcript while you are still speaking, before the
-final command is known; cancelling, replacing or not using the command later does not retract what
-was sent (see "Looking at the screen").
+is included when looking is on (see "Looking at the screen"; on by default), `cloud_sees` is
+`content`, and the selected planner is a vision-capable API or gateway planner. The subscription
+CLI planners (`claude` and `chatgpt`) are text-only, and a local planner never receives a picture.
+The `cloud_sees` setting in `data/fast.yaml` controls how much of the window is described, and this
+section says what each value sends. In `cloud_sees: controls`, no picture is sent even if looking is
+enabled. With cloud planning enabled, looking on and `cloud_sees: content`, a supported
+vision-capable API or gateway planner can also receive an unredacted picture and the current partial
+transcript while you are still speaking, before the final command is known; cancelling, replacing or
+not using the command later does not retract what was sent (see "Looking at the screen").
 
 **Always, with either value:**
 
@@ -155,8 +168,8 @@ This is what makes "go to my profile", "copy the first paragraph into a document
 about a page possible: a planner that cannot see the names on the screen cannot do them. It also
 means that on a non-private site or app, what is on that screen is sent to the planner's provider
 while a request is being worked on. Card-like numbers and sensitive phrases are not removed from
-this text; they block local OCR and screen capture for looking instead. Add apps and sites that
-should never be shown to the private lists above.
+this text; they block local OCR, and they block a picture only while `look.strict` is true. Add apps
+and sites that should never be shown to the private lists above.
 
 **`cloud_sees: controls`.** The element list goes in its private serialization
 (`Snapshot.serialize(private=True)`): ids, kinds, shortcut, focused, checked and disabled flags;
@@ -172,43 +185,50 @@ notices; malformed or unrecognized lines are dropped, and arguments (typed text,
 questions), outcomes and drag effects are not sent. Tasks that need the names on the screen, or
 page text from `read`, do not work with this value.
 
-**Looking at the screen (off by default).** The `data/fast.yaml` default is `look.enabled: false`;
-the runtime reads the saved app setting and `FREEFALL_LOOK`, with `FREEFALL_LOOK=1` turning
-looking on for one run and any other value turning it off for that run (the environment overrides
-the saved setting). A picture can leave only when cloud planning is enabled by consent, looking is
-on, `cloud_sees` is `content`, and the selected planner is a vision-capable API or gateway planner
-(`key`, `gemini`, or `vercel`); the subscription CLI planners (`claude` and `chatgpt`) are
-text-only and never receive one. In that case the planner may be given one picture for a turn that
-cannot work from names: when what is in front has no names in it (the drawing surface of a page,
-or a window that says almost nothing about itself), when the planner asks for it with the `look`
-line, or on the turn after a click or drag on a pictured point. The picture is cropped to the
-page's drawing surface or the whole window in front, scaled to one pixel per point, and marked
-with rulers and a faint grid; it is not blurred or redacted inside. It goes to the same provider as the rest of the request, only for the turns that
-need it, and at most 16 pictures per request (a lower `long_task.pictures` value can reduce that
-cap). Capture is refused for the private lists above, when the screen has a credential control, a
-card-like number or a sensitive phrase (including text visible only in the pixels), or when the
-exact app, window or document changes before sending; it is checked again against a fresh read
-before it is sent. A local planner and `cloud_sees: controls` never receive a picture. A click or
-drag on a picture point has no control name to judge by, so the safety rules judge the words read on
-this Mac at that point (for a drag, at the destination). Direct mode rejects unreadable points.
-The executor refuses ambiguous and out-of-window points and rechecks the destination before acting.
+**Looking at the screen (on by default).** The `data/fast.yaml` default is `look.enabled: true` and
+`look.always: true`, so a picture of the window in front is attached to every turn of a
+picture-capable planner, not only a turn with no names. The runtime reads the saved app setting and
+`FREEFALL_LOOK`, with `FREEFALL_LOOK=1` turning looking on for one run and any other value turning
+it off for that run (the environment overrides the saved setting). A picture can leave only when
+cloud planning is enabled by consent, looking is on, `cloud_sees` is `content`, and the selected
+planner is a vision-capable API or gateway planner; the subscription CLI planners (`claude` and
+`chatgpt`) are text-only and never receive one. In that case the planner is given a picture for the
+turn: when `look.always` is on every turn has one, otherwise a turn that cannot work from names (the
+drawing surface of a page, or a window that says almost nothing about itself), a turn the planner
+asks for with the `look` line, or the turn after a click or drag on a pictured point. The picture is
+cropped to the page's drawing surface or the whole window in front, scaled to one pixel per point,
+and marked with rulers and a faint grid; it is not blurred or redacted inside. It goes to the same
+provider as the rest of the request, and the allowance is one picture per turn, shared with sight
+drafts, up to 16 per request or a long task's own turn count. The exact app, window and document are
+verified, and a picture is checked again against a fresh read before it is sent. A local planner and
+`cloud_sees: controls` never receive a picture.
+
+While `look.strict` is false as shipped, the capture-level privacy gates are suspended: a read that
+holds protected fields, card-like numbers or sensitive phrases no longer blocks the capture, and the
+pixels are not read to look for sensitive words before sending. So an unredacted picture of such a
+window can leave. A private app or site is still withheld whole by the turn-based planner: it
+receives no text and no picture of that place. Setting `look.strict: true` restores the private,
+sensitive-content and pixel checks. A click or drag on a picture point has no control name to judge
+by, so the safety rules judge the words read on this Mac at that point (for a drag, at the
+destination). Direct mode rejects unreadable points. The executor refuses ambiguous and
+out-of-window points and rechecks the destination before acting.
 
 **While you are still speaking.** A sight draft (`draft.sight`, on in `data/fast.yaml`) can send
 one such picture and the current partial transcript while you are still speaking, before the final
 command is known. It requires cloud planning enabled by consent, looking on, `cloud_sees: content`,
-a non-private front, a vision-capable API or gateway planner (`key`, `gemini`, or `vercel`), and an
-unchanged picture that passes the sensitive-content checks above; subscription CLI planners remain
-text-only. The picture is sent unredacted. A draft request is an ordinary outbound request:
-cancelling, replacing or not using the command later does not retract what was already sent, and
-the final transcript can send another request. Secret masking is phrase-based, so it cannot cover a
-value spoken before you identify its type, including in the partial transcript.
+a non-private front, a vision-capable API or gateway planner, and an unchanged picture from the
+shared allowance; subscription CLI planners remain text-only. The picture is sent unredacted. A
+draft request is an ordinary outbound request: cancelling, replacing or not using the command later
+does not retract what was already sent, and the final transcript can send another request. Secret
+masking is phrase-based, so it cannot cover a value spoken before you identify its type, including
+in the partial transcript.
 
-**Never sent, with either value:** microphone audio, the value of a secure field, passwords said
-aloud that phrase-based masking recognizes (masked as placeholders; see below), and the content of
-a private place. Screen pixels leave only as the pictures described under "Looking at the screen"
-(including during a sight draft while you are still speaking), when cloud planning is enabled by
-consent, looking is on, `cloud_sees` is `content`, and the planner is a vision-capable API or
-gateway planner; subscription CLI planners are text-only. Risk classification and every
+**Never sent, with either value:** microphone audio (the turn-based planner; a live conversation
+does send audio to its provider and says so above), the value of a secure field, passwords said
+aloud that phrase-based masking recognizes (masked as placeholders; see below), and the text of a
+private place. A turn-based planner is given no picture of a private place. Screen pixels leave as
+the pictures described under "Looking at the screen" (including during a sight draft while you are
+still speaking) and, in a live conversation, to that provider. Risk classification and every
 execution stay local. Planner usage records hold timings, tokens, model/provider and cost, never
 payloads: the app records usage in `usage.sqlite3`, and direct HTTP planner runs append
 `logs/usage.jsonl`.
@@ -291,6 +311,9 @@ and `models/`. Local stores that hold anything derived from requests are:
   `intelligence.json` holds non-secret policy preferences. See [INTELLIGENCE.md](INTELLIGENCE.md).
 - Optional local lessons (`lessons.json`, off by default) keep only a failure code, language and
   date, up to 200 entries, to build synthetic regression tasks. See [LESSONS.md](LESSONS.md).
+- `app-notes.json` (`runtime/appnotes/`): short notes the user writes about an app (at most 10
+  apps, 5 notes each, 200 characters), owner-only, given to the planner when that app is in front.
+  They are read locally and are never uploaded on their own.
 
 Evaluation recordings stay on the Mac and out of git.
 
@@ -326,8 +349,10 @@ Earlybird-29M (MIT), Moonshine Streaming Tiny Spanish (MIT), Qwen3.5-2B and Qwen
 
 Freefall does not include telemetry or analytics. Its own network paths are account connection and
 key verification when the user chooses them, the explicit cloud planner (including its keyless
-connection warm-up), and fetching missing model files during setup or first start. Subscription
-planners run the provider's own program, which makes its own network requests under its terms.
+connection warm-up), a model-discovered vendor's model listing, the judge when it asks the
+planner's own model, the opt-in live conversation, and fetching missing model files during setup or
+first start. Subscription planners run the provider's own program, which makes its own network
+requests under its terms.
 Opening a browser or app, or running setup scripts, can also use the network. Passing `--offline`
 to `tools/checks/dev_launch.py` adds the Hugging Face offline variables, `FREEFALL_MODELS_OFFLINE=1`
 and `FREEFALL_CLOUD=0` only to the launched child environment: model hub and project pack
