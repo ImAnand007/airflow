@@ -102,6 +102,6 @@ def test_the_pack_has_question_openers(code: str) -> None:
     assert all(isinstance(opener, str) and opener.strip() for opener in openers)
 
 
-def test_a_language_without_openers_never_opens_guide_mode() -> None:
-    assert not is_guide_request("como faco para mudar o fundo", "pt")
+def test_every_pack_opens_guide_mode_only_for_its_own_openers() -> None:
+    assert is_guide_request("como faco para mudar o fundo", "pt")
     assert not is_guide_request("abrir Safari", "de")

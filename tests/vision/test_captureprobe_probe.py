@@ -118,8 +118,15 @@ def test_the_warning_comes_from_the_language_pack() -> None:
     assert english and "Screen Recording" in english
 
 
-def test_a_pack_without_the_warning_falls_back_to_english() -> None:
-    fallback = captureprobe.warning_message("de", captureprobe.Result.ERROR)
+def test_an_unknown_pack_falls_back_to_english() -> None:
+    fallback = captureprobe.warning_message("zz", captureprobe.Result.ERROR)
 
     assert fallback == captureprobe.warning_message("en", captureprobe.Result.ERROR)
     assert fallback
+
+
+def test_a_pack_with_the_warning_speaks_its_own_language() -> None:
+    german = captureprobe.warning_message("de", captureprobe.Result.ERROR)
+
+    assert german
+    assert german != captureprobe.warning_message("en", captureprobe.Result.ERROR)
