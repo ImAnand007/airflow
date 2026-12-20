@@ -5,7 +5,7 @@ struct NotesPage: View {
 
     var body: some View {
         SettingsScaffold(.notes, strings: guide.strings) {
-            NotesSection(guide: guide)
+            NotesBoard(guide: guide)
         }
     }
 }
