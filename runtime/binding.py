@@ -33,7 +33,7 @@ class Binding:
     _url_is_valid: bool = field(default=True, repr=False)
 
     @classmethod
-    def capture(cls, tree: Node) -> Binding | None:
+    def capture(cls, tree: Node, accessibility: Accessibility | None = None) -> Binding | None:
         """Remember the exact window and the visible document's path without another AX walk."""
         window = tree.get("_ax")
         if window is None:
@@ -45,7 +45,7 @@ class Binding:
             if node.get("offscreen"):
                 continue
             if node.get("role") == "AXWebArea" and node.get("_ax") is not None:
-                return cls._capture_page(window, node, path)
+                return cls._capture_page(window, node, path, accessibility)
             if node.get("in_web"):
                 continue
 
@@ -54,12 +54,14 @@ class Binding:
         return cls(window)
 
     @classmethod
-    def _capture_page(cls, window: object, node: Node, path: tuple[int, ...]) -> Binding:
-        url = node.get("url")
+    def _capture_page(cls, window: object, node: Node, path: tuple[int, ...],
+                      accessibility: Accessibility | None) -> Binding:
+        url = _page_address(accessibility, node)
         if url is None:
             return cls(window, path, node["_ax"], "")
         if not isinstance(url, str):
             return cls(window, path, node["_ax"], _url_is_valid=False)
+
         return cls(window, path, node["_ax"], url)
 
     def matches(self, accessibility: Accessibility, pid: int) -> bool:
@@ -89,7 +91,7 @@ class Binding:
 
         if handle != self.page:
             return False
-        current = accessibility.attr(handle, "AXURL")
+        current = _live_address(accessibility, handle)
         if current is None:
             return self.url == ""
         if not isinstance(current, str):
@@ -97,4 +99,62 @@ class Binding:
         if current == "":
             return self.url == ""
 
-        return len(current) <= MAX_TEXT and current == self.url
+        return current == self.url
+
+
+def _page_address(accessibility: Accessibility | None, node: Node) -> object:
+    """The document address at capture: the tree's own value, reread whole only when it was cut."""
+    url = node.get("url")
+    if accessibility is None or _is_whole(url):
+        return _as_address(url)
+
+    live = _raw_attribute(accessibility, node["_ax"], "AXURL")
+    return _as_address(url if live is None else live)
+
+
+def _is_whole(value: object) -> bool:
+    """Whether a tree's address could not have been cut at the host's text limit."""
+    return not isinstance(value, str) or len(value) < MAX_TEXT
+
+
+def _live_address(accessibility: Accessibility, handle: object) -> object:
+    raw = _raw_attribute(accessibility, handle, "AXURL")
+    if raw is None or isinstance(raw, str):
+        return raw
+
+    text = _absolute_string(raw)
+    return raw if text is None else text
+
+
+def _raw_attribute(accessibility: Accessibility, handle: object, name: str) -> object:
+    """One attribute as the host hands it over, falling back to the converted read when it is None."""
+    try:
+        raw = accessibility.attr_raw(handle, name)
+    except Exception:
+        raw = None
+    if raw is not None:
+        return raw
+
+    try:
+        return accessibility.attr(handle, name)
+    except Exception:
+        return None
+
+
+def _as_address(value: object) -> object:
+    if isinstance(value, str):
+        return value
+
+    text = _absolute_string(value)
+    return value if text is None else text
+
+
+def _absolute_string(value: object) -> str | None:
+    try:
+        absolute_string = getattr(value, "absoluteString", None)
+        if callable(absolute_string):
+            absolute_string = absolute_string()
+    except Exception:
+        return None
+
+    return absolute_string if isinstance(absolute_string, str) else None

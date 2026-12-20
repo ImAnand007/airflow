@@ -82,34 +82,47 @@ def until(ports: Ports, predicate, timeout_in_seconds: float = DEFAULT_TIMEOUT_I
     return predicate()
 
 
+def field_text(accessibility: Accessibility, handle: object, attribute: str = "AXValue") -> str | None:
+    """A field's whole text, past the two hundred character cut of the converted attribute read."""
+    try:
+        raw = accessibility.attr_raw(handle, attribute)
+    except Exception:
+        return None
+    if isinstance(raw, str):
+        return raw
+
+    as_string = getattr(raw, "string", None)
+    return as_string() if callable(as_string) else None
+
+
 def holds_text(accessibility: Accessibility, handle: object) -> bool:
     """Whether the control reports a text value it can take a new one into."""
-    return isinstance(accessibility.attr(handle, "AXValue"), str)
+    return field_text(accessibility, handle) is not None
 
 
 def contains_text(accessibility: Accessibility, handle: object, text: str) -> bool:
     """Whether the field's value or its selection now holds the inserted text."""
-    value = accessibility.attr(handle, "AXValue")
-    if isinstance(value, str) and text in value:
+    value = field_text(accessibility, handle)
+    if value is not None and text in value:
         return True
 
-    selected = accessibility.attr(handle, "AXSelectedText")
-    return isinstance(selected, str) and text in selected
+    selected = field_text(accessibility, handle, "AXSelectedText")
+    return selected is not None and text in selected
 
 
 def value_is(accessibility: Accessibility, handle: object, text: str) -> bool:
     """Whether the field's whole value became exactly `text`."""
-    return accessibility.attr(handle, "AXValue") == text
+    return field_text(accessibility, handle) == text
 
 
 def selection_covers_whole(accessibility: Accessibility, handle: object) -> bool:
     """Whether the selection is the field's entire value, an empty field counting as covered."""
-    value = accessibility.attr(handle, "AXValue")
-    if not isinstance(value, str):
+    value = field_text(accessibility, handle)
+    if value is None:
         return False
 
-    selected = accessibility.attr(handle, "AXSelectedText")
-    return isinstance(selected, str) and selected == value
+    selected = field_text(accessibility, handle, "AXSelectedText")
+    return selected is not None and selected == value
 
 
 def page_position(accessibility: Accessibility, window: object | None,
