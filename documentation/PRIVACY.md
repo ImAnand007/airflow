@@ -279,7 +279,8 @@ transcripts, generated text, action details, target labels or quoted action argu
 - `logs/decisions.jsonl` keeps one decision per clause: intent, word count, confidence, route,
   private flag, front bundle id and only `verb:status` entries. It does not keep labels or words.
 - `logs/usage.jsonl` is written by direct HTTP planner runs and keeps provider/model/language,
-  timings, tokens and cost; no prompts or output. The app records its own metadata in
+  timings, tokens and cost; no prompts or output. It is written only while usage recording is on,
+  and clearing recorded metrics removes it and its rotations. The app records its own metadata in
   `usage.sqlite3` (below). `FREEFALL_LOGS` changes the folder for these runtime JSONL logs.
 - `FREEFALL_LOG=full` is the only way to keep the words and target labels (transcript, quoted
   arguments, details, generated text and element labels) in session logs; it is off by default and
@@ -308,7 +309,8 @@ and `models/`. Local stores that hold anything derived from requests are:
   (including actions and pictures sent), durations, token counts, outcomes, costs and route
   outcomes; it excludes audio, transcripts, window content, image content and credentials. Usage
   history can be paused, exported as aggregate CSV or cleared in Settings > Usage & metrics;
-  `intelligence.json` holds non-secret policy preferences. See [INTELLIGENCE.md](INTELLIGENCE.md).
+  clearing also removes `logs/usage.jsonl` and its rotations. `intelligence.json` holds non-secret
+  policy preferences. See [INTELLIGENCE.md](INTELLIGENCE.md).
 - Optional local lessons (`lessons.json`, off by default) keep only a failure code, language and
   date, up to 200 entries, to build synthetic regression tasks. See [LESSONS.md](LESSONS.md).
 - `app-notes.json` (`runtime/appnotes/`): short notes the user writes about an app (at most 10

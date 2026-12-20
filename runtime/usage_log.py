@@ -61,6 +61,51 @@ def write_usage(path: str, row: dict[str, object]) -> None:
     append_jsonl(path, row)
 
 
+def clear(folder: str | None = None) -> int:
+    """Remove the owner's usage log and its rotations, returning how many files were removed."""
+    location = folder if folder is not None else os.path.dirname(USAGE_LOG)
+    base = os.path.basename(USAGE_LOG)
+    removed = 0
+    for name in _log_names(location, base):
+        removed += _remove_owned_regular(os.path.join(location, name))
+
+    return removed
+
+
+def _log_names(folder: str, base: str) -> list[str]:
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return []
+
+    return sorted(name for name in names if name == base or _is_rotation(name, base))
+
+
+def _is_rotation(name: str, base: str) -> bool:
+    prefix = base + "."
+    if not name.startswith(prefix):
+        return False
+
+    suffix = name[len(prefix):]
+    return bool(suffix) and suffix.isascii() and suffix.isdigit()
+
+
+def _remove_owned_regular(path: str) -> int:
+    try:
+        entry = os.lstat(path)
+    except OSError:
+        return 0
+    if not is_owned_regular(entry):
+        return 0
+
+    try:
+        os.remove(path)
+    except OSError:
+        return 0
+
+    return 1
+
+
 def _is_supported_trace_name(name: str) -> bool:
     if not name or name != os.path.basename(name):
         return False
