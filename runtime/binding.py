@@ -4,6 +4,8 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Protocol, TypedDict
 
+from vendor.opendive.mac.tree import MAX_TEXT
+
 
 class Node(TypedDict, total=False):
     _ax: object
@@ -101,15 +103,18 @@ class Binding:
 
 
 def _page_address(accessibility: Accessibility | None, node: Node) -> object:
-    """The document address at capture, whole from the live element when a reader is given."""
-    if accessibility is None:
-        return _as_address(node.get("url"))
+    """The document address at capture: the tree's own value, reread whole only when it was cut."""
+    url = node.get("url")
+    if accessibility is None or _is_whole(url):
+        return _as_address(url)
 
     live = _raw_attribute(accessibility, node["_ax"], "AXURL")
-    if live is None:
-        return _as_address(node.get("url"))
+    return _as_address(url if live is None else live)
 
-    return _as_address(live)
+
+def _is_whole(value: object) -> bool:
+    """Whether a tree's address could not have been cut at the host's text limit."""
+    return not isinstance(value, str) or len(value) < MAX_TEXT
 
 
 def _live_address(accessibility: Accessibility, handle: object) -> object:

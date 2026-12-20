@@ -202,6 +202,28 @@ def test_a_long_document_address_is_kept_whole_and_matched_whole():
     assert not captured.matches(UrlScreen(url + "elsewhere"), 7)
 
 
+class CountingUrlScreen(UrlScreen):
+    def __init__(self, url: str) -> None:
+        super().__init__(url)
+        self.reads = 0
+
+    def attr_raw(self, handle: object, name: str) -> object:
+        if name == "AXURL":
+            self.reads += 1
+        return super().attr_raw(handle, name)
+
+
+def test_the_address_is_reread_only_when_the_tree_read_could_have_cut_it():
+    short = CountingUrlScreen("https://example.org/")
+    cut = CountingUrlScreen("https://example.org/" + "q" * 260)
+
+    Binding.capture({"_ax": "window", "children": [{"role": "AXWebArea", "_ax": "page", "url": short.url}]}, short)
+    Binding.capture(_truncated_tree(cut.url), cut)
+
+    assert short.reads == 0
+    assert cut.reads == 1
+
+
 def test_a_whole_address_still_fails_closed_when_the_live_address_is_blank():
     url = "https://example.org/" + "q" * 260
     captured = Binding.capture(_truncated_tree(url), UrlScreen(url))
