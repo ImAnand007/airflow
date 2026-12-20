@@ -62,6 +62,21 @@ checkout_words: [pago, pagar, compra, comprar, carrito, transferencia, transferi
 commit_labels: [continuar, confirmar, siguiente, aceptar, finalizar, completar]
 # Words that betray a password field even when the element has no `secure` flag.
 password_labels: [contraseña, clave, pin, cvv, "código de seguridad", código]
+# Open-ended activities: a request that names one is a task for the planner, never one press on
+# one control. Verbs in voseo, infinitive and common forms, plus the nouns of the activity.
+activity:
+  words: [jugá, jugar, juega, juegan, juguemos, juego, dibujá, dibujar, dibuja, dibujame,
+          pintá, pintar, pinta, pintame, escribí, escribir, escribe, escribime, redactá,
+          redactar, redacta, componé, componer, compone, diseñá, diseñar, diseña, organizá,
+          organizar, organiza, ordená, ordenar, ordena, armá, armar, arma, armame, completá,
+          completar, completa, llená, llenar, llena, rellená, rellenar, resolvé, resolver,
+          resuelve, terminá, terminar, termina, ganá, ganar, gana, ganale, vencé, vencer,
+          vence, construí, construir, construye, editá, editar, edita, limpiá, limpiar,
+          limpia, mejorá, mejorar, mejora, corregí, corregir, corrige,
+          partida, dibujo, boceto, pintura, ensayo, canción, poema, cuento, historieta,
+          cómic, mural, retrato, paisaje, esquema, diagrama, crucigrama, sudoku,
+          rompecabezas, coreografía, guion, discurso]
+  needs_planner: "Para esto necesito el planificador en la nube: es una tarea de varios pasos."
 # Fast path without a model (runtime/fast.py): verbs, connectors and closed-set targets.
 fast:
   topic_modifiers: ["ese", "esa", "aquel", "aquella", "este", "esta"]

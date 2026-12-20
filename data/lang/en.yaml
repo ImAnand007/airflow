@@ -53,6 +53,17 @@ checkout_words: [checkout, "check out", payment, pay, cart, purchase, transfer, 
 commit_labels: [continue, confirm, next, accept, finalize, complete]
 # Words that betray a password field even when the element has no `secure` flag.
 password_labels: [password, passcode, passphrase, pin, cvv, cvc, "security code"]
+# Open-ended activities: a request that names one is a task for the planner, never one press on
+# one control. Verbs and the nouns of the activity.
+activity:
+  words: [play, plays, playing, draw, draws, drawing, paint, paints, painting, write, writes, writing,
+          compose, composes, design, designs, organize, organise, organizes, arrange, arranges,
+          "fill in", "fill out", solve, solves, finish, finishes, beat, beats, win, wins, build,
+          builds, edit, edits, "clean up", sketch, sketches, doodle, doodles, improve, improves,
+          correct, corrects,
+          essay, song, poem, story, comic, mural, portrait, landscape, diagram, crossword, sudoku,
+          puzzle, script, speech, routine, choreography]
+  needs_planner: "This needs the cloud planner: it is a task of several steps."
 # Fast path without a model (runtime/fast.py): verbs, connectors and closed-set targets.
 fast:
   topic_modifiers: ["that", "this"]
