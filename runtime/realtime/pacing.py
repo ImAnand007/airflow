@@ -28,7 +28,11 @@ class Pacing:
             return True
         if not is_user_speaking:
             return False
-        return self._clock() - self._last_sent_at >= self._minimum_gap_in_seconds
+        return not self.is_too_soon()
+
+    def is_too_soon(self) -> bool:
+        """Whether the named rate has not yet passed since the last picture was sent."""
+        return self._clock() - self._last_sent_at < self._minimum_gap_in_seconds
 
     def note_sent(self, picture: bytes) -> None:
         """Remember the picture that was sent, and when."""

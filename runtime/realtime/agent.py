@@ -150,6 +150,8 @@ class LiveAgent:
     def _send_picture_if_due(self) -> None:
         if not self._screen_changed and not self._is_speaking:
             return
+        if not self._screen_changed and self._pacing.is_too_soon():
+            return
         picture = self._deps.take_picture()
         if picture is None:
             return

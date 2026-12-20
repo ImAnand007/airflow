@@ -26,6 +26,7 @@ def test_a_speaking_user_is_sent_at_most_at_the_named_rate() -> None:
     pacing.note_sent(b"one")
 
     now[0] = 1.0
+    assert pacing.is_too_soon()
     assert not pacing.should_send(b"two", True, False)
 
     now[0] = 3.0

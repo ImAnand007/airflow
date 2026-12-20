@@ -61,6 +61,7 @@ class Scene:
         self.marked: list[list[str]] = []
         self.delegated: list[str] = []
         self.pictures: list[bytes] = []
+        self.captures = 0
         self.reads = 0
 
     def read_screen(self) -> Snapshot:
@@ -68,6 +69,7 @@ class Scene:
         return screen()
 
     def take_picture(self) -> bytes | None:
+        self.captures += 1
         return self.pictures.pop(0) if self.pictures else b"picture"
 
     def deps(self) -> LiveDeps:

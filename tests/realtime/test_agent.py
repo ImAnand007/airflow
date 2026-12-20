@@ -147,6 +147,18 @@ def test_the_same_picture_is_not_sent_twice() -> None:
     assert scene.backend.pictures == [b"picture"]
 
 
+def test_a_picture_is_not_taken_while_the_rate_holds() -> None:
+    scene = Scene([RealtimeEvent(kind=EventKind.HEARD, text="hello")])
+    agent = scene.agent()
+
+    agent.step(0.0)
+    scene.backend.queue([RealtimeEvent(kind=EventKind.HEARD, text="hello again")])
+    agent.step(0.0)
+
+    assert scene.backend.pictures == [b"picture"]
+    assert scene.captures == 1
+
+
 def test_audio_from_the_backend_is_played() -> None:
     scene = Scene([RealtimeEvent(kind=EventKind.AUDIO, audio=b"pcm")])
 
