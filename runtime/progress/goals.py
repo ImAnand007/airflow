@@ -113,7 +113,7 @@ class Goal:
 
 
 def _labels(snapshot: Snapshot) -> list[str]:
-    labels = list(snapshot.texts)
+    labels = snapshot.document_texts()
     for element in snapshot.elements:
         if element.secure or element.offscreen or element.region in {"banner", "navigation", "search"}:
             continue

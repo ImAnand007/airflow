@@ -245,7 +245,8 @@ def capture(reader, app: dict | None = None, menus: bool = True, max_nodes: int 
         elements += menu
 
     on_top = scope.CONTEXT_MENU if context else wstats.get("scope", "")
-    return Snapshot(app=app, window=info.get("title") or "", elements=elements, texts=window.texts, taken=time.time(),
+    return Snapshot(app=app, window=info.get("title") or "", elements=elements, texts=window.static.labels,
+                    excluded_texts=frozenset(window.static.excluded), taken=time.time(),
                     dialog=window.dialog, context_menu=bool(context), scope=on_top,
                     binding=Binding.capture(info.get("tree") or {}),
                     stats={"window": wstats, "menu": mstats, "ms": round((time.perf_counter() - t0) * 1e3, 1)})
@@ -254,7 +255,7 @@ def capture(reader, app: dict | None = None, menus: bool = True, max_nodes: int 
 @dataclass
 class _WindowRead:
     elements: list[Element] = field(default_factory=list)
-    texts: list[str] = field(default_factory=list)
+    static: ax_labels.StaticText = field(default_factory=ax_labels.StaticText)
     dialog: str = ""
     page_host: str = ""
     hidden_count: int = 0
@@ -265,9 +266,8 @@ class _WindowRead:
 def _window_read(tree: dict, max_offscreen: int) -> _WindowRead:
     """The elements, visible texts and open dialog of a window's tree."""
     read = _WindowRead()
-    seen_labels: set = set()
     row_labels: dict[int, str] = {}
-    for node, region, protected in _with_regions(tree, secure_roles()):
+    for node, region, protected, content in _with_regions(tree, secure_roles()):
         role = node.get("role", "")
         _note_page_and_dialog(read, node)
         # What is scrolled out of view (the rest of a sidebar, the links below the fold) is still
@@ -277,10 +277,8 @@ def _window_read(tree: dict, max_offscreen: int) -> _WindowRead:
         if hidden and (role == "AXStaticText" or read.hidden_count >= max_offscreen):
             continue
         if role == "AXStaticText":
-            v = "" if protected else plain(node.get("value")) or plain(node.get("title"))
-            if v and v not in seen_labels and len(read.texts) < 60:
-                read.texts.append(v[:80])
-                seen_labels.add(v)
+            if not protected:
+                read.static.add(node, content)
             continue
         if not protected and read.surface is None and surface.is_surface(node, _label(node)):
             read.surface = Element(id=0, role=role, kind=surface.SURFACE_KIND, label=surface.surface_label(node["frame"]),

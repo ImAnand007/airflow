@@ -179,6 +179,11 @@ class Snapshot:
     context_menu: bool = False                 # an element's own menu is open; its items are the `menuitem` elements
     scope: str = ""                            # what alone was read because it is on top: "sheet" or "context menu"
     binding: Binding | None = field(default=None, repr=False)
+    excluded_texts: frozenset[int] = field(default_factory=frozenset, repr=False)
+
+    def document_texts(self) -> list[str]:
+        """Exclude captions and navigation from evidence of document content."""
+        return [label for index, label in enumerate(self.texts) if index not in self.excluded_texts]
 
     def get(self, eid: int) -> Element | None:
         """The element with this id, or None."""

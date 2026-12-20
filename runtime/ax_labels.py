@@ -4,6 +4,20 @@ from collections.abc import Iterator
 
 from vendor.opendive.mac import tree as T
 
+# Interactive controls: a name for the executor, not text for a reader. Their subtree is left
+# alone too, or a button's own label would leak into the page as prose.
+CONTROL_ROLES = {
+    "AXButton", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXMenuButton", "AXComboBox",
+    "AXSlider", "AXTextField", "AXTextArea", "AXSearchField", "AXSwitch", "AXToggle",
+    "AXDisclosureTriangle", "AXIncrementor", "AXTab", "AXMenu", "AXMenuBar", "AXMenuBarItem",
+    "AXMenuItem", "AXScrollBar", "AXValueIndicator", "AXProgressIndicator", "AXBusyIndicator",
+    "AXSplitter", "AXGrowArea", "AXColorWell", "AXDockItem", "AXColumn", "AXRuler",
+}
+
+
+NONCONTENT_REGIONS = frozenset({"banner", "navigation", "search"})
+MAX_LABELS = 60
+
 LABEL_ATTRIBUTES = ("title", "description", "placeholder", "help")
 LABEL_CHARACTER_LIMIT = 80
 DESCENDANT_CHARACTER_LIMIT = 60
@@ -34,7 +48,7 @@ def descendant_text(node: dict, secure: frozenset[str],
                     limit: int = DESCENDANT_LIMIT) -> str:
     """The text an element holds, joined in reading order, skipping secure fields."""
     parts: list[str] = []
-    for child, _, protected in with_regions(node, secure):
+    for child, _, protected, _ in with_regions(node, secure):
         if child is node or protected:
             continue
         text = _child_text(child)
@@ -86,20 +100,50 @@ def is_protected(node: dict, secure: frozenset[str]) -> bool:
     return bool(node.get("secure") or role in secure or subrole in secure)
 
 
-def with_regions(tree: dict, secure: frozenset[str]) -> Iterator[tuple[dict, str, bool]]:
-    """Pre-order walk yielding each node and its nearest enclosing page landmark."""
-    stack = [(tree, "")]
+def with_regions(tree: dict, secure: frozenset[str]) -> Iterator[tuple[dict, str, bool, bool]]:
+    """Keep landmark, protection and document context during the same tree walk."""
+    stack = [(tree, "", True)]
     while stack:
-        node, region = stack.pop()
+        node, region, content = stack.pop()
         if not isinstance(node, dict) or node.get("unread"):
             continue
         subrole = node.get("subrole", "")
         if isinstance(subrole, str) and subrole.startswith("AXLandmark"):
             region = subrole[len("AXLandmark"):].lower()
         protected = is_protected(node, secure)
-        yield node, region, protected
+        content = (content and not protected and region not in NONCONTENT_REGIONS
+                   and node.get("role") not in CONTROL_ROLES and not node.get("offscreen"))
+        yield node, region, protected, content
         if protected:
             continue
 
         for child in reversed(node.get("children") or ()):
-            stack.append((child, region))
+            stack.append((child, region, content))
+
+
+class StaticText:
+    def __init__(self) -> None:
+        self.labels: list[str] = []
+        self.excluded: set[int] = set()
+        self._positions: dict[str, int] = {}
+
+    def add(self, node: dict, content: bool) -> None:
+        """Keep planner labels while distinguishing matches from page content."""
+        label = plain(node.get("value")) or plain(node.get("title"))
+        if not label:
+            return
+
+        index = self._positions.get(label)
+        if index is not None:
+            if content:
+                self.excluded.discard(index)
+            return
+
+        if len(self.labels) >= MAX_LABELS:
+            return
+
+        index = len(self.labels)
+        self._positions[label] = index
+        self.labels.append(label[:LABEL_CHARACTER_LIMIT])
+        if not content:
+            self.excluded.add(index)

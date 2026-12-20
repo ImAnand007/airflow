@@ -14,16 +14,6 @@ TRUNCATED = "[... more below]"
 # Page landmarks whose content is chrome, not content, once the page names a main one.
 _NAV = {"banner", "navigation", "contentinfo"}
 
-# Interactive controls: a name for the executor, not text for a reader. Their subtree is left
-# alone too, or a button's own label would leak into the page as prose.
-_CONTROLS = {
-    "AXButton", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXMenuButton", "AXComboBox",
-    "AXSlider", "AXTextField", "AXTextArea", "AXSearchField", "AXSwitch", "AXToggle",
-    "AXDisclosureTriangle", "AXIncrementor", "AXTab", "AXMenu", "AXMenuBar", "AXMenuBarItem",
-    "AXMenuItem", "AXScrollBar", "AXValueIndicator", "AXProgressIndicator", "AXBusyIndicator",
-    "AXSplitter", "AXGrowArea", "AXColorWell", "AXDockItem", "AXColumn", "AXRuler",
-}
-
 
 class _Lines:
     """The page's text while it is assembled.
@@ -124,7 +114,7 @@ def _is_list_item(node: dict, parent: dict | None) -> bool:
 def _fallback(lines: _Lines, tree: dict, web_only: bool, has_web: bool, has_main: bool) -> None:
     """A page that is nothing but controls: their labels are the only text there is."""
     from .axtree import secure_roles
-    for node, region, protected in ax_labels.with_regions(tree, secure_roles()):
+    for node, region, protected, _ in ax_labels.with_regions(tree, secure_roles()):
         if protected:
             continue
         if web_only and has_web and not node.get("in_web"):
@@ -141,7 +131,7 @@ def _render(tree: dict, max_chars: int, web_only: bool) -> tuple[str, bool]:
         return "", False
     from .axtree import secure_roles
     secure = secure_roles()
-    nodes = [node for node, _, protected in ax_labels.with_regions(tree, secure) if not protected]
+    nodes = [node for node, _, protected, _ in ax_labels.with_regions(tree, secure) if not protected]
     has_web = any(n.get("in_web") or n.get("role") == "AXWebArea" for n in nodes)
     has_main = any(n.get("subrole") == "AXLandmarkMain" for n in nodes)
     lines = _Lines()
@@ -187,7 +177,7 @@ def _render(tree: dict, max_chars: int, web_only: bool) -> tuple[str, bool]:
             if text:
                 lines.inline(text, parent)
             continue
-        elif role in _CONTROLS:
+        elif role in ax_labels.CONTROL_ROLES:
             continue
         if _is_list_item(node, parent):
             lines.bullet(node)

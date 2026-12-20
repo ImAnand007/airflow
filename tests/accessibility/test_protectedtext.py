@@ -13,7 +13,7 @@ def test_protected_children_are_neither_window_text_nor_row_labels() -> None:
 
     window = axtree._window_read(row, 10)
 
-    assert window.texts == ["Public"]
+    assert window.static.labels == ["Public"]
     assert [element.label for element in window.elements if element.kind == "row"] == ["Public"]
     assert any(element.secure for element in window.elements)
 
@@ -22,7 +22,7 @@ def test_protected_children_are_neither_window_text_nor_row_labels() -> None:
 def test_a_protected_static_label_cannot_become_a_reading(attribute: dict) -> None:
     label = {"role": "AXStaticText", "value": "Hidden", **attribute}
 
-    assert not axtree._window_read(label, 10).texts
+    assert not axtree._window_read(label, 10).static.labels
     assert not pagetext.text_of(label)
 
 

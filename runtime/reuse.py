@@ -111,7 +111,7 @@ def _copy(snapshot: Snapshot) -> Snapshot:
     return Snapshot(app=dict(snapshot.app), window=snapshot.window, elements=elements, texts=list(snapshot.texts),
                     stats={"window": snapshot.stats.get("window"), READ_UNDER: snapshot.stats.get(READ_UNDER)},
                     taken=snapshot.taken, dialog=snapshot.dialog, context_menu=snapshot.context_menu,
-                    scope=snapshot.scope)
+                    scope=snapshot.scope, excluded_texts=snapshot.excluded_texts)
 
 
 def _copy_element(element: Element) -> Element:
