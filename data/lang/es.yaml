@@ -855,3 +855,9 @@ routines:
          "guardá como", "guardar como", "save this as", "save as"]
   run: ["ejecutá", "ejecutar", "corré", "correr", "correla", "correlo", "volvé a hacer",
         "volver a hacer", "hacé de nuevo", "hacer de nuevo", "run", "replay"]
+  # What the user is told: the task was kept under its name, there was nothing to keep, the task
+  # must not be kept, or no routine goes by that name.
+  saved: "Listo, guardé esta tarea como \"{name}\"."
+  nothing: "No tengo ninguna tarea terminada para guardar."
+  refused: "No puedo guardar esa tarea."
+  missing: "No tengo ninguna rutina llamada \"{name}\"."

@@ -755,3 +755,9 @@ warnings:
 routines:
   save: ["save this as", "save this task as", "save it as", "save as"]
   run: ["run", "replay"]
+  # What the user is told: the task was kept under its name, there was nothing to keep, the task
+  # must not be kept, or no routine goes by that name.
+  saved: "Done, I saved this task as \"{name}\"."
+  nothing: "I have no finished task to save."
+  refused: "I cannot save that task."
+  missing: "I have no routine called \"{name}\"."
