@@ -13,14 +13,11 @@ struct PrivacyRow<Trailing: View>: View {
 
         return HStack(spacing: Metrics.rowGap) {
             VStack(alignment: .leading, spacing: Metrics.hintTop) {
-                Text(title).figtree(Metrics.titleSize, .medium)
-                    .frame(height: Metrics.titleSize * Metrics.titleLineHeight, alignment: .leading)
-                Text(hint).figtree(Metrics.hintSize)
-                    .frame(height: Metrics.hintSize * Metrics.hintLineHeight, alignment: .topLeading)
-                    .foregroundStyle(palette.muted).fixedSize(horizontal: false, vertical: true)
+                FlowText(title, size: Metrics.titleSize, weight: .medium)
+                FlowText(hint, size: Metrics.hintSize, lineHeight: Metrics.hintLineHeight)
+                    .foregroundStyle(palette.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, Metrics.contentDrop)
             trailing()
         }
         .padding(.vertical, Metrics.rowPadding).padding(.bottom, last ? 0 : Metrics.border)
@@ -33,13 +30,10 @@ private enum Metrics {
     static let rowGap: CGFloat = 16
     static let hintTop: CGFloat = 2
     static let titleSize: CGFloat = 14
-    static let titleLineHeight: CGFloat = 1.2
     static let hintSize: CGFloat = 12.5
-    static let hintLineHeight: CGFloat = 1.4
+    static let hintLineHeight = 1.4
     static let rowPadding: CGFloat = 5
     static let rowHeight: CGFloat = 50
     static let border: CGFloat = 1
     static let divider = 0.07
-    /// The design centres the copy in a box that counts its border; an overlay stroke does not, so the copy drops by half of it.
-    static let contentDrop: CGFloat = 2
 }
