@@ -76,3 +76,10 @@ def test_plan_runs_the_reply_through_validate():
 def test_plan_yields_a_shortlisted_target_untouched():
     sel = _selector("press #1\n", [1])
     assert [a.target for a in sel.plan("es", "tocá el link", None, [])] == [1]
+
+
+def test_a_malformed_line_invalidates_the_entire_local_reply() -> None:
+    selector = _selector("press #1\npress #", [1])
+
+    assert list(selector.plan("en", "Continue", None, [])) == [Action("wait")]
+    assert selector.last.errors

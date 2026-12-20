@@ -252,5 +252,9 @@ class MLXSelector:
         lines = LineStream()
         acts = lines.feed(text + "\n")
         call.errors = lines.errors
+        if call.errors:
+            yield Action("wait")
+            return
+
         screen_ids = {e.id for e in snap.elements} if snap is not None else None
         yield from validate(acts, call.candidates, VERBS, screen_ids=screen_ids)
