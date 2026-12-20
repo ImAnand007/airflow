@@ -8,9 +8,9 @@ from .. import controlaction, widget
 from ..snapshot import Snapshot
 from ..longtask import signature
 from ..look import Picture
+from ..picturepreview import THUMBNAIL, grayscale
 from . import gestures
 
-THUMBNAIL = (64, 40)
 BRIGHTNESS_CHANGE = 16
 MINIMUM_REGION_PIXELS = 6
 LONG_LINE_SHARE = 0.015
@@ -23,16 +23,20 @@ def _previews(snapshot: Snapshot, picture: Picture | None) -> tuple[bytes | None
     if picture is None:
         return None, None
 
+    shown = gestures.surface(snapshot, picture)
+    cached = picture.preview
+    if cached and cached.source is picture.data_url and cached.original == (picture.width, picture.height):
+        detail = gestures.Sample(shown, cached.size, cached.colors) if shown else None
+        return cached.thumbnail, detail
+
     from PIL import Image
     try:
         encoded = picture.data_url.partition(",")[2]
         with Image.open(BytesIO(base64.b64decode(encoded, validate=True))) as image:
-            shown = gestures.surface(snapshot, picture)
             detail = gestures.sample(image, shown) if shown and image.size == shown.size else None
             if not detail:
                 image.draft("L", THUMBNAIL)
-            preview = image.convert("L").resize(THUMBNAIL, Image.Resampling.BOX)
-            return preview.tobytes(), detail
+            return grayscale(image), detail
     except (OSError, ValueError):
         return None, None
 

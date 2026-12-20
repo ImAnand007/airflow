@@ -5,14 +5,13 @@ from typing import TYPE_CHECKING
 
 from ..actions import Action
 from ..pictureencoding import Picture
+from ..picturepreview import MAX_SAMPLE_SIZE, SAMPLE_SCALE
 from ..snapshot import Snapshot
 from ..surface import SURFACE_KIND
 
 if TYPE_CHECKING:
     from PIL import Image
 
-SAMPLE_SCALE = 4
-MAX_SAMPLE_SIZE = (512, 320)
 RADIUS_POINTS = 32
 CHANNEL_CHANGE = 28
 CHANNELS = 3

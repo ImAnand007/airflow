@@ -3,10 +3,10 @@ from __future__ import annotations
 import base64
 import io
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from . import pixels, rulers
+from . import picturepreview, pixels, rulers
 from .snapshot import Element
 
 if TYPE_CHECKING:
@@ -22,6 +22,7 @@ class Picture:
     width: int
     height: int
     ms: float
+    preview: picturepreview.Preview | None = field(default=None, repr=False, compare=False)
 
     def note(self) -> str:
         """What the planner is told about the picture it is given."""
@@ -80,4 +81,6 @@ def encode_jpeg_data_url(part: Image.Image) -> str:
 
 def _encode_picture(part: Image.Image, shown: Element, started: float) -> Picture:
     data_url = encode_jpeg_data_url(part)
-    return Picture(data_url, shown.id, part.width, part.height, round((time.perf_counter() - started) * 1e3, 1))
+    preview = picturepreview.prepare(part, data_url)
+    elapsed = round((time.perf_counter() - started) * 1e3, 1)
+    return Picture(data_url, shown.id, part.width, part.height, elapsed, preview)
