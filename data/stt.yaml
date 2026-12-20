@@ -51,7 +51,8 @@ per_language:
   threads: 1
 
 # The last hearing of a sentence that the two small models did not understand
-# (transcription/whisper.py): slower and stronger, loaded only the first time it is needed.
+# (transcription/whisper.py). In automatic mode Whisper detects the language from the audio.
+# A fixed language keeps the explicit hint. The model loads only on demand.
 last_resort:
   engine: whisper
   model: mlx-community/whisper-large-v3-turbo

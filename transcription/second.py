@@ -1,22 +1,7 @@
-"""A second hearing for a sentence the first one did not make sense of.
-
-The multilingual model decides the language of every sentence by itself, and on a short
-command with a foreign name it often decides wrong: "andá a GitHub" came out in Cyrillic and
-"abrime YouTube" as an English question (the owner's recordings). When the rules find no verb
-they know in what was heard, the same audio is given to the small model of one language at a
-time, the user's own first, and its transcript is used if the rules do recognise a command in
-it. Sentences that were understood the first time never pay for this.
-
-    second = SecondOpinion(understood)              # understood(text, lang) -> bool
-    better = second.better(chunks, text, lang)      # (text, lang) or None
-
-Measured on the owner's 51 recordings: see documentation/DECISIONS.md. The per-language models
-and Whisper are torch; a runtime without it hears the sentence again with one model on MLX
-(`from_config`).
-"""
 from __future__ import annotations
 
 import sys
+from collections.abc import Callable
 from functools import partial
 
 from runtime import capacity
@@ -52,7 +37,8 @@ def _torch_installed() -> bool:
 
 
 class SecondOpinion:
-    def __init__(self, understood, languages: list[str] | None = None, load=None, last=None, whole=None):
+    def __init__(self, understood, languages: list[str] | None = None, load=None, last=None, whole=None,
+                 identify: Callable[[list], tuple[str, str] | None] | None = None) -> None:
         """last: last(chunks, lang) -> text, a slower and stronger model asked when the small
         ones did not help either (transcription/whisper.py); None for no third hearing.
         whole: whole(chunks, lang) -> text, one model that hears the whole sentence in a given
@@ -60,6 +46,7 @@ class SecondOpinion:
         self.understood = understood
         self.languages = languages
         self._load = load or self._per_language
+        self._identify = identify
         self._last = last
         self._whole = whole
         self._backends: dict = {}
@@ -108,8 +95,24 @@ class SecondOpinion:
                 continue
             if heard and self.understood(heard, code):
                 return heard, code
+        if self._identify is not None:
+            return self._detected(self._identify, chunks)
         if self._last is not None:
             return self._ask(self._last, chunks, _LAST_RESORT_NAME)
+        return None
+
+    def _detected(self, identify: Callable[[list], tuple[str, str] | None], chunks: list) -> tuple[str, str] | None:
+        try:
+            result = identify(chunks)
+        except Exception as error:
+            _report_cannot_hear(_LAST_RESORT_NAME, error)
+            return None
+
+        if not result:
+            return None
+        heard, code = result
+        if heard and code in L.available() and self.understood(heard, code):
+            return heard, code
         return None
 
     def _ask(self, listen, chunks: list, name: str) -> tuple[str, str] | None:
@@ -168,6 +171,8 @@ def from_config(understood, torch_installed: bool | None = None,
         return _whole_sentence(understood, str(fallback.get("model") or DEFAULT_WHOLE), whole_languages)
 
     languages = selected if policy.second_hearing else []
+    if languages is None and policy.whole_sentence_models:
+        return SecondOpinion(understood, identify=partial(whisper.identify, policy=policy))
     return SecondOpinion(understood, languages, last=last)
 
 

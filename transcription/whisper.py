@@ -1,25 +1,17 @@
-"""A large speech model as the last hearing of a sentence nobody else understood.
-
-Whisper large-v3-turbo (MIT) through MLX. It is slow for this project (about 0.65 s for a short
-command on an M3, against 85 ms for an update of the streaming model) and on the owner's 51
-recordings it is no better as a first model (47 right, the same as the streaming one). But it
-fails on different sentences, and it is told the language instead of guessing it: "abrí Safari",
-which both small models hear as "Aurisa Fari", it hears. So it is only asked when the first two
-gave something the rules do not recognise as a command, and it is loaded the first time that
-happens (about 5 s, 1.6 GB), never before.
-
-    text = transcribe(chunks, "es")
-"""
 from __future__ import annotations
 
 import sys
 import threading
 from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 from runtime import capacity
 
 from .base import SR
 from .local import cached_model
+
+if TYPE_CHECKING:
+    import numpy as np
 
 MODEL = "mlx-community/whisper-large-v3-turbo"
 # The model is let go after this long without being asked (it holds about 2.4 GB once loaded,
@@ -56,22 +48,38 @@ def transcribe(chunks: list, lang: str, run=None, *, policy: capacity.Settings |
         run: the model's transcribe callable, for tests; the real one when None.
         policy: the memory settings, resolved before loading the real model.
     """
+    result = _recognize(chunks, lang, run, policy)
+    return str(result.get("text") or "").strip()
+
+
+def identify(chunks: list, run: Callable | None = None, *,
+             policy: capacity.Settings | None = None) -> tuple[str, str] | None:
+    """Return both the heard text and its language from the same audio."""
+    result = _recognize(chunks, None, run, policy)
+    text, language = result.get("text"), result.get("language")
+    if not isinstance(text, str) or not text.strip() or not isinstance(language, str) or not language:
+        return None
+
+    return text.strip(), language
+
+
+def _recognize(chunks: list, lang: str | None, run: Callable | None, policy: capacity.Settings | None) -> dict:
     if policy is None and run is None:
         policy = capacity.settings()
 
     if policy is not None and not policy.whole_sentence_models:
         with _LOCK:
             _report_disabled_once()
-        return ""
+        return {}
 
     if not chunks:
-        return ""
+        return {}
 
     import numpy as np
 
     audio = np.concatenate([np.asarray(chunk, dtype=np.float32).reshape(-1) for chunk in chunks])
     if audio.size < SR // 10:
-        return ""
+        return {}
 
     real = run is None
     model = model_name()
@@ -80,16 +88,28 @@ def transcribe(chunks: list, lang: str, run=None, *, policy: capacity.Settings |
 
         model = cached_model(model)
         mem.tune_mlx()
-        import mlx_whisper
-
-        run = mlx_whisper.transcribe
 
     with _LOCK:
-        out = run(audio, path_or_hf_repo=model, language=lang, condition_on_previous_text=False, temperature=0.0)
-        if real:
-            _release_later()
+        try:
+            if run is None:
+                return _decode(audio, model, lang)
+            return run(audio, path_or_hf_repo=model, language=lang, condition_on_previous_text=False,
+                       temperature=0.0) or {}
+        finally:
+            if real:
+                _release_later()
 
-    return str((out or {}).get("text") or "").strip()
+
+def _decode(audio: np.ndarray, model: str, language: str | None) -> dict:
+    if language is None:
+        from .whisper_window import recognize
+
+        return recognize(audio, model)
+
+    from mlx_whisper import transcribe as decode
+
+    return decode(audio, path_or_hf_repo=model, language=language, condition_on_previous_text=False,
+                  temperature=0.0) or {}
 
 
 def _cancel_release() -> None:
