@@ -9,13 +9,12 @@ from . import wiretypes
 from .providers import discovery
 from .providers import registry
 
-PROGRAM_NAMES = ("claude", "chatgpt")
 DISCOVERY_FAILURES = (ValueError, httpx.HTTPError)
 
 
 def names() -> tuple[str, ...]:
     """Every account a client may name: the registry's accounts, then the two programs."""
-    return tuple(dict.fromkeys((*registry.accounts(), *PROGRAM_NAMES)))
+    return tuple(dict.fromkeys((*registry.accounts(), *wiretypes.PROGRAM_ACCOUNTS)))
 
 
 def catalogue(available: dict[str, bool]) -> tuple[wiretypes.Vendor, ...]:
@@ -33,7 +32,7 @@ def accounts() -> wiretypes.Accounts:
 
 def is_account(value: str) -> bool:
     """Whether an account value is a special, a program, or a registry account with an optional model."""
-    if value in wiretypes.ACCOUNT_SPECIALS or value in PROGRAM_NAMES:
+    if value in wiretypes.ACCOUNT_SPECIALS or value in wiretypes.PROGRAM_ACCOUNTS:
         return True
     try:
         registry.choice(value)
