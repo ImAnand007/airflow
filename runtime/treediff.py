@@ -3,11 +3,12 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 
-from runtime.snapshot import Element, Snapshot, quote_field
+from runtime.snapshot import Element, Projection, Snapshot, projected_line, quote_field
 
 Identity = tuple[str, str, str, bool]
 
-_STATE_FIELDS = ("enabled", "focused", "marked", "selected", "value", "offscreen")
+_STATE_FIELDS = ("enabled", "focused", "marked", "selected", "offscreen", "shortcut")
+_VALUE_FIELDS = ("value", "value_range", "leaves")
 
 _BOOLEAN_NOTES = {
     "enabled": ("enabled", "disabled"),
@@ -38,6 +39,7 @@ class Diff:
     texts_added: list[str]
     texts_removed: list[str]
     dialog: tuple[str, str]
+    projection: Projection
 
 
 def identity(element: Element) -> Identity:
@@ -45,22 +47,29 @@ def identity(element: Element) -> Identity:
     return (element.kind, element.label, element.region, element.in_web)
 
 
-def diff(before: Snapshot, after: Snapshot) -> Diff:
-    """What changed between two readings of the same screen."""
-    before_groups = _group_by_identity(before.elements)
-    after_groups = _group_by_identity(after.elements)
+def diff(before: Snapshot, after: Snapshot, private: bool = False, values: bool = True) -> Diff:
+    """What changed between two readings of the same screen, over what a planner reads of it.
+    private and values are the projection the whole screen would be sent under, so the delta never
+    names a menu, element, text or value that the projection kept back."""
+    before_projection = Projection(private=private, values=values).for_snapshot(before)
+    after_projection = Projection(private=private, values=values).for_snapshot(after)
+    before_elements = _readable(before, before_projection)
+    after_elements = _readable(after, after_projection)
+    before_groups = _group_by_identity(before_elements)
+    after_groups = _group_by_identity(after_elements)
     matched_counts = _matched_counts(before_groups, after_groups)
-    matched = _matched_pairs(after, before_groups, matched_counts)
+    matched = _matched_pairs(after_elements, before_groups, matched_counts)
 
     return Diff(
         same_place=_same_place(before, after),
-        added=_surplus(after.elements, matched_counts),
-        removed=_surplus(before.elements, matched_counts),
-        changed=[(old, new) for old, new in matched if _state_changed(old, new)],
+        added=_surplus(after_elements, matched_counts),
+        removed=_surplus(before_elements, matched_counts),
+        changed=[(old, new) for old, new in matched if _state_changed(old, new, after_projection.shows_values)],
         renumbered=any(old.id != new.id for old, new in matched),
-        texts_added=_text_surplus(before.texts, after.texts),
-        texts_removed=_text_surplus(after.texts, before.texts),
+        texts_added=_text_surplus(before_projection.texts(before.texts), after_projection.texts(after.texts)),
+        texts_removed=_text_surplus(after_projection.texts(after.texts), before_projection.texts(before.texts)),
         dialog=(before.dialog, after.dialog),
+        projection=after_projection,
     )
 
 
@@ -78,16 +87,20 @@ def render(d: Diff, after: Snapshot, max_lines: int = 120) -> str:
     return "\n".join([_SAME_WINDOW, *changes, *_closing_lines(d, after)])
 
 
-def worth_it(d: Diff, after: Snapshot, ratio: float = 0.5) -> bool:
-    """Whether the difference is cheaper to send than the whole screen."""
-    if not d.same_place:
-        return False
+def worth_it(d: Diff, after: Snapshot, ratio: float = 0.5, *, rendered: str | None = None) -> bool:
+    """Whether the difference is cheaper to send than the whole screen. Pass `rendered` to reuse a
+    render the caller already built, so the same change is not serialized twice."""
+    text = render(d, after) if rendered is None else rendered
+    return bool(text) and _is_compact(text, d.projection, after, ratio)
 
-    rendered = render(d, after)
-    if not rendered:
-        return False
 
-    return len(rendered) < ratio * len(after.serialize(values=True))
+def _is_compact(rendered: str, projection: Projection, after: Snapshot, ratio: float) -> bool:
+    return len(rendered) < ratio * len(after.render(projection))
+
+
+def _readable(snapshot: Snapshot, projection: Projection) -> list[Element]:
+    """What a planner reads of one screen: its window elements and its menu items."""
+    return projection.window(snapshot.elements) + projection.menu(snapshot.elements)
 
 
 def _group_by_identity(elements: list[Element]) -> dict[Identity, list[Element]]:
@@ -103,11 +116,11 @@ def _matched_counts(before_groups: dict[Identity, list[Element]],
             for key in set(before_groups) | set(after_groups)}
 
 
-def _matched_pairs(after: Snapshot, before_groups: dict[Identity, list[Element]],
+def _matched_pairs(after_elements: list[Element], before_groups: dict[Identity, list[Element]],
                    matched_counts: dict[Identity, int]) -> list[tuple[Element, Element]]:
     pairs: list[tuple[Element, Element]] = []
     seen: dict[Identity, int] = {}
-    for element in after.elements:
+    for element in after_elements:
         key = identity(element)
         index = seen.get(key, 0)
         seen[key] = index + 1
@@ -129,8 +142,12 @@ def _surplus(elements: list[Element], matched_counts: dict[Identity, int]) -> li
     return surplus
 
 
-def _state_changed(before: Element, after: Element) -> bool:
-    return any(getattr(before, field) != getattr(after, field) for field in _STATE_FIELDS)
+def _state_changed(before: Element, after: Element, values: bool) -> bool:
+    return any(getattr(before, field) != getattr(after, field) for field in _state_fields(values))
+
+
+def _state_fields(values: bool) -> tuple[str, ...]:
+    return _STATE_FIELDS + _VALUE_FIELDS if values else _STATE_FIELDS
 
 
 def _text_surplus(older: list[str], newer: list[str]) -> list[str]:
@@ -157,9 +174,10 @@ def _app_key(snapshot: Snapshot) -> str:
 
 
 def _change_lines(d: Diff) -> list[str]:
-    lines = [f"+ {element.line(values=True)}" for element in d.added]
-    lines += [f"- {_line_without_id(element)}" for element in d.removed]
-    lines += [f"~ {new.line(values=True)}{_NOTE_GAP}(was: {_state_note(old, new)})"
+    values = d.projection.shows_values
+    lines = [f"+ {projected_line(element, d.projection)}" for element in d.added]
+    lines += [f"- {_line_without_id(element, d.projection)}" for element in d.removed]
+    lines += [f"~ {projected_line(new, d.projection)}{_NOTE_GAP}(was: {_state_note(old, new, values)})"
               for old, new in d.changed]
 
     if d.texts_added or d.texts_removed:
@@ -172,19 +190,25 @@ def _change_lines(d: Diff) -> list[str]:
     return lines
 
 
-def _line_without_id(element: Element) -> str:
-    return element.line(values=True).split(" ", 1)[1]
+def _line_without_id(element: Element, projection: Projection) -> str:
+    return projected_line(element, projection).split(" ", 1)[1]
 
 
-def _state_note(before: Element, after: Element) -> str:
-    notes = [_field_note(field, before) for field in _STATE_FIELDS
+def _state_note(before: Element, after: Element, values: bool) -> str:
+    notes = [_field_note(field, before) for field in _state_fields(values)
              if getattr(before, field) != getattr(after, field)]
     return ", ".join(notes)
 
 
 def _field_note(field: str, before: Element) -> str:
+    if field == "shortcut":
+        return "different shortcut"
     if field == "value":
         return f'= "{quote_field(before.value)}"' if before.value else "no value"
+    if field == "value_range":
+        return f"range {before.value_range}" if before.value_range else "no range"
+    if field == "leaves":
+        return f"-> {before.leaves}" if before.leaves else "no link target"
 
     when_true, when_false = _BOOLEAN_NOTES[field]
     return when_true if getattr(before, field) else when_false
@@ -211,5 +235,5 @@ def _closing_lines(d: Diff, after: Snapshot) -> list[str]:
     if not d.renumbered:
         return [_SAME_IDS]
 
-    window_lines = [element.line(values=True) for element in after.elements if element.kind != "menu"]
+    window_lines = [projected_line(element, d.projection) for element in d.projection.window(after.elements)]
     return [_RENUMBERED, *window_lines]

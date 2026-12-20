@@ -128,20 +128,21 @@ class Conversation:
         return "\n\n".join(blocks)
 
     def _screen(self, snap: Snapshot | None, private: bool, values: bool) -> str:
-        difference = self._difference(snap, private)
+        difference = self._difference(snap, private, values)
         if difference is not None:
             return _fenced("The screen changed since the last round:", difference)
         return _fenced("The screen now:", screen_text(snap, private, values))
 
-    def _difference(self, snap: Snapshot | None, private: bool) -> str | None:
-        """The rendered difference from the previous screen, or None when the whole screen is
-        shorter, unsafe to compress, or there is no previous screen to compare against."""
+    def _difference(self, snap: Snapshot | None, private: bool, values: bool) -> str | None:
+        """The rendered difference from the previous screen, under the same projection the whole
+        screen would be sent under, or None when the whole screen is shorter, unsafe to compress,
+        or there is no previous screen to compare against. It renders the change once and reuses
+        that render for the size check, so the same difference is not serialized twice."""
         if private or snap is None or self._previous_snap is None:
             return None
-        change = treediff.diff(self._previous_snap, snap)
-        if not treediff.worth_it(change, snap):
-            return None
-        return treediff.render(change, snap)
+        change = treediff.diff(self._previous_snap, snap, private=private, values=values)
+        rendered = treediff.render(change, snap)
+        return rendered if treediff.worth_it(change, snap, rendered=rendered) else None
 
     def _executed(self, history: list[str]) -> str:
         executed = "\n".join(self._new_results(history)) or "(nothing yet)"

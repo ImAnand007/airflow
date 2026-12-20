@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .binding import Binding
 from .controls import STATE_WORDS
@@ -92,6 +92,78 @@ class Element:
         return s
 
 
+PAGE_WEB_ELEMENTS = 10
+PAGE_MENU_LIMIT = 40
+_CONTENT_KINDS = ("row", "cell", "icon", "link", "button", "menuitem", "column", "table", "outline",
+                  "list", "browser", "grid")
+
+
+@dataclass(frozen=True)
+class Projection:
+    private: bool = False
+    values: bool = False
+    max_elements: int = 220
+    max_menu: int = 120
+    max_texts: int = 25
+    menu_shortcuts_only: bool = False
+
+    @property
+    def shows_values(self) -> bool:
+        """Whether values, ranges, link targets and the selected row are part of the line."""
+        return self.values and not self.private
+
+    def for_snapshot(self, snapshot: Snapshot) -> Projection:
+        """Narrow this projection for the screen in front: with a page open, only the menu items that
+        carry a shortcut, because the rest (history, bookmarks, window lists) are a third of the
+        prompt."""
+        if self.values and sum(1 for element in snapshot.elements if element.in_web) >= PAGE_WEB_ELEMENTS:
+            return replace(self, max_menu=PAGE_MENU_LIMIT, menu_shortcuts_only=True)
+        return self
+
+    def window(self, elements: list[Element]) -> list[Element]:
+        """The window's elements a planner reads: context-menu items first, within the element limit."""
+        readable = [element for element in elements
+                    if element.kind != "menu" and not (self.private and element.seen)]
+        items = [element for element in readable if element.kind == "menuitem"]
+        rest = [element for element in readable if element.kind != "menuitem"]
+        return (items + rest)[:self.max_elements]
+
+    def menu(self, elements: list[Element]) -> list[Element]:
+        """The menu-bar items a planner reads; only ones with a shortcut for a private screen or a page."""
+        if self.private or self.menu_shortcuts_only:
+            items = [element for element in elements if element.kind == "menu" and element.shortcut]
+        else:
+            items = [element for element in elements if element.kind == "menu"]
+        return items[:self.max_menu]
+
+    def texts(self, texts: list[str]) -> list[str]:
+        """The visible texts a planner reads, within the text limit; none when content is private."""
+        return [] if self.private else texts[:self.max_texts]
+
+
+def private_line(element: Element) -> str:
+    """One element line with no user content: links, buttons, rows and cells keep the id, kind and
+    state flags a brain needs to pick them, but drop their text because that text can be a note
+    title, a file name, a mail subject or a project name."""
+    line = f"#{element.id} {element.kind}"
+    if element.shortcut:
+        line += f" {element.shortcut}"
+    if element.marked:
+        line += " checked"
+    if element.focused:
+        line += " focused"
+    if not element.enabled:
+        line += " disabled"
+    return line
+
+
+def projected_line(element: Element, projection: Projection) -> str:
+    """One element as a planner reads it under `projection`."""
+    if projection.private and (element.kind in _CONTENT_KINDS or element.child_derived):
+        return private_line(element)
+    return element.line(values=projection.shows_values)
+
+
 @dataclass
 class Snapshot:
     app: dict                                  # {"name", "bundle_id", "pid", ...}
@@ -117,22 +189,6 @@ class Snapshot:
         self.elements.extend(elements)
         self._by_id.update({e.id: e for e in elements})
 
-    @staticmethod
-    def _private_line(e: Element) -> str:
-        """One element line with no user content: links, buttons, rows and cells keep the id,
-        kind and state flags a brain needs to pick them, but drop their text because that text
-        can be a note title, a file name, a mail subject or a project name."""
-        s = f"#{e.id} {e.kind}"
-        if e.shortcut:
-            s += f" {e.shortcut}"
-        if e.marked:
-            s += " checked"
-        if e.focused:
-            s += " focused"
-        if not e.enabled:
-            s += " disabled"
-        return s
-
     def serialize(self, max_elements: int = 220, max_menu: int = 120, max_texts: int = 25,
                   private: bool = False, values: bool = False, menu_shortcuts_only: bool = False) -> str:
         """private=True is the form a cloud brain gets: no visible text of the window, no
@@ -141,25 +197,20 @@ class Snapshot:
         Safe control labels (text fields, checkboxes, menu items with a shortcut) are kept. Of
         the menus, only items with a keyboard shortcut: history, bookmarks, recent files and
         window lists have none."""
+        projection = Projection(private=private, values=values, max_elements=max_elements,
+                                max_menu=max_menu, max_texts=max_texts,
+                                menu_shortcuts_only=menu_shortcuts_only)
+        return self.render(projection)
+
+    def render(self, projection: Projection) -> str:
+        """The element list a planner reads under `projection`."""
         head = f'app "{quote_field(self.app.get("name", ""))}"'
-        if self.window and not private:
+        if self.window and not projection.private:
             head += f' window "{quote_field(self.window)}"'
-        # private (what a cloud model is given): never what was read from the pixels, which is content
-        win = [e for e in self.elements if e.kind != "menu" and not (private and e.seen)]
-        # The items of an open context menu are what the next action is about: first, so a long
-        # window cannot push them out of the list.
-        win = ([e for e in win if e.kind == "menuitem"] + [e for e in win if e.kind != "menuitem"])[:max_elements]
-        menu = [e for e in self.elements
-                if e.kind == "menu" and (e.shortcut or not (private or menu_shortcuts_only))][:max_menu]
         lines = [head]
-        content_kinds = ("row", "cell", "icon", "link", "button", "menuitem", "column", "table", "outline",
-                         "list", "browser", "grid")
-        for e in win:
-            if private and (e.kind in content_kinds or e.child_derived):
-                lines.append(self._private_line(e))
-            else:
-                lines.append(e.line(values=values and not private))
-        if self.texts and not private:
-            lines.append("text: " + " | ".join(quote_field(t) for t in self.texts[:max_texts]))
-        lines += [e.line() for e in menu]
+        lines += [projected_line(element, projection) for element in projection.window(self.elements)]
+        texts = projection.texts(self.texts)
+        if texts:
+            lines.append("text: " + " | ".join(quote_field(text) for text in texts))
+        lines += [element.line() for element in projection.menu(self.elements)]
         return "\n".join(lines)

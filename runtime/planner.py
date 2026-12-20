@@ -17,6 +17,7 @@ from .interruption import guarded_lines
 from .pagetext import MAX_CHARS as NOTE_CHARS   # a note is at most a whole page's text; it was cut at 4000, a third of one
 from .prompt import LOOK_FIRST as LOOK_FIRST, LOOK_LINE as LOOK_LINE, _read_prompt_file as _read_prompt_file
 from .prompt import system_prompt
+from .snapshot import Projection
 from .usage_log import USAGE_LOG, Trace, usage_row, write_usage
 
 if TYPE_CHECKING:
@@ -63,12 +64,7 @@ def screen_text(snap: Snapshot | None, private: bool, values: bool) -> str:
     """The element list a planner reads, compact when a page is in front (see `user_message`)."""
     if snap is None:
         return "(none)"
-    if values and sum(1 for e in snap.elements if e.in_web) >= 10:
-        # A page is in front: what the request is about is in the page, and a browser's two
-        # hundred menu items (history, bookmarks, window lists) are a third of the prompt. The
-        # planner keeps the ones with a shortcut, which are the commands it may want.
-        return snap.serialize(private=private, values=values, max_menu=40, menu_shortcuts_only=True)
-    return snap.serialize(private=private, values=values)
+    return snap.render(Projection(private=private, values=values).for_snapshot(snap))
 
 
 def user_message(lang: str, transcript: str, snap: Snapshot | None, history: list[str], private: bool = False,
