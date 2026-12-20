@@ -39,6 +39,11 @@ class CapturedScreen(Protocol):
     def is_safe_text(self, captured: Captured) -> bool: ...
 
 
+@runtime_checkable
+class IdentityScreen(Protocol):
+    def identity_holds(self, context: PictureContext) -> bool: ...
+
+
 def _pixels() -> host.Pixels:
     return host.current().pixels
 
@@ -65,6 +70,10 @@ class PictureScreen:
 
         snapshot = axtree.capture(self.reader, app=front, menus=False)
         return snapshot if self._selected(snapshot, pixels) else None
+
+    def identity_holds(self, context: PictureContext) -> bool:
+        """Whether the exact process, window and document are still selected, with targeted calls."""
+        return self._selected(context, self.pixels()) is not None
 
     def _selected(self, source: Snapshot | PictureContext, pixels: host.Pixels) -> tuple[int, list[float]] | None:
         binding = source.binding

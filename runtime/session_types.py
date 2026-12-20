@@ -30,6 +30,7 @@ class Report:
     cost_usd: float = 0.0
     sent_again: int = 0                               # lines a planner's stream sent a second time, run once
     pictures: int = 0                                 # turns of the planner that were given a picture of the screen
+    picture_ms: list[float] = field(default_factory=list)     # per-take milliseconds of the screen pictures
     picture_failures: list[str] = field(default_factory=list)  # short codes for wanted pictures that could not be taken
     seen: tuple | None = None                         # last screen read, its app's watch and count, for the next caller
 

@@ -10,9 +10,10 @@ from weakref import ReferenceType, ref
 from . import environment, pipeline
 from . import surface, vision
 from .axtree import Element, Snapshot
-from .lookidentity import WINDOW_ROLE, _render, _shown
+from .lookidentity import (BUDGET_SPENT, IDENTITY_CHANGED, NOT_CAPTURED, NOT_PERMITTED, WINDOW_ROLE, Gate,
+                           Phases, TakeTiming, _render, _shown, holds)
 from .picturebudget import (PictureBudget, PictureContext, always as always, capture_context,
-                            recheck_before_sending)
+                            still_matches, take_context)
 from .pictureencoding import JPEG_QUALITY as JPEG_QUALITY
 from .pictureencoding import Picture as Picture
 from .pictureencoding import marked as marked
@@ -25,9 +26,6 @@ POINT_VERBS = ("press", "open", "menu")
 TURNED_OFF = "looking at the screen is turned off: work with the list, or tell the user what cannot be found"
 ATTACHED = "a picture is attached to this turn"
 NOT_TAKEN = "the screen could not be pictured: work with the list, or tell the user what cannot be found"
-NO_CONSENT = "consent"
-BUDGET_SPENT = "budget"
-NOT_CAPTURED = "capture"
 NOT_SENT = "send"
 _SIGHT_PROMPT: str | None = None
 
@@ -124,6 +122,9 @@ class PictureRequest:
         self._mark: int | None = None
         self._lock = Lock()
         self._closed = False
+        self._phases = Phases()
+        self.failure = NOT_CAPTURED
+        self.timings: list[TakeTiming] = []
 
     def close(self) -> None:
         """Invalidate speculative captures left over from this request."""
@@ -149,7 +150,7 @@ class PictureRequest:
         watch, _ = heard if heard is not None else (None, None)
         if (cached is None or watch is None or self._mark is None or self._closed
                 or not self.screen.is_enabled() or watch.changed_since(self._mark)
-                or not recheck_before_sending(snapshot, cached.context)):
+                or not still_matches(snapshot, cached.context)):
             return None
         if cached.added is not None:
             snapshot.add([cached.added])
@@ -166,29 +167,21 @@ class PictureRequest:
             return True
 
     def _is_allowed(self, changed: Callable[[], bool] | None) -> bool:
-        if self._closed or not self.screen.is_enabled():
-            return False
-
-        return not (changed and changed())
+        return Gate(self.screen, self._closed, changed).allows()
 
     def _matches(self, context: PictureContext, changed: Callable[[], bool] | None) -> bool:
-        if not self._is_allowed(changed):
-            return False
+        started = time.perf_counter()
+        allowed = holds(context, Gate(self.screen, self._closed, changed))
+        self._phases.verify_seconds += time.perf_counter() - started
 
-        current = self.screen.read()
-        if current is None or not recheck_before_sending(current, context):
-            return False
-
-        return self._is_allowed(changed)
+        return allowed
 
     def _take_captured(self, snapshot: Snapshot, context: PictureContext,
                        changed: Callable[[], bool] | None) -> tuple[Picture, Element | None] | None:
-        if not self._is_allowed(changed):
-            return None
-
         screen = self.screen
         started = time.perf_counter()
         captured = screen.capture(context)
+        self._phases.capture_seconds += time.perf_counter() - started
         if captured is None or not self._is_allowed(changed):
             return None
 
@@ -196,8 +189,15 @@ class PictureRequest:
         if not self._is_allowed(changed):
             return None
 
+        def encode() -> Picture:
+            encode_started = time.perf_counter()
+            picture = self.prepare(captured.image, captured.frame, shown, started)
+            self._phases.encode_seconds += time.perf_counter() - encode_started
+
+            return picture
+
         prepared, is_safe = pipeline.overlap(
-            lambda: self.prepare(captured.image, captured.frame, shown, started),
+            encode,
             lambda: self._is_allowed(changed) and screen.is_safe_text(captured),
         )
         if not is_safe or not self._matches(context, changed):
@@ -208,28 +208,43 @@ class PictureRequest:
     def _take_grabbed(self, snapshot: Snapshot, context: PictureContext,
                       changed: Callable[[], bool] | None) -> tuple[Picture, Element | None] | None:
         def grab(pid: int) -> tuple[object, list[float] | None]:
-            if pid != context.pid or not self._is_allowed(changed):
+            if pid != context.pid:
                 return None, None
 
+            started = time.perf_counter()
             image, frame = self.screen.grab(context)
+            self._phases.capture_seconds += time.perf_counter() - started
+
             return (image, frame) if image is not None and self._matches(context, changed) else (None, None)
 
-        return _render(snapshot, context, grab)
+        return _render(snapshot, context, grab, self._phases)
 
     def take(self, snapshot: Snapshot, changed: Callable[[], bool] | None = None) -> Picture | None:
         """Reserve before grabbing and release only pictures that pass both fresh reads."""
+        self.failure = NOT_CAPTURED
+        self._phases = Phases()
+        try:
+            return self._take(snapshot, changed)
+        finally:
+            self.timings.append(self._phases.timing())
+
+    def _take(self, snapshot: Snapshot, changed: Callable[[], bool] | None) -> Picture | None:
         if self._closed or self.budget.is_spent:
+            self.failure = BUDGET_SPENT if self.budget.is_spent else NOT_PERMITTED
             return None
 
         try:
             if not self._is_allowed(changed):
+                self.failure = NOT_PERMITTED
                 return None
 
-            context = capture_context(snapshot)
+            context = take_context(snapshot)
             if context is None or not self._matches(context, changed):
+                self.failure = IDENTITY_CHANGED
                 return None
 
             if self._closed or not self.budget.count() or not self._is_allowed(changed):
+                self.failure = BUDGET_SPENT if self.budget.is_spent else NOT_PERMITTED
                 return None
 
             if isinstance(self.screen, CapturedScreen):
@@ -258,7 +273,7 @@ class PictureRequest:
             return False
 
         try:
-            if not self._is_allowed(pending.changed) or not recheck_before_sending(snapshot, pending.context):
+            if not self._is_allowed(pending.changed) or not still_matches(snapshot, pending.context):
                 return False
 
             return self._matches(pending.context, pending.changed)
@@ -269,6 +284,6 @@ class PictureRequest:
 def why_not_taken(pictures: PictureRequest) -> str:
     """A short code for a wanted picture that was not taken, for the session report."""
     if not pictures.screen.is_enabled():
-        return NO_CONSENT
+        return NOT_PERMITTED
 
-    return BUDGET_SPENT if pictures.budget.is_spent else NOT_CAPTURED
+    return pictures.failure
