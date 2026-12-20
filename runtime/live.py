@@ -39,7 +39,7 @@ from .progress.traversal import Traversal, affirmative_condition
 from .reconcile import FiredClauses, reconcile
 from .repetition import HALTED, TOLD_TO_STOP, Repetition, pacing_from, repeat_until_told, summary_status
 from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
-from .routing import Target
+from .routing import Target, activity_like, activity_message
 from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .sightclaim import Ahead, SightClaim
 from . import browsercommands, canvasedit, contextanswer, longtask, orientation, references, researchnote
@@ -1013,7 +1013,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
             return
         self._note_sent_app()
         self.notify("state", value="thinking")
-        shape = self._point_shape(step, lang)
+        shape = None if activity_like(step.text, lang) else self._point_shape(step, lang)
         had_fast = self.submitted > 0         # counted at submission: a job the worker has taken still counts
         if had_fast or self.brain_reports:
             why = self._settle()
@@ -1025,10 +1025,11 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         snap = self.pre_snap if not (had_fast or self.brain_reports) and self._pre_read_usable() else None
         done = [line for line, status, *_ in self.results if status == DONE] + [x for r in self.brain_reports for x in r.executed]
         t0 = self.t_ref if self.t_ref is not None else time.perf_counter()
-        if step.intent == "goal" and self.cloud is None:
-            goal = direct_scroll_goal(step.text, lang)
+        if step.intent in ("goal", "task") and self.cloud is None and not researchnote.matches_request(step.text, lang):
+            goal = direct_scroll_goal(step.text, lang) if step.intent == "goal" else None
             if goal is None or step.is_private or self.ex.dry_run or self._private_front():
-                self.halted = "this goal needs a planner and a readable, non-private page"
+                self.halted = (activity_message(lang) if activity_like(step.text, lang)
+                               else "this goal needs a planner and a readable, non-private page")
                 return
             turns = longtask.AutomaticTurns(int(config().get("task_rounds", 16)))
             with self.long_running.held():
@@ -1982,8 +1983,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         if steps and steps[0].intent == "goal" and (self.ex.dry_run or self._private_front()):
             self.halted = "this goal needs a planner and a readable, non-private page"
             return steps
-        if self.cloud is None or self.ex.dry_run or not self.router.is_task(steps, text, lang) \
-                or any(step.is_private for step in steps):
+        if self.ex.dry_run or not self.router.is_task(steps, text, lang) or any(step.is_private for step in steps) \
+                or (self.cloud is None and not activity_like(text, lang)):
             return steps
         first = next(i for i, s in enumerate(steps) if s.status != READY)
         if any(s.index in self.fired and s.status != READY for s in steps[first:]):
