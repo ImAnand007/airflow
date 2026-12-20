@@ -3,6 +3,7 @@ from __future__ import annotations
 from .. import capabilities
 from .. import target as command_target
 from ..result import DONE, FAILED, Result
+from ..settling import READ_BACK_MARK
 from . import refusals
 from .keys import PidEvents
 from .press import Press
@@ -97,8 +98,10 @@ def deliver(request: Request, ports: Ports) -> Delivery:
 
 def as_result(delivery: Delivery, line: str) -> Result | None:
     """The result for a delivery, or None when nothing worked so the caller falls back."""
-    if delivery.ok:
+    if delivery.ok and delivery.detail:
         return Result(DONE, line, f"via {delivery.via}")
+    if delivery.ok:
+        return Result(DONE, line, f"via {delivery.via} ({READ_BACK_MARK})")
     if delivery.via == "refused":
         return Result(FAILED, line, delivery.detail)
 
