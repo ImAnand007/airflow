@@ -18,6 +18,7 @@ class Pacing:
         self._clock = clock
         self._last_signature = ""
         self._last_sent_at = NEVER_SENT
+        self._last_capture_at = NEVER_SENT
 
     def should_send(self, picture: bytes) -> bool:
         """Whether this picture is one the model has not seen, at least the named rate later.
@@ -28,13 +29,18 @@ class Pacing:
         if signature(picture) == self._last_signature:
             return False
 
-        return not self.is_too_soon()
+        return self._clock() - self._last_sent_at >= self._minimum_gap_in_seconds
 
     def is_too_soon(self) -> bool:
-        """Whether the named rate has not yet passed since the last picture was sent."""
-        return self._clock() - self._last_sent_at < self._minimum_gap_in_seconds
+        """Whether the named rate has not yet passed since the last capture."""
+        return self._clock() - self._last_capture_at < self._minimum_gap_in_seconds
+
+    def note_capture(self) -> None:
+        """Remember when the last capture was attempted."""
+        self._last_capture_at = self._clock()
 
     def note_sent(self, picture: bytes) -> None:
         """Remember the picture that was sent, and when."""
         self._last_signature = signature(picture)
         self._last_sent_at = self._clock()
+        self._last_capture_at = self._last_sent_at

@@ -10,8 +10,6 @@ from ..session_types import Report
 from ..stopflag import StopFlag
 from . import settings
 
-MAX_SANITIZED_ERROR_LENGTH = 400
-
 
 class TaskState(StrEnum):
     WORKING = "working"
@@ -28,8 +26,6 @@ class TaskOutcome:
 
 @runtime_checkable
 class TaskRunner(Protocol):
-    """The long task as the conversation drives it."""
-
     def start(self, text: str) -> str:
         """Begin one task, or report the one already running."""
 
@@ -71,9 +67,7 @@ class DelegatedTask:
     def stop(self) -> str:
         """Ask the running task to stop, and report it stopped.
 
-        The task uses its own stopping signal and the executor's stop flag, never the
-        conversation's shared flag. The worker checks its signal before each planner
-        call, and the executor's flag stops the cloud session's action loop.
+        The executor's flag also stops the cloud session's action loop.
         """
         with self._lock:
             running = self._is_running()
@@ -87,11 +81,12 @@ class DelegatedTask:
         """Cancel the running worker and wait for it to finish.
 
         Used when the conversation ends: close, failure, or microphone loss.
-        Sets the stopping signal and the executor flag so any in-flight planner
-        call stops acting, then joins the worker.
+        Signals an active worker and joins it.
         """
-        self._stopping.set()
-        self._executor_stop.set()
+        with self._lock:
+            if self._is_running():
+                self._stopping.set()
+                self._executor_stop.set()
         self.wait()
 
     def should_stop(self) -> bool:
@@ -116,8 +111,8 @@ class DelegatedTask:
 
         try:
             outcome = self._run(text)
-        except Exception as error:  # noqa: BLE001  a task that blows up is reported, not raised
-            outcome = TaskOutcome(TaskState.FAILED, _sanitize_error(error))
+        except Exception:  # noqa: BLE001  a task that blows up is reported, not raised
+            outcome = TaskOutcome(TaskState.FAILED, "the task failed")
 
         with self._lock:
             self._outcome = TaskOutcome(TaskState.STOPPED) if self._stopping.is_set() else outcome
@@ -142,17 +137,9 @@ def outcome_of(report: Report) -> TaskOutcome:
     if report.stopped:
         return TaskOutcome(TaskState.STOPPED)
     if report.refused:
-        return TaskOutcome(TaskState.FAILED, report.note or report.answer)
+        return TaskOutcome(TaskState.FAILED, "an action was refused")
     if report.error:
-        return TaskOutcome(TaskState.FAILED, report.error)
+        return TaskOutcome(TaskState.FAILED, "the planner did not complete the task")
     if not report.finished:
-        return TaskOutcome(TaskState.FAILED, report.note or report.answer)
+        return TaskOutcome(TaskState.FAILED, "the planner did not complete the task")
     return TaskOutcome(TaskState.DONE, report.answer or report.note)
-
-
-def _sanitize_error(error: Exception) -> str:
-    """A safe one-line summary of an exception, with no raw request data."""
-    message = str(error).replace("\n", " ").replace("\r", " ")
-    if len(message) > MAX_SANITIZED_ERROR_LENGTH:
-        message = message[:MAX_SANITIZED_ERROR_LENGTH] + "..."
-    return f"{type(error).__name__}: {message}" if message else type(error).__name__

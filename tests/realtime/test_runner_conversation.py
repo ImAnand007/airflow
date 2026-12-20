@@ -122,7 +122,8 @@ def test_a_tool_call_runs_through_the_executor() -> None:
 
 
 def test_a_scripted_speech_start_cancels_the_reply_and_stops_playback() -> None:
-    live = conversation(backend=FakeBackend([RealtimeEvent(kind=EventKind.SPEECH_STARTED)]))
+    live = conversation(backend=FakeBackend([RealtimeEvent(kind=EventKind.AUDIO, audio=reply_audio()),
+                                             RealtimeEvent(kind=EventKind.SPEECH_STARTED)]))
 
     live.runner.start()
     assert live.runner.wait(1.0)
