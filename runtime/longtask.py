@@ -112,6 +112,10 @@ class Budget:
 
         return self.waits < int(self.limits.get("most_waits", MOST_WAITS))
 
+    def is_waiting_for_other_side(self) -> bool:
+        """Whether a long task has already given the other side time to answer."""
+        return self.long and self.waits > 0
+
     def wait(self) -> float | None:
         """Count one more wait: the seconds to wait, or None when an ordinary task has waited enough."""
         if self.long:
