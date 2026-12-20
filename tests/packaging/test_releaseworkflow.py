@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from tests.support.release_fakes import REPOSITORY
 from tools.packaging import version
 
 WORKFLOW = Path(__file__).resolve().parents[2] / ".github/workflows/release.yml"
@@ -41,6 +42,14 @@ def _environment(output: Path, **changes: str) -> dict[str, str]:
     environment.update(changes)
 
     return environment
+
+
+def test_local_installers_default_to_the_release_repository() -> None:
+    """Keep the local installer and release workflow on the same repository."""
+    makefile = WORKFLOW.parents[2] / "Makefile"
+    download = f"https://github.com/{REPOSITORY}/releases/download/v$(VERSION)"
+
+    assert f"export FREEFALL_SETUP_URL ?= {download}" in makefile.read_text().splitlines()
 
 
 def test_the_release_workflow_verifies_the_assets_before_drafting() -> None:

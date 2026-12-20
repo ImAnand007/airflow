@@ -2,7 +2,7 @@
 .DEFAULT_GOAL := help
 
 VERSION := $(shell sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)
-export FREEFALL_SETUP_URL ?= https://github.com/galfrevn/frx/releases/download/v$(VERSION)
+export FREEFALL_SETUP_URL ?= https://github.com/galfrevn/freefall/releases/download/v$(VERSION)
 
 .PHONY: help setup demo test doctor dry-run app app-plan dev-app bench stress clean ci lint swift-test site-check dmg-plan dmg offline-dmg-plan offline-dmg verify-offline-dmg
 

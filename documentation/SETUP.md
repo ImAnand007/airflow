@@ -21,7 +21,7 @@ A signed public release is still pending. The current path is to run from a chec
 ## Install from a checkout
 
 ```sh
-git clone https://github.com/galfrevn/frx.git freefall
+git clone https://github.com/galfrevn/freefall.git freefall
 cd freefall
 uv sync --locked
 .venv/bin/python -m tools.checks.demo --lang en "open Notes"

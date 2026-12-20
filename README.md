@@ -110,7 +110,7 @@ writes planner text for development. See [privacy notes](documentation/PRIVACY.m
 Requirements: macOS 14 or later on Apple Silicon, Python 3.12 or 3.13, and [uv](https://docs.astral.sh/uv/).
 
 ```sh
-git clone https://github.com/galfrevn/frx.git freefall
+git clone https://github.com/galfrevn/freefall.git freefall
 cd freefall
 uv sync --locked
 .venv/bin/python -m tools.checks.demo --lang en "open Notes"
@@ -213,7 +213,7 @@ Python core over JSON lines. See [architecture](documentation/ARCHITECTURE.md).
 - [Setup](documentation/SETUP.md) and [use cases](documentation/USE_CASES.md)
 - [Architecture](documentation/ARCHITECTURE.md) and [contributing](documentation/CONTRIBUTING.md)
 - [Privacy](documentation/PRIVACY.md), [security](documentation/SECURITY.md) and [third-party notices](documentation/THIRD_PARTY.md)
-- [Project rules](AGENTS.md) and [source repository](https://github.com/galfrevn/frx)
+- [Project rules](AGENTS.md) and [source repository](https://github.com/galfrevn/freefall)
 
 ## License and notices
 
