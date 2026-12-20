@@ -4,10 +4,12 @@ import threading
 from collections.abc import Callable, Sequence
 from threading import Barrier, Event, Thread
 
+import pytest
 from PIL import Image
 
 from runtime import look, pipeline
 from runtime.axtree import Element, Snapshot
+from runtime.fast import config
 from runtime.picturebudget import PictureBudget
 from runtime.picturescreen import PictureScreen
 from tests.support.vision_capture import BOARD, WINDOW, WINDOW_NUMBER, PictureReader, WindowPixels
@@ -15,6 +17,12 @@ from tests.support.vision_capture import BOARD, WINDOW, WINDOW_NUMBER, PictureRe
 APP = {"name": "Chrome", "bundle_id": "com.google.Chrome", "pid": 7}
 TIMEOUT_IN_SECONDS = 2.0
 PREPARE_THREAD_PREFIX = "picture-prepare"
+
+
+@pytest.fixture(autouse=True)
+def strict_looking(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pin the shipped privacy gates on: what this file checks is what they refuse."""
+    monkeypatch.setitem(config(), "look", {"enabled": True, "always": True, "strict": True})
 
 
 def new_image() -> Image.Image:

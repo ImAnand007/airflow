@@ -7,12 +7,19 @@ import pytest
 from runtime import ocrprivacy
 from runtime.axtree import Snapshot
 from runtime.binding import Binding
+from runtime.fast import config
 from runtime.picturebudget import PictureContext, capture_context
 from runtime.picturescreen import Captured, PictureScreen
 
 APP = {"pid": 4, "bundle_id": "org.example.board"}
 FRAME = [0.0, 0.0, 60.0, 60.0]
 BOX = [0.1, 0.1, 0.2, 0.1]
+
+
+@pytest.fixture(autouse=True)
+def strict_looking(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pin the shipped privacy gates on: what this file checks is what they refuse."""
+    monkeypatch.setitem(config(), "look", {"enabled": True, "always": True, "strict": True})
 
 
 class Accessibility:
@@ -83,6 +90,14 @@ def test_well_formed_safe_labels_allow_a_captured_picture_with_accurate_then_fas
     assert screen.is_safe_text(captured)
     assert pixels.grabs == 1
     assert pixels.levels == ["accurate", "fast"]
+
+
+def test_without_strict_a_sensitive_frame_is_not_read_at_all(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(config(), "look", {"enabled": True, "always": True, "strict": False})
+    screen, pixels, captured = _captured([("Contraseña", BOX)])
+
+    assert screen.is_safe_text(captured)
+    assert pixels.levels == []
 
 
 @pytest.mark.parametrize(

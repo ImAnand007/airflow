@@ -46,9 +46,13 @@ class Budget:
 
     def __post_init__(self) -> None:
         limits = self.limits
-        self.pictures = min(MOST_PICTURES, self.pictures, int(limits.get("pictures", MOST_PICTURES)))
         self.longest_s = float(limits.get("longest_s", LONGEST_SECONDS))
         self.most_usd = float(limits.get("most_usd", MOST_DOLLARS))
+        self.pictures = max(self.rounds, self._picture_floor())
+
+    def _picture_floor(self) -> int:
+        """The least number of pictures a task may take, however few turns it has."""
+        return min(MOST_PICTURES, max(0, self.pictures))
 
     def lengthen(self) -> bool:
         """Make this the budget of a long task. False when it already was."""
@@ -56,6 +60,7 @@ class Budget:
             return False
         self.long = True
         self.rounds = max(self.rounds, int(self.limits.get("rounds", LONG_ROUNDS)))
+        self.pictures = max(self.rounds, self.pictures)
         return True
 
     def advance(self, turn: int, has_new_effect: bool) -> None:

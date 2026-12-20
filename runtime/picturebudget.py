@@ -15,6 +15,20 @@ from .fast import config
 from .longtask import MOST_PICTURES
 
 
+def always() -> bool:
+    """Whether a picture is taken for every planner round, not only a window with no names."""
+    return bool((config().get("look") or {}).get("always", False))
+
+
+def strict() -> bool:
+    """Whether private apps and sites and sensitive content block a capture.
+
+    Off by default: the owner has suspended the gates so the planner always sees the window. The
+    identity checks and the send-time recheck run in both modes.
+    """
+    return bool((config().get("look") or {}).get("strict", True))
+
+
 @dataclass
 class PictureBudget:
     limit: int = MOST_PICTURES
@@ -22,7 +36,13 @@ class PictureBudget:
     _lock: Lock = field(default_factory=Lock, init=False, repr=False)
 
     def __post_init__(self) -> None:
-        self.limit = min(MOST_PICTURES, max(0, self.limit))
+        self.limit = max(0, self.limit)
+
+    def has_room_for(self, limit: int) -> bool:
+        """Raise this request's allowance to `limit` and say whether a capture is still possible."""
+        with self._lock:
+            self.limit = max(self.limit, max(0, limit))
+            return self.taken < self.limit
 
     @property
     def remaining(self) -> int:
@@ -87,7 +107,11 @@ def _contents(snapshot: Snapshot) -> int:
 
 
 def capture_context(snapshot: Snapshot) -> PictureContext | None:
-    """Bind a complete, non-private read to its exact process, window and document."""
+    """Bind a complete read to its exact process, window and document.
+
+    A private app or site and sensitive content block the capture only while `strict` is on; the
+    exact process, window and document are verified in both modes.
+    """
     try:
         app = snapshot.app or {}
         pid, bundle = app.get("pid"), app.get("bundle_id")
@@ -102,10 +126,10 @@ def capture_context(snapshot: Snapshot) -> PictureContext | None:
         if snapshot.stats.get("error") or any(stats.get(key) for key in ("error", "unread", "truncated")):
             return None
 
-        if not _has_verified_document(snapshot, binding, bundle) or privacy.is_private(binding.url, bundle):
+        if not _has_verified_document(snapshot, binding, bundle):
             return None
 
-        if privacy.has_sensitive_content(snapshot):
+        if strict() and (privacy.is_private(binding.url, bundle) or privacy.has_sensitive_content(snapshot)):
             return None
 
         return PictureContext(pid, bundle, snapshot.window, binding, _contents(snapshot))

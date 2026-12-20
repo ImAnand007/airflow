@@ -228,9 +228,10 @@ task_rounds: 16
 # A control that was just pressed and is shown disabled is being worked on: the next read waits
 # for it to come back, at most this long, before the planner is asked again.
 busy_wait_s: 3.0
-# Long tasks can extend the turn count but never the picture allowance. The time and cost
-# limits also apply to ordinary tasks. Stop early on user input, refusal, or a stalled task.
-# wait_s controls polling and most_waits caps consecutive waits.
+# Long tasks extend the turn count and, with it, the picture allowance (one picture per turn).
+# `pictures` is the least number of pictures a task may take, however few turns it has. The time
+# and cost limits also apply to ordinary tasks. Stop early on user input, refusal, or a stalled
+# task. wait_s controls polling and most_waits caps consecutive waits.
 long_task:
   rounds: 300
   pictures: 16
@@ -244,20 +245,25 @@ long_task:
 # messages, password managers and terminals are never shown, whatever this says. Only "content"
 # allows a picture of the screen.
 cloud_sees: content
-# Seeing the screen (runtime/look.py). Everything is done on the names of controls, with no picture:
-# that is what makes it fast. With this on, a cloud planner in content mode (cloud_sees: content)
-# gets one picture on a turn, at most 16 per request shared with sight drafts, and only then: when
-# what is in front has no names in it (a whiteboard, a window that is one picture, a window that
-# says almost nothing about itself), when the planner asks with `look`, or on the turn after a
-# click on a point. The picture is of the page's drawing surface or of the window and goes to the
-# cloud planner, so it is off as shipped. A local planner, a dry run, a private app or site, a
-# read with sensitive content or protected fields, a changed window/document or revoked consent
-# all block capture or sending; the picture is checked again before it is sent. A picture turn
-# uses the planner's own model unless look.model or FREEFALL_LOOK_MODEL overrides it on OpenRouter.
-# The user turns it on in the app's settings (saved with the other preferences);
+# Seeing the screen (runtime/look.py). A picture of the window in front is attached to every turn
+# of a cloud planner in content mode (cloud_sees: content): `enabled` turns looking on, and
+# `always` takes a picture on every turn instead of only when what is in front has no names
+# (a whiteboard, a window that is one picture, a window that says almost nothing about itself),
+# when the planner asks with `look`, or on the turn after a click on a point. The picture is of
+# the page's drawing surface or of the window and goes to the cloud planner. `strict` keeps the
+# privacy gates: with it on, a private app or site, a read with sensitive content or protected
+# fields, and pixels that read as sensitive all block capture and sending; the picture is checked
+# again before it is sent. The exact process, window and document are always verified, in both
+# modes, and a secure field's value is never read. The allowance is one picture per turn, shared
+# with sight drafts (data/fast.yaml: long_task.pictures is the least a task may take). A picture
+# turn uses the planner's own model unless look.model or FREEFALL_LOOK_MODEL overrides it on
+# OpenRouter. A local planner and a dry run never receive a picture.
+# The user turns looking on or off in the app's settings (saved with the other preferences);
 # FREEFALL_LOOK=1 or 0 decides it for one run, over both preferences and the shipped default.
 look:
-  enabled: false
+  enabled: true
+  always: true
+  strict: false
 # "Abrí esto", "paste it here": the element under the pointer when the word was said is the one
 # acted on (runtime/deixis). The pointer is read only while the user speaks and forgotten when the
 # sentence ends; with this off it is never read.

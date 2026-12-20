@@ -11,6 +11,7 @@ from runtime.actions import Action, ParseError, parse, parse_line
 from runtime.axtree import Element, Snapshot
 from runtime.binding import Binding
 from runtime.executor import DONE, FAILED, REFUSED, Executor, Result
+from runtime.fast import config
 from runtime.planner import Call
 from runtime.safety import AllowAll, DenyAll, StopFlag
 from runtime.session import Session
@@ -54,6 +55,12 @@ def clean_preferences():
     preferences.reset()
     yield
     preferences.reset()
+
+
+@pytest.fixture(autouse=True)
+def strict_looking(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pin the shipped privacy gates on: a capture reads the window's pixels before sending."""
+    monkeypatch.setitem(config(), "look", {"enabled": True, "always": True, "strict": True})
 
 
 def test_a_click_on_a_point_round_trips_for_press_open_and_menu():
@@ -109,19 +116,13 @@ def test_no_picture_when_the_screen_may_not_be_looked_at(seeing):
     assert pixels.grabs == 0
 
 
-def test_looking_is_off_unless_it_is_turned_on(monkeypatch):
+def test_looking_is_on_by_default_and_the_environment_decides_for_one_run(monkeypatch):
     monkeypatch.delenv("FREEFALL_LOOK", raising=False)
     monkeypatch.delenv("CHE_LOOK", raising=False)
+    assert look.is_enabled() is True
+    monkeypatch.setenv("FREEFALL_LOOK", "0")
     assert look.is_enabled() is False
     monkeypatch.setenv("FREEFALL_LOOK", "1")
-    assert look.is_enabled() is True
-
-
-def test_looking_follows_the_persons_choice_when_the_environment_is_silent(monkeypatch, tmp_path):
-    monkeypatch.delenv("FREEFALL_LOOK", raising=False)
-    monkeypatch.delenv("CHE_LOOK", raising=False)
-    preferences.save(preferences.Preferences(look=True), str(tmp_path / "settings.json"))
-
     assert look.is_enabled() is True
 
 
@@ -309,17 +310,6 @@ def named_window() -> Snapshot:
     return Snapshot(app=app, window="Notes", binding=Binding("notes"), elements=controls)
 
 
-def test_a_window_that_names_its_controls_is_looked_at_only_when_the_planner_asks(monkeypatch, seeing):
-    session, planner = session_on(monkeypatch, named_window, ["look", "press #12 300 200\ndone"])
-
-    report = session.handle("press the red icon", "en")
-
-    assert [turn["picture"] is not None for turn in planner.turns] == [False, True]
-    assert 12 not in planner.turns[0]["elements"] and 12 in planner.turns[1]["elements"]
-    assert any("#12 " in note and "50 points" in note for note in planner.turns[1]["notes"])
-    assert report.pictures == 1 and session.ex.ran == ["press #12 300 200"]
-
-
 def test_a_surface_in_front_is_shown_on_the_first_turn_with_no_turn_spent_asking(monkeypatch, seeing):
     session, planner = session_on(monkeypatch, whiteboard, ["press #1 300 200\ndone"])
 
@@ -397,14 +387,16 @@ def test_a_planner_told_only_the_names_of_controls_is_shown_no_picture(monkeypat
     assert session.ex.pixels.grabs == 0
 
 
-def test_a_look_that_could_not_be_taken_is_told_as_such_and_not_as_attached(monkeypatch, seeing):
+def test_a_look_that_could_not_be_taken_is_told_as_such_and_the_turn_runs_on_the_list(monkeypatch, seeing):
     session, planner = session_on(monkeypatch, named_window, ["look", "look", "done"])
     session.ex.pixels.image = None
 
-    session.handle("press the red icon", "en")
+    report = session.handle("press the red icon", "en")
 
     told = [line for turn in planner.turns for line in turn["history"] if line.startswith("look")]
-    assert session.ex.pixels.grabs == 1 and session.ex.pixels.reads == 0
+    assert report.pictures == 0
+    assert set(report.picture_failures) == {"capture"} and report.note == look.NOT_TAKEN
+    assert session.ex.pixels.reads == 0
     assert told and all("could not be pictured" in line for line in told)
 
 
@@ -423,16 +415,16 @@ def test_a_surface_given_to_the_planner_is_told_once_before_the_planner_is_asked
     assert told == [("Chrome", True, 0)] and report.pictures == 1
 
 
-def test_each_picture_the_planner_asks_for_is_told_before_the_turn_that_is_given_it(monkeypatch, seeing):
+def test_each_picture_is_told_before_the_turn_that_is_given_it(monkeypatch, seeing):
     session, planner = session_on(monkeypatch, named_window, ["look", "look", "done"])
     told = told_pictures(session, planner)
 
     report = session.handle("press the red icon", "en")
 
-    assert told == [("Notes", False, 1), ("Notes", False, 2)] and report.pictures == 2
-    assert [turn["picture"] is not None for turn in planner.turns] == [False, True, True]
-    assert session.ex.pixels.grabs == session.picture_request.budget.taken == 2
-    assert session.ex.pixels.reads == 4
+    assert told == [("Notes", False, 0), ("Notes", False, 1), ("Notes", False, 2)] and report.pictures == 3
+    assert [turn["picture"] is not None for turn in planner.turns] == [True, True, True]
+    assert session.ex.pixels.grabs == session.picture_request.budget.taken == 3
+    assert session.ex.pixels.reads == 6
 
 
 def test_a_turn_by_sight_alone_is_told_like_any_other_picture(monkeypatch, seeing):

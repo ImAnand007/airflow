@@ -10,6 +10,7 @@ from PIL import Image
 
 from runtime import look
 from runtime.axtree import Element, Snapshot
+from runtime.fast import config
 from tests.support.vision_capture import BOARD, WINDOW, WindowPixels, render
 
 ELEMENT = [100.0, 100.0, 600.0, 400.0]
@@ -20,6 +21,12 @@ PIXELS_PER_POINT = 2
 @pytest.fixture
 def quartz():
     return pytest.importorskip("Quartz")
+
+
+@pytest.fixture(autouse=True)
+def strict_looking(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pin the shipped privacy gates on: a capture reads the window's pixels before sending."""
+    monkeypatch.setitem(config(), "look", {"enabled": True, "always": True, "strict": True})
 
 
 def surface() -> Snapshot:
