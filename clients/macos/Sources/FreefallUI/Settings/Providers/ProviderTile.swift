@@ -1,12 +1,11 @@
 import FreefallProtocol
 import SwiftUI
 
-/// One provider of the grid: its product name, its logo when it has one and its state.
+/// One provider of the grid: its product name and its state.
 struct ProviderTile: View {
     let strings: Strings
     let name: String
     let state: ProviderState
-    var logo: Account?
     var action: (() -> Void)?
     @Environment(\.colorScheme) private var scheme
 
@@ -23,7 +22,6 @@ struct ProviderTile: View {
         let shape = RoundedRectangle(cornerRadius: Metrics.radius)
 
         return HStack(spacing: Metrics.gap) {
-            if let logo, logo.logoName != nil { ProviderLogo(account: logo) }
             Text(name).figtree(Metrics.nameSize, .medium).lineLimit(1)
                 .foregroundStyle(palette.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -38,9 +36,9 @@ struct ProviderTile: View {
 }
 
 private enum Metrics {
-    static let height: CGFloat = 38
+    static let height: CGFloat = 40
     static let radius: CGFloat = 10
-    static let inset: CGFloat = 12
+    static let inset: CGFloat = 13
     static let gap: CGFloat = 10
     static let nameSize: CGFloat = 13.5
     static let fill = 0.62
