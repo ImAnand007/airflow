@@ -11,7 +11,8 @@ MAX_SUBJECT_TOKENS = 24
 
 @cache
 def _prompt(introduction: bool) -> str:
-    return Path(ROOT, "data", "prompts", "topic.txt" if introduction else "reference.txt").read_text(encoding="utf-8").strip()
+    name = "topic.txt" if introduction else "reference.txt"
+    return Path(ROOT, "data", "prompts", name).read_text(encoding="utf-8").strip()
 
 
 def extract(model: Any, tokenizer: Any, text: str, *, introduction: bool = False) -> str:
