@@ -27,9 +27,9 @@ def done_timeout_in_seconds() -> float:
     return float(value) / MILLISECONDS_IN_A_SECOND
 
 
-def build(planner: object) -> Judging | None:
+def build(planner: object, settings: JudgeSettings | None = None) -> Judging | None:
     """This session's judge, built once from the planner, or None when the judge is off."""
-    settings = current()
+    settings = current() if settings is None else settings
     if not settings.enabled:
         return None
 

@@ -5,7 +5,7 @@ from runtime.judge.schema import Answer, Evidence, JudgeError
 from runtime.judge.settings import JudgeSettings
 from runtime.judging.answer import model_probability
 from runtime.judging.completion import NOT_DONE
-from runtime.judging.core import Judging
+from runtime.judging.core import Judging, build
 from runtime.judging.desk import Desk
 from tests.planning.test_longtask import BoardSession, Planner
 
@@ -115,3 +115,7 @@ def test_a_judge_that_fails_answers_nothing_and_is_still_counted() -> None:
 
     assert judging.probability(task_done(), Evidence(), 0.2) is None
     assert judging.calls == 1 and judging.milliseconds >= 0.0
+
+
+def test_no_judge_is_built_when_the_judge_is_off() -> None:
+    assert build(Planner(["done"]), JudgeSettings(enabled=False)) is None
