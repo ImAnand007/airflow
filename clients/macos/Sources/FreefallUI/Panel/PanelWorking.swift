@@ -8,13 +8,11 @@ struct PanelWorking: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: PanelDesign.gap) {
-            PanelStepsCard(guide: guide)
+            PanelStepsCard(plan: PanelPlan(guide.status))
             PanelWatchLine(guide: guide)
             HStack(spacing: PanelDesign.actionGap) {
                 Button(strings.text(.stop), action: guide.stop).buttonStyle(PanelPrimaryButton())
-                Text(strings.copy(.stopHint)).figtree(PanelDesign.labelSize)
-                    .lineHeight(PanelDesign.labelLineHeight, size: PanelDesign.labelSize)
-                    .foregroundStyle(Palette(scheme).muted)
+                PanelCaption(strings.copy(.stopHint))
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
     }

@@ -1,47 +1,18 @@
-import FreefallCore
 import SwiftUI
-
-/// One numbered line of the plan the panel shows while it works or guides.
-struct PanelStep: Identifiable {
-    enum Kind { case done, current, pending }
-
-    let id: Int
-    let kind: Kind
-    let number: Int
-    let text: String
-}
 
 /// The request and the numbered steps the panel shows while it works or guides.
 struct PanelStepsCard: View {
-    let guide: Guide
+    let plan: PanelPlan
 
     var body: some View {
         PanelCard {
-            if let transcript = guide.status.transcript {
-                Text(verbatim: "«\(transcript.displayText)»").figtree(PanelDesign.quoteSize, .medium)
-                    .lineHeight(PanelDesign.quoteLineHeight, size: PanelDesign.quoteSize)
-                    .fixedSize(horizontal: false, vertical: true)
+            if let transcript = plan.transcript {
+                PanelQuote("«\(transcript)»")
             }
-            ForEach(steps) { step in
+            ForEach(plan.rows) { step in
                 PanelStepRow(step: step)
             }
         }
-    }
-
-    private var steps: [PanelStep] {
-        let known = guide.status.steps
-        var rows: [PanelStep] = []
-        for (index, step) in known.enumerated() {
-            let kind: PanelStep.Kind = step.succeeded ? .done : (index == known.count - 1 ? .current : .pending)
-            rows.append(PanelStep(id: rows.count, kind: kind, number: step.step ?? index + 1,
-                                  text: step.description ?? step.line))
-        }
-        if let last = known.last, !last.succeeded, let current = last.step, let total = last.of, current < total {
-            for number in (current + 1)...total {
-                rows.append(PanelStep(id: rows.count, kind: .pending, number: number, text: ""))
-            }
-        }
-        return rows
     }
 }
 
@@ -60,7 +31,7 @@ struct PanelStepRow: View {
                     .foregroundStyle(ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
-        }
+        }.frame(minHeight: PanelDesign.stepRowHeight)
     }
 
     @ViewBuilder private var marker: some View {

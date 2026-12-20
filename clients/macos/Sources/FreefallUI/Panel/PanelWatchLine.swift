@@ -15,9 +15,7 @@ struct PanelWatchLine: View {
     var body: some View {
         HStack(spacing: PanelDesign.stepGap) {
             IconView(.eye, size: PanelDesign.eyeSize, weight: PanelDesign.eyeWeight, color: Palette(scheme).muted)
-            Text(verbatim: line).figtree(PanelDesign.labelSize)
-                .lineHeight(PanelDesign.labelLineHeight, size: PanelDesign.labelSize)
-                .foregroundStyle(Palette(scheme).muted)
+            Text(verbatim: line).figtree(PanelDesign.labelSize).foregroundStyle(Palette(scheme).muted)
         }
     }
 

@@ -22,7 +22,7 @@ struct PanelToggle: View {
                 }
         }
         .buttonStyle(.plain)
-        .frame(width: PanelDesign.toggleHit.width, height: PanelDesign.toggleHit.height)
+        .frame(width: PanelDesign.toggleHit.width, height: PanelDesign.toggleHit.height, alignment: .trailing)
         .animation(makeToggleAnimation(reduceMotion: reduced), value: on)
         .accessibilityLabel(label)
         .accessibilityValue(on ? "1" : "0")

@@ -12,9 +12,7 @@ struct PanelPermissions: View {
                 ForEach(guide.missingPermissions.indices, id: \.self) { index in
                     row(guide.missingPermissions[index])
                 }
-                Text(guide.permissionRelaunchHint).figtree(PanelDesign.labelSize)
-                    .foregroundStyle(Palette(scheme).muted)
-                    .fixedSize(horizontal: false, vertical: true)
+                PanelCaption(guide.permissionRelaunchHint)
             }
         }
     }

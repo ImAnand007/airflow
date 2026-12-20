@@ -47,22 +47,20 @@ import FreefallProtocol
     }
 
     private var working: String {
+        let plan = PanelPlan(status)
         var parts: [String] = []
-        if let app = status.action?.app ?? status.backgroundApp {
-            parts.append("\(strings(Words.workingIn)) \(app)")
-        }
-        if let action = status.action {
-            let progress = strings.progressLine(action)
-            if !progress.isEmpty { parts.append(progress) }
+        if let app = plan.app { parts.append("\(strings(Words.workingIn)) \(app)") }
+        if let number = plan.number, let total = plan.total {
+            parts.append(strings.copy(.stepOf(number, total)))
         }
         return parts.isEmpty ? strings.text(.acting) : parts.joined(separator: " · ")
     }
 
     private var guiding: String {
-        guard let action = status.action, let step = action.step, let total = action.of else {
-            return strings(Words.guiding)
-        }
-        return "\(strings(Words.guiding)) · \(strings(Words.step)) \(strings.copy(.stepOf(step, total)))"
+        let plan = PanelPlan(status)
+        guard let number = plan.number, let total = plan.total else { return strings(Words.guiding) }
+
+        return "\(strings(Words.guiding)) · \(strings(Words.step)) \(strings.copy(.stepOf(number, total)))"
     }
 
     private var warning: String {

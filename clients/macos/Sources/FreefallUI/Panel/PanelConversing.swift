@@ -5,7 +5,6 @@ import SwiftUI
 /// The panel during a live spoken conversation: what was heard, what was said and how to end it.
 struct PanelConversing: View {
     let guide: Guide
-    @Environment(\.colorScheme) private var scheme
     private var strings: Strings { guide.strings }
 
     private enum Words {
@@ -21,19 +20,16 @@ struct PanelConversing: View {
         VStack(alignment: .leading, spacing: PanelDesign.gap) {
             PanelCard {
                 PanelWaveform()
-                caption(strings(Words.you))
+                PanelCaption(strings(Words.you))
                 if let transcript = guide.status.transcript {
-                    quote("«\(transcript.displayText)»")
+                    PanelQuote("«\(transcript.displayText)»")
                 }
-                caption(Design.brand)
+                PanelCaption(Design.brand)
                 if let answer = guide.status.answer {
-                    quote(answer.content.text)
+                    PanelQuote(answer.content.text)
                 }
             }
-            Text(strings(Words.note)).figtree(PanelDesign.labelSize)
-                .lineHeight(PanelDesign.labelLineHeight, size: PanelDesign.labelSize)
-                .foregroundStyle(Palette(scheme).muted)
-                .fixedSize(horizontal: false, vertical: true)
+            PanelCaption(strings(Words.note))
             HStack(spacing: PanelDesign.actionGap) {
                 Button(strings(Words.end), action: guide.stopConversation).buttonStyle(PanelPrimaryButton())
                 StatusPill(vendor, tone: .accent)
@@ -43,18 +39,6 @@ struct PanelConversing: View {
 
     private var vendor: String {
         guide.status.settings?.conversation == .openai ? strings(Words.openAI) : strings(Words.gemini)
-    }
-
-    private func caption(_ text: String) -> some View {
-        Text(verbatim: text).figtree(PanelDesign.labelSize)
-            .lineHeight(PanelDesign.labelLineHeight, size: PanelDesign.labelSize)
-            .foregroundStyle(Palette(scheme).muted)
-    }
-
-    private func quote(_ text: String) -> some View {
-        Text(verbatim: text).figtree(PanelDesign.quoteSize, .medium)
-            .lineHeight(PanelDesign.quoteLineHeight, size: PanelDesign.quoteSize)
-            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

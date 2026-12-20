@@ -5,7 +5,6 @@ import SwiftUI
 /// The panel at rest: the mode, the last command and the settings of every day.
 struct PanelResting: View {
     let guide: Guide
-    @Environment(\.colorScheme) private var scheme
     private var strings: Strings { guide.strings }
 
     var body: some View {
@@ -24,7 +23,7 @@ struct PanelResting: View {
         PanelSettingsRow(title: strings.text(.language), value: strings.name(settings.language)) {
             open(.general)
         }
-        PanelSettingsRow(title: strings.text(.planner), value: guide.accountTitle(guide.selectedPlanner)) {
+        PanelSettingsRow(title: strings.text(.planner), value: guide.plannerTitle) {
             open(.account)
         }
         PanelSettingsRow(title: strings.text(.key), value: strings.name(settings.holdKey)) {
@@ -52,17 +51,14 @@ struct PanelResting: View {
 struct PanelLastCommand: View {
     let guide: Guide
     let transcript: Transcript
-    @Environment(\.colorScheme) private var scheme
     private var strings: Strings { guide.strings }
 
     var body: some View {
         PanelCard {
-            caption(strings.copy(.last))
-            Text(verbatim: "«\(transcript.displayText)»").figtree(PanelDesign.quoteSize, .medium)
-                .lineHeight(PanelDesign.quoteLineHeight, size: PanelDesign.quoteSize)
-                .fixedSize(horizontal: false, vertical: true)
+            PanelCaption(strings.copy(.last))
+            PanelQuote("«\(transcript.displayText)»")
             HStack(spacing: PanelDesign.actionGap) {
-                caption(PanelLines(guide: guide).timing)
+                PanelCaption(PanelLines(guide: guide).timing)
                 Spacer(minLength: 0)
                 if canRepeat {
                     Button(strings.copy(.repeatOrder), action: guide.repeatLast)
@@ -74,11 +70,5 @@ struct PanelLastCommand: View {
 
     private var canRepeat: Bool {
         guide.status.isReady && !guide.visible && transcript.canRepeat
-    }
-
-    private func caption(_ text: String) -> some View {
-        Text(verbatim: text).figtree(PanelDesign.labelSize)
-            .lineHeight(PanelDesign.labelLineHeight, size: PanelDesign.labelSize)
-            .foregroundStyle(Palette(scheme).muted)
     }
 }
