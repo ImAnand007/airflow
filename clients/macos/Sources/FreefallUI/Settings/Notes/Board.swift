@@ -18,8 +18,7 @@ struct NotesBoard: View {
         VStack(alignment: .leading, spacing: NotesMetrics.gap) {
             card
             if let notice = message ?? (guide.notesError ? .notesError : nil) {
-                Text(strings.copy(notice)).figtree(NotesMetrics.footerSize).foregroundStyle(palette.failure)
-                    .fixedSize(horizontal: false, vertical: true)
+                FlowText(strings.copy(notice), size: NotesMetrics.footerSize).foregroundStyle(palette.failure)
             }
             footer
         }
@@ -36,7 +35,7 @@ struct NotesBoard: View {
     }
 
     private var emptyState: some View {
-        Text(strings.copy(.notesEmpty)).figtree(NotesMetrics.noteSize).foregroundStyle(palette.muted)
+        FlowText(strings.copy(.notesEmpty), size: NotesMetrics.noteSize).foregroundStyle(palette.muted)
             .padding(.vertical, NotesMetrics.rowPadding).frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -57,13 +56,14 @@ struct NotesBoard: View {
     private func instructions(_ group: NotesAppGroup) -> some View {
         VStack(alignment: .leading, spacing: NotesMetrics.noteGap) {
             ForEach(group.offsets, id: \.self) { offset in
-                Text(guide.notes[offset].text).figtree(NotesMetrics.noteSize)
-                    .lineHeight(NotesMetrics.noteLineHeight, size: NotesMetrics.noteSize)
-                    .frame(minHeight: NotesMetrics.noteHeight, alignment: .topLeading)
+                FlowText(guide.notes[offset].text, size: NotesMetrics.noteSize,
+                         lineHeight: NotesMetrics.noteLineHeight)
                     .foregroundStyle(palette.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .offset(y: -NotesMetrics.noteRise)
     }
 
     private func editor(_ group: NotesAppGroup) -> some View {
@@ -77,7 +77,7 @@ struct NotesBoard: View {
             HStack(spacing: NotesMetrics.fieldGap) {
                 NotesEditField(text: $addedNote, placeholder: strings.copy(.noteTextPlaceholder),
                                snapshot: snapshot)
-                Button(strings.copy(.addNote)) { addNote(to: group) }
+                Button { addNote(to: group) } label: { buttonLabel(strings.copy(.addNote)) }
                     .buttonStyle(SoftButton(height: NotesMetrics.editHeight))
                     .disabled(noteLine(addedNote).isEmpty)
             }
@@ -87,12 +87,16 @@ struct NotesBoard: View {
 
     @ViewBuilder private func control(_ group: NotesAppGroup) -> some View {
         if editing == group.key {
-            Button(strings(NotesLabels.done)) { finishEditing() }
+            Button { finishEditing() } label: { buttonLabel(strings(NotesLabels.done)) }
                 .buttonStyle(SoftButton(height: NotesMetrics.editHeight))
         } else {
-            Button(strings(NotesLabels.edit)) { beginEditing(group) }
+            Button { beginEditing(group) } label: { buttonLabel(strings(NotesLabels.edit)) }
                 .buttonStyle(SoftButton(height: NotesMetrics.editHeight))
         }
+    }
+
+    private func buttonLabel(_ title: String) -> some View {
+        Text(title).padding(.bottom, NotesMetrics.buttonLift)
     }
 
     private var draftRow: some View {
@@ -101,9 +105,9 @@ struct NotesBoard: View {
                 .frame(width: NotesMetrics.nameWidth)
             NotesEditField(text: $draft.text, placeholder: strings.copy(.noteTextPlaceholder), snapshot: snapshot)
             HStack(spacing: NotesMetrics.fieldGap) {
-                Button(strings(NotesLabels.cancel)) { cancelDraft() }
+                Button { cancelDraft() } label: { buttonLabel(strings(NotesLabels.cancel)) }
                     .buttonStyle(SoftButton(height: NotesMetrics.editHeight))
-                Button(strings.copy(.add)) { addDraft() }
+                Button { addDraft() } label: { buttonLabel(strings.copy(.add)) }
                     .buttonStyle(SoftButton(height: NotesMetrics.editHeight))
                     .disabled(!canAddDraft)
             }
@@ -114,10 +118,11 @@ struct NotesBoard: View {
 
     private var footer: some View {
         HStack(spacing: NotesMetrics.rowGap) {
-            Text(strings(NotesLabels.summary(apps: groups.count))).figtree(NotesMetrics.footerSize)
-                .foregroundStyle(palette.muted).fixedSize(horizontal: false, vertical: true)
+            FlowText(strings(NotesLabels.summary(apps: groups.count)), size: NotesMetrics.footerSize)
+                .foregroundStyle(palette.muted)
             Spacer(minLength: 0)
-            Button(strings(NotesLabels.addApp)) { beginDraft() }.buttonStyle(SoftButton())
+            Button { beginDraft() } label: { buttonLabel(strings(NotesLabels.addApp)) }
+                .buttonStyle(SoftButton())
         }
     }
 
