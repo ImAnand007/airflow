@@ -46,7 +46,7 @@ from .guide import gate
 from . import addressing, announcing, browsercommands, canvasedit, contextanswer, longtask, orientation
 from . import draftprivacy, localdraft, look, marks, me, negation, plancontext, proper, surface, surfacewords
 from . import references, researchnote, screenwords
-from . import target as command_target
+from . import pinning, target as command_target
 from .voice_preparation import VoicePreparation
 
 
@@ -370,13 +370,13 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
             self.sent_bundle_id = self._front_bundle_id()
 
     def _pin_opened(self, line: str, res) -> None:
-        """Point the target at the app this command opened, once, so the rest works there."""
+        """Pin the app this command opened; a failed pin never changes the action it followed."""
         if not command_target.is_enabled() or self.pinned_after_opening:
             return
         if not line.startswith(("open_app ", "open_url ", "open_path ")) or not res.ok:
             return
         self.pinned_after_opening = True
-        path = self.ex.last_opened or ""
+        path = getattr(self.ex, "last_opened", None) or ""
         if line.startswith("open_path "):
             from . import apps
             found = apps.resolve("Finder")
@@ -384,7 +384,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         reader = getattr(self.session, "reader", None)
         if reader is None or not path:
             return
-        if command_target.pin(reader, app_path=path) is None:
+        if not pinning.opened_window(reader, path):
             self._decide({"pin": "the app that was opened did not show a window", "mode": self.addressing.mode})
 
     def _hold(self) -> None:

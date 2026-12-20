@@ -140,6 +140,25 @@ def test_topic_survives_an_intervening_scroll(assistant: Commands) -> None:
     assert assistant.ex.lines[-1] == 'open_url "https://www.youtube.com/results?search_query=RX+9070"'
 
 
+def test_a_failed_pin_still_leaves_the_follow_up_its_topic(assistant: Commands) -> None:
+    assistant.ex.last_opened = "/Applications/Somewhere.app"
+
+    assistant.finish("buscá RX 9070", "es")
+    assistant.start()
+    assistant.finish("ahora buscame un video en youtube de eso", "es")
+
+    assert len(assistant.ex.lines) == 2
+    assert assistant.ex.lines[-1] == 'open_url "https://www.youtube.com/results?search_query=RX+9070"'
+
+
+def test_a_failed_pin_does_not_mark_the_opened_action_failed(assistant: Commands) -> None:
+    assistant.ex.last_opened = "/Applications/Somewhere.app"
+
+    report = assistant.finish("buscá RX 9070", "es")
+
+    assert [action["status"] for action in report.actions] == ["done"]
+
+
 def test_private_place_breaks_references(assistant: Commands) -> None:
     assistant.finish("buscá RX 9070", "es")
     assistant.start()

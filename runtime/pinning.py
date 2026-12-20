@@ -23,3 +23,12 @@ def wait_in_seconds() -> float:
     """How long to wait for an opened app to show its window, from data/fast.yaml."""
     from .fast import config
     return float((config().get("background") or {}).get("pin_wait_s", DEFAULT_WAIT_IN_SECONDS))
+
+
+def opened_window(reader, path: str) -> bool:
+    """Pin the window an action just opened; False when it cannot be pinned or pinning fails."""
+    from . import target
+    try:
+        return target.pin(reader, app_path=path) is not None
+    except Exception:  # noqa: BLE001  pinning is best effort: it never fails the action that opened the app
+        return False
