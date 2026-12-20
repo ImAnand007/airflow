@@ -14,6 +14,7 @@ private let accessibilityPromptKey = "AXTrustedCheckOptionPrompt"
     func requestMicrophone()
     func requestAccessibility()
     func requestInputMonitoring()
+    func openScreenRecording()
 }
 
 struct SystemAccess: Access {
@@ -46,6 +47,10 @@ struct SystemAccess: Access {
         if !inputMonitoring { openPane("ListenEvent") }
     }
 
+    func openScreenRecording() {
+        openPane("ScreenCapture")
+    }
+
     private static func state(of status: AVAuthorizationStatus) -> MicrophoneState {
         switch status {
         case .notDetermined: .notAsked
@@ -71,6 +76,7 @@ struct SystemAccess: Access {
         guide.grantMicrophone = access.requestMicrophone
         guide.grantAccessibility = access.requestAccessibility
         guide.grantInputMonitoring = access.requestInputMonitoring
+        guide.grantScreenRecording = access.openScreenRecording
         refresh()
         startPolling()
     }

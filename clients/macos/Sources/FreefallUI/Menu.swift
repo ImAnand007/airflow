@@ -154,6 +154,10 @@ public struct MenuModel: Sendable {
     public let missing: [PermissionLink]
     /// Permissions the guide can ask for, in setup order, only the missing ones.
     public let requests: [Permission]
+    /// Whether requests run at once or wait for approval.
+    public let mode: Mode
+    /// Whether a live spoken conversation is on.
+    public let isConversing: Bool
 
     /// Renders activity, access and preference choices.
     public init(_ status: CoreStatus, strings: Strings) {
@@ -163,6 +167,8 @@ public struct MenuModel: Sendable {
         starts = status.state == .stopped
         toggle = strings.text(starts ? .start : .stop)
         quit = strings.text(.quit)
+        mode = status.settings?.mode ?? .act
+        isConversing = (status.settings?.conversation ?? .off) != .off
         let links = PermissionLink.missing(status.permissions, strings: strings)
         missing = links
         requests = Self.permissions(links, microphone: status.permissions?.microphone)

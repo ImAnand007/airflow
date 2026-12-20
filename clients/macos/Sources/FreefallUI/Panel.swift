@@ -30,6 +30,7 @@ package struct Panel: View {
     package var body: some View {
         VStack(alignment: .leading, spacing: Design.Space.actions) {
             missingPermissions
+            MenuWarning(guide: guide)
             header
             switch state {
             case .working: work
@@ -43,6 +44,8 @@ package struct Panel: View {
                     row(.planner, guide.accountTitle(guide.selectedPlanner), tab: 1)
                     row(.activation, strings.name(settings.activation), tab: 0,
                         detail: strings.activationDetail(settings))
+                    MenuModeRow(guide: guide)
+                    if guide.isConversing { MenuConversationRow(guide: guide) }
                 }
                 divider
                 switches(settings)

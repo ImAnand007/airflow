@@ -73,6 +73,7 @@ enum Copy: Hashable {
     case history, historyHint, clearHistory, clearingHistory, clearHistoryFailed, cleared(Int), nothingCleared
     case privatePage, staleAction, continuesIn(String)
     case stepOf(Int, Int), lookedAt(String)
+    case liveConversation, stopConversation, dismiss, openScreenRecording
 
     static var allCases: [Copy] {
         [.permissions, .talk, .watch, .asks, .stop, .ready, .title0, .title1, .title2, .title3, .title4,
@@ -94,7 +95,8 @@ enum Copy: Hashable {
          .addPrivate, .privateApp, .privateSite, .add, .remove, .privateHint, .privatePlaceholder,
          .history, .historyHint, .clearHistory, .clearingHistory, .clearHistoryFailed, .cleared(0),
          .nothingCleared, .privatePage, .staleAction, .continuesIn(""),
-         .stepOf(1, 2), .lookedAt("Figma"), .lookedAt("")]
+         .stepOf(1, 2), .lookedAt("Figma"), .lookedAt(""),
+         .liveConversation, .stopConversation, .dismiss, .openScreenRecording]
     }
 
     var translations: (en: String, es: String) {
@@ -264,6 +266,10 @@ enum Copy: Hashable {
         case .stepOf(let step, let total): ("\(step) of \(total)", "\(step) de \(total)")
         case .lookedAt(let app):
             app.isEmpty ? ("Looked at the screen", "Miró la pantalla") : ("Looked at \(app)", "Miró \(app)")
+        case .liveConversation: ("Live conversation", "Conversación en vivo")
+        case .stopConversation: ("End live conversation", "Terminar conversación en vivo")
+        case .dismiss: ("Dismiss", "Descartar")
+        case .openScreenRecording: ("Open Screen Recording settings", "Abrir Ajustes de Grabación de pantalla")
         }
     }
 }

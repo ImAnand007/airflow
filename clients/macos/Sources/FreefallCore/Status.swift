@@ -238,6 +238,14 @@ public struct CoreStatus: Sendable, Equatable {
         return true
     }
 
+    /// Clears the visible notice once the person dismisses it.
+    package mutating func dismissWarning() -> Bool {
+        guard warning != nil else { return false }
+
+        warning = nil
+        return true
+    }
+
     /// Allow about fourteen characters a second, with a six-second minimum.
     static func answerDuration(_ text: String) -> Duration {
         .seconds(max(6, text.count / 14 + 3))

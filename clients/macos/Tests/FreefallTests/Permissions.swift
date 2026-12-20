@@ -14,6 +14,7 @@ import Testing
     func requestMicrophone() { requests.append("microphone") }
     func requestAccessibility() { requests.append("accessibility") }
     func requestInputMonitoring() { requests.append("inputMonitoring") }
+    func openScreenRecording() { requests.append("screenRecording") }
 }
 
 @MainActor private func makeGuide() -> Guide {
