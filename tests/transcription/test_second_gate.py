@@ -76,3 +76,21 @@ def test_a_held_command_that_was_not_understood_is_heard_again():
 
     assert [r.transcript for r in reports] == ["abrí notas"] and ex.ran == [NOTES]
     assert len(second.calls) == 1 and second.calls[0][1:] == ("avris afari", "es")
+
+
+def test_a_negative_command_cannot_become_an_affirmative_on_replay() -> None:
+    second = RecordingSecond(("abrí notas", "es"))
+
+    reports, executor = listen_once("no abrí notas", None, second)
+
+    assert [report.transcript for report in reports] == ["no abrí notas"]
+    assert executor.ran == [] and second.calls == []
+
+
+def test_negation_is_checked_after_the_wake_phrase() -> None:
+    second = RecordingSecond(("che abrí notas", "es"))
+
+    reports, executor = listen_once("che no abrí notas", WakeWord(), second)
+
+    assert [report.transcript for report in reports] == ["no abrí notas"]
+    assert executor.ran == [] and second.calls == []

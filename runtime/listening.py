@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from .audio_stop import StopMark, authorize_stop, capture_stop
 from .command_owner import VoiceLease
 from .measurement.local import SpeechTiming
-from . import replay_audio, screenwords
+from . import negation, replay_audio, screenwords
 from .partial_confidence import partial_confidence
 from .utterance import RunningCommand, level_meter as _level_meter, prefer_screen_words
 
@@ -122,7 +122,7 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
             if command is not None and not accepted and not typing and not is_rejected:
                 accepted = accept()
             if second is not None and accepted and command and not typing and not live.fired and replay.is_available:
-                better = second.better(replay.chunks, text, lang)
+                better = None if negation.guard(command, lang).holds else second.better(replay.chunks, text, lang)
                 if better is not None:
                     text, lang = better
                     command = meant(text, lang) if text else None
