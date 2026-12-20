@@ -748,3 +748,9 @@ realtime:
 # What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
 warnings:
   capture: "I cannot see the screen: check the Screen Recording permission in System Settings. macOS ties the permission to this app, so a rebuilt app needs it again."
+
+# Named routines (runtime/routines/request.py): the words that save the task just finished under a
+# name ("save this as buy coffee") and the words that run a saved routine again ("run buy coffee").
+routines:
+  save: ["save this as", "save this task as", "save it as", "save as"]
+  run: ["run", "replay"]

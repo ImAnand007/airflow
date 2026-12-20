@@ -1,0 +1,79 @@
+from runtime.routines import replay
+from runtime.routines.schema import PLANNER, Routine, RoutineStep
+from runtime.snapshot import Element, Snapshot
+
+SAVE = Element(5, "AXButton", "button", "Save")
+CANCEL = Element(6, "AXButton", "button", "Cancel")
+
+
+def screen(elements):
+    return Snapshot(app={"name": "Editor", "bundle_id": "com.example.editor"}, elements=list(elements))
+
+
+def routine(*steps, name="save it"):
+    return Routine(name=name, app="com.example.editor", place="com.example.editor", lang="es",
+                   steps=tuple(steps))
+
+
+def test_a_press_resolves_to_the_element_id_on_this_screen():
+    result = replay.replay(routine(RoutineStep("press", "button", "Save")), screen([SAVE]))
+
+    assert result.lines == ("press #5",)
+    assert result.completed == 1 and result.handed_back is False
+
+
+def test_an_ambiguous_label_hands_back_at_once():
+    other_save = Element(7, "AXButton", "button", "Save")
+    result = replay.replay(routine(RoutineStep("press", "button", "Save")), screen([SAVE, other_save]))
+
+    assert result.lines == () and result.handed_back is True
+
+
+def test_a_step_that_does_not_resolve_hands_back_with_the_progress_so_far():
+    steps = (RoutineStep("press", "button", "Save"), RoutineStep("press", "button", "Cancel"))
+    result = replay.replay(routine(*steps), screen([SAVE]))
+
+    assert result.lines == ("press #5",)
+    assert result.completed == 1 and result.handed_back is True
+
+
+def test_a_planner_step_hands_back():
+    result = replay.replay(routine(RoutineStep("press", "button", "Save"), RoutineStep(PLANNER)),
+                           screen([SAVE]))
+
+    assert result.lines == ("press #5",) and result.handed_back is True
+
+
+def test_a_typed_step_takes_its_word_from_the_request():
+    step = RoutineStep("type", ordinal=2)
+    result = replay.replay(routine(step), screen([SAVE]), request="buy coffee")
+
+    assert result.lines == ('type "coffee"',) and result.handed_back is False
+
+
+def test_a_typed_step_defaults_to_the_words_of_the_routine_name():
+    result = replay.replay(routine(RoutineStep("type", ordinal=2), name="buy coffee"), screen([SAVE]))
+
+    assert result.lines == ('type "coffee"',) and result.handed_back is False
+
+
+def test_a_typed_ordinal_out_of_range_hands_back():
+    result = replay.replay(routine(RoutineStep("type", ordinal=4)), screen([SAVE]), request="buy coffee")
+
+    assert result.lines == () and result.handed_back is True
+
+
+def test_a_disabled_or_offscreen_element_does_not_resolve():
+    disabled = Element(5, "AXButton", "button", "Save", enabled=False)
+    offscreen = Element(5, "AXButton", "button", "Save", offscreen=True)
+
+    assert replay.replay(routine(RoutineStep("press", "button", "Save")), screen([disabled])).handed_back
+    assert replay.replay(routine(RoutineStep("press", "button", "Save")), screen([offscreen])).handed_back
+
+
+def test_key_and_opening_steps_carry_their_value():
+    steps = (RoutineStep("key", text="cmd+l"), RoutineStep("open_app", text="Notes"))
+
+    result = replay.replay(routine(*steps), screen([SAVE]))
+
+    assert result.lines == ("key cmd+l", 'open_app "Notes"') and result.handed_back is False

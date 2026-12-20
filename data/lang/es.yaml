@@ -843,3 +843,14 @@ realtime:
 # What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
 warnings:
   capture: "No puedo ver la pantalla: revisá el permiso de Grabación de Pantalla en Ajustes del Sistema. macOS ata el permiso a esta app, así que una app reconstruida lo necesita de nuevo."
+
+# Named routines (runtime/routines/request.py): the words that save the task just finished under a
+# name ("guardá esto como comprar café") and the words that run a saved routine again ("ejecutá
+# comprar café"). Accents do not matter; the voseo and the infinitive are both listed because the
+# speech model writes either one.
+routines:
+  save: ["guardá esto como", "guardar esto como", "guardá esta tarea como",
+         "guardar esta tarea como", "guardalo como", "guardala como", "salvá esto como",
+         "guardá como", "guardar como", "save this as", "save as"]
+  run: ["ejecutá", "ejecutar", "corré", "correr", "correla", "correlo", "volvé a hacer",
+        "volver a hacer", "hacé de nuevo", "hacer de nuevo", "run", "replay"]
