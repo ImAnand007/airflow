@@ -13,6 +13,7 @@ router without downloading models or granting microphone access, start with the
 | Run the menu bar app against a checkout | [Local app](LOCAL_APP.md) and [macOS client](../clients/macos/README.md) |
 | Find examples of spoken commands | [Use cases](USE_CASES.md) |
 | Configure optional cloud planning and budgets | [Accounts and usage](INTELLIGENCE.md) |
+| Let another agent drive Freefall | [MCP](MCP.md) |
 | Understand data flows and permissions | [Privacy](PRIVACY.md) and [security](SECURITY.md) |
 | Choose local models and understand memory limits | [Memory policy](MEMORY.md) and [lessons](LESSONS.md) |
 
@@ -34,6 +35,8 @@ Use the [benchmark guide](BENCHMARKS.md) to choose a workload. The
 [offline challenges](CHALLENGES.md) exercise commands on simulated screens.
 [Vision checks](VISION.md) measure local image processing. See
 [background testing](BACKGROUND_TESTING.md) for commands that must preserve foreground focus.
+The [speed benchmark](../benchmark/speed/README.md) times the loop's own cost offline, and
+`python3 tools/checks/frames.py` prints the picture pipeline timings.
 
 For comparisons, use the [evaluation method](COMPARISON.md) and
 [validation checklist](VALIDATION.md). Keep synthetic and live results separate.

@@ -33,16 +33,19 @@ demo, also available as `make demo`, is the first clean-clone check: it runs the
 browser and desktop routes, with no real OS actions, models, microphone or network. The full test
 suite uses fakes only as well.
 
-For the live agent, `.venv/bin/python -m runtime --doctor` checks Accessibility permission,
-available language packs, provider environment variables and the default microphone. It does not
-check trained model packs or Screen Recording permission.
+For the live agent, `.venv/bin/python -m runtime --doctor` checks Accessibility permission, the
+screen capture self-test (it names the Screen Recording pane when the front window cannot be
+captured), available language packs, provider environment variables and the default microphone. It
+does not check trained model packs.
 
 Onboarding requires three permissions: Microphone, Accessibility and Input Monitoring (mandatory
 for the safety shortcuts, the hold-to-talk key and double Escape). The menu presents any missing
-one of the three and opens the matching System Settings pane. Screen Recording and browser
-automation are optional and requested on demand: screen pixels are read only when Screen Recording
-is granted, and macOS asks for browser automation when the core first controls a browser. When you
-start from a terminal, macOS asks for the terminal; when you start from the app, it asks for
+one of the three and opens the matching System Settings pane. Screen Recording is what makes
+looking work: looking is on by default (`data/fast.yaml: look.enabled`), so grant it when you want
+the planner to see the window. Without it no picture is taken, the capture self-test warns, and the
+agent works from control names alone; macOS asks for the permission the first time a window is
+captured. Browser automation is requested on demand, when the core first controls a browser. When
+you start from a terminal, macOS asks for the terminal; when you start from the app, it asks for
 "Freefall". If "Freefall" does not appear on its own in System Settings, add it with the plus
 button from `~/Applications/Freefall.app`.
 
@@ -70,6 +73,19 @@ recognition, model planning, visual perception or live applications. Useful addi
 `--quick` for rule routing, `--family`, `--lang es`, `--id`, `--list`, `--examples`, `--variation`
 for the draft wording probe, and `--json` for machine-readable output. See
 [CHALLENGES.md](CHALLENGES.md) for the harness details.
+
+Two more offline measurements need no models, microphone or network:
+
+```sh
+.venv/bin/python -m benchmark.speed
+python3 tools/checks/frames.py
+```
+
+`benchmark/speed` runs the real loop, action parser and safety rules against a simulated planner,
+app and executor and reports the loop's own cost; [its README](../benchmark/speed/README.md) has
+the measured table and the conditions of that run. `tools/checks/frames.py` prints the median and
+p95 milliseconds of the picture pipeline (thumbnail, change gate, encode) for the synthetic window
+sizes.
 
 ## Model packs and install paths
 
@@ -160,12 +176,45 @@ Current runtime flags:
 - `--dry-run`: plan and check without acting; requires Accessibility and a brain, and skips the
   stop guards.
 - `--brain mlx|openrouter|local`: local selector, cloud planner or local llama.cpp server.
+  `FREEFALL_BRAIN` also accepts any account of `data/providers.yaml` (`gemini`, `groq`, `ollama`,
+  ...) or a vendor with its model (`groq:some-model`).
 - `--stt multilingual|per_language`: speech model selection.
 - `--confirm direct|dialog|deny` runs actions immediately by default, including sending, deleting,
   payments, installation, passwords and terminal input. Choose `dialog` to review each classified
   risk or `deny` to refuse those actions.
 - `--activation hold|wake|always`, `--hold-key KEY` (default `right_option`).
 - `--no-trigger`, `--no-overlay`, `--doctor`.
+
+### Live conversation
+
+The saved `conversation` preference (`off`, the default, or `gemini` or `openai`) replaces the
+command loop with a continuous audio conversation. It has no menu control yet: a client sets it
+with `settings_set`, or it is written in the settings file. Store the backend's key in Freefall's
+keychain entry (`GEMINI_API_KEY` for Gemini Live, `OPENAI_API_KEY` for OpenAI Realtime) and allow
+the microphone; without a key or the microphone the core leaves a warning and runs the ordinary
+loop. While it runs, the microphone audio and the pictures it takes go to that provider; this is a
+separate connection from the planner, chosen by the `conversation` setting and its key. The Gemini
+model is named in `data/realtime.yaml`; the OpenAI model is empty in `data/realtimeopenai.yaml`
+until it is set. Both backends are implemented and unit tested over fake sockets; live
+verification against the services is pending.
+
+### App notes
+
+A standing preference for one app, in the person's own words, is kept with:
+
+```sh
+.venv/bin/python -m runtime.appnotes add "Notes" "write the date first"
+.venv/bin/python -m runtime.appnotes list
+```
+
+The planner is given the notes of the app in front as preferences, never as permission to send,
+delete, pay or install. `remove "<app>"` drops one app's notes and `clear` drops all of them.
+
+### Another agent over MCP
+
+`.venv/bin/python -m runtime.mcp --live` serves observe, task, action and stop tools over the
+Model Context Protocol on standard input and output; without `--live` it only observes. See
+[MCP.md](MCP.md) for the client registration and the safety rules.
 
 ### Python menu bar app
 
@@ -258,21 +307,26 @@ Consent is resolved in this order (`runtime/cloud.py`):
    explicit off stays off; `account: none` saves `cloud: false`.
 3. When neither is set: naming an account in the settings file `account` field or in
    `FREEFALL_PLANNER` counts as consent, except `none` and unknown values. Account values are
-   `auto`, `key`, `claude`, `chatgpt`, `gemini`, `vercel` and `none` (`openrouter` is an alias for
-   `key`; `codex` is an alias for `chatgpt`). `auto` is not consent by itself: in the terminal it
-   counts only with `OPENROUTER_API_KEY` stored in Freefall's keychain entry (a shell key alone is
-   not consent), and the Mac app sets `FREEFALL_REQUIRE_ACCOUNT_CHOICE=1`, so it requires an
-   explicit account choice. Naming an account does not install its program or store its key; the
-   chosen planner still fails closed if it is unavailable.
+   `auto`, `none`, any vendor of `data/providers.yaml` (`key`, `gemini`, `vercel`, `openai`,
+   `anthropic`, `deepseek`, `groq`, `xai`, `mistral`, `together`, `fireworks`, `cerebras`,
+   `nvidia`, `huggingface`, `local`, `ollama`, `lmstudio`, `vllm`, `compatible`), a vendor with
+   its model (`groq:some-model`), `claude` or `chatgpt` (`openrouter` is an alias for `key`;
+   `codex` is an alias for `chatgpt`). `auto` is not consent by itself: in the terminal it counts
+   only with `OPENROUTER_API_KEY` stored in Freefall's keychain entry (a shell key alone is not
+   consent), and the Mac app sets `FREEFALL_REQUIRE_ACCOUNT_CHOICE=1`, so it requires an explicit
+   account choice. Naming an account does not install its program or store its key; the chosen
+   planner still fails closed if it is unavailable.
 
 To enable cloud planning explicitly:
 
-- **Mac app:** open **Settings > Intelligence**, choose a provider (OpenRouter, Gemini, Vercel AI
-  Gateway, Claude or ChatGPT) and complete its authorization (paste and verify a key, or sign in
-  with the installed `claude` or `codex` program). Choosing and authorizing a provider saves the
-  account and enables **Automatic**. To stop remote requests, turn on **Only on this Mac**, which
-  keeps saved connections while blocking remote planning. A stored key by itself does not enable
-  the Mac app.
+- **Mac app:** open **Settings > Intelligence**, choose a provider from `data/providers.yaml`
+  (OpenRouter, Gemini, Vercel AI Gateway, Anthropic, OpenAI, DeepSeek, Groq, xAI, Mistral,
+  Together, Fireworks, Cerebras, NVIDIA, Hugging Face, a local server such as Ollama, LM Studio or
+  vLLM, a server compatible with the OpenAI API, or Claude or ChatGPT through the installed
+  program) and complete its authorization (paste and verify a key, or sign in on the program).
+  Choosing and authorizing a provider saves the account and enables **Automatic**. To stop remote
+  requests, turn on **Only on this Mac**, which keeps saved connections while blocking remote
+  planning. A stored key by itself does not enable the Mac app.
 - **Terminal:** store an API key in the login keychain under Freefall's service `freefall`, never in
   a project file:
 
@@ -280,7 +334,10 @@ To enable cloud planning explicitly:
   printf '%s\n' "your-key" | .venv/bin/python -m runtime.secrets OPENROUTER_API_KEY
   ```
 
-  Key names are `OPENROUTER_API_KEY`, `GEMINI_API_KEY` and `AI_GATEWAY_API_KEY`. Then opt in for the
+  Each vendor stores its key under its own variable: `OPENROUTER_API_KEY`, `GEMINI_API_KEY`,
+  `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GROQ_API_KEY` and so on, all named
+  in `data/providers.yaml` (`HF_TOKEN` for Hugging Face, `COMPATIBLE_API_KEY` for a compatible
+  endpoint, and no key for a local server). Then opt in for the
   run with `FREEFALL_CLOUD=1` and, when needed, select the account with `FREEFALL_PLANNER` (for
   example `key` for OpenRouter, `gemini` or `vercel` for their keys, `claude` or `chatgpt` for the
   signed-in programs). Storing `OPENROUTER_API_KEY` also counts as CLI consent only when
@@ -299,14 +356,22 @@ metadata, control labels, visible text, non-secure field values and prior action
 tasks only, action history above 80 lines is bounded to an 80-line window (the first 6 and last 74
 lines, with a marker for omitted actions); other requests send their full history. Private apps and
 sites (banks, government and tax sites, mail, messaging, password managers, terminals) keep their
-content local; the planner receives at most the app name and a notice that the place is private.
-Looking is
-off by default: a screen picture can leave only when cloud planning is enabled by consent, looking
-is on (`FREEFALL_LOOK=1` or `look.enabled`), `cloud_sees` is `content`, and the selected planner is
-a vision-capable API or gateway planner (`key`, `gemini` or `vercel`). Subscription CLI planners
-(`claude` and `chatgpt`) are text-only, and a local planner never receives a picture. Execution
-and risk classification stay local; `runtime/safety.py` decides risky effects. See [PRIVACY.md](PRIVACY.md)
-for the exact egress rules and [INTELLIGENCE.md](INTELLIGENCE.md) for accounts and budgets.
+text and element list local; the planner receives at most the app name and a notice that the place
+is private. Looking is on by default (`FREEFALL_LOOK=0` turns it off for one run): when it is on,
+every turn of a cloud planner that accepts a picture carries one picture of the window in front and
+`cloud_sees` is `content`. The live conversation follows the saved `look_always` choice and sends
+the window as it changes. A vendor marked
+`vision: unknown` is sent the picture once and remembered as text-only for the session if it
+rejects it. With `look.strict: false` (the shipped setting) the private app and site check, the
+sensitive content check and the pixel text check do not block that picture, so text visible only
+in the pixels and whatever a private place shows can leave the Mac: the live conversation pictures
+whatever window is in front as it changes. The spoken command loop still withholds a private place
+from the planner, but other callers of the capture gate do not withhold it. Setting
+`look.strict: true` in `data/fast.yaml` restores those gates. Subscription programs (`claude` and `chatgpt`) are
+text-only, and a local planner never receives a picture. The exact window, process and document
+are verified before a capture and again before it is sent. Execution and risk classification stay
+local; `runtime/safety.py` decides risky effects. See [PRIVACY.md](PRIVACY.md) for the exact egress
+rules and [INTELLIGENCE.md](INTELLIGENCE.md) for accounts and budgets.
 
 ## Disk image development preview
 

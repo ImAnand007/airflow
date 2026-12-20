@@ -1,10 +1,10 @@
 # Testing background work
 
-`background.enabled` (`data/fast.yaml`, off by default) lets a command keep working in its own
-window while the user works in another app. This page explains how to prove on a real Mac that it
-never takes focus or the pointer from the user. The proof is a witness (`benchmark/witness.py`)
-that samples, 50 times a second, which app and window have the focus and where the pointer is,
-and fails the task on any change the user did not make.
+`background.enabled` (`data/fast.yaml`, on by default; the person can turn it off in the settings)
+lets a command keep working in its own window while the user works in another app. This page
+explains how to prove on a real Mac that it never takes focus or the pointer from the user. The
+proof is a witness (`benchmark/witness.py`) that samples, 50 times a second, which app and window
+have the focus and where the pointer is, and fails the task on any change the user did not make.
 
 Nothing here runs against the screen in the test suite: the tests replay scripted timelines to
 the witness and drive the runner through fakes (`tests/benchmarks/test_judge.py`, `tests/benchmarks/test_witness.py`,
@@ -129,17 +129,46 @@ Every request is given in Spanish and in English; `--lang es --lang en` runs bot
 | bg-finder-window-closed | Finder | the window is closed after 1 s: the command stops saying `its window was closed`; witness clean |
 | bg-browser-window-closed | browser | the same with the browser window: one bring-forward while loading, user's app back after it |
 
+## Delivery inside the target process
+
+A press, a typed text, a scroll or a key combo is first delivered inside the target process
+(`runtime/background/`), whatever the app. `runtime/background/dispatch.py` tries the strategies of
+that operation in order:
+
+- **Accessibility first.** A press uses the control's own action (`AXPress`, `AXShowMenu`,
+  `AXPick`, `AXConfirm`, `AXIncrement` and the like), typing inserts at the caret and replaces the
+  whole value when the selection covers it, and a scroll uses `AXScrollToVisible`.
+- **Then events to that process.** Keys and text are posted to the target pid, and a click or a
+  wheel turn goes to the target window, never to the session stream (`runtime/background/keys.py`,
+  `PidBridge`).
+- **Read back.** Every strategy that has a control reads it or its window after the delivery
+  (`runtime/background/verify.py`). A press must change a state attribute or the window, a typed
+  text must arrive, an inserted element must move. A key or a text with no target control cannot be
+  read back and is only reported as sent. A strategy that does not verify is remembered for the
+  session and not tried again (`runtime/capabilities.py`), and the executor falls back to the
+  ordinary rules: bring the target's window forward for that action or fail it.
+
+The shortcuts the system owns (Command-Tab, Spotlight, Mission Control, the screenshot keys, and
+the rest of `data/fast.yaml: background.system_shortcuts`) are never posted to a process: the
+command refuses them and the planner replans (`runtime/background/refusals.py`).
+
+The strategies and the `PidBridge` are implemented and unit tested with fake ports. The running
+service does not set `Executor.pid_events` yet, so a benchmark run still takes the earlier paths:
+keys and text posted to the target pid, Finder's name field and browser scripting. The tasks below
+measure the behaviour either way.
+
 ## Per-app capabilities (observed vs unknown)
 
-A background operation is carried out only in an app that has been observed to support it
-(`runtime/capabilities.py`). Everything else is unknown, and the command abstains: it fails the
-action or falls back to the same action without the background, never tries and hopes.
+Two operations have no general strategy and are carried out only in an app observed to support
+them (`runtime/capabilities.py`). Everything else is unknown, and the command abstains: it fails
+the action or falls back to the same action without the background, never tries and hopes.
 
 | app | operation | support | where observed |
 |---|---|---|---|
 | Finder (`com.apple.finder`) | edit a name field in its own window | observed | `tests/actions/test_backgroundname.py` |
 | Safari, Chrome, Brave, Edge, Arc | load a page in its own window | observed | `data/fast.yaml: browser_scripting` |
-| any other app | any background operation | unknown | abstain |
+| any other app | these two operations | unknown | abstain |
+| any app | press, type, scroll, key combo | tried, then read back | `runtime/background/` |
 
 - **Edit a name field.** Only Finder is observed: the field advertises `AXConfirm`, the value is
   read back, and a mismatch is cancelled. A field that does not advertise the commit action is
@@ -156,16 +185,17 @@ action or falls back to the same action without the background, never tries and 
 
 ### What the code refuses or brings forward, and why
 
-- **The pointer and the wheel.** A click (the fallback of a press the element does not take
-  through Accessibility), a double click that opens a row or a cell, a drag, a right click on an
-  element with no menu action, a wheel scroll and a window move or resize all go to whatever
-  window is under the pointer, which in a background window is the user's. The executor brings
-  the target's window forward for that action (`background.bring_forward: true`) or fails it with
-  `this needs the window in front` (`runtime/executor.py`, `_pointer_allowed`). Nothing is ever
-  clicked at coordinates over another app's window. When the action ends, whatever its outcome,
-  the app the user was in gets the front back and the pointer goes back where the user left it
-  (`runtime/handback.py`); not when the user went to a third app meanwhile, and the pointer not
-  when the user's hand moved it.
+- **The pointer and the wheel.** A press, a typed text, a scroll and a key combo are first
+  delivered inside the target process, with a read-back. What still needs the pointer is a click
+  the control does not take (a double click that opens a row or a cell, a drag, a right click on
+  an element with no menu action), a wheel scroll with no element to bring into view, and a
+  window move or resize: all of those go to whatever window is under the pointer, which in a
+  background window is the user's. The executor brings the target's window forward for that
+  action (`background.bring_forward: true`) or fails it with `this needs the window in front`
+  (`runtime/executor.py`, `_pointer_allowed`). Nothing is ever clicked at coordinates over another
+  app's window. When the action ends, whatever its outcome, the app the user was in gets the front
+  back and the pointer goes back where the user left it (`runtime/handback.py`); not when the user
+  went to a third app meanwhile, and the pointer not when the user's hand moved it.
 - **The result clicks of the live path.** Opening or playing a native row is routed through the
   executor's `open #N`, with the same bring-forward or refusal rules; no extra direct click follows
   an external web link press when its address does not change (`runtime/live.py`).
@@ -177,11 +207,13 @@ action or falls back to the same action without the background, never tries and 
   own browser window by AppleScript without activating that window; when that is not possible, a
   new tab is opened with `open -g`. If a Chromium browser brings itself forward while loading, the
   handback above returns the front and pointer.
-- **Keys.** Keys are posted to the target's process (`CGEventPostToPid`), never to the keyboard, so
-  they cannot land in the user's app. Apps listed in `data/fast.yaml: input.hardware_apps` accept
-  only hardware-level events; in the background their window is brought forward for that action or
-  the action fails. The volume and media keys (`runtime/keys.py: MEDIA`) are a further exception:
-  only the system acts on them, so they are always posted for the whole Mac.
+- **Keys.** A key combo is delivered inside the target process first (`runtime/background/keys.py`,
+  `CGEventPostToPid`), never to the keyboard, so it cannot land in the user's app. The shortcuts the
+  system owns are refused instead of posted (`data/fast.yaml: background.system_shortcuts`). Apps
+  listed in `data/fast.yaml: input.hardware_apps` accept only hardware-level events; in the
+  background their window is brought forward for that action or the action fails. The volume and
+  media keys (`runtime/keys.py: MEDIA`) are a further exception: only the system acts on them, so
+  they are always posted for the whole Mac.
 - **The user's hand.** Input in another app does not stop a background command (it is not theirs
   to stop, `runtime/takeover.py`); input in the target's app does. A double Escape always stops.
 - **A closed window.** When the target's window disappears, the command stops with
@@ -199,6 +231,9 @@ action or falls back to the same action without the background, never tries and 
   to another process while it is on are not verified.
 - Some apps read the keyboard through their own event tap or only while they are active; whether
   they take keys posted to them in the background is what the typing tasks measure.
+- An app that ignores a posted event, or exposes no readable state to prove the delivery worked,
+  cannot be driven in the background: the delivery is not believed and the action falls back to
+  the ordinary rules. A silent no-op is never reported as done.
 - The menu bar belongs to the active app; pressing a background app's menu items through
   Accessibility is not verified.
 

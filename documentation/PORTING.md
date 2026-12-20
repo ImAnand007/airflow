@@ -12,7 +12,7 @@ Windows host. See [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md)
 
 - `runtime/host/base.py` defines one `typing.Protocol` per capability, with the signatures the
   engine uses today: `ScreenReader`, `Input`, `Apps`, `Browser`, `Guards`, `Pixels`, `Clipboard`,
-  `Permissions`, `Secrets` and `Audio`.
+  `Permissions`, `Secrets`, `Audio` and `Voice`.
 - `runtime/host/schema.py` defines the typed aggregate `Host` protocol: one property per
   capability protocol, so callers and tests can depend on a complete host instead of an untyped
   object. `runtime/host/__init__.py` re-exports `Host` and the capability protocols.
@@ -44,6 +44,19 @@ Windows host. See [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md)
   `to_pil` and `recognize_lines`. `runtime/vision.py` re-exports the capture and OCR functions so
   existing callers keep the same public API; `runtime/vision.py` keeps the higher-level
   augmentation, pointer-model and element-placement logic.
+- `runtime/host/speech.py` is the macOS `Voice` capability: `speaker()` synthesizes a short reply
+  with an installed voice of the language, `audio_out()` plays 16-bit mono PCM from a realtime
+  model without blocking, and `voices()` lists the installed voice languages. A host whose platform
+  cannot synthesize or play returns an object whose `say` or `play` does nothing and never raises.
+  `runtime/speak.py` holds the framework-free policy for what a short reply may say.
+- `runtime/host/websocket.py` is the realtime transport: a portable wrapper over a platform socket
+  task and session, with a one-mebibyte message cap, timeouts and explicit errors. macOS opens it
+  over Foundation in `runtime/host/gemini_socket.py`. The engine (`runtime/realtime/`) depends on
+  the wrapper, never on a platform socket library.
+- `runtime/background/schema.py` defines the `Events` seam for process-targeted input:
+  `press`, `type_text`, `click` and `wheel`, each for one pid and never the session stream. The
+  macOS bridge is `runtime/background/keys.py: PidBridge`; the strategies that decide what to send
+  and read the result back are portable.
 - `runtime/pack.py` builds the language pack word tables and matching indexes from the loaded
   YAML data, and `runtime/listening.py` holds the activation, endpointer and speech-stream loop.
   Both stay free of platform imports and delegate platform work elsewhere.
@@ -60,6 +73,9 @@ Windows host. See [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md)
   fresh-interpreter import checks. `tests/vision/test_crop.py` tests clipping and point-to-pixel scaling
   with a fake graphics backend, `tests/vision/test_vision.py` covers the pure coordinates parser and
   vision behavior, and `tests/benchmarks/test_quality.py` covers the portable quality summary with fakes.
+  `tests/voice/test_speak_policy.py` covers the spoken-reply policy with a fake speaker,
+  `tests/realtime/` covers both conversation backends over fake sockets, and
+  `tests/actions/test_background_*` covers the process-targeted delivery strategies with fake ports.
 
 A new host is a new module (`runtime/host/windows.py`, `runtime/host/linux.py`) with one adapter
 per protocol and one property per protocol on the host object. Nothing in `runtime/` outside
@@ -104,6 +120,7 @@ Linux, and what is hard about it.
 |---|---|---|---|---|
 | `ScreenReader` | Accessibility (AX) through pyobjc: `AXUIElementCreateApplication`, `AXUIElementCopyAttributeValue(s)`, `AXUIElementSetAttributeValue`, `AXUIElementPerformAction`, `AXUIElementCopyElementAtPosition`, `AXIsProcessTrusted`; the front app from `NSWorkspace`/`NSRunningApplication`; the tree walk is the vendored accessibility reader | `IUIAutomation`: `ElementFromHandle`, `ElementFromPoint`, `FindAll(TreeScope_Subtree)`, `GetCurrentPropertyValue`, `InvokePattern`, `ScrollItemPattern`, `SetFocus`; the front app from `GetForegroundWindow` + `GetWindowThreadProcessId` | AT-SPI2 over D-Bus: `org.a11y.atspi.Accessible` (`GetChildren`, `GetRole`, `GetName`, `GetDescription`, `GetState`), `Component.GetExtents`/`GetAccessibleAtPoint`, `Action.DoAction`, `org.a11y.atspi.Event.*` for notifications; the front app from EWMH `_NET_ACTIVE_WINDOW` | The tree shapes differ (AX roles vs UIA control types vs AT-SPI roles) and so do the attributes that carry a label; "scroll into view" and hit-testing have different names; the AX "web area" that carries the page URL has no direct equivalent (UIA: `Document` control type plus the address bar; AT-SPI: `Document`/`Frame`); native coordinates and DPI scaling must be normalized into global points; permissions differ (Windows: UIPI blocks elevated windows; Linux: AT-SPI must be running and Wayland restricts what a client may read) |
 | `Input` | Quartz `CGEvent`: `CGEventCreateKeyboardEvent`, `CGEventCreateMouseEvent`, `CGEventCreateScrollWheelEvent`, `CGEventKeyboardSetUnicodeString`, `CGEventPost`; ANSI virtual keycodes | `SendInput` with `KEYBDINPUT`/`MOUSEINPUT`; `KEYEVENTF_UNICODE` for arbitrary text; `MapVirtualKey`/`VkKeyScan` for the layout | X11 XTEST (`XTestFakeKeyEvent`, `XTestFakeButtonEvent`, `XTestFakeMotionEvent`) or `uinput` (`/dev/uinput`); `XStringToKeysym`/`XKeysymToKeycode` for keys | Keycodes are per-platform (ANSI vs VK vs keysym) and layout-independent typing needs a different mechanism on each; Wayland forbids synthetic input for unprivileged clients (uinput needs udev rules), and the compositor may ignore it; the "tag our own events" trick (`kCGEventSourceUserData`) has no equivalent on X11 (Windows does have `LLKHF_INJECTED`/`LLMHF_INJECTED`); coordinates must be converted to native physical pixels at this boundary |
+| `Process-targeted input` (seam, not a `Host` protocol today) | `CGEventPostToPid` for keys, text, a click at a window point and a wheel turn, through `runtime/host/events.py` and `runtime/background/keys.py: PidBridge`; the strategies read the control back through accessibility | Post a message to the target window or thread (`PostMessage`/`SendMessageTimeout`) or use UI Automation patterns and `SetFocus`; `SendInput` cannot aim at one process | AT-SPI `Action` and `Text` interfaces act on one accessible object; X11 XTEST cannot target one window, and a synthetic event goes to whatever has the pointer | Delivering a press or text without focus is the hard part on every platform; Windows messages are ignored by some modern apps, Wayland forbids synthetic input, and every delivery must be read back because a silent no-op is easy. System shortcuts must be refused, never posted |
 | `Apps` | Foundation `NSFileManager`/`NSBundle` for the display name and bundle id; `.app` bundles in `/Applications`; `InfoPlist.loctable` for the localized name; `/usr/bin/open -a` to launch; `NSWorkspace.URLForApplicationToOpenURL_` for the default browser | Start Menu `.lnk` shortcuts and `HKLM\SOFTWARE\...\App Paths`; `RegisteredApplications`/`Capabilities` and `HKCU\...\UrlAssociations\http\UserChoice` for the default browser; `ShellExecuteW` to launch | freedesktop `.desktop` files in `/usr/share/applications` and `~/.local/share/applications` (`Name`, `Name[es]`, `Exec`); `xdg-open`/`gio launch` to launch; the default browser from `xdg-settings get default-web-browser` or `mimeapps.list` | The localized display name comes from a different place on each platform; launching has to cope with flatpak/snap wrappers; the default browser is a registry or association lookup, not an API |
 | `Browser` | AppleScript through `osascript` (`set URL of front document to ...`), the script chosen by bundle id; `NSRunningApplication.isFinishedLaunching` to wait | No cross-browser scripting API: focus the address bar (`Ctrl+L`), type the URL, press Enter; read the address from the address bar through UIA | Same: no scripting API; drive the address bar with synthetic input; a few browsers expose D-Bus, but not reliably | macOS is the only platform with a scripting bridge for the browser; elsewhere `navigate` becomes "focus the address bar and type", which the engine can already express as `key ctrl+l` + `type`, and `front_url` needs UIA on the address bar or the window title |
 | `Guards` | Quartz listen-only event taps (`CGEventTapCreate`) for the stop key, the takeover watcher and the hold key; Carbon `IsSecureEventInputEnabled`; `kCGEventSourceUserData` to recognise our own events | `SetWindowsHookEx(WH_KEYBOARD_LL/WH_MOUSE_LL)` for the watchers, `GetAsyncKeyState` for the hold key, `LLKHF_INJECTED`/`LLMHF_INJECTED` to ignore our own; secure input: no direct equivalent (closest: the UAC secure desktop, `UIA_IsPasswordPropertyId` on the focused element and the focused control's password state) | X11 `XRecord`/XInput2 raw events or `evdev` on `/dev/input/event*`; `XGrabKey` for the hold key; secure input: none (Wayland has no global grab for unprivileged clients) | Global hooks need different permissions on each platform; "ignore our own events" exists on Windows but not on X11 XTEST; Wayland blocks global input entirely, so the stop key and the hold key need a portal or a compositor plugin; if the secure-field probe cannot be asked, typing and reading must fail closed instead of assuming a field is safe |
@@ -112,6 +129,8 @@ Linux, and what is hard about it.
 | `Permissions` | `AXIsProcessTrusted(WithOptions)`, `CGPreflightScreenCaptureAccess`/`CGRequestScreenCaptureAccess`, `IOHIDCheckAccess`/`IOHIDRequestAccess`, `AVCaptureDevice.authorizationStatusForMediaType_`; `x-apple.systempreferences:` pane URLs | No per-app permission model for UIA or input; the microphone is governed by privacy settings (`ms-settings:privacy-microphone`), and elevation/UIPI restricts access to elevated windows | No per-app permission model for AT-SPI or input; the microphone and screen capture may go through PipeWire or a portal prompt; the settings app differs per desktop | The whole concept is macOS-specific. On Windows and Linux report True, False or None honestly (never claim a capability that cannot be checked), and have `settings_url` point to the relevant settings or portal UI |
 | `Secrets` | `/usr/bin/security` (the login keychain) | Credential Manager (`CredRead`/`CredWrite`) or DPAPI | Secret Service over D-Bus (`libsecret`, `org.freedesktop.secrets`), or a file with mode 0600 | The environment-variable fallback is the same everywhere; headless Linux may have no Secret Service |
 | `Audio` | `sounddevice` (PortAudio) and `soundfile`, already cross-platform; only the default device and the permission prompt are macOS-specific | WASAPI through PortAudio (the same library) | ALSA/PulseAudio through PortAudio (the same library) | Device selection and the permission prompt differ; nothing else |
+| `Voice` | AVFoundation `AVSpeechSynthesizer` with an installed `AVSpeechSynthesisVoice` of the language, AppKit as a fallback, and a `sounddevice` output stream for realtime PCM | `Windows.Media.SpeechSynthesis` or SAPI for a short reply, the unlocked voice languages, and WASAPI through PortAudio for playback | Speech Dispatcher or espeak-ng for a short reply (or a local neural voice), PulseAudio/PipeWire through PortAudio for playback | Which voices are installed differs and a missing one must fall back instead of raising; rate is a per-platform scale (macOS 0 to 1), not words per minute; a reply and realtime audio must not fight for the output device; nothing spoken may leave the machine |
+| Realtime transport (seam, not a `Host` protocol today) | Foundation `NSURLSessionWebSocketTask` through `runtime/host/websocket.py` and `runtime/host/gemini_socket.py`; one-mebibyte messages, binary and text frames, timeouts and close codes | The platform WebSocket client or a TLS socket; the same frame, size, timeout and close rules | The same, over the platform TLS stack and `asyncio` or a thread | Authentication headers, proxy and TLS trust, text versus binary frames, the message cap and a clean close; tests must use fake sockets and never reach the network |
 
 ## Scaling and the coordinate system
 
@@ -210,6 +229,13 @@ engine, and they should stay as they are:
 | `runtime/host/crop.py` | Crop geometry in global points with an injectable `Graphics` protocol; the Quartz default is macOS-only |
 | `runtime/coordinates.py` | Pure pointer-answer parser and grid validation |
 | `runtime/picturescreen.py` | Uses `host.Pixels` for capture; no direct platform import |
+| `runtime/frames/` | Change gate, encoder, policy and cache; Pillow is imported lazily inside functions |
+| `runtime/judge/`, `runtime/judging/` | Typed questions, the model clients and the local fallback; network or pure logic only |
+| `runtime/providers/` | The registry, spec, discovery, generic chat brain and native Messages brain; network only |
+| `runtime/background/` | Dispatch, strategies and read-back; platform events enter through the `Events` seam. The wheel fallback in `keys.py` imports Quartz lazily |
+| `runtime/realtime/` | Agent, resolver, barge-in, pacing, backends and runner; the socket enters through `runtime/host/websocket.py` |
+| `runtime/guide/`, `runtime/routing.py` | Request detection, the showing verbs, step numbering and activity routing; pure data and text |
+| `runtime/appnotes/`, `runtime/mcp/` | App notes and the MCP server; JSON files and JSON-RPC, no platform call |
 | `transcription/base.py`, `transcription/second.py` | The STT interface and the second opinion; models are loaded by the backends |
 | `action/prompt.py`, `action/trigger.py` | Prompt and trigger; pure text |
 | `action/prefilter.py` | Chooses MLX or torch lazily at runtime |
@@ -231,6 +257,9 @@ engine, and they should stay as they are:
 | `runtime/secure.py` | Carbon `IsSecureEventInputEnabled`, `defaults` for period substitution |
 | `runtime/vision.py` | Pointer-model pointing, `ApplicationServices`/AX in `nameless_control_at`, AX role mapping, torch/MPS pointer backend; re-exports capture and OCR from `runtime/host/recognition.py` |
 | `runtime/host/recognition.py` | Quartz window capture and image conversion, Vision OCR, AppKit bitmap conversion, and the OCR fallback helper |
+| `runtime/host/speech.py` | AVFoundation and AppKit speech synthesis, the installed voice list, and `sounddevice` output |
+| `runtime/host/gemini_socket.py`, `runtime/host/websocket.py` | Foundation `NSURLSessionWebSocketTask`, the Gemini Live endpoint and its API-key header |
+| `runtime/background/keys.py` | `PidBridge`: keys and text through `runtime/keys.py`, a click through `runtime/host/events.py`, and a wheel event created with Quartz |
 | `runtime/host/crop.py` | Default `_QuartzGraphics` and `blank_image` use Quartz; the geometry functions are neutral |
 | `runtime/permissions.py` | ApplicationServices, Quartz, IOKit, AVFoundation, the settings-pane URLs |
 | `runtime/secrets.py` | `/usr/bin/security` (the keychain) |
@@ -258,8 +287,11 @@ accessibility notifications (`runtime/ready.py:Observer`), the system language
 (`transcription/langid.py:preferred`), period substitution
 (`runtime/secure.py:period_substitution`), direct AX action and hit-test helpers
 (`runtime/backgroundedit.py`, `runtime/finderguard.py`) and
-window raising through AX (`runtime/target.py`). The secure-input contract also needs tightening
-for fail-closed unknown states, as described above.
+window raising through AX (`runtime/target.py`). The process-targeted events seam
+(`runtime/background/keys.py: PidBridge`) and the realtime socket opener
+(`runtime/host/websocket.py: open_socket`) have portable contracts but no `Host` property yet; a
+new host has to provide both. The secure-input contract also needs tightening for fail-closed
+unknown states, as described above.
 
 ## Data files with macOS-specific values
 
@@ -297,6 +329,10 @@ High-priority blockers in the current code:
 - Keyboard and text input (`runtime/keys.py`), scrolling (`runtime/scroll.py`), target and AX
   handling (`runtime/target.py` and the remaining `runtime/executor.py` paths) are still
   macOS-specific.
+- Spoken output, the realtime socket and process-targeted input are macOS adapters:
+  `runtime/host/speech.py` (AVFoundation), `runtime/host/gemini_socket.py` and
+  `runtime/host/websocket.py` (Foundation) and `runtime/background/keys.py: PidBridge`
+  (`CGEventPostToPid`, Quartz wheel). The engine above them is portable and tested with fakes.
 - There is no native Windows build yet: `clients/` only contains `clients/macos/`, and
   `tools/packaging/` builds the macOS app and DMG.
 
@@ -329,13 +365,20 @@ High-priority blockers in the current code:
    paths and browser associations, `ShellExecuteW`), `Browser` (address-bar navigation and UIA
    address reading), `Guards` (low-level hooks, hold key, injected-event tagging and fail-closed
    secure-state checks), `Pixels` (single-window capture and local OCR, normalized top-left boxes),
-   `Permissions` (honest status and settings URIs), `Secrets` (Credential Manager or DPAPI) and
-   `Clipboard`. `Audio` already uses cross-platform PortAudio/soundfile flows.
-6. **Replace Apple-only model paths where required.** Decide and document an approved Windows
+   `Permissions` (honest status and settings URIs), `Secrets` (Credential Manager or DPAPI),
+   `Clipboard` and `Voice` (speech synthesis, the unlocked voice languages and WASAPI playback).
+   `Audio` already uses cross-platform PortAudio/soundfile flows. Add the rate mapping, the voice
+   fallback and the never-raise rule of `Voice` before the live conversation uses it.
+6. **Add the two portable seams for realtime and background work.** Implement a Windows socket
+   opener for `runtime/host/websocket.py` (frame types, the one-mebibyte cap, timeouts and a clean
+   close) and a process-targeted `Events` bridge for `runtime/background/schema.py` (keys, text, a
+   click at a window point and a wheel turn for one pid), with UI Automation patterns preferred
+   over messages and every delivery read back. Refuse system shortcuts.
+7. **Replace Apple-only model paths where required.** Decide and document an approved Windows
    inference backend for the selector and speech models (for example ONNX Runtime or llama.cpp,
    with no new dependency until accepted in an issue), keep model loading lazy and local-only, and
    fail closed when weights are missing. Keep the server startable without torch or transformers.
-7. **Enable the host only after the readiness gate.** Require passing contract and fake tests for
+8. **Enable the host only after the readiness gate.** Require passing contract and fake tests for
    every protocol, fail-closed safety and guard tests, coordinate and DPI tests, fresh-interpreter
    import checks, portable quality cases and a maintainer smoke test on a real Windows machine.
    Only then update `_make`, packaging and user documentation. Linux follows the same gate with
@@ -353,14 +396,21 @@ High-priority blockers in the current code:
 4. **`Pixels`.** Reading the window when the accessibility tree says almost nothing, using
    `runtime/host/crop.py` scaling and `runtime/host/recognition.py` as the macOS reference backend.
 5. **`Permissions` and `Secrets`.** The app shell: report what is missing, keep the API key.
-6. **`Clipboard` and `Audio`.** `Audio` is already cross-platform. `Clipboard` has a macOS
-   adapter (`runtime/host/clipboard.py`) and a host caller (`runtime/clipboard.py`) implementing
-   `get`, `set` and `change_count() -> int | None`; Windows and Linux still need implementations,
-   returning `None` from `change_count` when no reliable revision is available.
-7. **Then the engine.** Replace the direct macOS calls listed above with host calls, add the
+6. **`Clipboard`, `Audio` and `Voice`.** `Audio` is already cross-platform. `Clipboard` has a
+   macOS adapter (`runtime/host/clipboard.py`) and a host caller (`runtime/clipboard.py`)
+   implementing `get`, `set` and `change_count() -> int | None`; Windows and Linux still need
+   implementations, returning `None` from `change_count` when no reliable revision is available.
+   `Voice` needs synthesis, the installed voice languages and non-blocking playback, with a
+   silent fallback instead of an exception.
+7. **Process-targeted input and the realtime socket.** Implement the `Events` seam for one pid
+   and the socket opener `runtime/host/websocket.py` needs, with the same read-back, refusal and
+   close rules. The socket is used by the live conversation and the events seam by background
+   work, and both have fakes today.
+8. **Then the engine.** Replace the direct macOS calls listed above with host calls, add the
    platform blocks to the data files, and keep `tests/system/test_host.py`,
-   `tests/protocol/test_host_contract.py`, `tests/vision/test_crop.py`, `tests/vision/test_vision.py` and the quality
-   summary tests green.
+   `tests/protocol/test_host_contract.py`, `tests/vision/test_crop.py`,
+   `tests/vision/test_vision.py`, `tests/voice/test_speak_policy.py`, `tests/realtime/`,
+   `tests/actions/test_background_*` and the quality summary tests green.
 
 ## Profile before Rust
 
