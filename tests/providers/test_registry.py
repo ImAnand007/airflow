@@ -74,6 +74,14 @@ def test_an_unknown_vendor_is_refused() -> None:
         registry.choice("nobody")
 
 
+def test_every_registry_vendor_is_an_allowed_metrics_provider() -> None:
+    from runtime.metrics import Event
+
+    for vendor in registry.vendors():
+        for name in (vendor.name, vendor.account):
+            assert Event("model", name, "some-model").provider == name
+
+
 def test_key_names_are_the_environment_variables_the_vendors_read() -> None:
     assert set(registry.key_names()) == {
         vendor.key_env for vendor in registry.vendors() if vendor.key_env is not None

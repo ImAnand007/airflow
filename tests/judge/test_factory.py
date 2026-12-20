@@ -12,6 +12,7 @@ from runtime.judge.schema import Evidence
 from runtime.judge.settings import JudgeSettings
 from runtime.judge.structured import StructuredJudge
 from runtime.planner import ChatBrain
+from runtime.providers.anthropic import AnthropicBrain
 
 
 def _brain() -> ChatBrain:
@@ -76,3 +77,40 @@ def test_the_configured_model_overrides_the_brain_model() -> None:
     build(JudgeSettings(model="custom/model"), brain).decide([questions.task_done()], Evidence(), 1.0)
 
     assert json.loads(captured[0].content)["model"] == "custom/model"
+
+
+def test_a_vendor_model_spec_builds_a_judge_for_that_vendor() -> None:
+    captured: list[httpx.Request] = []
+    client = httpx.Client(transport=httpx.MockTransport(_reply(captured, json.dumps({"task_done": 0.8}))))
+
+    judge = build(JudgeSettings(model="groq:fast-judge"), _brain(), http=client,
+                  key_lookup=lambda name: "fake")
+    answer = judge.decide([questions.task_done()], Evidence(text="done"), 1.0)[0]
+
+    assert answer.probability == 0.8 and answer.backend == "groq"
+    assert str(captured[0].url) == "https://api.groq.com/openai/v1/chat/completions"
+    assert json.loads(captured[0].content)["model"] == "fast-judge"
+
+
+def test_a_vendor_model_spec_without_a_stored_key_stays_local() -> None:
+    judge = build(JudgeSettings(model="groq:fast-judge"), _brain(), key_lookup=lambda name: None)
+
+    assert isinstance(judge, LocalJudge)
+
+
+def test_the_native_claude_brain_builds_a_messages_judge() -> None:
+    captured: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        captured.append(request)
+        return httpx.Response(200, json={"content": [{"type": "text", "text": json.dumps(
+            {"task_done": 0.9})}], "stop_reason": "end_turn"})
+
+    brain = AnthropicBrain(api_key="fake", http=httpx.Client(transport=httpx.MockTransport(respond)))
+    brain.log_usage = False
+    judge = build(JudgeSettings(), brain)
+
+    answer = judge.decide([questions.task_done()], Evidence(text="done"), 1.0)[0]
+
+    assert answer.probability == 0.9 and answer.backend == "anthropic"
+    assert str(captured[0].url) == "https://api.anthropic.com/v1/messages"
