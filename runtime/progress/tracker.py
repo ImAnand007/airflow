@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import deque
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from ..actions import Action, TREE_CHANGING
@@ -59,6 +60,8 @@ class Progress:
         self._pending_edits = [edit for edit in self._pending_edits if not edit.appears(snapshot)]
         if before and (action or self._feedback in {NO_EFFECT, UNKNOWN}):
             change = before.change(after)
+            if not change and before.pixels and after.pixels and before.pixels != after.pixels:
+                self.current = replace(after, pixels=before.pixels)
             if (not change and action and action.verb == "key" and action.text in ("cmd+n", "command+n")
                     and before.window_handle is not None and not before.named_native_window and after.named_native_window):
                 change = "A new document window appeared."
