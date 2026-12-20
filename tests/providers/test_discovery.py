@@ -8,10 +8,10 @@ import httpx
 import pytest
 
 from runtime.providers import discovery, registry
+from runtime.providers.custom import CustomEndpoint
 
 MODELS = {"data": [{"id": "first-model"}, {"id": "second/model"}, {"id": "bad model"}, {"name": "no id"}]}
 ACCOUNT = "groq"
-
 
 class FakeClient:
     def __init__(self, payload: object = MODELS, status: int = 200) -> None:
@@ -112,3 +112,13 @@ def test_a_local_server_is_listed_without_a_key_or_a_keychain_read(tmp_path: Pat
     discovery.discover(listing_for("ollama", client, tmp_path))
 
     assert client.calls[0][1] == {}
+
+
+def test_the_custom_vendor_lists_models_at_the_endpoint_from_the_settings(tmp_path: Path) -> None:
+    client = FakeClient()
+    endpoint = CustomEndpoint("https://compatible.example/v1", "compatible-model")
+    listing = discovery.Listing(registry.vendor_for("compatible"), client, tmp_path, "fake", endpoint)
+
+    discovery.discover(listing)
+
+    assert client.calls[0][0] == "https://compatible.example/v1/models"

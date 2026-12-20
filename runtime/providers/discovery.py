@@ -10,6 +10,7 @@ import httpx
 
 from .. import secrets, support
 from ..intelligence.catalog import is_valid_model_id
+from .custom import CustomEndpoint, read_custom_endpoint
 from .schema import Vendor
 
 TIMEOUT_IN_SECONDS = 3.0
@@ -26,6 +27,7 @@ class Listing:
     client: httpx.Client
     folder: Path | None = None
     api_key: str | None = None
+    endpoint: CustomEndpoint | None = None
 
 
 def default_folder() -> Path:
@@ -67,12 +69,21 @@ def _folder(folder: Path | str | None) -> Path:
 
 
 def _fetch(listing: Listing) -> tuple[str, ...]:
-    url = listing.vendor.base_url + listing.vendor.models_path
+    url = _base_url(listing) + listing.vendor.models_path
     response = listing.client.get(url, headers=_headers(listing), timeout=TIMEOUT_IN_SECONDS)
     if response.status_code != 200:
         raise ValueError(f"the {listing.vendor.account} model listing failed with HTTP {response.status_code}")
 
     return _parse(response.json())
+
+
+def _base_url(listing: Listing) -> str:
+    if not listing.vendor.reads_endpoint_from_settings:
+        return listing.vendor.base_url
+
+    endpoint = listing.endpoint if listing.endpoint is not None else read_custom_endpoint()
+
+    return endpoint.base_url
 
 
 def _headers(listing: Listing) -> dict[str, str]:
