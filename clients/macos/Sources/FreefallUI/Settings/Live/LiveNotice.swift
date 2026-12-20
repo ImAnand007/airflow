@@ -10,10 +10,7 @@ struct LiveNotice: View {
 
         return HStack(alignment: .top, spacing: Metrics.gap) {
             IconView(.about, size: Metrics.icon, weight: Metrics.stroke, color: palette.copy)
-            SwiftUI.Text(strings(Text.notice))
-                .figtree(Metrics.size)
-                .lineHeight(Metrics.lineHeight, size: Metrics.size)
-                .fixedSize(horizontal: false, vertical: true)
+            FlowText(strings(Text.notice), size: Metrics.size, lineHeight: Metrics.lineHeight)
         }
         .foregroundStyle(palette.copy)
         .padding(Metrics.padding)

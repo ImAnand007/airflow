@@ -56,9 +56,8 @@ private struct LiveCard: View {
         return Button(action: action) {
             VStack(alignment: .leading, spacing: SettingsDesign.choiceHintTop) {
                 SwiftUI.Text(title).figtree(SettingsDesign.rowTitle, .semibold)
-                SwiftUI.Text(hint).figtree(SettingsDesign.rowHint)
-                    .lineHeight(SettingsDesign.rowHintLineHeight, size: SettingsDesign.rowHint)
-                    .foregroundStyle(palette.muted).fixedSize(horizontal: false, vertical: true)
+                FlowText(hint, size: SettingsDesign.rowHint, lineHeight: SettingsDesign.rowHintLineHeight)
+                    .foregroundStyle(palette.muted)
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
