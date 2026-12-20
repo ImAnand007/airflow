@@ -26,8 +26,7 @@ struct SettingsScaffold<Content: View>: View {
                 Text(strings(page.title)).figtree(SettingsDesign.titleSize, .semibold)
                     .tracking(SettingsDesign.titleSize * Design.largeTracking)
                     .accessibilityAddTraits(.isHeader)
-                Text(strings(page.hint)).figtree(SettingsDesign.hintSize)
-                    .lineHeight(SettingsDesign.hintLineHeight, size: SettingsDesign.hintSize)
+                FlowText(strings(page.hint), size: SettingsDesign.hintSize, lineHeight: SettingsDesign.hintLineHeight)
                     .foregroundStyle(Palette(scheme).muted)
                     .frame(maxWidth: SettingsDesign.hintWidth, alignment: .leading)
             }
@@ -102,9 +101,8 @@ struct SettingsRow<Trailing: View>: View {
             VStack(alignment: .leading, spacing: SettingsDesign.rowHintTop) {
                 Text(title).figtree(SettingsDesign.rowTitle, .medium)
                 if !hint.isEmpty {
-                    Text(hint).figtree(SettingsDesign.rowHint)
-                        .lineHeight(SettingsDesign.rowHintLineHeight, size: SettingsDesign.rowHint)
-                        .foregroundStyle(palette.muted).fixedSize(horizontal: false, vertical: true)
+                    FlowText(hint, size: SettingsDesign.rowHint, lineHeight: SettingsDesign.rowHintLineHeight)
+                        .foregroundStyle(palette.muted)
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
             trailing()
