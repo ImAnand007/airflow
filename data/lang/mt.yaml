@@ -201,3 +201,63 @@ list_navigation:
   page_actions: ["iskrollja 'l isfel", "inżel 'l isfel"]
   actions: ["inżel 'l isfel", "iskrollja 'l isfel", "inżel"]
   destinations: ["sal-aħħar tal-lista", "sakemm tasal sal-aħħar tal-lista"]
+
+# Guide mode: the words that open a request to be shown how something is done instead of done
+# (runtime/guide/request.py). Only the words before the request matter: fillers in front of them
+# are ignored, and so is everything after the opener.
+guide:
+  openers: ["kif nagħmel", "kif nista", "kif nista' nagħmel", "kif għandi", "kif isir",
+            "kif tuża", "kif nasal", "fejn hu", "fejn hi", "fejn jinsab", "fejn tinsab",
+            "fejn nista' nsib", "fejn nista nsib", "urini kif", "uri kif",
+            "għallimni kif", "spjegali kif", "spjega kif", "ispjega kif"]
+
+# Open-ended activities: a request that names one is a task for the planner, never one press on
+# one control. Verbs in the imperative and the infinitive, plus the nouns of the activity.
+activity:
+  words: [ilgħab, tilgħab, nilgħab, nilagħbu, logħob, pinġi, tpinġi, ippinġi, pitter,
+          tpitter, żebagħ, iżebbagħ, ikteb, tikteb, nikteb, ikkomponi, tikkomponi,
+          iddisinja, tiddisinja, ifforma, organizza, torganizza, irranġa, tirranġa,
+          ippjana, imla, timla, issolvi, tissolvi, lesti, tlesti, temm, ttemm, għeleb,
+          tgħeleb, irbaħ, tirbaħ, rebaħ, ibni, tibni, bena, editja, teditja, ikkoreġi,
+          tikkoreġi, sewwi, nnaddaf, tnaddaf, naddaf, abbozza, tabbozza, iskerċja,
+          tiskerċja, tejjeb, ittejjeb, logħba, kanzunetta, poeżija, storja, komiks,
+          mural, ritratt, pajsaġġ, dijagramma, tisliba, sudoku, puzzle, skript, diskors,
+          koreografija, tpinġija, abbozz, esej]
+  needs_planner: "Dan jeħtieġ il-planner tal-cloud: huwa kompitu b'diversi passi."
+
+# Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an
+# element's kind. The ordinal words a target is counted with are the fast block's ordinals above.
+realtime:
+  roles:
+    button: [buttuna]
+    link: [link, ħolqa]
+    textfield: [qasam tat-test, kaxxa tat-test, qasam]
+    searchfield: [qasam tat-tfittxija, kaxxa tat-tfittxija, tfittxija]
+    textarea: [żona tat-test]
+    checkbox: [kaxxa tal-verifika, kaxxa tal-marka, marka]
+    radio: [buttuna tar-radju, radju]
+    popup: [menu drop-down, menu li jinżel, drop-down]
+    menubutton: [buttuna tal-menu]
+    combobox: [kaxxa kkombinata, combo box]
+    slider: [slider]
+    row: [ringiela]
+    cell: [ċellula]
+    tab: [tab]
+    disclosure: [trijangolu tad-divulgazzjoni, trijangolu]
+    menuitem: [element tal-menu, oġġett tal-menu tal-kuntest]
+    menu: [menu]
+    switch: [swiċċ, toggle]
+    stepper: [stepper]
+    icon: [ikona, immaġni, stampa]
+    list: [lista]
+    table: [tabella]
+    outline: [kontorn]
+    grid: [grilja]
+    column: [kolonna]
+    securefield: [qasam tal-password, qasam sigur, password]
+    dockitem: [element tad-dock]
+    datefield: [qasam tad-data, picker tad-data]
+
+# What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "Ma nistax nara l-iskrin: iċċekkja l-permess tar-Reġistrazzjoni tal-Iskrin fis-Settings tas-Sistema. macOS jorbot il-permess ma' din l-app, għalhekk app mibnija mill-ġdid teħtieġu mill-ġdid."
