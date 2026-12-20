@@ -5,7 +5,7 @@ from subprocess import CompletedProcess
 import pytest
 
 from runtime.local_endpoint import is_trusted_local_endpoint
-from runtime.providers import registry
+from runtime.providers import reading, registry
 from runtime.providers.spec import parse
 
 
@@ -120,3 +120,69 @@ def test_the_key_command_refuses_a_name_no_vendor_reads(capsys: pytest.CaptureFi
 
     assert secrets.main(["NOBODY_API_KEY"]) == 2
     assert "unknown key name" in capsys.readouterr().err
+
+
+GOOD_ENTRY = {"base_url": "https://api.example/v1", "key_env": "EXAMPLE_API_KEY", "cloud": True,
+              "default_model": "", "wire": "chat", "models_path": "/models", "vision": "unknown"}
+GOOD_QUIRK = {"prefixes": ["example-"], "rejects_temperature": True,
+              "rejects_disabled_reasoning": False, "minimum_max_tokens": 0}
+
+
+def providers_table(entry: dict[str, object] | None = None, quirks: object = None) -> dict[str, object]:
+    return {"providers": {"example": GOOD_ENTRY | (entry or {})}, "quirks": quirks or {"example": GOOD_QUIRK}}
+
+
+def test_a_complete_vendor_table_parses() -> None:
+    vendors, quirks = reading.parse(providers_table())
+
+    assert vendors[0].name == "example" and vendors[0].account == "example"
+    assert quirks[0].prefix == "example-"
+
+
+@pytest.mark.parametrize("payload", [None, [], {"providers": {}}, {"providers": {}, "quirks": {}},
+                                     {"providers": {"x": GOOD_ENTRY}}])
+def test_a_table_that_is_not_exactly_the_two_known_tables_is_refused(payload: object) -> None:
+    with pytest.raises(ValueError):
+        reading.parse(payload)
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("cloud", "true"), ("cloud", 1), ("key_env", "bad name"), ("key_env", None),
+    ("base_url", "api.example/v1"), ("base_url", "https://api.example/v1/"),
+    ("default_model", "bad model"), ("wire", "grpc"), ("models_path", "models"),
+    ("vision", "maybe"), ("unknown_field", 1), ("account", "Bad Name"),
+])
+def test_a_vendor_field_outside_the_contract_is_refused(field: str, value: object) -> None:
+    with pytest.raises(ValueError):
+        reading.parse(providers_table({field: value}))
+
+
+def test_two_vendors_cannot_share_an_account_or_a_key() -> None:
+    same_account = {"providers": {"example": GOOD_ENTRY, "other": GOOD_ENTRY | {"account": "example"}},
+                    "quirks": {}}
+    same_key = {"providers": {"example": GOOD_ENTRY, "other": GOOD_ENTRY}, "quirks": {}}
+
+    with pytest.raises(ValueError):
+        reading.parse(same_account)
+    with pytest.raises(ValueError):
+        reading.parse(same_key)
+
+
+@pytest.mark.parametrize("quirks", [
+    {"example": GOOD_QUIRK | {"extra": 1}}, {"example": GOOD_QUIRK | {"prefixes": []}},
+    {"example": GOOD_QUIRK | {"minimum_max_tokens": -1}}, "quirks",
+    {"first": GOOD_QUIRK, "second": GOOD_QUIRK},
+])
+def test_a_quirk_outside_the_contract_is_refused(quirks: object) -> None:
+    with pytest.raises(ValueError):
+        reading.parse(providers_table(quirks=quirks))
+
+
+def test_a_local_vendor_must_name_a_base_url_and_no_key() -> None:
+    with pytest.raises(ValueError):
+        reading.parse(providers_table({"cloud": False, "key_env": None, "base_url": ""}))
+
+    vendors, _ = reading.parse(providers_table({"cloud": False, "key_env": None,
+                                               "base_url": "http://127.0.0.1:1/v1"}))
+
+    assert vendors[0].is_local and vendors[0].key_env is None
