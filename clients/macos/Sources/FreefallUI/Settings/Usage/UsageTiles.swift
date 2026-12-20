@@ -32,6 +32,7 @@ struct UsageTiles: View {
                 .lineLimit(1).padding(.top, UsageMetrics.tileCaptionTop)
         }
         .padding(UsageMetrics.tilePadding)
+        .padding(SettingsDesign.border)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background(palette.paper.opacity(UsageMetrics.tileFill), in: shape)
         .overlay(shape.strokeBorder(palette.shade.opacity(UsageMetrics.tileBorder)))
