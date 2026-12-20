@@ -15,7 +15,11 @@ struct UsageSettings: View {
     private var strings: Strings { guide.strings }
     private var palette: Palette { Palette(scheme) }
     private var readings: UsageReadings {
-        UsageReadings(summary: summary ?? UsageSummary(), spanish: strings.spanish)
+        UsageReadings(summary: summary ?? sampleSummary ?? UsageSummary(), spanish: strings.spanish)
+    }
+
+    private var sampleSummary: UsageSummary? {
+        snapshot ? UsageSample.numbers?.summary : nil
     }
 
     var body: some View {
@@ -36,9 +40,9 @@ struct UsageSettings: View {
     private var periodStrip: some View {
         HStack(spacing: 0) {
             Spacer(minLength: 0)
-            SettingsSegmented(label: strings.usage(.dates),
-                              options: UsagePeriod.allCases.map { ($0, strings.usage(.period($0))) },
-                              selection: period) { period = $0 }
+            UsagePeriodStrip(label: strings.usage(.dates),
+                             options: UsagePeriod.allCases.map { ($0, strings.usage(.period($0))) },
+                             selection: period) { period = $0 }
         }
     }
 

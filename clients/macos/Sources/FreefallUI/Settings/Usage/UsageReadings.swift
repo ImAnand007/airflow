@@ -24,6 +24,13 @@ enum UsageMetrics {
     static let actionsGap: CGFloat = 8
     static let metricsSize: CGFloat = 13
     static let localBar = Design.color(0x8C8279)
+    static let segmentHeight: CGFloat = 32
+    static let segmentInset: CGFloat = 12
+    static let segmentRadius: CGFloat = 8
+    static let segmentSize: CGFloat = 13
+    static let segmentedPadding: CGFloat = 3
+    static let segmentedRadius: CGFloat = 11
+    static let segmentedFill = 0.07
 }
 
 /// The copy of the usage page that the shared labels do not hold.
