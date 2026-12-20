@@ -51,6 +51,7 @@ class _ReplyPack:
     replies: tuple[_ReplyRule, ...]
     greeting: _Greeting | None
     erase_phrases: tuple[tuple[str, ...], ...]
+    first_words: frozenset[str]
 
 
 def folded_words(text: str) -> tuple[str, ...]:
@@ -59,14 +60,7 @@ def folded_words(text: str) -> tuple[str, ...]:
 
 
 def reply_line(text: str, code: str, now: datetime | None = None) -> str | None:
-    """The note or erase line a whole request asks for, or None when it asks for something else.
-
-    Args:
-        text: The whole request, as it was heard.
-        code: The language it was heard in; the other packs are tried too, because a two-word
-            request carries no verb for the language to be recognised by.
-        now: The clock the placeholders are filled from; tests fix it.
-    """
+    """Check whole requests in the detected language first, then the other installed packs."""
     tokens = folded_words(text)
     if not tokens:
         return None
@@ -95,12 +89,14 @@ def _reply_pack(code: str) -> _ReplyPack:
     """The phrase material of one language pack, parsed once and keyed only by its code."""
     fast = L.load(code).fast or {}
     fillers = _phrases(fast.get("fillers"))
-    return _ReplyPack(
-        fillers=fillers,
-        replies=tuple(rule for rule in map(_reply_rule, fast.get("replies") or ()) if rule.note),
-        greeting=_greeting(fast.get("greeting") or {}, fillers),
-        erase_phrases=_phrases(fast.get("erase_words")),
-    )
+    replies = tuple(rule for rule in map(_reply_rule, fast.get("replies") or ()) if rule.note)
+    greeting = _greeting(fast.get("greeting") or {}, fillers)
+    erase = _phrases(fast.get("erase_words"))
+    first = {phrase[0] for rule in replies for phrase in rule.phrases}
+    first.update(phrase[0] for phrase in fillers + erase)
+    if greeting:
+        first.update(greeting.pieces_by_first_word)
+    return _ReplyPack(fillers, replies, greeting, erase, frozenset(first))
 
 
 def _reply_rule(entry: dict) -> _ReplyRule:
@@ -109,6 +105,8 @@ def _reply_rule(entry: dict) -> _ReplyRule:
 
 def _reply_in(code: str, tokens: tuple[str, ...], now: datetime) -> str | None:
     pack = _reply_pack(code)
+    if tokens[0] not in pack.first_words:
+        return None
     for rule in pack.replies:
         if any(_is_whole(tokens, phrase, pack.fillers) for phrase in rule.phrases):
             return _note_line(_fill(rule.note, code, now))
