@@ -1,27 +1,38 @@
 from __future__ import annotations
 
+import logging
 import time
+from collections.abc import Callable
 from dataclasses import replace
 
+import pytest
 from PIL import Image, ImageDraw
 
 from runtime.binding import Binding
 from runtime.frames.gate import ChangeGate
 from runtime.frames.policy import policy_for
 from runtime.picturescreen import Captured
-from runtime.realtime.pictures import ScreenPictures
+from runtime.realtime.pictures import NOT_PICTURED_MESSAGE, ScreenPictures
 from runtime.snapshot import Element, Snapshot
 
 
 class FakePixels:
-    """The pixel source a capture carries; nothing in this path reads it."""
+    """The pixel source a capture carries: it turns the host's raw capture into a Pillow picture."""
+
+    def __init__(self, convert: Callable[[object], object | None] | None = None) -> None:
+        self.convert = convert if convert is not None else (lambda image: image)
+
+    def pointer_picture(self, image: object, frame: list[float], size: tuple[int, int]) -> object | None:
+        """The picture the host makes of the captured image, or None when it cannot make one."""
+        return self.convert(image)
 
 
 class FakeScreen:
     """A screen that hands over one verified capture of the window in front."""
 
-    def __init__(self, image: Image.Image) -> None:
+    def __init__(self, image: object, pixels: FakePixels | None = None) -> None:
         self.image = image
+        self.pixels = pixels if pixels is not None else FakePixels()
         self.captures = 0
 
     def is_enabled(self) -> bool:
@@ -32,14 +43,14 @@ class FakeScreen:
         """Nothing to read: this screen only hands over the capture it was given."""
         return None
 
-    def grab(self, context: object) -> tuple[Image.Image, list[float]]:
+    def grab(self, context: object) -> tuple[object, list[float]]:
         """The capture and its frame, as the look path takes them."""
         return self.image, WINDOW_FRAME
 
     def capture(self, context: object) -> Captured:
         """The verified capture of the window in front."""
         self.captures += 1
-        return Captured(self.image, WINDOW_FRAME, FakePixels())
+        return Captured(self.image, WINDOW_FRAME, self.pixels)
 
 
 WINDOW_FRAME = [0.0, 0.0, 200.0, 100.0]
@@ -69,8 +80,9 @@ def changed_window() -> Image.Image:
     return image
 
 
-def pictures_of(image: Image.Image, read=window, allowed=None) -> tuple[ScreenPictures, FakeScreen]:
-    screen = FakeScreen(image)
+def pictures_of(image: object, read=window, allowed=None,
+                pixels: FakePixels | None = None) -> tuple[ScreenPictures, FakeScreen]:
+    screen = FakeScreen(image, pixels)
     permitted = (lambda: True) if allowed is None else allowed
 
     return ScreenPictures(read_screen=read, screen=screen, policy=POLICY, gate=ChangeGate(POLICY),
@@ -117,3 +129,39 @@ def test_a_window_with_no_verified_identity_is_not_pictured() -> None:
 
     assert pictures() is None
     assert screen.captures == 0
+
+
+def test_a_capture_that_is_not_pillow_is_converted_before_it_is_encoded() -> None:
+    pictures, _ = pictures_of(object(), pixels=FakePixels(convert=lambda _raw: blank_window()))
+
+    data = pictures()
+
+    assert data is not None
+    assert data.startswith(b"\xff\xd8")
+
+
+def test_a_capture_the_host_cannot_convert_is_not_pictured(caplog: pytest.LogCaptureFixture) -> None:
+    pictures, _ = pictures_of(object(), pixels=FakePixels(convert=lambda _raw: None))
+
+    with caplog.at_level(logging.WARNING):
+        data = pictures()
+
+    assert data is None
+    assert _warnings(caplog) == [NOT_PICTURED_MESSAGE]
+
+
+def test_a_host_that_fails_to_convert_the_capture_is_not_pictured(caplog: pytest.LogCaptureFixture) -> None:
+    def explode(_raw: object) -> object:
+        raise RuntimeError("the display is gone")
+
+    pictures, _ = pictures_of(object(), pixels=FakePixels(convert=explode))
+
+    with caplog.at_level(logging.WARNING):
+        data = pictures()
+
+    assert data is None
+    assert _warnings(caplog) == [NOT_PICTURED_MESSAGE]
+
+
+def _warnings(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [record.getMessage() for record in caplog.records if record.getMessage() == NOT_PICTURED_MESSAGE]
