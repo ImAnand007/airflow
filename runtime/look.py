@@ -10,6 +10,7 @@ from weakref import ReferenceType, ref
 from . import environment, pipeline
 from . import surface, vision
 from .axtree import Element, Snapshot
+from .lookidentity import WINDOW_ROLE, _render, _shown
 from .picturebudget import (PictureBudget, PictureContext, always as always, capture_context,
                             recheck_before_sending)
 from .pictureencoding import JPEG_QUALITY as JPEG_QUALITY
@@ -28,7 +29,6 @@ NO_CONSENT = "consent"
 BUDGET_SPENT = "budget"
 NOT_CAPTURED = "capture"
 NOT_SENT = "send"
-WINDOW_ROLE = "AXWindow"
 _SIGHT_PROMPT: str | None = None
 
 
@@ -75,17 +75,6 @@ def alone(snap: Snapshot, picture: Picture) -> Snapshot:
     return Snapshot(app=snap.app, window=snap.window, elements=[e for e in snap.elements if e.id == picture.element_id])
 
 
-def _shown(snap: Snapshot, window_frame: list) -> tuple[Element, bool]:
-    found = surface.unique(snap)
-    if found is not None:
-        return found, False
-
-    window = Element(id=len(snap.elements) + 1, role=WINDOW_ROLE, kind=surface.SURFACE_KIND,
-                     label=surface.window_label(window_frame), frame=[float(v) for v in window_frame], seen=True)
-
-    return window, True
-
-
 def is_of_a_surface(snap: Snapshot, picture: Picture) -> bool:
     """Whether the picture shows a drawing surface of a page, not a whole window."""
     shown = next((e for e in snap.elements if e.id == picture.element_id), None)
@@ -108,18 +97,6 @@ def take(snap: Snapshot, grab: Callable[[int], tuple[object, list[float] | None]
         snap.add([added])
 
     return picture
-
-
-def _render(snap: Snapshot, context: PictureContext,
-            grab: Callable[[int], tuple[object, list[float] | None]]
-            ) -> tuple[Picture, Element | None] | None:
-    started = time.perf_counter()
-    image, frame = grab(context.pid)
-    if image is None or not frame:
-        return None
-
-    shown, is_added = _shown(snap, frame)
-    return _picture(image, frame, shown, started), shown if is_added else None
 
 
 @dataclass(frozen=True)
