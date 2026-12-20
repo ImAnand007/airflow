@@ -1,86 +1,5 @@
-import FreefallCore
 import FreefallProtocol
 import SwiftUI
-
-package enum Message: Equatable {
-    case rest(String)
-    case listening(String)
-    case thinking(String)
-    case acting(String, String)
-    case question(String, String)
-    case answer(String)
-    case done(String)
-    case failure(String)
-    case stopped(String)
-    case password(String)
-    case privacy(String)
-    case background(String, String)
-
-    package static func live(_ status: CoreStatus, strings: Strings, now: ContinuousClock.Instant = .now) -> Self? {
-        if let request = LayerModel(status, at: now).question {
-            return .question(request.question, request.detail ?? "")
-        }
-        if let error = status.error, let until = status.errorUntil, until > now { return .failure(error.message) }
-        if let answer = status.answer, answer.until > now { return .answer(answer.content.text) }
-        if status.isPrivate, [.listening, .thinking].contains(status.state) {
-            return .privacy(strings.copy(.privatePage))
-        }
-        if let until = status.hintUntil, until > now, let key = status.settings?.holdKey {
-            return .rest(key == .option ? strings.copy(.hint) : strings.text(.holdHint(strings.name(key))))
-        }
-        if status.working, let action = status.action, let until = status.actionUntil, until > now {
-            return working(action, status, strings)
-        }
-        let words = status.transcript?.text ?? ""
-        switch status.state {
-        case .listening: return words.contains("•••") ? .password(words) : .listening(words)
-        case .thinking: return .thinking(strings.text(.thinking))
-        case .acting:
-            if let action = status.action { return working(action, status, strings) }
-            return .acting(strings.text(.acting), "")
-        case .idle, .stopped:
-            guard let until = status.completedUntil, until > now else { return nil }
-            if status.state == .stopped { return .stopped(strings.text(.stopped)) }
-            guard let action = status.action else { return nil }
-            let progress = strings.progressLine(action)
-            guard action.succeeded else {
-                let reason = action.status == "stale" ? strings.copy(.staleAction) : action.status
-                return .failure(progress.isEmpty ? reason : "\(reason) · \(progress)")
-            }
-            return .done(progress.isEmpty ? strings.text(.idle) : progress)
-        case .loading: return nil
-        }
-    }
-
-    private static func working(_ action: Action, _ status: CoreStatus, _ strings: Strings) -> Self {
-        let progress = strings.progressLine(action)
-        if let app = status.backgroundApp {
-            return .background(strings.copy(.continuesIn(app)), progress)
-        }
-        return .acting(action.description ?? action.line, progress)
-    }
-}
-
-extension Strings {
-    func progressLine(_ action: Action) -> String {
-        var parts: [String] = []
-        if let step = action.step, let total = action.of, step > 0, total >= step { parts.append(copy(.stepOf(step, total))) }
-        if let count = action.count, count > 0 { parts.append("×\(count)") }
-        return parts.joined(separator: " · ")
-    }
-}
-
-package struct AnswerLayout {
-    package static let inset: CGFloat = 36
-    package let bottom: CGFloat
-    let textHeight: CGFloat
-
-    package init(visible: CGRect, bottom: CGFloat) {
-        self.bottom = max(bottom, visible.minY)
-        let available = visible.maxY - self.bottom - Self.inset - 2 * Design.Space.group
-        textHeight = max(Design.chipHeight, available)
-    }
-}
 
 package struct Bubble: View {
     let message: Message
@@ -105,13 +24,14 @@ package struct Bubble: View {
 
     package var body: some View {
         if case .question(let title, let detail) = message {
-            question(title, detail)
+            BubbleQuestion(title: title, detail: detail, strings: strings, compact: compact,
+                           practice: practice, reply: reply)
         } else {
             HStack(alignment: contentAlignment, spacing: Design.Space.inline) { content }
                 .lineHeight(Design.bubbleLineHeight, size: Design.TypeSize.body)
-                .padding(.leading, Design.Space.section).padding(
-                    .trailing, expanded ? Design.Space.control : Design.Space.inset
-                ).padding(.vertical, expanded ? Design.Space.group : Design.Space.compact)
+                .padding(.leading, Design.Space.section)
+                .padding(.trailing, expanded ? Design.Space.control : Design.Space.inset)
+                .padding(.vertical, expanded ? Design.Space.group : Design.Space.compact)
                 .frame(minWidth: minimum, minHeight: Design.control)
                 .background { if case .listening = message { Aura(level: level) } }
                 .glass(expanded ? Design.panelRadius : Design.pillRadius, pill: true)
@@ -119,7 +39,7 @@ package struct Bubble: View {
     }
 
     var contentAlignment: VerticalAlignment {
-        if case .answer = message { return .center }
+        if case .answer = message, dismiss != nil { return .center }
         return expanded ? .top : .center
     }
 
@@ -144,7 +64,7 @@ package struct Bubble: View {
             Speech(text: words, interval: interval ?? Design.wordInterval)
         case .thinking(let text):
             Logo(Design.logoWidth)
-            lines(text)
+            lines(text, tone: palette.muted)
         case .answer(let text):
             Logo(Design.logoWidth)
             if let answerLayout {
@@ -160,10 +80,27 @@ package struct Bubble: View {
                     .buttonStyle(Press(height: Design.chipHeight))
                     .accessibilityLabel(dismissLabel)
             }
-        case .acting(let text, let count), .background(let text, let count):
-            if case .acting = message { Glyph.pointer.foregroundStyle(palette.muted) } else { Logo(Design.logoWidth) }
+        case .acting(let text, let count):
+            Glyph.pointer.foregroundStyle(palette.muted)
             lines(text)
-            if !count.isEmpty { Text(verbatim: count).figtree(Design.TypeSize.caption).foregroundStyle(palette.muted) }
+            progress(count)
+        case .background(let text, let count):
+            Logo(Design.logoWidth)
+            lines(text)
+            progress(count)
+        case .looking(let text):
+            IconView(.eye, size: Design.iconSize, weight: Metrics.eyeWeight, color: palette.ink)
+            Text(verbatim: text)
+        case .checking(let text):
+            Logo(Design.logoWidth)
+            Text(verbatim: text)
+        case .guiding(let step, let text, let place):
+            StepDisc(step)
+            Text(verbatim: text)
+            progress(place)
+        case .conversing(let text):
+            SpeakingBars()
+            Text(verbatim: text)
         case .done(let text):
             Glyph.check.foregroundStyle(palette.success)
             Text(text)
@@ -194,33 +131,25 @@ package struct Bubble: View {
         }
     }
 
-    @ViewBuilder private func lines(_ text: String) -> some View {
+    @ViewBuilder private func lines(_ text: String, tone: Color? = nil) -> some View {
+        let primary = tone ?? palette.ink
         if let line = lookedLine {
             VStack(alignment: .leading, spacing: Design.Space.caption) {
-                Text(verbatim: text)
+                Text(verbatim: text).foregroundStyle(primary)
                 Text(verbatim: line).figtree(Design.TypeSize.caption).foregroundStyle(palette.muted)
             }
         } else {
-            Text(verbatim: text)
+            Text(verbatim: text).foregroundStyle(primary)
         }
     }
 
-    private func question(_ title: String, _ detail: String) -> some View {
-        let small = compact || practice
-        let width: CGFloat =
-            compact ? Design.bubbleWidth : practice ? Design.practiceQuestionWidth : Design.questionWidth
-        let inset = small ? Design.Space.section : Design.Space.control
-        let button = (width - 2 * inset - Design.Space.actions) / 2
-        return VStack(alignment: .leading, spacing: Design.Space.inline) {
-            Text(verbatim: title).figtree(compact ? Design.TypeSize.body : Design.TypeSize.lead, .semibold).fixedSize(
-                horizontal: false, vertical: true)
-            if !detail.isEmpty { Text(detail).figtree(Design.TypeSize.detail).foregroundStyle(palette.muted) }
-            HStack(spacing: Design.Space.actions) {
-                Button(strings.text(.yes)) { reply(true) }.buttonStyle(Press(primary: true, width: button))
-                Button(strings.text(.no)) { reply(false) }.buttonStyle(Press(width: button))
-            }
-        }.padding([.top, .horizontal], inset).padding(.bottom, small ? Design.Space.group : Design.Space.section)
-            .frame(width: width, alignment: .leading)
-            .glass(small ? Design.panelRadius : Design.pillRadius, pill: true)
+    @ViewBuilder private func progress(_ text: String) -> some View {
+        if !text.isEmpty {
+            Text(verbatim: text).figtree(Design.TypeSize.caption).foregroundStyle(palette.muted)
+        }
     }
+}
+
+private enum Metrics {
+    static let eyeWeight: CGFloat = 1.7
 }
