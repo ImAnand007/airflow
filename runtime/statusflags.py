@@ -1,0 +1,76 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import TYPE_CHECKING
+
+from . import wire
+from .state_events import StateEvents
+
+if TYPE_CHECKING:
+    from .guide.gate import Guide
+
+CHECKING = "checking"
+GUIDING = "guiding"
+
+
+class StatusFlags:
+    """The checking and guiding flags that ride the current state record."""
+
+    def __init__(self, events: StateEvents, send: Callable[[object, Callable[[], bool] | None], bool],
+                 presence: Callable[[], tuple[bool, str | None]]) -> None:
+        self._events = events
+        self._send = send
+        self._presence = presence
+        self.value = "idle"
+        self._checking = False
+        self._guiding = False
+
+    def build(self, value: str) -> wire.State:
+        """The state record for a value, with its private place, background app and flags."""
+        private, app = self._presence()
+
+        return wire.State(value, private=True if private else None,
+                          background=wire.Background(app) if app else None,
+                          checking=True if self._checking else None,
+                          guiding=True if self._guiding else None)
+
+    def enter(self, value: str) -> None:
+        """Move to a new state value and publish it; an idle state ends guiding by itself."""
+        self.value = value
+        if value == "idle":
+            self._guiding = False
+
+        self._publish()
+
+    def change(self, *, checking: bool | None = None, guiding: bool | None = None) -> None:
+        """Set a flag and publish each change on the current state."""
+        if checking is not None and checking != self._checking:
+            self._checking = checking
+            self._publish()
+        if guiding is not None and guiding != self._guiding:
+            self._guiding = guiding
+            self._publish()
+
+    def clear(self) -> None:
+        """Drop both flags, as a cancel or a stop does."""
+        self._checking = self._guiding = False
+
+    def _publish(self) -> None:
+        self._events.emit_service(self.value, self.build, self._send)
+
+
+class StatusNotice:
+    """Report the checking and guiding flags of the live command to the client."""
+
+    guide: Guide
+    notify: Callable[..., None]
+
+    def _tell_checking(self, is_checking: bool) -> None:
+        """Tell the client that a judge request for the current task is in flight."""
+        self.notify(CHECKING, value=is_checking)
+
+    def _guide_reply(self, text: str, lang: str, cloud: object | None = None) -> None:
+        """Put guide mode on this reply and tell the client when the reply guides."""
+        self.guide.set(text, lang, cloud)
+        if self.guide.is_active():
+            self.notify(GUIDING, value=True)
