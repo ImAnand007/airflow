@@ -59,10 +59,10 @@ def untrusted_text(text: str, limit: int | None = None) -> str:
 
 
 def _host(url) -> str:
-    """The site of an address, without "www.": "" when it is not a web address."""
     if not isinstance(url, str) or not url.startswith(("http://", "https://")):
         return ""
-    host = url.split("://", 1)[1].split("/", 1)[0].split("?", 1)[0].split("@")[-1].split(":")[0].lower()
+    host = url.partition("://")[2].partition("/")[0].partition("?")[0].partition("#")[0]
+    host = host.rpartition("@")[2].partition(":")[0].lower()
     return host[4:] if host.startswith("www.") else host
 
 
