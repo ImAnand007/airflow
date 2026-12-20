@@ -13,22 +13,28 @@ struct BubbleQuestion: View {
     private var palette: Palette { Palette(scheme) }
 
     var body: some View {
-        QuestionStack(spacing: Design.Space.inline, minimum: minimum, maximum: maximum) {
-            Text(verbatim: title).figtree(titleSize, .semibold)
-                .questionLine(titleSize)
-                .fixedSize(horizontal: false, vertical: true)
+        QuestionStack(spacing: Metrics.gap, minimum: minimum, maximum: maximum) {
+            FlowText(title, size: titleSize, weight: .semibold, lineHeight: Metrics.lineHeight)
+                .foregroundStyle(palette.ink)
             if !detail.isEmpty {
-                Text(detail).figtree(Design.TypeSize.detail)
-                    .questionLine(Design.TypeSize.detail)
+                FlowText(detail, size: Design.TypeSize.detail, lineHeight: Metrics.lineHeight)
                     .foregroundStyle(palette.muted)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: Design.Space.actions) {
-                Button(strings.text(.yes)) { reply(true) }.buttonStyle(QuestionButton(primary: true))
-                Button(strings.text(.no)) { reply(false) }.buttonStyle(QuestionButton())
+                Button { reply(true) } label: {
+                    FlowText(strings.text(.yes), size: Design.TypeSize.body, weight: .semibold,
+                             lineHeight: Metrics.lineHeight)
+                }.buttonStyle(QuestionButton(primary: true))
+                Button { reply(false) } label: {
+                    FlowText(strings.text(.no), size: Design.TypeSize.body, weight: .medium,
+                             lineHeight: Metrics.lineHeight)
+                }.buttonStyle(QuestionButton())
             }
         }
-        .padding([.top, .horizontal], inset).padding(.bottom, bottomInset)
+        .padding(.top, Metrics.top + Metrics.border)
+        .padding(.leading, Metrics.side + Metrics.border)
+        .padding(.trailing, Metrics.side + Metrics.border)
+        .padding(.bottom, Metrics.bottom + Metrics.border)
         .glass(compact ? Design.panelRadius : Design.pillRadius, pill: true)
     }
 
@@ -36,22 +42,14 @@ struct BubbleQuestion: View {
         compact ? Design.TypeSize.body : Design.TypeSize.lead
     }
 
-    private var inset: CGFloat {
-        (compact ? Design.Space.section : Design.Space.control) + Metrics.border
-    }
-
-    private var bottomInset: CGFloat {
-        (compact ? Design.Space.group : Design.Space.section) + Metrics.border
-    }
-
     private var minimum: CGFloat {
         guard !compact else { return 0 }
         let width = practice ? Design.practiceQuestionWidth : Design.questionWidth
-        return width - 2 * inset
+        return width - 2 * Metrics.side
     }
 
     private var maximum: CGFloat {
-        compact ? Design.bubbleWidth - 2 * inset : .infinity
+        compact ? Design.bubbleWidth - 2 * Metrics.side : .infinity
     }
 }
 
@@ -63,7 +61,7 @@ private struct QuestionStack: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let widest = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
-        let width = min(max(widest - Metrics.advanceTrim, minimum), min(proposal.width ?? maximum, maximum))
+        let width = min(max(widest, minimum), min(proposal.width ?? maximum, maximum))
         let heights = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
         return CGSize(width: width, height: heights.reduce(0, +) + spacing * CGFloat(subviews.count - 1))
     }
@@ -87,8 +85,8 @@ private struct QuestionButton: ButtonStyle {
         let palette = Palette(scheme)
         let shape = RoundedRectangle(cornerRadius: Design.buttonRadius)
         return configuration.label
-            .figtree(Design.TypeSize.body, primary ? .semibold : .medium)
             .padding(.horizontal, Metrics.buttonInset)
+            .padding(.trailing, Metrics.buttonNudge)
             .frame(maxWidth: .infinity, minHeight: Design.control)
             .foregroundStyle(primary ? palette.paper : palette.ink)
             .background(primary ? palette.ink : palette.paper.opacity(Design.Alpha.button), in: shape)
@@ -99,21 +97,13 @@ private struct QuestionButton: ButtonStyle {
 
 private enum Metrics {
     static let border: CGFloat = Design.Space.hairline
+    static let gap: CGFloat = Design.Space.inline
+    static let top: CGFloat = Design.Space.section
+    static let side: CGFloat = Design.Space.section
+    static let bottom: CGFloat = Design.Space.group
+    static let lineHeight: Double = Design.bubbleLineHeight
     /// The design declares the two answers' side padding inside their own width.
     static let buttonInset: CGFloat = Design.Space.group
-    /// SwiftUI's own line box for Figtree falls short of what `lineHeight * size` asks for, so the
-    /// gap between the lines and the leading above the one line carry the design's box.
-    static let lineSpacing: CGFloat = 2.1
-    static let lineLeading: CGFloat = 1.2
-    /// The system text engine advances Figtree a hair wider than the browser the design was
-    /// measured in, and a question is as wide as its copy, so the difference comes back off.
-    static let advanceTrim: CGFloat = 0.42
-}
-
-private extension View {
-    /// Sets the single line of copy a question shows on the design's line box.
-    func questionLine(_ size: CGFloat) -> some View {
-        let scale = size / Design.TypeSize.body
-        return lineSpacing(Metrics.lineSpacing * scale).padding(.vertical, Metrics.lineLeading * scale)
-    }
+    /// A button label is centred on its ink, not on the advance, so the label sits a hair left.
+    static let buttonNudge: CGFloat = 1
 }

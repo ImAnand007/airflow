@@ -72,11 +72,21 @@ struct SpokenWord: Identifiable, Equatable {
 struct Speech: View {
     let text: String
     let interval: Double
+    @Environment(\.snapshot) private var snapshot
     @State private var shown = 0
 
     var body: some View {
+        if snapshot {
+            FlowText(text, size: Design.TypeSize.body, weight: .medium, lineHeight: Design.bubbleLineHeight)
+                .accessibilityElement(children: .ignore).accessibilityLabel(text)
+        } else {
+            animated
+        }
+    }
+
+    private var animated: some View {
         let words = SpokenWord.split(text)
-        WordLines {
+        return WordLines {
             ForEach(words.suffix(32)) { word in
                 RisingWord(text: word.text, delay: word.delay(after: shown, interval: interval))
             }
