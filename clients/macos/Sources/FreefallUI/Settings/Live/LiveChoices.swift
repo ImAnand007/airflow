@@ -9,21 +9,20 @@ struct LiveChoices: View {
 
     var body: some View {
         SettingsSection(strings(Text.heading)) {
-            LazyVGrid(columns: columns, spacing: Metrics.cardGap) {
-                ForEach(LiveVendor.allCases) { vendor in
-                    card(vendor)
+            Grid(horizontalSpacing: Metrics.cardGap) {
+                GridRow {
+                    ForEach(LiveVendor.allCases) { vendor in
+                        card(vendor)
+                    }
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: Metrics.cardGap), count: LiveVendor.allCases.count)
-    }
-
     private func card(_ vendor: LiveVendor) -> some View {
-        ChoiceCard(title: strings(vendor.title), hint: hint(vendor),
-                   selected: vendor.conversation == current) {
+        LiveCard(title: strings(vendor.title), hint: hint(vendor),
+                 selected: vendor.conversation == current) {
             Task { await guide.select(Changes(\.conversation, vendor.conversation)) }
         }
     }
@@ -38,6 +37,38 @@ struct LiveChoices: View {
         guard let name = vendor.vendor else { return false }
 
         return guide.vendors.contains { $0.name == name && $0.usable }
+    }
+}
+
+/// One card of the vendor row. All cards stretch to the tallest and center their copy.
+private struct LiveCard: View {
+    let title: String
+    let hint: String
+    let selected: Bool
+    let action: () -> Void
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let palette = Palette(scheme)
+        let shape = RoundedRectangle(cornerRadius: SettingsDesign.choiceRadius)
+        let border = selected ? Design.accent : palette.shade.opacity(SettingsDesign.choiceIdle)
+
+        return Button(action: action) {
+            VStack(alignment: .leading, spacing: SettingsDesign.choiceHintTop) {
+                SwiftUI.Text(title).figtree(SettingsDesign.rowTitle, .semibold)
+                SwiftUI.Text(hint).figtree(SettingsDesign.rowHint)
+                    .lineHeight(SettingsDesign.rowHintLineHeight, size: SettingsDesign.rowHint)
+                    .foregroundStyle(palette.muted).fixedSize(horizontal: false, vertical: true)
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .padding(SettingsDesign.choicePadding)
+            .padding(SettingsDesign.choiceBorder)
+            .background(palette.paper.opacity(SettingsDesign.controlFill), in: shape)
+            .overlay(shape.strokeBorder(border, lineWidth: SettingsDesign.choiceBorder))
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
