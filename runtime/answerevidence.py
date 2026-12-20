@@ -71,13 +71,30 @@ def visible_rows(snapshot: Snapshot | None) -> list[str]:
     return [row for row in rows + snapshot.texts if row.strip()]
 
 
+def _field_groups(rows: list[str], language: Phrases) -> list[set[str]]:
+    """Group consecutive field values until a label repeats or the record ends."""
+    groups = []
+    labels: set[str] = set()
+    values: set[str] = set()
+    for row in rows:
+        label, separator, value = fold(row).partition(": ")
+        if not separator or not label or label in labels:
+            if len(labels) > 1:
+                groups.append(values)
+            labels, values = set(), set()
+        if separator and label:
+            labels.add(label)
+            values.update(_tokens(value, language))
+    if len(labels) > 1:
+        groups.append(values)
+
+    return groups
+
+
 def _supports(claim: set[str], rows: list[set[str]], language: Phrases) -> bool:
     numbers = _numbers(claim)
     if not numbers:
-        if matches(language.colors, ' '.join(claim)):
-            return any(claim <= row for row in rows)
-
-        return bool(claim) and claim <= set().union(*rows)
+        return bool(claim) and any(claim <= row for row in rows)
 
     words = claim - numbers
     subject = ' '.join(words)
@@ -104,11 +121,15 @@ class _Evidence:
     snapshot: list[set[str]]
     reads: list[set[str]]
     picture: bool
+    fields: list[set[str]]
 
     def source(self, sentence: str, language: Phrases) -> Source:
         """Prefer explicit textual support over inferred visual support."""
         tokens = _tokens(sentence, language)
         if _supports(tokens, self.snapshot, language):
+            return 'snapshot'
+
+        if tokens and not _numbers(tokens) and any(tokens <= group for group in self.fields):
             return 'snapshot'
 
         if _supports(tokens, self.reads, language):
@@ -145,7 +166,7 @@ def check_answer(answer_text: str, snapshot: Snapshot | None, read_results: list
     rows = visible_rows(snapshot)
     reads = [line for note in read_results or [] for line in note.splitlines() if line.strip()]
     evidence = _Evidence([_tokens(row, language) for row in rows], [_tokens(row, language) for row in reads],
-                         picture_available and policy.picture_is_evidence)
+                         picture_available and policy.picture_is_evidence, _field_groups(rows, language))
     claims = []
     for sentence in _SENTENCE.split(answer_text.strip()):
         if not sentence:
