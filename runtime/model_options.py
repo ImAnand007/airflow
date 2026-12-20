@@ -9,10 +9,35 @@ from .providers import registry
 NITRO_SUFFIX = ":nitro"
 LATENCY_SORT = "latency"
 PICTURE_REJECTION_STATUS = 400
+REASONING_REFUSAL_STATUS = 400
 LOW_REASONING_EFFORT = "low"
+MAXIMUM_REMEMBERED_MODELS = 256
 CACHE_CONTROL = {"type": "ephemeral"}
 
 _TEXT_ONLY: set[tuple[str, str]] = set()
+
+
+class ReasoningMemory:
+    def __init__(self, capacity: int = MAXIMUM_REMEMBERED_MODELS) -> None:
+        self.capacity = capacity
+        self._keys: dict[tuple[str, str], None] = {}
+
+    def rejects(self, provider: str, model: str) -> bool:
+        """Whether this model was seen refusing a request that disabled reasoning."""
+        return self._key(provider, model) in self._keys
+
+    def remember(self, provider: str, model: str) -> None:
+        """Record the model, dropping the oldest entry once the memory is full."""
+        self._keys[self._key(provider, model)] = None
+        while len(self._keys) > self.capacity:
+            self._keys.pop(next(iter(self._keys)))
+
+    @staticmethod
+    def _key(provider: str, model: str) -> tuple[str, str]:
+        return provider, model.removesuffix(NITRO_SUFFIX)
+
+
+REASONING_MEMORY = ReasoningMemory()
 
 
 @dataclass(frozen=True)
@@ -27,7 +52,7 @@ class ChatRequest:
     is_built_in_endpoint: bool
 
 
-def chat_body(request: ChatRequest) -> dict[str, object]:
+def chat_body(request: ChatRequest, memory: ReasoningMemory | None = None) -> dict[str, object]:
     """The JSON body a chat completions request sends to this provider and model."""
     body: dict[str, object] = {
         "model": request.model,
@@ -43,7 +68,7 @@ def chat_body(request: ChatRequest) -> dict[str, object]:
         return body
 
     body["usage"] = {"include": True}
-    body["reasoning"] = reasoning(request.model, request.limited_reasoning)
+    body["reasoning"] = reasoning(request, memory)
     if request.is_latency_routed:
         body["model"] = request.model.removesuffix(NITRO_SUFFIX) or request.model
         body["provider"] = {"sort": LATENCY_SORT}
@@ -142,13 +167,41 @@ def max_tokens(model: str, requested: int) -> int:
     return max(requested, quirk.minimum_max_tokens) if quirk is not None else requested
 
 
-def reasoning(model: str, limited_reasoning: bool) -> dict[str, object]:
+def reasoning(request: ChatRequest, memory: ReasoningMemory | None = None) -> dict[str, object]:
     """The reasoning options OpenRouter accepts for this model."""
-    quirk = registry.quirk_for(model)
-    if limited_reasoning or (quirk is not None and quirk.rejects_disabled_reasoning):
+    if request.limited_reasoning or rejects_disabled_reasoning(request.provider, request.model, memory):
         return {"effort": LOW_REASONING_EFFORT}
 
     return {"enabled": False}
+
+
+def rejects_disabled_reasoning(provider: str, model: str, memory: ReasoningMemory | None = None) -> bool:
+    """Whether the quirk table or this session says the model needs reasoning turned on."""
+    quirk = registry.quirk_for(model)
+    if quirk is not None and quirk.rejects_disabled_reasoning:
+        return True
+
+    return _memory(memory).rejects(provider, model)
+
+
+def remember_rejects_disabled_reasoning(provider: str, model: str,
+                                        memory: ReasoningMemory | None = None) -> None:
+    """Remember for the life of the process that the model refused disabled reasoning."""
+    _memory(memory).remember(provider, model)
+
+
+def is_reasoning_refusal(status_code: int, body: dict[str, object]) -> bool:
+    """Whether the vendor turned away a request that asked it to disable reasoning."""
+    if status_code != REASONING_REFUSAL_STATUS:
+        return False
+
+    options = body.get("reasoning")
+
+    return isinstance(options, dict) and options.get("enabled") is False
+
+
+def _memory(memory: ReasoningMemory | None) -> ReasoningMemory:
+    return REASONING_MEMORY if memory is None else memory
 
 
 def _account(provider: str) -> str | None:
