@@ -1,0 +1,14 @@
+# Tunables of the native Claude Messages wire (runtime/providers/anthropic.py). Nothing else reads
+# this file. The body never carries temperature, top_p, top_k or thinking: this API version rejects
+# them with a 400, and a refusal is answered server-side by the fallback instead.
+api_version: "2026-10-21"      # the anthropic-version header this adapter speaks
+base_url: "https://api.anthropic.com"
+# The models this wire serves, without a date suffix: claude-opus-5-5, claude-sonnet-5-5,
+# claude-haiku-5-5 or claude-fable-5-2. The first is the default.
+model: "claude-opus-5-5"
+max_tokens: 8000               # reasoning tokens count against it, so it is well above a reply
+effort: "low"                  # low | medium | high | xhigh | max; low brings the first line early
+timeout_s: 30
+fallback: true                 # one switch for the beta header and the body value below
+fallback_beta: "server-side-fallback-2026-07-01"
+fallback_value: "default"
