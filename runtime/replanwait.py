@@ -8,6 +8,7 @@ from .actions import Action
 from .screencache import QUIET, SLEEP_STEP_S
 
 if TYPE_CHECKING:
+    from .longtask import Budget
     from .progress.tracker import Progress
     from .snapshot import Snapshot
 
@@ -79,33 +80,41 @@ class ReplanWait:
         self.first_s = float(waits.get("first_s", 0.3))
         self.quiet_s = float(waits.get("quiet_s", 0.08))
         self.unsettled_effect = False
-        self._remaining = 0.0
+        self._checks: list[float] = []
+        self._notice: tuple[Notification, int] | None = None
 
     def confirm(self, reader: Reader, progress: Progress, snapshot: Snapshot,
-                seconds: float, stopped: Callable[[], bool]) -> bool:
-        """Wake once on an app event and preserve the remaining wait if the target is unchanged."""
-        remaining, self._remaining = self._remaining, 0.0
-        if not progress.confirm_target(snapshot, after_notice=remaining > 0):
+                seconds: float, stopped: Callable[[], bool], budget: Budget) -> bool:
+        """Split one allowed wait into a quick read and a final read, waking once on an event."""
+        if not self._checks and (budget.waits or not budget.can_wait()):
+            return False
+        if not progress.confirm_target(snapshot, retry=bool(self._checks)):
+            self._clear_checks()
             return False
 
-        seen = progress.report.seen
-        if remaining or not seen:
-            reader.pump(remaining or seconds)
-            return True
+        if not self._checks:
+            allowance = budget.wait() or 0.0
+            self._checks.append(min(seconds, allowance))
+            if allowance > seconds:
+                self._checks.append(allowance - seconds)
+            self._notice = _notification(progress, snapshot)
 
-        watch, mark = seen[1]
-        changed = getattr(watch, "changed_since", None)
-        if not callable(changed) or getattr(watch, "pid", None) != snapshot.app.get("pid"):
-            reader.pump(seconds)
-            return True
+        interval = self._checks.pop(0)
+        remaining = _until_notice(reader, self._notice, interval, stopped)
+        if remaining > 0:
+            self._notice = None
+            self._checks.insert(0, remaining)
 
-        self._remaining = _until_notice(reader, watch, mark, seconds, stopped)
         return True
+
+    def _clear_checks(self) -> None:
+        self._checks.clear()
+        self._notice = None
 
     def finish_round(self, reader: Reader, state: RoundState, *, cloud: bool,
                      research_rejected: bool) -> None:
         """Wait for the next read, skipping or shortening it only when that is safe."""
-        self._remaining = 0.0
+        self._clear_checks()
         if not cloud:
             reader.pump(self.settle_s)
             self.unsettled_effect = False
@@ -164,22 +173,33 @@ class ReplanWait:
         return str(said), spent
 
 
-def _until_notice(reader: Reader, watch: Notification, mark: int, remaining: float,
+def _notification(progress: Progress, snapshot: Snapshot) -> tuple[Notification, int] | None:
+    seen = progress.report.seen
+    if not seen:
+        return None
+
+    watch, mark = seen[1]
+    if not callable(getattr(watch, "changed_since", None)) or getattr(watch, "pid", None) != snapshot.app.get("pid"):
+        return None
+
+    return watch, mark
+
+
+def _until_notice(reader: Reader, notice: tuple[Notification, int] | None, remaining: float,
                   stopped: Callable[[], bool]) -> float:
     while remaining > 0 and not stopped():
-        try:
-            if not watch.alive:
-                break
-            if watch.changed_since(mark):
-                return remaining
-        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
-            break
+        if notice and _changed(*notice):
+            return remaining
 
         step = min(SLEEP_STEP_S, remaining)
         reader.pump(step)
         remaining -= step
 
-    if remaining > 0 and not stopped():
-        reader.pump(remaining)
-
     return 0.0
+
+
+def _changed(watch: Notification, mark: int) -> bool:
+    try:
+        return watch.alive and watch.changed_since(mark)
+    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+        return False

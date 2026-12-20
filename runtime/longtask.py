@@ -73,11 +73,16 @@ class Budget:
         """Check both ceilings before another round or action."""
         return not (seconds < self.longest_s and usd < self.most_usd)
 
+    def can_wait(self) -> bool:
+        """Check the consecutive wait limit without reserving another wait."""
+        return self.waits < int(self.limits.get("most_waits", 30))
+
     def wait(self) -> float | None:
         """Count one more wait in a row: the seconds to wait, or None when it has waited enough."""
         limits = self.limits
+        allowed = self.can_wait()
         self.waits += 1
-        return None if self.waits > int(limits.get("most_waits", 30)) else float(limits.get("wait_s", 1.0))
+        return float(limits.get("wait_s", 1.0)) if allowed else None
 
 
 def is_wait(line: str) -> bool:

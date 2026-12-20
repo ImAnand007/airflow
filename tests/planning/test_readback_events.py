@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from runtime.longtask import AutomaticTurns
+from runtime.longtask import AutomaticTurns, Budget
 from runtime.snapshot import Snapshot
 from tests.planning.test_readback import Lagging
 
@@ -96,3 +96,23 @@ def test_a_stop_during_the_notification_wait_does_not_read_or_press_again() -> N
     assert report.stopped and not report.finished
     assert session.uncached == 0 and len(session.ex.ran) == 1
     assert sum(session.reader.pumped) <= 0.011
+
+
+@pytest.mark.parametrize("notice", [0.01, 0.2, 1.0])
+def test_a_late_counter_gets_the_remainder_of_one_wait(notice: float) -> None:
+    class ShortWait(NotifiedSession):
+        def _budget(self, rounds: int) -> Budget:
+            budget = super()._budget(rounds)
+            budget.limits = dict(budget.limits, wait_s=0.25)
+            return budget
+
+    session = ShortWait()
+    session.visible_at = 0.2
+    session.watch.arrives = notice
+
+    report = session.handle("Press until the counter reaches 1", "en", max_rounds=AutomaticTurns(16))
+
+    assert report.finished and len(session.ex.ran) == 1 and len(session.brain.turns) == 1
+    assert 0.2 <= sum(session.reader.pumped) <= 0.251
+    if notice == 0.2:
+        assert sum(session.reader.pumped) <= 0.211

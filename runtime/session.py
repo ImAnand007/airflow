@@ -314,8 +314,8 @@ class Session(SessionFront):
                 verify_list_end = False
                 if automatic and progress and not private_round:
                     budget.advance(rounds, progress.has_new_effect)
-                    if picture is None and not budget.waits and replan_wait.confirm(
-                        self.reader, progress, snap, self.chain_confirm_s, self.ex.stop.is_set,
+                    if picture is None and replan_wait.confirm(
+                        self.reader, progress, snap, self.chain_confirm_s, self.ex.stop.is_set, budget,
                     ):
                         rounds -= 1
                         continue

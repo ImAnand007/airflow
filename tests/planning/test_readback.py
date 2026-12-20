@@ -79,7 +79,8 @@ def test_a_frozen_counter_keeps_the_original_repeat_limit() -> None:
     report = session.handle("Press until the counter reaches 5", "en", max_rounds=AutomaticTurns(16))
 
     assert not report.finished and report.error == STUCK
-    assert len(session.ex.ran) == MAX_REPEATS and session.uncached == 1
+    assert len(session.ex.ran) == MAX_REPEATS and session.uncached == 2
+    assert sum(session.reader.pumped) == pytest.approx(1.0)
 
 
 def test_stop_during_confirmation_prevents_another_read_or_action() -> None:

@@ -71,9 +71,9 @@ class Progress:
         """A delayed observation cannot rely on the cached unchanged screen."""
         return self._delayed
 
-    def confirm_target(self, snapshot: Snapshot, *, after_notice: bool = False) -> bool:
+    def confirm_target(self, snapshot: Snapshot, *, retry: bool = False) -> bool:
         """Recheck a pending counter or edit, retaining the deadline after an unrelated notice."""
-        pending = self._can_confirm or (after_notice and self._feedback == NO_EFFECT)
+        pending = self._can_confirm or (retry and self._feedback == NO_EFFECT)
         if not pending or (origin := readback_origin(snapshot)) is None:
             return False
 
