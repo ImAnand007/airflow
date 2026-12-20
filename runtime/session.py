@@ -694,33 +694,6 @@ class Session(SessionFront):
         from .planner import system_prompt
         return Conversation(system_prompt())
 
-    def _listen(self, snap, front: bool = False):
-        """The watch of the app in front and how many notifications it has given so far, taken
-        before an action runs (or, with `front`, before the screen is read); None when nothing is
-        listening to that app."""
-        pid = (snap.app or {}).get("pid") if snap is not None else None
-        if front and self.watches is not None and not getattr(self.ex, "dry_run", False):
-            try:
-                pid = (self.reader.front() or {}).get("pid")
-            except Exception:  # noqa: BLE001
-                pid = None
-        if self.watches is None or not pid or getattr(self.ex, "dry_run", False):
-            return None
-        try:
-            watch = self.watches.watch(int(pid))
-            return (watch, watch.mark()) if watch.alive else None
-        except Exception:  # noqa: BLE001  listening is a way to wait less, never a reason to fail
-            return None
-
-    def _read_front(self, heard):
-        """The app in front; while its watch is listening, its last read is given again when
-        nothing can have changed since (runtime/reuse.py), at no cost."""
-        if heard is None:
-            return axtree.capture(self.reader)
-
-        from . import reuse
-        return reuse.capture(self.reader, self.watches, menus=True)
-
     def _once_it_answers(self, snap, pressed):
         """The read the next turn is planned on. A control that was just pressed and is now shown
         disabled is being worked on (a page that says "processing"): what the screen says is not

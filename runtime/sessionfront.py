@@ -1,9 +1,13 @@
 from __future__ import annotations
 
 import os
+from typing import TYPE_CHECKING
 
 from . import axtree
 from .session_types import FrontContext
+
+if TYPE_CHECKING:
+    from .screencache import ScreenCache, Watch
 
 PRIVATE_PAGE_NOTE = "Page text: (this page is private and its content is not available to you; say so to the user)"
 CONTROLS_PAGE_NOTE = "Page text: (its content is not available to you in controls mode; say so to the user)"
@@ -12,6 +16,35 @@ CONTROLS_PAGE_NOTE = "Page text: (its content is not available to you in control
 class SessionFront:
     reader: object
     brain: object
+    watches: ScreenCache | None
+    ex: object
+
+    def _listen(self, snap: axtree.Snapshot | None, front: bool = False) -> tuple[Watch, int] | None:
+        """The watch of the app in front and how many notifications it has given so far, taken
+        before an action runs (or, with `front`, before the screen is read); None when nothing is
+        listening to that app."""
+        pid = (snap.app or {}).get("pid") if snap is not None else None
+        if front and self.watches is not None and not getattr(self.ex, "dry_run", False):
+            try:
+                pid = (self.reader.front() or {}).get("pid")
+            except Exception:  # noqa: BLE001
+                pid = None
+        if self.watches is None or not pid or getattr(self.ex, "dry_run", False):
+            return None
+        try:
+            watch = self.watches.watch(int(pid))
+            return (watch, watch.mark()) if watch.alive else None
+        except Exception:  # noqa: BLE001  listening is a way to wait less, never a reason to fail
+            return None
+
+    def _read_front(self, heard: tuple[Watch, int] | None) -> axtree.Snapshot:
+        """The app in front; while its watch is listening, its last read is given again when
+        nothing can have changed since (runtime/reuse.py), at no cost."""
+        if heard is None:
+            return axtree.capture(self.reader)
+
+        from . import reuse
+        return reuse.capture(self.reader, self.watches, menus=True)
 
     def _front_url(self) -> str | None:
         """The address of the page in front, or None when the front app is not a browser."""
