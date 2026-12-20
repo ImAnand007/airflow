@@ -15,7 +15,7 @@ from ..rows import ListTraversal, RowChange, is_forward_scroll, list_rows
 from ..snapshot import Snapshot
 from .controls import (ControlExpectation, ControlRules, ControlVerdict, compile_control_rules,
                        inspect_control, normalize as _normalize, parse_control)
-from .navigation import navigation_languages, quotation_source
+from .navigation import is_destination, is_forward_action, navigation_languages, quotation_source
 
 
 class Outcome(Enum):
@@ -40,6 +40,7 @@ class Goal:
     traversal: ListTraversal = field(default_factory=ListTraversal, compare=False)
     control: ControlExpectation | None = None
     counter: bool = False
+    document_scroll: bool = False
 
     def inspect(self, snapshot: Snapshot, action: Action | None = None) -> Outcome:
         """Check only visible evidence, excluding fields, menus and browser chrome."""
@@ -55,7 +56,7 @@ class Goal:
         if self.traverses_list:
             return self._row_target(snapshot, labels, action)
         if not self.readings:
-            return self._text(snapshot, labels)
+            return self._text(labels, action)
 
         numbers = self._numbers(labels)
         if self.target in numbers:
@@ -78,13 +79,18 @@ class Goal:
         outcome = Outcome.REACHED if value == self.target else Outcome.PENDING
         return outcome, hash(value)
 
-    def _text(self, snapshot: Snapshot, labels: list[str]) -> Outcome:
+    def _text(self, labels: list[str], action: Action | None) -> Outcome:
         if not labels:
             return Outcome.UNKNOWN
 
         phrase = rf"(?<!\w){re.escape(self.target)}(?!\w)"
         if any(re.search(phrase, label) for label in labels):
             return Outcome.REACHED
+
+        if self.document_scroll:
+            change = self.traversal.observe(labels, is_forward_scroll(action))
+            if change in {RowChange.ENDED, RowChange.STALLED}:
+                return Outcome.UNKNOWN
 
         return Outcome.PENDING
 
@@ -192,11 +198,8 @@ def _terminal_match(pattern: re.Pattern[str], command: str, lang: str, direct: b
     if is_inside(find_spans(quotation_source(command, lang)), match.start(), match.start() + 1):
         return None
 
-    if direct:
-        terms = document(lang).get("list_navigation")
-        prefix = command[:match.start()].strip()
-        if not terms or not any(fold(action) == prefix for action in terms["actions"]):
-            return None
+    if direct and not is_forward_action(command[:match.start()], lang):
+        return None
 
     return match
 
@@ -246,3 +249,28 @@ def direct_list_goal(transcript: str, lang: str) -> Goal | None:
     """Require the entire request to describe a forward scroll and its destination."""
     command = " ".join(fold(transcript).split()).strip(" .?!¡¿")
     return _list_goal(command, lang, direct=True)
+
+
+def direct_scroll_goal(transcript: str, lang: str) -> Goal | None:
+    """Select a local scroll only when the entire request and its stopping condition are known."""
+    if len(transcript.splitlines()) > 1:
+        return None
+
+    goal = direct_list_goal(transcript, lang)
+    if goal is not None:
+        return goal if goal.ends_at_list_end or is_destination(goal.target, lang) else None
+
+    command = " ".join(fold(transcript).split()).strip(" .?!¡¿")
+    rules, _, _, _, _ = _rules()
+    for rule in rules.get(lang, ()):
+        match = _terminal_match(rule.command, command, lang)
+        if not match:
+            continue
+        if rule.readings:
+            return None
+
+        target = _normalize(match.group(1))
+        if is_forward_action(command[:match.start()], lang, page=True) and is_destination(target, lang):
+            return Goal(target, (), document_scroll=True)
+
+    return None

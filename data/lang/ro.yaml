@@ -189,5 +189,6 @@ visible_goals:
   list_end: ["până la capătul listei", "până când ajungi la sfârșitul listei", "până la sfârșitul listei"]
 
 list_navigation:
+  page_actions: ["derulează în jos", "derulează"]
   actions: ["derulează în jos", "coboară", "derulează"]
   destinations: ["până la finalul listei", "până jos în listă"]

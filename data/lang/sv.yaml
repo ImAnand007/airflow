@@ -179,5 +179,6 @@ visible_goals:
   list_end: ["tills du når slutet av listan", "tills slutet av listan nås", "tills listan tar slut"]
 
 list_navigation:
+  page_actions: ["skrolla ner", "scrolla ner"]
   actions: ["flytta ner", "skrolla ner", "scrolla ner", "bläddra ner"]
   destinations: ["till slutet av listan", "längst ner i listan"]

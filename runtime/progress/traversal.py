@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from .. import negation
 from ..binding import Binding
 from ..draftprivacy import is_private_snapshot
 from ..rows import list_rows
 from ..snapshot import Snapshot
-from .goals import Goal, direct_list_goal
+from .goals import Goal, direct_scroll_goal
 
 
 class Traversal:
@@ -14,7 +13,7 @@ class Traversal:
         self._origin: tuple[int, Binding] | None = None
 
     def accepts(self, snapshot: Snapshot) -> bool:
-        """Require visible rows in the same public window and document on every read."""
+        """Require the original public window and document before evaluating the visible destination."""
         if snapshot.scope or snapshot.context_menu or snapshot.dialog or is_private_snapshot(snapshot):
             return False
 
@@ -23,7 +22,7 @@ class Traversal:
             return False
 
         binding = snapshot.binding
-        if binding is None or binding.window is None or not list_rows(snapshot):
+        if binding is None or binding.window is None or (not self.goal.document_scroll and not list_rows(snapshot)):
             return False
 
         if self._origin is None:
@@ -33,9 +32,5 @@ class Traversal:
 
 
 def affirmative_condition(transcript: str, code: str) -> bool:
-    """Allow a grammatical negative only in the fixed part of a local list condition."""
-    goal = direct_list_goal(transcript, code)
-    if goal is None:
-        return False
-
-    return not negation.should_wait(goal.target, code)
+    """Allow a grammatical negative only in the fixed part of a local scroll condition."""
+    return direct_scroll_goal(transcript, code) is not None

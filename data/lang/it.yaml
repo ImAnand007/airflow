@@ -190,5 +190,6 @@ visible_goals:
   list_end: ["finché non raggiungi la fine della lista", "finché la fine della lista non è raggiunta"]
 
 list_navigation:
+  page_actions: ["scorri", "scorri in basso", "scendi"]
   actions: ["scorri", "vai giù", "vai", "scendi"]
   destinations: ["fino in fondo alla lista", "fino alla fine della lista", "in fondo all'elenco"]

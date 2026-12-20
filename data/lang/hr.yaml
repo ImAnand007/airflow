@@ -194,5 +194,6 @@ visible_goals:
   list_end: ["dok ne dođeš do kraja popisa", "dok se ne dosegne kraj popisa", "dok ne dođem do kraja liste"]
 
 list_navigation:
+  page_actions: ["listaj dolje", "skrolaj dolje"]
   actions: ["idi dolje", "listaj dolje", "pomakni se dolje", "skrolaj dolje"]
   destinations: ["do kraja popisa", "sve do kraja popisa", "do kraja liste"]

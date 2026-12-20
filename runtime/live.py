@@ -42,7 +42,7 @@ from .phase import LongPhase
 from .picturebudget import MOST_PICTURES, PictureBudget, capture_context, recheck_before_sending
 from .picturescreen import PictureScreen
 from .ready import has_content
-from .progress.goals import direct_list_goal
+from .progress.goals import direct_scroll_goal
 from .progress.traversal import Traversal, affirmative_condition
 from .reconcile import FiredClauses, reconcile
 from .repetition import HALTED, TOLD_TO_STOP, Repetition, pacing_from, repeat_until_told, summary_status
@@ -1036,7 +1036,7 @@ class LiveCommand(ResultNavigation):
         done = [line for line, status, *_ in self.results if status == DONE] + [x for r in self.brain_reports for x in r.executed]
         t0 = self.t_ref if self.t_ref is not None else time.perf_counter()
         if step.intent == "goal" and self.cloud is None:
-            goal = direct_list_goal(step.text, lang)
+            goal = direct_scroll_goal(step.text, lang)
             if goal is None or step.is_private or self.ex.dry_run or self._private_front():
                 self.halted = "this goal needs a planner and a readable, non-private page"
                 return
@@ -1044,7 +1044,7 @@ class LiveCommand(ResultNavigation):
             with self.long_running.held():
                 result = self.session.handle(step.text, lang, t0, max_rounds=turns, traversal=Traversal(goal))
             if result.stopped and not result.error:
-                result.error = "the list traversal was interrupted"
+                result.error = "the scroll was interrupted"
             self.brain_reports.append(result)
             return
         if step.intent == "task" and researchnote.matches_request(step.text, lang):

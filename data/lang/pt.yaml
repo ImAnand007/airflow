@@ -198,5 +198,6 @@ visible_goals:
   list_end: ["até o fim da lista", "até chegar ao fim da lista"]
 
 list_navigation:
+  page_actions: ["role para baixo", "rola para baixo", "desça"]
   actions: ["role para baixo", "rola para baixo", "desce", "desça", "role"]
   destinations: ["até o final da lista", "até ao fim da lista"]

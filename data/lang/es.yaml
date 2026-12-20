@@ -741,5 +741,6 @@ wake: ["che", "ché", "chè", "che compu", "oye che", "hola che",
        "hola freefall", "hola free fall", "oye freefall", "oye free fall"]
 
 list_navigation:
+  page_actions: ["bajá", "bajar", "desplazate", "desplázate hacia abajo", "bajá por la página"]
   actions: ["bajá", "bajar", "desplázate", "andá", "ir", "ve"]
   destinations: ["al final de la lista", "hasta el final de la lista", "al final de los resultados"]

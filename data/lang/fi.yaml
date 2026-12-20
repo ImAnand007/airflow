@@ -187,5 +187,6 @@ visible_goals:
   list_end: ["kunnes saavut listan loppuun", "kunnes lista päättyy", "kunnes listan loppu saavutetaan"]
 
 list_navigation:
+  page_actions: ["vieritä alas", "vieritä alaspäin"]
   actions: ["siirry alaspäin", "vieritä alas", "vieritä", "siirry"]
   destinations: ["listan loppuun asti", "listan loppuun", "luettelon loppuun"]

@@ -195,5 +195,6 @@ visible_goals:
   list_end: ["bis du das Ende der Liste erreichst", "bis das Ende der Liste erreicht ist", "bis das Listenende erreicht wird"]
 
 list_navigation:
+  page_actions: ["scrolle nach unten", "scroll nach unten", "scrolle"]
   actions: ["geh weiter runter", "scrolle nach unten", "scrolle", "scroll", "geh"]
   destinations: ["bis ans Ende der Liste", "bis zum Ende der Liste", "zum Ende der Liste"]

@@ -186,5 +186,6 @@ visible_goals:
   list_end: ["dokler ne dosežeš konca seznama", "dokler ne dosežemo konca seznama", "dokler ni dosežen konec seznama"]
 
 list_navigation:
+  page_actions: ["pomakni se navzdol", "pomikaj se naprej"]
   actions: ["pomakni se navzdol", "pomakni se dol", "premakni se dol"]
   destinations: ["do konca seznama", "do samega konca seznama"]

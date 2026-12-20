@@ -192,5 +192,6 @@ visible_goals:
   list_end: ["kým sa nedostaneš na koniec zoznamu", "kým sa nedosiahne koniec zoznamu", "kým sa nedostaneme na koniec zoznamu"]
 
 list_navigation:
+  page_actions: ["posuň sa nadol", "posúvaj sa dole"]
   actions: ["posúvaj sa dole", "posuň sa nadol", "posuň nadol"]
   destinations: ["až na koniec zoznamu", "na koniec zoznamu"]

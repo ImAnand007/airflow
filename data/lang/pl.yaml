@@ -189,5 +189,6 @@ visible_goals:
   list_end: ["aż dotrzesz do końca listy", "aż dojdziesz do końca listy", "dopóki nie dotrzesz do końca listy"]
 
 list_navigation:
+  page_actions: ["przewiń w dół", "przewiń"]
   actions: ["przewiń w dół", "przewiń", "zejdź", "schodź w dół"]
   destinations: ["do końca listy", "na koniec listy"]

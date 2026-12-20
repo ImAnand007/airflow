@@ -195,5 +195,6 @@ visible_goals:
   list_end: ["līdz saraksta beigām", "līdz sasniegtas saraksta beigas"]
 
 list_navigation:
+  page_actions: ["ritini lejup", "ritini uz leju"]
   actions: ["ritini lejup", "pārvietojies lejup", "ritini uz leju"]
   destinations: ["līdz saraksta galam", "līdz pašām saraksta beigām"]

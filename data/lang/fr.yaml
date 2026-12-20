@@ -198,5 +198,6 @@ visible_goals:
     la liste", "jusqu'à atteindre la fin de la liste"]
 
 list_navigation:
+  page_actions: ["défile vers le bas", "fais défiler vers le bas", "descends"]
   actions: ["descends", "va", "défile"]
   destinations: ["tout en bas de la liste", "en bas de la liste", "à la fin de la liste"]

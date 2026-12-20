@@ -3,7 +3,8 @@ from __future__ import annotations
 from functools import cache
 from itertools import product
 
-from ..lang import available, document, fold
+from .. import negation
+from ..lang import available, document, fold, load
 
 _NO_LANGUAGES: frozenset[str] = frozenset()
 
@@ -34,7 +35,8 @@ def _apostrophes(code: str) -> tuple[str, ...]:
     if not terms:
         return ()
 
-    return tuple(fold(action) for action in terms["actions"] if " '" in fold(action))
+    actions = [*terms["actions"], *terms.get("page_actions", ())]
+    return tuple(fold(action) for action in actions if " '" in fold(action))
 
 
 def quotation_source(command: str, code: str) -> str:
@@ -50,3 +52,30 @@ def quotation_source(command: str, code: str) -> str:
         command = command.replace(quoted, "'" + action.replace("'", " ") + " ")
 
     return command
+
+
+@cache
+def _page_actions(code: str) -> frozenset[str]:
+    terms = document(code).get("list_navigation") or {}
+    return frozenset(fold(phrase) for phrase in terms.get("page_actions", ()))
+
+
+def is_forward_action(prefix: str, code: str, *, page: bool = False) -> bool:
+    """Distinguish explicit scroll commands from general movement within a list."""
+    action = prefix.strip().removesuffix(",").rstrip()
+    if action in _page_actions(code):
+        return True
+
+    terms = document(code).get("list_navigation") or {}
+    return not page and any(fold(verb) == action for verb in terms.get("actions", ()))
+
+
+def is_destination(target: str, code: str) -> bool:
+    """Reject a second instruction or ambiguous wording in a scroll destination."""
+    if not target or negation.should_wait(target, code):
+        return False
+
+    if any(mark in target for mark in (",", ";", "!", "?", ". ")):
+        return False
+
+    return all(f" {fold(phrase)} " not in f" {target} " for phrase in load(code).fast["conjunctions"])

@@ -183,5 +183,6 @@ visible_goals:
     loendi lõpp on käes"]
 
 list_navigation:
+  page_actions: ["keri alla", "keri allapoole"]
   actions: ["keri alla", "liigu alla", "keri"]
   destinations: ["nimekirja lõpuni", "loendi lõpuni"]

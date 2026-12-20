@@ -198,5 +198,6 @@ visible_goals:
   list_end: ["tot je het einde van de lijst bereikt", "tot het einde van de lijst is bereikt", "tot het einde van de lijst"]
 
 list_navigation:
+  page_actions: ["scroll omlaag", "scroll naar beneden"]
   actions: ["scroll omlaag", "ga naar beneden", "scroll"]
   destinations: ["tot onderaan de lijst", "naar het einde van de lijst"]

@@ -193,5 +193,6 @@ visible_goals:
   list_end: ["kol pasieksi sąrašo pabaigą", "kol pasieks sąrašo pabaigą", "kol bus pasiekta sąrašo pabaiga"]
 
 list_navigation:
+  page_actions: ["slink žemyn", "slinkite žemyn"]
   actions: ["leiskis žemyn", "slinkite žemyn", "slink žemyn"]
   destinations: ["iki sąrašo pabaigos", "iki pat sąrašo pabaigos"]

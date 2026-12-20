@@ -193,5 +193,6 @@ visible_goals:
   list_end: ["sakemm jintlaħaq l-aħħar tal-lista", "sakemm tasal sal-aħħar tal-lista"]
 
 list_navigation:
+  page_actions: ["iskrollja 'l isfel", "inżel 'l isfel"]
   actions: ["inżel 'l isfel", "iskrollja 'l isfel", "inżel"]
   destinations: ["sal-aħħar tal-lista", "sakemm tasal sal-aħħar tal-lista"]

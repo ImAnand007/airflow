@@ -202,5 +202,6 @@ visible_goals:
   list_end: ["amíg a lista végére nem érsz", "amíg el nem éred a lista végét"]
 
 list_navigation:
+  page_actions: ["görgess le", "görgess lefelé"]
   actions: ["menj le", "görgess le", "görgess lefelé"]
   destinations: ["a lista végéig", "a lista végére"]
