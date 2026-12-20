@@ -55,6 +55,11 @@ class ListTraversal:
         """How many distinct rows the goal has seen so far."""
         return len(self.seen)
 
+    @property
+    def needs_final_scroll(self) -> bool:
+        """Whether one more forward scroll could verify an already traversed list."""
+        return self.progressed and self.unchanged == SETTLED_READS - 1
+
     def observe(self, labels: Sequence[str], forward_scroll: bool = False) -> RowChange:
         """Record the rows on screen and say whether the list moved, stayed or has ended.
 
@@ -75,9 +80,13 @@ class ListTraversal:
             return RowChange.NEW
 
         if not keys:
+            self.unchanged = 0
             return RowChange.SAME
 
-        self.unchanged = self.unchanged + 1 if keys == self.previous else 0
+        if keys != self.previous:
+            self.unchanged = 0
+        elif forward_scroll:
+            self.unchanged += 1
         self.previous = keys
         if not forward_scroll or self.unchanged < SETTLED_READS:
             return RowChange.SAME

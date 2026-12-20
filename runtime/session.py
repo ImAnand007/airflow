@@ -31,6 +31,7 @@ from .progress.goals import Outcome, parse_goal
 from .progress.reading import Recognizer, read_goal_text
 from .progress.tracker import Progress, UNVERIFIED
 from .revision import STALE_READ, SUPERSEDED, Reply, Revision, is_same_element, is_stale
+from .rows import is_forward_scroll
 from .session_policy import log_fields
 from .session_policy import keep_words as keep_words
 from .session_policy import public_action_line as public_action_line
@@ -305,9 +306,13 @@ class Session(SessionFront):
                     # The second step in a row that changed nothing: the upgrade gets the next turn
                     escalation.apply(progress)
                 first_picture = None
+                verify_list_end = False
                 if automatic and progress and not private_round:
                     budget.advance(rounds, progress.has_new_effect)
-                    if budget.can_recheck(rounds) and progress.expect_delayed_effect():
+                    if budget.can_recheck(rounds) and progress.needs_final_scroll:
+                        verify_list_end = True
+                        budget.rounds = rounds
+                    elif budget.can_recheck(rounds) and progress.expect_delayed_effect():
                         seconds = budget.wait()
                         if seconds is not None:
                             self.reader.pump(seconds)
@@ -380,6 +385,9 @@ class Session(SessionFront):
                         rep.stopped = True              # nothing more is done for words that are not the request
                         break
                     got_any = True
+                    if verify_list_end and not is_forward_scroll(action):
+                        rep.error = UNVERIFIED
+                        break
                     if blind and (action.verb not in ("answer", "done", "open_app", "open_url")
                                   or navigated and action.verb not in ("answer", "done")):
                         rep.not_run(action.line(), ("skipped", "page hidden"), round((time.perf_counter() - t0) * 1e3, 1))

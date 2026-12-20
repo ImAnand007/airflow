@@ -8,6 +8,7 @@ from ..actions import Action, TREE_CHANGING
 from ..snapshot import Snapshot
 from ..longtask import MAX_REPEATS, MOST_STEPS, is_looping
 from ..look import Picture
+from ..rows import is_forward_scroll
 from . import edits
 from .goals import Goal, Outcome, is_rejected
 from .screen import Screen
@@ -38,6 +39,7 @@ class Progress:
         self._observed: set[int] = set()
         self._unhashable_windows: list[object] = []
         self.has_new_effect = False
+        self.needs_final_scroll = False
         self._attempts: deque[tuple[int, int]] = deque(maxlen=MOST_STEPS)
         self._feedback = ""
         self._challenged = False
@@ -85,6 +87,7 @@ class Progress:
         self.has_new_effect = pending and not self._feedback and fingerprint not in self._observed
         self._observed.add(fingerprint)
 
+        self.needs_final_scroll = False
         if self.goal is not None and not self._pending_edits and not self._still_pending(snapshot, action):
             return False
         if action and not self.report.error and not self.has_new_effect:
@@ -94,6 +97,8 @@ class Progress:
 
     def _still_pending(self, snapshot: Snapshot, action: Action | None) -> bool:
         outcome = self.goal.inspect(snapshot, action)
+        if self.goal.ends_at_list_end and is_forward_scroll(action):
+            self.needs_final_scroll = self.goal.traversal.needs_final_scroll
         if outcome == Outcome.UNKNOWN:
             self.report.error = UNOBSERVABLE
         if outcome == Outcome.REACHED:
