@@ -836,6 +836,12 @@ guide:
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an
 # element's kind. The ordinal words a target is counted with are the fast block's ordinals above.
 realtime:
+  task_messages:
+    failed: "la tarea falló"
+    refused: "se rechazó una acción"
+    incomplete: "el planificador no terminó la tarea"
+    busy: "hay una tarea en curso; detenela o esperá"
+    needs_planner: "esta tarea necesita un planificador"
   roles:
     button: [botón, boton]
     link: [enlace, vínculo, vinculo]

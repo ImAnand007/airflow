@@ -18,6 +18,7 @@ from ..stopflag import StopFlag
 from . import lines, tools
 from .agent import LiveAgent, LiveDeps
 from .lines import ReferenceError
+from .messages import task_message
 from .pictures import screen_pictures
 from .resolver import Resolver
 from .runner import ConversationRunner, SessionTap
@@ -173,7 +174,8 @@ def _runner(backend: RealtimeBackend, host: Host, parts: ServiceParts) -> Conver
     )
     parts.audio_out = deps.audio_out      # the stop key silences this player the moment it is pressed
 
-    return ConversationRunner(tap, LiveAgent(tap, deps), microphone, time.monotonic, parts.stop_flag, task)
+    return ConversationRunner(tap, LiveAgent(tap, deps, language=parts.default_lang), microphone,
+                              time.monotonic, parts.stop_flag, task)
 
 
 class OpenMicrophone:
@@ -278,13 +280,12 @@ def _task_runner(parts: ServiceParts) -> DelegatedTask:
             refresher()
         cloud = parts.live.cloud
         if cloud is None:
-            from ..ownplanner import NEEDS_PLANNER
-            return TaskOutcome(TaskState.FAILED, NEEDS_PLANNER)
+            return TaskOutcome(TaskState.FAILED, task_message(parts.default_lang, "needs_planner"))
         if task.should_stop():
             return TaskOutcome(TaskState.STOPPED)
         return outcome_of(cloud.handle(text, parts.default_lang))
 
-    task = DelegatedTask(run, parts.live.ex.stop)
+    task = DelegatedTask(run, parts.live.ex.stop, parts.default_lang)
     return task
 
 

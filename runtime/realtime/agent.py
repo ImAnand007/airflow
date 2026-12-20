@@ -13,6 +13,7 @@ from . import lines, settings
 from .arguments import lines_of
 from .bargein import BargeIn, is_stop_phrase
 from .enums import EventKind
+from .messages import task_message
 from .pacing import Pacing
 from .resolver import Found, Resolver
 from .schema import AudioOut, RealtimeBackend, RealtimeEvent, RealtimeError
@@ -38,9 +39,11 @@ class LiveDeps:
 
 
 class LiveAgent:
-    def __init__(self, backend: RealtimeBackend, deps: LiveDeps, resolver: Resolver | None = None) -> None:
+    def __init__(self, backend: RealtimeBackend, deps: LiveDeps, resolver: Resolver | None = None,
+                 language: str = "en") -> None:
         self._backend = backend
         self._deps = deps
+        self._language = language
         self._resolver = resolver if resolver is not None else Resolver(take_picture=deps.take_picture)
         self._pacing = Pacing(settings.picture_minimum_gap_seconds())
         self._bargein = BargeIn(backend, deps.audio_out, deps.stop_flag, self._answer_pending,
@@ -140,7 +143,7 @@ class LiveAgent:
             self._backend.answer_tool(event.call_id, settings.result("interrupted"))
             return
         if event.tool in ("act", "mark") and self._deps.task.is_running():
-            result = f"{settings.result('failed')}: task {settings.result('working')}; task stop / wait"
+            result = f"{settings.result('failed')}: {task_message(self._language, 'busy')}"
             self._backend.answer_tool(event.call_id, result)
             return
 
