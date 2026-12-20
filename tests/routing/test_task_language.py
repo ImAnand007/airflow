@@ -1,6 +1,7 @@
 import pytest
 
 from runtime.fast import Router
+from runtime.lang import available
 
 
 def _router() -> Router:
@@ -47,3 +48,14 @@ def test_reasoning_requests_are_tasks_even_without_a_known_action_verb(language:
 def test_a_subject_or_a_button_name_does_not_start_a_review(command: str) -> None:
     router = _router()
     assert not router.is_task(router.parse(command, "en", final=True), command, "en")
+
+
+def test_registered_task_openings_never_dispatch_a_direct_action() -> None:
+    router = _router()
+    for language in available():
+        for phrase in router.pack(language).task_openings:
+            command = " ".join((*phrase, "Atlas", "Nova"))
+            steps = router.parse(command, language, final=True)
+
+            assert steps and all(step.line is None for step in steps), (language, command)
+            assert router.is_task(steps, command, language), (language, command)
