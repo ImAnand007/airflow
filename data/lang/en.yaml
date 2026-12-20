@@ -692,3 +692,11 @@ list_navigation:
   page_actions: ["scroll down", "scroll", "scroll down the page"]
   actions: ["scroll", "scroll down", "move down", "go", "jump"]
   destinations: ["to the end of the list", "to the bottom of the list", "to the end of the results"]
+
+# Guide mode: the words that open a request to be shown how something is done instead of done
+# (runtime/guide/request.py). Only the words before the request matter: fillers in front of them
+# ("hey, how do I ...") are ignored, and so is everything after the opener.
+guide:
+  openers: ["how do i", "how do you", "how can i", "how should i", "how to", "where is",
+            "where are", "where can i find", "where do i", "show me how", "show me where",
+            "teach me how", "explain how"]
