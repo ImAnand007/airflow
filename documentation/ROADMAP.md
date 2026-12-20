@@ -71,8 +71,6 @@ a verified local Route, replay it by voice, and let it self-repair when the app 
 | routes | Route engine with a versioned, signed format and local store | p1 |
 | routes | Route recorder, compiler and runner with effect verification | p1 |
 | routes/vision | Route self-repair with vision heal, diff and recertification | p1 |
-| core/privacy | Planner backend contract and opt-in user subscription fallback, kept legal-safe | p1 |
-| core/speed | Multi-step task loop with one round trip per task and content reading | p1 |
 
 ### M3: Multiplatform (target 2027-03-15)
 
@@ -94,15 +92,34 @@ governance obligations.
 | Area | Planned outcome | Priority |
 |---|---|---|
 | trust/privacy | Trust UX: risk indicator, undo, encrypted local audit log and protected sensitive fields | p1 |
-| trust | Guided "show me how" mode, shadow learning and opt-in local memory | p2 |
+| trust | Shadow learning and opt-in local memory | p2 |
 | platform | Optional worker hive/swarm protocol and Linux prototype | p2 |
+
+## Implemented, awaiting live verification
+
+These capabilities are in the tree with automated tests using fakes. They still need a live run on
+the Mac before any number or claim about them is published.
+
+| Area | What is in the tree | What a live run must confirm |
+|---|---|---|
+| Live conversation | A spoken conversation with a live model (`runtime/realtime/`), Gemini Live and OpenAI Realtime backends, barge-in and tools. | Both backends against the live service; the OpenAI model must be set. See [CONVERSATION.md](CONVERSATION.md). |
+| Spoken output | The host `Voice` capability and the reply-reading policy (`runtime/host/speech.py`, `runtime/speak.py`); the live conversation plays the model's audio. | The synthesizer on a real Mac; the answer-reading path is not yet wired into the command loop. |
+| Guide mode | The policy, request detection, step numbering and prompt (`runtime/guide/`, `data/prompts/guide.txt`); the `mode` setting is sent by the client. | Wiring into the voice loop; the runtime does not yet refuse acting actions in guide mode. |
+| Model vendors | Every vendor in `data/providers.yaml`, discovery, the native Anthropic Messages wire and request quirks. | A live call per vendor; only OpenRouter, the `claude` CLI and the `codex` CLI have recorded measurements. |
+| Looking | A picture on every turn with `look.strict` off (`runtime/look.py`, `runtime/frames/`). | Capture, encoding and sending on a real Mac, and the effect of `look.strict: true`. |
+| Judge | Typed questions with a time limit and a local fallback (`runtime/judge/`, `runtime/judging/`). | The thresholds and the model's answers against the live services. See [JUDGE.md](JUDGE.md). |
+| Background | Working in a window that is not in front, now on by default (`background.enabled: true`). | The background task battery with the witness, in both app orders. |
+| App notes | Standing per-app preferences the planner follows (`runtime/appnotes/`). | The planner following them in a real app. |
+| MCP server | Driving Freefall from another agent (`runtime/mcp/`, [MCP.md](MCP.md)). | A client session on the real Mac. |
 
 ## Recommended order now
 
 1. Re-verify the reliability baseline in the installed app and define targets before optimizing.
 2. Run the complete live Mac suite and publish real numbers with their conditions and caveats.
-3. Connect accessibility tree diffs, evaluate local screen vision and complete human control.
-4. Freeze cross-platform contracts and implement the Windows and Linux backends.
+3. Run the new capabilities above on the Mac: the live conversation, the spoken output, guide mode,
+   the new vendors, looking with `look.strict` off, the judge and background work.
+4. Connect accessibility tree diffs, evaluate local screen vision and complete human control.
+5. Freeze cross-platform contracts and implement the Windows and Linux backends.
 
 ## License and credits
 
