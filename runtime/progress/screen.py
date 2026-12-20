@@ -11,7 +11,7 @@ from ..look import Picture
 
 THUMBNAIL = (64, 40)
 BRIGHTNESS_CHANGE = 16
-CHANGED_SHARE = 0.015
+MINIMUM_REGION_PIXELS = 6
 MAX_EXTENSION_LENGTH = 8
 
 
@@ -31,9 +31,42 @@ def thumbnail(picture: Picture | None) -> bytes | None:
 
 
 def visibly_different(before: bytes, after: bytes) -> bool:
-    """Ignore small changes such as the blinking cursor."""
-    changed = sum(abs(left - right) > BRIGHTNESS_CHANGE for left, right in zip(before, after, strict=True))
-    return changed >= CHANGED_SHARE * len(before)
+    """Require connected change in both dimensions to reject speckles and a blinking caret."""
+    if before == after:
+        return False
+
+    changed = bytearray(abs(left - right) > BRIGHTNESS_CHANGE for left, right in zip(before, after, strict=True))
+    for index, active in enumerate(changed):
+        if active and _has_region(changed, index):
+            return True
+
+    return False
+
+
+def _has_region(changed: bytearray, start: int) -> bool:
+    width, height = THUMBNAIL
+    pending = [start]
+    changed[start] = 0
+    area = 0
+    horizontal = vertical = False
+
+    while pending:
+        index = pending.pop()
+        row, column = divmod(index, width)
+        area += 1
+        horizontal |= column != start % width
+        vertical |= row != start // width
+        if area >= MINIMUM_REGION_PIXELS and horizontal and vertical:
+            return True
+
+        adjacent = (index - 1 if column else None, index + 1 if column + 1 < width else None,
+                    index - width if row else None, index + width if row + 1 < height else None)
+        fresh = [neighbor for neighbor in adjacent if neighbor is not None and changed[neighbor]]
+        pending.extend(fresh)
+        for neighbor in fresh:
+            changed[neighbor] = 0
+
+    return False
 
 
 def _document_title(snapshot: Snapshot) -> tuple[int, int] | None:
