@@ -1,149 +1,172 @@
 import FreefallProtocol
 import SwiftUI
 
+private enum Words {
+    static let saveFailed = Phrase("I couldn't save this on the Mac.", "No pude guardar esto en la Mac.")
+}
+
+private enum Presentation: Identifiable {
+    case account(Account)
+    case budget
+
+    var id: String {
+        switch self {
+        case .account(let account): "account-\(account.rawValue)"
+        case .budget: "budget"
+        }
+    }
+}
+
+/// The account page: the account that plans now, what it plans with and what the month costs.
 struct Planner: View {
     let guide: Guide
+    var storage: any UsageStorage = UsageDatabase()
     @Environment(\.snapshot) private var snapshot
-    @State private var selection: Account?
-    @State private var states: [Account: ConnectionState] = [:]
     @State private var policy = IntelligencePolicy()
-    @State private var choosing = false
-    @State private var failed = false
+    @State private var states: [Account: ConnectionState] = [:]
     @State private var connections = AccountConnections(validatesOnSave: true)
+    @State private var presented: Presentation?
+    @State private var budget: UsageBudget?
+    @State private var firstLine: Double?
+    @State private var failed = false
+
     private var strings: Strings { guide.strings }
     private var active: Account { guide.selectedPlanner }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Design.Space.group) {
-                local
-                if choosing {
-                    Text(strings.intelligence(.pick)).foregroundStyle(.secondary)
-                }
-                accounts(.session, Account.subscriptions)
-                accounts(.services, Account.gateways)
-                if !guide.vendors.isEmpty {
-                    Divider()
-                    Vendors(guide: guide)
-                }
-                ConversationPicker(guide: guide)
-                if failed { Text(strings.intelligence(.failed)).foregroundStyle(.red) }
-                if active != .none && active != .auto {
-                    Divider()
-                    AdvancedOptions(strings: strings, active: active, states: states, saved: policy) { changes in
-                        save(changes, account: active)
-                    }.id(active)
-                }
-                if policy.limitCents > 0 { BudgetNotice(strings: strings).id([policy.limitCents, policy.alertPercent]) }
-                Text(strings.copy(.cloudHint)).figtree(Design.TypeSize.caption).foregroundStyle(.secondary)
-            }
-            .padding(.trailing, Design.Space.actions)
+        VStack(alignment: .leading, spacing: SettingsDesign.pageGap) {
+            AccountCard(guide: guide, account: active, state: states[active], model: modelName,
+                        firstLineMilliseconds: firstLine, change: changeAccount)
+            PlannerCard(strings: strings, account: active, policy: policy, save: save)
+            WorkCard(strings: strings, account: active, policy: policy, states: states, save: save)
+            BudgetCard(strings: strings, limitDollars: Double(policy.limitCents) / 100,
+                       alertPercent: policy.alertPercent, spent: budget?.spent ?? 0,
+                       warned: budget?.warned ?? false) { presented = .budget }
+            if failed { SettingsNotice(strings(Words.saveFailed)) }
         }
-        .task {
-            guard !snapshot else { return }
-            do { policy = try IntelligencePolicy.read(from: IntelligencePolicy.location) } catch { failed = true }
-            for account in Account.gateways + Account.subscriptions {
-                let summary = connections.summary(account.rawValue)
-                if account != active || summary == .quota { states[account] = summary }
-                else { states[account] = account.requiresKey && summary == .missing ? .unverified : .connected }
-            }
-        }
-        .sheet(item: Binding(get: { selection.map(AccountSelection.init) }, set: { selection = $0?.id })) { choice in
-            let account = choice.id
-            ConnectionSheet(strings: strings, account: account, connections: connections,
-                            state: states[account] ?? .missing, cancel: {
-                let summary = connections.summary(account.rawValue)
-                if summary == .quota || summary == .connected { states[account] = summary }
-                selection = nil
-            }) { status, use in
-                states[account] = status
-                if use { activate(account) }
-                else if active == account || policy.primary == account { activate(.none) }
-                else if policy.fallback == account {
-                    var updated = policy
-                    updated.fallback = .none
-                    save(updated, account: active)
-                }
-                selection = nil
+        .task { await load() }
+        .onChange(of: active) { _, account in reselect(account) }
+        .sheet(item: $presented) { item in
+            switch item {
+            case .account(let account): connection(account)
+            case .budget: budgetSheet
             }
         }
     }
 
-    private var local: some View {
-        HStack {
-            Image(systemName: "desktopcomputer").frame(width: 24)
-            Text(strings.intelligence(.local)).figtree(Design.TypeSize.body, .medium)
-            Spacer()
-            Toggle(strings.intelligence(.local), isOn: Binding(
-                get: { active == .none && !choosing },
-                set: { setLocal($0) }
-            )).labelsHidden().toggleStyle(.switch).tint(Design.accent)
+    private var modelName: String {
+        let menu = ModelMenu(models: active.menuModels, role: .general)
+
+        return menu.model(id: policy.model)?.name ?? strings.intelligence(.automatic)
+    }
+
+    private func changeAccount() {
+        let account = active == .none || active == .auto ? Account.key : active
+        presented = .account(account)
+    }
+
+    @ViewBuilder private func connection(_ account: Account) -> some View {
+        ConnectionSheet(strings: strings, account: account, connections: connections,
+                        state: states[account] ?? .missing,
+                        cancel: { cancelConnection(account) }) { status, use in
+            finishConnection(account, status: status, use: use)
         }
     }
 
-    private func setLocal(_ local: Bool) {
-        choosing = false
-        if local {
-            save(policy, account: .none)
-        } else if let previous = policy.resumable(in: states) {
-            activate(previous)
-        } else {
-            choosing = true
-        }
+    private var budgetSheet: some View {
+        BudgetSheet(strings: strings, policy: policy, save: { updated in
+            presented = nil
+            save(updated)
+        }, cancel: { presented = nil })
     }
 
-    private func accounts(_ title: IntelligenceLabel, _ accounts: [Account]) -> some View {
-        VStack(alignment: .leading, spacing: Design.Space.compact) {
-            Text(strings.intelligence(title)).figtree(Design.TypeSize.caption, .semibold).foregroundStyle(.secondary)
-            ForEach(accounts, id: \.self) { account in
-                let state = states[account]
-                let selected = account == active
-                Button { selection = account } label: {
-                    HStack(spacing: Design.Space.inline) {
-                        Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(selected ? Design.accent : Color.secondary)
-                        ProviderLogo(account: account)
-                        Text(strings.name(account)).figtree(Design.TypeSize.body, .semibold)
-                        if !account.program.isEmpty {
-                            Text(account.program).figtree(Design.TypeSize.caption).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Text(selected && state != .quota ? strings.intelligence(.active) :
-                                strings.connection(state, account: account))
-                            .figtree(Design.TypeSize.caption).foregroundStyle(.secondary)
-                        Image(systemName: "chevron.right").font(.caption)
-                    }
-                    .padding(.horizontal, Design.Space.group).frame(height: Design.compactButton)
-                    .background((selected ? Design.accent : Color.primary).opacity(selected ? 0.12 : 0.045),
-                                in: RoundedRectangle(cornerRadius: Design.fieldRadius))
-                    .contentShape(Rectangle())
-                }.buttonStyle(.plain)
-            }
+    private func cancelConnection(_ account: Account) {
+        let summary = connections.summary(account.rawValue)
+        if summary == .quota || summary == .connected { states[account] = summary }
+        presented = nil
+    }
+
+    private func finishConnection(_ account: Account, status: ConnectionState, use: Bool) {
+        states[account] = status
+        if use {
+            activate(account)
+        } else if active == account || policy.primary == account {
+            activate(.none)
+        } else if policy.fallback == account {
+            var updated = policy
+            updated.fallback = .none
+            save(updated)
         }
+        presented = nil
     }
 
     private func activate(_ account: Account) {
-        choosing = false
         var updated = policy
         updated.select(account)
-        save(updated, account: account)
+        save(updated)
     }
 
-    private func save(_ updated: IntelligencePolicy, account: Account) {
+    private func reselect(_ account: Account) {
+        guard policy.primary != account else { return }
+
+        var updated = policy
+        updated.select(account)
+        policy = updated
+    }
+
+    private func save(_ updated: IntelligencePolicy) {
         do {
             try updated.save(to: IntelligencePolicy.location)
             policy = updated
             failed = false
         } catch {
             failed = true
-            guard account == .none else { return }
+            return
         }
-        var changes = Changes(\.account, account)
-        changes.cloud = account == .none ? .off : .auto
+
+        var changes = Changes(\.account, active)
+        changes.cloud = active == .none ? .off : .auto
         Task { await guide.select(changes) }
     }
-}
 
-private struct AccountSelection: Identifiable {
-    let id: Account
+    private func load() async {
+        guard !snapshot else { return }
+
+        do {
+            policy = try IntelligencePolicy.read(from: IntelligencePolicy.location)
+            failed = false
+        } catch {
+            failed = true
+        }
+        reselect(active)
+        for account in Account.gateways + Account.subscriptions {
+            states[account] = state(of: account)
+        }
+        await readUsage()
+    }
+
+    private func state(of account: Account) -> ConnectionState {
+        let summary = connections.summary(account.rawValue)
+        guard account == active, summary != .quota else { return summary }
+
+        return account.requiresKey && summary == .missing ? .unverified : .connected
+    }
+
+    private func readUsage() async {
+        do {
+            budget = try await storage.budget()
+        } catch {
+            budget = nil
+        }
+        firstLine = await firstLineLatency()
+    }
+
+    private func firstLineLatency() async -> Double? {
+        guard !policy.model.isEmpty, let summary = try? await storage.read(.month) else { return nil }
+
+        let provider = VendorRegistry.vendor(named: active.rawValue)?.name ?? active.rawValue
+        let source = UsageSource(kind: .model, provider: provider, model: policy.model)
+
+        return summary.groups[source]?.first.median
+    }
 }
