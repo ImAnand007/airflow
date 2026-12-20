@@ -17,7 +17,8 @@ confirm:
     terminal: Uruchomić to w Terminalu? ({what})
     unseen: Czy kliknąć w tym miejscu? Nie udało mi się odczytać, co tam jest.
     model: '{what}'
-stop_phrases: [stop, przestań, wystarczy, dość, starczy, anuluj, zatrzymaj się, koniec, przestań
+stop_phrases: ["stój", "stój teraz", "stój natychmiast",
+    stop, przestań, wystarczy, dość, starczy, anuluj, zatrzymaj się, koniec, przestań
     już,
     zatrzymaj się teraz, "przestań natychmiast", "zatrzymaj się natychmiast", "stop natychmiast", "przestań teraz",
     "anuluj natychmiast", "koniec teraz"]

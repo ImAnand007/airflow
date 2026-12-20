@@ -17,7 +17,8 @@ confirm:
     terminal: Rulezi asta în Terminal? ({what})
     unseen: Să dau clic acolo? Nu am putut citi ce se află în acel punct.
     model: '{what}'
-stop_phrases: [stop, oprește, oprește-te, ajunge, destul, halt, anulează, oprește acum, bine oprește,
+stop_phrases: ["stai", "stai puțin", "oprește-te chiar acum",
+    stop, oprește, oprește-te, ajunge, destul, halt, anulează, oprește acum, bine oprește,
   ok oprește,
     oprește-te acum, "oprește imediat", "oprește-te imediat", "stop imediat", "termină imediat", "oprește tot",
     "gata acum"]

@@ -17,7 +17,8 @@ confirm:
     terminal: Tmexxi dan fit-Terminal? ({what})
     unseen: Nagħfas hemmhekk? Ma stajtx naqra x'hemm f'dak il-punt.
     model: '{what}'
-stop_phrases: [ieqaf, ieqaf daqshekk, biżżejjed, waqaf, ikkanċella, ieqaf issa, tajjeb ieqaf, ok
+stop_phrases: ["ieqaf minn hekk", "waqqaf minnufih",
+    ieqaf, ieqaf daqshekk, biżżejjed, waqaf, ikkanċella, ieqaf issa, tajjeb ieqaf, ok
     ieqaf, "ieqaf minnufih", "ieqaf mill-ewwel", "waqqaf issa", "waqqaf kollox", "ieqaf kollox", "aqta' kollox"]
 risk_labels:
   send: [ibgħat, tibgħat, ippubblika, wieġeb lil kulħadd, tweet, issottometti]

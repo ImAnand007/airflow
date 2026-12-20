@@ -17,7 +17,8 @@ confirm:
     terminal: Vykdyti tai terminale? ({what})
     unseen: Ar turėčiau ten spustelėti? Negalėjau perskaityti, kas yra tame taške.
     model: '{what}'
-stop_phrases: [sustok, sustabdyk, gana, pakanka, nutrauk, atšauk, sustok dabar, 'gerai, sustok',
+stop_phrases: ["stok", "stok dabar", "stok tuoj pat",
+    sustok, sustabdyk, gana, pakanka, nutrauk, atšauk, sustok dabar, 'gerai, sustok',
   'ok, sustok', "sustok nedelsiant", "sustok tuoj", "sustok tuoj pat", "sustabdyk dabar", "nutrauk dabar",
     "liaukis dabar", "nedelsiant sustok"]
 risk_labels:

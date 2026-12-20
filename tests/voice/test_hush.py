@@ -199,3 +199,17 @@ def test_successive_short_stop_commands_end_a_task(said: str) -> None:
 ])
 def test_stop_repetition_still_requires_the_entire_utterance(said: str) -> None:
     assert not is_stop_phrase(said)
+
+
+@pytest.mark.parametrize("command", [
+    "Kuule lõpeta kohe", "Stok, sustabdyk dabar", "Apstājies tūlīt", "Ieqaf minn hekk",
+    "Hej stój", "Stai, oprește-te acum", "Prestaň už", "Prekini takoj", "Стій, зупинись",
+])
+def test_interruptions_stop_a_running_task_only_as_a_standalone_request(command: str) -> None:
+    hush, _, phase, stop = listener(command)
+    with phase.held():
+        for chunk in SAID:
+            hush.hear(chunk, None)
+
+    assert stop.is_set()
+    assert not is_stop_phrase(f"Atlas {command}")

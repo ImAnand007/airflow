@@ -17,7 +17,8 @@ confirm:
     terminal: Palaist to Terminālī? ({what})
     unseen: Vai man tur klikšķināt? Es nevarēju nolasīt, kas ir tajā vietā.
     model: '{what}'
-stop_phrases: [stop, pietiek, beidz, apstājies, apstāties, pietiek jau, atcelt, beidz tagad, 'labi,
+stop_phrases: ["apstājies tūlīt", "beidz tūlīt", "pārtrauc tūlīt",
+    stop, pietiek, beidz, apstājies, apstāties, pietiek jau, atcelt, beidz tagad, 'labi,
     beidz', 'labi, pietiek',
     apstājies tagad, "apstājies uzreiz", "beidz uzreiz", "pārtrauc tagad", "pietiek tagad", "pārtrauc visu",
     "apstājies nekavējoties"]

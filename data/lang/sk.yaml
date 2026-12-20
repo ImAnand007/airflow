@@ -17,7 +17,8 @@ confirm:
     terminal: Spustiť toto v Termináli? ({what})
     unseen: Mám tam kliknúť? Nevedel som prečítať, čo je na tom mieste.
     model: '{what}'
-stop_phrases: [stop, zastav, zastav to, stačilo, to stačí, dosť, prestaň, zrušiť, 'ok, stop',
+stop_phrases: ["prestaň už", "zastav už", "hneď prestaň",
+    stop, zastav, zastav to, stačilo, to stačí, dosť, prestaň, zrušiť, 'ok, stop',
     zastav teraz, "zastav hneď", "zastav okamžite", "prestaň teraz", "prestaň okamžite", "okamžite zastav",
     "zastav to okamžite"]
 risk_labels:
