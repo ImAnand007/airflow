@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1152" viewBox="0 0 1680 1152" role="img"><title>How your voice controls your Mac</title>
+    <defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="10" height="10" patternTransform="rotate(30)"><rect width="10" height="10" fill="white"/><path d="M0 0 V10" stroke="#dce0e6" stroke-width="2"/></pattern></defs>
+<rect x="0" y="0" width="1680" height="1152" fill="#fff"/>
+<path transform="translate(54 37) scale(.8)" d="M17 42a13 13 0 0 1-2.2-25.8A18 18 0 0 1 49.5 14 14 14 0 0 1 48 42z" fill="#ff681c"/>
+<text x="121" y="64" fill="#171719" text-anchor="start" font-family="Menlo,Consolas,monospace" font-size="21" font-weight="500" letter-spacing="0.6">FIG. 01   /   OVERVIEW</text>
+<text x="55" y="133" fill="#171719" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="52" font-weight="500" letter-spacing="-2">From voice to action</text>
+<text x="1624" y="93" fill="#515359" text-anchor="end" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="400" letter-spacing="-0.35">Simple commands can run as you speak.</text>
+<text x="1624" y="128" fill="#515359" text-anchor="end" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="400" letter-spacing="-0.35">Other requests need a look at the screen.</text>
+<path d="M56 171 L1624 171" stroke="#d7d9df" stroke-width="1.5" fill="none" />
+<path d="M338 409 L428 409" stroke="#171719" stroke-width="2.4" fill="none" />
+<path d="M420 403.5 L434 409 L420 414.5" fill="#171719" />
+<path d="M690 409 L848 409" stroke="#171719" stroke-width="2.4" fill="none" />
+<path d="M840 403.5 L854 409 L840 414.5" fill="#171719" />
+<path d="M1122 409 L1320 409" stroke="#171719" stroke-width="2.4" fill="none" />
+<path d="M1312 403.5 L1326 409 L1312 414.5" fill="#171719" />
+<path d="M567 328 L567 241 L1472 241 L1472 270" stroke="#ff681c" stroke-width="3.8" fill="none" />
+<path d="M1477.5 262 L1472 276 L1466.5 262" fill="#ff681c" />
+<rect x="773" y="218" width="479" height="48" fill="#fff"/>
+<text x="1013" y="250" fill="#b34308" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="30" font-weight="600" letter-spacing="-0.45">Direct action  ·  “Open Notes”</text>
+<path d="M730 409 L730 826 L858 826" stroke="#171719" stroke-width="2.6" fill="none" stroke-dasharray="9 7"/>
+<path d="M850 820.5 L864 826 L850 831.5" fill="#171719" />
+<rect x="726" y="405" width="8" height="8" fill="#171719"/>
+<path d="M1105 826 L1240 826 L1240 409" stroke="#171719" stroke-width="2.4" fill="none" />
+<rect x="1235" y="404" width="10" height="10" fill="#171719"/>
+<path d="M1240 562 L1240 489" stroke="#171719" stroke-width="2.4" fill="none" />
+<path d="M1234.5 497 L1240 483 L1245.5 497" fill="#171719" />
+<path d="M367 826 L367 949 L1240 949 L1240 826" stroke="#171719" stroke-width="2.6" fill="none" stroke-dasharray="9 7"/>
+<path d="M1240 949 L1240 845" stroke="#171719" stroke-width="2.6" fill="none" stroke-dasharray="9 7"/>
+<path d="M1234.5 853 L1240 839 L1245.5 853" fill="#171719" />
+<rect x="1236" y="822" width="8" height="8" fill="#171719"/>
+<rect x="557" y="920" width="499" height="52" fill="#fff"/>
+<text x="808" y="957" fill="#171719" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="500" letter-spacing="-0.45">Actions from a live conversation</text>
+<path d="M81 466 L205 397.8 L329 466 L205 534.2 L81 466" stroke="#d7d9df" stroke-width="1.4" fill="none" stroke-dasharray="6 5"/>
+<path d="M81 432 L81 466" stroke="#d7d9df" stroke-width="1.3" fill="none" stroke-dasharray="6 5"/>
+<path d="M205 500.2 L205 534.2" stroke="#d7d9df" stroke-width="1.3" fill="none" stroke-dasharray="6 5"/>
+<path d="M329 432 L329 466" stroke="#d7d9df" stroke-width="1.3" fill="none" stroke-dasharray="6 5"/>
+<path d="M81 437 L205 505.2 L205 518.2 L81 450 L81 437" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M205 505.2 L329 437 L329 450 L205 518.2 L205 505.2" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M81 437 L205 368.8 L329 437 L205 505.2 L81 437" stroke="#171719" stroke-width="2.2" fill="#fff" />
+<path d="M90 404 L205 467.25 L205 484.25 L90 421 L90 404" stroke="#ff681c" stroke-width="2" fill="#ffe0c8" />
+<path d="M205 467.25 L320 404 L320 421 L205 484.25 L205 467.25" stroke="#ff681c" stroke-width="2" fill="#ffbd91" />
+<path d="M90 404 L205 340.75 L320 404 L205 467.25 L90 404" stroke="#ff681c" stroke-width="2.2" fill="#fff6ee" />
+<path d="M90 367 L205 430.25 L205 450.25 L90 387 L90 367" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M205 430.25 L320 367 L320 387 L205 450.25 L205 430.25" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M90 367 L205 303.75 L320 367 L205 430.25 L90 367" stroke="#171719" stroke-width="2.2" fill="#fff" />
+<g transform="matrix(.866 -.476 .866 .476 205 367)">
+<rect x="-49.65" y="-3" width="3.3" height="6" fill="#ff681c"/>
+<rect x="-43.65" y="-7" width="3.3" height="14" fill="#ff681c"/>
+<rect x="-37.65" y="-16" width="3.3" height="32" fill="#ff681c"/>
+<rect x="-31.65" y="-12" width="3.3" height="24" fill="#ff681c"/>
+<rect x="-25.65" y="-5.5" width="3.3" height="11" fill="#ff681c"/>
+<rect x="-19.65" y="-14.5" width="3.3" height="29" fill="#ff681c"/>
+<rect x="-13.65" y="-28" width="3.3" height="56" fill="#ff681c"/>
+<rect x="-7.65" y="-21.5" width="3.3" height="43" fill="#ff681c"/>
+<rect x="-1.65" y="-11" width="3.3" height="22" fill="#ff681c"/>
+<rect x="4.35" y="-16" width="3.3" height="32" fill="#ff681c"/>
+<rect x="10.35" y="-8.5" width="3.3" height="17" fill="#ff681c"/>
+<rect x="16.35" y="-4.5" width="3.3" height="9" fill="#ff681c"/>
+<rect x="22.35" y="-13" width="3.3" height="26" fill="#ff681c"/>
+<rect x="28.35" y="-19" width="3.3" height="38" fill="#ff681c"/>
+<rect x="34.35" y="-11.5" width="3.3" height="23" fill="#ff681c"/>
+<rect x="40.35" y="-3.5" width="3.3" height="7" fill="#ff681c"/>
+<rect x="46.35" y="-5.5" width="3.3" height="11" fill="#ff681c"/>
+</g>
+<path d="M446 433 L567 499.55 L567 515.55 L446 449 L446 433" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M567 499.55 L688 433 L688 449 L567 515.55 L567 499.55" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M446 433 L567 366.45 L688 433 L567 499.55 L446 433" stroke="#171719" stroke-width="2.2" fill="#fff" />
+<path d="M458 388 L567 447.95 L567 486.95 L458 427 L458 388" stroke="#171719" stroke-width="2" fill="#151518" />
+<path d="M567 447.95 L676 388 L676 427 L567 486.95 L567 447.95" stroke="#171719" stroke-width="2" fill="#09090a" />
+<path d="M458 388 L567 328.05 L676 388 L567 447.95 L458 388" stroke="#171719" stroke-width="2.2" fill="#28282b" />
+<path d="M471 388 L567 335.2 L663 388 L567 440.8 L471 388" stroke="#54545a" stroke-width="1.4" fill="none" />
+<g transform="matrix(.866 -.476 .866 .476 567 388)">
+<text x="0" y="6" fill="#fff" text-anchor="middle" font-family="Menlo,Consolas,monospace" font-size="22" font-weight="400">Intent</text>
+</g>
+<path d="M471 404 L532 437.5" stroke="#77777d" stroke-width="1" fill="none" />
+<path d="M471 412 L532 445.5" stroke="#77777d" stroke-width="1" fill="none" />
+<path d="M471 420 L532 453.5" stroke="#77777d" stroke-width="1" fill="none" />
+<path d="M864 479 L990 409.7 L1116 479 L990 548.3 L864 479" stroke="#d7d9df" stroke-width="1.4" fill="none" stroke-dasharray="6 5"/>
+<path d="M864 450 L864 479" stroke="#d7d9df" stroke-width="1.3" fill="none" stroke-dasharray="6 5"/>
+<path d="M990 519.3 L990 548.3" stroke="#d7d9df" stroke-width="1.3" fill="none" stroke-dasharray="6 5"/>
+<path d="M1116 450 L1116 479" stroke="#d7d9df" stroke-width="1.3" fill="none" stroke-dasharray="6 5"/>
+<path d="M864 445 L990 514.3 L990 529.3 L864 460 L864 445" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M990 514.3 L1116 445 L1116 460 L990 529.3 L990 514.3" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M864 445 L990 375.7 L1116 445 L990 514.3 L864 445" stroke="#171719" stroke-width="2.2" fill="#fff" />
+<path d="M875 411 L990 474.25 L990 491.25 L875 428 L875 411" stroke="#ff681c" stroke-width="2" fill="#ffe0c8" />
+<path d="M990 474.25 L1105 411 L1105 428 L990 491.25 L990 474.25" stroke="#ff681c" stroke-width="2" fill="#ffbd91" />
+<path d="M875 411 L990 347.75 L1105 411 L990 474.25 L875 411" stroke="#ff681c" stroke-width="2.2" fill="#fff6ee" />
+<path d="M875 378 L990 441.25 L990 458.25 L875 395 L875 378" stroke="#ff681c" stroke-width="2" fill="#ffe0c8" />
+<path d="M990 441.25 L1105 378 L1105 395 L990 458.25 L990 441.25" stroke="#ff681c" stroke-width="2" fill="#ffbd91" />
+<path d="M875 378 L990 314.75 L1105 378 L990 441.25 L875 378" stroke="#ff681c" stroke-width="2.2" fill="#fff6ee" />
+<path d="M875 345 L990 408.25 L990 425.25 L875 362 L875 345" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M990 408.25 L1105 345 L1105 362 L990 425.25 L990 408.25" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M875 345 L990 281.75 L1105 345 L990 408.25 L875 345" stroke="#171719" stroke-width="2.2" fill="url(#hatch)" />
+<g transform="matrix(.866 -.476 .866 .476 990 345)">
+<text x="0" y="6" fill="#171719" text-anchor="middle" font-family="Menlo,Consolas,monospace" font-size="22" font-weight="400">Screen</text>
+</g>
+<path d="M1336 442 L1472 516.8 L1472 542.8 L1336 468 L1336 442" stroke="#171719" stroke-width="2" fill="#151518" />
+<path d="M1472 516.8 L1608 442 L1608 468 L1472 542.8 L1472 516.8" stroke="#171719" stroke-width="2" fill="#09090a" />
+<path d="M1336 442 L1472 367.2 L1608 442 L1472 516.8 L1336 442" stroke="#171719" stroke-width="2.2" fill="#28282b" />
+<path d="M1336 395 L1472 469.8 L1472 504.8 L1336 430 L1336 395" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M1472 469.8 L1608 395 L1608 430 L1472 504.8 L1472 469.8" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M1336 395 L1472 320.2 L1608 395 L1472 469.8 L1336 395" stroke="#171719" stroke-width="2.2" fill="#fff" />
+<path d="M1347 357 L1472 425.75 L1472 454.75 L1347 386 L1347 357" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M1472 425.75 L1597 357 L1597 386 L1472 454.75 L1472 425.75" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M1347 357 L1472 288.25 L1597 357 L1472 425.75 L1347 357" stroke="#171719" stroke-width="2.2" fill="#fff" />
+<path d="M1363 357 L1472 297.05 L1581 357 L1472 416.95 L1363 357" stroke="#cfcfd3" stroke-width="1.4" fill="none" />
+<g transform="matrix(.866 -.476 .866 .476 1472 366)">
+<text x="0" y="6" fill="#171719" text-anchor="middle" font-family="Menlo,Consolas,monospace" font-size="22" font-weight="400">macOS</text>
+</g>
+<g transform="matrix(.866 -.476 .866 .476 1472 357)">
+<rect x="-46" y="-43" width="92" height="13" fill="#ff681c"/>
+</g>
+<path d="M1495 443 L1587 392.4" stroke="#adadb2" stroke-width="1.5" fill="none" />
+<path d="M1495 451 L1587 400.4" stroke="#adadb2" stroke-width="1.5" fill="none" />
+<path d="M1495 459 L1587 408.4" stroke="#adadb2" stroke-width="1.5" fill="none" />
+<text x="205" y="593" fill="#171719" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="31" font-weight="600" letter-spacing="-0.45">Your voice</text>
+<text x="205" y="635" fill="#515359" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="400" letter-spacing="-0.45">The Mac turns speech</text>
+<text x="205" y="668" fill="#515359" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="400" letter-spacing="-0.45">into text as you talk.</text>
+<text x="567" y="593" fill="#171719" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="31" font-weight="600" letter-spacing="-0.45">Local rules</text>
+<text x="567" y="635" fill="#515359" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="400" letter-spacing="-0.45">Can a familiar command</text>
+<text x="567" y="668" fill="#515359" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="400" letter-spacing="-0.45">run right away?</text>
+<text x="990" y="593" fill="#171719" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="31" font-weight="600" letter-spacing="-0.45">On-screen controls</text>
+<text x="990" y="635" fill="#515359" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="400" letter-spacing="-0.45">Find the button or field</text>
+<text x="990" y="668" fill="#515359" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="400" letter-spacing="-0.45">you described.</text>
+<text x="1472" y="593" fill="#171719" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="31" font-weight="600" letter-spacing="-0.45">Your Mac</text>
+<text x="1472" y="635" fill="#515359" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="400" letter-spacing="-0.45">Check the target,</text>
+<text x="1472" y="668" fill="#515359" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="400" letter-spacing="-0.45">then act.</text>
+<path d="M1240 785 L1273 785" stroke="#515359" stroke-width="1.7" fill="none" />
+<rect x="1236" y="781" width="8" height="8" fill="#171719"/>
+<text x="1290" y="794" fill="#171719" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="28" font-weight="600">Local checks</text>
+<text x="1290" y="836" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">Every path uses the same</text>
+<text x="1290" y="869" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">risk checks and responds</text>
+<text x="1290" y="902" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">to stop requests.</text>
+<path d="M260 840 L367 898.85 L367 916.85 L260 858 L260 840" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M367 898.85 L474 840 L474 858 L367 916.85 L367 898.85" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M260 840 L367 781.15 L474 840 L367 898.85 L260 840" stroke="#171719" stroke-width="2.2" fill="#fff" />
+<path d="M270 803 L367 856.35 L367 883.35 L270 830 L270 803" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M367 856.35 L464 803 L464 830 L367 883.35 L367 856.35" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M270 803 L367 749.65 L464 803 L367 856.35 L270 803" stroke="#171719" stroke-width="2.2" fill="url(#hatch)" />
+<g transform="matrix(.866 -.476 .866 .476 367 803)">
+<text x="0" y="6" fill="#171719" text-anchor="middle" font-family="Menlo,Consolas,monospace" font-size="22" font-weight="400">Voice</text>
+</g>
+<text x="57" y="795" fill="#171719" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="27" font-weight="600">Live voice</text>
+<text x="57" y="830" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">Stream</text>
+<text x="57" y="861" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">audio to a</text>
+<text x="57" y="892" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">provider.</text>
+<path d="M191 837 L242 837" stroke="#171719" stroke-width="2.4" fill="none" stroke-dasharray="9 7"/>
+<path d="M234 831.5 L248 837 L234 842.5" fill="#171719" />
+<path d="M881 462 L806 504 L806 826" stroke="#171719" stroke-width="2.5" fill="none" stroke-dasharray="9 7"/>
+<path d="M806 674 L806 756" stroke="#171719" stroke-width="2.5" fill="none" stroke-dasharray="9 7"/>
+<path d="M811.5 748 L806 762 L800.5 748" fill="#171719" />
+<rect x="802" y="822" width="8" height="8" fill="#171719"/>
+<rect x="877" y="458" width="8" height="8" fill="#171719"/>
+<path d="M876 848 L990 910.7 L990 927.7 L876 865 L876 848" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M990 910.7 L1104 848 L1104 865 L990 927.7 L990 910.7" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M876 848 L990 785.3 L1104 848 L990 910.7 L876 848" stroke="#171719" stroke-width="2.2" fill="#fff" />
+<path d="M885 804 L990 861.75 L990 891.75 L885 834 L885 804" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M990 861.75 L1095 804 L1095 834 L990 891.75 L990 861.75" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M885 804 L990 746.25 L1095 804 L990 861.75 L885 804" stroke="#171719" stroke-width="2.2" fill="url(#hatch)" />
+<g transform="matrix(.866 -.476 .866 .476 990 804)">
+<text x="0" y="6" fill="#171719" text-anchor="middle" font-family="Menlo,Consolas,monospace" font-size="22" font-weight="400">Plan</text>
+</g>
+<text x="696" y="789" fill="#171719" text-anchor="end" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="25" font-weight="600">Cloud planning</text>
+<text x="690" y="825" fill="#515359" text-anchor="end" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">Complex tasks</text>
+<text x="690" y="858" fill="#515359" text-anchor="end" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">or tricky steps.</text>
+<path d="M56 1021 L1624 1021" stroke="#d7d9df" stroke-width="1.5" fill="none" />
+<path d="M57 1085 L119 1085" stroke="#ff681c" stroke-width="3" fill="none" />
+<path d="M111 1079.5 L125 1085 L111 1090.5" fill="#ff681c" />
+<text x="144" y="1093" fill="#171719" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="25" font-weight="400">Direct action</text>
+<path d="M391 1085 L453 1085" stroke="#171719" stroke-width="3" fill="none" />
+<path d="M445 1079.5 L459 1085 L445 1090.5" fill="#171719" />
+<text x="478" y="1093" fill="#171719" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="25" font-weight="400">On your Mac</text>
+<path d="M755 1085 L817 1085" stroke="#171719" stroke-width="3" fill="none" stroke-dasharray="9 7"/>
+<path d="M809 1079.5 L823 1085 L809 1090.5" fill="#171719" />
+<text x="842" y="1093" fill="#171719" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="25" font-weight="400">Opt-in cloud services</text>
+<text x="1623" y="1092" fill="#515359" text-anchor="end" font-family="Menlo,Consolas,monospace" font-size="20" font-weight="400">Esc twice to stop</text>
+</svg>

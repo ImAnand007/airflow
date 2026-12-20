@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1120" viewBox="0 0 1680 1120" role="img"><title>Finding a button on the screen</title>
+    <defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="10" height="10" patternTransform="rotate(30)"><rect width="10" height="10" fill="white"/><path d="M0 0 V10" stroke="#dce0e6" stroke-width="2"/></pattern></defs>
+<rect x="0" y="0" width="1680" height="1120" fill="#fff"/>
+<path transform="translate(54 37) scale(.8)" d="M17 42a13 13 0 0 1-2.2-25.8A18 18 0 0 1 49.5 14 14 14 0 0 1 48 42z" fill="#ff681c"/>
+<text x="121" y="64" fill="#171719" text-anchor="start" font-family="Menlo,Consolas,monospace" font-size="21" font-weight="500" letter-spacing="0.6">FIG. 03   /   SCREEN CONTROLS</text>
+<text x="55" y="133" fill="#171719" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="52" font-weight="500" letter-spacing="-2">Finding the right button</text>
+<text x="1624" y="93" fill="#515359" text-anchor="end" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="400" letter-spacing="-0.35">“Press Preview.”</text>
+<text x="1624" y="128" fill="#515359" text-anchor="end" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="400" letter-spacing="-0.35">What happens if the window changes?</text>
+<path d="M56 171 L1624 171" stroke="#d7d9df" stroke-width="1.5" fill="none" />
+<path d="M333 600 L497 509.8 L661 600 L497 690.2 L333 600" stroke="#d7d9df" stroke-width="1.4" fill="none" stroke-dasharray="6 5"/>
+<path d="M333 369 L333 600" stroke="#d7d9df" stroke-width="1.3" fill="none" stroke-dasharray="6 5"/>
+<path d="M497 459.2 L497 690.2" stroke="#d7d9df" stroke-width="1.3" fill="none" stroke-dasharray="6 5"/>
+<path d="M661 369 L661 600" stroke="#d7d9df" stroke-width="1.3" fill="none" stroke-dasharray="6 5"/>
+<path d="M333 849 L497 758.8 L661 849 L497 939.2 L333 849" stroke="#d7d9df" stroke-width="1.4" fill="none" stroke-dasharray="6 5"/>
+<path d="M333 600 L333 849" stroke="#d7d9df" stroke-width="1.3" fill="none" stroke-dasharray="6 5"/>
+<path d="M497 690.2 L497 939.2" stroke="#d7d9df" stroke-width="1.3" fill="none" stroke-dasharray="6 5"/>
+<path d="M661 600 L661 849" stroke="#d7d9df" stroke-width="1.3" fill="none" stroke-dasharray="6 5"/>
+<path d="M333 846 L497 936.2 L497 989.2 L333 899 L333 846" stroke="#171719" stroke-width="2" fill="#151518" />
+<path d="M497 936.2 L661 846 L661 899 L497 989.2 L497 936.2" stroke="#171719" stroke-width="2" fill="#09090a" />
+<path d="M333 846 L497 755.8 L661 846 L497 936.2 L333 846" stroke="#171719" stroke-width="2.2" fill="#28282b" />
+<path d="M350 846 L497 765.15 L644 846 L497 926.85 L350 846" stroke="#66666b" stroke-width="1.4" fill="none" />
+<g transform="matrix(.866 -.476 .866 .476 497 846)">
+<rect x="-74" y="-55" width="148" height="110" fill="#303034" stroke="#88888b" stroke-width="2"/>
+<path d="M-74 -32 L74 -32" stroke="#8c8c91" stroke-width="1" fill="none" />
+<rect x="-62.5" y="-45.5" width="5" height="5" fill="#aaaab1"/>
+<rect x="-52.5" y="-45.5" width="5" height="5" fill="#aaaab1"/>
+<rect x="-42.5" y="-45.5" width="5" height="5" fill="#aaaab1"/>
+<rect x="-59" y="-18" width="42" height="61" fill="#444448" stroke="#8b8b90" stroke-width="1"/>
+<rect x="-6" y="-18" width="64" height="22" fill="#29292d" stroke="#999" stroke-width="1"/>
+<rect x="-6" y="17" width="64" height="22" fill="#29292d" stroke="#999" stroke-width="1"/>
+</g>
+<path d="M333 604 L497 694.2 L497 710.2 L333 620 L333 604" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M497 694.2 L661 604 L661 620 L497 710.2 L497 694.2" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M333 604 L497 513.8 L661 604 L497 694.2 L333 604" stroke="#171719" stroke-width="2.2" fill="#fff" />
+<path d="M432 531 L497 566.75 L497 597.75 L432 562 L432 531" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M497 566.75 L562 531 L562 562 L497 597.75 L497 566.75" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M432 531 L497 495.25 L562 531 L497 566.75 L432 531" stroke="#171719" stroke-width="2.2" fill="#fff" />
+<g transform="matrix(.866 -.476 .866 .476 497 531)">
+<text x="0" y="6" fill="#171719" text-anchor="middle" font-family="Menlo,Consolas,monospace" font-size="16" font-weight="400">Print</text>
+</g>
+<path d="M507 572 L572 607.75 L572 638.75 L507 603 L507 572" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M572 607.75 L637 572 L637 603 L572 638.75 L572 607.75" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M507 572 L572 536.25 L637 572 L572 607.75 L507 572" stroke="#171719" stroke-width="2.2" fill="#fff" />
+<g transform="matrix(.866 -.476 .866 .476 572 572)">
+<text x="0" y="6" fill="#171719" text-anchor="middle" font-family="Menlo,Consolas,monospace" font-size="16" font-weight="400">Preview</text>
+</g>
+<path d="M357 572 L422 607.75 L422 638.75 L357 603 L357 572" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M422 607.75 L487 572 L487 603 L422 638.75 L422 607.75" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M357 572 L422 536.25 L487 572 L422 607.75 L357 572" stroke="#171719" stroke-width="2.2" fill="#fff" />
+<g transform="matrix(.866 -.476 .866 .476 422 572)">
+<text x="0" y="6" fill="#171719" text-anchor="middle" font-family="Menlo,Consolas,monospace" font-size="16" font-weight="400">Copy</text>
+</g>
+<path d="M432 613 L497 648.75 L497 679.75 L432 644 L432 613" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M497 648.75 L562 613 L562 644 L497 679.75 L497 648.75" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M432 613 L497 577.25 L562 613 L497 648.75 L432 613" stroke="#171719" stroke-width="2.2" fill="#fff" />
+<g transform="matrix(.866 -.476 .866 .476 497 613)">
+<text x="0" y="6" fill="#171719" text-anchor="middle" font-family="Menlo,Consolas,monospace" font-size="16" font-weight="400">Save</text>
+</g>
+<path d="M333 370 L497 460.2 L497 476.2 L333 386 L333 370" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M497 460.2 L661 370 L661 386 L497 476.2 L497 460.2" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M333 370 L497 279.8 L661 370 L497 460.2 L333 370" stroke="#171719" stroke-width="2.2" fill="#fff" />
+<path d="M432 297 L497 332.75 L497 363.75 L432 328 L432 297" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M497 332.75 L562 297 L562 328 L497 363.75 L497 332.75" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M432 297 L497 261.25 L562 297 L497 332.75 L432 297" stroke="#171719" stroke-width="2.2" fill="#fff" />
+<g transform="matrix(.866 -.476 .866 .476 497 297)">
+<text x="0" y="6" fill="#171719" text-anchor="middle" font-family="Menlo,Consolas,monospace" font-size="16" font-weight="400">Print</text>
+</g>
+<path d="M507 338 L572 373.75 L572 404.75 L507 369 L507 338" stroke="#ff681c" stroke-width="2" fill="#ffe0c8" />
+<path d="M572 373.75 L637 338 L637 369 L572 404.75 L572 373.75" stroke="#ff681c" stroke-width="2" fill="#ffbd91" />
+<path d="M507 338 L572 302.25 L637 338 L572 373.75 L507 338" stroke="#ff681c" stroke-width="2.2" fill="#fff6ee" />
+<g transform="matrix(.866 -.476 .866 .476 572 338)">
+<text x="0" y="6" fill="#b34308" text-anchor="middle" font-family="Menlo,Consolas,monospace" font-size="16" font-weight="400">Preview</text>
+</g>
+<path d="M357 338 L422 373.75 L422 404.75 L357 369 L357 338" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M422 373.75 L487 338 L487 369 L422 404.75 L422 373.75" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M357 338 L422 302.25 L487 338 L422 373.75 L357 338" stroke="#171719" stroke-width="2.2" fill="#fff" />
+<g transform="matrix(.866 -.476 .866 .476 422 338)">
+<text x="0" y="6" fill="#171719" text-anchor="middle" font-family="Menlo,Consolas,monospace" font-size="16" font-weight="400">Copy</text>
+</g>
+<path d="M432 379 L497 414.75 L497 445.75 L432 410 L432 379" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M497 414.75 L562 379 L562 410 L497 445.75 L497 414.75" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M432 379 L497 343.25 L562 379 L497 414.75 L432 379" stroke="#171719" stroke-width="2.2" fill="#fff" />
+<g transform="matrix(.866 -.476 .866 .476 497 379)">
+<text x="0" y="6" fill="#171719" text-anchor="middle" font-family="Menlo,Consolas,monospace" font-size="16" font-weight="400">Save</text>
+</g>
+<path d="M687 829 L707 818 L707 676 L681.19 661.01" stroke="#171719" stroke-width="2.5" fill="none" />
+<path d="M685.35 669.79 L676 658 L690.87 660.27" fill="#171719" />
+<path d="M687 594 L707 583 L707 440 L681.19 425.01" stroke="#171719" stroke-width="2.5" fill="none" />
+<path d="M685.35 433.79 L676 422 L690.87 424.27" fill="#171719" />
+<text x="56" y="316" fill="#171719" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="27" font-weight="600" letter-spacing="-0.5">Likely matches</text>
+<text x="56" y="352" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">Compare your</text>
+<text x="56" y="383" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">words with the</text>
+<text x="56" y="414" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">button labels.</text>
+<path d="M253 356 L290 356 L359 356" stroke="#9ca1aa" stroke-width="1.6" fill="none" />
+<rect x="355" y="352" width="8" height="8" fill="#171719"/>
+<text x="56" y="562" fill="#171719" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="27" font-weight="600" letter-spacing="-0.5">Visible buttons</text>
+<text x="56" y="598" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">Read labels from</text>
+<text x="56" y="629" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">the app or from</text>
+<text x="56" y="660" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">the screen itself.</text>
+<path d="M261 599 L287 599 L355 599" stroke="#9ca1aa" stroke-width="1.6" fill="none" />
+<rect x="351" y="595" width="8" height="8" fill="#171719"/>
+<text x="56" y="826" fill="#171719" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="27" font-weight="600" letter-spacing="-0.5">Current window</text>
+<text x="56" y="862" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">Start with the app</text>
+<text x="56" y="893" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">you are using.</text>
+<path d="M264 861 L355 861" stroke="#9ca1aa" stroke-width="1.6" fill="none" />
+<rect x="351" y="857" width="8" height="8" fill="#171719"/>
+<path d="M650 359 L812 359" stroke="#ff681c" stroke-width="3.3" fill="none" />
+<path d="M804 353.5 L818 359 L804 364.5" fill="#ff681c" />
+<text x="738" y="337" fill="#b34308" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="23" font-weight="500" letter-spacing="-0.45">Choices</text>
+<path d="M833 399 L978 478.75 L978 497.75 L833 418 L833 399" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M978 478.75 L1123 399 L1123 418 L978 497.75 L978 478.75" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M833 399 L978 319.25 L1123 399 L978 478.75 L833 399" stroke="#171719" stroke-width="2.2" fill="#fff" />
+<path d="M847 357 L978 429.05 L978 462.05 L847 390 L847 357" stroke="#171719" stroke-width="2" fill="#151518" />
+<path d="M978 429.05 L1109 357 L1109 390 L978 462.05 L978 429.05" stroke="#171719" stroke-width="2" fill="#09090a" />
+<path d="M847 357 L978 284.95 L1109 357 L978 429.05 L847 357" stroke="#171719" stroke-width="2.2" fill="#28282b" />
+<path d="M847 319 L978 391.05 L978 415.05 L847 343 L847 319" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M978 391.05 L1109 319 L1109 343 L978 415.05 L978 391.05" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M847 319 L978 246.95 L1109 319 L978 391.05 L847 319" stroke="#171719" stroke-width="2.2" fill="#fff" />
+<path d="M861 319 L978 254.65 L1095 319 L978 383.35 L861 319" stroke="#c9cad0" stroke-width="1.4" fill="none" />
+<g transform="matrix(.866 -.476 .866 .476 978 319)">
+<text x="0" y="6" fill="#171719" text-anchor="middle" font-family="Menlo,Consolas,monospace" font-size="22" font-weight="400">Match</text>
+</g>
+<g transform="matrix(.866 -.476 .866 .476 978 319)">
+<rect x="-49" y="-47" width="98" height="12" fill="#ff681c"/>
+</g>
+<path d="M978 498 L978 595" stroke="#171719" stroke-width="2.6" fill="none" />
+<path d="M983.5 587 L978 601 L972.5 587" fill="#171719" />
+<text x="1191" y="286" fill="#171719" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="27" font-weight="600" letter-spacing="-0.5">On your Mac</text>
+<text x="1191" y="322" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">A local model picks the button</text>
+<text x="1191" y="353" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">that best fits your request.</text>
+<path d="M1167 330 L1148 330 L1093 360" stroke="#9ca1aa" stroke-width="1.6" fill="none" />
+<rect x="1089" y="356" width="8" height="8" fill="#171719"/>
+<text x="1010" y="539" fill="#171719" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="25" font-weight="500">Preview</text>
+<path d="M853 709 L978 777.75 L978 797.75 L853 729 L853 709" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M978 777.75 L1103 709 L1103 729 L978 797.75 L978 777.75" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M853 709 L978 640.25 L1103 709 L978 777.75 L853 709" stroke="#171719" stroke-width="2.2" fill="#fff" />
+<path d="M868 672 L978 732.5 L978 761.5 L868 701 L868 672" stroke="#171719" stroke-width="2" fill="#f6f6f6" />
+<path d="M978 732.5 L1088 672 L1088 701 L978 761.5 L978 732.5" stroke="#171719" stroke-width="2" fill="#e6e6e6" />
+<path d="M868 672 L978 611.5 L1088 672 L978 732.5 L868 672" stroke="#171719" stroke-width="2.2" fill="url(#hatch)" />
+<g transform="matrix(.866 -.476 .866 .476 978 672)">
+<text x="0" y="6" fill="#171719" text-anchor="middle" font-family="Menlo,Consolas,monospace" font-size="22" font-weight="400">Check</text>
+</g>
+<text x="1191" y="579" fill="#171719" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="27" font-weight="600" letter-spacing="-0.5">Before the click</text>
+<text x="1191" y="615" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">Is the same button still in</text>
+<text x="1191" y="646" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">the expected window?</text>
+<path d="M1167 620 L1152 620 L1076 665" stroke="#9ca1aa" stroke-width="1.6" fill="none" />
+<rect x="1072" y="661" width="8" height="8" fill="#171719"/>
+<path d="M978 802 L978 866" stroke="#ff681c" stroke-width="3.5" fill="none" />
+<path d="M983.5 858 L978 872 L972.5 858" fill="#ff681c" />
+<text x="978" y="914" fill="#b34308" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="30" font-weight="600" letter-spacing="-0.45">Click Preview</text>
+<text x="978" y="956" fill="#515359" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="23" font-weight="400" letter-spacing="-0.45">The button still matches.</text>
+<path d="M1099 706 L1404 706 L1404 854" stroke="#171719" stroke-width="2.5" fill="none" stroke-dasharray="9 6"/>
+<path d="M1409.5 846 L1404 860 L1398.5 846" fill="#171719" />
+<text x="1003" y="845" fill="#b34308" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="600">Yes</text>
+<text x="1379" y="796" fill="#171719" text-anchor="end" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="600">No</text>
+<text x="1404" y="914" fill="#171719" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="30" font-weight="600" letter-spacing="-0.45">Stop</text>
+<text x="1404" y="956" fill="#515359" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="23" font-weight="400" letter-spacing="-0.45">Skip the click.</text>
+<path d="M56 1014 L1624 1014" stroke="#d7d9df" stroke-width="1.5" fill="none" />
+<path d="M56 1066 L119 1066" stroke="#ff681c" stroke-width="3" fill="none" />
+<path d="M111 1060.5 L125 1066 L111 1071.5" fill="#ff681c" />
+<text x="145" y="1074" fill="#171719" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">Verified button</text>
+<path d="M470 1066 L533 1066" stroke="#171719" stroke-width="2.5" fill="none" stroke-dasharray="9 6"/>
+<path d="M525 1060.5 L539 1066 L525 1071.5" fill="#171719" />
+<text x="559" y="1074" fill="#171719" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">Missing or changed button</text>
+<text x="1624" y="1074" fill="#515359" text-anchor="end" font-family="Menlo,Consolas,monospace" font-size="20" font-weight="400">Example  /  Preview</text>
+</svg>
