@@ -5,7 +5,7 @@ struct ModelsPage: View {
 
     var body: some View {
         SettingsScaffold(.models, strings: guide.strings) {
-            Models(guide: guide)
+            ModelLibrary(guide: guide)
         }
     }
 }
