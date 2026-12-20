@@ -166,6 +166,17 @@ waits:
 reads:
   reuse: true
 
+# Spoken output on this device (runtime/speak.py). enabled: whether replies may be spoken at all;
+# the user's own choice (runtime/preferences.py speak_replies) still has to allow it. max_chars:
+# how many characters of an answer are spoken at most. rate: the synthesizer's speed on the
+# system's 0 to 1 scale. while_capturing: whether a reply may be spoken while the microphone is
+# still capturing the command (off, so Freefall never talks over the person).
+speech:
+  enabled: true
+  max_chars: 220
+  rate: 0.5
+  while_capturing: false
+
 # Where the keys and clicks Freefall makes enter the system (runtime/keys.py): `session` (past other
 # programs' taps on the hardware's events) or `hid` (the hardware's level).
 input:

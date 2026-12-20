@@ -1,0 +1,147 @@
+from __future__ import annotations
+
+import pytest
+
+from runtime import preferences, speak
+from runtime.speak import Announcer, Speech
+
+
+class FakeSpeaker:
+    def __init__(self) -> None:
+        self.said: list[tuple[str, str]] = []
+        self.stop_calls = 0
+
+    def say(self, text: str, language: str) -> None:
+        self.said.append((text, language))
+
+    def stop(self) -> None:
+        self.stop_calls += 1
+
+
+@pytest.fixture(autouse=True)
+def clean_preferences():
+    preferences.reset()
+    yield
+    preferences.reset()
+
+
+def test_a_short_reply_is_spoken_in_the_given_language() -> None:
+    speaker = FakeSpeaker()
+    announcer = Announcer(speaker, Speech())
+
+    spoken = announcer.answer("Listo, abrí Safari", "es-AR")
+
+    assert spoken is True
+    assert speaker.said == [("Listo, abrí Safari", "es-AR")]
+
+
+def test_markup_is_stripped_before_speaking() -> None:
+    speaker = FakeSpeaker()
+    announcer = Announcer(speaker, Speech())
+
+    announcer.answer("# Resultado\n\n**Safari** abierto: [tocá acá](https://example.com)", "es-AR")
+
+    assert speaker.said == [("Resultado Safari abierto: tocá acá", "es-AR")]
+
+
+def test_a_code_fence_is_not_spoken() -> None:
+    speaker = FakeSpeaker()
+    announcer = Announcer(speaker, Speech())
+
+    announcer.answer("Mirá:\n```\nprint('hola')\n```\nlisto", "es-AR")
+
+    assert speaker.said == [("Mirá: listo", "es-AR")]
+
+
+def test_a_reply_longer_than_the_limit_is_cut_at_a_word() -> None:
+    speaker = FakeSpeaker()
+    announcer = Announcer(speaker, Speech(max_characters=12))
+
+    announcer.answer("uno dos tres cuatro cinco", "es-AR")
+
+    assert speaker.said == [("uno dos tres", "es-AR")]
+
+
+def test_a_reply_that_is_only_a_url_is_not_spoken() -> None:
+    speaker = FakeSpeaker()
+    announcer = Announcer(speaker, Speech())
+
+    spoken = announcer.answer("https://example.com/path", "en-US")
+
+    assert spoken is False
+    assert speaker.said == []
+
+
+def test_a_table_of_numbers_is_not_spoken() -> None:
+    speaker = FakeSpeaker()
+    announcer = Announcer(speaker, Speech())
+
+    spoken = announcer.answer("12 | 34 | 56\n78 | 90 | 12", "en-US")
+
+    assert spoken is False
+    assert speaker.said == []
+
+
+def test_an_empty_reply_is_not_spoken() -> None:
+    speaker = FakeSpeaker()
+    announcer = Announcer(speaker, Speech())
+
+    assert announcer.answer("   ", "en-US") is False
+    assert speaker.said == []
+
+
+def test_nothing_is_spoken_while_the_microphone_captures_a_command() -> None:
+    speaker = FakeSpeaker()
+    announcer = Announcer(speaker, Speech())
+    announcer.set_capturing(True)
+
+    spoken = announcer.answer("Listo", "es-AR")
+
+    assert spoken is False
+    assert speaker.said == []
+
+
+def test_a_reply_is_spoken_while_capturing_when_the_settings_allow_it() -> None:
+    speaker = FakeSpeaker()
+    announcer = Announcer(speaker, Speech(speaks_while_capturing=True))
+    announcer.set_capturing(True)
+
+    spoken = announcer.answer("Listo", "es-AR")
+
+    assert spoken is True
+    assert speaker.said == [("Listo", "es-AR")]
+
+
+def test_nothing_is_spoken_when_the_feature_is_off() -> None:
+    speaker = FakeSpeaker()
+    announcer = Announcer(speaker, Speech(enabled=False))
+
+    spoken = announcer.answer("Listo", "es-AR")
+
+    assert spoken is False
+    assert speaker.said == []
+
+
+def test_hush_stops_the_speaker() -> None:
+    speaker = FakeSpeaker()
+    announcer = Announcer(speaker, Speech())
+
+    announcer.hush()
+
+    assert speaker.stop_calls == 1
+
+
+def test_the_settings_come_from_the_fast_file_and_the_person() -> None:
+    assert speak.settings() == Speech(enabled=True, max_characters=220, rate=0.5, speaks_while_capturing=False)
+
+
+def test_the_persons_choice_turns_speaking_off(tmp_path) -> None:
+    preferences.save(preferences.Preferences(speak_replies=False), str(tmp_path / "settings.json"))
+
+    assert speak.settings().enabled is False
+
+
+def test_speaking_is_on_until_the_person_chooses(tmp_path) -> None:
+    preferences.load(str(tmp_path / "missing.json"))
+
+    assert speak.settings().enabled is True
