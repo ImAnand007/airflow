@@ -35,11 +35,16 @@ class _Stream:
         self.audio = np.zeros(0, dtype=np.float32)
         self.start = 0                 # absolute sample index of audio[0]
         self.total = 0                 # absolute samples received, == start + len(audio)
+        self._final_only = False
         self.decoded_at = 0            # absolute samples covered by the last decode
         self.seq = 0
         self.committed: list[list] = []      # timed words (see _timed_words) for audio that left the buffer
         self.pending: list[list] = []        # timed words of the last decode
         self.last = Update(0.0, "", lang=b.lang if b.lang != "auto" else "")
+
+    def defer_until_finish(self, maximum_samples: int) -> None:
+        """Skip partial results when the entire bounded utterance fits the model window."""
+        self._final_only = 0 < maximum_samples <= self.b.max_samples
 
     def feed(self, chunk) -> list[Update]:
         chunk = np.asarray(chunk, dtype=np.float32).reshape(-1)
@@ -61,7 +66,7 @@ class _Stream:
             self.total += piece_size
             offset += piece_size
 
-            if self.total - self.decoded_at >= self.b.hop and len(self.audio) >= SR // 4:
+            if not self._final_only and self.total - self.decoded_at >= self.b.hop and len(self.audio) >= SR // 4:
                 updates.append(self._decode())
 
         return updates

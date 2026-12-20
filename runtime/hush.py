@@ -18,6 +18,7 @@ from .safety import StopFlag
 LONGEST_STOP_IN_WORDS = 6
 # A stop phrase is said in well under this. Speech that goes on longer is not decoded any further.
 LONGEST_STOP_IN_SECONDS = 4.0
+MAXIMUM_STOP_SAMPLES = int(LONGEST_STOP_IN_SECONDS * SR)
 # The chunks just before speech was detected, the first sounds of what is said (as in `listen`).
 PRE_ROLL_CHUNKS = 4
 
@@ -157,6 +158,10 @@ class StopListener:
 
     def _begin(self) -> None:
         self._is_hearing, self._stream, self._samples = True, self._backend.stream(), 0
+        defer = getattr(self._stream, "defer_until_finish", None)
+        if callable(defer):
+            defer(MAXIMUM_STOP_SAMPLES)
+
         for chunk in self._pre:
             self._take(chunk)
         self._pre.clear()
@@ -166,7 +171,7 @@ class StopListener:
             return
 
         self._samples += len(chunk)
-        if self._samples > LONGEST_STOP_IN_SECONDS * SR:
+        if self._samples > MAXIMUM_STOP_SAMPLES:
             self._stream = None
             return
 
