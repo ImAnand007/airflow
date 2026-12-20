@@ -326,6 +326,7 @@ repeat:
 judge:
   enabled: true
   timeout_ms: 400
+  done_timeout_ms: 2500
   done_threshold: 0.7
   early_done_threshold: 0.9
   replan_threshold: 0.6

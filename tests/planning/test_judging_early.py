@@ -1,0 +1,91 @@
+from __future__ import annotations
+
+import threading
+import time
+
+from runtime import longtask
+from runtime.actions import parse
+from runtime.judge.schema import Answer
+from runtime.planner import Call
+from tests.planning.test_judging_completion import Judge, JudgedBoard
+from tests.planning.test_longtask import BoardSession, Planner
+
+
+class AnsweredJudge(Judge):
+    def __init__(self, probabilities: dict[str, float]) -> None:
+        super().__init__(probabilities)
+        self.answered = threading.Event()
+
+    def decide(self, questions, evidence, timeout_in_seconds: float) -> list[Answer]:
+        """Answer and open the gate the planner waits on before its next reply."""
+        answers = super().decide(questions, evidence, timeout_in_seconds)
+        self.answered.set()
+
+        return answers
+
+
+class GatedPlanner(Planner):
+    gate: threading.Event | None = None
+
+    def plan(self, lang, transcript, snap, history, notes=None, picture=None, system=None):
+        """Replay the next reply, after the judge of the previous round has answered."""
+        self.turns.append({"picture": picture, "history": list(history)})
+        self.last = Call(provider="fake", model="fake")
+        if self.gate is not None and len(self.turns) > 1:
+            self.gate.wait(1.0)
+            time.sleep(0.02)        # let the judge thread record its verdict before the first action
+
+        yield from parse(self.replies.pop(0) if self.replies else "done")
+
+
+class ShortLongSession(BoardSession):
+    def _budget(self, rounds: int) -> longtask.Budget:
+        limits = {"rounds": 4, "pictures": 16, "longest_s": 600, "most_usd": 0.5, "wait_s": 0.25,
+                  "most_waits": 3}
+
+        return longtask.Budget(rounds, 16, limits=limits)
+
+
+def test_an_early_completion_discards_the_next_reply() -> None:
+    judge = AnsweredJudge({"task_done": 0.95})
+    planner = GatedPlanner(["press #1", "press #2"])
+    planner.gate = judge.answered
+    session = JudgedBoard(planner, judge, rounds=3)
+
+    report = session.handle("play a game", "en")
+
+    assert report.finished and report.early_done
+    assert session.ex.ran == ["press #1"]
+    assert len(planner.turns) == 2
+
+
+def test_a_low_early_answer_lets_the_next_reply_run() -> None:
+    judge = AnsweredJudge({"task_done": 0.2})
+    planner = Planner(["press #1", "press #2"])
+    session = JudgedBoard(planner, judge, rounds=3)
+
+    report = session.handle("play a game", "en")
+
+    assert session.ex.ran == ["press #1", "press #2"]
+    assert not report.early_done
+
+
+def test_a_long_request_never_asks_the_early_question() -> None:
+    judge = Judge({"task_done": 0.99})
+    planner = Planner(["long\npress #1", "press #2", "press #3", "done"])
+    session = JudgedBoard(planner, judge, rounds=3)
+
+    report = session.handle("play a game", "en")
+
+    assert not report.early_done and report.finished
+    assert session.ex.ran == ["press #1", "press #2", "press #3"]
+
+
+def test_a_wait_in_a_long_request_does_not_spend_a_turn() -> None:
+    planner = Planner(["long\npress #1", "wait", "press #2", "press #3", "done"])
+    session = ShortLongSession(planner)
+
+    report = session.handle("play a game", "en")
+
+    assert session.ex.ran == ["press #1", "press #2", "press #3"]
+    assert report.finished

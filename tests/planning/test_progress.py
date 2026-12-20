@@ -72,7 +72,7 @@ def test_limits_apply_before_and_after_lengthening_a_request() -> None:
 
     budget.lengthen()
 
-    assert budget.pictures == 16
+    assert budget.pictures == budget.rounds
     assert budget.is_spent(1800, 0) and budget.is_spent(0, 1)
 
 

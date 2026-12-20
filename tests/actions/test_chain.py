@@ -2,12 +2,15 @@ from dataclasses import replace
 
 import pytest
 
-from runtime.actions import Action, parse
+from runtime.actions import Action, parse, parse_line
 from runtime.activity import Activity, Page
 from runtime.axtree import Element, Snapshot
 from runtime.binding import Binding
+from runtime.chain import can_chain_points, repeat_key, unexpected_change
 from runtime.executor import DONE, STALE, Result
 from runtime.lang import fold
+from runtime.longtask import MAX_REPEATS
+from runtime.progress.tracker import STUCK, Progress
 from runtime.routing import Request, Target, phrases
 from runtime.safety import StopFlag
 from runtime.session import Report, Session
@@ -204,3 +207,77 @@ def test_follow_up_phrases_keep_the_button_noun(language: str, command: str) -> 
     request = phrases(language).request(tuple(fold(command).split()))
 
     assert request == Request(Target.PREVIOUS, frozenset())
+
+
+def _drawing() -> Snapshot:
+    surface = Element(1, "AXImage", "canvas", "drawing surface 600 wide 400 high", handle="surface",
+                      frame=[0.0, 100.0, 600.0, 400.0], in_web=True)
+    button = Element(2, "AXButton", "button", "Zoom", handle="zoom")
+
+    return Snapshot({"pid": 3, "bundle_id": "test.board", "name": "Board"}, window="Board",
+                    elements=[surface, button], binding=Binding("board"))
+
+
+def test_a_point_on_the_same_surface_chains_after_its_own_stroke() -> None:
+    assert can_chain_points(_drawing(), replace(_drawing(), texts=["Drawn"]), parse_line("press #1 10 10"))
+
+
+@pytest.mark.parametrize("after", [
+    replace(_drawing(), dialog="sheet", scope="sheet"),
+    replace(_drawing(), context_menu=True),
+    replace(_drawing(), elements=[replace(_drawing().elements[0], frame=[0.0, 120.0, 600.0, 400.0])]),
+    replace(_drawing(), binding=Binding("other")),
+    replace(_drawing(), window="Other"),
+    replace(_drawing(), app={"pid": 4, "bundle_id": "test.board", "name": "Board"}),
+])
+def test_a_point_never_chains_across_an_unexpected_change(after: Snapshot) -> None:
+    assert not can_chain_points(_drawing(), after, parse_line("press #1 10 10"))
+
+
+def test_a_point_on_a_named_control_is_not_a_surface_point() -> None:
+    assert not can_chain_points(_drawing(), _drawing(), parse_line("press #2 10 10"))
+
+
+def test_the_repeat_guard_tells_two_points_and_two_shapes_apart() -> None:
+    assert repeat_key(parse_line("press #1 10 10"), "canvas") != repeat_key(parse_line("press #1 20 10"), "canvas")
+    assert repeat_key(parse_line("drag #1 10 10 30 30"), "canvas") != repeat_key(
+        parse_line("drag #1 10 10 40 40"), "canvas")
+    assert repeat_key(parse_line("draw circle #1"), "canvas") != repeat_key(parse_line("draw box #1"), "canvas")
+    assert repeat_key(parse_line("press #1 10 10"), "canvas") == repeat_key(parse_line("press #1 10 10"), "canvas")
+
+
+def test_an_unexpected_change_is_a_dialog_a_menu_or_another_window() -> None:
+    assert unexpected_change(_drawing(), replace(_drawing(), dialog="sheet"))
+    assert unexpected_change(_drawing(), replace(_drawing(), context_menu=True))
+    assert unexpected_change(_drawing(), replace(_drawing(), window="Other"))
+    assert unexpected_change(_drawing(), replace(_drawing(), binding=Binding("other")))
+    assert not unexpected_change(_drawing(), replace(_drawing(), texts=["Drawn"]))
+
+
+def test_different_strokes_on_one_surface_are_not_a_cycle() -> None:
+    report = Report(lang="en", transcript="draw a house")
+    progress = Progress(report, [], None)
+    snapshot = _drawing()
+    assert progress.observe(snapshot)
+
+    for stroke in range(8):
+        action = parse_line(f"drag #1 {stroke * 10} 10 {stroke * 10 + 20} 30")
+        assert progress.can_run(action, snapshot)
+        progress.applied(action, snapshot)
+        assert progress.observe(snapshot)
+
+    assert not report.repeated and not report.error
+
+
+def test_the_same_stroke_with_no_effect_is_still_a_cycle() -> None:
+    report = Report(lang="en", transcript="draw a house")
+    progress = Progress(report, [], None)
+    snapshot = _drawing()
+    assert progress.observe(snapshot)
+
+    for _ in range(MAX_REPEATS):
+        action = parse_line("drag #1 10 10 30 30")
+        progress.applied(action, snapshot)
+        alive = progress.observe(snapshot)
+
+    assert not alive and report.repeated == "drag #1 10 10 30 30" and report.error == STUCK

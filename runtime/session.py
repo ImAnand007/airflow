@@ -10,19 +10,21 @@ from dataclasses import replace
 from . import axtree, dictated, historyprivacy, longtask, look as looking, me, replanwait, vision
 from . import environment, preferences, privacy, researchnote
 from .noteproof import NoteProof
+from .appnotes import select, store
 
 from . import target as command_target
-from .privatelog import LOG_BACKUPS as LOG_BACKUPS
-from .privatelog import LOG_BACKUPS_CEILING as LOG_BACKUPS_CEILING
-from .privatelog import LOG_BYTES_CEILING as LOG_BYTES_CEILING
 from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES
 from .privatelog import append_jsonl as append_jsonl
 from .actions import Action, TREE_CHANGING
 from .answerrequest import AnswerRequest, TurnEvidence
-from .chain import STALE_CHAIN, can_chain
+from .chain import STALE_CHAIN, can_chain, can_chain_points, ends_for_closed_window, repeat_key
 from .escalation import Escalation, ResearchRecovery, can_escalate
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
 from .intelligence.feedback import ResearchResult
+from .judging.completion import Completion
+from .judging.evidence import EvidenceRequest
+from .judging.hooks import JudgedSession, early_for
+from .judging.staleness import Change
 from .picturebudget import PictureBudget
 from .picturescreen import PictureScreen
 from .planner import BrainError, ChatBrain
@@ -74,16 +76,15 @@ def watches() -> object | None:
     return _WATCHES[0]
 
 
-def _ends_for_closed_window(rep: Report) -> bool:
-    """Stop before a read could escape the closed target window."""
-    if not command_target.window_closed():
-        return False
+def _app_notes() -> list:
+    """The stored app notes, or none when the file cannot be read safely."""
+    try:
+        return store.load()
+    except OSError:
+        return []
 
-    rep.stopped, rep.error = True, command_target.WINDOW_CLOSED
-    return True
 
-
-class Session(SessionFront):
+class Session(SessionFront, JudgedSession):
     recognize: Recognizer = staticmethod(recognize_lines)
     monotonic = staticmethod(time.monotonic)
     max_chain = 12           # lines of one reply run in a row on a screen that stays the same
@@ -146,9 +147,10 @@ class Session(SessionFront):
         read_results: list[str] = []
         requested_evidence = False
         history = list(history or [])
-        previous = None                    # (verb, what it touched, text) of the last action run here
+        previous = None                    # what the last action run here did on what it touched
         notes: list[str] = []              # what the brain asked to know: the text of a page, what a copy took
         takes_notes = "notes" in inspect.signature(self.brain.plan).parameters
+        app_notes = _app_notes() if takes_notes and not blind and not self.ex.dry_run else []
         pending_plan = None if research else first_plan
         ticket = self.revision.ticket() if self.revision is not None else None
         takes_picture = not single_action and "picture" in inspect.signature(self.brain.plan).parameters
@@ -188,9 +190,11 @@ class Session(SessionFront):
         research_touched_private = False
         replan_wait = replanwait.ReplanWait(self.settle_s, _waits() if cloud else {})
         conversation = self._conversation(cloud and not blind)
+        wants_early = False
         try:
             while rounds < budget.rounds or proof is not None or (progress and progress.awaiting_effect):
                 rounds += 1
+                acted = False
                 round_wait = replanwait.RoundState()
                 rejections_before = research_rejections
                 if self.ex.stop.is_set():
@@ -199,7 +203,7 @@ class Session(SessionFront):
                 if budget.is_spent(time.perf_counter() - t_start, rep.cost_usd):
                     rep.note = rep.error = longtask.SPENT
                     break
-                if _ends_for_closed_window(rep):
+                if ends_for_closed_window(rep):
                     break
                 if blind:
                     try:
@@ -228,7 +232,7 @@ class Session(SessionFront):
                     rep.seen = (snap, heard) if heard is not None else None
                 first_snap = None
                 self.generation += 1
-                if _ends_for_closed_window(rep):
+                if ends_for_closed_window(rep):
                     break                            # what was read is the user's app, never the planner's to see
                 if "cannot complete" in str((snap.stats.get("window") or {}).get("error") or ""):
                     # Retry a busy window once instead of consuming the whole task budget.
@@ -288,7 +292,8 @@ class Session(SessionFront):
                     break
                 hint = research.hint(snap) if research is not None and not private_round else ""
                 page_notes = [] if private_round else notes
-                given = ([where] if where else []) + ([hint] if hint else []) + page_notes
+                app_given = [] if private_round else select.for_app(app_notes, snap)
+                given = ([where] if where else []) + ([hint] if hint else []) + page_notes + app_given
                 picture = None
                 if may_show and pending_plan is None and snap.elements and (
                         looking.always() or asked_to_look or by_sight or looking.is_needed(snap)):
@@ -347,20 +352,22 @@ class Session(SessionFront):
                     if self.ex.stop.is_set() or ticket is not None and not self.revision.is_current(ticket):
                         rep.note = looking.NOT_TAKEN
                         break
-                    if conversation is not None:
-                        conversation.reset()   # a turn worked on by sight alone is not part of the exchange
                     if (sight and "system" in inspect.signature(self.brain.plan).parameters
                             and research is None):
                         short_prompt = looking.sight_prompt()
+                        if conversation is not None:
+                            conversation.reset()
                     self._tell_picture(snap, picture)
                     rep.pictures += 1
+                early_done = early_for(self, EvidenceRequest(rep, snap, picture),
+                                       wants_early and not private_round and not budget.long and not blind)
+                wants_early = False
                 if asked_to_look:
                     history.append(f"look   -> {looking.ATTACHED if picture is not None else looking.NOT_TAKEN}")
                     cannot_see = picture is None
                     asked_to_look = False
-                told = [] if blind else projection.view(
-                    hidden_before=private_history_before, private=private_round, windowed=budget.long or automatic,
-                )
+                told = [] if blind else projection.view(hidden_before=private_history_before, private=private_round,
+                                                        windowed=budget.long or automatic)
                 drafted = pending_plan is not None
                 if traversal:
                     plan = iter((Action("scroll", text="down"),))
@@ -370,6 +377,9 @@ class Session(SessionFront):
                     # Worked on by sight alone: the short instructions, and of the read only what the picture shows.
                     plan = iter(self.brain.plan(lang, transcript, looking.alone(snap, picture), told, [picture.note()],
                                                 picture=picture.data_url, system=short_prompt))
+                elif picture is not None and conversation is not None and looking.always():
+                    plan = iter(self.brain.plan(lang, transcript, snap, told, given + [picture.note()],
+                                                conversation=conversation, picture=picture.data_url))
                 elif picture is not None:
                     plan = iter(self.brain.plan(lang, transcript, snap, told, given + [picture.note()],
                                                 picture=picture.data_url))
@@ -396,6 +406,9 @@ class Session(SessionFront):
                     if ticket is not None and not self.revision.is_current(ticket):
                         rep.not_run(action.line(), SUPERSEDED_LINE, round((time.perf_counter() - t0) * 1e3, 1))
                         rep.stopped = True              # nothing more is done for words that are not the request
+                        break
+                    if not got_any and early_done is not None and early_done.is_finished():
+                        rep.finished, rep.early_done = True, True
                         break
                     got_any = True
                     if verify_list_end and not is_forward_scroll(action):
@@ -430,16 +443,14 @@ class Session(SessionFront):
                         if recovery is not None:
                             recovery.accepted()
                     if action.verb == "done":
-                        if progress:
-                            replan = progress.request_finish()
-                        else:
-                            rep.finished = True
+                        replan = self.judging.complete(Completion(progress, EvidenceRequest(rep, snap, picture),
+                                                                  private_round))
                         break
                     if action.verb in forbid and not (permit is not None and permit(action)):
                         rep.actions.append({"line": action.line(), "status": "skipped", "detail": "not allowed for a sentence without a known verb",
                                             "fallback": None, "risk": None, "ms": 0.0, "t": round((time.perf_counter() - t0) * 1e3, 1)})
                         break
-                    if action.verb == "long":                 # the planner says the request goes on: a game, a whole list
+                    if action.verb == "long":
                         if cloud and (max_rounds is None or automatic) and budget.lengthen():
                             history.append(longtask.LENGTHENED.format(rounds=budget.rounds))
                         continue
@@ -453,6 +464,8 @@ class Session(SessionFront):
                             budget.advance(rounds + 1, progress.has_new_effect)
                         longtask.waited(history, budget.waits)
                         self.reader.pump(seconds)
+                        if budget.long:
+                            rounds -= 1
                         round_wait.idle_wait = True
                         replan = True
                         break
@@ -461,7 +474,7 @@ class Session(SessionFront):
                         break
                     if action.verb == "type" and action.text and not cloud:
                         action = replace(action, text=dictated.whole(transcript, action.text, lang))
-                    if action.verb == "answer":               # the result, for the user: shown and spoken by the caller
+                    if action.verb == "answer":
                         evidence = TurnEvidence(read_results, picture_available, requested_evidence or picture is not None)
                         rep.answer = request.answer(action.text or "", snap, evidence)
                         history.append(replace(action, text=rep.answer).line())
@@ -470,7 +483,7 @@ class Session(SessionFront):
                             rep.finished = not replan and not rep.error
                             break
                         continue
-                    if action.verb == "look":                 # the brain wants to see what is in front
+                    if action.verb == "look":
                         requested_evidence = True
                         if cannot_see:
                             history.append(f"look   -> {looking.NOT_TAKEN}")
@@ -481,7 +494,7 @@ class Session(SessionFront):
                         round_wait.read_only_replan = True
                         replan = True
                         break
-                    if action.verb == "read":                 # the brain wants the content of what is in front
+                    if action.verb == "read":
                         requested_evidence = True
                         note, read_results = self._read(cloud)
                         notes[:] = [note]
@@ -503,7 +516,7 @@ class Session(SessionFront):
                     # executed means there is nothing left to do. "The same" is the same verb on
                     # the same thing: after the screen changed, an id can belong to another element.
                     target = snap.get(action.target) if action.target is not None else None
-                    key = (action.verb, target.label if target is not None else None, action.text)
+                    key = repeat_key(action, target.label if target is not None else None)
                     again = key == previous if action.target is not None else action.line() in history
                     if progress and not progress.can_run(action, snap):
                         break
@@ -536,6 +549,7 @@ class Session(SessionFront):
                                         "fallback": res.fallback, "risk": res.risk, "ms": res.ms,
                                         "label": res.label, "app": res.app, "drafted": drafted,
                                         "t": round((now - t0) * 1e3 - res.ms, 1)})
+                    acted = True
                     if keep_words():
                         self.log(f"  {res.status:8s} {res.action}" + (f"   ({res.detail})" if res.detail else ""))
                     else:
@@ -603,9 +617,17 @@ class Session(SessionFront):
                                 opened = getattr(self.ex, "last_opened", None) if action.verb == "open_app" else None
                                 transition = replace(action, text=opened) if opened else action
                                 if not can_chain(snap, fresh, transition):
+                                    change = Change(EvidenceRequest(rep, fresh, picture), snap)
+                                    verdict = self.judging.replan(change, private_round)
+                                    if verdict is False:
+                                        snap, chained = fresh, chained + 1
+                                        if progress and not progress.observe(snap):
+                                            break
+                                        held.append((nxt, self.generation))
+                                        continue
                                     elapsed = round((time.perf_counter() - t0) * 1e3, 1)
                                     rep.not_run(nxt.line(), (STALE, STALE_CHAIN), elapsed)
-                                    rep.stopped = True
+                                    rep.stopped, replan = verdict is None, verdict is True
                                     break
                                 snap, chained = fresh, chained + 1
                                 if progress and not progress.observe(snap):
@@ -619,7 +641,10 @@ class Session(SessionFront):
                                 snap = fresh
                                 held.append((nxt, reply.generation))
                                 continue
-                            if still_applies(snap, fresh, nxt) and is_same_element(reply.snapshot, fresh, nxt):
+                            if still_applies(snap, fresh, nxt) and (
+                                    is_same_element(reply.snapshot, fresh, nxt) or can_chain_points(snap, fresh, nxt)
+                                    or self.judging.replan(Change(EvidenceRequest(rep, fresh, picture), snap),
+                                                           private_round) is False):
                                 if progress and not progress.observe(fresh):
                                     break
                                 snap, chained = fresh, chained + 1
@@ -637,6 +662,7 @@ class Session(SessionFront):
                 if private_round:
                     private_history_before = len(history)
                 previous_was_private = private_round
+                wants_early = acted
                 if rep.finished or rep.stopped or rep.refused or rep.error or not replan or not got_any:
                     break
                 if rounds >= budget.rounds and progress and not progress.awaiting_effect:
@@ -685,35 +711,11 @@ class Session(SessionFront):
             labels = read_goal_text(picture, self.recognize)
             snapshot = replace(snapshot, texts=[*snapshot.texts, *labels])
 
-        if self.ex.stop.is_set() or _ends_for_closed_window(progress.report):
+        if self.ex.stop.is_set() or ends_for_closed_window(progress.report):
             progress.report.stopped = True
             return False
 
         return progress.observe(snapshot, picture)
-
-    def _verify_completion(self, progress: Progress, snapshot: axtree.Snapshot, pressed: object,
-                           pictures: looking.PictureRequest | None) -> bool:
-        """Check the last action locally before accepting a same-reply done."""
-        report = progress.report
-        if self.ex.stop.is_set() or _ends_for_closed_window(report):
-            report.stopped = True
-            return False
-
-        self.reader.pump(self.chain_settle_s)
-        fresh = self._once_it_answers(self._read_front(None), pressed)
-        if longtask.signature(snapshot) == longtask.signature(fresh) and not self.ex.stop.is_set():
-            self.reader.pump(self.chain_confirm_s)
-            fresh = self._once_it_answers(self._read_front(None), pressed)
-        if self.ex.stop.is_set() or _ends_for_closed_window(report):
-            report.stopped = True
-            return False
-
-        picture = None
-        if progress.current and progress.current.pixels and pictures and pictures.screen.is_enabled():
-            if not self._is_private_front(fresh, True):
-                picture = pictures.take(fresh)
-
-        return self._observe(progress, fresh, picture) and progress.request_finish()
 
     def _tell_picture(self, snap, picture: looking.Picture) -> None:
         """Tell whoever listens that the planner is about to be given a picture of this read."""
@@ -733,10 +735,7 @@ class Session(SessionFront):
         return Conversation(system_prompt())
 
     def _once_it_answers(self, snap, pressed):
-        """The read the next turn is planned on. A control that was just pressed and is now shown
-        disabled is being worked on (a page that says "processing"): what the screen says is not
-        the new state yet, so it is read again until the control is back, gone, or a moment has
-        passed (data/fast.yaml: busy_wait_s). Planned on the old count, a task goes one step too far."""
+        """The read the next turn is planned on, waiting while a just-pressed control is shown as busy."""
         if pressed is None or getattr(self.ex, "dry_run", False):
             return snap
         from .fast import config
@@ -813,5 +812,6 @@ class Session(SessionFront):
             rep.cost_usd = round(rep.cost_usd + (c.cost_usd or 0.0), 6)
 
     def _write(self, rep: Report) -> None:
+        self.record_judging(rep)
         fields = log_fields(rep, keep_words())
         append_jsonl(LOG, {"time": round(time.time(), 3), **fields})

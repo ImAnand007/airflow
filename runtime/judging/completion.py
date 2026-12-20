@@ -1,0 +1,38 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from ..judge.questions import task_done
+from ..progress.tracker import Progress
+from .core import Judging
+from .evidence import EvidenceRequest, evidence_for
+
+NOT_DONE = "The screen does not show the request completed. Inspect it before declaring success."
+
+
+@dataclass(frozen=True)
+class Completion:
+    progress: Progress | None
+    evidence: EvidenceRequest
+    is_private: bool = False
+
+
+def should_replan(completion: Completion, judging: Judging | None) -> bool:
+    """Whether a declared done needs another turn, asking the judge when no goal can verify it."""
+    progress = completion.progress
+    if progress is None:
+        completion.evidence.report.finished = True
+        return False
+    if progress.goal is not None or judging is None or completion.is_private:
+        return progress.request_finish()
+
+    probability = judging.probability(task_done(), evidence_for(completion.evidence),
+                                      judging.done_timeout_in_seconds)
+    if probability is None:
+        return progress.request_finish()
+    if probability >= judging.done_threshold:
+        progress.report.finished = True
+        return False
+
+    progress.history.append(NOT_DONE)
+    return True
