@@ -201,3 +201,68 @@ list_navigation:
   page_actions: ["slink žemyn", "slinkite žemyn"]
   actions: ["leiskis žemyn", "slinkite žemyn", "slink žemyn"]
   destinations: ["iki sąrašo pabaigos", "iki pat sąrašo pabaigos"]
+
+# Guide mode: the words that open a request to be shown how something is done instead of done
+# (runtime/guide/request.py). Only the words before the request matter: fillers in front of them
+# ("ei, kaip galiu ...") are ignored, and so is everything after the opener.
+guide:
+  openers: ["kaip padaryti", "kaip galiu", "kaip galėčiau", "kaip turėčiau", "kaip reikia",
+            "kur yra", "kur randasi", "kur galiu rasti", "kur rasti", "parodyk kaip",
+            "parodyk man kaip", "parodyk kur", "parodyk man kur", "išmokyk kaip",
+            "išmokyk mane kaip", "paaiškink kaip", "paaiškink man kaip"]
+
+# Open-ended activities: a request that names one is a task for the planner, never one press on
+# one control. Verbs in the imperative, the infinitive and common spoken forms, plus the nouns
+# of the activity.
+activity:
+  words: [žaisk, žaiskite, žaisti, grok, groti, piešk, pieškite, piešti, nupiešk, nupiešti,
+          dažyk, dažyti, rašyk, rašykite, rašyti, parašyk, parašyti, kurk, kurti, sukurk,
+          sukurti, komponuok, komponuoti, projektuok, projektuoti, suprojektuok, suprojektuoti,
+          organizuok, organizuoti, sutvarkyk, sutvarkyti, surikiuok, surikiuoti, išdėstyk,
+          išdėstyti, užpildyk, užpildyti, išspręsk, išspręsti, spręsk, spręsti, baik, baigti,
+          užbaik, užbaigti, pabaik, pabaigti, nugalėk, nugalėti, įveik, įveikti, laimėk,
+          laimėti, pastatyk, pastatyti, statyk, statyti, redaguok, redaguoti, taisyk, taisyti,
+          išvalyk, išvalyti, nuvalyk, nuvalyti, eskizuok, eskizuoti, nubrėžk, nubrėžti,
+          keverzok, keverzoti, braižyk, braižyti, pagerink, pagerinti, patobulink, patobulinti,
+          pataisyk, pataisyti, ištaisyk, ištaisyti,
+          rašinys, esė, daina, eilėraštis, pasakojimas, apsakymas, komiksas, muralas, freska,
+          portretas, peizažas, kraštovaizdis, diagrama, schema, brėžinys, kryžiažodis, sudoku,
+          dėlionė, galvosūkis, scenarijus, kalba, kalbą, rutina, choreografija]
+  needs_planner: "Tam reikia debesies planuotojo: tai kelių žingsnių užduotis."
+
+# Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for
+# an element's kind. The ordinal words a target is counted with are the fast block's ordinals above.
+realtime:
+  roles:
+    button: [mygtukas]
+    link: [nuoroda]
+    textfield: [teksto laukas, įvesties laukas, laukas]
+    searchfield: [paieškos laukas, paieškos juosta, paieška]
+    textarea: [teksto sritis, didelis teksto laukas]
+    checkbox: [žymės langelis, žymimasis laukelis, varnelė]
+    radio: [radijo mygtukas, pasirinkimo mygtukas, parinkties mygtukas]
+    popup: [išskleidžiamasis meniu, išskleidžiamasis sąrašas, išskleidžiamasis]
+    menubutton: [meniu mygtukas]
+    combobox: [sujungtas laukas, kombinuotas laukas]
+    slider: [slankiklis, slenkanti juosta]
+    row: [eilutė]
+    cell: [langelis, celė]
+    tab: [kortelė, skirtukas]
+    disclosure: [atskleidimo trikampis, trikampis]
+    menuitem: [meniu elementas, meniu punktas, kontekstinio meniu elementas]
+    menu: [meniu]
+    switch: [jungiklis, perjungiklis]
+    stepper: [žingsninis laukas, žingsninis valdiklis]
+    icon: [piktograma, ikona, paveikslėlis]
+    list: [sąrašas]
+    table: [lentelė]
+    outline: [struktūra, medis]
+    grid: [tinklelis, gardelė]
+    column: [stulpelis]
+    securefield: [slaptažodžio laukas, slaptažodis]
+    dockitem: [doko elementas, dok elementas]
+    datefield: [datos laukas, datos parinkiklis]
+
+# What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "Nematau ekrano: patikrink ekrano įrašymo leidimą sistemos nustatymuose. macOS susieja leidimą su šia programa, todėl iš naujo sukurta programa turi jį gauti iš naujo."
