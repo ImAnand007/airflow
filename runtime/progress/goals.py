@@ -15,7 +15,7 @@ from ..rows import ListTraversal, RowChange, is_forward_scroll, list_rows
 from ..snapshot import Snapshot
 from .controls import (ControlExpectation, ControlRules, ControlVerdict, compile_control_rules,
                        inspect_control, normalize as _normalize, parse_control)
-from .navigation import navigation_languages
+from .navigation import navigation_languages, quotation_source
 
 
 class Outcome(Enum):
@@ -185,15 +185,15 @@ def is_rejected(snapshot: Snapshot) -> bool:
     return any(pattern.fullmatch(label) for label in _labels(snapshot) for pattern in rejections)
 
 
-def _terminal_match(pattern: re.Pattern[str], command: str, direct: str = "") -> re.Match[str] | None:
+def _terminal_match(pattern: re.Pattern[str], command: str, lang: str, direct: bool = False) -> re.Match[str] | None:
     match = pattern.search(command)
     if match is None or not match.start():
         return None
-    if is_inside(find_spans(command), match.start(), match.start() + 1):
+    if is_inside(find_spans(quotation_source(command, lang)), match.start(), match.start() + 1):
         return None
 
     if direct:
-        terms = document(direct).get("list_navigation")
+        terms = document(lang).get("list_navigation")
         prefix = command[:match.start()].strip()
         if not terms or not any(fold(action) == prefix for action in terms["actions"]):
             return None
@@ -207,11 +207,11 @@ def _list_goal(command: str, lang: str, direct: bool = False) -> Goal | None:
 
     _, _, endings, row_targets, _ = _rules()
     for pattern in endings.get(lang, ()):
-        if _terminal_match(pattern, command, lang if direct else ""):
+        if _terminal_match(pattern, command, lang, direct):
             return Goal("", (), ends_at_list_end=True)
 
     for pattern in row_targets.get(lang, ()):
-        if match := _terminal_match(pattern, command, lang if direct else ""):
+        if match := _terminal_match(pattern, command, lang, direct):
             target = _normalize(match.group(1))
             if target:
                 return Goal(target, (), traverses_list=True)
@@ -234,7 +234,7 @@ def parse_goal(transcript: str, lang: str) -> Goal | None:
         return goal
 
     for rule in rules.get(lang, ()):
-        if match := _terminal_match(rule.command, command):
+        if match := _terminal_match(rule.command, command, lang):
             target = _normalize(match.group(1))
             if target:
                 return Goal(target, rule.readings, counter=rule.counter)

@@ -43,7 +43,7 @@ from .picturebudget import MOST_PICTURES, PictureBudget, capture_context, rechec
 from .picturescreen import PictureScreen
 from .ready import has_content
 from .progress.goals import direct_list_goal
-from .progress.traversal import Traversal
+from .progress.traversal import Traversal, affirmative_condition
 from .reconcile import FiredClauses, reconcile
 from .repetition import HALTED, TOLD_TO_STOP, Repetition, pacing_from, repeat_until_told, summary_status
 from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
@@ -2042,7 +2042,12 @@ class LiveCommand(ResultNavigation):
             steps = again if again is not None else self.router.parse(text, lang, final=True, site=self.site)
 
         feedback = len(steps) == 1 and steps[0].intent == "recipe" and "@forget" in steps[0].recipe
-        if not feedback and self._negated(held, rep):
+        local_condition = (
+            held.holds and not held.is_dangerous and not self.fired and self.cloud is None
+            and len(steps) == 1 and steps[0].intent == "goal" and steps[0].text == text
+            and affirmative_condition(text, lang)
+        )
+        if not feedback and not local_condition and self._negated(held, rep):
             return rep
 
         if len(steps) != 1 or not steps[0].control or steps[0].control.target is not Target.PREVIOUS:

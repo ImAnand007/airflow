@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+from .. import negation
 from ..binding import Binding
 from ..draftprivacy import is_private_snapshot
 from ..rows import list_rows
 from ..snapshot import Snapshot
-from .goals import Goal
+from .goals import Goal, direct_list_goal
 
 
 class Traversal:
@@ -29,3 +30,12 @@ class Traversal:
             self._origin = pid, binding
 
         return self._origin == (pid, binding)
+
+
+def affirmative_condition(transcript: str, code: str) -> bool:
+    """Allow a grammatical negative only in the fixed part of a local list condition."""
+    goal = direct_list_goal(transcript, code)
+    if goal is None:
+        return False
+
+    return not negation.should_wait(goal.target, code)
