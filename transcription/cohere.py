@@ -182,9 +182,8 @@ class _AgreedStream(ParakeetStream):
         if self.total >= SR // 10 and (self.decoded is None or self.total > self.decoded_at):
             self.decoded = super()._decode()
             self.previous = list(self.decoded.words)
-            self.last = self.decoded
 
-        return self.last
+        return self.decoded if self.decoded is not None else self.last
 
 
 def _agreed_count(previous: list, current: list) -> int:
