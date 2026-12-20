@@ -8,7 +8,7 @@ struct PrivacyHistory: View {
 
     var body: some View {
         SettingsCard {
-            SettingsRow(guide.strings.copy(.history), hint: guide.strings(Text.hint), last: true) {
+            PrivacyRow(title: guide.strings.copy(.history), hint: guide.strings(Text.hint), last: true) {
                 HStack(spacing: Metrics.statusGap) {
                     status
                     Button(guide.strings.copy(.clearHistory)) {
