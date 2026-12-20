@@ -651,3 +651,7 @@ answers:
 # covers spaced transcripts of the branded phrase; the bare product name never wakes it.
 wake: ["hey che", "computer", "hey computer", "hey chay", "hey shay", "hey chey",
        "hey freefall", "hey free fall"]
+
+list_navigation:
+  actions: ["scroll", "scroll down", "move down", "go", "jump"]
+  destinations: ["to the end of the list", "to the bottom of the list", "to the end of the results"]

@@ -190,3 +190,7 @@ visible_goals:
   list_row: ["sakemm jidher {text} fil-lista", "sakemm issib {text} fil-lista", "sakemm tara {text}
     fil-lista"]
   list_end: ["sakemm jintlaħaq l-aħħar tal-lista", "sakemm tasal sal-aħħar tal-lista"]
+
+list_navigation:
+  actions: ["inżel 'l isfel", "iskrollja 'l isfel", "inżel"]
+  destinations: ["sal-aħħar tal-lista", "sakemm tasal sal-aħħar tal-lista"]

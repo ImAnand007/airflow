@@ -195,3 +195,7 @@ visible_goals:
     - "jusqu'à {text} dans la liste"
   list_end: ["jusqu'en bas de la liste", "jusqu'à ce que tu arrives à la fin de la liste", "jusqu'à la fin de
     la liste", "jusqu'à atteindre la fin de la liste"]
+
+list_navigation:
+  actions: ["descends", "va", "défile"]
+  destinations: ["tout en bas de la liste", "en bas de la liste", "à la fin de la liste"]

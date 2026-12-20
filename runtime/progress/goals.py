@@ -15,6 +15,7 @@ from ..rows import ListTraversal, RowChange, is_forward_scroll, list_rows
 from ..snapshot import Snapshot
 from .controls import (ControlExpectation, ControlRules, ControlVerdict, compile_control_rules,
                        inspect_control, normalize as _normalize, parse_control)
+from .navigation import navigation_languages
 
 
 class Outcome(Enum):
@@ -195,6 +196,9 @@ def _terminal_match(pattern: re.Pattern[str], command: str) -> re.Match[str] | N
 
 
 def _list_goal(command: str, lang: str) -> Goal | None:
+    if lang in navigation_languages(command):
+        return Goal("", (), ends_at_list_end=True)
+
     _, _, endings, row_targets, _ = _rules()
     for pattern in endings.get(lang, ()):
         if _terminal_match(pattern, command):

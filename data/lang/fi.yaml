@@ -184,3 +184,7 @@ visible_goals:
   text: ["kunnes {text} näkyy", "kunnes näet {text}", "kunnes {text} ilmestyy"]
   list_row: ["kunnes {text} näkyy listassa", "kunnes löydät {text} listasta", "kunnes {text} löytyy listasta"]
   list_end: ["kunnes saavut listan loppuun", "kunnes lista päättyy", "kunnes listan loppu saavutetaan"]
+
+list_navigation:
+  actions: ["siirry alaspäin", "vieritä alas", "vieritä", "siirry"]
+  destinations: ["listan loppuun asti", "listan loppuun", "luettelon loppuun"]

@@ -183,3 +183,7 @@ visible_goals:
   list_row: ["dokler v seznamu ne vidiš {text}", "dokler v seznamu ne najdemo {text}", "dokler se {text} ne
     pojavi na seznamu"]
   list_end: ["dokler ne dosežeš konca seznama", "dokler ne dosežemo konca seznama", "dokler ni dosežen konec seznama"]
+
+list_navigation:
+  actions: ["pomakni se navzdol", "pomakni se dol", "premakni se dol"]
+  destinations: ["do konca seznama", "do samega konca seznama"]

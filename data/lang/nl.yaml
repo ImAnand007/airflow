@@ -195,3 +195,7 @@ visible_goals:
   list_row: ["tot je {text} in de lijst ziet", "tot {text} in de lijst staat", "tot je {text} in de lijst
     vindt"]
   list_end: ["tot je het einde van de lijst bereikt", "tot het einde van de lijst is bereikt", "tot het einde van de lijst"]
+
+list_navigation:
+  actions: ["scroll omlaag", "ga naar beneden", "scroll"]
+  destinations: ["tot onderaan de lijst", "naar het einde van de lijst"]

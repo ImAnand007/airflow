@@ -192,3 +192,7 @@ visible_goals:
   list_row: ["bis {text} in der Liste steht", "bis {text} in der Liste gefunden wird", "bis du {text} in der
     Liste findest"]
   list_end: ["bis du das Ende der Liste erreichst", "bis das Ende der Liste erreicht ist", "bis das Listenende erreicht wird"]
+
+list_navigation:
+  actions: ["geh weiter runter", "scrolle nach unten", "scrolle", "scroll", "geh"]
+  destinations: ["bis ans Ende der Liste", "bis zum Ende der Liste", "zum Ende der Liste"]

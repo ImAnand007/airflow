@@ -192,3 +192,7 @@ visible_goals:
   list_row: ["līdz sarakstā ieraugi {text}", "līdz sarakstā atrodi {text}", "līdz sarakstā atrodat {text}",
     "līdz atrodat {text} sarakstā"]
   list_end: ["līdz saraksta beigām", "līdz sasniegtas saraksta beigas"]
+
+list_navigation:
+  actions: ["ritini lejup", "pārvietojies lejup", "ritini uz leju"]
+  destinations: ["līdz saraksta galam", "līdz pašām saraksta beigām"]

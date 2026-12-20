@@ -190,3 +190,7 @@ visible_goals:
   list_row: ["kol sąraše pamatysite {text}", "kol sąraše rasi {text}", "kol sąraše rasite {text}", "kol sąraše
     pamatysi {text}"]
   list_end: ["kol pasieksi sąrašo pabaigą", "kol pasieks sąrašo pabaigą", "kol bus pasiekta sąrašo pabaiga"]
+
+list_navigation:
+  actions: ["leiskis žemyn", "slinkite žemyn", "slink žemyn"]
+  destinations: ["iki sąrašo pabaigos", "iki pat sąrašo pabaigos"]

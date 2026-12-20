@@ -9,6 +9,7 @@ from runtime.lang import available, document, fold, risk_words
 from runtime.negation import language_terms
 from runtime.phrases import PhraseIndex
 from runtime.progress.goals import parse_goal
+from runtime.progress.navigation import navigation_languages
 
 _FUNCTION_KEYS = ("articles", "fillers", "conjunctions")
 
@@ -91,6 +92,10 @@ def _goal_languages() -> dict[str, set[str]]:
 
 
 def _goal_language(text: str, tokens: tuple[str, ...], candidates: list[str]) -> str | None:
+    navigation = navigation_languages(text)
+    if navigation and len(allowed := navigation.intersection(candidates)) == 1:
+        return next(iter(allowed))
+
     index = _goal_languages()
     possible = {code for token in tokens[1:] for code in index.get(token, ())}
     if not possible:
@@ -116,13 +121,14 @@ def detect(text: str, candidates: list[str] | None = None, default: str = "") ->
         One of `candidates`, or the fallback for empty or unrecognized input.
     """
     candidate_codes = candidates or available()
-    tokens = tuple(re.findall(r"\w+", fold(text)))
+    command = " ".join(fold(text).split()).strip(" .?!¡¿")
+    tokens = tuple(re.findall(r"\w+", command))
     if not tokens:
         return default or preferred(candidate_codes)
 
     scores = {code: _score(tokens, _index(code)) for code in candidate_codes}
     best = max(scores.values())
-    if best[0] < 2 and (language := _goal_language(text, tokens, candidate_codes)):
+    if best[0] < 2 and (language := _goal_language(command, tokens, candidate_codes)):
         return language
     if any(best):
         leaders = [code for code in candidate_codes if scores[code] == best]

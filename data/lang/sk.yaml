@@ -189,3 +189,7 @@ visible_goals:
   list_row: ["kým v zozname neuvidíš {text}", "kým nenájdeš {text} v zozname", "kým sa v zozname nenájde
     {text}", "kým sa v zozname neobjaví {text}"]
   list_end: ["kým sa nedostaneš na koniec zoznamu", "kým sa nedosiahne koniec zoznamu", "kým sa nedostaneme na koniec zoznamu"]
+
+list_navigation:
+  actions: ["posúvaj sa dole", "posuň sa nadol", "posuň nadol"]
+  destinations: ["až na koniec zoznamu", "na koniec zoznamu"]

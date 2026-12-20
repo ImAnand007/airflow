@@ -180,3 +180,7 @@ visible_goals:
     {text}", "kuni {text} on loendis"]
   list_end: ["kuni jõuad nimekirja lõppu", "kuni jõuad nimekirja lõpuni", "kuni jõuad loendi lõppu", "kuni
     loendi lõpp on käes"]
+
+list_navigation:
+  actions: ["keri alla", "liigu alla", "keri"]
+  destinations: ["nimekirja lõpuni", "loendi lõpuni"]

@@ -186,3 +186,7 @@ visible_goals:
   list_row: ["aż na liście zobaczysz {text}", "aż znajdziesz {text} na liście", "dopóki nie znajdziesz {text}
     na liście"]
   list_end: ["aż dotrzesz do końca listy", "aż dojdziesz do końca listy", "dopóki nie dotrzesz do końca listy"]
+
+list_navigation:
+  actions: ["przewiń w dół", "przewiń", "zejdź", "schodź w dół"]
+  destinations: ["do końca listy", "na koniec listy"]

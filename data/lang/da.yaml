@@ -179,3 +179,7 @@ visible_goals:
   list_row: ["indtil du ser {text} på listen", "indtil du finder {text} på listen", "indtil {text} findes i
     listen", "indtil {text} står i listen"]
   list_end: ["indtil du når slutningen af listen", "indtil slutningen af listen nås", "indtil listen slutter"]
+
+list_navigation:
+  actions: ["gå ned", "rul ned", "scroll ned"]
+  destinations: ["til slutningen af listen", "til bunden af listen"]
