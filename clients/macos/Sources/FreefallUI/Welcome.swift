@@ -135,7 +135,7 @@ struct FlowText: View {
             ForEach(words.indices, id: \.self) { index in
                 line(words[index])
             }
-        }
+        }.accessibilityElement(children: .ignore).accessibilityLabel(text)
     }
 
     private func line(_ word: String) -> some View {
