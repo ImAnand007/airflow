@@ -6,8 +6,8 @@ public struct Ready: Codable, Equatable, Sendable {
     public let settings: Settings
     /// Installed language codes.
     public let languages: [String]
-    /// Available planner accounts.
-    public let accounts: Accounts
+    /// Available planner accounts, refreshed when the core reports newer ones.
+    public var accounts: Accounts
     enum CodingKeys: String, CodingKey { case coreVersion = "core_version", settings, languages, accounts }
 }
 
@@ -22,6 +22,15 @@ public struct Vendor: Codable, Equatable, Sendable, Identifiable {
     /// Whether the vendor is ready to use.
     public let usable: Bool
     enum CodingKeys: String, CodingKey { case name, keyEnv = "key_env", local, usable }
+
+    /// Writes every field, keeping an absent key name as an explicit null like the core.
+    public func encode(to encoder: Encoder) throws {
+        var fields = encoder.container(keyedBy: CodingKeys.self)
+        try fields.encode(name, forKey: .name)
+        try fields.encode(keyEnv, forKey: .keyEnv)
+        try fields.encode(local, forKey: .local)
+        try fields.encode(usable, forKey: .usable)
+    }
 
     /// Vendor name, used to identify the row.
     public var id: String { name }

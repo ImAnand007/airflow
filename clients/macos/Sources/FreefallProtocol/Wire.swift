@@ -41,7 +41,7 @@ public protocol Message: Sendable, Equatable, Codable {
 }
 
 enum Field: String, CodingKey {
-    case v, type, changes, settings, message, value, op, ms, background
+    case v, type, changes, settings, accounts, message, value, op, ms, background
     case isPrivate = "private"
 }
 

@@ -146,7 +146,9 @@ public enum ClientMessage: Message {
         case "say": self = .say(try Say(from: decoder))
         case "settings_set":
             let fields = try decoder.container(keyedBy: Field.self)
-            self = .settingsSet(try fields.decode(Changes.self, forKey: .changes))
+            let changes = try fields.decode(Changes.self, forKey: .changes)
+            guard changes.account?.isValidWireAccount ?? true else { throw ProtocolError.invalid }
+            self = .settingsSet(changes)
         case "key_set": self = .keySet(try KeySet(from: decoder))
         case "models_list": self = .modelsList(try ModelsList(from: decoder))
         case "privacy_add": self = .privacyAdd(try PrivacyEntry(from: decoder))

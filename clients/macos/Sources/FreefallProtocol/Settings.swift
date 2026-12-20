@@ -75,6 +75,30 @@ public struct Account: RawRepresentable, CaseIterable, Codable, Hashable, Sendab
     }
 }
 
+extension Account {
+    private static let localVendorName = "local"
+
+    private static let knownWireAccounts: Set<String> =
+        Set(allCases.map(\.rawValue)).union([localVendorName])
+
+    /// Whether the core accepts this value: a known account or a vendor:model with a single-line model.
+    var isValidWireAccount: Bool {
+        if Self.knownWireAccounts.contains(rawValue) { return true }
+
+        let parts = rawValue.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+        guard parts.count == 2, !parts[0].isEmpty else { return false }
+
+        return Self.isSingleLineModel(String(parts[1]))
+    }
+
+    private static func isSingleLineModel(_ model: String) -> Bool {
+        guard !model.isEmpty else { return false }
+
+        return model == model.trimmingCharacters(in: .whitespacesAndNewlines)
+            && !model.contains("\n") && !model.contains("\r")
+    }
+}
+
 /// Full preferences reported by the core.
 public struct Settings: Codable, Equatable, Sendable {
     /// Language pack or auto.
@@ -124,7 +148,9 @@ public struct Settings: Codable, Equatable, Sendable {
         activation = try fields.decode(Activation.self, forKey: .activation)
         holdKey = try fields.decode(HoldKey.self, forKey: .holdKey)
         cloud = try fields.decode(Cloud.self, forKey: .cloud)
-        account = try fields.decode(Account.self, forKey: .account)
+        let accountName = try fields.decode(String.self, forKey: .account)
+        guard Account(accountName).isValidWireAccount else { throw ProtocolError.invalid }
+        account = Account(accountName)
         background = try fields.decodeIfPresent(Bool.self, forKey: .background) ?? true
         showTargets = try fields.decodeIfPresent(Bool.self, forKey: .showTargets) ?? true
         look = try fields.decodeIfPresent(Bool.self, forKey: .look) ?? true
