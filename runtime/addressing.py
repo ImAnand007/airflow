@@ -8,13 +8,14 @@ from dataclasses import dataclass
 from .fast import READY, Step
 from .judge import questions
 from .judge.schema import Answer, Evidence, Judge, JudgeError
+from .judge.settings import DEFAULT_ADDRESSED_THRESHOLD
 
-DEFAULT_ADDRESSED_THRESHOLD = 0.5
 DEFAULT_TIMEOUT_IN_SECONDS = 0.4
 DEFAULT_MODE = "hold"
 ALWAYS_MODE = "always"
 NOT_ADDRESSED = "not addressed"
 RECENT_UTTERANCES = 3
+MILLISECONDS_IN_A_SECOND = 1e3
 
 
 @dataclass(frozen=True)
@@ -24,18 +25,11 @@ class Limits:
 
 
 def limits() -> Limits:
-    """The addressing limits: `judge.addressed_threshold` of data/fast.yaml and the judge timeout."""
-    from .fast import config
+    """The addressing limits: the judge settings of data/fast.yaml, parsed in one place."""
     from .judge.settings import current
 
-    block = config().get("judge") or {}
-    return Limits(_threshold(block.get("addressed_threshold")), current().timeout_ms / 1e3)
-
-
-def _threshold(value: object) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return DEFAULT_ADDRESSED_THRESHOLD
-    return min(1.0, max(0.0, float(value)))
+    settings = current()
+    return Limits(settings.addressed_threshold, settings.timeout_ms / MILLISECONDS_IN_A_SECOND)
 
 
 def build(planner: object | None) -> Judge | None:
