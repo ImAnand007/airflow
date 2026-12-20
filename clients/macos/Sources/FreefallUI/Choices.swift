@@ -72,23 +72,41 @@ struct General: View {
     }
 
     private func languages(_ settings: FreefallProtocol.Settings) -> some View {
-        let codes = guide.status.capabilities?.languages ?? ["es", "en"]
-        return HStack(spacing: 0) {
-            ForEach(codes.filter { $0 != "auto" } + ["auto"], id: \.self) { code in
-                Button {
-                    Task { await guide.select(Changes(\.language, code)) }
-                } label: {
-                    Text(code == "auto" ? strings.text(.automatic) : Strings(language: code).name(code))
-                        .figtree(Design.TypeSize.detail, .medium).padding(.horizontal, Design.Space.section).frame(
-                            height: Design.segmentHeight
-                        )
-                        .background(
-                            settings.language == code ? Palette(scheme).paper : .clear,
-                            in: RoundedRectangle(cornerRadius: Design.segmentRadius))
-                }
+        let preference = Preference.languages(
+            guide.status.capabilities?.languages ?? ["es", "en"], selected: settings.language, strings: strings)
+        let label = preference.choices.first(where: \.checked)?.title ?? strings.name(settings.language)
+        return Group {
+            if snapshot {
+                Text(label).figtree(Design.TypeSize.body, .medium)
+            } else {
+                languageMenu(preference, label: label)
             }
-        }.padding(Design.Space.segment).background(
-            Palette(scheme).shade.opacity(Design.Alpha.divider), in: RoundedRectangle(cornerRadius: Design.fieldRadius))
+        }.padding(.horizontal, Design.Space.control).frame(height: Design.compactButton)
+            .background(
+                Palette(scheme).paper.opacity(Design.Alpha.button),
+                in: RoundedRectangle(cornerRadius: Design.buttonRadius)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Design.buttonRadius).strokeBorder(
+                    Palette(scheme).shade.opacity(Design.Alpha.border)))
+    }
+
+    private func languageMenu(_ preference: Preference, label: String) -> some View {
+        Menu {
+            if let automatic = preference.choices.first {
+                Button(automatic.title) { choose(automatic.changes) }
+                Divider()
+            }
+            ForEach(preference.choices.dropFirst(), id: \.title) { choice in
+                Button(choice.title) { choose(choice.changes) }
+            }
+        } label: {
+            Text(label).figtree(Design.TypeSize.body, .medium)
+        }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+    }
+
+    private func choose(_ changes: Changes) {
+        Task { await guide.select(changes) }
     }
 }
 

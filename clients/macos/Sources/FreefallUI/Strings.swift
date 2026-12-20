@@ -152,8 +152,14 @@ public struct Strings: Sendable {
 
     func name(_ language: String) -> String {
         if language == "auto" { return text(.automatic) }
-        let locale = Locale(identifier: spanish ? "es_AR" : "en")
-        return locale.localizedString(forLanguageCode: language)?.capitalized(with: locale) ?? language
+
+        for locale in [Locale(identifier: spanish ? "es_AR" : "en"), Locale.current] {
+            if let name = locale.localizedString(forLanguageCode: language) {
+                return name.capitalized(with: locale)
+            }
+        }
+
+        return language
     }
 
     func name(_ activation: Activation) -> String {

@@ -20,6 +20,16 @@ public struct Preference: Sendable {
                    field: \.account, name: strings.name)
     }
 
+    /// Automatic first, then every installed pack, keeping a saved language that is no longer installed.
+    public static func languages(_ installed: [String], selected: String, strings: Strings) -> Self {
+        var codes = ["auto"]
+        for code in installed + [selected] where !codes.contains(code) {
+            codes.append(code)
+        }
+        return Preference(strings.text(.language), options: codes, selected: selected,
+                          field: \.language, name: strings.name)
+    }
+
     /// Localized setting name.
     public let title: String
     /// Options in presentation order.
@@ -162,13 +172,8 @@ public struct MenuModel: Sendable {
             return
         }
 
-        var languages = ["auto"]
-        for code in (status.capabilities?.languages ?? []) + [settings.language] where !languages.contains(code) {
-            languages.append(code)
-        }
         groups = [
-            Preference(strings.text(.language), options: languages, selected: settings.language,
-                       field: \.language, name: strings.name),
+            .languages(status.capabilities?.languages ?? [], selected: settings.language, strings: strings),
             Preference(strings.text(.activation), options: Activation.allCases, selected: settings.activation,
                        field: \.activation, name: strings.name),
             .planner(settings.account, strings: strings),
