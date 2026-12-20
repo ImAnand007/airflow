@@ -38,11 +38,15 @@ class Goal:
     ends_at_list_end: bool = False
     traversal: ListTraversal = field(default_factory=ListTraversal, compare=False)
     control: ControlExpectation | None = None
+    counter: bool = False
 
     def inspect(self, snapshot: Snapshot, action: Action | None = None) -> Outcome:
         """Check only visible evidence, excluding fields, menus and browser chrome."""
         if self.control is not None:
             return _CONTROL_OUTCOMES[inspect_control(snapshot, self.control)]
+
+        if self.counter:
+            return self.counter_result(snapshot)[0]
 
         labels = _labels(snapshot)
         if self.ends_at_list_end:
@@ -52,13 +56,26 @@ class Goal:
         if not self.readings:
             return self._text(snapshot, labels)
 
-        numbers = {
-            match["number"] for label in labels for reading in self.readings if (match := reading.fullmatch(label))
-        }
+        numbers = self._numbers(labels)
         if self.target in numbers:
             return Outcome.REACHED
 
         return Outcome.PENDING if numbers else Outcome.UNKNOWN
+
+    def _numbers(self, labels: list[str]) -> set[str]:
+        return {
+            match["number"] for label in labels for reading in self.readings if (match := reading.fullmatch(label))
+        }
+
+    def counter_result(self, snapshot: Snapshot) -> tuple[Outcome, int | None]:
+        """Require one distinct reading and return its local fingerprint for tracking."""
+        numbers = self._numbers(_labels(snapshot))
+        if len(numbers) != 1:
+            return Outcome.UNKNOWN, None
+
+        value = numbers.pop()
+        outcome = Outcome.REACHED if value == self.target else Outcome.PENDING
+        return outcome, hash(value)
 
     def _text(self, snapshot: Snapshot, labels: list[str]) -> Outcome:
         if not labels:
@@ -110,6 +127,7 @@ def _labels(snapshot: Snapshot) -> list[str]:
 class Rule:
     command: re.Pattern[str]
     readings: tuple[re.Pattern[str], ...] = ()
+    counter: bool = False
 
 
 def _patterns(pack: dict[str, object], key: str) -> tuple[re.Pattern[str], ...]:
@@ -141,7 +159,7 @@ def _rules() -> tuple[dict[str, tuple[Rule, ...]], tuple[re.Pattern[str], ...],
         counters += (re.compile(r"(?:" + "|".join(sorted(labels)) + r")\s*[:=]?\s*(?P<number>\d+)"),)
     tiles = tuple(re.compile(pack["tile_label"]) for pack in packs.values())
     rules = {language: (
-        Rule(re.compile(pack["counter"] + "$"), counters),
+        Rule(re.compile(pack["counter"] + "$"), counters, counter=True),
         Rule(re.compile(pack["number"] + "$"), tiles),
         *(Rule(re.compile(pattern + "$")) for pattern in pack["text"]),
     ) for language, pack in packs.items()}
@@ -150,7 +168,7 @@ def _rules() -> tuple[dict[str, tuple[Rule, ...]], tuple[re.Pattern[str], ...],
     controls = {language: compile_control_rules(pack) for language, pack in packs.items()}
     for code, terms in translated.items():
         rules[code] = (
-            *(Rule(pattern, counters) for pattern in _templates(terms["counter"])),
+            *(Rule(pattern, counters, counter=True) for pattern in _templates(terms["counter"])),
             *(Rule(pattern) for pattern in _templates(terms["text"])),
         )
         endings[code] = _templates(terms["list_end"])
@@ -209,6 +227,6 @@ def parse_goal(transcript: str, lang: str) -> Goal | None:
         if match := _terminal_match(rule.command, command):
             target = _normalize(match.group(1))
             if target:
-                return Goal(target, rule.readings)
+                return Goal(target, rule.readings, counter=rule.counter)
 
     return None

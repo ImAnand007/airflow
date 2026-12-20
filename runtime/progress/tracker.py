@@ -34,6 +34,7 @@ class Progress:
         self.reached = False
         self.current: Screen | None = None
         self._last: Action | None = None
+        self._counter: int | None = None
         self._delayed = False
         self._pending_edits: list[edits.FieldEdit] = []
         self._observed: set[int] = set()
@@ -66,6 +67,10 @@ class Progress:
         action, before = self._last, self.current
         self.current = after
         self._last = None
+        counter_result = None
+        previous_counter = self._counter
+        if self.goal and self.goal.counter:
+            counter_result, self._counter = self.goal.counter_result(snapshot)
         self._pending_edits = [edit for edit in self._pending_edits if not edit.appears(snapshot)]
         if before and (action or self._feedback in {NO_EFFECT, UNKNOWN}):
             change = before.change(after)
@@ -74,6 +79,8 @@ class Progress:
             if (not change and action and action.verb == "key" and action.text in ("cmd+n", "command+n")
                     and before.window_handle is not None and not before.named_native_window and after.named_native_window):
                 change = "A new document window appeared."
+            if previous_counter is not None and self._counter is not None:
+                change = "The counter changed." if previous_counter != self._counter else ""
             if self._pending_edits:
                 change = ""
             if not action and change and self._feedback == NO_EFFECT:
@@ -88,15 +95,15 @@ class Progress:
         self._observed.add(fingerprint)
 
         self.needs_final_scroll = False
-        if self.goal is not None and not self._pending_edits and not self._still_pending(snapshot, action):
+        if self.goal is not None and not self._pending_edits and not self._still_pending(snapshot, action, counter_result):
             return False
         if action and not self.report.error and not self.has_new_effect:
             return self._check_cycle(action)
 
         return not self.report.error
 
-    def _still_pending(self, snapshot: Snapshot, action: Action | None) -> bool:
-        outcome = self.goal.inspect(snapshot, action)
+    def _still_pending(self, snapshot: Snapshot, action: Action | None, counter_result: Outcome | None) -> bool:
+        outcome = counter_result or self.goal.inspect(snapshot, action)
         if self.goal.ends_at_list_end and is_forward_scroll(action):
             self.needs_final_scroll = self.goal.traversal.needs_final_scroll
         if outcome == Outcome.UNKNOWN:
@@ -185,6 +192,9 @@ class Progress:
 
     def _fingerprint(self) -> int:
         screen = self.current
+        if self._counter is not None:
+            return hash((screen.window, self._window_key(screen.window_handle), self._counter))
+
         return hash((screen.tree, screen.pixels, screen.menus, screen.numbers,
                      self._window_key(screen.window_handle), screen.document_title))
 
