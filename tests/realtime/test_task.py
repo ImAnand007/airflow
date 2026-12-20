@@ -22,7 +22,7 @@ def test_a_finished_task_reports_its_result() -> None:
     assert task.status() == "done: the table is booked"
 
 
-def test_a_task_that_raises_is_reported_failed_with_its_reason() -> None:
+def test_a_task_that_raises_is_reported_with_a_fixed_failure_category() -> None:
     def run(text: str) -> TaskOutcome:
         raise ValueError("the page never loaded")
 
@@ -31,7 +31,7 @@ def test_a_task_that_raises_is_reported_failed_with_its_reason() -> None:
     task.start("book a table")
 
     assert task.wait(2.0)
-    assert task.status() == "failed: ValueError: the page never loaded"
+    assert task.status() == "failed: the task failed"
 
 
 def test_only_one_task_runs_at_a_time() -> None:
@@ -105,10 +105,10 @@ def test_a_stopped_report_is_a_stopped_outcome() -> None:
     assert outcome_of(report) == TaskOutcome(TaskState.STOPPED)
 
 
-def test_a_failed_report_keeps_its_reason() -> None:
+def test_a_failed_report_uses_a_fixed_failure_category() -> None:
     report = Report(lang="en", transcript="book a table", error="the page never loaded")
 
-    assert outcome_of(report) == TaskOutcome(TaskState.FAILED, "the page never loaded")
+    assert outcome_of(report) == TaskOutcome(TaskState.FAILED, "the planner did not complete the task")
 
 
 def test_a_finished_report_keeps_its_answer() -> None:
@@ -133,14 +133,14 @@ def test_an_unfinished_report_is_failed_not_done() -> None:
     assert outcome.state == TaskState.FAILED
 
 
-def test_a_refused_report_uses_the_note_as_detail() -> None:
+def test_a_refused_report_uses_a_fixed_failure_category() -> None:
     report = Report(lang="en", transcript="book a table", refused=True, note="the user said no",
                     answer="the table is booked")
 
     outcome = outcome_of(report)
 
     assert outcome.state == TaskState.FAILED
-    assert outcome.detail == "the user said no"
+    assert outcome.detail == "an action was refused"
 
 
 def test_task_stop_does_not_set_a_separate_shared_flag() -> None:
@@ -221,20 +221,20 @@ def test_cancel_stops_and_joins_an_idle_task() -> None:
     assert task.wait(2.0)
 
 
-def test_should_stop_reflects_the_stopping_state() -> None:
+def test_cancelling_an_idle_task_does_not_mark_it_stopped() -> None:
     task = DelegatedTask(lambda text: finished("ok"), StopFlag())
 
     assert not task.should_stop()
 
     task.cancel()
 
-    assert task.should_stop()
+    assert not task.should_stop()
 
 
-def test_outcome_of_a_refused_report_falls_back_to_answer_when_note_is_empty() -> None:
+def test_outcome_of_a_refused_report_does_not_expose_its_answer() -> None:
     report = Report(lang="en", transcript="book a table", refused=True, answer="the table is booked")
 
     outcome = outcome_of(report)
 
     assert outcome.state == TaskState.FAILED
-    assert outcome.detail == "the table is booked"
+    assert outcome.detail == "an action was refused"
