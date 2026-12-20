@@ -1,7 +1,7 @@
 import pytest
 
 from runtime.fast import Router
-from runtime.lang import available
+from runtime.lang import available, document
 from transcription.langid import detect
 
 
@@ -97,3 +97,22 @@ def test_alternate_review_phrases_keep_the_whole_request(language: str, command:
     assert selected == language
     assert router.is_task(steps, command, selected)
     assert all(step.line is None for step in steps)
+
+
+def test_visible_conditions_keep_their_language_before_a_second_transcription() -> None:
+    router = _router()
+    for language in available():
+        terms = document(language).get("visible_goals", {})
+        for phrase in terms.get("list_end", ()):
+            command = f"Atlas {phrase}"
+            assert detect(command, default="en") == language, command
+            assert router.understood(command, language), command
+            steps = router.parse(command, language, final=True)
+            assert len(steps) == 1 and steps[0].intent == "goal"
+
+
+def test_visible_condition_respects_candidates_and_dangerous_negation() -> None:
+    phrase = "bis der Zähler 17 erreicht"
+    assert detect("Atlas " + phrase, ["en", "es"], default="en") != "de"
+    assert detect("Do not delete anything " + phrase, default="de") == "en"
+    assert detect('Type "Atlas ' + phrase + '"', default="de") == "en"

@@ -6,7 +6,9 @@ from dataclasses import dataclass
 from functools import cache
 
 from runtime.lang import available, document, fold, risk_words
+from runtime.negation import language_terms
 from runtime.phrases import PhraseIndex
+from runtime.progress.goals import parse_goal
 
 _FUNCTION_KEYS = ("articles", "fillers", "conjunctions")
 
@@ -35,14 +37,14 @@ def _index(code: str) -> _WordIndex:
     openings = PhraseIndex(tuple(re.findall(r"\w+", fold(phrase))) for phrase in fast.get("task_openings", ()))
     common = _tokens(pack.get("langid_words")) | _tokens(fast.get("folder_words")) | function_words
 
-    guard = pack.get("negation") or {}
+    guard = language_terms(code)
     controls = (pack.get("scroll", {}), fast.get("window_words", {}), fast.get("player_words", {}))
     actions = (phrase for group in controls for phrases in group.values() for phrase in phrases)
     commands = frozenset(tuple(re.findall(r"\w+", fold(phrase))) for phrase in actions)
     secrets = _tokens(fast.get("secret_terms")) - function_words
 
     return _WordIndex(_tokens(verbs) - function_words, common | secrets | _tokens(fast.get("web_place")),
-                      _tokens(guard.get("negators")), _tokens(guard.get("danger")) | risk_words(code),
+                      frozenset(fold(word) for word in guard["negators"]), _tokens(guard.get("danger")) | risk_words(code),
                       commands, openings)
 
 
@@ -74,6 +76,29 @@ def _score(tokens: tuple[str, ...], index: _WordIndex) -> tuple[int, int, int]:
     return (2 if guarded else int(complete), command_verbs, common_words)
 
 
+@cache
+def _goal_languages() -> dict[str, set[str]]:
+    languages: dict[str, set[str]] = {}
+    for code in available():
+        terms = document(code).get("visible_goals", {})
+        endings = (phrase for key in ("counter", "text", "list_end", "list_row") for phrase in terms.get(key, ()))
+        for phrase in endings:
+            first = re.findall(r"\w+", fold(phrase))[0]
+            languages.setdefault(first, set()).add(code)
+
+    return languages
+
+
+def _goal_language(text: str, tokens: tuple[str, ...], candidates: list[str]) -> str | None:
+    index = _goal_languages()
+    possible = {code for token in tokens[1:] for code in index.get(token, ())}
+    if not possible:
+        return None
+
+    matches = [code for code in candidates if code in possible and parse_goal(text, code) is not None]
+    return matches[0] if len(matches) == 1 else None
+
+
 def detect(text: str, candidates: list[str] | None = None, default: str = "") -> str:
     """The candidate language the transcript is most likely in.
 
@@ -96,6 +121,8 @@ def detect(text: str, candidates: list[str] | None = None, default: str = "") ->
 
     scores = {code: _score(tokens, _index(code)) for code in candidate_codes}
     best = max(scores.values())
+    if best[0] < 2 and (language := _goal_language(text, tokens, candidate_codes)):
+        return language
     if any(best):
         leaders = [code for code in candidate_codes if scores[code] == best]
     else:

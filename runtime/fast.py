@@ -788,7 +788,7 @@ class Router:
         resolved, clauses = self._language_and_clauses(text, code)
         if clauses and (clauses[0][0] != "none" or self.pack(resolved).task_openings.width_at(clauses[0][2], 0)):
             return True
-        return negation.guard(text, code).holds
+        return negation.guard(text, code).holds or parse_goal(text, code) is not None
 
     def language(self, text: str, code: str) -> str:
         """The language whose pack understands the command's verb: the detected one when it

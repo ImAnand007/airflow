@@ -56,6 +56,13 @@ def _base_packs() -> dict[str, dict]:
         return yaml.load(stream, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
 
 
+def language_terms(code: str) -> dict:
+    """Return the negation terms for this language alone, before multilingual fallback."""
+    if code in _base_packs():
+        return _base_packs()[code]
+    return lang.document(code)["negation"]
+
+
 def _words(code: str) -> _Words:
     return _known_words(code if code in lang.available() else "")
 
@@ -64,7 +71,7 @@ def _words(code: str) -> _Words:
 def _known_words(code: str) -> _Words:
     packs = _base_packs().copy()
     if code and code not in packs:
-        packs[code] = lang.document(code)["negation"]
+        packs[code] = language_terms(code)
 
     sections = [section for section in packs.values() if isinstance(section, dict)]
     primary = packs.get(code, packs["en"])
