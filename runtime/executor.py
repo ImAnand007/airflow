@@ -658,9 +658,9 @@ class Executor:
             return Result(STALE, line, "the front app changed since the screen was read")
         if el is None or getattr(el, "seen", False):
             return None
-        if not self._still_same(el):
+        raw = self._control_attributes(el) if el.handle is not None else {}
+        if not self._still_same(el, raw):
             return Result(STALE, line, "the element changed during the action")
-        raw = self._control_attributes(el)
         if not reports_enabled(raw.get("AXEnabled")):
             return Result(FAILED, line, "element is disabled")
         if require_focus and (snap.binding or "AXFocused" in raw) and not self._still_focused(el, snap, raw):
@@ -684,9 +684,9 @@ class Executor:
         el = next((e for e in snap.elements if e.focused), None)
         if el is None or el.seen or el.handle is None:
             return None
-        if not self._still_same(el):
-            return Result(STALE, line, "the focused element changed")
         raw = self._control_attributes(el)
+        if not self._still_same(el, raw):
+            return Result(STALE, line, "the focused element changed")
         if not self._still_focused(el, snap, raw):
             return Result(STALE, line, "the focused element lost keyboard focus")
         if not reports_enabled(raw.get("AXEnabled")):

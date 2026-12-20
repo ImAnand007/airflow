@@ -109,7 +109,8 @@ def still_same(accessibility: Accessibility, element: Element,
     if element.in_web and element.offscreen:
         # Out of view in a page: its name is not asked for (runtime/axtree.py: NAMING, a
         # browser can crash on it). That it is still there, with the same role, is enough.
-        return accessibility.attr(element.handle, "AXRole") == element.role
+        role = raw.get("AXRole") if raw is not None else accessibility.attr(element.handle, "AXRole")
+        return role == element.role
 
     if raw is None:
         raw = control_attributes(accessibility, element)
