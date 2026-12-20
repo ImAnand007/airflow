@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from . import axtree, dictated, historyprivacy, longtask, look as looking, me, replanwait, roundpicture, settling, vision
-from . import environment, preferences, privacy, researchnote
+from . import environment, otherside, preferences, privacy, researchnote
 from .noteproof import NoteProof
 from .appnotes import select, store
 
@@ -182,6 +182,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 replay_picture = self._take_picture
             screen = PictureScreen(self.reader, self._picture_enabled if replay_picture else looking.is_enabled)
             pictures = looking.PictureRequest(screen, PictureBudget(budget.pictures))
+        other_side = otherside.OtherSide(self.reader, self.ex.stop.is_set, budget, pictures)
         progress = None
         if traversal:
             progress = Progress(rep, history, traversal.goal)
@@ -339,10 +340,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     if budget.can_recheck(rounds) and progress.needs_final_scroll:
                         verify_list_end = True
                         budget.rounds = rounds
-                    elif budget.can_recheck(rounds) and progress.expect_delayed_effect():
-                        seconds = budget.wait()
-                        if seconds is not None:
-                            self.reader.pump(seconds)
+                    elif budget.can_recheck(rounds) and other_side.should_recheck(progress):
+                        if other_side.recheck(budget.wait(), time.perf_counter() - t_start):
                             rounds -= 1
                             continue
                 if rounds > budget.rounds:
@@ -469,10 +468,10 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             rep.note = rep.error = longtask.NOTHING_CAME
                             break
                         if automatic and progress and not private_round:
-                            progress.expect_delayed_effect()
+                            other_side.began(progress)
                             budget.advance(rounds + 1, progress.has_new_effect)
                         longtask.waited(history, budget.waits)
-                        self.reader.pump(seconds)
+                        other_side.pause(seconds, time.perf_counter() - t_start)
                         if budget.long:
                             rounds -= 1
                         round_wait.idle_wait = True

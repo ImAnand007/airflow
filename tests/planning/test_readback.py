@@ -7,7 +7,7 @@ from runtime.longtask import AutomaticTurns, MAX_REPEATS
 from runtime.progress.tracker import STUCK, UNVERIFIED
 from runtime.session import Session
 from runtime.snapshot import Snapshot
-from tests.planning.test_longtask import BoardSession, Planner, Quiet
+from tests.support.longtask_fakes import BoardSession, Planner, Quiet
 
 
 class Lagging(BoardSession):

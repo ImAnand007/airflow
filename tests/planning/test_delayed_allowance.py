@@ -4,7 +4,7 @@ from runtime.binding import Binding
 from runtime.longtask import AutomaticTurns, COST_LIMIT
 from runtime.progress.tracker import UNVERIFIED
 from runtime.snapshot import Snapshot
-from tests.planning.test_longtask import BoardSession, Planner, Quiet
+from tests.support.longtask_fakes import BoardSession, Planner, Quiet
 
 
 class DelayedSession(BoardSession):

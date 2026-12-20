@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from math import log
 
 from .snapshot import Snapshot
 
@@ -111,6 +112,10 @@ class Budget:
 
         return self.waits < int(self.limits.get("most_waits", MOST_WAITS))
 
+    def is_waiting_for_other_side(self) -> bool:
+        """Whether a long task has already given the other side time to answer."""
+        return self.long and self.waits > 0
+
     def wait(self) -> float | None:
         """Count one more wait: the seconds to wait, or None when an ordinary task has waited enough."""
         if self.long:
@@ -123,10 +128,19 @@ class Budget:
         return float(self.limits.get("wait_s", WAIT_SECONDS)) if allowed else None
 
     def _long_wait_seconds(self) -> float:
-        """The growing wait between reads while a long task waits for the other side."""
+        """The growing wait between reads while a long task waits for the other side.
+
+        The number of waits that reach the ceiling is found first, so a backoff that grows faster
+        than the ceiling does not overflow the exponent before the ceiling caps the wait.
+        """
         base = float(self.limits.get("wait_s", WAIT_SECONDS))
         factor = float(self.limits.get("wait_backoff", WAIT_BACKOFF))
         ceiling = float(self.limits.get("wait_ceiling_s", WAIT_CEILING_SECONDS))
+        if base <= 0 or ceiling <= base or factor <= 1:
+            return min(base, ceiling)
+        if self.waits >= (log(ceiling) - log(base)) / log(factor):
+            return ceiling
+
         return min(base * factor ** self.waits, ceiling)
 
 
