@@ -1,0 +1,134 @@
+from __future__ import annotations
+
+import pytest
+
+from runtime.actions import Action
+from runtime.binding import Binding
+from runtime.replanwait import ReplanWait, RoundState
+from runtime.snapshot import Element, Snapshot
+from tests.planning.test_cloud_replan_wait import APP, Brain, Hands, Reader, ReplanSession
+
+
+class ToggleReader(Reader):
+    def __init__(self, values: tuple[object, ...] = (1, 1)) -> None:
+        super().__init__()
+        self.values = list(values)
+        self.window = "window"
+        self.fields: dict[str, object] = {"AXWindow": self.window, "AXTitle": "X",
+                                          "AXRole": "AXCheckBox", "AXEnabled": True}
+        self.owner = APP["pid"]
+
+    def app_element(self, pid: int) -> str:
+        assert pid == APP["pid"]
+        return "application"
+
+    def attr_raw(self, handle: str, name: str) -> object:
+        assert (handle, name) == ("application", "AXFocusedWindow")
+        return self.window
+
+    def pid_of(self, handle: str) -> int:
+        assert handle == "target"
+        return self.owner
+
+    def attrs(self, handle: str, names: list[str]) -> dict[str, object]:
+        assert handle == "target"
+        value = self.values.pop(0)
+        if isinstance(value, Exception):
+            raise value
+        return {"AXValue": value, **self.fields}
+
+
+def toggle(selected: bool, role: str = "AXCheckBox", kind: str = "checkbox") -> Snapshot:
+    control = Element(1, role, kind, "X", handle="target", selected=selected)
+    return Snapshot(dict(APP), "Window", [control], binding=Binding("window"))
+
+
+def run_toggle(reader: ToggleReader, before: Snapshot, after: Snapshot) -> ReplanSession:
+    brain = Brain(["press #1", "done"])
+    hands = Hands()
+    session = ReplanSession(brain, hands, reader, snapshots=[before, after])
+    report = session.handle("do the thing", "en")
+    assert report.finished and hands.ran == ["press #1"]
+    assert brain.snaps[-1] is after and session.snapshot_reads == 2
+    return session
+
+
+@pytest.mark.parametrize("role, kind", [("AXCheckBox", "checkbox"), ("AXToggle", "switch"),
+                                         ("AXSwitch", "switch"), ("AXRadioButton", "radio")])
+def test_stable_selection_only_shortens_wait_before_a_full_read(role: str, kind: str) -> None:
+    reader = ToggleReader()
+    reader.fields["AXRole"] = role
+    run_toggle(reader, toggle(False, role, kind), toggle(True, role, kind))
+    assert reader.pumps == [0.08, 0.08] and not reader.values
+
+
+def test_unchecking_requires_two_explicit_zeroes() -> None:
+    reader = ToggleReader((0, "0"))
+    run_toggle(reader, toggle(True), toggle(False))
+    assert reader.pumps == [0.08, 0.08]
+
+
+@pytest.mark.parametrize("value", [None, "", "unknown", 2, 1, RuntimeError("lost")])
+def test_unreadable_or_unstable_state_keeps_the_wait(value: object) -> None:
+    reader = ToggleReader((0, value))
+    run_toggle(reader, toggle(True), toggle(False))
+    assert sum(reader.pumps) == pytest.approx(0.35)
+
+
+@pytest.mark.parametrize("field, value", [("AXEnabled", False), ("AXWindow", "other"), ("AXTitle", "Y"),
+                                           ("AXRole", "AXButton"), ("AXWindow", None), ("AXEnabled", None)])
+def test_an_unusable_or_changed_target_keeps_the_wait(field: str, value: object) -> None:
+    reader = ToggleReader()
+    reader.fields[field] = value
+    run_toggle(reader, toggle(False), toggle(True))
+    assert sum(reader.pumps) == pytest.approx(0.35)
+
+
+@pytest.mark.parametrize("change", ["owner", "window", "front"])
+def test_a_different_window_or_process_keeps_the_wait(change: str) -> None:
+    reader = ToggleReader()
+    if change == "owner":
+        reader.owner += 1
+    elif change == "window":
+        reader.window = "other"
+    else:
+        reader.front_app = dict(APP, pid=17)
+    run_toggle(reader, toggle(False), toggle(True))
+    assert sum(reader.pumps) == pytest.approx(0.35)
+
+
+@pytest.mark.parametrize("change", ["web", "dialog", "unbound", "page", "secure", "offscreen", "seen", "disabled",
+                                    "button", "chain", "proof", "browser"])
+def test_uncertain_actions_do_not_probe_the_control(change: str) -> None:
+    reader, state = ToggleReader(), RoundState()
+    snapshot = toggle(False)
+    element = snapshot.elements[0]
+    element.in_web = change == "web"
+    element.secure = change == "secure"
+    element.offscreen = change == "offscreen"
+    element.seen = change == "seen"
+    element.enabled = change != "disabled"
+    if change == "dialog":
+        snapshot.dialog = "sheet"
+    elif change == "unbound":
+        snapshot.binding = None
+    elif change == "page":
+        snapshot.binding = Binding("window", page="web")
+    elif change == "button":
+        element.kind, element.role = "button", "AXButton"
+
+    for _ in range(2 if change == "chain" else 1):
+        state.record_action(Action("press", target=1), None, is_browser=change == "browser",
+                            requires_proof=change == "proof", snapshot=snapshot)
+
+    ReplanWait(0.35, {}).finish_round(reader, state, cloud=True, research_rejected=False, stopped=lambda: False)
+    assert reader.pumps == [0.35] and reader.values == [1, 1]
+
+
+def test_stop_during_the_first_pause_prevents_another_read() -> None:
+    reader, state = ToggleReader(), RoundState()
+    state.record_action(Action("press", target=1), None, is_browser=False, requires_proof=False,
+                        snapshot=toggle(False))
+    ReplanWait(0.35, {}).finish_round(reader, state, cloud=True, research_rejected=False,
+                                     stopped=lambda: bool(reader.pumps))
+    assert reader.pumps == [0.08] and reader.values == [1, 1]

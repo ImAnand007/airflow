@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 from .actions import Action
+from .controlwait import ControlReader, Selection, selection
 from .screencache import QUIET, SLEEP_STEP_S
 
 if TYPE_CHECKING:
@@ -58,10 +59,15 @@ class RoundState:
     idle_wait: bool = False
     quiet_watch: tuple[Watch, int] | None = None
     can_wait_for_quiet: bool = True
+    selection: Selection | None = None
 
     def record_action(self, action: Action, watch: tuple[Watch, int] | None,
-                      *, is_browser: bool, requires_proof: bool) -> None:
+                      *, is_browser: bool, requires_proof: bool, snapshot: Snapshot | None = None) -> None:
         """Record a host action and whether its app watch may end the settle wait early."""
+        self.selection = None
+        if not self.host_action_ran and watch is None and not is_browser and not requires_proof and snapshot:
+            self.selection = selection(action, snapshot)
+
         self.host_action_ran = True
         self.quiet_watch = watch
         eligible = (
@@ -111,13 +117,18 @@ class ReplanWait:
         self._checks.clear()
         self._notice = None
 
-    def finish_round(self, reader: Reader, state: RoundState, *, cloud: bool,
-                     research_rejected: bool) -> None:
+    def finish_round(self, reader: ControlReader, state: RoundState, *, cloud: bool,
+                     research_rejected: bool, stopped: Callable[[], bool] | None = None) -> None:
         """Wait for the next read, skipping or shortening it only when that is safe."""
         self._clear_checks()
         if not cloud:
             reader.pump(self.settle_s)
             self.unsettled_effect = False
+            return
+
+        if state.selection and stopped is not None:
+            state.selection.wait(reader, self.settle_s, self.quiet_s, stopped)
+            self.unsettled_effect = True
             return
 
         if state.host_action_ran:

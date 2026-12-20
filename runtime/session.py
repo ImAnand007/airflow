@@ -515,11 +515,13 @@ class Session(SessionFront):
                         if not proof.prepare(self.reader, snap, action.text or ""):
                             rep.error = research.failure()
                             break
+                    res = self.ex.run(action, snap, lang)
                     if cloud:
                         is_browser = self._is_browser((snap.app or {}).get("bundle_id"))
+                        direct = res.status == DONE and not (self.ex.dry_run or res.fallback or res.risk)
                         round_wait.record_action(action, heard, is_browser=is_browser,
-                                                 requires_proof=proof is not None)
-                    res = self.ex.run(action, snap, lang)
+                                                 requires_proof=proof is not None,
+                                                 snapshot=snap if direct and research is None else None)
                     if research and res.status == DONE:
                         research.applied(action)
                     if res.status == DONE and action.verb in ("type", "paste"):
@@ -637,7 +639,7 @@ class Session(SessionFront):
                 if rounds >= budget.rounds and progress and not progress.awaiting_effect:
                     rep.error = UNVERIFIED
                     break
-                replan_wait.finish_round(self.reader, round_wait, cloud=cloud,
+                replan_wait.finish_round(self.reader, round_wait, cloud=cloud, stopped=self.ex.stop.is_set,
                                          research_rejected=research_rejections > rejections_before)
         except BrainError as error:
             if self.ex.stop.is_set():
