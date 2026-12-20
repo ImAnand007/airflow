@@ -46,11 +46,6 @@ def _drop_unused(cache: dict[str, np.ndarray], used: set[str], amount: int) -> N
     _drop(cache, unused[:amount])
 
 
-def _drop_new_labels(cache: dict[str, np.ndarray], cached_hits: set[str], amount: int) -> None:
-    removable = [cache_key for cache_key in cache if cache_key not in cached_hits]
-    _drop(cache, removable[:amount])
-
-
 def gather_cached(
     cache: dict[str, np.ndarray],
     texts: list[str],
@@ -85,7 +80,7 @@ def gather_cached(
         used = set(cache_keys)
         _drop_unused(cache, used, max(evict, len(cache) - max_size))
         if len(cache) > max_size:
-            _drop_new_labels(cache, used - set(missing), len(cache) - max_size)
+            _drop_unused(cache, used - set(missing), len(cache) - max_size)
         if len(cache) > max_size:
             _drop(cache, list(cache)[:len(cache) - max_size])
     return out
