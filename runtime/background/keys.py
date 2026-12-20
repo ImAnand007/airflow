@@ -4,7 +4,7 @@ from ..capabilities import BackgroundOperation
 from . import refusals, verify
 from .press import ACCEPTED
 from .schema import Delivery, Ports, Request
-from .scroll import deliver_wheel
+from .scroll import deliver_wheel, wheel_in_steps
 
 
 class PidEvents:
@@ -118,11 +118,15 @@ class PidBridge:
         return True
 
     def wheel(self, dy: float, pid: int) -> bool:
-        """Turn the wheel one pixel step for one process only, never the session stream."""
+        """Turn the wheel for one process only, in small steps, never the session stream."""
         import Quartz
         from ..host import events
-        event = Quartz.CGEventCreateScrollWheelEvent(None, Quartz.kCGScrollEventUnitPixel, 1, dy)
-        events.post(event, pid)
+        create = Quartz.CGEventCreateScrollWheelEvent
+
+        def post(step: float) -> None:
+            events.post(create(None, Quartz.kCGScrollEventUnitPixel, 1, step), pid)
+
+        wheel_in_steps(post, dy)
 
         return True
 

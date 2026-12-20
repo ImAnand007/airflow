@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from ..scroll import direction_delta
+from collections.abc import Callable
+
+from ..scroll import _STEP_PX, direction_delta
 from . import verify
 from .schema import Delivery, Ports, Request
 
@@ -71,6 +73,16 @@ def deliver_wheel(request: Request, ports: Ports) -> Delivery | None:
         return Delivery(WHEEL, False, WHEEL_NOT_SENT, is_final=True)
 
     return _page_delivery(WHEEL, request, ports, before)
+
+
+def wheel_in_steps(post: Callable[[float], None], dy: float) -> None:
+    """Turn the wheel as the small steps a long turn is clamped to, one call per step."""
+    remaining = int(round(abs(dy)))
+    sign = 1 if dy >= 0 else -1
+    while remaining > 0:
+        step = min(remaining, _STEP_PX)
+        post(sign * step)
+        remaining -= step
 
 
 def _page_before(request: Request, ports: Ports) -> verify.Page:

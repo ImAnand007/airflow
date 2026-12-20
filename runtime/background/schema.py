@@ -23,7 +23,7 @@ class Events(Protocol):
         ...
 
     def wheel(self, dy: float, pid: int) -> bool:
-        """Turn the wheel one step for one process, never the session stream; True when posted."""
+        """Turn the wheel for one process in small steps, never the session stream; True when posted."""
         ...
 
     def screen_height(self) -> float:
