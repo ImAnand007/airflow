@@ -85,9 +85,9 @@ def _resolve(task: Request, rules: Router) -> tuple[str, int]:
         return ("greeting" if reply.startswith('note "') else reply), 0
 
     question = AnswerRequest(task.command, task.lang)
-    if question.workplace:
+    if question.field_labels:
         profile = fixtures()[task.lang]
-        answer = question.employer(Snapshot(app={}, texts=[profile["employer"]]), [])
+        answer = question.field_answer(Snapshot(app={}, texts=[profile["employer"]]), [])
         return ("question" if profile["answer"] in answer else "no-evidence"), 0
 
     steps = rules.parse(task.command, task.lang, final=True)

@@ -1,14 +1,12 @@
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from functools import cached_property
 
 from . import references, safety
-from . import wordchoice
 from .actions import Action
-from .answerevidence import check_answer, repair, visible_rows
+from .answerevidence import check_answer, repair
 from .answerlanguage import matches, phrases, settings
 from .snapshot import Snapshot
-from .employment import asks_workplace, workplace_reply
 from .lang import fold
 from .risklabels import is_protected, is_terminal
 
@@ -24,22 +22,11 @@ class TurnEvidence:
 class AnswerRequest:
     text: str
     code: str
-    _attempted: set[str] = field(default_factory=set, compare=False, repr=False)
-
-    @property
-    def word_advice(self) -> bool:
-        """Whether the request asks a word game to recommend a word (text only)."""
-        return wordchoice.is_advice(self.text, self.code)
-
-    @property
-    def word_action(self) -> bool:
-        """Whether the request asks to play a word in a word game (a validated single word)."""
-        return wordchoice.is_action(self.text, self.code)
 
     @property
     def advice(self) -> bool:
         """Whether the request asks for a suggestion instead of execution."""
-        return self.word_advice or matches(phrases(self.code).advice, self.text)
+        return matches(phrases(self.code).advice, self.text)
 
     @property
     def draft(self) -> bool:
@@ -69,8 +56,8 @@ class AnswerRequest:
         """Give the localized reason for stopping an unsafe plan."""
         language = phrases(self.code)
 
-        if self.workplace:
-            return language.workplace_unknown
+        if self.field_labels:
+            return language.no_evidence
 
         if self.advice:
             return language.no_evidence
@@ -78,29 +65,43 @@ class AnswerRequest:
         if self.inspection:
             return language.inspection
 
-        if self.word_action:
-            return wordchoice.refusal(self.code)
-
         if self._references:
             return references.question(self.code)
 
         return language.blocked
 
     @cached_property
-    def workplace(self) -> bool:
-        """Whether the speaker asks for their employer on the current profile."""
-        return asks_workplace(self.text, self.code)
+    def field_labels(self) -> frozenset[str]:
+        """Resolve a spoken field across all supported interface languages."""
+        language = phrases(self.code)
+        question = " ".join(re.findall(r"\w+", fold(self.text)))
+        match = re.fullmatch(language.lookup, question)
+        if not match:
+            return frozenset()
 
-    def employer(self, snapshot: Snapshot, reads: list[str]) -> str:
-        """Read the current workplace from the screen or the current turn's page text."""
-        if not self.workplace:
-            return ""
+        for field, labels in language.fields.items():
+            if match["field"] in labels:
+                return frozenset(label for pack in settings()[1].values() for label in pack.fields.get(field, ()))
 
-        return workplace_reply(snapshot, reads, self.code)
+        return frozenset()
+
+    def field_answer(self, snapshot: Snapshot, reads: list[str]) -> str:
+        """Read a single unambiguous field from noneditable content."""
+        labels = [element.label for element in snapshot.elements
+                  if element.kind in {"text", "statictext", "row", "cell", "heading", "group"}
+                  and not element.offscreen and not element.secure and element.region not in {"navigation", "banner"}]
+        answers = set()
+        for row in [*labels, *snapshot.texts, *reads]:
+            for line in row.splitlines():
+                label, _, answer = line.partition(":")
+                if fold(label.strip()) in self.field_labels and answer.strip():
+                    answers.add(answer.strip())
+
+        return answers.pop() if len(answers) == 1 else ""
 
     def needs_planner(self) -> bool:
         """Keep protected requests whole through partial and final routing."""
-        return self.workplace or self.advice or self.draft or self.inspection or self.word_action
+        return bool(self.field_labels) or self.advice or self.draft or self.inspection
 
     def _editor_step(self, action: Action, snapshot: Snapshot) -> bool:
         if action.start is not None or action.verb not in ('focus', 'type', 'paste', 'press'):
@@ -129,49 +130,6 @@ class AnswerRequest:
             re.fullmatch(pack.reveal, label) for pack in settings()[1].values()
         )
 
-    def _word_language(self, snapshot: Snapshot) -> str:
-        return wordchoice.game_language(snapshot.window) or self.code
-
-    def _is_word_action(self, snapshot: Snapshot) -> bool:
-        return wordchoice.is_action(self.text, self.code, snapshot.window)
-
-    def _is_word_advice(self, snapshot: Snapshot) -> bool:
-        return wordchoice.is_advice(self.text, self.code, snapshot.window)
-
-    def record_word(self, action: Action, snapshot: Snapshot) -> None:
-        """Remember a validated guess once it ran, so the same word is never played twice."""
-        if not self._is_word_action(snapshot):
-            return
-        candidate = action.text or ''
-        length = wordchoice.game_length(self.text, self.code, snapshot.window)
-        if action.verb not in ('type', 'paste') or length is None:
-            return
-        if wordchoice.is_valid_word(candidate, length, self._word_language(snapshot)):
-            self._attempted.add(fold(candidate.strip()))
-
-    def _word_step(self, action: Action, snapshot: Snapshot) -> bool:
-        """Let a word game be played only with a known single word, never a made-up sequence."""
-        language = self._word_language(snapshot)
-        if action.verb == 'key':
-            return self._row_key_step(action)
-        if action.verb == 'press':
-            return self._start_step(action, snapshot, language)
-        length = wordchoice.game_length(self.text, self.code, snapshot.window)
-        candidate = action.text or ''
-
-        return (length is not None and wordchoice.is_valid_word(candidate, length, language)
-                and not wordchoice.is_repeat(candidate, self._attempted))
-
-    def _row_key_step(self, action: Action) -> bool:
-        """Allow a submit or clear key only once a validated word was entered."""
-        return wordchoice.is_row_key(action.text or '') and bool(self._attempted)
-
-    def _start_step(self, action: Action, snapshot: Snapshot, language: str) -> bool:
-        """Allow pressing only a control that starts the game, never a letter or a submit key."""
-        target = snapshot.get(action.target) if action.target is not None else None
-
-        return target is not None and wordchoice.is_start_control(target.label, language)
-
     def allows(self, action: Action, snapshot: Snapshot) -> bool:
         """Restrict advice, inspection and draft steps before they can reach the executor."""
         if action.verb in ('read', 'look', 'answer', 'done', 'wait', 'scroll'):
@@ -180,49 +138,33 @@ class AnswerRequest:
         if action.verb in ("open_url", "type", "paste") and references.unresolved(action, snapshot, self._references):
             return False
 
-        if self.workplace or self.advice or self._is_word_advice(snapshot) or self.inspection:
+        if bool(self.field_labels) or self.advice or self.inspection:
             return False
 
-        if self._is_word_action(snapshot) and action.verb in ('type', 'key', 'paste', 'press'):
-            return self._word_step(action, snapshot)
-
-        language = phrases(self.code)
-        youtube = matches(language.site, f'{self.text} {snapshot.window}')
-        if self.draft or (youtube and matches(language.editor, self.text) and not self._explicit_publication()):
+        if self.draft:
             return self._editor_step(action, snapshot)
 
-        target = snapshot.get(action.target) if action.target is not None else None
-        if not youtube or action.verb not in ('press', 'open') or not target:
-            return True
+        if matches(phrases(self.code).no_submission, self.text):
+            risk = safety.classify(action, snapshot)
+            return not (risk and risk.kind == "send")
 
-        if not any(matches(pack.publish, target.label) for pack in settings()[1].values()):
-            return True
-
-        risk = safety.classify(action, snapshot)
-
-        return bool(risk and risk.kind == 'send' and self._explicit_publication() and action.start is None)
+        return True
 
     def answer(self, text: str, snapshot: Snapshot, evidence: TurnEvidence) -> str:
         """Validate screen answers without constraining general knowledge questions."""
         language = phrases(self.code)
-        if self.workplace:
-            return self.employer(snapshot, evidence.reads) or language.workplace_unknown
+        if self.field_labels:
+            return self.field_answer(snapshot, evidence.reads) or language.no_evidence
 
-        board = matches(language.board, self.text) and not matches(language.standalone, self.text)
-        if not (board or self.draft or self.inspection or evidence.requested or matches(language.screen, self.text)):
+        if not (self.advice or self.draft or self.inspection or evidence.requested or matches(language.screen, self.text)):
             return text.strip()
 
-        rows = visible_rows(snapshot) + evidence.reads
-        picture = evidence.picture and settings()[0].picture_is_evidence
-        if board and not picture and not any(matches(f'{language.feedback}|{language.colors}', row) for row in rows):
-            return language.no_evidence
-
-        if matches(language.public, self.text) and matches(language.repositories, self.text):
+        if matches(language.public, self.text) and any(character.isdigit() for character in text):
             if not matches(language.public, text):
                 return language.no_evidence
 
         check = check_answer(text, snapshot, evidence.reads, evidence.picture, self.code,
-                             single_word_is_advice=self.word_advice or self._is_word_advice(snapshot))
+                             single_word_is_advice=self.advice)
         if not check.any_evidence and self.advice:
             return language.no_evidence
 

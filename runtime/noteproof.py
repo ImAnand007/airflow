@@ -5,9 +5,9 @@ import re
 import unicodedata
 
 from .axtree import is_secure_subrole
+from .draftprivacy import is_browser_bundle
 from .snapshot import Snapshot
 
-NOTES_BUNDLE = "com.apple.Notes"
 EDITOR_ROLE = "AXTextArea"
 SECURE_KIND = "securefield"
 _RANGE_PATTERN = re.compile(r"loc(?:ation)?\s*[:=]\s*(\d+).*?len(?:gth)?\s*[:=]\s*(\d+)", re.IGNORECASE | re.DOTALL)
@@ -92,7 +92,7 @@ class NoteProof:
 
 def _editor_and_pid(snapshot: Snapshot) -> tuple[object | None, int | None]:
     app = getattr(snapshot, "app", None)
-    if not isinstance(app, dict) or app.get("bundle_id") != NOTES_BUNDLE:
+    if not isinstance(app, dict) or not app.get("bundle_id") or is_browser_bundle(app["bundle_id"]):
         return None, None
 
     pid = app.get("pid")
@@ -103,17 +103,20 @@ def _editor_and_pid(snapshot: Snapshot) -> tuple[object | None, int | None]:
     if not isinstance(elements, list):
         return None, None
 
-    editors = [element for element in elements if _is_notes_editor(element)]
+    editors = [element for element in elements if _is_editor(element)]
     if len(editors) != 1 or getattr(editors[0], "handle", None) is None:
         return None, None
 
     return editors[0], pid
 
 
-def _is_notes_editor(element: object) -> bool:
+def _is_editor(element: object) -> bool:
     if getattr(element, "role", "") != EDITOR_ROLE or getattr(element, "kind", "") == SECURE_KIND:
         return False
     if getattr(element, "secure", False) or is_secure_subrole(str(getattr(element, "subrole", "") or "")):
+        return False
+
+    if getattr(element, "in_web", False) or getattr(element, "seen", False):
         return False
 
     return bool(getattr(element, "focused", False) and getattr(element, "enabled", False)

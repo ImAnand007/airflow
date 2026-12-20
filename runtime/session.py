@@ -254,8 +254,8 @@ class Session(SessionFront):
                 if self.ex.stop.is_set():
                     rep.stopped = True
                     break
-                if request.workplace and not blind:
-                    answer = self._workplace(request, snap, cloud)
+                if request.field_labels and not blind:
+                    answer = self._field_answer(request, snap, cloud)
                     rep.stopped = self.ex.stop.is_set() or (ticket is not None and not self.revision.is_current(ticket))
                     if not rep.stopped:
                         rep.answer, rep.finished = answer, True
@@ -524,8 +524,6 @@ class Session(SessionFront):
                                                  snapshot=snap if direct and research is None else None)
                     if research and res.status == DONE:
                         research.applied(action)
-                    if res.status == DONE and action.verb in ("type", "paste"):
-                        request.record_word(action, snap)
                     now = time.perf_counter()
                     touched = snap.get(action.target) if action.target is not None and snap is not None else None
                     rep.actions.append({"line": res.action, "status": res.status, "detail": res.detail,
@@ -778,15 +776,15 @@ class Session(SessionFront):
         """A quick read of the window in front, for knowing whether it is still moving."""
         return axtree.capture(self.reader, menus=False, max_nodes=600, budget_s=0.4)
 
-    def _workplace(self, request: AnswerRequest, snapshot: axtree.Snapshot, cloud: bool) -> str:
-        """Consult the current page locally when the profile headline is missing."""
-        employer = request.employer(snapshot, [])
-        if employer or snapshot.scope:
-            return employer or request.abstention()
+    def _field_answer(self, request: AnswerRequest, snapshot: axtree.Snapshot, cloud: bool) -> str:
+        """Consult the current page locally when a requested field is missing."""
+        answer = request.field_answer(snapshot, [])
+        if answer or snapshot.scope:
+            return answer or request.abstention()
 
         _, rows = self._read(cloud)
 
-        return request.employer(snapshot, rows) or request.abstention()
+        return request.field_answer(snapshot, rows) or request.abstention()
 
     def _known_cost(self, report: Report) -> float:
         call = self.brain.last

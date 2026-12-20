@@ -10,11 +10,11 @@ import yaml
 
 from .actions import Action
 from .lang import ROOT, fold
-from .risklabels import is_protected
+from .draftprivacy import is_browser_bundle
+from .risklabels import is_protected, is_terminal
 from .snapshot import Element, Snapshot
 
 DATA_PATH = os.path.join(ROOT, "data", "researchnote.yaml")
-NOTES_BUNDLE = "com.apple.Notes"
 TITLE_MIN_WORDS = 6
 TITLE_MIN_CHARS = 35
 _TEXT_ROLES = frozenset({"AXTextField", "AXTextArea", "AXSearchField", "AXComboBox"})
@@ -31,6 +31,7 @@ _THOUSANDS = re.compile(r"\d{1,3}(?:,\d{3})+")
 @dataclass(frozen=True)
 class _Pack:
     notes_apps: frozenset[str]
+    destination: re.Pattern[str]
     new_note: re.Pattern[str]
     web_search: tuple[re.Pattern[str], ...]
     note_write: tuple[re.Pattern[str], ...]
@@ -89,6 +90,7 @@ def _pack_from_raw(section: Mapping[str, object], code: str) -> _Pack:
     messages.update({key: _required_text(section, key, code) for key in ("unavailable", "hint", "hint_notes", "failure")})
     return _Pack(
         notes_apps=apps,
+        destination=_compile(_required_text(section, "destination", code), f"{code}.destination"),
         new_note=_compile(_required_text(section, "new_note", code), f"{code}.new_note"),
         web_search=_regex_list(section, "web_search", code),
         note_write=_regex_list(section, "note_write", code),
@@ -114,7 +116,7 @@ def _packs() -> dict[str, _Pack]:
 
 
 def matches_request(text: str, code: str) -> bool:
-    """Whether the request clearly combines web search or research and writing to Notes."""
+    """Whether the request clearly combines web search or research and writing a note."""
     if not isinstance(text, str) or not text.strip():
         return False
     pack = _packs().get(code)
@@ -134,16 +136,12 @@ def unavailable(code: str) -> str:
     return _packs()[code].messages["unavailable"]
 
 
-def _is_notes(snapshot: Snapshot | None) -> bool:
-    return snapshot is not None and str((snapshot.app or {}).get("bundle_id") or "") == NOTES_BUNDLE
-
-
 def _is_safe_editor(element: Element | None) -> bool:
     if element is None or element.role != "AXTextArea":
         return False
     if element.secure or element.kind == "securefield" or not element.enabled or element.seen or element.offscreen:
         return False
-    return not is_protected(element)
+    return not (element.in_web or is_protected(element) or is_terminal(element))
 
 
 def _focused_editor(snapshot: Snapshot, target: int | None) -> Element | None:
@@ -175,7 +173,17 @@ class ResearchNote:
         self._has_source = False
         self._created = False
         normalized = _normalize(request_text)
+        match = pack.destination.search(normalized)
+        name = match["name"] if match else ""
+        self._destinations = frozenset({name}) if name and name not in pack.notes_apps else pack.notes_apps
         self._wants_new_note = bool(normalized and self._pack.new_note.search(normalized))
+
+    def _is_destination(self, snapshot: Snapshot | None) -> bool:
+        if not snapshot or snapshot.scope or snapshot.dialog or snapshot.context_menu:
+            return False
+        app = snapshot.app or {}
+        bundle = app.get("bundle_id")
+        return bool(bundle and not is_browser_bundle(bundle) and _normalize(app.get("name") or "") in self._destinations)
 
     def read(self, rows: list[str]) -> None:
         """Remember nonempty source text rows for grounding the note body."""
@@ -186,8 +194,8 @@ class ResearchNote:
             self._has_source = True
 
     def hint(self, snapshot: Snapshot) -> str:
-        """Return a short trusted planner instruction for reading a source and writing Notes."""
-        if _is_notes(snapshot) and self._has_source:
+        """Return a short trusted planner instruction for reading a source and writing a note."""
+        if self._is_destination(snapshot) and self._has_source:
             return self._pack.messages["hint_notes"]
         return self._pack.messages["hint"]
 
@@ -195,13 +203,13 @@ class ResearchNote:
         """Return an empty string when the action is allowed, else a trusted correction."""
         if action.verb in ("done", "answer"):
             return self._finish_retry(snapshot)
-        if _is_notes(snapshot) and action.verb not in ("open_url", "open_app", "focus", "type", "key", "wait"):
+        if self._is_destination(snapshot) and action.verb not in ("open_url", "open_app", "focus", "type", "key", "wait"):
             return self._pack.messages["blocked_action"]
         if action.verb not in ("read", "scroll", "wait", "open_url", "open_app", "focus", "type", "key"):
             return self._pack.messages["blocked_action"]
-        if action.verb == "open_app" and _normalize(action.text or "") not in self._pack.notes_apps:
+        if action.verb == "open_app" and _normalize(action.text or "") not in self._destinations:
             return self._pack.messages["blocked_action"]
-        if action.verb == "focus" and not _is_notes(snapshot):
+        if action.verb == "focus" and not self._is_destination(snapshot):
             return self._pack.messages["blocked_action"]
         if action.verb == "key":
             return self._key_retry(action, snapshot)
@@ -216,7 +224,7 @@ class ResearchNote:
         return ""
 
     def prepare(self, action: Action, snapshot: Snapshot) -> Action:
-        """Convert literal backslash-n separators into newlines for a validated Notes body."""
+        """Convert literal backslash-n separators into newlines for a validated note body."""
         if action.verb != "type" or self._type_retry(action, snapshot):
             return action
         text = (action.text or "").replace("\\n", "\n")
@@ -238,10 +246,10 @@ class ResearchNote:
     def _finish_retry(self, snapshot: Snapshot) -> str:
         if not self._has_source:
             return self._pack.messages["finish_no_source"]
-        return self._pack.messages["finish_unverified" if _is_notes(snapshot) else "finish_no_notes"]
+        return self._pack.messages["finish_unverified" if self._is_destination(snapshot) else "finish_no_notes"]
 
     def _focus_retry(self, action: Action, snapshot: Snapshot) -> str:
-        if not _is_notes(snapshot):
+        if not self._is_destination(snapshot):
             return ""
         target = snapshot.get(action.target) if action.target is not None else None
         if not _is_safe_editor(target):
@@ -249,7 +257,7 @@ class ResearchNote:
         return "" if self._has_source else self._pack.messages["source_required"]
 
     def _key_retry(self, action: Action, snapshot: Snapshot) -> str:
-        if not _is_notes(snapshot):
+        if not self._is_destination(snapshot):
             return self._pack.messages["blocked_action"]
         combo = (action.text or "").strip().lower().replace(" ", "")
         if combo in self._pack.new_keys:
@@ -261,7 +269,7 @@ class ResearchNote:
         return self._pack.messages["key_in_notes"]
 
     def _type_retry(self, action: Action, snapshot: Snapshot) -> str:
-        if not _is_notes(snapshot) or _focused_editor(snapshot, action.target) is None:
+        if not self._is_destination(snapshot) or _focused_editor(snapshot, action.target) is None:
             return self._pack.messages["wrong_field"]
         if self._wants_new_note:
             editor = _focused_editor(snapshot, action.target)

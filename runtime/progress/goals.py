@@ -171,10 +171,10 @@ def _rules() -> tuple[dict[str, tuple[Rule, ...]], tuple[re.Pattern[str], ...],
     counters = tuple(re.compile(pack["counter_label"]) for pack in packs.values())
     if labels:
         counters += (re.compile(r"(?:" + "|".join(sorted(labels)) + r")\s*[:=]?\s*(?P<number>\d+)"),)
-    tiles = tuple(re.compile(pack["tile_label"]) for pack in packs.values())
+    numbers = tuple(re.compile(pack["number_label"]) for pack in packs.values())
     rules = {language: (
         Rule(re.compile(pack["counter"] + "$"), counters, counter=True),
-        Rule(re.compile(pack["number"] + "$"), tiles),
+        Rule(re.compile(pack["number"] + "$"), numbers),
         *(Rule(re.compile(pattern + "$")) for pattern in pack["text"]),
     ) for language, pack in packs.items()}
     endings = {language: _patterns(pack, "list_end") for language, pack in packs.items()}

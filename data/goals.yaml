@@ -1,12 +1,12 @@
 en:
   rejection: >-
-    (?:not in (?:the )?word list|not a (?:valid )?word|invalid (?:word|guess)|guess rejected)
+    (?:not in (?:the )?word list|not a (?:valid )?word|invalid (?:input|entry|word|guess)|(?:input|entry|guess) rejected|rejected)
   counter: '\buntil (?:the )?counter (?:says|shows|reads|is(?: at)?|reaches) (?P<number>\d+)'
   counter_label: 'counter\s*[:=]?\s*(?P<number>\d+)'
   number: >-
     \buntil (?:there is|there's|you (?:get|reach|see)|i (?:get|see)|reaching)
     (?:an? )?(?:tile (?:of |with )?)?(?P<number>\d+)(?: tile)?
-  tile_label: '(?:tile\s*[:=]?\s*)?(?P<number>\d+)(?: tile)?'
+  number_label: '(?:tile\s*[:=]?\s*)?(?P<number>\d+)(?: tile)?'
   text:
     - '\buntil (?:you see|i see|there is|there''s|it says) (?P<text>.+)'
     - '\buntil (?P<text>.+?) (?:appears|shows up|is visible)'
@@ -36,13 +36,13 @@ en:
       (?:\b(?:and(?! [^,;]+ as )|then|after|before|select all)\b|;|[.?!]\s)
 es:
   rejection: >-
-    (?:no (?:esta|figura) en (?:la lista(?: de palabras)?|el diccionario)|palabra (?:no valida|invalida)|intento rechazado)
+    (?:no (?:esta|figura) en (?:la lista(?: de palabras)?|el diccionario)|palabra (?:no valida|invalida)|(?:intento|dato) rechazado|entrada (?:invalida|rechazada))
   counter: '\bhasta que (?:el )?contador (?:diga|muestre|marque|sea|llegue a|este en) (?P<number>\d+)'
   counter_label: 'contador\s*[:=]?\s*(?P<number>\d+)'
   number: >-
     \bhasta (?:que (?:haya|aparezca|veas|llegues a|llegue a|salga|tengas|consigas)|llegar a|conseguir|obtener|ver)
     (?:un |una )?(?:(?:ficha|casilla|baldosa) (?:de |con )?)?(?P<number>\d+)
-  tile_label: '(?:(?:ficha|casilla|baldosa)\s*[:=]?\s*)?(?P<number>\d+)'
+  number_label: '(?:(?:ficha|casilla|baldosa)\s*[:=]?\s*)?(?P<number>\d+)'
   text:
     - '\bhasta que (?:aparezca|veas|haya|se vea|diga|salga) (?P<text>.+)'
     - '\bhasta (?:ver|encontrar) (?P<text>.+)'

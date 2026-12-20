@@ -118,9 +118,9 @@ def test_tile_feedback_is_bound_to_the_visible_letter_and_language() -> None:
     assert request.answer('B está amarilla.', snapshot, evidence) == phrases('es').no_evidence
 
 
-def test_board_advice_needs_feedback_or_a_picture_on_this_turn() -> None:
+def test_screen_advice_needs_evidence_on_this_turn() -> None:
     request = AnswerRequest('Suggest a chess move', 'en')
-    snapshot = Snapshot(app={}, texts=['Chess', 'Settings'])
+    snapshot = Snapshot(app={})
     answer = 'Try moving the knight.'
 
     assert request.answer(answer, snapshot, TurnEvidence([], False, True)) == phrases('en').no_evidence

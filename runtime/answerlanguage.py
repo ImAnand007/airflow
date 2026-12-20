@@ -16,24 +16,12 @@ class Policy:
 
 @dataclass(frozen=True)
 class Phrases:
-    profile: str
-    workplace: str
-    employer: str
-    position: str
-    employment: str
-    present: str
-    former: str
-    workplace_reply: str
-    workplace_unknown: str
+    lookup: str
+    fields: dict[str, list[str]]
     ignore: str
-    site: str
-    colors: str
     advice: str
     screen: str
-    board: str
-    feedback: str
     public: str
-    repositories: str
     draft: str
     inspect: str
     inspection: str
@@ -41,9 +29,8 @@ class Phrases:
     comment: str
     reveal: str
     field: str
-    publish: str
+    no_submission: str
     explicit: str
-    standalone: str
     blocked: str
     advice_markers: tuple[str, ...]
     no_evidence: str

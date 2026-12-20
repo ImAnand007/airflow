@@ -99,7 +99,6 @@ def _supports(claim: set[str], rows: list[set[str]], language: Phrases) -> bool:
     words = claim - numbers
     subject = ' '.join(words)
     public = matches(language.public, subject)
-    repositories = matches(language.repositories, subject)
     for row in rows:
         if not numbers <= row or (words and not words.intersection(row)):
             continue
@@ -108,7 +107,7 @@ def _supports(claim: set[str], rows: list[set[str]], language: Phrases) -> bool:
         if public != matches(language.public, label):
             continue
 
-        if repositories and (not matches(language.repositories, label) or len(_numbers(row)) != 1):
+        if public and (not words <= row or len(_numbers(row)) != 1):
             continue
 
         return True

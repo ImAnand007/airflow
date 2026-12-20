@@ -12,26 +12,16 @@ from runtime.session import Report, Session
 
 
 @pytest.mark.parametrize("language, question, row", [
-    ("es", "¿En dónde trabajo?", "Software Engineer at Nube Azul"),
-    ("en", "Where do I work?", "Empresa actual: Nube Azul"),
-    ("es", "?En donde trabajo?", "Co-founder & CEO @ Nube Azul"),
-    ("es", "¿Dónde trabajo?", "Nube Azul · Jornada completa · 2024 - Actualidad"),
+    ("es", "¿En dónde trabajo?", "Current company: Nube Azul"),
+    ("en", "What is my city?", "Ciudad: Nube Azul"),
+    ("es", "¿Cuál es mi usuario?", "User name: Nube Azul"),
 ])
-def test_the_employer_can_be_backed_by_a_profile_in_another_language(
-    language: str, question: str, row: str,
-) -> None:
+def test_a_field_can_be_read_in_another_language(language: str, question: str, row: str) -> None:
     request = AnswerRequest(question, language)
-    screen = Snapshot(app={}, window="LinkedIn", texts=[row])
+    screen = Snapshot(app={}, texts=[row])
 
-    assert "Nube Azul" in request.answer("Nube Azul", screen, TurnEvidence([], False, True))
+    assert request.answer("ignored", screen, TurnEvidence([], False, True)) == "Nube Azul"
     assert request.needs_planner() and not request.allows(Action("press", 1), screen)
-
-
-def test_present_employment_is_checked_against_the_current_page_read() -> None:
-    request = AnswerRequest("¿Dónde trabajo?", "es")
-    read = TurnEvidence(["Experience\nNube Azul · Full-time\n2023 - Present"], False, True)
-
-    assert "Nube Azul" in request.answer("Trabajas en Nube Azul.", Snapshot(app={}), read)
 
 
 @pytest.mark.parametrize("rows", [
@@ -47,7 +37,7 @@ def test_unrelated_or_ambiguous_names_do_not_prove_current_employment(rows: list
     ])
     request = AnswerRequest("Where do I work?", "en")
 
-    assert request.answer("Nube Azul", screen, TurnEvidence([], False, False)) == phrases("en").workplace_unknown
+    assert request.answer("Nube Azul", screen, TurnEvidence([], False, False)) == phrases("en").no_evidence
 
 
 class QuietSession(Session):
@@ -93,7 +83,7 @@ def test_an_explicit_employer_is_answered_before_asking_a_planner() -> None:
 
 
 class PageSession(QuietSession):
-    page = "Experience\nNube Azul · Full-time\n2023 - Present"
+    page = "Current company: Nube Azul"
     reads = 0
 
     def _read(self, cloud: bool) -> tuple[str, list[str]]:
@@ -119,7 +109,7 @@ def test_no_employer_in_a_profile_gives_a_specific_answer_without_an_account() -
     report = session.handle("¿Dónde trabajo?", "es", first_snap=Snapshot(app={}, window="LinkedIn"))
 
     assert report.finished and not report.error
-    assert "empresa actual" in report.answer and "Nube Azul" not in report.answer
+    assert report.answer == phrases("es").no_evidence
 
 
 def test_a_scoped_window_never_reads_the_underlying_page() -> None:

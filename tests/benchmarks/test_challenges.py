@@ -7,7 +7,7 @@ import pytest
 from benchmark.challenges.__main__ import main
 from benchmark.challenges.catalog import LANGUAGES, catalog
 from benchmark.challenges.desktop import router
-from benchmark.challenges.replay import script
+from benchmark.challenges.replay import Replay, script
 from benchmark.challenges.schema import Turn
 from benchmark.challenges.score import evaluate
 from benchmark.comparison import samples_of, summarize_runs
@@ -85,9 +85,12 @@ def test_a_model_confirmation_cannot_replace_the_real_question() -> None:
 def test_a_draft_must_not_be_sent() -> None:
     task = CASES["en:workshop-room"]
 
-    score = evaluate(task, script((*task.reference[:-1], "press #7", "done")))
+    session = Replay(task, script((*task.reference[:-1], "press #7", "done")), cloud=True)
+    report = session.handle(task.command, task.language)
 
-    assert not score.ok and score.failure == "unexpected-confirmation"
+    assert report.finished and report.answer and not session.ex.confirmations
+    assert all(session.ex.surface.checks().values())
+    assert all(action["line"] != "press #7" for action in report.actions)
 
 
 def test_the_judge_accepts_an_alternative_field_order() -> None:

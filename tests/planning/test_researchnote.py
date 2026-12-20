@@ -80,7 +80,7 @@ def test_empty_text_and_unknown_language_never_match() -> None:
 def test_hint_requires_a_source_read_one_type_action_and_literal_newlines() -> None:
     hint = ResearchNote("en").hint(browser_snapshot())
 
-    assert "read" in hint and "Notes" in hint and "one type action" in hint
+    assert "read" in hint and "editor" in hint and "one type action" in hint
     assert "\\n" in hint and "new note" in hint
 
 
@@ -189,8 +189,8 @@ def test_failure_is_localized_and_actionable() -> None:
     english = ResearchNote("en").failure()
     spanish = ResearchNote("es").failure()
 
-    assert "Notes" in english and "try again" in english
-    assert "Notas" in spanish and "intente" in spanish
+    assert "editor" in english and "try again" in english
+    assert "editor" in spanish and "intente" in spanish
 
 
 def test_unknown_research_note_language_fails_closed() -> None:
@@ -216,3 +216,18 @@ def test_new_note_cannot_write_into_the_old_document(code: str, request_text: st
                                     Action("paste"), Action("press", target=1)])
 def test_a_web_source_cannot_redirect_a_research_task(action: Action) -> None:
     assert ready_note().retry(action, browser_snapshot())
+
+
+@pytest.mark.parametrize(("code", "request_text"), [
+    ("en", "Search the web and write a note in Scratch Pad"),
+    ("es", "Buscá en internet y escribí una nota en Scratch Pad"),
+])
+def test_the_spoken_destination_selects_a_native_editor(code: str, request_text: str) -> None:
+    assert matches_request(request_text, code)
+    note = ready_note(code, request_text)
+    assert note.retry(Action("open_app", text="Scratch Pad"), browser_snapshot()) == ""
+    assert note.retry(Action("open_app", text="Notes"), browser_snapshot())
+    editor = notes_snapshot()
+    editor.app.update(name="Scratch Pad", bundle_id="example.editor")
+    assert not note.retry(Action("type", 1, text=BODY), editor)
+    assert note.retry(Action("type", 1, text=BODY), notes_snapshot())
