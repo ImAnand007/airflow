@@ -28,6 +28,7 @@ from .judging.staleness import Change
 from .picturebudget import PictureBudget
 from .picturescreen import PictureScreen
 from .planner import BrainError, ChatBrain
+from .pointfresh import PointLine, revive_point_line
 from .progress.goals import Outcome, parse_goal
 from .progress.reading import Recognizer, read_goal_text
 from .progress.tracker import Progress, UNVERIFIED
@@ -511,11 +512,14 @@ class Session(SessionFront, JudgedSession):
                         replan = True
                         break
                     if is_stale(action, bound, self.generation) and not is_same_element(reply.snapshot, snap, action):
-                        # Read again since the reply, and the id no longer names what it named then.
-                        rep.not_run(action.line(), STALE_LINE, round((time.perf_counter() - t0) * 1e3, 1))
-                        history.append(f"{action.line()}   -> {STALE}: {STALE_READ}")
-                        replan = True
-                        break
+                        revived = revive_point_line(PointLine(action, reply.snapshot, snap, picture, pictures))
+                        if revived is None:
+                            rep.stale_dropped += 1
+                            rep.not_run(action.line(), STALE_LINE, round((time.perf_counter() - t0) * 1e3, 1))
+                            history.append(f"{action.line()}   -> {STALE}: {STALE_READ}")
+                            replan = True
+                            break
+                        action, rep.stale_kept = revived, rep.stale_kept + 1
                     # Small models do not always say `done`: proposing again what was just
                     # executed means there is nothing left to do. "The same" is the same verb on
                     # the same thing: after the screen changed, an id can belong to another element.
