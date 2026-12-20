@@ -344,4 +344,8 @@ judge:
   # In always listening, an utterance no rule matched is acted on only when the judge says it was
   # addressed to the agent at or above this probability (runtime/addressing.py).
   addressed_threshold: 0.5
+  # A request whose rules opened a page of results continues as a task on the cloud planner when
+  # the judge rates, at or above this probability, that it asks for more than the page: a choice, a
+  # recommendation, a comparison or an answer (runtime/outcome.py).
+  outcome_threshold: 0.5
   model: ""

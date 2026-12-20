@@ -20,6 +20,12 @@ def test_needs_replan_is_never_suggested_locally() -> None:
     assert answer.probability == 0.0
 
 
+def test_outcome_is_never_suggested_locally() -> None:
+    answer = LocalJudge().decide([questions.outcome()], Evidence(text="find me a place to eat"), 1.0)[0]
+
+    assert answer.probability == 0.0
+
+
 def test_risky_evidence_scores_the_highest_level() -> None:
     answer = LocalJudge().decide([questions.risk(3)], Evidence(text="Delete this file"), 1.0)[0]
 
