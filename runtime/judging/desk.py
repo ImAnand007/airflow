@@ -38,3 +38,4 @@ class Desk:
         if isinstance(self._judging, Judging):
             report.judge_calls = self._judging.calls
             report.judge_ms = round(self._judging.milliseconds, 1)
+            report.judge_fallbacks = self._judging.fallbacks

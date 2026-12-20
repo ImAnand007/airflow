@@ -10,6 +10,7 @@ from runtime.judge.schema import JudgeError
 
 BASE_URL = "https://example.test/v1"
 MESSAGES = [{"role": "system", "content": "answer"}]
+LONG_MESSAGE = 5000
 
 
 def _client(handler: object) -> httpx.Client:
@@ -66,6 +67,31 @@ def test_a_refused_request_raises_a_judge_error() -> None:
 
     with pytest.raises(JudgeError):
         complete(MESSAGES, 10, 1.0)
+
+
+def test_a_refused_request_carries_the_vendor_short_reason() -> None:
+    def respond(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, json={"error": {"message": "unsupported parameter"}})
+
+    complete = chat_completer(_endpoint(), _client(respond))
+
+    with pytest.raises(JudgeError) as raised:
+        complete(MESSAGES, 10, 1.0)
+
+    assert "HTTP 400" in str(raised.value)
+    assert "unsupported parameter" in str(raised.value)
+
+
+def test_a_long_vendor_reason_is_cut_before_it_is_kept() -> None:
+    def respond(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, json={"error": {"message": "x" * LONG_MESSAGE}})
+
+    complete = chat_completer(_endpoint(), _client(respond))
+
+    with pytest.raises(JudgeError) as raised:
+        complete(MESSAGES, 10, 1.0)
+
+    assert len(str(raised.value)) < 300
 
 
 def test_a_reply_cut_at_the_token_limit_raises_a_judge_error() -> None:

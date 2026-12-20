@@ -5,6 +5,7 @@ from collections.abc import Callable
 from threading import Lock
 
 from ..judge import factory
+from ..judge.chain import FallbackJudge
 from ..judge.schema import Evidence, Judge, JudgeError, Question
 from ..judge.settings import JudgeSettings, current
 from .answer import model_probability
@@ -39,6 +40,8 @@ class Judging:
         self.replan_threshold = settings.replan_threshold
         self.calls = 0
         self.milliseconds = 0.0
+        self.fallbacks = 0
+        self.last_fallback_reason = ""
         self._in_flight = 0
         self._lock = Lock()
 
@@ -78,3 +81,6 @@ class Judging:
         with self._lock:
             self.calls += 1
             self.milliseconds += seconds * MILLISECONDS_IN_A_SECOND
+            if isinstance(self.judge, FallbackJudge):
+                self.fallbacks = self.judge.fallbacks
+                self.last_fallback_reason = self.judge.last_fallback_reason

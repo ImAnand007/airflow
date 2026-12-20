@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import httpx
 
 from .. import model_options
+from ..completions import refusal_reason
 from .schema import JudgeError
 
 Complete = Callable[[list[dict[str, object]], int, float], str]
@@ -94,9 +95,17 @@ def _reasoning_options(endpoint: ChatEndpoint, messages: list[dict[str, object]]
 
 def _reply_text(response: httpx.Response) -> str:
     if response.status_code != OK_STATUS:
-        raise JudgeError(f"the judge model returned HTTP {response.status_code}")
+        raise JudgeError(_refusal_reason(response))
 
     return _content(response)
+
+
+def _refusal_reason(response: httpx.Response) -> str:
+    reason = refusal_reason(response)
+    if reason is None:
+        return f"the judge model returned HTTP {response.status_code}"
+
+    return f"the judge model returned HTTP {response.status_code}: {reason}"
 
 
 def _content(response: httpx.Response) -> str:
