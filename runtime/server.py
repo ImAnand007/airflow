@@ -43,7 +43,7 @@ class SettingsStore:
         from . import activation, cloud, preferences
         from .fast import config
         saved = activation.load_settings()
-        background_default = bool((config().get("background") or {}).get("enabled", False))
+        background_default = bool((config().get("background") or {}).get("enabled", True))
         look_default = bool((config().get("look") or {}).get("enabled", False))
         current = preferences.current()
         return wire.Settings(language=current.language, activation=saved.mode, hold_key=saved.hold_key,

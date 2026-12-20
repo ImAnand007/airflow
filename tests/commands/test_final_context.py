@@ -244,7 +244,7 @@ def test_another_command_during_the_front_read_keeps_its_own_context() -> None:
         command.close()
 
 
-def test_finishing_an_utterance_does_not_clear_a_newer_context() -> None:
+def test_finishing_an_utterance_does_not_clear_a_newer_context(background_off) -> None:
     entered, release = threading.Event(), threading.Event()
     command = make_command(executor=BlockingExecutor(entered, release))
     fill_context(command, snapshot())

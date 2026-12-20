@@ -129,9 +129,13 @@ class CommandLine:
         return require_healthy(guards)
 
     def _make_executor(self, reader: object, confirmer: object, guards: TextGuards) -> object:
+        from .background import PidBridge
         from .executor import Executor
-        return Executor(reader, confirmer, guards.stop, dry_run=self.arguments.dry_run,
-                        takeover=guards.takeover)
+        from .guide import gate
+        executor = gate.wrap(Executor(reader, confirmer, guards.stop, dry_run=self.arguments.dry_run,
+                                      takeover=guards.takeover))
+        executor.pid_events = PidBridge()          # delivery inside the target process, live
+        return executor
 
     def _make_session(self, brain: object, executor: object, reader: object) -> object:
         from .session import Session
