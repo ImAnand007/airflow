@@ -152,17 +152,32 @@ class Prefilter:
         with self._labels_lock:
             return gather_cached(self.cache, texts, self._embed, "passage: ", key=_digest_label)
 
-    def top(self, snap: Snapshot, command: str, k: int = 32, keep: tuple = ()) -> list[int]:
-        """Ids of the k elements closest to the command, plus `keep` and the focused element,
-        in screen order."""
-        els = [e for e in snap.elements if e.label or e.kind in ("textfield", "textarea", "searchfield")]
-        if len(els) <= k:
-            return [e.id for e in els]
-        texts = [f"{e.kind} {e.label}" for e in els]
-        sim = self.labels(texts) @ self._embed([command], "query: ")[0]
-        qw = set(_WORD.findall(fold(command)))
-        if qw:
-            sim = sim + np.array([0.08 * len(qw & set(_WORD.findall(fold(t)))) for t in texts], dtype=np.float32)
-        chosen = {els[j].id for j in np.argsort(-sim)[:k]} | set(keep) | {e.id for e in els if e.focused}
-        chosen |= keypad_ids(els)
-        return [e.id for e in els if e.id in chosen]
+    def _scores(self, texts: list[str], command: str) -> np.ndarray:
+        unique = list(dict.fromkeys(texts))
+        scores = self.labels(unique) @ self._embed([command], "query: ")[0]
+        words = set(_WORD.findall(fold(command)))
+        if words:
+            overlap = [len(words.intersection(_WORD.findall(fold(text)))) for text in unique]
+            scores = scores + 0.08 * np.asarray(overlap, dtype=np.float32)
+
+        if len(unique) == len(texts):
+            return scores
+
+        by_label = dict(zip(unique, scores, strict=True))
+        return np.fromiter(map(by_label.__getitem__, texts), dtype=scores.dtype, count=len(texts))
+
+    def top(self, snap: Snapshot, command: str, k: int = 32, keep: tuple[int, ...] = ()) -> list[int]:
+        """Shortlist by similarity, breaking ties by availability and then screen order."""
+        candidates = [element for element in snap.elements
+                      if element.label or element.kind in ("textfield", "textarea", "searchfield")]
+        chosen = set(keep)
+        if len(candidates) <= k:
+            chosen.update(element.id for element in candidates)
+        else:
+            scores = self._scores([f"{element.kind} {element.label}" for element in candidates], command)
+            unavailable = [element.offscreen or not element.enabled for element in candidates]
+            order = np.lexsort((unavailable, -scores))
+            chosen.update(candidates[index].id for index in order[:k])
+            chosen.update(keypad_ids(candidates))
+
+        return [element.id for element in snap.elements if element.focused or element.id in chosen]
