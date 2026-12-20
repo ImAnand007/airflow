@@ -45,7 +45,7 @@ from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .sightclaim import Ahead, SightClaim
 from .guide import gate
 from . import addressing, announcing, browsercommands, canvasedit, contextanswer, longtask, orientation
-from . import draftprivacy, localdraft, look, marks, me, negation, outcome, plancontext, proper, surface, surfacewords
+from . import draftprivacy, localdraft, look, marks, me, negation, outcome, plancontext, proper, recent, surface, surfacewords
 from . import references, researchnote, screenwords
 from . import pinning, routines, target as command_target
 from .voice_preparation import VoicePreparation
@@ -97,29 +97,26 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         self.on_event = on_event              # on_event(kind, data): state, transcript, action, error
         self.memory = getattr(self.router, "_memory", None)      # what this user means by a word
         self.trigger = trigger                # selector.trigger.Trigger or None
-        self.pre_snap = None
         self.pre_names: tuple[str, ...] = ()  # the names the window showed when speech began (runtime/proper.py)
         self.proper_limits = proper.configured_limits()
         self.pre_heard = (None, 0)            # (the front app's watch and count, Freefall's actions) before pre_snap was read
         self.pre_read = None                  # the same, with the window pre_snap was read in (runtime/localdraft.py)
-        self._lesson_allowed = False
         self._final_request = False
         self.site = None                      # URL of the page in front when the command started
         self.last_site = None                 # (URL, when) of the last page this session opened
         self.last_run: _Run | None = None     # what the last request that finished did
         self.activity = Activity()
+        self.recent = recent.Recent()         # the last requests in this place, for a short follow-up
         self.review = IntentReview(self._read_fresh)
         self._button_document: object | None = None
         self._last_player_size: tuple[int, str, float] | None = None
         self.drafter = Drafter()              # plans made while the user is still speaking
-        self.draft_used, self.draft_calls = False, 0
         self._selector_lock = threading.Lock()   # the local selector never runs on two threads at once
         self._context_lock = threading.Lock()    # guards the generation of the command's speculative read
         self.command_owner = CommandOwner()      # one spoken or typed command owns the live at a time
         self._context_generation = 0
         self._preparation = VoicePreparation(self._prime_if_current)
         self.local_drafts = localdraft.LocalDrafts(self)   # answers kept while the user speaks
-        self._last_partial = ""
         self.q: queue.Queue = queue.Queue()
         self._pending: list[Future] = []      # one completion future per action handed to the worker
         self._closed = False
@@ -1094,7 +1091,9 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
             self._pointed_clause(step, lang, t0, done, shape)
             return
         forbid, named = self._clause_forbid(step)
-        bypasses_local = step.intent == "task" or self._only_by_sight(step, snap)
+        use = self.recent.use(step.intent, self.pre_snap, planner=self.cloud)
+        self._followed_task = use.is_task
+        bypasses_local = step.intent == "task" or self._only_by_sight(step, snap) or use.active
         if bypasses_local and not self._private_front() and not step.is_private:
             from .session import Report
             r = Report(lang=lang, transcript=step.text)       # nothing is asked of the selector: the planner plans it
@@ -1112,10 +1111,11 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         route = "local"
         first = getattr(brain, "last", None)
         note = {"intent": step.intent, "words": len(step.text.split()), "confidence": getattr(first, "confidence", None),
-                "needed": getattr(brain, "min_confidence", None), "local_did": not self._nothing_done(r)}
+                "needed": getattr(brain, "min_confidence", None), "local_did": not self._nothing_done(r),
+                "followup": use.active}
         if self._beyond_local(step, r, lang):
             # The cloud planner first, when it may be asked: it is the quickest way to an answer.
-            r = self._escalate(step, r, lang, t0, done, forbid, named)
+            r = self._escalate(step, r, lang, t0, done, forbid, named, use=use)
             route = "cloud"
         settled = route == "cloud" and (r.finished or bool(getattr(r, "answer", "")))
         if settled:
@@ -1392,9 +1392,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         return False
 
     def _note(self, note: dict, route: str, r) -> None:
-        """One line per decision in decisions.jsonl: how sure the local brain was, who ended up
-        deciding and whether anything was done. No words, no labels: enough to see why a request
-        ended in nothing without keeping what was said."""
+        """One line per decision in decisions.jsonl: who decided and whether anything was done, without the words."""
         try:
             front = (self.session.reader.front() or {}).get("bundle_id", "")
         except Exception:  # noqa: BLE001
@@ -1565,9 +1563,9 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
             return False                      # a planner told only the names of controls is shown no picture
         return not self._names_a_control(step, snap)
 
-    def _escalate(self, step, local, lang: str, t0: float, done: list, forbid: tuple, permit=None, learn: bool = True):
-        """The same clause, given to the cloud planner on the screen as it is now. What the local
-        brain already did stays done and is told to the planner."""
+    def _escalate(self, step, local, lang: str, t0: float, done: list, forbid: tuple, permit=None, learn: bool = True,
+                  use: recent.Use = recent.INACTIVE):
+        """Give the cloud planner the same clause on the screen as it is now, with what the local brain already did."""
         if self._private_front() or getattr(step, "is_private", False):
             verdict = browsercommands.evaluate(browsercommands.BrowserCommandRequest(
                 self.session.reader, self._front_url, self.pre_snap, self._final_request, bool(getattr(step, "is_private", False))))
@@ -1585,14 +1583,14 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         app = self._bundle() if learning else ""
         turns = int(config().get("task_rounds", 16))
         given = dict(history=done + local.executed, forbid=forbid, permit=permit,
-                     max_rounds=longtask.AutomaticTurns(turns) if step.intent == "task" else turns)
+                     max_rounds=longtask.AutomaticTurns(turns) if step.intent == "task" or use.is_task else turns)
         seen = getattr(local, "seen", None)
         if (not local.actions and plancontext.seen_is_current(seen, self.session.reader)
                 and draftprivacy.snapshot_may_stand(seen[0], self.session.reader)):
             # Reuse an untouched local read only while its app and privacy checks still hold.
             given["first_snap"] = seen[0]
-        drafted_kind = not self._cloud_is_single_action() and (
-            step.intent == "task" or (step.intent != "answer" and self._only_by_sight(step, self.pre_snap)))
+        drafted_kind = (not use.active and not self._cloud_is_single_action() and (
+            step.intent == "task" or (step.intent != "answer" and self._only_by_sight(step, self.pre_snap))))
         if (drafted_kind and self._point_shape(step, lang) is None
                 and self.submitted == 0 and not self.brain_reports):
             draft = self.drafter.take(step.text, same_but_the_verb if getattr(self, "drafted_by_sight", False) else None)
@@ -1606,7 +1604,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         ahead = self._seen_ahead() if "first_snap" not in given else None
         if ahead is not None:
             given.update(first_snap=ahead[0], first_picture=ahead[1])
-        with self.long_running.held():
+        with self.long_running.held(), self.recent.attached(self.cloud, use):
             r = self.cloud.handle(step.text, lang, t0, **given)
         if learning:
             self._learn(step, lang, place, start_url, app, r)
@@ -2101,9 +2099,11 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         if self.addressing.ignores(text, steps, bool(self.submitted or self.fired)):
             return self._local_answer(rep, "")
         outcome.begin(self, steps, text)
+        self._followed_task = False
         self._fire(steps, lang, True, final=True)
         outcome.continue_as_task(self, text, lang)
         complete = all(s.index in self.fired for s in steps)   # every clause of the request was reached
+        task_run = any(step.intent == "task" for step in steps) or self._followed_task
         for line, status, detail, risk, t0, t1 in self.results:
             rep.actions.append({"line": line, "status": status, "detail": detail, "risk": risk, "source": "fast",
                                 "t": round((t0 - t_end) * 1e3, 1), "t_done": round((t1 - t_end) * 1e3, 1)})
@@ -2153,6 +2153,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         # A verified traversal cannot be replayed as a fixed number of scrolls.
         self._remember_run(rep, complete and not any(step.intent == "goal" for step in steps))
         routines.voice.remember(self, rep, text, lang)
+        self.recent.record(self.pre_snap, recent.Exchange.of(text, rep, task_run))
         self._drop_drafts()
         return rep
 
