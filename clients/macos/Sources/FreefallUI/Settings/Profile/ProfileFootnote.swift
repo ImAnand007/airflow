@@ -15,21 +15,38 @@ struct ProfileFootnote: View {
     }
 
     var body: some View {
-        line.lineHeight(Metrics.lineHeight, size: Metrics.size)
+        SwiftUI.Text(line)
+            .lineSpacing(Metrics.leading)
+            .padding(.vertical, Metrics.halfLeading)
             .foregroundStyle(Palette(scheme).muted)
-            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var line: SwiftUI.Text {
-        SwiftUI.Text(strings(Text.before)).font(.custom(Design.family, fixedSize: Metrics.size))
-            + SwiftUI.Text(strings(Text.marker)).font(.system(size: Metrics.markerSize, design: .monospaced))
-            + SwiftUI.Text(strings(Text.after)).font(.custom(Design.family, fixedSize: Metrics.size))
+    private var line: AttributedString {
+        var before = AttributedString(strings(Text.before))
+        before.font = .custom(Design.family, fixedSize: Metrics.size)
+        var marker = AttributedString(strings(Text.marker))
+        marker.font = .custom(Metrics.markerFamily, fixedSize: Metrics.markerSize)
+        var after = AttributedString(strings(Text.after))
+        after.font = .custom(Design.family, fixedSize: Metrics.size)
+        return before + marker + after
     }
 
     private enum Metrics {
         static let size: CGFloat = 12.5
         static let markerSize: CGFloat = 12
+        static let markerFamily = "Menlo"
         static let lineHeight = 1.5
+        static let leading: CGFloat = (lineHeight - 1.2) * size
+        /// The design puts the first baseline a half leading and Figtree's hhea ascent below the paragraph top.
+        static let firstBaseline: CGFloat = leading / 2 + Figtree.ascent * size
+        /// SwiftUI sits that baseline on Figtree's Windows ascent, which is higher, so the padding is smaller.
+        static let halfLeading: CGFloat = firstBaseline - Figtree.windowsAscent * size
     }
+}
+
+/// Figtree's own vertical metrics, in em, as SwiftUI and the design's renderer each read them.
+private enum Figtree {
+    static let ascent = 0.95
+    static let windowsAscent = 0.979
 }
