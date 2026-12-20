@@ -197,7 +197,7 @@ fast:
       do: ["key cmd+f", 'type "{text}"', "key enter"]
     - say: ["write a note that says {text}", "write a note saying {text}", "make a note that says {text}", "create a note that says {text}", "new note that says {text}",
             "take a note {text}", "note down {text}", "jot down {text}", "write a note {text}", "new note {text}"]
-      do: ['open_app "Notes"', "key cmd+n", 'type "{text}"']
+      do: ['@app notes', "key cmd+n", 'type "{text}"']
     # The last thing Freefall remembered or did from memory was wrong: it is forgotten, and planned again the next time.
     - say: ["that was wrong", "that is wrong", "that's wrong", "that's not it", "that was not it", "forget that", "not there", "do not remember that"]
       do: ["@forget", 'answer "Done, I forgot it. Next time I will look for it again."']
@@ -225,9 +225,9 @@ fast:
     - say: ["close the tab", "close this tab", "close that tab"]
       do: ["tab close"]
     - say: ["create a note", "new note", "make a new note", "open a new note"]
-      do: ['open_app "Notes"', "key cmd+n"]
+      do: ['@app notes', "key cmd+n"]
     - say: ["record a voice memo", "start recording a voice memo", "new voice memo", "record a voice note", "start recording", "record audio"]
-      do: ['open_app "VoiceMemos"', "key cmd+n"]
+      do: ['@app voice memos', "key cmd+n"]
   # After "play": words about the player on screen, not about something to look for.
   # Asking for a shop's results by price. Where the site's way of ordering is known (data/sites.yaml) it is gone to directly.
   sort_words:
@@ -268,6 +268,35 @@ fast:
   # Trailing directives that ask for the preceding question as a video search on a site.
   search_suffixes: ["look it up on", "look it up in", "search for it on", "search for a video on",
                     "search it on", "find it on", "find a video on"]
+  drawing_edit:
+    verbs: [clear, erase, delete, remove, empty]
+    whole: [canvas, the canvas, the whiteboard, the entire canvas, everything on the canvas,
+            everything from the canvas]
+    selection: [the selection, the selected element, the selected shape, the selected object,
+                the selected elements, selected shapes]
+    unavailable: "Click the canvas and try again. I couldn't verify that the drawing had focus."
+    changed: "I stopped deleting because I couldn't verify the same canvas."
+    sent: "I sent the delete command to the canvas."
+  identifier_numbers:
+    zero: 0
+    one: 1
+    two: 2
+    three: 3
+    four: 4
+    five: 5
+    six: 6
+    seven: 7
+    eight: 8
+    nine: 9
+    ten: 10
+    twenty: 20
+    thirty: 30
+    forty: 40
+    fifty: 50
+    sixty: 60
+    seventy: 70
+    eighty: 80
+    ninety: 90
   search_articles: [the, a, an, my]
   indefinite_articles: [a, an]
   search_prefixes: ["game about", "game called", "comics about", "music by", "about"]
@@ -536,6 +565,7 @@ fast:
   # of the user's own to find, text to carry from one place to another. The planner plans that as a whole.
   # Sums said aloud: worked out on this Mac, with nobody asked (runtime/mathrule.py).
   math:
+    application: calculator
     decimal: "."
     ask: ["what is", "what's", "what are", "what does", "how much is", "how much does", "how much are",
           calculate, compute, "tell me what is"]

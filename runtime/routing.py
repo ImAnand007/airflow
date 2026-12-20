@@ -39,13 +39,13 @@ class Phrases:
     play_labels: frozenset[str]
     same: frozenset[str]
     fullscreen: frozenset[str]
-    game: re.Pattern[str]
+    interactive: re.Pattern[str]
 
-    def is_game(self, command: str) -> bool:
-        """Distinguish a whole game from playing a video about it."""
+    def is_interactive(self, command: str) -> bool:
+        """Recognize a request to interact with the current screen."""
         words = " ".join(re.findall(r"\w+", fold(command)))
 
-        return bool(self.game.fullmatch(words))
+        return bool(self.interactive.fullmatch(words))
 
     def request(self, words: tuple[str, ...]) -> Request | None:
         """Resolve an explicit button name, leaving longer requests to the ordinary rules."""
@@ -140,5 +140,5 @@ def phrases(code: str) -> Phrases:
         play_labels,
         _words(pack, "same"),
         _words(pack, "fullscreen"),
-        re.compile(pack.get("game", "(?!)")),
+        re.compile(pack.get("interactive", "(?!)")),
     )

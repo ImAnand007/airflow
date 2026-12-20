@@ -12,7 +12,7 @@ def _fake_controls() -> routing.Phrases:
         polite=(), press=(), press_with_button=(),
         button=frozenset(), close=frozenset(), close_labels=frozenset(),
         play=frozenset(), play_labels=frozenset(),
-        same=frozenset(), fullscreen=frozenset(), game=re.compile(r"(?!)"),
+        same=frozenset(), fullscreen=frozenset(), interactive=re.compile(r"(?!)"),
     )
 
 

@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
-from . import lang as L
+from . import identifiers, lang as L
 from .phrases import PhraseIndex
 from .searchsites import (named_site_search as named_site_search, site_tokens as site_tokens,
                           split_named_site as split_named_site)
@@ -15,6 +15,7 @@ TOKEN = re.compile(rf"{L.WORD_PATTERN}(?:['’]{L.WORD_PATTERN})*")
 
 
 class PlaybackPack(Protocol):
+    code: str
     fillers: list[tuple[str, ...]]
     contractions: dict[str, tuple[str, ...]]
     video_prefixes: list[tuple[str, ...]]
@@ -143,7 +144,7 @@ def remove_prefix(
     return words, None
 
 
-def query(pack: PlaybackPack, words: list[str], keep_articles: bool = False) -> tuple[str, bool]:
+def query(pack: PlaybackPack, words: list[str], keep_articles: bool = False, *, literal: bool = False) -> tuple[str, bool]:
     """Remove a request for video once, preserving articles in the subject itself."""
     words = [word.strip('"“”«»') for word in words]
     words = [word for word in words if word]
@@ -169,6 +170,8 @@ def query(pack: PlaybackPack, words: list[str], keep_articles: bool = False) -> 
         if prefix is None:
             break
 
+    if not literal:
+        words = identifiers.normalize(words, pack.code, pack.indefinite_articles)
     return " ".join(words).strip(" .,;!?¿¡"), is_video
 
 

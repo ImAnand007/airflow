@@ -55,7 +55,7 @@ class FakeSession:
 @pytest.fixture
 def command() -> Iterator[LiveCommand]:
     """Route real transcripts with synthetic host and planner interfaces."""
-    router = Router(apps_index=lambda: {}, apps_resolve=lambda *args, **options: None)
+    router = Router(apps_index=lambda: {"notas": "/Example/Notes.app"}, apps_resolve=lambda *args, **options: None)
     live = LiveCommand(FakeSession(), FakeExecutor(), router=router, log=lambda *_: None,
                        decide=lambda *_: None, vault_factory=lambda: me.Vault(profile_data={}))
     try:

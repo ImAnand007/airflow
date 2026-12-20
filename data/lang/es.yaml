@@ -231,7 +231,7 @@ fast:
     - say: ["escribí una nota que diga {text}", "escribir una nota que diga {text}", "escribime una nota que diga {text}", "hacé una nota que diga {text}",
             "creá una nota que diga {text}", "crear una nota que diga {text}", "nueva nota que diga {text}", "anotá {text}", "anotame {text}", "anotar {text}",
             "tomá nota de {text}", "escribí una nota {text}", "escribir una nota {text}", "creá una nota {text}", "nueva nota {text}"]
-      do: ['open_app "Notes"', "key cmd+n", 'type "{text}"']
+      do: ['@app notas', "key cmd+n", 'type "{text}"']
     # The last thing Freefall remembered or did from memory was wrong: it is forgotten, and the next
     # time it is planned again.
     - say: ["eso estuvo mal", "eso está mal", "no era eso", "eso no era", "ahí no era", "olvidá eso", "olvidate de eso", "no lo recuerdes", "no era ahí"]
@@ -262,10 +262,10 @@ fast:
     - say: ["cerrá la pestaña", "cerrar la pestaña", "cerrá esta pestaña", "cerrá esa pestaña"]
       do: ["tab close"]
     - say: ["creá una nota", "crear una nota", "nueva nota", "hacé una nota nueva", "abrí una nota nueva"]
-      do: ['open_app "Notes"', "key cmd+n"]
+      do: ['@app notas', "key cmd+n"]
     - say: ["grabá una nota de voz", "grabar una nota de voz", "grabame una nota de voz", "poné a grabar una nota de voz", "empezá a grabar una nota de voz",
             "nueva nota de voz", "grabá un audio", "grabar un audio", "poné a grabar", "empezá a grabar", "grabá una nota de audio"]
-      do: ['open_app "VoiceMemos"', "key cmd+n"]
+      do: ['@app notas de voz', "key cmd+n"]
   # After "reproducí": words about the player on screen, not about something to look for.
   # Asking for a shop's results by price. Where the site's way of ordering is known
   # (data/sites.yaml) it is gone to directly.
@@ -315,6 +315,35 @@ fast:
   # Trailing directives that ask to search for what was said before on a site.
   search_suffixes: ["buscalo en", "búscalo en", "buscarlo en", "buscarla en", "busca eso en",
                     "buscá eso en", "buscar eso en", "encontralo en", "encontrarlo en"]
+  drawing_edit:
+    verbs: [limpia, limpiar, limpiame, borra, borrar, borrame, elimina, eliminar, vacia, vaciar]
+    whole: [canvas, el canvas, lienzo, el lienzo, la pizarra, todo el lienzo, todo el canvas,
+            todo del lienzo, todo del canvas, todo en el canvas, todo en el lienzo]
+    selection: [la seleccion, lo seleccionado, el elemento seleccionado, la figura seleccionada,
+                la forma seleccionada, el objeto seleccionado, los elementos seleccionados]
+    unavailable: "Hacé clic en el lienzo y repetí el pedido. No pude verificar el foco del dibujo."
+    changed: "Frené el borrado porque no pude verificar el mismo lienzo."
+    sent: "Envié el borrado al lienzo."
+  identifier_numbers:
+    cero: 0
+    uno: 1
+    dos: 2
+    tres: 3
+    cuatro: 4
+    cinco: 5
+    seis: 6
+    siete: 7
+    ocho: 8
+    nueve: 9
+    diez: 10
+    veinte: 20
+    treinta: 30
+    cuarenta: 40
+    cincuenta: 50
+    sesenta: 60
+    setenta: 70
+    ochenta: 80
+    noventa: 90
   search_articles: [el, la, los, las, un, una, mi, mis]
   indefinite_articles: [un, una]
   search_prefixes: ["juego sobre", "juego llamado", "algo sobre", "cómics sobre", "cómics de",
@@ -616,6 +645,7 @@ fast:
   # of the user's own to find, text to carry from one place to another. The cloud plans that as a
   # whole. Sums said aloud: worked out on this Mac, with nobody asked (runtime/mathrule.py).
   math:
+    application: calculadora
     decimal: ","
     ask: ["cuánto es", "cuánto da", "cuánto son", calculá, calcula, calculame, calcular,
           "hacé la cuenta", "hacé la cuenta de", "decime cuánto es", "decime cuánto da"]

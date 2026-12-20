@@ -141,6 +141,6 @@ def named_site_search(context: PlaybackContext, after: str) -> str | None:
     url, words = split_named_site(context, tokens, quoted_indices)
     if url is None:
         return None
-    cleaned, _ = query(context.pack, words, keep_articles=is_play_site(url, context.catalogue))
+    cleaned, _ = query(context.pack, words, is_play_site(url, context.catalogue), literal=bool(quoted_indices))
 
     return context.catalogue.search_url(url, cleaned) if cleaned else None

@@ -142,11 +142,7 @@ def _app_line(path: str) -> str:
 
 
 def _opened_browser(line: str | None, browser: str | None) -> bool:
-    """Whether an `open_app` line opened a browser, so a following search is a web search.
-
-    The default browser is recognised by its path; the rest by the app names of
-    `data/fast.yaml browser_apps`. Nothing here reads the disk, so tests stay on doubles.
-    """
+    """Identify browsers from the system default and the catalog."""
     m = re.match(r'open_app "(.+)"$', line or "")
     if not m:
         return False
@@ -159,11 +155,8 @@ def _opened_browser(line: str | None, browser: str | None) -> bool:
 class Router:
     def __init__(self, memory=None, apps_index=None, apps_resolve=None, is_folder=None):
         self._packs: dict[str, _Pack] = {}
-        # memory: an optional object with resolve(name, lang) -> line | None and
-        # note_use(name, lang). Without it the router behaves exactly as before.
         self._memory = memory
         self._memory_hit: str | None = None
-        # The installed apps of this Mac. A test gives its own, so no app is looked up on the disk.
         self.browser_path = default_browser
         self._apps_index = apps_index or apps.index
         self._apps_resolve = apps_resolve or apps.resolve
@@ -474,7 +467,7 @@ class Router:
                 continue
             query_text = playback.strip_question_frame(p, before)
             query_words = quoted.strip_quotation_marks(query_text.split())
-            query, _ = playback.query(p, query_words, keep_articles=True)
+            query, _ = playback.query(p, query_words, True, literal=bool(quoted.find_spans(query_text)))
             if not query:
                 continue
             if _is_private_search_url(site[2]):
@@ -819,9 +812,7 @@ class Router:
         return p.task_markers.occurs_in(tok)
 
     def account_like(self, text: str, code: str) -> bool:
-        """Whether these words ask to sign in or create an account, whatever else they say. Such a
-        request is always planned whole: the fields it fills and the control it presses are not one
-        click the selector can pick, and the control that finishes it is confirmed by the runtime."""
+        """Keep account creation and sign-in together as a single request."""
         p = self.pack(self.language(text, code))
         tok = [L.fold(t) for t in _TOKEN.findall(text)]
         return p.account_words.occurs_in(tok)
@@ -854,7 +845,6 @@ class Router:
             for s in open_steps))
 
     def _recipe(self, p: _Pack, text: str) -> tuple | None:
-        """The action lines of the known task this whole sentence asks for, or None."""
         found = list(_TOKEN.finditer(text))
         tok = [L.fold(m.group(0)) for m in found]
         a = 0
@@ -882,8 +872,7 @@ class Router:
         return None
 
     def _math(self, p: _Pack, text: str, code: str, site: str | None) -> list[Step] | None:
-        """A sentence that ends in arithmetic (runtime/mathrule.py): the user is told the result,
-        and when the sentence opens the calculator or asks for it there, it is typed into it too."""
+        """Resolve an arithmetic request and its optional destination."""
         from . import mathrule
         m = mathrule.find(text, p.math, str(p.math.get("decimal") or ".")) if p.math else None
         if m is None:
@@ -896,8 +885,11 @@ class Router:
         if _is_math_framing(p, before):
             before = ""
         steps = self.parse(before, code, final=True, site=site) if before else []
-        opens = 'open_app "Calculator"'
-        calculator = bool(steps) and steps[-1].line == opens and all(s.status == READY for s in steps)
+        path = self._apps_index().get(p.math["application"]) if steps or m.in_app else None
+        opens = _app_line(path) if path else None
+        if m.in_app and not opens:
+            return [Step(0, "math", BRAIN, None, text)]
+        calculator = bool(steps and opens) and steps[-1].line == opens and all(s.status == READY for s in steps)
         if steps and not calculator:
             return None                               # something else is asked before it: the usual way
         answer = 'answer "' + m.said.replace('"', "'") + '"'
@@ -909,14 +901,13 @@ class Router:
 
     def parse(self, text: str, code: str, final: bool = False, quiet_ms: float = 0.0, site: str | None = None) -> list[Step]:
         """Route an utterance, keeping context-dependent searches intact until speech ends."""
-        if parse_goal(text, code) is not None or routing.phrases(code).is_game(text):
+        if parse_goal(text, code) is not None or routing.phrases(code).is_interactive(text):
             return [Step(0, "goal", BRAIN if final else WAIT, None, text)]
         resolved, clauses = self._language_and_clauses(text, code)
         steps = self._parse(text, resolved, final, quiet_ms, site, clauses=clauses, spoken=code)
         return [self._repeating(step, resolved, site, final or step.index < len(steps) - 1) for step in steps]
 
     def _repeating(self, step: Step, code: str, site: str | None, closed: bool) -> Step:
-        """The step as one line repeated until the user says stop, or the step as it was."""
         rest = without_until(step.text.split(), self.pack(code).until)
         if rest is None:
             return step
@@ -965,6 +956,11 @@ class Router:
             if control and player_key(site, control):
                 return [Step(0, "player", READY, _player_line(control), text)]
             lines = self._recipe(p, text)
+            if lines and lines[0].startswith("@app "):
+                path = self._apps_index().get(lines[0][5:])
+                if not path:
+                    return [Step(0, "recipe", BRAIN, None, text)]
+                lines = (_app_line(path), *lines[1:])
             if lines:
                 return [Step(0, "recipe", READY, None, text, recipe=lines)]
         if reference := references.detect(p, cl, text):
@@ -1037,7 +1033,7 @@ class Router:
                                  or playback.is_play_site(site, _SITES))
                 query_words = playback.without_web(p, after.split())
                 q, video = playback.query(
-                    p, quoted.strip_quotation_marks(query_words), keep_articles=keep_articles)
+                    p, quoted.strip_quotation_marks(query_words), keep_articles, literal=bool(quoted.find_spans(after)))
                 destination = leading_site or (config().get("play_site") if video else site)
                 here = site_search_url(destination, q) if q else None
                 named = playback.named_site_search(context, after) if q else None
@@ -1094,8 +1090,11 @@ class Router:
                     status, line = BRAIN, None
                     private_intent = True
                 elif tuple(rest) in p.play_generic and not named_url and not leading_site and not site:
-                    # "play music", with nothing playing anywhere: the Mac's own player, not a search for the word
-                    status, line = READY, f'open_app "{config().get("play_app", "Music")}"'
+                    path = self._apps_index().get(" ".join(rest))
+                    status, line = (READY, _app_line(path)) if path else (BRAIN, None)
+                elif not (named_url or leading_site or playback.is_play_site(site, _SITES) or after_quoted
+                          or playback.media_request(context, tok[vlen:]) or vlen > 1):
+                    status, line = BRAIN, None
                 elif there:
                     status, line, follow = READY, f'open_url "{there}"', 1
                 else:

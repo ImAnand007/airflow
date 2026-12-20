@@ -41,9 +41,9 @@ multilingual:
     # title) and the window's own title. A proper name is what the speech model mis-hears most
     # ("Bariloche" as "Baliroche"), so a few are handed to it after the control labels
     # (runtime/screenwords.py: grounded_names). A label counts as a name when it reads as one: a
-    # domain (chess.com) or a short phrase with a capitalised word ("Bariloche", "San Carlos de
-    # Bariloche"). A bare word that a known site only names with its domain ("chess" for
-    # chess.com) is left out, because what the user means by it is not certain. No model, memory
+    # domain (example.com) or a short phrase with a capitalised word ("Bariloche", "San Carlos de
+    # Bariloche"). A bare word that a known site only names with its domain ("example" for
+    # example.com) is left out, because what the user means by it is not certain. No model, memory
     # or dependency is added; the words are read from the same snapshot the labels come from.
     names:
       max: 16

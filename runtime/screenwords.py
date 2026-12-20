@@ -7,7 +7,7 @@ from functools import lru_cache
 from .axtree import Element, Snapshot, plain
 from .lang import available, fold
 
-# A domain a window shows: at least one dot with letters after it ("chess.com", "www.chess.com").
+# A domain a window shows: at least one dot with letters after it ("example.com", "www.example.com").
 _DOMAIN = re.compile(r"(?:[0-9a-z](?:[0-9a-z-]*[0-9a-z])?\.)+[a-z]{2,}", re.I)
 # A word as a name is spelled: letters and digits, accents kept.
 _WORD = re.compile(r"[0-9A-Za-z\u00c0-\u024f]+")
@@ -73,7 +73,7 @@ def is_a_name(label: str, min_letters: int) -> bool:
 
 def is_ambiguous_name(name: str) -> bool:
     """Whether a bare name is the word part of a site the catalogue only names with its domain
-    ("chess" for chess.com): what the user means by it is not certain, so it is not grounded. The
+    ("example" for example.com): what the user means by it is not certain, so it is not grounded. The
     names come from the existing catalogue loader (data/sites.yaml)."""
     from transcription.bias import surface
 

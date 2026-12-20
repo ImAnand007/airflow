@@ -222,8 +222,6 @@ keypad:
 
 # Where "play X" looks for X when no site is in front or named: its search, then the first result.
 play_site: "https://www.youtube.com"
-# "play music", with no song named and no player open: the app that is opened.
-play_app: "Music"
 
 # How many screens the cloud planner may go through for one request (a task across apps).
 task_rounds: 16
