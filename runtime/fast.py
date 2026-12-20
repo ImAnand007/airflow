@@ -646,10 +646,9 @@ class Router:
                     return READY, line
                 return WAIT, None
         idx = self._apps_index()
-        if name in idx:                                       # an installed app
-            if closed or not self._has_longer_name(name, idx):
-                return READY, _app_line(idx[name])
-            return WAIT, None
+        if name in idx:
+            pending = not closed and self._has_longer_name(name, idx)
+            return (WAIT, None) if pending else (READY, _app_line(idx[name]))
         core = " ".join(t for t in tok if t not in p.articles and t not in p.folder_words)
         if core in p.folders and self._is_folder(p.folders[core]):
             return READY, f'open_path "{p.folders[core]}"'
@@ -662,8 +661,10 @@ class Router:
                 return READY, _app_line(idx[L.fold(target)])
         sites = config()["sites"]
         if name in sites:
-            longer = any(k.startswith(name + " ") for k in sites)
-            if closed or not longer:
+            compact = "".join(tok)
+            if closed and compact in idx and sites.get(compact) == sites[name]:
+                return READY, _app_line(idx[compact])
+            if closed or not any(k.startswith(name + " ") for k in sites):
                 return READY, f'open_url "{sites[name]}"'
             return WAIT, None
         url = self._domain_site(p, tok)
@@ -673,9 +674,7 @@ class Router:
             return WAIT, None
         if path := application_after_filler(p, tok, idx):
             return READY, _app_line(path)
-        if len(name) >= 5:
-            return self._approximate(name, idx, sites)
-        return BRAIN, None
+        return self._approximate(name, idx, sites) if len(name) >= 5 else (BRAIN, None)
 
     def _approximate(self, name: str, installed: dict[str, str], sites: dict[str, str]) -> tuple[str, str | None]:
         """Only suggest a correction with a clear lead across both catalogs."""
