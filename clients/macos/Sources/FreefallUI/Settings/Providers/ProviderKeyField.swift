@@ -14,7 +14,7 @@ struct ProviderKeyField: View {
                     .buttonStyle(Press(primary: true, height: Design.compactButton))
                     .disabled(isEmpty)
             }
-            Text(strings.intelligence(.vendorKeyHint)).figtree(Design.TypeSize.caption)
+            FlowText(strings.intelligence(.vendorKeyHint), size: Design.TypeSize.caption)
                 .foregroundStyle(.secondary)
         }
     }
