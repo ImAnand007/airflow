@@ -156,7 +156,7 @@ struct Planner: View {
         for account in Account.gateways + Account.subscriptions {
             states[account] = state(of: account)
         }
-        usage = await AccountUsage.read(account: active, model: policy.model, storage: storage)
+        usage.budget = await AccountUsage.readBudget(storage)
     }
 
     private func readFirstLine() async {
