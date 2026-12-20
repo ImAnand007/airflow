@@ -1,13 +1,17 @@
 import SwiftUI
 
 /// The About page and the sheets its shortcuts open over the settings window.
-struct AboutPage: View {
+package struct AboutPage: View {
     let guide: Guide
+    /// What the offline renderer shows in place of the app's own version; nil in the app.
+    @MainActor package static var sample: AboutSample?
     @State private var sheet: AboutSheet?
 
-    var body: some View {
-        SettingsScaffold(.about, strings: guide.strings) {
-            AboutContent(strings: guide.strings) { action in
+    package var body: some View {
+        let version = Self.sample?.version ?? AboutVersion.current
+
+        return SettingsScaffold(.about, strings: guide.strings) {
+            AboutContent(strings: guide.strings, version: version) { action in
                 switch action {
                 case .tour: guide.showTour?()
                 case .licenses: sheet = .licenses
