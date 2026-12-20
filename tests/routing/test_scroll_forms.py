@@ -1,6 +1,6 @@
 import pytest
 
-from runtime.fast import READY, WAIT, Router, config
+from runtime.fast import READY, WAIT, Router, Step, config
 
 
 def router() -> Router:
@@ -9,7 +9,7 @@ def router() -> Router:
     return rules
 
 
-def steps(text: str, code: str, **kwargs):
+def steps(text: str, code: str, **kwargs) -> list[Step]:
     return router().parse(text, code, **kwargs)
 
 

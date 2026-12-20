@@ -43,21 +43,21 @@ def steps(text: str, code: str, **kwargs) -> list[Step]:
         ("Dale, subí un paso la pantalla", "es", "scroll up"),
         ("¿Sería tan amable de desplazar la vista un paso hacia arriba?", "es", "scroll up"),
         ("Por favor, desplace el contenido un paso hacia arriba", "es", "scroll up"),
-        # the window is the view like any other, where the words are not a window move
-        ("desplazá la ventana hacia abajo", "es", "scroll down"),
         ("Scroll down", "en", "scroll down"),
         ("Please scroll down one step", "en", "scroll down"),
         ("Scroll down a bit", "en", "scroll down"),
         ("Can you scroll down?", "en", "scroll down"),
         ("Move the view down one step", "en", "scroll down"),
         ("Would you kindly scroll the screen down one increment", "en", "scroll down"),
-        ("move the window down one step", "en", "scroll down"),
         ("Scroll up one step", "en", "scroll up"),
         ("Scroll up a step", "en", "scroll up"),
         ("Can you scroll up one step, please?", "en", "scroll up"),
         ("Go ahead, scroll up one step", "en", "scroll up"),
         ("Would you kindly scroll up one step?", "en", "scroll up"),
         ("Please scroll the content up one step", "en", "scroll up"),
+        # the window is the view like any other, where the words are not a window move
+        ("desplazá la ventana hacia abajo", "es", "scroll down"),
+        ("move the window down one step", "en", "scroll down"),
     ],
 )
 def test_quick_scroll_requests_resolve_to_their_direction(text: str, code: str, line: str) -> None:
