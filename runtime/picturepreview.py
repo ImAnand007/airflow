@@ -17,6 +17,7 @@ class Preview:
     source: str = field(repr=False)
     original: tuple[int, int]
     size: tuple[int, int]
+    extent: tuple[int, int]
     colors: bytes = field(repr=False)
     thumbnail: bytes = field(repr=False)
 
@@ -33,4 +34,6 @@ def prepare(image: Image.Image, encoded: str) -> Preview:
     maximum_width, maximum_height = MAX_SAMPLE_SIZE
     factor = max(SAMPLE_SCALE, ceil(image.width / maximum_width), ceil(image.height / maximum_height))
     reduced = image.reduce(factor)
-    return Preview(encoded, image.size, reduced.size, reduced.tobytes(), grayscale(reduced))
+    # Pillow keeps a partial final block instead of rescaling the entire grid.
+    extent = reduced.width * factor, reduced.height * factor
+    return Preview(encoded, image.size, reduced.size, extent, reduced.tobytes(), grayscale(reduced))

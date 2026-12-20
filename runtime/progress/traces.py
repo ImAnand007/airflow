@@ -10,7 +10,6 @@ FAINT_CHANGE = 16
 MIN_PATCH_SUM = 4 * 66
 CHANNELS = 3
 TRACE_INTERVALS = 5
-CONTACT_POINTS = 6
 
 
 @dataclass(frozen=True)
@@ -32,8 +31,7 @@ class Gesture:
         changes = {point: delta for point, delta in deltas.items() if delta > FAINT_CHANGE}
 
         center = self.destination[0] * width / across, self.destination[1] * height / down
-        radius = CONTACT_POINTS * width / across, CONTACT_POINTS * height / down
-        return (_has_patch(changes, center, radius) or _surrounds(changes.keys(), center)
+        return (_has_patch(changes, center) or _surrounds(changes.keys(), center)
                 or self._has_trace(changes.keys(), size, points))
 
     def _has_trace(self, changed: Collection[Point], size: Point, points: Point) -> bool:
@@ -87,12 +85,13 @@ def _surrounds(changed: Collection[Point], center: tuple[float, float]) -> bool:
     return left and right and above and below
 
 
-def _has_patch(changes: dict[Point, int], center: tuple[float, float], radius: tuple[float, float]) -> bool:
+def _has_patch(changes: dict[Point, int], center: tuple[float, float]) -> bool:
     if len(changes) < 4:
         return False
 
+    target_x, target_y = center
     for column, row in changes:
-        if abs(column + 1 - center[0]) > radius[0] or abs(row + 1 - center[1]) > radius[1]:
+        if not (column <= target_x <= column + 2 and row <= target_y <= row + 2):
             continue
 
         square = (changes[column, row], changes.get((column + 1, row), 0),

@@ -92,3 +92,20 @@ def test_isolated_specks_do_not_form_a_selection_outline() -> None:
     for x, y in [(250, 190), (290, 190), (270, 170), (270, 210)]:
         image.paste("white", (x, y, x + 2, y + 2))
     assert not _changed("press #1 270 190", image)
+
+
+@pytest.mark.parametrize("x", range(320, 324))
+@pytest.mark.parametrize("offset", [-14, 14])
+def test_a_dense_row_does_not_credit_a_neighboring_tile(x: int, offset: int) -> None:
+    image = Image.new("RGB", (640, 400))
+    center = x + offset
+    image.paste("white", (center - 9, 188, center + 9, 206))
+    assert not _changed(f"press #1 {x} 197", image)
+
+
+@pytest.mark.parametrize("size", [(641, 481), (642, 482), (643, 483)])
+def test_partial_edge_samples_do_not_shift_click_coordinates(size: tuple[int, int]) -> None:
+    image = Image.new("RGB", size)
+    image.paste("white", (615, 409, 633, 427))
+    assert not _changed("press #1 610 418", image)
+    assert _changed("press #1 625 418", image)

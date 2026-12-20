@@ -54,14 +54,15 @@ def surface(snapshot: Snapshot, picture: Picture) -> Surface | None:
 class Sample:
     surface: Surface
     size: tuple[int, int]
+    extent: Point
     pixels: bytes = field(repr=False)
 
     def changed(self, after: Sample, gesture: Gesture) -> bool:
         """Compare the gesture only across matching coordinate systems."""
-        if self.size != after.size or not self.surface.matches(after.surface):
+        if self.size != after.size or self.extent != after.extent or not self.surface.matches(after.surface):
             return False
 
-        return gesture.changed(self.pixels, after.pixels, self.size, self.surface.size)
+        return gesture.changed(self.pixels, after.pixels, self.size, self.extent)
 
 
 def sample(image: Image.Image, shown: Surface) -> Sample:
@@ -76,4 +77,4 @@ def sample(image: Image.Image, shown: Surface) -> Sample:
     if image.mode != "RGB":
         image = image.convert("RGB")
 
-    return Sample(shown, image.size, image.tobytes())
+    return Sample(shown, image.size, shown.size, image.tobytes())

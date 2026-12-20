@@ -27,7 +27,7 @@ def _previews(snapshot: Snapshot, picture: Picture | None) -> tuple[bytes | None
     shown = gestures.surface(snapshot, picture)
     cached = picture.preview
     if cached and cached.source is picture.data_url and cached.original == (picture.width, picture.height):
-        detail = gestures.Sample(shown, cached.size, cached.colors) if shown else None
+        detail = gestures.Sample(shown, cached.size, cached.extent, cached.colors) if shown else None
         return cached.thumbnail, detail
 
     from PIL import Image
