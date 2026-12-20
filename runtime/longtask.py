@@ -89,8 +89,8 @@ def signature(snap: Snapshot | None) -> int:
         return 0
 
     parts = tuple(
-        (e.kind, e.label, "" if e.secure else str(e.value), e.selected, e.focused, e.enabled, e.marked, e.offscreen)
-        for e in snap.elements if e.kind != "menu" and not e.seen
+        (e.kind, e.label, "" if e.secure else str(e.value), e.selected, e.focused, e.enabled, e.marked)
+        for e in snap.elements if not e.offscreen and e.kind != "menu" and not e.seen
     )
     app = snap.app or {}
     return hash((app.get("pid"), app.get("bundle_id"), snap.window, snap.dialog, parts, tuple(snap.texts)))

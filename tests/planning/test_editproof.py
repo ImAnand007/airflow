@@ -38,6 +38,7 @@ def test_unrelated_success_does_not_clear_an_unobserved_edit() -> None:
 @pytest.mark.parametrize("changed", [
     replace(FIELD, value="Revised", handle="replacement"),
     replace(FIELD, value="Revised", secure=True),
+    replace(FIELD, value="Revised", offscreen=True),
     replace(FIELD, value="Not revised"),
     replace(FIELD, value="Revised", kind="button"),
 ])

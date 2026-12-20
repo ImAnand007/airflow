@@ -25,7 +25,7 @@ class FieldEdit:
     def appears(self, snapshot: Snapshot) -> bool:
         """Whether the same field holds the requested text on this screen."""
         element = _same_field(snapshot, self.handle, self.pid)
-        if element is None or element.secure or element.kind != self.kind:
+        if element is None or element.secure or element.offscreen or element.kind != self.kind:
             return False
 
         return _digest(element.value) == self.expected
