@@ -16,6 +16,7 @@ from runtime.safety import StopFlag
 from runtime.session import Session
 from tests.support.waiting import wait_until
 from tests.support.live_board import arm_pre_read, prepare_board
+from tests.support.vision_pixels import Pixels
 from tests.commands.test_session import Brain, Reader
 
 NOTES_APP = {"bundle_id": "com.apple.Notes", "name": "Notes", "pid": 1}
@@ -656,13 +657,21 @@ def test_a_draft_by_sight_tells_the_client_before_its_picture_is_sent(monkeypatc
 
 def test_a_draft_by_sight_with_no_picture_tells_nothing(monkeypatch, request):
     lc, brain, said, looked = drafted_by_sight(monkeypatch)
-    prepare_board(lc, request, words="")
+    prepare_board(lc, request)
+    lc.picture_request.screen.pixels = lambda: _failed_capture()
+    lc.pre_sight = lc._see_ahead(lc.pre_snap)
     assert lc.pre_sight[0].result(timeout=2) is None
 
     speak(lc, said)
     assert wait_until(lambda: lc.drafter.current.is_done)
 
     assert brain.calls == [] and looked == []
+
+
+def _failed_capture() -> Pixels:
+    pixels = Pixels()
+    pixels.image = None
+    return pixels
 
 
 @pytest.mark.parametrize("enabled, sight", [(False, True), (False, False), (True, False)])

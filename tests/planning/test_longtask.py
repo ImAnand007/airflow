@@ -170,8 +170,8 @@ def test_after_a_click_on_a_point_of_a_picture_the_next_turn_sees_what_came_of_i
 
     report = session.handle("play a game", "en")
 
-    assert [turn["picture"] is not None for turn in planner.turns] == [False, True, True, True, False]
-    assert report.pictures == 3
+    assert [turn["picture"] is not None for turn in planner.turns] == [True, True, True, True, True]
+    assert report.pictures == 5
 
 
 def test_a_wait_after_a_click_by_sight_still_sees_the_next_turn() -> None:
@@ -181,7 +181,7 @@ def test_a_wait_after_a_click_by_sight_still_sees_the_next_turn() -> None:
 
     session.handle("play a game", "en")
 
-    assert [turn["picture"] is not None for turn in planner.turns] == [False, True, True, True]
+    assert [turn["picture"] is not None for turn in planner.turns] == [True, True, True, True]
 
 
 def test_a_step_run_three_times_on_a_screen_that_says_the_same_is_a_loop():
