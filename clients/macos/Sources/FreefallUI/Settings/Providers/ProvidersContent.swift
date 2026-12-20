@@ -66,7 +66,9 @@ struct ProvidersContent: View {
     }
 
     private var footer: some View {
-        Text(strings(Wording.footer)).figtree(Metrics.footerSize).foregroundStyle(Palette(scheme).muted)
+        FlowText(strings(Wording.footer), size: Metrics.footerSize)
+            .foregroundStyle(Palette(scheme).muted)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func grid(_ count: Int) -> [GridItem] {
