@@ -18,6 +18,16 @@ package struct ProgressSummary {
         action = fraction < 1 ? .pause : nil
     }
 
+    /// A summary whose strip and action are given, for the offline plates.
+    package init(fraction: Double, strip: String, action: Strings.Label?) {
+        self.fraction = fraction
+        title = ""
+        size = ""
+        remaining = ""
+        self.strip = strip
+        self.action = action
+    }
+
     @MainActor init(_ guide: Guide) {
         let setup = guide.setup
         let strings = guide.strings

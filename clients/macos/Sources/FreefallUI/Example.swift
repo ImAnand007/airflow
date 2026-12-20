@@ -10,58 +10,88 @@ struct Example: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Design.keyRadius)
-        VStack(alignment: .leading, spacing: 0) {
-            Text(
-                wiki || guide.practice.completed.contains(2)
-                    ? (strings.spanish ? "es.wikipedia.org" : "en.wikipedia.org") : strings.copy(.blank)
-            )
-            .figtree(Design.TypeSize.address).foregroundStyle(palette.muted).padding(.horizontal, Design.Space.inline)
-            .frame(height: Design.mockAddressHeight).background(palette.shade.opacity(Design.Alpha.chip), in: Capsule())
-            .padding(.horizontal, Design.Space.group).frame(height: Design.mockBarHeight)
-            palette.shade.opacity(Design.Alpha.divider).frame(height: 1)
+        VStack(spacing: 0) {
+            addressBar
+            palette.shade.opacity(Design.Alpha.divider).frame(height: Design.Space.hairline)
             page.padding(.horizontal, Design.Space.primary).padding(.vertical, Design.Space.inset)
-            Spacer(minLength: 0)
-        }.frame(width: Design.stageCardWidth, height: Design.stageCardHeight).background(
-            palette.paper.opacity(Design.Alpha.example), in: shape
-        )
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .padding(Metrics.border)
+        .frame(width: Design.stageCardWidth, height: Design.stageCardHeight)
+        .background(palette.paper.opacity(Design.Alpha.example), in: shape)
         .overlay(shape.strokeBorder(palette.shade.opacity(Design.Alpha.hairline)))
         .shadow(
             color: Design.shade.opacity(Design.Alpha.hairline), radius: Design.demoShadow.radius, y: Design.demoShadow.y
         )
+        .clipShape(shape)
     }
 
-    private var page: some View {
-        let widths = mail ? Design.exampleLines.mail : wiki ? Design.exampleLines.page : Design.exampleLines.blank
-        return VStack(alignment: .leading, spacing: Design.Space.inline) {
-            if mail { Text(strings.copy(.recipient)).figtree(Design.TypeSize.caption).foregroundStyle(palette.muted) }
-            if wiki {
-                Text("Wikipedia").figtree(Design.TypeSize.example, .semibold).tracking(
-                    Design.TypeSize.example * Design.smallTracking)
-                Text(strings.copy(.encyclopedia)).figtree(Design.TypeSize.caption).foregroundStyle(palette.muted)
-                    .padding(.bottom, Design.Space.compact)
-            }
-            ForEach(widths, id: \.self) { width in
-                Capsule().fill(palette.shade.opacity(Design.Alpha.track))
-                    .frame(
-                        width: (Design.stageCardWidth - 2 * Design.Space.primary) * width, height: Design.mockLineHeight
-                    )
-            }
-            if mail {
-                Spacer()
-                Text(strings.copy(.send)).figtree(Design.TypeSize.detail, .semibold).padding(
-                    .horizontal, Design.Space.section
-                ).frame(height: Design.chipHeight)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Design.mockSendRadius).strokeBorder(
-                            Design.accent, lineWidth: Design.ringWidth)
-                    )
-                    .background(
-                        RoundedRectangle(cornerRadius: Design.ringRadius)
-                            .stroke(Design.accent.opacity(Design.Alpha.halo), lineWidth: Design.mockHalo).padding(
-                                -Design.mockHalo / 2)
-                    )
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
+    private var addressBar: some View {
+        Text(showsWiki ? (strings.spanish ? "es.wikipedia.org" : "en.wikipedia.org") : strings.copy(.blank))
+            .figtree(Design.TypeSize.address).foregroundStyle(palette.muted).padding(.horizontal, Metrics.chipInset)
+            .frame(height: Metrics.chipHeight).frame(maxWidth: .infinity, alignment: .leading)
+            .background(palette.shade.opacity(Design.Alpha.chip), in: RoundedRectangle(cornerRadius: Metrics.chipRadius))
+            .padding(.horizontal, Design.Space.group).frame(height: Metrics.barHeight)
+    }
+
+    private var showsWiki: Bool { wiki || guide.practice.completed.contains(2) }
+
+    @ViewBuilder private var page: some View {
+        VStack(alignment: .leading, spacing: Design.Space.inline) { pageContent }
+    }
+
+    @ViewBuilder private var pageContent: some View {
+        if mail {
+            Text(strings.copy(.recipient)).figtree(Design.TypeSize.detail).foregroundStyle(palette.muted)
+            bar(0.88)
+            bar(0.64)
+            Spacer(minLength: 0)
+            send.frame(maxWidth: .infinity, alignment: .trailing)
+        } else if wiki {
+            Text("Wikipedia").figtree(Design.TypeSize.example, .semibold).tracking(
+                Design.TypeSize.example * Design.smallTracking)
+            Text(strings.copy(.encyclopedia)).figtree(Design.TypeSize.caption).foregroundStyle(palette.muted)
+                .padding(.bottom, Design.Space.compact)
+            bar(0.92)
+            bar(0.78)
+            bar(0.86)
+        } else {
+            bar(0.46)
+            bar(0.82)
+            bar(0.70)
         }
     }
+
+    private func bar(_ fraction: Double) -> some View {
+        RoundedRectangle(cornerRadius: Metrics.lineRadius)
+            .fill(palette.shade.opacity(Design.Alpha.track))
+            .frame(width: Metrics.bodyWidth * fraction, height: Design.mockLineHeight)
+    }
+
+    private var send: some View {
+        Text(strings.copy(.send)).figtree(Design.TypeSize.detail, .semibold).padding(
+            .horizontal, Metrics.sendInset
+        ).frame(height: Metrics.sendHeight)
+            .overlay(
+                RoundedRectangle(cornerRadius: Design.mockSendRadius).strokeBorder(
+                    Design.accent, lineWidth: Design.ringWidth)
+            )
+            .background(
+                RoundedRectangle(cornerRadius: Design.ringRadius)
+                    .stroke(Design.accent.opacity(Design.Alpha.halo), lineWidth: Design.mockHalo).padding(
+                        -Design.mockHalo / 2)
+            )
+    }
+}
+
+private enum Metrics {
+    static let border: CGFloat = 1
+    static let barHeight: CGFloat = 34
+    static let chipHeight: CGFloat = 18
+    static let chipRadius: CGFloat = 9
+    static let chipInset: CGFloat = 10
+    static let bodyWidth: CGFloat = 358
+    static let lineRadius: CGFloat = 5
+    static let sendInset: CGFloat = 15.5
+    static let sendHeight: CGFloat = 35
 }
