@@ -33,6 +33,11 @@ class PhraseIndex(Sequence[Phrase]):
 
         return NotImplemented
 
+    def occurs_in(self, tokens: Sequence[str]) -> bool:
+        """Check for a contiguous phrase using only candidates with a matching first word."""
+        return any(_first_match_width(tokens, start, phrases)
+                   for start, word in enumerate(tokens) if (phrases := self._by_first_token.get(word)))
+
     def width_at(self, tokens: list[str], start: int) -> int:
         """Length of the longest phrase found at tokens[start:], zero when none."""
         if start < 0:
@@ -57,7 +62,7 @@ def _bucket_phrases(ordered: tuple[Phrase, ...]) -> dict[str, tuple[Phrase, ...]
     return {token: tuple(phrases) for token, phrases in buckets.items()}
 
 
-def _first_match_width(tokens: list[str], start: int, phrases: Sequence[Phrase]) -> int:
+def _first_match_width(tokens: Sequence[str], start: int, phrases: Sequence[Phrase]) -> int:
     token_count = len(tokens)
     for phrase in phrases:
         width = len(phrase)

@@ -819,7 +819,7 @@ class Router:
         tok = [L.fold(t) for t in _TOKEN.findall(text)]
         if any(clause[0] == "ask" for clause in clauses):
             return True
-        return any(tuple(tok[i:i + len(m)]) == m for m in p.task_markers for i in range(len(tok) - len(m) + 1))
+        return p.task_markers.occurs_in(tok)
 
     def account_like(self, text: str, code: str) -> bool:
         """Whether these words ask to sign in or create an account, whatever else they say. Such a
@@ -827,7 +827,7 @@ class Router:
         click the selector can pick, and the control that finishes it is confirmed by the runtime."""
         p = self.pack(self.language(text, code))
         tok = [L.fold(t) for t in _TOKEN.findall(text)]
-        return any(tuple(tok[i:i + len(m)]) == m for m in p.account_words for i in range(len(tok) - len(m) + 1))
+        return p.account_words.occurs_in(tok)
 
     @staticmethod
     def _results_page(steps: list, site: str | None) -> str | None:

@@ -229,4 +229,4 @@ def verb(pack: _Pack, tokens: list[str], start: int) -> tuple[str, int]:
 
 def is_video_clause(pack: _Pack, tokens: list[str]) -> bool:
     """Whether the clause carries a video frame, so a later conjunction stays in its subject."""
-    return pack.video_prefix_index.occurs_in(tokens)
+    return pack.video_prefixes.occurs_in(tokens)

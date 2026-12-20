@@ -86,7 +86,7 @@ def test_pack_builds_the_verb_index_after_media_verbs_are_added_and_sorted() -> 
     assert pack.verb_index.find(["go", "right", "now"], 0) == (3, "other")
     assert pack.verb_index.find(["go"], 0) == (1, "open")
     assert pack.verb_index.find(["put"], 0) == (1, "other")
-    assert pack.video_prefix_index.occurs_in(["watch", "a", "video", "of", "cats"])
+    assert pack.video_prefixes.occurs_in(["watch", "a", "video", "of", "cats"])
 
 
 def test_indexed_matching_matches_linear_scan_on_a_fake_pack() -> None:
@@ -108,7 +108,7 @@ def test_indexed_matching_matches_linear_scan_on_a_fake_pack() -> None:
     ]
 
     for tokens in token_lists:
-        assert pack.video_prefix_index.occurs_in(tokens) == _linear_video(pack, tokens)
+        assert pack.video_prefixes.occurs_in(tokens) == _linear_video(pack, tokens)
         assert Router._is_video_clause(pack, tokens) == _linear_video(pack, tokens)
 
         for start in range(len(tokens) + 1):
@@ -135,7 +135,7 @@ def test_indexed_matching_matches_linear_scan_for_real_language_packs(code: str)
         token_lists.append(["watch", *phrase[:-1]])
 
     for tokens in token_lists:
-        assert pack.video_prefix_index.occurs_in(tokens) == _linear_video(pack, tokens)
+        assert pack.video_prefixes.occurs_in(tokens) == _linear_video(pack, tokens)
         assert Router._is_video_clause(pack, tokens) == _linear_video(pack, tokens)
 
         for start in range(len(tokens) + 1):

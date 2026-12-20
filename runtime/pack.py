@@ -8,7 +8,7 @@ from . import routing
 from .phrases import PhraseIndex
 from .playback import TOKEN as _TOKEN, starts as _starts
 from .scrollgrammar import ScrollGrammar
-from .verbindex import VerbIndex, VideoPrefixIndex
+from .verbindex import VerbIndex
 
 _SCROLL: dict | None = None
 
@@ -156,7 +156,6 @@ class _Pack:
         self.want_words = _phrases(f.get("want_words"))
         self.open_states = {L.fold(str(w)) for w in f.get("open_state_words") or []}
         self.video_prefixes = _phrases(f.get("video_prefixes"))
-        self.video_prefix_index = VideoPrefixIndex(self.video_prefixes)
         self.media_words = {L.fold(str(w)) for w in f.get("media_words") or []}
         self.media_suffixes = _phrases(f.get("media_suffixes"))
         self.search_suffixes = _phrases(f.get("search_suffixes"))
@@ -191,7 +190,7 @@ class _Pack:
         self.sort_words = {how: _content_phrases(words, self.fillers, self.articles)
                            for how, words in (f.get("sort_words") or {}).items()}
         self.sort_frames = _content_phrases(f.get("sort_frames"), self.fillers, self.articles)
-        self.task_markers = sorted(_phrases(f.get("task_markers")), key=len, reverse=True)
+        self.task_markers = _phrases(f.get("task_markers"))
         self.account_words = _phrases(f.get("account_words"))
         self.remember_words = {L.fold(str(w)) for w in f.get("remember_words") or []}
         self.repeat = _phrases(f.get("repeat_words"))

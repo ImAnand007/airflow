@@ -154,3 +154,13 @@ def test_randomized_collections_match_the_reference() -> None:
 
             assert starts(tokens, start, phrases) == expected
             assert starts(tokens, start, indexed) == expected
+
+
+@pytest.mark.parametrize("code", available())
+def test_task_and_account_indexes_match_contiguous_sequences(code: str) -> None:
+    pack = Router().pack(code)
+    for phrases in (pack.task_markers, pack.account_words):
+        for tokens in _probe_tokens(phrases):
+            framing = ["alpha", *tokens, "omega"]
+            expected = any(_reference_starts(framing, index, phrases) for index in range(len(framing)))
+            assert phrases.occurs_in(framing) == expected

@@ -3,7 +3,6 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Sequence
 
 VerbPhrase = tuple[tuple[str, ...], str]
-VideoPhrase = tuple[str, ...]
 
 
 def _matches_at(tokens: Sequence[str], start: int, phrase: Sequence[str]) -> bool:
@@ -60,22 +59,3 @@ class VerbIndex:
                 return intent
 
         return None
-
-
-class VideoPrefixIndex:
-    def __init__(self, prefixes: Iterable[VideoPhrase]) -> None:
-        grouped: dict[str, list[VideoPhrase]] = {}
-        for phrase in prefixes:
-            if phrase:
-                grouped.setdefault(phrase[0], []).append(phrase)
-
-        self._by_first = {word: tuple(phrases) for word, phrases in grouped.items()}
-
-    def occurs_in(self, tokens: Sequence[str]) -> bool:
-        """Whether any video prefix occurs as a contiguous token sequence."""
-        for start, token in enumerate(tokens):
-            for phrase in self._by_first.get(token, ()):
-                if _matches_at(tokens, start, phrase):
-                    return True
-
-        return False

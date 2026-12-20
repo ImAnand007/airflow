@@ -29,7 +29,7 @@ class PlaybackPack(Protocol):
     site_joins: list[tuple[str, ...]]
     media_words: set[str]
     media_verbs: list[tuple[str, ...]]
-    task_markers: list[tuple[str, ...]]
+    task_markers: Sequence[tuple[str, ...]]
     verbs: list[tuple[tuple[str, ...], str]]
 
 
