@@ -30,7 +30,7 @@ risk_labels:
 trash_names: [roskakori, roskis, kierrätysroskakori]
 installation_folders: [ohjelmat, sovellukset]
 search_labels: [hae, etsi, hae kohde, katso tietoja, selaa]
-checkout_words: [kassa, siirry kassalle, maksu, maksa, ostoskori, osto, siirto, laskutus]
+checkout_words: [kassa, siirry kassalle, maksu, maksa, ostoskori, osto, siirto, laskutus, ostos, ostoksen]
 commit_labels: [jatka, vahvista, seuraava, hyväksy]
 password_labels: [salasana, pääsykoodi, salalause, pin, cvv, cvc, turvakoodi]
 langid_words: [ja, 'on', ei, se, joka, tämä, minun, sinun, kun, avaa, soita, hae, sulje, etsi, näytä,

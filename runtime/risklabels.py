@@ -87,6 +87,10 @@ def label_risk(label: str) -> str | None:
     if folded in labels:
         return labels[folded]
 
+    context = _context()
+    if context["commit_labels"].search(folded) and context["checkout_words"].search(folded):
+        return "pay"
+
     match = _label_pattern().search(folded)
     return labels[match.group()] if match else _exact_labels().get(folded.rstrip(".!?…").rstrip())
 

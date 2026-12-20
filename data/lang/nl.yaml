@@ -33,7 +33,7 @@ trash_names: [prullenmand, prullenbak, vuilnisbak]
 installation_folders: [applicaties, programma's]
 search_labels: [zoek, zoeken, zoek naar, zoek op, vinden, vind, opzoeken]
 checkout_words: [afrekenen, reken af, betaling, betalen, winkelwagen, aankoop, overdracht, facturering]
-commit_labels: [doorgaan, bevestigen, bevestig, volgende, accepteren, accepteer]
+commit_labels: [doorgaan, bevestigen, bevestig, volgende, accepteren, accepteer, afronden, voltooien]
 password_labels: [wachtwoord, toegangscode, wachtwoordzin, pincode, pin, cvv, cvc, beveiligingscode]
 langid_words: [de, het, een, van, naar, en, in, op, voor, met, is, mijn, mij, je, open, speel, zoek,
   sluit, vind, toon, verstuur, nieuw, notitie, notities, map, wissel, ga, instellingen, agenda]

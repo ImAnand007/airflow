@@ -34,8 +34,8 @@ risk_labels:
 trash_names: [smeće, kanta, kanta za smeće]
 installation_folders: [aplikacije]
 search_labels: [traži, pretraži, potraži, nađi, pronađi]
-checkout_words: [naplata, naplati, plaćanje, plati, košarica, kupnja, prijenos, račun]
-commit_labels: [nastavi, potvrdi, dalje, prihvati]
+checkout_words: [naplata, naplati, plaćanje, plati, košarica, kupnja, prijenos, račun, kupovinu]
+commit_labels: [nastavi, potvrdi, dalje, prihvati, dovrši, završi]
 password_labels: [lozinka, pristupni kod, pristupna fraza, pin, cvv, cvc, sigurnosni kod]
 langid_words: [i, u, na, za, s, je, to, moj, me, ti, od, do, otvori, pusti, traži, zatvori, nađi,
   pokaži, pošalji, novi, bilješka, bilješke, mapa, prebaci, idi, postavke, kalendar]

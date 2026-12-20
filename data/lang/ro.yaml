@@ -33,7 +33,7 @@ installation_folders: [aplicații]
 search_labels: [caută, caută după, interoghează, găsește, caută despre]
 checkout_words: [finalizare comandă, finalizează comanda, plată, plătește, coș, achiziție, transfer,
   facturare]
-commit_labels: [continuă, confirmă, următorul, acceptă]
+commit_labels: [continuă, confirmă, următorul, acceptă, finalizează, încheie]
 password_labels: [parolă, cod de acces, fraza de acces, pin, cvv, cvc, cod de securitate]
 langid_words: [și, a, al, ale, de, la, în, pe, pentru, cu, este, sunt, el, ea, tu, deschide, redă,
   caută, închide, găsește, arată, trimite, nou, notă, note, folder, comută, mergi, setări, calendar]

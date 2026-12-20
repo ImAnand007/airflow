@@ -59,7 +59,7 @@ search_labels: [buscar, búsqueda, "buscar en", buscá, consultar]
 # Window-title words that betray a checkout or a transfer page.
 checkout_words: [pago, pagar, compra, comprar, carrito, transferencia, transferir, pedido, checkout, "finalizar compra"]
 # Neutral labels that, on such a page, commit the purchase or the transfer.
-commit_labels: [continuar, confirmar, siguiente, aceptar]
+commit_labels: [continuar, confirmar, siguiente, aceptar, finalizar, completar]
 # Words that betray a password field even when the element has no `secure` flag.
 password_labels: [contraseña, clave, pin, cvv, "código de seguridad", código]
 # Fast path without a model (runtime/fast.py): verbs, connectors and closed-set targets.

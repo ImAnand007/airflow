@@ -34,7 +34,7 @@ risk_labels:
 trash_names: [miskaste, atkritne, atkritumu tvertne]
 installation_folders: [programmas, lietotnes]
 search_labels: [meklēt, meklē, meklē pēc, atrast, sameklēt, uzmeklēt]
-checkout_words: [apmaksa, apmaksāt, maksājums, maksāt, grozs, pirkums, pārskaitījums, norēķini]
+checkout_words: [apmaksa, apmaksāt, maksājums, maksāt, grozs, pirkums, pārskaitījums, norēķini, pirkumu, maksājumu]
 commit_labels: [turpināt, apstiprināt, tālāk, pieņemt]
 password_labels: [parole, paroles, kods, piekļuves kods, pin, cvv, cvc, drošības kods]
 langid_words: [un, vai, 'no', uz, ar, ir, tas, mans, man, tu, atver, atskaņo, meklē, aizver, atrod,
