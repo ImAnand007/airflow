@@ -12,7 +12,7 @@ with explicit FREEFALL_CLOUD=1 and a configured key, and only when the local sel
 not resolve, an explicit opt-in).
 
 `on_event(kind, data)` is called from the service's thread: "state" ({"value": idle |
-listening | thinking | acting}), "transcript" ({"text", "lang"}), "action" ({"line",
+listening | working | thinking | acting}), "transcript" ({"text", "lang"}), "action" ({"line",
 "status"}), "answer" ({"text", "lang"}: what the agent tells the user, shown on the overlay),
 "report" ({"report": LiveReport}) and "error" ({"message"}).
 
@@ -462,9 +462,18 @@ class Service:
 
     def _listen(self, source, once) -> None:
         from .live import listen
+        from .realtime.build import conversation
+
         self.build()
         if self._halt.is_set() or self._closed:   # stopped while the models were loading: the microphone stays closed
             return
+        if self._built and not once and source is None:
+            runner = conversation(self)
+            if runner is not None:
+                runner.start()
+                runner.wait()
+                return
+
         activation = None
         try:
             activation = self._activation(live_mic=source is None)
@@ -609,9 +618,7 @@ class Service:
             def target():
                 try:
                     self._listen(None, False)
-                except ActivationUnavailable:
-                    pass                     # the refusal already reached the user as actionable guidance
-                except MicrophoneUnavailable:
+                except (ActivationUnavailable, MicrophoneUnavailable):
                     pass                     # the refusal already reached the user as actionable guidance
                 except Exception as error:  # noqa: BLE001
                     self._emit("error", {"message": type(error).__name__})
