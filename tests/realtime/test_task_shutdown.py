@@ -60,8 +60,17 @@ def test_cleanup_preserves_an_existing_stop_revision() -> None:
     task.start("work")
     assert entered.wait(1.0)
     stop.set()
-    release.set()
-    task.cancel()
+    cleanup = threading.Thread(target=task.cancel)
+    cleanup.start()
 
-    assert stop.is_set()
+    try:
+        cleanup.join(0.5)
+        assert cleanup.is_alive()
+        assert stop.is_set()
+        assert stop.revision() == 1
+    finally:
+        release.set()
+        cleanup.join(1.0)
+
+    assert not cleanup.is_alive()
     assert stop.revision() == 1
