@@ -181,8 +181,6 @@ package enum Design {
     static let speakDuration = 2.8
     static let inviteDuration = 1.6
     static let rise = Animation.timingCurve(0.25, 0.1, 0.25, 1, duration: 0.45)
-    static let clipFadeDuration = 0.2
-    static let clipFade = Animation.easeInOut(duration: clipFadeDuration)
     static let auraWidth = 0.62
     static let auraHeight = 2.6
     static let auraBlur: CGFloat = 9
