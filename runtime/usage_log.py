@@ -4,16 +4,20 @@ import os
 import secrets
 import time
 from collections.abc import Mapping
+from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import environment
+from . import environment, support
 from .axtree import ROOT
+from .metrics import Store
 from .privatelog import _ensure_directory, append_jsonl, is_owned_regular
 
 if TYPE_CHECKING:
     from .planner import Call
 
 USAGE_LOG = os.path.join(environment.variable("LOGS") or os.path.join(ROOT, "logs"), "usage.jsonl")
+
+RECORDING_DATABASE_NAME = "usage.sqlite3"
 
 TRACE_FILE_MODE = 0o600
 TRACE_ID_BYTES = 8
@@ -42,8 +46,18 @@ def usage_row(call: Call, lang: str, cloud: bool) -> dict[str, object]:
     }
 
 
+def is_recording_enabled() -> bool:
+    """Report whether usage recording is on, reading the flag the metrics store honours."""
+    folder = os.path.expanduser(os.path.join(support.APPLICATION_SUPPORT, support.FOLDER_NAME))
+
+    return Store(Path(folder) / RECORDING_DATABASE_NAME).enabled()
+
+
 def write_usage(path: str, row: dict[str, object]) -> None:
-    """Append one metadata row to the local usage log, ignoring filesystem failures."""
+    """Append one metadata row to the local usage log, unless recording is off."""
+    if not is_recording_enabled():
+        return
+
     append_jsonl(path, row)
 
 
