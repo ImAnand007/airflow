@@ -106,18 +106,15 @@ class Session(SessionFront):
         self.watches = None if getattr(executor, "dry_run", False) else make_watches()
 
     def handle(self, transcript: str, lang: str, t0: float | None = None, history: list[str] | None = None,
-               first_snap=None, forbid: tuple = (), look: bool = False, permit=None, max_rounds: int | None = None,
+               first_snap=None, forbid: tuple = (), look: bool = False, permit=None,
+               max_rounds: int | longtask.AutomaticTurns | None = None,
                first_plan=None, sight: bool = False, first_picture=None,
                browser_command: bool = False) -> Report:
-        """t0: time.perf_counter() of the end of speech (default: now).
-        history: action lines already executed for this command (by the fast path).
-        first_snap: a snapshot of the front app taken while the user was speaking, still valid.
-        first_picture: the picture of that same screen, taken then too (runtime/look.py).
-        look: also read the text in the window's pixels (runtime/vision.py), whatever the tree says.
-        permit: permit(action) -> bool lifts `forbid` for one action (what it opens was named).
-        max_rounds: how many times the screen may be read and the brain asked (a task across screens needs more).
-        forbid: action verbs the brain may not use here (a sentence with no known verb never opens an app or a page).
-        first_plan: a plan already streamed for these words and first_snap (runtime/draft.py); it is the first round."""
+        """Run a request with a fixed caller limit or an adaptive task allowance.
+
+        A drafted first plan requires its original snapshot. An explicit integer caps all
+        planner calls, including requests the planner marks as long.
+        """
         t_start = time.perf_counter()
         cloud = bool(getattr(self.brain, "cloud", False))
         rep = Report(lang=lang, transcript=transcript)
@@ -167,7 +164,9 @@ class Session(SessionFront):
         previous_was_private = False
         asked_to_look = cannot_see = by_sight = False
         pressed = None                     # the control the last step pressed: a read waits while it is shown as busy
-        budget = self._budget(max_rounds or self.max_rounds)
+        automatic = isinstance(max_rounds, longtask.AutomaticTurns)
+        turns = max_rounds.initial if automatic else max_rounds
+        budget = self._budget(self.max_rounds if turns is None else turns)
         pictures = self.picture_request
         replay_picture = None
         if cloud and takes_picture and sees and not self.ex.dry_run and pictures is None:
@@ -306,6 +305,8 @@ class Session(SessionFront):
                     # The second step in a row that changed nothing: the upgrade gets the next turn
                     escalation.apply(progress)
                 first_picture = None
+                if automatic and progress and not private_round:
+                    budget.advance(rounds, progress.has_new_effect)
                 if rounds > budget.rounds:
                     rep.error = UNVERIFIED
                     break
@@ -337,7 +338,7 @@ class Session(SessionFront):
                     hidden_before=private_history_before,
                     private=private_round,
                 )
-                told = longtask.shown(planner_view) if budget.long else planner_view
+                told = longtask.shown(planner_view) if budget.long or automatic else planner_view
                 drafted = pending_plan is not None
                 if pending_plan is not None:
                     plan, pending_plan = iter(pending_plan), None
@@ -412,7 +413,7 @@ class Session(SessionFront):
                                             "fallback": None, "risk": None, "ms": 0.0, "t": round((time.perf_counter() - t0) * 1e3, 1)})
                         break
                     if action.verb == "long":                 # the planner says the request goes on: a game, a whole list
-                        if cloud and budget.lengthen():
+                        if cloud and (max_rounds is None or automatic) and budget.lengthen():
                             history.append(longtask.LENGTHENED.format(rounds=budget.rounds))
                         continue
                     if action.verb == "wait" and cloud:
@@ -682,9 +683,7 @@ class Session(SessionFront):
             self.on_picture((snap.app or {}).get("name") or "", looking.is_of_a_surface(snap, picture))
 
     def _conversation(self, cloud: bool):
-        """One exchange with the planner for the whole request, to which every round only appends
-        (runtime/conversation.py), so the provider's cache serves what was already sent. Only for
-        a cloud planner that takes one, and only when data/fast.yaml says so."""
+        """Create the optional task-scoped exchange."""
         from .fast import config
         factory = getattr(self.brain, "new_conversation", None)
         if cloud and callable(factory):

@@ -24,6 +24,11 @@ def settings() -> dict:
     return config().get("long_task") or {}
 
 
+@dataclass(frozen=True)
+class AutomaticTurns:
+    initial: int
+
+
 @dataclass
 class Budget:
     rounds: int
@@ -47,6 +52,12 @@ class Budget:
         self.long = True
         self.rounds = max(self.rounds, int(self.limits.get("rounds", LONG_ROUNDS)))
         return True
+
+    def advance(self, turn: int, has_new_effect: bool) -> None:
+        """Earn one decision at the boundary after a new observed result."""
+        maximum = int(self.limits.get("rounds", LONG_ROUNDS))
+        if has_new_effect and turn == self.rounds + 1 and turn <= maximum:
+            self.rounds = turn
 
     def is_spent(self, seconds: float, usd: float) -> bool:
         """Check both ceilings before another round or action."""

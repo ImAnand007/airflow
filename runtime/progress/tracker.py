@@ -32,6 +32,8 @@ class Progress:
         self.reached = False
         self.current: Screen | None = None
         self._last: Action | None = None
+        self._observed: set[int] = set()
+        self.has_new_effect = False
         self._attempts: deque[tuple[str, int]] = deque(maxlen=MAX_PERIOD * MAX_REPEATS)
         self._feedback = ""
         self._challenged = False
@@ -62,6 +64,10 @@ class Progress:
                 self.report.no_effect_steps -= 1
             if action or change:
                 self._observe_change(before, change, snapshot)
+
+        fingerprint = self._fingerprint()
+        self.has_new_effect = bool(action and not self._feedback and fingerprint not in self._observed)
+        self._observed.add(fingerprint)
 
         if self.goal is not None and not self._still_pending(snapshot, action):
             return False

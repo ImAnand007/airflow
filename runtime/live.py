@@ -48,7 +48,7 @@ from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
 from .routing import Target
 from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .sightclaim import Ahead, SightClaim
-from . import browsercommands, contextanswer, researchnote
+from . import browsercommands, contextanswer, longtask, researchnote
 from . import draftprivacy, localdraft, look, marks, me, negation, plancontext, proper, surface, surfacewords
 from . import screenwords
 from . import target as command_target
@@ -1553,14 +1553,13 @@ class LiveCommand(ResultNavigation):
         learning = learn and self.plans is not None and not self.ex.dry_run and not local.executed
         place, start_url = self._place() if learning else ("", None)
         app = self._bundle() if learning else ""
+        turns = int(config().get("task_rounds", 16))
         given = dict(history=done + local.executed, forbid=forbid, permit=permit,
-                     max_rounds=int(config().get("task_rounds", 16)))
+                     max_rounds=longtask.AutomaticTurns(turns) if step.intent == "task" else turns)
         seen = getattr(local, "seen", None)
         if (not local.actions and plancontext.seen_is_current(seen, self.session.reader)
                 and draftprivacy.snapshot_may_stand(seen[0], self.session.reader)):
-            # The local brain read this screen a moment ago and did nothing, and the app has not
-            # reported a change since before that read: the planner is given the same read. On a
-            # heavy page a read is 0.7 s (measured live, a page of search results).
+            # Reuse an untouched local read only while its app and privacy checks still hold.
             given["first_snap"] = seen[0]
         drafted_kind = not self._cloud_is_single_action() and (
             step.intent == "task" or (step.intent != "answer" and self._only_by_sight(step, self.pre_snap)))
