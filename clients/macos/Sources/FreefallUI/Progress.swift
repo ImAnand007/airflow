@@ -6,14 +6,15 @@ package struct ProgressSummary {
     package var title: String
     package var size: String
     package var remaining: String
+    package var strip: String
     var action: Strings.Label?
-    var strip: String { [title, remaining].filter { !$0.isEmpty }.joined(separator: " · ") }
 
     package init(fraction: Double, title: String, size: String, remaining: String) {
         self.fraction = fraction
         self.title = title
         self.size = size
         self.remaining = remaining
+        strip = [title, remaining].filter { !$0.isEmpty }.joined(separator: " · ")
         action = fraction < 1 ? .pause : nil
     }
 
@@ -27,16 +28,23 @@ package struct ProgressSummary {
         let percent = "\(Int(fraction * 100)) %"
         size = strings.text(.progress(String(Int(done / 1e6)), String(Int(total / 1e6))))
         remaining = setup.secondsLeft.map { strings.text(.remaining("\(Int(ceil($0 / 60))) min")) } ?? ""
+
         if let failure = setup.failure {
             title = strings.text(.problem(failure))
+            strip = title
             action = .retry
-        } else if let download {
-            title = download.name + " · " + percent
         } else if setup.allDone {
             title = strings.text(guide.failure ?? .installed)
+            strip = guide.failure.map(strings.text) ?? strings.copy(.verified)
+        } else if setup.paused {
+            title = strings.copy(.paused) + " · " + percent
+            strip = title
+            action = .resume
         } else {
-            title = strings.copy(setup.paused ? .paused : .downloading) + " · " + percent
-            action = setup.paused ? .resume : .pause
+            title = (download?.name ?? strings.copy(.downloading)) + " · " + percent
+            strip = strings.copy(.fetching) + " · " + percent
+            if !remaining.isEmpty { strip += " · " + remaining }
+            action = .pause
         }
     }
 }
@@ -79,6 +87,7 @@ struct Strip: View {
                     height: Design.control
                 )
                 .foregroundStyle(Palette(scheme).copy).opacity(progress.action == nil ? 0 : 1)
+                .disabled(progress.action == nil)
         }.figtree(Design.TypeSize.caption).padding(.leading, Design.Space.strip).padding(
             .trailing, Design.Space.welcome
         ).frame(height: Design.strip)
