@@ -148,6 +148,11 @@ They contain route, provider, and model identifiers, timestamps, counts, duratio
 costs. They exclude audio, transcripts, window contents, image data, and credentials. Export an
 aggregate CSV, pause recording, or clear recorded metrics from this screen.
 
+Direct HTTP planner runs also append metadata-only rows to `logs/usage.jsonl` (`FREEFALL_LOGS`
+changes the folder), with the same fields and no prompts or replies. Pausing recording stops those
+rows as well as the database events. Clearing recorded metrics must remove this file and its
+rotations, not only the database: the core exposes `runtime.usage_log.clear()` for that.
+
 ## Set a monthly API budget
 
 Set a USD amount and a warning percentage under **Advanced options**. Warnings appear in

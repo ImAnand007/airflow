@@ -46,6 +46,13 @@ def write_usage_log(brain: ChatBrain, path: Path) -> dict[str, object]:
     return json.loads(path.read_text(encoding="utf-8").splitlines()[-1])
 
 
+@pytest.fixture(autouse=True)
+def isolated_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Point the user's home at a temporary folder so the real Mac is never read."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+
+
 def test_usage_log_records_first_token_and_first_line_timings(tmp_path: Path) -> None:
     brain, _ = plan_exchange()
 

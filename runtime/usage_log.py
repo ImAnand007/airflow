@@ -4,16 +4,20 @@ import os
 import secrets
 import time
 from collections.abc import Mapping
+from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import environment
+from . import environment, support
 from .axtree import ROOT
+from .metrics import Store
 from .privatelog import _ensure_directory, append_jsonl, is_owned_regular
 
 if TYPE_CHECKING:
     from .planner import Call
 
 USAGE_LOG = os.path.join(environment.variable("LOGS") or os.path.join(ROOT, "logs"), "usage.jsonl")
+
+RECORDING_DATABASE_NAME = "usage.sqlite3"
 
 TRACE_FILE_MODE = 0o600
 TRACE_ID_BYTES = 8
@@ -42,13 +46,65 @@ def usage_row(call: Call, lang: str, cloud: bool) -> dict[str, object]:
     }
 
 
+def is_recording_enabled() -> bool:
+    """Report whether usage recording is on, reading the flag the metrics store honours."""
+    folder = os.path.expanduser(os.path.join(support.APPLICATION_SUPPORT, support.FOLDER_NAME))
+
+    return Store(Path(folder) / RECORDING_DATABASE_NAME).enabled()
+
+
 def write_usage(path: str, row: dict[str, object]) -> None:
-    """Append one metadata row to the local usage log, unless recording is turned off."""
+    """Append one metadata row to the local usage log, unless recording is off."""
     from . import preferences
-    if not preferences.metrics():
+    if not preferences.metrics() or not is_recording_enabled():
         return
 
     append_jsonl(path, row)
+
+
+def clear(folder: str | None = None) -> int:
+    """Remove the owner's usage log and its rotations, returning how many files were removed."""
+    location = folder if folder is not None else os.path.dirname(USAGE_LOG)
+    base = os.path.basename(USAGE_LOG)
+    removed = 0
+    for name in _log_names(location, base):
+        removed += _remove_owned_regular(os.path.join(location, name))
+
+    return removed
+
+
+def _log_names(folder: str, base: str) -> list[str]:
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return []
+
+    return sorted(name for name in names if name == base or _is_rotation(name, base))
+
+
+def _is_rotation(name: str, base: str) -> bool:
+    prefix = base + "."
+    if not name.startswith(prefix):
+        return False
+
+    suffix = name[len(prefix):]
+    return bool(suffix) and suffix.isascii() and suffix.isdigit()
+
+
+def _remove_owned_regular(path: str) -> int:
+    try:
+        entry = os.lstat(path)
+    except OSError:
+        return 0
+    if not is_owned_regular(entry):
+        return 0
+
+    try:
+        os.remove(path)
+    except OSError:
+        return 0
+
+    return 1
 
 
 def _is_supported_trace_name(name: str) -> bool:

@@ -29,7 +29,9 @@ def test_log_path_with_dot_segment_does_not_follow_a_symlink_directory(suffix: s
     assert list(real.iterdir()) == []
 
 
-def test_usage_log_path_with_dot_segment_does_not_follow_a_symlink_directory(tmp_path: Path) -> None:
+def test_usage_log_path_with_dot_segment_does_not_follow_a_symlink_directory(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     real = tmp_path / "real"
     real.mkdir()
     link = tmp_path / "link"

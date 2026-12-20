@@ -261,9 +261,11 @@ def test_stale_rotation_cleanup_leaves_unsafe_entries_alone(monkeypatch, tmp_pat
     assert path.exists()
 
 
-def test_usage_log_uses_private_append_and_rejects_symlinks(tmp_path):
+def test_usage_log_uses_private_append_and_rejects_symlinks(tmp_path, monkeypatch):
     from runtime.usage_log import write_usage
 
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     path = tmp_path / "usage.jsonl"
     write_usage(str(path), {"t": 1.0, "provider": "fake"})
     target = tmp_path / "target.txt"
