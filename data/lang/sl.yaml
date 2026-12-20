@@ -194,3 +194,68 @@ list_navigation:
   page_actions: ["pomakni se navzdol", "pomikaj se naprej"]
   actions: ["pomakni se navzdol", "pomakni se dol", "premakni se dol"]
   destinations: ["do konca seznama", "do samega konca seznama"]
+
+# Guide mode: the words that open a request to be shown how something is done instead of done
+# (runtime/guide/request.py). Only the words before the request matter, so everything after the
+# opener is ignored.
+guide:
+  openers: ["kako naj", "kako naredim", "kako narediti", "kako se naredi", "kako se uporablja",
+            "kako lahko", "kaj naredim", "kje je", "kje so", "kje najdem", "kje lahko najdem",
+            "kje naj", "pokaži mi kako", "pokaži mi kje", "nauči me kako", "razloži kako",
+            "pojasni kako"]
+
+# Open-ended activities: a request that names one is a task for the planner, never one press on
+# one control. The imperative, the infinitive and the common inflected forms of the verbs, plus
+# the nouns of the activity.
+activity:
+  words: [igraj, igrati, igra, igram, nariši, narisati, riše, risati, rišem, naslikaj, naslikati,
+          slikaj, slikati, slika, slikam, napiši, napisati, piši, pisati, piše, pišem, sestavi,
+          sestaviti, komponiraj, komponirati, oblikuj, oblikovati, oblikuje, zasnuj, zasnovati,
+          organiziraj, organizirati, organizira, razporedi, razporediti, pospravi, pospraviti,
+          izpolni, izpolniti, izpolnite, vpiši, vpisati, reši, rešiti, rešuje, razreši, razrešiti,
+          dokončaj, dokončati, končaj, končati, zaključi, zaključiti, premagaj, premagati, zmagaj,
+          zmagati, zmaga, zmagam, zgradi, zgraditi, gradi, graditi, uredi, urediti, ureja, počisti,
+          počistiti, očisti, očistiti, skiciraj, skicirati, skica, skicira, čečkaj, čečkati, čačkaj,
+          čačkati, izboljšaj, izboljšati, izboljša, poboljšaj, poboljšati, popravi, popraviti,
+          popravlja, korigiraj, korigirati, esej, pesem, skladba, poezija, zgodba, pripoved,
+          pravljica, strip, risanka, mural, stenska slika, portret, pokrajina, krajina, diagram,
+          shema, graf, križanka, sudoku, sestavljanka, uganka, scenarij, govor, nagovor, rutina,
+          program, koreografija]
+  needs_planner: "Za to potrebujem oblačni načrtovalnik: to je naloga z več koraki."
+
+# Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an
+# element's kind. The ordinal words a target is counted with are the fast block's ordinals above.
+realtime:
+  roles:
+    button: [gumb]
+    link: [povezava, hiperpovezava]
+    textfield: [besedilno polje, vnosno polje, polje]
+    searchfield: [iskalno polje, iskalnik, iskanje]
+    textarea: [besedilno območje, večvrstično polje]
+    checkbox: [potrditveno polje, kljukica, potrditveno okence]
+    radio: [izbirni gumb, radijski gumb, izbirna možnost]
+    popup: [spustni meni, spustni seznam, pojavno okno]
+    menubutton: [gumb menija]
+    combobox: [kombinirano polje, kombiniran seznam]
+    slider: [drsnik]
+    row: [vrstica]
+    cell: [celica]
+    tab: [zavihek]
+    disclosure: [trikotnik za razkritje, razkritveni trikotnik, trikotnik]
+    menuitem: [element menija, menijska postavka, postavka menija, element kontekstnega menija]
+    menu: [meni]
+    switch: [stikalo, preklopno stikalo]
+    stepper: [stopničasto polje, stopničast gumb]
+    icon: [ikona, slika, simbol]
+    list: [seznam]
+    table: [tabela]
+    outline: [oris, obris]
+    grid: [mreža]
+    column: [stolpec]
+    securefield: [polje za geslo, varno polje, geslo]
+    dockitem: [element v doku, element doka]
+    datefield: [datumsko polje, izbirnik datuma]
+
+# What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "Ne vidim zaslona: preveri dovoljenje za snemanje zaslona v Sistemskih nastavitvah. macOS to dovoljenje veže na to aplikacijo, zato ga mora znova zgrajena aplikacija spet pridobiti."
