@@ -35,12 +35,13 @@ def vendor_for(name: str) -> Vendor | None:
 
 
 def quirk_for(model: str) -> Quirk | None:
-    """The first request-option rule whose prefix the model id starts with."""
+    """The request-option rule with the longest prefix the model id starts with."""
+    matched: Quirk | None = None
     for quirk in quirks():
-        if quirk.matches(model):
-            return quirk
+        if quirk.matches(model) and (matched is None or len(quirk.prefix) > len(matched.prefix)):
+            matched = quirk
 
-    return None
+    return matched
 
 
 def choice(text: str) -> Choice:

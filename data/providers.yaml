@@ -170,7 +170,7 @@ providers:
     models_path: /models
     vision: unknown
 
-# Request options the vendors require, keyed by model id prefix: the first matching entry wins.
+# Request options the vendors require, keyed by model id prefix: the longest matching prefix wins.
 # A model that rejects a field is sent without it instead of failing the whole request.
 #
 # rejects_temperature         do not send temperature, top_p or top_k.
@@ -193,5 +193,29 @@ quirks:
       - gpt-6
     rejects_temperature: true
     rejects_disabled_reasoning: false
+    minimum_max_tokens: 0
+    cache_system: false
+  gpt-6.2:
+    prefixes:
+      - openai/gpt-6.2
+      - gpt-6.2
+    rejects_temperature: true
+    rejects_disabled_reasoning: true
+    minimum_max_tokens: 0
+    cache_system: false
+  gpt-6.3:
+    prefixes:
+      - openai/gpt-6.3
+      - gpt-6.3
+    rejects_temperature: true
+    rejects_disabled_reasoning: true
+    minimum_max_tokens: 0
+    cache_system: false
+  gemini-3.6:
+    prefixes:
+      - google/gemini-3.6
+      - gemini-3.6
+    rejects_temperature: false
+    rejects_disabled_reasoning: true
     minimum_max_tokens: 0
     cache_system: false

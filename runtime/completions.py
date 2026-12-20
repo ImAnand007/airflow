@@ -5,6 +5,8 @@ import time
 from collections.abc import Iterable, Iterator
 from typing import TYPE_CHECKING
 
+import httpx
+
 from .actions import Action, LineStream
 from .usage import failure_status, fields, read_chat_usage
 
@@ -13,6 +15,7 @@ if TYPE_CHECKING:
 
 MAXIMUM_EVENT_CHARACTERS = 64 * 1024
 MAXIMUM_REPLY_CHARACTERS = 256 * 1024
+MAXIMUM_REFUSAL_CHARACTERS = 200
 _INCOMPLETE = object()
 
 
@@ -20,6 +23,25 @@ class StreamFailure(ValueError):
     def __init__(self, error: object = None) -> None:
         super().__init__("invalid completion stream")
         self.status_code = failure_status(error)
+
+
+def refusal_reason(response: httpx.Response) -> str | None:
+    """The provider's own short reason for refusing a request, cut and escaped for display."""
+    try:
+        body = json.loads(response.read())
+    except (ValueError, RecursionError):
+        return None
+    if not isinstance(body, dict):
+        return None
+
+    error = body.get("error")
+    message = error.get("message") if isinstance(error, dict) else None
+    if not isinstance(message, str) or not message.strip():
+        return None
+
+    from .axtree import untrusted_text
+
+    return untrusted_text(message, MAXIMUM_REFUSAL_CHARACTERS)
 
 
 def _without_line_ending(line: str) -> str:

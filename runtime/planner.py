@@ -11,7 +11,7 @@ import httpx
 from . import environment, local_endpoint, model_options
 from .actions import Action
 from .axtree import Snapshot
-from .completions import StreamFailure, actions_from_stream
+from .completions import StreamFailure, actions_from_stream, refusal_reason
 from .errors import BrainError, Interrupted
 from .interruption import guarded_lines
 from .prompt import LOOK_FIRST as LOOK_FIRST, LOOK_LINE as LOOK_LINE, _read_prompt_file as _read_prompt_file
@@ -64,6 +64,7 @@ class ChatBrain:
     limited_reasoning: bool = False
     selected_model: str | None = None
     guard: Callable[[], None] | None = None
+    reasoning_memory: model_options.ReasoningMemory = model_options.REASONING_MEMORY
 
     def __init__(self, provider: str | None = None, model: str | None = None, base_url: str | None = None,
                  api_key: str | None = None, timeout: float = 30.0, temperature: float = 0.0, max_tokens: int = 700,
@@ -125,6 +126,14 @@ class ChatBrain:
         """Remember the model reads no pictures and let this turn continue without one."""
         model_options.remember_text_only(self.provider, call.model)
         call.has_picture = False
+
+    def _refusal(self, response: httpx.Response) -> BrainError:
+        """The error for a refused request, carrying the vendor's own short reason when it has one."""
+        reason = refusal_reason(response)
+        if reason is None:
+            return BrainError(f"{self.provider} HTTP {response.status_code}", response.status_code)
+
+        return BrainError(f"{self.provider} HTTP {response.status_code}: {reason}", response.status_code)
 
     def warm(self) -> None:
         """Open the connection to the endpoint so the first real request does not pay for it.
@@ -209,12 +218,15 @@ class ChatBrain:
         yield from self._stream(call, messages, lang, conversation)
 
     def _stream(self, call: Call, messages: list[dict[str, object]], lang: str,
-                conversation: Conversation | None) -> Iterator[Action]:
+                conversation: Conversation | None,
+                reasoning_retry_error: BrainError | None = None) -> Iterator[Action]:
         is_built_in_endpoint = self.base_url == PROVIDERS[self.provider]["base_url"]
+        limited_reasoning = self.limited_reasoning or reasoning_retry_error is not None
         body = model_options.chat_body(model_options.ChatRequest(
             provider=self.provider, model=call.model, messages=messages, temperature=self.temperature,
-            max_tokens=self.max_tokens, limited_reasoning=self.limited_reasoning,
-            is_latency_routed=self.is_latency_routed, is_built_in_endpoint=is_built_in_endpoint))
+            max_tokens=self.max_tokens, limited_reasoning=limited_reasoning,
+            is_latency_routed=self.is_latency_routed, is_built_in_endpoint=is_built_in_endpoint),
+            self.reasoning_memory)
         call.effective_route = self._effective_route(body)
         headers = {"Content-Type": "application/json"}
         if self.api_key:
@@ -230,9 +242,20 @@ class ChatBrain:
                     if call.has_picture and model_options.is_picture_rejection(response.status_code):
                         self._retry_without_picture(call)
                         retried = True
-                        yield from self._stream(call, model_options.without_picture(messages), lang, None)
+                        yield from self._stream(call, model_options.without_picture(messages), lang, None,
+                                                reasoning_retry_error=reasoning_retry_error)
                         return
-                    raise BrainError(f"{self.provider} HTTP {response.status_code}", response.status_code)
+                    if reasoning_retry_error is not None:
+                        raise reasoning_retry_error
+                    error = self._refusal(response)
+                    if not model_options.is_reasoning_refusal(response.status_code, body):
+                        raise error
+                    retried = True
+                    yield from self._stream(call, messages, lang, None,
+                                            reasoning_retry_error=error)
+                    model_options.remember_rejects_disabled_reasoning(self.provider, call.model,
+                                                                     self.reasoning_memory)
+                    return
                 lines = response.iter_lines()
                 if self.guard is not None:
                     lines = guarded_lines(lines, self.guard)
