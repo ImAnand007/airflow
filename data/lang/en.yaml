@@ -733,3 +733,7 @@ realtime:
     securefield: [password field, secure field, password]
     dockitem: [dock item]
     datefield: [date field, date picker]
+
+# What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "I cannot see the screen: check the Screen Recording permission in System Settings. macOS ties the permission to this app, so a rebuilt app needs it again."

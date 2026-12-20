@@ -824,3 +824,7 @@ realtime:
     securefield: [campo de contraseña, contraseña, contrasena]
     dockitem: [elemento del dock]
     datefield: [campo de fecha, selector de fecha]
+
+# What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "No puedo ver la pantalla: revisá el permiso de Grabación de Pantalla en Ajustes del Sistema. macOS ata el permiso a esta app, así que una app reconstruida lo necesita de nuevo."
