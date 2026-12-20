@@ -101,6 +101,54 @@ fast:
     plans: Maps
     réglages: System Settings
   account_words: *account_labels
+  action_descriptions: {open_app: 'Ouverture de {name}', press: 'Appui sur « {label} »', type: Saisie, key: Appui
+      sur les touches, open_url: 'Ouverture de {host}', open_path: 'Ouverture de {name}', draw: 'Pointage
+      de « {label} »', note: Écriture d'une note, erase: Effacement des marques, scroll: Défilement, drag: Glissement,
+    copy: Copie, copy_page: Copie de la page, paste: Collage, select: Sélection de tout, back: Retour en
+      arrière, forward: Avance, tab: Gestion de l'onglet, focus: 'Mise au point sur « {label} »', read: Lecture,
+    look: Observation de l'écran, long: Traitement d'une tâche longue, answer: Réponse, open: 'Ouverture
+      de « {label} »', confirm: Demande de confirmation, done: Fin, wait: Attente, menu: 'Ouverture du menu
+      de « {label} »', select_text: Sélection du texte, window: Disposition de la fenêtre}
+  window_words:
+    left: [déplace la fenêtre vers la gauche, déplace la fenêtre à gauche]
+    right: [déplace la fenêtre vers la droite, déplace la fenêtre à droite]
+    full: [maximise la fenêtre, agrandis la fenêtre]
+    center: [centre la fenêtre, mets la fenêtre au centre]
+  point_words:
+    arrow: [où est, où se trouve]
+    highlight: [surligne, surligne le]
+  player_words:
+    pause: [mets en pause, mets-le en pause]
+    resume: [reprends, reprends la vidéo]
+    mute: [coupe le son de la vidéo, coupe le son]
+    unmute: [rétablis le son de la vidéo, rétablis le son]
+    fullscreen: [plein écran, active le plein écran]
+    windowed: [quitte le plein écran, sors du plein écran]
+    forward: [avance, saute en avant]
+    backward: [recule, reviens un peu en arrière]
+    next: [vidéo suivante, la vidéo suivante]
+    captions: [active les sous-titres, affiche les sous-titres]
+    restart: [depuis le début, recommence]
+    faster: [plus vite, joue-le plus vite]
+    slower: [moins vite, joue-le moins vite]
+    theater: [mode cinéma, mode théâtre]
+  replies:
+  - say: [bonjour comment vas-tu, salut comment vas-tu]
+    note: Je suis là et prêt à vous aider.
+  - say: [es-tu là, peux-tu m'entendre]
+    note: Je vous écoute.
+  - say: [merci, je te remercie]
+    note: Je vous en prie.
+  - say: [quelle heure est-il, quelle heure il est]
+    note: Il est {time}.
+  - say: [quel jour sommes-nous aujourd'hui, quel jour on est aujourd'hui]
+    note: Nous sommes {weekday} {date}.
+  - say: [que peux-tu faire, que puis-je te demander]
+    note: Je peux ouvrir des applications, faire des recherches sur le web, écrire et vous montrer où se
+      trouve un élément à l'écran.
+  replies_format: {time: '{hour}:{minute}', date: '{month} {day}'}
+  weekdays: [lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche]
+  months: [janvier, février, mars, avril, mai, juin, juillet, août, septembre, octobre, novembre, décembre]
 scroll:
   down: [défile vers le bas, fais défiler vers le bas, page suivante]
   up: [défile vers le haut, fais défiler vers le haut, page précédente]

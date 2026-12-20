@@ -93,6 +93,52 @@ fast:
     zemljevidi: Maps
     nastavitve: System Settings
   account_words: *account_labels
+  action_descriptions: {open_app: 'Odpiram {name}', press: 'Pritiskam “{label}”', type: Tipkam, key: Pritiskam
+      tipke, open_url: 'Odpiram {host}', open_path: 'Odpiram {name}', draw: 'Kažem na “{label}”', note: Pišem
+      zapisek, erase: Brišem oznake, scroll: Pomikam, drag: Vlečem, copy: Kopiram, copy_page: Kopiram stran,
+    paste: Prilepim, select: Izbiram vse, back: Grem nazaj, forward: Grem naprej, tab: Upravljam zavihek,
+    focus: 'Osredotočam se na “{label}”', read: Berem, look: Gledam zaslon, long: Delam na dolgi nalogi,
+    answer: Odgovarjam, open: 'Odpiram “{label}”', confirm: Sprašujem za potrditev, done: Zaključujem, wait: Čakam,
+    menu: 'Odpiram meni “{label}”', select_text: Izbiram besedilo, window: Razporejam okno}
+  window_words:
+    left: [premakni okno v levo, premakni okno levo]
+    right: [premakni okno v desno, premakni okno desno]
+    full: [povečaj okno, razširi okno]
+    center: [centriraj okno, poravnaj okno na sredino]
+  point_words:
+    arrow: [kje je, kje se nahaja]
+    highlight: [označi, poudari]
+  player_words:
+    pause: [ustavi, ustavi predvajanje]
+    resume: [nadaljuj, nadaljuj video]
+    mute: [utišaj video, utišaj zvok]
+    unmute: [vklopi zvok, povrni zvok]
+    fullscreen: [celoten zaslon, čez cel zaslon]
+    windowed: [zapri celoten zaslon, izstopi iz celotnega zaslona]
+    forward: [preskoči naprej, skoči naprej]
+    backward: [preskoči nazaj, pojdi malo nazaj]
+    next: [naslednji video, predvajaj naslednji video]
+    captions: [vklopi napise, vklopi podnapise]
+    restart: [od začetka, začni znova]
+    faster: [hitreje, predvajaj hitreje]
+    slower: [počasneje, predvajaj počasneje]
+    theater: [gledališki način, način gledališča]
+  replies:
+  - say: [zdravo kako si, živjo kako si]
+    note: Tu sem in pripravljen pomagati.
+  - say: [si tam, me slišiš]
+    note: Poslušam.
+  - say: [hvala, hvala ti]
+    note: Ni za kaj.
+  - say: [koliko je ura, kaj je ura]
+    note: Ura je {time}.
+  - say: [kateri dan je danes, kaj je danes za en dan]
+    note: Danes je {weekday} {date}.
+  - say: [kaj znaš narediti, kaj te lahko vprašam]
+    note: Lahko odpiram aplikacije, iščem po spletu, pišem in ti pokažem, kje je kaj na zaslonu.
+  replies_format: {time: '{hour}:{minute}', date: '{month} {day}'}
+  weekdays: [ponedeljek, torek, sreda, četrtek, petek, sobota, nedelja]
+  months: [januar, februar, marec, april, maj, junij, julij, avgust, september, oktober, november, december]
 scroll:
   down: [pomakni se dol, stran dol,
     pomakni se navzdol]

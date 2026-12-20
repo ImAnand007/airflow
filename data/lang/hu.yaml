@@ -104,6 +104,55 @@ fast:
     térképek: Maps
     rendszerbeállítások: System Settings
   account_words: *account_labels
+  action_descriptions: {open_app: 'Megnyitom: {name}', press: 'Megnyomom: „{label}”', type: Gépelés, key: Billentyűk
+      lenyomása, open_url: 'Megnyitom: {host}', open_path: 'Megnyitom: {name}', draw: 'Rámutatok: „{label}”',
+    note: Jegyzetet írok, erase: Törlöm a jelöléseket, scroll: Görgetek, drag: Húzás, copy: Másolás, copy_page: Az
+      oldal másolása, paste: Beillesztés, select: Minden kijelölése, back: Visszalépés, forward: Előrelépés,
+    tab: Lap kezelése, focus: 'Fókusz: „{label}”', read: Felolvasás, look: Ránézek a képernyőre, long: Hosszú
+      feladaton dolgozom, answer: Válaszolok, open: 'Megnyitom: „{label}”', confirm: Megerősítést kérek,
+    done: Befejezés, wait: Várok, menu: 'Megnyitom a menüt: „{label}”', select_text: Szöveg kijelölése,
+    window: Az ablak elrendezése}
+  window_words:
+    left: [mozgasd az ablakot balra, mozgasd balra az ablakot]
+    right: [mozgasd az ablakot jobbra, mozgasd jobbra az ablakot]
+    full: [maximalizáld az ablakot, nagyítsd az ablakot]
+    center: [középre az ablakot, középre tedd az ablakot]
+  point_words:
+    arrow: [hol van, hol található]
+    highlight: [jelöld ki, jelöld ki a]
+  player_words:
+    pause: [állítsd le, szüneteltesd]
+    resume: [folytasd, folytasd a videót]
+    mute: [némítsd a videót, némítsd a hangot]
+    unmute: [kapcsold be a hangot, oldd fel a némítást]
+    fullscreen: [teljes képernyő, teljes képernyős mód]
+    windowed: [lépj ki a teljes képernyőből, hagyd el a teljes képernyőt]
+    forward: [tekerj előre, ugorj előre]
+    backward: [tekerj vissza, menj vissza egy kicsit]
+    next: [következő videó, a következő videó]
+    captions: [kapcsold be a feliratokat, kapcsold be a szöveges feliratokat]
+    restart: [az elejétől, kezdd újra]
+    faster: [gyorsabban, játszd gyorsabban]
+    slower: [lassabban, játszd lassabban]
+    theater: [mozi mód, színház mód]
+  replies:
+  - say: [szia hogy vagy, helló hogy vagy]
+    note: Itt vagyok, és készen állok a segítségre.
+  - say: [ott vagy, hallasz engem]
+    note: Hallgatom.
+  - say: [köszi, köszönöm]
+    note: Szívesen.
+  - say: [mennyi az idő, hány óra van]
+    note: Az idő {time}.
+  - say: [milyen nap van ma, melyik nap van ma]
+    note: Ma {weekday} van, {date}.
+  - say: [mit tudsz, mit kérdezhetek tőled]
+    note: Meg tudok nyitni alkalmazásokat, kereshetek a weben, írhatok, és megmutathatom, hol van valami
+      a képernyőn.
+  replies_format: {time: '{hour}:{minute}', date: '{month} {day}'}
+  weekdays: [hétfő, kedd, szerda, csütörtök, péntek, szombat, vasárnap]
+  months: [január, február, március, április, május, június, július, augusztus, szeptember, október, november,
+    december]
 scroll:
   down: [görgess le, lapozz le]
   up: [görgess fel, lapozz fel]

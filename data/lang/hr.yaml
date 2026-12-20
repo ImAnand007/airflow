@@ -97,6 +97,53 @@ fast:
     karte: Maps
     postavke: System Settings
   account_words: *account_labels
+  action_descriptions: {open_app: 'Otvaram {name}', press: 'Pritišćem „{label}“', type: Tipkam, key: Pritišćem
+      tipke, open_url: 'Otvaram {host}', open_path: 'Otvaram {name}', draw: 'Pokazujem na „{label}“', note: Pišem
+      bilješku, erase: Brišem oznake, scroll: Pomičem, drag: Povlačim, copy: Kopiram, copy_page: Kopiram
+      stranicu, paste: Lijepim, select: Odabirem sve, back: Idem natrag, forward: Idem naprijed, tab: Upravljam
+      karticom, focus: 'Fokusiram „{label}“', read: Čitam, look: Gledam u zaslon, long: Radim na dugom zadatku,
+    answer: Odgovaram, open: 'Otvaram „{label}“', confirm: Tražim potvrdu, done: Završavam, wait: Čekam,
+    menu: 'Otvaram izbornik „{label}“', select_text: Odabirem tekst, window: Slažem prozor}
+  window_words:
+    left: [pomakni prozor ulijevo, pomakni prozor lijevo]
+    right: [pomakni prozor udesno, pomakni prozor desno]
+    full: [uvećaj prozor, povećaj prozor preko cijelog zaslona]
+    center: [centriraj prozor, postavi prozor u sredinu]
+  point_words:
+    arrow: [gdje je, gdje se nalazi]
+    highlight: [označi, označi taj]
+  player_words:
+    pause: [pauziraj, pauziraj to]
+    resume: [nastavi, nastavi video]
+    mute: [isključi zvuk videa, utišaj zvuk]
+    unmute: [uključi zvuk videa, vrati zvuk]
+    fullscreen: [cijeli zaslon, preko cijelog zaslona]
+    windowed: [izađi iz cijelog zaslona, napusti cijeli zaslon]
+    forward: [preskoči naprijed, preskoči unaprijed]
+    backward: [preskoči natrag, vrati malo natrag]
+    next: [sljedeći video, idući video]
+    captions: [uključi titlove, uključi podnapise]
+    restart: [od početka, kreni ispočetka]
+    faster: [brže, pusti brže]
+    slower: [sporije, pusti sporije]
+    theater: [kino način, način kina]
+  replies:
+  - say: [bok kako si, zdravo kako si]
+    note: Tu sam i mogu pomoći.
+  - say: [jesi li tu, čuješ li me]
+    note: Slušam.
+  - say: [hvala, hvala ti]
+    note: Nema na čemu.
+  - say: [koliko je sati, koje je vrijeme]
+    note: Sada je {time}.
+  - say: [koji je danas dan, koji je dan danas]
+    note: Danas je {weekday} {date}.
+  - say: [što možeš raditi, što te mogu pitati]
+    note: Mogu otvarati aplikacije, pretraživati web, pisati i pokazati ti gdje se što nalazi na zaslonu.
+  replies_format: {time: '{hour}:{minute}', date: '{month} {day}'}
+  weekdays: [ponedjeljak, utorak, srijeda, četvrtak, petak, subota, nedjelja]
+  months: [siječanj, veljača, ožujak, travanj, svibanj, lipanj, srpanj, kolovoz, rujan, listopad, studeni,
+    prosinac]
 scroll:
   down: [skrolaj dolje, listaj dolje, stranica dolje]
   up: [skrolaj gore, listaj gore, stranica gore]

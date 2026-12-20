@@ -95,6 +95,54 @@ fast:
     kartat: Maps
     asetukset: System Settings
   account_words: *account_labels
+  action_descriptions: {open_app: 'Avataan {name}', press: 'Painetaan “{label}”', type: Kirjoitetaan, key: Painetaan
+      näppäimiä, open_url: 'Avataan {host}', open_path: 'Avataan {name}', draw: 'Osoitetaan “{label}”',
+    note: Kirjoitetaan muistiinpanoa, erase: Tyhjennetään merkinnät, scroll: Vieritetään, drag: Vedetään,
+    copy: Kopioidaan, copy_page: Kopioidaan sivu, paste: Liitetään, select: Valitaan kaikki, back: Palataan
+      takaisin, forward: Siirrytään eteenpäin, tab: Käsitellään välilehteä, focus: 'Kohdistetaan “{label}”',
+    read: Luetaan, look: Katsotaan näyttöä, long: Työskennellään pitkän tehtävän parissa, answer: Vastataan,
+    open: 'Avataan “{label}”', confirm: Pyydetään vahvistusta, done: Viimeistellään, wait: Odotetaan, menu: 'Avataan
+      kohteen “{label}” valikko', select_text: Valitaan tekstiä, window: Järjestellään ikkunaa}
+  window_words:
+    left: [siirrä ikkuna vasemmalle, siirrä ikkunaa vasemmalle]
+    right: [siirrä ikkuna oikealle, siirrä ikkunaa oikealle]
+    full: [suurenna ikkuna, aseta ikkuna koko näytölle]
+    center: [keskitä ikkuna, siirrä ikkuna keskelle]
+  point_words:
+    arrow: [missä on, missäs on]
+    highlight: [korosta, korosta se]
+  player_words:
+    pause: [keskeytä, keskeytä se]
+    resume: [jatka, jatka videota]
+    mute: [mykistä video, mykistä ääni]
+    unmute: [palauta videon ääni, palauta ääni]
+    fullscreen: [koko näyttö, koko näytön tila]
+    windowed: [poistu koko näytöstä, poistu koko näytön tilasta]
+    forward: [siirry eteenpäin, hyppää eteenpäin]
+    backward: [siirry taaksepäin, palaa vähän taaksepäin]
+    next: [seuraava video, siirry seuraavaan videoon]
+    captions: [laita tekstitys päälle, laita tekstitykset päälle]
+    restart: [alusta, aloita alusta]
+    faster: [nopeammin, toista nopeammin]
+    slower: [hitaammin, toista hitaammin]
+    theater: [teatteritila, teatteritila]
+  replies:
+  - say: [hei mitä kuuluu, moi mitä kuuluu]
+    note: Olen täällä ja valmiina auttamaan.
+  - say: [oletko siellä, kuuletko minut]
+    note: Kuuntelen.
+  - say: [kiitos, kiitoksia]
+    note: Ole hyvä.
+  - say: [paljonko kello on, mitä kello on]
+    note: Kello on {time}.
+  - say: [mikä päivä tänään on, mikä päivä on tänään]
+    note: Tänään on {weekday} {date}.
+  - say: [mitä osaat tehdä, mitä voin kysyä sinulta]
+    note: Voin avata sovelluksia, hakea verkosta, kirjoittaa ja näyttää, missä jokin on näytöllä.
+  replies_format: {time: '{hour}:{minute}', date: '{month} {day}'}
+  weekdays: [maanantai, tiistai, keskiviikko, torstai, perjantai, lauantai, sunnuntai]
+  months: [tammikuu, helmikuu, maaliskuu, huhtikuu, toukokuu, kesäkuu, heinäkuu, elokuu, syyskuu, lokakuu,
+    marraskuu, joulukuu]
 scroll:
   down: [vieritä alas, sivu alas]
   up: [vieritä ylös, sivu ylös]

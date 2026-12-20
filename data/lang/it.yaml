@@ -96,6 +96,53 @@ fast:
     mappe: Maps
     impostazioni: System Settings
   account_words: *account_labels
+  action_descriptions: {open_app: 'Apro {name}', press: 'Premo “{label}”', type: Scrivo, key: Premo i tasti,
+    open_url: 'Apro {host}', open_path: 'Apro {name}', draw: 'Indico “{label}”', note: Scrivo una nota,
+    erase: Cancello i segni, scroll: Scorro, drag: Trascino, copy: Copio, copy_page: Copio la pagina, paste: Incollо,
+    select: Seleziono tutto, back: Torno indietro, forward: Vado avanti, tab: Gestisco la scheda, focus: 'Metto
+      a fuoco “{label}”', read: Leggo, look: Guardo lo schermo, long: Lavoro a un compito lungo, answer: Rispondo,
+    open: 'Apro “{label}”', confirm: Chiedo conferma, done: Termino, wait: Aspetto, menu: 'Apro il menu
+      di “{label}”', select_text: Seleziono il testo, window: Sistemo la finestra}
+  window_words:
+    left: [sposta la finestra a sinistra, sposta la finestra verso sinistra]
+    right: [sposta la finestra a destra, sposta la finestra verso destra]
+    full: [ingrandisci la finestra, massimizza la finestra]
+    center: [centra la finestra, metti la finestra al centro]
+  point_words:
+    arrow: [dov'è, dove è]
+    highlight: [evidenzia, evidenzia il]
+  player_words:
+    pause: [metti in pausa, pausa]
+    resume: [riprendi, riprendi il video]
+    mute: [disattiva l'audio del video, disattiva l'audio]
+    unmute: [riattiva l'audio del video, riattiva l'audio]
+    fullscreen: [a schermo intero, schermo intero]
+    windowed: [esci da schermo intero, togli schermo intero]
+    forward: [vai avanti, salta avanti]
+    backward: [torna indietro, vai un po' indietro]
+    next: [video successivo, il prossimo video]
+    captions: [attiva i sottotitoli, accendi i sottotitoli]
+    restart: [dall'inizio, ricomincia]
+    faster: [più veloce, riproduci più veloce]
+    slower: [più lento, riproduci più lento]
+    theater: [modalità teatro, modalità cinema]
+  replies:
+  - say: [ciao come stai, ehi come stai]
+    note: Sono qui e pronto ad aiutarti.
+  - say: [ci sei, mi senti]
+    note: Ti ascolto.
+  - say: [grazie, grazie mille]
+    note: Prego.
+  - say: [che ore sono, che ora è]
+    note: Sono le {time}.
+  - say: [che giorno è oggi, che giorno è]
+    note: Oggi è {weekday} {date}.
+  - say: [cosa sai fare, cosa posso chiederti]
+    note: Posso aprire app, cercare sul web, scrivere e mostrarti dove si trova qualcosa sullo schermo.
+  replies_format: {time: '{hour}:{minute}', date: '{month} {day}'}
+  weekdays: [Lunedì, Martedì, Mercoledì, Giovedì, Venerdì, Sabato, Domenica]
+  months: [Gennaio, Febbraio, Marzo, Aprile, Maggio, Giugno, Luglio, Agosto, Settembre, Ottobre, Novembre,
+    Dicembre]
 scroll:
   down: [scorri in basso, pagina giù,
     scorri giù]

@@ -96,6 +96,53 @@ fast:
     hărți: Maps
     setări: System Settings
   account_words: *account_labels
+  action_descriptions: {open_app: 'Deschid {name}', press: 'Apăs „{label}”', type: Scriu, key: Apăs taste,
+    open_url: 'Deschid {host}', open_path: 'Deschid {name}', draw: 'Indic spre „{label}”', note: Scriu o
+      notă, erase: Șterg marcajele, scroll: Derulez, drag: Trag, copy: Copiez, copy_page: Copiez pagina,
+    paste: Lipesc, select: Selectez tot, back: Merg înapoi, forward: Merg înainte, tab: Gestionez fila,
+    focus: 'Focusez „{label}”', read: Citesc, look: Privesc ecranul, long: Lucrez la o sarcină lungă, answer: Răspund,
+    open: 'Deschid „{label}”', confirm: Cer confirmare, done: Termin, wait: Aștept, menu: 'Deschid meniul
+      pentru „{label}”', select_text: Selectez textul, window: Aranjez fereastra}
+  window_words:
+    left: [mută fereastra la stânga, mută fereastra în stânga]
+    right: [mută fereastra la dreapta, mută fereastra în dreapta]
+    full: [maximizează fereastra, mărește fereastra]
+    center: [centrează fereastra, pune fereastra în centru]
+  point_words:
+    arrow: [unde este, unde e]
+    highlight: [evidențiază, evidențiază]
+  player_words:
+    pause: [pauză, pune pauză]
+    resume: [reia, reia videoclipul]
+    mute: [oprește sunetul videoclipului, oprește sunetul]
+    unmute: [pornește sunetul videoclipului, pornește sunetul]
+    fullscreen: [ecran complet, pe tot ecranul]
+    windowed: [ieși din ecranul complet, părăsește ecranul complet]
+    forward: [sari înainte, avansează]
+    backward: [sari înapoi, dă înapoi puțin]
+    next: [următorul videoclip, videoclipul următor]
+    captions: [pornește subtitrările, activează subtitrările]
+    restart: [de la început, ia de la început]
+    faster: [mai repede, redă mai repede]
+    slower: [mai încet, redă mai încet]
+    theater: [modul cinema, modul teatru]
+  replies:
+  - say: [salut ce faci, bună ce faci]
+    note: Sunt aici și gata să te ajut.
+  - say: [ești acolo, mă auzi]
+    note: Ascult.
+  - say: [mersi, mulțumesc]
+    note: Cu plăcere.
+  - say: [cât e ceasul, cât este ora]
+    note: Este {time}.
+  - say: [ce zi e astăzi, ce zi este astăzi]
+    note: Astăzi este {weekday} {date}.
+  - say: [ce poți face, ce te pot întreba]
+    note: Pot deschide aplicații, căuta pe web, scrie și să-ți arăt unde se află ceva pe ecran.
+  replies_format: {time: '{hour}:{minute}', date: '{month} {day}'}
+  weekdays: [Luni, Marți, Miercuri, Joi, Vineri, Sâmbătă, Duminică]
+  months: [Ianuarie, Februarie, Martie, Aprilie, Mai, Iunie, Iulie, August, Septembrie, Octombrie, Noiembrie,
+    Decembrie]
 scroll:
   down: [derulează în jos, pagina în jos]
   up: [derulează în sus, pagina în sus]

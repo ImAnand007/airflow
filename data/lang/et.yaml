@@ -91,6 +91,52 @@ fast:
     kaardid: Maps
     seaded: System Settings
   account_words: *account_labels
+  action_descriptions: {open_app: 'Avan {name}', press: 'Vajutan “{label}”', type: Trükin, key: Vajutan
+      klahve, open_url: 'Avan {host}', open_path: 'Avan {name}', draw: 'Näitan “{label}”', note: Kirjutan
+      märkme, erase: Kustutan märgised, scroll: Kerin, drag: Lohistan, copy: Kopeerin, copy_page: Kopeerin
+      lehe, paste: Kleebin, select: Valin kõik, back: Lähen tagasi, forward: Lähen edasi, tab: Tegelen vahekaardiga,
+    focus: 'Fokusseerin “{label}”', read: Loen, look: Vaatan ekraani, long: Tegelen pika ülesandega, answer: Vastan,
+    open: 'Avan “{label}”', confirm: Küsin kinnitust, done: Lõpetan, wait: Ootan, menu: 'Avan “{label}”
+      menüü', select_text: Valin teksti, window: Korraldan akent}
+  window_words:
+    left: [liiguta aken vasakule, vii aken vasakule]
+    right: [liiguta aken paremale, vii aken paremale]
+    full: [maksimeeri aken, suurenda aken]
+    center: [tsentreeri aken, vii aken keskele]
+  point_words:
+    arrow: [kus on, kus asub]
+    highlight: [tõsta esile, tõsta esile see]
+  player_words:
+    pause: [peata, peata see]
+    resume: [jätka, jätka videot]
+    mute: [vaigista video, vaigista heli]
+    unmute: [lülita video heli sisse, lülita heli sisse]
+    fullscreen: [täisekraan, täisekraanile]
+    windowed: [välju täisekraanilt, lahku täisekraanilt]
+    forward: [hüppa edasi, edasi]
+    backward: [hüppa tagasi, mine natuke tagasi]
+    next: [järgmine video, see järgmine video]
+    captions: [lülita subtiitrid sisse, lülita tiitrid sisse]
+    restart: [algusest, alusta otsast]
+    faster: [kiiremini, mängi kiiremini]
+    slower: [aeglasemalt, mängi aeglasemalt]
+    theater: [kinorežiim, teatrirežiim]
+  replies:
+  - say: [tere kuidas sul läheb, hei kuidas sul läheb]
+    note: Olen siin ja valmis aitama.
+  - say: [kas sa oled seal, kas sa kuuled mind]
+    note: Kuulan.
+  - say: [aitäh, suur aitäh]
+    note: Palun.
+  - say: [mis kell on, mis kell praegu on]
+    note: Kell on {time}.
+  - say: [mis päev täna on, mis tänane päev on]
+    note: Täna on {weekday} {date}.
+  - say: [mida sa oskad, mida ma saan sinult küsida]
+    note: Saan avada rakendusi, otsida veebist, kirjutada ja näidata, kus miski ekraanil asub.
+  replies_format: {time: '{hour}:{minute}', date: '{month} {day}'}
+  weekdays: [esmaspäev, teisipäev, kolmapäev, neljapäev, reede, laupäev, pühapäev]
+  months: [jaanuar, veebruar, märts, aprill, mai, juuni, juuli, august, september, oktoober, november, detsember]
 scroll:
   down: [keri alla, lehekülg alla]
   up: [keri üles, lehekülg üles]

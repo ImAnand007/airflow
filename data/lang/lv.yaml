@@ -97,6 +97,53 @@ fast:
     kartes: Maps
     iestatījumi: System Settings
   account_words: *account_labels
+  action_descriptions: {open_app: 'Atveru {name}', press: 'Nospiežu “{label}”', type: Rakstu, key: Nospiežu
+      taustiņus, open_url: 'Atveru {host}', open_path: 'Atveru {name}', draw: 'Rādu uz “{label}”', note: Rakstu
+      piezīmi, erase: Notīru atzīmes, scroll: Ritinu, drag: Velku, copy: Kopēju, copy_page: Kopēju lapu,
+    paste: Ielīmēju, select: Atlasu visu, back: Eju atpakaļ, forward: Eju uz priekšu, tab: Kārtoju cilni,
+    focus: 'Fokusēju “{label}”', read: Lasu, look: Skatos uz ekrānu, long: Strādāju pie ilga uzdevuma, answer: Atbildu,
+    open: 'Atveru “{label}”', confirm: Jautāju apstiprinājumu, done: Pabeidzu, wait: Gaidu, menu: 'Atveru
+      “{label}” izvēlni', select_text: Atlasu tekstu, window: Kārtoju logu}
+  window_words:
+    left: [pārvieto logu pa kreisi, pabīdi logu pa kreisi]
+    right: [pārvieto logu pa labi, pabīdi logu pa labi]
+    full: [maksimizē logu, palielini logu uz visu ekrānu]
+    center: [centrē logu, novieto logu centrā]
+  point_words:
+    arrow: [kur ir, kur atrodas]
+    highlight: [iekrāso, izcel]
+  player_words:
+    pause: [aptur, aptur to]
+    resume: [atsāc, atsāc video]
+    mute: [izslēdz video skaņu, izslēdz skaņu]
+    unmute: [ieslēdz video skaņu, ieslēdz skaņu]
+    fullscreen: [pilnekrāna režīms, uz visu ekrānu]
+    windowed: [izej no pilnekrāna, atgriezies logā]
+    forward: [pārlec uz priekšu, pārtin uz priekšu]
+    backward: [pārlec atpakaļ, atgriezies nedaudz atpakaļ]
+    next: [nākamais video, nākamo video]
+    captions: [ieslēdz subtitrus, ieslēdz titrus]
+    restart: [no sākuma, sāc no jauna]
+    faster: [ātrāk, atskaņo ātrāk]
+    slower: [lēnāk, atskaņo lēnāk]
+    theater: [kino režīms, teātra režīms]
+  replies:
+  - say: [sveiks kā tev klājas, čau kā tev klājas]
+    note: Esmu šeit un gatavs palīdzēt.
+  - say: [vai tu esi tur, vai tu mani dzirdi]
+    note: Klausos.
+  - say: [paldies, liels paldies]
+    note: Nav par ko.
+  - say: [cik ir pulkstenis, cik pulkstenis]
+    note: Ir {time}.
+  - say: [kāda šodien ir diena, kāda ir šodienas diena]
+    note: Šodien ir {weekday} {date}.
+  - say: [ko tu vari darīt, ko es varu tev jautāt]
+    note: Varu atvērt lietotnes, meklēt tīmeklī, rakstīt un parādīt, kur ekrānā kaut kas atrodas.
+  replies_format: {time: '{hour}:{minute}', date: '{month} {day}'}
+  weekdays: [pirmdiena, otrdiena, trešdiena, ceturtdiena, piektdiena, sestdiena, svētdiena]
+  months: [janvāris, februāris, marts, aprīlis, maijs, jūnijs, jūlijs, augusts, septembris, oktobris, novembris,
+    decembris]
 scroll:
   down: [ritini uz leju, lapu uz leju]
   up: [ritini uz augšu, lapu uz augšu]

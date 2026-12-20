@@ -95,6 +95,54 @@ fast:
     mapep: Maps
     impostazzjonijiet: System Settings
   account_words: *account_labels
+  action_descriptions: {open_app: 'Qed niftaħ {name}', press: 'Qed nagħfas “{label}”', type: Qed nittajpja,
+    key: Qed nagħfas it-tasti, open_url: 'Qed niftaħ {host}', open_path: 'Qed niftaħ {name}', draw: 'Qed
+      nuri “{label}”', note: Qed nikteb nota, erase: Qed nħassar il-marki, scroll: Qed niskrollja, drag: Qed
+      nkaxkar, copy: Qed nikkopja, copy_page: Qed nikkopja l-paġna, paste: Qed npejstja, select: Qed nagħżel
+      kollox, back: Qed immur lura, forward: Qed immur 'il quddiem, tab: Qed nimmaniġġja t-tab, focus: 'Qed
+      niffoka fuq “{label}”', read: Qed naqra, look: Qed inħares lejn l-iskrin, long: Qed naħdem fuq kompitu
+      twil, answer: Qed inwieġeb, open: 'Qed niftaħ “{label}”', confirm: Qed nistaqsi għall-konferma, done: Qed
+      nispiċċa, wait: Qed nistenna, menu: 'Qed niftaħ il-menu ta'' “{label}”', select_text: Qed nagħżel
+      it-test, window: Qed nirranġa t-tieqa}
+  window_words:
+    left: [ċaqlaq it-tieqa lejn ix-xellug, ċaqlaq it-tieqa xellug]
+    right: [ċaqlaq it-tieqa lejn il-lemin, ċaqlaq it-tieqa lemin]
+    full: [kabbar it-tieqa, agħmel it-tieqa kbira]
+    center: [poġġi t-tieqa fin-nofs, ċaqlaq it-tieqa fin-nofs]
+  point_words:
+    arrow: [fejn hu, fejn hi]
+    highlight: [enfasizza, enfasizza l-]
+  player_words:
+    pause: [waqqaf, waqqafha]
+    resume: [kompli, kompli l-video]
+    mute: [iskot il-video, iskot il-ħoss]
+    unmute: [ixgħel il-ħoss tal-video, ixgħel il-ħoss]
+    fullscreen: [skrin sħiħ, skrin komplet]
+    windowed: [oħroġ mill-skrin sħiħ, ħalli l-skrin sħiħ]
+    forward: [aqbeż 'il quddiem, aqbeż 'l quddiem]
+    backward: [aqbeż lura, mur lura ftit]
+    next: [il-video li jmiss, il-video li ġej]
+    captions: [ixgħel is-sottotitli, ixgħel is-sottotitli]
+    restart: [mill-bidu, ibda mill-ġdid]
+    faster: [iktar mgħaġġel, ilgħabha iktar mgħaġġel]
+    slower: [iktar bil-mod, ilgħabha iktar bil-mod]
+    theater: [modalità teatru, modalità teatru]
+  replies:
+  - say: [bonġu kif int, ħelow kif int]
+    note: Jien hawn u lest ngħin.
+  - say: [inti hemm, tismagħni]
+    note: Qed nisma'.
+  - say: [grazzi, grazzi ħafna]
+    note: Ta' xejn.
+  - say: [x'inhu l-ħin, x'inhu l-ħin bħalissa]
+    note: Il-ħin huwa {time}.
+  - say: [x'inhu l-jum illum, liema jum hu llum]
+    note: Illum hija {weekday} {date}.
+  - say: [x'tista' tagħmel, x'nista' nistaqsik]
+    note: Nista' niftaħ applikazzjonijiet, infittex il-web, nikteb, u nurik fejn qiegħed xi ħaġa fuq l-iskrin.
+  replies_format: {time: '{hour}:{minute}', date: '{month} {day}'}
+  weekdays: [It-Tnejn, It-Tlieta, L-Erbgħa, Il-Ħamis, Il-Ġimgħa, Is-Sibt, Il-Ħadd]
+  months: [Jannar, Frar, Marzu, April, Mejju, Ġunju, Lulju, Awwissu, Settembru, Ottubru, Novembru, Diċembru]
 scroll:
   down: [iskrollja 'l isfel, paġna 'l isfel,
     skrollja isfel]

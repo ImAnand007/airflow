@@ -94,6 +94,52 @@ fast:
     mapy: Maps
     nastavenia: System Settings
   account_words: *account_labels
+  action_descriptions: {open_app: 'Otváram {name}', press: 'Stláčam „{label}“', type: Píšem, key: Stláčam
+      klávesy, open_url: 'Otváram {host}', open_path: 'Otváram {name}', draw: 'Ukazujem na „{label}“', note: Píšem
+      poznámku, erase: Mažem značky, scroll: Posúvam, drag: Ťahám, copy: Kopírujem, copy_page: Kopírujem
+      stránku, paste: Vkladám, select: Vyberám všetko, back: Idem späť, forward: Idem dopredu, tab: Pracujem
+      s kartou, focus: 'Zameriavam „{label}“', read: Čítam, look: Pozerám sa na obrazovku, long: Pracujem
+      na dlhej úlohe, answer: Odpovedám, open: 'Otváram „{label}“', confirm: Pýtam sa na potvrdenie, done: Dokončujem,
+    wait: Čakám, menu: 'Otváram ponuku „{label}“', select_text: Vyberám text, window: Usporiadavam okno}
+  window_words:
+    left: [presuň okno doľava, posuň okno doľava]
+    right: [presuň okno doprava, posuň okno doprava]
+    full: [maximalizuj okno, zväčši okno na celú obrazovku]
+    center: [vycentruj okno, umiestni okno do stredu]
+  point_words:
+    arrow: [kde je, kde sa nachádza]
+    highlight: [zvýrazni, zvýrazni]
+  player_words:
+    pause: [pozastav, pozastav to]
+    resume: [pokračuj, spusti video]
+    mute: [stlm video, stlm zvuk]
+    unmute: [zapni zvuk videa, zapni zvuk]
+    fullscreen: [celá obrazovka, na celú obrazovku]
+    windowed: [ukonči celú obrazovku, opusti celú obrazovku]
+    forward: [preskoč dopredu, poskoč dopredu]
+    backward: [preskoč dozadu, vráť sa trochu späť]
+    next: [ďalšie video, nasledujúce video]
+    captions: [zapni titulky, zapni skryté titulky]
+    restart: [od začiatku, začni odznova]
+    faster: [rýchlejšie, prehraj rýchlejšie]
+    slower: [pomalšie, prehraj pomalšie]
+    theater: [režim kina, divadelný režim]
+  replies:
+  - say: [ahoj ako sa máš, čau ako sa máš]
+    note: Som tu a pripravený pomôcť.
+  - say: [si tam, počuješ ma]
+    note: Počúvam.
+  - say: [vďaka, ďakujem]
+    note: Nie je za čo.
+  - say: [koľko je hodín, aký je čas]
+    note: Je {time}.
+  - say: [aký je dnes deň, aký deň je dnes]
+    note: Dnes je {weekday} {date}.
+  - say: [čo vieš robiť, na čo sa ťa môžem opýtať]
+    note: Viem otvárať aplikácie, hľadať na webe, písať a ukázať ti, kde sa čo na obrazovke nachádza.
+  replies_format: {time: '{hour}:{minute}', date: '{month} {day}'}
+  weekdays: [pondelok, utorok, streda, štvrtok, piatok, sobota, nedeľa]
+  months: [január, február, marec, apríl, máj, jún, júl, august, september, október, november, december]
 scroll:
   down: [posuň nadol, stránka nadol]
   up: [posuň nahor, stránka nahor]

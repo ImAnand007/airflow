@@ -101,6 +101,53 @@ fast:
     karten: Maps
     einstellungen: System Settings
   account_words: *account_labels
+  action_descriptions: {open_app: 'Öffne {name}', press: 'Drücke „{label}“', type: Tippe, key: Drücke Tasten,
+    open_url: 'Öffne {host}', open_path: 'Öffne {name}', draw: 'Zeige auf „{label}“', note: Schreibe eine
+      Notiz, erase: Lösche die Markierungen, scroll: Scrolle, drag: Ziehe, copy: Kopiere, copy_page: Kopiere
+      die Seite, paste: Füge ein, select: Wähle alles aus, back: Gehe zurück, forward: Gehe vorwärts, tab: Bearbeite
+      den Tab, focus: 'Fokussiere „{label}“', read: Lese, look: Schau auf den Bildschirm, long: Arbeite
+      an einer langen Aufgabe, answer: Antworte, open: 'Öffne „{label}“', confirm: Frage nach Bestätigung,
+    done: Beende, wait: Warte, menu: 'Öffne das Menü von „{label}“', select_text: Wähle Text aus, window: Ordne
+      das Fenster an}
+  window_words:
+    left: [verschiebe das Fenster nach links, bewege das Fenster nach links]
+    right: [verschiebe das Fenster nach rechts, bewege das Fenster nach rechts]
+    full: [maximiere das Fenster, vergrößere das Fenster]
+    center: [zentriere das Fenster, stelle das Fenster in die Mitte]
+  point_words:
+    arrow: [wo ist, wo befindet sich]
+    highlight: [markiere, hebe hervor]
+  player_words:
+    pause: [pausiere, pausiere es]
+    resume: [setze fort, setze das Video fort]
+    mute: [schalte das Video stumm, schalte den Ton stumm]
+    unmute: [schalte den Ton wieder ein, aktiviere den Ton wieder]
+    fullscreen: [Vollbild, Vollbildmodus]
+    windowed: [Vollbild verlassen, Vollbildmodus verlassen]
+    forward: [spule vor, springe vor]
+    backward: [spule zurück, gehe etwas zurück]
+    next: [nächstes Video, das nächste Video]
+    captions: [schalte Untertitel ein, aktiviere Untertitel]
+    restart: [von Anfang an, starte neu]
+    faster: [schneller, spiele es schneller]
+    slower: [langsamer, spiele es langsamer]
+    theater: [Kinomodus, Theatermodus]
+  replies:
+  - say: [hallo wie geht es dir, hi wie geht es dir]
+    note: Ich bin hier und bereit zu helfen.
+  - say: [bist du da, kannst du mich hören]
+    note: Ich höre zu.
+  - say: [danke, dankeschön]
+    note: Gern geschehen.
+  - say: [wie spät ist es, wie viel Uhr ist es]
+    note: Es ist {time}.
+  - say: [welcher Tag ist heute, welchen Tag haben wir heute]
+    note: Heute ist {weekday} {date}.
+  - say: [was kannst du, was kann ich dich fragen]
+    note: Ich kann Apps öffnen, im Web suchen, schreiben und dir zeigen, wo etwas auf dem Bildschirm ist.
+  replies_format: {time: '{hour}:{minute}', date: '{month} {day}'}
+  weekdays: [Montag, Dienstag, Mittwoch, Donnerstag, Freitag, Samstag, Sonntag]
+  months: [Januar, Februar, März, April, Mai, Juni, Juli, August, September, Oktober, November, Dezember]
 scroll:
   down: [runter scrollen, nach unten scrollen, seite runter,
     scrolle nach unten]

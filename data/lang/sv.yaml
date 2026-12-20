@@ -92,6 +92,52 @@ fast:
     kartor: Maps
     inställningar: System Settings
   account_words: *account_labels
+  action_descriptions: {open_app: 'Öppnar {name}', press: 'Trycker på “{label}”', type: Skriver, key: Trycker
+      på tangenter, open_url: 'Öppnar {host}', open_path: 'Öppnar {name}', draw: 'Pekar på “{label}”', note: Skriver
+      en anteckning, erase: Rensar markeringarna, scroll: Rullar, drag: Drar, copy: Kopierar, copy_page: Kopierar
+      sidan, paste: Klistrar in, select: Markerar allt, back: Går tillbaka, forward: Går framåt, tab: Hanterar
+      fliken, focus: 'Fokuserar “{label}”', read: Läser, look: Tittar på skärmen, long: Arbetar med en lång
+      uppgift, answer: Svarar, open: 'Öppnar “{label}”', confirm: Ber om bekräftelse, done: Avslutar, wait: Väntar,
+    menu: 'Öppnar menyn för “{label}”', select_text: Markerar text, window: Arrangerar fönstret}
+  window_words:
+    left: [flytta fönstret till vänster, flytta fönstret vänster]
+    right: [flytta fönstret till höger, flytta fönstret höger]
+    full: [maximera fönstret, förstora fönstret]
+    center: [centrera fönstret, sätt fönstret i mitten]
+  point_words:
+    arrow: [var är, var finns]
+    highlight: [markera, markera]
+  player_words:
+    pause: [pausa, pausa det]
+    resume: [återuppta, fortsätt videon]
+    mute: [tysta videon, stäng av ljudet]
+    unmute: [sätt på ljudet på videon, sätt på ljudet]
+    fullscreen: [helskärm, fullskärm]
+    windowed: [avsluta helskärm, lämna helskärm]
+    forward: [spola framåt, hoppa framåt]
+    backward: [spola tillbaka, gå tillbaka lite]
+    next: [nästa video, hoppa till nästa video]
+    captions: [slå på undertexter, sätt på undertexter]
+    restart: [från början, börja om]
+    faster: [snabbare, spela snabbare]
+    slower: [långsammare, spela långsammare]
+    theater: [biografläge, teaterläge]
+  replies:
+  - say: [hej hur mår du, hej hur är det]
+    note: Jag är här och redo att hjälpa till.
+  - say: [är du där, hör du mig]
+    note: Jag lyssnar.
+  - say: [tack, tack så mycket]
+    note: Varsågod.
+  - say: [vad är klockan, vad är tiden]
+    note: Klockan är {time}.
+  - say: [vilken dag är det idag, vilken dag är det]
+    note: Idag är det {weekday} {date}.
+  - say: [vad kan du göra, vad kan jag fråga dig om]
+    note: Jag kan öppna appar, söka på webben, skriva och visa var något finns på skärmen.
+  replies_format: {time: '{hour}:{minute}', date: '{month} {day}'}
+  weekdays: [måndag, tisdag, onsdag, torsdag, fredag, lördag, söndag]
+  months: [januari, februari, mars, april, maj, juni, juli, augusti, september, oktober, november, december]
 scroll:
   down: [skrolla ner, bläddra ner, sida ner]
   up: [skrolla upp, bläddra upp, sida upp]

@@ -96,6 +96,54 @@ fast:
     žemėlapiai: Maps
     nustatymai: System Settings
   account_words: *account_labels
+  action_descriptions: {open_app: 'Atidaroma {name}', press: 'Spaudžiama “{label}”', type: Rašoma, key: Spaudžiami
+      klavišai, open_url: 'Atidaroma {host}', open_path: 'Atidaroma {name}', draw: 'Nurodoma į “{label}”',
+    note: Rašoma pastaba, erase: Išvalomi žymėjimai, scroll: Slenkama, drag: Tempiama, copy: Kopijuojama,
+    copy_page: Kopijuojamas puslapis, paste: Įklijuojama, select: Žymima viskas, back: Grįžtama atgal, forward: Einama
+      pirmyn, tab: Tvarkoma kortelė, focus: 'Sutelkiama į “{label}”', read: Skaitoma, look: Žiūrima į ekraną,
+    long: Dirbama su ilga užduotimi, answer: Atsakoma, open: 'Atidaroma “{label}”', confirm: Prašoma patvirtinimo,
+    done: Baigiama, wait: Laukiama, menu: 'Atidaromas “{label}” meniu', select_text: Žymimas tekstas, window: Išdėstomas
+      langas}
+  window_words:
+    left: [perkelk langą į kairę, pastumk langą į kairę]
+    right: [perkelk langą į dešinę, pastumk langą į dešinę]
+    full: [išskleisk langą per visą ekraną, maksimaliai išskleisk langą]
+    center: [centruok langą, įcentruok langą]
+  point_words:
+    arrow: [kur yra, kur]
+    highlight: [paryškink, išryškink]
+  player_words:
+    pause: [pristabdyk, pristabdyk jį]
+    resume: [tęsk, tęsk vaizdo įrašą]
+    mute: [nutildyk vaizdo įrašą, nutildyk garsą]
+    unmute: [įjunk vaizdo įrašo garsą, įjunk garsą]
+    fullscreen: [visas ekranas, per visą ekraną]
+    windowed: [išeik iš viso ekrano, palik viso ekrano režimą]
+    forward: [praleisk į priekį, prasuk į priekį]
+    backward: [praleisk atgal, grąžink šiek tiek atgal]
+    next: [kitas vaizdo įrašas, kitą vaizdo įrašą]
+    captions: [įjunk subtitrus, įjunk titrus]
+    restart: [nuo pradžių, pradėk iš naujo]
+    faster: [greičiau, leisk greičiau]
+    slower: [lėčiau, leisk lėčiau]
+    theater: [kino režimas, teatro režimas]
+  replies:
+  - say: [labas kaip sekasi, sveikas kaip sekasi]
+    note: Esu čia ir pasiruošęs padėti.
+  - say: [ar tu čia, ar girdi mane]
+    note: Klausausi.
+  - say: [ačiū, dėkoju]
+    note: Prašom.
+  - say: [kiek dabar valandų, koks dabar laikas]
+    note: Dabar {time}.
+  - say: [kokia šiandien diena, kokia šiandien savaitės diena]
+    note: Šiandien yra {weekday} {date}.
+  - say: [ką tu gali, ko galiu tavęs paklausti]
+    note: Galiu atidaryti programas, ieškoti internete, rašyti ir parodyti, kur kas yra ekrane.
+  replies_format: {time: '{hour}:{minute}', date: '{month} {day}'}
+  weekdays: [Pirmadienis, Antradienis, Trečiadienis, Ketvirtadienis, Penktadienis, Šeštadienis, Sekmadienis]
+  months: [Sausis, Vasaris, Kovas, Balandis, Gegužė, Birželis, Liepa, Rugpjūtis, Rugsėjis, Spalis, Lapkritis,
+    Gruodis]
 scroll:
   down: [slinkti žemyn, puslapis žemyn,
     slink žemyn]

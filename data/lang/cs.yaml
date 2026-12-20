@@ -98,6 +98,52 @@ fast:
     mapy: Maps
     nastavení: System Settings
   account_words: *account_labels
+  action_descriptions: {open_app: 'Otevírám {name}', press: 'Mačkám “{label}”', type: Píšu, key: Mačkám
+      klávesy, open_url: 'Otevírám {host}', open_path: 'Otevírám {name}', draw: 'Ukazuji na “{label}”',
+    note: Píšu poznámku, erase: Mažu značky, scroll: Posouvám, drag: Přetahuji, copy: Kopíruji, copy_page: Kopíruji
+      stránku, paste: Vkládám, select: Vybírám vše, back: Vracím se zpět, forward: Jdu vpřed, tab: Pracuji
+      s kartou, focus: 'Zaměřuji se na “{label}”', read: Čtu, look: Dívám se na obrazovku, long: Pracuji
+      na dlouhém úkolu, answer: Odpovídám, open: 'Otevírám “{label}”', confirm: Ptám se na potvrzení, done: Končím,
+    wait: Čekám, menu: 'Otevírám menu “{label}”', select_text: Vybírám text, window: Uspořádávám okno}
+  window_words:
+    left: [přesuň okno doleva, posuň okno doleva]
+    right: [přesuň okno doprava, posuň okno doprava]
+    full: [maximalizuj okno]
+    center: [vycentruj okno, umísti okno doprostřed]
+  point_words:
+    arrow: [kde je, kde se nachází]
+    highlight: [zvýrazni, zvýrazni]
+  player_words:
+    pause: [pozastav, pozastav to]
+    resume: [pokračuj, pokračuj ve videu]
+    mute: [ztlum video, ztlum zvuk]
+    unmute: [zapni zvuk videa, zapni zvuk]
+    fullscreen: [celá obrazovka, na celou obrazovku]
+    windowed: [ukonči celou obrazovku, opust celou obrazovku]
+    forward: [přeskoč dopředu, poskoč dopředu]
+    backward: [přeskoč zpět, vrať se kousek zpět]
+    next: [další video, následující video]
+    captions: [zapni titulky, zapni skryté titulky]
+    restart: [od začátku, začni znovu]
+    faster: [rychleji, přehraj rychleji]
+    slower: [pomaleji, přehraj pomaleji]
+    theater: [režim kina, divadelní režim]
+  replies:
+  - say: [ahoj jak se máš, čau jak se máš]
+    note: Jsem tu a můžu pomoct.
+  - say: [jsi tam, slyšíš mě]
+    note: Poslouchám.
+  - say: [díky, děkuji]
+    note: Není zač.
+  - say: [kolik je hodin, kolik je]
+    note: Je {time}.
+  - say: [jaký je dnes den, co je dnes za den]
+    note: Dnes je {weekday} {date}.
+  - say: [co umíš, na co se můžu zeptat]
+    note: Můžu otevřít aplikace, hledat na webu, psát a ukázat ti, kde co na obrazovce je.
+  replies_format: {time: '{hour}:{minute}', date: '{day}. {month}'}
+  weekdays: [pondělí, úterý, středa, čtvrtek, pátek, sobota, neděle]
+  months: [leden, únor, březen, duben, květen, červen, červenec, srpen, září, říjen, listopad, prosinec]
 scroll:
   down: [posunout dolů, posuň dolů, stránku dolů, rolovat dolů, srolovat dolů]
   up: [posunout nahoru, posuň nahoru, stránku nahoru, rolovat nahoru, srolovat nahoru]

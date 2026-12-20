@@ -92,6 +92,54 @@ fast:
     mapy: Maps
     ustawienia: System Settings
   account_words: *account_labels
+  action_descriptions: {open_app: 'Otwieranie {name}', press: 'Naciskanie „{label}”', type: Pisanie, key: Naciskanie
+      klawiszy, open_url: 'Otwieranie {host}', open_path: 'Otwieranie {name}', draw: 'Wskazywanie „{label}”',
+    note: Pisanie notatki, erase: Usuwanie śladów, scroll: Przewijanie, drag: Przeciąganie, copy: Kopiowanie,
+    copy_page: Kopiowanie strony, paste: Wklejanie, select: Zaznaczanie wszystkiego, back: Cofanie, forward: Przechodzenie
+      do przodu, tab: Obsługa karty, focus: 'Ustawianie fokusu na „{label}”', read: Czytanie, look: Patrzenie
+      na ekran, long: Praca nad długim zadaniem, answer: Odpowiadanie, open: 'Otwieranie „{label}”', confirm: Pytanie
+      o potwierdzenie, done: Kończenie, wait: Czekanie, menu: 'Otwieranie menu „{label}”', select_text: Zaznaczanie
+      tekstu, window: Ustawianie okna}
+  window_words:
+    left: [przesuń okno w lewo, przesuń okno na lewo]
+    right: [przesuń okno w prawo, przesuń okno na prawo]
+    full: [zmaksymalizuj okno, powiększ okno]
+    center: [wyśrodkuj okno, ustaw okno na środku]
+  point_words:
+    arrow: [gdzie jest, gdzie]
+    highlight: [podświetl, wyróżnij]
+  player_words:
+    pause: [pauza, zatrzymaj]
+    resume: [wznów, wznów wideo]
+    mute: [wycisz wideo, wycisz dźwięk]
+    unmute: [włącz dźwięk w wideo, włącz dźwięk]
+    fullscreen: [pełny ekran, tryb pełnoekranowy]
+    windowed: [wyjdź z pełnego ekranu, opuść pełny ekran]
+    forward: [przewiń do przodu, przeskocz do przodu]
+    backward: [przewiń do tyłu, cofnij trochę]
+    next: [następne wideo, kolejne wideo]
+    captions: [włącz napisy, włącz podpisy]
+    restart: [od początku, zacznij od nowa]
+    faster: [szybciej, odtwórz szybciej]
+    slower: [wolniej, odtwórz wolniej]
+    theater: [tryb kinowy, tryb teatralny]
+  replies:
+  - say: [cześć jak się masz, witaj jak się masz]
+    note: Jestem tutaj i gotowy do pomocy.
+  - say: [jesteś tam, słyszysz mnie]
+    note: Słucham.
+  - say: [dzięki, dziękuję]
+    note: Nie ma za co.
+  - say: [która jest godzina, która godzina]
+    note: Jest {time}.
+  - say: [jaki jest dziś dzień, który dziś dzień]
+    note: Dziś jest {weekday} {date}.
+  - say: [co potrafisz, o co mogę cię zapytać]
+    note: Mogę otwierać aplikacje, przeszukiwać internet, pisać i pokazywać, gdzie coś jest na ekranie.
+  replies_format: {time: '{hour}:{minute}', date: '{month} {day}'}
+  weekdays: [poniedziałek, wtorek, środa, czwartek, piątek, sobota, niedziela]
+  months: [styczeń, luty, marzec, kwiecień, maj, czerwiec, lipiec, sierpień, wrzesień, październik, listopad,
+    grudzień]
 scroll:
   down: [przewiń w dół, strona w dół]
   up: [przewiń w górę, strona w górę]

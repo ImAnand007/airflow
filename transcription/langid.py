@@ -33,8 +33,9 @@ def _index(code: str) -> _WordIndex:
     common = _tokens(pack.get("langid_words")) | _tokens(fast.get("folder_words")) | function_words
 
     guard = pack.get("negation") or {}
-    scroll = (phrase for phrases in pack.get("scroll", {}).values() for phrase in phrases)
-    commands = frozenset(tuple(re.findall(r"\w+", fold(phrase))) for phrase in scroll)
+    controls = (pack.get("scroll", {}), fast.get("window_words", {}), fast.get("player_words", {}))
+    actions = (phrase for group in controls for phrases in group.values() for phrase in phrases)
+    commands = frozenset(tuple(re.findall(r"\w+", fold(phrase))) for phrase in actions)
     secrets = _tokens(fast.get("secret_terms")) - function_words
 
     return _WordIndex(_tokens(verbs) - function_words, common | secrets,

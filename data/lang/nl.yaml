@@ -101,6 +101,53 @@ fast:
     kaarten: Maps
     instellingen: System Settings
   account_words: *account_labels
+  action_descriptions: {open_app: 'Openen {name}', press: 'Drukken op “{label}”', type: Typen, key: Toetsen
+      indrukken, open_url: 'Openen {host}', open_path: 'Openen {name}', draw: 'Wijzen naar “{label}”', note: Een
+      notitie schrijven, erase: De markeringen wissen, scroll: Scrollen, drag: Slepen, copy: Kopiëren, copy_page: De
+      pagina kopiëren, paste: Plakken, select: Alles selecteren, back: Teruggaan, forward: Vooruitgaan,
+    tab: Het tabblad beheren, focus: '“{label}” focussen', read: Lezen, look: Naar het scherm kijken, long: Werken
+      aan een lange taak, answer: Antwoorden, open: '“{label}” openen', confirm: Om bevestiging vragen,
+    done: Afronden, wait: Wachten, menu: 'Het menu van “{label}” openen', select_text: Tekst selecteren,
+    window: Het venster ordenen}
+  window_words:
+    left: [verplaats het venster naar links, verplaats het venster links]
+    right: [verplaats het venster naar rechts, verplaats het venster rechts]
+    full: [maximaliseer het venster, maximaliseer het venster]
+    center: [centreer het venster, centreer het venster]
+  point_words:
+    arrow: [waar is, waar staat]
+    highlight: [markeer, markeer de]
+  player_words:
+    pause: [pauzeer, pauzeer het]
+    resume: [hervat, hervat de video]
+    mute: [zet de video uit, zet het geluid uit]
+    unmute: [zet de video aan, zet het geluid aan]
+    fullscreen: [volledig scherm, fullscreen]
+    windowed: [sluit volledig scherm, verlaat volledig scherm]
+    forward: [vooruit spoelen, vooruitspoelen]
+    backward: [achteruit spoelen, ga een stukje terug]
+    next: [volgende video, de volgende video]
+    captions: [zet ondertiteling aan, zet de ondertiteling aan]
+    restart: [vanaf het begin, begin opnieuw]
+    faster: [sneller, speel sneller]
+    slower: [langzamer, speel langzamer]
+    theater: [theatermodus, theaterstand]
+  replies:
+  - say: [hallo hoe gaat het, hoi hoe gaat het]
+    note: Ik ben er en klaar om te helpen.
+  - say: [ben je daar, kun je me horen]
+    note: Ik luister.
+  - say: [bedankt, dank je]
+    note: Graag gedaan.
+  - say: [hoe laat is het, wat is de tijd]
+    note: Het is {time}.
+  - say: [welke dag is het vandaag, welke dag is vandaag]
+    note: Vandaag is het {weekday} {date}.
+  - say: [wat kun je doen, wat kan ik je vragen]
+    note: Ik kan apps openen, op het web zoeken, schrijven en je laten zien waar iets op het scherm staat.
+  replies_format: {time: '{hour}:{minute}', date: '{month} {day}'}
+  weekdays: [Maandag, Dinsdag, Woensdag, Donderdag, Vrijdag, Zaterdag, Zondag]
+  months: [Januari, Februari, Maart, April, Mei, Juni, Juli, Augustus, September, Oktober, November, December]
 scroll:
   down: [scroll omlaag, pagina omlaag,
     scroll naar beneden]

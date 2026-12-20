@@ -93,6 +93,52 @@ fast:
     kort: Maps
     indstillinger: System Settings
   account_words: *account_labels
+  action_descriptions: {open_app: 'Åbner {name}', press: 'Trykker på “{label}”', type: Skriver, key: Trykker
+      på taster, open_url: 'Åbner {host}', open_path: 'Åbner {name}', draw: 'Peger på “{label}”', note: Skriver
+      en note, erase: Rydder markeringerne, scroll: Ruller, drag: Trækker, copy: Kopierer, copy_page: Kopierer
+      siden, paste: Indsætter, select: Markerer alt, back: Går tilbage, forward: Går frem, tab: Håndterer
+      fanen, focus: 'Fokuserer på “{label}”', read: Læser, look: Kigger på skærmen, long: Arbejder på en
+      lang opgave, answer: Svarer, open: 'Åbner “{label}”', confirm: Beder om bekræftelse, done: Afslutter,
+    wait: Venter, menu: 'Åbner menuen for “{label}”', select_text: Markerer tekst, window: Arrangerer vinduet}
+  window_words:
+    left: [flyt vinduet til venstre, flyt vinduet mod venstre]
+    right: [flyt vinduet til højre, flyt vinduet mod højre]
+    full: [maksimer vinduet, gør vinduet stort]
+    center: [centrer vinduet, sæt vinduet i midten]
+  point_words:
+    arrow: [hvor er, hvor ligger]
+    highlight: [fremhæv, fremhæv den]
+  player_words:
+    pause: [pause, sæt på pause]
+    resume: [fortsæt, genoptag videoen]
+    mute: [slå lyden fra, dæmp lyden]
+    unmute: [slå lyden til, tænd lyden]
+    fullscreen: [fuldskærm, fuld skærm]
+    windowed: [afslut fuldskærm, forlad fuldskærm]
+    forward: [spring frem, spol frem]
+    backward: [spring tilbage, spol tilbage]
+    next: [næste video, den næste video]
+    captions: [slå undertekster til, tænd undertekster]
+    restart: [fra begyndelsen, start forfra]
+    faster: [hurtigere, afspil hurtigere]
+    slower: [langsommere, afspil langsommere]
+    theater: [biograftilstand, teatertilstand]
+  replies:
+  - say: [hej hvordan går det, hej hvordan har du det]
+    note: Jeg er her og klar til at hjælpe.
+  - say: [er du der, kan du høre mig]
+    note: Jeg lytter.
+  - say: [tak, mange tak]
+    note: Selv tak.
+  - say: [hvad er klokken, hvad er tiden]
+    note: Klokken er {time}.
+  - say: [hvilken dag er det i dag, hvad er det for en dag i dag]
+    note: I dag er det {weekday} {date}.
+  - say: [hvad kan du, hvad kan jeg spørge dig om]
+    note: Jeg kan åbne apps, søge på nettet, skrive og vise dig, hvor noget er på skærmen.
+  replies_format: {time: '{hour}:{minute}', date: '{month} {day}'}
+  weekdays: [Mandag, Tirsdag, Onsdag, Torsdag, Fredag, Lørdag, Søndag]
+  months: [Januar, Februar, Marts, April, Maj, Juni, Juli, August, September, Oktober, November, December]
 scroll:
   down: [rul ned, side ned]
   up: [rul op, side op]
