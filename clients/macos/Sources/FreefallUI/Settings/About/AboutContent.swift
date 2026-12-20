@@ -13,7 +13,7 @@ struct AboutContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.gap) {
-            Logo(Metrics.logo)
+            AboutLogo(width: Metrics.logo)
             identity
             shortcuts
         }
