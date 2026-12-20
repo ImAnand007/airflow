@@ -33,6 +33,7 @@ class Progress:
         self.reached = False
         self.current: Screen | None = None
         self._last: Action | None = None
+        self._delayed = False
         self._pending_edits: list[edits.FieldEdit] = []
         self._observed: set[int] = set()
         self._unhashable_windows: list[object] = []
@@ -50,7 +51,12 @@ class Progress:
     @property
     def awaiting_effect(self) -> bool:
         """Whether a final observation is needed even if no planner turns remain."""
-        return self._last is not None or self.goal is not None
+        return self._last is not None or self.goal is not None or self._delayed
+
+    def expect_delayed_effect(self) -> bool:
+        """Recheck an observed but unchanged screen once after a wait."""
+        self._delayed = self._feedback == NO_EFFECT and self._last is None
+        return self._delayed
 
     def observe(self, snapshot: Snapshot, picture: Picture | None = None) -> bool:
         """Return whether it is safe to continue on this screen."""
@@ -74,7 +80,9 @@ class Progress:
                 self._observe_change(before, change, snapshot)
 
         fingerprint = self._fingerprint()
-        self.has_new_effect = bool(action and not self._feedback and fingerprint not in self._observed)
+        pending = action is not None or self._delayed
+        self._delayed = False
+        self.has_new_effect = pending and not self._feedback and fingerprint not in self._observed
         self._observed.add(fingerprint)
 
         if self.goal is not None and not self._pending_edits and not self._still_pending(snapshot, action):

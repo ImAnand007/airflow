@@ -60,6 +60,11 @@ class Budget:
         if has_new_effect and turn == self.rounds + 1 and turn <= maximum:
             self.rounds = turn
 
+    def can_recheck(self, turn: int) -> bool:
+        """Allow a single local delay at an adaptive boundary below the configured ceiling."""
+        maximum = int(self.limits.get("rounds", LONG_ROUNDS))
+        return turn == self.rounds + 1 and turn <= maximum and not self.waits
+
     def is_spent(self, seconds: float, usd: float) -> bool:
         """Check both ceilings before another round or action."""
         return not (seconds < self.longest_s and usd < self.most_usd)

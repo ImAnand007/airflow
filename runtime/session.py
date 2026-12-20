@@ -307,6 +307,12 @@ class Session(SessionFront):
                 first_picture = None
                 if automatic and progress and not private_round:
                     budget.advance(rounds, progress.has_new_effect)
+                    if budget.can_recheck(rounds) and progress.expect_delayed_effect():
+                        seconds = budget.wait()
+                        if seconds is not None:
+                            self.reader.pump(seconds)
+                            rounds -= 1
+                            continue
                 if rounds > budget.rounds:
                     rep.error = UNVERIFIED
                     break
@@ -421,6 +427,9 @@ class Session(SessionFront):
                         if seconds is None:
                             rep.note = rep.error = longtask.NOTHING_CAME
                             break
+                        if automatic and progress and not private_round:
+                            progress.expect_delayed_effect()
+                            budget.advance(rounds + 1, progress.has_new_effect)
                         longtask.waited(history, budget.waits)
                         self.reader.pump(seconds)
                         round_wait.idle_wait = True
