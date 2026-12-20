@@ -4,6 +4,10 @@ import CoreGraphics
 private enum Metrics {
     /// Room between the target and the outer edge of its ring.
     static let ringMargin: CGFloat = 6
+    static let ringStroke: CGFloat = Design.ringWidth
+    /// The design draws a border inside its box, so the stroke centre sits half a stroke in.
+    static let ringRadius: CGFloat = Design.ringRadius - ringStroke / 2
+    static let boxInset: CGFloat = ringMargin - ringStroke / 2
     /// Room kept for the stroke and its halo at the edge of a display.
     static let bleed: CGFloat = 3
     static let noteGap: CGFloat = 8
@@ -22,6 +26,15 @@ public struct MarkGeometry {
     public let path: CGPath?
     /// Padded label bounds, absent for an empty label.
     public let bubble: CGRect?
+    /// Corner radius of a rounded outline, zero for every other shape.
+    public let cornerRadius: CGFloat
+
+    /// Carries what was drawn and the radius a halo has to grow from.
+    public init(path: CGPath?, bubble: CGRect?, cornerRadius: CGFloat = 0) {
+        self.path = path
+        self.bubble = bubble
+        self.cornerRadius = cornerRadius
+    }
 }
 
 /// Positions annotations inside one display's usable area.
@@ -60,7 +73,9 @@ public struct MarkLayout {
 
         let path = outline(shape, frame: frame)
         let anchor = path?.boundingBoxOfPath.union(frame) ?? frame
-        return MarkGeometry(path: path, bubble: bubble == .zero ? nil : note(bubble, beside: anchor))
+        let radius = shape == .box ? Metrics.ringRadius : 0
+        return MarkGeometry(path: path, bubble: bubble == .zero ? nil : note(bubble, beside: anchor),
+                            cornerRadius: radius)
     }
 
     private func toolbarArrow(_ frame: CGRect, label: CGSize) -> MarkGeometry? {
@@ -95,8 +110,8 @@ public struct MarkLayout {
                                 width: diameter, height: diameter)
             return CGPath(ellipseIn: fit(circle), transform: nil)
         case .box:
-            let box = fit(frame.insetBy(dx: -Metrics.ringMargin, dy: -Metrics.ringMargin))
-            return CGPath(roundedRect: box, cornerWidth: Design.ringRadius, cornerHeight: Design.ringRadius,
+            let box = fit(frame.insetBy(dx: -Metrics.boxInset, dy: -Metrics.boxInset))
+            return CGPath(roundedRect: box, cornerWidth: Metrics.ringRadius, cornerHeight: Metrics.ringRadius,
                           transform: nil)
         case .underline:
             let bottom = max(area.minY, frame.minY - Metrics.ringMargin)

@@ -3,6 +3,13 @@ import FreefallCore
 import FreefallProtocol
 import FreefallUI
 
+private enum Metrics {
+    static let ringStroke: CGFloat = Design.ringWidth
+    static let halo: CGFloat = Design.halo
+    /// The halo band starts where the ring's stroke ends.
+    static let haloSpread: CGFloat = halo / 2 + ringStroke / 2
+}
+
 struct Annotation: Equatable {
     let visible: CGRect
     let target: CGRect?
@@ -72,7 +79,7 @@ struct Annotation: Equatable {
         let dimmed = isGuideStep && !isCurrent
         let strokeAlpha: CGFloat = dimmed ? Design.stepDimmedAlpha : 1
         let strokeWidth = isGuideStep && isCurrent ? Design.stepCurrentWidth
-            : (shape == .arrow ? Design.arrowWidth : Design.ringWidth)
+            : (shape == .arrow ? Design.arrowWidth : Metrics.ringStroke)
         if shape == .highlight {
             let fill = dimmed ? Design.stepDimmedHighlightAlpha : Design.stepHighlightAlpha
             layer.fillColor = Design.ringColor.withAlphaComponent(fill).cgColor
@@ -82,16 +89,7 @@ struct Annotation: Equatable {
             layer.lineJoin = .round
             layer.lineCap = .round
             if shape == .box {
-                let halo = CAShapeLayer()
-                let spread = Design.halo / 2 + Design.ringWidth / 2
-                let bounds = path.boundingBoxOfPath.insetBy(dx: -spread, dy: -spread)
-                halo.path = CGPath(roundedRect: bounds, cornerWidth: Design.ringRadius + spread,
-                                   cornerHeight: Design.ringRadius + spread, transform: nil)
-                halo.fillColor = nil
-                halo.strokeColor = Design.ringColor.withAlphaComponent(
-                    Design.stepHighlightAlpha * strokeAlpha).cgColor
-                halo.lineWidth = Design.halo
-                layer.addSublayer(halo)
+                layer.addSublayer(halo(around: path, radius: geometry?.cornerRadius ?? 0, alpha: strokeAlpha))
             }
         }
         if !label.isEmpty {
@@ -99,6 +97,19 @@ struct Annotation: Equatable {
             layer.addSublayer(bubble(frame: frame, font: font, scale: scale))
         }
         return layer
+    }
+
+    /// The soft spread the design draws outside the ring's border.
+    @MainActor
+    private func halo(around path: CGPath, radius: CGFloat, alpha: CGFloat) -> CAShapeLayer {
+        let halo = CAShapeLayer()
+        let bounds = path.boundingBoxOfPath.insetBy(dx: -Metrics.haloSpread, dy: -Metrics.haloSpread)
+        let corner = radius + Metrics.haloSpread
+        halo.path = CGPath(roundedRect: bounds, cornerWidth: corner, cornerHeight: corner, transform: nil)
+        halo.fillColor = nil
+        halo.strokeColor = Design.ringColor.withAlphaComponent(Design.stepHighlightAlpha * alpha).cgColor
+        halo.lineWidth = Metrics.halo
+        return halo
     }
 
     @MainActor
