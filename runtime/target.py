@@ -7,6 +7,8 @@ from dataclasses import dataclass
 
 from vendor.opendive.mac import tree as T
 
+from . import pinning
+
 WINDOW_CLOSED = "its window was closed"
 
 
@@ -246,7 +248,7 @@ def the_one_at(frame: tuple, pid: int, infos) -> int | None:
     return found[0] if len(found) == 1 else None
 
 
-def pin(reader, app_path: str | None = None, timeout: float = 8.0) -> Target | None:
+def pin(reader, app_path: str | None = None, timeout: float | None = None) -> Target | None:
     """Make the app the command is about the target, waiting for an opened app to appear."""
     if not is_enabled():
         clear()
@@ -255,7 +257,7 @@ def pin(reader, app_path: str | None = None, timeout: float = 8.0) -> Target | N
     return pin_window(reader, app_path, timeout)
 
 
-def pin_window(reader, app_path: str | None = None, timeout: float = 8.0) -> Target | None:
+def pin_window(reader, app_path: str | None = None, timeout: float | None = None) -> Target | None:
     """Bind an enabled command to the window identified by its reader."""
     clear()
     if app_path:
@@ -276,14 +278,14 @@ def pin_window(reader, app_path: str | None = None, timeout: float = 8.0) -> Tar
     return pinned
 
 
-def _wait_for_window(reader, app_path: str, timeout: float) -> tuple[dict | None, object | None, int | None]:
-    deadline = time.monotonic() + timeout
+def _wait_for_window(reader, app_path: str, timeout: float | None) -> tuple[dict | None, object | None, int | None]:
+    deadline = pinning.now() + (pinning.wait_in_seconds() if timeout is None else timeout)
     while True:
         record = running_app(reader, app_path)
         if record and record.get("pid"):
             window, number = window_of(reader, int(record["pid"]))
             if window is not None:
                 return record, window, number
-        if time.monotonic() >= deadline:
+        if pinning.now() >= deadline:
             return record, None, None
         reader.pump(0.05)
