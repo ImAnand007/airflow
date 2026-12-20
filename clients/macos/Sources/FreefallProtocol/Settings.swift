@@ -98,6 +98,16 @@ extension Account {
     }
 }
 
+/// The checking model as the wire carries it: one line of at most this many characters, or empty.
+enum JudgeModel {
+    static let maximumLength = 200
+
+    static func isValid(_ model: String) -> Bool {
+        model.count <= maximumLength && !model.unicodeScalars.contains { $0.properties.generalCategory == .control }
+            && !model.contains { $0.isNewline }
+    }
+}
+
 /// Full preferences reported by the core.
 public struct Settings: Codable, Equatable, Sendable {
     /// Language pack or auto.
@@ -174,6 +184,7 @@ public struct Settings: Codable, Equatable, Sendable {
         lookAlways = try fields.decodeIfPresent(Bool.self, forKey: .lookAlways) ?? true
         judge = try fields.decodeIfPresent(Bool.self, forKey: .judge) ?? true
         judgeModel = try fields.decodeIfPresent(String.self, forKey: .judgeModel) ?? ""
+        guard JudgeModel.isValid(judgeModel) else { throw ProtocolError.invalid }
         lookStrict = try fields.decodeIfPresent(Bool.self, forKey: .lookStrict) ?? false
         idleRelease = try fields.decodeIfPresent(Bool.self, forKey: .idleRelease) ?? true
         metrics = try fields.decodeIfPresent(Bool.self, forKey: .metrics) ?? true
