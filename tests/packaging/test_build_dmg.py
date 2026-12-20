@@ -124,13 +124,22 @@ def test_no_cloud_sits_behind_an_icon_or_its_label():
             assert right <= clear_left or left >= clear_right or bottom <= clear_top or top >= clear_bottom
 
 
-def test_every_cloud_stays_inside_the_window():
+def test_icons_and_labels_are_centered_between_the_finder_bars() -> None:
+    width, height = build_dmg.WINDOW_SIZE
+    visible_height = height - build_dmg.FINDER_BARS_HEIGHT
+    (app_x, app_y), (applications_x, applications_y) = build_dmg.ICON_LOCATIONS
+    assert app_x + applications_x == width
+    assert app_y == applications_y
+    assert 2 * app_y + build_dmg.LABEL_HEIGHT == visible_height
+
+
+def test_every_cloud_stays_inside_the_visible_window() -> None:
     width, height = build_dmg.WINDOW_SIZE
 
     for placement in build_dmg.CLOUD_PLACEMENTS:
         left, top, right, bottom = build_dmg.cloud_rectangle(placement)
         assert 0 <= left and right <= width
-        assert 0 <= top and bottom <= height
+        assert 0 <= top and bottom <= height - build_dmg.FINDER_BARS_HEIGHT
 
 
 def test_the_cloud_mask_is_not_empty():

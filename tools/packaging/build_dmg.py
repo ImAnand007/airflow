@@ -31,11 +31,13 @@ VOLUME_NAME = "Freefall"
 SETUP_URL_KEY = "FreefallSetupURL"
 ICON_SIZE = 128
 WINDOW_SIZE = (660, 420)
-ICON_LOCATIONS = ((170, 260), (490, 260))
+FINDER_BARS_HEIGHT = 60
 PIXELS_PER_POINT = 2
 IMAGE_DPI = 144
 BACKGROUND_COLOUR = (245, 243, 239)
 LABEL_HEIGHT = 34
+ICON_ROW_Y = (WINDOW_SIZE[1] - FINDER_BARS_HEIGHT - LABEL_HEIGHT) // 2
+ICON_LOCATIONS = ((170, ICON_ROW_Y), (490, ICON_ROW_Y))
 CLOUD_CLEARANCE = 18
 CLOUD_BOX = (64, 44)
 CLOUD_CIRCLES = ((17, 29, 13), (32, 20, 18), (48, 28, 14))
@@ -72,11 +74,11 @@ class CloudPlacement:
 
 
 CLOUD_PLACEMENTS = (
-    CloudPlacement((330, 90), 236, 0.32),
-    CloudPlacement((86, 74), 152, 0.24),
-    CloudPlacement((592, 60), 112, 0.22),
-    CloudPlacement((44, 258), 84, 0.26),
-    CloudPlacement((330, 376), 64, 0.22),
+    CloudPlacement((330, 65), 150, 0.32),
+    CloudPlacement((83, 46), 80, 0.24),
+    CloudPlacement((585, 50), 64, 0.22),
+    CloudPlacement((90, 312), 50, 0.26),
+    CloudPlacement((565, 317), 100, 0.22),
 )
 
 
@@ -142,12 +144,7 @@ def draw_background(path: str) -> str:
 
 
 def draw_cloud(image: Image.Image, placement: CloudPlacement) -> None:
-    """Composite one soft cloud onto the window image.
-
-    Args:
-        image: The window background, in pixels.
-        placement: Where the cloud sits, in points.
-    """
+    """Composite a cloud with a smooth edge at the requested position."""
     left, top, right, _ = cloud_rectangle(placement)
     mark = cloud(round((right - left) * PIXELS_PER_POINT))
     fade = mark.getchannel("A").point([round(value * placement.opacity) for value in range(256)])
