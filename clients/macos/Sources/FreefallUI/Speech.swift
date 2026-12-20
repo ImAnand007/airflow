@@ -22,7 +22,10 @@ struct Aura: View {
     }
 
     var body: some View {
-        if reduced || snapshot {
+        if snapshot {
+            let start = Design.levels[0]
+            ellipse.scaleEffect(x: start.scale, y: 1).opacity(start.opacity)
+        } else if reduced {
             ellipse
         } else if let level {
             let amount = 0.35 + 0.85 * min(1, max(0, level))
