@@ -21,7 +21,7 @@ struct ModelItemRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             standing(palette)
         }
-        .padding(.vertical, Metrics.rowPadding)
+        .padding(.vertical, Metrics.rowPadding).padding(.bottom, last ? 0 : Metrics.border)
         .frame(minHeight: Metrics.rowHeight)
         .overlay(alignment: .bottom) { divider(palette) }
     }
@@ -58,6 +58,7 @@ private enum Metrics {
     static let detailLineHeight = 1.4
     static let rowHeight: CGFloat = 48
     static let rowPadding: CGFloat = 5
+    static let border: CGFloat = 1
     static let divider = 0.07
     static let stateGap: CGFloat = 6
     static let stateSize: CGFloat = 13
