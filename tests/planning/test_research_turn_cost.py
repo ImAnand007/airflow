@@ -16,6 +16,7 @@ from runtime.metrics import Store
 from runtime.noteproof import NoteProof
 from runtime.planner import ChatBrain
 from runtime.researchnote import ResearchNote
+from tests.planning.test_adaptive import is_judge_request
 from tests.planning.test_researchnote_session import (
     CHROME_APP,
     COMMANDS,
@@ -105,6 +106,9 @@ def test_research_note_turn_cost_is_bounded_and_exactly_verified(
     reader = RecordingReader(source, bodies)
 
     def respond(request: httpx.Request) -> httpx.Response:
+        if is_judge_request(request):
+            return httpx.Response(503)
+
         index = len(bodies)
         bodies.append(json.loads(request.content))
         return httpx.Response(200, text=stream_reply(replies[index]))

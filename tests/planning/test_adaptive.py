@@ -83,6 +83,11 @@ def test_learning_is_limited_to_the_configured_route_and_primary(tmp_path: Path)
     assert routing.choose(REQUEST, None).model == TERRA
 
 
+def is_judge_request(request: httpx.Request) -> bool:
+    """Whether a request is the judge's typed question, which is never streamed."""
+    return json.loads(request.content).get("stream") is False
+
+
 class Gateway:
     def __init__(self, path: Path, policy: Policy) -> None:
         self.requests: list[httpx.Request] = []
@@ -90,8 +95,15 @@ class Gateway:
         controls = Controls(policy, Allowance(path), self.measurement, lambda: True)
         brain = ChatBrain("openrouter", model=policy.selection("key") or DEFAULT_MODEL, api_key="fake")
         brain.http.close()
-        brain.http = httpx.Client(transport=httpx.MockTransport(self.respond))
+        brain.http = httpx.Client(transport=httpx.MockTransport(self.route))
         self.dispatch = VisualDispatch(brain, controls)
+
+    def route(self, request: httpx.Request) -> httpx.Response:
+        """Answer a planner turn from the script; this gateway has no judge, so its question is refused."""
+        if is_judge_request(request):
+            return httpx.Response(503)
+
+        return self.respond(request)
 
     def respond(self, request: httpx.Request) -> httpx.Response:
         """Keep the wire payload in memory without contacting a provider."""
