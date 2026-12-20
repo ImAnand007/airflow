@@ -200,3 +200,63 @@ list_navigation:
   page_actions: ["posuň sa nadol", "posúvaj sa dole"]
   actions: ["posúvaj sa dole", "posuň sa nadol", "posuň nadol"]
   destinations: ["až na koniec zoznamu", "na koniec zoznamu"]
+
+# Guide mode: the words that open a request to be shown how something is done instead of done
+# (runtime/guide/request.py). Only the words before the request matter: fillers in front of them
+# are ignored.
+guide:
+  openers: ["ako spravím", "ako urobím", "ako to mám urobiť", "ako sa to robí", "ako sa robí",
+            "ako môžem", "ako viem", "ako používať", "ako použiť", "čo mám urobiť",
+            "čo mám robiť", "kde je", "kde sa nachádza", "kde nájdem", "kde môžem nájsť",
+            "ukáž mi ako", "ukáž mi kde", "nauč ma ako", "vysvetli ako", "poraď mi ako"]
+
+# Open-ended activities: a request that names one is a task for the planner, never one press on
+# one control. Verbs in the imperative and the infinitive, plus the nouns of the activity.
+activity:
+  words: [hrať, hraj, zahrať, zahraj, kresliť, kresli, nakresliť, nakresli, maľovať, maľuj,
+          písať, napíš, píš, skladať, zlož, spievať, spievaj, navrhnúť, navrhni, organizovať,
+          organizuj, usporiadať, usporiadaj, vyplniť, vyplň, doplniť, doplň, vyriešiť, vyrieš,
+          riešiť, dokončiť, dokonči, poraziť, poraz, vyhrať, vyhraj, postaviť, postav, stavať,
+          upraviť, uprav, vyčistiť, vyčisti, čistiť, načrtnúť, načrtni, skicovať, skicuj,
+          vylepšiť, vylepši, opraviť, oprav,
+          hra, partia, kresba, náčrt, skica, maľba, esej, pieseň, báseň, príbeh, poviedka,
+          komiks, múr, portrét, krajina, schéma, diagram, krížovka, sudoku, hlavolam, scenár,
+          prejav, choreografia]
+  needs_planner: "Toto potrebuje cloudový plánovač: je to úloha na viac krokov."
+
+# Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for
+# an element's kind.
+realtime:
+  roles:
+    button: [tlačidlo, gombík]
+    link: [odkaz, hypertextový odkaz, link]
+    textfield: [textové pole, vstupné pole, pole]
+    searchfield: [vyhľadávacie pole, pole vyhľadávania, vyhľadávanie]
+    textarea: [textová oblasť, oblasť textu]
+    checkbox: [zaškrtávacie políčko, zaškrtávacie pole, fajka]
+    radio: [rádiové tlačidlo, možnosť, voľba]
+    popup: [rozbaľovacia ponuka, rozbaľovací zoznam, rozbaľovacie menu]
+    menubutton: [tlačidlo ponuky]
+    combobox: [kombinované pole, combo]
+    slider: [posuvník, jazdec]
+    row: [riadok]
+    cell: [bunka]
+    tab: [karta, záložka]
+    disclosure: [trojuholník rozbalenia, trojuholník]
+    menuitem: [položka ponuky, položka kontextovej ponuky]
+    menu: [ponuka, menu]
+    switch: [prepínač]
+    stepper: [krokový ovládač, číselný volič]
+    icon: [ikona, obrázok]
+    list: [zoznam]
+    table: [tabuľka]
+    outline: [obrys, štruktúra, osnova]
+    grid: [mriežka]
+    column: [stĺpec]
+    securefield: [pole hesla, heslo]
+    dockitem: [položka docku]
+    datefield: [pole dátumu, výber dátumu]
+
+# What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "Nevidím obrazovku: skontrolujte povolenie na snímanie obrazovky v Nastaveniach systému. macOS viaže povolenie na túto aplikáciu, takže prebudovaná aplikácia ho potrebuje znova."
