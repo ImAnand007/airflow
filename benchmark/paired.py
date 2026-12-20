@@ -239,3 +239,14 @@ def required_percentile(values: Sequence[float], percent: float) -> float:
         raise ValueError("a percentile needs at least one measurement")
 
     return value
+
+
+def validate_run_options(runs: object, warm_up_runs: object) -> tuple[int, int]:
+    """Return runs and warm-up counts after checking both are valid integers."""
+    if isinstance(runs, bool) or not isinstance(runs, int) or runs < 1:
+        raise ValueError("runs must be an integer of at least one and warm_up_runs non-negative")
+
+    if isinstance(warm_up_runs, bool) or not isinstance(warm_up_runs, int) or warm_up_runs < 0:
+        raise ValueError("runs must be an integer of at least one and warm_up_runs non-negative")
+
+    return runs, warm_up_runs

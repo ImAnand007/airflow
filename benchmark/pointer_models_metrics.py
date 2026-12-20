@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import dataclass
 
-from benchmark.paired import percentile
 from benchmark.pointer_models_schema import Frame, Point
 from runtime.coordinates import parse_point
 
@@ -75,16 +74,3 @@ def compare_hits(left: Mapping[CaseKey, int], right: Mapping[CaseKey, int]) -> P
         else:
             ties += 1
     return PairTally(wins, losses, ties)
-
-
-def percentile_or_none(values: Sequence[float], percent: float) -> float | None:
-    """Return a percentile rounded like paired summaries, or None without values."""
-    return percentile(values, percent)
-
-
-def require_percentile(values: Sequence[float], percent: float) -> float:
-    """Return a percentile, failing when no measurement exists."""
-    value = percentile(values, percent)
-    if value is None:
-        raise ValueError("a percentile needs at least one measurement")
-    return value

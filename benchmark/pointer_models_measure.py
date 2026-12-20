@@ -4,14 +4,13 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from benchmark.paired import percentile, required_percentile
 from benchmark.pointer_models_local import AnswererLoader, LoadOptions, PointerAnswerer
 from benchmark.pointer_models_metrics import (
     distance_to_center,
     expected_center,
     is_hit,
     parse_prediction,
-    percentile_or_none,
-    require_percentile,
 )
 from benchmark.pointer_models_profiles import PointerProfile, profile_for
 from benchmark.pointer_models_scenes import GroundTruthTarget, SyntheticScene
@@ -76,15 +75,6 @@ class CaseRunner:
         return tuple(outcomes)
 
 
-def validate_run_counts(runs: object, warm_up_runs: object) -> tuple[int, int]:
-    """Return measured and warm-up counts after validating both."""
-    if isinstance(runs, bool) or not isinstance(runs, int) or runs < 1:
-        raise ValueError("runs must be an integer of at least one and warm_up_runs non-negative")
-    if isinstance(warm_up_runs, bool) or not isinstance(warm_up_runs, int) or warm_up_runs < 0:
-        raise ValueError("runs must be an integer of at least one and warm_up_runs non-negative")
-    return runs, warm_up_runs
-
-
 def measure_model(spec: ModelSpec, scenes: Sequence[SyntheticScene], environment: RunEnvironment) -> ModelSummary:
     """Load one local model, score every scene target and return its summary."""
     answerer, profile, load_ms = _load_answerer(spec, environment)
@@ -147,8 +137,8 @@ def _summarize_case(scene_id: str, target: GroundTruthTarget, outcomes: Sequence
         hit_rate=round(hits / attempts, 4),
         last_predicted_point=last.point,
         last_distance_pixels=last.distance_pixels,
-        median_ms=require_percentile(timings, P50_PERCENT),
-        p95_ms=require_percentile(timings, P95_PERCENT),
+        median_ms=required_percentile(timings, P50_PERCENT),
+        p95_ms=required_percentile(timings, P95_PERCENT),
     )
 
 
@@ -176,9 +166,9 @@ def _build_model_summary(collection: ModelCollection, environment: RunEnvironmen
         misses=misses,
         invalid_answers=invalid_answers,
         accuracy=accuracy,
-        median_distance_pixels=percentile_or_none(collection.distances_pixels, P50_PERCENT),
-        p95_distance_pixels=percentile_or_none(collection.distances_pixels, P95_PERCENT),
-        median_ms=require_percentile(collection.timings_ms, P50_PERCENT),
-        p95_ms=require_percentile(collection.timings_ms, P95_PERCENT),
+        median_distance_pixels=percentile(collection.distances_pixels, P50_PERCENT),
+        p95_distance_pixels=percentile(collection.distances_pixels, P95_PERCENT),
+        median_ms=required_percentile(collection.timings_ms, P50_PERCENT),
+        p95_ms=required_percentile(collection.timings_ms, P95_PERCENT),
         cases=cases,
     )

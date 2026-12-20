@@ -5,6 +5,7 @@ import json
 from collections.abc import Sequence
 from dataclasses import asdict, replace
 
+from benchmark.paired import validate_run_options
 from benchmark.pointer_models_local import (
     DEFAULT_DEVICE,
     DEFAULT_MAX_NEW_TOKENS,
@@ -19,7 +20,6 @@ from benchmark.pointer_models_run import (
     WARM_UP_RUNS,
     BenchmarkSetup,
     run_benchmark,
-    validate_run_counts,
 )
 from benchmark.pointer_models_schema import ModelSpec
 
@@ -114,7 +114,7 @@ def main(argv: Sequence[str] | None = None, *, setup: BenchmarkSetup | None = No
         return 0
     base = setup if setup is not None else BenchmarkSetup()
     try:
-        runs, warm_up_runs = validate_run_counts(
+        runs, warm_up_runs = validate_run_options(
             arguments.runs if arguments.runs is not None else base.runs,
             arguments.warm_up if arguments.warm_up is not None else base.warm_up_runs,
         )

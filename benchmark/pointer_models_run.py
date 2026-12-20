@@ -4,6 +4,7 @@ import itertools
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from benchmark.paired import validate_run_options
 from benchmark.pointer_models_local import (
     AnswererLoader,
     LoadOptions,
@@ -11,7 +12,7 @@ from benchmark.pointer_models_local import (
     require_local_directory,
     validate_load_options,
 )
-from benchmark.pointer_models_measure import RunEnvironment, measure_model, validate_run_counts
+from benchmark.pointer_models_measure import RunEnvironment, measure_model
 from benchmark.pointer_models_metrics import compare_hits
 from benchmark.pointer_models_profiles import profile_for
 from benchmark.pointer_models_scenes import SyntheticScene, build_scenes, validate_scenes
@@ -52,7 +53,7 @@ def run_benchmark(setup: BenchmarkSetup = BenchmarkSetup()) -> BenchmarkSummary:
         ValueError: If counts, options, directories or scenes are invalid.
         RuntimeError: If a loader is unavailable or a model cannot be loaded.
     """
-    runs, warm_up_runs = validate_run_counts(setup.runs, setup.warm_up_runs)
+    runs, warm_up_runs = validate_run_options(setup.runs, setup.warm_up_runs)
     validate_load_options(setup.options)
     models = _validated_models(setup.models)
     scenes = tuple(setup.scenes) if setup.scenes is not None else build_scenes()
