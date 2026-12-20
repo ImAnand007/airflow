@@ -3,10 +3,18 @@ from __future__ import annotations
 from dataclasses import dataclass
 from math import isfinite
 
+from ..providers import registry
+
+_COMMAND_PROVIDERS = frozenset({"rules", "local", "cloud"})
+_SPEECH_PROVIDERS = frozenset({"local"})
+_EXTRA_MODEL_PROVIDERS = frozenset({"local", "claude", "chatgpt"})
+_REGISTRY_PROVIDERS = frozenset(
+    name for vendor in registry.vendors() for name in (vendor.name, vendor.account)
+)
 _KIND_PROVIDERS = {
-    "command": frozenset({"rules", "local", "cloud"}),
-    "model": frozenset({"local", "openrouter", "gemini", "vercel", "chatgpt", "claude"}),
-    "speech": frozenset({"local"}),
+    "command": _COMMAND_PROVIDERS,
+    "model": _REGISTRY_PROVIDERS | _EXTRA_MODEL_PROVIDERS,
+    "speech": _SPEECH_PROVIDERS,
 }
 _OUTCOMES = frozenset({"ok", "error", "cancelled", "interrupted", "quota", "auth"})
 
