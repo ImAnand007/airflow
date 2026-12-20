@@ -24,12 +24,15 @@ def surface(text: str) -> str:
 
 class HotWords:
     def __init__(self, words):
-        self._next: dict[tuple[int, str], int] = {}
+        self._next: list[dict[str, int]] = [{}]
         self._entries = [surface(word) for word in words]
         for word in self._entries:
             node = 0
             for character in word:
-                node = self._next.setdefault((node, character), len(self._next) + 1)
+                edge = self._next[node].setdefault(character, len(self._next))
+                if edge == len(self._next):
+                    self._next.append({})
+                node = edge
 
     def interesting(self, surfaces, index: TokenIndex | None = None) -> list[int]:
         """The token ids whose spelling sits inside a hot word: no other token can ever be
@@ -42,10 +45,14 @@ class HotWords:
 
     def _walk(self, node: int, text: str) -> int | None:
         for character in text:
-            node = self._next.get((node, character))
+            node = self._next[node].get(character)
             if node is None:
                 return None
         return node
+
+    def following(self, state: frozenset[int]) -> set[str]:
+        """Return the possible initial characters of continuations from this state."""
+        return {character for node in state for character in self._next[node]}
 
     def advance(self, state, text: str, starts_word: bool) -> frozenset[int]:
         """The prefixes still matched after this token, opening a new word when the token does."""
@@ -119,9 +126,15 @@ class HotList:
         self.surfaces = surfaces
         self.bonus = bonus
         self.tokens = hot.interesting(surfaces, index)
-        self._prepared = [
-            (token, surface(surfaces[token][0]), surfaces[token][1]) for token in self.tokens
-        ]
+        self._initial = [0.0] * (len(surfaces) + 1)
+        self._continuations: dict[str, list[tuple[int, str]]] = {}
+        for token in self.tokens:
+            spelling, starts_word = surfaces[token]
+            text = surface(spelling)
+            if starts_word and hot.advance_folded(frozenset(), text, True):
+                self._initial[token] = bonus
+            else:
+                self._continuations.setdefault(text[:1], []).append((token, text))
         self._values: dict[frozenset[int], list[float]] = {}
         self._screen_bias: dict[tuple[frozenset[int], frozenset[int]], object] = {}
 
@@ -135,10 +148,14 @@ class HotList:
         return values
 
     def _bonus_vector(self, state: frozenset[int]) -> list[float]:
-        values = [0.0] * (len(self.surfaces) + 1)
-        for token, text, starts_word in self._prepared:
-            if self.hot.advance_folded(state, text, starts_word):
-                values[token] = self.bonus
+        values = self._initial.copy()
+        if not state:
+            return values
+
+        for first in self.hot.following(state) | {""}:
+            for token, text in self._continuations.get(first, ()):
+                if self.hot.advance_folded(state, text, False):
+                    values[token] = self.bonus
 
         return values
 
