@@ -92,9 +92,12 @@ class WireConfirmer(Confirmer):
             self.cancel_pending()
 
         accepted, reason = self._finish(pending, replied)
-        self._send(wire.ConfirmClosed(request.id, reason))
+        try:
+            closed = self._send(wire.ConfirmClosed(request.id, reason))
+        except wire.WireError:
+            return False
 
-        return accepted
+        return accepted and closed is not False and not self._stopped()
 
     def _wait_until_answered(self, pending: _Question) -> bool:
         deadline = time.monotonic() + self.timeout
