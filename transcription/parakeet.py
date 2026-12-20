@@ -12,7 +12,8 @@ from .bias import BiasedJoint, HotList, apply_hotword_bias, hot_words_for, prepa
 from .local import is_complete_model_folder, is_hugging_face_offline, resolve_model_source
 from .parakeet_stream import _EmptyDecode, _ScreenStream, _Stream as _Stream
 from .quantize import quantize_model as _quantize_model
-from .scripts import apply_script_mask
+from .langid import preferred
+from .scripts import VoiceProfile, apply_script_mask, voice_profile
 from .token_index import TokenIndex
 
 
@@ -33,7 +34,10 @@ class ParakeetRedecode(Backend):
         from parakeet_mlx import from_pretrained
         from parakeet_mlx.audio import get_logmel
         settings = _multilingual_settings()
-        bits, scripts = _resolve_voice_settings(bits, scripts, settings)
+        default = preferred(languages) if lang == "auto" and languages else lang
+        self.profile = voice_profile(settings, lang, default) if scripts is None else VoiceProfile(scripts)
+        bits, scripts = _resolve_voice_settings(bits, self.profile.scripts, settings)
+        self.default_language = default if default != "auto" else ""
         self.mx, self.get_logmel = mx, get_logmel
         self._model_id, self._bits, self._scripts = model, bits, scripts
         self._bonus = _resolve_bias(bias, settings)
@@ -44,7 +48,7 @@ class ParakeetRedecode(Backend):
         self.hop = int(SR * hop_ms / 1000)
         self.max_samples = int(SR * max_seconds)
         self.lang, self.languages = lang, languages
-        self._hot = hot_words_for(lang, languages) if self._bonus else []
+        self._hot = hot_words_for(default, languages) if self._bonus else []
         self.bias_joint: BiasedJoint | None = None
         self._token_index: TokenIndex | None = None
         self.ensure()
@@ -61,6 +65,8 @@ class ParakeetRedecode(Backend):
             model = self._from_pretrained(source)
             _quantize_model(model, self._bits)
         apply_script_mask(model, self._scripts)
+        if self.profile.prior and self.profile.penalty:
+            apply_script_mask(model, self.profile.prior, self.profile.penalty)
         return model
 
     def _ensure_locked(self) -> tuple[object, BiasedJoint | None]:

@@ -99,7 +99,7 @@ class _Stream:
         if self.committed:
             prefix = " ".join(w[0] for w in self.committed)
             text = f"{prefix} {text}".strip()
-        lang = self.b.lang if self.b.lang != "auto" else langid.detect(text, self.b.languages, default=self.last.lang)
+        lang = self.b.lang if self.b.lang != "auto" else langid.detect(text, self.b.languages, default=self.last.lang or getattr(self.b, "default_language", ""))
         self.seq += 1
         self.last = Update(round(self.total / SR, 3), text, words, [], lang,
                            round((time.perf_counter() - t0) * 1e3, 1), seq=self.seq, word_times=word_times,

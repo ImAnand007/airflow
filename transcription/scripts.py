@@ -1,9 +1,33 @@
 from __future__ import annotations
 
 import unicodedata
+from dataclasses import dataclass
 
 SUPPRESSED_TOKEN_BIAS = -1e4
 SCRIPT_NAME_PREFIXES = {"latin": "LATIN", "greek": "GREEK", "cyrillic": "CYRILLIC", "cjk": "CJK"}
+
+
+@dataclass(frozen=True)
+class VoiceProfile:
+    scripts: tuple[str, ...]
+    prior: tuple[str, ...] = ()
+    penalty: float = 0.0
+
+
+def voice_profile(settings: dict, language: str, preferred: str) -> VoiceProfile:
+    """Constrain explicit languages and softly favor the system script in automatic mode."""
+    scripts = tuple(settings.get("scripts") or ())
+    active = preferred if language == "auto" else language
+    groups = settings.get("language_scripts", {})
+    native = {script for script, codes in groups.items() if active in codes}
+    if not native:
+        return VoiceProfile(scripts)
+
+    allowed = tuple(script for script in scripts if script in native or script == "latin")
+    if language != "auto":
+        return VoiceProfile(allowed or scripts)
+
+    return VoiceProfile(scripts, allowed, float(settings.get("other_script_penalty", 0)))
 
 
 def script_prefixes(scripts: tuple) -> tuple[str, ...]:
@@ -39,7 +63,8 @@ def banned_token_mask(vocabulary: list[str], scripts: tuple) -> list[bool]:
 
 
 class MaskedJoint:
-    def __init__(self, joint, banned: list[bool]):
+    def __init__(self, joint, banned: list[bool], penalty: float = SUPPRESSED_TOKEN_BIAS):
+        self.penalty = penalty
         self.joint = joint
         self.banned = banned
         self.bias = None
@@ -55,14 +80,14 @@ class MaskedJoint:
 
     def _build_bias(self, length: int):
         import mlx.core as mx
-        values = [SUPPRESSED_TOKEN_BIAS if flag else 0.0 for flag in self.banned]
+        values = [self.penalty if flag else 0.0 for flag in self.banned]
         values.extend([0.0] * (length - len(values)))
         return mx.array(values, dtype=mx.float32)
 
 
-def apply_script_mask(model, scripts: tuple) -> None:
-    """Wrap this model's joint network so tokens of other scripts are never chosen."""
+def apply_script_mask(model, scripts: tuple, penalty: float = SUPPRESSED_TOKEN_BIAS) -> None:
+    """Apply a hard mask or a soft prior before token selection."""
     banned = banned_token_mask(model.vocabulary, scripts)
     if not any(banned):
         return
-    model.joint = MaskedJoint(model.joint, banned)
+    model.joint = MaskedJoint(model.joint, banned, penalty)
