@@ -38,7 +38,7 @@ struct FlowText: View {
 }
 
 /// The Figtree instance the browser picks for a CSS weight, for measuring and for drawing alike.
-struct FlowFace {
+struct FlowFace: @unchecked Sendable {
     let font: CTFont
     let tracking: CGFloat
 
