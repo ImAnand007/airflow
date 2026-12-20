@@ -158,6 +158,8 @@ class State:
     value: str
     private: bool | None = None
     background: Background | None = None
+    checking: bool | None = None
+    guiding: bool | None = None
 
 
 @dataclass(frozen=True)
