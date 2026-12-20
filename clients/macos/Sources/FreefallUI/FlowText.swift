@@ -55,9 +55,9 @@ struct FlowFace {
     /// Where each word of a line starts, and how wide the line is.
     func measure(_ words: ArraySlice<String>) -> (starts: [CGFloat], width: CGFloat) {
         let string = words.joined(separator: " ")
-        let attributed = NSAttributedString(string: string, attributes: [
-            .init(kCTFontAttributeName as String): font, .init(kCTKernAttributeName as String): tracking
-        ])
+        var attributes: [NSAttributedString.Key: Any] = [.init(kCTFontAttributeName as String): font]
+        if tracking != 0 { attributes[.init(kCTTrackingAttributeName as String)] = tracking }
+        let attributed = NSAttributedString(string: string, attributes: attributes)
         let line = CTLineCreateWithAttributedString(attributed)
         var starts: [CGFloat] = []
         var index = 0
