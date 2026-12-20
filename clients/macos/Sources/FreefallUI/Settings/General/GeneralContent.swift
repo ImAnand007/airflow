@@ -54,7 +54,7 @@ private struct LoginRow: View {
     let guide: Guide
 
     var body: some View {
-        SettingsRow(guide.strings.copy(.launchAtLogin), last: true) {
+        GeneralRow(guide.strings.copy(.launchAtLogin), last: true) {
             Flip(on: guide.launchAtLogin, label: guide.strings.copy(.launchAtLogin)) {
                 guide.setLaunchAtLogin(!guide.launchAtLogin)
             }

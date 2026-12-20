@@ -11,7 +11,7 @@ struct ActivationRow: View {
     var body: some View {
         let availability = ActivationAvailability(status: guide.status)
 
-        return SettingsRow(rowTitle, hint: guide.strings.activationHint(for: availability), last: last) {
+        return GeneralRow(rowTitle, hint: guide.strings.activationHint(for: availability), last: last) {
             SettingsSegmented(label: rowTitle, options: options, selection: selected, select: choose)
                 .foregroundStyle(Palette(scheme).ink)
                 .disabled(availability != .available)

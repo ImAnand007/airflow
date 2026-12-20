@@ -60,7 +60,7 @@ private struct PermissionSummaryRow: View {
     let last: Bool
 
     var body: some View {
-        SettingsRow(summary.title, hint: summary.hint, compact: true, last: last) {
+        GeneralRow(summary.title, hint: summary.hint, compact: true, last: last) {
             if summary.granted {
                 StatusPill(strings.text(.granted), tone: .good)
             } else {

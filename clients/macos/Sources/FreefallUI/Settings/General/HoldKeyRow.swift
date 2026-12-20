@@ -9,7 +9,7 @@ struct HoldKeyRow: View {
     @Environment(\.snapshot) private var snapshot
 
     var body: some View {
-        SettingsRow(guide.strings.text(.key), hint: guide.strings.copy(.holdHint), last: true) {
+        GeneralRow(guide.strings.text(.key), hint: guide.strings.copy(.holdHint), last: true) {
             Group {
                 if snapshot { face } else { menu }
             }
