@@ -202,3 +202,68 @@ list_navigation:
   page_actions: ["listaj dolje", "skrolaj dolje"]
   actions: ["idi dolje", "listaj dolje", "pomakni se dolje", "skrolaj dolje"]
   destinations: ["do kraja popisa", "sve do kraja popisa", "do kraja liste"]
+
+# Guide mode: the words that open a request to be shown how something is done instead of done
+# (runtime/guide/request.py). Only the words before the request matter: fillers in front of them
+# ("hej, kako da ...") are ignored, and so is everything after the opener.
+guide:
+  openers: ["kako da", "kako mogu", "kako bih", "kako bi", "kako se", "kako promijeniti",
+            "kako napraviti", "gdje je", "gdje se nalazi", "gdje su", "gdje mogu naći",
+            "gdje mogu pronaći", "gdje da", "pokaži mi kako", "pokaži kako", "pokaži mi gdje",
+            "nauči me kako", "objasni mi kako", "objasni kako"]
+
+# Open-ended activities: a request that names one is a task for the planner, never one press on
+# one control. Verbs in the imperative, the infinitive and common spoken forms, plus the nouns
+# of the activity.
+activity:
+  words: [igraj, igrajmo, igrati, crtaj, crtati, nacrtaj, nacrtati, slikaj, slikati, obojaj,
+          obojiti, bojaj, bojati, piši, pisati, napiši, napisati, skladaj, skladati, sastavi,
+          sastaviti, komponiraj, komponirati, dizajniraj, dizajnirati, osmisli, osmisliti,
+          oblikuj, oblikovati, organiziraj, organizirati, posloži, posložiti, rasporedi,
+          rasporediti, ispuni, ispuniti, popuni, popuniti, riješi, riješiti, rješavaj,
+          završi, završiti, dovrši, dovršiti, pobijedi, pobijediti, pobjedi, svladaj, svladati,
+          osvoji, osvojiti, izgradi, izgraditi, sagradi, sagraditi, napravi, napraviti, uredi,
+          urediti, očisti, očistiti, počisti, počistiti, pospremi, pospremiti, skiciraj,
+          skicirati, škrabaj, škrabati, žvrljaj, žvrljati, poboljšaj, poboljšati, unaprijedi,
+          unaprijediti, ispravi, ispraviti, korigiraj, korigirati,
+          esej, pjesma, pjesmu, poema, priča, priču, strip, mural, freska, portret, pejzaž,
+          krajolik, dijagram, shema, skica, križaljka, sudoku, slagalica, puzzle, scenarij,
+          skripta, govor, rutina, koreografija]
+  needs_planner: "Za ovo treba planer u oblaku: to je zadatak s više koraka."
+
+# Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for
+# an element's kind. The ordinal words a target is counted with are the fast block's ordinals above.
+realtime:
+  roles:
+    button: [gumb, dugme, tipka]
+    link: [poveznica, link, veza]
+    textfield: [tekstualno polje, polje za tekst, polje unosa, polje]
+    searchfield: [polje za pretragu, polje pretrage, tražilica, pretraga]
+    textarea: [područje za tekst, područje teksta]
+    checkbox: [potvrdni okvir, kućica za potvrdu, okvir za potvrdu, kvačica]
+    radio: [radio gumb, okrugli gumb, radio]
+    popup: [padajući izbornik, padajući popis, padajući meni, izbornik]
+    menubutton: [gumb izbornika, gumb za izbornik]
+    combobox: [kombinirani okvir, kombinirani popis, combo okvir]
+    slider: [klizač, drsnik]
+    row: [redak]
+    cell: [ćelija]
+    tab: [kartica, tab]
+    disclosure: [trokutić za otkrivanje, trokutić, strelica za otkrivanje]
+    menuitem: [stavka izbornika, stavka kontekstnog izbornika, stavka menija]
+    menu: [izbornik, meni]
+    switch: [prekidač, sklopka, preklopnik]
+    stepper: [koračnik, brojčani koračnik]
+    icon: [ikona, ikonica, slika]
+    list: [popis, lista]
+    table: [tablica]
+    outline: [stablo, struktura]
+    grid: [mreža, rešetka]
+    column: [stupac, kolona]
+    securefield: [polje za lozinku, polje lozinke, lozinka]
+    dockitem: [stavka doka, ikona u doku]
+    datefield: [polje za datum, odabir datuma]
+
+# What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "Ne mogu vidjeti zaslon: provjeri dopuštenje za snimanje zaslona u Postavkama sustava. macOS veže dopuštenje uz ovu aplikaciju, pa ga ponovno izgrađena aplikacija mora dobiti ispočetka."
