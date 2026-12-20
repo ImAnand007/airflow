@@ -87,8 +87,11 @@ def _wheel(request: Request, ports: Ports) -> Delivery | None:
 
 class PidBridge:
     def press(self, combo: str, pid: int) -> bool:
-        """Press a key combo for one process only."""
+        """Press a key combo for one process only, never the session stream."""
         from .. import keys
+        if keys.is_hardware_app():
+            return False
+
         return keys.press(combo, pid=pid) is not False
 
     def type_text(self, text: str, pid: int) -> bool:
