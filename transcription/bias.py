@@ -1,14 +1,11 @@
 from __future__ import annotations
 
-import os
 import re
 import threading
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 
-import yaml
-
-from runtime import lang as L
+from runtime import lang as L, site_catalog
 
 from .token_index import TokenIndex
 
@@ -91,9 +88,7 @@ def pack_verbs(code: str) -> list[str]:
 
 def site_names(code: str) -> list[str]:
     """The names people say for the known sites in one language (data/sites.yaml)."""
-    with open(os.path.join(L.ROOT, "data", "sites.yaml"), encoding="utf-8") as handle:
-        entries = yaml.safe_load(handle) or []
-    return [str(name) for entry in entries for name in (entry.get("names") or {}).get(code) or []]
+    return [str(name) for entry in site_catalog.entries() for name in (entry.get("names") or {}).get(code) or []]
 
 
 def app_names() -> list[str]:
@@ -111,9 +106,9 @@ def words_for(code: str, apps: list[str] | None = None) -> list[str]:
 def hot_words_for(lang: str, languages: list[str] | None) -> list[str]:
     """The hot words of the language being heard, or of every installed one when it is unknown."""
     codes = [lang] if lang and lang != "auto" else list(languages or L.available())
-    words: set[str] = set()
+    words = {name for name in app_names() if name.strip()}
     for code in codes:
-        words.update(words_for(code))
+        words.update(words_for(code, apps=[]))
     return sorted(words)
 
 

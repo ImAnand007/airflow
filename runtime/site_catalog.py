@@ -4,6 +4,7 @@ import os
 import threading
 import urllib.parse
 from collections.abc import Callable
+from functools import cache
 
 import yaml
 
@@ -89,16 +90,22 @@ def _prepare_configuration(cfg: dict) -> None:
     cfg["search_roots"] = roots
 
 
+@cache
+def entries() -> tuple[dict, ...]:
+    """Read the bundled site catalogue once for routing and speech vocabulary."""
+    path = os.path.join(L.ROOT, "data", "sites.yaml")
+    if not os.path.exists(path):
+        return ()
+
+    with open(path, encoding="utf-8") as stream:
+        return tuple(yaml.load(stream, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or [])
+
+
 def _load_catalogue(cfg: dict) -> None:
     """data/sites.yaml: a few hundred sites by the names people say, each with its home page and,
     where it was checked, its search-results URL. What data/fast.yaml already names keeps its
     own entry."""
-    path = os.path.join(L.ROOT, "data", "sites.yaml")
-    if not os.path.exists(path):
-        return
-    with open(path, encoding="utf-8") as f:
-        entries = yaml.safe_load(f) or []
-    for e in entries:
+    for e in entries():
         url = str(e.get("url") or "")
         if not url.startswith("https://"):
             continue
