@@ -102,15 +102,17 @@ class Dispatch:
         # Drafts can overlap. Each stream owns its own Call and vault reference.
         brain = copy(provider)
         brain.vault = self.vault
+        has_guard = hasattr(brain, "guard")
         if isinstance(brain, ChatBrain):
             brain.log_usage = False
-            brain.guard = lambda: self._check_current(ticket)
             if provider is self.primary and brain.provider == "openrouter":
                 self._route(brain, request)
             if request.picture:
                 brain.selected_model = model_options.picture_model(brain.provider, brain.selected_model, brain.model)
+        if has_guard:
+            brain.guard = lambda: self._check_current(ticket)
         stream = request.stream(brain)
-        month = self.controls.allowance.reserve(self.controls.policy) if isinstance(brain, ChatBrain) else None
+        month = self.controls.allowance.reserve(self.controls.policy) if has_guard else None
         try:
             self._check_current(ticket)
         except BrainError:

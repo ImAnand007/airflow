@@ -12,10 +12,10 @@ import yaml
 from .. import local_endpoint, secrets
 from ..actions import Action, LineStream
 from ..axtree import ROOT
-from ..completions import MAXIMUM_REPLY_CHARACTERS, StreamFailure
+from ..completions import CUT_REPLY, MAXIMUM_REPLY_CHARACTERS, ReplyCut, StreamFailure
 from ..errors import BrainError, Interrupted
 from ..interruption import guarded_lines
-from ..planner import Call, system_prompt, user_message
+from ..planner import Call, element_counts, pictured_frame, system_prompt, user_message
 from ..usage import ClaudeUsage
 from ..usage_log import USAGE_LOG, usage_row, write_usage
 from .messages import message_events
@@ -144,15 +144,17 @@ class AnthropicBrain:
         system: the instructions of that turn when they are not the planner's own."""
         call = self.last = Call(provider=self.provider, model=self.model, has_picture=bool(picture))
         private = self.cloud and not self.sees_content
+        pictured = pictured_frame(snap, picture)
         if conversation is not None and system is None:
             rounds = conversation.ask(lang, transcript, snap, history, notes, private=private, values=True,
-                                      vault=self.vault, cloud=self.cloud)
+                                      vault=self.vault, cloud=self.cloud, pictured=pictured)
             system_text, messages = _instructions_and_messages(rounds)
         else:
             system_text = system if system is not None else system_prompt()
             messages = [{"role": "user", "content": user_message(lang, transcript, snap, history, private=private,
                                                                  notes=notes, values=True, vault=self.vault,
-                                                                 cloud=self.cloud)}]
+                                                                 cloud=self.cloud, pictured=pictured)}]
+        call.elements_sent, call.elements_dropped = element_counts(snap, private, pictured)
         if picture:
             messages = _with_picture(messages, picture)
 
@@ -194,6 +196,8 @@ class AnthropicBrain:
             if stop_reason == REFUSAL:
                 raise BrainError("anthropic refused the request")
             yield from _recorded(self._ending(call, stream, stop_reason), conversation, delivered)
+        except ReplyCut:
+            raise BrainError(f"{self.provider}: {CUT_REPLY}") from None
         except StreamFailure as failure:
             raise BrainError("anthropic stream failed", failure.status_code) from None
         except httpx.HTTPError as error:
@@ -218,6 +222,8 @@ class AnthropicBrain:
         call.cut = stop_reason == CUT_REASON or not stop_reason
         if not call.cut:
             return stream.finish()
+        if call.ms_first_line is None:
+            raise ReplyCut()
         if stream.buf.strip():
             stream.errors.append(UNFINISHED_LINE)
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import inspect
 from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -7,7 +8,7 @@ from typing import TYPE_CHECKING
 from ..actions import Action
 from ..snapshot import Snapshot
 from ..metrics import Event
-from ..planner import BrainError, Call, ChatBrain
+from ..planner import BrainError, Call
 from ..providers.base import Brain
 from .pricing import charge
 
@@ -29,11 +30,32 @@ class Request:
     def stream(self, brain: Brain) -> Iterator[Action]:
         """Pass only the capabilities supported by this planner."""
         arguments = self.language, self.transcript, self.snapshot, self.history, self.notes
-        if isinstance(brain, ChatBrain):
-            return brain.plan(*arguments, conversation=self.conversation, picture=self.picture, system=self.system)
-        if self.picture or self.system or self.conversation:
+        return brain.plan(*arguments, **self._optional_arguments(brain))
+
+    def _optional_arguments(self, brain: Brain) -> dict[str, object]:
+        """The extra capabilities this planner accepts, refusing a request it cannot take."""
+        parameters = inspect.signature(brain.plan).parameters
+        takes_any = any(parameter.kind is inspect.Parameter.VAR_KEYWORD for parameter in parameters.values())
+        optional: dict[str, object] = {}
+        for name in ("conversation", "picture", "system"):
+            value = getattr(self, name)
+            if value is None:
+                continue
+            if takes_any or name in parameters:
+                optional[name] = value
+                continue
             raise BrainError("The selected subscription does not accept this request")
-        return brain.plan(*arguments)
+        return optional
+
+
+def takes_picture(brain: Brain) -> bool:
+    """Whether this planner can be handed a picture of the screen (runtime/look.py)."""
+    if not hasattr(brain, "plan"):
+        return False
+    try:
+        return "picture" in inspect.signature(brain.plan).parameters
+    except (TypeError, ValueError):
+        return False
 
 
 def event_for(call: Call, outcome: str, picture: bool) -> Event:
