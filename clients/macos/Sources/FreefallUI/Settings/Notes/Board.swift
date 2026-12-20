@@ -67,7 +67,7 @@ struct NotesBoard: View {
         VStack(alignment: .leading, spacing: NotesMetrics.noteGap) {
             ForEach(group.offsets, id: \.self) { offset in
                 HStack(spacing: NotesMetrics.fieldGap) {
-                    NotesEditField(text: noteBinding(offset), placeholder: "", snapshot: snapshot)
+                    NotesEditField(text: noteTextBinding(offset), placeholder: "", snapshot: snapshot)
                     NotesRemoveButton(label: strings.copy(.removeNote)) { guide.removeNote(at: offset) }
                 }
             }
@@ -141,7 +141,7 @@ struct NotesBoard: View {
 
     private func isLast(_ group: NotesAppGroup) -> Bool { groups.last?.key == group.key }
 
-    private func noteBinding(_ offset: Int) -> Binding<String> {
+    private func noteTextBinding(_ offset: Int) -> Binding<String> {
         Binding(
             get: { guide.notes.indices.contains(offset) ? guide.notes[offset].text : "" },
             set: { guide.setNoteText($0, at: offset) })
@@ -177,7 +177,7 @@ struct NotesBoard: View {
         let text = addedNote
         guard !noteLine(text).isEmpty else { return }
         guard guide.addNote(app: group.title, text: text) else {
-            message = refusal(app: group.title, text: text)
+            message = describeRefusal(app: group.title, text: text)
             return
         }
         addedNote = ""
@@ -187,7 +187,7 @@ struct NotesBoard: View {
     private func addDraft() {
         guard canAddDraft else { return }
         guard guide.addNote(app: draft.app, text: draft.text) else {
-            message = refusal(app: draft.app, text: draft.text)
+            message = describeRefusal(app: draft.app, text: draft.text)
             return
         }
         draft = NotesDraft()
@@ -195,7 +195,7 @@ struct NotesBoard: View {
         message = nil
     }
 
-    private func refusal(app: String, text: String) -> Copy {
+    private func describeRefusal(app: String, text: String) -> Copy {
         let note = AppNote(bundleID: "", appName: noteLine(app), text: noteLine(text))
         do {
             _ = try addingNote(guide.notes, note)
