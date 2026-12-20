@@ -104,10 +104,11 @@ def _boundaries(code: str) -> frozenset[str]:
     return frozenset(word for phrase in fast.get("conjunctions") or [] for word in L.fold(str(phrase)).split())
 
 
+@lru_cache(maxsize=32)
 def _section(code: str) -> dict:
     with open(_DATA, encoding="utf-8") as stream:
         packs = yaml.safe_load(stream) or {}
-    return packs.get(code) or packs.get("en") or {}
+    return packs.get(code) or {}
 
 
 def correct(hearing: Hearing, limits: ProperLimits) -> Corrected:
@@ -117,7 +118,7 @@ def correct(hearing: Hearing, limits: ProperLimits) -> Corrected:
     non-adjacent letters swapped, and is not already a command word, is rewritten; an unknown word
     is left as it is and one that matches two names is reported as ambiguous and not touched.
     """
-    if not limits.enabled or not hearing.names or not hearing.text.strip():
+    if not limits.enabled or not hearing.names or not hearing.text.strip() or not _section(hearing.code):
         return Corrected(hearing.text)
 
     tokens = list(_TOKEN.finditer(hearing.text))
@@ -171,12 +172,17 @@ def _candidates(tokens: list, hearing: Hearing, search: _Search) -> _Found:
     """{(start, length): [name]} for every heard span one letter away from a grounded name whose
     differing word may be rewritten."""
     found: dict[tuple[int, int], list[str]] = {}
+    words = [L.fold(token.group()) for token in tokens]
+    exact: set[int] = set()
     for name in hearing.names:
         parts = [match.group() for match in _TOKEN.finditer(L.fold(name))]
         if not parts:
             continue
-        for start in range(max(0, len(tokens) - len(parts) + 1)):
-            window = [L.fold(tokens[start + k].group()) for k in range(len(parts))]
+        for start in range(len(words) - len(parts) + 1):
+            window = words[start:start + len(parts)]
+            if window == parts:
+                exact.update(range(start, start + len(parts)))
+                continue
             difference = _one_letter_off(window, parts)
             if difference is None:
                 continue
@@ -186,7 +192,8 @@ def _candidates(tokens: list, hearing: Hearing, search: _Search) -> _Found:
                 continue
             found.setdefault((start, len(parts)), []).append(name)
 
-    return found
+    return {span: names for span, names in found.items()
+            if exact.isdisjoint(range(span[0], sum(span)))}
 
 
 def _confident(found: _Found, tokens: list) -> tuple[_Kept, tuple[str, ...]]:
