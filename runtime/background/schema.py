@@ -26,7 +26,6 @@ class Reader(Protocol):
 class Control(Protocol):
     handle: object | None
     frame: list[float] | None
-    role: str
 
 
 @dataclass(frozen=True)
