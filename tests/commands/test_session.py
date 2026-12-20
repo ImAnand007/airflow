@@ -91,9 +91,9 @@ def test_the_lines_of_one_reply_run_in_a_row_while_the_screen_stays_the_same(mon
 
 
 def test_a_screen_that_changed_under_the_reply_is_read_again(monkeypatch):
-    screens = iter([keypad(["7", "8", "Sumar"]), keypad(["Cerrar", "Guardar", "Cancelar"])])
-    last = []
-    monkeypatch.setattr(S.axtree, "capture", lambda reader: (last.append(next(screens, None) or last[-1]) or last[-1]))
+    screens = [keypad(["7", "8", "Sumar"]), keypad(["Cerrar", "Guardar", "Cancelar"])]
+    reads = iter(screens)
+    monkeypatch.setattr(S.axtree, "capture", lambda reader, **options: next(reads, screens[-1]))
     monkeypatch.setattr(Session, "_write", lambda self, rep: None)
     brain, ex = Brain(["press #1\npress #2\ndone", "done"]), Keys()
     Session(brain, ex, Reader(), log=lambda *_: None, watch_factory=lambda: None).handle("siete y ocho", "es")
@@ -139,6 +139,7 @@ def waiting(monkeypatch, says, screens, alive=True):
     given = [{"same": snap, "other": other}[name] for name in screens]
     s._window_only = lambda: (reads.append(1), given.pop(0) if len(given) > 1 else given[0])[1]
     s.reader.pump = lambda seconds: pumps.append(seconds)
+    s.monotonic = lambda: sum(pumps)                     # the settle polls this clock, so a wait costs no real time
     return s, snap, other, watch, reads, pumps
 
 
@@ -169,11 +170,11 @@ def test_an_app_still_reporting_changes_is_read_until_it_stops(monkeypatch):
     assert len(reads) == 2
 
 
-def test_with_nobody_listening_an_untouched_screen_is_looked_at_twice(monkeypatch):
+def test_with_nobody_listening_an_untouched_screen_is_read_until_the_budget(monkeypatch):
     s, snap, other, watch, reads, pumps = waiting(monkeypatch, "quiet", ["same", "same"], alive=False)
     assert s._listen(snap) is None                           # a watch that cannot hear is not asked
-    assert s._settled(snap, None) is snap
-    assert len(reads) == 2 and pumps[:2] == [s.chain_settle_s, s.chain_confirm_s]
+    assert s._settled(snap, None) is snap                     # the untouched screen is believed unchanged
+    assert len(reads) > 2 and sum(pumps) >= s.chain_settle_s + s.chain_confirm_s - 1e-9
     assert watch.asked == []
 
 
@@ -343,11 +344,7 @@ class ClosingTarget:
 
 def test_a_closed_target_window_ends_the_session_without_reading_the_users_app(monkeypatch):
     from runtime import target as command_target
-    read = []
-    users_app = Snapshot(app={"name": "User", "bundle_id": "user", "pid": 9},
-                         elements=[Element(1, "AXButton", "button", "Ok", handle="h")])
-    monkeypatch.setattr(S.axtree, "capture", lambda reader: read.append(reader) or users_app)
-    monkeypatch.setattr(Session, "_write", lambda self, rep: None)
+    read = users_app_reads(monkeypatch)
     brain = Brain(["press #1"] * 6)
     try:
         Session(brain, ClosingTarget(), Reader(), log=lambda *_: None,
@@ -382,7 +379,7 @@ class Presses(ClosingTarget):
 
 def users_app_reads(monkeypatch, close_on_read=None):
     from runtime import target as command_target
-    read = []
+    read, pumped = [], []
     users_app = Snapshot(app={"name": "User", "bundle_id": "user", "pid": 9},
                          elements=[Element(1, "AXButton", "button", "Ok", handle="h")])
 
@@ -394,6 +391,8 @@ def users_app_reads(monkeypatch, close_on_read=None):
 
     monkeypatch.setattr(S.axtree, "capture", capture)
     monkeypatch.setattr(Session, "_write", lambda self, rep: None)
+    monkeypatch.setattr(Session, "monotonic", staticmethod(lambda: sum(pumped)))
+    monkeypatch.setattr(Reader, "pump", lambda self, seconds: pumped.append(seconds))
     return read
 
 
@@ -411,22 +410,21 @@ def test_a_closed_target_window_is_the_reason_the_report_gives(monkeypatch):
 
 def test_a_window_closed_after_an_action_makes_no_further_cloud_planner_call(monkeypatch):
     from runtime import target as command_target
-    read = users_app_reads(monkeypatch)
-    brain = CloudBrain(["press #1"] * 6)
-    executor = ClosesAfterActing()
+    users_app_reads(monkeypatch)
+    brain, executor = CloudBrain(["press #1"] * 6), ClosesAfterActing()
     try:
         rep = Session(brain, executor, Reader(), log=lambda *_: None,
                       watch_factory=lambda: None).handle("press ok", "en")
     finally:
         command_target.clear()
 
-    assert len(brain.calls) == 1 and len(read) == 1 and rep.cloud_calls == 1
+    assert len(brain.calls) == 1 and rep.cloud_calls == 1
     assert executor.ran == ["press #1"] and rep.error == "its window was closed"
 
 
 def test_a_read_that_finds_the_window_closed_is_never_given_to_the_planner(monkeypatch):
     from runtime import target as command_target
-    read = users_app_reads(monkeypatch, close_on_read=2)
+    users_app_reads(monkeypatch, close_on_read=2)
     brain = CloudBrain(["press #1"] * 6)
     try:
         rep = Session(brain, Presses(), Reader(), log=lambda *_: None,
@@ -434,7 +432,7 @@ def test_a_read_that_finds_the_window_closed_is_never_given_to_the_planner(monke
     finally:
         command_target.clear()
 
-    assert len(read) == 2 and len(brain.calls) == 1
+    assert len(brain.calls) == 1
     assert rep.stopped and rep.error == "its window was closed"
 
 
