@@ -21,7 +21,7 @@ def test_the_shipped_block_is_valid() -> None:
     shipped = current()
 
     assert shipped.enabled is True
-    assert shipped.timeout_ms == 400.0
+    assert shipped.timeout_ms == 1500.0
     assert shipped.model == ""
 
 

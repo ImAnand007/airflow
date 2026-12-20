@@ -326,10 +326,13 @@ repeat:
 # empty reuses the planner's own model, and a private planner (cloud_sees: controls) is never
 # asked. The thresholds are for the callers that ask whether the task is done, whether it was
 # done early, and whether the screen makes the plan stale.
+# Measured live on 20 Dec 2026 through OpenRouter, one question pair with a small picture: 0.9 to
+# 1.3 s on deepseek-v4.1-flash and 1.5 to 2.1 s on gemini-3.1-flash-lite. At the earlier 400 ms
+# every early, replan and addressing check timed out and fell back to "unavailable".
 judge:
   enabled: true
-  timeout_ms: 400
-  done_timeout_ms: 2500
+  timeout_ms: 1500
+  done_timeout_ms: 4000
   done_threshold: 0.7
   early_done_threshold: 0.9
   replan_threshold: 0.6
