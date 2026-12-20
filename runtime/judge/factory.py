@@ -42,7 +42,7 @@ def _model_judge(settings: JudgeSettings, planner: object | None) -> StructuredJ
     return StructuredJudge(complete=complete, name=brain.provider)
 
 
-def _chat_brain(planner: object | None) -> "ChatBrain | None":
+def _chat_brain(planner: object | None) -> ChatBrain | None:
     from ..planner import ChatBrain
 
     return planner if isinstance(planner, ChatBrain) else None
