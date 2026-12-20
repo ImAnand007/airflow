@@ -68,6 +68,9 @@ class Progress:
 
     def observe(self, snapshot: Snapshot, picture: Picture | None = None) -> bool:
         """Return whether it is safe to continue on this screen."""
+        if self.goal and self.goal.document_scroll:
+            snapshot = self.goal.document_view(snapshot)
+
         after = Screen.read(snapshot, picture)
         action, before = self._last, self.current
         self.current = after

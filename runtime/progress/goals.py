@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum, auto
 from functools import lru_cache
 from pathlib import Path
@@ -41,6 +41,11 @@ class Goal:
     control: ControlExpectation | None = None
     counter: bool = False
     document_scroll: bool = False
+
+    def document_view(self, snapshot: Snapshot) -> Snapshot:
+        """Measure scroll progress on prose, preserving an explicitly requested numeric label."""
+        labels = [text for text in _labels(snapshot) if any(map(str.isalpha, text)) or text == self.target]
+        return replace(snapshot, elements=[], texts=labels, excluded_texts=frozenset(), window="")
 
     def inspect(self, snapshot: Snapshot, action: Action | None = None) -> Outcome:
         """Check only visible evidence, excluding fields, menus and browser chrome."""
