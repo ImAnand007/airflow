@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Protocol
 
 from .base import (Apps, Audio, Browser, Clipboard, Guards, Input, Permissions, Pixels,
-                   ScreenReader, Secrets)
+                   ScreenReader, Secrets, Voice)
 
 
 class Host(Protocol):
@@ -55,4 +55,9 @@ class Host(Protocol):
     @property
     def audio(self) -> Audio:
         """Microphone and audio-file streams."""
+        ...
+
+    @property
+    def voice(self) -> Voice:
+        """Spoken replies and realtime audio playback."""
         ...

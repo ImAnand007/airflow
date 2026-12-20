@@ -21,8 +21,8 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 ENGINE_MODULES = (
     "runtime.actions", "runtime.fast", "runtime.live", "runtime.session", "runtime.safety",
     "runtime.memory", "runtime.ready", "runtime.lang", "runtime.pack", "runtime.planner",
-    "runtime.activation", "runtime.host.base", "runtime.vision", "transcription.base",
-    "transcription.second", "action.prompt", "runtime.listening",
+    "runtime.activation", "runtime.host.base", "runtime.host.speech", "runtime.vision",
+    "transcription.base", "transcription.second", "action.prompt", "runtime.listening",
 )
 
 # What a macOS-only import looks like. torch and mlx are here too: a model backend must be
@@ -87,16 +87,16 @@ PROTOCOLS = {
     "permissions": "Permissions",
     "secrets": "Secrets",
     "audio": "Audio",
+    "voice": "Voice",
 }
 
 
-def test_the_host_no_longer_exposes_speech_output() -> None:
-    """Keep speech output out of both host interfaces."""
+def test_the_host_exposes_speech_output_through_the_voice_protocol() -> None:
+    """The host's speech output is the voice capability, re-exported like every other protocol."""
     from runtime import host
 
-    assert "Speech" not in host.__all__
-    assert not hasattr(host, "Speech")
-    assert not hasattr(host.base, "Speech")
+    assert "Voice" in host.__all__
+    assert host.Voice is host.base.Voice
 
 
 def test_mac_host_has_one_adapter_per_protocol():
@@ -106,10 +106,12 @@ def test_mac_host_has_one_adapter_per_protocol():
         assert hasattr(host, attribute), f"MacHost has no {attribute}"
 
 
-def test_mac_host_has_no_speech_output() -> None:
+def test_mac_host_exposes_the_voice_capability() -> None:
     from runtime.host.mac import MacHost
 
-    assert not hasattr(MacHost(), "speech")
+    voice = MacHost().voice
+
+    assert callable(voice.speaker) and callable(voice.audio_out) and callable(voice.voices)
 
 
 def test_every_adapter_implements_its_protocol():
