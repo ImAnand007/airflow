@@ -2,7 +2,21 @@ import FreefallProtocol
 import SwiftUI
 
 private enum Words {
+    static let readFailed = Phrase("I couldn't read what the planner uses on this Mac.",
+                                   "No pude leer lo que usa el planificador en esta Mac.")
     static let saveFailed = Phrase("I couldn't save this on the Mac.", "No pude guardar esto en la Mac.")
+}
+
+private enum Failure {
+    case read
+    case save
+
+    var text: Phrase {
+        switch self {
+        case .read: Words.readFailed
+        case .save: Words.saveFailed
+        }
+    }
 }
 
 private enum Presentation: Identifiable {
@@ -26,9 +40,8 @@ struct Planner: View {
     @State private var states: [Account: ConnectionState] = [:]
     @State private var connections = AccountConnections(validatesOnSave: true)
     @State private var presented: Presentation?
-    @State private var budget: UsageBudget?
-    @State private var firstLine: Double?
-    @State private var failed = false
+    @State private var usage = AccountUsage()
+    @State private var failure: Failure?
 
     private var strings: Strings { guide.strings }
     private var active: Account { guide.selectedPlanner }
@@ -36,16 +49,17 @@ struct Planner: View {
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsDesign.pageGap) {
             AccountCard(guide: guide, account: active, state: states[active], model: modelName,
-                        firstLineMilliseconds: firstLine, change: changeAccount)
+                        firstLineMilliseconds: usage.firstLineMilliseconds, change: changeAccount)
             PlannerCard(strings: strings, account: active, policy: policy, save: save)
             WorkCard(strings: strings, account: active, policy: policy, states: states, save: save)
             BudgetCard(strings: strings, limitDollars: Double(policy.limitCents) / 100,
-                       alertPercent: policy.alertPercent, spent: budget?.spent ?? 0,
-                       warned: budget?.warned ?? false) { presented = .budget }
-            if failed { SettingsNotice(strings(Words.saveFailed)) }
+                       alertPercent: policy.alertPercent, spent: usage.budget?.spent ?? 0,
+                       warned: usage.budget?.warned ?? false) { presented = .budget }
+            if let failure { SettingsNotice(strings(failure.text)) }
         }
         .task { await load() }
         .onChange(of: active) { _, account in reselect(account) }
+        .onChange(of: policy.model) { _, _ in Task { await readFirstLine() } }
         .sheet(item: $presented) { item in
             switch item {
             case .account(let account): connection(account)
@@ -61,7 +75,7 @@ struct Planner: View {
     }
 
     private func changeAccount() {
-        let account = active == .none || active == .auto ? Account.key : active
+        let account = active == Account.none || active == Account.auto ? Account.key : active
         presented = .account(account)
     }
 
@@ -91,10 +105,10 @@ struct Planner: View {
         if use {
             activate(account)
         } else if active == account || policy.primary == account {
-            activate(.none)
+            activate(Account.none)
         } else if policy.fallback == account {
             var updated = policy
-            updated.fallback = .none
+            updated.fallback = Account.none
             save(updated)
         }
         presented = nil
@@ -118,14 +132,14 @@ struct Planner: View {
         do {
             try updated.save(to: IntelligencePolicy.location)
             policy = updated
-            failed = false
+            failure = nil
         } catch {
-            failed = true
+            failure = .save
             return
         }
 
         var changes = Changes(\.account, active)
-        changes.cloud = active == .none ? .off : .auto
+        changes.cloud = active == Account.none ? .off : .auto
         Task { await guide.select(changes) }
     }
 
@@ -134,15 +148,22 @@ struct Planner: View {
 
         do {
             policy = try IntelligencePolicy.read(from: IntelligencePolicy.location)
-            failed = false
+            failure = nil
         } catch {
-            failed = true
+            failure = .read
         }
         reselect(active)
         for account in Account.gateways + Account.subscriptions {
             states[account] = state(of: account)
         }
-        await readUsage()
+        usage = await AccountUsage.read(account: active, model: policy.model, storage: storage)
+    }
+
+    private func readFirstLine() async {
+        guard !snapshot else { return }
+
+        usage.firstLineMilliseconds = await AccountUsage.firstLine(account: active, model: policy.model,
+                                                                   storage: storage)
     }
 
     private func state(of account: Account) -> ConnectionState {
@@ -150,23 +171,5 @@ struct Planner: View {
         guard account == active, summary != .quota else { return summary }
 
         return account.requiresKey && summary == .missing ? .unverified : .connected
-    }
-
-    private func readUsage() async {
-        do {
-            budget = try await storage.budget()
-        } catch {
-            budget = nil
-        }
-        firstLine = await firstLineLatency()
-    }
-
-    private func firstLineLatency() async -> Double? {
-        guard !policy.model.isEmpty, let summary = try? await storage.read(.month) else { return nil }
-
-        let provider = VendorRegistry.vendor(named: active.rawValue)?.name ?? active.rawValue
-        let source = UsageSource(kind: .model, provider: provider, model: policy.model)
-
-        return summary.groups[source]?.first.median
     }
 }
