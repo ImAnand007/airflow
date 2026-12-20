@@ -60,6 +60,74 @@ private func encodedFields(_ settings: Settings) throws -> [String: Any] {
     #expect(patch["look_always"] as? Bool == true)
 }
 
+@Test func judgeFieldsDecodeWithTheirDefaultsWhenAbsent() throws {
+    let settings = try decodeSettings(legacySettings)
+
+    #expect(settings.judge)
+    #expect(settings.judgeModel.isEmpty)
+    #expect(settings.lookStrict == false)
+    #expect(settings.idleRelease)
+    #expect(settings.metrics)
+}
+
+@Test func judgeFieldsDecodeWhenPresent() throws {
+    let line = #"{"language":"es","activation":"hold","hold_key":"right_option","cloud":"auto","account":"key","judge":false,"judge_model":"gemini:flash","look_strict":true,"idle_release":false,"metrics":false}"#
+    let settings = try decodeSettings(line)
+
+    #expect(settings.judge == false)
+    #expect(settings.judgeModel == "gemini:flash")
+    #expect(settings.lookStrict)
+    #expect(settings.idleRelease == false)
+    #expect(settings.metrics == false)
+}
+
+@Test func judgeFieldsRoundTripThroughTheWire() throws {
+    let line = #"{"language":"es","activation":"hold","hold_key":"right_option","cloud":"auto","account":"key","judge":false,"judge_model":"gemini:flash","look_strict":true,"idle_release":false,"metrics":false}"#
+    let settings = try decodeSettings(line)
+    let encoded = try JSONEncoder().encode(settings)
+    let decoded = try JSONDecoder().decode(Settings.self, from: encoded)
+
+    #expect(decoded.judge == settings.judge)
+    #expect(decoded.judgeModel == settings.judgeModel)
+    #expect(decoded.lookStrict == settings.lookStrict)
+    #expect(decoded.idleRelease == settings.idleRelease)
+    #expect(decoded.metrics == settings.metrics)
+    let fields = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+    #expect(fields["judge"] as? Bool == false)
+    #expect(fields["judge_model"] as? String == "gemini:flash")
+    #expect(fields["look_strict"] as? Bool == true)
+    #expect(fields["idle_release"] as? Bool == false)
+    #expect(fields["metrics"] as? Bool == false)
+}
+
+@Test func settingsKeepTheShapeForTheJudgeFieldsToo() throws {
+    let absent = try encodedFields(try decodeSettings(legacySettings))
+    #expect(absent["judge"] == nil && absent["judge_model"] == nil && absent["look_strict"] == nil)
+    #expect(absent["idle_release"] == nil && absent["metrics"] == nil)
+
+    let present = try encodedFields(try decodeSettings(
+        #"{"language":"es","activation":"hold","hold_key":"right_option","cloud":"auto","account":"key","judge":false}"#))
+    #expect(present["judge"] as? Bool == false)
+}
+
+@Test func changesCarryTheJudgeFields() throws {
+    var changes = Changes(\.judge, false)
+    changes.judgeModel = "gemini:flash"
+    changes.lookStrict = true
+    changes.idleRelease = false
+    changes.metrics = false
+
+    let data = try encode(ClientMessage.settingsSet(changes))
+    let fields = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    let patch = try #require(fields["changes"] as? [String: Any])
+
+    #expect(patch["judge"] as? Bool == false)
+    #expect(patch["judge_model"] as? String == "gemini:flash")
+    #expect(patch["look_strict"] as? Bool == true)
+    #expect(patch["idle_release"] as? Bool == false)
+    #expect(patch["metrics"] as? Bool == false)
+}
+
 @Test func anyVendorAccountDecodesAndRidesAChange() throws {
     let line = #"{"language":"es","activation":"hold","hold_key":"right_option","cloud":"auto","account":"openai:gpt-6"}"#
     let settings = try decodeSettings(line)
