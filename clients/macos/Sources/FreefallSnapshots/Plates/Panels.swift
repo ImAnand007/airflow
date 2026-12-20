@@ -28,7 +28,8 @@ extension Gallery {
         let guide = try panelSample()
         guide.status.apply(.state(.acting))
         guide.status.apply(try decode(transcript("Abrí Ajedrez y mové el peón de rey")))
-        for line in actions(["Abrir Ajedrez", "Mover el peón de e2 a e4", "Comprobar que quedó hecho"]) {
+        for line in actions(["Abrir Ajedrez", "Mover el peón de e2 a e4", "Comprobar que quedó hecho"],
+                            app: "Ajedrez") {
             guide.status.apply(try decode(line))
         }
         try render(Panel(guide), "panel-working")
@@ -38,7 +39,8 @@ extension Gallery {
         let guide = try panelSample(mode: "guide")
         guide.status.apply(.state(.acting))
         guide.status.apply(try decode(transcript("¿Cómo exporto esto a PDF?")))
-        for line in actions(["Abrí el menú Archivo", "Elegí Exportar a…", "Marcá PDF y guardá"]) {
+        for line in actions(["Abrí el menú Archivo", "Elegí Exportar a…", "Marcá PDF y guardá"],
+                            app: "Preview") {
             guide.status.apply(try decode(line))
         }
         try render(Panel(guide), "panel-guiding")
@@ -105,10 +107,10 @@ extension Gallery {
     }
 
     /// One step of a three step plan: the first done, the second running, the third still to come.
-    private static func actions(_ descriptions: [String]) -> [String] {
+    private static func actions(_ descriptions: [String], app: String) -> [String] {
         let statuses = ["done", "working", "pending"]
         return descriptions.enumerated().map { index, description in
-            #"{"v":1,"type":"action","line":"press","status":"\#(statuses[index])","description":"\#(description)","app":"Ajedrez","step":\#(index + 1),"of":\#(descriptions.count)}"#
+            #"{"v":1,"type":"action","line":"press","status":"\#(statuses[index])","description":"\#(description)","app":"\#(app)","step":\#(index + 1),"of":\#(descriptions.count)}"#
         }
     }
 }
