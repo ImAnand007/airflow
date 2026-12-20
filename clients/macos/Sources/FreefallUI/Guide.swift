@@ -22,7 +22,6 @@ import Observation
     package var finish: (() -> Void)?
     package var progressSample: ProgressSummary?
     package var progress: ProgressSummary { progressSample ?? ProgressSummary(self) }
-    package var clips = ClipLibrary.bundled()
     package var profile = Profile("")
     package var profileError = false
     package var save: ((Profile) -> Void)?

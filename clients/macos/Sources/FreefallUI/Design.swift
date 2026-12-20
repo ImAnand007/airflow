@@ -14,7 +14,6 @@ extension EnvironmentValues {
 package enum Design {
     enum TypeSize {
         static let address: CGFloat = 11.5
-        static let eyebrow: CGFloat = 12
         static let caption: CGFloat = 12.5
         static let detail: CGFloat = 13
         static let row: CGFloat = 13.5
@@ -74,11 +73,8 @@ package enum Design {
     static let hintWidth: CGFloat = 200
     static let introHeight: CGFloat = 176
     static let stepDiameter: CGFloat = 7
-    static let activeStepDiameter: CGFloat = 8
     static let keyShadowOffset: CGFloat = 3
     static let riseOffset: CGFloat = 8
-    static let mockAddressHeight: CGFloat = 18
-    static let mockBarHeight: CGFloat = 34
     static let mockLineHeight: CGFloat = 9
     static let mockSendRadius: CGFloat = 9
     static let mockHalo: CGFloat = 4
@@ -90,22 +86,18 @@ package enum Design {
     static let plannerHeight: CGFloat = 74
     static let settingHeight: CGFloat = 52
     static let chipHeight: CGFloat = 32
-    static let aboutWidth: CGFloat = 420
     static let fieldWidth: CGFloat = 180
     static let menuRowHeight: CGFloat = 36
     static let toggleSize = CGSize(width: 38, height: 22)
     static let thumbDiameter: CGFloat = 18
     static let thumbShadow = (radius: 1.5, y: 1.0)
     static let demoShadow = (radius: 17.0, y: 14.0)
-    static let exampleLines = (mail: [0.88, 0.64], page: [0.92, 0.78, 0.86], blank: [0.46, 0.82, 0.70])
     static let demoListeningWidth: CGFloat = 260
     static let liveListeningWidth: CGFloat = 380
     static let practiceQuestionWidth: CGFloat = 280
     static let questionWidth: CGFloat = 300
     static let logoWidth: CGFloat = 22
     static let brandWidth: CGFloat = 26
-    static let menuLogo: CGFloat = 28
-    static let aboutLogo: CGFloat = 72
     static let welcomeLogo: CGFloat = 96
     static let logoRatio: CGFloat = 44 / 64
     static let wordSpace: CGFloat = 3.5
@@ -152,7 +144,6 @@ package enum Design {
     static let bubbleLineHeight = 1.35
     static let welcomeLineHeight = 1.55
     static let headingLineHeight = 1.15
-    static let settingsLineHeight = 1.5
     static let glassTint = 0.64
     static let pillTint = 0.74
     static let glassBorder = 0.92
@@ -181,8 +172,6 @@ package enum Design {
     static let speakDuration = 2.8
     static let inviteDuration = 1.6
     static let rise = Animation.timingCurve(0.25, 0.1, 0.25, 1, duration: 0.45)
-    static let clipFadeDuration = 0.2
-    static let clipFade = Animation.easeInOut(duration: clipFadeDuration)
     static let auraWidth = 0.62
     static let auraHeight = 2.6
     static let auraBlur: CGFloat = 9
@@ -192,7 +181,6 @@ package enum Design {
     ]
     package static let ringWidth: CGFloat = 1.5
     package static let arrowWidth: CGFloat = 2
-    package static let stepCurrentWidth: CGFloat = 2.6
     package static let stepDimmedAlpha: CGFloat = 0.55
     package static let stepHighlightAlpha: CGFloat = 0.14
     package static let stepDimmedHighlightAlpha: CGFloat = 0.07
