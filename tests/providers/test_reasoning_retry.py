@@ -118,8 +118,9 @@ def test_a_provider_that_sends_no_reasoning_block_is_never_retried() -> None:
     assert "reasoning" not in endpoint.bodies[0]
 
 
-def test_a_picture_refusal_does_not_add_a_second_reasoning_retry() -> None:
-    endpoint = FakeEndpoint([httpx.Response(400, json=REFUSAL), httpx.Response(400, json=REFUSAL),
+def test_a_picture_refusal_after_the_reasoning_retry_drops_the_picture_once() -> None:
+    second = {"error": {"message": "some other refusal entirely"}}
+    endpoint = FakeEndpoint([httpx.Response(400, json=REFUSAL), httpx.Response(400, json=second),
                              httpx.Response(200, text=STREAM)])
     brain = a_brain(endpoint)
     try:
@@ -128,9 +129,12 @@ def test_a_picture_refusal_does_not_add_a_second_reasoning_retry() -> None:
         brain.http.close()
 
     assert [body["reasoning"] for body in endpoint.bodies] == [
-        {"enabled": False}, {"enabled": False}, {"effort": "low"}]
+        {"enabled": False}, {"effort": "low"}, {"effort": "low"}]
     assert isinstance(endpoint.bodies[0]["messages"][-1]["content"], list)
+    assert isinstance(endpoint.bodies[1]["messages"][-1]["content"], list)
     assert isinstance(endpoint.bodies[2]["messages"][-1]["content"], str)
+    assert brain.last.has_picture is False and brain.last.picture_omitted is True
+    assert not model_options.supports_picture("openrouter", MODEL)
 
 
 def test_a_model_this_session_learned_asks_for_low_effort_at_once() -> None:

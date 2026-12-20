@@ -26,7 +26,7 @@ from runtime.intelligence.policy import (
 from runtime.intelligence.pricing import charge
 from runtime.measurement import Measurement
 from runtime.metrics import Store
-from runtime.planner import BrainError, Call, ChatBrain
+from runtime.planner import Call, ChatBrain
 
 GOOGLE_FLASH_LITE = "google/" + GEMINI_3_5_FLASH_LITE
 GOOGLE_FLASH_3_8 = "google/" + GEMINI_3_8_FLASH
@@ -149,13 +149,8 @@ def test_configured_models_reach_their_provider_wire(
     gateway = Gateway(provider, selected, policy, tmp_path / "usage.sqlite3")
     try:
         list(gateway.dispatch.plan("en", "press Red", None, []))
-        if supports_picture(account, model):
-            list(gateway.dispatch.plan("en", "draw", None, [], picture="picture"))
-            assert len(gateway.requests) == 2
-        else:
-            with pytest.raises(BrainError, match="images"):
-                list(gateway.dispatch.plan("en", "draw", None, [], picture="picture"))
-            assert len(gateway.requests) == 1
+        list(gateway.dispatch.plan("en", "draw", None, [], picture="picture"))
+        assert len(gateway.requests) == 2
     finally:
         gateway.close()
 
@@ -164,6 +159,12 @@ def test_configured_models_reach_their_provider_wire(
         assert body["model"] == model
         if model.startswith(("openai/gpt-6", "anthropic/claude-")):
             assert "temperature" not in body
+
+    picture_turn = json.loads(gateway.requests[-1].content)["messages"][-1]["content"]
+    if supports_picture(account, model):
+        assert isinstance(picture_turn, list)
+    else:
+        assert isinstance(picture_turn, str)
 
 
 def test_reported_cost_is_preferred_over_estimated_rates() -> None:

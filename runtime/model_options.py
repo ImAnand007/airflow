@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 
-from .errors import BrainError
 from .intelligence import policy
 from .providers import registry
 
@@ -10,13 +10,39 @@ NITRO_SUFFIX = ":nitro"
 NITRO_ROUTING = "nitro"
 DEFAULT_ROUTING = "default"
 LATENCY_SORT = "latency"
-PICTURE_REJECTION_STATUS = 400
-REASONING_REFUSAL_STATUS = 400
+REFUSAL_STATUS = 400
 LOW_REASONING_EFFORT = "low"
 MAXIMUM_REMEMBERED_MODELS = 256
 CACHE_CONTROL = {"type": "ephemeral"}
 
 _TEXT_ONLY: set[tuple[str, str]] = set()
+
+
+class Retry(Enum):
+    NONE = "none"
+    WITH_REASONING = "with_reasoning"
+    WITHOUT_PICTURE = "without_picture"
+
+
+@dataclass(frozen=True)
+class Refusal:
+    status_code: int
+    body: dict[str, object]
+    has_picture: bool
+    has_retried_reasoning: bool
+
+    def retry(self) -> Retry:
+        """What the next attempt should change, NONE when nothing is left to try: what keeps the
+        picture is tried first, and a retry without it proves the model reads none only once it is
+        accepted."""
+        if self.status_code != REFUSAL_STATUS:
+            return Retry.NONE
+        if is_reasoning_refusal(self.status_code, self.body) and not self.has_retried_reasoning:
+            return Retry.WITH_REASONING
+        if self.has_picture:
+            return Retry.WITHOUT_PICTURE
+
+        return Retry.NONE
 
 
 class ReasoningMemory:
@@ -55,7 +81,6 @@ class ChatRequest:
     max_tokens: int
     limited_reasoning: bool
     is_latency_routed: bool
-    is_built_in_endpoint: bool
 
 
 def chat_body(request: ChatRequest, memory: ReasoningMemory | None = None) -> dict[str, object]:
@@ -63,10 +88,10 @@ def chat_body(request: ChatRequest, memory: ReasoningMemory | None = None) -> di
     body: dict[str, object] = {
         "model": request.model,
         "stream": True,
-        "max_tokens": max_tokens(request.model, request.max_tokens),
+        "max_tokens": max_tokens(request, memory),
         "messages": request.messages,
     }
-    if is_temperature_supported(request.provider, request.model, request.is_built_in_endpoint):
+    if is_temperature_supported(request.model):
         body["temperature"] = request.temperature
 
     if request.provider != "openrouter":
@@ -75,8 +100,6 @@ def chat_body(request: ChatRequest, memory: ReasoningMemory | None = None) -> di
 
     body["usage"] = {"include": True}
     body["reasoning"] = reasoning(request, memory)
-    if body["reasoning"] != DISABLED_REASONING:
-        body["max_tokens"] = max(int(body["max_tokens"]), MAX_TOKENS_WITH_REASONING)
     if request.is_latency_routed:
         body["model"] = request.model.removesuffix(NITRO_SUFFIX) or request.model
         body["provider"] = {"sort": LATENCY_SORT}
@@ -103,18 +126,13 @@ def effective_route(provider: str, body: dict[str, object]) -> str:
 
 
 def picture_model(provider: str, selected_model: str | None, model: str) -> str:
-    """Validate both the primary and the effective picture model before any reservation."""
-    _require_vision(provider, model)
+    """The model a turn with a picture is sent to, when the provider routes pictures to another one."""
     if provider != "openrouter":
         return model
 
     from . import look
 
-    effective = selected_model or look.model() or model
-    if effective != model:
-        _require_vision(provider, effective)
-
-    return effective
+    return selected_model or look.model() or model
 
 
 def supports_picture(provider: str, model: str) -> bool:
@@ -135,11 +153,6 @@ def remember_text_only(provider: str, model: str) -> None:
     account = _account(provider)
     if account is not None:
         _TEXT_ONLY.add((account, model.removesuffix(NITRO_SUFFIX)))
-
-
-def is_picture_rejection(status_code: int) -> bool:
-    """Whether the vendor refused a request because of the picture alone."""
-    return status_code == PICTURE_REJECTION_STATUS
 
 
 def without_picture(messages: list[dict[str, object]]) -> list[dict[str, object]]:
@@ -170,30 +183,31 @@ def caches_system(provider: str, model: str) -> bool:
     return quirk is not None and quirk.cache_system
 
 
-def is_temperature_supported(provider: str, model: str, is_built_in_endpoint: bool = True) -> bool:
-    """Whether a request should include the temperature field."""
-    if not is_built_in_endpoint:
-        return True
-
-    vendor = registry.vendor_for(provider)
-    if vendor is None or vendor.is_local:
-        return True
-
+def is_temperature_supported(model: str) -> bool:
+    """Whether a request should include the temperature field, from the quirks table alone."""
     quirk = registry.quirk_for(model)
 
     return quirk is None or not quirk.rejects_temperature
 
 
-def max_tokens(model: str, requested: int) -> int:
-    """Never ask for fewer tokens than a model family needs, its reasoning included."""
-    quirk = registry.quirk_for(model)
+def max_tokens(request: ChatRequest, memory: ReasoningMemory | None = None) -> int:
+    """Never ask for fewer tokens than the model needs, its reasoning included."""
+    quirk = registry.quirk_for(request.model)
+    minimum = quirk.minimum_max_tokens if quirk is not None else 0
+    if is_reasoning(request, memory):
+        minimum = max(minimum, MAX_TOKENS_WITH_REASONING)
 
-    return max(requested, quirk.minimum_max_tokens) if quirk is not None else requested
+    return max(request.max_tokens, minimum)
+
+
+def is_reasoning(request: ChatRequest, memory: ReasoningMemory | None = None) -> bool:
+    """Whether the model thinks before it answers: this turn asked for it, or its family always does."""
+    return request.limited_reasoning or rejects_disabled_reasoning(request.provider, request.model, memory)
 
 
 def reasoning(request: ChatRequest, memory: ReasoningMemory | None = None) -> dict[str, object]:
     """The reasoning options OpenRouter accepts for this model."""
-    if request.limited_reasoning or rejects_disabled_reasoning(request.provider, request.model, memory):
+    if is_reasoning(request, memory):
         return {"effort": LOW_REASONING_EFFORT}
 
     return dict(DISABLED_REASONING)
@@ -216,7 +230,7 @@ def remember_rejects_disabled_reasoning(provider: str, model: str,
 
 def is_reasoning_refusal(status_code: int, body: dict[str, object]) -> bool:
     """Whether the vendor turned away a request that asked it to disable reasoning."""
-    if status_code != REASONING_REFUSAL_STATUS:
+    if status_code != REFUSAL_STATUS:
         return False
 
     options = body.get("reasoning")
@@ -232,13 +246,6 @@ def _account(provider: str) -> str | None:
     vendor = registry.vendor_for(provider)
 
     return vendor.account if vendor is not None else None
-
-
-def _require_vision(provider: str, model: str) -> None:
-    if _account(provider) is None or supports_picture(provider, model):
-        return
-
-    raise BrainError("The selected model does not accept images")
 
 
 def _text_of(content: object) -> object:

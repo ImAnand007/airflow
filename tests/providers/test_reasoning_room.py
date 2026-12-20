@@ -36,6 +36,31 @@ def test_a_request_that_does_not_reason_keeps_its_short_limit() -> None:
     assert body["max_tokens"] < model_options.MAX_TOKENS_WITH_REASONING
 
 
+def test_a_family_that_always_reasons_has_room_on_another_gateway() -> None:
+    endpoint = FakeEndpoint([httpx.Response(200, text=STREAM)])
+    brain = a_brain(endpoint, "google/gemini-3.6-flash", provider="vercel")
+    try:
+        list(brain.plan("en", "press ok", None, []))
+    finally:
+        brain.http.close()
+
+    body = endpoint.bodies[0]
+    assert "reasoning" not in body
+    assert body["max_tokens"] == model_options.MAX_TOKENS_WITH_REASONING
+
+
+def test_a_request_that_reasons_has_room_on_another_gateway() -> None:
+    endpoint = FakeEndpoint([httpx.Response(200, text=STREAM)])
+    brain = a_brain(endpoint, MODEL, provider="vercel")
+    brain.limited_reasoning = True
+    try:
+        list(brain.plan("en", "press ok", None, []))
+    finally:
+        brain.http.close()
+
+    assert endpoint.bodies[0]["max_tokens"] == model_options.MAX_TOKENS_WITH_REASONING
+
+
 def test_a_reply_cut_before_any_line_is_an_error_and_not_an_empty_plan() -> None:
     brain = a_brain(FakeEndpoint([httpx.Response(200, text=CUT_BEFORE_A_LINE)]), MODEL)
 
