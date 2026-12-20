@@ -93,7 +93,7 @@ fast:
     other: [digitar, digita, escrever, escreve, fechar, fecha, enviar, envia, apagar, apaga, excluir,
       clicar, clica, criar, cria, selecionar, seleciona, copiar, copiar, colar, salvar, salva, desenhar,
       mover, arrastar, renomear, ordenar, resumir, resuma]
-  task_openings: ["compare", "comparar", "confronte", "revise", "revisar", "analise", "analisar", "verifique", "verificar"]
+  task_openings: ["compare", "comparar", "confronte", "revise", "revisar", "analise", "analisar", "verifique", "verificar", "compara", "revisa", "analisa", "confere"]
   task_markers: [salvar como, renomear, mover, arrastar, ordenar, me diga, resumir, resuma, traduzir,
     desenhar, criar, crie]
   folders:

@@ -645,7 +645,7 @@ fast:
   remember_words: [perfil, cuenta, configuración, ajustes, preferencias, pedidos, compras, carrito, repositorios, repos, notificaciones, historial, favoritos, biblioteca,
                    suscripciones, facturación, seguridad, privacidad, ayuda, canal, guardados, listas, playlists, descargas, direcciones, pagos, estrellas, proyectos, equipo,
                    organizaciones, panel, tablero, inicio, bandeja, borradores, enviados, papelera, contactos, calendario]
-  task_openings: ["compará", "comparar", "compara", "cotejá", "cotejar", "contrastá", "contrastar", "revisá", "revisar", "repasá", "repasar", "analizá", "analizar", "verificá", "verificar"]
+  task_openings: ["compará", "comparar", "compara", "cotejá", "cotejar", "contrastá", "contrastar", "revisá", "revisar", "repasá", "repasar", "analizá", "analizar", "verificá", "verificar", "echá un vistazo", "echar un vistazo", "releé", "releer"]
   task_markers: ["antes de guardar", "antes de enviar", "antes de publicar", dibujá, dibuja, dibujar, dibujame, diagramá, diagramar, "un diagrama", "un esquema", "ordená por", "ordenar por", "ordenalo por", "ordenalos por", "filtrá por", "filtrar por", "filtralo por", renombrá, renombrar, renombralo, "cambiale el nombre",
                  "mové", "mover", movelo, movela, "guardá como", "guardalo como", "guardalo en", "guardá en", "guardá el documento", "llamada", "llamado", decime, contame, explicame, resumí, resumime, resumi, resumir, traducí, traducime, traducir, cuál, cuáles, qué, quién, quiénes, cuánto, cuánta, cuántos, cuántas,
                  cuándo, dónde, "por qué", "mi perfil", "mi cuenta", "mis pedidos", "mis compras", "mi carrito", "mis repositorios", "mi canal", "mis mensajes", "mis datos",

@@ -564,7 +564,7 @@ fast:
   remember_words: [profile, account, settings, preferences, orders, purchases, cart, repositories, repos, notifications, history, favorites, favourites, library,
                    subscriptions, billing, security, privacy, help, channel, saved, lists, playlists, downloads, addresses, payments, stars, projects, team,
                    organizations, dashboard, home, inbox, drafts, sent, trash, contacts, calendar]
-  task_openings: ["compare", "contrast", "review", "analyze", "analyse", "cross check", "cross reference", "verify", "reconcile"]
+  task_openings: ["compare", "contrast", "review", "analyze", "analyse", "cross check", "cross reference", "verify", "reconcile", "go over", "take a look at"]
   task_markers: ["before saving", "before submitting", "before publishing", draw, sketch, "a diagram", "a chart of", "sort by", "sort them by", "sort it by", "filter by", rename, "move", "save as", "save it as", "save it to", "save the document", "named", "called", "tell me", what, "what's", which, who, "how much", "how many", when, where, why, summarize, summarise, summary, translate, "my profile", "my account",
                  "my orders", "my purchases", "my cart", "my repositories", "my channel", "my messages", "my settings", reply, draft, "fill in", "fill out", compare,
                  cheapest, "most expensive", "best rated", "add to cart", "add it to the cart", "into a document", "in a document", "into a note", "in a note", "in an email",

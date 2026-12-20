@@ -83,7 +83,7 @@ fast:
     search: [hae, etsi, katso, "etsiä", "etsiä sanan", "hakea"]
     other: [kirjoita, näppäile, sulje, lähetä, poista, klikkaa, luo, valitse, kopioi, liitä, tallenna,
       piirrä, siirrä, vedä, nimeä uudelleen, lajittele, tiivistä]
-  task_openings: ["vertaile", "vertaa", "arvioi", "tarkastele", "tarkista", "analysoi", "varmista"]
+  task_openings: ["vertaile", "vertaa", "arvioi", "tarkastele", "tarkista", "analysoi", "varmista", "käy läpi"]
   task_markers: [tallenna nimellä, nimeä uudelleen, siirrä, vedä, lajittele, kerro minulle, tiivistä,
     käännä, piirrä, luo]
   folders:

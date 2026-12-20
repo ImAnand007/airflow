@@ -292,7 +292,8 @@ class Router:
         parts.append((start, len(tok)))
         out: list = []
         for a, b in parts:
-            while a < b and (n := _starts(tok, a, p.fillers)) and not p.controls.press_prefix(tuple(tok[a:b])):
+            while (a < b and (n := _starts(tok, a, p.fillers)) and not p.task_openings.width_at(tok, a)
+                   and not p.controls.press_prefix(tuple(tok[a:b]))):
                 a += n
             if a >= b and len(parts) > 1:
                 continue

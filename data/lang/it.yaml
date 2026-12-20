@@ -85,7 +85,7 @@ fast:
     search: [cerca, cercare, trova, cerca su]
     other: [digita, scrivi, chiudi, invia, elimina, clicca, crea, seleziona, copia, incolla, salva,
       disegna, sposta, trascina, rinomina, ordina, riassumi]
-  task_openings: ["confronta", "paragona", "esamina", "rivedi", "analizza", "verifica"]
+  task_openings: ["confronta", "paragona", "esamina", "rivedi", "analizza", "verifica", "dai un'occhiata"]
   task_markers: [salva come, rinomina, sposta, trascina, ordina, dimmi, riassumi, traduci, disegna,
     crea]
   folders:

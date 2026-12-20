@@ -89,7 +89,7 @@ fast:
       cliquer, crée, créer, sélectionne, sélectionner, copie, copier, colle, coller, enregistre,
       enregistrer, dessine, dessiner, déplace, déplacer, glisse, glisser, renomme, renommer, trie,
       trier, résume, résumer]
-  task_openings: ["compare", "comparer", "confronte", "passe en revue", "examine", "révise", "analyse", "analyser", "vérifie"]
+  task_openings: ["compare", "comparer", "confronte", "passe en revue", "examine", "révise", "analyse", "analyser", "vérifie", "relis", "relire"]
   task_markers: [enregistrer sous, renommer, déplacer, glisser, trier, dis-moi, résume, traduis,
     dessine, crée]
   folders:

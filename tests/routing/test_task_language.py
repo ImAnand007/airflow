@@ -72,3 +72,28 @@ def test_automatic_language_preserves_a_complete_task_opening() -> None:
 
             assert router.is_task(steps, command, selected), (language, command, selected)
             assert all(step.line is None for step in steps), (language, command, selected)
+
+
+@pytest.mark.parametrize(("language", "command"), [
+    ("en", "Go over the details"),
+    ("en", "Take a look at both diagrams"),
+    ("cs", "Rozeber podklady"),
+    ("da", "Tjek resultatet"),
+    ("el", "Έλεγξε τα στοιχεία"),
+    ("fi", "Käy läpi molemmat versiot"),
+    ("fr", "Relis la description"),
+    ("it", "Dai un'occhiata al progetto"),
+    ("lt", "Peržvelk pakeitimus"),
+    ("pl", "Sprawdź raport"),
+    ("pt", "Analisa a fotografia"),
+    ("ru", "Сверь расчёты"),
+    ("sk", "Rozober výsledky"),
+])
+def test_alternate_review_phrases_keep_the_whole_request(language: str, command: str) -> None:
+    router = _router()
+    selected = detect(command, default="en")
+    steps = router.parse(command, selected, final=True)
+
+    assert selected == language
+    assert router.is_task(steps, command, selected)
+    assert all(step.line is None for step in steps)

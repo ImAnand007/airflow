@@ -83,7 +83,7 @@ fast:
     search: ["søg", søg efter, find, slå op, led efter, "søg venligst efter"]
     other: [skriv, luk, send, slet, klik, opret, vælg, kopier, indsæt, gem, tegn, flyt, træk, omdøb,
       sortér, opsummer]
-  task_openings: ["sammenlign", "gennemgå", "vurder", "analyser", "analysér", "verificér", "efterprøv"]
+  task_openings: ["sammenlign", "gennemgå", "vurder", "analyser", "analysér", "verificér", "efterprøv", "tjek"]
   task_markers: [gem som, omdøb, flyt, træk, sortér, fortæl mig, opsummer, oversæt, tegn, opret]
   folders:
     hentede: ~/Downloads
