@@ -5,7 +5,7 @@ struct GeneralPage: View {
 
     var body: some View {
         SettingsScaffold(.general, strings: guide.strings) {
-            General(guide: guide)
+            GeneralContent(guide: guide)
         }
     }
 }
