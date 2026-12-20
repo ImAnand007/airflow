@@ -15,8 +15,8 @@ enum MenuIconLook: CaseIterable {
 struct MenuIconActivity: Equatable {
     /// Current activity of the core.
     var state: CoreState
-    /// Whether requests run at once or wait for approval.
-    var mode: Mode
+    /// Whether the current command runs under guide behaviour, whatever the saved mode.
+    var isGuiding: Bool
     /// Whether the steps of a guided request are on screen.
     var hasSteps: Bool
     /// Whether a live spoken conversation is on.
@@ -36,7 +36,7 @@ enum MenuIcon {
         if activity.state.isWorking { return .brand }
         if activity.isDownloading { return .brand }
         if activity.isConversing { return .brand }
-        if activity.mode == .guide && activity.hasSteps { return .brand }
+        if activity.isGuiding && activity.hasSteps { return .brand }
         return .template
     }
 

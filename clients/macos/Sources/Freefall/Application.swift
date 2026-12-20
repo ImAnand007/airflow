@@ -127,7 +127,8 @@ import SwiftUI
     private func progress() {
         let status = guide.status
         let activity = MenuIconActivity(
-            state: status.state, mode: guide.mode, hasSteps: !status.steps.isEmpty,
+            state: status.state, isGuiding: status.isGuiding || guide.mode == .guide,
+            hasSteps: !status.steps.isEmpty,
             isConversing: guide.isConversing, isDownloading: !guide.setup.allDone || !status.downloads.isEmpty)
         showIcon(MenuIcon.look(for: activity))
         item.button?.toolTip = guide.failure.map(guide.strings.text) ?? "Freefall"
