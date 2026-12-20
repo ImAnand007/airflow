@@ -122,6 +122,9 @@ class FakeEvents:
         self.posted.append(("wheel", pid))
         return True
 
+    def screen_height(self):
+        return 1000.0
+
 
 @pytest.fixture(autouse=True)
 def clean_target():

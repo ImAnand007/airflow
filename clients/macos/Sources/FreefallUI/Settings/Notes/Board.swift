@@ -41,15 +41,17 @@ struct NotesBoard: View {
     }
 
     private func appRow(_ group: NotesAppGroup, last: Bool) -> some View {
-        HStack(alignment: .top, spacing: NotesMetrics.rowGap) {
+        let bordered = !last || isAdding
+        return HStack(alignment: .top, spacing: NotesMetrics.rowGap) {
             Text(group.title).figtree(NotesMetrics.nameSize, .medium).foregroundStyle(palette.ink)
                 .frame(width: NotesMetrics.nameWidth, alignment: .leading)
             if editing == group.key { editor(group) } else { instructions(group) }
             control(group)
         }
         .padding(.vertical, NotesMetrics.rowPadding)
+        .padding(.bottom, bordered ? NotesMetrics.rowBorder : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .bottom) { divider(hidden: last && !isAdding) }
+        .overlay(alignment: .bottom) { divider(hidden: !bordered) }
     }
 
     private func instructions(_ group: NotesAppGroup) -> some View {
@@ -57,7 +59,8 @@ struct NotesBoard: View {
             ForEach(group.offsets, id: \.self) { offset in
                 Text(guide.notes[offset].text).figtree(NotesMetrics.noteSize)
                     .lineHeight(NotesMetrics.noteLineHeight, size: NotesMetrics.noteSize)
-                    .foregroundStyle(palette.ink).fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: NotesMetrics.noteHeight, alignment: .topLeading)
+                    .foregroundStyle(palette.ink)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

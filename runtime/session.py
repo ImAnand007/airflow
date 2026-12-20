@@ -20,6 +20,7 @@ from .answerrequest import AnswerRequest, TurnEvidence
 from .chain import STALE_CHAIN, can_chain, can_chain_points, ends_for_closed_window, repeat_key
 from .escalation import Escalation, ResearchRecovery, can_escalate
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
+from .intelligence.catalog import FAST, THINKING
 from .intelligence.feedback import ResearchResult
 from .judging.completion import Completion
 from .judging.evidence import EvidenceRequest
@@ -28,6 +29,7 @@ from .judging.staleness import Change
 from .picturebudget import PictureBudget
 from .picturescreen import PictureScreen
 from .planner import BrainError, ChatBrain
+from .pointfresh import PointLine, revive_point_line
 from .progress.goals import Outcome, parse_goal
 from .progress.reading import Recognizer, read_goal_text
 from .progress.tracker import Progress, UNVERIFIED
@@ -96,6 +98,8 @@ class Session(SessionFront, JudgedSession):
     _take_picture: Callable[[axtree.Snapshot], looking.Picture | None] | None = None
     revision: Revision | None = None     # the request's words (runtime/live.py): a line for older words never runs
     on_picture: Callable[[str, bool], None] | None = None   # (app, is a surface): a picture is about to go to the planner
+    on_checking: Callable[[bool], None] | None = None       # a judge request for this task is in flight
+    _is_checking = False
 
     def __init__(self, brain, executor: Executor, reader, max_rounds: int = 6, settle_s: float = 0.35,
                  log=print, *, watch_factory: Callable[[], object | None] | None = None):
@@ -168,6 +172,8 @@ class Session(SessionFront, JudgedSession):
         asked_to_look = cannot_see = by_sight = False
         pressed = None                     # the control the last step pressed: a read waits while it is shown as busy
         automatic = isinstance(max_rounds, longtask.AutomaticTurns)
+        if hasattr(self.brain, "tier"):
+            self.brain.tier = THINKING if automatic else FAST
         turns = max_rounds.initial if automatic else max_rounds
         budget = self._budget(self.max_rounds if turns is None else turns)
         pictures = self.picture_request
@@ -202,7 +208,7 @@ class Session(SessionFront, JudgedSession):
                     rep.stopped = True
                     break
                 if budget.is_spent(time.perf_counter() - t_start, rep.cost_usd):
-                    rep.note = rep.error = longtask.SPENT
+                    rep.note = rep.error = budget.spent_note(time.perf_counter() - t_start, rep.cost_usd)
                     break
                 if ends_for_closed_window(rep):
                     break
@@ -344,7 +350,7 @@ class Session(SessionFront, JudgedSession):
                     rep.error = UNVERIFIED
                     break
                 if budget.is_spent(time.perf_counter() - t_start, rep.cost_usd):
-                    rep.note = rep.error = longtask.SPENT
+                    rep.note = rep.error = budget.spent_note(time.perf_counter() - t_start, rep.cost_usd)
                     break
                 if progress:
                     progress.planning()
@@ -365,6 +371,8 @@ class Session(SessionFront, JudgedSession):
                     rep.pictures += 1
                 early_done = early_for(self, EvidenceRequest(rep, snap, picture),
                                        wants_early and not private_round and not budget.long and not blind)
+                if early_done is not None:
+                    self._tell_checking(True)
                 wants_early = False
                 if asked_to_look:
                     history.append(f"look   -> {looking.ATTACHED if picture is not None else looking.NOT_TAKEN}")
@@ -405,7 +413,7 @@ class Session(SessionFront, JudgedSession):
                         rep.stopped = True
                         break
                     if budget.is_spent(time.perf_counter() - t_start, self._known_cost(rep)):
-                        rep.note = rep.error = longtask.SPENT
+                        rep.note = rep.error = budget.spent_note(time.perf_counter() - t_start, self._known_cost(rep))
                         break
                     if ticket is not None and not self.revision.is_current(ticket):
                         rep.not_run(action.line(), SUPERSEDED_LINE, round((time.perf_counter() - t0) * 1e3, 1))
@@ -447,8 +455,8 @@ class Session(SessionFront, JudgedSession):
                         if recovery is not None:
                             recovery.accepted()
                     if action.verb == "done":
-                        replan = self.judging.complete(Completion(progress, EvidenceRequest(rep, snap, picture),
-                                                                  private_round))
+                        replan = self._judged_completion(
+                            Completion(progress, EvidenceRequest(rep, snap, picture), private_round))
                         break
                     if action.verb in forbid and not (permit is not None and permit(action)):
                         rep.actions.append({"line": action.line(), "status": "skipped", "detail": "not allowed for a sentence without a known verb",
@@ -511,11 +519,14 @@ class Session(SessionFront, JudgedSession):
                         replan = True
                         break
                     if is_stale(action, bound, self.generation) and not is_same_element(reply.snapshot, snap, action):
-                        # Read again since the reply, and the id no longer names what it named then.
-                        rep.not_run(action.line(), STALE_LINE, round((time.perf_counter() - t0) * 1e3, 1))
-                        history.append(f"{action.line()}   -> {STALE}: {STALE_READ}")
-                        replan = True
-                        break
+                        revived = revive_point_line(PointLine(action, reply.snapshot, snap, picture, pictures))
+                        if revived is None:
+                            rep.stale_dropped += 1
+                            rep.not_run(action.line(), STALE_LINE, round((time.perf_counter() - t0) * 1e3, 1))
+                            history.append(f"{action.line()}   -> {STALE}: {STALE_READ}")
+                            replan = True
+                            break
+                        action, rep.stale_kept = revived, rep.stale_kept + 1
                     # Small models do not always say `done`: proposing again what was just
                     # executed means there is nothing left to do. "The same" is the same verb on
                     # the same thing: after the screen changed, an id can belong to another element.
@@ -622,7 +633,7 @@ class Session(SessionFront, JudgedSession):
                                 transition = replace(action, text=opened) if opened else action
                                 if not can_chain(snap, fresh, transition):
                                     change = Change(EvidenceRequest(rep, fresh, picture), snap)
-                                    verdict = self.judging.replan(change, private_round)
+                                    verdict = self._judged_replan(change, private_round)
                                     if verdict is False:
                                         snap, chained = fresh, chained + 1
                                         if progress and not progress.observe(snap):
@@ -647,8 +658,8 @@ class Session(SessionFront, JudgedSession):
                                 continue
                             if still_applies(snap, fresh, nxt) and (
                                     is_same_element(reply.snapshot, fresh, nxt) or can_chain_points(snap, fresh, nxt)
-                                    or self.judging.replan(Change(EvidenceRequest(rep, fresh, picture), snap),
-                                                           private_round) is False):
+                                    or self._judged_replan(
+                                        Change(EvidenceRequest(rep, fresh, picture), snap), private_round) is False):
                                 if progress and not progress.observe(fresh):
                                     break
                                 snap, chained = fresh, chained + 1
@@ -657,6 +668,8 @@ class Session(SessionFront, JudgedSession):
                         replan = True
                         break
                 plan.close()
+                if early_done is not None:
+                    self._tell_checking(False)
                 rep.sent_again += len(reply.sent_again)
                 if not traversal:
                     self._account(rep)
@@ -683,6 +696,7 @@ class Session(SessionFront, JudgedSession):
 
             self._account(rep)
         finally:
+            self._tell_checking(False)
             if escalation is not None:
                 escalation.restore()
             if recovery is not None:
@@ -728,6 +742,31 @@ class Session(SessionFront, JudgedSession):
         """Tell whoever listens that the planner is about to be given a picture of this read."""
         if self.on_picture is not None:
             self.on_picture((snap.app or {}).get("name") or "", looking.is_of_a_surface(snap, picture))
+
+    def _tell_checking(self, is_checking: bool) -> None:
+        """Tell whoever listens, once per change, that a judge request for this task is in flight."""
+        if is_checking == self._is_checking:
+            return
+
+        self._is_checking = is_checking
+        if self.on_checking is not None:
+            self.on_checking(is_checking)
+
+    def _judged_completion(self, completion: Completion) -> bool:
+        """Ask the judge whether a declared done needs another turn, while the client is told of the check."""
+        self._tell_checking(True)
+        try:
+            return self.judging.complete(completion)
+        finally:
+            self._tell_checking(False)
+
+    def _judged_replan(self, change: Change, is_private: bool) -> bool | None:
+        """Ask the judge whether an unexpected change needs a new plan, while the client is told of the check."""
+        self._tell_checking(True)
+        try:
+            return self.judging.replan(change, is_private)
+        finally:
+            self._tell_checking(False)
 
     def _conversation(self, cloud: bool):
         """Create the optional task-scoped exchange."""

@@ -1,0 +1,89 @@
+from __future__ import annotations
+
+from dataclasses import replace
+from pathlib import Path
+
+from runtime import longtask
+from runtime.intelligence.catalog import FAST, THINKING, model_for_tier, read_catalog
+from runtime.intelligence.policy import MENU_ACCOUNTS, MODELS, Policy, tier_model
+from runtime.intelligence.routing import Routing, is_lengthened
+from tests.planning.test_adaptive import DEFAULT_MODEL, REQUEST
+
+MODEL = DEFAULT_MODEL
+
+
+def routing(tmp_path: Path, policy: Policy, primary: str = MODEL) -> Routing:
+    return Routing(policy, tmp_path / "usage", primary)
+
+
+def test_a_command_takes_the_accounts_fast_recommendation(tmp_path: Path) -> None:
+    route = routing(tmp_path, Policy(primary="key")).choose(REQUEST, None, FAST)
+
+    assert route.tier == FAST and route.model == tier_model("key", FAST)
+    assert not route.reasoning
+
+
+def test_a_task_takes_the_accounts_balanced_recommendation_at_low_effort(tmp_path: Path) -> None:
+    route = routing(tmp_path, Policy(primary="key")).choose(REQUEST, None, THINKING)
+
+    assert route.tier == THINKING and route.model == tier_model("key", THINKING)
+    assert route.reasoning
+
+
+def test_an_explicit_model_wins_for_both_tiers(tmp_path: Path) -> None:
+    pinned = "google/gemini-3.5-flash"
+    routing = Routing(Policy(primary="key", model=pinned), tmp_path / "usage", pinned)
+
+    for tier in (FAST, THINKING):
+        route = routing.choose(REQUEST, None, tier)
+        assert route.model == pinned and route.tier == tier
+        assert route.reasoning == (tier == THINKING)
+
+
+def test_a_priority_command_keeps_its_model_while_a_task_upgrades(tmp_path: Path) -> None:
+    routing = Routing(Policy(primary="key", profile="fast"), tmp_path / "usage", MODELS["key"][0])
+
+    command = routing.choose(REQUEST, None, FAST)
+    task = routing.choose(REQUEST, None, THINKING)
+
+    assert command.model == MODELS["key"][0] and not command.reasoning
+    assert task.model == tier_model("key", THINKING) and task.reasoning
+
+
+def test_a_visual_route_still_reports_the_run_tier(tmp_path: Path) -> None:
+    policy = Policy(primary="key", visual_model="google/gemini-3.5-flash")
+
+    route = routing(tmp_path, policy).choose(replace(REQUEST, picture="data:image/jpeg;base64,AA"), None, THINKING)
+
+    assert route.category == "visual" and route.model == policy.visual_model
+    assert route.tier == THINKING
+
+
+def test_a_lengthened_run_is_recognized_from_the_history() -> None:
+    assert not is_lengthened([])
+    assert not is_lengthened(["press #1"])
+
+    assert is_lengthened([longtask.LENGTHENED.format(rounds=40)])
+
+
+def test_every_menu_account_recommends_a_model_for_each_tier() -> None:
+    catalog = read_catalog()
+
+    for account in MENU_ACCOUNTS:
+        assert tier_model(account, FAST) == model_for_tier(catalog, account, FAST)
+        assert tier_model(account, THINKING) == model_for_tier(catalog, account, THINKING)
+        assert tier_model(account, FAST) is not None and tier_model(account, THINKING) is not None
+
+
+def test_the_tiers_come_from_the_fast_and_balanced_recommendation_labels() -> None:
+    catalog = read_catalog()
+
+    for account in MENU_ACCOUNTS:
+        recommendations = {option.recommendation: option.id for option in catalog[account]}
+        assert tier_model(account, FAST) == recommendations["fast"]
+        assert tier_model(account, THINKING) == recommendations["balanced"]
+
+
+def test_an_unknown_tier_has_no_catalog_model() -> None:
+    assert model_for_tier(read_catalog(), "key", "balanced") is None
+    assert tier_model("key", "other") is None

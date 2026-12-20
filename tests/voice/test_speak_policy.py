@@ -131,17 +131,62 @@ def test_hush_stops_the_speaker() -> None:
     assert speaker.stop_calls == 1
 
 
-def test_the_settings_come_from_the_fast_file_and_the_person() -> None:
+def test_the_settings_come_from_the_fast_file() -> None:
     assert speak.settings() == Speech(enabled=True, max_characters=220, rate=0.5, speaks_while_capturing=False)
 
 
 def test_the_persons_choice_turns_speaking_off(tmp_path) -> None:
     preferences.save(preferences.Preferences(speak_replies=False), str(tmp_path / "settings.json"))
+    speaker = FakeSpeaker()
+    announcer = Announcer(speaker, Speech())
 
-    assert speak.settings().enabled is False
+    spoken = announcer.answer("Listo", "es-AR")
+
+    assert spoken is False
+    assert speaker.said == []
+
+
+def test_turning_speaking_back_on_speaks_the_next_reply(tmp_path) -> None:
+    settings_path = str(tmp_path / "settings.json")
+    preferences.save(preferences.Preferences(speak_replies=False), settings_path)
+    speaker = FakeSpeaker()
+    announcer = Announcer(speaker, speak.settings())
+    preferences.save(preferences.Preferences(speak_replies=True), settings_path)
+
+    spoken = announcer.answer("Listo", "es-AR")
+
+    assert spoken is True
+    assert speaker.said == [("Listo", "es-AR")]
+
+
+def test_turning_speaking_off_while_a_reply_is_spoken_stops_it(tmp_path) -> None:
+    settings_path = str(tmp_path / "settings.json")
+    preferences.save(preferences.Preferences(speak_replies=True), settings_path)
+    speaker = FakeSpeaker()
+    announcer = Announcer(speaker, Speech())
+    announcer.answer("Listo", "es-AR")
+    preferences.save(preferences.Preferences(speak_replies=False), settings_path)
+
+    announcer.hush_if_disabled()
+
+    assert speaker.stop_calls == 1
+
+
+def test_hush_if_disabled_leaves_the_speaker_alone_while_speaking_stays_on(tmp_path) -> None:
+    preferences.save(preferences.Preferences(speak_replies=True), str(tmp_path / "settings.json"))
+    speaker = FakeSpeaker()
+    announcer = Announcer(speaker, Speech())
+
+    announcer.hush_if_disabled()
+
+    assert speaker.stop_calls == 0
 
 
 def test_speaking_is_on_until_the_person_chooses(tmp_path) -> None:
     preferences.load(str(tmp_path / "missing.json"))
+    speaker = FakeSpeaker()
+    announcer = Announcer(speaker, Speech())
 
-    assert speak.settings().enabled is True
+    announcer.answer("Listo", "es-AR")
+
+    assert speaker.said == [("Listo", "es-AR")]

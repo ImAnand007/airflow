@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 
+from runtime import preferences
 from runtime.fast import BRAIN
 from runtime.live import LiveCommand
 from runtime.session import Report
@@ -11,6 +12,13 @@ from tests.support.live_fakes import screen as screen
 
 TEXT = "name three planets"
 TABLE = {TEXT: [(0, "answer", BRAIN, None, TEXT)]}
+
+
+@pytest.fixture(autouse=True)
+def clean_preferences():
+    preferences.reset()
+    yield
+    preferences.reset()
 
 
 class FakeSpeaker:

@@ -19,7 +19,11 @@ class Store:
         self._lock = threading.RLock()
 
     def enabled(self) -> bool:
-        """Report whether event collection is enabled in the stored preferences."""
+        """Report whether the person records usage and the stored preferences keep it on."""
+        from .. import preferences
+        if not preferences.metrics():
+            return False
+
         with self._lock:
             if not self.path.exists():
                 return True

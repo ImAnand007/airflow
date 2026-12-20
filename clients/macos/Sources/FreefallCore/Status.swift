@@ -64,6 +64,10 @@ public struct CoreStatus: Sendable, Equatable {
     public private(set) var state: CoreState = .loading
     /// Whether the front place is on the never-to-the-cloud list.
     public private(set) var isPrivate = false
+    /// Whether a judge request for the current task is in flight.
+    package private(set) var isChecking = false
+    /// Whether the current command runs under guide behaviour, whatever the saved mode.
+    package private(set) var isGuiding = false
     /// The app a command works in while another app is in front.
     public private(set) var backgroundApp: String?
     /// Last microphone loudness and when it stops being current.
@@ -131,6 +135,8 @@ public struct CoreStatus: Sendable, Equatable {
         case .accounts(let accounts): capabilities?.accounts = accounts
         case .state(let activity):
             isPrivate = activity.isPrivate ?? false
+            isChecking = activity.checking ?? false
+            isGuiding = activity.guiding ?? false
             backgroundApp = activity.background?.app
             transition(activity.value, at: now)
         case .settings(let preferences): settings = preferences
@@ -255,6 +261,8 @@ public struct CoreStatus: Sendable, Equatable {
         dismiss()
         state = .stopped
         isReady = false
+        isChecking = false
+        isGuiding = false
         issue = reason
         marks.removeAll()
         notes.removeAll()

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .schema import JudgeError
 
@@ -10,6 +10,7 @@ DEFAULT_DONE_THRESHOLD = 0.7
 DEFAULT_EARLY_DONE_THRESHOLD = 0.9
 DEFAULT_REPLAN_THRESHOLD = 0.6
 DEFAULT_ADDRESSED_THRESHOLD = 0.5
+DEFAULT_OUTCOME_THRESHOLD = 0.5
 MINIMUM_TIMEOUT_MS = 50.0
 
 
@@ -22,6 +23,7 @@ class JudgeSettings:
     early_done_threshold: float = DEFAULT_EARLY_DONE_THRESHOLD
     replan_threshold: float = DEFAULT_REPLAN_THRESHOLD
     addressed_threshold: float = DEFAULT_ADDRESSED_THRESHOLD
+    outcome_threshold: float = DEFAULT_OUTCOME_THRESHOLD
     model: str = ""
 
 
@@ -44,15 +46,20 @@ def load(block: object) -> JudgeSettings:
         early_done_threshold=_fraction(block, "early_done_threshold", DEFAULT_EARLY_DONE_THRESHOLD),
         replan_threshold=_fraction(block, "replan_threshold", DEFAULT_REPLAN_THRESHOLD),
         addressed_threshold=_fraction(block, "addressed_threshold", DEFAULT_ADDRESSED_THRESHOLD),
+        outcome_threshold=_fraction(block, "outcome_threshold", DEFAULT_OUTCOME_THRESHOLD),
         model=_text(block, "model", ""),
     )
 
 
 def current() -> JudgeSettings:
-    """The judge settings of data/fast.yaml, read once by the configuration cache."""
+    """The judge settings of data/fast.yaml, with the person's saved choice on top."""
+    from .. import preferences
     from ..fast import config
 
-    return load(config().get("judge"))
+    settings = load(config().get("judge"))
+
+    return replace(settings, enabled=preferences.judge(settings.enabled),
+                   model=preferences.judge_model(settings.model))
 
 
 def _boolean(block: dict, key: str, fallback: bool) -> bool:

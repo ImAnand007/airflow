@@ -2032,7 +2032,7 @@ class Executor:
             return Result(STOPPED, a.line())
         if self.scroller is None:
             self.scroller = Scroller()
-        if (delivered := self._deliver_in_target(a.line(), scroll_request(self.reader, el))) is not None:
+        if (delivered := self._deliver_in_target(a.line(), scroll_request(self.reader, el, a.text or ""))) is not None:
             return delivered
         if a.target is not None:
             if el is None or el.handle is None:

@@ -7,6 +7,7 @@ NOTES = Target(pid=41, bundle_id="com.apple.Notes", path="/Applications/Notes.ap
 PRESS = BackgroundOperation.PRESS_CONTROL
 TYPING = BackgroundOperation.TYPE_TEXT
 KEY = BackgroundOperation.KEY_COMBO
+SCROLL = BackgroundOperation.SCROLL
 
 
 class FakeReader:
@@ -18,10 +19,13 @@ class FakeReader:
 
 
 class FakeEvents:
-    def __init__(self):
+    def __init__(self, height: float = 1000.0):
         self.keys, self.typed, self.clicks, self.wheels = [], [], [], []
+        self.height = height
+        self.sends = True
         self.on_click = None
         self.on_type = None
+        self.on_wheel = None
 
     def press(self, combo: str, pid: int) -> bool:
         self.keys.append((combo, pid))
@@ -41,7 +45,12 @@ class FakeEvents:
 
     def wheel(self, dy: float, pid: int) -> bool:
         self.wheels.append((dy, pid))
-        return True
+        if self.on_wheel is not None:
+            self.on_wheel()
+        return self.sends
+
+    def screen_height(self) -> float:
+        return self.height
 
 
 class FakeAS:
@@ -79,6 +88,9 @@ class FakeAX:
 
     attr_raw = attr
 
+    def app_element(self, pid):
+        return f"app{int(pid)}"
+
     def attrs(self, handle, names):
         node = self.nodes.get(handle, {})
         return {name: node[name] for name in names if name in node}
@@ -114,6 +126,12 @@ def a_field(ax, value="hola", selected=None):
         ax.nodes["f"]["AXSelectedText"] = selected
 
 
+def a_scroll_bar(ax, value=0.0, maximum=1.0):
+    ax.nodes["win"] = {"AXRole": "AXWindow", "AXChildren": ["scroll"]}
+    ax.nodes["scroll"] = {"AXRole": "AXScrollArea", "AXChildren": [], "AXVerticalScrollBar": "bar"}
+    ax.nodes["bar"] = {"AXRole": "AXScrollBar", "AXValue": value, "AXMinValue": 0.0, "AXMaxValue": maximum}
+
+
 def press_request(frame=(100.0, 100.0, 40.0, 20.0)):
     return Request(target=NOTES, operation=PRESS, handle="b", frame=frame)
 
@@ -124,6 +142,10 @@ def typing_request(text="mundo"):
 
 def key_request(combo):
     return Request(target=NOTES, operation=KEY, combo=combo)
+
+
+def scroll_request(direction="down"):
+    return Request(target=NOTES, operation=SCROLL, direction=direction)
 
 
 def ports(ax, events=None, stop=lambda: False):

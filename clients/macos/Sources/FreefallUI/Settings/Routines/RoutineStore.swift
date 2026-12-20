@@ -2,19 +2,27 @@ import Foundation
 import FreefallCore
 
 /// One saved routine the core can replay, without the text any step typed.
-struct SavedRoutine: Identifiable, Equatable, Sendable {
+package struct SavedRoutine: Identifiable, Equatable, Sendable {
     /// The folded name it was saved under, unique in the file.
-    let name: String
+    package let name: String
     /// The app it ran in, empty when the core recorded none.
-    let app: String
+    package let app: String
     /// The site it ran in, empty when it did not run in a page.
-    let site: String
+    package let site: String
     /// How many steps a replay runs.
-    let stepCount: Int
+    package let stepCount: Int
     /// The day it was last run, or the day it was saved when it was never run.
-    let lastUsedOn: Date?
+    package let lastUsedOn: Date?
 
-    var id: String { name }
+    package var id: String { name }
+
+    package init(name: String, app: String, site: String, stepCount: Int, lastUsedOn: Date?) {
+        self.name = name
+        self.app = app
+        self.site = site
+        self.stepCount = stepCount
+        self.lastUsedOn = lastUsedOn
+    }
 }
 
 /// Reads the core's routines file, in the shape `runtime/routines/store.py` writes.

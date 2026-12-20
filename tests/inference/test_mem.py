@@ -3,7 +3,17 @@ import sys
 import types
 from typing import Callable
 
-from runtime import mem
+import pytest
+
+from runtime import mem, preferences
+
+
+@pytest.fixture(autouse=True)
+def clean_preferences():
+    preferences.reset()
+    yield
+    preferences.reset()
+
 
 
 def fake_mlx(monkeypatch):
@@ -150,4 +160,16 @@ def test_zero_means_never():
 
 
 def test_the_shipped_idle_time_is_ten_minutes():
+    assert mem.idle_release_seconds() == 600.0
+
+
+def test_the_person_can_keep_the_models_loaded(tmp_path):
+    preferences.save(preferences.Preferences(idle_release=False), str(tmp_path / "settings.json"))
+
+    assert mem.idle_release_seconds() == 0.0
+
+
+def test_keeping_the_models_loaded_is_the_persons_choice_not_the_shipped_seconds(tmp_path):
+    preferences.save(preferences.Preferences(idle_release=True), str(tmp_path / "settings.json"))
+
     assert mem.idle_release_seconds() == 600.0

@@ -39,6 +39,7 @@ class Quirk:
     rejects_temperature: bool
     rejects_disabled_reasoning: bool
     minimum_max_tokens: int
+    cache_system: bool = False
 
     def matches(self, model: str) -> bool:
         """Whether this model id starts with the family prefix."""

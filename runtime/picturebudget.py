@@ -16,7 +16,17 @@ from .longtask import MOST_PICTURES
 
 
 def always() -> bool:
-    """Whether a picture is taken for every planner round, not only a window with no names."""
+    """Whether a picture is taken for every planner round, not only a window with no names.
+
+    The person's saved choice wins over `data/fast.yaml: look.always` and is read at each call, so
+    a change applies to the next turn.
+    """
+    from . import preferences
+
+    saved = preferences.current().look_always
+    if saved is not None:
+        return saved
+
     return bool((config().get("look") or {}).get("always", False))
 
 
@@ -24,9 +34,12 @@ def strict() -> bool:
     """Whether private apps and sites and sensitive content block a capture.
 
     Off by default: the owner has suspended the gates so the planner always sees the window. The
-    identity checks and the send-time recheck run in both modes.
+    identity checks and the send-time recheck run in both modes. The person's saved choice wins
+    over `data/fast.yaml: look.strict`.
     """
-    return bool((config().get("look") or {}).get("strict", True))
+    from . import preferences
+
+    return preferences.look_strict(bool((config().get("look") or {}).get("strict", True)))
 
 
 @dataclass

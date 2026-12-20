@@ -20,11 +20,8 @@ CORE_VERSION = version.CORE_VERSION
 
 
 def reserve_stdout() -> IO[str]:
-    """Hold the real standard output for records and point descriptor 1 at standard error.
-
-    A library that prints (a progress bar, a warning) would otherwise put a byte in the record
-    stream. Called before anything that might print is imported.
-    """
+    """Hold the real standard output for records, pointing descriptor 1 at standard error before
+    anything that might print is imported."""
     duplicate = os.dup(1)
     os.dup2(2, 1)
     return os.fdopen(duplicate, "w", encoding="utf-8", newline="\n")
@@ -48,13 +45,15 @@ class SettingsStore:
         current = preferences.current()
         return wire.Settings(language=current.language, activation=saved.mode, hold_key=saved.hold_key,
                              cloud="auto" if cloud.allowed() and cloud.planner_name() != "none" else "off",
-                             account=cloud.planner_name(),
-                             background=preferences.background_enabled(background_default),
-                             show_targets=preferences.show_targets(True),
-                             look=preferences.look(look_default),
-                             browser_commands=preferences.browser_commands(),
-                             mode=preferences.mode(), speak_replies=preferences.speak_replies(),
-                             conversation=preferences.conversation(), look_always=preferences.look_always(),
+                             account=cloud.planner_name(), background=preferences.background_enabled(background_default),
+                             show_targets=preferences.show_targets(True), look=preferences.look(look_default),
+                             browser_commands=preferences.browser_commands(), mode=preferences.mode(),
+                             speak_replies=preferences.speak_replies(), conversation=preferences.conversation(),
+                             look_always=preferences.look_always(),
+                             judge=preferences.judge(bool((config().get("judge") or {}).get("enabled", True))),
+                             judge_model=preferences.judge_model(str((config().get("judge") or {}).get("model") or "")),
+                             look_strict=preferences.look_strict(bool((config().get("look") or {}).get("strict", True))),
+                             idle_release=preferences.idle_release(), metrics=preferences.metrics(),
                              private_apps=current.private_apps, private_sites=current.private_sites)
 
     def apply(self, changes: wire.Changes) -> wire.Settings:
@@ -149,6 +148,9 @@ class Server:
         self._warned = 0
         self._quit = False
         self._state_events = StateEvents()
+        self._state_value = "idle"
+        self._checking = False
+        self._guiding = False
         self._say_jobs = CommandQueue()
         self._worker = threading.Thread(target=self._work, name="freefall-say", daemon=True)
 
@@ -190,6 +192,7 @@ class Server:
         elif isinstance(record, wire.Say):
             self._say(record)
         elif isinstance(record, wire.SettingsSet):
+            previous = self._settings.read().conversation
             connection = getattr(self._service, "connection", None)
             changing = record.changes.cloud is not None or record.changes.account is not None
             if connection and changing:
@@ -199,6 +202,9 @@ class Server:
             else:
                 settings = self._settings.apply(record.changes)
             self._send(wire.SettingsChanged(settings))
+            restart = getattr(self._service, "restart", None)
+            if restart is not None and settings.conversation != previous:
+                restart()
         elif isinstance(record, wire.KeySet):
             vendors.store_key(record, self._send, self._store_key, self._refresh_accounts)
         elif isinstance(record, wire.ModelsList):
@@ -263,7 +269,18 @@ class Server:
         """A state record, with whether the front place is private and where else work goes on."""
         private, app = self._presence_now()
         return wire.State(value, private=True if private else None,
-                          background=wire.Background(app) if app else None)
+                          background=wire.Background(app) if app else None,
+                          checking=True if self._checking else None,
+                          guiding=True if self._guiding else None)
+
+    def _change_status(self, *, checking: bool | None = None, guiding: bool | None = None) -> None:
+        """Publish a change of the checking or guiding flag on the current state."""
+        if checking is not None and checking != self._checking:
+            self._checking = checking
+            self._state_events.emit_service(self._state_value, self._state, self._send)
+        if guiding is not None and guiding != self._guiding:
+            self._guiding = guiding
+            self._state_events.emit_service(self._state_value, self._state, self._send)
 
     def _presence_now(self) -> tuple[bool, str | None]:
         if self._presence is not None:
@@ -284,6 +301,8 @@ class Server:
 
     def _cancel(self) -> None:
         self._say_jobs.cancel()
+        self._checking = False
+        self._guiding = False
         signal_stop(self._service)
         if self._confirmer is not None:
             self._confirmer.cancel_pending()
@@ -291,10 +310,8 @@ class Server:
     def _is_stopped(self) -> bool:
         """Whether the current service's stop flag is set; a service without one is not stopped."""
         stop_flag = getattr(self._service, "stop_flag", None)
-        if stop_flag is None:
-            return False
 
-        return bool(stop_flag.is_set())
+        return stop_flag is not None and bool(stop_flag.is_set())
 
     def _say(self, record: wire.Say) -> None:
         """Queue a typed request; a hidden transcript is not a command that can be repeated."""
@@ -304,10 +321,8 @@ class Server:
         self._say_jobs.put(record.text, record.lang or detector(record.text))
 
     def _permissions_check(self) -> None:
-        if self._permissions is not None:
-            source = self._permissions
-        else:
-            from . import permissions as source
+        from . import permissions
+        source = self._permissions if self._permissions is not None else permissions
         state = source.status()
         self._send(wire.Permissions(
             accessibility=_permission_word(state.get("accessibility")),
@@ -407,7 +422,14 @@ class Server:
 
     def _on_event(self, kind: str, data: dict) -> None:
         if kind == "state" and data.get("value") in wire.STATES:
+            self._state_value = data["value"]
+            if data["value"] == "idle":
+                self._guiding = False          # the command that was being guided is over
             self._state_events.emit_service(data["value"], self._state, self._send)
+        elif kind == "checking":
+            self._change_status(checking=data.get("value") is True)
+        elif kind == "guiding":
+            self._change_status(guiding=data.get("value") is True)
         elif kind == "transcript":
             self._send(wire.Transcript(_text(data.get("text")), _text(data.get("lang")), False))
         elif kind == "action":

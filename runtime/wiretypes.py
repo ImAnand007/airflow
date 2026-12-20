@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .providers import registry as provider_registry
+from .wiresettings import Changes as Changes
+from .wiresettings import Settings as Settings
 
 PROTOCOL_VERSION = 1
 MAX_RECORD_BYTES = 1024 * 1024
@@ -21,31 +23,13 @@ OVERLAY_OPS = ("ring", "draw", "note", "clear")
 DRAW_SHAPES = ("circle", "box", "underline", "highlight", "arrow", "text")
 SETTINGS_FIELDS = ("language", "activation", "hold_key", "cloud", "account",
                    "background", "show_targets", "look", "browser_commands",
-                   "mode", "speak_replies", "conversation", "look_always")
+                   "mode", "speak_replies", "conversation", "look_always",
+                   "judge", "judge_model", "look_strict", "idle_release", "metrics")
 PRIVACY_KINDS = ("app", "site")
 
 
 class WireError(ValueError):
     pass
-
-
-@dataclass(frozen=True)
-class Settings:
-    language: str = "auto"
-    activation: str = "hold"
-    hold_key: str = "right_option"
-    cloud: str = "auto"
-    account: str = "auto"
-    background: bool = True
-    show_targets: bool = True
-    look: bool = True
-    browser_commands: bool = False
-    mode: str = "act"
-    speak_replies: bool = True
-    conversation: str = "off"
-    look_always: bool = True
-    private_apps: tuple[str, ...] = ()
-    private_sites: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -67,23 +51,6 @@ class Accounts:
 @dataclass(frozen=True)
 class AccountsChanged:
     accounts: Accounts
-
-
-@dataclass(frozen=True)
-class Changes:
-    language: str | None = None
-    activation: str | None = None
-    hold_key: str | None = None
-    cloud: str | None = None
-    account: str | None = None
-    background: bool | None = None
-    show_targets: bool | None = None
-    look: bool | None = None
-    browser_commands: bool | None = None
-    mode: str | None = None
-    speak_replies: bool | None = None
-    conversation: str | None = None
-    look_always: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -191,6 +158,8 @@ class State:
     value: str
     private: bool | None = None
     background: Background | None = None
+    checking: bool | None = None
+    guiding: bool | None = None
 
 
 @dataclass(frozen=True)

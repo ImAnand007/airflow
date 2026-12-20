@@ -16,7 +16,9 @@ _KEY_NAME_PATTERN = re.compile(r"[A-Z][A-Z0-9_]*\Z")
 _ENTRY_FIELDS = frozenset({"account", "base_url", "key_env", "cloud", "default_model", "wire",
                            "models_path", "vision"})
 _QUIRK_FIELDS = frozenset({"prefixes", "rejects_temperature", "rejects_disabled_reasoning",
-                           "minimum_max_tokens"})
+                           "minimum_max_tokens", "cache_system"})
+_QUIRK_REQUIRED = frozenset({"prefixes", "rejects_temperature", "rejects_disabled_reasoning",
+                             "minimum_max_tokens"})
 _ROOT_FIELDS = frozenset({"providers", "quirks"})
 
 _LOADED: tuple[tuple[Vendor, ...], tuple[Quirk, ...]] | None = None
@@ -173,7 +175,8 @@ def _parse_quirks(raw: object) -> tuple[Quirk, ...]:
 
 
 def _parse_quirk(family: object, entry: object) -> list[Quirk]:
-    if not isinstance(family, str) or not isinstance(entry, dict) or set(entry) != _QUIRK_FIELDS:
+    if (not isinstance(family, str) or not isinstance(entry, dict)
+            or not _QUIRK_REQUIRED <= set(entry) <= _QUIRK_FIELDS):
         raise ValueError("a quirk must have exactly its known fields")
 
     prefixes = entry["prefixes"]
@@ -188,6 +191,7 @@ def _parse_quirk(family: object, entry: object) -> list[Quirk]:
             rejects_temperature=_parse_boolean(entry["rejects_temperature"], family),
             rejects_disabled_reasoning=_parse_boolean(entry["rejects_disabled_reasoning"], family),
             minimum_max_tokens=_parse_minimum_max_tokens(entry["minimum_max_tokens"], family),
+            cache_system=_parse_boolean(entry.get("cache_system", False), family),
         )
         for prefix in prefixes
     ]

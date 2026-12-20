@@ -62,6 +62,53 @@ def test_a_named_window_without_look_always_is_looked_at_only_when_the_planner_a
     assert report.pictures == 1 and session.ex.ran == ["press #12 300 200"]
 
 
+def test_look_always_is_the_shipped_setting_until_the_person_chooses(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(config(), "look", {"enabled": True, "always": True, "strict": True})
+    assert look.always() is True
+
+    monkeypatch.setitem(config(), "look", {"enabled": True, "always": False, "strict": True})
+    assert look.always() is False
+
+
+def test_look_always_follows_the_person_over_the_shipped_setting(monkeypatch, tmp_path):
+    monkeypatch.setitem(config(), "look", {"enabled": True, "always": True, "strict": True})
+    preferences.save(preferences.Preferences(look_always=False), str(tmp_path / "settings.json"))
+
+    assert look.always() is False
+
+
+def test_a_saved_look_always_change_applies_to_the_next_call(monkeypatch, tmp_path):
+    path = str(tmp_path / "settings.json")
+    preferences.save(preferences.Preferences(look_always=True), path)
+    assert look.always() is True
+
+    preferences.save(preferences.Preferences(look_always=False), path)
+
+    assert look.always() is False
+
+
+def test_a_saved_look_always_off_turns_the_every_turn_picture_off(monkeypatch, seeing, tmp_path):
+    preferences.save(preferences.Preferences(look_always=False), str(tmp_path / "settings.json"))
+    session, planner = session_on(monkeypatch, named_window, ["done"])
+
+    report = session.handle("press the red icon", "en")
+
+    assert [turn["picture"] is not None for turn in planner.turns] == [False]
+    assert report.pictures == 0 and session.ex.pixels.grabs == 0
+
+
+def test_with_looking_off_a_saved_look_always_takes_no_picture(monkeypatch, tmp_path):
+    monkeypatch.delenv("FREEFALL_LOOK", raising=False)
+    monkeypatch.delenv("CHE_LOOK", raising=False)
+    preferences.save(preferences.Preferences(look=False, look_always=True), str(tmp_path / "settings.json"))
+    session, planner = session_on(monkeypatch, named_window, ["done"])
+
+    report = session.handle("press the red icon", "en")
+
+    assert all(turn["picture"] is None for turn in planner.turns)
+    assert report.pictures == 0 and session.ex.pixels.grabs == 0
+
+
 def test_a_picture_is_taken_on_every_round_of_a_task(monkeypatch, seeing):
     session, planner = session_on(monkeypatch, named_window, ["press #1", "press #2", "done"])
 

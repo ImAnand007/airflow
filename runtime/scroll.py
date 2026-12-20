@@ -30,10 +30,32 @@ from . import keys
 
 # Quartz wheel deltas are pixels; a single delta above this is clamped by most apps.
 _STEP_PX = 400
+# One screenful, a little less than the screen so nothing is skipped.
+PAGE_FRACTION = 0.8
 # How far "to the bottom" goes: enough for any page we are likely to meet, in one turn.
-_EDGE_SCREENS = 24
+EDGE_SCREENS = 24
 # A positive wheel1 delta moves the view towards the top of the page, so going down is negative.
 _SIGN = {"up": 1, "top": 1, "down": -1, "bottom": -1}
+
+
+def page_distance(screen_height: float, fraction: float = PAGE_FRACTION) -> float:
+    """The pixels one screenful down or up moves, never less than one."""
+    return max(1.0, screen_height * fraction)
+
+
+def edge_distance(screen_height: float) -> float:
+    """The pixels one jump to the top or the bottom of the page moves."""
+    return screen_height * EDGE_SCREENS
+
+
+def direction_delta(direction: str, screen_height: float) -> float:
+    """The wheel delta in pixels for one direction, positive towards the top of the page."""
+    if direction in ("up", "down"):
+        return _SIGN[direction] * page_distance(screen_height)
+    if direction in ("top", "bottom"):
+        return _SIGN[direction] * edge_distance(screen_height)
+
+    raise ValueError(f"no distance for {direction!r}")
 
 
 class _QuartzEvents:
@@ -59,19 +81,19 @@ class Scroller:
             self._events = _QuartzEvents()
         return self._events
 
-    def page(self, direction: str, fraction: float = 0.8,
+    def page(self, direction: str, fraction: float = PAGE_FRACTION,
              should_stop: Callable[[], bool] | None = None) -> bool:
         """One screenful of the page in front, up or down. False when stopped part way."""
         if direction not in ("up", "down"):
             raise ValueError(f"page needs up or down, not {direction!r}")
-        pixels = max(1.0, self.events.screen_height() * fraction)
+        pixels = page_distance(self.events.screen_height(), fraction)
         return self._wheel(_SIGN[direction] * pixels, should_stop)
 
     def edge(self, direction: str, should_stop: Callable[[], bool] | None = None) -> bool:
         """To the top or the bottom of the page in front. False when stopped part way."""
         if direction not in ("top", "bottom"):
             raise ValueError(f"edge needs top or bottom, not {direction!r}")
-        return self._wheel(_SIGN[direction] * self.events.screen_height() * _EDGE_SCREENS, should_stop)
+        return self._wheel(_SIGN[direction] * edge_distance(self.events.screen_height()), should_stop)
 
     def reveal(self, ax, handle, should_stop: Callable[[], bool] | None = None) -> bool:
         """Ask the element to scroll itself into view. True when the app did it.

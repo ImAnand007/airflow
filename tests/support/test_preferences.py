@@ -149,3 +149,26 @@ def test_browser_commands_that_is_not_a_boolean_stays_off(tmp_path: Path) -> Non
 
     assert saved.browser_commands is None
     assert preferences.browser_commands() is False
+
+
+def test_the_judge_and_recording_defaults_are_used_until_the_person_chooses(tmp_path: Path) -> None:
+    preferences.load(str(tmp_path / "missing.json"))
+
+    assert preferences.judge(True) is True and preferences.judge(False) is False
+    assert preferences.judge_model("shipped/model") == "shipped/model"
+    assert preferences.look_strict(True) is True and preferences.look_strict(False) is False
+    assert preferences.idle_release() is True and preferences.metrics() is True
+
+
+def test_the_judge_and_recording_preferences_are_saved_and_read_back(tmp_path: Path) -> None:
+    path = settings_file(tmp_path)
+
+    preferences.save(preferences.Preferences(judge=False, judge_model="groq:fast-judge", look_strict=True,
+                                             idle_release=False, metrics=False), path)
+    saved = preferences.load(path)
+
+    assert (saved.judge, saved.judge_model) == (False, "groq:fast-judge")
+    assert (saved.look_strict, saved.idle_release, saved.metrics) == (True, False, False)
+    assert preferences.judge(True) is False and preferences.judge_model("shipped/model") == "groq:fast-judge"
+    assert preferences.look_strict(False) is True
+    assert preferences.idle_release() is False and preferences.metrics() is False

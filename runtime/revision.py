@@ -72,14 +72,22 @@ def names_element(action: Action) -> bool:
     return action.target is not None or action.target2 is not None
 
 
-def is_same_element(planned: Snapshot | None, fresh: Snapshot, action: Action) -> bool:
-    """Whether every id the line names still belongs to what it named when the reply was planned."""
-    if action.start is not None:
+def is_same_window(planned: Snapshot | None, fresh: Snapshot) -> bool:
+    """Whether two reads are the same process, window and document."""
+    if planned is None or planned.binding != fresh.binding:
+        return False
+    if planned.app.get("pid") != fresh.app.get("pid"):
         return False
 
-    if planned is None or planned.binding != fresh.binding or planned.app.get("pid") != fresh.app.get("pid"):
+    return planned.app.get("bundle_id") == fresh.app.get("bundle_id")
+
+
+def is_same_element(planned: Snapshot | None, fresh: Snapshot, action: Action) -> bool:
+    """Whether every id the line names still belongs to what it named when the reply was planned."""
+    if action.start is not None or planned is None:
         return False
-    if planned.app.get("bundle_id") != fresh.app.get("bundle_id") or not selection_matches(planned, fresh):
+
+    if not is_same_window(planned, fresh) or not selection_matches(planned, fresh):
         return False
     if action.target is None and not focus_matches(planned, fresh):
         return False

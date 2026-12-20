@@ -27,7 +27,7 @@ struct HoldKeyRow: View {
         let shape = RoundedRectangle(cornerRadius: SettingsDesign.buttonRadius)
 
         return Text(label).figtree(SettingsDesign.buttonSize, .medium).lineLimit(1)
-            .padding(.horizontal, SettingsDesign.buttonInset)
+            .padding(.horizontal, SettingsDesign.buttonInset + SettingsDesign.border)
             .frame(height: SettingsDesign.buttonHeight)
             .foregroundStyle(palette.ink)
             .background(palette.paper.opacity(SettingsDesign.controlFill), in: shape)

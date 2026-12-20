@@ -56,14 +56,14 @@ def typing_request(reader: Reader, control: Control | None, text: str | None) ->
                    handle=_handle(control), text=text)
 
 
-def scroll_request(reader: Reader, control: Control | None, delta: float = 0.0) -> Request | None:
+def scroll_request(reader: Reader, control: Control | None, direction: str = "") -> Request | None:
     """The delivery of a scroll: an element brought into view, or a wheel turn for the process."""
     target = target_of(reader)
     if target is None:
         return None
 
     return Request(target=target, operation=capabilities.BackgroundOperation.SCROLL,
-                   handle=_handle(control), delta=delta)
+                   handle=_handle(control), direction=direction)
 
 
 def key_request(reader: Reader, combo: str | None) -> Request | None:
@@ -90,7 +90,10 @@ def deliver(request: Request, ports: Ports) -> Delivery:
             continue
         if outcome.ok:
             return outcome
-        capabilities.mark_unverified(request.bundle_id, request.operation, strategy.name)
+        # A final delivery is the whole answer for this operation: remembering it as unsupported
+        # would make the next attempt skip the strategy and fall back to the pointer.
+        if not outcome.is_final:
+            capabilities.mark_unverified(request.bundle_id, request.operation, strategy.name)
         last = outcome
 
     return last
@@ -98,6 +101,9 @@ def deliver(request: Request, ports: Ports) -> Delivery:
 
 def as_result(delivery: Delivery, line: str) -> Result | None:
     """The result for a delivery, or None when nothing worked so the caller falls back."""
+    if delivery.is_final:
+        return Result(DONE if delivery.ok else FAILED, line, delivery.detail)
+
     if delivery.ok and delivery.detail:
         return Result(DONE, line, f"via {delivery.via}")
     if delivery.ok:

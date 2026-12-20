@@ -45,7 +45,7 @@ from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .sightclaim import Ahead, SightClaim
 from .guide import gate
 from . import addressing, announcing, browsercommands, canvasedit, contextanswer, longtask, orientation
-from . import draftprivacy, localdraft, look, marks, me, negation, plancontext, proper, surface, surfacewords
+from . import draftprivacy, localdraft, look, marks, me, negation, outcome, plancontext, proper, surface, surfacewords
 from . import references, researchnote, screenwords
 from . import pinning, target as command_target
 from .voice_preparation import VoicePreparation
@@ -112,8 +112,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         self._button_document: object | None = None
         self._last_player_size: tuple[int, str, float] | None = None
         self.drafter = Drafter()              # plans made while the user is still speaking
-        self.draft_used = False
-        self.draft_calls = 0
+        self.draft_used, self.draft_calls = False, 0
         self._selector_lock = threading.Lock()   # the local selector never runs on two threads at once
         self._context_lock = threading.Lock()    # guards the generation of the command's speculative read
         self.command_owner = CommandOwner()      # one spoken or typed command owns the live at a time
@@ -131,6 +130,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
             if planner_session is not None:
                 planner_session.revision = self.revision
                 planner_session.on_picture = self._tell_looked
+                planner_session.on_checking = self._tell_checking
         self._worker = threading.Thread(target=self._work, name="actions", daemon=True)
         self._worker.start()
         self.start()
@@ -415,6 +415,10 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
     def _tell_looked(self, app: str, is_surface: bool) -> None:
         """Tell the client that a picture of the screen is about to be given to the planner."""
         self.notify("looked", app=app, surface=is_surface)
+
+    def _tell_checking(self, is_checking: bool) -> None:
+        """Tell the client that a judge request for the current task is in flight."""
+        self.notify("checking", value=is_checking)
 
     def _front_url(self) -> str | None:
         try:
@@ -2022,6 +2026,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         original = text
         text = self._corrected(self._masked(text, lang), lang)
         self.guide.set(text, lang, self.cloud)
+        if self.guide.is_active():
+            self.notify("guiding", value=True)
         t_end = time.perf_counter() if t_end is None else t_end
         self.t_ref = t_end
         rep = LiveReport(lang=lang, transcript=text)
@@ -2094,8 +2100,9 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
             steps = self._as_task(steps, text, lang)
         if self.addressing.ignores(text, steps, bool(self.submitted or self.fired)):
             return self._local_answer(rep, "")
+        outcome.begin(self, steps, text)
         self._fire(steps, lang, True, final=True)
-        self._drain()
+        outcome.continue_as_task(self, text, lang)
         complete = all(s.index in self.fired for s in steps)   # every clause of the request was reached
         for line, status, detail, risk, t0, t1 in self.results:
             rep.actions.append({"line": line, "status": status, "detail": detail, "risk": risk, "source": "fast",

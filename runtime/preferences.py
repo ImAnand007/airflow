@@ -13,10 +13,13 @@ DEFAULT_MODE = "act"
 DEFAULT_SPEAK_REPLIES = True
 DEFAULT_CONVERSATION = "off"
 DEFAULT_LOOK_ALWAYS = True
+DEFAULT_IDLE_RELEASE = True
+DEFAULT_METRICS = True
 MODES = ("act", "guide")
 CONVERSATIONS = ("off", "gemini", "openai")
 PREFERENCE_FIELDS = ("background", "show_targets", "look", "browser_commands", "mode", "speak_replies",
-                     "conversation", "look_always")
+                     "conversation", "look_always", "judge", "judge_model", "look_strict",
+                     "idle_release", "metrics")
 
 
 @dataclass(frozen=True)
@@ -29,6 +32,11 @@ class Preferences:
     speak_replies: bool | None = None
     conversation: str | None = None
     look_always: bool | None = None
+    judge: bool | None = None
+    judge_model: str | None = None
+    look_strict: bool | None = None
+    idle_release: bool | None = None
+    metrics: bool | None = None
     private_apps: tuple[str, ...] = ()
     private_sites: tuple[str, ...] = ()
     language: str = DEFAULT_LANGUAGE
@@ -134,6 +142,36 @@ def look_always() -> bool:
     return DEFAULT_LOOK_ALWAYS if value is None else value
 
 
+def judge(default: bool) -> bool:
+    """Whether a fast model checks results; the shipped setting until the person chooses."""
+    value = current().judge
+    return default if value is None else value
+
+
+def judge_model(default: str) -> str:
+    """The model the judge uses, or the given default when the person names none."""
+    value = current().judge_model
+    return default if value is None else value
+
+
+def look_strict(default: bool) -> bool:
+    """Whether private apps and sites, sensitive content and sensitive pixels block a picture."""
+    value = current().look_strict
+    return default if value is None else value
+
+
+def idle_release() -> bool:
+    """Whether idle local models are let go; false keeps them loaded."""
+    value = current().idle_release
+    return DEFAULT_IDLE_RELEASE if value is None else value
+
+
+def metrics() -> bool:
+    """Whether usage and timings are recorded on this Mac."""
+    value = current().metrics
+    return DEFAULT_METRICS if value is None else value
+
+
 def _read(path: str | None) -> Preferences:
     try:
         with open(path or activation.settings_path(), encoding="utf-8") as file:
@@ -152,6 +190,11 @@ def _read(path: str | None) -> Preferences:
         speak_replies=_boolean(data.get("speak_replies")),
         conversation=_choice(data.get("conversation"), CONVERSATIONS),
         look_always=_boolean(data.get("look_always")),
+        judge=_boolean(data.get("judge")),
+        judge_model=_single_line(data.get("judge_model")),
+        look_strict=_boolean(data.get("look_strict")),
+        idle_release=_boolean(data.get("idle_release")),
+        metrics=_boolean(data.get("metrics")),
         private_apps=_entries(data.get("private_apps"), "app"),
         private_sites=_entries(data.get("private_sites"), "site"),
     )
@@ -166,6 +209,16 @@ def _language(value: object) -> str:
 
 def _boolean(value: object) -> bool | None:
     return value if isinstance(value, bool) else None
+
+
+def _single_line(value: object) -> str | None:
+    if not isinstance(value, str):
+        return None
+    from .wire_values import MAXIMUM_SINGLE_LINE_LENGTH
+    if len(value) > MAXIMUM_SINGLE_LINE_LENGTH or any(not character.isprintable() for character in value):
+        return None
+
+    return value
 
 
 def _choice(value: object, choices: tuple[str, ...]) -> str | None:
@@ -196,7 +249,9 @@ def _written(preferences: Preferences) -> dict:
               "show_targets": preferences.show_targets, "look": preferences.look,
               "browser_commands": preferences.browser_commands, "mode": preferences.mode,
               "speak_replies": preferences.speak_replies, "conversation": preferences.conversation,
-              "look_always": preferences.look_always}
+              "look_always": preferences.look_always, "judge": preferences.judge,
+              "judge_model": preferences.judge_model, "look_strict": preferences.look_strict,
+              "idle_release": preferences.idle_release, "metrics": preferences.metrics}
     written = {name: value for name, value in values.items() if value is not None}
     written["private_apps"] = list(preferences.private_apps)
     written["private_sites"] = list(preferences.private_sites)

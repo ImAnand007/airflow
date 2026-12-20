@@ -12,11 +12,39 @@ private enum Words {
                                     "Tras dos pasos sin efecto paso a uno más capaz, una vez.")
 }
 
+/// The recovery line: the shared row pins its height, so this one grows to hold the design's 44 point switch.
+private struct RecoveryRow: View {
+    let title: String
+    let hint: String
+    let on: Bool
+    let label: String
+    let action: () -> Void
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let palette = Palette(scheme)
+
+        return HStack(spacing: SettingsDesign.rowGap) {
+            VStack(alignment: .leading, spacing: SettingsDesign.rowHintTop) {
+                Text(title).figtree(SettingsDesign.rowTitle, .medium)
+                Text(hint).figtree(SettingsDesign.rowHint)
+                    .lineHeight(SettingsDesign.rowHintLineHeight, size: SettingsDesign.rowHint)
+                    .foregroundStyle(palette.muted).fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(minHeight: SettingsDesign.rowHeight - SettingsDesign.rowPadding * 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Flip(on: on, label: label, action: action)
+        }
+        .padding(.vertical, SettingsDesign.rowPadding)
+    }
+}
+
 /// What the planner uses for a whole task: its model, its priority and its second attempt.
 struct PlannerCard: View {
     let strings: Strings
     let account: Account
     let policy: IntelligencePolicy
+    let models: [PlannerModel]
     let save: (IntelligencePolicy) -> Void
 
     var body: some View {
@@ -30,14 +58,13 @@ struct PlannerCard: View {
                     SettingsSegmented(label: strings(Words.priority), options: priorities,
                                       selection: policy.profile) { pick(\.profile, $0) }
                 }
-                SettingsRow(strings(Words.recover), hint: strings(Words.recoverHint), last: true) {
-                    Flip(on: policy.allowRecovery, label: strings(Words.recover)) {
-                        var updated = policy
-                        updated.allowRecovery.toggle()
-                        save(updated)
-                    }
-                    .disabled(account != .key)
+                RecoveryRow(title: strings(Words.recover), hint: strings(Words.recoverHint),
+                            on: policy.allowRecovery, label: strings(Words.recover)) {
+                    var updated = policy
+                    updated.allowRecovery.toggle()
+                    save(updated)
                 }
+                .disabled(account != .key)
             }
         }
     }
@@ -48,7 +75,7 @@ struct PlannerCard: View {
     }
 
     private var modelOptions: [AccountSelect<String>.Option] {
-        let menu = ModelMenu(models: account.menuModels, role: .general)
+        let menu = ModelMenu(models: models, role: .general)
         let automatic = AccountSelect<String>.Option(value: "", title: strings.intelligence(.automatic))
 
         return [automatic]

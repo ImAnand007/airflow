@@ -40,7 +40,7 @@ Every record has `v` (the protocol version, the integer `1`) and `type`.
 | `stop` | | Stop listening and stop any command in progress. |
 | `cancel` | | Stop the current command and keep listening (the stop button). |
 | `say` | `text` (string), `lang` (optional string) | A request typed instead of spoken. |
-| `settings_set` | `changes` (object: any of `language`, `activation`, `hold_key`, `cloud`, `account`, `background`, `show_targets`, `look`, `browser_commands`, `mode`, `speak_replies`, `conversation`, `look_always`) | Change settings. The core answers `settings`. |
+| `settings_set` | `changes` (object: any of `language`, `activation`, `hold_key`, `cloud`, `account`, `background`, `show_targets`, `look`, `browser_commands`, `mode`, `speak_replies`, `conversation`, `look_always`, `judge`, `judge_model`, `look_strict`, `idle_release`, `metrics`) | Change settings. The core answers `settings`. |
 | `key_set` | `vendor` (string), `value` (string) | Store one vendor's API key in Freefall's own keychain entry. The value is never echoed, logged or reported back. The core answers `accounts`, or `error` when the vendor has no key or the value is not a single line. |
 | `models_list` | `vendor` (string) | Ask for the model ids a vendor offers. The core answers `models`. |
 | `privacy_add` | `kind` (`app` or `site`), `value` (string) | Keep an app (bundle ID) or a site (host name) off the cloud. The core answers `settings`, or `error` when the value is neither. |
@@ -76,14 +76,24 @@ planner that accepts a picture carries one picture of the window in front
 (`data/fast.yaml: look.always`), from any vendor of `data/providers.yaml` whose model reads images
 or the native Anthropic Messages brain. Subscription programs (`claude` and `chatgpt`), a local
 planner and a dry run never receive one. A private app or site, a read with sensitive content and
-pixels that read as sensitive no longer block that picture while `look.strict` is false in
-`data/fast.yaml` (the shipped setting); `look.strict: true` restores those gates, which are data,
-not a protocol setting. The spoken command loop still withholds a private place from the planner:
+pixels that read as sensitive block that picture only while `look_strict` is true; it is saved and
+off by default, so the shipped `data/fast.yaml: look.strict` stands until the person changes it.
+The spoken command loop still withholds a private place from the planner:
 its element list is replaced with the app name before any picture is taken. `look_always` is saved
 and on by default and governs the live conversation: it sends the picture of the window as it
 changes, and it is separate from `look` and `data/fast.yaml: look.always`, which govern the command
 loop. `settings` also carries `private_apps` and `private_sites`: the person's
 own entries only, never the built-in list.
+
+`judge` is saved and on by default: it says whether a fast model checks that a task ended as asked,
+whether it finished early and whether the screen makes the plan stale (`runtime/judge/`); off means
+every such question is answered by the deterministic local fallback. `judge_model` is the model
+that check uses, a single line with no control characters; it is empty by default and an empty value
+reuses the planner's own model. The judge stays advisory: it never classifies risk or changes the
+execution policy. `idle_release` is saved and on by default: off keeps the always-loaded local
+models (speech, selector, prefilter) in memory instead of letting them go after
+`data/fast.yaml: memory.idle_release_s`. `metrics` is saved and on by default: off stops usage and
+timings from being recorded in the local usage log and metrics database.
 
 The optional `browser_commands` boolean defaults to false. With cloud planning enabled,
 it lets Freefall ask the planner about a final command when the browser address is unavailable.
@@ -98,7 +108,7 @@ not override a known private site, a blocked app or an action confirmation.
 | `ready` | `core_version`, `settings` (object), `languages` (array of codes), `accounts` (object: `claude`, `chatgpt` and `key` availability flags, each boolean, and `vendors`, one entry per account with `name`, `key_env`, `local` and `usable`) | The answer to `hello`. |
 | `accounts` | `accounts` (object: the same shape as in `ready`) | The accounts after a key was stored or the availability changed. |
 | `models` | `vendor` (string), `ids` (array of strings) | The model ids a vendor offers, for the settings menu; an unavailable listing answers with the shipped menu. |
-| `state` | `value`: `loading`, `idle`, `listening`, `thinking`, `acting`, or `stopped`; optional `private` (boolean: what is in front is on the never-to-the-cloud list) and `background` (`{"app": name}`: the command works on a window that is not in front) | What the core is doing. |
+| `state` | `value`: `loading`, `idle`, `listening`, `thinking`, `acting`, or `stopped`; optional `private` (boolean: what is in front is on the never-to-the-cloud list), `background` (`{"app": name}`: the command works on a window that is not in front), `checking` (boolean: a fast model is checking whether the current task is done) and `guiding` (boolean: the current command runs under guide behaviour, whatever the saved mode) | What the core is doing. |
 | `transcript` | `text`, `lang`, `final` (boolean) | What was heard so far. While a secure input field is active the text is masked, and spoken passwords are hidden as well. |
 | `action` | `line` (the action line's verb or its redacted form with quoted arguments replaced unless `FREEFALL_LOG=full`), `status`; optional `description` (one short sentence in the interface language, which may name the target control), `app` (the app it acted in), `step` and `of` (its number and the total when the plan's length is known), `count` (how many times a repetition ran) | One step and how it came out. |
 | `answer` | `text`, `lang` | The response to show until dismissed or its reading time expires. |
@@ -114,6 +124,13 @@ not override a known private site, a blocked app or an action confirmation.
 | `warning` | `message` | Something the person should know; the core goes on. |
 | `error` | `message`, `fatal` (boolean) | Something failed. The core exits after a fatal error. |
 | `bye` | | The last record before the core exits on `quit`. |
+
+`checking` and `guiding` are optional and independent of the state machine: an older client ignores
+them. `checking` is present only while a judge request for the current task is in flight, and it goes
+away on the next `state` that omits it, including when that request times out, fails or the command is
+stopped. `guiding` is present while the current command runs under guide behaviour, whether the person
+saved guide mode or the words asked to be shown how to do something; the `idle` state that ends the
+command, and `stopped`, omit it. Neither changes what the core runs or how it classifies risk.
 
 ## Marks
 
@@ -146,10 +163,9 @@ enabled by consent, `look` is on, and `cloud_sees` is `content`; it goes from th
 planner, never to a client: the client is only told when one is about to be sent (`looked`, with
 the app name and a surface flag, never the picture). Looking is on by default, so a picture of the
 window in front goes with every turn of that planner, except in a private place the spoken loop
-withholds. While `look.strict` is false in `data/fast.yaml`, a private app or site, a read with
-sensitive content and pixels that read as sensitive do not block that picture; setting
-`look.strict: true` restores those gates. Subscription programs are text-only and never receive a
-picture.
+withholds. A private app or site, a read with sensitive content and pixels that read as sensitive
+block that picture only while `look_strict` is true (saved and off by default, matching the shipped
+`data/fast.yaml: look.strict`). Subscription programs are text-only and never receive a picture.
 
 A client does receive what was heard or typed as `say` (masked for secure input and spoken
 passwords), which step ran and its short description (which may name the target control), the

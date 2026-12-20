@@ -277,7 +277,11 @@ busy_wait_s: 3.0
 # Long tasks extend the turn count and, with it, the picture allowance (one picture per turn).
 # `pictures` is the least number of pictures a task may take, however few turns it has. The time
 # and cost limits also apply to ordinary tasks. Stop early on user input, refusal, or a stalled
-# task. wait_s controls polling and most_waits caps consecutive waits.
+# task. wait_s controls polling and most_waits caps consecutive waits of an ordinary task. A long
+# task that is waiting for the other side (a game, a drawing handed to someone else) does not give
+# up at most_waits: it keeps waiting with a backoff, each consecutive wait multiplied by
+# wait_backoff up to wait_ceiling_s, until the screen changes, a ceiling is reached or the user
+# stops it. While the screen does not change a waiting long task spends no planner call.
 long_task:
   rounds: 300
   pictures: 16
@@ -285,6 +289,8 @@ long_task:
   most_usd: 1.0
   wait_s: 1.0
   most_waits: 30
+  wait_backoff: 2.0
+  wait_ceiling_s: 16.0
 
 # What a cloud planner is shown of the window in front: "content" (texts and rows too) or
 # "controls" (only the names of buttons, links and fields). Banks, government sites, mail,
@@ -344,4 +350,8 @@ judge:
   # In always listening, an utterance no rule matched is acted on only when the judge says it was
   # addressed to the agent at or above this probability (runtime/addressing.py).
   addressed_threshold: 0.5
+  # A request whose rules opened a page of results continues as a task on the cloud planner when
+  # the judge rates, at or above this probability, that it asks for more than the page: a choice, a
+  # recommendation, a comparison or an answer (runtime/outcome.py).
+  outcome_threshold: 0.5
   model: ""

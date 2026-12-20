@@ -42,7 +42,7 @@ struct AccountCard: View {
             StatusPill(strings(Words.inUse), tone: .accent)
             Button(strings(Words.change), action: change).buttonStyle(SoftButton(height: Metrics.buttonHeight))
         }
-        .padding(Metrics.padding).frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Metrics.padding).padding(Metrics.border).frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.paper.opacity(SettingsDesign.controlFill), in: shape)
         .overlay(shape.strokeBorder(Design.accent, lineWidth: Metrics.border))
     }

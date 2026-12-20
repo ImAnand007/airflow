@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from .realtime.schema import Speaker
@@ -32,16 +33,20 @@ class Speech:
 
 
 def settings() -> Speech:
-    """The speech output settings: data/fast.yaml `speech`, plus the user's saved choice."""
-    from . import preferences
+    """The speech output settings from data/fast.yaml `speech`; the person's saved choice is read per reply."""
     from .fast import config
     block = config().get("speech") or {}
     return Speech(
-        enabled=bool(block.get("enabled", True)) and preferences.speak_replies(),
+        enabled=bool(block.get("enabled", True)),
         max_characters=int(block.get("max_chars", DEFAULT_MAX_CHARACTERS)),
         rate=float(block.get("rate", DEFAULT_RATE)),
         speaks_while_capturing=bool(block.get("while_capturing", DEFAULT_SPEAKS_WHILE_CAPTURING)),
     )
+
+
+def _saved_speak_replies() -> bool:
+    from . import preferences
+    return preferences.speak_replies()
 
 
 def strip_markup(text: str) -> str:
@@ -83,35 +88,53 @@ def limit_characters(text: str, maximum: int) -> str:
 
 
 class Announcer:
-    def __init__(self, speaker: Speaker, settings: Speech) -> None:
+    def __init__(self, speaker: Speaker, settings: Speech,
+                 speak_replies: Callable[[], bool] | None = None) -> None:
         self._speaker = speaker
         self._settings = settings
+        self._speak_replies = speak_replies if speak_replies is not None else _saved_speak_replies
         self._is_capturing = False
+        self._is_audible = False
 
     def set_capturing(self, is_capturing: bool) -> None:
         """Record whether the microphone is capturing a command right now."""
         self._is_capturing = is_capturing
 
+    def is_speaking_wanted(self) -> bool:
+        """Whether replies may be spoken now: data/fast.yaml allows it and the person's saved choice is on."""
+        return self._settings.enabled and self._speak_replies()
+
     def answer(self, text: str, language: str) -> bool:
         """Speak a short reply when the policy allows it; True when something was spoken.
 
-        Nothing is spoken while the microphone captures a command unless the settings allow it,
-        and only text worth saying after markup is stripped and cut to `max_characters`.
+        The person's saved choice is read here, so turning it off silences the next reply and
+        turning it on speaks the next one without a restart. Nothing is spoken while the
+        microphone captures a command unless the settings allow it, and only text worth saying
+        after markup is stripped and cut to `max_characters`.
         """
+        if not self.is_speaking_wanted():
+            self.hush()
+            return False
+
         spoken = self._prepare(text)
         if not spoken:
             return False
 
         self._speaker.say(spoken, language)
+        self._is_audible = True
         return True
 
     def hush(self) -> None:
         """Stop speaking at once, dropping whatever was queued."""
+        self._is_audible = False
         self._speaker.stop()
 
+    def hush_if_disabled(self) -> None:
+        """Stop a reply in progress when the person has just turned speaking off."""
+        if self._is_audible and not self.is_speaking_wanted():
+            self.hush()
+
     def _prepare(self, text: str) -> str:
-        if not self._settings.enabled:
-            return ""
         if self._is_capturing and not self._settings.speaks_while_capturing:
             return ""
 

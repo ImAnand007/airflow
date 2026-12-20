@@ -55,7 +55,8 @@ def is_recording_enabled() -> bool:
 
 def write_usage(path: str, row: dict[str, object]) -> None:
     """Append one metadata row to the local usage log, unless recording is off."""
-    if not is_recording_enabled():
+    from . import preferences
+    if not preferences.metrics() or not is_recording_enabled():
         return
 
     append_jsonl(path, row)

@@ -15,6 +15,7 @@ NAME_STEP_DONE = "step_done"
 NAME_NEEDS_REPLAN = "needs_replan"
 NAME_ADDRESSED = "addressed"
 NAME_INTENT_COMPLETE = "intent_complete"
+NAME_OUTCOME = "outcome"
 NAME_RISK = "risk"
 NAME_TARGET = "target"
 
@@ -67,6 +68,11 @@ def addressed() -> Question:
 def intent_complete() -> Question:
     """Ask whether what the person asked for has been carried out."""
     return _predicate(NAME_INTENT_COMPLETE)
+
+
+def outcome() -> Question:
+    """Ask whether a request wants more than a page of results: a choice or an answer."""
+    return _predicate(NAME_OUTCOME)
 
 
 def risk(levels: int) -> Question:

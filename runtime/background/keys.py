@@ -3,6 +3,7 @@ from __future__ import annotations
 from ..capabilities import BackgroundOperation
 from . import refusals, verify
 from .schema import Delivery, Ports, Request
+from .scroll import deliver_wheel
 
 
 class PidEvents:
@@ -78,6 +79,8 @@ def _type(request: Request, ports: Ports) -> Delivery | None:
 
 
 def _wheel(request: Request, ports: Ports) -> Delivery | None:
+    if request.direction:
+        return deliver_wheel(request, ports)
     if not request.delta:
         return None
     if not ports.events.wheel(request.delta, request.pid):
@@ -114,3 +117,8 @@ class PidBridge:
         events.post(event, pid)
 
         return True
+
+    def screen_height(self) -> float:
+        """The height of the main screen in points, for the distance of a scroll."""
+        import Quartz
+        return float(Quartz.CGDisplayBounds(Quartz.CGMainDisplayID()).size.height)

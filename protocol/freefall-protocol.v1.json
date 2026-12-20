@@ -20,6 +20,11 @@
         "speak_replies": {"type": "boolean", "default": true},
         "conversation": {"enum": ["off", "gemini", "openai"], "default": "off"},
         "look_always": {"type": "boolean", "default": true},
+        "judge": {"type": "boolean", "default": true},
+        "judge_model": {"type": "string", "default": ""},
+        "look_strict": {"type": "boolean", "default": false},
+        "idle_release": {"type": "boolean", "default": true},
+        "metrics": {"type": "boolean", "default": true},
         "private_apps": {"type": "array", "items": {"type": "string"}},
         "private_sites": {"type": "array", "items": {"type": "string"}}
       },
@@ -62,7 +67,12 @@
         "mode": {"enum": ["act", "guide"]},
         "speak_replies": {"type": "boolean"},
         "conversation": {"enum": ["off", "gemini", "openai"]},
-        "look_always": {"type": "boolean"}
+        "look_always": {"type": "boolean"},
+        "judge": {"type": "boolean"},
+        "judge_model": {"type": "string"},
+        "look_strict": {"type": "boolean"},
+        "idle_release": {"type": "boolean"},
+        "metrics": {"type": "boolean"}
       }
     },
 
@@ -171,6 +181,8 @@
         "type": {"const": "state"},
         "value": {"enum": ["loading", "idle", "listening", "thinking", "acting", "stopped"]},
         "private": {"type": "boolean"},
+        "checking": {"type": "boolean"},
+        "guiding": {"type": "boolean"},
         "background": {
           "type": "object",
           "properties": {"app": {"type": "string"}},

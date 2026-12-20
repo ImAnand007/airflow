@@ -1,24 +1,6 @@
-"""The whole agent as one object: listen, understand, act. The command line and the menu bar
-app both run this.
-
-    service = Service(lang="auto", brain="mlx", on_event=print)
-    service.start()            # a background thread; returns at once
-    ...
-    service.stop()
-
-`brain`: "auto" (the default: rules, then the local selector; automatic cloud escalation only
-with explicit FREEFALL_CLOUD=1 and a configured key, and only when the local selector is installed),
-"mlx" (nothing leaves the Mac) or "openrouter" (the cloud planner for everything the rules do
-not resolve, an explicit opt-in).
-
-`on_event(kind, data)` is called from the service's thread: "state" ({"value": idle |
-listening | working | thinking | acting}), "transcript" ({"text", "lang"}), "action" ({"line",
-"status"}), "answer" ({"text", "lang"}: what the agent tells the user, shown on the overlay),
-"report" ({"report": LiveReport}) and "error" ({"message"}).
-
-It owns the pieces that make the agent safe to leave running: the double-Escape stop, the
-watcher that stops it when the user touches the mouse or the keyboard, local risk checks,
-and the overlay that shows what it hears and what it is about to touch.
+"""The whole agent as one object: listen, understand, act. The command line and the menu bar app
+both run this. What `brain` chooses, the events `on_event(kind, data)` reports and the guards that
+make it safe to leave running are in documentation/ARCHITECTURE.md.
 """
 from __future__ import annotations
 
@@ -632,6 +614,23 @@ class Service:
             with self._lock:
                 if self._thread is thread and not thread.is_alive():
                     self._thread = None
+
+    def restart(self) -> None:
+        """Stop the listener and start it again so a changed setting takes effect at once. A stop
+        that arrives for the listener being retired keeps the service stopped."""
+        if not self.running or self.stopping:
+            return
+
+        stop_flag = getattr(self, "stop_flag", None)
+        revision = stop_flag.revision() if stop_flag is not None else None
+
+        self._hush_at_stop()
+        self.stop()
+        stopped_again = stop_flag is not None and stop_flag.revision() > revision + 1
+        if self.running or stopped_again:
+            return
+
+        self.start()
 
     def close(self) -> None:
         """Stop, and give back what the service holds: the action thread and the overlay. A close

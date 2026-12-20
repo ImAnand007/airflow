@@ -8,6 +8,10 @@ from pathlib import Path
 CATALOG_PATH = Path(__file__).resolve().parents[2] / "data" / "model_menu.json"
 MENU_ACCOUNTS = ("key", "vercel", "gemini", "chatgpt", "claude")
 RECOMMENDATIONS = frozenset({"", "fast", "balanced", "precise"})
+FAST = "fast"
+THINKING = "thinking"
+# A task acts live: it takes the model that balances thought with speed, and the precise one stays the user's choice.
+TIER_RECOMMENDATIONS = {FAST: "fast", THINKING: "balanced"}
 _ENTRY_FIELDS = frozenset({"id", "name", "recommendation", "vision"})
 _ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]*\Z")
 _UNSAFE_NAME_CHARACTERS = frozenset('<>"\'`$\\|;&{}[]*?!=')
@@ -33,6 +37,24 @@ def parse_catalog(payload: object) -> dict[str, tuple[ModelOption, ...]]:
         raise ValueError("model menu must contain exactly the account keys")
 
     return {account: _parse_account(account, payload[account]) for account in MENU_ACCOUNTS}
+
+
+def model_for_tier(catalog: dict[str, tuple[ModelOption, ...]], account: str, tier: str) -> str | None:
+    """The account's catalog model for a tier, chosen by its recommendation, or None.
+
+    Args:
+        catalog: Options per account, as returned by read_catalog.
+        account: Account whose catalog is searched.
+        tier: A tier named by TIER_RECOMMENDATIONS.
+
+    Returns:
+        The model id carrying the tier's recommendation, or None when the account or tier has none.
+    """
+    recommendation = TIER_RECOMMENDATIONS.get(tier)
+    if recommendation is None:
+        return None
+
+    return next((option.id for option in catalog.get(account, ()) if option.recommendation == recommendation), None)
 
 
 def _reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:

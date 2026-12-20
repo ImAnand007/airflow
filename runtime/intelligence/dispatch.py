@@ -13,10 +13,11 @@ from ..planner import BrainError, Call, ChatBrain
 from ..providers.base import Brain
 from ..revision import Revision, Ticket
 from .budget import Allowance
+from .catalog import FAST, THINKING
 from .feedback import ResearchResult, research_outcome, verified_outcome
 from .policy import ROUTING_MODELS, Policy
 from .request import Request, event_for
-from .routing import Routing
+from .routing import Routing, is_lengthened
 
 if TYPE_CHECKING:
     from ..conversation import Conversation
@@ -37,6 +38,7 @@ class Controls:
 
 class Dispatch:
     cloud = True
+    tier: str | None = None      # the session sets it for a task; a command leaves it unset
 
     def __init__(self, primary: Brain, controls: Controls):
         self.primary = primary
@@ -79,14 +81,21 @@ class Dispatch:
 
     def _route(self, brain: ChatBrain, request: Request) -> None:
         routing = Routing(self.controls.policy, self.controls.allowance.path, brain.model)
-        route = routing.choose(request, brain.escalated)
-        if route.category:
-            brain.route = route.category
+        route = routing.choose(request, brain.escalated, self._tier(request))
+        brain.route = route.category or route.tier
+        if route.category or route.model != brain.model:
             brain.selected_model = route.model
-            brain.limited_reasoning = route.reasoning
+        brain.limited_reasoning = route.reasoning
 
         if request.conversation:
             request.conversation.select_model(brain.selected_model or brain.escalated or brain.model)
+
+    def _tier(self, request: Request) -> str:
+        """A task thinks; a command is fast until its own planner calls the request long."""
+        if self.tier == THINKING or is_lengthened(request.history):
+            return THINKING
+
+        return FAST
 
     def _attempt(self, provider: Brain, request: Request, ticket: Ticket | None) -> Iterator[Action]:
         self._check_current(ticket)

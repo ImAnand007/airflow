@@ -68,15 +68,45 @@ def test_say_shows_text_and_mark_draws() -> None:
     assert scene.backend.answers == [("c1", "done"), ("c2", "done")]
 
 
-def test_task_delegates_and_stops() -> None:
+def test_task_delegates_reports_its_status_and_stops() -> None:
     scene = Scene([tool_call("task", {"operation": "delegate", "text": "book a table"}, "c1"),
-                   tool_call("task", {"operation": "stop"}, "c2")])
+                   tool_call("task", {"operation": "status"}, "c2"),
+                   tool_call("task", {"operation": "stop"}, "c3")])
 
     scene.agent().step(0.0)
 
-    assert scene.delegated == ["book a table"]
-    assert scene.backend.answers == [("c1", "working"), ("c2", "stopped")]
-    assert scene.stop.is_set()
+    assert scene.task.started == ["book a table"]
+    assert scene.task.stopped == 1
+    assert scene.backend.answers == [("c1", "working"), ("c2", "done: the table is booked"),
+                                     ("c3", "stopped")]
+
+
+def test_task_delegate_is_refused_in_guide_mode() -> None:
+    scene = Scene([tool_call("task", {"operation": "delegate", "text": "book a table"})])
+    scene.guided = True
+
+    scene.agent().step(0.0)
+
+    assert scene.task.started == []
+    assert scene.backend.answers == [("c1", "failed")]
+
+
+def test_talking_over_stops_the_delegated_task() -> None:
+    scene = Scene([RealtimeEvent(kind=EventKind.SPEECH_STARTED)])
+    agent = scene.agent()
+
+    agent.step(0.0)
+
+    assert scene.task.stopped == 1
+
+
+def test_interrupting_stops_the_delegated_task() -> None:
+    scene = Scene([])
+    agent = scene.agent()
+
+    agent.interrupt()
+
+    assert scene.task.stopped == 1
 
 
 def test_speech_started_cancels_the_reply_and_stops_the_audio() -> None:

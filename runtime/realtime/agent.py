@@ -15,6 +15,7 @@ from .enums import EventKind
 from .pacing import Pacing
 from .resolver import Found, Resolver
 from .schema import AudioOut, RealtimeBackend, RealtimeEvent, RealtimeError
+from .task import TaskRunner
 
 MINIMUM_YES_PROBABILITY = 0.5
 
@@ -29,7 +30,8 @@ class LiveDeps:
     judge: Judge
     show: Callable[[str], None]
     mark: Callable[[Sequence[str]], None]
-    delegate: Callable[[str], None]
+    task: TaskRunner
+    is_guided: Callable[[], bool]
     audio_out: AudioOut
     stop_flag: StopFlag
 
@@ -64,7 +66,12 @@ class LiveAgent:
 
     def interrupt(self) -> None:
         """The user talked over the reply: cancel it, go silent and stop the action at once."""
+        self._barged_in()
+
+    def _barged_in(self) -> None:
+        """The user talked over the reply: cancel it, go silent and stop the long task too."""
         self._bargein.speech_started()
+        self._deps.task.stop()
 
     def parse_line(self, raw: str) -> Action | None:
         """One tool line as an action, or None when it cannot be resolved or parsed."""
@@ -84,7 +91,7 @@ class LiveAgent:
     def _handle(self, event: RealtimeEvent) -> None:
         if event.kind == EventKind.SPEECH_STARTED:
             self._is_speaking = True
-            self._bargein.speech_started()
+            self._barged_in()
         elif event.kind == EventKind.HEARD:
             self._is_speaking = True
             self._bargein.heard(event.text)
@@ -220,13 +227,13 @@ def _mark(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
 def _task(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
     operation = str(arguments.get("operation") or "")
     if operation == "delegate":
-        agent._deps.delegate(str(arguments.get("text") or ""))
-        return settings.result("working")
+        if agent._deps.is_guided():
+            return settings.result("failed")
+        return agent._deps.task.start(str(arguments.get("text") or ""))
     if operation == "stop":
-        agent._deps.stop_flag.set()
-        return settings.result("stopped")
+        return agent._deps.task.stop()
     if operation == "status":
-        return settings.result("working")
+        return agent._deps.task.status()
     return settings.result("failed")
 
 

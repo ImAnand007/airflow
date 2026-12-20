@@ -10,6 +10,7 @@ NITRO_SUFFIX = ":nitro"
 LATENCY_SORT = "latency"
 PICTURE_REJECTION_STATUS = 400
 LOW_REASONING_EFFORT = "low"
+CACHE_CONTROL = {"type": "ephemeral"}
 
 _TEXT_ONLY: set[tuple[str, str]] = set()
 
@@ -46,6 +47,8 @@ def chat_body(request: ChatRequest) -> dict[str, object]:
     if request.is_latency_routed:
         body["model"] = request.model.removesuffix(NITRO_SUFFIX) or request.model
         body["provider"] = {"sort": LATENCY_SORT}
+    if caches_system(request.provider, request.model):
+        body["messages"] = cacheable_system(request.messages)
 
     return body
 
@@ -93,6 +96,29 @@ def is_picture_rejection(status_code: int) -> bool:
 def without_picture(messages: list[dict[str, object]]) -> list[dict[str, object]]:
     """The same messages with every picture part replaced by the text that came with it."""
     return [{**message, "content": _text_of(message.get("content"))} for message in messages]
+
+
+def cacheable_system(messages: list[dict[str, object]]) -> list[dict[str, object]]:
+    """The messages with the stable system instructions marked as one cacheable text block."""
+    if not messages or messages[0].get("role") != "system":
+        return messages
+    content = messages[0].get("content")
+    if not isinstance(content, str):
+        return messages
+
+    block = {"type": "text", "text": content, "cache_control": CACHE_CONTROL}
+
+    return [{**messages[0], "content": [block]}, *messages[1:]]
+
+
+def caches_system(provider: str, model: str) -> bool:
+    """Whether this provider and model ask for a cacheable system block, from the quirks table."""
+    if provider != "openrouter":
+        return False
+
+    quirk = registry.quirk_for(model)
+
+    return quirk is not None and quirk.cache_system
 
 
 def is_temperature_supported(provider: str, model: str, is_built_in_endpoint: bool = True) -> bool:

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Iterator
+from dataclasses import dataclass
 
 from .schema import Accessibility, Ports
 
@@ -8,6 +10,21 @@ DEFAULT_TIMEOUT_IN_SECONDS = 1.0
 POLL_INTERVAL_IN_SECONDS = 0.02
 STATE_ATTRIBUTES = ("AXValue", "AXSelectedText", "AXEnabled", "AXFocused", "AXExpanded",
                     "AXSelected", "AXTitle", "AXRole", "AXMinValue", "AXMaxValue")
+SCROLL_AREA_ROLES = ("AXScrollArea", "AXWebArea")
+FRAME_CONTAINER_ROLES = ("AXWindow", "AXScrollArea", "AXWebArea")
+VERTICAL_SCROLL_BAR = "AXVerticalScrollBar"
+POSITION_ATTRIBUTES = ("AXValue", "AXMinValue", "AXMaxValue")
+SCROLL_MINIMUM = 0.0
+SCROLL_MAXIMUM = 1.0
+SCROLL_WALK_DEPTH = 4
+SCROLL_WALK_LIMIT = 40
+
+
+@dataclass(frozen=True)
+class Position:
+    value: float
+    minimum: float | None = None
+    maximum: float | None = None
 
 
 def signature(accessibility: Accessibility, handle: object) -> tuple:
@@ -77,3 +94,82 @@ def _plain(value: object) -> object:
         return value
 
     return str(value)
+
+
+def scroll_position(accessibility: Accessibility, window: object | None) -> Position | None:
+    """Where the target window's content sits, from its scroll bar or a visible element."""
+    if window is None:
+        return None
+
+    bar = _vertical_scroll_bar(accessibility, window)
+    if bar is not None:
+        return _bar_position(accessibility, bar)
+
+    return _frame_position(accessibility, window)
+
+
+def moved(before: Position | None, after: Position | None) -> bool:
+    """Whether the page's position changed between two readings."""
+    return before is not None and after is not None and before != after
+
+
+def at_edge(position: Position, direction: str) -> bool:
+    """Whether the page cannot scroll any further in this direction."""
+    if direction in ("up", "top"):
+        return position.minimum is not None and position.value <= position.minimum
+
+    return position.maximum is not None and position.value >= position.maximum
+
+
+def _vertical_scroll_bar(accessibility: Accessibility, window: object) -> object | None:
+    for node in _walk(accessibility, window):
+        bar = accessibility.attr_raw(node, VERTICAL_SCROLL_BAR)
+        if bar is not None and accessibility.attr_raw(node, "AXRole") in SCROLL_AREA_ROLES:
+            return bar
+
+    return None
+
+
+def _bar_position(accessibility: Accessibility, bar: object) -> Position | None:
+    attributes = accessibility.attrs(bar, POSITION_ATTRIBUTES) or {}
+    value = _number(attributes.get("AXValue"))
+    if value is None:
+        return None
+
+    minimum = _number(attributes.get("AXMinValue"))
+    maximum = _number(attributes.get("AXMaxValue"))
+    return Position(value, SCROLL_MINIMUM if minimum is None else minimum,
+                    SCROLL_MAXIMUM if maximum is None else maximum)
+
+
+def _frame_position(accessibility: Accessibility, window: object) -> Position | None:
+    for node in _walk(accessibility, window):
+        if node is window or accessibility.attr_raw(node, "AXRole") in FRAME_CONTAINER_ROLES:
+            continue
+        frame = accessibility.attr_raw(node, "AXFrame")
+        if isinstance(frame, (list, tuple)) and len(frame) >= 2 and _number(frame[1]) is not None:
+            return Position(float(frame[1]))
+
+    return None
+
+
+def _walk(accessibility: Accessibility, root: object) -> Iterator[object]:
+    frontier = [(root, 0)]
+    seen = 0
+    while frontier and seen < SCROLL_WALK_LIMIT:
+        node, depth = frontier.pop(0)
+        seen += 1
+        yield node
+        if depth >= SCROLL_WALK_DEPTH:
+            continue
+        children = accessibility.attr_raw(node, "AXChildren")
+        if isinstance(children, (list, tuple)):
+            frontier.extend((child, depth + 1) for child in children)
+
+
+def _number(value: object) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+
+    return float(value)
+

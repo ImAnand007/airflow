@@ -3,20 +3,23 @@ import SwiftUI
 /// The saved routines and how they are used, as the Routines page shows them.
 struct RoutinesSection: View {
     let guide: Guide
+    var sample: RoutineSample?
     var store = RoutineStore()
     @State private var routines: [SavedRoutine] = []
     @Environment(\.colorScheme) private var scheme
     @Environment(\.snapshot) private var snapshot
     private var strings: Strings { guide.strings }
     private var palette: Palette { Palette(scheme) }
+    private var listed: [SavedRoutine] { sample?.routines ?? routines }
+    private var now: Date { sample?.now ?? Date() }
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsDesign.pageGap) {
-            if routines.isEmpty { noneYet } else { saved }
+            if listed.isEmpty { noneYet } else { saved }
             howToUse
         }
         .task {
-            guard !snapshot else { return }
+            guard sample == nil, !snapshot else { return }
             routines = store.read()
         }
     }
@@ -24,8 +27,8 @@ struct RoutinesSection: View {
     private var saved: some View {
         SettingsSection(strings(Wording.saved)) {
             SettingsCard {
-                ForEach(Array(routines.enumerated()), id: \.element.id) { index, routine in
-                    row(routine, last: index == routines.count - 1)
+                ForEach(Array(listed.enumerated()), id: \.element.id) { index, routine in
+                    row(routine, last: index == listed.count - 1)
                 }
             }
         }
@@ -61,7 +64,7 @@ struct RoutinesSection: View {
         formatter.dateTimeStyle = .named
         formatter.unitsStyle = .full
 
-        return Text(formatter.localizedString(for: day, relativeTo: Date()))
+        return Text(formatter.localizedString(for: day, relativeTo: now))
             .figtree(Metrics.dateSize).foregroundStyle(palette.muted)
     }
 

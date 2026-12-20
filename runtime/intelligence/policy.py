@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..providers import discovery, registry
-from .catalog import MENU_ACCOUNTS, read_catalog
+from .catalog import MENU_ACCOUNTS, model_for_tier, read_catalog
 
 API_ACCOUNTS = ("key", "gemini", "vercel")
 ACCOUNTS = tuple(dict.fromkeys((*MENU_ACCOUNTS, *registry.accounts())))
@@ -33,6 +33,11 @@ def known_models(account: str, folder: Path | str | None = None) -> tuple[str, .
     discovered = discovery.remembered(account, folder)
 
     return (*listed, *(model for model in discovered if model not in listed))
+
+
+def tier_model(account: str, tier: str) -> str | None:
+    """The catalog's recommended model for one tier of this account, or None when it has none."""
+    return model_for_tier(_CATALOG, account, tier)
 
 
 def supports_picture(account: str, model: str) -> bool:

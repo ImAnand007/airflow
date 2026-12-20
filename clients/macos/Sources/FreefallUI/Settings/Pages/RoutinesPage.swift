@@ -1,11 +1,13 @@
 import SwiftUI
 
-struct RoutinesPage: View {
+package struct RoutinesPage: View {
     let guide: Guide
+    /// The state a snapshot plate draws instead of the core's file, always nil in the app.
+    @MainActor package static var sample: RoutineSample?
 
-    var body: some View {
+    package var body: some View {
         SettingsScaffold(.routines, strings: guide.strings) {
-            RoutinesSection(guide: guide)
+            RoutinesSection(guide: guide, sample: RoutinesPage.sample)
         }
     }
 }
