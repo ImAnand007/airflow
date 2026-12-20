@@ -1,0 +1,91 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+
+import httpx
+
+from .schema import JudgeError
+
+Complete = Callable[[list[dict[str, object]], int, float], str]
+
+COMPLETIONS_PATH = "/chat/completions"
+OK_STATUS = 200
+JSON_RESPONSE_FORMAT = {"type": "json_object"}
+TEMPERATURE = 0.0
+
+
+def chat_completer(base_url: str, api_key: str | None, model: str,
+                   http: httpx.Client) -> Complete:
+    """Build a one-shot JSON completer over an OpenAI-compatible chat endpoint.
+
+    Args:
+        base_url: Provider base URL, with or without a trailing slash.
+        api_key: Bearer token, or None for an endpoint that needs none.
+        model: Model name sent on every request.
+        http: Client used for the request, so tests pass a fake transport.
+
+    Returns:
+        A callable taking the messages, a reply token budget and a per-request timeout.
+    """
+    endpoint = base_url.rstrip("/") + COMPLETIONS_PATH
+    headers = _headers(api_key)
+
+    def complete(messages: list[dict[str, object]], max_tokens: int,
+                 timeout_in_seconds: float) -> str:
+        body = _request_body(messages, model, max_tokens)
+        try:
+            response = http.post(endpoint, json=body, headers=headers, timeout=timeout_in_seconds)
+        except httpx.HTTPError as error:
+            raise JudgeError(f"the judge model could not be reached: {type(error).__name__}") from None
+
+        return _reply_text(response)
+
+    return complete
+
+
+def _headers(api_key: str | None) -> dict[str, str]:
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+
+    return headers
+
+
+def _request_body(messages: list[dict[str, object]], model: str, max_tokens: int) -> dict[str, object]:
+    return {"model": model, "messages": messages, "max_tokens": max_tokens, "temperature": TEMPERATURE,
+            "stream": False, "response_format": JSON_RESPONSE_FORMAT}
+
+
+def _reply_text(response: httpx.Response) -> str:
+    if response.status_code != OK_STATUS:
+        raise JudgeError(f"the judge model returned HTTP {response.status_code}")
+
+    return _content(response)
+
+
+def _content(response: httpx.Response) -> str:
+    try:
+        payload = response.json()
+    except ValueError:
+        raise JudgeError("the judge model returned no JSON") from None
+    if not isinstance(payload, dict):
+        raise JudgeError("the judge model returned no answer")
+
+    content = _message_content(payload)
+    if not isinstance(content, str) or not content.strip():
+        raise JudgeError("the judge model returned no answer")
+
+    return content
+
+
+def _message_content(payload: dict[str, object]) -> object:
+    choices = payload.get("choices")
+    if not isinstance(choices, list) or not choices:
+        raise JudgeError("the judge model returned no answer")
+
+    choice = choices[0]
+    if not isinstance(choice, dict):
+        raise JudgeError("the judge model returned no answer")
+    message = choice.get("message")
+
+    return message.get("content") if isinstance(message, dict) else None
