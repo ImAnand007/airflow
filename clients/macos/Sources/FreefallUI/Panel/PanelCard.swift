@@ -1,13 +1,5 @@
 import SwiftUI
 
-extension View {
-    /// A line box of the design's height: Figtree's own line box is a little shorter than the design's.
-    func panelLineHeight(_ multiplier: Double, size: CGFloat) -> some View {
-        let extra = max(0, size * multiplier - PanelDesign.lineBox(size))
-        return lineSpacing(extra).padding(.vertical, extra / 2)
-    }
-}
-
 /// The recessed card the panel groups a request and its steps in.
 struct PanelCard<Content: View>: View {
     @ViewBuilder let content: () -> Content
@@ -32,10 +24,8 @@ struct PanelCaption: View {
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(verbatim: text).figtree(PanelDesign.labelSize)
-            .panelLineHeight(PanelDesign.labelLineHeight, size: PanelDesign.labelSize)
+        FlowText(text, size: PanelDesign.labelSize, lineHeight: PanelDesign.labelLineHeight)
             .foregroundStyle(Palette(scheme).muted)
-            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -46,9 +36,7 @@ struct PanelQuote: View {
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(verbatim: text).figtree(PanelDesign.quoteSize, .medium)
-            .panelLineHeight(PanelDesign.quoteLineHeight, size: PanelDesign.quoteSize)
-            .fixedSize(horizontal: false, vertical: true)
+        FlowText(text, size: PanelDesign.quoteSize, weight: .medium, lineHeight: PanelDesign.quoteLineHeight)
     }
 }
 

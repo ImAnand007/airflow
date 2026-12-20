@@ -42,15 +42,6 @@ enum PanelDesign {
     static let quoteSize: CGFloat = 14
     static let quoteLineHeight = 1.35
 
-    /// The line box Figtree's own metrics give in the text system: 0.95 em of ascent and 0.25 em of
-    /// descent, each rounded to a whole point, which is a little shorter than the design's own box.
-    static let ascentRatio: CGFloat = 0.95
-    static let descentRatio: CGFloat = 0.25
-
-    static func lineBox(_ size: CGFloat) -> CGFloat {
-        (size * ascentRatio).rounded() + (size * descentRatio).rounded()
-    }
-
     static let rowGap: CGFloat = 12
     static let rowHeight: CGFloat = 32
     static let rowSize: CGFloat = 13.5

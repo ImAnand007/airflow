@@ -40,9 +40,9 @@ struct PanelWarningCard: View {
             HStack(alignment: .top, spacing: PanelDesign.warningGap) {
                 IconView(.warning, size: PanelDesign.warningIcon, weight: PanelDesign.warningIconWeight,
                          color: PanelDesign.caution)
-                Text(verbatim: warning).figtree(PanelDesign.warningSize, .medium)
-                    .panelLineHeight(PanelDesign.warningLineHeight, size: PanelDesign.warningSize)
-                    .fixedSize(horizontal: false, vertical: true)
+                FlowText(warning, size: PanelDesign.warningSize, weight: .medium,
+                         lineHeight: PanelDesign.warningLineHeight)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }.foregroundStyle(PanelDesign.caution)
             buttons
         }
