@@ -3,6 +3,8 @@ from __future__ import annotations
 import time
 
 from .actions import parse_line
+from .draftprivacy import is_browser_bundle
+from .snapshot import Element, Snapshot
 from .executor import DONE, REFUSED, Result
 from .fast import BRAIN, Step, config, site_fact
 from .live_results import _CATEGORY_ACTION, _action_verb
@@ -12,6 +14,20 @@ from .session_types import Report
 
 _CATEGORY_RESULT = "result"
 _CATEGORY_NAMED_RESULT = "named result"
+
+
+def _native_list(snapshot: Snapshot) -> bool:
+    bundle = (snapshot.app or {}).get("bundle_id")
+    return bool(bundle) and not is_browser_bundle(bundle) and not any(item.in_web for item in snapshot.elements)
+
+
+def _visible_rows(snapshot: Snapshot) -> list[Element]:
+    rows = {}
+    for item in snapshot.elements:
+        if item.kind in ("row", "cell") and item.enabled and item.label and not item.offscreen:
+            rows.setdefault(item.label, item)
+
+    return list(rows.values())
 
 
 class ResultNavigation:
@@ -68,20 +84,20 @@ class ResultNavigation:
         are the links of the page's main region, in screen order (not the header's or the menu's)."""
         n, links, snap = step.ordinal, [], None
         deadline = time.monotonic() + config().get("result_wait_s", 6.0)
-        while not self.ex.stop.is_set():                       # a page takes seconds to show its results
+        while not self.ex.stop.is_set():
             snap = self._read_fresh()
-            links, _ = self._result_links(snap, self._front_url(), n)
+            front = self._front_url()
+            links, _ = self._result_links(snap, front, n)
+            if not links and not front and _native_list(snap):
+                links = _visible_rows(snap)
             if len(links) >= max(n, 1) or time.monotonic() > deadline:
                 break
             self.session.reader.pump(0.3)
+
+        if self.ex.stop.is_set():
+            return None
         if not links and snap is not None:
-            # Not a page: the rows of the list in front (songs, notes, files, messages).
-            rows, seen = [], set()
-            for e in snap.elements:
-                if e.kind in ("row", "cell") and e.enabled and e.label and not e.offscreen and e.label not in seen:
-                    seen.add(e.label)
-                    rows.append(e)
-            links = rows
+            links = _visible_rows(snap)
         origin, destination = self._player_origin, self._player_destination
         self._player_destination = ""
         if not links or n > len(links):
