@@ -84,6 +84,19 @@ def test_a_refused_request_is_a_judge_error() -> None:
         complete(MESSAGES, 10, 1.0)
 
 
+def test_a_reply_cut_at_the_token_limit_is_a_judge_error() -> None:
+    def respond(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"content": [{"type": "text", "text": '{"task_done": 0.'}],
+                                         "stop_reason": "max_tokens"})
+
+    complete = messages_completer(BASE_URL, "secret", "model", _client(respond))
+
+    with pytest.raises(JudgeError) as raised:
+        complete(MESSAGES, 10, 1.0)
+
+    assert "cut" in str(raised.value)
+
+
 @pytest.mark.parametrize("payload", [{}, {"content": []}, {"content": [{"type": "text", "text": ""}]}])
 def test_a_reply_without_text_is_a_judge_error(payload: dict) -> None:
     def respond(request: httpx.Request) -> httpx.Response:

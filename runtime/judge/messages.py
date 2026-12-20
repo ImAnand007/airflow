@@ -20,6 +20,8 @@ DEFAULT_MAX_TOKENS = 8000
 DEFAULT_EFFORT = "low"
 DEFAULT_FALLBACK_BETA = "server-side-fallback-2026-07-01"
 DEFAULT_FALLBACK_VALUE = "default"
+CUT_STOP_REASONS = ("max_tokens",)
+CUT_REPLY_REASON = "the judge reply was cut at its token limit"
 
 
 @cache
@@ -146,6 +148,8 @@ def _reply_text(response: httpx.Response) -> str:
         raise JudgeError("the judge model returned no answer")
     if payload.get("stop_reason") == "refusal":
         raise JudgeError("the judge model refused the request")
+    if payload.get("stop_reason") in CUT_STOP_REASONS:
+        raise JudgeError(CUT_REPLY_REASON)
     text = _text_blocks(payload.get("content"))
     if not text.strip():
         raise JudgeError("the judge model returned no answer")

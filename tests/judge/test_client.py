@@ -68,6 +68,19 @@ def test_a_refused_request_raises_a_judge_error() -> None:
         complete(MESSAGES, 10, 1.0)
 
 
+def test_a_reply_cut_at_the_token_limit_raises_a_judge_error() -> None:
+    def respond(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"choices": [{"message": {"content": '{"task_done": 0.'},
+                                                     "finish_reason": "length"}]})
+
+    complete = chat_completer(_endpoint(), _client(respond))
+
+    with pytest.raises(JudgeError) as raised:
+        complete(MESSAGES, 10, 1.0)
+
+    assert "cut" in str(raised.value)
+
+
 @pytest.mark.parametrize("payload", [{}, {"choices": []}, {"choices": [{"message": {"content": ""}}]}])
 def test_a_reply_without_content_raises_a_judge_error(payload: dict) -> None:
     def respond(request: httpx.Request) -> httpx.Response:

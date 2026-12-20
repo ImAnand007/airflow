@@ -15,6 +15,8 @@ OK_STATUS = 200
 OPENROUTER = "openrouter"
 JSON_RESPONSE_FORMAT = {"type": "json_object"}
 TEMPERATURE = 0.0
+CUT_FINISH_REASONS = ("length", "max_tokens")
+CUT_REPLY_REASON = "the judge reply was cut at its token limit"
 
 
 @dataclass(frozen=True)
@@ -98,6 +100,17 @@ def _reply_text(response: httpx.Response) -> str:
 
 
 def _content(response: httpx.Response) -> str:
+    choice = _first_choice(_payload(response))
+    _require_whole_reply(choice)
+
+    content = _message_content(choice)
+    if not isinstance(content, str) or not content.strip():
+        raise JudgeError("the judge model returned no answer")
+
+    return content
+
+
+def _payload(response: httpx.Response) -> dict[str, object]:
     try:
         payload = response.json()
     except ValueError:
@@ -105,21 +118,23 @@ def _content(response: httpx.Response) -> str:
     if not isinstance(payload, dict):
         raise JudgeError("the judge model returned no answer")
 
-    content = _message_content(payload)
-    if not isinstance(content, str) or not content.strip():
-        raise JudgeError("the judge model returned no answer")
-
-    return content
+    return payload
 
 
-def _message_content(payload: dict[str, object]) -> object:
+def _first_choice(payload: dict[str, object]) -> dict[str, object]:
     choices = payload.get("choices")
-    if not isinstance(choices, list) or not choices:
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
         raise JudgeError("the judge model returned no answer")
 
-    choice = choices[0]
-    if not isinstance(choice, dict):
-        raise JudgeError("the judge model returned no answer")
+    return choices[0]
+
+
+def _require_whole_reply(choice: dict[str, object]) -> None:
+    if choice.get("finish_reason") in CUT_FINISH_REASONS:
+        raise JudgeError(CUT_REPLY_REASON)
+
+
+def _message_content(choice: dict[str, object]) -> object:
     message = choice.get("message")
 
     return message.get("content") if isinstance(message, dict) else None
