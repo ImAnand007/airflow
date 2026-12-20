@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .providers import registry as provider_registry
+
 PROTOCOL_VERSION = 1
 MAX_RECORD_BYTES = 1024 * 1024
 STATES = ("loading", "idle", "listening", "thinking", "acting", "stopped")
@@ -10,8 +12,9 @@ CLOSE_REASONS = ("answered", "timeout", "cancelled")
 PERMISSION_STATES = ("granted", "denied", "unknown")
 ACTIVATION_MODES = ("hold", "wake", "always")
 CLOUD_VALUES = ("auto", "off")
-ACCOUNT_VALUES = ("auto", "claude", "chatgpt", "key", "gemini", "vercel", "none")
 ACCOUNT_SPECIALS = ("auto", "none")
+PROGRAM_ACCOUNTS = ("claude", "chatgpt")
+ACCOUNT_VALUES = (*ACCOUNT_SPECIALS, *provider_registry.accounts(), *PROGRAM_ACCOUNTS)
 MODE_VALUES = ("act", "guide")
 CONVERSATION_VALUES = ("off", "gemini", "openai")
 OVERLAY_OPS = ("ring", "draw", "note", "clear")
