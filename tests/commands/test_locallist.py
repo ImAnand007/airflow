@@ -181,3 +181,12 @@ def test_a_dry_run_never_starts_a_traversal() -> None:
     session.ex.dry_run = True
     assert run(session).error
     assert not session.ex.ran
+
+
+def test_a_superseded_request_cannot_claim_a_row_found_during_the_last_read() -> None:
+    session = ListSession()
+    session.change = "revision"
+
+    report = run(session, "scroll until you see Item 1 in the list")
+
+    assert report.error and session.ex.ran == ["scroll down"]

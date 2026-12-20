@@ -1,4 +1,3 @@
-"""One command from transcript to actions: plan, execute, re-read the screen, plan again."""
 from __future__ import annotations
 
 import inspect
@@ -650,6 +649,8 @@ class Session(SessionFront):
             if conversation is not None and callable(getattr(self.brain, "new_conversation", None)):
                 conversation.reset()
         rep.ms_total = round((time.perf_counter() - t_start) * 1e3, 1)
+        if rep.finished and ticket is not None and not self.revision.is_current(ticket):
+            rep.finished, rep.stopped, rep.answer = False, True, ""
         if research and not (rep.finished or rep.error or rep.stopped or rep.refused):
             rep.error = research.failure()
         record_outcome = getattr(self.brain, "record_outcome", None)
