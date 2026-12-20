@@ -18,7 +18,7 @@ confirm:
     unseen: Klikataanko siihen? En pystynyt lukemaan, mitä siinä kohdassa on.
     model: '{what}'
 stop_phrases: [seis, lopeta, lopeta se, tuo riittää, riittää, peruuta, lopeta nyt, no lopeta, ok
-    lopeta]
+    lopeta, "lopeta heti", "seis heti", "pysähdy heti", "keskeytä heti"]
 risk_labels:
   send: [lähetä, lähettää, julkaise, julkaista, vastaa kaikille, twiittaa, toimita]
   delete: [poista, poistaa, siirrä roskakoriin, siirtää roskakoriin, tyhjennä roskakori, hylkää,

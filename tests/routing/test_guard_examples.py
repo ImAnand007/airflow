@@ -66,3 +66,15 @@ def test_a_search_after_launch_is_not_lost_in_the_app_name(code: str, form: str)
     steps = _router().parse(phrase, detect(phrase, default="en"), final=True)
 
     assert [step.intent for step in steps] == ["open", "search"]
+
+
+@pytest.mark.parametrize("command, code", [
+    ("Nemoj izbrisati datoteku", "hr"),
+    ("Niekada netrink failo", "lt"),
+])
+def test_automatic_language_preserves_negated_deletion(command: str, code: str) -> None:
+    detected = detect(command, default="en")
+
+    assert detected == code
+    assert negation.should_wait(command, detected)
+    assert negation.guard(command, detected).is_dangerous

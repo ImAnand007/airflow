@@ -19,7 +19,8 @@ confirm:
     model: '{what}'
 stop_phrases: [stop, basta, basta così, fermati, ferma, smetti, smettila, annulla, ok basta, va
     bene basta,
-    fermati ora]
+    fermati ora, "fermati adesso", "fermati subito adesso", "smettila adesso", "fermati subito", "basta subito",
+    "smettila subito", "smetti subito", "fermati immediatamente", "basta immediatamente"]
 risk_labels:
   send: [invia, inviare, pubblica, pubblicare, rispondi a tutti, invia tutto, invia messaggio]
   delete: [elimina, eliminare, cancella, cancellare, rimuovi, rimuovere, svuota cestino, svuotare

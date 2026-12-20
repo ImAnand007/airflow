@@ -19,7 +19,8 @@ confirm:
     model: '{what}'
 stop_phrases: [stopp, hör auf, aufhören, genug, es reicht, halt, abbrechen, stopp jetzt, jetzt stopp,
   ok stopp, okay stopp,
-    hör jetzt auf, jetzt stoppen]
+    hör jetzt auf, jetzt stoppen, "hör sofort auf", "sofort aufhören", "stopp sofort", "sofort stoppen",
+    "jetzt aufhören", "halt an", "halt jetzt"]
 risk_labels:
   send: [senden, absenden, abschicken, posten, veröffentlichen, allen antworten, twittern, einreichen,
     sende, schicke]

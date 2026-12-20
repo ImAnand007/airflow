@@ -31,7 +31,8 @@ confirm:
     model: "{what}"
 # What stops a long task that is running (a game, "scroll down until I say stop"), said aloud: a
 # short decode (six words or fewer) that contains one of these phrases whole.
-stop_phrases: ["stop", "stop it", "that's enough", "enough", "halt", "cancel", "stop now", "okay stop", "ok stop"]
+stop_phrases: ["stop", "stop it", "that's enough", "enough", "halt", "cancel", "stop now", "okay stop", "ok stop",
+    "stop right now", "stop immediately", "stop right away", "stop this instant", "stop at once"]
 risk_labels:
   send: [send, post, publish, reply all, tweet, submit]
   delete: [delete, remove, erase, empty trash, discard, move to trash, move to bin]

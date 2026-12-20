@@ -19,7 +19,8 @@ confirm:
     model: '{what}'
 stop_phrases: [stani, stani sad, prestani, dosta, dosta je, prekini, otkaži, zaustavi, ok stani,
   ok prestani, dosta je bilo,
-    stani sada]
+    stani sada, "stani odmah sada", "odmah stani", "stani odmah", "prestani odmah", "prekini odmah",
+    "zaustavi odmah", "stani smjesta", "prestani sada"]
 risk_labels:
   send: [pošalji, poslati, objavi, objaviti, podijeli, podijeliti, odgovori svima, tvitaj, predaj,
     predati]
@@ -150,12 +151,13 @@ scroll:
   top: [idi na vrh]
   bottom: [idi na dno]
 negation:
-  negators: [ne, nije, nikad]
+  negators: [ne, nije, nikad, "nemoj", "nemojte", "nikada"]
   correction: ne
   restart: [otvori]
   boundaries: [ali]
   dictation: [upiši, napiši]
-  danger: [izbriši, ukloni, pošalji, objavi, plati, kupi, lozinka, terminal]
+  danger: [izbriši, ukloni, pošalji, objavi, plati, kupi, lozinka, terminal, "izbrisati", "obrisati", "obriši",
+      "ukloniti", "poslati", "platiti"]
   replies:
     negated: Nisam ništa učinio. Što želiš da učinim?
     dangerous: Nisam ništa učinio. Što želiš da učinim s tom rizičnom radnjom?

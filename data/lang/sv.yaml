@@ -18,7 +18,7 @@ confirm:
     unseen: Ska jag klicka där? Jag kunde inte läsa vad som finns på den punkten.
     model: '{what}'
 stop_phrases: [stopp, sluta, det räcker, räcker, avbryt, stanna, stoppa, sluta nu, okej sluta, ok
-    sluta]
+    sluta, "stoppa nu", "avbryt nu", "sluta omedelbart", "stanna nu", "avbryt omedelbart", "sluta direkt"]
 risk_labels:
   send: [skicka, posta, publicera, svara alla, tweeta, skicka in]
   delete: [radera, ta bort, kasta, släng, töm papperskorgen, flytta till papperskorgen, flytta till

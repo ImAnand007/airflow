@@ -19,7 +19,7 @@ confirm:
     model: '{what}'
 stop_phrases: [stop, zastav, zastav to, stačí, to stačí, dost, dost už, přestaň, přestaň hned, tak
     dost, zrušit, hotovo,
-    zastav teď]
+    zastav teď, "zastav hned", "zastav okamžitě", "přestaň okamžitě", "přestaň teď hned", "okamžitě přestaň"]
 risk_labels:
   send: [poslat, pošli, odeslat, odešli, zveřejnit, zveřejni, odpovědět všem, odpověz všem, tweetnout,
     potvrdit]

@@ -20,7 +20,8 @@ confirm:
     model: '{what}'
 stop_phrases: [állj, állj le, hagyd abba, elég, elég volt, megállás, mégse, most állj, oké állj,
   ok állj,
-    állj le most]
+    állj le most, "azonnal állj", "állj meg", "állj meg most", "hagyd abba azonnal", "állj azonnal",
+    "azonnal hagyd abba"]
 risk_labels:
   send: [küldés, küld, elküldés, bejegyzés, közzététel, válasz mindenkinek, tweet, beküldés,
     küldd el, elküld]

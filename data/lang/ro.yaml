@@ -19,7 +19,8 @@ confirm:
     model: '{what}'
 stop_phrases: [stop, oprește, oprește-te, ajunge, destul, halt, anulează, oprește acum, bine oprește,
   ok oprește,
-    oprește-te acum]
+    oprește-te acum, "oprește imediat", "oprește-te imediat", "stop imediat", "termină imediat", "oprește tot",
+    "gata acum"]
 risk_labels:
   send: [trimite, postează, publică, răspunde tuturor, twittează, expediază]
   delete: [șterge, elimină, radiază, golește coșul, renunță, mută în coș, mută la gunoi]

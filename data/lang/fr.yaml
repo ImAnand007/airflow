@@ -18,7 +18,7 @@ confirm:
     unseen: Dois-je cliquer ici ? Je n'ai pas pu lire ce qui se trouve à cet endroit.
     model: '{what}'
 stop_phrases: [arrête, arrête ça, ça suffit, suffit, stop, annule, arrête maintenant, ok arrête,
-  d'accord arrête]
+  d'accord arrête, "arrête tout de suite", "arrête tout", "stop maintenant", "arrête immédiatement", "annule tout"]
 risk_labels:
   send: [envoie, envoyer, publie, publier, répondre à tous, tweeter, soumettre]
   delete: [supprime, supprimer, retire, retirer, efface, effacer, vider la corbeille, jeter, mettre

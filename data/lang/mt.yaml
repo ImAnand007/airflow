@@ -18,7 +18,7 @@ confirm:
     unseen: Nagħfas hemmhekk? Ma stajtx naqra x'hemm f'dak il-punt.
     model: '{what}'
 stop_phrases: [ieqaf, ieqaf daqshekk, biżżejjed, waqaf, ikkanċella, ieqaf issa, tajjeb ieqaf, ok
-    ieqaf]
+    ieqaf, "ieqaf minnufih", "ieqaf mill-ewwel", "waqqaf issa", "waqqaf kollox", "ieqaf kollox", "aqta' kollox"]
 risk_labels:
   send: [ibgħat, tibgħat, ippubblika, wieġeb lil kulħadd, tweet, issottometti]
   delete: [ħassar, tħassar, neħħi, battal il-basket, armi, mexxi fil-basket]

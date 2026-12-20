@@ -61,9 +61,9 @@ def is_stop_phrase(text: str) -> bool:
         return False
 
     phrases, fillers = _stop_phrases()
-    while width := _filler_width(words, fillers, leading=True):
+    while words not in phrases and (width := _filler_width(words, fillers, leading=True)):
         words = words[width:]
-    while width := _filler_width(words, fillers, leading=False):
+    while words not in phrases and (width := _filler_width(words, fillers, leading=False)):
         words = words[:-width]
 
     return words in phrases

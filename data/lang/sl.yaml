@@ -19,7 +19,8 @@ confirm:
     model: '{what}'
 stop_phrases: [ustavi, ustavi se, dovolj, dovolj je, nehaj, prekliči, ustavi zdaj, v redu ustavi,
   'v redu, ustavi',
-    ustavi se zdaj]
+    ustavi se zdaj, "ustavi se takoj", "takoj se ustavi", "ustavi takoj", "takoj ustavi", "nehaj takoj",
+    "ustavite se", "prosim ustavi"]
 risk_labels:
   send: [pošlji, objavi, publikuj, odgovori vsem, tvituj, oddaj]
   delete: [izbriši, odstrani, pobriši, izprazni smetnjak, zavrzi, premakni v smetnjak, premakni

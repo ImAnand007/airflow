@@ -18,7 +18,8 @@ confirm:
     unseen: Ar turėčiau ten spustelėti? Negalėjau perskaityti, kas yra tame taške.
     model: '{what}'
 stop_phrases: [sustok, sustabdyk, gana, pakanka, nutrauk, atšauk, sustok dabar, 'gerai, sustok',
-  'ok, sustok']
+  'ok, sustok', "sustok nedelsiant", "sustok tuoj", "sustok tuoj pat", "sustabdyk dabar", "nutrauk dabar",
+    "liaukis dabar", "nedelsiant sustok"]
 risk_labels:
   send: [siųsti, siųsk, išsiųsti, išsiųsk, paskelbti, paskelbk, atsakyti visiems, tvitinti, pateikti,
     pateik]
@@ -153,13 +154,13 @@ scroll:
   bottom: [eiti į apačią]
 negation:
   negators: [ne, nė, niekada,
-    neištrink, nešalink, nesiųsk, nepirk, neatidaryk]
+    neištrink, nešalink, nesiųsk, nepirk, neatidaryk, "netrink"]
   correction: ne
   restart: [atidaryti]
   boundaries: [bet]
   dictation: [rašyti, įvesti]
   danger: [ištrinti, pašalinti, siųsti, paskelbti, mokėti, pirkti, slaptažodis, terminalas,
-    neištrink, nešalink, nesiųsk, nepirk]
+    neištrink, nešalink, nesiųsk, nepirk, "netrink", "trink", "trinti"]
   replies:
     negated: Nieko nedariau. Ką norėtumėte, kad padaryčiau?
     dangerous: Nieko nedariau. Ką norėtumėte, kad padaryčiau dėl to rizikingo veiksmo?

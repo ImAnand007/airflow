@@ -18,7 +18,8 @@ confirm:
     unseen: Mám tam kliknúť? Nevedel som prečítať, čo je na tom mieste.
     model: '{what}'
 stop_phrases: [stop, zastav, zastav to, stačilo, to stačí, dosť, prestaň, zrušiť, 'ok, stop',
-    zastav teraz]
+    zastav teraz, "zastav hneď", "zastav okamžite", "prestaň teraz", "prestaň okamžite", "okamžite zastav",
+    "zastav to okamžite"]
 risk_labels:
   send: [poslať, pošli, zverejniť, zverejni, publikovať, odpovedať všetkým, odoslať, odošli]
   delete: [zmazať, zmaž, odstrániť, odstráň, vymazať, vymaž, vyprázdniť kôš, zahodiť, presunúť do

@@ -17,7 +17,8 @@ confirm:
     terminal: Dit in Terminal uitvoeren? ({what})
     unseen: Zal ik daar klikken? Ik kon niet lezen wat er op dat punt staat.
     model: '{what}'
-stop_phrases: [stop, stop ermee, dat is genoeg, genoeg, halt, annuleren, stop nu, oké stop, ok stop]
+stop_phrases: [stop, stop ermee, dat is genoeg, genoeg, halt, annuleren, stop nu, oké stop, ok stop,
+    "stop onmiddellijk", "stop direct", "stop meteen", "stop nu meteen", "hou op", "hou ermee op"]
 risk_labels:
   send: [versturen, verstuur, plaatsen, plaats, publiceren, publiceer, allen beantwoorden, tweeten,
     indienen, dien in]

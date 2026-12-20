@@ -19,7 +19,8 @@ confirm:
     model: '{what}'
 stop_phrases: [stop, przestań, wystarczy, dość, starczy, anuluj, zatrzymaj się, koniec, przestań
     już,
-    zatrzymaj się teraz]
+    zatrzymaj się teraz, "przestań natychmiast", "zatrzymaj się natychmiast", "stop natychmiast", "przestań teraz",
+    "anuluj natychmiast", "koniec teraz"]
 risk_labels:
   send: [wyślij, wysłać, opublikuj, opublikować, odpowiedz wszystkim, zamieść, prześlij]
   delete: [usuń, usunąć, skasuj, skasować, wymaż, wymazać, opróżnij kosz, odrzuć, przenieś do kosza]

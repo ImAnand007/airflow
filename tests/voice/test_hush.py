@@ -177,3 +177,9 @@ def test_a_stop_already_set_is_not_decoded_again_in_a_long_phase():
         taken = [hush.hear(chunk, None) for chunk in SAID]
 
     assert all(taken) and backend.streams == 0
+
+
+def test_a_filler_from_another_language_cannot_preempt_a_complete_stop() -> None:
+    assert is_stop_phrase("Afbryd nu")
+    assert is_stop_phrase("Hey, afbryd nu, tak")
+    assert not is_stop_phrase("Afbryd nu samtalen med dem")

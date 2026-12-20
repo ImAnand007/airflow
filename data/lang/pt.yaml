@@ -18,7 +18,8 @@ confirm:
     unseen: Devo clicar aí? Não consegui ler o que está nesse ponto.
     model: '{what}'
 stop_phrases: [pare, pare já, chega, já chega, basta, cancelar, pare agora, ok pare, okay pare,
-    para agora]
+    para agora, "para agora mesmo", "para imediatamente", "pare imediatamente", "pare agora mesmo", "para já",
+    "chega já"]
 risk_labels:
   send: [enviar, envia, publicar, publica, postar, poste, mandar, manda, responder a todos, tweetar,
     submeter, submete]

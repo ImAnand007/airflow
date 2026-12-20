@@ -17,7 +17,8 @@ confirm:
     terminal: Kør dette i Terminal? ({what})
     unseen: Skal jeg klikke der? Jeg kunne ikke læse, hvad der er på det punkt.
     model: '{what}'
-stop_phrases: [stop, stop det, det er nok, nok, stop nu, annuller, hold op, okay stop, ok stop]
+stop_phrases: [stop, stop det, det er nok, nok, stop nu, annuller, hold op, okay stop, ok stop, "stop straks",
+    "stop straks nu", "stands straks", "stop med det samme", "stop øjeblikkeligt", "afbryd nu", "stop lige nu"]
 exact_risk_labels:
   send: [del]
 risk_labels:

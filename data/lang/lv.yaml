@@ -19,7 +19,8 @@ confirm:
     model: '{what}'
 stop_phrases: [stop, pietiek, beidz, apstājies, apstāties, pietiek jau, atcelt, beidz tagad, 'labi,
     beidz', 'labi, pietiek',
-    apstājies tagad]
+    apstājies tagad, "apstājies uzreiz", "beidz uzreiz", "pārtrauc tagad", "pietiek tagad", "pārtrauc visu",
+    "apstājies nekavējoties"]
 exact_risk_labels:
   pay: [pērc]
 risk_labels:

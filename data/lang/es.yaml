@@ -36,7 +36,8 @@ confirm:
 # decode (six words or fewer) that contains one of these phrases whole.
 stop_phrases: [pará, para, parate, detenete, detente, basta, frená, frena, alto, stop, "ya está", "listo, pará",
                "pará ya", "pará pará", "ya basta", "frená ya",
-    detente ahora, detenete ahora, pará ahora]
+    detente ahora, detenete ahora, pará ahora, "pará ahora mismo", "pará todo", "detené todo", "frená todo",
+    "basta ya"]
 # Words that, in interface labels in this language, mark final actions
 risk_labels:
   send: [enviar, mandar, publicar, responder a todos, postear, twittear]
