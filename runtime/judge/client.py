@@ -1,40 +1,48 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 
 import httpx
 
+from .. import model_options
 from .schema import JudgeError
 
 Complete = Callable[[list[dict[str, object]], int, float], str]
 
 COMPLETIONS_PATH = "/chat/completions"
 OK_STATUS = 200
+OPENROUTER = "openrouter"
 JSON_RESPONSE_FORMAT = {"type": "json_object"}
 TEMPERATURE = 0.0
 
 
-def chat_completer(base_url: str, api_key: str | None, model: str,
-                   http: httpx.Client) -> Complete:
+@dataclass(frozen=True)
+class ChatEndpoint:
+    provider: str
+    base_url: str
+    model: str
+    api_key: str | None = None
+
+
+def chat_completer(endpoint: ChatEndpoint, http: httpx.Client) -> Complete:
     """Build a one-shot JSON completer over an OpenAI-compatible chat endpoint.
 
     Args:
-        base_url: Provider base URL, with or without a trailing slash.
-        api_key: Bearer token, or None for an endpoint that needs none.
-        model: Model name sent on every request.
+        endpoint: The vendor, root URL, model and key every request is sent with.
         http: Client used for the request, so tests pass a fake transport.
 
     Returns:
         A callable taking the messages, a reply token budget and a per-request timeout.
     """
-    endpoint = base_url.rstrip("/") + COMPLETIONS_PATH
-    headers = _headers(api_key)
+    url = endpoint.base_url.rstrip("/") + COMPLETIONS_PATH
+    headers = _headers(endpoint.api_key)
 
     def complete(messages: list[dict[str, object]], max_tokens: int,
                  timeout_in_seconds: float) -> str:
-        body = _request_body(messages, model, max_tokens)
+        body = _request_body(endpoint, messages, max_tokens)
         try:
-            response = http.post(endpoint, json=body, headers=headers, timeout=timeout_in_seconds)
+            response = http.post(url, json=body, headers=headers, timeout=timeout_in_seconds)
         except httpx.HTTPError as error:
             raise JudgeError(f"the judge model could not be reached: {type(error).__name__}") from None
 
@@ -51,9 +59,35 @@ def _headers(api_key: str | None) -> dict[str, str]:
     return headers
 
 
-def _request_body(messages: list[dict[str, object]], model: str, max_tokens: int) -> dict[str, object]:
-    return {"model": model, "messages": messages, "max_tokens": max_tokens, "temperature": TEMPERATURE,
-            "stream": False, "response_format": JSON_RESPONSE_FORMAT}
+def _request_body(endpoint: ChatEndpoint, messages: list[dict[str, object]],
+                  max_tokens: int) -> dict[str, object]:
+    body: dict[str, object] = {
+        "model": endpoint.model,
+        "messages": messages,
+        "max_tokens": model_options.max_tokens(endpoint.model, max_tokens),
+        "stream": False,
+        "response_format": JSON_RESPONSE_FORMAT,
+    }
+    if model_options.is_temperature_supported(endpoint.provider, endpoint.model):
+        body["temperature"] = TEMPERATURE
+    if endpoint.provider != OPENROUTER:
+        return body
+
+    body["reasoning"] = _reasoning_options(endpoint, messages, max_tokens)
+    if body["reasoning"] != model_options.DISABLED_REASONING:
+        body["max_tokens"] = max(int(body["max_tokens"]), model_options.MAX_TOKENS_WITH_REASONING)
+
+    return body
+
+
+def _reasoning_options(endpoint: ChatEndpoint, messages: list[dict[str, object]],
+                       max_tokens: int) -> dict[str, object]:
+    request = model_options.ChatRequest(
+        provider=endpoint.provider, model=endpoint.model, messages=messages, temperature=TEMPERATURE,
+        max_tokens=max_tokens, limited_reasoning=False, is_latency_routed=False,
+        is_built_in_endpoint=True)
+
+    return model_options.reasoning(request)
 
 
 def _reply_text(response: httpx.Response) -> str:
