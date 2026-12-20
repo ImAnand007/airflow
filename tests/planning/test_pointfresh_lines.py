@@ -46,6 +46,42 @@ def test_a_point_line_is_kept_and_remapped_when_the_same_surface_did_not_change(
     assert kept is not None and kept.target == 264 and kept.line() == "drag #264 80 80 400 300"
 
 
+def page(count: int) -> Snapshot:
+    links = [Element(number, "AXLink", "link", f"link {number}", frame=[120.0, 100.0 + 30 * number, 80.0, 20.0],
+                     handle=f"l{number}", in_web=True) for number in range(1, count + 1)]
+
+    return Snapshot(app={"name": "Chrome", "bundle_id": "com.google.Chrome", "pid": 7}, window="Board",
+                    binding=BOARD, elements=links)
+
+
+def test_a_point_line_on_a_whole_window_picture_is_kept_when_the_window_did_not_change() -> None:
+    planned, fresh = page(3), page(4)
+    pixels = pixels_for(planned)
+    picture = picture_of(planned, pixels)
+    assert picture.element_id == 4 and planned.get(4).role == "AXWindow"
+
+    kept = revived(planned, fresh, pixels, line="drag #4 80 80 400 300", picture=picture)
+
+    assert kept is not None and kept.target == 5 and kept.line() == "drag #5 80 80 400 300"
+
+
+def test_a_point_line_on_a_whole_window_picture_is_stale_when_the_window_changed() -> None:
+    planned, fresh = page(3), page(4)
+    pixels = pixels_for(planned)
+    picture = picture_of(planned, pixels)
+    pixels.image.paste("black", CHANGED_AT)
+
+    assert revived(planned, fresh, pixels, line="drag #4 80 80 400 300", picture=picture) is None
+
+
+def test_a_point_line_on_a_whole_window_picture_is_stale_without_a_fresh_capture() -> None:
+    planned, fresh = page(3), page(3)
+    pixels = pixels_for(planned)
+    picture = picture_of(planned, pixels)
+
+    assert revived(planned, fresh, pixels, line="drag #4 80 80 400 300", picture=picture, consent=False) is None
+
+
 def test_a_point_line_is_stale_when_the_surface_moved() -> None:
     planned, pixels = board(1), pixels_for(board(1))
     moved = board(1, frame=[150.0, 100.0, 600.0, 400.0])
