@@ -24,6 +24,13 @@ def seeing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("FREEFALL_LOOK", "1")
 
 
+@pytest.fixture(autouse=True)
+def clean_preferences():
+    preferences.reset()
+    yield
+    preferences.reset()
+
+
 def test_looking_follows_the_persons_choice_when_the_environment_is_silent(monkeypatch, tmp_path):
     monkeypatch.delenv("FREEFALL_LOOK", raising=False)
     monkeypatch.delenv("CHE_LOOK", raising=False)
