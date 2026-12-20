@@ -1,0 +1,5 @@
+# The model each realtime (continuous audio) provider uses when the caller names none.
+# Gemini Live with audio in, audio out, pictures and tool calls, over
+# runtime/realtime/gemini.py. Another provider keeps its own block in its own file.
+gemini:
+  model: "gemini-live-1"
