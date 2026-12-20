@@ -43,7 +43,10 @@ class StatusFlags:
         self._publish()
 
     def change(self, *, checking: bool | None = None, guiding: bool | None = None) -> None:
-        """Set a flag and publish each change on the current state."""
+        """Set a flag and publish each change on the current state, unless events are held back."""
+        if self._events.is_suppressed():
+            return
+
         if checking is not None and checking != self._checking:
             self._checking = checking
             self._publish()

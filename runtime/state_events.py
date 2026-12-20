@@ -58,6 +58,11 @@ class StateEvents:
             self._is_suppressed = False
             return True
 
+    def is_suppressed(self) -> bool:
+        """Whether service state events are being held back."""
+        with self._lock:
+            return self._is_suppressed
+
     def emit_service(self, value: str, build: Callable[[str], object],
                      send: Callable[[object, Callable[[], bool]], bool]) -> bool:
         """Build and write a service state event only while it is still the latest state."""
