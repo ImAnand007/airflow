@@ -150,9 +150,8 @@ struct ChoiceCard: View {
         return Button(action: action) {
             VStack(alignment: .leading, spacing: SettingsDesign.choiceHintTop) {
                 Text(title).figtree(SettingsDesign.rowTitle, .semibold)
-                Text(hint).figtree(SettingsDesign.rowHint)
-                    .lineHeight(SettingsDesign.rowHintLineHeight, size: SettingsDesign.rowHint)
-                    .foregroundStyle(palette.muted).fixedSize(horizontal: false, vertical: true)
+                FlowText(hint, size: SettingsDesign.rowHint, lineHeight: SettingsDesign.rowHintLineHeight)
+                    .foregroundStyle(palette.muted)
             }
             .multilineTextAlignment(.leading).padding(SettingsDesign.choicePadding)
             .padding(SettingsDesign.choiceBorder)
@@ -181,9 +180,7 @@ struct SettingsNotice: View {
 
         return HStack(alignment: .top, spacing: SettingsDesign.noticeGap) {
             IconView(icon, color: ink)
-            Text(text).figtree(SettingsDesign.rowHint)
-                .lineHeight(SettingsDesign.hintLineHeight, size: SettingsDesign.rowHint)
-                .fixedSize(horizontal: false, vertical: true)
+            FlowText(text, size: SettingsDesign.rowHint, lineHeight: SettingsDesign.hintLineHeight)
         }
         .foregroundStyle(ink).padding(SettingsDesign.noticePadding)
         .frame(maxWidth: .infinity, alignment: .leading)
