@@ -36,7 +36,7 @@ struct AccountCard: View {
         return HStack(spacing: Metrics.gap) {
             VStack(alignment: .leading, spacing: Metrics.copyGap) {
                 Text(guide.accountTitle(account)).figtree(SettingsDesign.rowTitle, .semibold)
-                Text(subtitle).figtree(SettingsDesign.rowHint).foregroundStyle(palette.muted)
+                FlowText(subtitle, size: SettingsDesign.rowHint).foregroundStyle(palette.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             StatusPill(strings(Words.inUse), tone: .accent)

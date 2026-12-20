@@ -12,7 +12,7 @@ private enum Words {
                                     "Tras dos pasos sin efecto paso a uno más capaz, una vez.")
 }
 
-/// The recovery line: the shared row pins its height, so this one grows to hold the design's 44 point switch.
+/// The recovery line: the model switch on a row of its own, with no divider under it.
 private struct RecoveryRow: View {
     let title: String
     let hint: String
@@ -27,11 +27,9 @@ private struct RecoveryRow: View {
         return HStack(spacing: SettingsDesign.rowGap) {
             VStack(alignment: .leading, spacing: SettingsDesign.rowHintTop) {
                 Text(title).figtree(SettingsDesign.rowTitle, .medium)
-                Text(hint).figtree(SettingsDesign.rowHint)
-                    .lineHeight(SettingsDesign.rowHintLineHeight, size: SettingsDesign.rowHint)
-                    .foregroundStyle(palette.muted).fixedSize(horizontal: false, vertical: true)
+                FlowText(hint, size: SettingsDesign.rowHint, lineHeight: SettingsDesign.rowHintLineHeight)
+                    .foregroundStyle(palette.muted)
             }
-            .frame(minHeight: SettingsDesign.rowHeight - SettingsDesign.rowPadding * 2)
             .frame(maxWidth: .infinity, alignment: .leading)
             Flip(on: on, label: label, action: action)
         }

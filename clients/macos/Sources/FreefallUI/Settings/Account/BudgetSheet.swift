@@ -31,9 +31,9 @@ struct BudgetSheet: View {
                 SettingsRow(strings.intelligence(.limit)) { amount }
                 SettingsRow(strings.intelligence(.alert), last: true) { percents }
             }
-            Text(strings.intelligence(.limitNote)).figtree(SettingsDesign.rowHint)
-                .lineHeight(SettingsDesign.rowHintLineHeight, size: SettingsDesign.rowHint)
-                .foregroundStyle(Palette(scheme).muted).fixedSize(horizontal: false, vertical: true)
+            FlowText(strings.intelligence(.limitNote), size: SettingsDesign.rowHint,
+                     lineHeight: SettingsDesign.rowHintLineHeight)
+                .foregroundStyle(Palette(scheme).muted)
             HStack {
                 Button(strings(Words.cancel), action: cancel).buttonStyle(SoftButton())
                 Button(strings(Words.save), action: commit).buttonStyle(Press(primary: true)).disabled(!isValid)
