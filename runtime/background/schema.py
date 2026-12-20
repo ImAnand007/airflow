@@ -26,6 +26,10 @@ class Events(Protocol):
         """Turn the wheel one step for one process, never the session stream; True when posted."""
         ...
 
+    def screen_height(self) -> float:
+        """The height of the main screen in points, for the distance of a scroll."""
+        ...
+
 
 class Reader(Protocol):
     def pump(self, seconds: float = 0.05) -> None:
@@ -47,6 +51,7 @@ class Request:
     text: str | None = None
     combo: str | None = None
     delta: float = 0.0
+    direction: str = ""
 
     @property
     def pid(self) -> int:
@@ -64,6 +69,7 @@ class Delivery:
     via: str
     ok: bool
     detail: str = ""
+    is_final: bool = False
 
 
 @dataclass(frozen=True)
