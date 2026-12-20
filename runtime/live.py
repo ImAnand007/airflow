@@ -1717,8 +1717,10 @@ class LiveCommand(ResultNavigation):
         self._last_partial = ""
         self.drafter.drop()
         self.local_drafts.reset()
-        if self.fired:
-            self.revision.change()
+        for index, future in self.queued.items():
+            if future.cancel():
+                self.fired.pop(index, None)
+        self.revision.change()
 
     def _draft_settings(self) -> dict:
         """data/fast.yaml: draft."""
