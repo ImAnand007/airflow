@@ -49,6 +49,15 @@ def test_a_long_task_waits_longer_each_time_up_to_a_ceiling() -> None:
     assert seconds == [1.0, 2.0, 4.0, 4.0, 4.0, 4.0]
 
 
+def test_a_wait_never_overflows_a_backoff_that_grows_faster_than_the_ceiling() -> None:
+    budget = longtask.Budget(4, 16, limits={"wait_s": 1.0, "wait_backoff": 1.0e+100, "wait_ceiling_s": 16.0})
+    budget.lengthen()
+
+    seconds = [budget.wait() for _ in range(6)]
+
+    assert seconds == [1.0, 16.0, 16.0, 16.0, 16.0, 16.0]
+
+
 def test_an_ordinary_task_still_gives_up_after_its_consecutive_waits() -> None:
     budget = longtask.Budget(4, 16, limits={"wait_s": 1.0, "most_waits": 2})
 
