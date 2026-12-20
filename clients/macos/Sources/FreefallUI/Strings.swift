@@ -28,16 +28,16 @@ public struct Strings: Sendable {
         /// Menu commands.
         case start, stop, cancel, settings, quit
         /// Preferences.
-        case language, activation, account, key, automatic, apiKey, none
+        case language, activation, account, key, automatic, none
         /// Listening modes.
         case hold, wake, always, holdHint(String), right(String)
         /// Activity descriptions.
         case loading, idle, listening, thinking, acting, stopped
         /// Setup and permission rows.
         case setup, accessibility, inputMonitoring, inputMonitoringPurpose, microphone, recording
-        case refresh, complete, downloads
-        case welcome, introduction, permissions, granted, needed, allow, planner, privacy
-        case talk, option, examples, escape, back, next, finish
+        case refresh, downloads
+        case welcome, permissions, granted, needed, allow, planner, privacy
+        case talk, option, back, next, finish
         case pause, paused, resume, retry, installed, required, verifying, unpacking
         case progress(String, String), remaining(String), problem(SetupIssue)
         /// Decisions and errors.
@@ -55,7 +55,6 @@ public struct Strings: Sendable {
             case .account: ("Account", "Cuenta")
             case .key: ("Hold key", "Tecla para hablar")
             case .automatic: ("Automatic", "Automático")
-            case .apiKey: ("API key", "Clave de API")
             case .none: ("None", "Ninguna")
             case .hold: ("Hold a key", "Mantener una tecla")
             case .wake: ("Wake phrase", "Frase de activación")
@@ -70,9 +69,6 @@ public struct Strings: Sendable {
             case .stopped: ("Stopped", "Frenado")
             case .setup: ("How to use", "Cómo se usa")
             case .welcome: ("Welcome to Freefall", "Te damos la bienvenida a Freefall")
-            case .introduction:
-                ("Freefall lets you control your Mac by voice, and your audio stays on this Mac.",
-                 "Con Freefall controlás tu Mac con la voz y el audio se queda en esta Mac.")
             case .permissions: ("Permissions", "Permisos")
             case .granted: ("Granted", "Concedido")
             case .needed: ("Not allowed", "Sin permiso")
@@ -83,10 +79,6 @@ public struct Strings: Sendable {
                  "Para pedidos complejos, Freefall puede enviar texto a un planificador. Activá Solo en esta Mac para planificar acá.")
             case .talk: ("Talk to Freefall", "Hablá con Freefall")
             case .option: ("Hold the right Option (⌥) key and speak.", "Mantené apretada la tecla Opción (⌥) derecha y hablá.")
-            case .examples:
-                ("“Open Notes”\n“Show me Downloads”\n“Search for flights to Lima”",
-                 "“Abrí Notas”\n“Mostrame Descargas”\n“Buscá vuelos a Lima”")
-            case .escape: ("Press Escape twice to stop everything.", "Tocá Escape dos veces para frenar todo.")
             case .back: ("Back", "Atrás")
             case .next: ("Continue", "Continuar")
             case .finish: ("Done", "Terminar")
@@ -109,7 +101,6 @@ public struct Strings: Sendable {
             case .microphone: ("Microphone", "Micrófono")
             case .recording: ("Screen Recording", "Grabación de pantalla")
             case .refresh: ("Check permissions", "Revisar permisos")
-            case .complete: ("Permissions granted", "Permisos concedidos")
             case .downloads: ("Downloading models", "Descargando modelos")
             case .yes: ("Yes", "Sí")
             case .no: ("No", "No")

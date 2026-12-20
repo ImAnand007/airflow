@@ -6,7 +6,7 @@ enum IntelligenceLabel {
     case missing, signedOut, quota, invalid, failed, checking, configure, session, credits, consent
     case advanced, profile, balanced, fast, precise, limit, limitNote, alert, save, reset
     case complex, visual, recovery, reasoning, adaptive, recover, latencyRouting
-    case exhausted, incomplete, account, guide, budget, automatic, recheck, loginNote
+    case incomplete, account, guide, budget, automatic, recheck, loginNote
     case geminiLive, geminiLiveNote, geminiLiveRequirements
     case recommended, otherModels, textOnly, modelId, recommendedNote
     case vendorReady, vendorUnusable, vendorKeyHint
@@ -67,7 +67,6 @@ enum IntelligenceLabel {
         case .alert: ("Show warning at", "Mostrar aviso al")
         case .save: ("Save changes", "Guardar cambios")
         case .reset: ("Saved key", "Clave guardada")
-        case .exhausted: ("API budget reached", "Presupuesto de API agotado")
         case .incomplete: ("An API charge is unknown. New calls are paused while the limit is enabled.",
                            "Hay un gasto de API sin confirmar. Se pausaron las llamadas mientras esté activo el límite.")
         case .account: ("Use the AI you already have", "Usá la IA que ya tenés")

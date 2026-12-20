@@ -2,11 +2,11 @@ import Foundation
 import FreefallProtocol
 
 enum UsageLabel: Hashable {
-    case period(UsagePeriod), route(UsageRoute), dates, refresh, enabled, clear, confirm, cancel, export, exportFailed
-    case empty, emptyHint, paused, privacy, commands, firstAction, apiCost, onDevice, speech, activity, models
-    case actions, images, errors, cancelled, calls, median, p95, firstToken, partial, cost, subscription, unknown
+    case period(UsagePeriod), route(UsageRoute), dates, refresh, enabled, clear, confirm, cancel, export
+    case paused, privacy, commands, firstAction, speech, activity, models
+    case actions, images, errors, cancelled, calls, median, p95, partial, cost, unknown
     case verified, complex, visual, recovery
-    case input, output, cached, reasoning, costHint, noCharges, minutes, local, total, speechModel
+    case input, output, cached, reasoning, noCharges, minutes, local, total, speechModel
 
     var translations: (en: String, es: String) {
         switch self {
@@ -29,17 +29,11 @@ enum UsageLabel: Hashable {
                         "¿Borrar las métricas de todas las fechas? No se puede deshacer.")
         case .cancel: ("Cancel", "Cancelar")
         case .export: ("Export CSV", "Exportar CSV")
-        case .exportFailed: ("Couldn’t export the file.", "No se pudo exportar el archivo.")
-        case .empty: ("No activity in this period", "Sin actividad en este período")
-        case .emptyHint: ("Your usage will appear here after your first command.",
-                          "Las métricas van a aparecer acá después de tu primer comando.")
         case .paused: ("Usage recording is paused.", "El registro de uso está en pausa.")
         case .privacy: ("Metrics exclude audio, transcripts and screenshots.",
                         "Las métricas excluyen audio, transcripciones y capturas.")
         case .commands: ("Commands", "Comandos")
         case .firstAction: ("First action", "Primera acción")
-        case .apiCost: ("Est. API spend", "Gasto API estimado")
-        case .onDevice: ("On this Mac", "En esta Mac")
         case .speech: ("Voice", "Voz")
         case .activity: ("Daily commands", "Comandos por día")
         case .models: ("By model", "Por modelo")
@@ -50,17 +44,13 @@ enum UsageLabel: Hashable {
         case .calls: ("Calls", "Llamadas")
         case .median: ("Median", "Mediana")
         case .p95: ("95th percentile", "Percentil 95")
-        case .firstToken: ("First token", "Primer token")
         case .partial: ("Partial", "Parcial")
         case .cost: ("Reported cost", "Costo informado")
-        case .subscription: ("Subscription", "Suscripción")
         case .unknown: ("Unavailable", "Sin datos")
         case .input: ("Input tokens", "Tokens de entrada")
         case .output: ("Output tokens", "Tokens de salida")
         case .cached: ("Cached tokens", "Tokens en caché")
         case .reasoning: ("Reasoning tokens", "Tokens de razonamiento")
-        case .costHint: ("API spend includes estimates and excludes subscriptions.",
-                         "El gasto de API incluye estimaciones y excluye las suscripciones.")
         case .noCharges: ("No API calls", "Sin llamadas")
         case .minutes: ("Minutes", "Minutos")
         case .local: ("Local", "Local")
