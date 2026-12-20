@@ -9,7 +9,7 @@ from typing import Protocol
 import numpy as np
 
 from . import negation
-from .audio import SR, Endpointer
+from .audio import CHUNK, SR, Endpointer
 from .audio_stop import StopMark, capture_stop, may_replay
 from .lang import all_packs, fold
 from .phase import LongPhase
@@ -182,6 +182,16 @@ class StopListener:
 
         if event == "end":
             self._end()
+        elif is_key_open is None and self._endpointer.quiet == self._endpointer.silence_chunks - 1:
+            self._prepare_silent_end(chunk)
+
+    def _prepare_silent_end(self, chunk: np.ndarray) -> None:
+        if len(chunk) != CHUNK or self._samples + CHUNK > MAXIMUM_STOP_SAMPLES or np.any(chunk):
+            return
+
+        prepare = getattr(self._stream, "prepare_silent_end", None)
+        if callable(prepare):
+            prepare(CHUNK)
 
     def _begin(self) -> None:
         self._is_hearing, self._stream, self._samples = True, self._backend.stream(), 0

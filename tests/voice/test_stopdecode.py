@@ -75,3 +75,81 @@ def test_a_short_model_window_preserves_the_normal_rolling_decode() -> None:
         listener.hear(QUIET, False)
 
     assert backend.samples == [4 * CHUNK] + [6 * CHUNK] * 4
+
+
+def _pause(listener: StopListener) -> None:
+    for chunk in (LOUD, LOUD, QUIET, QUIET, QUIET, QUIET):
+        listener.hear(chunk, None)
+
+
+def test_silence_can_hide_decode_time_but_never_shorten_the_pause() -> None:
+    backend, phase, stop = Decoder(_ScreenStream), LongPhase(), StopFlag()
+    listener = StopListener(backend, phase, stop)
+    with phase.held():
+        _pause(listener)
+        assert backend.samples == [7 * CHUNK]
+        assert not stop.is_set()
+        listener.hear(QUIET, None)
+
+    assert backend.samples == [7 * CHUNK]
+    assert stop.is_set()
+
+
+@pytest.mark.parametrize("ending", [LOUD, QUIET + 0.001, QUIET[:-1]])
+def test_a_different_last_block_requires_the_actual_recording(ending: np.ndarray) -> None:
+    backend, phase, stop = Decoder(_ScreenStream), LongPhase(), StopFlag()
+    listener = StopListener(backend, phase, stop)
+    with phase.held():
+        _pause(listener)
+        listener.hear(ending, None)
+        if ending is LOUD:
+            assert not stop.is_set()
+            for _ in range(5):
+                listener.hear(QUIET, None)
+
+    actual = 6 * CHUNK + len(ending) + (5 * CHUNK if ending is LOUD else 0)
+    assert backend.samples == [7 * CHUNK, actual]
+    assert stop.is_set()
+
+
+def test_a_new_cancellation_invalidates_the_prepared_stop() -> None:
+    backend, phase, stop = Decoder(_ScreenStream), LongPhase(), StopFlag()
+    listener = StopListener(backend, phase, stop)
+    with phase.held():
+        _pause(listener)
+        stop.set()
+        stop.clear()
+        listener.hear(QUIET, None)
+
+    assert backend.samples == [7 * CHUNK]
+    assert not stop.is_set()
+
+
+def test_room_noise_does_not_trigger_speculative_work() -> None:
+    backend, phase, stop = Decoder(_ScreenStream), LongPhase(), StopFlag()
+    listener = StopListener(backend, phase, stop)
+    with phase.held():
+        for chunk in (LOUD, LOUD, *([QUIET + 0.001] * 4)):
+            listener.hear(chunk, None)
+        assert not backend.samples
+        listener.hear(QUIET + 0.001, None)
+
+    assert backend.samples == [7 * CHUNK]
+    assert stop.is_set()
+
+
+def test_resumed_speech_can_turn_a_stop_into_a_longer_request() -> None:
+    class ContinuedRequest(Decoder):
+        def decode(self, audio: np.ndarray, screen: object = None) -> Transcript:
+            self.samples.append(len(audio))
+            return Transcript("stop" if len(audio) == 7 * CHUNK else "stop the music", [])
+
+    backend, phase, stop = ContinuedRequest(_ScreenStream), LongPhase(), StopFlag()
+    listener = StopListener(backend, phase, stop)
+    with phase.held():
+        _pause(listener)
+        _pause(listener)
+        listener.hear(QUIET, None)
+
+    assert backend.samples == [7 * CHUNK, 13 * CHUNK]
+    assert not stop.is_set()

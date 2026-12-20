@@ -145,15 +145,30 @@ class _Stream:
 class _ScreenStream(_Stream):
     def __init__(self, b: ParakeetRedecode, should_suppress_stationary_noise: bool = False):
         super().__init__(b)
+        self._preview: tuple[int, object] | None = None
         self.screen: HotList | None = None
         self.should_suppress_stationary_noise = should_suppress_stationary_noise
 
     def prefer(self, words: list[str]) -> None:
         """Favour these words (the labels of the window in front) for the rest of this utterance."""
+        self._preview = None
         self.screen = self.b.prepare_screen_words(words)
+
+    def prepare_silent_end(self, samples: int) -> None:
+        """Decode one predicted silent block without committing any transcript."""
+        if not self._final_only or self.start or self.should_suppress_stationary_noise:
+            return
+        if samples <= 0 or self.total + samples > self.b.max_samples:
+            return
+
+        padded = np.pad(self.audio, (0, samples))
+        self._preview = self.total + samples, self.b.decode(padded, self.screen)
 
     def feed(self, chunk) -> list[Update]:
         try:
+            if self._preview and (self.total + np.size(chunk) != self._preview[0] or np.any(chunk)):
+                self._preview = None
+
             return super().feed(chunk)
         except Exception:
             self.screen = None
@@ -163,9 +178,13 @@ class _ScreenStream(_Stream):
         try:
             return super().finish()
         finally:
+            self._preview = None
             self.screen = None
 
     def _decode_audio(self):
+        if self._preview and self._preview[0] == self.total:
+            return self._preview[1]
+
         if self._is_stationary_noise():
             return _EmptyDecode()
 
