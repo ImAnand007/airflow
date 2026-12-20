@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -41,6 +42,15 @@ def authorize_stop(stop: ClearableStop, mark: StopMark) -> bool:
 
     stop.clear()
     return True
+
+
+def may_replay(stop: Stoppable, mark: StopMark | None, should_stop: Callable[[], bool] | None) -> bool:
+    """Reject a late hearing after shutdown or any newer cancellation, even one since cleared."""
+    if should_stop is not None and should_stop():
+        return False
+
+    current = capture_stop(stop)
+    return not current.is_set and mark is not None and current.revision == mark.revision
 
 
 class StopTracker:

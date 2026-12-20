@@ -10,11 +10,21 @@ from .hush import StopListener
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from contextlib import AbstractContextManager
 
-    from .snapshot import Snapshot
     from .holdbuffer import HoldBuffer
-    from .hush import SpeechBackend
+    from .hush import SpeechBackend, SpeechStream
     from .live import LiveCommand, LiveReport
+    from .snapshot import Snapshot
+
+
+def finish_stream(stream: SpeechStream, decoding: AbstractContextManager, error: str) -> tuple[object | None, str]:
+    """Preserve the first decode error while still letting the utterance close."""
+    try:
+        with decoding:
+            return stream.finish(), error
+    except Exception as failure:
+        return None, error or f"{type(failure).__name__}: {failure}"
 
 
 def level_meter(factory):

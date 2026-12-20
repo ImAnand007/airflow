@@ -3,12 +3,12 @@ from __future__ import annotations
 from contextlib import nullcontext
 from typing import TYPE_CHECKING
 
-from .audio_stop import StopMark, authorize_stop, capture_stop
+from .audio_stop import StopMark, authorize_stop, capture_stop, may_replay
 from .command_owner import VoiceLease
 from .measurement.local import SpeechTiming
 from . import negation, replay_audio, screenwords
 from .partial_confidence import partial_confidence
-from .utterance import RunningCommand, level_meter as _level_meter, prefer_screen_words
+from .utterance import RunningCommand, finish_stream, level_meter as _level_meter, prefer_screen_words
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -107,11 +107,7 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
                 return None
             text, lang, u = "", "", None
             if current_stream is not None:
-                try:
-                    with decoding:
-                        u = current_stream.finish()
-                except Exception as exc:  # noqa: BLE001  a failed final decode still ends the utterance
-                    error = error or f"{type(exc).__name__}: {exc}"
+                u, error = finish_stream(current_stream, decoding, error)
                 if u is not None:
                     text, lang = (getattr(u, "text", "") or "").strip(), (getattr(u, "lang", "") or "")
             if not text and (live.fired or live.submitted) and last_raw_text:
@@ -122,8 +118,12 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
             if command is not None and not accepted and not typing and not is_rejected:
                 accepted = accept()
             if second is not None and accepted and command and not typing and not live.fired and replay.is_available:
-                better = None if negation.guard(command, lang).holds else second.better(replay.chunks, text, lang)
-                if better is not None:
+                current = may_replay(live.ex.stop, utterance_stop, should_stop)
+                skip = not current or negation.guard(command, lang).holds
+                better = None if skip else second.better(replay.chunks, text, lang)
+                if not current or is_cancelled() or not may_replay(live.ex.stop, utterance_stop, should_stop):
+                    command = None
+                elif better is not None:
                     text, lang = better
                     command = meant(text, lang) if text else None
             if accepted and command and not typing:
