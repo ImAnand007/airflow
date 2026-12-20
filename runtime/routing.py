@@ -1,14 +1,15 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum, auto
 from functools import lru_cache
 from pathlib import Path
 
 import yaml
 
-from .lang import ROOT, available, document, fold
+from .lang import ROOT, available, document, fallbacks, fold
+from .phrases import PhraseIndex
 
 
 class Target(Enum):
@@ -40,6 +41,7 @@ class Phrases:
     same: frozenset[str]
     fullscreen: frozenset[str]
     interactive: re.Pattern[str]
+    activity: PhraseIndex = field(default_factory=PhraseIndex)
 
     def is_interactive(self, command: str) -> bool:
         """Recognize a request to interact with the current screen."""
@@ -128,6 +130,7 @@ def phrases(code: str) -> Phrases:
     pack = packs.get(code, {})
     close_labels = frozenset.union(*(_words(other, "close_labels") for other in packs.values()))
     play_labels = frozenset.union(*(_words(other, "play_labels") for other in packs.values()))
+    activity = document(code).get("activity") or {}
 
     return Phrases(
         _phrases(pack, "polite"),
@@ -141,4 +144,44 @@ def phrases(code: str) -> Phrases:
         _words(pack, "same"),
         _words(pack, "fullscreen"),
         re.compile(pack.get("interactive", "(?!)")),
+        PhraseIndex(_phrases(activity, "words")),
     )
+
+
+@lru_cache(maxsize=256)
+def activity_like(text: str, code: str) -> bool:
+    """Whether the words name an open-ended activity rather than one command on one control."""
+    languages = (code, *(other for other in fallbacks() if other != code))
+    return any(_activity_in(text, other) for other in languages)
+
+
+def _activity_in(text: str, code: str) -> bool:
+    """Whether these words name an open-ended activity in one language."""
+    words = tuple(fold(word) for word in re.findall(r"\w+", text))
+    spoken = phrases(code)
+    if not words or spoken.request(words) is not None:
+        return False
+    if _open_verbs(code).intersection(words) or words[0] in _search_verbs(code):
+        return False
+    return spoken.activity.occurs_in(words)
+
+
+def activity_message(code: str) -> str:
+    """What to tell the user when an open-ended activity needs the planner and it is off."""
+    section = document(code).get("activity") or {}
+    return str(section.get("needs_planner") or "") if isinstance(section, dict) else ""
+
+
+@lru_cache(maxsize=None)
+def _open_verbs(code: str) -> frozenset[str]:
+    """The verbs that open a named app, page or folder in one language."""
+    fast = document(code).get("fast") or {}
+    return frozenset(fold(str(word)) for word in fast.get("open_actions") or [])
+
+
+@lru_cache(maxsize=None)
+def _search_verbs(code: str) -> frozenset[str]:
+    """The single words that search for a named thing in one language."""
+    fast = document(code).get("fast") or {}
+    verbs = fast.get("verbs") or {}
+    return frozenset(fold(str(word)) for word in verbs.get("search") or [] if " " not in str(word))
