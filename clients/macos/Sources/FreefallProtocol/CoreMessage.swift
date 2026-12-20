@@ -114,10 +114,7 @@ public enum CoreMessage: Message {
         switch self {
         case .ready(let ready): try ready.encode(to: encoder)
         case .accounts(let accounts): try fields.encode(accounts, forKey: .accounts)
-        case .state(let activity):
-            try fields.encode(activity.value, forKey: .value)
-            try fields.encodeIfPresent(activity.isPrivate, forKey: .isPrivate)
-            try fields.encodeIfPresent(activity.background, forKey: .background)
+        case .state(let activity): try activity.encode(to: encoder)
         case .transcript(let transcript): try transcript.encode(to: encoder)
         case .action(let action): try action.encode(to: encoder)
         case .answer(let answer): try answer.encode(to: encoder)

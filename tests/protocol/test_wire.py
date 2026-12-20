@@ -237,6 +237,17 @@ def test_a_settings_record_without_browser_commands_reads_it_as_off() -> None:
     assert record.settings.browser_commands is False
 
 
+def test_a_state_carries_whether_a_check_is_running_and_whether_it_guides() -> None:
+    record = wire.decode('{"v":1,"type":"state","value":"thinking","checking":true,"guiding":true}')
+
+    assert record == wire.State("thinking", checking=True, guiding=True)
+    assert wire.decode(wire.encode(record)) == record
+
+
+def test_a_state_without_the_two_flags_omits_them() -> None:
+    assert json.loads(wire.encode(wire.State("idle"))) == {"v": 1, "type": "state", "value": "idle"}
+
+
 def test_a_looked_record_carries_only_the_app_and_whether_it_was_a_surface():
     record = wire.decode('{"v":1,"type":"looked","app":"Figma","surface":false}')
 

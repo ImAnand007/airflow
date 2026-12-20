@@ -148,6 +148,9 @@ class Server:
         self._warned = 0
         self._quit = False
         self._state_events = StateEvents()
+        self._state_value = "idle"
+        self._checking = False
+        self._guiding = False
         self._say_jobs = CommandQueue()
         self._worker = threading.Thread(target=self._work, name="freefall-say", daemon=True)
 
@@ -266,7 +269,18 @@ class Server:
         """A state record, with whether the front place is private and where else work goes on."""
         private, app = self._presence_now()
         return wire.State(value, private=True if private else None,
-                          background=wire.Background(app) if app else None)
+                          background=wire.Background(app) if app else None,
+                          checking=True if self._checking else None,
+                          guiding=True if self._guiding else None)
+
+    def _change_status(self, *, checking: bool | None = None, guiding: bool | None = None) -> None:
+        """Publish a change of the checking or guiding flag on the current state."""
+        if checking is not None and checking != self._checking:
+            self._checking = checking
+            self._state_events.emit_service(self._state_value, self._state, self._send)
+        if guiding is not None and guiding != self._guiding:
+            self._guiding = guiding
+            self._state_events.emit_service(self._state_value, self._state, self._send)
 
     def _presence_now(self) -> tuple[bool, str | None]:
         if self._presence is not None:
@@ -287,6 +301,8 @@ class Server:
 
     def _cancel(self) -> None:
         self._say_jobs.cancel()
+        self._checking = False
+        self._guiding = False
         signal_stop(self._service)
         if self._confirmer is not None:
             self._confirmer.cancel_pending()
@@ -406,7 +422,14 @@ class Server:
 
     def _on_event(self, kind: str, data: dict) -> None:
         if kind == "state" and data.get("value") in wire.STATES:
+            self._state_value = data["value"]
+            if data["value"] == "idle":
+                self._guiding = False          # the command that was being guided is over
             self._state_events.emit_service(data["value"], self._state, self._send)
+        elif kind == "checking":
+            self._change_status(checking=data.get("value") is True)
+        elif kind == "guiding":
+            self._change_status(guiding=data.get("value") is True)
         elif kind == "transcript":
             self._send(wire.Transcript(_text(data.get("text")), _text(data.get("lang")), False))
         elif kind == "action":

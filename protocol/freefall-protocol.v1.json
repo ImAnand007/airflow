@@ -181,6 +181,8 @@
         "type": {"const": "state"},
         "value": {"enum": ["loading", "idle", "listening", "thinking", "acting", "stopped"]},
         "private": {"type": "boolean"},
+        "checking": {"type": "boolean"},
+        "guiding": {"type": "boolean"},
         "background": {
           "type": "object",
           "properties": {"app": {"type": "string"}},

@@ -130,6 +130,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
             if planner_session is not None:
                 planner_session.revision = self.revision
                 planner_session.on_picture = self._tell_looked
+                planner_session.on_checking = self._tell_checking
         self._worker = threading.Thread(target=self._work, name="actions", daemon=True)
         self._worker.start()
         self.start()
@@ -414,6 +415,10 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
     def _tell_looked(self, app: str, is_surface: bool) -> None:
         """Tell the client that a picture of the screen is about to be given to the planner."""
         self.notify("looked", app=app, surface=is_surface)
+
+    def _tell_checking(self, is_checking: bool) -> None:
+        """Tell the client that a judge request for the current task is in flight."""
+        self.notify("checking", value=is_checking)
 
     def _front_url(self) -> str | None:
         try:
@@ -2021,6 +2026,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         original = text
         text = self._corrected(self._masked(text, lang), lang)
         self.guide.set(text, lang, self.cloud)
+        if self.guide.is_active():
+            self.notify("guiding", value=True)
         t_end = time.perf_counter() if t_end is None else t_end
         self.t_ref = t_end
         rep = LiveReport(lang=lang, transcript=text)

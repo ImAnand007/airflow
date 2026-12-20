@@ -108,7 +108,7 @@ not override a known private site, a blocked app or an action confirmation.
 | `ready` | `core_version`, `settings` (object), `languages` (array of codes), `accounts` (object: `claude`, `chatgpt` and `key` availability flags, each boolean, and `vendors`, one entry per account with `name`, `key_env`, `local` and `usable`) | The answer to `hello`. |
 | `accounts` | `accounts` (object: the same shape as in `ready`) | The accounts after a key was stored or the availability changed. |
 | `models` | `vendor` (string), `ids` (array of strings) | The model ids a vendor offers, for the settings menu; an unavailable listing answers with the shipped menu. |
-| `state` | `value`: `loading`, `idle`, `listening`, `thinking`, `acting`, or `stopped`; optional `private` (boolean: what is in front is on the never-to-the-cloud list) and `background` (`{"app": name}`: the command works on a window that is not in front) | What the core is doing. |
+| `state` | `value`: `loading`, `idle`, `listening`, `thinking`, `acting`, or `stopped`; optional `private` (boolean: what is in front is on the never-to-the-cloud list), `background` (`{"app": name}`: the command works on a window that is not in front), `checking` (boolean: a fast model is checking whether the current task is done) and `guiding` (boolean: the current command runs under guide behaviour, whatever the saved mode) | What the core is doing. |
 | `transcript` | `text`, `lang`, `final` (boolean) | What was heard so far. While a secure input field is active the text is masked, and spoken passwords are hidden as well. |
 | `action` | `line` (the action line's verb or its redacted form with quoted arguments replaced unless `FREEFALL_LOG=full`), `status`; optional `description` (one short sentence in the interface language, which may name the target control), `app` (the app it acted in), `step` and `of` (its number and the total when the plan's length is known), `count` (how many times a repetition ran) | One step and how it came out. |
 | `answer` | `text`, `lang` | The response to show until dismissed or its reading time expires. |
@@ -124,6 +124,13 @@ not override a known private site, a blocked app or an action confirmation.
 | `warning` | `message` | Something the person should know; the core goes on. |
 | `error` | `message`, `fatal` (boolean) | Something failed. The core exits after a fatal error. |
 | `bye` | | The last record before the core exits on `quit`. |
+
+`checking` and `guiding` are optional and independent of the state machine: an older client ignores
+them. `checking` is present only while a judge request for the current task is in flight, and it goes
+away on the next `state` that omits it, including when that request times out, fails or the command is
+stopped. `guiding` is present while the current command runs under guide behaviour, whether the person
+saved guide mode or the words asked to be shown how to do something; the `idle` state that ends the
+command, and `stopped`, omit it. Neither changes what the core runs or how it classifies risk.
 
 ## Marks
 
