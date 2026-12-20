@@ -47,3 +47,20 @@ def test_a_valid_cached_read_keeps_its_identity_across_caller_changes() -> None:
     assert Executor(reader, dry_run=True)._front_same(cached)
     cached.binding = None
     assert reuse.capture(reader, reads, menus=False).binding == binding
+
+
+def test_empty_and_populated_frames_are_isolated_for_every_caller() -> None:
+    reader, _, reads, _ = setup()
+    snap = reuse.capture(reader, reads, menus=False)
+    snap.elements[0].frame = []
+    ordinary = snap.elements[1].frame
+    assert ordinary
+    cloned = reuse._copy(snap)
+
+    cloned.elements[0].frame.append(4)
+    cloned.elements[1].frame[0] = -42
+    cloned.elements[1].label = "mutated"
+    assert snap.elements[0].frame == []
+    assert ordinary[0] != -42 and snap.elements[1].label != "mutated"
+    assert cloned.get(cloned.elements[1].id) is cloned.elements[1]
+    assert cloned.elements[1].handle is snap.elements[1].handle

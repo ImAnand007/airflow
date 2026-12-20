@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import dataclasses
 import time
+from copy import copy
 from typing import Protocol
 
 from runtime import axtree
@@ -114,7 +115,11 @@ def _copy(snapshot: Snapshot) -> Snapshot:
 
 
 def _copy_element(element: Element) -> Element:
-    return dataclasses.replace(element, frame=list(element.frame) if element.frame else element.frame)
+    cloned = copy(element)
+    if element.frame is not None:
+        cloned.frame = list(element.frame)
+
+    return cloned
 
 
 def _with_menus(reader, snapshot: Snapshot, menus: bool) -> Snapshot:
