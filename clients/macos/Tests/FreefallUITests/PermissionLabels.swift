@@ -56,10 +56,10 @@ import Testing
     #expect(permissions.allSatisfy { $0.identifier.hasSuffix(".state") })
 }
 
-@Test func onboardingIntroductionDoesNotClaimSpeechAlwaysStaysLocal() {
-    let english = Strings(language: "en").copy(.intro0).localizedLowercase
-    let spanish = Strings(language: "es").copy(.intro0).localizedLowercase
+@Test func onboardingIntroductionSaysWhereTheVoiceStays() {
+    let english = Strings(language: "en").copy(.intro0)
+    let spanish = Strings(language: "es").copy(.intro0)
 
-    #expect(!english.contains("stays on this mac"))
-    #expect(!spanish.contains("se queda en esta mac"))
+    #expect(english.hasSuffix("Your voice stays on this Mac."))
+    #expect(spanish.hasSuffix("Tu voz se queda en esta Mac."))
 }
