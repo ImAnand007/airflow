@@ -11,7 +11,7 @@ import yaml
 from . import lang
 
 _DATA = os.path.join(lang.ROOT, "data", "negation.yaml")
-_TOKEN = re.compile(r"\w+(?:['’‘ʼʹ`´]\w+)*")
+_TOKEN = re.compile(rf"{lang.WORD_PATTERN}(?:['’‘ʼʹ`´]{lang.WORD_PATTERN})*")
 _PAUSE = re.compile(r"[.,;!?]")
 _APOSTROPHES = str.maketrans({"’": "'", "‘": "'", "ʼ": "'", "ʹ": "'", "`": "'", "´": "'"})
 

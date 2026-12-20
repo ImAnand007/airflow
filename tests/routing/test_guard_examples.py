@@ -1,3 +1,4 @@
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -13,8 +14,9 @@ EXAMPLES = yaml.safe_load(Path(__file__).with_name("guard_examples.yaml").read_t
 
 
 @pytest.mark.parametrize("code", EXAMPLES)
-def test_hold_negative_instructions_even_before_the_language_is_known(code: str) -> None:
-    text = EXAMPLES[code]["cancel"]
+@pytest.mark.parametrize("form", ["NFC", "NFD"])
+def test_hold_negative_instructions_even_before_the_language_is_known(code: str, form: str) -> None:
+    text = unicodedata.normalize(form, EXAMPLES[code]["cancel"])
     detected = detect(text, default="en")
 
     assert negation.should_wait(text, detected)
@@ -55,8 +57,9 @@ def test_scroll_direction_in_automatic_mode(code: str) -> None:
 
 
 @pytest.mark.parametrize("code", EXAMPLES)
-def test_a_search_after_launch_is_not_lost_in_the_app_name(code: str) -> None:
-    phrase = EXAMPLES[code]["task"]
+@pytest.mark.parametrize("form", ["NFC", "NFD"])
+def test_a_search_after_launch_is_not_lost_in_the_app_name(code: str, form: str) -> None:
+    phrase = unicodedata.normalize(form, EXAMPLES[code]["task"])
     steps = _router().parse(phrase, detect(phrase, default="en"), final=True)
 
     assert [step.intent for step in steps] == ["open", "search"]

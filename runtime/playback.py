@@ -11,7 +11,7 @@ from .phrases import PhraseIndex
 from .searchsites import (named_site_search as named_site_search, site_tokens as site_tokens,
                           split_named_site as split_named_site)
 
-TOKEN = re.compile(r"\w+(?:['’]\w+)*")
+TOKEN = re.compile(rf"{L.WORD_PATTERN}(?:['’]{L.WORD_PATTERN})*")
 
 
 class PlaybackPack(Protocol):

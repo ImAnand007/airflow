@@ -12,6 +12,8 @@ from functools import lru_cache
 
 import yaml
 
+# Keep decomposed accents attached to the word without changing offsets in dictated content.
+WORD_PATTERN = r"\w[\w\u0300-\u036f]*"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LANG_DIR = os.path.join(ROOT, "data", "lang")
 
