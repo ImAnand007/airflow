@@ -2,12 +2,13 @@ from runtime import settling
 from runtime.background import Delivery, Request, as_result, deliver
 from runtime.background.press import ACCEPTED
 from runtime.capabilities import BackgroundOperation
-from runtime.result import DONE
+from runtime.result import DONE, FAILED
 
 from .background_fakes import (NOTES, FakeAX, FakeEvents, a_button, a_field, key_request, ports,
                                press_request, typing_request)
 
 ACTION_UNSUPPORTED = -25206
+INVALID_ELEMENT = -25202
 
 
 class StubbornField(FakeAX):
@@ -73,3 +74,18 @@ def test_a_text_the_process_does_not_confirm_is_not_sent_twice():
     assert outcome.ok and outcome.is_final and outcome.detail == ACCEPTED
     assert outcome.via == "pid-events"
     assert events.typed == [("mundo", NOTES.pid)]
+
+
+def test_an_invalid_element_is_a_failure_that_says_the_element_is_gone():
+    ax = FakeAX()
+    a_button(ax)
+    ax.AS.actions["b"] = ["AXPress"]
+    ax.AS.problem = INVALID_ELEMENT
+    events = FakeEvents()
+
+    outcome = deliver(press_request(frame=None), ports(ax, events))
+
+    assert not outcome.ok and outcome.is_final and outcome.detail == "the element is gone"
+    result = as_result(outcome, "press #1")
+    assert result is not None and result.status == FAILED
+    assert events.clicks == []

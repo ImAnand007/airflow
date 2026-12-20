@@ -32,7 +32,7 @@ class Press:
         if error == CANNOT_COMPLETE:
             return Delivery(self.name, True, "sent; the app did not answer in time")
         if error == INVALID_ELEMENT:
-            return Delivery(self.name, True, "the element is gone")
+            return Delivery(self.name, False, "the element is gone", is_final=True)
         if error != 0:
             return Delivery(self.name, False, f"the press failed ({error})")
         if not verify.until(ports, lambda: _changed(accessibility, request, before, window_before),
