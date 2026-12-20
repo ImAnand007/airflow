@@ -128,6 +128,7 @@ public struct CoreStatus: Sendable, Equatable {
             isReady = true
             state = .stopped
             dismiss()
+        case .accounts(let accounts): capabilities?.accounts = accounts
         case .state(let activity):
             isPrivate = activity.isPrivate ?? false
             backgroundApp = activity.background?.app

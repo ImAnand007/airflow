@@ -264,6 +264,17 @@ private func readyLine() throws -> Data {
     #expect(!status.isPrivate && status.backgroundApp == nil)
 }
 
+@Test func anAccountsRecordRefreshesTheStoredVendorList() throws {
+    var status = CoreStatus()
+    status.apply(try #require(try CoreMessage.decode(line: try readyLine())))
+    let refreshed = #"{"v":1,"type":"accounts","accounts":{"claude":true,"chatgpt":false,"key":true,"vendors":[{"name":"local","key_env":null,"local":true,"usable":true}]}}"#
+
+    status.apply(try #require(try CoreMessage.decode(line: Data(refreshed.utf8))))
+
+    #expect(status.capabilities?.accounts.vendors.map(\.name) == ["local"])
+    #expect(status.capabilities?.accounts.key == true)
+}
+
 @Test func historyClearedDropsTheLastRequestAndKeepsTheSession() throws {
     let now = ContinuousClock.now
     var status = CoreStatus()

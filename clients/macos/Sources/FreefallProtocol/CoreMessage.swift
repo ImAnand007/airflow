@@ -16,6 +16,8 @@ public struct Models: Codable, Sendable, Equatable {
 public enum CoreMessage: Message {
     /// Handshake response.
     case ready(Ready)
+    /// Accounts refreshed after a key changed.
+    case accounts(Accounts)
     /// Activity transition.
     case state(Activity)
     /// Speech update.
@@ -58,6 +60,7 @@ public enum CoreMessage: Message {
     public var type: String {
         switch self {
         case .ready: "ready"
+        case .accounts: "accounts"
         case .state: "state"
         case .transcript: "transcript"
         case .action: "action"
@@ -83,6 +86,7 @@ public enum CoreMessage: Message {
         let fields = try decoder.container(keyedBy: Field.self)
         switch try Self.tag(decoder) {
         case "ready": self = .ready(try Ready(from: decoder))
+        case "accounts": self = .accounts(try fields.decode(Accounts.self, forKey: .accounts))
         case "state": self = .state(try Activity(from: decoder))
         case "transcript": self = .transcript(try Transcript(from: decoder))
         case "action": self = .action(try Action(from: decoder))
@@ -109,6 +113,7 @@ public enum CoreMessage: Message {
         var fields = try header(encoder)
         switch self {
         case .ready(let ready): try ready.encode(to: encoder)
+        case .accounts(let accounts): try fields.encode(accounts, forKey: .accounts)
         case .state(let activity):
             try fields.encode(activity.value, forKey: .value)
             try fields.encodeIfPresent(activity.isPrivate, forKey: .isPrivate)
