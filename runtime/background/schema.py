@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Protocol
+
+from ..backgroundedit import Accessibility as Accessibility
+from ..capabilities import BackgroundOperation
+from ..target import Target
+
+
+class Events(Protocol):
+    def press(self, combo: str, pid: int) -> bool: ...
+
+    def type_text(self, text: str, pid: int) -> bool: ...
+
+    def click(self, x: float, y: float, pid: int, count: int = 1, button: str = "left") -> bool: ...
+
+    def wheel(self, dy: float, pid: int) -> bool: ...
+
+
+class Reader(Protocol):
+    def pump(self, seconds: float = 0.05) -> None: ...
+
+
+class Control(Protocol):
+    handle: object | None
+    frame: list[float] | None
+    role: str
+
+
+@dataclass(frozen=True)
+class Request:
+    target: Target
+    operation: BackgroundOperation
+    handle: object | None = None
+    frame: tuple[float, float, float, float] | None = None
+    text: str | None = None
+    combo: str | None = None
+    delta: float = 0.0
+
+    @property
+    def pid(self) -> int:
+        """The process the delivery is for."""
+        return self.target.pid
+
+    @property
+    def bundle_id(self) -> str:
+        """The application the delivery is for."""
+        return self.target.bundle_id
+
+
+@dataclass(frozen=True)
+class Delivery:
+    via: str
+    ok: bool
+    detail: str = ""
+
+
+@dataclass(frozen=True)
+class Ports:
+    accessibility: Accessibility
+    reader: Reader
+    events: Events | None
+    should_stop: Callable[[], bool]
+
+
+class Strategy(Protocol):
+    name: str
+
+    def attempt(self, request: Request, ports: Ports) -> Delivery | None:
+        """Deliver inside the target process, or None when this strategy does not apply."""
+        ...

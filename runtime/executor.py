@@ -11,6 +11,7 @@ from vendor.opendive.mac import tree as T
 
 from . import apps, backgroundedit, capabilities, clipboard, controlaction, copydispatch, copyguard
 from . import clipboard_shortcuts, environment, handback, host, keys
+from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
 from . import target as command_target, vision
 from .actions import Action
@@ -286,6 +287,12 @@ class Executor:
         return bool(front) and int(front.get("pid") or 0) == pinned.pid
 
     _background_pointer: handback.Pointer = keys
+    pid_events: Events | None = None            # the pid-routed events bridge; tests put a fake here
+
+    def _deliver_in_target(self, line: str, request: Request | None) -> Result | None:
+        if request is None or self.pid_events is None or not command_target.is_target_behind(self.reader):
+            return None
+        return as_result(deliver(request, Ports(self.reader.ax, self.reader, self.pid_events, self.stop.is_set)), line)
 
     def _give_front_back(self) -> None:
         """After an action that brought the target forward, whatever its outcome: the user's app
@@ -1146,6 +1153,9 @@ class Executor:
             return Result(STALE, a.line(), seencheck.STALE_SEEN)
         is_paste_action = pasteguard.is_paste_action(a, el, snap)
         is_copy_action = copydispatch.is_explicit_copy(a, el, snap)
+        request = press_request(self.reader, el) if not (is_paste_action or is_copy_action) else None
+        if (delivered := self._deliver_in_target(a.line(), request)) is not None:
+            return delivered
         if not self._point_at(el, snap):                # stopped before or while the pointer was on its way
             return Result(STOPPED, a.line())
         if self.stop.is_set():
@@ -1337,6 +1347,8 @@ class Executor:
             return allowed
         typed = getattr(self._ctx, "text", None)
         text = self._localised((a.text or "") if typed is None else typed)
+        if (delivered := self._deliver_in_target(a.line(), typing_request(self.reader, el, text))) is not None:
+            return delivered
         edited = self._edit_in_its_window(a, el, text)
         if edited is not None:
             return edited
@@ -1931,6 +1943,8 @@ class Executor:
         confirmed = self._confirm_in_its_window(a)
         if confirmed is not None:
             return confirmed
+        if (delivered := self._deliver_in_target(a.line(), key_request(self.reader, a.text or ""))) is not None:
+            return delivered
         allowed = self._hardware_input_allowed(a.line())
         if allowed is not None:
             return allowed
@@ -2018,6 +2032,8 @@ class Executor:
             return Result(STOPPED, a.line())
         if self.scroller is None:
             self.scroller = Scroller()
+        if (delivered := self._deliver_in_target(a.line(), scroll_request(self.reader, el))) is not None:
+            return delivered
         if a.target is not None:
             if el is None or el.handle is None:
                 return Result(FAILED, a.line(), f"no live element for #{a.target}")

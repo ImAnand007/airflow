@@ -1,0 +1,113 @@
+from __future__ import annotations
+
+from ..capabilities import BackgroundOperation
+from . import refusals, verify
+from .schema import Delivery, Ports, Request
+
+
+class PidEvents:
+    name = "pid-events"
+
+    def attempt(self, request: Request, ports: Ports) -> Delivery | None:
+        if ports.events is None:
+            return None
+        if request.operation is BackgroundOperation.KEY_COMBO:
+            return _send_keys(request, ports)
+        if request.operation is BackgroundOperation.PRESS_CONTROL:
+            return _click(request, ports)
+        if request.operation is BackgroundOperation.TYPE_TEXT:
+            return _type(request, ports)
+        if request.operation is BackgroundOperation.SCROLL:
+            return _wheel(request, ports)
+
+        return None
+
+
+def _send_keys(request: Request, ports: Ports) -> Delivery | None:
+    refusal = refusals.check(request.combo or "")
+    if refusal is not None:
+        return refusal
+
+    combo = request.combo or ""
+    if not ports.events.press(combo, request.pid):
+        return Delivery(PidEvents.name, False, "the keys were not sent")
+    if request.handle is None:
+        return Delivery(PidEvents.name, True)
+
+    before = verify.signature(ports.accessibility, request.handle)
+    changed = verify.until(ports, lambda: verify.signature(ports.accessibility, request.handle) != before)
+    return Delivery(PidEvents.name, changed, "" if changed else "the keys changed nothing")
+
+
+def _click(request: Request, ports: Ports) -> Delivery | None:
+    frame = request.frame
+    if frame is None or frame[2] <= 0 or frame[3] <= 0:
+        return None
+
+    before = verify.signature(ports.accessibility, request.handle)
+    window_before = verify.window_signature(ports.accessibility, request.target.window)
+    x, y = frame[0] + frame[2] / 2, frame[1] + frame[3] / 2
+    if not ports.events.click(x, y, request.pid):
+        return Delivery(PidEvents.name, False, "the click was not sent")
+
+    changed = verify.until(ports, lambda: _clicked(ports, request, before, window_before))
+    return Delivery(PidEvents.name, changed, "" if changed else "the click could not be verified")
+
+
+def _clicked(ports: Ports, request: Request, before: tuple, window_before: tuple) -> bool:
+    if request.handle is not None and ports.accessibility.attr_raw(request.handle, "AXRole") is None:
+        return True
+    if verify.window_signature(ports.accessibility, request.target.window) != window_before:
+        return True
+
+    return verify.signature(ports.accessibility, request.handle) != before
+
+
+def _type(request: Request, ports: Ports) -> Delivery | None:
+    text = request.text or ""
+    if not text:
+        return None
+    if not ports.events.type_text(text, request.pid):
+        return Delivery(PidEvents.name, False, "the text was not typed")
+    if request.handle is None:
+        return Delivery(PidEvents.name, True)
+
+    arrived = verify.until(ports, lambda: verify.contains_text(ports.accessibility, request.handle, text))
+    return Delivery(PidEvents.name, arrived, "" if arrived else "the text did not arrive")
+
+
+def _wheel(request: Request, ports: Ports) -> Delivery | None:
+    if not request.delta:
+        return None
+    if not ports.events.wheel(request.delta, request.pid):
+        return Delivery(PidEvents.name, False, "the wheel was not sent")
+
+    return Delivery(PidEvents.name, True)
+
+
+class PidBridge:
+    """The real pid-routed events: keys, a click at a window point and the wheel, one process only."""
+
+    def press(self, combo: str, pid: int) -> bool:
+        from .. import keys
+        return keys.press(combo, pid=pid) is not False
+
+    def type_text(self, text: str, pid: int) -> bool:
+        from .. import keys
+        return keys.type_text(text, pid=pid) is not False
+
+    def click(self, x: float, y: float, pid: int, count: int = 1, button: str = "left") -> bool:
+        from ..host import events
+        clicks = count if count > 1 else None
+        events.send_mouse(events.MouseEvent("down", x, y, button, clicks), pid)
+        events.send_mouse(events.MouseEvent("up", x, y, button, clicks), pid)
+
+        return True
+
+    def wheel(self, dy: float, pid: int) -> bool:
+        import Quartz
+        from ..host import events
+        event = Quartz.CGEventCreateScrollWheelEvent(None, Quartz.kCGScrollEventUnitPixel, 1, dy)
+        events.post(event, pid)
+
+        return True

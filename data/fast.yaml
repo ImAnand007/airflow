@@ -180,8 +180,21 @@ input:
 # bring_forward: a click, a drag, a right click, a wheel scroll or a window move needs its window
 # in front; true brings the target's window forward for that action, false fails it.
 background:
-  enabled: false
+  enabled: true
   bring_forward: true
+  # Shortcuts the system acts on instead of the app: never posted to a process, so a command that
+  # asks for one is refused and the planner replans (runtime/background/refusals.py).
+  system_shortcuts:
+    - cmd+tab
+    - cmd+shift+tab
+    - cmd+space
+    - cmd+ctrl+q
+    - cmd+shift+q
+    - cmd+alt+esc
+    - cmd+shift+3
+    - cmd+shift+4
+    - cmd+shift+5
+    - cmd+shift+6
 
 # Memory (runtime/mem.py). mlx_cache_mb: how many megabytes of freed buffers MLX may keep in
 # reserve (-1: no limit, its default). prefilter_device: cpu, or mps for the Mac's graphics
