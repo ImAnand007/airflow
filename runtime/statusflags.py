@@ -52,8 +52,12 @@ class StatusFlags:
             self._publish()
 
     def clear(self) -> None:
-        """Drop both flags, as a cancel or a stop does."""
+        """Drop both flags and publish the drop, as a cancel or a stop does."""
+        if not (self._checking or self._guiding):
+            return
+
         self._checking = self._guiding = False
+        self._publish()
 
     def _publish(self) -> None:
         self._events.emit_service(self.value, self.build, self._send)
