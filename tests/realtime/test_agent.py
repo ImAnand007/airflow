@@ -127,13 +127,13 @@ def test_stopping_a_task_does_not_end_the_conversation() -> None:
     assert not scene.stop.is_set()
 
 
-def test_talking_over_stops_the_delegated_task() -> None:
+def test_speech_without_a_reply_does_not_stop_the_delegated_task() -> None:
     scene = Scene([RealtimeEvent(kind=EventKind.SPEECH_STARTED)])
     agent = scene.agent()
 
     agent.step(0.0)
 
-    assert scene.task.stopped == 1
+    assert scene.task.stopped == 0
 
 
 def test_interrupting_stops_the_delegated_task() -> None:
@@ -145,14 +145,14 @@ def test_interrupting_stops_the_delegated_task() -> None:
     assert scene.task.stopped == 1
 
 
-def test_speech_started_cancels_the_reply_and_stops_the_audio() -> None:
+def test_speech_started_without_a_reply_does_not_interrupt() -> None:
     scene = Scene([RealtimeEvent(kind=EventKind.SPEECH_STARTED)])
 
     scene.agent().step(0.0)
 
-    assert scene.backend.cancelled == 1
-    assert scene.audio.stopped == 1
-    assert scene.stop.is_set()
+    assert scene.backend.cancelled == 0
+    assert scene.audio.stopped == 0
+    assert not scene.stop.is_set()
 
 
 def test_a_stop_phrase_heard_cancels_the_reply() -> None:

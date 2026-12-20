@@ -193,14 +193,6 @@ class ConversationRunner:
 
 
 class SessionTap:
-    """The live session as the runtime sees it: every event reported on, and what it is doing.
-
-    The backend keeps its own voice activity detection, so the microphone streams while the reply
-    plays and the reply comes back in. The level of the audio the session is playing is published
-    here (`session_state`) so a barge-in can tell the user's voice from the reply itself. Opening
-    the session is the runtime listening and closing it is the runtime idle.
-    """
-
     def __init__(self, backend: RealtimeBackend, emit: Callable[[str, dict], None], language: str,
                  clock: Callable[[], float] = time.monotonic) -> None:
         self._backend = backend
@@ -211,6 +203,7 @@ class SessionTap:
         self._barge_ins = 0
         self._played_level = 0.0
         self._played_until = 0.0
+        self._playing_speech: set[int] = set()
         self.name = backend.name
         self.input_rate = backend.input_rate
         self.output_rate = backend.output_rate
@@ -239,15 +232,23 @@ class SessionTap:
     def cancel_response(self) -> None:
         """The reply in progress was cancelled: it is not playing any more."""
         self._played_level = 0.0
+        self._played_until = 0.0
         self._backend.cancel_response()
 
     def poll(self, timeout_in_seconds: float) -> list[RealtimeEvent]:
         """The events received so far, reported on as they arrive."""
         events = self._backend.poll(timeout_in_seconds)
+        self._playing_speech.clear()
         for event in events:
+            if event.kind == EventKind.SPEECH_STARTED and self._clock() < self._played_until:
+                self._playing_speech.add(id(event))
             self._observe(event)
 
         return events
+
+    def speech_was_playing(self, event: RealtimeEvent) -> bool:
+        """Report whether the reply was playing when speech started."""
+        return id(event) in self._playing_speech
 
     def close(self) -> None:
         """Close the session. Never raises."""
@@ -274,7 +275,7 @@ class SessionTap:
             self._note_barge_in()
         elif event.kind == EventKind.HEARD and event.text:
             self._emit("transcript", {"text": event.text, "lang": self._language})
-        elif event.kind == EventKind.SPEECH_STARTED:
+        elif event.kind == EventKind.SPEECH_STARTED and self.speech_was_playing(event):
             self._note_barge_in()
         elif event.kind == EventKind.CLOSED:
             self._ending = Reason.CLOSED
@@ -284,13 +285,14 @@ class SessionTap:
     def _note_barge_in(self) -> None:
         self._barge_ins += 1
         self._played_level = 0.0
+        self._played_until = 0.0
 
     def _note_reply_audio(self, pcm16_audio: bytes) -> None:
         if not pcm16_audio:
             return
 
         self._played_level = level(samples_of_pcm16(pcm16_audio))
-        self._played_until = self._clock() + len(pcm16_audio) / 2 / self.output_rate
+        self._played_until = max(self._clock(), self._played_until) + len(pcm16_audio) / 2 / self.output_rate
 
     def _played_level_now(self) -> float:
         return self._played_level if self._clock() < self._played_until else 0.0

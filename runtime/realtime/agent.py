@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from ..actions import Action, ParseError
 from ..judge.enums import QuestionKind
 from ..judge.schema import Answer, Evidence, Judge, Question
-from ..result import DONE, Result
+from ..result import Result
 from ..snapshot import Projection, Snapshot
 from ..stopflag import StopFlag
 from . import lines, settings
@@ -49,13 +49,21 @@ class LiveAgent:
         self._references: dict[str, tuple[Found, int]] = {}
         self._reference_count = 0
         self._pending: list[str] = []
-        self._screen_changed = False
         self.is_closed = False
         self.failures: list[str] = []
 
     def step(self, timeout_in_seconds: float) -> None:
         """Poll the backend once, handle every event, and send a picture when it is due."""
-        for event in self._backend.poll(timeout_in_seconds):
+        if self.is_closed:
+            return
+
+        events = self._backend.poll(timeout_in_seconds)
+        terminal = next((event for event in events if event.kind in (EventKind.CLOSED, EventKind.FAILED)), None)
+        if terminal is not None:
+            self._handle(terminal)
+            return
+
+        for event in events:
             self._handle(event)
         self._send_picture_if_due()
 
@@ -83,13 +91,15 @@ class LiveAgent:
     def run(self, action: Action) -> Result:
         """Run one action through the injected executor and note that the screen may have changed."""
         result = self._deps.run(action)
-        self._after_action(result)
+        self._after_action()
 
         return result
 
     def _handle(self, event: RealtimeEvent) -> None:
         if event.kind == EventKind.SPEECH_STARTED:
-            self._barged_in()
+            was_playing = getattr(self._backend, "speech_was_playing", lambda event: False)
+            if was_playing(event):
+                self._barged_in()
         elif event.kind == EventKind.HEARD:
             self._bargein.heard(event.text)
         elif event.kind == EventKind.AUDIO:
@@ -98,6 +108,7 @@ class LiveAgent:
             self._tool_call(event)
         elif event.kind == EventKind.FAILED:
             self.failures.append(event.text)
+            self.is_closed = True
         elif event.kind == EventKind.CLOSED:
             self.is_closed = True
 
@@ -122,11 +133,9 @@ class LiveAgent:
         for call_id in pending:
             self._backend.answer_tool(call_id, result)
 
-    def _after_action(self, result: Result) -> None:
+    def _after_action(self) -> None:
         self._snapshot = None
         self._revision += 1
-        if result.status == DONE:
-            self._screen_changed = True
 
     def _screen(self) -> Snapshot:
         if self._snapshot is None:
@@ -153,6 +162,7 @@ class LiveAgent:
         if self._pacing.is_too_soon():
             return
 
+        self._pacing.note_capture()
         picture = self._deps.take_picture()
         if picture is None:
             return
@@ -162,7 +172,6 @@ class LiveAgent:
 
         self._backend.send_picture(picture)
         self._pacing.note_sent(picture)
-        self._screen_changed = False
 
 
 def _act(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
