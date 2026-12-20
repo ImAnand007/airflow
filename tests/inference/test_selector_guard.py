@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
+from runtime.snapshot import Element, Snapshot
 from runtime.actions import VERBS, Action
 from action.mlx_selector import MAX_ACTIONS, MLXSelector, validate
 from action.prefilter import CACHE_MAX, gather_cached
@@ -83,3 +84,45 @@ def test_a_malformed_line_invalidates_the_entire_local_reply() -> None:
 
     assert list(selector.plan("en", "Continue", None, [])) == [Action("wait")]
     assert selector.last.errors
+
+
+def _buttons() -> list[Element]:
+    return [Element(index, "AXButton", "button", "Example") for index in range(1, 10)]
+
+
+def test_a_visible_duplicate_missing_from_the_shortlist_invalidates_the_whole_reply() -> None:
+    buttons = _buttons()
+    buttons[0].label = "Start"
+    selector = _selector("press #1\npress #2", list(range(1, 9)))
+
+    assert list(selector.plan("en", "Continue", Snapshot({}, elements=buttons), [])) == [Action("wait")]
+
+
+def test_a_missing_duplicate_drag_destination_also_requires_more_context() -> None:
+    buttons = _buttons()
+    buttons[0].label = "Start"
+    selector = _selector("drag #1 #2", [1, 2])
+
+    assert list(selector.plan("en", "Continue", Snapshot({}, elements=buttons), [])) == [Action("wait")]
+    assert not selector.last.errors
+
+
+def test_the_only_visible_enabled_match_survives_unavailable_duplicates() -> None:
+    buttons = _buttons()
+    for button in buttons[1:]:
+        button.enabled = False
+    buttons[-1].enabled = True
+    buttons[-1].offscreen = True
+    selector = _selector("press #1", [1])
+
+    actions = list(selector.plan("en", "Continue", Snapshot({}, elements=buttons), []))
+    assert [action.target for action in actions] == [1]
+
+
+def test_focused_duplicate_can_be_distinguished_from_the_others() -> None:
+    buttons = _buttons()
+    buttons[0].focused = True
+    selector = _selector("press #1", [1])
+
+    actions = list(selector.plan("en", "Continue", Snapshot({}, elements=buttons), []))
+    assert [action.target for action in actions] == [1]

@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Callable, Iterator
 
 from runtime import environment
 from runtime.actions import VERBS, Action, LineStream
-from runtime.axtree import ROOT, Snapshot
+from runtime.axtree import ROOT, Element, Snapshot
 from runtime.measurement import Measurement
 from runtime.measurement.local import selector
 from runtime.planner import Call
@@ -69,6 +69,21 @@ def validate(actions: list[Action], shortlist_ids: list[int], allowed_verbs: lis
     if any(a.verb == "wait" for a in actions) and any(a.verb != "wait" for a in actions):
         return [Action("wait")]
     return actions[:MAX_ACTIONS]
+
+
+def _description(element: Element) -> tuple[str, str, str, bool, bool]:
+    return element.kind, element.label, element.shortcut, element.marked, element.focused
+
+
+def _missing_match(snapshot: Snapshot, candidates: list[int], actions: list[Action]) -> bool:
+    shown = set(candidates)
+    targets = {target for action in actions for target in (action.target, action.target2) if target is not None}
+    descriptions = {_description(element) for target in targets if (element := snapshot.get(target)) is not None}
+    if not descriptions:
+        return False
+
+    return any(element.id not in shown and element.enabled and not element.offscreen
+               and _description(element) in descriptions for element in snapshot.elements)
 
 
 class MLXSelector:
@@ -257,4 +272,9 @@ class MLXSelector:
             return
 
         screen_ids = {e.id for e in snap.elements} if snap is not None else None
-        yield from validate(acts, call.candidates, VERBS, screen_ids=screen_ids)
+        checked = validate(acts, call.candidates, VERBS, screen_ids=screen_ids)
+        if snap is not None and _missing_match(snap, call.candidates, checked):
+            yield Action("wait")
+            return
+
+        yield from checked
