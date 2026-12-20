@@ -1,8 +1,8 @@
 # Set up Freefall on another Mac
 
-Freefall is a voice agent for macOS. It listens in English or Spanish and works the Mac through
-macOS Accessibility. The agent runs on this machine; cloud planning is optional and off until you
-choose it.
+Freefall uses macOS Accessibility to control the Mac. Choose automatic speech detection or
+one of 25 languages. English and Spanish have the broadest command coverage. The other
+23 packs are experimental. The agent runs locally with cloud planning off by default.
 
 ## Prerequisites
 
