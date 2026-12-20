@@ -381,6 +381,10 @@ README carries the measured table and its conditions.
 
 ### Smaller seams
 
+- `runtime/routing.py` recognizes an open-ended activity from the language pack's `activity`
+  words (`activity_like`) and routes it as a task with an automatic turn allowance
+  (`runtime/live.py`, `runtime/longtask.py: AutomaticTurns`); without a planner it says what the
+  activity needs (`activity_message`).
 - `runtime/snapshot.py` defines the portable `Snapshot` and `Element` schema, `quote_field` and the
   escaped text/private forms; `runtime/axtree.py` re-exports them and owns the Mac-only AX read.
 - `runtime/site_catalog.py` and `runtime/site_urls.py` own site data and URL building: the
@@ -497,7 +501,8 @@ never acted on without a point.
   only when they explain a non-obvious reason (see [CODE.md](CODE.md)). No dead code, TODOs or
   placeholders.
 - Words and patterns per language live in `data/lang/<code>.yaml` with both `es` and `en` complete
-  (Rioplatense voseo and infinitives included).
+  (Rioplatense voseo and infinitives included); every pack also carries the `guide`, `activity`,
+  `realtime` and `warnings` blocks of those paths.
 - Data leaves the machine only through an explicitly consented cloud planner or the provider it
   names. A screen picture also requires looking, `cloud_sees: content` and a planner that accepts
   pictures; with `look.strict: false` the private app, sensitive content and pixel text gates are
