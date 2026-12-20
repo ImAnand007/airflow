@@ -8,7 +8,7 @@ from ..actions import Action, TREE_CHANGING
 from ..binding import Binding
 from ..snapshot import Snapshot
 from ..longtask import MAX_REPEATS, MOST_STEPS, is_looping
-from ..look import Picture
+from ..look import Picture, always
 from ..rows import is_forward_scroll
 from . import edits, readouts
 from .goals import Goal, Outcome, is_rejected
@@ -164,7 +164,10 @@ class Progress:
             self._no_effect_run = 0
             self.history.append(change)
             return
-        elif before.pixels and not self.current.pixels:
+        elif before.pixels and not self.current.pixels and (self._gesture is not None or not always()):
+            # A gesture on a surface can only be judged by seeing it. With a picture on every
+            # round, any other line run inside one reply is observed without a new picture by
+            # design: that is no evidence, not a failure to verify.
             self.report.error = UNVERIFIED
             return
         elif before.observable or before.pixels:
