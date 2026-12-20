@@ -5,6 +5,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from .actions import Action
+from .surface import SURFACE_KIND
 from .snapshot import Element, Snapshot
 from .consent import focus_matches, selection_matches
 from .safety import StopFlag
@@ -73,6 +74,9 @@ def names_element(action: Action) -> bool:
 
 def is_same_element(planned: Snapshot | None, fresh: Snapshot, action: Action) -> bool:
     """Whether every id the line names still belongs to what it named when the reply was planned."""
+    if action.start is not None:
+        return False
+
     if planned is None or planned.binding != fresh.binding or planned.app.get("pid") != fresh.app.get("pid"):
         return False
     if planned.app.get("bundle_id") != fresh.app.get("bundle_id") or not selection_matches(planned, fresh):
@@ -87,6 +91,9 @@ def is_same_element(planned: Snapshot | None, fresh: Snapshot, action: Action) -
         before = planned.get(element_id) if planned is not None else None
         after = fresh.get(element_id)
         if before is None or after is None or not is_same_one(before, after):
+            return False
+
+        if before.kind == SURFACE_KIND and action.verb in {"press", "menu", "open", "drag"}:
             return False
 
     return True
