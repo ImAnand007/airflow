@@ -32,6 +32,11 @@ class Speech:
     speaks_while_capturing: bool = DEFAULT_SPEAKS_WHILE_CAPTURING
 
 
+@dataclass(frozen=True)
+class SpeechChoice:
+    is_enabled: Callable[[], bool]
+
+
 def settings() -> Speech:
     """The speech output settings from data/fast.yaml `speech`; the person's saved choice is read per reply."""
     from .fast import config
@@ -42,11 +47,6 @@ def settings() -> Speech:
         rate=float(block.get("rate", DEFAULT_RATE)),
         speaks_while_capturing=bool(block.get("while_capturing", DEFAULT_SPEAKS_WHILE_CAPTURING)),
     )
-
-
-def _saved_speak_replies() -> bool:
-    from . import preferences
-    return preferences.speak_replies()
 
 
 def strip_markup(text: str) -> str:
@@ -88,11 +88,10 @@ def limit_characters(text: str, maximum: int) -> str:
 
 
 class Announcer:
-    def __init__(self, speaker: Speaker, settings: Speech,
-                 speak_replies: Callable[[], bool] | None = None) -> None:
+    def __init__(self, speaker: Speaker, settings: Speech, choice: SpeechChoice) -> None:
         self._speaker = speaker
         self._settings = settings
-        self._speak_replies = speak_replies if speak_replies is not None else _saved_speak_replies
+        self._choice = choice
         self._is_capturing = False
         self._is_audible = False
 
@@ -102,7 +101,7 @@ class Announcer:
 
     def is_speaking_wanted(self) -> bool:
         """Whether replies may be spoken now: data/fast.yaml allows it and the person's saved choice is on."""
-        return self._settings.enabled and self._speak_replies()
+        return self._settings.enabled and self._choice.is_enabled()
 
     def answer(self, text: str, language: str) -> bool:
         """Speak a short reply when the policy allows it; True when something was spoken.

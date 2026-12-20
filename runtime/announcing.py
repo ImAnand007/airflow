@@ -18,9 +18,10 @@ def _pause_until_next_tick(interval_in_seconds: float) -> bool:
 
 def build() -> speak.Announcer:
     """The announcer for short spoken replies, from this Mac's host and the speech policy."""
-    from . import host
+    from . import host, preferences
 
-    announcer = speak.Announcer(host.current().voice.speaker(), speak.settings())
+    choice = speak.SpeechChoice(is_enabled=preferences.speak_replies)
+    announcer = speak.Announcer(host.current().voice.speaker(), speak.settings(), choice)
     start_watch(announcer.hush_if_disabled)
     return announcer
 

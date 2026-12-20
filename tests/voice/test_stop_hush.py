@@ -5,7 +5,7 @@ import pytest
 from runtime import announcing, preferences
 from runtime.announcing import Replies, hush_at_stop
 from runtime.realtime.fake import FakeAudioOut
-from runtime.speak import Announcer, Speech
+from runtime.speak import Announcer, Speech, SpeechChoice
 
 
 class FakeSpeaker:
@@ -27,7 +27,7 @@ def clean_preferences():
 
 
 def replies(speaker: FakeSpeaker) -> Replies:
-    return Replies(Announcer(speaker, Speech()))
+    return Replies(Announcer(speaker, Speech(), SpeechChoice(is_enabled=preferences.speak_replies)))
 
 
 def test_the_stop_key_silences_the_announcer_and_the_live_audio() -> None:
@@ -77,10 +77,14 @@ def test_an_event_leaves_a_reply_alone_while_speaking_stays_on(tmp_path) -> None
     assert speaker.stops == 0
 
 
-def test_the_watch_hushes_a_reply_when_speaking_turns_off() -> None:
-    hushes: list[bool] = []
-    ticks = iter([False, False, True])
+def test_the_watch_stops_a_reply_after_speaking_is_turned_off(tmp_path) -> None:
+    speaker = FakeSpeaker()
+    announcer = Announcer(speaker, Speech(), SpeechChoice(is_enabled=preferences.speak_replies))
+    announcer.answer("Listo", "es-AR")
+    preferences.save(preferences.Preferences(speak_replies=False), str(tmp_path / "settings.json"))
 
-    announcing.watch_disabled(lambda: hushes.append(True), wait=lambda _: next(ticks))
+    ticks = iter([False, True])
 
-    assert hushes == [True, True]
+    announcing.watch_disabled(announcer.hush_if_disabled, wait=lambda _: next(ticks))
+
+    assert speaker.stops == 1

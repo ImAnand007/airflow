@@ -6,7 +6,7 @@ from runtime import preferences
 from runtime.fast import BRAIN
 from runtime.live import LiveCommand
 from runtime.session import Report
-from runtime.speak import Announcer, Speech
+from runtime.speak import Announcer, Speech, SpeechChoice
 from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
 from tests.support.live_fakes import screen as screen
 
@@ -46,7 +46,8 @@ def speaking():
     speaker = FakeSpeaker()
     session = AnsweringSession()
     lc = LiveCommand(session, FakeExecutor(), router=FakeRouter(TABLE), log=lambda *_: None,
-                     decide=lambda note: None, announcer=Announcer(speaker, Speech()))
+                     decide=lambda note: None,
+                     announcer=Announcer(speaker, Speech(), SpeechChoice(is_enabled=lambda: True)))
     return lc, speaker
 
 
@@ -81,7 +82,8 @@ def test_the_stop_flag_hushes_the_announcer(speaking) -> None:
 def test_nothing_is_spoken_when_speaking_is_off() -> None:
     speaker = FakeSpeaker()
     lc = LiveCommand(AnsweringSession(), FakeExecutor(), router=FakeRouter(TABLE), log=lambda *_: None,
-                     decide=lambda note: None, announcer=Announcer(speaker, Speech(enabled=False)))
+                     decide=lambda note: None,
+                     announcer=Announcer(speaker, Speech(enabled=False), SpeechChoice(is_enabled=lambda: True)))
 
     lc.finish(TEXT, "en")
 
