@@ -42,9 +42,10 @@ from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
 from .routing import Target, activity_like, activity_message
 from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .sightclaim import Ahead, SightClaim
-from . import browsercommands, canvasedit, contextanswer, longtask, orientation, references, researchnote
+from .guide import gate
+from . import addressing, announcing, browsercommands, canvasedit, contextanswer, longtask, orientation
 from . import draftprivacy, localdraft, look, marks, me, negation, plancontext, proper, surface, surfacewords
-from . import screenwords
+from . import references, researchnote, screenwords
 from . import target as command_target
 from .voice_preparation import VoicePreparation
 
@@ -78,18 +79,19 @@ def _clear_decisions() -> int:
 
 class LiveCommand(ResultNavigation, ScreenNavigation):
     def __init__(self, session, executor, router: Router | None = None, log=print, trigger=None, on_event=None, cloud=None,
-                 plans=None, decide=None, forget=None, pointer=None, on_top=None,
+                 plans=None, decide=None, forget=None, pointer=None, on_top=None, announcer=None,
                  vault_factory: Callable[[], me.Vault] | None = None):
         self._vault_factory = vault_factory or me.Vault
         self.measurement: Measurement | None = None
         self.refresh_planner: Callable[[], None] | None = None
         self.session, self.ex, self.router, self.log = session, executor, router or Router(), log
+        self.guide, self.replies = gate.Guide(self.ex), announcing.Replies(announcer, self.ex.stop)
         # "abrí esto": runtime.pointer.PointerRecorder or None, and runtime.deixis.ontop.OnTop to tell a covered element
         self.pointing = Pointing(pointer, self.router, on_top=on_top)
         self.cloud = cloud                    # a Session on the cloud planner: takes what the local brain cannot do
         self.plans = plans                    # runtime.plancache.PlanCache or None: where a request ended last time
-        self._decide = decide or _write_decision      # where one decision line goes; a test keeps it off the disk
-        self._forget = forget or _clear_decisions     # where the decision log is cleared; a test keeps it off the disk
+        self._decide, self._forget = decide or _write_decision, forget or _clear_decisions  # a test keeps both off disk
+        self.addressing = addressing.Addressing(self._decide, self.log)
         self.deliberate = False               # the user addressed Freefall on purpose (held the key, said the wake phrase)
         self.on_event = on_event              # on_event(kind, data): state, transcript, action, error
         self.memory = getattr(self.router, "_memory", None)      # what this user means by a word
@@ -383,7 +385,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         if reader is None or not path:
             return
         if command_target.pin(reader, app_path=path) is None:
-            self.halted = "the app that was opened did not show a window"
+            self._decide({"pin": "the app that was opened did not show a window", "mode": self.addressing.mode})
 
     def _hold(self) -> None:
         """From its first action until it ends, the command is the user's to interrupt: a hand on
@@ -402,6 +404,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
     def notify(self, kind: str, **data) -> None:
         if self._closed:
             return
+        self.replies.notified(kind, data)
         if self.on_event is not None:
             try:
                 self.on_event(kind, data)
@@ -667,8 +670,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
                     from .session import public_action_line
                     shown = public_action_line(line)
                     self.notify("action", line=shown, status=res.status,
-                                description=line_description(line, lang, res.label),
-                                app=res.app or None)
+                                description=line_description(line, lang, res.label), app=res.app or None)
                     self.log(f"  {res.status:8s} {shown}   [fast]")
                     self._pin_opened(line, res)
                 except Exception as e:  # noqa: BLE001
@@ -1394,7 +1396,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         except Exception:  # noqa: BLE001
             front = ""
         note.update(time=round(time.time(), 3), route=route, did=not self._nothing_done(r), front=front,
-                    private=self._private_front() if not self.ex.dry_run else None,
+                    private=self._private_front() if not self.ex.dry_run else None, mode=self.addressing.mode,
                     draft=self.draft_used, draft_calls=self.drafter.calls, local_draft=self.local_drafted,
                     lines=[a["line"].split(" ")[0] + ":" + a["status"] for a in r.actions])
         self._decide(note)
@@ -1720,7 +1722,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         """A partial transcript. fresh: it is a new decode, not the last one seen again while
         the silence grows."""
         text = self._corrected(self._masked(text, lang), lang)
-        if not text.strip() or self.ex.stop.is_set():
+        if self.replies.stopped() or not text.strip():
             return
         self._heard_request = True
         if supports_review(getattr(self.session, "brain", None)):
@@ -1888,15 +1890,13 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
             return                            # the verb settled a letter away: the same request
         self.revision.change(DRAFT_CLAUSE)
 
-    def _draft_plan(self, text: str, lang: str, snap: Snapshot, by_sight: bool = False,
-                    sight: SightClaim | None = None,
+    def _draft_plan(self, text: str, lang: str, snap: Snapshot, by_sight: bool = False, sight: SightClaim | None = None,
                     owner: tuple[object, Ticket] | None = None,
                     planner: tuple[object, object] | None = None) -> Iterator[Action]:
         """Plan ahead on the read taken while speaking, by text or one sight picture."""
         sight = self._sight if sight is None else sight
         revision = getattr(self, "revision", None)
-        ticket = owner[1] if owner is not None else (
-            revision.ticket(DRAFT_CLAUSE) if revision is not None else None)
+        ticket = owner[1] if owner is not None else (revision.ticket(DRAFT_CLAUSE) if revision is not None else None)
         cloud, brain = planner if planner is not None else (self.cloud, getattr(self.cloud, "brain", None))
         if (brain is None or self._is_single_action(brain) or self.cloud is not cloud
                 or getattr(cloud, "brain", None) is not brain):
@@ -2021,6 +2021,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
     def _finish(self, text: str, lang: str, t_end: float | None) -> LiveReport:
         original = text
         text = self._corrected(self._masked(text, lang), lang)
+        self.guide.set(text, lang, self.cloud)
         t_end = time.perf_counter() if t_end is None else t_end
         self.t_ref = t_end
         rep = LiveReport(lang=lang, transcript=text)
@@ -2064,8 +2065,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
             steps = again if again is not None else self.router.parse(text, lang, final=True, site=self.site)
 
         feedback = len(steps) == 1 and steps[0].intent == "recipe" and "@forget" in steps[0].recipe
-        local_condition = (
-            held.holds and not held.is_dangerous and not self.fired and self.cloud is None
+        local_condition = (held.holds and not held.is_dangerous and not self.fired and self.cloud is None
             and len(steps) == 1 and steps[0].intent == "goal" and steps[0].text == text
             and affirmative_condition(text, lang)
         )
@@ -2092,6 +2092,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
             self.halted = researchnote.unavailable(lang)
         if not protected and not research:
             steps = self._as_task(steps, text, lang)
+        if self.addressing.ignores(text, steps, bool(self.submitted or self.fired)):
+            return self._local_answer(rep, "")
         self._fire(steps, lang, True, final=True)
         self._drain()
         complete = all(s.index in self.fired for s in steps)   # every clause of the request was reached
@@ -2112,8 +2114,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
                 rep.actions.append({"line": a["line"], "status": a["status"], "detail": a["detail"],
                                     "risk": a.get("risk"), "source": "brain",
                                     "description": line_description(a["line"], rep.lang, a.get("label") or ""),
-                                    "app": a.get("app") or None,
-                                    "step": number if total else None, "of": total,
+                                    "app": a.get("app") or None, "step": number if total else None, "of": total,
                                     "t": t_abs, "t_done": round(t_abs + a["ms"], 1)})
             rep.brain_calls += r.brain_calls
             rep.cloud_calls += r.cloud_calls
@@ -2132,8 +2133,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         for a in rep.actions:
             if a["source"] == "brain":
                 self.notify("action", line=public_action_line(a["line"]), status=a["status"],
-                            description=a.get("description"), app=a.get("app"),
-                            step=a.get("step"), of=a.get("of"))
+                            description=a.get("description"), app=a.get("app"), step=a.get("step"), of=a.get("of"))
         if rep.error:
             self.notify("error", message=rep.error)
         self.notify("state", value="idle")

@@ -31,8 +31,7 @@ from . import environment
 from .audio import MicrophoneUnavailable
 from .listener_health import (
     ACTIVATION_ERROR_MESSAGE, MICROPHONE_ERROR_MESSAGE, ActivationUnavailable,
-    activation_lost, refuse_activation, refuse_microphone, stop_activation,
-)
+    activation_lost, refuse_activation, refuse_microphone, stop_activation)
 from .model_lifecycle import ModelLifecycle, ReleasableModel
 from .model_loading import _load_models_together
 
@@ -340,8 +339,10 @@ class Service:
                 if self._closed:
                     raise RuntimeError("the service is closed")
             try:
-                from . import axtree, captureprobe, lang, mem
+                from . import addressing, announcing, axtree, captureprobe, lang, mem
+                from .background import PidBridge
                 from .executor import Executor
+                from .guide import gate
                 from .live import LiveCommand
                 from .safety import execution_policy
                 from .session import Session
@@ -362,8 +363,9 @@ class Service:
                 self._fetch_models()
                 self._check_open()
                 self._load_models()
-                executor = Executor(self.reader, execution_policy(self.confirm), self.stop_flag,
-                                    dry_run=self.dry_run, overlay=self.overlay, takeover=takeover)
+                executor = gate.wrap(Executor(self.reader, execution_policy(self.confirm), self.stop_flag,
+                                              dry_run=self.dry_run, overlay=self.overlay, takeover=takeover))
+                executor.pid_events = PidBridge()      # delivery inside the target process, live
                 session = Session(self.brain, executor, self.reader, log=lambda *_: None)
                 from .fast import Router
                 from .memory import Memory
@@ -373,13 +375,15 @@ class Service:
                 from .deixis.ontop import OnTop
                 from .pointer import PointerRecorder, SystemPointer
                 self.live = LiveCommand(session, executor, router=Router(memory=Memory()), log=lambda *_: None, on_event=self._emit,
-                                        trigger=self.trigger,
+                                        trigger=self.trigger, announcer=announcing.build(),
                                         pointer=None if self.dry_run else PointerRecorder(SystemPointer()),
                                         on_top=None if self.dry_run else OnTop(host.current().screen))
                 self._check_open()
                 automatic = self.brain_name in (None, "auto") and not environment.variable("BRAIN")
                 if not self.dry_run:
                     self.connection = configure(self.live, automatic and self._selector_is_trained(), self.warnings.append)
+                    planner = getattr(getattr(self.live, "cloud", None), "brain", None)
+                    self.live.addressing.set_judge(addressing.build(planner), addressing.limits())
                 from transcription import second as second_hearing
                 self.second = second_hearing.from_config(self.live.router.understood, language=self.lang)
                 self.default_lang = lang.available()[0] if self.lang == "auto" else self.lang
@@ -502,8 +506,7 @@ class Service:
                         self._abort_active_command()
                         raise self._refuse_activation()
                     for rep in listen(chunks(src), self.backend, self.live, self.default_lang,
-                                      once=once, activation=activation,
-                                      second=getattr(self, "second", None),
+                                      once=once, activation=activation, second=getattr(self, "second", None),
                                       on_partial=lambda u: self._emit("transcript", {"text": u.text, "lang": u.lang}),
                                       should_stop=is_stopped):
                         self._emit("report", {"report": rep})
@@ -580,6 +583,9 @@ class Service:
             raise self._refuse_activation()
 
         self._deliberate(getattr(chosen, "mode", "hold") != "always")
+        addressing = getattr(getattr(self, "live", None), "addressing", None)
+        if addressing is not None:
+            addressing.mode = chosen.mode
         takeover = Service._guards.takeover if Service._guards else None
         if takeover is not None:
             takeover.ignore_keycodes = {act.keycode} if act.keycode is not None else set()

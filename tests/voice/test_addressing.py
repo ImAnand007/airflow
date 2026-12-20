@@ -1,0 +1,121 @@
+from __future__ import annotations
+
+from runtime.addressing import Addressing, Limits
+from runtime.fast import BRAIN, READY
+from runtime.judge.schema import Answer
+from runtime.live import LiveCommand
+from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession, action
+from tests.support.live_fakes import screen as screen
+
+TEXT = "the meeting is at four"
+RULE = "key cmd+l"
+BRAIN_TABLE = {TEXT: [(0, "other", BRAIN, None, TEXT)]}
+RULE_TABLE = {TEXT: [(0, "control", READY, RULE, TEXT)]}
+
+
+class FakeJudge:
+    name = "fake"
+
+    def __init__(self, probability: float) -> None:
+        self.probability, self.asked, self.evidence = probability, 0, []
+
+    def decide(self, questions, evidence, timeout_in_seconds):
+        self.asked += 1
+        self.evidence.append(evidence.text)
+        return [Answer(name=questions[0].name, probability=self.probability)]
+
+
+def addressing_with(judge) -> Addressing:
+    addressing = Addressing()
+    addressing.set_judge(judge, Limits(threshold=0.5))
+    return addressing
+
+
+def make_command(table, judge=None, activation="always", session=None):
+    notes: list[dict] = []
+    session = session or FakeSession(actions=[action("press #2")])
+    lc = LiveCommand(session, FakeExecutor(), router=FakeRouter(table), log=lambda *_: None, decide=notes.append)
+    lc.addressing.mode = activation
+    if judge is not None:
+        lc.addressing.set_judge(judge, Limits(threshold=0.5))
+    return lc, session, notes
+
+
+def test_an_utterance_judged_not_addressed_is_ignored_and_logged() -> None:
+    judge = FakeJudge(0.2)
+    lc, session, notes = make_command(BRAIN_TABLE, judge)
+
+    report = lc.finish(TEXT, "en")
+
+    assert judge.asked == 1
+    assert session.calls == []
+    assert report.finished
+    assert any(note.get("ignored") == "not addressed" for note in notes)
+
+
+def test_an_utterance_judged_addressed_reaches_the_selector() -> None:
+    judge = FakeJudge(0.8)
+    lc, session, _ = make_command(BRAIN_TABLE, judge)
+
+    lc.finish(TEXT, "en")
+
+    assert judge.asked == 1
+    assert session.calls == [(TEXT, [])]
+
+
+def test_a_rule_that_matches_never_waits_for_the_judge() -> None:
+    judge = FakeJudge(0.1)
+    lc, _, _ = make_command(RULE_TABLE, judge)
+
+    lc.finish(TEXT, "en")
+
+    assert judge.asked == 0
+
+
+def test_hold_and_wake_do_not_ask_the_judge() -> None:
+    for activation in ("hold", "wake"):
+        judge = FakeJudge(0.1)
+        lc, session, _ = make_command(BRAIN_TABLE, judge, activation=activation)
+
+        lc.finish(TEXT, "en")
+
+        assert judge.asked == 0
+        assert session.calls == [(TEXT, [])]
+
+
+def test_without_a_judge_the_utterance_is_handled_as_before() -> None:
+    lc, session, _ = make_command(BRAIN_TABLE, judge=None)
+
+    lc.finish(TEXT, "en")
+
+    assert session.calls == [(TEXT, [])]
+
+
+def test_the_recent_utterances_are_given_to_the_judge_as_context() -> None:
+    judge = FakeJudge(0.8)
+    addressing = addressing_with(judge)
+
+    addressing.is_addressed("first one")
+    addressing.is_addressed("second one")
+
+    assert judge.evidence[0] == "first one"
+    assert judge.evidence[1] == "first one\nsecond one"
+
+
+def test_a_judge_that_fails_leaves_the_utterance_alone() -> None:
+    class Broken:
+        name = "broken"
+
+        def decide(self, questions, evidence, timeout_in_seconds):
+            from runtime.judge.schema import JudgeError
+            raise JudgeError("no answer")
+
+    addressing = addressing_with(Broken())
+
+    assert addressing.is_addressed("open notes") is True
+
+
+def test_the_threshold_of_the_configured_file_is_read() -> None:
+    from runtime.addressing import limits
+
+    assert limits().threshold == 0.5

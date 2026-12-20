@@ -41,7 +41,7 @@ def fake_host():
     host.set_host(None)
 
 
-def test_a_clause_for_the_brain_waits_for_the_action_before_it_and_the_window_settles():
+def test_a_clause_for_the_brain_waits_for_the_action_before_it_and_the_window_settles(background_off):
     gate = threading.Event()
     text = "open notes and type hello"
     lc, ex, session = make({text: [(0, "open", READY, NOTES, "open notes"), (1, "other", BRAIN, None, "type hello")]}, gate=gate)
@@ -572,7 +572,7 @@ class GatedExecutor(FakeExecutor):
         return super().run(action, snap, lang, wait)
 
 
-def test_a_brain_clause_waits_for_the_worker_even_after_the_queue_is_empty():
+def test_a_brain_clause_waits_for_the_worker_even_after_the_queue_is_empty(background_off):
     gate = threading.Event()
     text = "open notes and type hello"
     ex = GatedExecutor(gate=gate)
@@ -593,7 +593,7 @@ def test_a_brain_clause_waits_for_the_worker_even_after_the_queue_is_empty():
     assert out[0].error == ""
 
 
-def test_cancel_cancels_unstarted_jobs_and_waits_for_the_running_one():
+def test_cancel_cancels_unstarted_jobs_and_waits_for_the_running_one(background_off):
     gate, entered = threading.Event(), threading.Event()
 
     class Blocking(FakeExecutor):

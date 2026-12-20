@@ -323,4 +323,7 @@ judge:
   done_threshold: 0.7
   early_done_threshold: 0.9
   replan_threshold: 0.6
+  # In always listening, an utterance no rule matched is acted on only when the judge says it was
+  # addressed to the agent at or above this probability (runtime/addressing.py).
+  addressed_threshold: 0.5
   model: ""
