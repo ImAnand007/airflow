@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
+from itertools import islice
 
 from .binding import Binding
 from .controls import STATE_WORDS
@@ -111,16 +113,22 @@ class Projection:
         """Narrow this projection for the screen in front: with a page open, only the menu items that
         carry a shortcut, because the rest (history, bookmarks, window lists) are a third of the
         prompt."""
-        if self.values and sum(1 for element in snapshot.elements if element.in_web) >= PAGE_WEB_ELEMENTS:
+        web = (element for element in snapshot.elements if element.in_web)
+        if self.values and next(islice(web, PAGE_WEB_ELEMENTS - 1, None), None) is not None:
             return replace(self, max_menu=PAGE_MENU_LIMIT, menu_shortcuts_only=True)
         return self
 
     def window(self, elements: list[Element]) -> list[Element]:
         """The window's elements a planner reads: context-menu items first, within the element limit."""
-        readable = [element for element in elements
-                    if element.kind != "menu" and not (self.private and element.seen)]
-        items = [element for element in readable if element.kind == "menuitem"]
-        rest = [element for element in readable if element.kind != "menuitem"]
+        items, rest = [], []
+        for element in elements:
+            if element.kind == "menu" or (self.private and element.seen):
+                continue
+            if element.kind == "menuitem":
+                items.append(element)
+            elif len(rest) < self.max_elements or self.max_elements < 0:
+                rest.append(element)
+
         return (items + rest)[:self.max_elements]
 
     def menu(self, elements: list[Element]) -> list[Element]:
@@ -199,13 +207,18 @@ class Snapshot:
 
     def render(self, projection: Projection) -> str:
         """The element list a planner reads under `projection`."""
+        return "\n".join(self.lines(projection))
+
+    def lines(self, projection: Projection) -> Iterator[str]:
+        """Yield the projected context in wire order."""
         head = f'app "{quote_field(self.app.get("name", ""))}"'
         if self.window and not projection.private:
             head += f' window "{quote_field(self.window)}"'
-        lines = [head]
-        lines += [projected_line(element, projection) for element in projection.window(self.elements)]
+        yield head
+        for element in projection.window(self.elements):
+            yield projected_line(element, projection)
         texts = projection.texts(self.texts)
         if texts:
-            lines.append("text: " + " | ".join(quote_field(text) for text in texts))
-        lines += [element.line() for element in projection.menu(self.elements)]
-        return "\n".join(lines)
+            yield "text: " + " | ".join(quote_field(text) for text in texts)
+        for element in projection.menu(self.elements):
+            yield element.line()

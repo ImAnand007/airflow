@@ -55,17 +55,25 @@ def diff(before: Snapshot, after: Snapshot, private: bool = False, values: bool 
     after_projection = Projection(private=private, values=values).for_snapshot(after)
     before_elements = _readable(before, before_projection)
     after_elements = _readable(after, after_projection)
-    before_groups = _group_by_identity(before_elements)
-    after_groups = _group_by_identity(after_elements)
-    matched_counts = _matched_counts(before_groups, after_groups)
-    matched = _matched_pairs(after_elements, before_groups, matched_counts)
+    remaining = _indexed(before_elements)
+    added = []
+    changed = []
+    renumbered = False
+    for key, new in _indexed(after_elements).items():
+        old = remaining.pop(key, None)
+        if old is None:
+            added.append(new)
+            continue
+        if _state_changed(old, new, after_projection.shows_values):
+            changed.append((old, new))
+        renumbered |= old.id != new.id
 
     return Diff(
         same_place=_same_place(before, after),
-        added=_surplus(after_elements, matched_counts),
-        removed=_surplus(before_elements, matched_counts),
-        changed=[(old, new) for old, new in matched if _state_changed(old, new, after_projection.shows_values)],
-        renumbered=any(old.id != new.id for old, new in matched),
+        added=added,
+        removed=list(remaining.values()),
+        changed=changed,
+        renumbered=renumbered,
         texts_added=_text_surplus(before_projection.texts(before.texts), after_projection.texts(after.texts)),
         texts_removed=_text_surplus(after_projection.texts(after.texts), before_projection.texts(before.texts)),
         dialog=(before.dialog, after.dialog),
@@ -95,7 +103,12 @@ def worth_it(d: Diff, after: Snapshot, ratio: float = 0.5, *, rendered: str | No
 
 
 def _is_compact(rendered: str, projection: Projection, after: Snapshot, ratio: float) -> bool:
-    return len(rendered) < ratio * len(after.render(projection))
+    length = -1
+    for line in after.lines(projection):
+        length += len(line) + 1
+        if len(rendered) < ratio * length:
+            return True
+    return False
 
 
 def _readable(snapshot: Snapshot, projection: Projection) -> list[Element]:
@@ -103,47 +116,21 @@ def _readable(snapshot: Snapshot, projection: Projection) -> list[Element]:
     return projection.window(snapshot.elements) + projection.menu(snapshot.elements)
 
 
-def _group_by_identity(elements: list[Element]) -> dict[Identity, list[Element]]:
-    groups: dict[Identity, list[Element]] = {}
-    for element in elements:
-        groups.setdefault(identity(element), []).append(element)
-    return groups
-
-
-def _matched_counts(before_groups: dict[Identity, list[Element]],
-                    after_groups: dict[Identity, list[Element]]) -> dict[Identity, int]:
-    return {key: min(len(before_groups.get(key, ())), len(after_groups.get(key, ())))
-            for key in set(before_groups) | set(after_groups)}
-
-
-def _matched_pairs(after_elements: list[Element], before_groups: dict[Identity, list[Element]],
-                   matched_counts: dict[Identity, int]) -> list[tuple[Element, Element]]:
-    pairs: list[tuple[Element, Element]] = []
-    seen: dict[Identity, int] = {}
-    for element in after_elements:
-        key = identity(element)
-        index = seen.get(key, 0)
-        seen[key] = index + 1
-        if index >= matched_counts.get(key, 0):
-            continue
-        pairs.append((before_groups[key][index], element))
-    return pairs
-
-
-def _surplus(elements: list[Element], matched_counts: dict[Identity, int]) -> list[Element]:
-    surplus: list[Element] = []
-    seen: dict[Identity, int] = {}
+def _indexed(elements: list[Element]) -> dict[tuple[Identity, int], Element]:
+    """Keep reading order and match repeated labels by occurrence."""
+    indexed = {}
+    counts: dict[Identity, int] = {}
     for element in elements:
         key = identity(element)
-        index = seen.get(key, 0)
-        seen[key] = index + 1
-        if index >= matched_counts.get(key, 0):
-            surplus.append(element)
-    return surplus
+        occurrence = counts.get(key, 0)
+        indexed[key, occurrence] = element
+        counts[key] = occurrence + 1
+    return indexed
 
 
 def _state_changed(before: Element, after: Element, values: bool) -> bool:
-    return any(getattr(before, field) != getattr(after, field) for field in _state_fields(values and not (before.secure or after.secure)))
+    fields = _state_fields(values and not (before.secure or after.secure))
+    return any(getattr(before, field) != getattr(after, field) for field in fields)
 
 
 def _state_fields(values: bool) -> tuple[str, ...]:

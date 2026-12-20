@@ -152,9 +152,17 @@ def test_a_precomputed_render_is_accepted_by_the_size_check() -> None:
     assert treediff.worth_it(change, after)
 
 
-
 def test_a_changed_shortcut_is_not_reported_as_an_unchanged_screen() -> None:
     before = page([Element(1, "AXMenuItem", "menu", "Edit", shortcut="cmd+e")])
     after = page([Element(1, "AXMenuItem", "menu", "Edit", shortcut="cmd+d")])
 
     assert "cmd+d" in treediff.render(treediff.diff(before, after), after)
+
+
+def test_incremental_size_comparison_matches_the_rendered_length_at_the_boundary() -> None:
+    before = page(controls(200))
+    after = page(controls(200), texts=["Line one", "Line two"])
+    change = treediff.diff(before, after)
+    full_length = len(after.render(change.projection))
+    for length in (full_length - 1, full_length, full_length + 1):
+        assert treediff.worth_it(change, after, ratio=1.0, rendered="x" * length) == (length < full_length)
