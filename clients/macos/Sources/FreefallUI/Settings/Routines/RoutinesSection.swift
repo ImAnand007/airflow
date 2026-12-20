@@ -1,0 +1,107 @@
+import SwiftUI
+
+/// The saved routines and how they are used, as the Routines page shows them.
+struct RoutinesSection: View {
+    let guide: Guide
+    var store = RoutineStore()
+    @State private var routines: [SavedRoutine] = []
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.snapshot) private var snapshot
+    private var strings: Strings { guide.strings }
+    private var palette: Palette { Palette(scheme) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: SettingsDesign.pageGap) {
+            if routines.isEmpty { noneYet } else { saved }
+            howToUse
+        }
+        .task {
+            guard !snapshot else { return }
+            routines = store.read()
+        }
+    }
+
+    private var saved: some View {
+        SettingsSection(strings(Wording.saved)) {
+            SettingsCard {
+                ForEach(Array(routines.enumerated()), id: \.element.id) { index, routine in
+                    row(routine, last: index == routines.count - 1)
+                }
+            }
+        }
+    }
+
+    private var howToUse: some View {
+        SettingsSection(strings(Wording.howToUse)) {
+            SettingsCard {
+                SettingsRow(strings(Wording.saveTitle), hint: strings(Wording.saveHint)) { EmptyView() }
+                SettingsRow(strings(Wording.repeatTitle), hint: strings(Wording.repeatHint), last: true) { EmptyView() }
+            }
+        }
+    }
+
+    private var noneYet: some View {
+        Text(strings(Wording.noneYet)).figtree(Design.TypeSize.row).foregroundStyle(palette.muted)
+    }
+
+    private func row(_ routine: SavedRoutine, last: Bool) -> some View {
+        SettingsRow(strings(Wording.quoted(routine.name)), hint: detail(routine), last: last) {
+            HStack(spacing: Metrics.actionGap) {
+                if let day = routine.lastUsedOn { date(day) }
+                Button(strings(Wording.run)) { guide.say(command(routine)) }
+                    .buttonStyle(SoftButton(height: SettingsDesign.smallButtonHeight))
+                    .accessibilityLabel(strings(Wording.run) + " " + strings(Wording.quoted(routine.name)))
+            }
+        }
+    }
+
+    private func date(_ day: Date) -> some View {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.locale = Locale(identifier: strings.spanish ? "es_AR" : "en_US")
+        formatter.dateTimeStyle = .named
+        formatter.unitsStyle = .full
+
+        return Text(formatter.localizedString(for: day, relativeTo: Date()))
+            .figtree(Metrics.dateSize).foregroundStyle(palette.muted)
+    }
+
+    private func detail(_ routine: SavedRoutine) -> String {
+        var parts = [routine.app, routine.site].filter { !$0.isEmpty }
+        parts.append(strings(Wording.steps(routine.stepCount)))
+
+        return parts.joined(separator: Metrics.separator)
+    }
+
+    private func command(_ routine: SavedRoutine) -> String {
+        strings(Wording.runCommand) + " " + routine.name
+    }
+}
+
+private enum Metrics {
+    static let dateSize: CGFloat = 12.5
+    static let actionGap: CGFloat = 8
+    static let separator = " · "
+}
+
+private enum Wording {
+    static let saved = Phrase("Saved", "Guardadas")
+    static let howToUse = Phrase("How to use them", "Cómo se usan")
+    static let saveTitle = Phrase("Save a task", "Guardar una tarea")
+    static let saveHint = Phrase("When I finish something, say “save this as…” and a name.",
+                                 "Cuando termino algo, decí «guardá esto como…» y un nombre.")
+    static let repeatTitle = Phrase("Run it again", "Repetirla")
+    static let repeatHint = Phrase(
+        "Say “run” and the name, in the same app. If something changed, I hand the rest to the planner.",
+        "Decí «ejecutá» y el nombre, en la misma app. Si algo cambió, le paso el resto al planificador.")
+    static let run = Phrase("Run", "Ejecutar")
+    static let runCommand = Phrase("run", "ejecutá")
+    static let noneYet = Phrase("I have not saved a routine yet.", "Todavía no guardé ninguna rutina.")
+
+    static func quoted(_ name: String) -> Phrase {
+        Phrase("“\(name)”", "«\(name)»")
+    }
+
+    static func steps(_ count: Int) -> Phrase {
+        count == 1 ? Phrase("1 step", "1 paso") : Phrase("\(count) steps", "\(count) pasos")
+    }
+}

@@ -5,7 +5,7 @@ struct RoutinesPage: View {
 
     var body: some View {
         SettingsScaffold(.routines, strings: guide.strings) {
-            EmptyView()
+            RoutinesSection(guide: guide)
         }
     }
 }
