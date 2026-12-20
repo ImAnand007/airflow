@@ -23,6 +23,10 @@ def handle_history_clear(live: object, send: Callable[[object], object], *, is_b
 
 
 def _clear_live_history(live: object) -> int:
+    recent = getattr(live, "recent", None)
+    if recent is not None:
+        recent.clear()
+
     clear = getattr(live, "clear_history", None)
     if clear is not None:
         return clear()
