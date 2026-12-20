@@ -31,6 +31,9 @@ class Report:
     sent_again: int = 0                               # lines a planner's stream sent a second time, run once
     pictures: int = 0                                 # turns of the planner that were given a picture of the screen
     picture_failures: list[str] = field(default_factory=list)  # short codes for wanted pictures that could not be taken
+    judge_calls: int = 0                              # questions put to the judge this task
+    judge_ms: float = 0.0                             # what those questions cost in time
+    early_done: bool = False                          # the judge finished the task before the next reply ran
     seen: tuple | None = None                         # last screen read, its app's watch and count, for the next caller
 
     @property

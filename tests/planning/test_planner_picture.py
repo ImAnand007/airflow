@@ -10,6 +10,7 @@ import httpx
 import pytest
 
 from runtime.axtree import Element, Snapshot
+from runtime.conversation import Conversation
 from runtime.planner import ChatBrain, system_prompt, user_message
 
 PICTURE = "data:image/jpeg;base64,AAAA"
@@ -89,3 +90,19 @@ def test_the_picture_sits_on_the_last_message_only(seen_bodies):
     messages = bodies[-1]["messages"]
     assert all(isinstance(message["content"], str) for message in messages[:-1])
     assert isinstance(messages[-1]["content"], list)
+
+
+def test_a_picture_rides_only_on_the_newest_turn_of_a_conversation(seen_bodies):
+    brain, bodies = seen_bodies
+    exchange = Conversation(system_prompt())
+
+    list(brain.plan("en", "open the first post", front_window(), [], conversation=exchange,
+                    picture=PICTURE))
+    exchange.answered("press #1")
+    list(brain.plan("en", "open the first post", front_window(), ["press #1"], conversation=exchange,
+                    picture=PICTURE))
+
+    sent = bodies[-1]["messages"]
+    assert [message["role"] for message in sent] == ["system", "user", "assistant", "user"]
+    assert isinstance(sent[-1]["content"], list)
+    assert all(isinstance(message["content"], str) for message in exchange.messages)
