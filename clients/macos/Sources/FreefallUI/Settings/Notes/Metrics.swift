@@ -10,9 +10,12 @@ enum NotesMetrics {
     static let nameSize: CGFloat = 14
     static let noteSize: CGFloat = 13
     static let noteLineHeight = 1.45
-    static let noteHeight = noteSize * noteLineHeight
     static let noteGap: CGFloat = 4
+    /// FlowText sets a line half a point below the design's line box, so the column lifts by it.
+    static let noteRise: CGFloat = 0.5
     static let footerSize: CGFloat = 12.5
+    /// SoftButton centres a line box a point taller than the design's, so its label drops; the pad lifts it back.
+    static let buttonLift: CGFloat = 1
     static let editHeight: CGFloat = SettingsDesign.smallButtonHeight
     static let fieldGap: CGFloat = 8
     static let fieldRadius: CGFloat = SettingsDesign.buttonRadius
