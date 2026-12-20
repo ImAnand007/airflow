@@ -79,8 +79,8 @@ def _focused_handle(reader: object, snapshot: Snapshot | None) -> tuple[bool, ob
             return False, None
     ax = getattr(reader, "ax", None)
     app_element, attr_raw = getattr(ax, "app_element", None), getattr(ax, "attr_raw", None)
-    if pid is None or not callable(app_element) or not callable(attr_raw):
-        return True, None
+    if not pid or not callable(app_element) or not callable(attr_raw):
+        return False, None
     try:
         return True, attr_raw(app_element(pid), "AXFocusedUIElement")
     except Exception:  # noqa: BLE001  an unreadable focus may be a secure field

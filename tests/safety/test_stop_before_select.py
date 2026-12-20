@@ -26,6 +26,9 @@ class FakeAS:
 
 
 class FakeAX:
+    def app_element(self, pid: int) -> str:
+        return f"app{pid}"
+
     def __init__(self, nodes: dict[str, dict[str, object]]) -> None:
         self.nodes = nodes
         self.AS = FakeAS()

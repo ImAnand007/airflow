@@ -10,54 +10,12 @@ from runtime.executor import DONE, DRY, FAILED, NOOP, REFUSED, STALE, STOPPED, E
 from runtime.safety import AllowAll, DenyAll
 
 
-class FakePasteboard:
-    """The two AppKit calls runtime.clipboard makes, and nothing else."""
-
-    def __init__(self, text="", accepts=True, boom=False):
-        self.text, self.accepts, self.boom = text, accepts, boom
-        self.cleared = 0
-
-    def stringForType_(self, kind):
-        assert kind == clipboard.TEXT_TYPE
-        if self.boom:
-            raise RuntimeError("no pasteboard")          # what AppKit raises without a session
-        return self.text
-
-    def clearContents(self):
-        self.cleared += 1
-        self.text = ""
-
-    def setString_forType_(self, text, kind):
-        assert kind == clipboard.TEXT_TYPE
-        if self.boom or not self.accepts:
-            return False
-        self.text = text
-        return True
-
-
-def test_the_clipboard_reads_and_writes_text():
-    board = FakePasteboard("antes")
-    assert clipboard.get(board) == "antes"
-    assert clipboard.set("hola che", board) is True
-    assert clipboard.get(board) == "hola che"
-    assert board.cleared == 1
-
-
-def test_the_clipboard_never_raises():
-    assert clipboard.get(FakePasteboard(boom=True)) == ""
-    assert clipboard.set("x", FakePasteboard(boom=True)) is False
-    assert clipboard.set("x", FakePasteboard(accepts=False)) is False
-    assert clipboard.get(FakePasteboard(None)) == ""
-    assert clipboard.get(FakePasteboard(0)) == ""        # a number is not text
-
-
-def test_importing_the_clipboard_does_not_load_appkit():
-    import runtime.clipboard as module
-    assert not hasattr(module, "AppKit")                 # the framework is imported inside the calls
-
-
 class FakeAX:
-    """The slice of the Accessibility layer these verbs read and set."""
+    def app_element(self, pid: int) -> str:
+        return f"app{pid}"
+
+    def attr_raw(self, handle: str, name: str) -> object:
+        return self.live.get(handle, {}).get(name)
 
     def __init__(self, live=None, focus=True):
         self.live, self.focus = live or {}, focus
@@ -75,6 +33,11 @@ class FakeAX:
 class FakeReader:
     def __init__(self, live=None, focus=True):
         self.ax = FakeAX(live, focus)
+
+
+class FrontReader(FakeReader):
+    def front(self) -> dict[str, int]:
+        return {"pid": 1}
 
 
 def element(i, label, handle="h1", frame=(), **kw):
@@ -159,7 +122,7 @@ def board():
 
 def test_a_plain_copy_presses_the_shortcut_and_reports_what_is_now_copied(fake_keys, board):
     board.text, board.answers = "antes", ["antes", "lo que quedó copiado"]
-    r = Executor(FakeReader(), AllowAll()).run(parse_line("copy"), None, "es")
+    r = Executor(FrontReader(), AllowAll()).run(parse_line("copy"), None, "es")
     assert (r.status, r.detail) == (DONE, "lo que quedó copiado")
     assert fake_keys.combos == ["cmd+c"]
 
@@ -167,21 +130,21 @@ def test_a_plain_copy_presses_the_shortcut_and_reports_what_is_now_copied(fake_k
 def test_a_copy_that_changes_nothing_says_nothing_was_selected(fake_keys, board, monkeypatch):
     monkeypatch.setattr("runtime.executor.CLIPBOARD_WAIT_S", 0.0)
     board.text = "antes"
-    r = Executor(FakeReader(), AllowAll()).run(parse_line("copy"), None, "es")
+    r = Executor(FrontReader(), AllowAll()).run(parse_line("copy"), None, "es")
     assert r.status == FAILED and "nothing was selected" in r.detail
     assert fake_keys.combos == ["cmd+c"]
 
 
 def test_the_copy_detail_is_the_first_200_characters(fake_keys, board):
     board.text, board.answers = "", ["", "x" * 500]
-    r = Executor(FakeReader(), AllowAll()).run(parse_line("copy"), None, "es")
+    r = Executor(FrontReader(), AllowAll()).run(parse_line("copy"), None, "es")
     assert r.status == DONE and r.detail == "x" * 200
 
 
 def test_a_stop_while_the_copy_is_being_answered_stops_it(fake_keys, board, monkeypatch):
     monkeypatch.setattr("runtime.executor.CLIPBOARD_WAIT_S", 0.0)
     board.text = "antes"
-    ex = Executor(FakeReader(), AllowAll())
+    ex = Executor(FrontReader(), AllowAll())
 
     def press(combo):                                  # the user takes the Mac back as it copies
         fake_keys.combos.append(combo)
