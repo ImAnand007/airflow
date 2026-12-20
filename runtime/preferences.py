@@ -9,6 +9,14 @@ from . import activation
 
 
 DEFAULT_LANGUAGE = "auto"
+DEFAULT_MODE = "act"
+DEFAULT_SPEAK_REPLIES = True
+DEFAULT_CONVERSATION = "off"
+DEFAULT_LOOK_ALWAYS = True
+MODES = ("act", "guide")
+CONVERSATIONS = ("off", "gemini", "openai")
+PREFERENCE_FIELDS = ("background", "show_targets", "look", "browser_commands", "mode", "speak_replies",
+                     "conversation", "look_always")
 
 
 @dataclass(frozen=True)
@@ -17,6 +25,10 @@ class Preferences:
     show_targets: bool | None = None
     look: bool | None = None
     browser_commands: bool | None = None
+    mode: str | None = None
+    speak_replies: bool | None = None
+    conversation: str | None = None
+    look_always: bool | None = None
     private_apps: tuple[str, ...] = ()
     private_sites: tuple[str, ...] = ()
     language: str = DEFAULT_LANGUAGE
@@ -98,6 +110,30 @@ def browser_commands() -> bool:
     return current().browser_commands is True
 
 
+def mode() -> str:
+    """Whether Freefall acts (`act`) or only explains and points (`guide`)."""
+    value = current().mode
+    return DEFAULT_MODE if value is None else value
+
+
+def speak_replies() -> bool:
+    """Whether answers, questions and notes are spoken out loud as well as shown."""
+    value = current().speak_replies
+    return DEFAULT_SPEAK_REPLIES if value is None else value
+
+
+def conversation() -> str:
+    """The live conversation backend: `off`, `gemini` or `openai`."""
+    value = current().conversation
+    return DEFAULT_CONVERSATION if value is None else value
+
+
+def look_always() -> bool:
+    """Whether the planner is given a picture of the surface or window in front on every turn."""
+    value = current().look_always
+    return DEFAULT_LOOK_ALWAYS if value is None else value
+
+
 def _read(path: str | None) -> Preferences:
     try:
         with open(path or activation.settings_path(), encoding="utf-8") as file:
@@ -112,6 +148,10 @@ def _read(path: str | None) -> Preferences:
         show_targets=_boolean(data.get("show_targets")),
         look=_boolean(data.get("look")),
         browser_commands=_boolean(data.get("browser_commands")),
+        mode=_choice(data.get("mode"), MODES),
+        speak_replies=_boolean(data.get("speak_replies")),
+        conversation=_choice(data.get("conversation"), CONVERSATIONS),
+        look_always=_boolean(data.get("look_always")),
         private_apps=_entries(data.get("private_apps"), "app"),
         private_sites=_entries(data.get("private_sites"), "site"),
     )
@@ -126,6 +166,10 @@ def _language(value: object) -> str:
 
 def _boolean(value: object) -> bool | None:
     return value if isinstance(value, bool) else None
+
+
+def _choice(value: object, choices: tuple[str, ...]) -> str | None:
+    return value if isinstance(value, str) and value in choices else None
 
 
 def _entries(value: object, kind: str) -> tuple[str, ...]:
@@ -150,7 +194,9 @@ def _with(entries: tuple[str, ...], value: str) -> tuple[str, ...]:
 def _written(preferences: Preferences) -> dict:
     values = {"language": preferences.language, "background": preferences.background,
               "show_targets": preferences.show_targets, "look": preferences.look,
-              "browser_commands": preferences.browser_commands}
+              "browser_commands": preferences.browser_commands, "mode": preferences.mode,
+              "speak_replies": preferences.speak_replies, "conversation": preferences.conversation,
+              "look_always": preferences.look_always}
     written = {name: value for name, value in values.items() if value is not None}
     written["private_apps"] = list(preferences.private_apps)
     written["private_sites"] = list(preferences.private_sites)

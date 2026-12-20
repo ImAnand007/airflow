@@ -11,22 +11,39 @@
         "activation": {"enum": ["hold", "wake", "always"]},
         "hold_key": {"type": "string"},
         "cloud": {"enum": ["auto", "off"]},
-        "account": {"enum": ["auto", "claude", "chatgpt", "key", "gemini", "vercel", "none"]},
-        "background": {"type": "boolean"},
+        "account": {"type": "string", "description": "auto, none, a vendor name from accounts.vendors, or vendor:model"},
+        "background": {"type": "boolean", "default": true},
         "show_targets": {"type": "boolean"},
-        "look": {"type": "boolean"},
+        "look": {"type": "boolean", "default": true},
         "browser_commands": {"type": "boolean"},
+        "mode": {"enum": ["act", "guide"], "default": "act"},
+        "speak_replies": {"type": "boolean", "default": true},
+        "conversation": {"enum": ["off", "gemini", "openai"], "default": "off"},
+        "look_always": {"type": "boolean", "default": true},
         "private_apps": {"type": "array", "items": {"type": "string"}},
         "private_sites": {"type": "array", "items": {"type": "string"}}
       },
       "required": ["language", "activation", "hold_key", "cloud", "account"]
     },
-    "accounts": {
+    "accounts_values": {
       "type": "object",
       "properties": {
         "claude": {"type": "boolean"},
         "chatgpt": {"type": "boolean"},
-        "key": {"type": "boolean"}
+        "key": {"type": "boolean"},
+        "vendors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {"type": "string"},
+              "key_env": {"type": ["string", "null"]},
+              "local": {"type": "boolean"},
+              "usable": {"type": "boolean"}
+            },
+            "required": ["name", "key_env", "local", "usable"]
+          }
+        }
       },
       "required": ["claude", "chatgpt", "key"]
     },
@@ -37,11 +54,15 @@
         "activation": {"enum": ["hold", "wake", "always"]},
         "hold_key": {"type": "string"},
         "cloud": {"enum": ["auto", "off"]},
-        "account": {"enum": ["auto", "claude", "chatgpt", "key", "gemini", "vercel", "none"]},
+        "account": {"type": "string", "description": "auto, none, a vendor name from accounts.vendors, or vendor:model"},
         "background": {"type": "boolean"},
         "show_targets": {"type": "boolean"},
         "look": {"type": "boolean"},
-        "browser_commands": {"type": "boolean"}
+        "browser_commands": {"type": "boolean"},
+        "mode": {"enum": ["act", "guide"]},
+        "speak_replies": {"type": "boolean"},
+        "conversation": {"enum": ["off", "gemini", "openai"]},
+        "look_always": {"type": "boolean"}
       }
     },
 
@@ -76,6 +97,25 @@
         "changes": {"$ref": "#/$defs/changes"}
       },
       "required": ["v", "type", "changes"]
+    },
+    "key_set": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "key_set"},
+        "vendor": {"type": "string"},
+        "value": {"type": "string"}
+      },
+      "required": ["v", "type", "vendor", "value"]
+    },
+    "models_list": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "models_list"},
+        "vendor": {"type": "string"}
+      },
+      "required": ["v", "type", "vendor"]
     },
     "confirm_reply": {
       "type": "object",
@@ -120,7 +160,7 @@
         "core_version": {"type": "string"},
         "settings": {"$ref": "#/$defs/settings_values"},
         "languages": {"type": "array", "items": {"type": "string"}},
-        "accounts": {"$ref": "#/$defs/accounts"}
+        "accounts": {"$ref": "#/$defs/accounts_values"}
       },
       "required": ["v", "type", "core_version", "settings", "languages", "accounts"]
     },
@@ -249,6 +289,25 @@
         "settings": {"$ref": "#/$defs/settings_values"}
       },
       "required": ["v", "type", "settings"]
+    },
+    "accounts": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "accounts"},
+        "accounts": {"$ref": "#/$defs/accounts_values"}
+      },
+      "required": ["v", "type", "accounts"]
+    },
+    "models": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "models"},
+        "vendor": {"type": "string"},
+        "ids": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["v", "type", "vendor", "ids"]
     },
     "warning": {
       "type": "object",

@@ -6,7 +6,7 @@ import threading
 from collections.abc import Callable, Iterable, Sequence
 from typing import IO
 
-from . import version, wire
+from . import version, vendors, wire
 from .command_queue import Command, CommandQueue, signal_stop
 from .historyclear import handle_history_clear
 from .service import HIDDEN_TEXT, mask_transcript
@@ -108,6 +108,8 @@ class SettingsStore:
                              show_targets=preferences.show_targets(True),
                              look=preferences.look(look_default),
                              browser_commands=preferences.browser_commands(),
+                             mode=preferences.mode(), speak_replies=preferences.speak_replies(),
+                             conversation=preferences.conversation(), look_always=preferences.look_always(),
                              private_apps=current.private_apps, private_sites=current.private_sites)
 
     def apply(self, changes: wire.Changes) -> wire.Settings:
@@ -154,7 +156,7 @@ class SettingsStore:
         from . import preferences
         current = preferences.current()
         updated = current
-        for name in ("background", "show_targets", "look", "browser_commands"):
+        for name in preferences.PREFERENCE_FIELDS:
             value = getattr(changes, name)
             if value is not None:
                 updated = replace(updated, **{name: value})
@@ -173,7 +175,10 @@ class Server:
                  settings: object | None = None, permissions: object | None = None,
                  detect_language: Callable[[str], str] | None = None, confirm_timeout: float | None = None,
                  presence: Callable[[], tuple[bool, str | None]] | None = None,
-                 secure_input: Callable[[], bool] | None = None):
+                 secure_input: Callable[[], bool] | None = None,
+                 store_key: Callable[[str, str], bool] | None = None,
+                 model_ids: Callable[[str], tuple[str, ...]] | None = None,
+                 accounts_source: Callable[[], wire.Accounts] | None = None):
         self._service_factory = service_factory
         self._reader = reader
         self._writer = writer
@@ -186,6 +191,9 @@ class Server:
         self._detect_language = detect_language
         self._presence = presence
         self._secure_input = secure_input
+        self._store_key = store_key
+        self._model_ids = model_ids
+        self._accounts_source = accounts_source
         self._send_lock = threading.Lock()
         self._confirmer = (None if confirm_timeout is None else
                            WireConfirmer(self._send, confirm_timeout, is_stopped=self._is_stopped))
@@ -246,6 +254,10 @@ class Server:
             else:
                 settings = self._settings.apply(record.changes)
             self._send(wire.SettingsChanged(settings))
+        elif isinstance(record, wire.KeySet):
+            vendors.store_key(record, self._send, self._store_key, self._refresh_accounts)
+        elif isinstance(record, wire.ModelsList):
+            vendors.list_models(record, self._send, self._model_ids)
         elif isinstance(record, wire.PrivacyAdd):
             self._change_privacy(record.kind, record.value, add=True)
         elif isinstance(record, wire.PrivacyRemove):
@@ -365,8 +377,13 @@ class Server:
 
     def _accounts_now(self) -> wire.Accounts:
         if self._accounts is None:
-            self._accounts = _accounts()
+            builder = self._accounts_source if self._accounts_source is not None else vendors.accounts
+            self._accounts = builder()
         return self._accounts
+
+    def _refresh_accounts(self) -> wire.Accounts:
+        self._accounts = None
+        return self._accounts_now()
 
     def _ensure_service(self) -> None:
         with self._service_lock:
@@ -564,13 +581,6 @@ def _valid_language(language: str | None) -> str | None:
 def _languages() -> tuple[str, ...]:
     from . import lang
     return tuple(lang.available())
-
-
-def _accounts() -> wire.Accounts:
-    from . import providers
-    registry = providers.providers()
-    usable = providers.usable({name: registry[name] for name in providers.AUTO_ORDER})
-    return wire.Accounts(claude=usable["claude"], chatgpt=usable["chatgpt"], key=usable["key"])
 
 
 def _detect_language(text: str) -> str:

@@ -11,10 +11,14 @@ PERMISSION_STATES = ("granted", "denied", "unknown")
 ACTIVATION_MODES = ("hold", "wake", "always")
 CLOUD_VALUES = ("auto", "off")
 ACCOUNT_VALUES = ("auto", "claude", "chatgpt", "key", "gemini", "vercel", "none")
+ACCOUNT_SPECIALS = ("auto", "none")
+MODE_VALUES = ("act", "guide")
+CONVERSATION_VALUES = ("off", "gemini", "openai")
 OVERLAY_OPS = ("ring", "draw", "note", "clear")
 DRAW_SHAPES = ("circle", "box", "underline", "highlight", "arrow", "text")
 SETTINGS_FIELDS = ("language", "activation", "hold_key", "cloud", "account",
-                   "background", "show_targets", "look", "browser_commands")
+                   "background", "show_targets", "look", "browser_commands",
+                   "mode", "speak_replies", "conversation", "look_always")
 PRIVACY_KINDS = ("app", "site")
 
 
@@ -29,12 +33,24 @@ class Settings:
     hold_key: str = "right_option"
     cloud: str = "auto"
     account: str = "auto"
-    background: bool = False
+    background: bool = True
     show_targets: bool = True
-    look: bool = False
+    look: bool = True
     browser_commands: bool = False
+    mode: str = "act"
+    speak_replies: bool = True
+    conversation: str = "off"
+    look_always: bool = True
     private_apps: tuple[str, ...] = ()
     private_sites: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Vendor:
+    name: str
+    key_env: str | None
+    local: bool
+    usable: bool
 
 
 @dataclass(frozen=True)
@@ -42,6 +58,12 @@ class Accounts:
     claude: bool
     chatgpt: bool
     key: bool
+    vendors: tuple[Vendor, ...] = ()
+
+
+@dataclass(frozen=True)
+class AccountsChanged:
+    accounts: Accounts
 
 
 @dataclass(frozen=True)
@@ -55,6 +77,10 @@ class Changes:
     show_targets: bool | None = None
     look: bool | None = None
     browser_commands: bool | None = None
+    mode: str | None = None
+    speak_replies: bool | None = None
+    conversation: str | None = None
+    look_always: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -87,6 +113,23 @@ class Say:
 @dataclass(frozen=True)
 class SettingsSet:
     changes: Changes
+
+
+@dataclass(frozen=True)
+class KeySet:
+    vendor: str
+    value: str
+
+
+@dataclass(frozen=True)
+class ModelsList:
+    vendor: str
+
+
+@dataclass(frozen=True)
+class Models:
+    vendor: str
+    ids: tuple[str, ...]
 
 
 @dataclass(frozen=True)

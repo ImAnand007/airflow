@@ -6,15 +6,16 @@ from runtime.wire_values import (
     SIMPLE_READERS, encode_utf8, read_enum, read_frame, read_number, read_string,
 )
 from runtime.wiretypes import (
-    ACCOUNT_VALUES, ACTIVATION_MODES, CLOSE_REASONS, CLOUD_VALUES, DRAW_SHAPES, MAX_RECORD_BYTES, OVERLAY_OPS,
-    PERMISSION_STATES, PRIVACY_KINDS, PROTOCOL_VERSION, RISKS, SETTINGS_FIELDS as SETTINGS_FIELDS, STATES,
-    WireError, Accounts, Action, Answer, Background, Bye, Cancel, Changes, ConfirmClosed, ConfirmReply,
-    ConfirmRequest, Download, Error, Hello, HistoryClear, HistoryCleared, Level, Looked, Overlay, Permissions,
-    PermissionsCheck, PrivacyAdd, PrivacyRemove, ProfileReload, Quit, Ready, Say, Settings, SettingsChanged,
-    SettingsSet, Start, State, Stop, Transcript, Warning,
+    ACCOUNT_VALUES as ACCOUNT_VALUES, ACTIVATION_MODES, CLOSE_REASONS, CLOUD_VALUES, CONVERSATION_VALUES, DRAW_SHAPES,
+    MAX_RECORD_BYTES, MODE_VALUES, OVERLAY_OPS, PERMISSION_STATES, PRIVACY_KINDS, PROTOCOL_VERSION, RISKS,
+    SETTINGS_FIELDS as SETTINGS_FIELDS, STATES, WireError,
+    Accounts, AccountsChanged, Action, Answer, Background, Bye, Cancel, Changes, ConfirmClosed, ConfirmReply,
+    ConfirmRequest, Download, Error, Hello, HistoryClear, HistoryCleared, KeySet, Level, Looked, Models, ModelsList,
+    Overlay, Permissions, PermissionsCheck, PrivacyAdd, PrivacyRemove, ProfileReload, Quit, Ready, Say, Settings,
+    SettingsChanged, SettingsSet, Start, State, Stop, Transcript, Vendor, Warning,
 )
 
-_VALUE_SHAPES = ("settings_values", "accounts", "changes", "background")
+_VALUE_SHAPES = ("settings_values", "accounts_values", "changes", "background", "vendor")
 _MAXIMUM_JSON_DEPTH = 256
 
 
@@ -27,6 +28,8 @@ _SHAPES: dict[str, tuple] = {
     "cancel": (Cancel, ()),
     "say": (Say, (("text", "string", True, ()), ("lang", "string", False, ()))),
     "settings_set": (SettingsSet, (("changes", "object", True, ("changes",)),)),
+    "key_set": (KeySet, (("vendor", "string", True, ()), ("value", "string", True, ()))),
+    "models_list": (ModelsList, (("vendor", "string", True, ()),)),
     "confirm_reply": (ConfirmReply, (("id", "string", True, ()), ("accept", "boolean", True, ()))),
     "permissions_check": (PermissionsCheck, ()),
     "privacy_add": (PrivacyAdd, (("kind", "enum", True, PRIVACY_KINDS), ("value", "string", True, ()))),
@@ -37,7 +40,7 @@ _SHAPES: dict[str, tuple] = {
     "ready": (Ready, (("core_version", "string", True, ()),
                       ("settings", "object", True, ("settings_values",)),
                       ("languages", "languages", True, ()),
-                      ("accounts", "object", True, ("accounts",)))),
+                      ("accounts", "object", True, ("accounts_values",)))),
     "state": (State, (("value", "enum", True, STATES), ("private", "boolean", False, ()),
                       ("background", "object", False, ("background",)))),
     "transcript": (Transcript, (("text", "string", True, ()), ("lang", "string", True, ()),
@@ -59,6 +62,7 @@ _SHAPES: dict[str, tuple] = {
                                   ("screen_recording", "enum", True, PERMISSION_STATES),
                                   ("automation", "enum", True, PERMISSION_STATES))),
     "settings": (SettingsChanged, (("settings", "object", True, ("settings_values",)),)),
+    "models": (Models, (("vendor", "string", True, ()), ("ids", "strings", True, ()))),
     "warning": (Warning, (("message", "string", True, ()),)),
     "error": (Error, (("message", "string", True, ()), ("fatal", "boolean", True, ()))),
     "bye": (Bye, ()),
@@ -69,25 +73,36 @@ _SHAPES: dict[str, tuple] = {
                                    ("activation", "enum", True, ACTIVATION_MODES),
                                    ("hold_key", "string", True, ()),
                                    ("cloud", "enum", True, CLOUD_VALUES),
-                                   ("account", "enum", True, ACCOUNT_VALUES),
+                                   ("account", "account", True, ()),
                                    ("background", "boolean", False, ()),
                                    ("show_targets", "boolean", False, ()),
                                    ("look", "boolean", False, ()),
                                    ("browser_commands", "boolean", False, ()),
+                                   ("mode", "enum", False, MODE_VALUES),
+                                   ("speak_replies", "boolean", False, ()),
+                                   ("conversation", "enum", False, CONVERSATION_VALUES),
+                                   ("look_always", "boolean", False, ()),
                                    ("private_apps", "strings", False, ()),
                                    ("private_sites", "strings", False, ()))),
-    "accounts": (Accounts, (("claude", "boolean", True, ()), ("chatgpt", "boolean", True, ()),
-                            ("key", "boolean", True, ()))),
+    "accounts": (AccountsChanged, (("accounts", "object", True, ("accounts_values",)),)),
+    "accounts_values": (Accounts, (("claude", "boolean", True, ()), ("chatgpt", "boolean", True, ()),
+                                   ("key", "boolean", True, ()), ("vendors", "objects", False, ("vendor",)))),
+    "vendor": (Vendor, (("name", "string", True, ()), ("key_env", "nullable_string", True, ()),
+                        ("local", "boolean", True, ()), ("usable", "boolean", True, ()))),
     "background": (Background, (("app", "string", True, ()),)),
     "changes": (Changes, (("language", "string", False, ()),
                           ("activation", "enum", False, ACTIVATION_MODES),
                           ("hold_key", "string", False, ()),
                           ("cloud", "enum", False, CLOUD_VALUES),
-                          ("account", "enum", False, ACCOUNT_VALUES),
+                          ("account", "account", False, ()),
                           ("background", "boolean", False, ()),
                           ("show_targets", "boolean", False, ()),
                           ("look", "boolean", False, ()),
-                          ("browser_commands", "boolean", False, ()))),
+                          ("browser_commands", "boolean", False, ()),
+                          ("mode", "enum", False, MODE_VALUES),
+                          ("speak_replies", "boolean", False, ()),
+                          ("conversation", "enum", False, CONVERSATION_VALUES),
+                          ("look_always", "boolean", False, ()))),
 }
 TYPE_NAMES = frozenset(_SHAPES) - frozenset(_VALUE_SHAPES)
 _KIND_OF = {model: name for name, (model, _) in _SHAPES.items() if name in TYPE_NAMES}
@@ -150,15 +165,41 @@ def _encode_fields(record: object, spec: tuple) -> dict:
 def _read(kind: str, value: object, choices: tuple, where: str) -> object:
     if kind == "enum":
         return read_enum(value, choices, where)
+    if kind == "account":
+        return _read_account(value, where)
+    if kind == "nullable_string":
+        return None if value is None else read_string(value, where)
     if kind == "object":
         return _decode_object(value, choices[0], where)
+    if kind == "objects":
+        return _read_objects(value, choices[0], where)
     return SIMPLE_READERS[kind](value, where)
 
 
 def _write(kind: str, value: object, choices: tuple, where: str) -> object:
+    if kind == "account" or kind == "nullable_string":
+        return None if value is None else read_string(value, where)
     if kind == "object":
         return _encode_fields(value, _SHAPES[choices[0]][1])
+    if kind == "objects":
+        return [_encode_fields(entry, _SHAPES[choices[0]][1]) for entry in value]
     return SIMPLE_READERS[kind](value, where)
+
+
+def _read_account(value: object, where: str) -> str:
+    """A vendor name, `auto`, `none`, or a `vendor:model` spec, read against today's vendors."""
+    from runtime import vendors
+    text = read_string(value, where)
+    if vendors.is_account(text):
+        return text
+    raise WireError(f"{where} must be a vendor name or vendor:model")
+
+
+def _read_objects(value: object, shape: str, where: str) -> tuple:
+    if not isinstance(value, list):
+        raise WireError(f"{where} must be a list")
+
+    return tuple(_decode_object(entry, shape, f"{where}[{index}]") for index, entry in enumerate(value))
 
 
 def _decode_object(value: object, shape: str, where: str) -> object:
