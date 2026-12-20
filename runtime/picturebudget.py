@@ -78,6 +78,9 @@ class PictureContext:
         return self.binding.url
 
 
+IGNORED_CONTENTS = 0
+
+
 def _has_verified_document(snapshot: Snapshot, binding: Binding, bundle: str) -> bool:
     if binding.page is None:
         browsers = {name.lower() for name in config()["browser_bundles"]}
@@ -106,12 +109,8 @@ def _contents(snapshot: Snapshot) -> int:
     return hash((tuple(snapshot.texts), controls, snapshot.dialog))
 
 
-def capture_context(snapshot: Snapshot) -> PictureContext | None:
-    """Bind a complete read to its exact process, window and document.
-
-    A private app or site and sensitive content block the capture only while `strict` is on; the
-    exact process, window and document are verified in both modes.
-    """
+def _bind(snapshot: Snapshot, ignore_contents: bool) -> PictureContext | None:
+    """Bind a complete read to its exact process, window and document, or None when it does not bind."""
     try:
         app = snapshot.app or {}
         pid, bundle = app.get("pid"), app.get("bundle_id")
@@ -132,9 +131,24 @@ def capture_context(snapshot: Snapshot) -> PictureContext | None:
         if strict() and (privacy.is_private(binding.url, bundle) or privacy.has_sensitive_content(snapshot)):
             return None
 
-        return PictureContext(pid, bundle, snapshot.window, binding, _contents(snapshot))
+        contents = IGNORED_CONTENTS if ignore_contents else _contents(snapshot)
+        return PictureContext(pid, bundle, snapshot.window, binding, contents)
     except (AttributeError, KeyError, OSError, TypeError, ValueError, yaml.YAMLError):
         return None
+
+
+def capture_context(snapshot: Snapshot) -> PictureContext | None:
+    """Bind a complete read to its exact process, window and document, content count included.
+
+    A private app or site and sensitive content block the capture only while `strict` is on; the
+    exact process, window and document are verified in both modes.
+    """
+    return _bind(snapshot, ignore_contents=False)
+
+
+def take_context(snapshot: Snapshot) -> PictureContext | None:
+    """Bind a read to the identity a capture is bound to, without the content count while not strict."""
+    return _bind(snapshot, ignore_contents=not strict())
 
 
 def is_safe_to_capture(snapshot: Snapshot) -> bool:
@@ -142,6 +156,23 @@ def is_safe_to_capture(snapshot: Snapshot) -> bool:
     return capture_context(snapshot) is not None
 
 
+def _identity(context: PictureContext) -> tuple[int, str, Binding]:
+    return context.pid, context.bundle_id, context.binding
+
+
 def recheck_before_sending(snapshot: Snapshot, before: PictureContext) -> bool:
     """Reapply privacy rules and compare exact identities on a fresh read."""
     return before is not None and capture_context(snapshot) == before
+
+
+def still_matches(snapshot: Snapshot, before: PictureContext) -> bool:
+    """Whether a fresh read is still the exact picture identity.
+
+    While `strict` is off only the process, window and document are compared: a live page's
+    content count changes by itself, so it is not part of the identity then.
+    """
+    if strict():
+        return recheck_before_sending(snapshot, before)
+
+    current = take_context(snapshot)
+    return current is not None and before is not None and _identity(current) == _identity(before)
