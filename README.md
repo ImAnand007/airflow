@@ -23,6 +23,9 @@ controls, or speak consecutive sentences that act on the screen left by the prev
   The other 23 [language packs](data/lang/) are experimental. They cover common commands, stop
   phrases, control labels, confirmations and action feedback. The settings interface and standalone
   speech models remain English and Spanish. Short commands can be ambiguous across languages.
+  With an experimental language selected, the default engine can retry an unrecognized command
+  once in that language using local Whisper weights if memory permits. Retrying adds latency.
+  Automatic detection keeps its existing second pass. Recognized negations skip the retry.
 - **Long tasks** can earn more turns after new observed effects. Explicit caller limits, action,
   time and cost limits still apply. Progress on a custom canvas may require enabling Look.
 - **Activation:** hold right Option while speaking by default, use a wake phrase, or listen continuously. Change it in the menu or with `--activation`.
