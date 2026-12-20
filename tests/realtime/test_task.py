@@ -112,10 +112,10 @@ def test_a_failed_report_uses_a_fixed_failure_category() -> None:
     assert outcome_of(report) == TaskOutcome(TaskState.FAILED, "the planner did not complete the task")
 
 
-def test_a_finished_report_keeps_its_answer() -> None:
+def test_a_finished_report_without_provenance_withholds_its_answer() -> None:
     report = Report(lang="en", transcript="book a table", answer="the table is booked", finished=True)
 
-    assert outcome_of(report) == TaskOutcome(TaskState.DONE, "the table is booked")
+    assert outcome_of(report) == TaskOutcome(TaskState.DONE)
 
 
 def test_a_refused_report_is_failed_not_done() -> None:

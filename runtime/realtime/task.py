@@ -163,4 +163,4 @@ def outcome_of(report: Report) -> TaskOutcome:
         return TaskOutcome(TaskState.FAILED, "the planner did not complete the task")
     if not report.finished:
         return TaskOutcome(TaskState.FAILED, "the planner did not complete the task")
-    return TaskOutcome(TaskState.DONE, report.answer or report.note)
+    return TaskOutcome(TaskState.DONE)
