@@ -9,6 +9,8 @@ from .snapshot import Snapshot
 WAITED = "wait   -> waited {n} time(s): nothing new yet"
 LENGTHENED = "long   -> this request may go on for up to {rounds} turns"
 SPENT = "the request reached its time or cost limit"
+TIME_LIMIT = "the request reached its time limit of {seconds} seconds"
+COST_LIMIT = "the request reached its cost limit of {dollars} dollars"
 STEP_LIMIT = "the request reached its action limit"
 NOTHING_CAME = "nothing changed while waiting"
 EARLIER = "({n} earlier actions are not shown)"
@@ -77,6 +79,13 @@ class Budget:
     def is_spent(self, seconds: float, usd: float) -> bool:
         """Check both ceilings before another round or action."""
         return not (seconds < self.longest_s and usd < self.most_usd)
+
+    def spent_note(self, seconds: float, usd: float) -> str:
+        """Name the ceiling that ended the request and its amount, for the report's note."""
+        if seconds >= self.longest_s:
+            return TIME_LIMIT.format(seconds=round(self.longest_s))
+
+        return COST_LIMIT.format(dollars=round(self.most_usd, 2))
 
     def can_wait(self) -> bool:
         """Check the consecutive wait limit without reserving another wait."""
