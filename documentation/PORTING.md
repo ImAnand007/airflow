@@ -367,8 +367,8 @@ High-priority blockers in the current code:
    secure-state checks), `Pixels` (single-window capture and local OCR, normalized top-left boxes),
    `Permissions` (honest status and settings URIs), `Secrets` (Credential Manager or DPAPI),
    `Clipboard` and `Voice` (speech synthesis, the unlocked voice languages and WASAPI playback).
-   `Audio` already uses cross-platform PortAudio/soundfile flows. Add the constant, rate mapping,
-   fallback voice and never-raise rules of `Voice` before the live conversation uses it.
+   `Audio` already uses cross-platform PortAudio/soundfile flows. Add the rate mapping, the voice
+   fallback and the never-raise rule of `Voice` before the live conversation uses it.
 6. **Add the two portable seams for realtime and background work.** Implement a Windows socket
    opener for `runtime/host/websocket.py` (frame types, the one-mebibyte cap, timeouts and a clean
    close) and a process-targeted `Events` bridge for `runtime/background/schema.py` (keys, text, a
@@ -404,8 +404,8 @@ High-priority blockers in the current code:
    silent fallback instead of an exception.
 7. **Process-targeted input and the realtime socket.** Implement the `Events` seam for one pid
    and the socket opener `runtime/host/websocket.py` needs, with the same read-back, refusal and
-   close rules. Both are used by the live conversation and by background work, and both have
-   fakes today.
+   close rules. The socket is used by the live conversation and the events seam by background
+   work, and both have fakes today.
 8. **Then the engine.** Replace the direct macOS calls listed above with host calls, add the
    platform blocks to the data files, and keep `tests/system/test_host.py`,
    `tests/protocol/test_host_contract.py`, `tests/vision/test_crop.py`,
