@@ -43,7 +43,11 @@ def usage_row(call: Call, lang: str, cloud: bool) -> dict[str, object]:
 
 
 def write_usage(path: str, row: dict[str, object]) -> None:
-    """Append one metadata row to the local usage log, ignoring filesystem failures."""
+    """Append one metadata row to the local usage log, unless recording is turned off."""
+    from . import preferences
+    if not preferences.metrics():
+        return
+
     append_jsonl(path, row)
 
 

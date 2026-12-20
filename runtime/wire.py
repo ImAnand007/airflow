@@ -17,6 +17,9 @@ from runtime.wiretypes import (
 
 _VALUE_SHAPES = ("settings_values", "accounts_values", "changes", "background", "vendor")
 _MAXIMUM_JSON_DEPTH = 256
+_SHARED_SETTINGS_FIELDS = (("look_always", "boolean", False, ()), ("judge", "boolean", False, ()),
+                           ("judge_model", "single_line", False, ()), ("look_strict", "boolean", False, ()),
+                           ("idle_release", "boolean", False, ()), ("metrics", "boolean", False, ()))
 
 
 # name -> (dataclass, ((field, kind, required, choices), ...)); "kind" is a simple type or "object"
@@ -81,7 +84,7 @@ _SHAPES: dict[str, tuple] = {
                                    ("mode", "enum", False, MODE_VALUES),
                                    ("speak_replies", "boolean", False, ()),
                                    ("conversation", "enum", False, CONVERSATION_VALUES),
-                                   ("look_always", "boolean", False, ()),
+                                   *_SHARED_SETTINGS_FIELDS,
                                    ("private_apps", "strings", False, ()),
                                    ("private_sites", "strings", False, ()))),
     "accounts": (AccountsChanged, (("accounts", "object", True, ("accounts_values",)),)),
@@ -102,7 +105,7 @@ _SHAPES: dict[str, tuple] = {
                           ("mode", "enum", False, MODE_VALUES),
                           ("speak_replies", "boolean", False, ()),
                           ("conversation", "enum", False, CONVERSATION_VALUES),
-                          ("look_always", "boolean", False, ()))),
+                          *_SHARED_SETTINGS_FIELDS)),
 }
 TYPE_NAMES = frozenset(_SHAPES) - frozenset(_VALUE_SHAPES)
 _KIND_OF = {model: name for name, (model, _) in _SHAPES.items() if name in TYPE_NAMES}

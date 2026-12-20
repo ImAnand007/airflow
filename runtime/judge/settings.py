@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .schema import JudgeError
 
@@ -49,10 +49,14 @@ def load(block: object) -> JudgeSettings:
 
 
 def current() -> JudgeSettings:
-    """The judge settings of data/fast.yaml, read once by the configuration cache."""
+    """The judge settings of data/fast.yaml, with the person's saved choice on top."""
+    from .. import preferences
     from ..fast import config
 
-    return load(config().get("judge"))
+    settings = load(config().get("judge"))
+
+    return replace(settings, enabled=preferences.judge(settings.enabled),
+                   model=preferences.judge_model(settings.model))
 
 
 def _boolean(block: dict, key: str, fallback: bool) -> bool:
