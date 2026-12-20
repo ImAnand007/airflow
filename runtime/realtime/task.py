@@ -98,7 +98,7 @@ class DelegatedTask:
 
         revision = self._executor_stop.revision()
         was_stopped = self._executor_stop.is_set()
-        owns_stop = self._executor_stop.set_if_current(revision)
+        owns_stop = not was_stopped and self._executor_stop.set_if_current(revision)
         exited = self.wait(TASK_JOIN_TIMEOUT_IN_SECONDS)
         if exited and owns_stop and not was_stopped:
             self._executor_stop.clear_if_current(revision + 1)
@@ -111,6 +111,7 @@ class DelegatedTask:
         Signals an active worker and joins it.
         """
         self.stop()
+        self.wait()
 
     def should_stop(self) -> bool:
         """Whether the task has been asked to stop."""
