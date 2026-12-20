@@ -87,13 +87,6 @@ def signature_problems(assets: ReleaseAssets, identity: str, runner: Runner) -> 
     return problems
 
 
-def app_signature_problems(mountpoint: str, identity: str, runner: Runner) -> list[str]:
-    """Verify the mounted application's signature and identity."""
-    problems, _team = app_signature_check(mountpoint, identity, runner)
-
-    return problems
-
-
 def app_signature_check(mountpoint: str, identity: str, runner: Runner) -> tuple[list[str], str | None]:
     """Verify the mounted app and return the signing team it was checked against."""
     app = os.path.join(mountpoint, APP_NAME)
