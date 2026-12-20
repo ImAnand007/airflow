@@ -35,8 +35,8 @@ def _apostrophes(code: str) -> tuple[str, ...]:
     if not terms:
         return ()
 
-    actions = [*terms["actions"], *terms.get("page_actions", ())]
-    return tuple(fold(action) for action in actions if " '" in fold(action))
+    actions = _page_actions(code).union(fold(action) for action in terms["actions"])
+    return tuple(action for action in actions if " '" in action)
 
 
 def quotation_source(command: str, code: str) -> str:
@@ -56,8 +56,11 @@ def quotation_source(command: str, code: str) -> str:
 
 @cache
 def _page_actions(code: str) -> frozenset[str]:
-    terms = document(code).get("list_navigation") or {}
-    return frozenset(fold(phrase) for phrase in terms.get("page_actions", ()))
+    pack = document(code)
+    terms = pack.get("list_navigation") or {}
+    directed = pack.get("scroll", {}).get("down", ())
+    phrases = [*terms.get("page_actions", ()), *(phrase for phrase in directed if " " in phrase)]
+    return frozenset(fold(phrase) for phrase in phrases)
 
 
 def is_forward_action(prefix: str, code: str, *, page: bool = False) -> bool:

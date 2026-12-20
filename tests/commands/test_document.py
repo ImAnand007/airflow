@@ -125,3 +125,17 @@ def test_an_unavailable_document_never_receives_the_first_scroll(change: str) ->
 
     assert run(session, COMMAND).error
     assert not session.ex.ran
+
+
+@pytest.mark.parametrize(("code", "text"), [
+    ("it", "Scorri verso il basso finché non appare Orion"),
+    ("pt", "Role a página para baixo até ver Orion"),
+    ("uk", "Прокрути сторінку вниз, доки не побачиш Orion"),
+    ("de", "Nach unten scrollen bis Orion erscheint"),
+])
+def test_explicit_direction_phrases_also_work_with_a_text_condition(code: str, text: str) -> None:
+    session = Document()
+
+    report = run(session, text, code)
+
+    assert not report.error and session.ex.ran == ["scroll down"] * 20
