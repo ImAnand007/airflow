@@ -12,7 +12,7 @@ struct PrivacyPlaces: View {
         let strict = settings?.lookStrict ?? false
 
         return SettingsCard {
-            SettingsRow(guide.strings(Text.protect), hint: guide.strings(Text.protectHint)) {
+            PrivacyRow(title: guide.strings(Text.protect), hint: guide.strings(Text.protectHint)) {
                 Flip(on: strict, label: guide.strings(Text.protect)) {
                     Task { await guide.select(Changes(\.lookStrict, !strict)) }
                 }

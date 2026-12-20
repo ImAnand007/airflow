@@ -52,7 +52,7 @@ struct PrivacyPanel: View {
                 HStack(alignment: .top, spacing: Metrics.rowGap) {
                     IconView(tone == .leaves ? .arrowRight : .check, size: Metrics.icon, color: ink)
                     SwiftUI.Text(line).figtree(Metrics.textSize)
-                        .lineHeight(Metrics.lineHeight, size: Metrics.textSize)
+                        .frame(height: Metrics.textSize * Metrics.lineHeight, alignment: .leading)
                         .foregroundStyle(palette.ink).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -77,7 +77,8 @@ struct PrivacyPanel: View {
 private enum Metrics {
     static let gap: CGFloat = 12
     static let radius: CGFloat = 13
-    static let padding = EdgeInsets(top: 13, leading: 15, bottom: 13, trailing: 15)
+    /// The design pads each panel by 13; the row's line box rounds up half a point, so the padding gives it back.
+    static let padding = EdgeInsets(top: 12.5, leading: 15, bottom: 12.5, trailing: 15)
     static let panelGap: CGFloat = 6
     static let rowGap: CGFloat = 8
     static let titleSize: CGFloat = 12.5

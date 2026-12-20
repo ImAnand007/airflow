@@ -66,7 +66,7 @@ struct PrivacyChip: View {
     }
 
     private var face: some View {
-        SwiftUI.Text(title).figtree(Metrics.chipSize).lineLimit(1).fixedSize()
+        SwiftUI.Text(title).figtree(Metrics.chipSize).tracking(Metrics.chipTracking).lineLimit(1).fixedSize()
             .foregroundStyle(Palette(scheme).ink)
             .padding(.horizontal, Metrics.chipInset).frame(height: Metrics.chipHeight)
             .background(Palette(scheme).shade.opacity(Design.Alpha.chip), in: Capsule())
@@ -87,4 +87,6 @@ private enum Metrics {
     static let chipHeight: CGFloat = 30
     static let chipInset: CGFloat = 11
     static let chipSize: CGFloat = 12.5
+    /// The design spaces the chips with no tracking; the renderer's advances run a hair wider, so the row is pulled back to the design's positions.
+    static let chipTracking: CGFloat = -0.03
 }
