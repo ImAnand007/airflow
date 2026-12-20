@@ -203,3 +203,62 @@ list_navigation:
   page_actions: ["scrolle nach unten", "scroll nach unten", "scrolle"]
   actions: ["geh weiter runter", "scrolle nach unten", "scrolle", "scroll", "geh"]
   destinations: ["bis ans Ende der Liste", "bis zum Ende der Liste", "zum Ende der Liste"]
+
+# Guide mode: the words that open a request to be shown how something is done instead of done
+# (runtime/guide/request.py).
+guide:
+  openers: ["wie mache ich", "wie macht man", "wie kann ich", "wie kann man", "wie soll ich",
+            "wie geht das", "wie funktioniert", "wie benutze ich", "wie benutzt man",
+            "was soll ich tun", "wo ist", "wo sind", "wo finde ich", "wo kann ich finden",
+            "wo befindet sich", "zeig mir wie", "zeig mir wo", "bring mir bei wie",
+            "erklär mir wie", "erkläre wie"]
+
+# Open-ended activities: a request that names one is a task for the planner, never one press on
+# one control. Verbs in the imperative, the infinitive and the common spoken forms, plus the nouns.
+activity:
+  words: [spiel, spiele, spielen, spielt, zeichne, zeichnen, mal, male, malen, schreib, schreibe,
+          schreiben, schreibt, verfasse, verfassen, entwirf, entwerfen, gestalte, gestalten,
+          organisiere, organisieren, ordne, ordnen, "füll aus", ausfüllen, löse, lösen, beende,
+          beenden, fertigstellen, besiege, besiegen, gewinne, gewinnen, baue, bauen, bearbeite,
+          bearbeiten, ändere, ändern, "räum auf", aufräumen, skizziere, skizzieren, verbessere,
+          verbessern, korrigiere, korrigieren, partie, zeichnung, skizze, gemälde, aufsatz, lied,
+          gedicht, geschichte, comic, wandbild, porträt, landschaft, diagramm, schaubild,
+          kreuzworträtsel, sudoku, rätsel, drehbuch, rede, choreografie]
+  needs_planner: "Dafür brauche ich den Cloud-Planer: das ist eine Aufgabe mit mehreren Schritten."
+
+# Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an
+# element's kind.
+realtime:
+  roles:
+    button: [schaltfläche, knopf, taste]
+    link: [link, hyperlink]
+    textfield: [textfeld, eingabefeld, feld]
+    searchfield: [suchfeld, suchleiste, suche]
+    textarea: [textbereich, mehrzeiliges textfeld]
+    checkbox: [kontrollkästchen, ankreuzfeld, kästchen, haken]
+    radio: [optionsfeld, radiobutton, auswahlknopf]
+    popup: [aufklappmenü, dropdown, dropdownmenü]
+    menubutton: [menüschaltfläche, menüknopf]
+    combobox: [kombinationsfeld, kombobox]
+    slider: [schieberegler, regler]
+    row: [zeile]
+    cell: [zelle]
+    tab: [tab, registerkarte, reiter]
+    disclosure: [aufklappdreieck, dreieck]
+    menuitem: [menüeintrag, menüpunkt]
+    menu: [menü]
+    switch: [schalter, umschalter]
+    stepper: [schrittregler, schrittsteuerung]
+    icon: [symbol, ikone, bild]
+    list: [liste]
+    table: [tabelle]
+    outline: [gliederung, übersicht, struktur]
+    grid: [raster, gitter]
+    column: [spalte]
+    securefield: [passwortfeld, sicheres feld]
+    dockitem: [dock-element, docksymbol]
+    datefield: [datumsfeld, datumsauswahl]
+
+# What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "Ich kann den Bildschirm nicht sehen: prüfe die Berechtigung für Bildschirmaufnahme in den Systemeinstellungen. macOS bindet die Berechtigung an diese App, also braucht eine neu gebaute App sie erneut."

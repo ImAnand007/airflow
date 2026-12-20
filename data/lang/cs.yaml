@@ -198,3 +198,61 @@ list_navigation:
   page_actions: ["roluj dolů", "posuň se dolů"]
   actions: ["jeď dolů", "posuň se dolů", "posuň dolů", "roluj dolů"]
   destinations: ["až na konec seznamu", "na konec seznamu"]
+
+# Guide mode: the words that open a request to be shown how something is done instead of done
+# (runtime/guide/request.py).
+guide:
+  openers: ["jak udělám", "jak mám", "jak mám udělat", "jak se dělá", "jak se používá",
+            "jak používat", "jak mohu", "jak můžu", "jak na to", "co mám udělat",
+            "kde je", "kde jsou", "kde najdu", "kde můžu najít", "kde se nachází",
+            "ukaž mi jak", "ukaž mi kde", "nauč mě jak", "vysvětli jak"]
+
+# Open-ended activities: a request that names one is a task for the planner, never one press on
+# one control. Verbs in the imperative, the infinitive and the common spoken forms, plus the nouns.
+activity:
+  words: [hraj, hrát, hraju, hrajeme, zahraj, kresli, kreslit, nakresli, nakreslit, kreslím,
+          maluj, malovat, namaluj, maluju, piš, psát, napiš, napsat, píšu, skládej, skládat,
+          slož, navrhni, navrhovat, organizuj, organizovat, uspořádej, uspořádat, vyplň, vyplnit,
+          vyřeš, vyřešit, řeš, dokonči, dokončit, poraz, porazit, vyhraj, vyhrát, vyhrávej,
+          postav, postavit, uprav, upravit, uklid, uklidit, načrtni, načrtnout, vylepši, vylepšit,
+          oprav, opravit, hra, partie, kresba, náčrt, malba, esej, píseň, báseň, příběh, komiks,
+          portrét, krajina, schéma, diagram, křížovka, sudoku, hlavolam, scénář, projev,
+          choreografie]
+  needs_planner: "Na tohle potřebuji cloudový plánovač: je to úkol s několika kroky."
+
+# Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an
+# element's kind.
+realtime:
+  roles:
+    button: [tlačítko]
+    link: [odkaz]
+    textfield: [textové pole, pole]
+    searchfield: [vyhledávací pole, pole hledání, vyhledávání]
+    textarea: [textová oblast]
+    checkbox: [zaškrtávací políčko, zaškrtávátko, políčko]
+    radio: [radio tlačítko, volba]
+    popup: [rozbalovací nabídka, rozbalovací seznam, roletka]
+    menubutton: [tlačítko nabídky, tlačítko menu]
+    combobox: [kombinované pole, kombobox]
+    slider: [posuvník, jezdec]
+    row: [řádek]
+    cell: [buňka]
+    tab: [karta, panel]
+    disclosure: [rozbalovací trojúhelník, trojúhelník]
+    menuitem: [položka nabídky, položka menu]
+    menu: [nabídka, menu]
+    switch: [přepínač, přepínací tlačítko]
+    stepper: [krokový volič, číselník]
+    icon: [ikona, obrázek]
+    list: [seznam]
+    table: [tabulka]
+    outline: [osnova, strom]
+    grid: [mřížka]
+    column: [sloupec]
+    securefield: [pole pro heslo, bezpečné pole]
+    dockitem: [položka docku]
+    datefield: [pole data, výběr data]
+
+# What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "Nevidím obrazovku: zkontroluj oprávnění k nahrávání obrazovky v Nastavení systému. macOS váže oprávnění na tuto aplikaci, takže přestavěná aplikace ho potřebuje znovu."
