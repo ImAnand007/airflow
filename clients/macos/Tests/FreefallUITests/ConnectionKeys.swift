@@ -1,4 +1,5 @@
 import Foundation
+import FreefallProtocol
 import FreefallUI
 import Testing
 
@@ -51,6 +52,27 @@ import Testing
 
         #expect(keychain.saveLog.allSatisfy { $0.service == "freefall" })
         #expect(validator.calls.isEmpty)
+    }
+
+    @Test func everyCloudVendorStoresItsKeyUnderItsKeyName() async throws {
+        let keychain = FakeKeychain()
+        let connections = makeConnections(keychain: keychain)
+        let cloud = VendorRegistry.all.filter { !$0.isLocal }
+
+        for vendor in cloud {
+            try await connections.save("secret-\(vendor.account)", for: vendor.account)
+            #expect(keychain.value(service: "freefall", account: vendor.keyEnv ?? "") == "secret-\(vendor.account)")
+            #expect(await connections.status(vendor.account) == .unverified)
+        }
+
+        #expect(keychain.saveLog.count == cloud.count)
+        #expect(keychain.saveLog.allSatisfy { $0.service == "freefall" })
+    }
+
+    @Test func localVendorsHaveNoKeychainConnection() {
+        for vendor in VendorRegistry.all where vendor.isLocal {
+            #expect(ConnectionID(rawValue: vendor.account) == nil)
+        }
     }
 
     @Test func statusNeverValidatesAKeyOverTheNetwork() async throws {

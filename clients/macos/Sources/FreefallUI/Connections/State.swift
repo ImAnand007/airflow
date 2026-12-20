@@ -1,21 +1,39 @@
 import Foundation
+import FreefallProtocol
 
 package enum ConnectionState: String, Sendable {
     case missing, signedOut, connected, unverified, quota, invalid, failed
 }
 
-package enum ConnectionID: String, CaseIterable, Sendable {
-    case key, gemini, vercel, claude, chatgpt
+package struct ConnectionID: Hashable, Sendable {
+    package let rawValue: String
 
-    package var keychainAccount: String? {
-        switch self {
-        case .key: "OPENROUTER_API_KEY"
-        case .gemini: "GEMINI_API_KEY"
-        case .vercel: "AI_GATEWAY_API_KEY"
-        case .claude, .chatgpt: nil
-        }
+    private static let subscriptions: Set<String> = ["claude", "chatgpt"]
+
+    /// Names a vendor with a key to store, or one of the two CLI subscriptions.
+    package init?(rawValue: String) {
+        let isSubscription = Self.subscriptions.contains(rawValue)
+        guard isSubscription || VendorRegistry.vendor(named: rawValue)?.keyEnv != nil else { return nil }
+
+        self.rawValue = rawValue
     }
 
+    private init(known rawValue: String) {
+        self.rawValue = rawValue
+    }
+
+    package static let key = ConnectionID(known: "key")
+    package static let gemini = ConnectionID(known: "gemini")
+    package static let vercel = ConnectionID(known: "vercel")
+    package static let claude = ConnectionID(known: "claude")
+    package static let chatgpt = ConnectionID(known: "chatgpt")
+
+    /// Keychain and environment name of the vendor's key, nil for a CLI subscription.
+    package var keychainAccount: String? {
+        VendorRegistry.vendor(named: rawValue)?.keyEnv
+    }
+
+    /// Whether the account is connected with an API key.
     package var isAPIKey: Bool {
         keychainAccount != nil
     }
