@@ -66,7 +66,8 @@ private func isClose(_ rect: CGRect, _ expected: CGRect, tolerance: CGFloat = 0.
 @Test func anArcBulgesFromItsChord() {
     let path = box("M 0 0 A 10 10 0 0 1 20 0")
 
-    #expect(isClose(path, CGRect(x: path.minX, y: path.minY, width: 20, height: 10)))
+    #expect(abs(path.width - 20) < 0.01)
+    #expect(abs(path.height - 10) < 0.01)
 }
 
 @Test func aRelativeArcEndsRelativeToThePen() {
@@ -77,9 +78,7 @@ private func isClose(_ rect: CGRect, _ expected: CGRect, tolerance: CGFloat = 0.
 }
 
 @Test func closingReturnsToTheStartOfTheSubpath() {
-    let path = box("M 2 2 L 12 2 L 12 12 Z")
-    let closed = VectorPath.parse("M 2 2 L 12 2 L 12 12 Z")
+    let path = box("M 2 2 L 12 2 Z l 5 -5")
 
-    #expect(isClose(path, CGRect(x: 2, y: 2, width: 10, height: 10)))
-    #expect(closed.cgPath.boundingBoxOfPath.contains(CGPoint(x: 2, y: 2)))
+    #expect(isClose(path, CGRect(x: 2, y: -3, width: 10, height: 5)))
 }
