@@ -16,7 +16,17 @@ from .longtask import MOST_PICTURES
 
 
 def always() -> bool:
-    """Whether a picture is taken for every planner round, not only a window with no names."""
+    """Whether a picture is taken for every planner round, not only a window with no names.
+
+    The person's saved choice wins over `data/fast.yaml: look.always` and is read at each call, so
+    a change applies to the next turn.
+    """
+    from . import preferences
+
+    saved = preferences.current().look_always
+    if saved is not None:
+        return saved
+
     return bool((config().get("look") or {}).get("always", False))
 
 
