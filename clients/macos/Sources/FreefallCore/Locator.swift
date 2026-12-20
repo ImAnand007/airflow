@@ -1,4 +1,5 @@
 import Foundation
+import FreefallProtocol
 
 /// A direct executable invocation, without a shell.
 public struct Launch: Sendable, Equatable {
@@ -111,9 +112,10 @@ public enum CoreLocator {
         var variables = normalized(environment)
         variables["FREEFALL_REQUIRE_ACCOUNT_CHOICE"] = "1"
         variables["PATH"] = ToolPaths.directories(environment: environment, home: home).joined(separator: ":")
-        for name in ["OPENROUTER_API_KEY", "GEMINI_API_KEY", "AI_GATEWAY_API_KEY", "OPENAI_API_KEY",
-                     "OPENAI_BASE_URL", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL",
-                     "CLAUDE_CODE_OAUTH_TOKEN", "CODEX_API_KEY"] {
+        for name in VendorRegistry.keyNames + [
+            "OPENAI_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL",
+            "CLAUDE_CODE_OAUTH_TOKEN", "CODEX_API_KEY",
+        ] {
             variables.removeValue(forKey: name)
         }
         for prefix in ["FREEFALL_", "CHE_"] {

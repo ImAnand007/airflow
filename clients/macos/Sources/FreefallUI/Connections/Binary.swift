@@ -1,5 +1,6 @@
 import Foundation
 import FreefallCore
+import FreefallProtocol
 
 package protocol BinaryLocating: Sendable {
     /// Finds one executable by name in the search path, or returns nil when it is absent.
@@ -37,18 +38,14 @@ package struct SystemBinaryLocator: BinaryLocating, Sendable {
 }
 
 package enum CommandEnvironment {
-    private static let secretNames = [
-        "OPENROUTER_API_KEY",
-        "GEMINI_API_KEY",
-        "AI_GATEWAY_API_KEY",
-        "ANTHROPIC_API_KEY",
-        "ANTHROPIC_AUTH_TOKEN",
-        "ANTHROPIC_BASE_URL",
-        "CODEX_API_KEY",
-        "OPENAI_BASE_URL",
-        "OPENAI_API_KEY",
-        "CLAUDE_CODE_OAUTH_TOKEN",
+    private static let subscriptionNames = [
+        "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "CODEX_API_KEY",
+        "OPENAI_BASE_URL", "CLAUDE_CODE_OAUTH_TOKEN",
     ]
+
+    private static var secretNames: [String] {
+        VendorRegistry.keyNames + subscriptionNames
+    }
 
     /// Copies the environment with the augmented Mac search path and without Freefall or provider keys.
     package static func child(from environment: [String: String]) -> [String: String] {

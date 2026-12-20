@@ -175,11 +175,8 @@ public struct Strings: Sendable {
         case .auto: text(.automatic)
         case .claude: "Claude"
         case .chatgpt: "ChatGPT"
-        case .key: "OpenRouter"
-        case .gemini: "Gemini"
-        case .vercel: "Vercel AI Gateway"
         case .none: text(.none)
-        default: account.rawValue
+        default: VendorRegistry.vendor(named: account.rawValue)?.label ?? account.rawValue
         }
     }
 }

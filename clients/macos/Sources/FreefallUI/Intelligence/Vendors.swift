@@ -31,9 +31,6 @@ struct Vendors: View {
     @State private var freeModel = ""
     private var strings: Strings { guide.strings }
     private var settings: FreefallProtocol.Settings? { guide.status.settings }
-    private var selected: String? {
-        settings.map { Self.vendorName(of: $0.account) }
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Design.Space.compact) {
@@ -42,20 +39,26 @@ struct Vendors: View {
             ForEach(guide.vendors) { vendor in
                 row(vendor)
             }
-            if let selected, guide.vendors.contains(where: { $0.name == selected }) {
+            if let selected = selectedVendor {
                 models(for: selected)
             }
         }
+    }
+
+    private var selectedVendor: Vendor? {
+        let chosen = Self.accountName(of: guide.selectedPlanner.rawValue)
+
+        return guide.vendors.first { Self.accountName(of: $0.name) == chosen }
     }
 
     private func row(_ vendor: Vendor) -> some View {
         VStack(alignment: .leading, spacing: Design.Space.caption) {
             HStack(spacing: Design.Space.inline) {
                 Image(systemName: vendor.local ? "desktopcomputer" : "cloud").frame(width: 24)
-                Text(vendor.name).figtree(Design.TypeSize.body, .semibold)
+                Text(verbatim: label(of: vendor)).figtree(Design.TypeSize.body, .semibold)
                 Spacer()
                 availability(vendor)
-                Button(strings.intelligence(.use)) { use(vendor.name, model: "") }
+                Button(strings.intelligence(.use)) { use(Self.accountName(of: vendor.name), model: "") }
                     .buttonStyle(Press(height: Design.compactButton))
             }
             if vendor.local {
@@ -95,24 +98,29 @@ struct Vendors: View {
         }
     }
 
-    private func models(for vendor: String) -> some View {
-        VStack(alignment: .leading, spacing: Design.Space.caption) {
+    private func models(for vendor: Vendor) -> some View {
+        let account = Self.accountName(of: vendor.name)
+
+        return VStack(alignment: .leading, spacing: Design.Space.caption) {
             Text(strings.intelligence(.model)).figtree(Design.TypeSize.caption, .semibold)
                 .foregroundStyle(.secondary)
-            Picker("", selection: Binding(get: { currentModel(vendor) }, set: { use(vendor, model: $0) })) {
+            if guide.isListingModels(account) {
+                ProgressView(strings.intelligence(.checking)).controlSize(.small)
+            }
+            Picker("", selection: Binding(get: { currentModel(account) }, set: { use(account, model: $0) })) {
                 Text(strings.text(.automatic)).tag("")
-                ForEach(guide.models(for: vendor), id: \.self) { Text(verbatim: $0).tag($0) }
+                ForEach(guide.models(for: account), id: \.self) { Text(verbatim: $0).tag($0) }
             }.labelsHidden()
             HStack(spacing: Design.Space.inline) {
                 TextField(strings.intelligence(.vendorFreeModel), text: $freeModel)
                     .textFieldStyle(.roundedBorder)
-                Button(strings.intelligence(.use)) { use(vendor, model: trimmed(freeModel)) }
+                Button(strings.intelligence(.use)) { use(account, model: trimmed(freeModel)) }
                     .buttonStyle(Press(height: Design.compactButton))
                     .disabled(trimmed(freeModel).isEmpty)
             }
             Text(strings.intelligence(.vendorFreeHint)).figtree(Design.TypeSize.caption)
                 .foregroundStyle(.secondary)
-        }.task(id: vendor) { await guide.listModels(vendor: vendor) }
+        }.task(id: account) { await guide.listModels(vendor: account) }
     }
 
     private func sendKey(_ vendor: String) {
@@ -138,7 +146,12 @@ struct Vendors: View {
         value.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private static func vendorName(of account: Account) -> String {
-        account.rawValue.split(separator: ":", maxSplits: 1).first.map(String.init) ?? account.rawValue
+    private func label(of vendor: Vendor) -> String {
+        VendorRegistry.vendor(named: vendor.name)?.label ?? strings.name(Account(vendor.name))
+    }
+
+    private static func accountName(of name: String) -> String {
+        let vendor = name.split(separator: ":", maxSplits: 1).first.map(String.init) ?? name
+        return VendorRegistry.vendor(named: vendor)?.account ?? vendor
     }
 }

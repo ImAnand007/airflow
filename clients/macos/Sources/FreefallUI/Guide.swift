@@ -150,6 +150,9 @@ import Observation
     /// Every planner vendor the core reports.
     package var vendors: [Vendor] { status.capabilities?.accounts.vendors ?? [] }
 
+    /// Vendors whose model listing the core has not answered yet.
+    package private(set) var listingModels: Set<String> = []
+
     /// Model ids the core reported for one vendor.
     package func models(for vendor: String) -> [String] { status.modelsByVendor[vendor] ?? [] }
 
@@ -158,9 +161,17 @@ import Observation
         await session?.setKey(vendor: vendor, value: value)
     }
 
-    /// Ask the core which models a vendor offers.
+    /// Ask the core which models a vendor offers, once per selection while the answer is pending.
     package func listModels(vendor: String) async {
-        await session?.listModels(vendor: vendor)
+        guard let session, !listingModels.contains(vendor) else { return }
+
+        listingModels.insert(vendor)
+        await session.listModels(vendor: vendor)
+    }
+
+    /// Whether the core has yet to answer a model listing for the vendor.
+    package func isListingModels(_ vendor: String) -> Bool {
+        listingModels.contains(vendor)
     }
 
     /// Keep one app or site off the cloud.
@@ -209,6 +220,7 @@ import Observation
         self.session = session
         connected = status.isReady
         account = status.settings?.account ?? .auto
+        listingModels.subtract(status.modelsByVendor.keys)
         if status.issue != nil || status.error?.fatal == true { failure = .disconnected }
         await refreshPermissions()
         guard connected, let pending else { return }

@@ -62,7 +62,7 @@ package struct NativeCLIConnections: CLIConnections, Sendable {
             return ClaudeStatusParser.parse(result)
         case .chatgpt:
             return CodexStatusParser.parse(result)
-        case .key, .gemini, .vercel:
+        default:
             return .failed
         }
     }
@@ -95,7 +95,7 @@ package struct NativeCLIConnections: CLIConnections, Sendable {
         switch connection {
         case .claude: "claude"
         case .chatgpt: "codex"
-        case .key, .gemini, .vercel: nil
+        default: nil
         }
     }
 
@@ -103,7 +103,7 @@ package struct NativeCLIConnections: CLIConnections, Sendable {
         switch connection {
         case .claude: ["auth", "status"]
         case .chatgpt: ["login", "status"]
-        case .key, .gemini, .vercel: []
+        default: []
         }
     }
 
@@ -111,7 +111,7 @@ package struct NativeCLIConnections: CLIConnections, Sendable {
         switch connection {
         case .claude: ["auth", "login"]
         case .chatgpt: ["login"]
-        case .key, .gemini, .vercel: []
+        default: []
         }
     }
 }

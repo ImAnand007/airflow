@@ -59,7 +59,7 @@ package struct MetadataKeyValidator: KeyValidating, Sendable {
             URL(string: "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1")
         case .vercel:
             URL(string: "https://ai-gateway.vercel.sh/v1/credits")
-        case .claude, .chatgpt:
+        default:
             nil
         }
     }
@@ -70,7 +70,7 @@ package struct MetadataKeyValidator: KeyValidating, Sendable {
             [("x-goog-api-key", key)]
         case .key, .vercel:
             [("Authorization", "Bearer \(key)")]
-        case .claude, .chatgpt:
+        default:
             []
         }
     }
@@ -101,7 +101,7 @@ package struct MetadataKeyValidator: KeyValidating, Sendable {
             return evaluateGemini(object)
         case .vercel:
             return evaluateVercel(object)
-        case .claude, .chatgpt:
+        default:
             return .failed
         }
     }
