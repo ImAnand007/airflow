@@ -271,6 +271,9 @@ play_site: "https://www.youtube.com"
 
 # How many screens the cloud planner may go through for one request (a task across apps).
 task_rounds: 16
+# Rounds in a row that ran no action (the planner only looked or read, or gave no line at all) end
+# the task with a message that says the count: they are not progress.
+idle_rounds: 3
 # A control that was just pressed and is shown disabled is being worked on: the next read waits
 # for it to come back, at most this long, before the planner is asked again.
 busy_wait_s: 3.0

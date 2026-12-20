@@ -47,6 +47,7 @@ from .session_policy import still_applies as still_applies
 from .session_policy import takes_conversation as _takes_conversation
 from .session_types import FrontContext as FrontContext, Report
 from .sessionfront import SessionFront
+from .taskends import Ending, TaskEnds, drop_chain, exempt
 
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
 SUPERSEDED_LINE = ("skipped", SUPERSEDED)
@@ -190,6 +191,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
             progress = Progress(rep, history, parse_goal(transcript, lang))
         escalation = Escalation(self.brain) if progress is not None and can_escalate(self.brain) else None
         recovery = ResearchRecovery(self.brain) if research is not None and can_escalate(self.brain) else None
+        ends = TaskEnds()
         rounds = 0
         research_rejections = 0
         research_public_invalid_only = True
@@ -451,8 +453,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         if recovery is not None:
                             recovery.accepted()
                     if action.verb == "done":
-                        completion_evidence = EvidenceRequest(rep, snap, picture)
-                        replan = self.judging.complete(Completion(progress, completion_evidence, private_round))
+                        replan = self.judging.complete(Completion(
+                            progress, EvidenceRequest(rep, snap, picture), private_round, automatic))
                         break
                     if action.verb in forbid and not (permit is not None and permit(action)):
                         rep.actions.append({"line": action.line(), "status": "skipped", "detail": "not allowed for a sentence without a known verb",
@@ -520,7 +522,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             rep.stale_dropped += 1
                             rep.not_run(action.line(), STALE_LINE, round((time.perf_counter() - t0) * 1e3, 1))
                             history.append(f"{action.line()}   -> {STALE}: {STALE_READ}")
-                            replan = True
+                            replan = not progress or progress.missed(action)
                             break
                         action, rep.stale_kept = revived, rep.stale_kept + 1
                     # Small models do not always say `done`: proposing again what was just
@@ -582,7 +584,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         break
                     if not res.ok:
                         history.append(f"{res.action}   -> {res.status}: {res.detail}")
-                        replan = True
+                        replan = not progress or progress.missed(action)
                         break
                     copy_line = f"{res.action}   -> {res.status}" if action.verb == "copy" and not cloud else ""
                     shown = not cloud or getattr(self.brain, "sees_content", True)       # a file's name is content
@@ -629,7 +631,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                                 transition = replace(action, text=opened) if opened else action
                                 if not can_chain(snap, fresh, transition):
                                     change = Change(EvidenceRequest(rep, fresh, picture), snap)
-                                    verdict = self.judging.replan(change, private_round)
+                                    verdict = False if exempt(nxt) else self.judging.replan(change, private_round)
                                     if verdict is False:
                                         snap, chained = fresh, chained + 1
                                         if progress and not progress.observe(snap):
@@ -638,7 +640,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                                         continue
                                     elapsed = round((time.perf_counter() - t0) * 1e3, 1)
                                     rep.not_run(nxt.line(), (STALE, STALE_CHAIN), elapsed)
-                                    rep.stopped, replan = verdict is None, verdict is True
+                                    rep.stopped, replan = drop_chain(history, nxt, cloud or verdict is True)
                                     break
                                 snap, chained = fresh, chained + 1
                                 if progress and not progress.observe(snap):
@@ -670,11 +672,12 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 if escalation is not None and escalation.should_escalate(progress):
                     escalation.apply(progress)
                     replan = True
+                replan = ends.round_ended(Ending(rep, history, round_wait, cloud, got_any, acted)) or replan
                 if private_round:
                     private_history_before = len(history)
                 previous_was_private = private_round
                 wants_early = acted
-                if rep.finished or rep.stopped or rep.refused or rep.error or not replan or not got_any:
+                if rep.finished or rep.stopped or rep.refused or rep.error or not replan:
                     break
                 if rounds >= budget.rounds and progress and not progress.awaiting_effect:
                     rep.error = UNVERIFIED

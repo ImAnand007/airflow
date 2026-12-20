@@ -55,6 +55,8 @@ class Progress:
         self._feedback = ""
         self._challenged = False
         self._no_effect_run = 0
+        self._missed_line = ""
+        self._missed_run = 0
 
     @property
     def ineffective_run(self) -> int:
@@ -204,6 +206,8 @@ class Progress:
 
     def applied(self, action: Action, snapshot: Snapshot | None = None) -> None:
         """Record the initial state until the action's result can be observed."""
+        if action.line() == self._missed_line:
+            self._missed_line, self._missed_run = "", 0
         if not self.current or action.verb not in CHANGES_SCREEN:
             return
 
@@ -226,6 +230,16 @@ class Progress:
         self._attempts.clear()
         self._challenged = False
         self._no_effect_run = 0
+
+    def missed(self, action: Action) -> bool:
+        """Count a line that failed or went stale; False when the same line missed three times in a row."""
+        line = action.line()
+        self._missed_run = self._missed_run + 1 if line == self._missed_line else 1
+        self._missed_line = line
+        if self._missed_run < MAX_REPEATS:
+            return True
+
+        return self._halt(action)
 
     def _check_cycle(self, action: Action) -> bool:
         recent = list(self._attempts)
@@ -263,6 +277,10 @@ class Progress:
         self.report.repeated = action.line()
         self.report.error = STUCK
         return False
+
+    def gave_up(self) -> bool:
+        """Whether done came before any action ran and before any answer was given."""
+        return not self.report.executed and not self.report.answer
 
     def request_finish(self) -> bool:
         """Allow one corrective turn when a planner declares an unverified success."""

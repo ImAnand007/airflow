@@ -113,7 +113,7 @@ def sight_command(monkeypatch, request, brain, table=None):
 
 
 def test_a_failed_sight_draft_does_not_hand_its_consumed_picture_to_the_next_planner_call(monkeypatch, request):
-    brain = SightBrain([BrainError("stream failed"), ["copy_page"]])
+    brain = SightBrain([BrainError("stream failed"), ["copy_page", "done"]])
     lc, _, pixels, ex = sight_command(monkeypatch, request, brain)
 
     lc.update(TEXT, "en", quiet_ms=120)
@@ -126,7 +126,7 @@ def test_a_failed_sight_draft_does_not_hand_its_consumed_picture_to_the_next_pla
 
 
 def test_a_sent_sight_picture_is_not_offered_to_a_later_draft_or_the_fallback(monkeypatch, request):
-    brain = SightBrain([["copy_page"], ["copy_page"]])
+    brain = SightBrain([["copy_page"], ["copy_page", "done"]])
     table = {TEXT: [(0, "other", BRAIN, None, TEXT)], OTHER: [(0, "other", BRAIN, None, OTHER)]}
     lc, _, pixels, ex = sight_command(monkeypatch, request, brain, table=table)
 
