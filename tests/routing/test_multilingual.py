@@ -15,7 +15,7 @@ EXAMPLES = yaml.safe_load(Path(__file__).with_name("spoken_open.yaml").read_text
 
 
 def _router() -> Router:
-    return Router(apps_index=lambda: {"safari": "/Safari.app"}, apps_resolve=lambda *args: None,
+    return Router(apps_index=lambda: {"safari": "/Safari.app"}, apps_resolve=lambda *args, **kwargs: None,
                   is_folder=lambda path: True)
 
 
@@ -129,3 +129,24 @@ def test_inflected_application_nouns_are_not_part_of_the_name(code: str, request
     steps = _router().parse(request_text, code, final=True)
 
     assert [step.line for step in steps] == ['open_app "Safari"']
+
+
+@pytest.mark.parametrize(("code", "request_text"), [
+    ("cs", "Otevři prosím aplikaci Safari"),
+    ("it", "Apri per favore Safari"),
+    ("el", "Άνοιξε σε παρακαλώ το Safari"),
+    ("lv", "Atver lūdzu lietotni Safari"),
+])
+def test_polite_opening_before_an_exact_name(code: str, request_text: str) -> None:
+    steps = _router().parse(request_text, code, final=True)
+
+    assert [step.line for step in steps] == ['open_app "Safari"']
+
+
+def test_an_application_whose_name_starts_with_a_filler_wins() -> None:
+    installed = {"please edit": "/Please Edit.app", "edit": "/Edit.app"}
+    router = Router(apps_index=lambda: installed, apps_resolve=lambda *args, **kwargs: None, is_folder=lambda path: False)
+
+    steps = router.parse("open Please Edit", "en", final=True)
+
+    assert [step.line for step in steps] == ['open_app "Please Edit"']

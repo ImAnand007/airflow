@@ -74,6 +74,17 @@ def _strip_phrases(tokens: list[str], phrases) -> list[str]:
     return out
 
 
+def application_after_filler(pack: _Pack, tokens: list[str], installed: dict[str, str]) -> str | None:
+    """Resolve a polite opening only if the remaining words name an installed app."""
+    position = _starts(tokens, 0, pack.fillers)
+    if not position:
+        return None
+
+    while position < len(tokens) and tokens[position] in pack.articles:
+        position += 1
+    return installed.get(" ".join(tokens[position:]))
+
+
 def _scroll_index(directions, fillers, articles) -> list[tuple[tuple, str]]:
     """[(words, direction)] for one language, longest first. Both sides of the match drop
     fillers and articles, because an article sits inside many of the phrases."""

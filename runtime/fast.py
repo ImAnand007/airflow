@@ -24,13 +24,8 @@ from dataclasses import dataclass
 
 import yaml
 
-from . import apps
-from . import environment
+from . import apps, environment, playback, quoted, routing, searchgrammar
 from . import lang as L
-from . import playback
-from . import quoted
-from . import routing
-from . import searchgrammar
 from .pack import (
     PackSource,
     _Pack,
@@ -38,6 +33,7 @@ from .pack import (
     _control_words,
     _player_line,
     _strip_phrases,
+    application_after_filler,
 )
 from .pack import scroll_phrases as _cached_scroll_phrases
 from .playback import TOKEN as _TOKEN, ends as _ends, starts as _starts
@@ -691,6 +687,8 @@ class Router:
             return READY, f'open_url "{url}"'
         if not closed:
             return WAIT, None
+        if path := application_after_filler(p, tok, idx):
+            return READY, _app_line(path)
         if len(name) >= 5:                                    # a misheard name, once nothing more is coming
             hit = self._apps_resolve(name, cutoff=0.8, prefix=False)
             if hit is not None:
