@@ -9,7 +9,7 @@ PATH = Path(__file__).resolve().parents[2] / "data" / "prompts" / "realtime.yaml
 
 DEFAULT_MAXIMUM_LINES_PER_CALL = 12
 DEFAULT_MINIMUM_LABEL_SIMILARITY = 0.6
-DEFAULT_PICTURE_MINIMUM_GAP_SECONDS = 2.0
+DEFAULT_PICTURE_MINIMUM_GAP_SECONDS = 1.0
 DEFAULT_JUDGE_TIMEOUT_SECONDS = 3.0
 
 
@@ -45,7 +45,7 @@ def minimum_label_similarity() -> float:
 
 
 def picture_minimum_gap_seconds() -> float:
-    """How often a picture may be sent while the user speaks."""
+    """How often a changed window may be sent to the live model, at most once per second."""
     return _limit("picture_minimum_gap_seconds", DEFAULT_PICTURE_MINIMUM_GAP_SECONDS)
 
 

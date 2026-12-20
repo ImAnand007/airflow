@@ -68,8 +68,8 @@ microphone is capturing), gated by `speech.enabled` and the `speak_replies` choi
 - One `act` call runs at most `limits.maximum_lines_per_call` (12) lines.
 - A described label must match an element's label with a similarity of at least
   `limits.minimum_label_similarity` (0.6).
-- A picture is sent at most once every `limits.picture_minimum_gap_seconds` (2 s) while the person
-  speaks.
+- A picture of the window in front is sent whenever it changes, at most once every
+  `limits.picture_minimum_gap_seconds` (1 s).
 - The `check` tool gives the judge `limits.judge_timeout_seconds` (3 s).
 
 ## Safety

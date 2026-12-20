@@ -49,7 +49,6 @@ class LiveAgent:
         self._references: dict[str, tuple[Found, int]] = {}
         self._reference_count = 0
         self._pending: list[str] = []
-        self._is_speaking = False
         self._screen_changed = False
         self.is_closed = False
         self.failures: list[str] = []
@@ -90,17 +89,13 @@ class LiveAgent:
 
     def _handle(self, event: RealtimeEvent) -> None:
         if event.kind == EventKind.SPEECH_STARTED:
-            self._is_speaking = True
             self._barged_in()
         elif event.kind == EventKind.HEARD:
-            self._is_speaking = True
             self._bargein.heard(event.text)
         elif event.kind == EventKind.AUDIO:
             self._deps.audio_out.play(event.audio, self._backend.output_rate)
         elif event.kind == EventKind.TOOL_CALL:
             self._tool_call(event)
-        elif event.kind == EventKind.TURN_DONE:
-            self._is_speaking = False
         elif event.kind == EventKind.FAILED:
             self.failures.append(event.text)
         elif event.kind == EventKind.CLOSED:
@@ -155,16 +150,18 @@ class LiveAgent:
         return token
 
     def _send_picture_if_due(self) -> None:
-        if not self._screen_changed and not self._is_speaking:
+        if self._pacing.is_too_soon():
             return
-        if not self._screen_changed and self._pacing.is_too_soon():
-            return
+
         picture = self._deps.take_picture()
         if picture is None:
             return
-        if self._pacing.should_send(picture, self._is_speaking, self._screen_changed):
-            self._backend.send_picture(picture)
-            self._pacing.note_sent(picture)
+
+        if not self._pacing.should_send(picture):
+            return
+
+        self._backend.send_picture(picture)
+        self._pacing.note_sent(picture)
         self._screen_changed = False
 
 
