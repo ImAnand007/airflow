@@ -3,7 +3,7 @@ from __future__ import annotations
 from .actions import Action
 from .clipboard_shortcuts import is_command_shortcut, matches_label, normalized_keys as normalized_keys
 from .controlaction import is_text_input
-from .scope import CONTEXT_MENU
+from .scope import is_context_menu
 from .snapshot import Element, Snapshot
 
 _PASTE_KEY = "cmd+v"
@@ -88,19 +88,10 @@ def is_paste_action(action: Action, element: Element | None = None,
 def is_context_paste(action: Action, element: Element | None = None,
                      snapshot: Snapshot | None = None) -> bool:
     """Whether a paste action targets or runs under an open context menu."""
-    if not _is_context_menu(snapshot, element):
+    if not is_context_menu(snapshot, element):
         return False
 
     return is_paste_action(action, element, snapshot)
-
-
-def _is_context_menu(snapshot: Snapshot | None, element: Element | None) -> bool:
-    if element is not None and element.region == "context":
-        return True
-    if snapshot is None:
-        return False
-
-    return bool(snapshot.context_menu) or snapshot.scope == CONTEXT_MENU
 
 
 def has_verified_editable_focus(snapshot: Snapshot | None) -> bool:

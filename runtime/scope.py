@@ -1,5 +1,10 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .snapshot import Element, Snapshot
+
 SHEET = "sheet"
 CONTEXT_MENU = "context menu"
 
@@ -27,3 +32,13 @@ def surface_on_top(roles: list[str | None]) -> int | None:
         return None
 
     return found[0]
+
+
+def is_context_menu(snapshot: Snapshot | None, element: Element | None) -> bool:
+    """Whether the element or snapshot belongs to an open context menu."""
+    if element is not None and element.region == "context":
+        return True
+    if snapshot is None:
+        return False
+
+    return bool(snapshot.context_menu) or snapshot.scope == CONTEXT_MENU
