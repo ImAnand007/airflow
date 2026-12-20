@@ -5,9 +5,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..providers import discovery, registry
-from .catalog import read_catalog
+from .catalog import MENU_ACCOUNTS, read_catalog
 
-MENU_ACCOUNTS = ("key", "vercel", "gemini", "chatgpt", "claude")
 API_ACCOUNTS = ("key", "gemini", "vercel")
 ACCOUNTS = tuple(dict.fromkeys((*MENU_ACCOUNTS, *registry.accounts())))
 FLASH = "gemini-3.5-flash"
