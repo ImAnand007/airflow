@@ -57,7 +57,7 @@ def takes_conversation(brain) -> bool:
 def window_signature(snapshot) -> tuple:
     """What a window shows, without its app's menus."""
     return ((snapshot.app or {}).get("bundle_id"), snapshot.window, snapshot.dialog,
-            tuple((element.kind, element.label, element.focused)
+            tuple((element.kind, element.label, element.focused, element.selected, element.marked)
                   for element in snapshot.elements if element.kind != "menu"))
 
 

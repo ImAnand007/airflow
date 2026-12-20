@@ -93,6 +93,9 @@ def is_same_element(planned: Snapshot | None, fresh: Snapshot, action: Action) -
         if before is None or after is None or not is_same_one(before, after):
             return False
 
+        if action.verb == "press" and (before.selected, before.marked) != (after.selected, after.marked):
+            return False
+
         if before.kind == SURFACE_KIND and action.verb in {"press", "menu", "open", "drag"}:
             return False
 
