@@ -71,6 +71,7 @@ private struct PermissionSummaryRow: View {
                 }
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
