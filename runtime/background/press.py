@@ -8,6 +8,10 @@ CANNOT_COMPLETE = -25204
 INVALID_ELEMENT = -25202
 ACTION_UNSUPPORTED = -25206
 PRESS_ACTIONS = ("AXPress", "AXShowMenu", "AXPick", "AXConfirm", "AXCancel", "AXIncrement", "AXDecrement")
+# How long a press waits for a change it can read back. The app already accepted the action, so
+# this only tells a verified press from an accepted one; the task loop checks the effect itself.
+READ_BACK_IN_SECONDS = 0.15
+ACCEPTED = "accepted by the app; no change was read back"
 
 
 class Press:
@@ -31,8 +35,10 @@ class Press:
             return Delivery(self.name, True, "the element is gone")
         if error != 0:
             return Delivery(self.name, False, f"the press failed ({error})")
-        if not verify.until(ports, lambda: _changed(accessibility, request, before, window_before)):
-            return Delivery(self.name, False, "the press could not be verified")
+        if not verify.until(ports, lambda: _changed(accessibility, request, before, window_before),
+                            READ_BACK_IN_SECONDS):
+            # A second strategy here would press again: a selection made by this press would be undone.
+            return Delivery(self.name, True, ACCEPTED)
 
         return Delivery(self.name, True)
 
