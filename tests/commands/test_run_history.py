@@ -135,3 +135,7 @@ def test_a_hash_inside_quoted_text_is_not_an_element_id() -> None:
     assert collected.lines == ('type "#not-an-id"',)
     assert not collected.has_ids
     assert collected.is_clean
+
+
+def test_a_missing_planner_result_cannot_be_repeated_as_success() -> None:
+    assert not is_clean_request(replace(conditions(), fired={0: "@brain"}))

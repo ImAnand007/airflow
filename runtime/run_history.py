@@ -40,7 +40,7 @@ def is_clean_request(conditions: RunConditions) -> bool:
     """Whether a request ran whole and may be repeated: every brain clause acted, nothing was
     risky, nothing failed or was refused, and there were no misfires."""
     every_clause_acted = conditions.complete and all(
-        conditions.acted.get(index, True)
+        conditions.acted.get(index, False)
         for index, line in conditions.fired.items()
         if line == _BRAIN_CLAUSE
     )
