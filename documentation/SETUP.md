@@ -195,8 +195,8 @@ the microphone; without a key or the microphone the core leaves a warning and ru
 loop. While it runs, the microphone audio and the pictures it takes go to that provider; this is a
 separate connection from the planner, chosen by the `conversation` setting and its key. The Gemini
 model is named in `data/realtime.yaml`; the OpenAI model is empty in `data/realtimeopenai.yaml`
-until it is set. Both backends are implemented and unit tested over
-fake sockets; live verification against the services is pending.
+until it is set. Both backends are implemented and unit tested over fake sockets; live
+verification against the services is pending.
 
 ### App notes
 
