@@ -38,6 +38,10 @@ class ReasoningMemory:
 
 
 REASONING_MEMORY = ReasoningMemory()
+DISABLED_REASONING = {"enabled": False}
+# Reasoning is counted against the reply's limit: measured, a four character reply cost 288 tokens with low
+# effort, and turns with a picture ended at the limit with no line. The room is for the thought, not the reply.
+MAX_TOKENS_WITH_REASONING = 4096
 
 
 @dataclass(frozen=True)
@@ -69,6 +73,8 @@ def chat_body(request: ChatRequest, memory: ReasoningMemory | None = None) -> di
 
     body["usage"] = {"include": True}
     body["reasoning"] = reasoning(request, memory)
+    if body["reasoning"] != DISABLED_REASONING:
+        body["max_tokens"] = max(int(body["max_tokens"]), MAX_TOKENS_WITH_REASONING)
     if request.is_latency_routed:
         body["model"] = request.model.removesuffix(NITRO_SUFFIX) or request.model
         body["provider"] = {"sort": LATENCY_SORT}
@@ -172,7 +178,7 @@ def reasoning(request: ChatRequest, memory: ReasoningMemory | None = None) -> di
     if request.limited_reasoning or rejects_disabled_reasoning(request.provider, request.model, memory):
         return {"effort": LOW_REASONING_EFFORT}
 
-    return {"enabled": False}
+    return dict(DISABLED_REASONING)
 
 
 def rejects_disabled_reasoning(provider: str, model: str, memory: ReasoningMemory | None = None) -> bool:
