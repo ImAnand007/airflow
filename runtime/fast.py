@@ -192,7 +192,7 @@ class Router:
         if code not in self._packs:
             source = PackSource(
                 data=L.load(code).fast or {},
-                scroll=scroll_phrases(),
+                scroll={code: L.document(code).get("scroll") or scroll_phrases().get(code)},
                 controls=routing.phrases(code),
                 expand_folder=os.path.expanduser,
             )
@@ -747,13 +747,12 @@ class Router:
         """Whether the whole request asks for the one before it to be done again ("otra vez",
         "again"): the pack's repeat_words, with fillers before or after them.
 
-        Every pack is tried, because the phrase carries no verb for the language to be recognised
-        by and a two-word utterance is often matched to the wrong one.
+        Try the detected language and the fallback languages for short requests.
         """
         toks = [L.fold(t) for t in _TOKEN.findall(text)]
         if not toks:
             return False
-        return any(self._repeat_in(self.pack(other), toks) for other in L.available())
+        return any(self._repeat_in(self.pack(other), toks) for other in (code, *L.fallbacks()))
 
     def _repeat_in(self, p: _Pack, toks: list[str]) -> bool:
         """Whether these folded words are one of this pack's repeat phrases, fillers aside."""
@@ -774,7 +773,7 @@ class Router:
         toks = [L.fold(t) for t in _TOKEN.findall(text)]
         if not toks:
             return None
-        for other in (code, *[c for c in L.available() if c != code]):
+        for other in (code, *[c for c in L.fallbacks() if c != code]):
             shape = self._point_in(self.pack(other), toks)
             if shape is not None:
                 return shape
@@ -803,7 +802,7 @@ class Router:
         clauses = self.clauses(text, code)
         if not clauses or clauses[0][0] != "none":
             return code, clauses
-        for other in L.available():
+        for other in L.fallbacks():
             if other != code:
                 other_clauses = self.clauses(text, other)
                 if other_clauses and other_clauses[0][0] != "none":
@@ -816,9 +815,10 @@ class Router:
         request is planned as a whole, by the planner, instead of being decided one click at a
         time by the selector (which once pressed Edit > Copy for "copy the text of the page and
         paste it in a new document" and called it done)."""
-        p = self.pack(self.language(text, code))
+        resolved, clauses = self._language_and_clauses(text, code)
+        p = self.pack(resolved)
         tok = [L.fold(t) for t in _TOKEN.findall(text)]
-        if any(c[0] == "ask" for c in self.clauses(text, p.code)):
+        if any(clause[0] == "ask" for clause in clauses):
             return True
         return any(tuple(tok[i:i + len(m)]) == m for m in p.task_markers for i in range(len(tok) - len(m) + 1))
 

@@ -1,0 +1,125 @@
+code: mt
+name: Malti
+confirm:
+  'yes': [iva, ħeqq]
+  'no': [le, ikkanċella]
+  title: Ikkonferma
+  button_yes: Iva
+  button_no: Le
+  detail: '{what} fi {app}'
+  questions:
+    send: Tibgħat dan? ({what})
+    delete: Tħassar dan? ({what})
+    install: Tinstalla softwer? ({what})
+    pay: Tikkonferma l-ħlas? ({what})
+    credentials: Tikteb f'qasam tal-password? ({what})
+    account: Tagħfas “{what}”? Joħloq kont jew jidħol b'wieħed tiegħek.
+    terminal: Tmexxi dan fit-Terminal? ({what})
+    unseen: Nagħfas hemmhekk? Ma stajtx naqra x'hemm f'dak il-punt.
+    model: '{what}'
+stop_phrases: [ieqaf, ieqaf daqshekk, biżżejjed, waqaf, ikkanċella, ieqaf issa, tajjeb ieqaf, ok
+    ieqaf]
+risk_labels:
+  send: [ibgħat, tibgħat, ippubblika, wieġeb lil kulħadd, tweet, issottometti]
+  delete: [ħassar, tħassar, neħħi, battal il-basket, armi, mexxi fil-basket]
+  pay: [ħallas, tħallas, xtri, akkwista, abbona, agħmel ordni, ħlas, ikkonferma l-ordni]
+  account: &account_labels [oħloq kont, toħloq kont, irreġistra, kompli bħala, kompli b'Google, kompli b'Apple,
+    idħol b'Google, idħol b'Apple]
+trash_names: [basket, landa, basket tar-riċiklaġġ]
+installation_folders: [applikazzjonijiet]
+search_labels: [fittex, fittex għal, tfittxija, sib, fittex fuq]
+checkout_words: [checkout, check out, ħlas, ħallas, karrettun, xiri, trasferiment, fatturazzjoni]
+commit_labels: [kompli, ikkonferma, li jmiss, aċċetta]
+password_labels: [password, passcode, passphrase, pin, cvv, cvc, kodiċi tas-sigurtà]
+langid_words: [il, wieħed, wieħed, ta', lil, u, fi, fuq, għal, ma', hu, dan, tiegħi, jien, int,
+  iftaħ, ilgħab, fittex, agħlaq, sib, uri, ibgħat, ġdid, nota, noti, folder, aqleb, mur, settings,
+  kalendarju]
+answers:
+  fact_markers: [hu, huma, kien, kienu, għandu, għandhom, kellu, juri, jgħid, jaqra, juri, fih,
+    jiswa, rebaħ, jirbaħ, tilef, jitlief, ikejjel, jiżen, hemm, hemm]
+  advice_markers: [tista', tista', għandek, jista' jkun, ipprova, ikkunsidra, forsi, jista' jkun,
+    nipproponi, nissuġġerixxi, tista' tkun trid, jista' jgħin, għażla waħda]
+  no_evidence: 'l-iskrin ma jurix dak li ġie allegat: jista'' jkun jeħtieġ li jinqara jew jinħares
+    lejh l-ewwel'
+  repaired: 'Qed nikkoreġi: '
+  no_answer: Ma nistax ngħid
+wake: [ej freefall]
+fast:
+  conjunctions: [u, u mbagħad, imbagħad]
+  fillers: [ej, jekk jogħġbok, ee, em, ok, tajjeb, ejja, kompli, kompli u, agħmilli pjaċir]
+  articles: [il, wieħed, wieħed, tiegħi, lil, fi, ta']
+  determiners: [il, wieħed, wieħed, tiegħi, tiegħek, tiegħu, tagħha, tagħna, tagħhom, dan]
+  secret_words: [password, passcode, pin]
+  secret_particles: [hu]
+  secret_terms: [password, passcode, passphrase, pin, token, kodiċi tas-sigurtà]
+  secret_owners: [tiegħi, tagħna, tiegħek, tiegħu, tagħha, tagħhom, il]
+  secret_for_words: [għal]
+  secret_value_breaks: [u, jew, imma, imbagħad, xi, liema, fejn, meta, għaliex, kif]
+  clipboard_labels: [ikkopja, ikkopja t-test, ikkopja l-għażla, aqta', aqta' t-test]
+  paste_labels: [pejst, pejst u qabbel l-istil, pejst u qabbel il-format, pejst mingħajr format,
+    pejst bħala test sempliċi]
+  complex_controls: [slider, dropdown, menu drop-down, menu tal-kuntest, tabella, test ifformatjat,
+    daqs tal-font, iġbed, issostitwixxi, sa]
+  folder_words: [folder, direttorju]
+  app_words: [app, applikazzjoni, paġna, sit, websajt]
+  open_actions: [iftaħ, tiftaħ, niedi, ibda, ftuħ]
+  spoken_dots: [punt]
+  repeat_words: [mill-ġdid, agħmilha mill-ġdid, agħmel dan mill-ġdid, darba oħra, darba oħra, irrepeti,
+    irrepeti dan]
+  search_particles: [fuq, għal]
+  ordinals:
+    l-ewwel: 1
+    it-tieni: 2
+    it-tielet: 3
+    ir-raba': 4
+    il-ħames: 5
+    l-aħħar: -1
+  result_words: [riżultat, riżultati, video, videos, għażla, link, prodott, oġġett, artiklu, post]
+  verbs:
+    open: [iftaħ, tiftaħ, niedi, urini]
+    search: [fittex, tfittex, sib, fittex]
+    other: [ikteb, tikteb, agħlaq, ibgħat, ħassar, agħfas, oħloq, agħżel, ikkopja, pejst, issejvja,
+      pinġi, mexxi, iġbed, semmi mill-ġdid, issortja, agħmel sommarju]
+  task_markers: [issejvja bħala, semmi mill-ġdid, mexxi, iġbed, issortja, għidli, agħmel sommarju,
+    ittraduċi, pinġi, oħloq]
+  folders:
+    niżżil: ~/Downloads
+    desktop: ~/Desktop
+    dokumenti: ~/Documents
+  aliases:
+    noti: Notes
+    kalkulatur: Calculator
+    kalendarju: Calendar
+    mapep: Maps
+    impostazzjonijiet: System Settings
+  account_words: *account_labels
+scroll:
+  down: [iskrollja 'l isfel, paġna 'l isfel]
+  up: [iskrollja 'l fuq, paġna 'l fuq]
+  top: [mur fil-bidu]
+  bottom: [mur fl-aħħar]
+negation:
+  negators: [le, mhux, qatt]
+  correction: le
+  restart: [iftaħ]
+  boundaries: [imma]
+  dictation: [ikteb, tikteb]
+  danger: [ħassar, neħħi, ibgħat, ippubblika, ħallas, xtri, password, terminal]
+  replies:
+    negated: Ma għamilt xejn. X'tixtieq li nagħmel?
+    dangerous: Ma għamilt xejn. X'tixtieq li nagħmel dwar dik l-azzjoni riskjuża?
+    partial: Diġà lestejt parti mit-talba u waqqaft il-bqija. X'għandi nagħmel issa?
+routing:
+  polite: [jekk jogħġbok, tista', tista' jekk jogħġbok, tixtieq, se tagħmel, għandek xejn kontra,
+    taqbillx]
+  press: [agħfas, agħfas fuq, agħfas, mess, mess fuq]
+  press_with_button: [ħabbat]
+  button: [buttuna]
+  close: [x, salib, agħlaq, agħlaq id-djalogu, agħlaq il-popup, agħlaq il-modal, agħlaq it-tieqa]
+  close_labels: [agħlaq, agħlaq id-djalogu, agħlaq il-popup, agħlaq il-modal, agħlaq it-tieqa, x,
+    ×, ✕]
+  play: [ilgħab]
+  play_labels: [ilgħab]
+  same: [l-istess, l-istess buttuna, mill-ġdid, dak mill-ġdid]
+  fullscreen: [mur skrin sħiħ, mur fullscreen, agħmel fullscreen, idħol fi skrin sħiħ]
+stt: {}

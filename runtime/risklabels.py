@@ -3,9 +3,6 @@ from __future__ import annotations
 import re
 import unicodedata
 from functools import cache
-from pathlib import Path
-
-import yaml
 
 from . import lang
 from .axtree import Element, is_secure_subrole, safety_rules
@@ -35,8 +32,7 @@ def _labels() -> dict[str, re.Pattern[str]]:
 def _context() -> dict[str, re.Pattern[str]]:
     words: dict[str, set[str]] = {key: set() for key in _CONTEXT_KEYS}
     for code in lang.available():
-        path = Path(lang.LANG_DIR) / f"{code}.yaml"
-        pack = yaml.safe_load(path.read_text(encoding="utf-8"))
+        pack = lang.document(code)
         for key in _CONTEXT_KEYS:
             words[key].update(lang.fold(str(entry)) for entry in pack.get(key, ()))
 
@@ -69,10 +65,20 @@ def is_trash(label: str) -> bool:
     return bool(_context()["trash_names"].fullmatch(_normalized(label)))
 
 
+@cache
+def _exact_labels() -> dict[str, str]:
+    names: dict[str, str] = {}
+    for code in lang.available():
+        for kind, labels in lang.document(code).get("exact_risk_labels", {}).items():
+            names.update((_normalized(label), kind) for label in labels)
+
+    return names
+
+
 def label_risk(label: str) -> str | None:
     """Identify risky effects by their control label across all packs."""
     folded = _normalized(label)
-    return next((kind for kind, pattern in _labels().items() if pattern.search(folded)), None)
+    return next((kind for kind, pattern in _labels().items() if pattern.search(folded)), _exact_labels().get(folded))
 
 
 def is_terminal(element: Element | None) -> bool:

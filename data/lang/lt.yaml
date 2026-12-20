@@ -1,0 +1,128 @@
+code: lt
+name: Lithuanian
+confirm:
+  'yes': [taip, patvirtinti]
+  'no': [ne, atšaukti, atšauk, nutraukti]
+  title: Patvirtinti
+  button_yes: Taip
+  button_no: Ne
+  detail: '{what} programoje {app}'
+  questions:
+    send: Siųsti tai? ({what})
+    delete: Ištrinti tai? ({what})
+    install: Įdiegti programinę įrangą? ({what})
+    pay: Patvirtinti mokėjimą? ({what})
+    credentials: Įvesti slaptažodžio lauke? ({what})
+    account: Spausti „{what}“? Tai sukuria paskyrą arba prisijungia su viena iš jūsų.
+    terminal: Vykdyti tai terminale? ({what})
+    unseen: Ar turėčiau ten spustelėti? Negalėjau perskaityti, kas yra tame taške.
+    model: '{what}'
+stop_phrases: [sustok, sustabdyk, gana, pakanka, nutrauk, atšauk, sustok dabar, 'gerai, sustok',
+  'ok, sustok']
+risk_labels:
+  send: [siųsti, siųsk, išsiųsti, išsiųsk, paskelbti, paskelbk, atsakyti visiems, tvitinti, pateikti,
+    pateik]
+  delete: [ištrinti, ištrink, pašalinti, pašalink, naikinti, išvalyti šiukšlinę, atmesti, mesk į
+      šiukšlinę, perkelti į šiukšlinę]
+  pay: [mokėti, mokėk, pirkti, pirk, įsigyti, prenumeruoti, prenumeruok, pateikti užsakymą, apmokėti,
+    patvirtinti užsakymą]
+  account: &account_labels [sukurti paskyrą, sukurk paskyrą, susikurti paskyrą, registruotis, registruokis,
+    tęsti kaip, tęsti su google, tęsti su apple, prisijungti su google, prisijungti su apple]
+trash_names: [šiukšlinė, šiukšliadėžė, šiukšlių dėžė]
+installation_folders: [programos]
+search_labels: [ieškoti, surasti, rasti, užklausa, paieška]
+checkout_words: [apmokėjimas, atsiskaitymas, mokėjimas, mokėti, krepšelis, pirkinys, pavedimas,
+  sąskaita]
+commit_labels: [tęsti, patvirtinti, toliau, priimti]
+password_labels: [slaptažodis, prieigos kodas, slaptafrazė, pin, cvv, cvc, saugos kodas]
+langid_words: [ir, ar, kad, į, ant, su, yra, tai, mano, man, tu, atidaryti, leisti, ieškoti, uždaryti,
+  rasti, rodyti, siųsti, naujas, pastaba, pastabos, aplankas, perjungti, eiti, nustatymai, kalendorius]
+answers:
+  fact_markers: [yra, buvo, turi, turėjo, rodo, sako, skaito, kainuoja, laimėjo, laimi, pralaimėjo,
+    pralaimi, matuoja, sveria, ten yra, ten buvo]
+  advice_markers: [gali, galėtum, turėtum, galbūt, pabandyk, apsvarstyk, gal, siūlau, rekomenduoju,
+    vertėtų, tai gali padėti, vienas variantas]
+  no_evidence: 'ekranas nerodo to, kas buvo teigiama: gali tekti pirmiausia tai perskaityti arba
+    pažiūrėti'
+  repaired: 'Taisoma: '
+  no_answer: Negalėčiau pasakyti
+wake: [hey freefall]
+fast:
+  conjunctions: [ir, ir tada, tada]
+  fillers: [ei, prašau, na, ok, gerai, nagi, pirmyn, pirmyn ir, padaryk man paslaugą]
+  articles: [tas, ta, tai, mano, į, iš]
+  determiners: [tas, ta, tai, mano, tavo, jo, jos, mūsų, jų, šis]
+  secret_words: [slaptažodis, prieigos kodas, pin]
+  secret_particles: [yra]
+  secret_terms: [slaptažodis, prieigos kodas, slaptafrazė, pin, žetonas, saugos kodas]
+  secret_owners: [mano, mūsų, tavo, jo, jos, jų, tas]
+  secret_for_words: [dėl, skirta]
+  secret_value_breaks: [ir, arba, bet, tada, kas, kuris, kur, kada, kodėl, kaip]
+  clipboard_labels: [kopijuoti, kopijuoti tekstą, kopijuoti pasirinkimą, iškirpti, iškirpti tekstą]
+  paste_labels: [įklijuoti, įklijuoti ir suderinti stilių, įklijuoti ir suderinti formatavimą, įklijuoti
+      be formatavimo, įklijuoti kaip paprastą tekstą]
+  complex_controls: [slankiklis, išskleidžiamasis sąrašas, išskleidžiamasis meniu, kontekstinis
+      meniu, lentelė, turtingas tekstas, šrifto dydis, vilkimo, pakeisti, iki]
+  folder_words: [aplankas, katalogas]
+  app_words: [programa, programėlė, puslapis, svetainė, tinklalapis]
+  open_actions: [atidaryti, atverk, paleisti, pradėti, atidarant]
+  spoken_dots: [taškas]
+  repeat_words: [vėl, padaryk tai vėl, padaryk tai dar kartą, dar kartą, pakartok, pakartok tai]
+  search_particles: [ant, dėl, už]
+  ordinals:
+    pirmas: 1
+    antras: 2
+    trečias: 3
+    ketvirtas: 4
+    penktas: 5
+    paskutinis: -1
+  result_words: [rezultatas, rezultatai, vaizdo įrašas, vaizdo įrašai, variantas, nuoroda, produktas,
+    prekė, straipsnis, įrašas]
+  verbs:
+    open: [atidaryti, atidaryk, atverk, paleisti, paleisk, parodyk]
+    search: [ieškoti, ieškok, rasti, rask, surasti]
+    other: [rašyti, įvesti, uždaryti, siųsti, ištrinti, spustelėti, sukurti, pasirinkti, kopijuoti,
+      įklijuoti, išsaugoti, piešti, perkelti, vilkimo, pervadinti, rūšiuoti, apibendrinti]
+  task_markers: [išsaugoti kaip, pervadinti, perkelti, vilkimo, rūšiuoti, pasakyk man, apibendrinti,
+    išversti, piešti, sukurti]
+  folders:
+    parsisiuntimai: ~/Downloads
+    darbalaukis: ~/Desktop
+    dokumentai: ~/Documents
+  aliases:
+    pastabos: Notes
+    skaičiuotuvas: Calculator
+    kalendorius: Calendar
+    žemėlapiai: Maps
+    nustatymai: System Settings
+  account_words: *account_labels
+scroll:
+  down: [slinkti žemyn, puslapis žemyn]
+  up: [slinkti aukštyn, puslapis aukštyn]
+  top: [eiti į viršų]
+  bottom: [eiti į apačią]
+negation:
+  negators: [ne, nė, niekada]
+  correction: ne
+  restart: [atidaryti]
+  boundaries: [bet]
+  dictation: [rašyti, įvesti]
+  danger: [ištrinti, pašalinti, siųsti, paskelbti, mokėti, pirkti, slaptažodis, terminalas]
+  replies:
+    negated: Nieko nedariau. Ką norėtumėte, kad padaryčiau?
+    dangerous: Nieko nedariau. Ką norėtumėte, kad padaryčiau dėl to rizikingo veiksmo?
+    partial: Jau įvykdžiau dalį užklausos ir sustabdžiau likusią. Ką dabar daryti?
+routing:
+  polite: [prašau, ar galite, ar galėtumėte, ar norėtumėte, ar neprieštarautumėte, ar galėtum]
+  press: [spustelėti, spustelėk, paspausti, paspausk, bakstelėti, bakstelėk]
+  press_with_button: [paspausti]
+  button: [mygtukas]
+  close: [x, kryželis, uždaryti, uždaryti dialogą, uždaryti iškylantįjį langą, uždaryti modalinį
+      langą, uždaryti langą]
+  close_labels: [uždaryti, uždaryti dialogą, uždaryti iškylantįjį langą, uždaryti modalinį langą,
+    uždaryti langą, x, ×, ✕]
+  play: [leisti]
+  play_labels: [leisti]
+  same: [tas pats, tas pats mygtukas, vėl, tai vėl]
+  fullscreen: [perjungti į visą ekraną, visas ekranas, padaryti visą ekraną, įeiti į visą ekraną]
+stt: {}

@@ -161,7 +161,7 @@ def main(argv=None) -> int:
         scr = [s for s in scr if any(s[0]["id"].startswith(p) for p in a.only)]
     http = httpx.Client()
     total = {"calls": 0, "cost": 0.0, "kept": 0, "dropped": 0, "why": {}}
-    for code in a.lang or L.available():
+    for code in a.lang or [c for c in L.available() if L.load(c).fast.get("teacher_styles")]:
         pack = L.load(code)
         styles = (pack.fast.get("teacher_styles") or [""])
         jobs = []

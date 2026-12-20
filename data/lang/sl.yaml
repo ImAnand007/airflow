@@ -1,0 +1,124 @@
+code: sl
+name: Slovenščina
+confirm:
+  'yes': [da, potrdi]
+  'no': [ne, prekliči]
+  title: Potrditev
+  button_yes: Da
+  button_no: Ne
+  detail: '{what} v {app}'
+  questions:
+    send: Poslati to? ({what})
+    delete: Izbrisati to? ({what})
+    install: Namestiti programsko opremo? ({what})
+    pay: Potrditi plačilo? ({what})
+    credentials: Vnesti v polje za geslo? ({what})
+    account: Pritisniti »{what}«? Ustvari račun ali se prijavi z enim od vaših.
+    terminal: Izvajati to v Terminalu? ({what})
+    unseen: Naj kliknem tam? Nisem mogel prebrati, kaj je na tisti točki.
+    model: '{what}'
+stop_phrases: [ustavi, ustavi se, dovolj, dovolj je, nehaj, prekliči, ustavi zdaj, v redu ustavi,
+  'v redu, ustavi']
+risk_labels:
+  send: [pošlji, objavi, publikuj, odgovori vsem, tvituj, oddaj]
+  delete: [izbriši, odstrani, pobriši, izprazni smetnjak, zavrzi, premakni v smetnjak, premakni
+      v koš]
+  pay: [plačaj, kupi, nakup, naroči se, oddaj naročilo, blagajna, zaključi nakup, potrdi naročilo]
+  account: &account_labels [ustvari račun, ustvari si račun, registriraj se, prijavi se, nadaljuj kot, nadaljuj
+      z google, nadaljuj z apple, prijavi se z google, prijavi se z apple]
+trash_names: [smetnjak, koš, koš za smeti]
+installation_folders: [aplikacije]
+search_labels: [išči, poišči, najdi, poizvedba, poglej]
+checkout_words: [blagajna, zaključi nakup, plačilo, plačaj, košarica, nakup, prenos, obračun]
+commit_labels: [nadaljuj, potrdi, naprej, sprejmi]
+password_labels: [geslo, koda za dostop, varnostna fraza, pin, cvv, cvc, varnostna koda]
+langid_words: [in, je, na, za, z, v, od, do, se, da, ne, moj, ti, to, odpri, predvajaj, išči, zapri,
+  najdi, pokaži, pošlji, nov, opomba, opombe, mapa, preklopi, pojdi, nastavitve, koledar]
+answers:
+  fact_markers: [je, so, je bil, so bili, ima, imajo, je imel, prikazuje, pravi, bere, vsebuje,
+    stane, je zmagal, zmaguje, je izgubil, izgublja, meri, tehta, obstajajo, obstaja]
+  advice_markers: [lahko, lahko bi, moral bi, utegneš, poskusi, razmisli, morda, mogoče, predlagam,
+    priporočam, morda želite, morda pomaga, ena od možnosti]
+  no_evidence: 'zaslon ne prikazuje navedenega: najprej ga je morda treba prebrati ali pogledati'
+  repaired: 'Popravljam: '
+  no_answer: Ne morem reči
+wake: [hej freefall]
+fast:
+  conjunctions: [in, in potem, potem]
+  fillers: [hej, prosim, hm, hmm, v redu, prav, dajmo, kar začni, kar nadaljuj, naredi mi uslugo]
+  articles: [ta, tisti, tista, moj, na, v, od]
+  determiners: [ta, tisti, tista, moj, tvoj, njegov, njen, naš, njihov, tole]
+  secret_words: [geslo, koda za dostop, pin]
+  secret_particles: [je]
+  secret_terms: [geslo, koda za dostop, geslo za dostop, pin, žeton, varnostna koda]
+  secret_owners: [moje, naše, tvoje, njegovo, njeno, njihovo, ta]
+  secret_for_words: [za]
+  secret_value_breaks: [in, ali, ampak, potem, kaj, kateri, kje, kdaj, zakaj, kako]
+  clipboard_labels: [kopiraj, kopiraj besedilo, kopiraj izbor, izreži, izreži besedilo]
+  paste_labels: [prilepi, prilepi in uskladi slog, prilepi in uskladi oblikovanje, prilepi brez
+      oblikovanja, prilepi kot navadno besedilo]
+  complex_controls: [drsnik, spustni seznam, spustni meni, kontekstni meni, tabela, obogateno besedilo,
+    velikost pisave, povleci, zamenjaj, do]
+  folder_words: [mapa, imenik]
+  app_words: [aplikacija, program, stran, spletna stran, spletno mesto]
+  open_actions: [odpri, zaženi, poženi, startaj, odpiram]
+  spoken_dots: [pika]
+  repeat_words: [znova, ponovi, naredi znova, naredi to znova, še enkrat, ponovi to]
+  search_particles: [na, za]
+  ordinals:
+    prvi: 1
+    drugi: 2
+    tretji: 3
+    četrti: 4
+    peti: 5
+    zadnji: -1
+  result_words: [rezultat, rezultati, video, videoposnetek, možnost, povezava, izdelek, element,
+    članek, objava]
+  verbs:
+    open: [odpri, zaženi, pokaži mi]
+    search: [išči, poišči, najdi, poglej]
+    other: [vpiši, napiši, zapri, pošlji, izbriši, klikni, ustvari, izberi, kopiraj, prilepi, shrani,
+      nariši, premakni, povleci, preimenuj, razvrsti, povzemi]
+  task_markers: [shrani kot, preimenuj, premakni, povleci, razvrsti, povej mi, povzemi, prevedi,
+    nariši, ustvari]
+  folders:
+    prenosi: ~/Downloads
+    namizje: ~/Desktop
+    dokumenti: ~/Documents
+  aliases:
+    opombe: Notes
+    kalkulator: Calculator
+    koledar: Calendar
+    zemljevidi: Maps
+    nastavitve: System Settings
+  account_words: *account_labels
+scroll:
+  down: [pomakni se dol, stran dol]
+  up: [pomakni se gor, stran gor]
+  top: [pojdi na vrh]
+  bottom: [pojdi na dno]
+negation:
+  negators: [ne, ni, nikoli]
+  correction: ne
+  restart: [odpri]
+  boundaries: [ampak]
+  dictation: [vpiši, napiši]
+  danger: [izbriši, odstrani, pošlji, objavi, plačaj, kupi, geslo, terminal]
+  replies:
+    negated: Nisem storil ničesar. Kaj naj naredim?
+    dangerous: Nisem storil ničesar. Kaj naj naredim glede tega tveganega dejanja?
+    partial: Del zahteve sem že izpolnil, ostalo pa ustavil. Kaj naj naredim zdaj?
+routing:
+  polite: [prosim, lahko, ali lahko, bi lahko, ali bi, bi, ali ti je prav, bi ti bilo prav]
+  press: [klikni, klikni na, pritisni, pritisni na, tapni]
+  press_with_button: [udari]
+  button: [gumb]
+  close: [x, križec, zapri, zapri pogovorno okno, zapri pojavno okno, zapri modalno okno, zapri
+      okno]
+  close_labels: [zapri, zapri pogovorno okno, zapri pojavno okno, zapri modalno okno, zapri okno,
+    x, ×, ✕]
+  play: [predvajaj]
+  play_labels: [predvajaj]
+  same: [isto, isti gumb, spet to, to znova]
+  fullscreen: [na cel zaslon, preklopi na cel zaslon, povečaj na cel zaslon, celoten zaslon]
+stt: {}

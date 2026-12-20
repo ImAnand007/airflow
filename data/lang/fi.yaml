@@ -1,0 +1,127 @@
+code: fi
+name: suomi
+confirm:
+  'yes': [kyllä, vahvista]
+  'no': [ei, peruuta]
+  title: Vahvista
+  button_yes: Kyllä
+  button_no: Ei
+  detail: '{what} kohteessa {app}'
+  questions:
+    send: Lähetetäänkö tämä? ({what})
+    delete: Poistetaanko tämä? ({what})
+    install: Asennetaanko ohjelmisto? ({what})
+    pay: Vahvistetaanko maksu? ({what})
+    credentials: Kirjoitetaanko salasanakenttään? ({what})
+    account: Painetaanko “{what}”? Se luo tilin tai kirjautuu sisään jollakin tililläsi.
+    terminal: Suoritetaanko tämä Terminaalissa? ({what})
+    unseen: Klikataanko siihen? En pystynyt lukemaan, mitä siinä kohdassa on.
+    model: '{what}'
+stop_phrases: [seis, lopeta, lopeta se, tuo riittää, riittää, peruuta, lopeta nyt, no lopeta, ok
+    lopeta]
+risk_labels:
+  send: [lähetä, lähettää, julkaise, julkaista, vastaa kaikille, twiittaa, toimita]
+  delete: [poista, poistaa, siirrä roskakoriin, siirtää roskakoriin, tyhjennä roskakori, hylkää,
+    hylätä, siirrä roskiin]
+  pay: [maksa, maksaa, osta, ostaa, tilaa, tilata, vahvista tilaus, kassa, siirry kassalle, osta
+      nyt]
+  account: &account_labels [luo tili, luoda tili, luo käyttäjätili, rekisteröidy, rekisteröityä, jatka nimellä,
+    jatka Googlella, jatka Applella, kirjaudu sisään Googlella, kirjaudu sisään Applella]
+trash_names: [roskakori, roskis, kierrätysroskakori]
+installation_folders: [ohjelmat, sovellukset]
+search_labels: [hae, etsi, hae kohde, katso tietoja, selaa]
+checkout_words: [kassa, siirry kassalle, maksu, maksa, ostoskori, osto, siirto, laskutus]
+commit_labels: [jatka, vahvista, seuraava, hyväksy]
+password_labels: [salasana, pääsykoodi, salalause, pin, cvv, cvc, turvakoodi]
+langid_words: [ja, 'on', ei, se, joka, tämä, minun, sinun, kun, avaa, soita, hae, sulje, etsi, näytä,
+  lähetä, uusi, muistiinpano, muistiinpanot, kansio, vaihda, mene, asetukset, kalenteri, tiedosto,
+  sivu]
+answers:
+  fact_markers: ['on', ovat, oli, olivat, näyttää, sanoo, lukee, esittää, sisältää, maksaa, voitti,
+    voittaa, hävisi, häviää, mittaa, painaa, siellä on, siinä on]
+  advice_markers: [voit, voisit, sinun pitäisi, saatat, kokeile, harkitse, ehkä, mahdollisesti,
+    suosittelen, ehdotan, saatat haluta, siitä voi olla apua, yksi vaihtoehto]
+  no_evidence: 'näyttö ei näytä sitä, mitä väitettiin: se on ehkä luettava tai katsottava ensin'
+  repaired: 'Korjataan: '
+  no_answer: En osaa sanoa
+wake: [hei freefall]
+fast:
+  conjunctions: [ja, ja sitten, sitten]
+  fillers: [hei, ole hyvä, öö, hmm, ok, okei, no niin, anna mennä, tee palvelus]
+  articles: [se, minun, sinun, jollekin, kohdassa]
+  determiners: [se, minun, sinun, hänen, meidän, heidän, tämä]
+  secret_words: [salasana, pääsykoodi, pin]
+  secret_particles: ['on']
+  secret_terms: [salasana, pääsykoodi, salalause, pin, token, turvakoodi]
+  secret_owners: [minun, meidän, sinun, hänen, heidän, se]
+  secret_for_words: [varten]
+  secret_value_breaks: [ja, tai, mutta, sitten, mitä, mikä, missä, milloin, miksi, miten]
+  clipboard_labels: [kopioi, kopioi teksti, kopioi valinta, leikkaa, leikkaa teksti]
+  paste_labels: [liitä, liitä ja sovita tyyli, liitä ja sovita muotoilu, liitä ilman muotoilua,
+    liitä pelkkänä tekstinä]
+  complex_controls: [liukusäädin, pudotusvalikko, kontekstivalikko, taulukko, rikas teksti, fonttikoko,
+    vedä, korvaa, kunnes]
+  folder_words: [kansio, hakemisto]
+  app_words: [sovellus, ohjelma, sivu, sivusto, verkkosivu]
+  open_actions: [avaa, aukaise, käynnistä, aloita, avataan]
+  spoken_dots: [piste]
+  repeat_words: [uudelleen, tee se uudelleen, tee se taas, vielä kerran, kerran vielä, toista, toista
+      se]
+  search_particles: [kohteessa, varten]
+  ordinals:
+    ensimmäinen: 1
+    toinen: 2
+    kolmas: 3
+    neljäs: 4
+    viides: 5
+    viimeinen: -1
+  result_words: [tulos, tulokset, video, videot, vaihtoehto, linkki, tuote, kohde, artikkeli, julkaisu]
+  verbs:
+    open: [avaa, käynnistä, näytä minulle]
+    search: [hae, etsi, katso]
+    other: [kirjoita, näppäile, sulje, lähetä, poista, klikkaa, luo, valitse, kopioi, liitä, tallenna,
+      piirrä, siirrä, vedä, nimeä uudelleen, lajittele, tiivistä]
+  task_markers: [tallenna nimellä, nimeä uudelleen, siirrä, vedä, lajittele, kerro minulle, tiivistä,
+    käännä, piirrä, luo]
+  folders:
+    lataukset: ~/Downloads
+    työpöytä: ~/Desktop
+    asiakirjat: ~/Documents
+  aliases:
+    muistiinpanot: Notes
+    laskin: Calculator
+    kalenteri: Calendar
+    kartat: Maps
+    asetukset: System Settings
+  account_words: *account_labels
+scroll:
+  down: [vieritä alas, sivu alas]
+  up: [vieritä ylös, sivu ylös]
+  top: [siirry ylälaitaan, mene alkuun]
+  bottom: [siirry alalaitaan, mene loppuun]
+negation:
+  negators: [ei, en, ei koskaan]
+  correction: ei
+  restart: [avaa]
+  boundaries: [mutta]
+  dictation: [kirjoita, näppäile]
+  danger: [poista, poistaa, siirrä roskakoriin, lähetä, lähettää, julkaise, julkaista, maksa, maksaa,
+    osta, ostaa, salasana, terminaali]
+  replies:
+    negated: En tehnyt mitään. Mitä haluaisit minun tekevän?
+    dangerous: En tehnyt mitään. Mitä haluaisit minun tekevän tuon riskialttiin toiminnon kanssa?
+    partial: Tein jo osan pyynnöstä ja pysäytin loput. Mitä minun pitäisi tehdä nyt?
+routing:
+  polite: [ole hyvä, voitko, voisitko, haluaisitko, tuletko, haittaisiko sinua, viitsitkö]
+  press: [klikkaa, klikkaa kohdetta, paina, napauta, napauta kohdetta]
+  press_with_button: [lyö, osu]
+  button: [painike, nappi]
+  close: [x, rasti, sulje, sulje valintaikkuna, sulje ponnahdusikkuna, sulje modaali, sulje ikkuna]
+  close_labels: [sulje, sulje valintaikkuna, sulje ponnahdusikkuna, sulje modaali, sulje ikkuna,
+    x, ×, ✕]
+  play: [toista]
+  play_labels: [toista]
+  same: [sama, sama painike, se uudelleen, se taas]
+  fullscreen: [siirry koko näyttöön, koko näytölle, tee koko näytön kokoiseksi, siirry koko näytön
+      tilaan]
+stt: {}

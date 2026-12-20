@@ -1,0 +1,134 @@
+code: nl
+name: Nederlands
+confirm:
+  'yes': [ja, bevestig]
+  'no': [nee, annuleer, annuleren]
+  title: Bevestigen
+  button_yes: Ja
+  button_no: Nee
+  detail: '{what} in {app}'
+  questions:
+    send: Dit versturen? ({what})
+    delete: Dit verwijderen? ({what})
+    install: Software installeren? ({what})
+    pay: De betaling bevestigen? ({what})
+    credentials: In een wachtwoordveld typen? ({what})
+    account: Op “{what}” drukken? Dit maakt een account aan of meldt u aan met een van uw accounts.
+    terminal: Dit in Terminal uitvoeren? ({what})
+    unseen: Zal ik daar klikken? Ik kon niet lezen wat er op dat punt staat.
+    model: '{what}'
+stop_phrases: [stop, stop ermee, dat is genoeg, genoeg, halt, annuleren, stop nu, oké stop, ok stop]
+risk_labels:
+  send: [versturen, verstuur, plaatsen, plaats, publiceren, publiceer, allen beantwoorden, tweeten,
+    indienen, dien in]
+  delete: [verwijderen, verwijder, wissen, wis, prullenmand legen, weggooien, gooi weg, naar prullenmand,
+    naar de prullenmand]
+  pay: [betalen, betaal, kopen, koop, aanschaffen, abonneren, abonneer, bestelling plaatsen, afrekenen,
+    reken af, bestelling bevestigen]
+  account: &account_labels [account aanmaken, een account aanmaken, registreren, registreer, aanmelden, meld
+      aan, doorgaan als, doorgaan met google, doorgaan met apple, inloggen met google, inloggen
+      met apple]
+trash_names: [prullenmand, prullenbak, vuilnisbak]
+installation_folders: [applicaties, programma's]
+search_labels: [zoek, zoeken, zoek naar, zoek op, vinden, vind, opzoeken]
+checkout_words: [afrekenen, reken af, betaling, betalen, winkelwagen, aankoop, overdracht, facturering]
+commit_labels: [doorgaan, bevestigen, bevestig, volgende, accepteren, accepteer]
+password_labels: [wachtwoord, toegangscode, wachtwoordzin, pincode, pin, cvv, cvc, beveiligingscode]
+langid_words: [de, het, een, van, naar, en, in, op, voor, met, is, mijn, mij, je, open, speel, zoek,
+  sluit, vind, toon, verstuur, nieuw, notitie, notities, map, wissel, ga, instellingen, agenda]
+answers:
+  fact_markers: [is, zijn, was, waren, heeft, hebben, had, toont, zegt, leest, geeft weer, bevat,
+    kost, won, wint, verloor, verliest, meet, weegt, er zijn, er is]
+  advice_markers: [je kunt, je zou kunnen, je zou moeten, je zou, probeer, overweeg, misschien,
+    wellicht, ik stel voor, ik raad aan, je wilt misschien, het kan helpen, een optie]
+  no_evidence: 'het scherm toont niet wat werd beweerd: het moet misschien eerst worden gelezen
+    of bekeken'
+  repaired: 'Correctie: '
+  no_answer: Dat kan ik niet zeggen
+wake: [hey freefall]
+fast:
+  conjunctions: [en, en dan, dan]
+  target_noise: [alsjeblieft]
+  fillers: [hey, alsjeblieft, even, uh, eh, ok, oké, kom op, ga je gang, ga je gang en, doe me een
+      plezier]
+  articles: [de, het, een, mijn, naar, in, van]
+  determiners: [de, het, een, mijn, jouw, zijn, haar, onze, hun, deze, dit]
+  secret_words: [wachtwoord, toegangscode, pincode, pin]
+  secret_particles: [is]
+  secret_terms: [wachtwoord, toegangscode, wachtwoordzin, pincode, token, beveiligingscode]
+  secret_owners: [mijn, ons, onze, jouw, zijn, haar, hun, de, het]
+  secret_for_words: [voor]
+  secret_value_breaks: [en, of, maar, dan, wat, welke, waar, wanneer, waarom, hoe]
+  clipboard_labels: [kopiëren, kopieer, tekst kopiëren, selectie kopiëren, knippen, knip, tekst
+      knippen]
+  paste_labels: [plakken, plak, plakken en stijl aanpassen, plakken en opmaak aanpassen, plakken
+      zonder opmaak, plakken als platte tekst]
+  complex_controls: [schuifregelaar, keuzemenu, vervolgkeuzemenu, contextmenu, tabel, opgemaakte
+      tekst, lettergrootte, slepen, vervangen, tot]
+  folder_words: [map, directory]
+  app_words: [app, applicatie, pagina, site, website]
+  open_actions: [open, openen, start, starten, lanceren]
+  spoken_dots: [punt]
+  repeat_words: [opnieuw, nog een keer, doe het opnieuw, doe dat opnieuw, nogmaals, herhaal, herhaal
+      dat]
+  search_particles: [op, naar]
+  ordinals:
+    eerste: 1
+    tweede: 2
+    derde: 3
+    vierde: 4
+    vijfde: 5
+    laatste: -1
+  result_words: [resultaat, resultaten, video, video's, optie, link, product, artikel, bericht]
+  verbs:
+    open: [open, openen, starten, toon me, toon mij]
+    search: [zoek naar, zoeken naar, vind, vinden, zoek op]
+    other: [typ, typen, schrijf, schrijven, sluit, sluiten, verstuur, versturen, verwijder, verwijderen,
+      klik, klikken, maak, maken, selecteer, selecteren, kopieer, kopiëren, plak, plakken, bewaar,
+      bewaren, teken, tekenen, verplaats, verplaatsen, sleep, slepen, hernoem, hernoemen, sorteer,
+      sorteren, vat samen, samenvatten]
+  task_markers: [bewaar als, hernoem, verplaats, sleep, sorteer, vertel me, vat samen, vertaal,
+    teken, maak]
+  folders:
+    downloads: ~/Downloads
+    bureaublad: ~/Desktop
+    documenten: ~/Documents
+  aliases:
+    notities: Notes
+    rekenmachine: Calculator
+    agenda: Calendar
+    kaarten: Maps
+    instellingen: System Settings
+  account_words: *account_labels
+scroll:
+  down: [scroll omlaag, pagina omlaag]
+  up: [scroll omhoog, pagina omhoog]
+  top: [ga naar boven]
+  bottom: [ga naar beneden]
+negation:
+  negators: [nee, niet, nooit]
+  correction: nee
+  restart: [open]
+  boundaries: [maar]
+  dictation: [typ, schrijf]
+  danger: [verwijder, verwijderen, verstuur, versturen, publiceer, betalen, koop, kopen, wachtwoord,
+    terminal]
+  replies:
+    negated: Ik heb niets gedaan. Wat wil je dat ik doe?
+    dangerous: Ik heb niets gedaan. Wat wil je dat ik met die risicovolle actie doe?
+    partial: Ik heb al een deel van het verzoek uitgevoerd en de rest gestopt. Wat moet ik nu doen?
+routing:
+  polite: [alsjeblieft, kun je, kan je, zou je, wil je, zou je willen, heb je er bezwaar tegen,
+    zou je er bezwaar tegen hebben]
+  press: [klik, klik op, druk, druk op, tik, tik op]
+  press_with_button: [slaan]
+  button: [knop]
+  close: [x, kruis, sluit, sluiten, dialoogvenster sluiten, popup sluiten, modaal sluiten, venster
+      sluiten]
+  close_labels: [sluiten, dialoogvenster sluiten, popup sluiten, modaal sluiten, venster sluiten,
+    x, ×, ✕]
+  play: [speel, spelen, afspelen]
+  play_labels: [afspelen, speel]
+  same: [zelfde, zelfde knop, nog een keer, dat opnieuw]
+  fullscreen: [ga naar volledig scherm, volledig scherm, maak volledig scherm, naar volledig scherm]
+stt: {}

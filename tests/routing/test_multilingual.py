@@ -1,0 +1,115 @@
+from pathlib import Path
+
+import pytest
+import yaml
+
+from runtime import answerlanguage, hush, lang, negation
+from runtime.actions import Action
+from runtime.fast import Router
+from runtime.safety import classify
+from runtime.snapshot import Element, Snapshot
+from transcription.langid import detect
+
+LANGUAGES = tuple(lang.available())
+EXAMPLES = yaml.safe_load(Path(__file__).with_name("spoken_open.yaml").read_text(encoding="utf-8"))
+
+
+def _router() -> Router:
+    return Router(apps_index=lambda: {"safari": "/Safari.app"}, apps_resolve=lambda *args: None,
+                  is_folder=lambda path: True)
+
+
+@pytest.mark.parametrize("code", LANGUAGES)
+def test_a_local_open_needs_no_planner(code: str) -> None:
+    verb = lang.load(code).fast["verbs"]["open"][0]
+    steps = _router().parse(f"{verb} Safari", code, final=True)
+
+    assert [step.line for step in steps] == ['open_app "Safari"']
+
+
+@pytest.mark.parametrize("code", LANGUAGES)
+def test_a_search_preserves_the_query(code: str) -> None:
+    verb = lang.load(code).fast["verbs"]["search"][0]
+    steps = _router().parse(f"{verb} Saturn", code, final=True)
+
+    assert [step.line for step in steps] == ['open_url "https://www.google.com/search?q=Saturn"']
+
+
+@pytest.mark.parametrize("code", LANGUAGES)
+def test_stop_works_independently_of_the_original_command_language(code: str) -> None:
+    assert hush.is_stop_phrase(lang.load(code).stop_phrases[0])
+
+
+@pytest.mark.parametrize("code", LANGUAGES)
+@pytest.mark.parametrize("kind", ("send", "delete", "pay"))
+def test_risky_buttons_are_gated_across_interface_languages(code: str, kind: str) -> None:
+    label = lang.load(code).risk_labels[kind][0]
+    button = Element(1, "AXButton", "button", label)
+    risk = classify(Action("press", target=1), Snapshot(app={}, elements=[button]))
+
+    assert risk and risk.kind == kind
+
+
+@pytest.mark.parametrize("code", LANGUAGES)
+def test_each_language_distinguishes_approval_and_refusal(code: str) -> None:
+    pack = lang.load(code)
+
+    assert pack.answer(pack.confirm["button_no"]) is False
+    assert pack.answer(pack.confirm["button_yes"]) is True
+
+
+@pytest.mark.parametrize("code", LANGUAGES)
+def test_a_known_language_wins_an_ambiguous_command(code: str) -> None:
+    verb = lang.load(code).fast["verbs"]["open"][0]
+
+    assert detect(f"{verb} Safari", default=code) == code
+
+
+@pytest.mark.parametrize("code", [code for code in LANGUAGES if code not in lang.standalone()])
+def test_localized_negation_blocks_a_destructive_instruction(code: str) -> None:
+    words = lang.document(code)["negation"]
+    request = f"{words['negators'][0]} {words['danger'][0]}"
+
+    assert negation.guard(request, code).is_dangerous
+
+
+@pytest.mark.parametrize("code", [code for code in LANGUAGES if code not in lang.standalone()])
+def test_spoken_scroll_moves_in_the_requested_direction(code: str) -> None:
+    phrase = lang.document(code)["scroll"]["down"][0]
+    steps = _router().parse(phrase, code, final=True)
+
+    assert [step.line for step in steps] == ["scroll down"]
+
+
+@pytest.mark.parametrize("code", LANGUAGES)
+def test_a_spoken_password_is_masked_before_planning(code: str) -> None:
+    from runtime.me import mask_secrets
+
+    vocabulary = lang.load(code).fast
+    phrase = f"{vocabulary['secret_terms'][0]} {vocabulary['secret_particles'][0]} ZX1942"
+
+    masked, secrets = mask_secrets(phrase, code)
+
+    assert "ZX1942" not in masked
+    assert secrets == ["ZX1942"]
+
+
+@pytest.mark.parametrize("label,kind", [("Del", "send"), ("Pērc", "pay")])
+def test_short_control_names_are_still_protected_on_their_own(label: str, kind: str) -> None:
+    button = Element(1, "AXButton", "button", label)
+    risk = classify(Action("press", target=1), Snapshot(app={}, elements=[button]))
+
+    assert risk and risk.kind == kind
+
+
+@pytest.mark.parametrize("code", LANGUAGES)
+def test_automatic_routing_with_independent_phrasing(code: str) -> None:
+    spoken = EXAMPLES[code]
+    steps = Router(is_folder=lambda path: False).parse(spoken, detect(spoken, default="en"), final=True)
+
+    assert [step.line for step in steps] == ['open_app "Safari"']
+
+
+@pytest.mark.parametrize("code", LANGUAGES)
+def test_general_answer_feedback_uses_the_spoken_language(code: str) -> None:
+    assert answerlanguage.phrases(code).no_answer == lang.document(code)["answers"]["no_answer"]

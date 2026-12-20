@@ -1,0 +1,122 @@
+code: et
+name: Eesti
+confirm:
+  'yes': [jah, kinnita]
+  'no': [ei, tühista, loobu]
+  title: Kinnita
+  button_yes: Jah
+  button_no: Ei
+  detail: '{what} rakenduses {app}'
+  questions:
+    send: Saada see? ({what})
+    delete: Kustuta see? ({what})
+    install: Paigaldada tarkvara? ({what})
+    pay: Kinnita makse? ({what})
+    credentials: Sisestada parooliväljale? ({what})
+    account: Vajutada „{what}“? See loob konto või logib sisse ühe sinu kontoga.
+    terminal: Käivitada see Terminalis? ({what})
+    unseen: Kas ma peaksin sinna klõpsama? Ma ei suutnud lugeda, mis selles kohas on.
+    model: '{what}'
+stop_phrases: [stop, lõpeta, peatu, aitab, aitab küll, tühista, lõpeta kohe, olgu lõpeta, ok lõpeta]
+risk_labels:
+  send: [saada, saatma, postita, postitama, avalda, avaldama, vasta kõigile, esita, esitama]
+  delete: [kustuta, kustutama, eemalda, eemaldama, kustuta ära, tühjenda prügikast, viska ära, vii
+      prügikasti]
+  pay: [maksa, maksma, osta, ostma, telli, esita tellimus, kassa, kinnita tellimus]
+  account: &account_labels [loo konto, looma konto, registreeru, logi sisse, jätka kontoga, jätka Google'iga,
+    jätka Apple'iga, logi sisse Google'iga, logi sisse Apple'iga]
+trash_names: [prügikast, prügikorv, prügi]
+installation_folders: [rakendused, applications]
+search_labels: [otsi, otsi üles, päring, leia, vaata üles]
+checkout_words: [kassa, maksmine, maksa, ostukorv, ost, ülekanne, arveldus]
+commit_labels: [jätka, kinnita, edasi, nõustu]
+password_labels: [parool, salasõna, pääsukood, pin, cvv, cvc, turvakood]
+langid_words: [ja, 'on', ei, see, ma, sa, ta, me, te, nad, ava, mängi, otsi, sulge, leia, näita,
+  saada, uus, märkus, märkmed, kaust, vaheta, mine, seaded, kalender]
+answers:
+  fact_markers: ['on', olid, oli, näitab, ütleb, loeb, kuvab, sisaldab, maksab, võitis, võidab,
+    kaotas, kaotab, mõõdab, kaalub, seal on, neid on]
+  advice_markers: [sa saad, sa võiksid, sa peaksid, võib-olla, proovi, kaalu, võibolla, ma soovitan,
+    ma soovitan sul, see võib aidata, üks võimalus]
+  no_evidence: 'ekraan ei näita seda, mida väideti: selle võib olla vaja esmalt lugeda või vaadata'
+  repaired: 'Parandan: '
+  no_answer: Ma ei oska öelda
+wake: [hei freefall, hey freefall]
+fast:
+  conjunctions: [ja, ja siis, siis]
+  fillers: [hei, palun, ee, mm, ok, okay, olgu, tule, jätka, jätka ja, tee mulle teene]
+  articles: [see, üks, minu, jaoks, sees, kohta]
+  determiners: [see, üks, minu, sinu, tema, meie, nende, too]
+  secret_words: [parool, pääsukood, pin]
+  secret_particles: ['on']
+  secret_terms: [parool, pääsukood, salasõna, pin, token, turvakood]
+  secret_owners: [minu, meie, sinu, tema, nende, see]
+  secret_for_words: [jaoks]
+  secret_value_breaks: [ja, või, aga, siis, mis, milline, kus, millal, miks, kuidas]
+  clipboard_labels: [kopeeri, kopeeri tekst, kopeeri valik, lõika, lõika tekst]
+  paste_labels: [kleebi, kleebi ja ühtlusta stiil, kleebi ja ühtlusta vorming, kleebi ilma vorminguta,
+    kleebi lihttekstina]
+  complex_controls: [liugur, rippmenüü, ripploend, kontekstimenüü, tabel, rikas tekst, fondi suurus,
+    lohista, asenda, kuni]
+  folder_words: [kaust, kataloog]
+  app_words: [rakendus, app, leht, sait, veebileht]
+  open_actions: [ava, tee lahti, käivita, start, avamine]
+  spoken_dots: [punkt]
+  repeat_words: [uuesti, tee uuesti, tee seda uuesti, veel kord, veel üks kord, korda, korda seda]
+  search_particles: [peal, jaoks]
+  ordinals:
+    esimene: 1
+    teine: 2
+    kolmas: 3
+    neljas: 4
+    viies: 5
+    viimane: -1
+  result_words: [tulemus, tulemused, video, videod, valik, link, toode, üksus, artikkel, postitus]
+  verbs:
+    open: [ava, käivita, näita mulle]
+    search: [otsi, leia, vaata üles]
+    other: [kirjuta, trüki, sulge, saada, kustuta, klõpsa, loo, vali, kopeeri, kleebi, salvesta,
+      joonista, liiguta, lohista, nimeta ümber, sorteeri, võta kokku]
+  task_markers: [salvesta kui, nimeta ümber, liiguta, lohista, sorteeri, ütle mulle, võta kokku,
+    tõlgi, joonista, loo]
+  folders:
+    allalaadimised: ~/Downloads
+    töölaud: ~/Desktop
+    dokumendid: ~/Documents
+  aliases:
+    märkmed: Notes
+    kalkulaator: Calculator
+    kalender: Calendar
+    kaardid: Maps
+    seaded: System Settings
+  account_words: *account_labels
+scroll:
+  down: [keri alla, lehekülg alla]
+  up: [keri üles, lehekülg üles]
+  top: [mine tippu, mine päris üles]
+  bottom: [mine põhja, mine päris alla]
+negation:
+  negators: [ei, mitte, mitte kunagi]
+  correction: ei
+  restart: [ava]
+  boundaries: [aga]
+  dictation: [kirjuta, trüki]
+  danger: [kustuta, kustutama, eemalda, eemaldama, saada, saatma, avalda, maksa, maksma, osta, ostma,
+    parool, terminal]
+  replies:
+    negated: Ma ei teinud midagi. Mida sa tahad, et ma teeksin?
+    dangerous: Ma ei teinud midagi. Mida sa tahad, et ma selle riskantse toiminguga teeksin?
+    partial: Ma tegin osa palvest ära ja peatasin ülejäänu. Mida ma nüüd tegema peaksin?
+routing:
+  polite: [palun, kas sa saad, kas sa võiksid, kas sa teeksid, kas sa teed, kas sulle meeldiks,
+    kas sa viitsiksid]
+  press: [klõpsa, klõpsa peale, vajuta, puuduta, puuduta peal]
+  press_with_button: [löö]
+  button: [nupp]
+  close: [x, rist, sulge, sulge dialoog, sulge hüpik, sulge modaal, sulge aken]
+  close_labels: [sulge, sulge dialoog, sulge hüpik, sulge modaal, sulge aken, x, ×, ✕]
+  play: [mängi]
+  play_labels: [mängi]
+  same: [sama, sama nupp, seda uuesti, jälle]
+  fullscreen: [mine täisekraanile, mine täisekraani, tee täisekraaniks, sisene täisekraanile]
+stt: {}

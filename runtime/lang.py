@@ -18,7 +18,7 @@ LANG_DIR = os.path.join(ROOT, "data", "lang")
 
 def fold(s: str) -> str:
     """Case- and accent-insensitive form for matching words ("Sí" == "si")."""
-    s = unicodedata.normalize("NFKD", s.casefold())
+    s = unicodedata.normalize("NFKD", s.casefold().replace("’", "'"))
     return "".join(c for c in s if not unicodedata.combining(c))
 
 
@@ -47,17 +47,52 @@ class LangPack:
         return None
 
 
+@lru_cache(maxsize=1)
+def _codes() -> tuple[str, ...]:
+    codes = sorted(name[:-5] for name in os.listdir(LANG_DIR) if name.endswith(".yaml"))
+
+    return tuple(sorted(codes, key=lambda code: not document(code).get("routing_fallback", False)))
+
+
 def available() -> list[str]:
-    return sorted(f[:-5] for f in os.listdir(LANG_DIR) if f.endswith(".yaml"))
+    """List installed packs, keeping the default routing packs first as fallbacks."""
+    return list(_codes())
+
+
+@lru_cache(maxsize=1)
+def fallbacks() -> tuple[str, ...]:
+    """Languages to try alongside the detected pack on short, ambiguous commands."""
+    return tuple(code for code in _codes() if document(code).get("routing_fallback"))
+
+
+def standalone() -> list[str]:
+    """List the languages that ship an individual speech model."""
+    return [code for code in _codes() if load(code).stt]
+
+
+@lru_cache(maxsize=None)
+def document(code: str) -> dict[str, object]:
+    """Read each bundled language once across all consumers."""
+    if not re.fullmatch(r"[a-z]{2,3}", code):
+        raise KeyError(f"invalid language code {code!r}")
+
+    path = os.path.join(LANG_DIR, f"{code}.yaml")
+    if not os.path.isfile(path):
+        raise KeyError(f"no language pack for {code!r}")
+
+    with open(path, encoding="utf-8") as stream:
+        pack = yaml.load(stream, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+
+    if not isinstance(pack, dict) or pack.get("code") != code:
+        raise ValueError(f"invalid language pack {code!r}")
+
+    return pack
 
 
 @lru_cache(maxsize=None)
 def load(code: str) -> LangPack:
-    path = os.path.join(LANG_DIR, f"{code}.yaml")
-    if not os.path.exists(path):
-        raise KeyError(f"no language pack for {code!r}; available: {available()}")
-    with open(path, encoding="utf-8") as f:
-        d = yaml.safe_load(f)
+    """Read the command and safety vocabulary of a bundled language."""
+    d = document(code)
     return LangPack(code=d["code"], name=d.get("name", code), stt=d["stt"], confirm=d.get("confirm", {}),
                     risk_labels=d.get("risk_labels", {}), fast=d.get("fast", {}),
                     stop_phrases=[str(phrase) for phrase in d.get("stop_phrases") or []])

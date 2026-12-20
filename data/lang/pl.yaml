@@ -1,0 +1,122 @@
+code: pl
+name: polski
+confirm:
+  'yes': [tak, potwierdź]
+  'no': [nie, anuluj]
+  title: Potwierdź
+  button_yes: Tak
+  button_no: Nie
+  detail: '{what} w {app}'
+  questions:
+    send: Wysłać to? ({what})
+    delete: Usunąć to? ({what})
+    install: Zainstalować oprogramowanie? ({what})
+    pay: Potwierdzić płatność? ({what})
+    credentials: Wpisać w pole hasła? ({what})
+    account: Nacisnąć „{what}”? To utworzy konto albo zaloguje się na jedno z twoich.
+    terminal: Uruchomić to w Terminalu? ({what})
+    unseen: Czy kliknąć w tym miejscu? Nie udało mi się odczytać, co tam jest.
+    model: '{what}'
+stop_phrases: [stop, przestań, wystarczy, dość, starczy, anuluj, zatrzymaj się, koniec, przestań
+    już]
+risk_labels:
+  send: [wyślij, wysłać, opublikuj, opublikować, odpowiedz wszystkim, zamieść, prześlij]
+  delete: [usuń, usunąć, skasuj, skasować, wymaż, wymazać, opróżnij kosz, odrzuć, przenieś do kosza]
+  pay: [zapłać, zapłacić, kup, kupić, zamów, zamówić, subskrybuj, złóż zamówienie, przejdź do kasy,
+    potwierdź zamówienie]
+  account: &account_labels [utwórz konto, utworzyć konto, załóż konto, zarejestruj się, zarejestrować się,
+    kontynuuj jako, kontynuuj z google, kontynuuj z apple, zaloguj się przez google, zaloguj się
+      przez apple]
+trash_names: [kosz, kosz na śmieci]
+installation_folders: [aplikacje]
+search_labels: [szukaj, wyszukaj, znajdź, poszukaj, szukaj frazy]
+checkout_words: [kasa, do kasy, płatność, zapłać, koszyk, zakup, przelew, rozliczenie]
+commit_labels: [dalej, kontynuuj, potwierdź, następny, akceptuj]
+password_labels: [hasło, kod, kod dostępu, pin, cvv, cvc, kod zabezpieczający]
+langid_words: [ten, ta, to, z, do, i, w, na, dla, jest, mój, mi, ty, otwórz, odtwórz, szukaj, zamknij,
+  znajdź, pokaż, wyślij, nowy, notatka, notatki, folder, przełącz, idź, ustawienia, kalendarz]
+answers:
+  fact_markers: [jest, są, był, była, było, ma, mają, pokazuje, mówi, wyświetla, zawiera, kosztuje,
+    wygrał, wygrywa, przegrał, przegrywa, mierzy, waży, jest tam, są tam]
+  advice_markers: [możesz, mógłbyś, powinieneś, warto, spróbuj, rozważ, być może, proponuję, zalecam,
+    może pomóc, jedna opcja]
+  no_evidence: 'ekran nie pokazuje tego, o czym mowa: najpierw trzeba to odczytać albo zobaczyć'
+  repaired: 'Poprawiam: '
+  no_answer: Nie umiem powiedzieć
+wake: [hej freefall]
+fast:
+  conjunctions: [i, a potem, potem, następnie]
+  fillers: [hej, proszę, yy, eee, ok, okay, 'no', dawaj, no dawaj, proszę bardzo]
+  articles: [ten, ta, to, mój, moja, do, w]
+  determiners: [ten, ta, to, mój, moja, moje, twój, jego, jej, nasz, ich, tamten]
+  secret_words: [hasło, kod, pin]
+  secret_particles: [to, jest]
+  secret_terms: [hasło, kod dostępu, fraza hasła, pin, token, kod zabezpieczający]
+  secret_owners: [moje, moja, nasze, twoje, jego, jej, ich, to]
+  secret_for_words: [do, dla]
+  secret_value_breaks: [i, lub, ale, potem, co, który, gdzie, kiedy, dlaczego, jak]
+  clipboard_labels: [kopiuj, kopiuj tekst, kopiuj zaznaczenie, wytnij, wytnij tekst]
+  paste_labels: [wklej, wklej i dopasuj styl, wklej bez formatowania, wklej jako zwykły tekst]
+  complex_controls: [suwak, lista rozwijana, menu kontekstowe, tabela, tekst sformatowany, rozmiar
+      czcionki, przeciągnij, zamień, do]
+  folder_words: [folder, katalog]
+  app_words: [aplikacja, program, strona, witryna]
+  open_actions: [otwórz, otworzyć, uruchom, uruchomić, włącz, otwieranie]
+  spoken_dots: [kropka]
+  repeat_words: [jeszcze raz, zrób to jeszcze raz, powtórz, powtórz to, raz jeszcze]
+  search_particles: [w, na, dla]
+  ordinals:
+    pierwszy: 1
+    drugi: 2
+    trzeci: 3
+    czwarty: 4
+    piąty: 5
+    ostatni: -1
+  result_words: [wynik, wyniki, film, filmy, opcja, link, produkt, artykuł, post]
+  verbs:
+    open: [otwórz, uruchom, pokaż mi]
+    search: [wyszukaj, znajdź, poszukaj]
+    other: [wpisz, napisz, zamknij, wyślij, usuń, kliknij, utwórz, wybierz, kopiuj, wklej, zapisz,
+      narysuj, przenieś, przeciągnij, zmień nazwę, posortuj, podsumuj]
+  task_markers: [zapisz jako, zmień nazwę, przenieś, przeciągnij, posortuj, powiedz mi, podsumuj,
+    przetłumacz, narysuj, utwórz]
+  folders:
+    pobrane: ~/Downloads
+    pulpit: ~/Desktop
+    dokumenty: ~/Documents
+  aliases:
+    notatki: Notes
+    kalkulator: Calculator
+    kalendarz: Calendar
+    mapy: Maps
+    ustawienia: System Settings
+  account_words: *account_labels
+scroll:
+  down: [przewiń w dół, strona w dół]
+  up: [przewiń w górę, strona w górę]
+  top: [na górę, przejdź na górę]
+  bottom: [na dół, przejdź na dół]
+negation:
+  negators: [nie, nigdy]
+  correction: nie
+  restart: [otwórz]
+  boundaries: [ale]
+  dictation: [napisz, wpisz]
+  danger: [usuń, usunąć, wyślij, wysłać, opublikuj, opublikować, zapłać, zapłacić, kup, kupić, hasło,
+    terminal]
+  replies:
+    negated: Nic nie zrobiłem. Co mam zrobić?
+    dangerous: Nic nie zrobiłem. Co mam zrobić z tą ryzykowną akcją?
+    partial: Część polecenia już wykonałem, resztę zatrzymałem. Co mam teraz zrobić?
+routing:
+  polite: [proszę, czy możesz, czy mógłbyś, czy zechcesz, czy zechciałbyś]
+  press: [kliknij, naciśnij, dotknij, wciśnij]
+  press_with_button: [uderz]
+  button: [przycisk]
+  close: [x, iks, zamknij, zamknij okno, zamknij okno dialogowe, zamknij wyskakujące okienko]
+  close_labels: [zamknij, zamknij okno, zamknij okno dialogowe, x, ×, ✕]
+  play: [odtwórz, graj]
+  play_labels: [odtwórz, graj, play]
+  same: [to samo, ten sam przycisk, jeszcze raz, to jeszcze raz]
+  fullscreen: [na pełny ekran, pełny ekran, włącz pełny ekran, tryb pełnoekranowy]
+stt: {}

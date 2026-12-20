@@ -1,0 +1,123 @@
+code: sv
+name: Svenska
+confirm:
+  'yes': [ja, bekräfta]
+  'no': [nej, avbryt, nä, stopp]
+  title: Bekräfta
+  button_yes: Ja
+  button_no: Nej
+  detail: '{what} i {app}'
+  questions:
+    send: Skicka detta? ({what})
+    delete: Radera detta? ({what})
+    install: Installera programvara? ({what})
+    pay: Bekräfta betalningen? ({what})
+    credentials: Skriv i ett lösenordsfält? ({what})
+    account: Tryck på ”{what}”? Det skapar ett konto eller loggar in med ett av dina.
+    terminal: Kör detta i Terminal? ({what})
+    unseen: Ska jag klicka där? Jag kunde inte läsa vad som finns på den punkten.
+    model: '{what}'
+stop_phrases: [stopp, sluta, det räcker, räcker, avbryt, stanna, stoppa, sluta nu, okej sluta, ok
+    sluta]
+risk_labels:
+  send: [skicka, posta, publicera, svara alla, tweeta, skicka in]
+  delete: [radera, ta bort, kasta, släng, töm papperskorgen, flytta till papperskorgen, flytta till
+      papperskorg]
+  pay: [betala, köp, köpa, prenumerera, lägg beställning, till kassan, gå till kassan, bekräfta
+      beställning]
+  account: &account_labels [skapa konto, skapa ett konto, registrera dig, registrera, fortsätt som, fortsätt
+      med google, fortsätt med apple, logga in med google, logga in med apple]
+trash_names: [papperskorgen, papperskorg, sopkorgen]
+installation_folders: [program, applikationer]
+search_labels: [sök, sök efter, sökning, hitta, slå upp]
+checkout_words: [kassa, till kassan, betalning, betala, varukorg, köp, överföring, fakturering]
+commit_labels: [fortsätt, bekräfta, nästa, acceptera]
+password_labels: [lösenord, lösenkod, lösenfras, pin, cvv, cvc, säkerhetskod]
+langid_words: [den, det, en, ett, av, till, och, i, på, för, är, min, mig, du, öppna, spela, sök,
+  stäng, hitta, visa, skicka, ny, anteckning, anteckningar, mapp, byt, gå, inställningar, kalender]
+answers:
+  fact_markers: [är, var, varit, har, hade, visar, säger, står, innehåller, kostar, vann, vinner,
+    förlorade, förlorar, mäter, väger, det finns]
+  advice_markers: [du kan, du skulle kunna, du borde, du kanske, prova, överväg, kanske, jag föreslår,
+    jag rekommenderar, du kan vilja, det kan hjälpa, ett alternativ]
+  no_evidence: 'skärmen visar inte det som påstods: den kan behöva läsas eller tittas på först'
+  repaired: 'Rättar: '
+  no_answer: Jag kunde inte säga
+wake: [hej freefall]
+fast:
+  conjunctions: [och, och sedan, sedan]
+  fillers: [hej, tack, snälla, öh, eh, ok, okej, kom igen, kör, kör på, gör mig en tjänst]
+  articles: [den, det, en, ett, min, till, i, av]
+  determiners: [den, det, en, ett, min, din, hans, hennes, vår, deras, den här]
+  secret_words: [lösenord, lösenkod, pin]
+  secret_particles: [är]
+  secret_terms: [lösenord, lösenkod, lösenfras, pin, token, säkerhetskod]
+  secret_owners: [min, vår, din, hans, hennes, deras, den]
+  secret_for_words: [för]
+  secret_value_breaks: [och, eller, men, sedan, vad, vilken, vilket, var, när, varför, hur]
+  clipboard_labels: [kopiera, kopiera text, kopiera markering, klipp ut, klipp ut text]
+  paste_labels: [klistra in, klistra in och matcha stil, klistra in och matcha formatering, klistra
+      in utan formatering, klistra in som oformaterad text]
+  complex_controls: [reglage, rullningslist, dropdown, rullgardinsmeny, snabbmeny, kontextmeny,
+    tabell, rik text, teckenstorlek, dra, ersätt, tills]
+  folder_words: [mapp, katalog]
+  app_words: [app, applikation, sida, webbplats, webbplatser]
+  open_actions: [öppna, starta, öppna upp, start, öppningar]
+  spoken_dots: [punkt]
+  repeat_words: [igen, gör om det, gör om, en gång till, en gång till, upprepa, upprepa det]
+  search_particles: [på, efter]
+  ordinals:
+    första: 1
+    andra: 2
+    tredje: 3
+    fjärde: 4
+    femte: 5
+    sista: -1
+  result_words: [resultat, video, videor, alternativ, länk, produkt, objekt, artikel, inlägg]
+  verbs:
+    open: [öppna, starta, visa mig]
+    search: [sök efter, hitta, slå upp]
+    other: [skriv, skriv, stäng, skicka, radera, klicka, skapa, välj, kopiera, klistra in, spara,
+      rita, flytta, dra, byt namn, sortera, sammanfatta]
+  task_markers: [spara som, byt namn, flytta, dra, sortera, berätta, sammanfatta, översätt, rita,
+    skapa]
+  folders:
+    nedladdningar: ~/Downloads
+    skrivbord: ~/Desktop
+    dokument: ~/Documents
+  aliases:
+    anteckningar: Notes
+    kalkylator: Calculator
+    kalender: Calendar
+    kartor: Maps
+    inställningar: System Settings
+  account_words: *account_labels
+scroll:
+  down: [skrolla ner, bläddra ner, sida ner]
+  up: [skrolla upp, bläddra upp, sida upp]
+  top: [gå till toppen, till toppen]
+  bottom: [gå till botten, till botten]
+negation:
+  negators: [nej, inte, aldrig]
+  correction: nej
+  restart: [öppna]
+  boundaries: [men]
+  dictation: [skriv, skriva]
+  danger: [radera, ta bort, skicka, publicera, betala, köp, lösenord, terminal]
+  replies:
+    negated: Jag gjorde ingenting. Vad vill du att jag ska göra?
+    dangerous: Jag gjorde ingenting. Vad vill du att jag ska göra åt den riskfyllda handlingen?
+    partial: Jag slutförde redan en del av begäran och stoppade resten. Vad ska jag göra nu?
+routing:
+  polite: [snälla, kan du, skulle du kunna, vill du, skulle du, har du något emot, skulle du ha
+      något emot]
+  press: [klicka, klicka på, tryck, tryck på, tappa, tappa på]
+  press_with_button: [slå, tryck]
+  button: [knapp]
+  close: [x, kryss, stäng, stäng dialog, stäng popup, stäng modal, stäng fönster]
+  close_labels: [stäng, stäng dialog, stäng popup, stäng modal, stäng fönster, x, ×, ✕]
+  play: [spela]
+  play_labels: [spela, spela upp]
+  same: [samma, samma knapp, det igen, den igen]
+  fullscreen: [gå till helskärm, helskärm, gör helskärm, aktivera helskärm]
+stt: {}

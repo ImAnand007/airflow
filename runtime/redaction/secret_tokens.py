@@ -12,7 +12,7 @@ MAX_DESCRIPTOR_WORDS = 10
 
 @dataclass(frozen=True)
 class Vocabulary:
-    terms: tuple[tuple[str, ...], ...]
+    terms: dict[str, list[tuple[str, ...]]]
     particles: frozenset[str]
     owners: frozenset[str]
     for_words: frozenset[str]
@@ -78,7 +78,11 @@ def match_term(context: Masking, index: int) -> TermMatch | None:
     token = context.tokens[index].group()
     if is_quoted(token) or has_placeholder(token):
         return None
-    for words in context.vocabulary.terms:
+    separator = split_separator(token)
+    head = separator[0] if separator is not None else token
+    first_word = L.fold(head.rstrip(TRAILING_PUNCTUATION))
+
+    for words in context.vocabulary.terms.get(first_word, ()):
         match = _match_words(context.tokens, index, words)
         if match is not None:
             return match

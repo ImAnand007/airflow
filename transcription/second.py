@@ -80,7 +80,7 @@ class SecondOpinion:
         if self.languages is not None:
             return list(self.languages)
         from .langid import preferred
-        codes = L.available()
+        codes = L.standalone()
         first = preferred(codes)
         return ([first] if first in codes else []) + [c for c in codes if c != first]
 

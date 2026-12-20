@@ -1,0 +1,126 @@
+code: sk
+name: Slovenčina
+confirm:
+  'yes': [áno, potvrdiť]
+  'no': [nie, zrušiť, zruš, 'nie, zruš', nene]
+  title: Potvrdenie
+  button_yes: Áno
+  button_no: Nie
+  detail: '{what} v aplikácii {app}'
+  questions:
+    send: Poslať toto? ({what})
+    delete: Zmazať toto? ({what})
+    install: Nainštalovať softvér? ({what})
+    pay: Potvrdiť platbu? ({what})
+    credentials: Písať do poľa s heslom? ({what})
+    account: Stlačiť „{what}“? Vytvorí účet alebo vás prihlási do jedného z vašich.
+    terminal: Spustiť toto v Termináli? ({what})
+    unseen: Mám tam kliknúť? Nevedel som prečítať, čo je na tom mieste.
+    model: '{what}'
+stop_phrases: [stop, zastav, zastav to, stačilo, to stačí, dosť, prestaň, zrušiť, 'ok, stop']
+risk_labels:
+  send: [poslať, pošli, zverejniť, zverejni, publikovať, odpovedať všetkým, odoslať, odošli]
+  delete: [zmazať, zmaž, odstrániť, odstráň, vymazať, vymaž, vyprázdniť kôš, zahodiť, presunúť do
+      koša, vyhodiť do koša]
+  pay: [zaplatiť, zaplať, kúpiť, kúp, predplatiť, objednať, dokončiť nákup, potvrdiť objednávku]
+  account: &account_labels [vytvoriť účet, vytvor účet, vytvoriť si účet, zaregistrovať sa, zaregistruj sa,
+    pokračovať ako, pokračovať s google, pokračovať s apple, prihlásiť sa cez google, prihlásiť
+      sa cez apple]
+trash_names: [kôš, smetný kôš, recyklačný kôš]
+installation_folders: [aplikácie]
+search_labels: [hľadať, nájsť, vyhľadať, hľadaj, vyhľadávanie]
+checkout_words: [pokladňa, dokončiť nákup, platba, zaplatiť, košík, nákup, prevod, fakturácia]
+commit_labels: [pokračovať, potvrdiť, ďalej, prijať]
+password_labels: [heslo, prístupový kód, prístupová fráza, pin, cvv, cvc, bezpečnostný kód]
+langid_words: [ten, tá, to, a, do, na, pre, s, je, môj, mi, ty, otvor, prehraj, hľadaj, zatvor,
+  nájdi, ukáž, pošli, nový, poznámka, poznámky, priečinok, prepni, choď, nastavenia, kalendár]
+answers:
+  fact_markers: [je, sú, bol, boli, má, majú, mal, ukazuje, hovorí, číta, zobrazuje, obsahuje, stojí,
+    vyhral, vyhráva, prehral, prehráva, meria, váži, je tam, sú tam]
+  advice_markers: [môžete, mohol by si, mali by ste, mohli by ste, skús, zváž, možno, snáď, navrhujem,
+    odporúčam, možno budete chcieť, môže pomôcť, jedna možnosť]
+  no_evidence: 'obrazovka neukazuje to, čo sa tvrdilo: možno ju treba najprv prečítať alebo sa na
+    ňu pozrieť'
+  repaired: 'Oprava: '
+  no_answer: Nedokázal by som povedať
+wake: [hej freefall]
+fast:
+  conjunctions: [a, a potom, potom]
+  fillers: [hej, prosím, ehm, 'no', ok, dobre, no tak, do toho, do toho a, urob mi láskavosť]
+  articles: [ten, tá, to, môj, do, v, z]
+  determiners: [ten, tá, to, môj, tvoj, jeho, jej, náš, ich, tento]
+  secret_words: [heslo, prístupový kód, pin]
+  secret_particles: [je]
+  secret_terms: [heslo, prístupový kód, prístupová fráza, pin, token, bezpečnostný kód]
+  secret_owners: [môj, náš, tvoj, jeho, jej, ich, ten]
+  secret_for_words: [pre]
+  secret_value_breaks: [a, alebo, ale, potom, čo, ktorý, kde, kedy, prečo, ako]
+  clipboard_labels: [kopírovať, kopírovať text, kopírovať výber, vystrihnúť, vystrihnúť text]
+  paste_labels: [vložiť, vložiť a prispôsobiť štýl, vložiť a prispôsobiť formátovanie, vložiť bez
+      formátovania, vložiť ako čistý text]
+  complex_controls: [posuvník, rozbaľovací zoznam, rozbaľovacia ponuka, kontextová ponuka, tabuľka,
+    formátovaný text, veľkosť písma, ťahať, nahradiť, kým]
+  folder_words: [priečinok, adresár]
+  app_words: [aplikácia, program, stránka, stránka, webová stránka]
+  open_actions: [otvor, otvoriť, spusti, spustiť, otváram]
+  spoken_dots: [bodka]
+  repeat_words: [znova, urob to znova, urob to znovu, ešte raz, ešte jedenkrát, zopakuj, zopakuj
+      to]
+  search_particles: [na, pre]
+  ordinals:
+    prvý: 1
+    druhý: 2
+    tretí: 3
+    štvrtý: 4
+    piaty: 5
+    posledný: -1
+  result_words: [výsledok, výsledky, video, videá, možnosť, odkaz, produkt, položka, článok, príspevok]
+  verbs:
+    open: [otvor, spusti, ukáž mi]
+    search: [hľadaj, nájdi, vyhľadaj]
+    other: [napíš, píš, zatvor, pošli, zmaž, klikni, vytvor, vyber, kopíruj, vlož, ulož, kresli,
+      presuň, ťahaj, premenuj, zoraď, zhrň]
+  task_markers: [uložiť ako, premenovať, presunúť, ťahať, zoradiť, povedz mi, zhrnúť, preložiť,
+    kresliť, vytvoriť]
+  folders:
+    stiahnuté: ~/Downloads
+    plocha: ~/Desktop
+    dokumenty: ~/Documents
+  aliases:
+    poznámky: Notes
+    kalkulačka: Calculator
+    kalendár: Calendar
+    mapy: Maps
+    nastavenia: System Settings
+  account_words: *account_labels
+scroll:
+  down: [posuň nadol, stránka nadol]
+  up: [posuň nahor, stránka nahor]
+  top: [choď na začiatok]
+  bottom: [choď na koniec]
+negation:
+  negators: [nie, ne, nikdy]
+  correction: nie
+  restart: [otvor]
+  boundaries: [ale]
+  dictation: [napíš, píš]
+  danger: [zmaž, odstráň, pošli, zverejni, zaplať, kúp, heslo, terminál]
+  replies:
+    negated: Neurobil som nič. Čo by ste chceli, aby som urobil?
+    dangerous: Neurobil som nič. Čo by ste chceli urobiť s tou riskantnou akciou?
+    partial: Časť požiadavky som už dokončil a zvyšok som zastavil. Čo mám urobiť teraz?
+routing:
+  polite: [prosím, môžeš, mohol by si, chcel by si, chceš, nevadilo by ti, nevadilo by vám]
+  press: [klikni, klikni na, stlač, ťukni, ťukni na]
+  press_with_button: [udri]
+  button: [tlačidlo]
+  close: [x, krížik, zatvor, zatvor dialóg, zatvor vyskakovacie okno, zatvor modálne okno, zatvor
+      okno]
+  close_labels: [zatvoriť, zatvoriť dialóg, zatvoriť vyskakovacie okno, zatvoriť modálne okno, zatvoriť
+      okno, x, ×, ✕]
+  play: [prehraj]
+  play_labels: [prehrať]
+  same: [rovnaké, rovnaké tlačidlo, znova to, to znova]
+  fullscreen: [choď na celú obrazovku, prejdi na celú obrazovku, zväčši na celú obrazovku, vstúp
+      do celej obrazovky]
+stt: {}

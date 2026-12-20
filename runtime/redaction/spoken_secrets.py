@@ -6,8 +6,6 @@ from .. import lang as L
 from .credential_context import is_contextual_non_secret
 from .secret_spans import TOKEN, Masking, Vocabulary, find_value
 
-_VOCABULARY_CACHE_SIZE = 8
-
 
 def mask_secrets(text: str, lang: str) -> tuple[str, list[str]]:
     """Mask every announced credential value as {secret.N} and return the text and values."""
@@ -34,10 +32,10 @@ def mask_secrets(text: str, lang: str) -> tuple[str, list[str]]:
     return "".join(pieces), secrets
 
 
-@lru_cache(maxsize=_VOCABULARY_CACHE_SIZE)
+@lru_cache(maxsize=None)
 def _vocabulary(lang: str) -> Vocabulary:
     primary = L.load(lang)
-    packs = (primary, *_other_packs(lang))
+    packs = (primary, *(L.load(code) for code in L.fallbacks() if code != lang))
     fast = primary.fast or {}
 
     # Other-language verbs and articles could cut or skip a real value, so they stay local.
@@ -45,7 +43,7 @@ def _vocabulary(lang: str) -> Vocabulary:
     joiners = _joiners(fast)
 
     return Vocabulary(
-        terms=_combined_terms(packs),
+        terms=_combined_terms(primary),
         particles=_combined_words(packs, "secret_particles"),
         owners=_combined_words(packs, "secret_owners"),
         for_words=_combined_words(packs, "secret_for_words"),
@@ -56,16 +54,15 @@ def _vocabulary(lang: str) -> Vocabulary:
     )
 
 
-def _other_packs(lang: str) -> tuple[L.LangPack, ...]:
-    return tuple(L.load(code) for code in L.available() if code != lang)
+def _combined_terms(primary: L.LangPack) -> dict[str, list[tuple[str, ...]]]:
+    phrases = {phrase for pack in L.all_packs() for phrase in _pack_terms(pack)}
+    phrases.update(tuple(L.fold(term).split()) for term in primary.fast.get("local_secret_terms", ()))
+    grouped: dict[str, list[tuple[str, ...]]] = {}
+    for words in sorted(phrases, key=len, reverse=True):
+        if words:
+            grouped.setdefault(words[0], []).append(words)
 
-
-def _combined_terms(packs: tuple[L.LangPack, ...]) -> tuple[tuple[str, ...], ...]:
-    terms: set[tuple[str, ...]] = set()
-    for pack in packs:
-        terms.update(_pack_terms(pack))
-
-    return tuple(sorted((term for term in terms if term), key=len, reverse=True))
+    return grouped
 
 
 def _pack_terms(pack: L.LangPack) -> set[tuple[str, ...]]:

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import yaml
 
-from .lang import LANG_DIR, ROOT, fold
+from .lang import ROOT, available, document, fold
 
 
 @dataclass(frozen=True)
@@ -56,8 +56,10 @@ def settings() -> tuple[Policy, dict[str, Phrases]]:
     """Load only packaged answer rules and their localized responses."""
     rules = yaml.safe_load(Path(ROOT, 'data', 'answers.yaml').read_text(encoding='utf-8'))
     languages = {}
-    for code, patterns in rules['languages'].items():
-        pack = yaml.safe_load(Path(LANG_DIR, f'{code}.yaml').read_text(encoding='utf-8'))['answers']
+    defaults = next(iter(rules['languages'].values()))
+    for code in available():
+        patterns = rules['languages'].get(code, defaults)
+        pack = document(code)['answers']
         markers = tuple(fold(marker) for marker in pack['advice_markers'])
         languages[code] = Phrases(**patterns, advice_markers=markers, no_evidence=pack['no_evidence'],
                                   repaired=pack['repaired'], no_answer=pack['no_answer'])

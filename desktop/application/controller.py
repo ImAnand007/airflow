@@ -102,7 +102,7 @@ def system_language() -> str | None:
 
 def interface_language(preferred: str | None = None) -> str:
     """The code the menu is written in: the preferred language if there is a pack, else English."""
-    codes = [code for code in available_languages() if code != "auto"]
+    codes = list(load_strings())
     chosen = _base_code(preferred) if preferred else ""
     if chosen in codes:
         return chosen

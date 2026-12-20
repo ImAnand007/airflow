@@ -7,7 +7,7 @@ multilingual:
   hop_ms: 160           # how often the accumulated audio is decoded again
   max_seconds: 20
   bits: 8               # the model's Linear layers in this many bits once loaded (0: as published)
-  scripts: [latin]      # writing systems the transcripts may use; tokens of any other are never chosen (empty: all)
+  scripts: [latin, greek, cyrillic]      # writing systems the transcripts may use; tokens of any other are never chosen (empty: all)
   # A bonus on the tokens that keep spelling a command's words (the packs' verbs, installed apps, known
   # sites). The owner's 51 recordings, one speaker, 17 Dec 2026: 0 -> 14.3% of words wrong, 46 of 51
   # commands heard; 2 -> 13.4%, 48; 2.5 and 3 -> 12.5%, 48; 5 -> 13.9%, 46 ("vuelos" became "abuelos").

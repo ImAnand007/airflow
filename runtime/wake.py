@@ -1,9 +1,5 @@
 from __future__ import annotations
 
-import os
-
-import yaml
-
 from . import lang as L
 
 
@@ -122,13 +118,7 @@ def _pack_wake() -> dict[str, list[str]]:
     """Every pack's `wake` list. Read raw, because `LangPack` keeps only the fields it knows."""
     out: dict[str, list[str]] = {}
     for code in L.available():
-        path = os.path.join(L.LANG_DIR, f"{code}.yaml")
-        try:
-            with open(path, encoding="utf-8") as f:
-                data = yaml.safe_load(f) or {}
-        except OSError:
-            continue
-        phrases = data.get("wake")
+        phrases = L.document(code).get("wake")
         if isinstance(phrases, list) and phrases:
             out[code] = [str(p) for p in phrases]
     return out

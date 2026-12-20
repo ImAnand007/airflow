@@ -1,0 +1,130 @@
+code: de
+name: Deutsch
+confirm:
+  'yes': [ja, bestätigen]
+  'no': [nein, abbrechen]
+  title: Bestätigen
+  button_yes: Ja
+  button_no: Nein
+  detail: '{what} in {app}'
+  questions:
+    send: Dies senden? ({what})
+    delete: Dies löschen? ({what})
+    install: Software installieren? ({what})
+    pay: Die Zahlung bestätigen? ({what})
+    credentials: In ein Passwortfeld tippen? ({what})
+    account: „{what}“ drücken? Das erstellt ein Konto oder meldet dich mit einem deiner Konten an.
+    terminal: Dies im Terminal ausführen? ({what})
+    unseen: Soll ich dort klicken? Ich konnte nicht lesen, was an dieser Stelle ist.
+    model: '{what}'
+stop_phrases: [stopp, hör auf, aufhören, genug, es reicht, halt, abbrechen, stopp jetzt, jetzt stopp,
+  ok stopp, okay stopp]
+risk_labels:
+  send: [senden, absenden, abschicken, posten, veröffentlichen, allen antworten, twittern, einreichen]
+  delete: [löschen, entfernen, ausradieren, papierkorb leeren, verwerfen, in den papierkorb, in
+      den müll]
+  pay: [bezahlen, kaufen, erwerben, abonnieren, bestellen, bestellung aufgeben, zur kasse, kasse,
+    bestellung bestätigen]
+  account: &account_labels [konto erstellen, ein konto erstellen, registrieren, anmelden, weiter als, weiter
+      mit google, weiter mit apple, mit google anmelden, mit apple anmelden]
+trash_names: [papierkorb, müll, mülleimer]
+installation_folders: [programme]
+search_labels: [suche, suche nach, suchen, finde, finden, schlage nach]
+checkout_words: [zur kasse, kasse, zahlung, bezahlen, warenkorb, kauf, überweisung, abrechnung]
+commit_labels: [weiter, bestätigen, nächste, akzeptieren]
+password_labels: [passwort, passcode, passphrase, pin, cvv, cvc, sicherheitscode]
+langid_words: [der, die, das, ein, eine, von, zu, und, in, auf, für, mit, ist, es, mein, mich, du,
+  öffne, spiele, suche, schließe, finde, zeige, sende, neu, notiz, notizen, ordner, wechsle, gehe,
+  einstellungen, kalender]
+answers:
+  fact_markers: [ist, sind, war, waren, hat, haben, hatte, zeigt, sagt, liest, enthält, kostet,
+    gewann, gewinnt, verlor, verliert, misst, wiegt, es gibt, es ist]
+  advice_markers: [du kannst, du könntest, du solltest, du magst, versuche, erwäge, eventuell, vielleicht,
+    ich schlage vor, ich empfehle, du möchtest vielleicht, es könnte helfen, eine option]
+  no_evidence: 'der bildschirm zeigt nicht, was behauptet wurde: er muss vielleicht zuerst gelesen
+    oder angesehen werden'
+  repaired: 'Korrektur: '
+  no_answer: Das kann ich nicht sagen
+wake: [hey freefall]
+fast:
+  conjunctions: [und, und dann, dann]
+  target_noise: [bitte]
+  fillers: [hey, bitte, äh, ähm, ok, okay, komm schon, los, mach weiter, tu mir einen gefallen]
+  articles: [der, die, das, ein, eine, mein, meine, zu, in, von]
+  determiners: [der, die, das, ein, eine, mein, meine, dein, deine, sein, seine, ihr, ihre, unser,
+    unsere, dieser, diese, dieses]
+  secret_words: [passwort, passcode, pin]
+  secret_particles: [ist, lautet]
+  secret_terms: [passwort, passcode, passphrase, pin, token, sicherheitscode]
+  secret_owners: [mein, meine, unser, unsere, dein, deine, sein, seine, ihr, ihre, der, die, das]
+  secret_for_words: [für]
+  secret_value_breaks: [und, oder, aber, dann, was, welche, welcher, wo, wann, warum, wie]
+  clipboard_labels: [kopieren, text kopieren, auswahl kopieren, ausschneiden, text ausschneiden]
+  paste_labels: [einfügen, einfügen und stil anpassen, einfügen und formatierung anpassen, ohne
+      formatierung einfügen, als reinen text einfügen]
+  complex_controls: [schieberegler, dropdown, aufklappmenü, kontextmenü, tabelle, rich text, schriftgröße,
+    ziehen, ersetzen, bis]
+  folder_words: [ordner, verzeichnis]
+  app_words: [app, anwendung, seite, website, webseite]
+  open_actions: [öffne, öffnen, aufmachen, starte, starten, los]
+  spoken_dots: [punkt]
+  repeat_words: [nochmal, mach es nochmal, mach das nochmal, noch einmal, wiederhole, wiederhole
+      das]
+  search_particles: [auf, für]
+  ordinals:
+    erste: 1
+    zweite: 2
+    dritte: 3
+    vierte: 4
+    fünfte: 5
+    letzte: -1
+  result_words: [ergebnis, ergebnisse, video, videos, option, link, produkt, artikel, beitrag]
+  verbs:
+    open: [öffne, öffnen, starte, zeig mir, zeige mir]
+    search: [suche nach, suche, finde, finden, schlage nach]
+    other: [tippe, schreibe, schließe, sende, lösche, klicke, erstelle, wähle, kopiere, füge ein,
+      speichere, zeichne, bewege, ziehe, benenne um, sortiere, fasse zusammen]
+  task_markers: [speichern unter, umbenennen, bewegen, ziehen, sortieren, sag mir, fasse zusammen,
+    übersetze, zeichne, erstelle]
+  folders:
+    downloads: ~/Downloads
+    schreibtisch: ~/Desktop
+    dokumente: ~/Documents
+  aliases:
+    notizen: Notes
+    rechner: Calculator
+    kalender: Calendar
+    karten: Maps
+    einstellungen: System Settings
+  account_words: *account_labels
+scroll:
+  down: [runter scrollen, nach unten scrollen, seite runter]
+  up: [hoch scrollen, nach oben scrollen, seite hoch]
+  top: [ganz nach oben, nach oben]
+  bottom: [ganz nach unten, nach unten]
+negation:
+  negators: [nein, nicht, niemals, nie]
+  correction: nein
+  restart: [öffne]
+  boundaries: [aber]
+  dictation: [tippe, schreibe]
+  danger: [lösche, entferne, sende, veröffentliche, bezahle, kaufe, passwort, terminal]
+  replies:
+    negated: Ich habe nichts getan. Was soll ich tun?
+    dangerous: Ich habe nichts getan. Was soll ich wegen dieser riskanten Aktion tun?
+    partial: Ich habe einen Teil der Anfrage bereits ausgeführt und den Rest gestoppt. Was soll
+      ich jetzt tun?
+routing:
+  polite: [bitte, kannst du, könntest du, würdest du, wirst du, macht es dir etwas aus, würde es
+      dir etwas ausmachen]
+  press: [klicke, klicke auf, drücke, tippe, tippe auf]
+  press_with_button: [drücke, schlage]
+  button: [knopf, schaltfläche, taste]
+  close: [x, kreuz, schließen, dialog schließen, popup schließen, modal schließen, fenster schließen]
+  close_labels: [schließen, dialog schließen, popup schließen, modal schließen, fenster schließen,
+    x, ×, ✕]
+  play: [spiele, abspielen, wiedergeben]
+  play_labels: [abspielen, wiedergeben, play]
+  same: [gleich, gleicher knopf, nochmal, das nochmal]
+  fullscreen: [vollbild, ganzen bildschirm, vollbild machen, in den vollbildmodus]
+stt: {}

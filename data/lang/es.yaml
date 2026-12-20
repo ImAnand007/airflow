@@ -7,6 +7,7 @@ name: Español
 voice:
   rate: 190
   names: [Diego, Paulina, "Mónica"]
+routing_fallback: true
 stt:
   # Streaming engine with no hold and padding frames (Earlybird recipe "tiny-nohold-pad")
   engine: moonshine_stream

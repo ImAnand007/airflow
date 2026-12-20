@@ -28,6 +28,10 @@ def load(lang: str = "auto", backend: str | None = None) -> Backend:
     if backend == "multilingual":
         return build_multilingual(cfg["multilingual"], lang, codes)
     if backend == "per_language":
+        codes = [code for code in codes if L.load(code).stt]
+        if not codes:
+            raise ValueError(f"no standalone speech model for {lang!r}, use multilingual")
+
         from .moonshine import MoonshineStream, PickByConfidence
         threads = (cfg.get("per_language") or {}).get("threads", 1)
         made = {c: MoonshineStream(c, L.load(c).stt["engine"], L.load(c).stt["model"],

@@ -1,15 +1,12 @@
 """The benchmark: every published number comes from here.
 
-    python -m benchmark.run --lang es                      # one language
     python -m benchmark.run --lang es --lang en            # several, reported separately
     python -m benchmark.run --set day1 --brain local       # brain: openrouter (default) or local
     python -m benchmark.run --text                         # skip speech (typed commands): isolates the brain
     python -m benchmark.run --dry-run                      # plan only, act on nothing (accuracy is not scored)
 
-For each command of data/eval/<set>.<lang>.jsonl: the audio (a human recording in
-data/eval/audio/<id>.wav when there is one, else the system voice of data/eval/voices.yaml) is
-played to the speech model at real-time speed, the transcript goes through the runtime, and the
-final state of the Mac is checked through the accessibility tree.
+Each evaluation plays recorded or synthetic speech at real-time speed and checks the final state
+of the Mac through the accessibility tree.
 
 Reported per language, median and p90:
   action start latency  ms from the end of speech to the start of the first executed action
@@ -468,7 +465,7 @@ def run_lang(code: str, a, reader, live, backend, tidy) -> dict:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m benchmark.run", description=__doc__.split("\n")[0])
-    ap.add_argument("--lang", action="append", help="language code; repeat for several (default: every pack)")
+    ap.add_argument("--lang", action="append", help="language code; repeat for several (default: languages with examples)")
     ap.add_argument("--set", default="day1")
     ap.add_argument("--brain", default=None)
     ap.add_argument("--stt", default=None, help="multilingual (default) or per_language")
@@ -482,6 +479,9 @@ def main(argv=None) -> int:
                     "tabs to the browser you work in (\"default\": the system default browser)")
     ap.add_argument("--settle", type=float, default=1.5, help="seconds to wait before checking the final state")
     a = ap.parse_args(argv)
+    codes = a.lang or [c for c in L.available() if os.path.isfile(os.path.join(EVAL, f"{a.set}.{c}.jsonl"))]
+    if not codes:
+        ap.error(f"No evaluation examples for {a.set!r}")
 
     if a.browser != "default":
         os.environ["FREEFALL_BROWSER"] = a.browser
@@ -523,7 +523,6 @@ def main(argv=None) -> int:
     if not a.text:
         import transcription as stt
         backend = stt.load("auto", a.stt)       # the language is detected, never given
-    codes = a.lang or L.available()
     results = []
     tidy = Tidy(reader)
     try:

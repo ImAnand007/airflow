@@ -1,0 +1,134 @@
+code: fr
+name: Français
+confirm:
+  'yes': [oui, confirme]
+  'no': [non, annule, annuler]
+  title: Confirmer
+  button_yes: Oui
+  button_no: Non
+  detail: '{what} dans {app}'
+  questions:
+    send: Envoyer ceci ? ({what})
+    delete: Supprimer ceci ? ({what})
+    install: Installer un logiciel ? ({what})
+    pay: Confirmer le paiement ? ({what})
+    credentials: Saisir dans un champ mot de passe ? ({what})
+    account: Appuyer sur « {what} » ? Cela crée un compte ou se connecte avec l'un des vôtres.
+    terminal: Exécuter ceci dans le Terminal ? ({what})
+    unseen: Dois-je cliquer ici ? Je n'ai pas pu lire ce qui se trouve à cet endroit.
+    model: '{what}'
+stop_phrases: [arrête, arrête ça, ça suffit, suffit, stop, annule, arrête maintenant, ok arrête,
+  d'accord arrête]
+risk_labels:
+  send: [envoie, envoyer, publie, publier, répondre à tous, tweeter, soumettre]
+  delete: [supprime, supprimer, retire, retirer, efface, effacer, vider la corbeille, jeter, mettre
+      à la corbeille, mettre au panier]
+  pay: [paie, payer, achète, acheter, abonne, s'abonner, passe commande, passer commande, valider
+      la commande, paiement]
+  account: &account_labels [créer un compte, ouvre un compte, s'inscrire, inscris-toi, enregistre-toi, continuer
+      en tant que, continuer avec google, continuer avec apple, se connecter avec google, se connecter
+      avec apple]
+trash_names: [corbeille, poubelle]
+installation_folders: [applications]
+search_labels: [recherche, rechercher, cherche, chercher, trouve, trouver, recherche de]
+checkout_words: [paiement, payer, panier, achat, commande, virement, facturation, passer à la caisse,
+  caisse]
+commit_labels: [continuer, confirmer, suivant, accepter, valider]
+password_labels: [mot de passe, code d’accès, phrase secrète, pin, cvv, cvc, code de sécurité]
+langid_words: [le, la, les, un, une, de, du, à, et, dans, sur, pour, avec, est, il, elle, mon, ma,
+  mes, moi, toi, vous, ouvre, ouvrir, joue, cherche, chercher, ferme, trouve, montre, envoie, nouveau,
+  nouvelle, note, notes, dossier, bascule, va, réglages, calendrier]
+answers:
+  fact_markers: [est, sont, était, étaient, a, ont, avait, affiche, dit, indique, contient, coûte,
+    a gagné, gagne, a perdu, perd, mesure, pèse, il y a]
+  advice_markers: [tu peux, vous pouvez, tu pourrais, vous pourriez, tu devrais, vous devriez, essaie,
+    essayez, envisage, envisagez, peut-être, je suggère, je recommande, tu voudras peut-être, ça
+      peut aider, une option]
+  no_evidence: 'l''écran ne montre pas ce qui a été affirmé : il faut peut-être d''abord le lire
+    ou le regarder'
+  repaired: 'Correction : '
+  no_answer: Je ne pourrais pas le dire
+wake: [hey freefall]
+fast:
+  conjunctions: [et, et puis, puis]
+  fillers: [hé, s'il te plaît, euh, hum, ok, d'accord, allez, vas-y, fais-moi une faveur]
+  articles: [le, la, les, un, une, mon, ma, à, dans, de]
+  determiners: [le, la, les, un, une, mon, ma, ton, ta, son, sa, notre, leur, ce, cette]
+  local_secret_terms: [code]
+  secret_words: [mot de passe, code d’accès, pin]
+  secret_particles: [est, c'est]
+  secret_terms: [mot de passe, code d’accès, phrase secrète, pin, jeton, code de sécurité]
+  secret_owners: [mon, ma, notre, ton, ta, son, sa, leur, le, la]
+  secret_for_words: [pour, de]
+  secret_value_breaks: [et, ou, mais, puis, quoi, quel, quelle, où, quand, pourquoi, comment]
+  clipboard_labels: [copier, copier le texte, copier la sélection, couper, couper le texte]
+  paste_labels: [coller, coller et adapter le style, coller et adapter la mise en forme, coller
+      sans mise en forme, coller comme texte brut]
+  complex_controls: [curseur, liste déroulante, menu contextuel, tableau, texte enrichi, taille
+      de police, glisser, remplacer, jusqu'à]
+  folder_words: [dossier, répertoire]
+  app_words: [app, application, page, site, site web]
+  open_actions: [ouvre, ouvrir, lance, lancer, démarre, démarrer, ouverture]
+  spoken_dots: [point]
+  repeat_words: [encore, refais-le, refais ça, une fois de plus, encore une fois, répète, répète
+      ça]
+  search_particles: [sur, pour]
+  ordinals:
+    premier: 1
+    deuxième: 2
+    troisième: 3
+    quatrième: 4
+    cinquième: 5
+    dernier: -1
+  result_words: [résultat, résultats, vidéo, vidéos, option, lien, produit, article, publication]
+  verbs:
+    open: [ouvre, ouvrir, lance, lancer, montre-moi]
+    search: [cherche, chercher, trouve, trouver, recherche]
+    other: [tape, taper, écris, écrire, ferme, fermer, envoie, envoyer, supprime, supprimer, clique,
+      cliquer, crée, créer, sélectionne, sélectionner, copie, copier, colle, coller, enregistre,
+      enregistrer, dessine, dessiner, déplace, déplacer, glisse, glisser, renomme, renommer, trie,
+      trier, résume, résumer]
+  task_markers: [enregistrer sous, renommer, déplacer, glisser, trier, dis-moi, résume, traduis,
+    dessine, crée]
+  folders:
+    téléchargements: ~/Downloads
+    bureau: ~/Desktop
+    documents: ~/Documents
+  aliases:
+    notes: Notes
+    calculatrice: Calculator
+    calendrier: Calendar
+    plans: Maps
+    réglages: System Settings
+  account_words: *account_labels
+scroll:
+  down: [défile vers le bas, fais défiler vers le bas, page suivante]
+  up: [défile vers le haut, fais défiler vers le haut, page précédente]
+  top: [va tout en haut, monte tout en haut]
+  bottom: [va tout en bas, descends tout en bas]
+negation:
+  negators: [non, ne, pas, jamais]
+  correction: non
+  restart: [ouvre]
+  boundaries: [mais]
+  dictation: [tape, écris]
+  danger: [supprime, efface, envoie, publie, paie, achète, mot de passe, terminal]
+  replies:
+    negated: Je n'ai rien fait. Que veux-tu que je fasse ?
+    dangerous: Je n'ai rien fait. Que veux-tu que je fasse de cette action risquée ?
+    partial: J'ai déjà fait une partie de la demande et j'ai arrêté le reste. Que dois-je faire
+      maintenant ?
+routing:
+  polite: [s'il te plaît, s'il vous plaît, peux-tu, pouvez-vous, pourrais-tu, pourriez-vous, veux-tu,
+    voulez-vous, ça te dérange, ça vous dérange]
+  press: [clique, clique sur, presse, presse sur, appuie, appuie sur, tape]
+  press_with_button: [frappe]
+  button: [bouton]
+  close: [x, croix, ferme, fermer, ferme la boîte de dialogue, ferme la fenêtre, ferme le menu]
+  close_labels: [fermer, fermer la boîte de dialogue, fermer la fenêtre, fermer le menu, x, ×, ✕]
+  play: [joue, jouer, lis, lire, lecture]
+  play_labels: [lire, jouer, lecture]
+  same: [pareil, même bouton, encore, refais, refais ça]
+  fullscreen: [plein écran, mets en plein écran, passe en plein écran, active le plein écran, va
+      en plein écran]
+stt: {}

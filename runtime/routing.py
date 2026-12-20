@@ -8,7 +8,7 @@ from pathlib import Path
 
 import yaml
 
-from .lang import ROOT, fold
+from .lang import ROOT, available, document, fold
 
 
 class Target(Enum):
@@ -110,12 +110,18 @@ def _phrases(section: object, key: str) -> tuple[tuple[str, ...], ...]:
     return tuple(sorted(phrases, key=len, reverse=True))
 
 
+@lru_cache(maxsize=1)
+def _packs() -> dict[str, dict]:
+    with (Path(ROOT) / "data" / "routing.yaml").open(encoding="utf-8") as stream:
+        bundled = yaml.safe_load(stream)
+
+    return {code: bundled.get(code) or document(code).get("routing", {}) for code in available()}
+
+
 @lru_cache(maxsize=None)
 def phrases(code: str) -> Phrases:
     """Load spoken phrases in one language and visible labels in all UI languages."""
-    with (Path(ROOT) / "data" / "routing.yaml").open(encoding="utf-8") as stream:
-        packs = yaml.safe_load(stream)
-
+    packs = _packs()
     pack = packs.get(code, {})
     close_labels = frozenset.union(*(_words(other, "close_labels") for other in packs.values()))
     play_labels = frozenset.union(*(_words(other, "play_labels") for other in packs.values()))

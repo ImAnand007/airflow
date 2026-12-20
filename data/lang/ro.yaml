@@ -1,0 +1,125 @@
+code: ro
+name: Română
+confirm:
+  'yes': [da, confirmă]
+  'no': [nu, anulează]
+  title: Confirmă
+  button_yes: Da
+  button_no: Nu
+  detail: '{what} în {app}'
+  questions:
+    send: Trimiți asta? ({what})
+    delete: Ștergi asta? ({what})
+    install: Instalezi software? ({what})
+    pay: Confirmi plata? ({what})
+    credentials: Tastezi într-un câmp de parolă? ({what})
+    account: Apeși „{what}”? Creează un cont sau te conectează cu unul dintre conturile tale.
+    terminal: Rulezi asta în Terminal? ({what})
+    unseen: Să dau clic acolo? Nu am putut citi ce se află în acel punct.
+    model: '{what}'
+stop_phrases: [stop, oprește, oprește-te, ajunge, destul, halt, anulează, oprește acum, bine oprește,
+  ok oprește]
+risk_labels:
+  send: [trimite, postează, publică, răspunde tuturor, twittează, expediază]
+  delete: [șterge, elimină, radiază, golește coșul, renunță, mută în coș, mută la gunoi]
+  pay: [plătește, cumpără, achiziționează, abonează-te, plasează comanda, finalizează comanda, confirmă
+      comanda]
+  account: &account_labels [creează cont, creează un cont, înregistrează-te, înscrie-te, continuă ca, continuă
+      cu google, continuă cu apple, conectează-te cu google, conectează-te cu apple]
+trash_names: [coș, gunoi, coș de reciclare]
+installation_folders: [aplicații]
+search_labels: [caută, caută după, interoghează, găsește, caută despre]
+checkout_words: [finalizare comandă, finalizează comanda, plată, plătește, coș, achiziție, transfer,
+  facturare]
+commit_labels: [continuă, confirmă, următorul, acceptă]
+password_labels: [parolă, cod de acces, fraza de acces, pin, cvv, cvc, cod de securitate]
+langid_words: [și, a, al, ale, de, la, în, pe, pentru, cu, este, sunt, el, ea, tu, deschide, redă,
+  caută, închide, găsește, arată, trimite, nou, notă, note, folder, comută, mergi, setări, calendar]
+answers:
+  fact_markers: [este, sunt, era, erau, are, au, avea, arată, spune, scrie, afișează, conține, costă,
+    a câștigat, câștigă, a pierdut, pierde, măsoară, cântărește, există, se află]
+  advice_markers: [poți, ai putea, ar trebui, s-ar putea, încearcă, ia în considerare, poate, probabil,
+    sugerez, recomand, poate ai vrea, ar putea ajuta, o opțiune]
+  no_evidence: 'ecranul nu arată ce s-a afirmat: poate trebuie citit sau privit mai întâi'
+  repaired: 'Corectez: '
+  no_answer: Nu aș putea spune
+wake: [hey freefall]
+fast:
+  conjunctions: [și, și apoi, apoi]
+  fillers: [hei, te rog, ăă, îî, ok, okey, hai, dă-i drumul, dă-i drumul și, fă-mi o favoare]
+  articles: [a, al, ale, meu, la, în, de]
+  determiners: [a, al, ale, meu, tău, lui, ei, nostru, lor, acest, această]
+  secret_words: [parolă, cod de acces, pin]
+  secret_particles: [este]
+  secret_terms: [parolă, cod de acces, fraza de acces, pin, token, cod de securitate]
+  secret_owners: [meu, nostru, tău, lui, ei, lor, al]
+  secret_for_words: [pentru]
+  secret_value_breaks: [și, sau, dar, apoi, ce, care, unde, când, de ce, cum]
+  clipboard_labels: [copiază, copiază textul, copiază selecția, taie, taie textul]
+  paste_labels: [lipeste, lipeste și potrivește stilul, lipeste și potrivește formatarea, lipeste
+      fără formatare, lipeste ca text simplu]
+  complex_controls: [glisor, meniu derulant, meniu contextual, tabel, text bogat, dimensiune font,
+    trage, înlocuiește, până]
+  folder_words: [folder, dosar, director]
+  app_words: [aplicație, program, pagină, site, site web]
+  open_actions: [deschide, pornește, lansează, start, deschidere]
+  spoken_dots: [punct]
+  repeat_words: [din nou, fă-o din nou, fă asta din nou, încă o dată, încă o dată, repetă, repetă
+      asta]
+  search_particles: [pe, pentru]
+  ordinals:
+    primul: 1
+    al doilea: 2
+    al treilea: 3
+    al patrulea: 4
+    al cincilea: 5
+    ultimul: -1
+  result_words: [rezultat, rezultate, video, videoclipuri, opțiune, link, produs, element, articol,
+    postare]
+  verbs:
+    open: [deschide, lansează, arată-mi]
+    search: [caută, găsește, caută]
+    other: [tastează, scrie, închide, trimite, șterge, clic, creează, selectează, copiază, lipeste,
+      salvează, desenează, mută, trage, redenumește, sortează, rezumă]
+  task_markers: [salvează ca, redenumește, mută, trage, sortează, spune-mi, rezumă, traduce, desenează,
+    creează]
+  folders:
+    descărcări: ~/Downloads
+    birou: ~/Desktop
+    documente: ~/Documents
+  aliases:
+    notițe: Notes
+    calculator: Calculator
+    calendar: Calendar
+    hărți: Maps
+    setări: System Settings
+  account_words: *account_labels
+scroll:
+  down: [derulează în jos, pagina în jos]
+  up: [derulează în sus, pagina în sus]
+  top: [mergi la început]
+  bottom: [mergi la sfârșit]
+negation:
+  negators: [nu, niciodată]
+  correction: nu
+  restart: [deschide]
+  boundaries: [dar]
+  dictation: [tastează, scrie]
+  danger: [șterge, elimină, trimite, publică, plătește, cumpără, parolă, terminal]
+  replies:
+    negated: Nu am făcut nimic. Ce ai vrea să fac?
+    dangerous: Nu am făcut nimic. Ce ai vrea să fac cu acea acțiune riscantă?
+    partial: Am finalizat deja o parte din cerere și am oprit restul. Ce ar trebui să fac acum?
+routing:
+  polite: [te rog, poți, ai putea, ai vrea, vrei, te deranjează, te-ar deranja]
+  press: [clic, dă clic, apasă, atinge]
+  press_with_button: [lovește]
+  button: [buton]
+  close: [x, cruciuliță, închide, închide dialogul, închide popup-ul, închide modalul, închide fereastra]
+  close_labels: [închide, închide dialogul, închide popup-ul, închide modalul, închide fereastra,
+    x, ×, ✕]
+  play: [redă]
+  play_labels: [redă]
+  same: [la fel, același buton, din nou, din nou]
+  fullscreen: [ecran complet, intră în ecran complet, fă ecran complet, intră pe ecran complet]
+stt: {}

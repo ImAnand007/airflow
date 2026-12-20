@@ -55,6 +55,9 @@ def _words(code: str) -> _Words:
     with open(_DATA, encoding="utf-8") as stream:
         packs = yaml.safe_load(stream)
 
+    if code not in packs and code in lang.available():
+        packs[code] = lang.document(code)["negation"]
+
     sections = [section for section in packs.values() if isinstance(section, dict)]
     primary = packs.get(code, packs["en"])
     available = set(lang.available())

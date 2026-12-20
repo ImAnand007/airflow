@@ -1,0 +1,127 @@
+code: it
+name: Italiano
+confirm:
+  'yes': [sì, conferma]
+  'no': ['no', annulla]
+  title: Conferma
+  button_yes: Sì
+  button_no: 'No'
+  detail: '{what} in {app}'
+  questions:
+    send: Inviare questo? ({what})
+    delete: Eliminare questo? ({what})
+    install: Installare il software? ({what})
+    pay: Confermare il pagamento? ({what})
+    credentials: Digitare in un campo password? ({what})
+    account: Premere “{what}”? Crea un account o accede con uno dei tuoi.
+    terminal: Eseguire questo nel Terminale? ({what})
+    unseen: Devo cliccare lì? Non sono riuscito a leggere cosa c'è in quel punto.
+    model: '{what}'
+stop_phrases: [stop, basta, basta così, fermati, ferma, smetti, smettila, annulla, ok basta, va
+    bene basta]
+risk_labels:
+  send: [invia, inviare, pubblica, pubblicare, rispondi a tutti, invia tutto, invia messaggio]
+  delete: [elimina, eliminare, cancella, cancellare, rimuovi, rimuovere, svuota cestino, svuotare
+      cestino, scarta, scartare, sposta nel cestino, spostare nel cestino]
+  pay: [paga, pagare, compra, comprare, acquista, acquistare, abbonati, abbonarsi, effettua ordine,
+    effettuare ordine, procedi al pagamento, procedere al pagamento, conferma ordine, confermare
+      ordine]
+  account: &account_labels [crea account, creare account, crea un account, creare un account, registrati,
+    registrarsi, iscriviti, iscriversi, continua come, continuare come, continua con google, continua
+      con apple, accedi con google, accedi con apple]
+trash_names: [cestino, cestino dei rifiuti, pattumiera, cestino di riciclo]
+installation_folders: [applicazioni]
+search_labels: [cerca, cercare, cerca per, query, trova, trovare, cerca su, trova per]
+checkout_words: [checkout, cassa, pagamento, paga, carrello, acquisto, trasferimento, fatturazione]
+commit_labels: [continua, conferma, avanti, accetta]
+password_labels: [password, passcode, passphrase, pin, cvv, cvc, codice di sicurezza]
+langid_words: [il, lo, la, un, una, di, a, e, in, su, per, con, è, esso, mio, mi, tu, apri, riproduci,
+  cerca, chiudi, trova, mostra, invia, nuovo, nota, note, cartella, cambia, vai, impostazioni, calendario]
+answers:
+  fact_markers: [è, sono, era, erano, ha, hanno, aveva, mostra, dice, legge, visualizza, contiene,
+    costa, ha vinto, vince, ha perso, perde, misura, pesa, ci sono, c'è]
+  advice_markers: [puoi, potresti, dovresti, potrebbe, prova, provare, considera, considerare, forse,
+    magari, suggerisco, consiglio, potresti voler, può aiutare, un'opzione]
+  no_evidence: 'lo schermo non mostra quanto affermato: potrebbe dover essere letto o guardato prima'
+  repaired: 'Correggo: '
+  no_answer: Non saprei dire
+wake: [hey freefall]
+fast:
+  conjunctions: [e, e poi, poi]
+  fillers: [hey, per favore, ehm, um, ok, okay, dai, vai avanti, vai avanti e, fammi un favore]
+  articles: [il, lo, la, un, una, mio, a, in, di]
+  determiners: [il, lo, la, un, una, mio, tuo, suo, sua, nostro, vostro, loro, questo]
+  secret_words: [password, passcode, pin]
+  secret_particles: [è]
+  secret_terms: [password, passcode, passphrase, pin, token, codice di sicurezza]
+  secret_owners: [mio, nostro, tuo, suo, sua, loro, il, lo, la]
+  secret_for_words: [per]
+  secret_value_breaks: [e, o, ma, poi, cosa, quale, dove, quando, perché, come]
+  clipboard_labels: [copia, copiare, copia testo, copia selezione, taglia, tagliare, taglia testo]
+  paste_labels: [incolla, incollare, incolla e adatta stile, incolla e adatta formattazione, incolla
+      senza formattazione, incolla come testo semplice]
+  complex_controls: [cursore, menu a discesa, menu contestuale, tabella, testo formattato, dimensione
+      carattere, trascina, sostituisci, fino a]
+  folder_words: [cartella, directory]
+  app_words: [app, applicazione, pagina, sito, sito web]
+  open_actions: [apri, aprire, apri su, avvia, avviare, lancia, lanciare, aprendo]
+  spoken_dots: [punto]
+  repeat_words: [di nuovo, fallo di nuovo, rifallo, ancora, un'altra volta, ripeti, ripetere, ripeti
+      quello]
+  search_particles: [su, per]
+  ordinals:
+    primo: 1
+    secondo: 2
+    terzo: 3
+    quarto: 4
+    quinto: 5
+    ultimo: -1
+  result_words: [risultato, risultati, video, opzione, link, prodotto, articolo, post, elemento]
+  verbs:
+    open: [apri, aprire, avvia, mostrami]
+    search: [cerca, cercare, trova, cerca su]
+    other: [digita, scrivi, chiudi, invia, elimina, clicca, crea, seleziona, copia, incolla, salva,
+      disegna, sposta, trascina, rinomina, ordina, riassumi]
+  task_markers: [salva come, rinomina, sposta, trascina, ordina, dimmi, riassumi, traduci, disegna,
+    crea]
+  folders:
+    download: ~/Downloads
+    scrivania: ~/Desktop
+    documenti: ~/Documents
+  aliases:
+    note: Notes
+    calcolatrice: Calculator
+    calendario: Calendar
+    mappe: Maps
+    impostazioni: System Settings
+  account_words: *account_labels
+scroll:
+  down: [scorri in basso, pagina giù]
+  up: [scorri in alto, pagina su]
+  top: [vai all'inizio, vai in cima]
+  bottom: [vai alla fine, vai in fondo]
+negation:
+  negators: ['no', non, mai]
+  correction: 'no'
+  restart: [apri]
+  boundaries: [ma]
+  dictation: [digita, scrivi]
+  danger: [elimina, eliminare, cancella, cancellare, rimuovi, rimuovere, invia, inviare, pubblica,
+    pubblicare, paga, pagare, compra, comprare, password, terminale]
+  replies:
+    negated: Non ho fatto nulla. Cosa vuoi che faccia?
+    dangerous: Non ho fatto nulla. Cosa vuoi che faccia riguardo a quell'azione rischiosa?
+    partial: Ho già completato parte della richiesta e ho fermato il resto. Cosa devo fare adesso?
+routing:
+  polite: [per favore, puoi, potresti, vorresti, vuoi, ti dispiace, ti dispiacerebbe]
+  press: [clicca, clicca su, premi, premere, tocca, tocca su]
+  press_with_button: [batti]
+  button: [pulsante, bottone]
+  close: [x, croce, chiudi, chiudi finestra, chiudi dialogo, chiudi popup, chiudi modale]
+  close_labels: [chiudi, chiudi dialogo, chiudi popup, chiudi modale, chiudi finestra, x, ×, ✕]
+  play: [riproduci]
+  play_labels: [riproduci]
+  same: [stesso, stesso pulsante, di nuovo, quello di nuovo]
+  fullscreen: [vai a schermo intero, schermo intero, ingrandisci a schermo intero, entra in schermo
+      intero]
+stt: {}

@@ -1,0 +1,124 @@
+code: da
+name: Dansk
+confirm:
+  'yes': [ja, bekræft]
+  'no': [nej, annuller, afbryd, nej tak]
+  title: Bekræft
+  button_yes: Ja
+  button_no: Nej
+  detail: '{what} i {app}'
+  questions:
+    send: Send dette? ({what})
+    delete: Slet dette? ({what})
+    install: Installer software? ({what})
+    pay: Bekræft betalingen? ({what})
+    credentials: Skriv i et adgangskodefelt? ({what})
+    account: Tryk på “{what}”? Det opretter en konto eller logger ind med en af dine.
+    terminal: Kør dette i Terminal? ({what})
+    unseen: Skal jeg klikke der? Jeg kunne ikke læse, hvad der er på det punkt.
+    model: '{what}'
+stop_phrases: [stop, stop det, det er nok, nok, stop nu, annuller, hold op, okay stop, ok stop]
+exact_risk_labels:
+  send: [del]
+risk_labels:
+  send: [send, send besked, post, offentliggør, svar alle, indsend, del med]
+  delete: [slet, slette, fjern, fjerne, slet alt, tøm papirkurv, kassér, flyt til papirkurv, smid
+      væk]
+  pay: [betal, betale, køb, købe, abonnér, afgiv ordre, gå til kassen, til kassen, bekræft ordre]
+  account: &account_labels [opret konto, opret en konto, tilmeld, tilmeld dig, registrer, fortsæt som, fortsæt
+      med google, fortsæt med apple, log ind med google, log ind med apple]
+trash_names: [papirkurv, skraldespand, genbrug]
+installation_folders: [programmer, applikationer]
+search_labels: [søg, søg efter, find, find frem, slå op, led efter]
+checkout_words: [kasse, gå til kassen, betaling, betal, kurv, indkøbskurv, køb, overførsel, fakturering]
+commit_labels: [fortsæt, bekræft, næste, accepter, godkend]
+password_labels: [adgangskode, kode, kodeord, pinkode, pin, cvv, cvc, sikkerhedskode]
+langid_words: [og, en, et, af, til, i, på, for, med, er, det, min, mig, dig, åbn, afspil, søg, luk,
+  find, vis, send, ny, note, noter, mappe, skift, gå, indstillinger, kalender]
+answers:
+  fact_markers: [er, var, har, havde, viser, siger, står, læser, indeholder, koster, vandt, vinder,
+    tabte, taber, måler, vejer, der er, der findes]
+  advice_markers: [du kan, du kunne, du bør, du kan måske, prøv, overvej, måske, måske kan du, jeg
+      foreslår, jeg anbefaler, du vil måske, det kan hjælpe, en mulighed]
+  no_evidence: 'skærmen viser ikke det, der blev påstået: den skal måske læses eller ses først'
+  repaired: 'Retter: '
+  no_answer: Det kan jeg ikke sige
+wake: [hey freefall]
+fast:
+  conjunctions: [og, og så, så, derefter]
+  fillers: [hey, tak, øh, hmm, ok, okay, kom nu, bare gør det, vær sød, gør mig en tjeneste]
+  articles: [den, en, et, min, til, i, af]
+  determiners: [den, en, et, min, din, hans, hendes, vores, deres, denne]
+  secret_words: [adgangskode, kode, pin]
+  secret_particles: [er]
+  secret_terms: [adgangskode, kodeord, pinkode, pin, token, sikkerhedskode]
+  secret_owners: [min, vores, din, hans, hendes, deres, den]
+  secret_for_words: [til, for]
+  secret_value_breaks: [og, eller, men, så, hvad, hvilken, hvor, hvornår, hvorfor, hvordan]
+  clipboard_labels: [kopier, kopier tekst, kopier markering, klip, klip tekst]
+  paste_labels: [indsæt, indsæt og tilpas typografi, indsæt og tilpas formatering, indsæt uden formatering,
+    indsæt som ren tekst]
+  complex_controls: [skyder, rullemenu, dropdown, kontekstmenu, tabel, rig tekst, skriftstørrelse,
+    træk, erstat, indtil]
+  folder_words: [mappe, katalog]
+  app_words: [app, applikation, side, websted, hjemmeside]
+  open_actions: [åbn, åbne, åbner, start, starte, sæt i gang]
+  spoken_dots: [punktum, prik, dot]
+  repeat_words: [igen, gør det igen, gør det en gang til, en gang til, endnu en gang, gentag, gentag
+      det]
+  search_particles: [på, efter]
+  ordinals:
+    første: 1
+    anden: 2
+    tredje: 3
+    fjerde: 4
+    femte: 5
+    sidste: -1
+  result_words: [resultat, resultater, video, videoer, mulighed, link, produkt, element, artikel,
+    opslag]
+  verbs:
+    open: [åbn, åbne, start, vis mig, sæt i gang]
+    search: [søg efter, find, slå op, led efter]
+    other: [skriv, luk, send, slet, klik, opret, vælg, kopier, indsæt, gem, tegn, flyt, træk, omdøb,
+      sortér, opsummer]
+  task_markers: [gem som, omdøb, flyt, træk, sortér, fortæl mig, opsummer, oversæt, tegn, opret]
+  folders:
+    hentede: ~/Downloads
+    skrivebord: ~/Desktop
+    dokumenter: ~/Documents
+  aliases:
+    noter: Notes
+    lommeregner: Calculator
+    kalender: Calendar
+    kort: Maps
+    indstillinger: System Settings
+  account_words: *account_labels
+scroll:
+  down: [rul ned, side ned]
+  up: [rul op, side op]
+  top: [gå til toppen, gå øverst]
+  bottom: [gå til bunden, gå nederst]
+negation:
+  negators: [nej, ikke, aldrig]
+  correction: nej
+  restart: [åbn, åbne]
+  boundaries: [men]
+  dictation: [skriv, indtast]
+  danger: [slet, slette, fjern, fjerne, send, sende, offentliggør, offentliggøre, betal, betale,
+    køb, købe, adgangskode, terminal]
+  replies:
+    negated: Jeg gjorde ingenting. Hvad vil du gerne have, jeg skal gøre?
+    dangerous: Jeg gjorde ingenting. Hvad vil du gerne have, jeg skal gøre ved den risikable handling?
+    partial: Jeg udførte allerede en del af anmodningen og stoppede resten. Hvad skal jeg gøre nu?
+routing:
+  polite: [tak, kan du, kunne du, vil du, gider du, har du noget imod, vil du være sød at]
+  press: [klik, klik på, tryk, tryk på, tap]
+  press_with_button: [slå]
+  button: [knap]
+  close: [x, kryds, luk, luk dialog, luk popup, luk modal, luk vindue]
+  close_labels: [luk, luk dialog, luk popup, luk modal, luk vindue, x, ×, ✕]
+  play: [afspil, spil]
+  play_labels: [afspil]
+  same: [samme, samme knap, det igen, igen, den igen]
+  fullscreen: [gå fuldskærm, gå til fuldskærm, fuldskærm, sæt fuldskærm, vis fuldskærm]
+stt: {}

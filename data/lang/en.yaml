@@ -6,6 +6,7 @@ name: English
 voice:
   rate: 190
   names: ["Samantha", "Alex"]
+routing_fallback: true
 stt:
   engine: earlybird
   model: sahilmahendrakar/Earlybird-29M

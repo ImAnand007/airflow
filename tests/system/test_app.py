@@ -227,7 +227,7 @@ def test_an_engine_change_restarts_only_while_running():
 def test_an_unknown_language_or_engine_is_ignored():
     controller, factory = made()
     controller.start()
-    controller.set_language("fr")                    # no pack for it
+    controller.set_language("zz")
     controller.set_brain("crystal-ball")
     assert controller.lang == "auto"
     assert controller.brain == "auto"

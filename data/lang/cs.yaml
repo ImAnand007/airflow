@@ -1,0 +1,128 @@
+code: cs
+name: Čeština
+confirm:
+  'yes': [ano, potvrdit]
+  'no': [ne, zrušit, zruš, nechci]
+  title: Potvrzení
+  button_yes: Ano
+  button_no: Ne
+  detail: '{what} v {app}'
+  questions:
+    send: Odeslat toto? ({what})
+    delete: Smazat toto? ({what})
+    install: Nainstalovat software? ({what})
+    pay: Potvrdit platbu? ({what})
+    credentials: Zapsat do pole pro heslo? ({what})
+    account: Stisknout „{what}“? Vytvoří účet nebo se přihlásí jedním z vašich.
+    terminal: Spustit toto v Terminálu? ({what})
+    unseen: Mám tam kliknout? Nedokázal jsem přečíst, co je na tom místě.
+    model: '{what}'
+stop_phrases: [stop, zastav, zastav to, stačí, to stačí, dost, dost už, přestaň, přestaň hned, tak
+    dost, zrušit, hotovo]
+risk_labels:
+  send: [poslat, pošli, odeslat, odešli, zveřejnit, zveřejni, odpovědět všem, odpověz všem, tweetnout,
+    potvrdit]
+  delete: [smazat, smaž, odstranit, odstraň, vymazat, vymaž, vyprázdnit koš, vyprázdni koš, zahodit,
+    zahoď, přesunout do koše, přesuň do koše, přesunout do odpadu]
+  pay: [zaplatit, zaplať, koupit, kup, zakoupit, předplatit, objednat, objednej, dokončit objednávku,
+    dokonči objednávku, pokladna, potvrdit objednávku]
+  account: &account_labels [vytvořit účet, vytvoř účet, založit účet, založ účet, registrovat se, zaregistrovat
+      se, zaregistruj se, pokračovat jako, pokračuj jako, pokračovat přes google, přihlásit se přes
+      google, přihlásit se přes apple]
+trash_names: [koš, odpadkový koš, recyklační koš]
+installation_folders: [aplikace]
+search_labels: [hledat, hledej, najít, najdi, vyhledat, vyhledej, vyhledávání]
+checkout_words: [pokladna, platba, zaplatit, košík, nákup, převod, fakturace, objednávka]
+commit_labels: [pokračovat, pokračuj, potvrdit, potvrď, další, přijmout, přijmi]
+password_labels: [heslo, kód, přístupový kód, přístupová fráze, pin, cvv, cvc, bezpečnostní kód]
+langid_words: [a, se, na, v, ve, do, je, to, já, mi, mě, ty, otevřít, otevři, přehrát, hledat, najít,
+  zavřít, ukázat, poslat, nový, poznámka, poznámky, složka, přepnout, jít, nastavení, kalendář]
+answers:
+  fact_markers: [je, jsou, byl, byla, bylo, byli, má, mají, měl, zobrazuje, říká, uvádí, obsahuje,
+    stojí, vyhrál, vyhrává, prohrál, prohrává, měří, váží, je tam, existuje, existují]
+  advice_markers: [můžeš, mohl bys, měl bys, můžete, mohl byste, měl byste, zkus, zvaž, snad, možná,
+    doporučuji, navrhuji, mohl bys chtít, může pomoci, jedna možnost]
+  no_evidence: 'obrazovka neukazuje tvrzené: možná je potřeba ji nejdřív přečíst nebo se na ni podívat'
+  repaired: 'Opravuji: '
+  no_answer: Nedokázal jsem říct
+wake: [hey freefall, hej freefall]
+fast:
+  conjunctions: [a, a pak, a potom, pak, potom]
+  fillers: [hej, prosím, ehm, hmm, 'no', ok, dobře, tak, tak jo, do toho, jdi do toho, udělej mi
+      laskavost, buď tak laskav]
+  articles: [ten, ta, to, můj, moje, do, v, z]
+  determiners: [ten, ta, to, můj, tvůj, jeho, její, náš, jejich, tento]
+  secret_words: [heslo, kód, pin]
+  secret_particles: [je]
+  secret_terms: [heslo, přístupový kód, přístupová fráze, pin, token, bezpečnostní kód]
+  secret_owners: [můj, moje, náš, tvůj, jeho, její, jejich, ten]
+  secret_for_words: [pro]
+  secret_value_breaks: [a, nebo, ale, pak, co, který, kde, kdy, proč, jak]
+  clipboard_labels: [kopírovat, kopírovat text, kopírovat výběr, vyjmout, vyjmout text]
+  paste_labels: [vložit, vložit a přizpůsobit styl, vložit a přizpůsobit formátování, vložit bez
+      formátování, vložit jako prostý text]
+  complex_controls: [posuvník, rozbalovací nabídka, rozbalovací seznam, kontextové menu, tabulka,
+    formátovaný text, velikost písma, táhnout, táhni, nahradit, nahraď, dokud]
+  folder_words: [složka, adresář]
+  app_words: [aplikace, program, stránka, web, webová stránka]
+  open_actions: [otevřít, otevři, spustit, spusť, start, otevírání]
+  spoken_dots: [tečka, tečku]
+  repeat_words: [znovu, udělej to znovu, udělej to znovu, ještě jednou, ještě jedenkrát, zopakovat,
+    zopakuj, zopakuj to, opakuj]
+  search_particles: [na, pro, o, v]
+  ordinals:
+    první: 1
+    druhý: 2
+    třetí: 3
+    čtvrtý: 4
+    pátý: 5
+    poslední: -1
+  result_words: [výsledek, výsledky, video, videa, možnost, odkaz, produkt, položka, článek, příspěvek]
+  verbs:
+    open: [otevřít, otevři, spustit, spusť, ukaž mi]
+    search: [hledat, hledej, najít, najdi, vyhledat, vyhledej]
+    other: [napsat, napiš, zavřít, zavři, poslat, pošli, smazat, smaž, kliknout, klikni, vytvořit,
+      vytvoř, vybrat, vyber, kopírovat, kopíruj, vložit, vlož, uložit, ulož, kreslit, kresli, přesunout,
+      přesuň, táhnout, táhni, přejmenovat, přejmenuj, seřadit, seřaď, shrnout, shrn, přeložit, přelož]
+  task_markers: [uložit jako, ulož jako, přejmenovat, přejmenuj, přesunout, přesuň, táhnout, táhni,
+    seřadit, seřaď, řekni mi, shrnout, shrn, přeložit, přelož, kreslit, kresli, vytvořit, vytvoř]
+  folders:
+    stažené: ~/Downloads
+    plocha: ~/Desktop
+    dokumenty: ~/Documents
+  aliases:
+    poznámky: Notes
+    kalkulačka: Calculator
+    kalendář: Calendar
+    mapy: Maps
+    nastavení: System Settings
+  account_words: *account_labels
+scroll:
+  down: [posunout dolů, posuň dolů, stránku dolů, rolovat dolů, srolovat dolů]
+  up: [posunout nahoru, posuň nahoru, stránku nahoru, rolovat nahoru, srolovat nahoru]
+  top: [jdi nahoru, jdi na začátek, na začátek, nahoru na začátek]
+  bottom: [jdi dolů, jdi na konec, na konec, dolů na konec]
+negation:
+  negators: [ne, není, nikdy]
+  correction: ne
+  restart: [otevřít, otevři]
+  boundaries: [ale]
+  dictation: [napsat, napiš, psát, piš, zapsat, zapiš]
+  danger: [smazat, smaž, odstranit, odstraň, poslat, pošli, zveřejnit, zveřejni, zaplatit, zaplať,
+    koupit, kup, heslo, terminál]
+  replies:
+    negated: Nic jsem neudělal. Co bys chtěl, abych udělal?
+    dangerous: Nic jsem neudělal. Co bys chtěl, abych s tou riskantní akcí udělal?
+    partial: Část požadavku jsem už dokončil a zbytek zastavil. Co mám dělat teď?
+routing:
+  polite: [prosím, můžeš, mohl bys, chtěl bys, uděláš, nevadilo by ti, vadilo by ti]
+  press: [kliknout, klikni, klikni na, stisknout, stiskni, ťuknout, ťukni]
+  press_with_button: [udeřit, udeř, bouchnout, bouchni]
+  button: [tlačítko]
+  close: [x, křížek, zavřít, zavři, zavřít dialog, zavřít popup, zavřít modal, zavřít okno]
+  close_labels: [zavřít, zavřít dialog, zavřít popup, zavřít modal, zavřít okno, x, ×, ✕]
+  play: [přehrát, přehraj, spustit, pusť]
+  play_labels: [přehrát, přehraj, spustit, pusť]
+  same: [stejné, stejné tlačítko, to samé, znovu to, ještě jednou to]
+  fullscreen: [na celou obrazovku, přejít na celou obrazovku, zapnout celou obrazovku, celá obrazovka]
+stt: {}

@@ -1,0 +1,131 @@
+code: hu
+name: magyar
+confirm:
+  'yes': [igen, megerősítem]
+  'no': [nem, mégsem, mégsem kérem]
+  title: Megerősítés
+  button_yes: Igen
+  button_no: Nem
+  detail: '{what} itt: {app}'
+  questions:
+    send: Elküldjem ezt? ({what})
+    delete: Töröljem ezt? ({what})
+    install: Telepítsem a szoftvert? ({what})
+    pay: Megerősítsem a fizetést? ({what})
+    credentials: Beírjam a jelszómezőbe? ({what})
+    account: Megnyomjam a(z) „{what}” gombot? Ez fiókot hoz létre, vagy bejelentkezik az egyik saját
+      fiókjával.
+    terminal: Futtassam ezt a Terminálban? ({what})
+    unseen: Kattintsak oda? Nem tudtam elolvasni, mi van azon a ponton.
+    model: '{what}'
+stop_phrases: [állj, állj le, hagyd abba, elég, elég volt, megállás, mégse, most állj, oké állj,
+  ok állj]
+risk_labels:
+  send: [küldés, küld, elküldés, bejegyzés, közzététel, válasz mindenkinek, tweet, beküldés]
+  delete: [törlés, töröl, eltávolítás, eltávolít, kitöröl, kuka ürítése, lomtár ürítése, kukába,
+    lomtárba, kukába helyezés, selejtbe dobás]
+  pay: [fizet, fizetés, vásárol, vásárlás, megvásárol, előfizet, előfizetés, megrendelés, rendelés
+      leadása, fizetés véglegesítése, megrendelés megerősítése]
+  account: &account_labels [fiók létrehozása, fiókot létrehozni, regisztráció, regisztrálás, folytatás mint,
+    folytatás Google-lel, folytatás Apple-lel, bejelentkezés Google-lel, bejelentkezés Apple-lel]
+trash_names: [kuka, lomtár, szemét]
+installation_folders: [alkalmazások]
+search_labels: [keresés, keresd, keress, kutass, keres, keresés erre]
+checkout_words: [fizetés, pénztár, fizet, kosár, vásárlás, utalás, átutalás, számlázás]
+commit_labels: [folytatás, megerősítés, tovább, elfogadás, elfogad]
+password_labels: [jelszó, jelkód, passzfrázis, pin, cvv, cvc, biztonsági kód]
+langid_words: [a, az, egy, és, hogy, meg, ban, ben, ra, re, val, vel, van, ez, azt, nekem, neked,
+  nyisd, játszd, keresd, zárd, találd, mutasd, küldd, új, jegyzet, jegyzetek, mappa, válts, menj,
+  beállítások, naptár]
+answers:
+  fact_markers: [van, vannak, volt, voltak, mutatja, mondja, olvassa, megjeleníti, tartalmazza,
+    kerül, megnyerte, nyer, elvesztette, elveszíti, méri, súlya van, van itt, vannak itt]
+  advice_markers: [tudsz, tudnál, kellene, érdemes, próbáld, fontold meg, talán, esetleg, javaslom,
+    ajánlom, érdemes lehet, segíthet, egy lehetőség]
+  no_evidence: 'a képernyő nem mutatja azt, amit állítottak: lehet, hogy előbb el kell olvasni vagy
+    rá kell nézni'
+  repaired: 'Javítás: '
+  no_answer: Nem tudom megmondani
+wake: [hé freefall, helló freefall]
+fast:
+  conjunctions: [és, és aztán, aztán, majd]
+  fillers: [hé, kérlek, öö, öhm, oké, rendben, gyerünk, rajta, rajta és, tégy nekem egy szívességet]
+  articles: [a, az, egy, az én, a mi]
+  determiners: [a, az, egy, az én, a te, az ő, a mi, az ön, ez a]
+  secret_words: [jelszó, jelkód, pin]
+  secret_particles: [van, az]
+  secret_terms: [jelszó, jelkód, passzfrázis, pin, token, biztonsági kód]
+  secret_owners: [az én, a mi, a te, az ő, az ön, a]
+  secret_for_words: [nak, nek, részére]
+  secret_value_breaks: [és, vagy, de, aztán, mi, melyik, hol, mikor, miért, hogyan]
+  clipboard_labels: [másolás, másol, szöveg másolása, kijelölés másolása, kivágás, kivág, szöveg
+      kivágása]
+  paste_labels: [beillesztés, beilleszt, beillesztés és stílus egyeztetése, beillesztés formázás
+      nélkül, beillesztés egyszerű szövegként]
+  complex_controls: [csúszka, legördülő menü, lenyíló menü, helyi menü, táblázat, formázott szöveg,
+    betűméret, húzás, csere, amíg]
+  folder_words: [mappa, könyvtár]
+  app_words: [alkalmazás, app, oldal, webhely, weboldal]
+  open_actions: [nyisd meg, nyit, indítsd, indíts, megnyitás, nyitás]
+  spoken_dots: [pont]
+  repeat_words: [újra, csináld újra, tedd meg újra, még egyszer, még egy alkalommal, ismételd, ismételd
+      meg]
+  search_particles: [ban, ben, ra, re, után]
+  ordinals:
+    első: 1
+    második: 2
+    harmadik: 3
+    negyedik: 4
+    ötödik: 5
+    utolsó: -1
+  result_words: [találat, találatok, videó, videók, lehetőség, hivatkozás, link, termék, elem, cikk,
+    bejegyzés]
+  verbs:
+    open: [nyisd meg, nyit, indítsd, mutasd meg]
+    search: [keresd, keress rá, kutass, nézd meg]
+    other: [írj, gépelj, zárd, küldd, töröld, kattints, hozz létre, válaszd, másold, illeszd be,
+      mentsd, rajzolj, mozgass, húzd, nevezd át, rendezd, foglald össze]
+  task_markers: [mentés másként, nevezd át, mozgasd, húzd, rendezd, mondd el, foglald össze, fordítsd
+      le, rajzolj, hozz létre]
+  folders:
+    letöltések: ~/Downloads
+    asztal: ~/Desktop
+    dokumentumok: ~/Documents
+  aliases:
+    jegyzetek: Notes
+    számológép: Calculator
+    naptár: Calendar
+    térképek: Maps
+    rendszerbeállítások: System Settings
+  account_words: *account_labels
+scroll:
+  down: [görgess le, lapozz le]
+  up: [görgess fel, lapozz fel]
+  top: [menj a tetejére, ugorj az elejére]
+  bottom: [menj az aljára, ugorj a végére]
+negation:
+  negators: [ne, nem, soha]
+  correction: nem
+  restart: [nyisd]
+  boundaries: [de]
+  dictation: [írj, gépelj]
+  danger: [töröl, távolíts el, küldd, tedd közzé, fizess, vásárolj, jelszó, terminál]
+  replies:
+    negated: Nem tettem semmit. Mit szeretnél, hogy tegyek?
+    dangerous: Nem tettem semmit. Mit szeretnél tenni ezzel a kockázatos művelettel?
+    partial: A kérés egy részét végrehajtottam, a többit leállítottam. Most mit tegyek?
+routing:
+  polite: [kérlek, meg tudnád, tudnál, megtennéd, lennél szíves, nem bánnád, nem vennéd rossz néven]
+  press: [kattints, kattints rá, nyomd meg, koppints, koppints rá]
+  press_with_button: [üss]
+  button: [gomb]
+  close: [x, kereszt, zárd be, zárd be a párbeszédablakot, zárd be a felugró ablakot, zárd be a
+      modális ablakot, zárd be az ablakot]
+  close_labels: [bezárás, párbeszédablak bezárása, felugró ablak bezárása, modális ablak bezárása,
+    ablak bezárása, x, ×, ✕]
+  play: [játszd]
+  play_labels: [lejátszás]
+  same: [ugyanaz, ugyanaz a gomb, ismét, azt újra]
+  fullscreen: [teljes képernyő, váltás teljes képernyőre, menj teljes képernyőre, teljes képernyős
+      mód]
+stt: {}

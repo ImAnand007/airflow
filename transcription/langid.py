@@ -1,29 +1,35 @@
 """Which language a transcript is in, from each pack's frequent words (data, not code)."""
 from __future__ import annotations
 
-import os
 import re
+from dataclasses import dataclass
+from functools import cache
 
-import yaml
+from runtime.lang import available, document, fold
 
-from runtime.lang import LANG_DIR, available, fold
-
-_WORDS: dict[str, set] = {}
+_FUNCTION_KEYS = ("articles", "fillers", "conjunctions")
 
 
-def _words(code: str) -> set:
-    """The pack's frequent words, plus every word of its verbs, articles, fillers and conjunctions."""
-    if code not in _WORDS:
-        with open(os.path.join(LANG_DIR, f"{code}.yaml"), encoding="utf-8") as f:
-            d = yaml.safe_load(f)
-        words = [str(w) for w in (d.get("langid_words") or [])]
-        fast = d.get("fast") or {}
-        for key in ("articles", "fillers", "conjunctions", "folder_words"):
-            words += [str(w) for w in fast.get(key) or []]
-        for verbs in (fast.get("verbs") or {}).values():
-            words += [str(w) for w in verbs]
-        _WORDS[code] = {t for w in words for t in re.findall(r"\w+", fold(w))}
-    return _WORDS[code]
+@dataclass(frozen=True)
+class _WordIndex:
+    command_verbs: frozenset[str]
+    common_words: frozenset[str]
+
+
+def _tokens(phrases: list | None) -> frozenset[str]:
+    """The folded word tokens of a pack's list, with multi-word entries split."""
+    return frozenset(token for phrase in phrases or [] for token in re.findall(r"\w+", fold(str(phrase))))
+
+
+@cache
+def _index(code: str) -> _WordIndex:
+    pack = document(code)
+    fast = pack.get("fast") or {}
+    function_words = frozenset(token for key in _FUNCTION_KEYS for token in _tokens(fast.get(key)))
+    verbs = [phrase for phrases in fast.get("verbs", {}).values() for phrase in phrases]
+    common = _tokens(pack.get("langid_words")) | _tokens(fast.get("folder_words")) | function_words
+
+    return _WordIndex(_tokens(verbs) - function_words, common)
 
 
 def preferred(candidates: list[str]) -> str:
@@ -40,14 +46,48 @@ def preferred(candidates: list[str]) -> str:
     return candidates[0]
 
 
+def _score(tokens: list[str], index: _WordIndex) -> tuple[int, int]:
+    """How many command verbs and how many other frequent words the transcript matches."""
+    command_verbs = 0
+    common_words = 0
+    for token in tokens:
+        if token in index.command_verbs:
+            command_verbs += 1
+        elif token in index.common_words:
+            common_words += 1
+    return (command_verbs, common_words)
+
+
 def detect(text: str, candidates: list[str] | None = None, default: str = "") -> str:
-    cands = candidates or available()
-    toks = re.findall(r"\w+", fold(text))
-    if not toks:
-        return default or preferred(cands)
-    scores = {c: sum(t in _words(c) for t in toks) for c in cands}
-    best = max(scores, key=scores.get)
-    ranked = sorted(scores.values(), reverse=True)
-    if ranked[0] == 0 or (len(ranked) > 1 and ranked[0] == ranked[1]):
-        return default or preferred(cands)
-    return best
+    """The candidate language the transcript is most likely in.
+
+    Command verbs outrank the filler and article words that several languages share. Empty or
+    unrecognized input keeps `default`; a tie falls back to `default` only when it is one of the
+    tied candidates, and otherwise to the user's system language.
+
+    Args:
+        text: The spoken words to identify.
+        candidates: The language codes to choose from; the installed packs when omitted.
+        default: The language to fall back to when there is no signal.
+
+    Returns:
+        One of `candidates`, or the fallback for empty or unrecognized input.
+    """
+    candidate_codes = candidates or available()
+    tokens = re.findall(r"\w+", fold(text))
+    if not tokens:
+        return default or preferred(candidate_codes)
+
+    scores = {code: _score(tokens, _index(code)) for code in candidate_codes}
+    best = max(scores.values())
+    if best == (0, 0):
+        return default or preferred(candidate_codes)
+
+    leaders = [code for code in candidate_codes if scores[code] == best]
+    if len(leaders) == 1:
+        return leaders[0]
+
+    if default in leaders:
+        return default
+
+    return preferred(leaders)

@@ -1,0 +1,129 @@
+code: lv
+name: Latviešu
+confirm:
+  'yes': [jā, apstiprināt]
+  'no': [nē, atcelt, atcel, noraidīt]
+  title: Apstiprināt
+  button_yes: Jā
+  button_no: Nē
+  detail: '{what} lietotnē {app}'
+  questions:
+    send: Sūtīt šo? ({what})
+    delete: Dzēst šo? ({what})
+    install: Instalēt programmatūru? ({what})
+    pay: Apstiprināt maksājumu? ({what})
+    credentials: Ievadīt paroles laukā? ({what})
+    account: Nospiest “{what}”? Tas izveidos kontu vai pierakstīsies ar vienu no taviem kontiem.
+    terminal: Palaist to Terminālī? ({what})
+    unseen: Vai man tur klikšķināt? Es nevarēju nolasīt, kas ir tajā vietā.
+    model: '{what}'
+stop_phrases: [stop, pietiek, beidz, apstājies, apstāties, pietiek jau, atcelt, beidz tagad, 'labi,
+    beidz', 'labi, pietiek']
+exact_risk_labels:
+  pay: [pērc]
+risk_labels:
+  send: [sūtīt, sūti, nosūtīt, publicēt, publicē, atbildēt visiem, iesniegt, čivināt]
+  delete: [dzēst, dzēs, izdzēst, noņemt, notīrīt, iztukšot miskasti, izmest, pārvietot uz miskasti,
+    pārvietot uz atkritni]
+  pay: [maksāt, maksā, pirkt, pērc tagad, iegādāties, abonēt, noformēt pasūtījumu, apmaksa, noformēt pirkumu,
+    apstiprināt pasūtījumu]
+  account: &account_labels [izveidot kontu, izveidot kontu, reģistrēties, pierakstīties, turpināt kā, turpināt
+      ar google, turpināt ar apple, pierakstīties ar google, pierakstīties ar apple]
+trash_names: [miskaste, atkritne, atkritumu tvertne]
+installation_folders: [programmas, lietotnes]
+search_labels: [meklēt, meklē, meklē pēc, atrast, sameklēt, uzmeklēt]
+checkout_words: [apmaksa, apmaksāt, maksājums, maksāt, grozs, pirkums, pārskaitījums, norēķini]
+commit_labels: [turpināt, apstiprināt, tālāk, pieņemt]
+password_labels: [parole, paroles, kods, piekļuves kods, pin, cvv, cvc, drošības kods]
+langid_words: [un, vai, 'no', uz, ar, ir, tas, mans, man, tu, atver, atskaņo, meklē, aizver, atrod,
+  parādi, sūti, jauns, piezīme, piezīmes, mape, pārslēdz, iet, iestatījumi, kalendārs]
+answers:
+  fact_markers: [ir, bija, būs, tiek, rāda, saka, lasa, attēlo, satur, izmaksā, uzvarēja, uzvar,
+    zaudēja, zaudē, mēra, sver, tur ir, tur atrodas]
+  advice_markers: [tu vari, tu varētu, tev vajadzētu, pamēģini, apsver, varbūt, iesaku, ieteiktu,
+    tu varētu gribēt, tas var palīdzēt, viens variants]
+  no_evidence: 'ekrānā nav redzams tas, kas tika apgalvots: to vispirms var būt nepieciešams nolasīt
+    vai apskatīt'
+  repaired: 'Laboju: '
+  no_answer: Es nevarēju pateikt
+wake: [hey freefall]
+fast:
+  conjunctions: [un, un tad, tad, pēc tam]
+  fillers: [hei, lūdzu, ē, ēē, hmm, ok, labi, nu, davai, aiziet, lūk]
+  articles: [mans, manu, uz, 'no', pie]
+  determiners: [mans, mana, manu, tavs, tava, viņa, viņas, mūsu, jūsu, šis, šī, tas, tā]
+  secret_words: [parole, kods, pin]
+  secret_particles: [ir]
+  secret_terms: [parole, piekļuves kods, kods, pin, talons, drošības kods]
+  secret_owners: [mans, mana, mūsu, tavs, tava, viņa, viņas, viņu]
+  secret_for_words: [priekš, par]
+  secret_value_breaks: [un, vai, bet, tad, kas, kurš, kur, kad, kāpēc, kā]
+  clipboard_labels: [kopēt, kopēt tekstu, kopēt atlasi, izgriezt, izgriezt tekstu]
+  paste_labels: [ielīmēt, ielīmēt un pielāgot stilu, ielīmēt un pielāgot formatējumu, ielīmēt bez
+      formatējuma, ielīmēt kā vienkāršu tekstu]
+  complex_controls: [slīdnis, nolaižamā izvēlne, nolaižamā izvēlne, konteksta izvēlne, tabula, bagātināts
+      teksts, burtu izmērs, velc, aizstāt, līdz]
+  folder_words: [mape, direktorija, katalogs]
+  app_words: [lietotne, aplikācija, lapa, vietne, mājaslapa]
+  open_actions: [atver, atvērt, palaid, palaist, sāc, startēt, atverot]
+  spoken_dots: [punkts]
+  repeat_words: [vēlreiz, atkārto, atkārtot, izdari vēlreiz, izdari to vēlreiz, vēl vienu reizi,
+    atkārto to]
+  search_particles: [par, pēc]
+  ordinals:
+    pirmais: 1
+    otrais: 2
+    trešais: 3
+    ceturtais: 4
+    piektais: 5
+    pēdējais: -1
+  result_words: [rezultāts, rezultāti, video, video, opcija, saite, produkts, prece, raksts, ieraksts]
+  verbs:
+    open: [atver, atvērt, palaid, parādi man]
+    search: [meklē, meklēt, atrod, atrast, uzmeklē]
+    other: [ieraksti, raksti, aizver, sūti, dzēs, klikšķini, izveido, izvēlies, kopē, ielīmē, saglabā,
+      zīmē, pārvieto, velc, pārsauc, kārto, apkopo]
+  task_markers: [saglabāt kā, pārsaukt, pārvietot, vilkt, kārtot, pasaki man, apkopot, tulkot, zīmēt,
+    izveidot]
+  folders:
+    lejupielādes: ~/Downloads
+    darbvirsma: ~/Desktop
+    dokumenti: ~/Documents
+  aliases:
+    piezīmes: Notes
+    kalkulators: Calculator
+    kalendārs: Calendar
+    kartes: Maps
+    iestatījumi: System Settings
+  account_words: *account_labels
+scroll:
+  down: [ritini uz leju, lapu uz leju]
+  up: [ritini uz augšu, lapu uz augšu]
+  top: [dodies uz augšu, uz sākumu, pašā augšā]
+  bottom: [dodies uz leju, uz beigām, pašā lejā]
+negation:
+  negators: [nē, ne, nekad, nav]
+  correction: nē
+  restart: [atver]
+  boundaries: [bet]
+  dictation: [ieraksti, raksti]
+  danger: [dzēs, noņem, sūti, publicē, maksā, pērc, parole, terminālis]
+  replies:
+    negated: Es neko nedarīju. Ko tu vēlētos, lai es daru?
+    dangerous: Es neko nedarīju. Ko tu vēlētos, lai es daru ar šo riskanto darbību?
+    partial: Daļu pieprasījuma jau izpildīju un pārējo apturēju. Ko darīt tagad?
+routing:
+  polite: [lūdzu, vai tu vari, vai varētu, vai jūs varat, vai tu varētu, vai neiebilsti, vai tu
+      neiebilstu]
+  press: [klikšķini, klikšķini uz, nospied, pieskaries, pieskaries]
+  press_with_button: [uzsit, sit]
+  button: [poga]
+  close: [x, krusts, aizver, aizvērt, aizver dialogu, aizver uzlecošo logu, aizver modālo logu,
+    aizver logu]
+  close_labels: [aizvērt, aizvērt dialogu, aizvērt uzlecošo logu, aizvērt modālo logu, aizvērt logu,
+    x, ×, ✕]
+  play: [atskaņo, atskaņot, palaid]
+  play_labels: [atskaņot, atskaņo, palaist]
+  same: [tas pats, tā pati poga, vēlreiz, to pašu, atkal]
+  fullscreen: [pilnekrāna režīms, uz pilnekrānu, ieiet pilnekrāna režīmā, ieslēgt pilnekrānu]
+stt: {}

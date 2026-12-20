@@ -80,7 +80,7 @@ def _scroll_index(directions, fillers, articles) -> list[tuple[tuple, str]]:
     out: dict[tuple, str] = {}
     for direction, phrases in (directions or {}).items():
         for phrase in phrases or []:
-            words = _content(L.fold(str(phrase)).split(), fillers, articles)
+            words = _content(_TOKEN.findall(L.fold(str(phrase))), fillers, articles)
             if words:
                 out.setdefault(words, str(direction))     # two spellings of one phrase are one
     return sorted(out.items(), key=lambda item: len(item[0]), reverse=True)
@@ -98,7 +98,7 @@ def _window_index(window_words, fillers, articles) -> list[tuple[tuple, str]]:
     out: dict[tuple, str] = {}
     for side, phrases in (window_words or {}).items():
         for phrase in phrases or []:
-            words = _content(L.fold(str(phrase)).split(), fillers, articles)
+            words = _content(_TOKEN.findall(L.fold(str(phrase))), fillers, articles)
             if words:
                 out.setdefault(words, str(side))
     return sorted(out.items(), key=lambda item: len(item[0]), reverse=True)
@@ -110,7 +110,7 @@ def _control_index(control_words, fillers, articles) -> list[tuple[tuple, str]]:
     out: dict[tuple, str] = {}
     for control, phrases in (control_words or {}).items():
         for phrase in phrases or []:
-            words = _content(L.fold(str(phrase)).split(), fillers, articles)
+            words = _content(_TOKEN.findall(L.fold(str(phrase))), fillers, articles)
             if words:
                 out.setdefault(words, str(control))
     return sorted(out.items(), key=lambda item: len(item[0]), reverse=True)
