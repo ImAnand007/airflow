@@ -599,9 +599,7 @@ class Service:
             def target():
                 try:
                     self._listen(None, False)
-                except ActivationUnavailable:
-                    pass                     # the refusal already reached the user as actionable guidance
-                except MicrophoneUnavailable:
+                except (ActivationUnavailable, MicrophoneUnavailable):
                     pass                     # the refusal already reached the user as actionable guidance
                 except Exception as error:  # noqa: BLE001
                     self._emit("error", {"message": type(error).__name__})
