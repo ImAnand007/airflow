@@ -108,10 +108,9 @@ def _can_be_kept(snapshot: Snapshot) -> bool:
 def _copy(snapshot: Snapshot) -> Snapshot:
     """A read with elements of its own, so that what one holder adds or changes the other never sees."""
     elements = [_copy_element(element) for element in snapshot.elements]
-    return Snapshot(app=dict(snapshot.app), window=snapshot.window, elements=elements, texts=list(snapshot.texts),
-                    stats={"window": snapshot.stats.get("window"), READ_UNDER: snapshot.stats.get(READ_UNDER)},
-                    taken=snapshot.taken, dialog=snapshot.dialog, context_menu=snapshot.context_menu,
-                    scope=snapshot.scope, excluded_texts=snapshot.excluded_texts)
+    stats = {"window": snapshot.stats.get("window"), READ_UNDER: snapshot.stats.get(READ_UNDER)}
+    return dataclasses.replace(snapshot, app=dict(snapshot.app), elements=elements,
+                               texts=list(snapshot.texts), stats=stats)
 
 
 def _copy_element(element: Element) -> Element:
