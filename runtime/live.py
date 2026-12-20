@@ -1,13 +1,3 @@
-"""One spoken command, handled while it is being spoken.
-
-    live = LiveCommand(session, executor)
-    live.start()
-    live.update(text, lang, quiet_ms)        # every partial transcript: fires what the rules resolve
-    report = live.finish(text, lang, t_end)  # end of speech: the rest, then the brain if needed
-
-Actions run on a worker thread, in order, so listening never waits for an app to open. A clause that
-needs the screen waits for earlier actions. If one fails, the command stops and explains why.
-"""
 from __future__ import annotations
 
 import functools
@@ -35,6 +25,7 @@ from .lang import fold
 from .listening import _level_meter as _level_meter, listen as listen
 from .live_results import (REPEAT_MAX_AGE_S, _action_verb, _failure_summary,
                            _first_failed_result, _is_repeatable, _last_carried_out, _safe_error_message)
+from .intent_review import IntentReview, supports_review
 from .live_types import LiveReport, _ActionResult, _Job, _Run
 from .livegrounding import ScreenNavigation
 from .liveresults import ResultNavigation
@@ -114,6 +105,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         self.last_site = None                 # (URL, when) of the last page this session opened
         self.last_run: _Run | None = None     # what the last request that finished did
         self.activity = Activity()
+        self.review = IntentReview(self._read_fresh)
         self._button_document: object | None = None
         self._last_player_size: tuple[int, str, float] | None = None
         self.drafter = Drafter()              # plans made while the user is still speaking
@@ -145,6 +137,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         if self._closed:
             return
         self._closed = True
+        self.review.clear()
         self._change_context()
         self._preparation.close()
         self._close_sight()
@@ -168,6 +161,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         from . import environment
         from .plancache import clear_stored_plans
 
+        self.review.clear()
         self.activity.clear()
         self._button_document = None
         self._last_player_size = None
@@ -212,6 +206,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         for future in list(self._pending):
             future.cancel()
         self._drain()
+        self.review.clear()
         self._release()
         self._change_context(generation)
         if self.measurement is not None:
@@ -251,6 +246,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
             if hasattr(brain, "measurement"):
                 brain.measurement = self.measurement
         self._start_pictures()
+        self.hearing_question = ""
         self._heard_request = False
         self.draft_used, self.draft_calls, self._last_partial = False, 0, ""
         self.draft_ticket: Ticket | None = None
@@ -613,6 +609,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
     def should_close(self, text: str, lang: str, quiet_ms: float) -> bool:
         """End the utterance early: after a short pause, when the rules cannot finish the command
         and the trigger says what was heard is a complete command."""
+        if supports_review(getattr(self.session, "brain", None)):
+            return False
         if self.trigger is None or quiet_ms < config().get("soft_close_ms", 160) or not text.strip():
             return False
         if researchnote.matches_request(text, lang) or contextanswer.matches_request(text, lang):
@@ -1126,7 +1124,9 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
             route += "+look"
             if self._nothing_done(r):
                 self._point(step, r, lang, t0)
-            if self._nothing_done(r):
+            if self._nothing_done(r) and self.review.destination:
+                self.halted = self.review.unclear()
+            elif self._nothing_done(r):
                 r = self._search_below(step, r, lang, t0, done, forbid)
                 route += "+scroll"
         if getattr(r, "refused", False):
@@ -1220,6 +1220,11 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         acted on as if it had been named, through the same executor and gate (runtime/deixis).
         False when the clause points at nothing: it then goes the usual way."""
         pointed = self.pointing.resolve(step.text, lang, lambda: snap if snap is not None else self._screen())
+        if pointed is None:
+            pointed = self.review.pointed(step, self.router)
+            if pointed is None and self.review.missing:
+                self.halted = self.review.missing
+                return True
         if pointed is None:
             return False
         from .session import Report
@@ -1719,6 +1724,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         if not text.strip() or self.ex.stop.is_set():
             return
         self._heard_request = True
+        if supports_review(getattr(self.session, "brain", None)):
+            return
         if (negation.should_wait(text, lang) or AnswerRequest(text, lang).needs_planner()
                 or researchnote.matches_request(text, lang) or contextanswer.matches_request(text, lang)):
             self._hold_negation()
@@ -2003,11 +2010,13 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
             generation = self._context_generation
         try:
             report = self._finish(text, lang, t_end)
+            self.review.complete(report, self.router, self.ex.stop.is_set())
             report.error = _safe_error_message(report.error)
             if self.measurement is not None and text.strip():
                 self.measurement.finish(report, self.ex.stop.is_set())
             return report
         finally:
+            self.review.end()
             self._change_context(generation)
 
     def _finish(self, text: str, lang: str, t_end: float | None) -> LiveReport:
@@ -2015,6 +2024,9 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         t_end = time.perf_counter() if t_end is None else t_end
         self.t_ref = t_end
         rep = LiveReport(lang=lang, transcript=text)
+        self.review.begin(getattr(self.session, "brain", None), getattr(self.session, "reader", None), text, lang)
+        if self.review.brain is not None:
+            self.ex.review = self.review
 
         try:
             if self._lesson_allowed:
@@ -2023,6 +2035,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         except Exception:  # noqa: BLE001  a front place that cannot be read is not a place to keep a lesson
             rep.private = True
 
+        if self.hearing_question:
+            return self._local_answer(rep, self.hearing_question)
         if self._reply(text, lang, rep):
             self.activity.clear()
             self._button_document = None
@@ -2066,6 +2080,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
                     and orientation.inferred(text, lang, self.session.brain))
         if (context or inferred) and not self.halted:
             return self._answer_context(text, lang, rep, inferred=inferred)
+        steps = self.review.prepare(steps, self.router)
         if len(steps) == 1 and steps[0].reference:
             bound = self._resolve_search(steps[0], lang)
             if not bound:
@@ -2142,8 +2157,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         return self._read_front(menus=False)
 
     def _read_fresh(self) -> Snapshot:
-        """The app in front, read now and never given again from a kept read: a row or a frame is
-        acted on, and a list that scrolled, or a window that moved, says nothing the watch hears."""
+        """Capture a fresh window even when a change did not notify the watcher."""
         from . import axtree
         return axtree.capture(self.session.reader, menus=False)
 
@@ -2158,12 +2172,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         return reuse.capture(self.session.reader, reads, menus)
 
     def _reply(self, text: str, lang: str, rep: LiveReport) -> bool:
-        """"¿me escuchás?", "what time is it", "borrá los dibujos": a short reply with no model.
-
-        The whole request has to be one of the pack's phrases: a phrase inside a longer request is
-        left to the usual cascade ("hola, abrí Safari" opens Safari). Only the final transcript
-        reaches here, so nothing is shown while the user is still speaking.
-        """
+        """Handle a complete local reply without dispatching an action."""
         line = marks.reply_line(text, lang)
         if line is None:
             return False
@@ -2183,16 +2192,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         return True
 
     def _repeat(self, text: str, lang: str) -> list[Step] | None:
-        """The steps that run the last request again, for a request that asks for it.
-
-        Returns:
-            A step carrying the last request's lines; [] when the request asks for it but there is
-            nothing that may be repeated (no last request, one too old, one that did not run whole,
-            one that failed, was stopped, was refused, was a misfire or needed a confirmation); None
-            when it is not such a request, or when the last one names an element (#N), or ran in
-            another app than the one in front now, or has a line outside the repeatable list, so it
-            cannot be repeated where it is; the words then go on to the normal cascade.
-        """
+        """Only replay clean, recent actions in the same app."""
         recognizes = getattr(self.router, "is_repeat", None)
         if recognizes is None or not recognizes(text, lang):
             return None

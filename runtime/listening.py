@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 from .audio_stop import StopMark, authorize_stop, capture_stop, may_replay
 from .command_owner import VoiceLease
+from .hearing import check_destination
 from .measurement.local import SpeechTiming
 from . import negation, replay_audio, screenwords
 from .partial_confidence import partial_confidence
@@ -18,14 +19,7 @@ if TYPE_CHECKING:
 
 def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=None, once: bool = False, activation=None,
            second=None, should_stop=None, endpointer_factory: Callable[[], object] | None = None):
-    """Yield a LiveReport per utterance heard on `source` that was meant for the agent.
-
-    An utterance acted on is finished even when its last decode was empty or failed; an interruption
-    cancels it. activation says what is meant for the agent: hold reads between press and release (a
-    chord cancels it), wake strips a wake phrase, always or None hears every sentence. While a command
-    runs the source is still read: what is read is kept for after it, or heard for a stop in a long
-    phase and dropped. endpointer_factory makes the utterance endpointer; tests pass a scripted one.
-    """
+    """Yield one report for each accepted utterance, releasing every voice lease on exit."""
     from .audio import SR, Endpointer, LevelMeter, stream_origin
     from .holdbuffer import HoldBuffer
     from collections import deque
@@ -121,6 +115,8 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
                 current = may_replay(live.ex.stop, utterance_stop, should_stop)
                 skip = not current or negation.guard(command, lang).holds
                 better = None if skip else second.better(replay.chunks, text, lang)
+                if not skip and better is None and command == text and not is_cancelled():
+                    check_destination(live, second, replay.chunks, command, lang, partial_confidence(u))
                 if not current or is_cancelled() or not may_replay(live.ex.stop, utterance_stop, should_stop):
                     command = None
                 elif better is not None:

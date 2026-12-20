@@ -26,7 +26,7 @@ class ScreenNavigation:
             return None
 
         ticket = self.revision.ticket(step.index)
-        request = references.resolve(step, self.session.brain)
+        request = references.resolve(step, self.session.brain, self.review.topic())
         if not request or self.ex.stop.is_set() or not self.revision.is_current(ticket) or target.window_closed():
             return None
 

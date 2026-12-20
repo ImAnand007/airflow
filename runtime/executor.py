@@ -139,6 +139,7 @@ def _reports_focused(value: object) -> bool:
 
 
 class Executor:
+    review = None
     scroller: Scroller | None = None    # made on the first scroll; a test puts a fake here
 
     def __init__(self, reader, confirmer: Confirmer | None = None, stop: StopFlag | None = None,
@@ -324,6 +325,11 @@ class Executor:
         if pinned is not None and not pinned.is_alive(self.reader):
             command_target.mark_closed()
             return Result(FAILED, line, command_target.WINDOW_CLOSED)
+        if self.review is not None and a.verb not in ("read", "look", "done", "wait", "answer", "confirm"):
+            if not self.review.allows(a, snap):
+                return Result(FAILED, line, "the proposed action does not match the request or current screen")
+            if self.stop.is_set():
+                return Result(STOPPED, line)
         if not self.dry_run and snap is not None and snap.binding and not self._front_same(snap):
             return Result(STALE, line, "the window or tab changed since the screen was read")
         el = None

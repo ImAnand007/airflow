@@ -80,6 +80,16 @@ class SecondOpinion:
                 pass
         return stream.finish().text.strip()
 
+    def compare(self, chunks: list, code: str) -> str:
+        """Check only the original language, within the configured local model budget."""
+        if not chunks or code not in self._order():
+            return ""
+        try:
+            return self._whole(chunks, code) if self._whole else self.hear(code, chunks)
+        except Exception as error:
+            _report_cannot_hear(_WHOLE_SENTENCE_NAME if self._whole else _PER_LANGUAGE_NAME, error)
+            return ""
+
     def better(self, chunks: list, text: str, lang: str) -> tuple[str, str] | None:
         """A transcript the rules understand, from a per-language model, or None: when the first
         one was understood, when there is no audio, or when no model does better."""

@@ -215,6 +215,9 @@ def sort_how(pack: _Pack, tokens: list[str]) -> str:
 
 def verb(pack: _Pack, tokens: list[str], start: int) -> tuple[str, int]:
     """Return the intent and length of the verb phrase at this position."""
+    wanted = pack.want_words.width_at(tokens, start)
+    if wanted and pack.video_prefixes.width_at(tokens, start + wanted):
+        return "search", wanted
     direct = pack.verb_index.find(tokens, start)
     candidates = [
         candidate for candidate in (direct, open_request(pack, tokens, start), wanted_open(pack, tokens, start))

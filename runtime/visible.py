@@ -127,7 +127,8 @@ def _play(element: Element, labels: frozenset[str]) -> bool:
     return label in PLAY_ICONS or words(SHORTCUT.sub("", label)) in labels
 
 
-def _entry(element: Element) -> bool:
+def entry(element: Element) -> bool:
+    """Identify a navigational control in the current window."""
     if element.kind not in ENTRY_KINDS or not element.label.strip():
         return False
 
@@ -136,7 +137,8 @@ def _entry(element: Element) -> bool:
     )
 
 
-def _available(item: Element) -> bool:
+def available(item: Element) -> bool:
+    """Exclude hidden, disabled, insecure or external candidates."""
     return (item.enabled and not item.offscreen and not item.seen and not item.secure and not item.leaves
             and item.handle is not None and item.subrole != "AXCloseButton")
 
@@ -146,11 +148,11 @@ def find(snapshot: Snapshot, control: Request | None, query: Query) -> Choice:
     if snapshot.context_menu or snapshot.dialog or snapshot.scope:
         return Choice()
 
-    usable = [item for item in snapshot.elements if _available(item)]
+    usable = [item for item in snapshot.elements if available(item)]
     if control and control.target is Target.MEDIA:
         return unique([item for item in usable if _play(item, control.labels)])
 
-    entries = [item for item in usable if _entry(item)]
+    entries = [item for item in usable if entry(item)]
     if control:
         topic = {term for term in control.labels if len(term) >= MINIMUM_TOPIC_LENGTH}
         matches = [item for item in entries if topic and topic.issubset(words(item.label).split())]
@@ -167,6 +169,6 @@ def same_entries(before: Snapshot, after: Snapshot) -> bool:
 
     def identity(snapshot: Snapshot) -> list[tuple[int, str, str, str]]:
         return [(item.id, item.kind, item.label, item.region) for item in snapshot.elements
-                if _available(item) and _entry(item)]
+                if available(item) and entry(item)]
 
     return identity(before) == identity(after)

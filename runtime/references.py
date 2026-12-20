@@ -69,6 +69,10 @@ def detect(pack: _Pack, clauses: list[Clause], text: str) -> Reference | None:
             continue
 
         missing = Reference(pack.code, (), "", "")
+        if len(clauses) == 1:
+            _, width, _, raw, after = clause
+            start, end = position
+            return Reference(pack.code, (), " ".join(raw[:width]) + " " + after[:start], after[end:])
         if index != 1 or len(clauses) != 2 or clauses[0][0] != "none":
             return missing
         source = clauses[0][3]
@@ -115,22 +119,29 @@ def _subject(source: tuple[str, ...], proposal: str, code: str) -> str:
     return ""
 
 
-def resolve(step: Step, brain: object) -> str:
-    """Use a local model as a span selector, never as an action or URL generator."""
-    ref = step.reference
-    if not ref or not ref.source or getattr(brain, "cloud", True) is not False:
+def extract(brain: object, text: str, source: tuple[str, ...], code: str) -> str:
+    """Validate a local span prediction against the speaker's own words."""
+    if getattr(brain, "cloud", True) is not False:
         return ""
-
     generate = getattr(brain, "resolve_reference", None)
     if not callable(generate):
         return ""
 
     try:
-        proposal = generate(step.text)
+        proposal = generate(text)
     except (RuntimeError, ValueError, OSError):
         return ""
 
-    subject = _subject(ref.source, proposal, ref.code) if isinstance(proposal, str) else ""
+    return _subject(source, proposal, code) if isinstance(proposal, str) else ""
+
+
+def resolve(step: Step, brain: object, previous: str = "") -> str:
+    """Bind one topic slot, never replacing the requested action or destination."""
+    ref = step.reference
+    if not ref or not ref.before or getattr(brain, "cloud", True) is not False:
+        return ""
+
+    subject = extract(brain, step.text, ref.source, ref.code) if ref.source else previous
     if not subject:
         return ""
 
