@@ -9,6 +9,7 @@ import numpy as np
 
 from .audio import SR, Endpointer
 from .lang import all_packs, fold
+from .audio_stop import StopMark, capture_stop, may_replay
 from .phase import LongPhase
 from .safety import StopFlag
 
@@ -92,6 +93,7 @@ class StopListener:
         self._stream: SpeechStream | None = None  # its speech stream; None once it is too long to be a stop
         self._samples = 0
         self._generation: int | None = None
+        self._mark: StopMark | None = None
 
     def hear(self, chunk: np.ndarray, is_key_open: bool | None) -> bool:
         """Listen to one chunk read while a command runs.
@@ -111,11 +113,13 @@ class StopListener:
                 self._generation = None
                 return False
 
-            if generation != self._generation:
+            mark = capture_stop(self._stop)
+            if generation != self._generation or mark != self._mark:
                 self._forget()
                 self._generation = generation
+                self._mark = mark
 
-            if self._stop.is_set():
+            if mark.is_set:
                 self._forget()
                 return True
 
@@ -129,7 +133,16 @@ class StopListener:
         self._pre.clear()
 
     def _listen(self, chunk: np.ndarray, is_key_open: bool | None) -> None:
-        event = self._event(self._endpointer.feed(chunk), is_key_open)
+        if is_key_open is False:
+            if self._is_hearing:
+                self._end()
+
+            self._forget()
+            return
+
+        event = self._endpointer.feed(chunk)
+        if is_key_open:
+            event = "start" if self._endpointer.in_speech and not self._is_hearing else None
         if not self._is_hearing and event != "start":
             self._pre.append(chunk)
             return
@@ -137,23 +150,10 @@ class StopListener:
         if not self._is_hearing:
             self._begin()
 
-        if is_key_open is not False:
-            self._take(chunk)
+        self._take(chunk)
 
         if event == "end":
             self._end()
-
-    def _event(self, event: str | None, is_key_open: bool | None) -> str | None:
-        """Where an utterance starts and ends. In hold mode the key decides, as in `listen`: speech
-        with the key down starts one, letting the key go ends it."""
-        if is_key_open is None:
-            return None if self._is_hearing and event == "start" else event
-
-        if not self._is_hearing:
-            in_speech = event == "start" or getattr(self._endpointer, "in_speech", False)
-            return "start" if is_key_open and in_speech else None
-
-        return None if is_key_open else "end"
 
     def _begin(self) -> None:
         self._is_hearing, self._stream, self._samples = True, self._backend.stream(), 0
@@ -185,5 +185,15 @@ class StopListener:
         except Exception:  # noqa: BLE001  a broken decode only means this utterance is not heard as a stop
             return
 
-        if is_stop_phrase(getattr(heard, "text", "") or ""):
+        if not is_stop_phrase(getattr(heard, "text", "") or ""):
+            return
+
+        mark = self._mark
+        if mark is None or not may_replay(self._stop, mark, None):
+            return
+
+        conditional = getattr(self._stop, "set_if_current", None)
+        if callable(conditional):
+            conditional(mark.revision)
+        else:
             self._stop.set()

@@ -16,9 +16,17 @@ class StopFlag:
 
     def set(self) -> None:
         """Stop the active command and advance the cancellation generation."""
+        self.set_if_current(None)
+
+    def set_if_current(self, revision: int | None) -> bool:
+        """Apply a delayed stop only to its original revision, or always for immediate input."""
         with self._lock:
+            if revision is not None and self._revision != revision:
+                return False
+
             self._revision += 1
             self._event.set()
+            return True
 
     def clear(self) -> None:
         """Reset cancellation for the next command."""
