@@ -8,8 +8,7 @@ struct ProvidersContent: View {
     @Environment(\.snapshot) private var snapshot
     @State private var connections = AccountConnections(validatesOnSave: true)
     @State private var states: [String: ConnectionState] = [:]
-    @State private var connectionChoice: AccountChoice?
-    @State private var keyVendor: Vendor?
+    @State private var presentation: Presentation?
 
     private var strings: Strings { guide.strings }
     private var subscriptionAccounts: [Account] { [.claude, .chatgpt] }
@@ -24,9 +23,11 @@ struct ProvidersContent: View {
             footer
         }
         .task { load() }
-        .sheet(item: $connectionChoice) { choice in connectionSheet(choice.account) }
-        .sheet(item: $keyVendor) { vendor in
-            ProviderKeySheet(guide: guide, vendor: vendor) { keyVendor = nil }
+        .sheet(item: $presentation) { item in
+            switch item {
+            case .connection(let account): connectionSheet(account)
+            case .key(let vendor): ProviderKeySheet(guide: guide, vendor: vendor) { presentation = nil }
+            }
         }
     }
 
@@ -36,7 +37,7 @@ struct ProvidersContent: View {
                 ForEach(subscriptionAccounts, id: \.self) { account in
                     ProviderTile(strings: strings, name: subscriptionTitle(account),
                                  state: subscriptionState(account), logo: account,
-                                 action: { connectionChoice = AccountChoice(account: account) })
+                                 action: { presentation = .connection(account) })
                 }
             }
         }
@@ -91,11 +92,7 @@ struct ProvidersContent: View {
 
     private func open(_ vendor: Vendor) {
         let account = ProviderDirectory.account(of: vendor)
-        if account.requiresKey {
-            connectionChoice = AccountChoice(account: account)
-        } else {
-            keyVendor = vendor
-        }
+        presentation = account.requiresKey ? .connection(account) : .key(vendor)
     }
 
     private func connectionSheet(_ account: Account) -> some View {
@@ -103,11 +100,11 @@ struct ProvidersContent: View {
                         state: states[account.rawValue] ?? connections.summary(account.rawValue),
                         cancel: {
             states[account.rawValue] = connections.summary(account.rawValue)
-            connectionChoice = nil
+            presentation = nil
         }, complete: { state, use in
             states[account.rawValue] = state
             if use { select(account) } else if isSelected(account) { deselect() }
-            connectionChoice = nil
+            presentation = nil
         })
     }
 
@@ -140,9 +137,16 @@ struct ProvidersContent: View {
     }
 }
 
-private struct AccountChoice: Identifiable {
-    let account: Account
-    var id: String { account.rawValue }
+private enum Presentation: Identifiable {
+    case connection(Account)
+    case key(Vendor)
+
+    var id: String {
+        switch self {
+        case .connection(let account): "connection:\(account.rawValue)"
+        case .key(let vendor): "key:\(vendor.name)"
+        }
+    }
 }
 
 private enum Wording {
