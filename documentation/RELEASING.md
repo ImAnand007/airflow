@@ -1,6 +1,6 @@
-# Releasing Freefall
+# Releasing Airflow
 
-A release is built by the GitHub Actions workflow `.github/workflows/release.yml` in `galfrevn/freefall`.
+A release is built by the GitHub Actions workflow `.github/workflows/release.yml` in `galfrevn/airflow`.
 It turns a clean checkout into the runtime archive, the core archive, `manifest.json`,
 `SHA256SUMS` and a signed, notarized disk image. The workflow only creates a GitHub draft release;
 it never publishes it or marks it latest, and publishing the draft is a manual action by the owner.
@@ -180,7 +180,7 @@ settings are described under [Signing credentials and secrets](#signing-credenti
 
 The Makefile provides an ad hoc local disk image setup that builds only the client image, not the
 runtime, core, manifest or checksum list. It reads `VERSION` from `pyproject.toml` and defaults
-`FREEFALL_SETUP_URL` to `https://github.com/galfrevn/freefall/releases/download/v$(VERSION)`; set the
+`FREEFALL_SETUP_URL` to `https://github.com/galfrevn/airflow/releases/download/v$(VERSION)`; set the
 variable in the environment to point the app elsewhere.
 
 - `make dmg-plan` unsets `FREEFALL_SIGN_IDENTITY` and `FREEFALL_NOTARY_PROFILE` and runs
@@ -234,7 +234,7 @@ Local `make dmg` uses `uv run --locked --group release`, which takes `dmgbuild` 
 
 The project's own models (`selector`, `prefilter`) and the packed speech model (`stt`) are packed
 and uploaded once per set of models, by the owner, never by the workflow. Run `gh` authenticated
-from a checkout of `galfrevn/freefall` (or otherwise make `gh repo view` name that repository); the
+from a checkout of `galfrevn/airflow` (or otherwise make `gh repo view` name that repository); the
 repository `publish_models.py` writes into the index comes from `gh repo view`, not from the
 command:
 
@@ -248,7 +248,7 @@ It packs the models with `tools/scripts/pack_models.py`, makes one `<name>-<sha8
 assets of the GitHub release `--tag` (creating it as a pre-release when it does not exist) and
 writes `data/models.release.json` with the tag and the manifest item of every model, each with its
 absolute download address
-(`https://github.com/galfrevn/freefall/releases/download/<tag>/<file>`). Commit that file: the
+(`https://github.com/galfrevn/airflow/releases/download/<tag>/<file>`). Commit that file: the
 workflow's `build_manifest.py` copies those items into the manifest as they are, so the release
 folder holds no model archive at all. Model licenses and attribution are recorded in
 [THIRD_PARTY.md](THIRD_PARTY.md). Model archives are `<slug>-<sha8>.tar.xz` files, never `.tgz`.
@@ -265,7 +265,7 @@ under `models/`, a positive integer `bytes`, a lowercase 64-character `sha256`, 
 exact form `https://github.com/<owner>/<repo>/releases/download/<tag>/<slug>-<sha8>.tar.xz`, where
 `<slug>` is the model folder name and `<sha8>` is the first eight hex characters of that `sha256`;
 `.tgz` and other archive names are rejected. In the workflow, with read-only `gh api` access, it
-also checks that the repository is public (under the workflow's `GITHUB_REPOSITORY`, `galfrevn/freefall`)
+also checks that the repository is public (under the workflow's `GITHUB_REPOSITORY`, `galfrevn/airflow`)
 and the tag is a published release (a pre-release is fine, a draft is not). Each uploaded asset
 must be in the `uploaded` state, match its URL and byte count and carry the complete
 `sha256:<digest>` metadata. That live metadata check only runs inside GitHub Actions:
@@ -298,7 +298,7 @@ installation. For a self-contained local image that embeds the payload, see
 ## Signing credentials and secrets
 
 Local builds read signing settings from the checkout or the environment; the release workflow on
-`galfrevn/freefall` reads five repository secrets. None of them is committed: `.secrets/` and `*.p12`,
+`galfrevn/airflow` reads five repository secrets. None of them is committed: `.secrets/` and `*.p12`,
 `*.p8`, `*.key` and `*.pem` are gitignored.
 
 Locally, `.secrets/freefall-signing-identity` holds only the 40-character fingerprint of one
@@ -365,7 +365,7 @@ Five secrets are required; `preflight` blocks the workflow when any is absent.
 
 The workflow attaches the release folder to the draft GitHub release `v<version>`. The app is
 built with `FreefallSetupURL` set to
-`https://github.com/galfrevn/freefall/releases/download/v<version>`, which the Makefile also uses as
+`https://github.com/galfrevn/airflow/releases/download/v<version>`, which the Makefile also uses as
 its default. The draft must be published before that address serves the assets, and the workflow
 never publishes it. No public app release has been published yet, so neither that address nor the
 Makefile default serves release assets today; a draft release's assets are not reachable until the

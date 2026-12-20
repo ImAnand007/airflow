@@ -3,7 +3,7 @@ from pathlib import Path
 
 from tools.packaging import version
 
-REPOSITORY = "galfrevn/freefall"
+REPOSITORY = "galfrevn/airflow"
 SHA = "a" * 40
 OLD_SHA = "b" * 40
 RELEASE = "1.4.2"
