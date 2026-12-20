@@ -21,10 +21,6 @@ const en = {
     hold: "hold to talk to this page",
     rule: "a rule, no model",
     unknown: "this page only knows a few things · try “make it blue”",
-    ask: "delete everything on this page?",
-    yes: "yes",
-    no: "no",
-    refused: "nothing was deleted",
     nothing: "nothing to do there",
     denied: "the microphone is blocked · type it instead",
     back: "everything is back",
@@ -32,7 +28,7 @@ const en = {
     done: {
       color: "color changed", theme: "lights changed", hide: "gone · say “undo”", show: "it is back", wipe: "all gone · say “undo”",
       note: "noted", cloud: "one more cloud", size: "resized", go: "there it is", tab: "there it is", sound: "sound changed",
-      language: "switching", undo: "undone", reset: "everything is back", yes: "", no: "",
+      language: "switching", undo: "undone", reset: "everything is back",
     },
     privacy: "your browser may send demo audio to a speech service. The Mac app transcribes audio locally. Cloud planning is optional; with cloud planning, Look and content mode on, a vision-capable API or gateway planner may receive a partial transcript while you speak for sight drafting and a window image on eligible sight turns.",
   },
@@ -64,12 +60,12 @@ const en = {
   works: {
     title: "how it works",
     about: "the whole path from your voice to a key press, and what guards it.",
-    tabs: ["the pipeline", "what leaves your mac", "it asks first", "when it looks"],
+    tabs: ["the pipeline", "what leaves your mac", "direct actions", "when it looks"],
   },
   clips: {
     title: "learn it in a minute",
-    about: "the four things the first run teaches, by doing them.",
-    names: ["hold and speak", "it acts while you talk", "it asks first", "escape twice"],
+    about: "three gestures to try when you start.",
+    names: ["hold and speak", "it acts while you talk", "escape twice"],
   },
   foot: "open source · apache 2.0",
 };
@@ -95,10 +91,6 @@ const es: typeof en = {
     hold: "mantené apretado para hablarle a esta página",
     rule: "una regla, sin modelo",
     unknown: "esta página sabe pocas cosas · probá “ponelo azul”",
-    ask: "¿borrar todo lo de esta página?",
-    yes: "sí",
-    no: "no",
-    refused: "no se borró nada",
     nothing: "ahí no había nada que hacer",
     denied: "el micrófono está bloqueado · escribilo",
     back: "todo como estaba",
@@ -106,7 +98,7 @@ const es: typeof en = {
     done: {
       color: "color cambiado", theme: "luz cambiada", hide: "borrado · decí “deshacé”", show: "volvió", wipe: "todo borrado · decí “deshacé”",
       note: "anotado", cloud: "una nube más", size: "tamaño cambiado", go: "ahí está", tab: "ahí está", sound: "sonido cambiado",
-      language: "cambiando", undo: "deshecho", reset: "todo como estaba", yes: "", no: "",
+      language: "cambiando", undo: "deshecho", reset: "todo como estaba",
     },
     privacy: "tu navegador puede enviar el audio de la demo a un servicio de reconocimiento de voz. La app transcribe el audio en tu Mac. El planificador en la nube es opcional; con el planificador, Mirar y el modo contenido activados, un planificador de API o gateway que acepta imágenes puede recibir una transcripción parcial mientras hablás para el borrador de vista y una imagen de ventana en turnos de vista elegibles.",
   },
@@ -138,12 +130,12 @@ const es: typeof en = {
   works: {
     title: "cómo funciona",
     about: "todo el camino de tu voz a una tecla, y lo que lo cuida.",
-    tabs: ["la cadena", "qué sale de tu mac", "pregunta primero", "cuándo mira"],
+    tabs: ["la cadena", "qué sale de tu mac", "acciones directas", "cuándo mira"],
   },
   clips: {
     title: "aprendelo en un minuto",
-    about: "las cuatro cosas que enseña el primer arranque, haciéndolas.",
-    names: ["mantené y hablá", "actúa mientras hablás", "pregunta primero", "escape dos veces"],
+    about: "tres gestos para probar al empezar.",
+    names: ["mantené y hablá", "actúa mientras hablás", "escape dos veces"],
   },
   foot: "código abierto · apache 2.0",
 };

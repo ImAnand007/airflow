@@ -13,7 +13,7 @@ export type Command =
   | { kind: "size"; step: 1 | -1 }
   | { kind: "sound"; on: boolean }
   | { kind: "language"; lang: Lang }
-  | { kind: "cloud" | "undo" | "reset" | "wipe" | "yes" | "no" };
+  | { kind: "cloud" | "undo" | "reset" | "wipe" };
 
 const COLORS: [RegExp, Color][] = [
   [/\b(blue|azul)\b/, "blue"], [/\b(green|verde)\b/, "green"], [/\b(violet|purple|violeta|morado|lila)\b/, "violet"],
@@ -29,7 +29,7 @@ const PARTS: [RegExp, Part][] = [
 ];
 const TABS: [RegExp, "bench" | "works", number][] = [
   [/\b(speed|velocidad)\b/, "bench", 0], [/\b(cost|costo|price|precio)\b/, "bench", 1], [/\b(size|tamano|peso)\b/, "bench", 2],
-  [/what leaves|que sale|privacy|privacidad/, "works", 1], [/asks first|pregunta primero|safety|seguridad/, "works", 2],
+  [/what leaves|que sale|privacy|privacidad/, "works", 1], [/direct actions|acciones directas|safety|seguridad/, "works", 2],
   [/pipeline|cascade|cascada/, "works", 0],
   [/when it looks|cuando mira|\bsight\b|\bvision\b/, "works", 3],
 ];
@@ -50,8 +50,6 @@ export function fold(text: string): string {
 function one(said: string): Command | null {
   const text = said.replace(/\s+/g, " ").trim();
   if (!text) return null;
-  if (/^(yes|yeah|yep|si|dale|ok|okay|confirm\w*|hacelo|do it)$/.test(text)) return { kind: "yes" };
-  if (/^(no|nope|cancel\w*|para|stop)$/.test(text)) return { kind: "no" };
   if (/\b(reset|restablec\w*|reinicia\w*|start over|como estaba|volve todo|restore everything)\b/.test(text)) return { kind: "reset" };
   if (/\b(undo|deshace\w*|deshaz|volve atras|vuelve atras|go back|revert\w*)\b/.test(text)) return { kind: "undo" };
   if (REMOVE.test(text) && /\b(everything|it all|the page|todo|la pagina)\b/.test(text)) return { kind: "wipe" };

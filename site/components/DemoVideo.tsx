@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Copy, Lang } from "@/lib/copy";
 
-export type ClipName = "hold" | "act" | "ask" | "stop";
+export type ClipName = "hold" | "act" | "stop";
 
 type ClipWords = {
   pause: string;
@@ -18,7 +18,6 @@ const CLIP_WORDS: Record<Lang, ClipWords> = {
     descriptions: {
       hold: "A short looping animation shows the Option key held down while speech appears, then a check mark confirming that Freefall hears you.",
       act: "A short looping animation shows a voice request to open Wikipedia, which opens in a browser tab before the sentence ends.",
-      ask: "A short looping animation shows a request to send an email, a confirmation asking whether to send it, and choosing No so nothing is sent.",
       stop: "A short looping animation shows two quick presses of Escape stopping an action in progress without touching anything else.",
     },
   },
@@ -28,7 +27,6 @@ const CLIP_WORDS: Record<Lang, ClipWords> = {
     descriptions: {
       hold: "Animación breve en bucle que muestra la tecla Opción mantenida mientras aparece un mensaje de voz y luego una marca de confirmación.",
       act: "Animación breve en bucle que muestra el pedido de abrir Wikipedia por voz; la página se abre en una pestaña antes de terminar la frase.",
-      ask: "Animación breve en bucle que muestra un pedido para enviar un correo, una tarjeta que pregunta si enviarlo y la elección de No, así que no se envía nada.",
       stop: "Animación breve en bucle que muestra dos toques seguidos de Escape para frenar una acción en curso sin tocar nada más.",
     },
   },

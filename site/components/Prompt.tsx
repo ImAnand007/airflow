@@ -7,7 +7,7 @@ import { Rise, Swap } from "@/components/Motion";
 import { hum, play } from "@/lib/sound";
 import { carry, reset } from "@/lib/stage";
 
-type Phase = "idle" | "listening" | "done" | "ask" | "typing";
+type Phase = "idle" | "listening" | "done" | "typing";
 type Heard = { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> };
 type Ear = {
   lang: string; interimResults: boolean; continuous: boolean;
@@ -37,7 +37,6 @@ export function Prompt({ copy, lang }: { copy: Copy; lang: Lang }) {
   const [result, setResult] = useState("");
   const [example, setExample] = useState(0);
   const ear = useRef<Ear | null>(null);
-  const asking = useRef(false);
   const lastEscape = useRef(0);
   const rest = useRef(0);
 
@@ -54,20 +53,7 @@ export function Prompt({ copy, lang }: { copy: Copy; lang: Lang }) {
 
   const run = useCallback((said: string, listening = false) => {
     const started = performance.now();
-    const commands = parse(said);
-    if (asking.current) {
-      asking.current = false;
-      const yes = commands.some((command) => command.kind === "yes");
-      if (yes) carry({ kind: "wipe" }, lang, text.note);
-      play(yes ? "drop" : "pop");
-      return settle(yes ? text.done.wipe : text.refused);
-    }
-    if (commands.some((command) => command.kind === "wipe")) {
-      asking.current = true;
-      play("pop");
-      return settle(text.ask, "ask");
-    }
-    const real = commands.filter((command) => command.kind !== "yes" && command.kind !== "no");
+    const real = parse(said);
     if (!real.length) {
       play("thud");
       return settle(text.unknown, listening ? "listening" : "done");
@@ -118,7 +104,7 @@ export function Prompt({ copy, lang }: { copy: Copy; lang: Lang }) {
       ear.current = null;
       hum(0);
       if (unsaid.trim()) run(unsaid);
-      else setPhase((now) => (now !== "listening" ? now : ranAny || asking.current ? (asking.current ? "ask" : "done") : "idle"));
+      else setPhase((now) => (now !== "listening" ? now : ranAny ? "done" : "idle"));
       if (ranAny) rest.current = window.setTimeout(() => setPhase((now) => (now === "done" ? "idle" : now)), RESULT_MS);
     };
     ear.current = session;
@@ -141,7 +127,6 @@ export function Prompt({ copy, lang }: { copy: Copy; lang: Lang }) {
       if (event.key !== "Escape") return;
       const now = performance.now();
       if (now - lastEscape.current < DOUBLE_ESCAPE_MS) {
-        asking.current = false;
         release();
         if (reset()) play("drop");
         settle(text.back);
@@ -165,7 +150,6 @@ export function Prompt({ copy, lang }: { copy: Copy; lang: Lang }) {
     return () => window.clearInterval(turn);
   }, [phase]);
 
-  const answer = (yes: boolean) => run(yes ? text.yes : text.no);
   const words = heard ? heard.split(/\s+/) : [];
 
   return (
@@ -211,13 +195,6 @@ export function Prompt({ copy, lang }: { copy: Copy; lang: Lang }) {
           </span>
         )}
         {phase === "done" && <Rise className="prompt-done" key={result} text={`→ ${result}`} />}
-        {phase === "ask" && (
-          <span className="prompt-ask">
-            {result}{" "}
-            <button type="button" className="prompt-answer" onClick={() => answer(true)}>{text.yes}</button>
-            <button type="button" className="prompt-answer" onClick={() => answer(false)}>{text.no}</button>
-          </span>
-        )}
         {phase === "typing" && (
           <form
             className="prompt-form"

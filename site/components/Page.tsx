@@ -8,7 +8,7 @@ import { Works } from "@/components/Works";
 import { COPY, type Lang } from "@/lib/copy";
 import { OFFLINE_DEMO_URL, REPO_URL } from "@/lib/links";
 
-const CLIPS: ClipName[] = ["hold", "act", "ask", "stop"];
+const CLIPS: ClipName[] = ["hold", "act", "stop"];
 
 export function Page({ lang }: { lang: Lang }) {
   const copy = COPY[lang];

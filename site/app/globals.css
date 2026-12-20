@@ -162,8 +162,6 @@ button { font: inherit; color: inherit; }
 .prompt-done { color: var(--orange-ink); }
 .prompt-word { display: inline-block; white-space: pre; animation: rise 0.7s var(--soft) both; }
 .prompt-caret { display: inline-block; width: 0.58ch; height: 1.08em; margin-left: 0.4ch; vertical-align: -0.16em; background: var(--ink); animation: blink 1.1s steps(1) infinite; }
-.prompt-answer { min-height: 36px; margin-left: 1ch; padding: 2px 1.6ch; border: 1px solid var(--ink); border-radius: 2px; background: none; cursor: pointer; box-shadow: 0 2px 0 var(--ink); }
-.prompt-answer:active { transform: translateY(2px); box-shadow: none; }
 .prompt-form { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 1ch; }
 .prompt-input { width: min(34ch, 62vw); padding: 8px 0; border: 0; border-bottom: 1px solid var(--ink-3); border-radius: 0; outline: none; background: none; color: var(--ink); font: inherit; }
 .prompt-input:focus-visible { border-bottom-color: var(--ink); outline: none; }
@@ -223,7 +221,7 @@ button { font: inherit; color: inherit; }
 .works-foot span { margin-left: auto; color: var(--ink-3); }
 
 /* clips */
-.clips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 24px; }
+.clips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px 24px; }
 .clips figure { margin: 0; }
 .clips video { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 2px; box-shadow: 0 3px 0 var(--rule); background: #f1f0ee; }
 .clips figcaption { margin-top: 12px; color: var(--ink); }
