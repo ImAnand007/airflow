@@ -1,7 +1,5 @@
 """The macOS host: one lazy adapter per protocol of `runtime/host/base.py`.
-
-Load frameworks and create the accessibility reader only on demand so constructing a host
-does not touch the Mac. Adapters normalize platform responses before returning them.
+Frameworks load on demand, so building a host never touches the Mac.
 """
 from __future__ import annotations
 
@@ -9,12 +7,12 @@ import subprocess
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from ..realtime.schema import AudioOut, Speaker
 from . import pointer
 from .base import (Apps, Audio, Browser, Clipboard, Guards, Input, Permissions, Pixels,
                    ScreenReader, Secrets, Voice)
 from .clipboard import MacClipboard
 from .levels import UI_LEVEL
+from .speech import MacVoice
 
 
 class _MacScreenReader:
@@ -288,23 +286,6 @@ class _MacAudio:
         return FileSource(path, realtime, tail_s)
 
 
-class _MacVoice:
-    """`Voice` over the system speech synthesizer and sounddevice (`runtime/host/speech.py`)."""
-
-    def speaker(self) -> Speaker:
-        from ..speak import settings
-        from .speech import MacSpeaker
-        return MacSpeaker(rate=settings().rate)
-
-    def audio_out(self) -> AudioOut:
-        from .speech import MacAudioOut
-        return MacAudioOut()
-
-    def voices(self) -> list[str]:
-        from .speech import installed_voice_languages
-        return installed_voice_languages()
-
-
 class MacHost:
     """The host for macOS: one adapter per protocol of `runtime/host/base.py`.
 
@@ -322,4 +303,4 @@ class MacHost:
         self.permissions: Permissions = _MacPermissions()
         self.secrets: Secrets = _MacSecrets()
         self.audio: Audio = _MacAudio()
-        self.voice: Voice = _MacVoice()
+        self.voice: Voice = MacVoice()

@@ -7,6 +7,8 @@ from typing import Any, Protocol
 
 import numpy as np
 
+from ..realtime.schema import AudioOut, Speaker
+
 DEFAULT_RATE = 0.5
 DEFAULT_WORDS_PER_MINUTE = 175.0
 MAXIMUM_QUEUED_SECONDS = 2.0
@@ -170,6 +172,21 @@ def _appkit_voice_for(language: str) -> str | None:
         if locale.startswith(wanted):
             return identifier
     return None
+
+
+class MacVoice:
+    def speaker(self) -> Speaker:
+        """A synthesizer for short spoken replies."""
+        from ..speak import settings
+        return MacSpeaker(rate=settings().rate)
+
+    def audio_out(self) -> AudioOut:
+        """A player for 16-bit mono PCM from a realtime model."""
+        return MacAudioOut()
+
+    def voices(self) -> list[str]:
+        """The language codes of the installed voices."""
+        return installed_voice_languages()
 
 
 def installed_voice_languages() -> list[str]:
