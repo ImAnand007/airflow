@@ -148,6 +148,7 @@ def phrases(code: str) -> Phrases:
     )
 
 
+@lru_cache(maxsize=256)
 def activity_like(text: str, code: str) -> bool:
     """Whether the words name an open-ended activity rather than one command on one control."""
     words = tuple(fold(word) for word in re.findall(r"\w+", text))
