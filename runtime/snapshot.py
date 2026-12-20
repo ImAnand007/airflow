@@ -58,18 +58,19 @@ class Element:
         """values: the fuller form a planner reads (what a field holds, which row is selected).
         The plain form is what the local selector was trained on and stays as it is."""
         s = f'#{self.id} {self.kind} "{quote_field(self.label)}"'
+        values = values and not self.secure
         if values and self.value:
             s += f' = "{quote_field(self.value)}"'
         if values and self.value_range:
-            s += f" range {self.value_range}"
+            s += f" range {quote_field(self.value_range)}"
         if values and self.value and is_pick_only(self.kind):
             s += " pick"
         if self.shortcut:
-            s += f" {self.shortcut}"
+            s += f" {quote_field(self.shortcut)}"
         if self.marked:
             s += " checked"
         if values and self.leaves:
-            s += f" -> {self.leaves}"
+            s += f" -> {quote_field(self.leaves)}"
         if values and self.kind in ("row", "cell"):
             # Every cell of the list that has the keyboard says it is focused; what tells the
             # rows apart is which one is selected.
@@ -141,7 +142,7 @@ def private_line(element: Element) -> str:
     title, a file name, a mail subject or a project name."""
     line = f"#{element.id} {element.kind}"
     if element.shortcut:
-        line += f" {element.shortcut}"
+        line += f" {quote_field(element.shortcut)}"
     if element.marked:
         line += " checked"
     if element.focused:

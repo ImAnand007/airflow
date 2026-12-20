@@ -143,7 +143,7 @@ def _surplus(elements: list[Element], matched_counts: dict[Identity, int]) -> li
 
 
 def _state_changed(before: Element, after: Element, values: bool) -> bool:
-    return any(getattr(before, field) != getattr(after, field) for field in _state_fields(values))
+    return any(getattr(before, field) != getattr(after, field) for field in _state_fields(values and not (before.secure or after.secure)))
 
 
 def _state_fields(values: bool) -> tuple[str, ...]:
@@ -195,7 +195,7 @@ def _line_without_id(element: Element, projection: Projection) -> str:
 
 
 def _state_note(before: Element, after: Element, values: bool) -> str:
-    notes = [_field_note(field, before) for field in _state_fields(values)
+    notes = [_field_note(field, before) for field in _state_fields(values and not (before.secure or after.secure))
              if getattr(before, field) != getattr(after, field)]
     return ", ".join(notes)
 
@@ -206,9 +206,9 @@ def _field_note(field: str, before: Element) -> str:
     if field == "value":
         return f'= "{quote_field(before.value)}"' if before.value else "no value"
     if field == "value_range":
-        return f"range {before.value_range}" if before.value_range else "no range"
+        return f"range {quote_field(before.value_range)}" if before.value_range else "no range"
     if field == "leaves":
-        return f"-> {before.leaves}" if before.leaves else "no link target"
+        return f"-> {quote_field(before.leaves)}" if before.leaves else "no link target"
 
     when_true, when_false = _BOOLEAN_NOTES[field]
     return when_true if getattr(before, field) else when_false
