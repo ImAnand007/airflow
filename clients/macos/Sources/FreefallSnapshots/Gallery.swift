@@ -129,10 +129,9 @@ import SwiftUI
                               ModelRow("Voz", size: "749 MB", installed: true),
                               ModelRow("Selector", size: "616 MB · elige qué apretar", installed: true),
                               ModelRow("Segunda escucha", size: "Opcional · mejora frases difíciles", installed: false)]
-        for (index, name) in ["general", "planner", "privacy", "profile", "models", "notes", "usage", "about"]
-            .enumerated() {
-            guide.tab = index
-            try render(Preferences(guide), "settings-" + name)
+        for page in SettingsPage.allCases {
+            guide.page = page
+            try render(Preferences(guide), "settings-" + page.rawValue)
         }
     }
 }

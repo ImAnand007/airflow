@@ -40,9 +40,9 @@ package struct Panel: View {
             if let settings = status.settings, state != .downloading {
                 divider
                 VStack(spacing: 0) {
-                    row(.language, strings.name(settings.language), tab: 0)
-                    row(.planner, guide.accountTitle(guide.selectedPlanner), tab: 1)
-                    row(.activation, strings.name(settings.activation), tab: 0,
+                    row(.language, strings.name(settings.language), page: .general)
+                    row(.planner, guide.accountTitle(guide.selectedPlanner), page: .account)
+                    row(.activation, strings.name(settings.activation), page: .general,
                         detail: strings.activationDetail(settings))
                     MenuModeRow(guide: guide)
                     if guide.isConversing { MenuConversationRow(guide: guide) }
@@ -227,9 +227,9 @@ package struct Panel: View {
                 palette.shade.opacity(Design.Alpha.recessed), in: RoundedRectangle(cornerRadius: Design.cardRadius))
     }
 
-    private func row(_ label: Strings.Label, _ selection: String, tab: Int, detail: String? = nil) -> some View {
+    private func row(_ label: Strings.Label, _ selection: String, page: SettingsPage, detail: String? = nil) -> some View {
         Button {
-            guide.tab = tab
+            guide.page = page
             guide.showSettings?()
         } label: {
             VStack(alignment: .leading, spacing: 0) {

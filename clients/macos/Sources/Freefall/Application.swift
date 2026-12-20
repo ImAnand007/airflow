@@ -98,7 +98,7 @@ import SwiftUI
     }
 
     @objc private func showAbout() {
-        guide.tab = 7
+        guide.page = .about
         guide.showSettings?()
     }
 

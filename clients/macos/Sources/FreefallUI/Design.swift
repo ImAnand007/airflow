@@ -128,7 +128,7 @@ package enum Design {
     static let brand = "Freefall"
     static let family = "Figtree"
     package static let welcome = CGSize(width: 940, height: 588)
-    package static let preferences = CGSize(width: 900, height: 600)
+    package static let preferences = SettingsDesign.window
     static let sidebar: CGFloat = 208
     static let stage: CGFloat = 520
     static let panel: CGFloat = 340

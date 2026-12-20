@@ -26,7 +26,8 @@ import Observation
     package var profile = Profile("")
     package var profileError = false
     package var save: ((Profile) -> Void)?
-    package var tab = 0
+    package var page = SettingsPage.general
+    package var settingsSearch = ""
     package var modelSamples: [ModelRow]?
     package var notes: [AppNote] = []
     package var notesError = false
@@ -149,6 +150,12 @@ import Observation
     /// Open the Screen Recording switch a capture warning asks for.
     package func openScreenRecordingSettings() {
         grantScreenRecording?()
+    }
+
+    /// Send a request as if the person had spoken it.
+    package func say(_ text: String) {
+        guard !visible else { return }
+        Task { await session?.say(text) }
     }
 
     package func repeatLast() {
