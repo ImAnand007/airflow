@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import suppress
@@ -28,7 +29,9 @@ FAILED_MESSAGE = "gemini live session failed"
 NOT_OPEN_MESSAGE = "gemini live session is not open"
 NO_MODEL_MESSAGE = "data/realtime.yaml names no gemini model"
 NO_TOOL_MESSAGE = "no pending gemini tool call matches that id"
+UNKNOWN_KIND_MESSAGE = "ignoring an unknown gemini event kind %s"
 _CLOSING_KINDS = frozenset((EventKind.FAILED, EventKind.CLOSED))
+_log = logging.getLogger(__name__)
 
 
 @cache
@@ -64,6 +67,7 @@ class GeminiLive:
         self._is_open = False
         self._is_closed = False
         self._pending_tools: dict[str, str] = {}
+        self._unknown_kinds: dict[str, int] = {}
         self.name = NAME
         self.input_rate = geminiwire.INPUT_RATE
         self.output_rate = geminiwire.OUTPUT_RATE
@@ -122,7 +126,7 @@ class GeminiLive:
         events: list[RealtimeEvent] = []
         budget = _Budget()
         wait = max(0.0, timeout_in_seconds)
-        while True:
+        while budget.events < geminiwire.MAX_EVENTS and budget.byte_count < geminiwire.MAX_BYTES:
             try:
                 raw = socket.receive(wait)
             except TimeoutError:
@@ -209,8 +213,6 @@ class GeminiLive:
             raise RealtimeError(FAILED_MESSAGE)
         budget.events += 1
         budget.byte_count += size
-        if budget.events > geminiwire.MAX_EVENTS or budget.byte_count > geminiwire.MAX_BYTES:
-            raise RealtimeError(FAILED_MESSAGE)
 
         try:
             return geminiwire.parse_event(raw)
@@ -240,7 +242,12 @@ class GeminiLive:
         if kind in geminiwire.CLOSING_EVENTS:
             return [RealtimeEvent(EventKind.CLOSED)]
 
-        raise RealtimeError(FAILED_MESSAGE)
+        count = self._unknown_kinds.get(kind, 0)
+        self._unknown_kinds[kind] = count + 1
+        if count == 0:
+            _log.warning(UNKNOWN_KIND_MESSAGE, kind)
+
+        return []
 
     def _tool_call(self, event: Mapping[str, object]) -> RealtimeEvent:
         call_id = geminiwire.call_id(event)
