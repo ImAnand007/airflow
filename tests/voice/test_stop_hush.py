@@ -88,3 +88,21 @@ def test_the_watch_stops_a_reply_after_speaking_is_turned_off(tmp_path) -> None:
     announcing.watch_disabled(announcer.hush_if_disabled, wait=lambda _: next(ticks))
 
     assert speaker.stops == 1
+
+
+def test_the_settings_revision_changes_when_the_saved_file_is_written(tmp_path, monkeypatch) -> None:
+    settings_path = str(tmp_path / "settings.json")
+    monkeypatch.setenv("FREEFALL_SETTINGS", settings_path)
+    preferences.save(preferences.Preferences(speak_replies=True), settings_path)
+    before = announcing.settings_revision()
+    preferences.save(preferences.Preferences(speak_replies=False), settings_path)
+
+    after = announcing.settings_revision()
+
+    assert before != after
+
+
+def test_the_settings_revision_is_none_before_the_file_exists(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("FREEFALL_SETTINGS", str(tmp_path / "missing.json"))
+
+    assert announcing.settings_revision() is None

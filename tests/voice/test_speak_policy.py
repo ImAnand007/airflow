@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import threading
+
 from runtime import preferences, speak
 from runtime.speak import Announcer, Speech, SpeechChoice
 
@@ -22,6 +24,35 @@ def choice(is_enabled: bool = True) -> SpeechChoice:
 
 def live_choice() -> SpeechChoice:
     return SpeechChoice(is_enabled=preferences.speak_replies)
+
+
+class CountingChoice:
+    """A choice that records how many threads read it at the same time."""
+
+    def __init__(self) -> None:
+        self._guard = threading.Lock()
+        self._inside = 0
+        self.most_inside = 0
+        self._both = threading.Barrier(2, timeout=0.5)
+        self.armed = False
+
+    def is_enabled(self) -> bool:
+        if not self.armed:
+            return True
+
+        with self._guard:
+            self._inside += 1
+            self.most_inside = max(self.most_inside, self._inside)
+        try:
+            self._both.wait()
+        except threading.BrokenBarrierError:
+            pass
+        with self._guard:
+            self._inside -= 1
+        return True
+
+    def settings_revision(self) -> object:
+        return 0
 
 
 def test_a_short_reply_is_spoken_in_the_given_language() -> None:
@@ -192,3 +223,61 @@ def test_speaking_is_on_until_the_person_chooses(tmp_path) -> None:
     announcer.answer("Listo", "es-AR")
 
     assert speaker.said == [("Listo", "es-AR")]
+
+
+def test_a_mute_that_starts_and_ends_between_ticks_stops_the_reply() -> None:
+    speaker = FakeSpeaker()
+    state = {"is_enabled": True, "revision": 1}
+    settings_choice = SpeechChoice(is_enabled=lambda: state["is_enabled"],
+                                   settings_revision=lambda: state["revision"])
+    announcer = Announcer(speaker, Speech(), settings_choice)
+    announcer.answer("Listo", "es-AR")
+    state["is_enabled"] = False
+    state["revision"] = 2
+    state["is_enabled"] = True
+    state["revision"] = 3
+
+    announcer.hush_if_disabled()
+
+    assert speaker.stop_calls == 1
+
+
+def test_a_settings_write_stops_nothing_when_no_reply_is_playing() -> None:
+    speaker = FakeSpeaker()
+    state = {"revision": 1}
+    settings_choice = SpeechChoice(is_enabled=lambda: True, settings_revision=lambda: state["revision"])
+    announcer = Announcer(speaker, Speech(), settings_choice)
+    state["revision"] = 2
+
+    announcer.hush_if_disabled()
+
+    assert speaker.stop_calls == 0
+
+
+def test_a_reply_keeps_playing_while_the_saved_settings_do_not_change() -> None:
+    speaker = FakeSpeaker()
+    settings_choice = SpeechChoice(is_enabled=lambda: True, settings_revision=lambda: 1)
+    announcer = Announcer(speaker, Speech(), settings_choice)
+    announcer.answer("Listo", "es-AR")
+
+    announcer.hush_if_disabled()
+
+    assert speaker.stop_calls == 0
+
+
+def test_a_new_reply_and_the_watch_never_read_the_choice_at_once() -> None:
+    speaker = FakeSpeaker()
+    probe = CountingChoice()
+    settings_choice = SpeechChoice(is_enabled=probe.is_enabled, settings_revision=probe.settings_revision)
+    announcer = Announcer(speaker, Speech(), settings_choice)
+    announcer.answer("primero", "es-AR")
+    probe.armed = True
+
+    threads = [threading.Thread(target=announcer.hush_if_disabled),
+               threading.Thread(target=lambda: announcer.answer("segundo", "es-AR"))]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert probe.most_inside == 1
