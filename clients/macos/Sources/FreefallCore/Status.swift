@@ -1,58 +1,8 @@
 import Foundation
 import FreefallProtocol
 
-private let secretPlaceholderPattern = #"\{secret\.\d+\}"#
-package let maskedTranscriptGlyph = "•••"
-
-extension Transcript {
-    /// Words safe to show: secret placeholders from an older core become the masking glyph.
-    package var displayText: String {
-        guard containsSecretPlaceholder else { return text }
-
-        return text.replacingOccurrences(
-            of: secretPlaceholderPattern, with: maskedTranscriptGlyph, options: .regularExpression)
-    }
-
-    /// Whether the words can be sent again without resending hidden content.
-    package var canRepeat: Bool {
-        !text.isEmpty && !text.contains(maskedTranscriptGlyph) && !containsSecretPlaceholder
-    }
-
-    private var containsSecretPlaceholder: Bool {
-        text.range(of: secretPlaceholderPattern, options: .regularExpression) != nil
-    }
-}
-
-/// Local failures distinct from core error messages.
-public enum SessionIssue: Sendable, Equatable {
-    /// The server disappeared without a goodbye.
-    case disconnected
-    /// A peer violated the protocol.
-    case invalidRecord
-}
-
-/// A visible record with a monotonic deadline.
-public struct Timed<Content: Sendable & Equatable>: Sendable, Equatable {
-    /// Original record.
-    public let content: Content
-    /// Time at which this record disappears.
-    public let until: ContinuousClock.Instant
-}
-
 private let markLimit = 24
 private let noteLimit = 4
-
-/// Progress of a history clear request.
-public enum HistoryClearState: Sendable, Equatable {
-    /// No request is running and no result is shown.
-    case idle
-    /// Waiting for the core's answer.
-    case clearing
-    /// Cleared entries from the latest successful request.
-    case cleared(HistorySummary)
-    /// The latest request was refused or failed.
-    case failed
-}
 
 /// Latest known state of one child process.
 public struct CoreStatus: Sendable, Equatable {
