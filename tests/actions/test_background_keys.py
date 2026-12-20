@@ -4,6 +4,7 @@ import pytest
 
 from runtime.background import Delivery, deliver, target_of
 from runtime.background import refusals
+from runtime.background.press import ACCEPTED
 
 from .background_fakes import FakeAX, FakeEvents, key_request, ports
 
@@ -13,7 +14,7 @@ def test_a_key_combo_the_system_does_not_own_goes_to_the_process():
 
     outcome = deliver(key_request("cmd+s"), ports(FakeAX(), events))
 
-    assert outcome == Delivery("pid-events", True)
+    assert outcome == Delivery("pid-events", True, ACCEPTED)
     assert events.keys == [("cmd+s", 41)]
 
 

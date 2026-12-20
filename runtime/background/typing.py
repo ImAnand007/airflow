@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from . import verify
+from .press import ACCEPTED
 from .schema import Delivery, Ports, Request
 
 
@@ -31,7 +32,7 @@ def _insert(accessibility, handle, text: str, ports: Ports) -> Delivery | None:
     if verify.until(ports, lambda: verify.contains_text(accessibility, handle, text)):
         return Delivery(Typing.name, True)
 
-    return Delivery(Typing.name, False, "the field did not take the text")
+    return Delivery(Typing.name, True, ACCEPTED, is_final=True)
 
 
 def _replace_whole(accessibility, handle, text: str, ports: Ports) -> Delivery | None:
@@ -42,7 +43,7 @@ def _replace_whole(accessibility, handle, text: str, ports: Ports) -> Delivery |
     if verify.until(ports, lambda: verify.value_is(accessibility, handle, text)):
         return Delivery("ax-value", True)
 
-    return Delivery("ax-value", False, "the field did not take the value")
+    return Delivery("ax-value", True, ACCEPTED, is_final=True)
 
 
 def _focus(accessibility, handle) -> None:

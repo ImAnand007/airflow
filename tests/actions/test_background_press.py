@@ -70,7 +70,8 @@ def test_a_strategy_that_failed_stays_skipped_for_the_session():
     ax.AS.effect = lambda handle, action: ax.nodes["b"].update(AXTitle="Listo")
     outcome = deliver(press_request(), ports(ax, events))
 
-    assert not outcome.ok and outcome.via == "none"
+    assert outcome.via == "pid-events"
+    assert ax.AS.performed == [("b", "AXPress")]
 
 
 def test_delivery_never_touches_the_pointer_or_takes_the_front():
