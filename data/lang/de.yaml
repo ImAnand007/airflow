@@ -189,4 +189,4 @@ visible_goals:
   counter: ["bis der Zähler {number} erreicht", "bis der Zähler bei {number} ankommt"]
   text: ["bis {text} erscheint", "bis du {text} siehst"]
   list_row: ["bis {text} in der Liste gefunden wird", "bis du {text} in der Liste findest"]
-  list_end: ["bis das Ende der Liste erreicht ist", "bis das Listenende erreicht wird"]
+  list_end: ["bis du das Ende der Liste erreichst", "bis das Ende der Liste erreicht ist", "bis das Listenende erreicht wird"]

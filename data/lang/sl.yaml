@@ -179,4 +179,4 @@ visible_goals:
   counter: ["dokler števec ne doseže {number}", "dokler se števec ne povzpne na {number}"]
   text: ["dokler se ne prikaže {text}", "dokler se {text} ne prikaže"]
   list_row: ["dokler v seznamu ne najdemo {text}", "dokler se {text} ne pojavi na seznamu"]
-  list_end: ["dokler ne dosežemo konca seznama", "dokler ni dosežen konec seznama"]
+  list_end: ["dokler ne dosežeš konca seznama", "dokler ne dosežemo konca seznama", "dokler ni dosežen konec seznama"]

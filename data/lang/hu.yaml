@@ -190,7 +190,7 @@ routing:
 stt: {}
 visible_goals:
   label: ["számláló", "számláló mező"]
-  counter: ["amíg a számláló el nem éri a {number}", "amíg a számláló el nem jut a {number} értékig"]
-  text: ["amíg meg nem jelenik a {text}", "amíg nem látod a {text}"]
+  counter: ["amíg a számláló el nem éri a {number}-et", "amíg a számláló el nem éri a {number}", "amíg a számláló el nem jut a {number} értékig"]
+  text: ["amíg meg nem jelenik az {text}", "amíg meg nem jelenik a {text}", "amíg nem látod a {text}"]
   list_row: ["amíg meg nem találod a {text} elemet a listában", "amíg a listában fel nem tűnik a {text}"]
   list_end: ["amíg a lista végére nem érsz", "amíg el nem éred a lista végét"]

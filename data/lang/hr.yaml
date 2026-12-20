@@ -183,7 +183,7 @@ routing:
 stt: {}
 visible_goals:
   label: ["Brojač", "Brojilo"]
-  counter: ["dok brojač ne dosegne {number}", "dok brojilo ne stigne do {number}"]
+  counter: ["dok brojač ne dođe do {number}", "dok brojač ne dosegne {number}", "dok brojilo ne stigne do {number}"]
   text: ["dok se ne pojavi {text}", "dok se {text} ne prikaže"]
-  list_row: ["dok ne nađem {text} u popisu", "dok se {text} ne pojavi u listi"]
-  list_end: ["dok se ne dosegne kraj popisa", "dok ne dođem do kraja liste"]
+  list_row: ["dok ne nađeš {text} na popisu", "dok ne nađem {text} u popisu", "dok se {text} ne pojavi u listi"]
+  list_end: ["dok ne dođeš do kraja popisa", "dok se ne dosegne kraj popisa", "dok ne dođem do kraja liste"]

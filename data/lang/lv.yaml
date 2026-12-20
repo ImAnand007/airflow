@@ -185,5 +185,5 @@ visible_goals:
   label: ["Skaitītājs"]
   counter: ["līdz skaitītājs sasniedz {number}", "līdz skaitītāja vērtība sasniedz {number}"]
   text: ["līdz ieraugāt {text}", "līdz parādās {text}"]
-  list_row: ["līdz sarakstā atrodat {text}", "līdz atrodat {text} sarakstā"]
+  list_row: ["līdz sarakstā atrodi {text}", "līdz sarakstā atrodat {text}", "līdz atrodat {text} sarakstā"]
   list_end: ["līdz saraksta beigām", "līdz sasniegtas saraksta beigas"]

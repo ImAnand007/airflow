@@ -185,5 +185,5 @@ visible_goals:
   label: ["Skaitiklis"]
   counter: ["kol skaitiklis pasieks {number}", "kol skaitiklis bus lygus {number}"]
   text: ["kol pamatysi {text}", "kol pasirodys {text}"]
-  list_row: ["kol sąraše rasite {text}", "kol sąraše pamatysi {text}"]
-  list_end: ["kol pasieks sąrašo pabaigą", "kol bus pasiekta sąrašo pabaiga"]
+  list_row: ["kol sąraše rasi {text}", "kol sąraše rasite {text}", "kol sąraše pamatysi {text}"]
+  list_end: ["kol pasieksi sąrašo pabaigą", "kol pasieks sąrašo pabaigą", "kol bus pasiekta sąrašo pabaiga"]

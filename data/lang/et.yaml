@@ -174,5 +174,5 @@ visible_goals:
   label: ["loendur", "loenduri näit"]
   counter: ["kuni loendur jõuab {number}", "kuni loendur näitab {number}"]
   text: ["kuni näed {text}", "kuni {text} ilmub"]
-  list_row: ["kuni leiad loendist {text}", "kuni {text} on loendis"]
-  list_end: ["kuni jõuad loendi lõppu", "kuni loendi lõpp on käes"]
+  list_row: ["kuni leiad nimekirjast üles {text}", "kuni leiad loendist {text}", "kuni {text} on loendis"]
+  list_end: ["kuni jõuad nimekirja lõpuni", "kuni jõuad loendi lõppu", "kuni loendi lõpp on käes"]

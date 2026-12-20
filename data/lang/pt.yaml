@@ -189,6 +189,6 @@ stt: {}
 visible_goals:
   label: ["Contador"]
   counter: ["até o contador chegar a {number}", "até o contador atingir {number}"]
-  text: ["até ver {text}", "até {text} aparecer"]
+  text: ["até aparecer {text}", "até ver {text}", "até {text} aparecer"]
   list_row: ["até encontrar {text} na lista", "até achar {text} na lista"]
   list_end: ["até o fim da lista", "até chegar ao fim da lista"]

@@ -181,7 +181,7 @@ routing:
 stt: {}
 visible_goals:
   label: ["Čítač", "Počítadlo"]
-  counter: ["než čítač dosáhne {number}", "dokud čítač nedosáhne {number}"]
+  counter: ["dokud počítadlo nedosáhne {number}", "než čítač dosáhne {number}", "dokud čítač nedosáhne {number}"]
   text: ["než se zobrazí {text}", "dokud se neobjeví {text}"]
-  list_row: ["než se v seznamu najde {text}", "dokud se v seznamu nenajde {text}"]
-  list_end: ["než se dosáhne konce seznamu", "dokud se nedosáhne konce seznamu"]
+  list_row: ["dokud v seznamu nenajdeš {text}", "než se v seznamu najde {text}", "dokud se v seznamu nenajde {text}"]
+  list_end: ["dokud nedorazíš na konec seznamu", "než se dosáhne konce seznamu", "dokud se nedosáhne konce seznamu"]

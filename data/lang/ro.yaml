@@ -180,4 +180,4 @@ visible_goals:
   counter: ["până când contorul ajunge la {number}", "până când contorul atinge {number}"]
   text: ["până când vezi {text}", "până când apare {text}"]
   list_row: ["până când găsești {text} în listă", "până când {text} apare în listă"]
-  list_end: ["până la sfârșitul listei"]
+  list_end: ["până când ajungi la sfârșitul listei", "până la sfârșitul listei"]

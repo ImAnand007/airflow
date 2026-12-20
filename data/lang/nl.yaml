@@ -190,4 +190,4 @@ visible_goals:
   counter: ["tot de teller {number} bereikt", "totdat de teller {number} bereikt"]
   text: ["tot {text} verschijnt", "totdat {text} verschijnt"]
   list_row: ["tot {text} in de lijst staat", "tot je {text} in de lijst vindt"]
-  list_end: ["tot het einde van de lijst is bereikt", "tot het einde van de lijst"]
+  list_end: ["tot je het einde van de lijst bereikt", "tot het einde van de lijst is bereikt", "tot het einde van de lijst"]

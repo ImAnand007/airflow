@@ -182,5 +182,5 @@ visible_goals:
   label: ["počítadlo"]
   counter: ["kým počítadlo nedosiahne {number}", "kým sa počítadlo nedostane na {number}"]
   text: ["kým sa nezobrazí {text}", "kým sa neobjaví {text}"]
-  list_row: ["kým sa v zozname nenájde {text}", "kým sa v zozname neobjaví {text}"]
-  list_end: ["kým sa nedosiahne koniec zoznamu", "kým sa nedostaneme na koniec zoznamu"]
+  list_row: ["kým nenájdeš {text} v zozname", "kým sa v zozname nenájde {text}", "kým sa v zozname neobjaví {text}"]
+  list_end: ["kým sa nedostaneš na koniec zoznamu", "kým sa nedosiahne koniec zoznamu", "kým sa nedostaneme na koniec zoznamu"]
