@@ -1,22 +1,6 @@
-"""The fast path: act on a partial transcript without any model.
-
-    steps = Router().parse("abrí Safari y andá a Wiki", "es")
-    # [Step(0, "open", READY, 'open_app "Safari"'), Step(1, "open", WAIT, None)]
-
-A transcript is split into clauses at the pack's conjunctions. A clause that starts with an
-`open` verb and names something from a closed set (an installed app, a known folder, a known
-site, the default browser) is READY the moment the name is complete and unambiguous, even
-while the user is still speaking. So is a `scroll` clause whose words say how to move the page
-(data/scroll.yaml). A `search` clause is READY when it is closed (its text is free).
-Everything else is BRAIN: left to a selector or planner once the clause is closed.
-
-A clause is closed when another clause follows it, when the utterance is final, or (for
-names that are already resolved) after a short silence.
-
-All words come from the language pack's `fast` section; nothing here is language-specific.
-"""
 from __future__ import annotations
 
+import difflib
 import os
 import re
 import urllib.parse
@@ -689,14 +673,33 @@ class Router:
             return WAIT, None
         if path := application_after_filler(p, tok, idx):
             return READY, _app_line(path)
-        if len(name) >= 5:                                    # a misheard name, once nothing more is coming
-            hit = self._apps_resolve(name, cutoff=0.8, prefix=False)
-            if hit is not None:
-                return READY, _app_line(hit[0])
-            import difflib
-            close = difflib.get_close_matches(name, list(sites), n=1, cutoff=0.85)       # "mercado libra"
-            if close:
-                return READY, f'open_url "{sites[close[0]]}"'
+        if len(name) >= 5:
+            return self._approximate(name, idx, sites)
+        return BRAIN, None
+
+    def _approximate(self, name: str, installed: dict[str, str], sites: dict[str, str]) -> tuple[str, str | None]:
+        """Only suggest a correction with a clear lead across both catalogs."""
+        cutoff, margin = 0.85, 0.04
+        candidates = difflib.get_close_matches(name, installed.keys() | sites.keys(), n=len(installed) + len(sites),
+                                               cutoff=cutoff - margin)
+        if not candidates:
+            return BRAIN, None
+
+        best = difflib.SequenceMatcher(None, candidates[0], name).ratio()
+        if best < cutoff:
+            return BRAIN, None
+
+        near = [key for key in candidates if best - difflib.SequenceMatcher(None, key, name).ratio() < margin]
+        addresses = {sites[key] for key in near if key in sites}
+        paths = {installed[key] for key in near if key in installed}
+        if len(addresses) + len(paths) != 1:
+            return BRAIN, None
+        if addresses:
+            return READY, f'open_url "{addresses.pop()}"'
+
+        hit = self._apps_resolve(name, cutoff=cutoff, prefix=False)
+        if hit and hit[0] in paths:
+            return READY, _app_line(hit[0])
         return BRAIN, None
 
     @staticmethod

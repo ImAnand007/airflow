@@ -74,7 +74,7 @@ fast:
   ]
   conjunctions: ["y", "y después", "después", "y luego", "luego", "y entonces"]
   # Polite or discourse words before the request: they carry no action of their own.
-  fillers: [che, dale, por favor, porfa, eh, bueno, a ver, mirá, mira, "mirá si", "mira si",
+  fillers: [che, ahora, dale, por favor, porfa, eh, bueno, a ver, mirá, mira, "mirá si", "mira si",
             "si no te molesta", "si no les molesta", "hacéme el favor de", "haceme el favor de",
             "hazme el favor de", "hacé el favor de", "hace el favor de", "hacéme el favor",
             "haceme el favor", "cuando tengas un momento"]
@@ -160,7 +160,7 @@ fast:
            mostrame, mostrá, muéstrame, muestra, mostrar,
            lanzá, lanza, lanzar, lanzame, lanzalo, lanzala, lances, lance,
            iniciá, inicia, iniciar, inicies, inicie,
-           andá a, andá al, andá, andar a, andar al, andar, ve a, ir a, entrá a, entrá, entrar a, llevame a, vamos a,
+           andá a, andá al, andá, andar a, andar al, andar, ve a, ir a, entrá a, entrá, entrar a, llevame a, vamos a, vayamos a, vayamos al,
            quiero abrir, quiero ver, necesito ir a, necesito ver, podés abrir, puedes abrir, podrías abrir,
            me abrís, me mostrás, fijate en, fijate]
     search: [buscá, busca, buscame, buscáme, búscame, buscar, buscaba, buscás, buscas, busco,

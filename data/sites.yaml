@@ -409,10 +409,14 @@
   names: {es: ["9gag", "nine gag"], en: ["9gag", "nine gag"]}
 
 # --- Work -------------------------------------------------------------------------------
+- id: "excalidraw"
+  url: "https://excalidraw.com"
+  names: {es: ["excalidraw", "excali draw"], en: ["excalidraw", "excali draw"]}
+
 - id: "gmail"
   url: "https://mail.google.com"
   private: true
-  names: {es: ["gmail", "g mail", "correo"], en: ["gmail", "g mail"]}
+  names: {es: ["gmail", "g mail", "google mail", "correo"], en: ["gmail", "g mail", "google mail"]}
 
 - id: "googlecalendar"
   url: "https://calendar.google.com"
