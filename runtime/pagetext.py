@@ -98,8 +98,9 @@ class _Lines:
         """The assembled lines, cut at a paragraph boundary, and whether text was left out."""
         out: list[str] = []
         total = 0
-        truncated = False
-        for line in self.lines:
+        truncated = bool(self.lines) and len(self.lines[0]) > max(MAX_CHARS, max_chars)
+        lines = [self.lines[0][:max(MAX_CHARS, max_chars)]] if truncated else self.lines
+        for line in lines:
             add = len(line) + (1 if out else 0)
             if out and total + add > max_chars:
                 truncated = True
@@ -137,10 +138,6 @@ def _is_list_item(node: dict, parent: dict | None) -> bool:
     if node.get("role") == "AXListItem":
         return True
     return node.get("role") == "AXGroup" and (parent or {}).get("role") == "AXList"
-
-
-def _row_text(node: dict) -> str:
-    return celltext.row_text(node)
 
 
 def _fallback(lines: _Lines, tree: dict, web_only: bool, has_web: bool, has_main: bool) -> None:
@@ -186,7 +183,7 @@ def _render(tree: dict, max_chars: int, web_only: bool) -> tuple[str, bool]:
                 lines.block(_heading_prefix(node) + title)
                 continue
         elif role == "AXRow":
-            row = _row_text(node)
+            row = celltext.row_text(node)
             if row:
                 lines.block(row)
             continue
