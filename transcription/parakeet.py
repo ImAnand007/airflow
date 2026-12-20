@@ -37,6 +37,7 @@ class ParakeetRedecode(Backend):
         self.mx, self.get_logmel = mx, get_logmel
         self._model_id, self._bits, self._scripts = model, bits, scripts
         self._bonus = _resolve_bias(bias, settings)
+        self._stop_bonus = float(settings.get("stop_bias", 0))
         self._from_pretrained = from_pretrained
         self._lock = threading.Lock()
         self.model = None
@@ -115,6 +116,18 @@ class ParakeetRedecode(Backend):
     def _generate(self, model: object, audio: np.ndarray) -> object:
         mel = self.get_logmel(self.mx.array(audio), model.preprocessor_config)
         return model.generate(mel)[0]
+
+    def retry_stop(self, audio: np.ndarray, words: tuple[str, ...]) -> str:
+        """Favour stop words on the same audio without changing normal command recognition."""
+        index = self._token_index
+        if index is None or self._stop_bonus <= 0:
+            return ""
+
+        hints = prepare_hot_list(list(words), index.surfaces, self._stop_bonus, index)
+        if hints is None:
+            return ""
+
+        return self.decode(audio, hints).text.strip()
 
     def stream(self) -> _ScreenStream:
         """Open an unfiltered stream for stop detection or raw transcription."""

@@ -171,6 +171,15 @@ class _ScreenStream(_Stream):
 
         return self.b.decode(self.audio, self.screen)
 
+    def retry_stop(self, words: tuple[str, ...]) -> str:
+        """Allow one retry only on a completed, bounded stop recording."""
+        if not self._final_only or self.start or not self.total or self.total != self.decoded_at:
+            return ""
+
+        self._final_only = False
+        retry = getattr(self.b, "retry_stop", None)
+        return retry(self.audio, words) if callable(retry) else ""
+
     def _is_stationary_noise(self) -> bool:
         if not self.should_suppress_stationary_noise:
             return False

@@ -8,6 +8,7 @@ from typing import Protocol
 
 import numpy as np
 
+from . import negation
 from .audio import SR, Endpointer
 from .audio_stop import StopMark, capture_stop, may_replay
 from .lang import all_packs, fold
@@ -17,6 +18,7 @@ from .safety import StopFlag
 # A stop is a few words said at a running task: a stop phrase and nothing else, fillers aside.
 # A sentence that merely contains one ("para" is also Spanish for "for") is not a stop.
 LONGEST_STOP_IN_WORDS = 6
+MAXIMUM_RETRY_WORDS = 2
 # A stop phrase is said in well under this. Speech that goes on longer is not decoded any further.
 LONGEST_STOP_IN_SECONDS = 4.0
 MAXIMUM_STOP_SAMPLES = int(LONGEST_STOP_IN_SECONDS * SR)
@@ -46,6 +48,11 @@ def _stop_phrases() -> tuple[_Phrases, _Phrases]:
     fillers = {tuple(_WORDS.findall(fold(str(word))))
                for pack in packs for word in (pack.fast or {}).get("fillers") or []}
     return frozenset(phrases - {()}), frozenset(fillers - {()})
+
+
+@lru_cache(maxsize=1)
+def _stop_words() -> tuple[str, ...]:
+    return tuple(sorted({word for pack in all_packs() for phrase in pack.stop_phrases for word in phrase.split()}))
 
 
 def _filler_width(words: tuple[str, ...], fillers: _Phrases, leading: bool) -> int:
@@ -192,8 +199,19 @@ class StopListener:
             return
 
         heard = stream.finish()
-        if is_stop_phrase(getattr(heard, "text", "") or ""):
+        text = getattr(heard, "text", "") or ""
+        if is_stop_phrase(text) or self._retry(stream, text, getattr(heard, "lang", "")):
             self._stop_current()
+
+    def _retry(self, stream: SpeechStream, text: str, language: str) -> bool:
+        retry = getattr(stream, "retry_stop", None)
+        if not callable(retry) or not 0 < len(_WORDS.findall(text)) <= MAXIMUM_RETRY_WORDS:
+            return False
+
+        if negation.guard(text, language).holds or not may_replay(self._stop, self._mark, None):
+            return False
+
+        return is_stop_phrase(retry(_stop_words()))
 
     def _stop_current(self) -> None:
         mark = self._mark

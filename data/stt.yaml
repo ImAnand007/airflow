@@ -16,6 +16,8 @@ multilingual:
   # 2.5 -> 80; 3 -> 82; one hot word inserted at every value, the same one as with no bias. 2 is the
   # largest value at which words wrong on many voices do not rise. It costs about 6 ms an update.
   bias: 2
+  # One retry for short, unrecognized interruptions only. Zero disables this retry.
+  stop_bias: 4
   # The same bonus, for one utterance, on the labels of the window in front when speech starts
   # (runtime/screenwords.py): the names the user is looking at. Only visible controls of these
   # kinds; never a secure field, a field's contents, a link to another site or a menu-bar entry.
