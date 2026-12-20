@@ -63,20 +63,20 @@ package enum Copy: Hashable {
     case blank, encyclopedia, recipient, send, sent, sorting, count, stopped, lives
     case sendMail, sendMailDetail, trySend, skipped
     case paused, downloading, fetching, verified, last, repeatOrder, stopHint, tour, closeHint, general, planner, privacy, profile, models, usage, about
-    case generalHint, plannerHint, privacyHint, profileHint, modelsHint, change, holdHint
-    case wakePhraseHint, alwaysListeningHint, claude, chatGPT, key, local
-    case accountHint, keyHint, localHint, cloudHint, banks, government, mail, messages, passwords, terminal
+    case privacyHint, change, holdHint
+    case claude, chatGPT, key, local
+    case accountHint, keyHint, localHint, banks, government, mail, messages, passwords, terminal
     case name, email, username, phone, current, updates, version, aboutHint, fileError, finished, download
-    case launchAtLogin, background, showTargets, look, backgroundHint, showTargetsHint, lookHint
+    case launchAtLogin, background, showTargets, look, backgroundHint, showTargetsHint
     case browserCommands, browserCommandsHint
-    case mode, modeAct, modeGuide, modeActHint, modeGuideHint
-    case speakReplies, speakRepliesHint, lookAlways, lookAlwaysHint
+    case mode, modeAct, modeGuide
+    case speakReplies, speakRepliesHint, lookAlways
     case addPrivate, privateApp, privateSite, add, remove, privateHint, privatePlaceholder
     case history, historyHint, clearHistory, clearingHistory, clearHistoryFailed, cleared(Int), nothingCleared
     case privatePage, staleAction, continuesIn(String)
     case stepOf(Int, Int), lookedAt(String)
     case liveConversation, stopConversation, dismiss, openScreenRecording
-    case notes, notesHint, notesEmpty, noteAppPlaceholder, noteTextPlaceholder, addNote, removeNote
+    case notes, notesEmpty, noteAppPlaceholder, noteTextPlaceholder, addNote, removeNote
     case notesAppsLimit, notesPerAppLimit, noteTooLong, notesError
 
     static var allCases: [Copy] {
@@ -89,21 +89,21 @@ package enum Copy: Hashable {
          .blank, .encyclopedia, .recipient, .send, .sent, .sorting, .count,
          .sendMail, .sendMailDetail, .trySend, .skipped,
          .stopped, .lives, .paused, .downloading, .fetching, .verified, .last, .repeatOrder, .stopHint, .tour, .closeHint, .general,
-         .planner, .privacy, .profile, .models, .usage, .about, .generalHint, .plannerHint, .privacyHint, .profileHint,
-         .modelsHint, .change, .holdHint, .wakePhraseHint, .alwaysListeningHint, .claude, .chatGPT, .key, .local,
+         .planner, .privacy, .profile, .models, .usage, .about, .privacyHint,
+         .change, .holdHint, .claude, .chatGPT, .key, .local,
          .accountHint, .keyHint, .localHint,
-         .cloudHint, .banks, .government, .mail, .messages, .passwords, .terminal, .name, .email, .username,
+         .banks, .government, .mail, .messages, .passwords, .terminal, .name, .email, .username,
          .phone, .current, .updates, .version, .aboutHint, .fileError, .finished, .download,
-         .launchAtLogin, .background, .showTargets, .look, .backgroundHint, .showTargetsHint, .lookHint,
+         .launchAtLogin, .background, .showTargets, .look, .backgroundHint, .showTargetsHint,
          .browserCommands, .browserCommandsHint,
-         .mode, .modeAct, .modeGuide, .modeActHint, .modeGuideHint,
-         .speakReplies, .speakRepliesHint, .lookAlways, .lookAlwaysHint,
+         .mode, .modeAct, .modeGuide,
+         .speakReplies, .speakRepliesHint, .lookAlways,
          .addPrivate, .privateApp, .privateSite, .add, .remove, .privateHint, .privatePlaceholder,
          .history, .historyHint, .clearHistory, .clearingHistory, .clearHistoryFailed, .cleared(0),
          .nothingCleared, .privatePage, .staleAction, .continuesIn(""),
          .stepOf(1, 2), .lookedAt("Figma"), .lookedAt(""),
          .liveConversation, .stopConversation, .dismiss, .openScreenRecording,
-         .notes, .notesHint, .notesEmpty, .noteAppPlaceholder, .noteTextPlaceholder, .addNote, .removeNote,
+         .notes, .notesEmpty, .noteAppPlaceholder, .noteTextPlaceholder, .addNote, .removeNote,
          .notesAppsLimit, .notesPerAppLimit, .noteTooLong, .notesError]
     }
 
@@ -187,18 +187,11 @@ package enum Copy: Hashable {
         case .profile: ("Your details", "Tus datos")
         case .models: ("Models", "Modelos")
         case .about: ("About", "Acerca de")
-        case .generalHint: ("How you talk to me and how I reply.", "Cómo me hablás y cómo te respondo.")
-        case .plannerHint: ("Freefall works on this Mac first. Choose an account for complex requests.", "Freefall intenta resolver tus pedidos en esta Mac. Elegí una cuenta para tareas complejas.")
         case .privacyHint:
             ("Private apps, sites and request history stay on this Mac, whatever planner you choose.",
              "Las apps y los sitios privados, y el historial de órdenes, quedan en esta Mac, elijas el planificador que elijas.")
-        case .profileHint: ("I fill in forms on this Mac using placeholders like {me.email}. Once entered, your details may be visible in the window.", "Completo formularios en esta Mac con marcadores como {me.email}. Una vez ingresados, tus datos pueden quedar visibles en la ventana.")
-        case .modelsHint: ("Installed models are reused. Only missing or updated files are installed.",
-                          "Los modelos instalados se reutilizan. Solo se instala lo que falta o cambió.")
         case .change: ("Change", "Cambiar")
         case .holdHint: ("Hold it while you speak.", "Mantenela apretada mientras hablás.")
-        case .wakePhraseHint: ("Say “Hey Freefall”", "Decí «Hola Freefall»")
-        case .alwaysListeningHint: ("Listening continuously", "Escucha continua")
         case .claude: ("Your Claude account", "Tu cuenta de Claude")
         case .chatGPT: ("Your ChatGPT account", "Tu cuenta de ChatGPT")
         case .key: ("An API key", "Una clave")
@@ -206,9 +199,6 @@ package enum Copy: Hashable {
         case .accountHint: ("Uses your plan or available credits.", "Usa tu plan o tus créditos disponibles.")
         case .keyHint: ("OpenRouter API key. Stored in Keychain.", "Clave de API de OpenRouter. Queda en el llavero.")
         case .localHint: ("Plans on this Mac. No long tasks.", "Planifica en esta Mac. Sin tareas largas.")
-        case .cloudHint:
-            ("If you enable cloud planning, the planner can see ordinary window text, including rows and field values. Controls mode reads no page text and sends no images. With Look on in content mode, API and gateway planners that accept images can also receive an unredacted image of the window or work area and a partial transcript while you are still speaking, before the final command; cancelling, replacing or not using the command later does not retract what was sent. Secret masking is phrase-based and cannot cover a value spoken before you identify its type. Subscriptions stay text-only.",
-             "Si activás el planificador en la nube, puede ver el texto común de la ventana, incluidas las filas y los valores de los campos. El modo controles no lee texto de página ni envía imágenes. Con Mirar activado en modo contenido, los planificadores de API y gateway que aceptan imágenes también pueden recibir una imagen de la ventana o del área de trabajo sin ocultar nada y una transcripción parcial mientras hablás, antes de la orden final; cancelar, reemplazar o no usar la orden después no retira lo que ya se envió. El ocultamiento de secretos se basa en frases y no puede cubrir un valor dicho antes de identificar su tipo. Las suscripciones siguen siendo solo texto.")
         case .banks: ("Banks", "Bancos")
         case .government: ("Government", "Gobierno")
         case .mail: ("Mail", "Mail")
@@ -236,9 +226,6 @@ package enum Copy: Hashable {
             ("I keep working in my window while you use another.", "Sigo en mi ventana mientras usás otra.")
         case .showTargetsHint:
             ("An orange ring over the element, before I act.", "Un borde naranja sobre el elemento, antes de actuar.")
-        case .lookHint:
-            ("When on in content mode with cloud planning, API and gateway planners that accept images can receive an unredacted image and a partial transcript while you are still speaking, before the final command; cancelling, replacing or not using the command later does not retract it. Secret masking is phrase-based and cannot cover a value spoken before you identify its type. Controls mode sends no image and subscriptions stay text-only.",
-             "Cuando está activado en modo contenido con planificación en la nube, los planificadores de API y gateway que aceptan imágenes pueden recibir una imagen sin ocultar datos y una transcripción parcial mientras hablás, antes de la orden final; cancelar, reemplazar o no usar la orden después no retira lo enviado. El ocultamiento de secretos se basa en frases y no puede cubrir un valor dicho antes de identificar su tipo. El modo controles no envía imágenes y las suscripciones siguen siendo solo texto.")
         case .browserCommands: ("Browser commands", "Comandos del navegador")
         case .browserCommandsHint:
             ("When the browser address cannot be read, allow cloud planning to process the command. That page stays hidden from the planner, and blocked sites stay blocked.",
@@ -246,15 +233,9 @@ package enum Copy: Hashable {
         case .mode: ("Mode", "Modo")
         case .modeAct: ("Act", "Actuar")
         case .modeGuide: ("Guide", "Guiar")
-        case .modeActHint: ("I act on the request right away.", "Actúo apenas pedís algo.")
-        case .modeGuideHint:
-            ("I show each step and wait for your approval.", "Te muestro cada paso y espero tu aprobación.")
         case .speakReplies: ("Speak replies", "Decir las respuestas")
         case .speakRepliesHint: ("Read answers out loud.", "Lee las respuestas en voz alta.")
         case .lookAlways: ("Always show the screen to the model", "Mostrar siempre la pantalla al modelo")
-        case .lookAlwaysHint:
-            ("Send the screen on every request, not only when it is needed.",
-             "Envía la pantalla en cada pedido, no solo cuando hace falta.")
         case .addPrivate: ("Add an app or a site", "Agregar una app o un sitio")
         case .privateApp: ("App", "App")
         case .privateSite: ("Site", "Sitio")
@@ -287,9 +268,6 @@ package enum Copy: Hashable {
         case .dismiss: ("Dismiss", "Descartar")
         case .openScreenRecording: ("Open Screen Recording settings", "Abrir Ajustes de Grabación de pantalla")
         case .notes: ("App notes", "Notas por app")
-        case .notesHint:
-            ("Standing instructions Freefall follows in one app.",
-             "Instrucciones fijas que Freefall sigue en una app.")
         case .notesEmpty: ("No app notes yet.", "Todavía no hay notas por app.")
         case .noteAppPlaceholder: ("App name", "Nombre de la app")
         case .noteTextPlaceholder: ("What should I remember?", "¿Qué debería recordar?")

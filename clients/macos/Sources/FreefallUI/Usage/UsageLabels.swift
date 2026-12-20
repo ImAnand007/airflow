@@ -3,10 +3,9 @@ import FreefallProtocol
 
 enum UsageLabel: Hashable {
     case period(UsagePeriod), route(UsageRoute), dates, refresh, enabled, clear, confirm, cancel, export, exportFailed
-    case failed, empty, emptyHint, paused, privacy, commands, firstAction, apiCost, onDevice, speech, activity, models
+    case empty, emptyHint, paused, privacy, commands, firstAction, apiCost, onDevice, speech, activity, models
     case actions, images, errors, cancelled, calls, median, p95, firstToken, partial, cost, subscription, unknown
     case verified, complex, visual, recovery
-    case pending, monthly, warning, remaining
     case input, output, cached, reasoning, costHint, noCharges, minutes, local, total, speechModel
 
     var translations: (en: String, es: String) {
@@ -22,10 +21,6 @@ enum UsageLabel: Hashable {
         case .route(.rules): ("Rules & memory", "Reglas y memoria")
         case .route(.local): ("Local models", "Modelos locales")
         case .route(.cloud): ("Cloud", "Nube")
-        case .pending: ("Waiting for the cost of a call.", "Falta confirmar el costo de una llamada.")
-        case .monthly: ("Monthly API budget", "Presupuesto mensual de API")
-        case .warning: ("Budget warning", "Aviso de presupuesto")
-        case .remaining: ("Remaining", "Disponible")
         case .dates: ("Period", "Período")
         case .refresh: ("Refresh", "Actualizar")
         case .enabled: ("Record usage on this Mac", "Registrar el uso en esta Mac")
@@ -35,7 +30,6 @@ enum UsageLabel: Hashable {
         case .cancel: ("Cancel", "Cancelar")
         case .export: ("Export CSV", "Exportar CSV")
         case .exportFailed: ("Couldn’t export the file.", "No se pudo exportar el archivo.")
-        case .failed: ("Couldn’t access usage on this Mac.", "No se pudo acceder a las métricas de esta Mac.")
         case .empty: ("No activity in this period", "Sin actividad en este período")
         case .emptyHint: ("Your usage will appear here after your first command.",
                           "Las métricas van a aparecer acá después de tu primer comando.")

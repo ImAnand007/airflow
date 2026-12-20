@@ -37,7 +37,7 @@ public struct Strings: Sendable {
         case setup, accessibility, inputMonitoring, inputMonitoringPurpose, microphone, recording
         case refresh, complete, downloads
         case welcome, introduction, permissions, granted, needed, allow, planner, privacy
-        case talk, option, examples, escape, readyHint, back, next, finish
+        case talk, option, examples, escape, back, next, finish
         case pause, paused, resume, retry, installed, required, verifying, unpacking
         case progress(String, String), remaining(String), problem(SetupIssue)
         /// Decisions and errors.
@@ -87,7 +87,6 @@ public struct Strings: Sendable {
                 ("“Open Notes”\n“Show me Downloads”\n“Search for flights to Lima”",
                  "“Abrí Notas”\n“Mostrame Descargas”\n“Buscá vuelos a Lima”")
             case .escape: ("Press Escape twice to stop everything.", "Tocá Escape dos veces para frenar todo.")
-            case .readyHint: ("Choose Start in the menu bar to begin.", "Elegí Empezar en la barra de menús.")
             case .back: ("Back", "Atrás")
             case .next: ("Continue", "Continuar")
             case .finish: ("Done", "Terminar")
