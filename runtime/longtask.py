@@ -24,6 +24,10 @@ LONG_ROUNDS = 300
 MOST_STEPS = 300
 RECENT_ACTIONS = 10
 MAX_REPEATS = 3
+WAIT_SECONDS = 1.0
+MOST_WAITS = 30
+WAIT_BACKOFF = 2.0
+WAIT_CEILING_SECONDS = 16.0
 
 
 def settings() -> dict:
@@ -42,6 +46,7 @@ class Budget:
     pictures: int
     long: bool = False
     waits: int = 0
+    has_effect: bool = False
     limits: dict[str, float] = field(default_factory=settings, kw_only=True)
     longest_s: float = field(init=False)
     most_usd: float = field(init=False)
@@ -67,13 +72,21 @@ class Budget:
 
     def advance(self, turn: int, has_new_effect: bool) -> None:
         """Earn one decision at the boundary after a new observed result."""
+        self.has_effect = has_new_effect
         maximum = int(self.limits.get("rounds", LONG_ROUNDS))
         if has_new_effect and turn == self.rounds + 1 and turn <= maximum:
             self.rounds = turn
 
     def can_recheck(self, turn: int) -> bool:
-        """Allow a single local delay at an adaptive boundary below the configured ceiling."""
+        """Allow a local delay at an adaptive boundary below the configured ceiling.
+
+        A long task waiting for the other side may take that delay again and again while the screen
+        stays the same, so a slow move costs screen reads and no planner call.
+        """
         maximum = int(self.limits.get("rounds", LONG_ROUNDS))
+        if self.long and self.waits and not self.has_effect:
+            return turn <= maximum
+
         return turn == self.rounds + 1 and turn <= maximum and not self.waits
 
     def is_spent(self, seconds: float, usd: float) -> bool:
@@ -88,15 +101,33 @@ class Budget:
         return COST_LIMIT.format(dollars=round(self.most_usd, 2))
 
     def can_wait(self) -> bool:
-        """Check the consecutive wait limit without reserving another wait."""
-        return self.waits < int(self.limits.get("most_waits", 30))
+        """Check the consecutive wait limit without reserving another wait.
+
+        A long task has no consecutive wait limit: its time and cost ceilings and the stop flag end
+        it, and it waits with a growing backoff for the other side.
+        """
+        if self.long:
+            return True
+
+        return self.waits < int(self.limits.get("most_waits", MOST_WAITS))
 
     def wait(self) -> float | None:
-        """Count one more wait in a row: the seconds to wait, or None when it has waited enough."""
-        limits = self.limits
+        """Count one more wait: the seconds to wait, or None when an ordinary task has waited enough."""
+        if self.long:
+            seconds = self._long_wait_seconds()
+            self.waits += 1
+            return seconds
+
         allowed = self.can_wait()
         self.waits += 1
-        return float(limits.get("wait_s", 1.0)) if allowed else None
+        return float(self.limits.get("wait_s", WAIT_SECONDS)) if allowed else None
+
+    def _long_wait_seconds(self) -> float:
+        """The growing wait between reads while a long task waits for the other side."""
+        base = float(self.limits.get("wait_s", WAIT_SECONDS))
+        factor = float(self.limits.get("wait_backoff", WAIT_BACKOFF))
+        ceiling = float(self.limits.get("wait_ceiling_s", WAIT_CEILING_SECONDS))
+        return min(base * factor ** self.waits, ceiling)
 
 
 def is_wait(line: str) -> bool:
