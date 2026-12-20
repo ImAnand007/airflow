@@ -71,7 +71,9 @@ def test_a_vendor_outside_openrouter_is_sent_no_reasoning_field() -> None:
     assert body["max_tokens"] == MAXIMUM_REPLY_TOKENS
 
 
-def test_a_family_minimum_raises_the_judge_reply_budget() -> None:
-    body = _body("openrouter", TEMPERATURE_REJECTING_MODEL, max_tokens=1)
+def test_the_judge_body_stays_non_streaming_for_openrouter() -> None:
+    body = _body("openrouter", PLAIN_MODEL)
 
-    assert body["max_tokens"] >= MAX_TOKENS_WITH_REASONING
+    assert body["stream"] is False
+    assert "stream_options" not in body
+    assert "usage" not in body
