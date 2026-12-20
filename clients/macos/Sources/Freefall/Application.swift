@@ -15,7 +15,8 @@ import SwiftUI
     private var shouldStart = false
     private var skipped = false
     private var opening = false
-    private var images: [Bool: NSImage] = [:]
+    private var shown: MenuIconLook?
+    private var images: [MenuIconLook: NSImage] = [:]
 
     static func main() {
         Design.registerFont()
@@ -77,8 +78,7 @@ import SwiftUI
     }
 
     private func configureMenu() {
-        images[false] = MenuIcon.resting()
-        images[true] = MenuIcon.active()
+        images = Dictionary(uniqueKeysWithValues: MenuIconLook.allCases.map { ($0, MenuIcon.image(for: $0)) })
         item.button?.target = self
         item.button?.action = #selector(toggleMenu)
         popover.behavior = .transient
@@ -125,11 +125,20 @@ import SwiftUI
     }
 
     private func progress() {
-        let state = PanelState(guide.status, downloading: !guide.setup.allDone)
-        item.button?.image = images[state == .working]
-        item.button?.alphaValue = state == .downloading ? 0.55 : 1
+        let status = guide.status
+        let activity = MenuIconActivity(
+            state: status.state, mode: guide.mode, hasSteps: !status.steps.isEmpty,
+            isConversing: guide.isConversing, isDownloading: !guide.setup.allDone || !status.downloads.isEmpty)
+        showIcon(MenuIcon.look(for: activity))
         item.button?.toolTip = guide.failure.map(guide.strings.text) ?? "Freefall"
         if guide.setup.requiredDone && session == nil && guide.failure == nil { launch() }
+    }
+
+    private func showIcon(_ look: MenuIconLook) {
+        guard look != shown else { return }
+
+        shown = look
+        item.button?.image = images[look]
     }
 
     private func launch() {
