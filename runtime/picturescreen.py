@@ -85,7 +85,9 @@ class PictureScreen:
         else:
             pid, bundle = source.app["pid"], source.app["bundle_id"]
 
-        current = target.actual_front(self.reader)
+        # A command working in a pinned window behind the user's app is pictured there: the window
+        # is captured by its number, so it does not have to be the one in front.
+        current = self._answering(pid)
         if not current or current.get("pid") != pid or current.get("bundle_id") != bundle:
             return None
 
@@ -102,6 +104,13 @@ class PictureScreen:
             return None
 
         return number, selected[1].copy()
+
+    def _answering(self, pid: int) -> dict | None:
+        pinned = target.current()
+        if pinned is not None and pinned.pid == pid:
+            return pinned.application()
+
+        return target.actual_front(self.reader)
 
     def capture(self, source: Snapshot | PictureContext) -> Captured | None:
         """Capture the verified window after its pre and post provenance checks."""
