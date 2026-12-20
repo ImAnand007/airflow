@@ -780,3 +780,7 @@ list_navigation:
   page_actions: ["bajá", "bajar", "desplazate", "desplázate hacia abajo", "bajá por la página"]
   actions: ["bajá", "bajar", "desplázate", "andá", "ir", "ve"]
   destinations: ["al final de la lista", "hasta el final de la lista", "al final de los resultados"]
+
+# What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "No puedo ver la pantalla: revisá el permiso de Grabación de Pantalla en Ajustes del Sistema. macOS ata el permiso a esta app, así que una app reconstruida lo necesita de nuevo."

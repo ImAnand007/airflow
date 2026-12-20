@@ -692,3 +692,7 @@ list_navigation:
   page_actions: ["scroll down", "scroll", "scroll down the page"]
   actions: ["scroll", "scroll down", "move down", "go", "jump"]
   destinations: ["to the end of the list", "to the bottom of the list", "to the end of the results"]
+
+# What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "I cannot see the screen: check the Screen Recording permission in System Settings. macOS ties the permission to this app, so a rebuilt app needs it again."
