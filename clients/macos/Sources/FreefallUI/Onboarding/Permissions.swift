@@ -101,12 +101,19 @@ private struct StagePermissionRow: View {
         return HStack(spacing: Design.Space.section) {
             IconView(card.icon, size: Design.iconSize, weight: Metrics.iconWeight, color: palette.muted)
             VStack(alignment: .leading, spacing: Design.Space.caption) {
-                Text(card.title).figtree(Design.TypeSize.permission, .semibold).lineHeight(
-                    Metrics.titleLine, size: Design.TypeSize.permission)
-                Text(card.purpose).figtree(Design.TypeSize.detail).lineHeight(
-                    Metrics.purposeLine, size: Design.TypeSize.detail).foregroundStyle(palette.muted)
+                FlowText(card.title, size: Design.TypeSize.permission, weight: .semibold,
+                         lineHeight: Metrics.titleLine)
+                    .foregroundStyle(palette.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                FlowText(card.purpose, size: Design.TypeSize.detail, weight: .regular,
+                         lineHeight: Metrics.purposeLine)
+                    .foregroundStyle(palette.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 if let hint = card.hint {
-                    Text(hint).figtree(Design.TypeSize.caption).foregroundStyle(palette.muted)
+                    FlowText(hint, size: Design.TypeSize.caption, weight: .regular,
+                             lineHeight: Metrics.hintLine)
+                        .foregroundStyle(palette.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
             trailing
@@ -140,7 +147,6 @@ private struct StageButton: ButtonStyle {
             .figtree(Design.TypeSize.body, .medium)
             .padding(.horizontal, Metrics.buttonInset)
             .frame(height: Design.control)
-            .offset(y: Metrics.buttonDrop)
             .foregroundStyle(palette.ink)
             .background(palette.paper.opacity(Design.Alpha.button), in: shape)
             .overlay(shape.strokeBorder(palette.shade.opacity(Design.Alpha.border)))
@@ -152,7 +158,12 @@ private enum Metrics {
     static let iconWeight: CGFloat = 1.9
     static let border: CGFloat = 1
     static let buttonInset: CGFloat = 17
-    static let buttonDrop: CGFloat = 0.5
-    static let titleLine: Double = 17.5 / 14.5
-    static let purposeLine: Double = 16 / 13 + 0.02
+    static let titleLine = normalLine(Design.TypeSize.permission)
+    static let purposeLine = normalLine(Design.TypeSize.detail)
+    static let hintLine = normalLine(Design.TypeSize.caption)
+
+    /// The browser rounds a `normal` line box up to the device pixel grid.
+    static func normalLine(_ size: CGFloat) -> Double {
+        Double((size * 2.4).rounded(.up) / 2) / Double(size)
+    }
 }
