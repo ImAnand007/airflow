@@ -27,6 +27,7 @@ class Update:
     seq: int = 0                                  # 1, 2, 3, ... for each new decode; 0 before the first
     word_times: list = field(default_factory=list)  # [(start, end)] per word, seconds of the stream's audio; [] untimed
     word_times_exact: bool = False                # the decoder timed every word itself (not spread by length)
+    token_floor: float = 0.0
 
 
 class Backend:

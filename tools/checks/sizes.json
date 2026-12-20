@@ -41,6 +41,5 @@
   "tests/vision/test_look.py": 474,
   "tests/vision/test_vision.py": 553,
   "tools/packaging/build_app.py": 368,
-  "training/html_screens.py": 503,
-  "transcription/cohere.py": 304
+  "training/html_screens.py": 503
 }

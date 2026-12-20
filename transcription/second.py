@@ -49,6 +49,7 @@ class SecondOpinion:
         self._identify = identify
         self._last = last
         self._whole = whole
+        self._scorer = getattr(whole, "scores", None)
         self._backends: dict = {}
 
     @staticmethod
@@ -79,6 +80,18 @@ class SecondOpinion:
             for _ in stream.feed(chunk):
                 pass
         return stream.finish().text.strip()
+
+    def score_names(self, chunks: list, code: str, phrases: list[str]) -> list[float]:
+        """Only compare local catalog names when the language and memory policy allow it."""
+        if not self._scorer or not chunks or code not in L.available():
+            return []
+        if self.languages is not None and code not in self.languages:
+            return []
+        try:
+            return self._scorer(chunks, code, phrases)
+        except (RuntimeError, OSError, ValueError, ImportError, AttributeError, TypeError) as error:
+            _report_cannot_hear(_WHOLE_SENTENCE_NAME, error)
+            return []
 
     def compare(self, chunks: list, code: str) -> str:
         """Check only the original language, within the configured local model budget."""
@@ -192,8 +205,15 @@ def from_config(understood, torch_installed: bool | None = None,
 
     languages = selected if policy.second_hearing else []
     if languages is None and policy.whole_sentence_models:
-        return SecondOpinion(understood, identify=partial(whisper.identify, policy=policy))
-    return SecondOpinion(understood, languages, last=last)
+        opinion = SecondOpinion(understood, identify=partial(whisper.identify, policy=policy))
+    else:
+        opinion = SecondOpinion(understood, languages, last=last)
+    if policy.whole_sentence_models:
+        from .cohere import whole_sentence
+
+        fallback = chosen.get("no_torch") or {}
+        opinion._scorer = whole_sentence(str(fallback.get("model") or DEFAULT_WHOLE)).scores
+    return opinion
 
 
 def _whole_sentence(understood, model: str, languages: list[str] | None,

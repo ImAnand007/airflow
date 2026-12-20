@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from difflib import SequenceMatcher
 from typing import TYPE_CHECKING
 
 from transcription.scripts import unexpected_script
 
-from . import lang, negation, privacy
+from . import lang, negation, privacy, pronunciation
 from .fast import BRAIN, Router, config
 from .grounding import words
 from .intent_review import supports_review
@@ -105,8 +106,41 @@ def _retry(live: LiveCommand, backend: object, second: SecondOpinion,
     return heard, code
 
 
+def _question(code: str) -> str:
+    return lang.load(code).fast.get("hearing_question") or lang.load("en").fast["hearing_question"]
+
+
+@dataclass(frozen=True)
+class _Match:
+    command: str
+    name: str
+
+
+def _compare_names(live: LiveCommand, second: SecondOpinion, audio: list, text: str,
+                   code: str) -> _Match | None:
+    if not callable(getattr(second, "score_names", None)):
+        return None
+    name = _destination(live.router, text, code)
+    screen = getattr(live, "pre_snap", None)
+    if not name or screen and any(words(item.label) == words(name) for item in screen.elements):
+        return None
+    comparison = pronunciation.prepare(live.router, text, code)
+    if not comparison:
+        return None
+    scores = second.score_names(audio, code, comparison.phrases)
+    if not scores:
+        return None
+    selected = comparison.select(scores)
+    spoken, proposed = name.replace(" ", ""), selected.replace(" ", "")
+    if proposed and proposed != spoken and proposed in spoken:
+        return _Match("", "")
+    command = pronunciation.confirmed(live.router, comparison, (selected, code))
+    return _Match(command, selected)
+
+
 def check_destination(live: LiveCommand, second: SecondOpinion, audio: list, text: str,
-                      code: str, confidence: float, backend: object = None) -> tuple[str, str] | None:
+                      code: str, confidence: float, backend: object = None,
+                      token_floor: float = 0.0) -> tuple[str, str] | None:
     """Recheck unresolved names and veto conflicting guesses for a weak launch."""
     session = getattr(live, "session", None)
     if not supports_review(getattr(session, "brain", None)) or negation.guard(text, code).holds:
@@ -117,9 +151,26 @@ def check_destination(live: LiveCommand, second: SecondOpinion, audio: list, tex
         return None
 
     step = steps[0]
-    if step.status == BRAIN and not (step.control or step.ordinal or step.recipe or step.repeat):
+    simple = not (step.control or step.ordinal or step.recipe or step.repeat)
+    uncertain = step.status == BRAIN or confidence < MINIMUM_NAME_CONFIDENCE
+    if not uncertain:
+        return None
+    app = (step.line or "").startswith("open_app ")
+    if app and MINIMUM_NAME_CONFIDENCE <= token_floor <= 1.0:
+        if _destination(live.router, text, code) in live.router._apps_index():
+            return None
+
+    if simple and (step.status == BRAIN or app):
+        checked = _compare_names(live, second, audio, text, code)
+        if checked is not None:
+            if checked.command and (not step.line or step.line == live.router.resolve(checked.name, code)):
+                return checked.command, code
+            live.hearing_question = _question(code)
+            return None
+
+    if step.status == BRAIN and simple:
         return _retry(live, backend, second, audio, text, code)
-    if confidence >= MINIMUM_NAME_CONFIDENCE or not callable(getattr(second, "compare", None)):
+    if not callable(getattr(second, "compare", None)):
         return None
 
     line = step.line or ""
@@ -131,5 +182,5 @@ def check_destination(live: LiveCommand, second: SecondOpinion, audio: list, tex
         return None
     alternatives = live.router.parse(heard, code, final=True, site=live.site)
     if len(alternatives) != 1 or alternatives[0].line != line or negation.guard(heard, code).holds:
-        live.hearing_question = lang.load(code).fast.get("hearing_question") or lang.load("en").fast["hearing_question"]
+        live.hearing_question = _question(code)
     return None

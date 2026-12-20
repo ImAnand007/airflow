@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -34,19 +35,7 @@ class CohereRedecode(Backend):
     def __init__(self, model: str, hop_ms: int = 160, max_seconds: float = 20.0, lang: str = "auto",
                  languages: list[str] | None = None, device: str | None = None,
                  mlx_available: bool | None = None) -> None:
-        """Load the model and pay its first decode here, not inside the first utterance.
-
-        Args:
-            model: Hugging Face id of the model, already present in the local cache.
-            hop_ms: how often the audio heard so far is decoded again.
-            max_seconds: how much audio the rolling buffer keeps.
-            lang: a language code to force, or "auto" to let the model detect it.
-            languages: the language packs installed, used to pick the language when there is one.
-            device: "mlx" to decode through mlx-audio, "mps" or "cpu" through torch; None returns
-                MLX when mlx-audio is installed, else the GPU when there is one.
-            mlx_available: whether mlx-audio can be imported, for tests; None checks. Read only
-                when device is None.
-        """
+        """Load and warm the selected speech backend."""
         self.model_id = model
         self.hop = int(SR * hop_ms / 1000)
         self.max_samples = int(SR * max_seconds)
@@ -110,12 +99,7 @@ class CohereRedecode(Backend):
         return Transcript(text, [Sentence(_with_end_times(words, len(audio) / SR))])
 
     def _mlx_tokens(self, audio: np.ndarray, language: str | None, max_tokens: int = 1024) -> tuple:
-        """Greedily decode on MLX and keep the probability of each token it chose.
-
-        `mlx-audio`'s generate returns text only, so this repeats its own greedy loop on the
-        same pieces it calls: the frontend, `encode`, `make_cache`, `prompt_tokens`, `decode`
-        and the decoder's projection, all of `mlx_audio.stt.models.cohere_asr_v2`.
-        """
+        """Greedily decode on MLX and keep the probability of each token it chose."""
         import mlx.core as mx
 
         waveform = mx.array(audio, dtype=mx.float32)
@@ -156,12 +140,6 @@ class CohereRedecode(Backend):
 
 
 class _AgreedStream(ParakeetStream):
-    """A re-decode stream that shows a word only once two decodes in a row agree on it.
-
-    A short clip makes this model invent words; a guess the next decode drops would otherwise
-    reach the product as a command. The final update is never held back: it is what was heard.
-    """
-
     def __init__(self, backend: CohereRedecode) -> None:
         super().__init__(backend)
         self.previous: list = []
@@ -203,11 +181,7 @@ def _token_confidences(scores: tuple, token_ids: list[int]) -> list[float]:
 
 
 def _words(tokenizer, token_ids: list[int], confidences: list[float]) -> list[Token]:
-    """Group the tokens of one decode into words, each with the product of its token probabilities.
-
-    A word keeps the leading space its first token carries: the stream groups tokens again and
-    starts a word where that space is.
-    """
+    """Group the tokens of one decode into words, each with the product of its token probabilities."""
     words: list[Token] = []
     for token_id, confidence in zip(token_ids, confidences):
         piece = tokenizer.convert_ids_to_tokens(int(token_id))
@@ -250,7 +224,6 @@ def _with_end_times(words: list[Token], duration: float) -> list[Token]:
 
 def _choose_device(device: str | None, mlx_available: bool | None,
                    mps_available: bool | None = None) -> str:
-    """Where to decode: the caller's choice, MLX when mlx-audio is installed, else torch."""
     if device is not None:
         return device
 
@@ -277,27 +250,47 @@ def _has_mps() -> bool:
     return torch.backends.mps.is_available()
 
 
-def whole_sentence(model: str, make=None):
-    """listen(chunks, lang) -> text: the whole sentence heard once in the given language, by one
-    model loaded the first time it is needed and shared afterwards.
+class WholeSentence:
+    def __init__(self, model: str, make=None) -> None:
+        self.model = model
+        self.make = make
+        self.backend: CohereRedecode | None = None
+        self.lock = threading.Lock()
 
-    Args:
-        model: the model's name.
-        make: builds the backend from the model's name; the real one when not given.
-    """
-    import threading
-    box: dict = {}
-    lock = threading.Lock()
+    def _load(self, code: str) -> CohereRedecode:
+        from .local import cached_model
 
-    def listen(chunks: list, lang: str) -> str:
-        audio = np.concatenate([np.asarray(chunk, dtype=np.float32).reshape(-1) for chunk in chunks]) if chunks else np.zeros(0, dtype=np.float32)
+        if self.backend is None:
+            self.backend = self.make(self.model) if self.make else CohereRedecode(cached_model(self.model), lang=code)
+        return self.backend
+
+    def __call__(self, chunks: list, lang: str) -> str:
+        audio = _join(chunks)
         if audio.size < SR // 10:
             return ""
-        with lock:
-            if "backend" not in box:
-                from .local import cached_model
+        with self.lock:
+            return self._load(lang).transcribe(audio, lang).text.strip()
 
-                box["backend"] = make(model) if make else CohereRedecode(cached_model(model), lang=lang)
-            return box["backend"].transcribe(audio, lang).text.strip()
+    def scores(self, chunks: list, code: str, phrases: list[str]) -> list[float]:
+        """Reuse the same local model for a bounded acoustic comparison."""
+        from .likelihood import score_phrases
 
-    return listen
+        audio = _join(chunks)
+        if not SR // 10 <= audio.size <= 5 * SR or not np.isfinite(audio).all() or not np.any(audio):
+            return []
+        with self.lock:
+            backend = self._load(code)
+            if backend.device != "mlx":
+                return []
+            return score_phrases(backend.model, audio, (code, phrases))
+
+
+def _join(chunks: list) -> np.ndarray:
+    if not chunks:
+        return np.empty(0, dtype=np.float32)
+    return np.concatenate([np.asarray(chunk, dtype=np.float32).reshape(-1) for chunk in chunks])
+
+
+def whole_sentence(model: str, make=None) -> WholeSentence:
+    """Share one lazily loaded local model across independent hearings."""
+    return WholeSentence(model, make)

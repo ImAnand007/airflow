@@ -118,6 +118,20 @@ through plain data and fakes.
 
 ## Module seams and responsibilities
 
+### Spoken application names
+
+Parakeet produces a transcript and word confidence. Its biased TDT decoder reads the token,
+duration and confidence together at each step. For an exact installed name, a high minimum token
+confidence prevents fragmentation alone from triggering a retry.
+
+For a single uncertain launch, `runtime/pronunciation.py` groups installed names by bundle path.
+When memory policy allows it and the local Cohere model supports the language on MLX,
+`transcription/likelihood.py` scores the original transcript and up to six alternatives against one
+encoding of the same audio. The scores are sequence log likelihoods. Close alternatives, weak
+evidence or a discarded qualifier trigger clarification. An unavailable scorer leaves the previous
+hearing path in place. The router rechecks the selected name before normal execution and safety
+checks. The catalog never supplies a verb.
+
 ### Vision frame gating
 
 - `runtime/picturebudget.py` binds a picture to a complete, non-private read (`PictureContext`:

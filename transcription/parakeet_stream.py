@@ -25,6 +25,12 @@ class _EmptyDecode:
         return []
 
 
+def _confidence(score: object) -> float:
+    if isinstance(score, (float, int)) and not isinstance(score, bool) and 0 <= score <= 1:
+        return float(score)
+    return 0.0
+
+
 class _Stream:
     """Re-decode the audio heard so far on every hop."""
     def __init__(self, b: ParakeetRedecode):
@@ -104,6 +110,9 @@ class _Stream:
         self.last = Update(round(self.total / SR, 3), text, words, [], lang,
                            round((time.perf_counter() - t0) * 1e3, 1), seq=self.seq, word_times=word_times,
                            word_times_exact=bool(timed) and all(w[4] for w in timed))
+        if not self.committed:
+            confidences = (getattr(token, "confidence", None) for sentence in r.sentences for token in sentence.tokens)
+            self.last.token_floor = min((_confidence(score) for score in confidences), default=0.0)
         return self.last
 
     def _timed_words(self, decoded) -> list[list]:
