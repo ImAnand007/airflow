@@ -39,7 +39,8 @@ from .progress.traversal import Traversal, affirmative_condition
 from .reconcile import FiredClauses, reconcile
 from .repetition import HALTED, TOLD_TO_STOP, Repetition, pacing_from, repeat_until_told, summary_status
 from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
-from .routing import Target, activity_like, activity_message
+from .routing import Target, activity_like
+from . import ownplanner
 from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .sightclaim import Ahead, SightClaim
 from .guide import gate
@@ -1030,8 +1031,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         if step.intent in ("goal", "task") and self.cloud is None and not researchnote.matches_request(step.text, lang):
             goal = direct_scroll_goal(step.text, lang) if step.intent == "goal" else None
             if goal is None or step.is_private or self.ex.dry_run or self._private_front():
-                self.halted = (activity_message(lang) if activity_like(step.text, lang)
-                               else "this goal needs a planner and a readable, non-private page")
+                self.halted = ownplanner.run_or_refuse(self, step, lang, t0, done)
                 return
             turns = longtask.AutomaticTurns(int(config().get("task_rounds", 16)))
             with self.long_running.held():
