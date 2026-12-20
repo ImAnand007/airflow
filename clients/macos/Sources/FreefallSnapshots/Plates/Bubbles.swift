@@ -26,7 +26,7 @@ extension Gallery {
         ]
         for (name, message) in states {
             let bubble = Bubble(message, strings: strings, compact: true) { _ in }
-            try render(bubble.frame(maxWidth: 248.5).frame(width: 280, height: 164),
+            try render(bubble.frame(maxWidth: Design.bubbleWidth).frame(width: 280, height: 164),
                        "bubble-" + name, padding: 20)
         }
     }
