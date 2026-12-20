@@ -1,7 +1,5 @@
 """The macOS host: one lazy adapter per protocol of `runtime/host/base.py`.
-
-Load frameworks and create the accessibility reader only on demand so constructing a host
-does not touch the Mac. Adapters normalize platform responses before returning them.
+Frameworks load on demand, so building a host never touches the Mac.
 """
 from __future__ import annotations
 
@@ -11,9 +9,10 @@ from typing import Any
 
 from . import pointer
 from .base import (Apps, Audio, Browser, Clipboard, Guards, Input, Permissions, Pixels,
-                   ScreenReader, Secrets)
+                   ScreenReader, Secrets, Voice)
 from .clipboard import MacClipboard
 from .levels import UI_LEVEL
+from .speech import MacVoice
 
 
 class _MacScreenReader:
@@ -304,3 +303,4 @@ class MacHost:
         self.permissions: Permissions = _MacPermissions()
         self.secrets: Secrets = _MacSecrets()
         self.audio: Audio = _MacAudio()
+        self.voice: Voice = MacVoice()

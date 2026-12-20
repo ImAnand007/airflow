@@ -15,11 +15,11 @@ from __future__ import annotations
 import sys
 
 from .base import (Apps, Audio, Browser, Clipboard, Guards, Input, Permissions, Pixels,
-                   ScreenReader, Secrets)
+                   ScreenReader, Secrets, Voice)
 from .schema import Host
 
 __all__ = ["Apps", "Audio", "Browser", "Clipboard", "Guards", "Host", "Input", "Permissions",
-           "Pixels", "ScreenReader", "Secrets", "current", "set_host"]
+           "Pixels", "ScreenReader", "Secrets", "Voice", "current", "set_host"]
 
 _HOST: Host | None = None
 

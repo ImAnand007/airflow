@@ -18,6 +18,7 @@ EXPECTED_PROTOCOLS = {
     "permissions": "Permissions",
     "secrets": "Secrets",
     "audio": "Audio",
+    "voice": "Voice",
 }
 
 
