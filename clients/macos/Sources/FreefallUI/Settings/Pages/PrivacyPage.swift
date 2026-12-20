@@ -5,7 +5,7 @@ struct PrivacyPage: View {
 
     var body: some View {
         SettingsScaffold(.privacy, strings: guide.strings) {
-            LegacySettings(guide: guide).privacy
+            PrivacyContent(guide: guide)
         }
     }
 }
