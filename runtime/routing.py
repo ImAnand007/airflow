@@ -8,7 +8,7 @@ from pathlib import Path
 
 import yaml
 
-from .lang import ROOT, available, document, fold
+from .lang import ROOT, available, document, fallbacks, fold
 from .phrases import PhraseIndex
 
 
@@ -151,6 +151,12 @@ def phrases(code: str) -> Phrases:
 @lru_cache(maxsize=256)
 def activity_like(text: str, code: str) -> bool:
     """Whether the words name an open-ended activity rather than one command on one control."""
+    languages = (code, *(other for other in fallbacks() if other != code))
+    return any(_activity_in(text, other) for other in languages)
+
+
+def _activity_in(text: str, code: str) -> bool:
+    """Whether these words name an open-ended activity in one language."""
     words = tuple(fold(word) for word in re.findall(r"\w+", text))
     spoken = phrases(code)
     if not words or spoken.request(words) is not None:
