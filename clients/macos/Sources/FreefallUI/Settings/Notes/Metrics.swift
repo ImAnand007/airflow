@@ -5,10 +5,12 @@ enum NotesMetrics {
     static let gap: CGFloat = 14
     static let rowGap: CGFloat = 16
     static let rowPadding: CGFloat = 11
+    static let rowBorder: CGFloat = 1
     static let nameWidth: CGFloat = 120
     static let nameSize: CGFloat = 14
     static let noteSize: CGFloat = 13
     static let noteLineHeight = 1.45
+    static let noteHeight = noteSize * noteLineHeight
     static let noteGap: CGFloat = 4
     static let footerSize: CGFloat = 12.5
     static let editHeight: CGFloat = SettingsDesign.smallButtonHeight
