@@ -15,6 +15,10 @@ addressed: >-
 intent_complete: >-
   Decide whether what the person asked for has been carried out. Answer with a probability
   between 0 and 1.
+outcome: >-
+  Decide whether the request asks for more than opening a page of results: a choice, a
+  recommendation, a comparison, an answer, or work on what is found. Answer with a probability
+  between 0 and 1.
 risk: >-
   Rate the risk of the described step on {levels} levels, where 0 is harmless and {top} is the
   riskiest (sending, deleting, paying, installing, entering a password, typing in a terminal).

@@ -3,11 +3,12 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from .enums import QuestionKind
-from .questions import MINIMUM_RISK_LEVELS, NAME_NEEDS_REPLAN
+from .questions import MINIMUM_RISK_LEVELS, NAME_NEEDS_REPLAN, NAME_OUTCOME
 from .schema import Answer, Evidence, Question
 
 UNKNOWN_PROBABILITY = 0.5
-REPLAN_PROBABILITY = 0.0
+NO_PROBABILITY = 0.0
+NO_PROBABILITY_NAMES = (NAME_NEEDS_REPLAN, NAME_OUTCOME)
 NO_RISK_LEVEL = 0.0
 RISK_CONTEXT_KEYS = ("trash_names", "installation_folders", "search_labels", "checkout_words",
                      "commit_labels", "password_labels", "terminal_words")
@@ -32,7 +33,7 @@ class LocalJudge:
 
 
 def _probability(name: str) -> float:
-    return REPLAN_PROBABILITY if name == NAME_NEEDS_REPLAN else UNKNOWN_PROBABILITY
+    return NO_PROBABILITY if name in NO_PROBABILITY_NAMES else UNKNOWN_PROBABILITY
 
 
 def _risk_level(levels: int, evidence_text: str) -> float:
