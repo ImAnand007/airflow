@@ -140,6 +140,7 @@ class _Pack:
         self.code = code
         self.conj = _phrases(f.get("conjunctions"))
         self.fillers = _phrases(f.get("fillers"))
+        self.references = {L.fold(str(word)) for word in (f.get("deixis") or {}).get("words", [])}
         self.articles = {L.fold(str(a)) for a in f.get("articles") or []}
         self.verbs = [(p, intent) for intent, vs in (f.get("verbs") or {}).items() for p in _phrases(vs)]
         self.media_verbs = _phrases(f.get("media_verbs"))

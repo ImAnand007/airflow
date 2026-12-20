@@ -36,6 +36,7 @@ from .listening import _level_meter as _level_meter, listen as listen
 from .live_results import (REPEAT_MAX_AGE_S, _action_verb, _failure_summary,
                            _first_failed_result, _is_repeatable, _last_carried_out, _safe_error_message)
 from .live_types import LiveReport, _ActionResult, _Job, _Run
+from .livegrounding import ScreenNavigation
 from .liveresults import ResultNavigation
 from .measurement import Measurement
 from .phase import LongPhase
@@ -51,7 +52,7 @@ from .routing import Target
 from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .sightclaim import Ahead, SightClaim
 from . import browsercommands, contextanswer, longtask, researchnote
-from . import draftprivacy, localdraft, look, marks, me, menumarks, negation, plancontext, proper, surface, surfacewords, visible
+from . import draftprivacy, localdraft, look, marks, me, negation, plancontext, proper, surface, surfacewords
 from . import screenwords
 from . import target as command_target
 from .voice_preparation import VoicePreparation
@@ -84,7 +85,7 @@ def _clear_decisions() -> int:
     return clear_decisions()
 
 
-class LiveCommand(ResultNavigation):
+class LiveCommand(ResultNavigation, ScreenNavigation):
     def __init__(self, session, executor, router: Router | None = None, log=print, trigger=None, on_event=None, cloud=None,
                  plans=None, decide=None, forget=None, pointer=None, on_top=None,
                  vault_factory: Callable[[], me.Vault] | None = None):
@@ -1057,27 +1058,9 @@ class LiveCommand(ResultNavigation):
         if step.intent == "answer":
             self._answer_clause(step, lang, t0)
             return
-        if step.control and step.control.target is Target.STATUS:
-            current = menumarks.locate(self.session.reader, step.control)
-            if current is None:
-                self.halted = menumarks.missing(lang)
+        if shape or (step.control and step.control.target in (Target.MEDIA, Target.TOPIC, Target.STATUS)):
+            if self._visible_clause(step, lang, t0):
                 return
-            result = self.ex.run(Action("draw", target=1, shape="arrow"), current, lang)
-            if result.status != DONE:
-                self.halted = menumarks.missing(lang)
-            self.brain_reports.append(self._result_report(step, lang, t0, result, result.detail))
-            return
-        if step.control and step.control.target in (Target.MEDIA, Target.TOPIC):
-            current = self._read_fresh()
-            item = visible.find(current, step.control)
-            if item is None:
-                self.halted = visible.missing(step.control.target, lang)
-                return
-            result = self.ex.run(Action("press", target=item.id), current, lang)
-            if not result.ok and result.status != REFUSED:
-                self.halted = _safe_error_message(result.detail) or visible.missing(step.control.target, lang)
-            self.brain_reports.append(self._result_report(step, lang, t0, result, result.detail))
-            return
         if shape is None and self._pointed_at(step, lang, snap, t0):
             return
         if shape is None and step.control is not None:
@@ -1093,6 +1076,8 @@ class LiveCommand(ResultNavigation):
                 self.brain_reports.append(r)
                 return
         if step.intent == "open" and not step.ordinal and not self.ex.dry_run and shape is None:
+            if self._visible_clause(step, lang, t0):
+                return
             r = self._named_result(step, lang, t0)
             if r is not None:
                 self.brain_reports.append(r)

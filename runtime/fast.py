@@ -759,12 +759,7 @@ class Router:
                    for phrase in p.repeat)
 
     def point_shape(self, text: str, code: str) -> str | None:
-        """The mark a request asks for when it asks to be shown something, or None.
-
-        "Where is the export button", "show me where to click", "resaltá el botón de enviar": the
-        request names a thing to point at, so it is answered with a mark and nothing is pressed.
-        Every pack is tried, because such a phrase carries no verb for the language to be found by.
-        """
+        """Find a request for a mark, including speech in a fallback language."""
         toks = [L.fold(t) for t in _TOKEN.findall(text)]
         if not toks:
             return None
@@ -962,7 +957,7 @@ class Router:
         if not final and self._dictates(p, [L.fold(token) for token in _TOKEN.findall(text)]):
             return [Step(0, "none", WAIT, None, text)]
         cl = self.clauses(text, code) if clauses is None else clauses
-        requests = [visible.request(" ".join(tokens), spoken or code) or p.controls.request(_control_words(p, tokens))
+        requests = [visible.request(tokens, spoken or code, p) or p.controls.request(_control_words(p, tokens))
                     for _, _, tokens, _, _ in cl]
         has_control_request = len(cl) == 1 and bool(requests[0])
         if final and not has_control_request:
@@ -1066,9 +1061,11 @@ class Router:
                 if status == BRAIN:
                     private_intent = private_search
             elif intent == "play":
-                # "play X" is a search for X where things are played, and then its first result.
                 after_tokens, after_quoted = playback.site_tokens(after)
                 named_url, words = playback.split_named_site(context, after_tokens, after_quoted)
+                if not (named_url or leading_site) and visible.relative(p, tok[vlen:]):
+                    steps.append(Step(i, "control", BRAIN if closed else WAIT, None, said, control=visible.media()))
+                    continue
                 q = playback.play_query(p, words)
                 rest = [t for t in tok[vlen:] if t not in p.articles]
                 there = None

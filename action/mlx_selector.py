@@ -179,6 +179,11 @@ class MLXSelector:
     def _encode(self, text: str) -> list[int]:
         return self.tok.encode(text, add_special_tokens=False)
 
+    def similarities(self, command: str, labels: list[str]) -> list[float]:
+        """Compare screen labels locally under the selector lifecycle lock."""
+        with self._lock:
+            return self.pre.similarities(command, labels)
+
     def prime(self, snap: Snapshot | None) -> float:
         """Embed the screen's labels ahead of time (called when speech starts). Milliseconds."""
         with self._lock:

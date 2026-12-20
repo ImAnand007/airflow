@@ -1,25 +1,22 @@
 es:
-  media: >-
-    (?:(?:che|por favor|podes|podrias|puedes|me podes|me podrias|quiero que|quiero) )?(?:reproducir|reproduci|reproduce|reproduzca|reproduzcas|reproducime|pone|poneme|pon|dale play a|dale play al|dale play|play)
-    (?:(?:el|este|ese|aquel|al) )?video(?: (?:actual|de aca|de aqui|de la pantalla|que (?:esta|tengo|tenemos|se ve|ves|veo|aparece) (?:aca|aqui|abierto|visible)|(?:(?:que (?:esta|tengo|tenemos|se ve|ves|veo|aparece|hay)|visible) )?en (?:(?:la|mi|esta) )?pantalla))?(?: por favor)?
+  playback: [reproducir, reproducí, reproduce, reproduzca, reproduzcas, reproducime, poné, poneme, pon, play]
+  objects: [video, audio, clip]
+  connectors: [de, del, en, sobre, acerca]
   labels: [reproducir, reproducir video, reproducir el video, iniciar reproducción, reproducir multimedia, reproducir vídeo, botón de reproducción]
-  topic: >-
-    (?:(?:che|por favor|podes|podrias|puedes) )?(?:vamos|anda|andate|ir|ve|llevarme|llevame|volve|volvamos|cambia|cambiar|abri|abrime|abre|abrir|selecciona|seleccionar|entra|entrar)
-    (?:(?:al|a la|a el|a|el|la) )?(?:chat|conversacion|hilo|proyecto|documento|canal|pestana)
-    (?:donde (?:estamos |estabamos |estuvimos |estoy |estaba )?(?:trabajando en|trabajamos en|hablamos de|hablabamos de|hablando de|haciendo|creando)|en (?:el|la) que (?:estamos trabajando en|trabajamos en|hablamos de)|sobre|acerca de|del|de|llamad[oa]|titulado|titulada)
-    (?:(?:un|una|el|la|las|los) )?(?P<topic>\w+(?: \w+){0,7}?)(?: por favor)?
+  navigate: [vamos, andá, andate, ir, ve, llevarme, llevame, volvé, volvamos, cambiá, cambiar,
+             abrí, abrime, abre, abrir, seleccioná, seleccionar, entrá, entrar]
+  collections: [chat, conversación, hilo, proyecto, documento, canal, pestaña]
+  references: [lo, que, actual, pantalla, visible, abierto, abierta, delante]
   missing_media: No encontré un único botón de reproducción visible. Dejá un solo reproductor a la vista.
   missing_topic: No encontré una única coincidencia visible. Mostrame la lista y decime el título.
 en:
-  media: >-
-    (?:(?:please|can you|could you|would you|please can you) )?(?:play|start|play back|resume playing)
-    (?:(?:the|this|that|current|the current|the visible|the on screen) )?video(?: (?:here|on display|(?:(?:that is|that s|that i have|i have|you see|visible|currently|that is currently) )?on (?:(?:the|my|this) )?screen))?(?: please)?
+  playback: [play, start, play back, resume playing]
+  objects: [video, audio, clip]
+  connectors: ["on", about, for, of, named, called, titled]
   labels: [play, play video, play the video, play media, start playback, play movie, play button]
-  topic: >-
-    (?:(?:please|can you|could you|would you) )?(?:open|go to|take me to|switch to|go back to|let s go to|select)
-    (?:the )?(?:chat|conversation|thread|project|document|channel|tab)
-    (?:where (?:we are|we re|we were|i am|i m|i was) (?:working on|talking about|making|creating)|where we (?:worked on|discussed|talked about)|about|for|named|called|titled)
-    (?:(?:a|an|the) )?(?P<topic>\w+(?: \w+){0,7}?)(?: please)?
+  navigate: [open, go to, take me to, switch to, go back to, let s go to, select]
+  collections: [chat, conversation, thread, project, document, channel, tab]
+  references: [it, that, current, which, screen, visible, here, front, currently]
   missing_media: I couldn't identify a single visible play button. Keep one player in view.
   missing_topic: I couldn't find a unique visible match. Show the list and name the entry.
 pt:

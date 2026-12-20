@@ -181,6 +181,13 @@ class Prefilter:
         with self._labels_lock:
             return gather_cached(self.cache, texts, self._embed, "passage: ", key=_digest_label)
 
+    def similarities(self, command: str, labels: list[str]) -> list[float]:
+        """Return raw multilingual cosine similarities in screen order."""
+        vectors = self.labels(labels)
+        query = self._embed([command], "query: ")[0]
+
+        return (vectors @ query).tolist()
+
     def _scores(self, texts: list[str], command: str) -> np.ndarray:
         unique = list(dict.fromkeys(texts))
         scores = self.labels(unique) @ self._embed([command], "query: ")[0]

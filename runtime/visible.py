@@ -8,6 +8,9 @@ from pathlib import Path
 import yaml
 
 from . import lang, menumarks
+from .grounding import Choice, Query, unique, words
+from .pack import _Pack, _content, _phrases
+from .phrases import PhraseIndex
 from .routing import Request, Target
 from .snapshot import Element, Snapshot
 
@@ -15,27 +18,38 @@ PLAY_ICONS = frozenset({"▶", "▶️", "▷", "⏵"})
 NAVIGATION_REGIONS = frozenset({"navigation", "sidebar", "complementary"})
 ENTRY_KINDS = frozenset({"row", "cell", "link", "button", "tab"})
 SHORTCUT = re.compile(r"\s*\(\w\)$")
+MINIMUM_TOPIC_LENGTH = 4
 
 
 @dataclass(frozen=True)
 class Rules:
-    media: re.Pattern[str]
-    topic: re.Pattern[str]
+    media: re.Pattern[str] | None
+    playback: PhraseIndex
+    objects: frozenset[str]
+    connectors: frozenset[str]
     labels: frozenset[str]
+    navigate: tuple[tuple[str, ...], ...]
+    collections: frozenset[str]
+    references: frozenset[str]
     errors: dict[Target, str]
 
 
-def _words(text: str) -> str:
-    return " ".join(re.findall(r"\w+", lang.fold(text)))
-
-
-def _parse(data: dict[str, object]) -> Rules:
-    labels = data.get("labels", [])
+def _terms(data: dict, key: str) -> frozenset[str]:
+    labels = data.get(key, [])
     if not isinstance(labels, list) or not all(isinstance(item, str) and item for item in labels):
-        raise ValueError("invalid visible playback labels")
+        raise ValueError(f"invalid visible {key}")
+
+    return frozenset(words(label) for label in labels)
+
+
+def _parse(data: dict) -> Rules:
     errors = {Target.MEDIA: data.get("missing_media"), Target.TOPIC: data.get("missing_topic")}
-    return Rules(re.compile(data["media"]), re.compile(data.get("topic", "(?!)")),
-                 frozenset(_words(label) for label in labels),
+    navigation = tuple(tuple(term.split()) for term in _terms(data, "navigate"))
+
+    return Rules(re.compile(data["media"]) if data.get("media") else None,
+                 _phrases(_terms(data, "playback")), _terms(data, "objects"), _terms(data, "connectors"),
+                 _terms(data, "labels"), navigation,
+                 _terms(data, "collections"), _terms(data, "references"),
                  {target: text for target, text in errors.items() if isinstance(text, str)})
 
 
@@ -46,24 +60,56 @@ def _rules() -> dict[str, Rules]:
 
 
 @lru_cache(maxsize=1)
-def _labels() -> frozenset[str]:
-    return frozenset.union(*(pack.labels for pack in _rules().values()))
+def media() -> Request:
+    """Limit playback to the current window."""
+    return Request(Target.MEDIA, frozenset.union(*(pack.labels for pack in _rules().values())))
 
 
-def request(text: str, code: str) -> Request | None:
-    """Distinguish references to visible items from searches for new content."""
-    words = _words(text)
+def relative(pack: _Pack, subject: list[str]) -> bool:
+    """Keep relative references out of automatic playback searches."""
+    rules = _rules().get(pack.code)
+    if not rules or not subject or subject[0] in pack.indefinite_articles:
+        return False
+
+    return bool((pack.references | rules.references).intersection(subject))
+
+
+def _navigation(tokens: list[str], rules: Rules, pack: _Pack) -> Request | None:
+    start = pack.fillers.width_at(tokens, 0)
+    for phrase in rules.navigate:
+        end = start + len(phrase)
+        if tuple(tokens[start:end]) != phrase:
+            continue
+
+        subject = _content(tokens[end:], pack.fillers, pack.articles)
+        if len(subject) > 1 and subject[0] in rules.collections:
+            boundary = max((i for i in range(end, len(tokens)) if tokens[i] in rules.connectors), default=end)
+            topic = _content(tokens[boundary + 1:], pack.fillers, pack.articles)
+            return Request(Target.TOPIC, frozenset(topic or subject[1:]))
+
+    return None
+
+
+def request(tokens: list[str], code: str, pack: _Pack) -> Request | None:
+    """Determine the scope of an action without selecting a destination."""
+    text = words(" ".join(tokens))
     for language in dict.fromkeys((code, *lang.fallbacks())):
-        if indicator := menumarks.request(words, language):
-            return indicator
+        if any(phrases.occurs_in(tokens) for phrases in pack.point.values()):
+            if indicator := menumarks.request(tokens, language):
+                return indicator
         rules = _rules().get(language)
         if rules is None:
             continue
-        if rules.media.fullmatch(words):
-            return Request(Target.MEDIA, _labels())
-        match = rules.topic.fullmatch(words)
-        if match:
-            return Request(Target.TOPIC, frozenset(match["topic"].split()))
+        if rules.media and rules.media.fullmatch(text):
+            return media()
+        content = _content(tokens, pack.fillers, pack.articles)
+        width = rules.playback.width_at(content, 0)
+        if width and len(content) == width + 1 and content[-1] in rules.objects:
+            return media()
+        if width and len(content) > width and content[-1] in rules.objects and relative(pack, list(content[width:])):
+            return media()
+        if navigation := _navigation(tokens, rules, pack):
+            return navigation
     return None
 
 
@@ -76,29 +122,51 @@ def missing(target: Target, code: str) -> str:
 def _play(element: Element, labels: frozenset[str]) -> bool:
     if element.kind != "button" or element.href or element.subrole == "AXCloseButton":
         return False
+
     label = element.label.strip()
-    return label in PLAY_ICONS or _words(SHORTCUT.sub("", label)) in labels
+    return label in PLAY_ICONS or words(SHORTCUT.sub("", label)) in labels
 
 
-def _entry(element: Element, topic: frozenset[str]) -> bool:
-    if element.kind not in ENTRY_KINDS or not topic:
+def _entry(element: Element) -> bool:
+    if element.kind not in ENTRY_KINDS or not element.label.strip():
         return False
-    if element.region not in NAVIGATION_REGIONS:
-        if element.kind not in {"row", "cell", "tab"} or element.in_web:
-            return False
-    return topic.issubset(_words(element.label).split())
+
+    return element.region in NAVIGATION_REGIONS or (
+        element.kind in {"row", "cell", "tab"} and not element.in_web
+    )
 
 
-def find(snapshot: Snapshot, control: Request) -> Element | None:
-    """Return a unique matching native or web control from a fresh accessibility tree."""
+def _available(item: Element) -> bool:
+    return (item.enabled and not item.offscreen and not item.seen and not item.secure and not item.leaves
+            and item.handle is not None and item.subrole != "AXCloseButton")
+
+
+def find(snapshot: Snapshot, control: Request | None, query: Query) -> Choice:
+    """Resolve a scoped request or compare an unresolved destination with visible entries."""
     if snapshot.context_menu or snapshot.dialog or snapshot.scope:
-        return None
-    matches = []
-    for item in snapshot.elements:
-        if not item.enabled or item.offscreen or item.seen or item.secure or item.leaves or item.handle is None:
-            continue
-        if control.target is Target.MEDIA and _play(item, control.labels):
-            matches.append(item)
-        if control.target is Target.TOPIC and _entry(item, control.labels):
-            matches.append(item)
-    return matches[0] if len(matches) == 1 else None
+        return Choice()
+
+    usable = [item for item in snapshot.elements if _available(item)]
+    if control and control.target is Target.MEDIA:
+        return unique([item for item in usable if _play(item, control.labels)])
+
+    entries = [item for item in usable if _entry(item)]
+    if control:
+        topic = {term for term in control.labels if len(term) >= MINIMUM_TOPIC_LENGTH}
+        matches = [item for item in entries if topic and topic.issubset(words(item.label).split())]
+        if matches:
+            return unique(matches)
+
+    return query.destination(entries)
+
+
+def same_entries(before: Snapshot, after: Snapshot) -> bool:
+    """Require the same choices after local comparison, including possible new duplicates."""
+    if after.dialog or after.scope or after.context_menu:
+        return False
+
+    def identity(snapshot: Snapshot) -> list[tuple[int, str, str, str]]:
+        return [(item.id, item.kind, item.label, item.region) for item in snapshot.elements
+                if _available(item) and _entry(item)]
+
+    return identity(before) == identity(after)
