@@ -12,7 +12,7 @@ NAVIGATION_VERBS = frozenset((
 ))
 APP_SWITCH_KEYS = frozenset((
     "cmd+tab", "command+tab", "cmd+shift+tab", "command+shift+tab", "cmd+`", "command+`",
-    "cmd+space", "command+space",
+    "cmd+space", "command+space", "cmd+h", "command+h", "cmd+q", "command+q", "cmd+m", "command+m",
 ))
 
 
