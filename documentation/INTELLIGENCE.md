@@ -8,6 +8,9 @@ available for later while preventing remote planning. Choosing another primary c
 backup, model, and routing choices (including latency routing) while preserving the monthly limit
 and warning percentage.
 
+`data/providers.yaml` is the single list of model vendors: adding a vendor is one entry there and
+no code. The settings menu offers every vendor the file lists, plus the two subscription programs:
+
 | Account | What you need | How to connect |
 | --- | --- | --- |
 | ChatGPT | [Codex CLI](https://developers.openai.com/codex/cli/) and an eligible plan | Use an existing ChatGPT session or continue in the browser. |
@@ -15,11 +18,22 @@ and warning percentage.
 | OpenRouter | An OpenRouter account | Continue in the browser or paste an [API key](https://openrouter.ai/settings/keys). |
 | Gemini | A [Google AI Studio key](https://aistudio.google.com/apikey) | Paste and verify the key. Gemini app subscriptions do not cover this connection. |
 | Vercel AI Gateway | An [AI Gateway key](https://vercel.com/dashboard/ai-gateway) | Paste and verify the key. |
+| Anthropic, OpenAI, DeepSeek, Groq, xAI, Mistral, Together, Fireworks, Cerebras, NVIDIA, Hugging Face | An API key for that vendor | Paste and verify the key. |
+| Compatible | A base URL and key for an OpenAI-compatible endpoint | Enter the endpoint and paste the key. |
+| Local, Ollama, LM Studio, vLLM | A server running on this Mac | Point Freefall at the loopback endpoint; no key is needed. |
 
 The subscription programs manage their own sign-in. Freefall checks their reported status and never
 reads their credential files. Disconnecting from Freefall leaves their sessions signed in. Key
 verification uses provider metadata; a successful check does not guarantee model access or
 remaining credits. See [Privacy](PRIVACY.md) for what can leave the Mac.
+
+The `anthropic` vendor is a direct streaming call to the Anthropic Messages API, not the installed
+program; the `claude` account runs the `claude` program the person is already signed in to. The
+client stores a key with the `key_set` message (the value is never echoed back), asks for a
+vendor's model list with `models_list` and receives it as `models`, and is told which accounts are
+usable with `accounts` (each entry carries the vendor name, its key variable, whether it is local,
+and whether it runs on this Mac). A fixed model choice is a `vendor:model` spec, for example
+`openrouter:deepseek/deepseek-v4.1-flash-1214:nitro`.
 
 For an optional text-only connection to Gemini, see [Live planning](LIVE_PLANNING.md).
 
@@ -35,13 +49,16 @@ on your plan and CLI version. Claude's `haiku`, `sonnet`, and `opus` aliases fol
 current choices. Select an explicit version to keep requesting that version. Both subscription
 connections receive text only.
 
-The app and runtime share `data/model_menu.json`. Opening the menu makes no network requests.
-**Automatic** preserves the provider defaults independently of recommendation labels. With a
-key-based account, it also unlocks **Priority**. **Balanced** can use
-recorded successful calls to prefer a faster model in the same family when its observed average
-cost is no higher. It compares time to the first complete action line over at least five
-successful text calls per model. If there are no such timings in the family, it can use older
-time-to-first-token measurements. The two measures are never mixed.
+The app and runtime share `data/model_menu.json`, and the picker can ask the vendor for its own
+model list. A listing is kept for a day in Freefall's support folder, so opening the menu again
+makes no request, and the shipped menu is used when the vendor cannot be reached. A model that
+rejects temperature or reasoning is sent without that field (`data/providers.yaml` quirks), so a
+request does not fail on an option the model does not take. **Automatic** preserves the provider
+defaults independently of recommendation labels. With a key-based account, it also unlocks
+**Priority**. **Balanced** can use recorded successful calls to prefer a faster model in the same
+family when its observed average cost is no higher. It compares time to the first complete action
+line over at least five successful text calls per model. If there are no such timings in the
+family, it can use older time-to-first-token measurements. The two measures are never mixed.
 
 Local estimates use the date of the call. The published rates for
 [Gemini 3.6 Flash](https://aistudio.google.com/docs/models/gemini-3.6-flash#pricing) and
