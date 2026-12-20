@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from ..actions import Action, TREE_CHANGING
 from ..snapshot import Snapshot
-from ..longtask import MAX_REPEATS, is_looping
+from ..longtask import MAX_REPEATS, MOST_STEPS, is_looping
 from ..look import Picture
 from . import edits
 from .goals import Goal, Outcome, is_rejected
@@ -14,7 +14,6 @@ from .screen import Screen
 if TYPE_CHECKING:
     from ..session import Report
 
-MAX_PERIOD = 10
 NO_EFFECT = "Nothing changed on the screen. Check for a rejection or a pending operation before continuing."
 UNKNOWN = "The result is not visible. Do not repeat an action whose effect is uncertain."
 CYCLE = "The last {width} action(s) repeated {count} times in a cycle. Choose another approach."
@@ -36,7 +35,7 @@ class Progress:
         self._pending_edits: list[edits.FieldEdit] = []
         self._observed: set[int] = set()
         self.has_new_effect = False
-        self._attempts: deque[tuple[str, int]] = deque(maxlen=MAX_PERIOD * MAX_REPEATS)
+        self._attempts: deque[tuple[int, int]] = deque(maxlen=MOST_STEPS)
         self._feedback = ""
         self._challenged = False
         self._no_effect_run = 0
@@ -76,7 +75,7 @@ class Progress:
 
         if self.goal is not None and not self._pending_edits and not self._still_pending(snapshot, action):
             return False
-        if action and not self.report.error:
+        if action and not self.report.error and not self.has_new_effect:
             return self._check_cycle(action)
 
         return not self.report.error
@@ -124,7 +123,7 @@ class Progress:
         if not self.current or action.verb not in CHANGES_SCREEN or action.verb in {"key", "scroll"}:
             return True
 
-        if is_looping(list(self._attempts), action.line(), self._fingerprint()):
+        if is_looping(list(self._attempts), hash(action.line()), self._fingerprint()):
             return self._halt(action)
         return True
 
@@ -139,7 +138,7 @@ class Progress:
             self._pending_edits.append(edit)
 
         self._last = action
-        self._attempts.append((action.line(), self._fingerprint()))
+        self._attempts.append((hash(action.line()), self._fingerprint()))
 
     def forget(self) -> None:
         """Reset loop counters while retaining the last unverified effect."""
@@ -149,8 +148,10 @@ class Progress:
 
     def _check_cycle(self, action: Action) -> bool:
         recent = list(self._attempts)
-        for width in range(1, MAX_PERIOD + 1):
-            if len(recent) < width * 2 or recent[-width][1] != self._fingerprint():
+        current = self._fingerprint()
+        shortest = None
+        for width in range(1, len(recent) // 2 + 1):
+            if recent[-width][1] != current:
                 continue
 
             period = recent[-width:]
@@ -159,9 +160,10 @@ class Progress:
             if recent[-width * MAX_REPEATS:] == period * MAX_REPEATS:
                 return self._halt(action)
 
-            self.history.append(CYCLE.format(width=width, count=2))
-            return True
+            shortest = shortest or width
 
+        if shortest is not None:
+            self.history.append(CYCLE.format(width=shortest, count=2))
         return True
 
     def _fingerprint(self) -> int:

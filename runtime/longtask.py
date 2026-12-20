@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from .snapshot import Snapshot
@@ -90,7 +91,7 @@ def signature(snap: Snapshot | None) -> int:
     return hash((app.get("pid"), app.get("bundle_id"), snap.window, snap.dialog, parts, tuple(snap.texts)))
 
 
-def is_looping(ran: list[tuple[str, int]], line: str, screen: int) -> bool:
+def is_looping(ran: Sequence[tuple[str | int, int]], line: str | int, screen: int) -> bool:
     """Whether a planner about to write this line again is going round in circles: it already ran
     it three times of its last ten steps on a screen that said the same as this one. The same
     step on a screen that changed (a counter that went up, the next item of a list, a board after
