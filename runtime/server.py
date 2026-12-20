@@ -290,10 +290,8 @@ class Server:
     def _is_stopped(self) -> bool:
         """Whether the current service's stop flag is set; a service without one is not stopped."""
         stop_flag = getattr(self._service, "stop_flag", None)
-        if stop_flag is None:
-            return False
 
-        return bool(stop_flag.is_set())
+        return stop_flag is not None and bool(stop_flag.is_set())
 
     def _say(self, record: wire.Say) -> None:
         """Queue a typed request; a hidden transcript is not a command that can be repeated."""
@@ -303,10 +301,8 @@ class Server:
         self._say_jobs.put(record.text, record.lang or detector(record.text))
 
     def _permissions_check(self) -> None:
-        if self._permissions is not None:
-            source = self._permissions
-        else:
-            from . import permissions as source
+        from . import permissions
+        source = self._permissions if self._permissions is not None else permissions
         state = source.status()
         self._send(wire.Permissions(
             accessibility=_permission_word(state.get("accessibility")),
