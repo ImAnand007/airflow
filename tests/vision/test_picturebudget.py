@@ -6,6 +6,7 @@ from threading import Event
 import pytest
 from PIL import Image
 
+from runtime.announcing import Replies
 from runtime import look, picturebudget, privacy
 from runtime.actions import Action, parse_line
 from runtime.axtree import Element, Snapshot
@@ -215,6 +216,7 @@ class Watch:
 class Command(LiveCommand):
     def __init__(self, screen: Screen) -> None:
         self._closed = False
+        self.replies = Replies()
         self.cloud = PlanningSession()
         self.session = PlanningSession()
         self.ex = self.cloud.ex
