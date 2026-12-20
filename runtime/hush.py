@@ -18,7 +18,6 @@ from .safety import StopFlag
 # A stop is a few words said at a running task: a stop phrase and nothing else, fillers aside.
 # A sentence that merely contains one ("para" is also Spanish for "for") is not a stop.
 LONGEST_STOP_IN_WORDS = 6
-MAXIMUM_RETRY_WORDS = 2
 # A stop phrase is said in well under this. Speech that goes on longer is not decoded any further.
 LONGEST_STOP_IN_SECONDS = 4.0
 MAXIMUM_STOP_SAMPLES = int(LONGEST_STOP_IN_SECONDS * SR)
@@ -53,6 +52,18 @@ def _stop_phrases() -> tuple[_Phrases, _Phrases]:
 @lru_cache(maxsize=1)
 def _stop_words() -> tuple[str, ...]:
     return tuple(sorted({word for pack in all_packs() for phrase in pack.stop_phrases for word in phrase.split()}))
+
+
+def _can_retry(text: str) -> bool:
+    words = _WORDS.findall(fold(text))
+    if len(words) != 2:
+        return len(words) == 1
+
+    phrases, _ = _stop_phrases()
+    if any((word,) in phrases for word in words):
+        return False
+
+    return any(len(phrase) == 2 and (words[0] == phrase[0] or words[1] == phrase[1]) for phrase in phrases)
 
 
 def _filler_width(words: tuple[str, ...], fillers: _Phrases, leading: bool) -> int:
@@ -205,7 +216,7 @@ class StopListener:
 
     def _retry(self, stream: SpeechStream, text: str, language: str) -> bool:
         retry = getattr(stream, "retry_stop", None)
-        if not callable(retry) or not 0 < len(_WORDS.findall(text)) <= MAXIMUM_RETRY_WORDS:
+        if not callable(retry) or not _can_retry(text):
             return False
 
         if negation.guard(text, language).holds or not may_replay(self._stop, self._mark, None):

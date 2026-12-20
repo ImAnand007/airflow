@@ -51,12 +51,14 @@ def _hear(backend: RetryBackend, stop: StopFlag) -> None:
 
 @pytest.mark.parametrize("alternative", ["stop", "stani", "Állj azonnal!"])
 def test_short_misses_can_only_trigger_a_known_stop(alternative: str) -> None:
-    backend, stop = RetryBackend("unknown words", alternative), StopFlag()
+    backend, stop = RetryBackend("Álj azonnal", alternative), StopFlag()
     _hear(backend, stop)
     assert stop.is_set() and backend.retries == 1
 
 
-@pytest.mark.parametrize("first", ["", "no", "don't stop", "stop the music", "stop", "stop now"])
+@pytest.mark.parametrize("first", [
+    "", "no", "don't stop", "stop the music", "stop", "stop now", "hello world", "stop music", "bus stop",
+])
 def test_do_not_retry_silence_negations_or_known_stops(first: str) -> None:
     backend, stop = RetryBackend(first, "stop"), StopFlag()
     _hear(backend, stop)
