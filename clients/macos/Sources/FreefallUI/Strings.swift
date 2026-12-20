@@ -179,6 +179,7 @@ public struct Strings: Sendable {
         case .gemini: "Gemini"
         case .vercel: "Vercel AI Gateway"
         case .none: text(.none)
+        default: account.rawValue
         }
     }
 }

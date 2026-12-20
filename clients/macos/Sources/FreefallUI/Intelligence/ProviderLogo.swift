@@ -9,7 +9,7 @@ extension Account {
         case .gemini: "gemini-color"
         case .key: "openrouter"
         case .vercel: "vercel"
-        case .auto, .none: nil
+        default: nil
         }
     }
 }

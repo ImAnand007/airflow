@@ -27,6 +27,12 @@ struct General: View {
                                     Palette(scheme).shade.opacity(Design.Alpha.border)))
                     }
                 }
+                SettingRow(title: strings.copy(.mode), hint: modeHint(settings.mode)) {
+                    Picker("", selection: Binding(get: { settings.mode }, set: { chooseMode($0) })) {
+                        Text(strings.copy(.modeAct)).tag(Mode.act)
+                        Text(strings.copy(.modeGuide)).tag(Mode.guide)
+                    }.pickerStyle(.segmented).labelsHidden().frame(width: Design.compactButton * 2)
+                }
                 SettingRow(title: strings.copy(.launchAtLogin)) {
                     Flip(on: guide.launchAtLogin, label: strings.copy(.launchAtLogin)) {
                         guide.setLaunchAtLogin(!guide.launchAtLogin)
@@ -47,6 +53,16 @@ struct General: View {
                         select(\.look, !settings.look)
                     }
                 }
+                SettingRow(title: strings.copy(.lookAlways), hint: strings.copy(.lookAlwaysHint)) {
+                    Flip(on: settings.lookAlways, label: strings.copy(.lookAlways)) {
+                        select(\.lookAlways, !settings.lookAlways)
+                    }
+                }
+                SettingRow(title: strings.copy(.speakReplies), hint: strings.copy(.speakRepliesHint)) {
+                    Flip(on: settings.speakReplies, label: strings.copy(.speakReplies)) {
+                        select(\.speakReplies, !settings.speakReplies)
+                    }
+                }
             } else {
                 Text(guide.progress.title)
             }
@@ -55,6 +71,14 @@ struct General: View {
 
     private func select(_ field: WritableKeyPath<Changes, Bool?>, _ value: Bool) {
         Task { await guide.select(Changes(field, value)) }
+    }
+
+    private func chooseMode(_ value: Mode) {
+        Task { await guide.select(Changes(\.mode, value)) }
+    }
+
+    private func modeHint(_ mode: Mode) -> String {
+        strings.copy(mode == .guide ? .modeGuideHint : .modeActHint)
     }
 
     private func keyMenu(_ label: String) -> some View {
@@ -131,6 +155,7 @@ extension Guide {
         case .key, .gemini, .vercel: strings.name(account)
         case .none: strings.copy(.local)
         case .auto: strings.text(.automatic)
+        default: strings.name(account)
         }
     }
 }

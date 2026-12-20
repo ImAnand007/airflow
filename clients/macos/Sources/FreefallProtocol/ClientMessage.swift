@@ -63,6 +63,29 @@ public struct PrivacyEntry: Codable, Sendable, Equatable {
     }
 }
 
+/// One vendor's API key handed to the core.
+public struct KeySet: Codable, Sendable, Equatable {
+    /// Vendor name.
+    public let vendor: String
+    /// Key value.
+    public let value: String
+
+    /// Names the vendor and its key.
+    public init(vendor: String, value: String) {
+        self.vendor = vendor
+        self.value = value
+    }
+}
+
+/// Asks the core for one vendor's model ids.
+public struct ModelsList: Codable, Sendable, Equatable {
+    /// Vendor name.
+    public let vendor: String
+
+    /// Names the vendor.
+    public init(vendor: String) { self.vendor = vendor }
+}
+
 /// Commands on the child's standard input.
 public enum ClientMessage: Message {
     /// Begin the session.
@@ -73,6 +96,10 @@ public enum ClientMessage: Message {
     case say(Say)
     /// Update preferences.
     case settingsSet(Changes)
+    /// Store one vendor's API key.
+    case keySet(KeySet)
+    /// Ask for one vendor's model ids.
+    case modelsList(ModelsList)
     /// Keep one app or site off the cloud.
     case privacyAdd(PrivacyEntry)
     /// Drop one of the person's own entries.
@@ -97,6 +124,8 @@ public enum ClientMessage: Message {
         case .cancel: "cancel"
         case .say: "say"
         case .settingsSet: "settings_set"
+        case .keySet: "key_set"
+        case .modelsList: "models_list"
         case .privacyAdd: "privacy_add"
         case .privacyRemove: "privacy_remove"
         case .historyClear: "history_clear"
@@ -118,6 +147,8 @@ public enum ClientMessage: Message {
         case "settings_set":
             let fields = try decoder.container(keyedBy: Field.self)
             self = .settingsSet(try fields.decode(Changes.self, forKey: .changes))
+        case "key_set": self = .keySet(try KeySet(from: decoder))
+        case "models_list": self = .modelsList(try ModelsList(from: decoder))
         case "privacy_add": self = .privacyAdd(try PrivacyEntry(from: decoder))
         case "privacy_remove": self = .privacyRemove(try PrivacyEntry(from: decoder))
         case "history_clear": self = .historyClear
@@ -136,6 +167,8 @@ public enum ClientMessage: Message {
         case .hello(let hello): try hello.encode(to: encoder)
         case .say(let request): try request.encode(to: encoder)
         case .settingsSet(let changes): try fields.encode(changes, forKey: .changes)
+        case .keySet(let key): try key.encode(to: encoder)
+        case .modelsList(let request): try request.encode(to: encoder)
         case .privacyAdd(let entry), .privacyRemove(let entry): try entry.encode(to: encoder)
         case .confirmReply(let reply): try reply.encode(to: encoder)
         case .start, .stop, .cancel, .historyClear, .profileReload, .permissionsCheck, .quit: break
