@@ -51,6 +51,7 @@ class FakeService:
         self.live = FakeLive(self)
         self.is_running = False
         self.built = False
+        self.restarts = 0
         self.on_event = None
         self.confirmer = None
         self.overlay = None
@@ -77,6 +78,10 @@ class FakeService:
     def stop(self):
         self.is_running = False
         self.emit("state", {"value": "idle"})
+
+    def restart(self):
+        if self.is_running:
+            self.restarts += 1
 
     def close(self):
         self.is_running = False

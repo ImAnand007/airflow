@@ -189,6 +189,7 @@ class Server:
         elif isinstance(record, wire.Say):
             self._say(record)
         elif isinstance(record, wire.SettingsSet):
+            previous = self._settings.read().conversation
             connection = getattr(self._service, "connection", None)
             changing = record.changes.cloud is not None or record.changes.account is not None
             if connection and changing:
@@ -198,6 +199,9 @@ class Server:
             else:
                 settings = self._settings.apply(record.changes)
             self._send(wire.SettingsChanged(settings))
+            restart = getattr(self._service, "restart", None)
+            if restart is not None and settings.conversation != previous:
+                restart()
         elif isinstance(record, wire.KeySet):
             vendors.store_key(record, self._send, self._store_key, self._refresh_accounts)
         elif isinstance(record, wire.ModelsList):
@@ -290,10 +294,8 @@ class Server:
     def _is_stopped(self) -> bool:
         """Whether the current service's stop flag is set; a service without one is not stopped."""
         stop_flag = getattr(self._service, "stop_flag", None)
-        if stop_flag is None:
-            return False
 
-        return bool(stop_flag.is_set())
+        return stop_flag is not None and bool(stop_flag.is_set())
 
     def _say(self, record: wire.Say) -> None:
         """Queue a typed request; a hidden transcript is not a command that can be repeated."""
@@ -303,10 +305,8 @@ class Server:
         self._say_jobs.put(record.text, record.lang or detector(record.text))
 
     def _permissions_check(self) -> None:
-        if self._permissions is not None:
-            source = self._permissions
-        else:
-            from . import permissions as source
+        from . import permissions
+        source = self._permissions if self._permissions is not None else permissions
         state = source.status()
         self._send(wire.Permissions(
             accessibility=_permission_word(state.get("accessibility")),
