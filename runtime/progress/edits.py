@@ -12,50 +12,67 @@ from ..mathrule import DECIMAL
 from ..snapshot import Element, Snapshot
 
 SINGLE_LINE_KINDS = frozenset({"textfield", "searchfield", "combobox"})
+TOGGLES = frozenset({"checkbox", "switch"})
+SELECTIONS = frozenset({"radio", "tab"})
 PLACEHOLDER = "{"
 
 
 @dataclass(frozen=True)
-class FieldEdit:
+class ControlEdit:
     handle: object
     pid: int
-    expected: bytes
+    expected: bytes | bool
     kind: str
 
     def appears(self, snapshot: Snapshot) -> bool:
-        """Whether the same field holds the requested text on this screen."""
-        element = _same_field(snapshot, self.handle, self.pid)
+        """Whether the same visible control has the expected state or text."""
+        element = _same_control(snapshot, self.handle, self.pid)
         if element is None or element.secure or element.offscreen or element.kind != self.kind:
             return False
+
+        if isinstance(self.expected, bool):
+            return element.selected == self.expected
 
         return _digest(element.value) == self.expected
 
 
-def build(action: Action, snapshot: Snapshot) -> FieldEdit | None:
-    """The proof a direct type into one readable single-line field needs, or None."""
-    if action.verb != "type" or action.target is None or not action.text:
-        return None
-    if PLACEHOLDER in action.text or DECIMAL in action.text or len(action.text) >= VALUE_LIMIT:
+def build(action: Action, snapshot: Snapshot) -> ControlEdit | None:
+    """Require a visible readback for a direct edit or state change on a native control."""
+    if action.target is None or action.verb not in {"type", "press"} or action.start is not None:
         return None
 
     element = snapshot.get(action.target)
-    if element is None or not _is_proof_field(element):
+    if not element or element.handle is None or element.secure or element.offscreen or element.seen:
         return None
 
     pid = _pid(snapshot)
-    if not plain(action.text) or pid is None:
+    if pid is None or not element.enabled:
         return None
 
-    return FieldEdit(handle=element.handle, pid=pid, expected=_digest(action.text), kind=element.kind)
+    expected = _expectation(action, element)
+    if expected is None:
+        return None
+
+    return ControlEdit(element.handle, pid, expected, element.kind)
 
 
-def _is_proof_field(element: Element) -> bool:
-    if element.kind not in SINGLE_LINE_KINDS or element.handle is None:
-        return False
-    if element.secure or element.offscreen or element.seen:
-        return False
+def _expectation(action: Action, element: Element) -> bytes | bool | None:
+    if action.verb == "press":
+        if element.kind in TOGGLES:
+            return not element.selected
+        if element.kind in SELECTIONS and not element.selected:
+            return True
 
-    return typing_refusal(element) is None
+        return None
+
+    if element.kind not in SINGLE_LINE_KINDS or typing_refusal(element) is not None:
+        return None
+
+    text = action.text
+    if not text or PLACEHOLDER in text or DECIMAL in text or len(text) >= VALUE_LIMIT:
+        return None
+
+    return _digest(text) if plain(text) else None
 
 
 def _pid(snapshot: Snapshot) -> int | None:
@@ -66,7 +83,7 @@ def _pid(snapshot: Snapshot) -> int | None:
     return None
 
 
-def _same_field(snapshot: Snapshot, handle: object, pid: int) -> Element | None:
+def _same_control(snapshot: Snapshot, handle: object, pid: int) -> Element | None:
     if _pid(snapshot) != pid:
         return None
 

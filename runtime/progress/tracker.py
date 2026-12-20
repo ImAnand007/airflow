@@ -37,7 +37,7 @@ class Progress:
         self._last: Action | None = None
         self._counter: int | None = None
         self._delayed = False
-        self._pending_edits: list[edits.FieldEdit] = []
+        self._pending_edits: list[edits.ControlEdit] = []
         self._observed: set[int] = set()
         self._identities = Identities()
         self.has_new_effect = False
@@ -173,6 +173,10 @@ class Progress:
 
     def _check_cycle(self, action: Action) -> bool:
         recent = list(self._attempts)
+        if self._pending_edits and self._no_effect_run >= MAX_REPEATS and len(recent) >= MAX_REPEATS:
+            if all(operation == recent[-1][0] for operation, _ in recent[-MAX_REPEATS:]):
+                return self._halt(action)
+
         current = self._fingerprint()
         shortest = None
         for width in range(1, len(recent) // 2 + 1):
