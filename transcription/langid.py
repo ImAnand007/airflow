@@ -91,10 +91,13 @@ def detect(text: str, candidates: list[str] | None = None, default: str = "") ->
 
     scores = {code: _score(tokens, _index(code)) for code in candidate_codes}
     best = max(scores.values())
-    if not any(best):
-        return default or preferred(candidate_codes)
+    if any(best):
+        leaders = [code for code in candidate_codes if scores[code] == best]
+    else:
+        leaders = [code for code in candidate_codes if not _index(code).negators.isdisjoint(tokens)]
+        if not leaders:
+            return default or preferred(candidate_codes)
 
-    leaders = [code for code in candidate_codes if scores[code] == best]
     if len(leaders) == 1:
         return leaders[0]
 

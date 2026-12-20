@@ -56,3 +56,13 @@ def test_repeated_detection_reuses_the_cached_word_index() -> None:
     langid.detect("abrí la carpeta", ["es"])
 
     assert langid._index("es") is first
+
+
+def test_a_negator_is_a_language_signal_when_every_other_word_is_unknown() -> None:
+    assert langid.detect("Nie Zulu", ["en", "sk"], default="en") == "sk"
+    assert langid.detect("Браво не Зулу", ["en", "uk"], default="en") == "uk"
+
+
+def test_a_negator_cannot_override_a_recognized_dictation_verb() -> None:
+    assert langid.detect("Type nie", ["en", "sk"], default="en") == "en"
+    assert langid.detect("Nie Zulu", ["en", "es"], default="en") == "en"
