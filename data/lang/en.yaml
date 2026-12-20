@@ -57,6 +57,7 @@ password_labels: [password, passcode, passphrase, pin, cvv, cvc, "security code"
 fast:
   search_references: [it, this, that, them]
   reference_joins: [about, for, of, with, "on"]
+  hearing_question: "I could not distinguish the destination. Could you repeat the full name?"
   reference_question: "What should I search for? Please name the subject."
   complex_controls: [
     slider, dropdown, drop down, context menu, table, rich text, font size, drag, replace,

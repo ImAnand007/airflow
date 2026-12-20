@@ -50,6 +50,7 @@ answers:
   no_answer: Non saprei dire
 wake: [hey freefall]
 fast:
+  hearing_question: "Puoi ripetere il nome?"
   search_references: [questo, questa, quello, quella, ciò]
   reference_joins: [su, di, per]
   reference_question: "Quale argomento devo cercare?"

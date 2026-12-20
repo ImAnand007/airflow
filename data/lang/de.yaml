@@ -53,6 +53,7 @@ answers:
   no_answer: Das kann ich nicht sagen
 wake: [hey freefall]
 fast:
+  hearing_question: "Kannst du den Namen wiederholen?"
   search_references: [das, danach, darüber, dazu, dafür]
   reference_joins: [über, für, nach]
   reference_question: "Wonach soll ich suchen?"

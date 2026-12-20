@@ -55,6 +55,10 @@ answers:
   no_answer: Не можу сказати
 wake: [гей фріфол, гей freefall]
 fast:
+  hearing_question: "Повтори назву, будь ласка."
+  search_references: ["це", "цього", "нього", "неї"]
+  reference_joins: ["про", "щодо"]
+  reference_question: "Що мені знайти?"
   conjunctions: [і, та, і потім, потім]
   fillers: [гей, будь ласка, ну, е-е, ем, ок, окей, давай, давай-но, ну ж бо, зроби мені послугу]
   articles: [цей, ця, це, мій, моя, моє, до, в, у, з]

@@ -49,6 +49,10 @@ answers:
   no_answer: Nie umiem powiedzieć
 wake: [hej freefall]
 fast:
+  hearing_question: "Czy możesz powtórzyć nazwę?"
+  search_references: ["to", "tym", "tego"]
+  reference_joins: ["o", "na"]
+  reference_question: "Czego mam szukać?"
   conjunctions: [i, a potem, potem, następnie]
   fillers: [hej, proszę, yy, eee, ok, okay, 'no', dawaj, no dawaj, proszę bardzo]
   articles: [ten, ta, to, mój, moja, do, w]

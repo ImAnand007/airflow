@@ -44,6 +44,10 @@ answers:
   no_answer: Не мога да кажа
 wake: [хей freefall]
 fast:
+  hearing_question: "Не разбрах името. Може ли да го повториш?"
+  search_references: ["това", "онова", "него", "нея"]
+  reference_joins: ["за", "относно"]
+  reference_question: "Какво да потърся?"
   conjunctions: [и, и после, после, след това]
   fillers: [хей, моля, ъъ, ъм, ок, добре, хайде, хайде де]
   articles: [на, в, за, с, ми, моя]

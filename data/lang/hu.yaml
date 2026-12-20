@@ -54,6 +54,10 @@ answers:
   no_answer: Nem tudom megmondani
 wake: [hé freefall, helló freefall]
 fast:
+  hearing_question: "Megismételnéd a nevet?"
+  search_references: ["ezt", "azt", "erről", "arról"]
+  reference_joins: ["miatt"]
+  reference_question: "Mit keressek?"
   conjunctions: [és, és aztán, aztán, majd]
   fillers: [hé, kérlek, öö, öhm, oké, rendben, gyerünk, rajta, rajta és, tégy nekem egy szívességet]
   articles: [a, az, egy, az én, a mi]

@@ -49,6 +49,10 @@ answers:
   no_answer: Δεν μπορώ να πω
 wake: [hey freefall]
 fast:
+  hearing_question: "Μπορείς να επαναλάβεις το όνομα;"
+  search_references: ["αυτό", "αυτή", "εκείνο"]
+  reference_joins: ["για", "σχετικά"]
+  reference_question: "Τι να αναζητήσω;"
   conjunctions: [και, και μετά, μετά]
   fillers: [ε, παρακαλώ, εμ, οκ, εντάξει, άντε, προχώρα, προχώρα και, κάνε μου τη χάρη, "σε παρακαλώ"]
   articles: [ο, η, την, τον, το, ένα, μια, μου, σε, του]

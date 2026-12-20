@@ -51,6 +51,7 @@ answers:
   no_answer: Je ne pourrais pas le dire
 wake: [hey freefall]
 fast:
+  hearing_question: "Peux-tu répéter le nom ?"
   search_references: [ça, cela, ceci, celui, celle]
   reference_joins: [sur, de, pour]
   reference_question: "Quel sujet dois-je rechercher ?"

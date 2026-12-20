@@ -46,6 +46,10 @@ answers:
   no_answer: Jag kunde inte säga
 wake: [hej freefall]
 fast:
+  hearing_question: "Kan du upprepa namnet?"
+  search_references: ["det", "detta", "den"]
+  reference_joins: ["om", "för"]
+  reference_question: "Vad ska jag söka efter?"
   conjunctions: [och, och sedan, sedan]
   fillers: [hej, tack, snälla, öh, eh, ok, okej, kom igen, kör, kör på, gör mig en tjänst]
   articles: [den, det, en, ett, min, till, i, av]

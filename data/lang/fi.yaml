@@ -47,6 +47,10 @@ answers:
   no_answer: En osaa sanoa
 wake: [hei freefall]
 fast:
+  hearing_question: "Voitko toistaa nimen?"
+  search_references: ["sitä", "tästä", "siitä"]
+  reference_joins: ["koskien"]
+  reference_question: "Mitä etsin?"
   conjunctions: [ja, ja sitten, sitten]
   fillers: [hei, ole hyvä, öö, hmm, ok, okei, no niin, anna mennä, tee palvelus, "voisitko"]
   articles: [se, minun, sinun, jollekin, kohdassa]

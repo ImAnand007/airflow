@@ -48,6 +48,10 @@ answers:
   no_answer: Ne morem reči
 wake: [hej freefall]
 fast:
+  hearing_question: "Lahko ponoviš ime?"
+  search_references: ["to", "tem", "tega"]
+  reference_joins: ["o", "za"]
+  reference_question: "Kaj naj poiščem?"
   conjunctions: [in, in potem, potem]
   fillers: [hej, prosim, hm, hmm, v redu, prav, dajmo, kar začni, kar nadaljuj, naredi mi uslugo]
   articles: [ta, tisti, tista, moj, na, v, od]

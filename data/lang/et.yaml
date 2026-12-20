@@ -46,6 +46,10 @@ answers:
   no_answer: Ma ei oska öelda
 wake: [hei freefall, hey freefall]
 fast:
+  hearing_question: "Kas saaksid nime korrata?"
+  search_references: ["seda", "sellest", "selle"]
+  reference_joins: ["kohta"]
+  reference_question: "Mida ma otsima peaksin?"
   conjunctions: [ja, ja siis, siis]
   fillers: [hei, palun, ee, mm, ok, okay, olgu, tule, jätka, jätka ja, tee mulle teene]
   articles: [see, üks, minu, jaoks, sees, kohta]

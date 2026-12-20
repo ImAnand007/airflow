@@ -49,6 +49,10 @@ answers:
   no_answer: Dat kan ik niet zeggen
 wake: [hey freefall]
 fast:
+  hearing_question: "Kun je de naam herhalen?"
+  search_references: ["dat", "dit", "het"]
+  reference_joins: ["over", "voor"]
+  reference_question: "Wat moet ik zoeken?"
   conjunctions: [en, en dan, dan]
   target_noise: [alsjeblieft]
   fillers: [hey, alsjeblieft, even, uh, eh, ok, oké, kom op, ga je gang, ga je gang en, doe me een

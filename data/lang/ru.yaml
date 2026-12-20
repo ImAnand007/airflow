@@ -56,6 +56,10 @@ answers:
   no_answer: Не могу сказать
 wake: [эй freefall, привет freefall]
 fast:
+  hearing_question: "Повтори название, пожалуйста."
+  search_references: ["это", "этом", "этого", "него", "неё"]
+  reference_joins: ["об", "про", "насчёт"]
+  reference_question: "Что мне найти?"
   conjunctions: [и, а затем, затем, и потом, потом]
   target_noise: [пожалуйста]
   fillers: [эй, пожалуйста, ну, э, ок, окей, давай, давай-ка, сделай одолжение, будь добр]

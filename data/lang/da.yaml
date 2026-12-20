@@ -47,6 +47,10 @@ answers:
   no_answer: Det kan jeg ikke sige
 wake: [hey freefall]
 fast:
+  hearing_question: "Kan du gentage navnet?"
+  search_references: ["det", "dette", "den"]
+  reference_joins: ["om", "til"]
+  reference_question: "Hvad skal jeg søge efter?"
   conjunctions: [og, og så, så, derefter]
   fillers: [hey, tak, øh, hmm, ok, okay, kom nu, bare gør det, vær sød, gør mig en tjeneste, "venligst"]
   articles: [den, en, et, min, til, i, af]

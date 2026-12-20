@@ -50,6 +50,10 @@ answers:
   no_answer: Ne mogu reći
 wake: [hej freefall]
 fast:
+  hearing_question: "Možeš li ponoviti naziv?"
+  search_references: ["to", "tome", "toga"]
+  reference_joins: ["o", "za"]
+  reference_question: "Što da potražim?"
   conjunctions: [i, i onda, onda]
   fillers: [hej, molim, molim te, uh, hm, ok, okej, hajde, hajdemo, samo naprijed, učini mi uslugu]
   articles: [taj, ta, to, moj, moja, u, na, od]

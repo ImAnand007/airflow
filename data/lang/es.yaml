@@ -67,6 +67,7 @@ fast:
   search_references: [eso, esto, aquello, ello, ella, ese, esa, aquel, aquella]
   reference_joins: [sobre, para, de, con, acerca]
   search_clitics: {que: [me, nos]}
+  hearing_question: "No distinguí bien el destino. ¿Podés repetir el nombre completo?"
   reference_question: "¿Qué tema querés que busque? Decime el nombre para que pueda identificarlo."
   complex_controls: [
     deslizador, deslizante, desplegable, menú contextual, tabla, texto enriquecido, tamaño
@@ -160,7 +161,7 @@ fast:
            mostrame, mostrá, muéstrame, muestra, mostrar,
            lanzá, lanza, lanzar, lanzame, lanzalo, lanzala, lances, lance,
            iniciá, inicia, iniciar, inicies, inicie,
-           andá a, andá al, andá, andar a, andar al, andar, ve a, ir a, entrá a, entrá, entrar a, llevame a, vamos a, vayamos a, vayamos al,
+           andá a, andá al, andá, andar a, andar al, andar, ve a, ir a, entrá a, entrá, entrar a, llevame a, vamos a, vayamos a, vayamos al, quiero que vayamos a, quiero que vayamos al,
            quiero abrir, quiero ver, necesito ir a, necesito ver, podés abrir, puedes abrir, podrías abrir,
            me abrís, me mostrás, fijate en, fijate]
     search: [buscá, busca, buscame, buscáme, búscame, buscar, buscaba, buscás, buscas, busco,

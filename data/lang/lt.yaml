@@ -51,6 +51,10 @@ answers:
   no_answer: Negalėčiau pasakyti
 wake: [hey freefall]
 fast:
+  hearing_question: "Gal gali pakartoti pavadinimą?"
+  search_references: ["tai", "šito", "to"]
+  reference_joins: ["apie", "dėl"]
+  reference_question: "Ko ieškoti?"
   conjunctions: [ir, ir tada, tada]
   fillers: [ei, prašau, na, ok, gerai, nagi, pirmyn, pirmyn ir, padaryk man paslaugą]
   articles: [tas, ta, tai, mano, į, iš]

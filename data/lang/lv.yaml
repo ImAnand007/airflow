@@ -52,6 +52,10 @@ answers:
   no_answer: Es nevarēju pateikt
 wake: [hey freefall]
 fast:
+  hearing_question: "Vai vari atkārtot nosaukumu?"
+  search_references: ["to", "šo", "tā"]
+  reference_joins: ["par"]
+  reference_question: "Ko meklēt?"
   conjunctions: [un, un tad, tad, pēc tam]
   fillers: [hei, lūdzu, ē, ēē, hmm, ok, labi, nu, davai, aiziet, lūk]
   articles: [mans, manu, uz, 'no', pie]

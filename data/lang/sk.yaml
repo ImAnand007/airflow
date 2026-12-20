@@ -49,6 +49,10 @@ answers:
   no_answer: Nedokázal by som povedať
 wake: [hej freefall]
 fast:
+  hearing_question: "Zopakuješ názov?"
+  search_references: ["to", "tom", "toho"]
+  reference_joins: ["o", "pre"]
+  reference_question: "Čo mám hľadať?"
   conjunctions: [a, a potom, potom]
   fillers: [hej, prosím, ehm, 'no', ok, dobre, no tak, do toho, do toho a, urob mi láskavosť]
   articles: [ten, tá, to, môj, do, v, z]

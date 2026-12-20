@@ -48,7 +48,7 @@ class ParakeetRedecode(Backend):
         self.hop = int(SR * hop_ms / 1000)
         self.max_samples = int(SR * max_seconds)
         self.lang, self.languages = lang, languages
-        self._hot = hot_words_for(default, languages) if self._bonus else []
+        self._hot = hot_words_for(lang, languages) if self._bonus else []
         self.bias_joint: BiasedJoint | None = None
         self._token_index: TokenIndex | None = None
         self.ensure()

@@ -48,6 +48,10 @@ answers:
   no_answer: Ma nistax ngħid
 wake: [ej freefall]
 fast:
+  hearing_question: "Tista’ tirrepeti l-isem?"
+  search_references: ["dan", "dak", "din", "dik"]
+  reference_joins: ["dwar", "fuq"]
+  reference_question: "X’għandi nfittex?"
   conjunctions: [u, u mbagħad, imbagħad]
   fillers: [ej, jekk jogħġbok, ee, em, ok, tajjeb, ejja, kompli, kompli u, agħmilli pjaċir]
   articles: [il, wieħed, wieħed, tiegħi, lil, fi, ta']

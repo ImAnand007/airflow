@@ -49,6 +49,10 @@ answers:
   no_answer: Nedokázal jsem říct
 wake: [hey freefall, hej freefall]
 fast:
+  hearing_question: "Nerozuměl jsem názvu. Zopakuješ ho?"
+  search_references: ["to", "tom", "tím"]
+  reference_joins: ["o", "pro"]
+  reference_question: "Co mám hledat?"
   conjunctions: [a, a pak, a potom, pak, potom]
   fillers: [hej, prosím, ehm, hmm, 'no', ok, dobře, tak, tak jo, do toho, jdi do toho, udělej mi
       laskavost, buď tak laskav]

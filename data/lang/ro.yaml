@@ -49,6 +49,10 @@ answers:
   no_answer: Nu aș putea spune
 wake: [hey freefall]
 fast:
+  hearing_question: "Poți repeta numele?"
+  search_references: ["asta", "aceea", "acesta"]
+  reference_joins: ["despre", "pentru"]
+  reference_question: "Ce să caut?"
   conjunctions: [și, și apoi, apoi]
   fillers: [hei, te rog, ăă, îî, ok, okey, hai, dă-i drumul, dă-i drumul și, fă-mi o favoare]
   articles: [a, al, ale, meu, la, în, de]
