@@ -492,7 +492,7 @@ class Session(SessionFront):
                     target = snap.get(action.target) if action.target is not None else None
                     key = (action.verb, target.label if target is not None else None, action.text)
                     again = key == previous if action.target is not None else action.line() in history
-                    if progress and not progress.can_run(action):
+                    if progress and not progress.can_run(action, snap):
                         break
                     if cloud and len(rep.actions) >= self.max_steps:
                         rep.note = rep.error = longtask.STEP_LIMIT

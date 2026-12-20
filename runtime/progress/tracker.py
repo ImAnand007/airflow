@@ -11,6 +11,7 @@ from ..look import Picture
 from ..rows import is_forward_scroll
 from . import edits
 from .goals import Goal, Outcome, is_rejected
+from .identity import Identities
 from .screen import Screen
 
 if TYPE_CHECKING:
@@ -38,7 +39,7 @@ class Progress:
         self._delayed = False
         self._pending_edits: list[edits.FieldEdit] = []
         self._observed: set[int] = set()
-        self._unhashable_windows: list[object] = []
+        self._identities = Identities()
         self.has_new_effect = False
         self.needs_final_scroll = False
         self._attempts: deque[tuple[int, int]] = deque(maxlen=MOST_STEPS)
@@ -142,12 +143,12 @@ class Progress:
         if self._feedback:
             self._challenged = True
 
-    def can_run(self, action: Action) -> bool:
+    def can_run(self, action: Action, snapshot: Snapshot | None = None) -> bool:
         """Do not let the planner repeat a step for a fourth time on an unchanged screen."""
         if not self.current or action.verb not in CHANGES_SCREEN or action.verb in {"key", "scroll"}:
             return True
 
-        if is_looping(list(self._attempts), hash(action.line()), self._fingerprint()):
+        if is_looping(list(self._attempts), self._identities.action(action, snapshot), self._fingerprint()):
             return self._halt(action)
         return True
 
@@ -162,7 +163,7 @@ class Progress:
             self._pending_edits.append(edit)
 
         self._last = action
-        self._attempts.append((hash(action.line()), self._fingerprint()))
+        self._attempts.append((self._identities.action(action, snapshot), self._fingerprint()))
 
     def forget(self) -> None:
         """Reset loop counters while retaining the last unverified effect."""
@@ -193,19 +194,10 @@ class Progress:
     def _fingerprint(self) -> int:
         screen = self.current
         if self._counter is not None:
-            return hash((screen.window, self._window_key(screen.window_handle), self._counter))
+            return hash((screen.window, self._identities.handle(screen.window_handle), self._counter))
 
         return hash((screen.tree, screen.pixels, screen.menus, screen.numbers,
-                     self._window_key(screen.window_handle), screen.document_title))
-
-    def _window_key(self, handle: object) -> tuple[bool, int]:
-        try:
-            return True, hash(handle)
-        except TypeError:
-            if handle not in self._unhashable_windows:
-                self._unhashable_windows.append(handle)
-
-            return False, self._unhashable_windows.index(handle)
+                     self._identities.handle(screen.window_handle), screen.document_title))
 
     def _halt(self, action: Action) -> bool:
         self.report.repeated = action.line()
