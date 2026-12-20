@@ -41,12 +41,6 @@ package struct Practice {
         completed.insert(3)
     }
 
-    /// Whether a clip still stands in for the live stage on this step.
-    package func showsClip(for step: Int, reduceMotion: Bool, hasClip: Bool) -> Bool {
-        guard hasClip, !reduceMotion, OnboardingClip.forStep(step) != nil else { return false }
-        return !completed.contains(step) && !started.contains(step)
-    }
-
     package mutating func move(_ offset: Int) {
         pressed = nil
         escape = nil
