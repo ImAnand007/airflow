@@ -799,7 +799,7 @@ class Router:
     ) -> tuple[str, list[tuple[str, int, list[str], list[str], str]]]:
         """The language for the command and the clauses already parsed with its pack."""
         clauses = self.clauses(text, code)
-        if not clauses or clauses[0][0] != "none":
+        if not clauses or clauses[0][0] != "none" or _starts(clauses[0][2], 0, self.pack(code).task_markers):
             return code, clauses
         for other in L.fallbacks():
             if other != code:
