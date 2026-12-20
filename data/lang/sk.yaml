@@ -222,6 +222,16 @@ activity:
           hra, partia, kresba, náčrt, skica, maľba, esej, pieseň, báseň, príbeh, poviedka,
           komiks, múr, portrét, krajina, schéma, diagram, krížovka, sudoku, hlavolam, scenár,
           prejav, choreografia]
+  # The noun and verb split for this language needs a native review.
+  verbs: [hrať, hraj, zahrať, zahraj, kresliť, kresli, nakresliť, nakresli, maľovať, maľuj, písať,
+          napíš, píš, skladať, zlož, spievať, spievaj, navrhnúť, navrhni, organizovať, organizuj,
+          usporiadať, usporiadaj, vyplniť, vyplň, doplniť, doplň, vyriešiť, vyrieš, riešiť,
+          dokončiť, dokonči, poraziť, poraz, vyhrať, vyhraj, postaviť, postav, stavať, upraviť,
+          uprav, vyčistiť, vyčisti, čistiť, načrtnúť, načrtni, skicovať, skicuj, vylepšiť, vylepši,
+          opraviť, oprav, hra, partia, kresba, náčrt, skica, maľba, esej, pieseň, báseň, príbeh,
+          poviedka, komiks, múr, portrét, krajina, schéma, diagram, krížovka, sudoku, hlavolam,
+          scenár, prejav, choreografia]
+  nouns: []
   needs_planner: "Toto potrebuje cloudový plánovač: je to úloha na viac krokov."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for

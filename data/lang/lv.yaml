@@ -229,6 +229,20 @@ activity:
           pilnveido, spēle, partija, dziesma, dzejolis, stāsts, komikss, murālis,
           portrets, ainava, diagramma, "krustvārdu mīkla", sudoku, mīkla, scenārijs,
           runa, horeogrāfija, zīmējums, melnraksts, eseja]
+  # The noun and verb split for this language needs a native review.
+  verbs: [spēlēt, spēlē, spēlēju, spēlēsim, uzspēlēt, uzspēlē, nospēlēt, nospēlē, zīmēt, zīmē,
+          zīmēju, uzzīmēt, uzzīmē, krāsot, krāso, nokrāsot, nokrāso, gleznot, glezno, rakstīt,
+          raksti, rakstu, uzrakstīt, uzraksti, komponēt, komponē, sacerēt, sacerē, noformēt,
+          noformē, dizainēt, dizainē, projektēt, projektē, organizēt, organizē, sakārtot, sakārto,
+          kārtot, kārto, izkārtot, izkārto, novietot, novieto, aizpildīt, aizpildi, izpildīt,
+          izpildi, atrisināt, atrisini, risināt, risini, pabeigt, pabeidz, pabeidzu, uzvarēt,
+          uzvari, pārspēt, pārspēj, laimēt, laimē, uzbūvēt, uzbūvē, būvēt, būvē, veidot, veido,
+          rediģēt, rediģē, labot, labo, izlabot, izlabo, sakopt, sakop, notīrīt, notīri, satīrīt,
+          skicēt, skicē, ieskicēt, ieskicē, skrabstīt, skrabsti, uzlabot, uzlabo, pilnveidot,
+          pilnveido, spēle, partija, dziesma, dzejolis, stāsts, komikss, murālis, portrets, ainava,
+          diagramma, "krustvārdu mīkla", sudoku, mīkla, scenārijs, runa, horeogrāfija, zīmējums,
+          melnraksts, eseja]
+  nouns: []
   needs_planner: "Šim vajadzīgs mākoņa plānotājs: tas ir uzdevums ar vairākiem soļiem."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an

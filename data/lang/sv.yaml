@@ -211,6 +211,19 @@ activity:
           melodi, dikt, berättelse, saga, historia, serie, tecknad serie, serietidning, mural,
           väggmålning, porträtt, landskap, landskapsmålning, diagram, schema, korsord, sudoku,
           pussel, gåta, pyssel, manus, tal, föredrag, rutin, nummer, koreografi]
+  # The noun and verb split for this language needs a native review.
+  verbs: [spela, spelar, "spela upp", rita, ritar, teckna, tecknar, måla, målar, skriv, skriva,
+          skriver, komponera, komponerar, "sätta ihop", "sätt ihop", designa, designar, formge,
+          formger, organisera, organiserar, ordna, ordnar, sortera, sorterar, arrangera, arrangerar,
+          "fylla i", "fyll i", "fyller i", "fylla ut", "fyll ut", lösa, löser, lös, avsluta,
+          avslutar, slutföra, slutför, "göra klart", "gör klart", besegra, besegrar, slå, slår,
+          vinna, vinner, vinn, bygga, bygger, bygg, redigera, redigerar, städa, städar, rensa,
+          rensar, "snygga till", skissa, skissar, skissera, skisserar, klottra, klottrar, kludda,
+          kluddar, förbättra, förbättrar, rätta, rättar, korrigera, korrigerar, uppsats, essä, sång,
+          låt, melodi, dikt, berättelse, saga, historia, serie, "tecknad serie", serietidning,
+          mural, väggmålning, porträtt, landskap, landskapsmålning, diagram, schema, korsord,
+          sudoku, pussel, gåta, pyssel, manus, tal, föredrag, rutin, nummer, koreografi]
+  nouns: []
   needs_planner: "Det här kräver planeraren i molnet: det är en uppgift med flera steg."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an

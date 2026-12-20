@@ -42,6 +42,7 @@ class Phrases:
     fullscreen: frozenset[str]
     interactive: re.Pattern[str]
     activity: PhraseIndex = field(default_factory=PhraseIndex)
+    activity_verbs: PhraseIndex = field(default_factory=PhraseIndex)
 
     def is_interactive(self, command: str) -> bool:
         """Recognize a request to interact with the current screen."""
@@ -123,6 +124,22 @@ def _packs() -> dict[str, dict]:
     return {code: bundled.get(code) or document(code).get("routing", {}) for code in available()}
 
 
+def _section(value: object) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def _listed_words(activity: dict, key: str) -> list:
+    listed = activity.get(key)
+    return listed if isinstance(listed, list) else []
+
+
+def _activity_index(activity: dict, key: str = "") -> PhraseIndex:
+    """The activity words of one language: every list, or the one under `key`."""
+    keys = (key,) if key else ("words", "verbs", "nouns")
+    listed = [word for name in keys for word in _listed_words(activity, name)]
+    return PhraseIndex(_phrases({"words": listed}, "words"))
+
+
 @lru_cache(maxsize=None)
 def phrases(code: str) -> Phrases:
     """Load spoken phrases in one language and visible labels in all UI languages."""
@@ -130,7 +147,7 @@ def phrases(code: str) -> Phrases:
     pack = packs.get(code, {})
     close_labels = frozenset.union(*(_words(other, "close_labels") for other in packs.values()))
     play_labels = frozenset.union(*(_words(other, "play_labels") for other in packs.values()))
-    activity = document(code).get("activity") or {}
+    activity = _section(document(code).get("activity"))
 
     return Phrases(
         _phrases(pack, "polite"),
@@ -144,7 +161,8 @@ def phrases(code: str) -> Phrases:
         _words(pack, "same"),
         _words(pack, "fullscreen"),
         re.compile(pack.get("interactive", "(?!)")),
-        PhraseIndex(_phrases(activity, "words")),
+        _activity_index(activity),
+        _activity_index(activity, "verbs"),
     )
 
 

@@ -228,6 +228,20 @@ activity:
           rašinys, esė, daina, eilėraštis, pasakojimas, apsakymas, komiksas, muralas, freska,
           portretas, peizažas, kraštovaizdis, diagrama, schema, brėžinys, kryžiažodis, sudoku,
           dėlionė, galvosūkis, scenarijus, kalba, kalbą, rutina, choreografija]
+  # The noun and verb split for this language needs a native review.
+  verbs: [žaisk, žaiskite, žaisti, grok, groti, piešk, pieškite, piešti, nupiešk, nupiešti, dažyk,
+          dažyti, rašyk, rašykite, rašyti, parašyk, parašyti, kurk, kurti, sukurk, sukurti,
+          komponuok, komponuoti, projektuok, projektuoti, suprojektuok, suprojektuoti, organizuok,
+          organizuoti, sutvarkyk, sutvarkyti, surikiuok, surikiuoti, išdėstyk, išdėstyti, užpildyk,
+          užpildyti, išspręsk, išspręsti, spręsk, spręsti, baik, baigti, užbaik, užbaigti, pabaik,
+          pabaigti, nugalėk, nugalėti, įveik, įveikti, laimėk, laimėti, pastatyk, pastatyti, statyk,
+          statyti, redaguok, redaguoti, taisyk, taisyti, išvalyk, išvalyti, nuvalyk, nuvalyti,
+          eskizuok, eskizuoti, nubrėžk, nubrėžti, keverzok, keverzoti, braižyk, braižyti, pagerink,
+          pagerinti, patobulink, patobulinti, pataisyk, pataisyti, ištaisyk, ištaisyti, rašinys,
+          esė, daina, eilėraštis, pasakojimas, apsakymas, komiksas, muralas, freska, portretas,
+          peizažas, kraštovaizdis, diagrama, schema, brėžinys, kryžiažodis, sudoku, dėlionė,
+          galvosūkis, scenarijus, kalba, kalbą, rutina, choreografija]
+  nouns: []
   needs_planner: "Tam reikia debesies planuotojo: tai kelių žingsnių užduotis."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for

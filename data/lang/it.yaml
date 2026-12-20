@@ -223,6 +223,19 @@ activity:
           tema, saggio, elaborato, canzone, poesia, poema, storia, racconto, fumetto, murale,
           ritratto, paesaggio, diagramma, schema, cruciverba, parole crociate, sudoku, puzzle,
           rompicapo, copione, sceneggiatura, discorso, routine, coreografia]
+  # The noun and verb split for this language needs a native review.
+  verbs: [gioca, giochiamo, giocare, disegna, disegnami, disegnare, dipingi, dipingere, colora,
+          colorare, scrivi, scrivimi, scrivere, redigi, redigere, componi, comporre, progetta,
+          progettare, organizza, organizzare, ordina, ordinare, sistema, sistemare, compila,
+          compilare, riempi, riempire, completa, completare, risolvi, risolvere, finisci, finire,
+          termina, terminare, batti, battere, sconfiggi, sconfiggere, vinci, vincere, costruisci,
+          costruire, crea, creare, modifica, modificare, correggi, correggere, pulisci, pulire,
+          riordina, riordinare, abbozza, abbozzare, schizza, schizzare, scarabocchia,
+          scarabocchiare, migliora, migliorare, tema, saggio, elaborato, canzone, poesia, poema,
+          storia, racconto, fumetto, murale, ritratto, paesaggio, diagramma, schema, cruciverba,
+          "parole crociate", sudoku, puzzle, rompicapo, copione, sceneggiatura, discorso, routine,
+          coreografia]
+  nouns: []
   needs_planner: "Questo richiede il pianificatore nel cloud: è un'attività di più passaggi."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for
