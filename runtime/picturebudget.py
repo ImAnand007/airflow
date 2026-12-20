@@ -24,9 +24,12 @@ def strict() -> bool:
     """Whether private apps and sites and sensitive content block a capture.
 
     Off by default: the owner has suspended the gates so the planner always sees the window. The
-    identity checks and the send-time recheck run in both modes.
+    identity checks and the send-time recheck run in both modes. The person's saved choice wins
+    over `data/fast.yaml: look.strict`.
     """
-    return bool((config().get("look") or {}).get("strict", True))
+    from . import preferences
+
+    return preferences.look_strict(bool((config().get("look") or {}).get("strict", True)))
 
 
 @dataclass

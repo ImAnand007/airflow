@@ -20,11 +20,8 @@ CORE_VERSION = version.CORE_VERSION
 
 
 def reserve_stdout() -> IO[str]:
-    """Hold the real standard output for records and point descriptor 1 at standard error.
-
-    A library that prints (a progress bar, a warning) would otherwise put a byte in the record
-    stream. Called before anything that might print is imported.
-    """
+    """Hold the real standard output for records, pointing descriptor 1 at standard error before
+    anything that might print is imported."""
     duplicate = os.dup(1)
     os.dup2(2, 1)
     return os.fdopen(duplicate, "w", encoding="utf-8", newline="\n")
@@ -48,13 +45,15 @@ class SettingsStore:
         current = preferences.current()
         return wire.Settings(language=current.language, activation=saved.mode, hold_key=saved.hold_key,
                              cloud="auto" if cloud.allowed() and cloud.planner_name() != "none" else "off",
-                             account=cloud.planner_name(),
-                             background=preferences.background_enabled(background_default),
-                             show_targets=preferences.show_targets(True),
-                             look=preferences.look(look_default),
-                             browser_commands=preferences.browser_commands(),
-                             mode=preferences.mode(), speak_replies=preferences.speak_replies(),
-                             conversation=preferences.conversation(), look_always=preferences.look_always(),
+                             account=cloud.planner_name(), background=preferences.background_enabled(background_default),
+                             show_targets=preferences.show_targets(True), look=preferences.look(look_default),
+                             browser_commands=preferences.browser_commands(), mode=preferences.mode(),
+                             speak_replies=preferences.speak_replies(), conversation=preferences.conversation(),
+                             look_always=preferences.look_always(),
+                             judge=preferences.judge(bool((config().get("judge") or {}).get("enabled", True))),
+                             judge_model=preferences.judge_model(str((config().get("judge") or {}).get("model") or "")),
+                             look_strict=preferences.look_strict(bool((config().get("look") or {}).get("strict", True))),
+                             idle_release=preferences.idle_release(), metrics=preferences.metrics(),
                              private_apps=current.private_apps, private_sites=current.private_sites)
 
     def apply(self, changes: wire.Changes) -> wire.Settings:

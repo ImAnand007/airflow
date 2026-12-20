@@ -183,3 +183,30 @@ def test_set_enabled_requires_a_boolean(tmp_path):
 
     with pytest.raises(ValueError):
         store.set_enabled(1)
+
+
+def test_usage_is_not_recorded_in_the_database_when_the_person_turns_metrics_off(tmp_path):
+    from runtime import preferences
+
+    path = tmp_path / "usage.sqlite3"
+    store = Store(path, clock=lambda: 1.0)
+    preferences.save(preferences.Preferences(metrics=False), str(tmp_path / "settings.json"))
+    try:
+        assert store.enabled() is False
+        assert store.record(Event(kind="command", provider="rules")) is False
+        assert not path.exists()
+    finally:
+        preferences.reset()
+
+
+def test_usage_is_not_written_to_the_log_when_the_person_turns_metrics_off(tmp_path):
+    from runtime import preferences
+    from runtime.usage_log import write_usage
+
+    path = tmp_path / "usage.jsonl"
+    preferences.save(preferences.Preferences(metrics=False), str(tmp_path / "settings.json"))
+    try:
+        write_usage(str(path), {"t": 1.0, "provider": "fake"})
+        assert not path.exists()
+    finally:
+        preferences.reset()

@@ -18,6 +18,11 @@ class Settings:
     speak_replies: bool = True
     conversation: str = "off"
     look_always: bool = True
+    judge: bool = True
+    judge_model: str = ""
+    look_strict: bool = False
+    idle_release: bool = True
+    metrics: bool = True
     private_apps: tuple[str, ...] = ()
     private_sites: tuple[str, ...] = ()
 
@@ -37,3 +42,8 @@ class Changes:
     speak_replies: bool | None = None
     conversation: str | None = None
     look_always: bool | None = None
+    judge: bool | None = None
+    judge_model: str | None = None
+    look_strict: bool | None = None
+    idle_release: bool | None = None
+    metrics: bool | None = None

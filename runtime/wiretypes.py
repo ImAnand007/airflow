@@ -23,7 +23,8 @@ OVERLAY_OPS = ("ring", "draw", "note", "clear")
 DRAW_SHAPES = ("circle", "box", "underline", "highlight", "arrow", "text")
 SETTINGS_FIELDS = ("language", "activation", "hold_key", "cloud", "account",
                    "background", "show_targets", "look", "browser_commands",
-                   "mode", "speak_replies", "conversation", "look_always")
+                   "mode", "speak_replies", "conversation", "look_always",
+                   "judge", "judge_model", "look_strict", "idle_release", "metrics")
 PRIVACY_KINDS = ("app", "site")
 
 

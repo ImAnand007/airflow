@@ -5,6 +5,8 @@ from collections.abc import Callable
 
 from runtime.wiretypes import WireError
 
+MAXIMUM_SINGLE_LINE_LENGTH = 200
+
 
 def encode_utf8(value: object, where: str) -> bytes:
     """Encode a string as strict UTF-8, rejecting invalid Unicode."""
@@ -76,6 +78,17 @@ def read_unit(value: object, where: str) -> float:
     return number
 
 
+def read_single_line(value: object, where: str) -> str:
+    """Check that a value is one printable line of bounded length and return it."""
+    text = read_string(value, where)
+    if len(text) > MAXIMUM_SINGLE_LINE_LENGTH:
+        raise WireError(f"{where} must be at most {MAXIMUM_SINGLE_LINE_LENGTH} characters")
+    if any(not character.isprintable() for character in text):
+        raise WireError(f"{where} must be a single line with no control characters")
+
+    return text
+
+
 def read_strings(value: object, where: str) -> tuple[str, ...]:
     """Check that a value is a list or tuple of valid strings and return a tuple."""
     if not isinstance(value, (list, tuple)) or not all(isinstance(entry, str) for entry in value):
@@ -104,6 +117,7 @@ def read_frame(value: object, where: str) -> tuple[float, ...]:
 
 SIMPLE_READERS: dict[str, Callable[[object, str], object]] = {
     "string": read_string,
+    "single_line": read_single_line,
     "boolean": read_boolean,
     "integer": read_integer,
     "number": read_number,

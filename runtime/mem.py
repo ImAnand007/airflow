@@ -96,7 +96,12 @@ def prefilter_device() -> str:
 
 
 def idle_release_seconds() -> float:
-    """How long the always-loaded models are kept after the last command (data/fast.yaml: memory)."""
+    """How long the always-loaded models are kept after the last command (data/fast.yaml: memory);
+    zero when the person chose to keep them loaded."""
+    from . import preferences
+    if not preferences.idle_release():
+        return 0.0
+
     return float(settings().get("idle_release_s", IDLE_RELEASE_S))
 
 
