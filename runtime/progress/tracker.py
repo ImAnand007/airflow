@@ -13,6 +13,7 @@ from . import edits, readouts
 from .goals import Goal, Outcome, is_rejected
 from .identity import Identities
 from .screen import Screen
+from .traces import Gesture
 
 if TYPE_CHECKING:
     from ..session import Report
@@ -35,7 +36,7 @@ class Progress:
         self.reached = False
         self.current: Screen | None = None
         self._last: Action | None = None
-        self._destination: tuple[int, int] | None = None
+        self._gesture: Gesture | None = None
         self._origin: Screen | None = None
         self._counter: int | None = None
         self._delayed = False
@@ -77,10 +78,10 @@ class Progress:
             counter_result, self._counter = self.goal.counter_result(snapshot)
         self._pending_edits = [edit for edit in self._pending_edits if not edit.appears(snapshot)]
         if before and (action or self._feedback in {NO_EFFECT, UNKNOWN}):
-            change = (self._origin or before).change(after, self._destination)
+            change = (self._origin or before).change(after, self._gesture)
             if change:
                 self._origin = None
-                self._destination = None
+                self._gesture = None
             if not change and before.pixels and after.pixels:
                 self.current = replace(after, pixels=before.pixels, appearance=before.appearance)
             if (not change and action and action.verb == "key" and action.text in ("cmd+n", "command+n")
@@ -178,8 +179,8 @@ class Progress:
 
         self._readouts = None if self.goal else readouts.read(snapshot, action, self.report.transcript)
         detail = self.current.detail
-        self._destination = detail.surface.destination(action) if detail else None
-        self._origin = self.current if self._destination else None
+        self._gesture = detail.surface.gesture(action) if detail else None
+        self._origin = self.current if self._gesture else None
         self._last = action
         self._attempts.append((self._identities.action(action, snapshot), self._fingerprint()))
 
@@ -191,7 +192,7 @@ class Progress:
 
     def _check_cycle(self, action: Action) -> bool:
         recent = list(self._attempts)
-        if (self._pending_edits or self._destination) and self._no_effect_run >= MAX_REPEATS and len(recent) >= MAX_REPEATS:
+        if (self._pending_edits or self._gesture) and self._no_effect_run >= MAX_REPEATS and len(recent) >= MAX_REPEATS:
             if all(operation == recent[-1][0] for operation, _ in recent[-MAX_REPEATS:]):
                 return self._halt(action)
 

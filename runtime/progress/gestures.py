@@ -8,13 +8,10 @@ from ..pictureencoding import Picture
 from ..picturepreview import MAX_SAMPLE_SIZE, SAMPLE_SCALE
 from ..snapshot import Snapshot
 from ..surface import SURFACE_KIND
+from .traces import Gesture
 
 if TYPE_CHECKING:
     from PIL import Image
-
-RADIUS_POINTS = 32
-CHANNEL_CHANGE = 28
-CHANNELS = 3
 
 
 @dataclass(frozen=True)
@@ -25,12 +22,12 @@ class Surface:
     frame: tuple[float, ...]
     size: tuple[int, int]
 
-    def destination(self, action: Action) -> tuple[int, int] | None:
+    def gesture(self, action: Action) -> Gesture | None:
         """Locate an explicit click or drop in the picture used to choose the action."""
         if not action.start or action.target != self.identifier:
             return None
 
-        return action.end if action.verb == "drag" else action.start
+        return Gesture(action.start, action.end or action.start)
 
     def matches(self, other: Surface) -> bool:
         """Require the same surface and coordinate system despite transient ID changes."""
@@ -59,39 +56,12 @@ class Sample:
     size: tuple[int, int]
     pixels: bytes = field(repr=False)
 
-    def changed(self, after: Sample, point: tuple[int, int]) -> bool:
-        """Look for a two-dimensional cluster of changed color samples near a gesture."""
+    def changed(self, after: Sample, gesture: Gesture) -> bool:
+        """Compare the gesture only across matching coordinate systems."""
         if self.size != after.size or not self.surface.matches(after.surface):
             return False
 
-        width, height = self.size
-        across, down = self.surface.size
-        columns = _bounds(point[0], across, width)
-        rows = _bounds(point[1], down, height)
-        previous: set[int] = set()
-        for row in rows:
-            changed = {column for column in columns
-                       if self._changed_pixel(after, (row * width + column) * CHANNELS)}
-            overlap = previous & changed
-            if any(column + 1 in overlap for column in overlap):
-                return True
-
-            previous = changed
-
-        return False
-
-    def _changed_pixel(self, after: Sample, index: int) -> bool:
-        return any(abs(self.pixels[channel] - after.pixels[channel]) > CHANNEL_CHANGE
-                   for channel in range(index, index + CHANNELS))
-
-
-def _bounds(position: int, points: int, samples: int) -> range:
-    if not 0 <= position <= points:
-        return range(0)
-
-    start = (position - RADIUS_POINTS) * samples // points
-    end = (position + RADIUS_POINTS) * samples // points
-    return range(max(0, start), min(samples, end + 1))
+        return gesture.changed(self.pixels, after.pixels, self.size, self.surface.size)
 
 
 def sample(image: Image.Image, shown: Surface) -> Sample:

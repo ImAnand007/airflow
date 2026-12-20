@@ -10,6 +10,7 @@ from ..longtask import signature
 from ..look import Picture
 from ..picturepreview import THUMBNAIL, grayscale
 from . import gestures
+from .traces import Gesture
 
 BRIGHTNESS_CHANGE = 16
 MINIMUM_REGION_PIXELS = 6
@@ -136,7 +137,7 @@ class Screen:
                    window_handle, _document_title(snapshot), numbers, menus, detail,
                    hash(detail.pixels) if detail else 0, controls)
 
-    def change(self, after: Screen, destination: tuple[int, int] | None = None) -> str:
+    def change(self, after: Screen, gesture: Gesture | None = None) -> str:
         """Summarize the difference without revealing field values, labels or private content."""
         if self.window != after.window:
             return "The window or dialog changed."
@@ -147,11 +148,11 @@ class Screen:
                     and self.document_title[1] == after.document_title[1]
                     and self.document_title[0] != after.document_title[0]):
                 return "The window title changed. Inspect the latest window."
-        if destination and self.detail and self.menus == after.menus and self.numbers == after.numbers:
+        if gesture and self.detail and self.menus == after.menus and self.numbers == after.numbers:
             if not after.detail:
                 return ""
             if self.controls == after.controls:
-                return DRAWING_CHANGED if self.detail.changed(after.detail, destination) else ""
+                return DRAWING_CHANGED if self.detail.changed(after.detail, gesture) else ""
         if self.texts != after.texts:
             return "Visible text changed. Check the latest text for the result or a rejection."
         if self.menus != after.menus:
