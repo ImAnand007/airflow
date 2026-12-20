@@ -4,7 +4,7 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
-from . import ground, groundboard, pointclipboard, pointwords, surface
+from . import ground, pointclipboard, pointwords, surface
 from .actions import Action
 from .snapshot import Element, Snapshot
 from .safety import Risk, classify
@@ -12,7 +12,7 @@ from .safety import Risk, classify
 # A click or a drag on a point has no control's name to be judged by. Before it is made, the point
 # is grounded (finite, inside the element and the window, and named by accessibility when it can
 # be), what is at it is read on this Mac, and the same rules that judge a press by its control's
-# name judge that. What cannot be read is asked about; nothing is clicked blind.
+# name judge that. The executor applies the active policy to unreadable points.
 UNSEEN = "unseen"                    # the pack's question for a place that could not be read
 CLICK_REACH_IN_POINTS = 8.0          # a drag that ends this close to where it began is a click
 
@@ -59,17 +59,15 @@ def judge(action: Action, snapshot: Snapshot, element: Element, reader: object,
         points.append(end.point)
 
     pid = (snapshot.app or {}).get("pid")
-    frame = element.frame if element.kind == surface.SURFACE_KIND else None
     observations = []
     for point in points:
-        board = frame if point == points[-1] else None
-        under = read(reader, pid, *point) if read else pointwords.under(reader, pid, *point, surface_frame=board)
+        under = (read or pointwords.under)(reader, pid, *point)
         if not under.inside:
             return Judged(failure=ground.explain("outside_the_window", lang))
 
         anchor = ground.anchor_label(snapshot, point, ambiguous=None)
         live_name = getattr(under, "name", "")
-        if anchor is None and (under.words or live_name or not element.seen or len(points) > 1):
+        if anchor is None:
             return Judged(failure=ground.explain("ambiguous", lang))
 
         observations.append(Evidence(point, under.readable, under.words, live_name, anchor or ""))
@@ -80,20 +78,30 @@ def judge(action: Action, snapshot: Snapshot, element: Element, reader: object,
         if pointclipboard.has_clipboard_control(snapshot, element, evidence):
             return Judged(failure=pointclipboard.REFUSAL)
 
-    labels = getattr(under, "labels", [])
-    square = groundboard.destination(frame, labels, (points[-1], found[-1].label)) if frame else None
-    if square is not None and not square.is_grounded:
-        return Judged(failure=ground.explain(square.reason, lang))
-
     judged = _classify(action, snapshot, found)
-    if square is not None and judged.risk is None:
-        question = ground.explain("board_question", lang).format(square=square.square)
-        return replace(judged, risk=Risk("board", question))
-    if (frame and groundboard.is_board_frame(frame) and square is None
-            and not found[-1].anchor and judged.risk is None):
-        return replace(judged, risk=Risk("send", "", ask=UNSEEN))
+    if judged.risk or element.kind != surface.SURFACE_KIND or found[-1].label:
+        return judged
+    if _hits_surface(reader, snapshot, found):
+        return judged
 
-    return judged
+    return replace(judged, risk=Risk("send", "", ask=UNSEEN))
+
+
+def _hits_surface(reader: object, snapshot: Snapshot, found: tuple[Evidence, ...]) -> bool:
+    pid = snapshot.app.get("pid")
+    if not pid or not getattr(reader, "ax", None):
+        return False
+
+    targets = [element for element in snapshot.elements if element.kind == surface.SURFACE_KIND
+               and element.handle is not None and not element.seen and not element.offscreen
+               and ground.is_frame(element.frame) and all(ground.inside(element.frame, place.point) for place in found)]
+    if len(targets) != 1:
+        return False
+
+    try:
+        return all(pointwords.element_at(reader, pid, *place.point) == targets[0].handle for place in found)
+    except (AttributeError, TypeError, ValueError, OSError, RuntimeError):
+        return False
 
 
 def _classify(action: Action, snapshot: Snapshot, found: tuple[Evidence, ...]) -> Judged:

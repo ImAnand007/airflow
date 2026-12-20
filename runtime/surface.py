@@ -1,5 +1,10 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .snapshot import Element, Snapshot
+
 # A page's drawing surface (a whiteboard, a diagram editor, a map) is one big picture with no name:
 # nothing in it can be pressed, but shapes are made by dragging from one point to another inside it.
 SURFACE_KIND = "canvas"
@@ -54,3 +59,10 @@ def points_inside(frame: list, start: tuple[int, int], end: tuple[int, int]) -> 
         if not (0 <= px <= width and 0 <= py <= height):
             return None
     return x + start[0], y + start[1], x + end[0], y + end[1]
+
+
+def unique(snapshot: Snapshot) -> Element | None:
+    """Choose a crop only when the window has a single visible surface."""
+    candidates = [element for element in snapshot.elements
+                  if element.kind == SURFACE_KIND and element.frame and not element.offscreen and not element.seen]
+    return candidates[0] if len(candidates) == 1 else None

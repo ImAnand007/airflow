@@ -56,7 +56,6 @@ def clean_preferences():
     preferences.reset()
 
 
-# ------------------------------------------------------------------------------------ the lines
 def test_a_click_on_a_point_round_trips_for_press_open_and_menu():
     for verb in ("press", "open", "menu"):
         action = parse_line(f"{verb} #4 320 180")
@@ -71,7 +70,6 @@ def test_a_malformed_point_or_look_is_rejected(bad):
         parse_line(bad)
 
 
-# ---------------------------------------------------------------------------------- the picture
 def test_the_picture_is_of_the_surface_one_pixel_a_point(seeing):
     snap = whiteboard()
 
@@ -135,10 +133,13 @@ def test_the_environment_decides_over_the_persons_choice(monkeypatch, tmp_path):
     assert look.is_enabled() is False
 
 
-# ------------------------------------------------------------------------- a click on a point
 class Reader(PictureReader):
     def __init__(self) -> None:
         super().__init__(whiteboard())
+
+    def element_at(self, pid: int, x: float, y: float) -> str:
+        """Return the live surface handle for the simulated drop."""
+        return "c"
 
 
 @pytest.fixture
@@ -251,7 +252,6 @@ def test_a_yes_is_not_worth_a_place_that_changed_while_the_question_was_asked(ha
     assert result.status == "stale" and hand.clicks == []
 
 
-# ------------------------------------------------------------------------ the turn that looks
 class Planner:
     cloud = True
 

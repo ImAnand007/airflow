@@ -28,7 +28,6 @@ class Grounded:
     is_grounded: bool
     reason: str = ""
     point: tuple[float, float] | None = None
-    square: str = ""
 
 
 def is_finite(value: object) -> bool:

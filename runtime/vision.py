@@ -1,12 +1,11 @@
 """Reading windows with the eyes: local OCR and a local pointer model, nothing leaves the Mac."""
 from __future__ import annotations
 
-import re
 import threading
 import time
 
 from . import capacity, pointermodel
-from . import (ground, groundboard, lang as L, localcapture, localocr, nameless as nameless_lookup, ocrprivacy,
+from . import (ground, lang as L, localcapture, localocr, nameless as nameless_lookup, ocrprivacy,
                pointerimage)
 from .localocr import elements_from_text as elements_from_text
 from .snapshot import Element, Snapshot
@@ -44,9 +43,14 @@ def settings() -> dict:
     return {**DEFAULTS, **(config().get("vision") or {})}
 
 
+def _visible_label(element: Element) -> bool:
+    return bool(element.kind not in {"menu", "menuitem"} and not element.seen and not element.offscreen
+                and element.label and element.label.strip())
+
+
 def needed(snap: Snapshot) -> bool:
     """A window with almost nothing to choose from in its accessibility tree."""
-    named = [e for e in snap.elements if e.kind != "menu" and e.label and not e.seen]
+    named = [e for e in snap.elements if e.enabled and _visible_label(e)]
     return len(named) < settings()["min_elements"]
 
 
@@ -94,7 +98,7 @@ def augment(snap: Snapshot, grab=_DEFAULT_GRAB, read=read_text, allowed=availabl
     if ocrprivacy.has_sensitive_reading(found, snap):
         snap.stats["vision"] = {"added": 0, "ms": round((time.perf_counter() - t0) * 1e3, 1)}
         return 0
-    known = {L.fold(e.label) for e in snap.elements if e.label and e.kind != "menu"}
+    known = {L.fold(e.label) for e in snap.elements if _visible_label(e)}
     new = elements_from_text(found, frame, known, len(snap.elements) + 1, configuration["max_elements"])
     snap.add(new)
     snap.stats["vision"] = {"added": len(new), "ms": round((time.perf_counter() - t0) * 1e3, 1)}
@@ -235,8 +239,6 @@ def point_at(snap: Snapshot, reader, request: str, grab=_DEFAULT_GRAB, locate=lo
         return None
     configuration = settings()
     if not configuration.get("pointing") or not request.strip() or not allowed():
-        return None
-    if any(groundboard.square_of(word) is not None for word in re.findall(r"\w+", request)):
         return None
 
     local = None

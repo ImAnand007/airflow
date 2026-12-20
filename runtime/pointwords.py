@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import threading
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
-from . import ground, groundboard, surfacewords, vision
+from . import ground, vision
 from .host import crop
 
 # How far around a point the words under it are read, before a click on it is judged. A region of
@@ -27,14 +27,13 @@ class Under:
     inside: bool = True        # the point is inside the window that is worked in
     words: str = ""            # every text at the point, or the name accessibility gives what is there
     name: str = ""             # the name accessibility gives what is at the point: a name anchor
-    labels: groundboard.Labels = field(default_factory=list)
 
 
 def under(reader, pid: int | None, x: float, y: float, grab=vision.grab, read=vision.read_text,
-          allowed=vision.available, name=None, surface_frame: list[float] | None = None) -> Under:
+          allowed=vision.available, name=None) -> Under:
     """Read what is at a point: first the words on the screen there, and when there are none (an
     icon) the name the accessibility tree has for what is under it. Never raises: what cannot be
-    read is reported as such, so that the caller asks instead of clicking blind."""
+    read is reported to the executor as unreadable."""
     try:
         if not pid or not allowed():
             return Under(readable=False)
@@ -45,11 +44,8 @@ def under(reader, pid: int | None, x: float, y: float, grab=vision.grab, read=vi
             return Under(inside=False)
         words = words_at(pid, x, y, read=read, window=(image, frame))
         anchor = (name or name_at)(reader, pid, x, y)
-        labels = []
-        if surface_frame is not None and groundboard.is_board_frame(surface_frame):
-            labels = surfacewords.drawn(pid, surface_frame, grab=lambda _: (image, frame), read=read, allowed=allowed)
 
-        return Under(words=words or anchor, name=anchor, labels=labels)
+        return Under(words=words or anchor, name=anchor)
     except Exception:  # noqa: BLE001 - a screen that cannot be read is told apart from one with nothing on it
         return Under(readable=False)
 
@@ -57,7 +53,7 @@ def under(reader, pid: int | None, x: float, y: float, grab=vision.grab, read=vi
 def name_at(reader, pid: int, x: float, y: float) -> str:
     """The name accessibility gives what is at this point of the screen, "" when it cannot say."""
     try:
-        element = _element_at(reader, pid, x, y)
+        element = element_at(reader, pid, x, y)
         if element is None:
             return ""
         raw = reader.ax.attrs(element, ["AXRole", "AXTitle", "AXDescription", "AXHelp"]) or {}
@@ -66,7 +62,8 @@ def name_at(reader, pid: int, x: float, y: float) -> str:
     return " | ".join(text for text in (str(raw.get(key) or "").strip() for key in ("AXTitle", "AXDescription", "AXHelp")) if text)
 
 
-def _element_at(reader, pid: int, x: float, y: float) -> object | None:
+def element_at(reader, pid: int, x: float, y: float) -> object | None:
+    """Read the live accessibility handle under a global point."""
     hit_test = getattr(reader.ax, "element_at", None)
     if not callable(hit_test):
         hit_test = getattr(reader, "element_at", None)

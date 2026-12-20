@@ -2,13 +2,11 @@ import io
 
 import pytest
 
-from runtime import ground, groundboard, pointrules, pointwords, pointer, vision
+from runtime import ground, pointrules, pointwords, pointer, vision
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
 
 FRAME = [0.0, 0.0, 200.0, 100.0]
-WHITE_LABELS = [(letter, [45.0 + 100 * index, 10.0, 10.0, 10.0]) for index, letter in enumerate("abc")]
-WHITE_LABELS += [(rank, [10.0, 45.0 + 100 * index, 10.0, 10.0]) for index, rank in enumerate("876")]
 
 
 # ------------------------------------------------------------------------- a point and a frame
@@ -78,60 +76,9 @@ def test_the_words_at_a_point_and_its_name_anchor_are_judged_together():
     assert ground.name_of("Draft", "") == "Draft"
 
 
-# ------------------------------------------------------------------------------ a drawn board
-def test_a_board_square_is_read_the_algebraic_way():
-    assert groundboard.square_of("e4") == (4, 3)
-    assert groundboard.square_of("A1") == (0, 0)
-    assert groundboard.square_of("i9") is None
-    assert groundboard.square_of("e") is None
-    assert groundboard.square_of("") is None
-
-
-def test_the_centre_of_a_square_follows_which_side_faces_the_person():
-    frame = [0.0, 0.0, 800.0, 800.0]
-
-    assert groundboard.square_point(frame, "a1", True) == (50.0, 750.0)
-    assert groundboard.square_point(frame, "h8", True) == (750.0, 50.0)
-    assert groundboard.square_point(frame, "a1", False) == (750.0, 50.0)
-    assert groundboard.square_point(frame, "h8", False) == (50.0, 750.0)
-    assert groundboard.square_point([0.0, 0.0, 0.0, 800.0], "a1", True) is None
-
-
-def test_the_way_a_board_faces_is_read_from_the_labels_drawn_on_it():
-    assert groundboard.orientation(WHITE_LABELS) is True
-
-    flipped = [("c", [100.0, 10.0, 10.0, 10.0]), ("b", [200.0, 10.0, 10.0, 10.0]), ("a", [300.0, 10.0, 10.0, 10.0]),
-               ("6", [10.0, 100.0, 10.0, 10.0]), ("7", [10.0, 200.0, 10.0, 10.0]), ("8", [10.0, 300.0, 10.0, 10.0])]
-
-    assert groundboard.orientation(flipped) is False
-
-
-def test_a_board_with_too_few_labels_is_not_trusted():
-    assert groundboard.orientation(WHITE_LABELS[:2] + WHITE_LABELS[3:5]) is None
-
-
-def test_labels_that_do_not_run_one_way_are_not_trusted():
-    contradictory = WHITE_LABELS[:3] + [("6", [10.0, 100.0, 10.0, 10.0]), ("7", [10.0, 200.0, 10.0, 10.0]),
-                                        ("8", [10.0, 300.0, 10.0, 10.0])]
-
-    assert groundboard.orientation(contradictory) is None
-
-
-def test_a_square_is_grounded_only_when_the_board_faces_a_known_way():
-    frame = [0.0, 0.0, 800.0, 800.0]
-    unknown = groundboard.board_square(frame, "e4", [])
-
-    assert (unknown.is_grounded, unknown.reason) == (False, "orientation_unknown")
-    assert groundboard.board_square(frame, "i9", WHITE_LABELS).reason == "not_a_square"
-
-    found = groundboard.board_square(frame, "e4", WHITE_LABELS)
-
-    assert found.is_grounded and found.point == groundboard.square_point(frame, "e4", True)
-
-
 def test_the_reason_a_place_is_not_used_is_told_in_the_language_asked_for():
-    assert "casilla" in ground.explain("not_a_square", "es")
-    assert "square" in ground.explain("not_a_square", "en")
+    assert "ventana" in ground.explain("outside_the_window", "es")
+    assert "window" in ground.explain("outside_the_window", "en")
     assert ground.explain("no_such_reason") == "no_such_reason"
 
 
@@ -168,7 +115,7 @@ def test_a_risky_name_anchor_at_a_point_still_needs_a_confirmation():
     assert judged.risk is not None and judged.risk.kind == "send"
 
 
-def test_two_anchors_of_the_same_size_at_a_point_leave_the_place_unknown():
+def test_overlapping_anchors_are_refused():
     snap = Snapshot(app={"pid": 7}, elements=[
         surface_element(),
         Element(2, "AXButton", "button", "Cancelar", frame=[100.0, 100.0, 80.0, 30.0]),
@@ -176,7 +123,7 @@ def test_two_anchors_of_the_same_size_at_a_point_leave_the_place_unknown():
 
     judged = pointrules.judge(parse_line("press #1 140 115"), snap, snap.get(1), None, read=no_words)
 
-    assert judged.risk is not None and judged.risk.ask == pointrules.UNSEEN
+    assert judged.failure == ground.explain("ambiguous")
 
 
 def test_a_reading_that_is_not_two_finite_coordinates_is_dropped():

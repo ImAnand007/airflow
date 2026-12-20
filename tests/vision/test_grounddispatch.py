@@ -1,14 +1,11 @@
 import pytest
 
-from runtime import ground, groundboard, pointrules, pointwords, surfacewords, vision
+from runtime import ground, pointrules, pointwords, surfacewords, vision
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
 from runtime.executor import FAILED, STALE, Executor
-from runtime.safety import AllowAll
 
 FRAME = [0.0, 0.0, 800.0, 800.0]
-LABELS = [(letter, [45.0 + index * 100, 780.0, 10.0, 10.0]) for index, letter in enumerate("abc")]
-LABELS += [(rank, [5.0, 45.0 + index * 100, 10.0, 10.0]) for index, rank in enumerate("876")]
 
 
 def _snapshot() -> Snapshot:
@@ -36,24 +33,13 @@ class GuardedExecutor(Executor):
 
 def test_a_changed_live_name_invalidates_approval_even_with_identical_pixels() -> None:
     names = iter(("Send", "Delete"))
-    executor = GuardedExecutor(None, AllowAll(), dry_run=True,
+    executor = GuardedExecutor(None, "direct", dry_run=True,
                                read_point=lambda *_: pointwords.Under(words="Draft", name=next(names)))
     executor.dry_run = False
 
     outcome = executor._run(parse_line("press #1 100 100"), _snapshot(), "en")
 
     assert outcome.status == STALE
-
-
-def test_a_lost_board_orientation_after_approval_is_explained_in_spanish() -> None:
-    readings = iter((LABELS, LABELS[:2]))
-    executor = GuardedExecutor(None, AllowAll(), dry_run=True,
-                               read_point=lambda *_: pointwords.Under(name="e4", labels=next(readings)))
-    executor.dry_run = False
-
-    outcome = executor._run(parse_line("press #1 450 450"), _snapshot(), "es")
-
-    assert outcome.status == STALE and outcome.detail == ground.explain("orientation_unknown", "es")
 
 
 def test_a_drop_is_judged_by_the_destination_accessibility_name() -> None:
@@ -84,41 +70,6 @@ def test_the_executor_explains_invalid_points_in_the_session_language() -> None:
     assert outcome.status == FAILED and outcome.detail == ground.explain("outside_the_element", "es")
 
 
-def test_another_boards_labels_cannot_establish_orientation() -> None:
-    assert not groundboard.board_square([900, 0, 800, 800], "e4", LABELS).is_grounded
-
-
-def test_colocated_labels_do_not_establish_orientation() -> None:
-    labels = [(name, [5.0, 5.0, 10.0, 10.0]) for name in "abc876"]
-
-    assert groundboard.orientation(labels) is None
-
-
-def test_ordered_labels_in_the_wrong_columns_do_not_establish_orientation() -> None:
-    shifted = [(name, [left + 100, top, width, height]) for name, (left, top, width, height) in LABELS]
-
-    assert not groundboard.board_square(FRAME, "e4", shifted).is_grounded
-
-
-@pytest.mark.parametrize("words", ["", "d4", "e4 | d4"])
-def test_dispatch_rejects_missing_wrong_or_ambiguous_board_destinations(words: str) -> None:
-    judged = _judge("drag #1 450 650 450 450", pointwords.Under(words=words, labels=LABELS))
-
-    assert judged.failure == ground.explain("destination_unknown")
-
-
-def test_dispatch_requires_both_axes_before_trusting_a_square() -> None:
-    judged = _judge("press #1 450 450", pointwords.Under(name="e4", labels=LABELS[:3]))
-
-    assert judged.failure == ground.explain("orientation_unknown")
-
-
-def test_a_single_visible_axis_does_not_allow_a_blind_drag() -> None:
-    judged = _judge("drag #1 450 650 450 450", pointwords.Under(labels=LABELS[:3]))
-
-    assert judged.failure == ground.explain("orientation_unknown")
-
-
 def test_a_blank_square_canvas_cannot_receive_an_automatic_drop() -> None:
     snapshot = _snapshot()
     snapshot.get(1).seen = False
@@ -126,12 +77,6 @@ def test_a_blank_square_canvas_cannot_receive_an_automatic_drop() -> None:
     judged = _judge("drag #1 450 650 450 450", pointwords.Under(), snapshot)
 
     assert judged.risk.ask == pointrules.UNSEEN
-
-
-def test_a_verified_square_still_requires_confirmation() -> None:
-    judged = _judge("press #1 450 450", pointwords.Under(name="e4", labels=LABELS))
-
-    assert not judged.failure and "e4" in judged.risk.what
 
 
 def test_a_point_on_the_next_controls_edge_is_outside() -> None:
@@ -165,14 +110,7 @@ class Picture:
     size = (800, 800)
 
 
-def test_a_model_guess_cannot_stand_in_for_a_named_square() -> None:
-    located = vision.point_at(_snapshot(), None, "press e4", grab=lambda _: (Picture(), FRAME),
-                              locate=lambda *_: ((450, 450), (800, 800)), allowed=lambda: True, nameless=lambda *_: True)
-
-    assert located is None
-
-
-def test_a_named_square_does_not_press_an_unrelated_drawn_word() -> None:
+def test_a_named_identifier_does_not_press_an_unrelated_drawn_word() -> None:
     assert surfacewords.named([("Move", [10, 10, 30, 20])], {"move", "e4"}) is None
 
 

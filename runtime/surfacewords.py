@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from . import ground, groundboard, lang as L
+from . import ground, lang as L
 from . import vision
 from .deixis.enums import Deed
 from .deixis.vocabulary import vocabulary
@@ -56,21 +56,24 @@ def drawn(pid: int, frame: list, grab=vision.grab, read=vision.read_text, allowe
 def named(texts: list[tuple[str, list[float]]], said: set[str]) -> tuple[str, list[float]] | None:
     """The one drawn text every word of which was said, and the most words when several are; None
     when nothing matches or two places match as well, which only a look can tell apart."""
-    if any(groundboard.square_of(word) is not None for word in said):
-        return None
+    identifiers = {word for word in said if _is_identifier(word)}
 
     best, most = [], 0
     for text, place in texts:
         if not ground.is_frame(place):
             return None
         words = _words(text)
-        if not words or not set(words) <= said or not _is_a_name(words):
+        if not words or not identifiers <= set(words) <= said or not (identifiers or _is_a_name(words)):
             continue
         if len(words) > most:
             best, most = [(text, place)], len(words)
         elif len(words) == most and not any(_same_place(place, other) for _, other in best):
             best.append((text, place))
     return best[0] if len(best) == 1 else None
+
+
+def _is_identifier(word: str) -> bool:
+    return any(character.isalpha() for character in word) and any(character.isdigit() for character in word)
 
 
 def _is_a_name(words: list[str]) -> bool:

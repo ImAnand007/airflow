@@ -71,7 +71,7 @@ def alone(snap: Snapshot, picture: Picture) -> Snapshot:
 
 
 def _shown(snap: Snapshot, window_frame: list) -> tuple[Element, bool]:
-    found = next((e for e in snap.elements if e.kind == surface.SURFACE_KIND and e.frame), None)
+    found = surface.unique(snap)
     if found is not None:
         return found, False
 
