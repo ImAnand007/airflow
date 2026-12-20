@@ -14,9 +14,9 @@ struct ModelItemRow: View {
         return HStack(spacing: Metrics.gap) {
             VStack(alignment: .leading, spacing: Metrics.detailTop) {
                 Text(entry.title).figtree(Metrics.titleSize, .medium)
-                Text(entry.detail).figtree(Metrics.detailSize)
-                    .lineHeight(Metrics.detailLineHeight, size: Metrics.detailSize)
-                    .foregroundStyle(palette.muted).fixedSize(horizontal: false, vertical: true)
+                FlowText(entry.detail, size: Metrics.detailSize, lineHeight: Metrics.detailLineHeight)
+                    .foregroundStyle(palette.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             standing(palette)
