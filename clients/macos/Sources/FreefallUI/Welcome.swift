@@ -51,15 +51,17 @@ package struct Welcome: View {
 
     private var introduction: some View {
         VStack(alignment: .leading, spacing: Design.Space.group) {
-            OnboardingParagraph(
+            FlowText(
                 strings.copy(titles[step]), size: Design.TypeSize.title, weight: .semibold,
-                tracking: Design.TypeSize.title * Design.largeTracking,
-                lineHeight: Design.TypeSize.title * Design.headingLineHeight, lift: Metrics.titleLift,
-                color: palette.ink)
-            OnboardingParagraph(
+                lineHeight: Design.headingLineHeight,
+                tracking: Design.TypeSize.title * Design.largeTracking)
+                .foregroundStyle(palette.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            FlowText(
                 strings.copy(descriptions[step]), size: Design.TypeSize.lead, weight: .regular,
-                tracking: Design.TypeSize.lead * Metrics.leadTracking, lineHeight: Design.TypeSize.lead * Design.welcomeLineHeight,
-                lift: Metrics.leadLift, color: palette.copy)
+                lineHeight: Design.welcomeLineHeight, tracking: Metrics.leadTracking)
+                .foregroundStyle(palette.copy)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }.fixedSize(horizontal: false, vertical: true).frame(minHeight: Design.introHeight, alignment: .topLeading)
     }
 
@@ -105,94 +107,12 @@ package struct Welcome: View {
     }
 }
 
-/// A paragraph that is broken into lines of an exact height, so the spacing matches the design.
-struct OnboardingParagraph: View {
-    let text: String
-    let size: CGFloat
-    let weight: Font.Weight
-    let tracking: CGFloat
-    let lineHeight: CGFloat
-    let lift: CGFloat
-    var color: Color?
-    var alignment: HorizontalAlignment = .leading
-
-    init(_ text: String, size: CGFloat, weight: Font.Weight, tracking: CGFloat,
-         lineHeight: CGFloat, lift: CGFloat, color: Color? = nil, alignment: HorizontalAlignment = .leading) {
-        self.text = text
-        self.size = size
-        self.weight = weight
-        self.tracking = tracking
-        self.lineHeight = lineHeight
-        self.lift = lift
-        self.color = color
-        self.alignment = alignment
-    }
-
-    var body: some View {
-        let words = text.split(separator: " ").map(String.init)
-        OnboardingParagraphLayout(lineHeight: lineHeight, lift: lift, centred: alignment == .center) {
-            line(" ")
-            ForEach(words.indices, id: \.self) { index in
-                line(words[index])
-            }
-        }.accessibilityElement(children: .ignore).accessibilityLabel(text)
-    }
-
-    private func line(_ word: String) -> some View {
-        Text(word).figtree(size, weight).tracking(tracking).foregroundStyle(color ?? Design.ink)
-    }
-}
-
-private struct OnboardingParagraphLayout: Layout {
-    let lineHeight: CGFloat
-    let lift: CGFloat
-    let centred: Bool
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? 0
-        return CGSize(width: width, height: CGFloat(rows(subviews, width: width).count) * lineHeight)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let gap = subviews[0].sizeThatFits(.unspecified).width
-        for (index, row) in rows(subviews, width: bounds.width).enumerated() {
-            let rowWidth = row.reduce(0) { $0 + $1.sizeThatFits(.unspecified).width } + gap * CGFloat(row.count - 1)
-            var x = centred ? bounds.midX - rowWidth / 2 : bounds.minX
-            let y = bounds.minY + CGFloat(index) * lineHeight - lift
-            for word in row {
-                word.place(at: CGPoint(x: x, y: y), anchor: .topLeading, proposal: .unspecified)
-                x += word.sizeThatFits(.unspecified).width + gap
-            }
-        }
-    }
-
-    private func rows(_ subviews: Subviews, width: CGFloat) -> [[LayoutSubview]] {
-        let gap = subviews[0].sizeThatFits(.unspecified).width
-        var result: [[LayoutSubview]] = []
-        var row: [LayoutSubview] = []
-        var used: CGFloat = 0
-        for index in 1..<subviews.count {
-            let word = subviews[index]
-            let wordWidth = word.sizeThatFits(.unspecified).width
-            if !row.isEmpty && used + gap + wordWidth > width {
-                result.append(row)
-                row = []
-                used = 0
-            }
-            used += (row.isEmpty ? 0 : gap) + wordWidth
-            row.append(word)
-        }
-        if !row.isEmpty { result.append(row) }
-        return result
-    }
-}
-
 private enum Metrics {
     static let border: CGFloat = 1
     static let stepRow: CGFloat = 16.5
-    static let titleLift: CGFloat = 1.5
-    static let leadLift: CGFloat = -2.5
-    static let leadTracking: CGFloat = -0.006
+    /// The shared paragraph view measures with kerning off, so a lead paragraph needs this much
+    /// tightening to break at the same word as the browser.
+    static let leadTracking: CGFloat = -0.005
 }
 
 private struct NextPress: ButtonStyle {
