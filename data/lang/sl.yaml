@@ -82,6 +82,7 @@ fast:
     search: [išči, poišči, najdi, poglej]
     other: [vpiši, napiši, zapri, pošlji, izbriši, klikni, ustvari, izberi, kopiraj, prilepi, shrani,
       nariši, premakni, povleci, preimenuj, razvrsti, povzemi]
+  task_openings: ["primerjaj", "preglej", "oceni", "analiziraj", "razčleni", "preveri"]
   task_markers: [shrani kot, preimenuj, premakni, povleci, razvrsti, povej mi, povzemi, prevedi,
     nariši, ustvari]
   folders:

@@ -85,6 +85,7 @@ fast:
     search: [caută, găsește, caută]
     other: [tastează, scrie, închide, trimite, șterge, clic, creează, selectează, copiază, lipeste,
       salvează, desenează, mută, trage, redenumește, sortează, rezumă]
+  task_openings: ["compară", "confruntă", "revizuiește", "examinează", "analizează", "verifică"]
   task_markers: [salvează ca, redenumește, mută, trage, sortează, spune-mi, rezumă, traduce, desenează,
     creează]
   folders:

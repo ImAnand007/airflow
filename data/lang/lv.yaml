@@ -86,6 +86,7 @@ fast:
     search: ["sameklē", meklē, meklēt, atrod, atrast, uzmeklē]
     other: [ieraksti, raksti, aizver, sūti, dzēs, klikšķini, izveido, izvēlies, kopē, ielīmē, saglabā,
       zīmē, pārvieto, velc, pārsauc, kārto, apkopo]
+  task_openings: ["salīdzini", "salīdzināt", "pārskati", "izvērtē", "analizē", "izpēti", "pārbaudi"]
   task_markers: [saglabāt kā, pārsaukt, pārvietot, vilkt, kārtot, pasaki man, apkopot, tulkot, zīmēt,
     izveidot]
   folders:

@@ -86,6 +86,7 @@ fast:
     other: [napsat, napiš, zavřít, zavři, poslat, pošli, smazat, smaž, kliknout, klikni, vytvořit,
       vytvoř, vybrat, vyber, kopírovat, kopíruj, vložit, vlož, uložit, ulož, kreslit, kresli, přesunout,
       přesuň, táhnout, táhni, přejmenovat, přejmenuj, seřadit, seřaď, shrnout, shrn, přeložit, přelož]
+  task_openings: ["porovnej", "srovnej", "zkontroluj", "zhodnoť", "analyzuj", "ověř"]
   task_markers: [uložit jako, ulož jako, přejmenovat, přejmenuj, přesunout, přesuň, táhnout, táhni,
     seřadit, seřaď, řekni mi, shrnout, shrn, přeložit, přelož, kreslit, kresli, vytvořit, vytvoř]
   folders:

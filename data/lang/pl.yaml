@@ -81,6 +81,7 @@ fast:
     search: [wyszukaj, znajdź, poszukaj, "wyszukać", "poszukać"]
     other: [wpisz, napisz, zamknij, wyślij, usuń, kliknij, utwórz, wybierz, kopiuj, wklej, zapisz,
       narysuj, przenieś, przeciągnij, zmień nazwę, posortuj, podsumuj]
+  task_openings: ["porównaj", "zestaw", "przejrzyj", "oceń", "przeanalizuj", "zweryfikuj"]
   task_markers: [zapisz jako, zmień nazwę, przenieś, przeciągnij, posortuj, powiedz mi, podsumuj,
     przetłumacz, narysuj, utwórz]
   folders:

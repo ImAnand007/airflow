@@ -93,6 +93,7 @@ fast:
     keress]
     other: [írj, gépelj, zárd, küldd, töröld, kattints, hozz létre, válaszd, másold, illeszd be,
       mentsd, rajzolj, mozgass, húzd, nevezd át, rendezd, foglald össze]
+  task_openings: ["hasonlítsd össze", "vesd össze", "tekintsd át", "nézd át", "elemezd", "ellenőrizd"]
   task_markers: [mentés másként, nevezd át, mozgasd, húzd, rendezd, mondd el, foglald össze, fordítsd
       le, rajzolj, hozz létre]
   folders:

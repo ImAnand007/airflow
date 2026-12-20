@@ -79,6 +79,7 @@ fast:
     search: [otsi, leia, vaata üles]
     other: [kirjuta, trüki, sulge, saada, kustuta, klõpsa, loo, vali, kopeeri, kleebi, salvesta,
       joonista, liiguta, lohista, nimeta ümber, sorteeri, võta kokku]
+  task_openings: ["võrdle", "kõrvuta", "vaata üle", "hinda", "analüüsi", "kontrolli"]
   task_markers: [salvesta kui, nimeta ümber, liiguta, lohista, sorteeri, ütle mulle, võta kokku,
     tõlgi, joonista, loo]
   folders:

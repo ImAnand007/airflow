@@ -90,6 +90,7 @@ fast:
     search: [suche nach, suche, finde, finden, schlage nach, "suche bitte nach", "such bitte nach"]
     other: [tippe, schreibe, schließe, sende, lösche, klicke, erstelle, wähle, kopiere, füge ein,
       speichere, zeichne, bewege, ziehe, benenne um, sortiere, fasse zusammen]
+  task_openings: ["vergleiche", "vergleich", "überprüfe", "prüfe", "analysiere", "untersuche", "verifiziere"]
   task_markers: [speichern unter, umbenennen, bewegen, ziehen, sortieren, sag mir, fasse zusammen,
     übersetze, zeichne, erstelle]
   folders:

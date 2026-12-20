@@ -190,6 +190,7 @@ class _Pack:
         self.sort_words = {how: _content_phrases(words, self.fillers, self.articles)
                            for how, words in (f.get("sort_words") or {}).items()}
         self.sort_frames = _content_phrases(f.get("sort_frames"), self.fillers, self.articles)
+        self.task_openings = _phrases(f.get("task_openings"))
         self.task_markers = _phrases(f.get("task_markers"))
         self.account_words = _phrases(f.get("account_words"))
         self.remember_words = {L.fold(str(w)) for w in f.get("remember_words") or []}
@@ -241,3 +242,7 @@ class _Pack:
         self.people_words = {L.fold(str(w)) for w in f.get("people_words") or []}
         self.people_particles = {L.fold(str(w)) for w in f.get("people_particles") or []}
         self.people_at_words = {L.fold(str(w)) for w in f.get("people_at_words") or []}
+
+    def starts_task(self, tokens: list[str]) -> bool:
+        """Recognize a task phrase at the start of an unquoted clause."""
+        return bool(self.task_openings.width_at(tokens, 0) or self.task_markers.width_at(tokens, 0))

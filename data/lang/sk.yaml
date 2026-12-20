@@ -83,6 +83,7 @@ fast:
     search: [hľadaj, nájdi, vyhľadaj]
     other: [napíš, píš, zatvor, pošli, zmaž, klikni, vytvor, vyber, kopíruj, vlož, ulož, kresli,
       presuň, ťahaj, premenuj, zoraď, zhrň]
+  task_openings: ["porovnaj", "porovnajte", "posúď", "skontroluj", "analyzuj", "preskúmaj", "over", "prever"]
   task_markers: [uložiť ako, premenovať, presunúť, ťahať, zoradiť, povedz mi, zhrnúť, preložiť,
     kresliť, vytvoriť]
   folders:

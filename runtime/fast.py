@@ -784,8 +784,10 @@ class Router:
 
     def understood(self, text: str, code: str) -> bool:
         """Keep recognized commands and refusals when comparing alternative transcripts."""
-        _, clauses = self._language_and_clauses(text, code)
-        return bool(clauses and clauses[0][0] != "none") or negation.guard(text, code).holds
+        resolved, clauses = self._language_and_clauses(text, code)
+        if clauses and (clauses[0][0] != "none" or self.pack(resolved).task_openings.width_at(clauses[0][2], 0)):
+            return True
+        return negation.guard(text, code).holds
 
     def language(self, text: str, code: str) -> str:
         """The language whose pack understands the command's verb: the detected one when it
@@ -799,7 +801,7 @@ class Router:
     ) -> tuple[str, list[tuple[str, int, list[str], list[str], str]]]:
         """The language for the command and the clauses already parsed with its pack."""
         clauses = self.clauses(text, code)
-        if not clauses or clauses[0][0] != "none" or _starts(clauses[0][2], 0, self.pack(code).task_markers):
+        if not clauses or clauses[0][0] != "none" or self.pack(code).starts_task(clauses[0][2]):
             return code, clauses
         for other in L.fallbacks():
             if other != code:
@@ -809,15 +811,11 @@ class Router:
         return code, clauses
 
     def task_like(self, text: str, code: str) -> bool:
-        """Whether these words ask for more than one thing on the screen in front: a question to
-        answer, something of the user's to find ("my profile"), text to carry somewhere. Such a
-        request is planned as a whole, by the planner, instead of being decided one click at a
-        time by the selector (which once pressed Edit > Copy for "copy the text of the page and
-        paste it in a new document" and called it done)."""
+        """Recognize whole requests while keeping reasoning verbs inside subjects literal."""
         resolved, clauses = self._language_and_clauses(text, code)
         p = self.pack(resolved)
         tok = [L.fold(t) for t in _TOKEN.findall(text)]
-        if any(clause[0] == "ask" for clause in clauses):
+        if any(clause[0] == "ask" or p.task_openings.width_at(clause[2], 0) for clause in clauses):
             return True
         return p.task_markers.occurs_in(tok)
 

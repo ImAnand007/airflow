@@ -86,6 +86,7 @@ fast:
     pretraži]
     other: [upiši, napiši, zatvori, pošalji, izbriši, klikni, stvori, odaberi, kopiraj, zalijepi,
       spremi, nacrtaj, pomakni, povuci, preimenuj, sortiraj, sažmi]
+  task_openings: ["usporedi", "usporedite", "pregledaj", "preispitaj", "analiziraj", "provjeri"]
   task_markers: [spremi kao, preimenuj, pomakni, povuci, sortiraj, reci mi, sažmi, prevedi, nacrtaj,
     stvori]
   folders:

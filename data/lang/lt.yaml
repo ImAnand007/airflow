@@ -85,6 +85,7 @@ fast:
     search: [ieškoti, ieškok, rasti, rask, surasti]
     other: [rašyti, įvesti, uždaryti, siųsti, ištrinti, spustelėti, sukurti, pasirinkti, kopijuoti,
       įklijuoti, išsaugoti, piešti, perkelti, vilkimo, pervadinti, rūšiuoti, apibendrinti]
+  task_openings: ["palygink", "palyginti", "sugretink", "peržiūrėk", "apžvelk", "išanalizuok", "analizuok", "patikrink"]
   task_markers: [išsaugoti kaip, pervadinti, perkelti, vilkimo, rūšiuoti, pasakyk man, apibendrinti,
     išversti, piešti, sukurti]
   folders:

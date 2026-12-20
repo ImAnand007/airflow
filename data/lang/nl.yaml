@@ -90,6 +90,7 @@ fast:
       klik, klikken, maak, maken, selecteer, selecteren, kopieer, kopiëren, plak, plakken, bewaar,
       bewaren, teken, tekenen, verplaats, verplaatsen, sleep, slepen, hernoem, hernoemen, sorteer,
       sorteren, vat samen, samenvatten]
+  task_openings: ["vergelijk", "beoordeel", "controleer", "analyseer", "verifieer"]
   task_markers: [bewaar als, hernoem, verplaats, sleep, sorteer, vertel me, vat samen, vertaal,
     teken, maak]
   folders:

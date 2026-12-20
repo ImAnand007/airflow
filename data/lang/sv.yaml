@@ -80,6 +80,7 @@ fast:
     search: ["sök", sök efter, hitta, slå upp]
     other: [skriv, skriv, stäng, skicka, radera, klicka, skapa, välj, kopiera, klistra in, spara,
       rita, flytta, dra, byt namn, sortera, sammanfatta]
+  task_openings: ["jämför", "granska", "bedöm", "analysera", "kontrollera", "verifiera"]
   task_markers: [spara som, byt namn, flytta, dra, sortera, berätta, sammanfatta, översätt, rita,
     skapa]
   folders:

@@ -83,6 +83,7 @@ fast:
     search: [fittex, tfittex, sib, fittex]
     other: [ikteb, tikteb, agħlaq, ibgħat, ħassar, agħfas, oħloq, agħżel, ikkopja, pejst, issejvja,
       pinġi, mexxi, iġbed, semmi mill-ġdid, issortja, agħmel sommarju]
+  task_openings: ["qabbel", "ikkonfronta", "eżamina", "ivvaluta", "irrevedi", "analizza", "ivverifika"]
   task_markers: [issejvja bħala, semmi mill-ġdid, mexxi, iġbed, issortja, għidli, agħmel sommarju,
     ittraduċi, pinġi, oħloq]
   folders:

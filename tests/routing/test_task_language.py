@@ -23,3 +23,27 @@ def test_an_explicit_task_marker_outranks_a_near_verb_in_another_language(comman
 ])
 def test_a_missing_task_marker_still_allows_normal_fallback(language: str, text: str, expected: str) -> None:
     assert _router().language(text, language) == expected
+
+
+@pytest.mark.parametrize(("language", "command"), [
+    ("en", "Review the edits in the draft"),
+    ("en", "Cross-check both sources"),
+    ("en", "Analyze the current arrangement"),
+    ("es", "Cotejá las dos versiones"),
+    ("es", "Analizar ambas pistas"),
+    ("fr", "Compare les deux versions"),
+    ("de", "Vergleiche die Entwürfe"),
+    ("uk", "Порівняй обидва варіанти"),
+])
+def test_reasoning_requests_are_tasks_even_without_a_known_action_verb(language: str, command: str) -> None:
+    router = _router()
+    steps = router.parse(command, language, final=True)
+
+    assert router.is_task(steps, command, language)
+    assert router.understood(command, language)
+
+
+@pytest.mark.parametrize("command", ["Type 'review the plan'", "Search for code review", "Press Review"])
+def test_a_subject_or_a_button_name_does_not_start_a_review(command: str) -> None:
+    router = _router()
+    assert not router.is_task(router.parse(command, "en", final=True), command, "en")

@@ -30,6 +30,7 @@ def _index(code: str) -> _WordIndex:
     fast = pack.get("fast") or {}
     function_words = frozenset(token for key in _FUNCTION_KEYS for token in _tokens(fast.get(key)))
     verbs = [phrase for phrases in fast.get("verbs", {}).values() for phrase in phrases]
+    verbs.extend(phrase for phrase in fast.get("task_openings", ()) if " " not in phrase)
     common = _tokens(pack.get("langid_words")) | _tokens(fast.get("folder_words")) | function_words
 
     guard = pack.get("negation") or {}
