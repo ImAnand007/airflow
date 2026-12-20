@@ -8,7 +8,7 @@ struct LanguageRow: View {
     let last: Bool
 
     var body: some View {
-        SettingsRow(guide.strings.text(.language), hint: guide.strings(Words.languageHint), last: last) {
+        GeneralRow(guide.strings.text(.language), hint: guide.strings(Words.languageHint), last: last) {
             SettingsMenu(label: preference.title, options: options, selection: selectedIndex, select: choose)
         }
     }
