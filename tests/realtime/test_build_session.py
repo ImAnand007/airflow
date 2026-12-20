@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import queue
 import time
 
 import numpy as np
 
 from runtime.realtime import tools
+from runtime.realtime.build import OpenMicrophone
 from runtime.realtime.enums import EventKind
 from runtime.realtime.fake import FakeBackend
 from runtime.realtime.resample import pcm16
@@ -12,6 +14,23 @@ from runtime.realtime.runner import SESSION_FAILED_MESSAGE, Reason, SessionState
 from runtime.realtime.schema import RealtimeEvent
 
 REPLY_AUDIO = pcm16(np.full(2400, 0.2, dtype=np.float32))
+CHUNK = np.zeros(1280, dtype=np.float32)
+
+
+class FakeMicrophoneDevice:
+    """The microphone runtime/audio.py opens: its chunks arrive in a queue."""
+
+    def __init__(self) -> None:
+        self.q: queue.Queue = queue.Queue()
+        self.enters = 0
+        self.exits = 0
+
+    def __enter__(self) -> FakeMicrophoneDevice:
+        self.enters += 1
+        return self
+
+    def __exit__(self, exception_type: object, exception: object, traceback: object) -> None:
+        self.exits += 1
 
 
 class Emitted:
@@ -52,6 +71,28 @@ def test_a_running_session_reports_no_ending() -> None:
     tap, _, _ = tapped()
 
     assert tap.session_state() == SessionState()
+
+
+def test_the_microphone_is_opened_for_the_conversation() -> None:
+    source = FakeMicrophoneDevice()
+
+    with OpenMicrophone(source) as microphone:
+        assert microphone.sample_rate == 16000
+
+    assert (source.enters, source.exits) == (1, 1)
+
+
+def test_a_chunk_that_arrived_is_read_from_the_microphone() -> None:
+    source = FakeMicrophoneDevice()
+    source.q.put(CHUNK)
+
+    chunk = OpenMicrophone(source).read(0.0)
+
+    assert chunk is not None and np.array_equal(chunk, CHUNK)
+
+
+def test_a_microphone_that_has_nothing_gives_no_chunk() -> None:
+    assert OpenMicrophone(FakeMicrophoneDevice()).read(0.0) is None
 
 
 def test_opening_the_session_is_the_runtime_listening() -> None:
