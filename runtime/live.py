@@ -40,13 +40,12 @@ from .reconcile import FiredClauses, reconcile
 from .repetition import HALTED, TOLD_TO_STOP, Repetition, pacing_from, repeat_until_told, summary_status
 from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
 from .routing import Target, activity_like
-from . import ownplanner
 from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .sightclaim import Ahead, SightClaim
 from .guide import gate
 from . import addressing, announcing, browsercommands, canvasedit, contextanswer, longtask, orientation
 from . import draftprivacy, localdraft, look, marks, me, negation, outcome, plancontext, proper, recent, surface, surfacewords
-from . import references, researchnote, screenwords
+from . import ownplanner, references, researchnote, screenwords
 from . import pinning, routines, statusflags, target as command_target
 from .voice_preparation import VoicePreparation
 
