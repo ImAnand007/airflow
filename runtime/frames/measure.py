@@ -62,6 +62,8 @@ def measure_image(width: int, height: int, policy: FramePolicy, runs: int = MEAS
     Returns:
         The median and p95 milliseconds of each stage.
     """
+    if runs < 1:
+        raise ValueError("the benchmark measures at least one run")
     image = synthetic_window(width, height)
     other = grayscale_thumbnail(synthetic_window(width, height, seed=1), DEFAULT_THUMBNAIL_LONGEST_EDGE, 0.0)
     samples = [_run_once(image, policy, other) for _ in range(WARM_UP_RUNS + runs)][WARM_UP_RUNS:]

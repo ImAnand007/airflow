@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from runtime.frames.measure import measure_image, render_table, synthetic_window
 from runtime.frames.policy import policy_for
 
@@ -46,3 +48,8 @@ def test_the_table_lists_every_size_and_stage() -> None:
     assert "320x200" in table
     assert "thumbnail" in table
     assert "total" in table
+
+
+def test_the_benchmark_needs_at_least_one_run() -> None:
+    with pytest.raises(ValueError):
+        measure_image(*SMALL_WINDOW, policy_for(), runs=0)
