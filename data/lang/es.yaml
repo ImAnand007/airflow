@@ -424,15 +424,14 @@ fast:
   # "bajá sin parar").
   until_words: ["hasta que te diga", "hasta que te diga basta", "hasta que te diga que pares", "hasta que yo te diga",
                 "hasta que te avise", "hasta que te diga que pare", "hasta que yo te diga basta", "sin parar"]
-  # A scroll with no direction that repeats until told to stop ("scrolleá sin parar") goes down
-  # (data/fast.yaml: repeat.bare_scroll).
-  bare_scroll_words: [scrolleá, scrollea, scrollear, scroleá, scrolea, scrolear, desplazá, desplazar]
+  # A scroll that names no direction ("scroleá la página", "hacé scroll") goes the way
+  # data/fast.yaml: scroll.default_direction says.
   scroll_ways: {down: ["abajo", "hacia abajo", "para abajo"], up: ["arriba", "hacia arriba", "para arriba"]}
-  # Scroll request grammar (runtime/fast.py): optional courtesy prefix, a viewport-movement verb
-  # in voseo or infinitive, optional viewport target and amount phrases, and a direction from
-  # scroll_ways. Safe because the clause only scrolls the current viewport by an optional
-  # distance: optional words name the view or content or how far to move, never a control,
-  # field, key or destructive command.
+  # Scroll request grammar (runtime/fast.py, runtime/barescroll.py): optional courtesy prefix, a
+  # viewport-movement verb in any voice, optional viewport target and amount phrases, and a
+  # direction from scroll_ways. Safe because the clause only scrolls the current viewport by an
+  # optional distance: optional words name the view or content or how far to move, never a
+  # control, field, key or destructive command.
   scroll_patterns:
     # Evidence: courtesy and modal phrases name no action or target.
     prefixes: [podés, podrías, puedes, puede, podria, sería tan amable de, serias tan amable de,
@@ -444,12 +443,38 @@ fast:
     # subir name the direction themselves.
     verbs:
       neutral: [desplazar, desplazá, desplace, desplazca, desplázate, desplazarse, desplazarte,
-                desplazarme, desplazás, mover, mové, moví, mueve, mueva, movete, moverse, movés,
-                scrollear, scrolear, scrolleá, scroleá]
+                desplazarme, desplazás, mover, mové, moví, mueve, mueva, muevas, movete, moverse,
+                movés, moviendo, scrollear, scrolear, scrolleá, scroleá]
       down: [bajar, bajá, baje, bajate, bajarse, bajarme, bajás]
       up: [subir, subí, sube, suba, subite, subirse, subirme, subís]
+    # Every voice of the same verb (voseo, tú, usted, subjunctive, infinitive and gerund) written
+    # as a stem plus its endings, so the whole family is covered without a hand list.
+    verb_families:
+      neutral:
+        - stems: [scrolle, scrole, escrolle, escrole]
+          endings: [a, ar, á, e, es, ando]
+        - stems: [desliz, desplaz]
+          endings: [a, ar, á, e, es, ando, ate, arse, arte, arme]
+      down:
+        - stems: [baj]
+          endings: [a, ar, á, e, es, ás, ando, ate, arme, arse]
+      up:
+        - stems: [sub]
+          endings: [e, a, as, ir, í, es, ís, ando, ite, irme, irse]
+    # The light-verb construction: a "do/make" verb plus the noun for scrolling.
+    light_verbs:
+      verbs: [hacer, hacé, haz, haga, hagas, hacés, haces, haceme]
+      nouns: [scroll]
+    # The continuation construction: a "keep/continue" verb plus the gerund of a scroll verb, with
+    # the direction the gerund itself names.
+    continuations:
+      verbs: [seguí, seguís, sigue, seguimos, seguir, continúa, continuás, continuá, continuar, continuamos]
+      gerunds:
+        down: [bajando]
+        up: [subiendo]
+        neutral: [scrolleando, escroleando, desplazando, deslizando, moviendo]
     # Evidence: these nouns name the viewport or its content, not a control or input field.
-    targets: [página, pantalla, vista, contenido, documento, artículo, lista, texto]
+    targets: [página, pantalla, vista, ventana, contenido, documento, artículo, lista, texto]
     # Evidence: these phrases only qualify how far to scroll ("un paso", "un poco").
     amounts: [un poco, un poquito, un toque, un paso, dos pasos, unos pasos, una posición,
               un tramo, un trecho, un bloque, una pantalla, una página, un montón, un poco más,

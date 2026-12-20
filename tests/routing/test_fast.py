@@ -238,9 +238,9 @@ def test_a_scroll_said_until_told_to_stop_is_one_repeating_scroll_down(text, cod
     assert repeating(text, code) == [("scroll down", True)]
 
 
-def test_a_bare_scroll_verb_without_an_until_phrase_stays_as_it_was():
-    assert Router().parse("scrolleá", "es", final=True)[0].status == BRAIN
-    assert repeating("scrolleá", "es") == [(None, False)]
+def test_a_bare_scroll_verb_without_an_until_phrase_scrolls_the_default_way_once():
+    assert [s.line for s in Router().parse("scrolleá", "es", final=True)] == ["scroll down"]
+    assert repeating("scrolleá", "es") == [("scroll down", False)]
 
 
 def test_only_the_clause_said_with_the_until_phrase_repeats():

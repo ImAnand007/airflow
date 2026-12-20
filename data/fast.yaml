@@ -315,14 +315,17 @@ look:
 # sentence ends; with this off it is never read.
 deixis:
   enabled: true
+# A scroll clause that names no direction ("scrolea", "scroll the page") goes this way, with no
+# model, once the clause is closed (data/lang/<code>.yaml: scroll_patterns holds the verbs).
+scroll:
+  default_direction: down
 # "Scroll until I tell you to stop" (runtime/repetition.py): one action line run again and again
 # until the user says a stop phrase (data/lang: stop_phrases), presses Escape twice or touches the
 # Mac, a run fails or is refused, or `longest_s` passes. Only these lines may repeat: nothing that
-# opens, types, presses an element, drags or sends. A bare scroll verb repeats in `bare_scroll`.
+# opens, types, presses an element, drags or sends.
 repeat:
   interval_s: 0.6
   longest_s: 300
-  bare_scroll: down
   lines: ["scroll down", "scroll up", "key down", "key up", "key left", "key right", "key pagedown", "key pageup",
           "key volumeup", "key volumedown", "key next", "key previous", "key player.forward", "key player.backward"]
 

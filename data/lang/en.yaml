@@ -367,14 +367,14 @@ fast:
   # start) of a command that repeats by itself ("scroll down until I say stop", "keep going down").
   until_words: ["until I say stop", "until I tell you to stop", "until I say so", "until I tell you", "keep going",
                 "until I say", "until I tell you so", "nonstop", "without stopping"]
-  # A scroll with no direction that repeats until told to stop ("scroll until I say stop") goes down
-  # (data/fast.yaml: repeat.bare_scroll).
-  bare_scroll_words: [scroll, scrolling, "scroll the page"]
+  # A scroll that names no direction ("scroll the page", "keep scrolling") goes the way
+  # data/fast.yaml: scroll.default_direction says.
   scroll_ways: {down: ["down", "downwards", "further down"], up: ["up", "upwards", "back up"]}
-  # Scroll request grammar (runtime/fast.py): optional courtesy prefix, a viewport-movement verb,
-  # optional viewport target and amount phrases, and a direction from scroll_ways. Safe because
-  # the clause only scrolls the current viewport by an optional distance: optional words name
-  # the view, page or content or how far to move, never a control, field or destructive command.
+  # Scroll request grammar (runtime/fast.py, runtime/barescroll.py): optional courtesy prefix, a
+  # viewport-movement verb, optional viewport target and amount phrases, and a direction from
+  # scroll_ways. Safe because the clause only scrolls the current viewport by an optional
+  # distance: optional words name the view, page or content or how far to move, never a control,
+  # field or destructive command.
   scroll_patterns:
     # Evidence: courtesy and modal phrases name no action or target.
     prefixes: [can you, could you, would you, will you, would you kindly, could you kindly,
@@ -382,11 +382,22 @@ fast:
                i would like you to, would you be so kind as to, would it be possible to]
     # Evidence: these verbs only move the viewport when paired with a direction from scroll_ways.
     verbs:
-      neutral: [scroll, scrolling, move, moving, go, page]
+      neutral: [scroll, scrolling, swipe, swiping, slide, sliding, move, moving, go, going, page]
       down: []
       up: []
+    # The light-verb construction: a "do/make" verb plus the noun for scrolling.
+    light_verbs:
+      verbs: [do, does, make, makes, perform, performs]
+      nouns: [scroll, swipe, slide]
+    # The continuation construction: a "keep/continue" verb plus the gerund of a scroll verb.
+    continuations:
+      verbs: [keep, keeps, continue, continues]
+      gerunds:
+        down: []
+        up: []
+        neutral: [scrolling, swiping, sliding, moving]
     # Evidence: these nouns name the viewport or its content, not a control or input field.
-    targets: [page, screen, view, content, document, article, list, feed, text]
+    targets: [page, screen, view, window, content, document, article, list, feed, text]
     # Evidence: these phrases only qualify how far to scroll ("one step", "a bit").
     amounts: [a bit, a little, a little bit, a tad, a touch, a step, one step, two steps,
               a few steps, a notch, one notch, an increment, one increment, a screen, one screen,

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from . import lang as L
 from . import routing
+from .barescroll import DIRECTIONS, BareScroll, verb_phrases
 from .phrases import PhraseIndex
 from .playback import TOKEN as _TOKEN, starts as _starts
 from .scrollgrammar import ScrollGrammar
@@ -204,18 +205,15 @@ class _Pack:
         self.remember_words = {L.fold(str(w)) for w in f.get("remember_words") or []}
         self.repeat = _phrases(f.get("repeat_words"))
         self.until = _phrases(f.get("until_words"))
-        self.bare_scroll = set(_phrases(f.get("bare_scroll_words")))
-        self.scroll_ways = {
-            phrase: way for way, said in (f.get("scroll_ways") or {}).items() for phrase in _phrases(said)}
         patterns = f.get("scroll_patterns") or {}
-        verbs = patterns.get("verbs") or {}
+        said_verbs = verb_phrases(patterns)
         scroll_verbs = [
-            (phrase, None) for phrase in _content_phrases(verbs.get("neutral"), self.fillers, self.articles)
-        ]
-        for direction in ("down", "up"):
-            scroll_verbs.extend(
-                (phrase, direction) for phrase in _content_phrases(verbs.get(direction), self.fillers, self.articles))
+            (phrase, None if direction == "neutral" else direction)
+            for direction in DIRECTIONS
+            for phrase in _content_phrases(said_verbs.get(direction), self.fillers, self.articles)]
         scroll_verbs.sort(key=lambda item: len(item[0]), reverse=True)
+        targets = tuple(_content_phrases(patterns.get("targets"), self.fillers, self.articles))
+        amounts = tuple(_content_phrases(patterns.get("amounts"), self.fillers, self.articles))
         ways = f.get("scroll_ways") or {}
         scroll_directions = sorted(
             ((phrase, direction) for direction in ways
@@ -224,9 +222,15 @@ class _Pack:
         self.scroll_grammar = ScrollGrammar(
             prefixes=tuple(_content_phrases(patterns.get("prefixes"), self.fillers, self.articles)),
             verbs=tuple(scroll_verbs),
-            targets=tuple(_content_phrases(patterns.get("targets"), self.fillers, self.articles)),
-            amounts=tuple(_content_phrases(patterns.get("amounts"), self.fillers, self.articles)),
+            targets=targets,
+            amounts=amounts,
             directions=tuple(scroll_directions),
+        )
+        self.bare_scroll = BareScroll(
+            prefixes=self.scroll_grammar.prefixes,
+            verbs=tuple(phrase for phrase, direction in scroll_verbs if direction is None),
+            targets=targets,
+            amounts=amounts,
         )
         self.point = {shape: _phrases(phrases) for shape, phrases in (f.get("point_words") or {}).items()}
         self.math = f.get("math") or {}
