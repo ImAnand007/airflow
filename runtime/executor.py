@@ -11,7 +11,7 @@ from vendor.opendive.mac import tree as T
 
 from . import apps, backgroundedit, capabilities, clipboard, controlaction, copydispatch, copyguard
 from . import clipboard_shortcuts, environment, handback, host, keys
-from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request
+from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
 from . import target as command_target, vision
 from .actions import Action
@@ -1869,7 +1869,7 @@ class Executor:
         # posted and the app takes them when it can. So the words are looked for more than once.
         deadline = time.monotonic() + TEXT_ARRIVES_S
         while True:
-            value = ax.attr(handle, "AXValue")
+            value = verify.field_text(ax, handle)
             if not isinstance(value, str):
                 return Result(FAILED, a.line(), "this element has no text that can be selected")
             at, n = self._find_text(value, a.text or "")
@@ -1883,7 +1883,7 @@ class Executor:
         location, length = text_selection.utf16_range(value, at, n)
         if ax.set_attr(handle, "AXSelectedTextRange", self._text_range(location, length)) != 0:
             return Result(FAILED, a.line(), "this text does not let a part of it be selected")
-        now = ax.attr(handle, "AXSelectedText")
+        now = verify.field_text(ax, handle, "AXSelectedText")
         if not text_selection.is_selection_matching(value, (at, n), now):
             return Result(FAILED, a.line(), "the selection did not take")
         return Result(DONE, a.line(), "selected", fallback=fallback, risk=risk.kind if risk else None)

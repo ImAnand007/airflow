@@ -477,16 +477,16 @@ def test_words_typed_a_moment_ago_are_waited_for(hands, monkeypatch):
     nodes["ta"]["AXValue"] = "el informe está"
     reader = FakeReader(nodes)
     reads = {"n": 0}
-    real = reader.ax.attr
+    real = reader.ax.attr_raw
 
-    def attr(handle, name):
+    def attr_raw(handle, name):
         if name == "AXValue":
             reads["n"] += 1
             if reads["n"] == 3:                            # the rest of the keys have landed
                 nodes["ta"]["AXValue"] = "el informe está casi terminado"
         return real(handle, name)
 
-    reader.ax.attr = attr
+    reader.ax.attr_raw = attr_raw
     monkeypatch.setattr("runtime.executor.TEXT_ARRIVES_S", 5.0)
     r = Executor(reader, AllowAll()).run(parse_line('select_text "casi terminado"'), snap(el), "es")
     assert r.status == DONE and nodes["ta"]["AXSelectedText"] == "casi terminado" and reads["n"] == 3
