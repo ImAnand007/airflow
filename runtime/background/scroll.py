@@ -2,14 +2,19 @@ from __future__ import annotations
 
 from ..scroll import direction_delta
 from . import verify
-from .press import ACCEPTED
 from .schema import Delivery, Ports, Request
 
 SCROLL_TO_VISIBLE = "AXScrollToVisible"
 PLACE_ATTRIBUTES = ("AXPosition", "AXSize")
+PAGING = "pid-page"
 WHEEL = "pid-wheel"
+# The keys a page moves by, named once: a page moves a screenful with the paging keys and to an
+# end with Home or End, and those are the only keys an app acts on without focus.
+PAGING_KEYS = {"down": "pagedown", "up": "pageup", "top": "home", "bottom": "end"}
+KEYS_NOT_SENT = "the keys were not sent"
 WHEEL_NOT_SENT = "the wheel was not sent"
 PAGE_DID_NOT_MOVE = "the page did not move"
+SCROLL_UNCONFIRMED = "the scroll could not be confirmed"
 READ_BACK_IN_SECONDS = 0.3
 EDGE_NAMES = {"up": "top", "top": "top", "down": "bottom", "bottom": "bottom"}
 
@@ -34,41 +39,67 @@ class Scroll:
         return Delivery(self.name, True, "scrolled into view")
 
 
+class Paging:
+    name = PAGING
+
+    def attempt(self, request: Request, ports: Ports) -> Delivery | None:
+        """Move the page with the paging keys posted to the target process, and read it back."""
+        combo = PAGING_KEYS.get(request.direction)
+        if combo is None or ports.events is None:
+            return None
+
+        before = verify.page_position(ports.accessibility, request.target.window)
+        if not ports.events.press(combo, request.pid):
+            return Delivery(self.name, False, KEYS_NOT_SENT, is_final=True)
+
+        return _page_delivery(self.name, request, ports, before)
+
+
 def deliver_wheel(request: Request, ports: Ports) -> Delivery | None:
     """Turn the wheel for one direction inside the target process, and read the page back."""
     events = ports.events
     if events is None:
         return None
 
-    before = verify.scroll_position(ports.accessibility, request.target.window)
+    before = verify.page_position(ports.accessibility, request.target.window)
     delta = direction_delta(request.direction, events.screen_height())
     if not events.wheel(delta, request.pid):
         return Delivery(WHEEL, False, WHEEL_NOT_SENT, is_final=True)
 
-    if before is None:
-        return Delivery(WHEEL, True, ACCEPTED, is_final=True)
-    if verify.moved(before, _settled_position(ports, request, before)):
-        return Delivery(WHEEL, True)
-
-    return _unmoved(request, before)
+    return _page_delivery(WHEEL, request, ports, before)
 
 
-def _settled_position(ports: Ports, request: Request, before: verify.Position) -> verify.Position | None:
-    verify.until(ports, lambda: verify.scroll_position(ports.accessibility, request.target.window) != before,
-                 READ_BACK_IN_SECONDS)
+def _page_delivery(via: str, request: Request, ports: Ports, before: verify.Page | None) -> Delivery:
+    """What the read-back says about a scroll: a page that moved, an end, or nothing at all.
 
-    return verify.scroll_position(ports.accessibility, request.target.window)
+    A scroll gets no acknowledgement from the app, so a delivery without a readable page on both
+    sides of it is never believed: it fails, and the failure is the whole answer for the scroll.
+    """
+    if before is None or not before.is_readable:
+        return Delivery(via, False, SCROLL_UNCONFIRMED, is_final=True)
+
+    after = _settled_page(ports, request, before)
+    if after is None or not after.is_readable:
+        return Delivery(via, False, SCROLL_UNCONFIRMED, is_final=True)
+    if verify.page_moved(before, after):
+        return Delivery(via, True)
+    if before.position is not None and verify.at_edge(before.position, request.direction):
+        return Delivery(via, True, f"already at the {EDGE_NAMES[request.direction]}", is_final=True)
+
+    return Delivery(via, False, PAGE_DID_NOT_MOVE, is_final=True)
 
 
-def _unmoved(request: Request, before: verify.Position) -> Delivery:
-    if verify.at_edge(before, request.direction):
-        return Delivery(WHEEL, True, f"already at the {EDGE_NAMES[request.direction]}", is_final=True)
+def _settled_page(ports: Ports, request: Request, before: verify.Page) -> verify.Page | None:
+    window = request.target.window
+    has_moved = lambda: verify.page_moved(before, verify.page_position(ports.accessibility, window))
+    verify.until(ports, has_moved, READ_BACK_IN_SECONDS)
 
-    return Delivery(WHEEL, False, PAGE_DID_NOT_MOVE, is_final=True)
+    return verify.page_position(ports.accessibility, window)
 
 
 def _place(accessibility, handle) -> tuple:
     attributes = accessibility.attrs(handle, PLACE_ATTRIBUTES) or {}
+
     return tuple((name, str(attributes.get(name))) for name in PLACE_ATTRIBUTES)
 
 

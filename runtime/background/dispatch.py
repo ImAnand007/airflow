@@ -8,13 +8,13 @@ from . import refusals
 from .keys import PidEvents
 from .press import Press
 from .schema import Control, Delivery, Ports, Reader, Request, Strategy
-from .scroll import Scroll
+from .scroll import Paging, Scroll
 from .typing import Typing
 
 STRATEGIES: dict[capabilities.BackgroundOperation, tuple[Strategy, ...]] = {
     capabilities.BackgroundOperation.PRESS_CONTROL: (Press(), PidEvents()),
     capabilities.BackgroundOperation.TYPE_TEXT: (Typing(), PidEvents()),
-    capabilities.BackgroundOperation.SCROLL: (Scroll(), PidEvents()),
+    capabilities.BackgroundOperation.SCROLL: (Scroll(), Paging(), PidEvents()),
     capabilities.BackgroundOperation.KEY_COMBO: (PidEvents(),),
 }
 

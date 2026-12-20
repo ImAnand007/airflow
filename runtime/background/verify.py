@@ -10,14 +10,24 @@ DEFAULT_TIMEOUT_IN_SECONDS = 1.0
 POLL_INTERVAL_IN_SECONDS = 0.02
 STATE_ATTRIBUTES = ("AXValue", "AXSelectedText", "AXEnabled", "AXFocused", "AXExpanded",
                     "AXSelected", "AXTitle", "AXRole", "AXMinValue", "AXMaxValue")
-SCROLL_AREA_ROLES = ("AXScrollArea", "AXWebArea")
-FRAME_CONTAINER_ROLES = ("AXWindow", "AXScrollArea", "AXWebArea")
+ROLE_ATTRIBUTE = "AXRole"
+CHILDREN_ATTRIBUTE = "AXChildren"
+FRAME_ATTRIBUTE = "AXFrame"
 VERTICAL_SCROLL_BAR = "AXVerticalScrollBar"
 POSITION_ATTRIBUTES = ("AXValue", "AXMinValue", "AXMaxValue")
+SCROLL_AREA_ROLES = ("AXScrollArea", "AXWebArea")
+FRAME_CONTAINER_ROLES = ("AXWindow", "AXScrollArea", "AXWebArea")
 SCROLL_MINIMUM = 0.0
 SCROLL_MAXIMUM = 1.0
-SCROLL_WALK_DEPTH = 4
-SCROLL_WALK_LIMIT = 40
+# A page keeps its content below a scroll area or a web area, and a browser window puts the web
+# area at depth 8. The walk goes that deep and is bounded in nodes and in time, so a huge tree
+# cannot stall a read-back and a page too far down is reported as unreadable instead of guessed.
+SCROLL_WALK_DEPTH = 12
+SCROLL_WALK_NODES = 400
+SCROLL_WALK_SECONDS = 0.08
+PAGE_ELEMENT_LIMIT = 24
+TOP_INDEX = 1
+EDGE_DIRECTIONS = ("up", "top")
 
 
 @dataclass(frozen=True)
@@ -25,6 +35,17 @@ class Position:
     value: float
     minimum: float | None = None
     maximum: float | None = None
+
+
+@dataclass(frozen=True)
+class Page:
+    position: Position | None = None
+    tops: tuple[float, ...] = ()
+
+    @property
+    def is_readable(self) -> bool:
+        """Whether the page's place could be read at all."""
+        return self.position is not None or bool(self.tops)
 
 
 def signature(accessibility: Accessibility, handle: object) -> tuple:
@@ -38,7 +59,7 @@ def window_signature(accessibility: Accessibility, window: object | None) -> tup
     if window is None:
         return ()
 
-    children = accessibility.attr_raw(window, "AXChildren")
+    children = accessibility.attr_raw(window, CHILDREN_ATTRIBUTE)
     focused = accessibility.attr_raw(window, "AXFocusedUIElement")
     return (len(children) if isinstance(children, (list, tuple)) else None, focused)
 
@@ -89,45 +110,57 @@ def selection_covers_whole(accessibility: Accessibility, handle: object) -> bool
     return isinstance(selected, str) and selected == value
 
 
-def _plain(value: object) -> object:
-    if value is None or isinstance(value, (str, int, float, bool)):
-        return value
+def page_position(accessibility: Accessibility, window: object | None) -> Page | None:
+    """Where the window's page sits: its scroll bar value, else the tops of the elements in it.
 
-    return str(value)
-
-
-def scroll_position(accessibility: Accessibility, window: object | None) -> Position | None:
-    """Where the target window's content sits, from its scroll bar or a visible element."""
+    The bar is the only reading that also says where the ends of the page are. Without one the
+    tops of several elements inside the page are read, and a scroll is believed when any of them
+    moves. A page neither reading can reach comes back unreadable, never guessed.
+    """
     if window is None:
         return None
 
-    bar = _vertical_scroll_bar(accessibility, window)
-    if bar is not None:
-        return _bar_position(accessibility, bar)
+    tops: list[float] = []
+    for node, role, inside_page in _walk(accessibility, window):
+        if role in SCROLL_AREA_ROLES:
+            position = _node_position(accessibility, node)
+            if position is not None:
+                return Page(position=position)
+        if not inside_page or role in FRAME_CONTAINER_ROLES:
+            continue
+        top = _frame_top(accessibility, node)
+        if top is not None and len(tops) < PAGE_ELEMENT_LIMIT:
+            tops.append(top)
 
-    return _frame_position(accessibility, window)
+    return Page(tops=tuple(sorted(tops)))
 
 
-def moved(before: Position | None, after: Position | None) -> bool:
-    """Whether the page's position changed between two readings."""
-    return before is not None and after is not None and before != after
+def page_moved(before: Page | None, after: Page | None) -> bool:
+    """Whether the page's place changed between two readings, by the bar or by any element."""
+    if before is None or after is None:
+        return False
+    if before.position is not None and after.position is not None:
+        return before.position.value != after.position.value
+    if before.tops and after.tops:
+        return before.tops != after.tops
+
+    return False
 
 
 def at_edge(position: Position, direction: str) -> bool:
     """Whether the page cannot scroll any further in this direction."""
-    if direction in ("up", "top"):
+    if direction in EDGE_DIRECTIONS:
         return position.minimum is not None and position.value <= position.minimum
 
     return position.maximum is not None and position.value >= position.maximum
 
 
-def _vertical_scroll_bar(accessibility: Accessibility, window: object) -> object | None:
-    for node in _walk(accessibility, window):
-        bar = accessibility.attr_raw(node, VERTICAL_SCROLL_BAR)
-        if bar is not None and accessibility.attr_raw(node, "AXRole") in SCROLL_AREA_ROLES:
-            return bar
+def _node_position(accessibility: Accessibility, node: object) -> Position | None:
+    bar = accessibility.attr_raw(node, VERTICAL_SCROLL_BAR)
+    if bar is None:
+        return None
 
-    return None
+    return _bar_position(accessibility, bar)
 
 
 def _bar_position(accessibility: Accessibility, bar: object) -> Position | None:
@@ -142,29 +175,39 @@ def _bar_position(accessibility: Accessibility, bar: object) -> Position | None:
                     SCROLL_MAXIMUM if maximum is None else maximum)
 
 
-def _frame_position(accessibility: Accessibility, window: object) -> Position | None:
-    for node in _walk(accessibility, window):
-        if node is window or accessibility.attr_raw(node, "AXRole") in FRAME_CONTAINER_ROLES:
-            continue
-        frame = accessibility.attr_raw(node, "AXFrame")
-        if isinstance(frame, (list, tuple)) and len(frame) >= 2 and _number(frame[1]) is not None:
-            return Position(float(frame[1]))
+def _frame_top(accessibility: Accessibility, node: object) -> float | None:
+    frame = accessibility.attr_raw(node, FRAME_ATTRIBUTE)
+    if not isinstance(frame, (list, tuple)) or len(frame) <= TOP_INDEX:
+        return None
 
-    return None
+    return _number(frame[TOP_INDEX])
 
 
-def _walk(accessibility: Accessibility, root: object) -> Iterator[object]:
-    frontier = [(root, 0)]
+def _walk(accessibility: Accessibility, root: object) -> Iterator[tuple[object, object, bool]]:
+    """Walk the tree breadth first, saying for each node whether it sits inside the page."""
+    deadline = time.monotonic() + SCROLL_WALK_SECONDS
+    frontier = [(root, 0, False)]
     seen = 0
-    while frontier and seen < SCROLL_WALK_LIMIT:
-        node, depth = frontier.pop(0)
+    while frontier and seen < SCROLL_WALK_NODES:
+        if time.monotonic() > deadline:
+            return
+        node, depth, inside_page = frontier.pop(0)
         seen += 1
-        yield node
+        role = accessibility.attr_raw(node, ROLE_ATTRIBUTE)
+        is_page = inside_page or role in SCROLL_AREA_ROLES
+        yield node, role, is_page
         if depth >= SCROLL_WALK_DEPTH:
             continue
-        children = accessibility.attr_raw(node, "AXChildren")
+        children = accessibility.attr_raw(node, CHILDREN_ATTRIBUTE)
         if isinstance(children, (list, tuple)):
-            frontier.extend((child, depth + 1) for child in children)
+            frontier.extend((child, depth + 1, is_page) for child in children)
+
+
+def _plain(value: object) -> object:
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+
+    return str(value)
 
 
 def _number(value: object) -> float | None:
@@ -172,4 +215,3 @@ def _number(value: object) -> float | None:
         return None
 
     return float(value)
-

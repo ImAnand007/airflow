@@ -26,9 +26,12 @@ class FakeEvents:
         self.on_click = None
         self.on_type = None
         self.on_wheel = None
+        self.on_press = None
 
     def press(self, combo: str, pid: int) -> bool:
         self.keys.append((combo, pid))
+        if self.on_press is not None:
+            self.on_press(combo)
         return True
 
     def type_text(self, text: str, pid: int) -> bool:
@@ -124,12 +127,6 @@ def a_field(ax, value="hola", selected=None):
     ax.nodes["f"] = {"AXRole": "AXTextField", "AXValue": value}
     if selected is not None:
         ax.nodes["f"]["AXSelectedText"] = selected
-
-
-def a_scroll_bar(ax, value=0.0, maximum=1.0):
-    ax.nodes["win"] = {"AXRole": "AXWindow", "AXChildren": ["scroll"]}
-    ax.nodes["scroll"] = {"AXRole": "AXScrollArea", "AXChildren": [], "AXVerticalScrollBar": "bar"}
-    ax.nodes["bar"] = {"AXRole": "AXScrollBar", "AXValue": value, "AXMinValue": 0.0, "AXMaxValue": maximum}
 
 
 def press_request(frame=(100.0, 100.0, 40.0, 20.0)):
