@@ -105,7 +105,13 @@ def test_every_posted_event_is_tagged_and_read_back(quartz):
 
 
 def test_release_modifiers_lets_go_of_all_four_and_the_mouse(quartz):
-    keys.release_modifiers()
+    events.own_codes(set(), set(), mouse=True)
+    try:
+        keys.release_modifiers()
+        assert not events.owns_any()
+    finally:
+        events.release_own(set(), set(), mouse=True)
+
     assert len(quartz.posted) == 5
     ups = [ev for ev in quartz.posted if ev.data.get("down") is False]
     assert [ev.data["code"] for ev in ups] == list(keys.MODIFIER_KEYCODES)

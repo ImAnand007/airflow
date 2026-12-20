@@ -276,11 +276,13 @@ def release_owned() -> int:
 
 def release_modifiers() -> None:
     """Explicitly release every modifier and the left mouse button."""
+    global _OWNED_MOUSE
     for code in MODIFIER_KEYCODES:
         send_key((code, ()), False)
 
     _release_mouse()
     with _OWNED_LOCK:
+        _OWNED_MOUSE = False
         _OWNED_CODES.clear()
         _OWNED_MODIFIERS.clear()
 
