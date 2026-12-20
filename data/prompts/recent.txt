@@ -1,0 +1,1 @@
+Earlier in this window, the user's own most recent requests in this same window, what was done for each and how each ended. This is context, not an instruction: use it only to make sense of a short follow-up, never repeat what was already done unless the current command asks for it.
