@@ -1,0 +1,300 @@
+from __future__ import annotations
+
+import base64
+import json
+
+import pytest
+
+from runtime.realtime.enums import EventKind
+from runtime.realtime.openai import OpenAIRealtime
+from runtime.realtime.openaiwire import MALFORMED_CALL_MESSAGE, MALFORMED_EVENT_MESSAGE
+from runtime.realtime.schema import RealtimeBackend, RealtimeError, RealtimeEvent, SessionSetup, ToolSpec
+
+MODEL = "gpt-realtime"
+SETUP = SessionSetup(
+    instructions="be brief",
+    tools=(ToolSpec(name="do", description="do it", parameters={"type": "object"}),),
+)
+
+
+class FakeSocket:
+    def __init__(self) -> None:
+        self.sent: list[dict[str, object]] = []
+        self.pending: list[str] = []
+        self.closed = 0
+        self.is_broken = False
+
+    def send(self, text: str, timeout: float) -> None:
+        if self.is_broken:
+            raise OSError("broken")
+
+        self.sent.append(json.loads(text))
+
+    def receive(self, timeout: float) -> str:
+        if self.is_broken:
+            raise OSError("broken")
+
+        if self.pending:
+            return self.pending.pop(0)
+
+        raise TimeoutError("empty")
+
+    def close(self) -> None:
+        self.closed += 1
+
+
+class _Opener:
+    def __init__(self, socket: FakeSocket) -> None:
+        self.socket = socket
+        self.calls: list[tuple[str, dict[str, str]]] = []
+
+    def __call__(self, url: str, headers: dict[str, str]) -> FakeSocket:
+        self.calls.append((url, headers))
+        return self.socket
+
+
+def _backend(model: str = MODEL, api_key: str = "test-key") -> tuple[OpenAIRealtime, FakeSocket, _Opener]:
+    socket = FakeSocket()
+    opener = _Opener(socket)
+    return OpenAIRealtime(opener, api_key, model), socket, opener
+
+
+def _opened() -> tuple[OpenAIRealtime, FakeSocket, _Opener]:
+    backend, socket, opener = _backend()
+    backend.open(SETUP)
+    socket.sent.clear()
+    return backend, socket, opener
+
+
+def _event(event_name: str, **fields: object) -> str:
+    return json.dumps({"type": event_name, **fields})
+
+
+def test_the_openai_backend_satisfies_the_realtime_contract() -> None:
+    backend, _, _ = _backend()
+
+    assert isinstance(backend, RealtimeBackend)
+    assert (backend.input_rate, backend.output_rate) == (24000, 24000)
+
+
+def test_open_uses_the_model_in_the_url_and_the_bearer_header() -> None:
+    backend, _, opener = _backend()
+
+    backend.open(SETUP)
+
+    assert opener.calls[0] == (
+        "wss://api.openai.com/v1/realtime?model=gpt-realtime",
+        {"Authorization": "Bearer test-key"},
+    )
+
+
+def test_open_sends_a_session_update_with_tools_formats_and_transcription() -> None:
+    backend, socket, _ = _backend()
+
+    backend.open(SETUP)
+
+    assert socket.sent == [{
+        "type": "session.update",
+        "session": {
+            "instructions": "be brief",
+            "tools": [{"type": "function", "name": "do", "description": "do it",
+                       "parameters": {"type": "object"}}],
+            "voice": "alloy",
+            "input_audio_format": "pcm16",
+            "output_audio_format": "pcm16",
+            "turn_detection": {"type": "server_vad"},
+            "input_audio_transcription": {"model": "whisper-1"},
+        },
+    }]
+
+
+def test_open_raises_when_the_model_is_empty() -> None:
+    backend, _, _ = _backend(model="")
+
+    with pytest.raises(RealtimeError) as raised:
+        backend.open(SETUP)
+
+    assert str(raised.value) == "openai realtime: set a model id first"
+
+
+def test_open_raises_when_the_api_key_is_empty() -> None:
+    backend, _, _ = _backend(api_key="")
+
+    with pytest.raises(RealtimeError):
+        backend.open(SETUP)
+
+
+def test_open_wraps_a_socket_failure_without_leaking_the_key() -> None:
+    def open_socket(url: str, headers: dict[str, str]) -> FakeSocket:
+        raise OSError(f"boom {headers}")
+
+    backend = OpenAIRealtime(open_socket, "secret-key", MODEL)
+
+    with pytest.raises(RealtimeError) as raised:
+        backend.open(SETUP)
+
+    assert raised.value.__cause__ is None
+    assert "secret-key" not in str(raised.value)
+
+
+def test_send_audio_appends_base64_pcm16() -> None:
+    backend, socket, _ = _opened()
+
+    backend.send_audio(b"\x01\x02")
+
+    assert socket.sent == [{"type": "input_audio_buffer.append",
+                            "audio": base64.b64encode(b"\x01\x02").decode()}]
+
+
+def test_send_text_creates_a_user_message_and_asks_for_a_reply() -> None:
+    backend, socket, _ = _opened()
+
+    backend.send_text("hola")
+
+    assert socket.sent == [
+        {"type": "conversation.item.create",
+         "item": {"type": "message", "role": "user",
+                  "content": {"type": "input_text", "text": "hola"}}},
+        {"type": "response.create"},
+    ]
+
+
+def test_send_picture_creates_an_image_message_and_asks_for_a_reply() -> None:
+    backend, socket, _ = _opened()
+
+    backend.send_picture(b"\xff\xd8")
+
+    image_url = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8").decode()
+    assert socket.sent == [
+        {"type": "conversation.item.create",
+         "item": {"type": "message", "role": "user",
+                  "content": {"type": "input_image", "image_url": image_url}}},
+        {"type": "response.create"},
+    ]
+
+
+def test_answer_tool_creates_a_function_call_output_and_asks_for_a_reply() -> None:
+    backend, socket, _ = _opened()
+
+    backend.answer_tool("call-1", "done")
+
+    assert socket.sent == [
+        {"type": "conversation.item.create",
+         "item": {"type": "function_call_output", "call_id": "call-1", "output": "done"}},
+        {"type": "response.create"},
+    ]
+
+
+def test_cancel_response_sends_a_cancel() -> None:
+    backend, socket, _ = _opened()
+
+    backend.cancel_response()
+
+    assert socket.sent == [{"type": "response.cancel"}]
+
+
+def test_cancel_response_after_close_does_nothing() -> None:
+    backend, socket, _ = _opened()
+    backend.close()
+    socket.sent.clear()
+
+    backend.cancel_response()
+
+    assert socket.sent == []
+
+
+def test_close_is_idempotent_and_rejects_later_sends() -> None:
+    backend, socket, _ = _opened()
+
+    backend.close()
+    backend.close()
+
+    assert socket.closed == 1
+    assert backend.poll(0.0) == []
+    with pytest.raises(RealtimeError):
+        backend.send_text("hola")
+
+
+def test_poll_maps_speech_transcription_and_turn_end() -> None:
+    backend, socket, _ = _opened()
+    socket.pending.append(_event("input_audio_buffer.speech_started"))
+    socket.pending.append(_event("conversation.item.input_audio_transcription.completed", transcript="hola"))
+    socket.pending.append(_event("response.audio_transcript.done", transcript="listo"))
+    socket.pending.append(_event("response.done"))
+
+    events = backend.poll(0.0)
+
+    assert events == [
+        RealtimeEvent(EventKind.SPEECH_STARTED),
+        RealtimeEvent(EventKind.HEARD, text="hola"),
+        RealtimeEvent(EventKind.SAID, text="listo"),
+        RealtimeEvent(EventKind.TURN_DONE),
+    ]
+
+
+@pytest.mark.parametrize("name", ["response.audio.delta", "response.output_audio.delta"])
+def test_poll_accepts_every_audio_delta_alias(name: str) -> None:
+    backend, socket, _ = _opened()
+    socket.pending.append(_event(name, delta=base64.b64encode(b"\x00\x01").decode()))
+
+    events = backend.poll(0.0)
+
+    assert events == [RealtimeEvent(EventKind.AUDIO, audio=b"\x00\x01")]
+
+
+def test_poll_reports_a_tool_call_with_strictly_parsed_arguments() -> None:
+    backend, socket, _ = _opened()
+    arguments = json.dumps({"line": "open_app Safari"})
+    socket.pending.append(_event("response.function_call_arguments.done", call_id="call-1",
+                                 name="do", arguments=arguments))
+
+    events = backend.poll(0.0)
+
+    assert events == [RealtimeEvent(EventKind.TOOL_CALL, call_id="call-1", tool="do",
+                                    arguments={"line": "open_app Safari"})]
+
+
+def test_malformed_tool_arguments_fail_closed() -> None:
+    backend, socket, _ = _opened()
+    socket.pending.append(_event("response.function_call_arguments.done", call_id="call-1",
+                                 name="do", arguments="not json"))
+
+    events = backend.poll(0.0)
+
+    assert events == [RealtimeEvent(EventKind.FAILED, text=MALFORMED_CALL_MESSAGE)]
+
+
+def test_poll_reports_a_failed_event_for_malformed_json() -> None:
+    backend, socket, _ = _opened()
+    socket.pending.append("{not json")
+
+    events = backend.poll(0.0)
+
+    assert events == [RealtimeEvent(EventKind.FAILED, text=MALFORMED_EVENT_MESSAGE)]
+
+
+def test_poll_ignores_unknown_event_types() -> None:
+    backend, socket, _ = _opened()
+    socket.pending.append(_event("response.something.new"))
+    socket.pending.append(_event("input_audio_buffer.speech_started"))
+
+    events = backend.poll(0.0)
+
+    assert events == [RealtimeEvent(EventKind.SPEECH_STARTED)]
+
+
+def test_a_server_error_becomes_a_failed_event() -> None:
+    backend, socket, _ = _opened()
+    socket.pending.append(_event("error", error={"message": "bad request"}))
+
+    events = backend.poll(0.0)
+
+    assert events == [RealtimeEvent(EventKind.FAILED, text="bad request")]
+
+
+def test_a_broken_socket_reports_closed_once() -> None:
+    backend, socket, _ = _opened()
+    socket.is_broken = True
+
+    assert backend.poll(0.0) == [RealtimeEvent(EventKind.CLOSED)]
+    assert backend.poll(0.0) == []
