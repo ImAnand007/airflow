@@ -2,7 +2,7 @@
 limits:
   maximum_lines_per_call: 12
   minimum_label_similarity: 0.6
-  picture_minimum_gap_seconds: 2.0
+  picture_minimum_gap_seconds: 1.0
   judge_timeout_seconds: 3.0
 results:
   done: done
