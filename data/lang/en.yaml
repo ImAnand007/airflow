@@ -700,3 +700,36 @@ guide:
   openers: ["how do i", "how do you", "how can i", "how should i", "how to", "where is",
             "where are", "where can i find", "where do i", "show me how", "show me where",
             "teach me how", "explain how"]
+
+# Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an
+# element's kind. The ordinal words a target is counted with are the fast block's ordinals above.
+realtime:
+  roles:
+    button: [button]
+    link: [link, hyperlink]
+    textfield: [text field, text box, input field, field]
+    searchfield: [search field, search box, search bar, search]
+    textarea: [text area]
+    checkbox: [check box, checkbox, tick box, tick]
+    radio: [radio button, radio]
+    popup: [pop up menu, popup menu, dropdown, drop down, pop up, popup]
+    menubutton: [menu button]
+    combobox: [combo box, combobox]
+    slider: [slider]
+    row: [row]
+    cell: [cell]
+    tab: [tab]
+    disclosure: [disclosure triangle, disclosure]
+    menuitem: [context menu item, menu item]
+    menu: [menu]
+    switch: [toggle switch, switch, toggle]
+    stepper: [stepper]
+    icon: [icon, image, picture]
+    list: [list]
+    table: [table]
+    outline: [outline]
+    grid: [grid]
+    column: [column]
+    securefield: [password field, secure field, password]
+    dockitem: [dock item]
+    datefield: [date field, date picker]

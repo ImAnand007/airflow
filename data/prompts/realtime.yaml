@@ -1,0 +1,87 @@
+# Realtime conversation: the tool table the model is given, and the tunables of runtime/realtime.
+limits:
+  maximum_lines_per_call: 12
+  minimum_label_similarity: 0.6
+  picture_minimum_gap_seconds: 2.0
+  judge_timeout_seconds: 3.0
+results:
+  done: done
+  failed: failed
+  interrupted: interrupted
+  not_found: not found
+  yes: "yes"
+  no: "no"
+  working: working
+  stopped: stopped
+tools:
+  act:
+    description: >-
+      Run Freefall action lines on the Mac, in order, right away. Each line is one action such as
+      press, type, key, open_app, open_url, open_path, scroll, draw or note. Use #N for an element
+      from the screen list, @"a description" for a target named in words, or a reference from find.
+      Never write coordinates.
+    parameters:
+      type: object
+      properties:
+        lines:
+          type: array
+          items: {type: string}
+          description: The action lines to run, in order.
+      required: [lines]
+  find:
+    description: >-
+      Turn a described target on the current screen into a reference for act. Returns a reference
+      such as t1 that act accepts as @t1. A reference is valid only while the screen is unchanged.
+    parameters:
+      type: object
+      properties:
+        target:
+          type: string
+          description: The target in the user's words, for example "the search field".
+      required: [target]
+  check:
+    description: >-
+      Ask a yes or no question about the current screen. Returns yes or no.
+    parameters:
+      type: object
+      properties:
+        question:
+          type: string
+          description: The question to answer about the screen.
+      required: [question]
+  say:
+    description: >-
+      Show a short line of text to the user, without speaking it.
+    parameters:
+      type: object
+      properties:
+        text:
+          type: string
+          description: The text to show.
+      required: [text]
+  mark:
+    description: >-
+      Draw on the overlay without acting on the Mac. Each line is a draw or note action line.
+    parameters:
+      type: object
+      properties:
+        lines:
+          type: array
+          items: {type: string}
+          description: The draw or note lines to show.
+      required: [lines]
+  task:
+    description: >-
+      Hand long work to the planner loop. operation is delegate to start it with text, status to ask
+      how it is going, stop to stop it.
+    parameters:
+      type: object
+      properties:
+        operation:
+          type: string
+          enum: [delegate, status, stop]
+          description: What to do with the long task.
+        text:
+          type: string
+          description: The work to delegate, when operation is delegate.
+      required: [operation]

@@ -1,0 +1,248 @@
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+
+from ..actions import Action, ParseError
+from ..judge.enums import QuestionKind
+from ..judge.schema import Answer, Evidence, Judge, Question
+from ..result import DONE, Result
+from ..snapshot import Projection, Snapshot
+from ..stopflag import StopFlag
+from . import lines, settings
+from .bargein import BargeIn
+from .enums import EventKind
+from .pacing import Pacing
+from .resolver import Found, Resolver
+from .schema import AudioOut, RealtimeBackend, RealtimeEvent, RealtimeError
+
+MINIMUM_YES_PROBABILITY = 0.5
+
+
+@dataclass(frozen=True)
+class LiveDeps:
+    """Everything the agent reaches the Mac and the model through, injected by the owner."""
+
+    read_screen: Callable[[], Snapshot]
+    take_picture: Callable[[], bytes | None]
+    run: Callable[[Action], Result]
+    judge: Judge
+    show: Callable[[str], None]
+    mark: Callable[[Sequence[str]], None]
+    delegate: Callable[[str], None]
+    audio_out: AudioOut
+    stop_flag: StopFlag
+
+
+class LiveAgent:
+    def __init__(self, backend: RealtimeBackend, deps: LiveDeps, resolver: Resolver | None = None) -> None:
+        self._backend = backend
+        self._deps = deps
+        self._resolver = resolver if resolver is not None else Resolver(take_picture=deps.take_picture)
+        self._pacing = Pacing(settings.picture_minimum_gap_seconds())
+        self._bargein = BargeIn(backend, deps.audio_out, deps.stop_flag, self._answer_pending,
+                                settings.result("interrupted"))
+        self._snapshot: Snapshot | None = None
+        self._revision = 0
+        self._references: dict[str, tuple[Found, int]] = {}
+        self._reference_count = 0
+        self._pending: list[str] = []
+        self._is_speaking = False
+        self._screen_changed = False
+        self.is_closed = False
+        self.failures: list[str] = []
+
+    def step(self, timeout_in_seconds: float) -> None:
+        """Poll the backend once, handle every event, and send a picture when it is due."""
+        for event in self._backend.poll(timeout_in_seconds):
+            self._handle(event)
+        self._send_picture_if_due()
+
+    def is_stopped(self) -> bool:
+        """Whether the user talked over the reply, or stopped the action in progress."""
+        return self._deps.stop_flag.is_set()
+
+    def interrupt(self) -> None:
+        """The user talked over the reply: cancel it, go silent and stop the action at once."""
+        self._bargein.speech_started()
+
+    def parse_line(self, raw: str) -> Action | None:
+        """One tool line as an action, or None when it cannot be resolved or parsed."""
+        try:
+            return lines.parse(raw, self._resolve_description, self._reference)
+        except (lines.ReferenceError, ParseError) as error:
+            self.failures.append(str(error))
+            return None
+
+    def run(self, action: Action) -> Result:
+        """Run one action through the injected executor and note that the screen may have changed."""
+        result = self._deps.run(action)
+        self._after_action(result)
+
+        return result
+
+    def _handle(self, event: RealtimeEvent) -> None:
+        if event.kind == EventKind.SPEECH_STARTED:
+            self._is_speaking = True
+            self._bargein.speech_started()
+        elif event.kind == EventKind.HEARD:
+            self._is_speaking = True
+            self._bargein.heard(event.text)
+        elif event.kind == EventKind.AUDIO:
+            self._deps.audio_out.play(event.audio, self._backend.output_rate)
+        elif event.kind == EventKind.TOOL_CALL:
+            self._tool_call(event)
+        elif event.kind == EventKind.TURN_DONE:
+            self._is_speaking = False
+        elif event.kind == EventKind.FAILED:
+            self.failures.append(event.text)
+        elif event.kind == EventKind.CLOSED:
+            self.is_closed = True
+
+    def _tool_call(self, event: RealtimeEvent) -> None:
+        handler = _HANDLERS.get(event.tool)
+        if handler is None:
+            self._backend.answer_tool(event.call_id, settings.result("failed"))
+            return
+
+        self._pending.append(event.call_id)
+        try:
+            result = handler(self, event.arguments)
+        except (RealtimeError, KeyError, TypeError, ValueError) as error:
+            result = f"{settings.result('failed')}: {error}"
+
+        if event.call_id in self._pending:
+            self._pending.remove(event.call_id)
+            self._backend.answer_tool(event.call_id, result)
+
+    def _answer_pending(self, result: str) -> None:
+        pending, self._pending = self._pending, []
+        for call_id in pending:
+            self._backend.answer_tool(call_id, result)
+
+    def _after_action(self, result: Result) -> None:
+        self._snapshot = None
+        self._revision += 1
+        if result.status == DONE:
+            self._screen_changed = True
+
+    def _screen(self) -> Snapshot:
+        if self._snapshot is None:
+            self._snapshot = self._deps.read_screen()
+            self._revision += 1
+        return self._snapshot
+
+    def _resolve_description(self, description: str) -> Found | None:
+        return self._resolver.find(description, self._screen())
+
+    def _reference(self, token: str) -> Found | None:
+        stored = self._references.get(token)
+        if stored is None or stored[1] != self._revision:
+            return None
+        return stored[0]
+
+    def _remember(self, found: Found) -> str:
+        self._reference_count += 1
+        token = f"t{self._reference_count}"
+        self._references[token] = (found, self._revision)
+        return token
+
+    def _send_picture_if_due(self) -> None:
+        if not self._screen_changed and not self._is_speaking:
+            return
+        if not self._screen_changed and self._pacing.is_too_soon():
+            return
+        picture = self._deps.take_picture()
+        if picture is None:
+            return
+        if self._pacing.should_send(picture, self._is_speaking, self._screen_changed):
+            self._backend.send_picture(picture)
+            self._pacing.note_sent(picture)
+        self._screen_changed = False
+
+
+def _act(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
+    raw_lines = lines.within_limit(_lines_of(arguments.get("lines")))
+    if not raw_lines:
+        return settings.result("done")
+    ran = 0
+    for raw in raw_lines:
+        if agent.is_stopped():
+            return settings.result("interrupted")
+        action = agent.parse_line(raw)
+        if action is None:
+            continue
+        result = agent.run(action)
+        ran += 1
+        if not result.ok:
+            return f"{settings.result('failed')}: {result.detail or result.status}"
+        if agent.is_stopped():
+            return settings.result("interrupted")
+    return settings.result("done") if ran else settings.result("failed")
+
+
+def _find(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
+    found = agent._resolve_description(str(arguments.get("target") or ""))
+    if found is None:
+        return settings.result("not_found")
+    return agent._remember(found)
+
+
+def _check(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
+    question = str(arguments.get("question") or "")
+    if not question:
+        return settings.result("failed")
+    snapshot = agent._screen()
+    evidence = Evidence(text=snapshot.render(Projection()))
+    asked = Question(name="screen", kind=QuestionKind.PREDICATE, instructions=question)
+    answers = agent._deps.judge.decide([asked], evidence, settings.judge_timeout_seconds())
+    if not answers:
+        return settings.result("failed")
+    return settings.result("yes") if _is_yes(answers[0]) else settings.result("no")
+
+
+def _is_yes(answer: Answer) -> bool:
+    return (answer.probability or 0.0) >= MINIMUM_YES_PROBABILITY
+
+
+def _say(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
+    text = str(arguments.get("text") or "")
+    if text:
+        agent._deps.show(text)
+    return settings.result("done")
+
+
+def _mark(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
+    agent._deps.mark(_lines_of(arguments.get("lines")))
+    return settings.result("done")
+
+
+def _task(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
+    operation = str(arguments.get("operation") or "")
+    if operation == "delegate":
+        agent._deps.delegate(str(arguments.get("text") or ""))
+        return settings.result("working")
+    if operation == "stop":
+        agent._deps.stop_flag.set()
+        return settings.result("stopped")
+    if operation == "status":
+        return settings.result("working")
+    return settings.result("failed")
+
+
+def _lines_of(value: object) -> list[str]:
+    if isinstance(value, str):
+        return [line for line in value.splitlines() if line.strip()]
+    if isinstance(value, (list, tuple)):
+        return [str(line) for line in value if str(line).strip()]
+    return []
+
+
+_HANDLERS: dict[str, Callable[[LiveAgent, Mapping[str, object]], str]] = {
+    "act": _act,
+    "find": _find,
+    "check": _check,
+    "say": _say,
+    "mark": _mark,
+    "task": _task,
+}
