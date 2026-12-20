@@ -30,6 +30,7 @@ class Report:
     cost_usd: float = 0.0
     sent_again: int = 0                               # lines a planner's stream sent a second time, run once
     pictures: int = 0                                 # turns of the planner that were given a picture of the screen
+    picture_failures: list[str] = field(default_factory=list)  # short codes for wanted pictures that could not be taken
     seen: tuple | None = None                         # last screen read, its app's watch and count, for the next caller
 
     @property
@@ -42,3 +43,9 @@ class Report:
         status, detail = reason
         self.actions.append({"line": line, "status": status, "detail": detail, "fallback": None, "risk": None,
                              "ms": 0.0, "t": at_ms})
+
+    def record_picture_failure(self, code: str) -> None:
+        """Keep a short code for a wanted picture that could not be taken, and say so once."""
+        from .look import NOT_TAKEN
+        self.picture_failures.append(code)
+        self.note = self.note or NOT_TAKEN

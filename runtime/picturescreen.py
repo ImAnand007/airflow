@@ -7,7 +7,7 @@ from typing import Protocol, runtime_checkable
 from . import axtree, host, ocrprivacy, target
 from .axtree import Snapshot
 from .binding import Accessibility
-from .picturebudget import PictureContext
+from .picturebudget import PictureContext, strict
 
 
 class Screen(Protocol):
@@ -126,12 +126,18 @@ class PictureScreen:
     def is_safe_text(self, captured: Captured) -> bool:
         """Whether the captured frame reads as well-formed, non-empty, non-sensitive text.
 
+        While `strict` is off the pixels are not read at all and the frame is allowed: the send
+        is still bound to the exact window and checked again before it leaves.
+
         Args:
             captured: Verified window frame checked on the immutable captured image.
 
         Returns:
             Whether accurate finds readable safe text and fast finds no sensitive labels.
         """
+        if not strict():
+            return True
+
         try:
             accurate = captured.pixels.read_text(captured.image, level="accurate")
         except Exception:  # A failed recognition cannot authorize a send.

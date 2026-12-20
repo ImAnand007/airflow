@@ -10,20 +10,24 @@ from weakref import ReferenceType, ref
 from . import environment, pipeline
 from . import surface, vision
 from .axtree import Element, Snapshot
-from .picturebudget import PictureBudget, PictureContext, capture_context, recheck_before_sending
+from .picturebudget import (PictureBudget, PictureContext, always as always, capture_context,
+                            recheck_before_sending)
 from .pictureencoding import JPEG_QUALITY as JPEG_QUALITY
 from .pictureencoding import Picture as Picture
 from .pictureencoding import marked as marked
 from .pictureencoding import render_picture as _picture
 from .picturescreen import CapturedScreen, Screen
 
-# Everything is done on the names of controls, with no picture taken: that is what makes it fast.
-# A picture is taken for one turn of the planner, and only then: when the window says almost
-# nothing about itself, or when the planner asks for it with `look`.
+# A picture of the window in front goes with every turn of a picture-capable planner; its names
+# are still used whenever the target has one (data/prompts/planner.txt).
 POINT_VERBS = ("press", "open", "menu")
 TURNED_OFF = "looking at the screen is turned off: work with the list, or tell the user what cannot be found"
 ATTACHED = "a picture is attached to this turn"
 NOT_TAKEN = "the screen could not be pictured: work with the list, or tell the user what cannot be found"
+NO_CONSENT = "consent"
+BUDGET_SPENT = "budget"
+NOT_CAPTURED = "capture"
+NOT_SENT = "send"
 WINDOW_ROLE = "AXWindow"
 _SIGHT_PROMPT: str | None = None
 
@@ -38,13 +42,14 @@ def is_needed(snap: Snapshot) -> bool:
 
 def is_enabled() -> bool:
     """Whether a picture may be taken for the planner: the environment for one run, else the
-    person's saved choice, else the shipped setting."""
+    person's saved choice, else the shipped setting (data/fast.yaml: look.enabled)."""
     asked = environment.variable("LOOK")
     if asked is not None:
         return asked == "1"
 
     from . import preferences
-    return preferences.look(False)
+    from .fast import config
+    return preferences.look(bool((config().get("look") or {}).get("enabled", False)))
 
 
 def model() -> str:
@@ -124,6 +129,13 @@ class _Pending:
     changed: Callable[[], bool] | None
 
 
+@dataclass(frozen=True)
+class _Cached:
+    picture: Picture
+    context: PictureContext
+    added: Element | None
+
+
 class PictureRequest:
     def __init__(self, screen: Screen, budget: PictureBudget,
                  prepare: Callable[[object, list[float], Element, float], Picture] = _picture) -> None:
@@ -131,6 +143,8 @@ class PictureRequest:
         self.budget = budget
         self.prepare = prepare
         self._pending: dict[int, _Pending] = {}
+        self._cached: _Cached | None = None
+        self._mark: int | None = None
         self._lock = Lock()
         self._closed = False
 
@@ -139,6 +153,40 @@ class PictureRequest:
         with self._lock:
             self._closed = True
             self._pending.clear()
+            self._cached = None
+
+    def take_reusing(self, snapshot: Snapshot, heard: tuple | None = None) -> Picture | None:
+        """Take a picture for this round, or the last one when the app has reported no change."""
+        reused = self._reuse(snapshot, heard)
+        if reused is not None:
+            return reused
+
+        picture = self.take(snapshot)
+        if picture is not None and heard is not None:
+            self._mark = heard[1]
+
+        return picture
+
+    def _reuse(self, snapshot: Snapshot, heard: tuple | None) -> Picture | None:
+        cached = self._cached
+        watch, _ = heard if heard is not None else (None, None)
+        if (cached is None or watch is None or self._mark is None or self._closed
+                or not self.screen.is_enabled() or watch.changed_since(self._mark)
+                or not recheck_before_sending(snapshot, cached.context)):
+            return None
+        if cached.added is not None:
+            snapshot.add([cached.added])
+
+        return cached.picture if self._remember(cached, None) else None
+
+    def _remember(self, entry: _Cached, changed: Callable[[], bool] | None) -> bool:
+        with self._lock:
+            if self._closed:
+                return False
+
+            self._pending[id(entry.picture)] = _Pending(ref(entry.picture), entry.context, changed)
+            self._cached = entry
+            return True
 
     def _is_allowed(self, changed: Callable[[], bool] | None) -> bool:
         if self._closed or not self.screen.is_enabled():
@@ -219,16 +267,10 @@ class PictureRequest:
         except Exception:  # A failed host read cannot establish picture provenance.
             return None
 
-        with self._lock:
-            if self._closed:
-                return None
+        if added is not None:
+            snapshot.add([added])
 
-            if added is not None:
-                snapshot.add([added])
-
-            self._pending[id(picture)] = _Pending(ref(picture), context, changed)
-
-        return picture
+        return picture if self._remember(_Cached(picture, context, added), changed) else None
 
     def ok_to_send(self, snapshot: Snapshot, picture: Picture) -> bool:
         """Consume this request's exact picture once and verify it at the planner boundary."""
@@ -245,3 +287,11 @@ class PictureRequest:
             return self._matches(pending.context, pending.changed)
         except Exception:  # Host failures must never authorize a send.
             return False
+
+
+def why_not_taken(pictures: PictureRequest) -> str:
+    """A short code for a wanted picture that was not taken, for the session report."""
+    if not pictures.screen.is_enabled():
+        return NO_CONSENT
+
+    return BUDGET_SPENT if pictures.budget.is_spent else NOT_CAPTURED

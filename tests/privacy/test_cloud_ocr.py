@@ -6,6 +6,7 @@ import pytest
 
 from runtime.axtree import Snapshot
 from runtime.binding import Binding
+from runtime.fast import config
 from runtime.picturebudget import PictureContext, capture_context
 from runtime.picturescreen import Captured, PictureScreen
 
@@ -13,6 +14,12 @@ APP = {"pid": 4, "bundle_id": "org.example.board"}
 FRAME = [0.0, 0.0, 60.0, 60.0]
 BOX = [0.1, 0.1, 0.2, 0.1]
 SAFE = [("Draw", BOX)]
+
+
+@pytest.fixture(autouse=True)
+def strict_looking(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pin the shipped privacy gates on: what this file checks is what they refuse."""
+    monkeypatch.setitem(config(), "look", {"enabled": True, "always": True, "strict": True})
 
 
 class Accessibility:

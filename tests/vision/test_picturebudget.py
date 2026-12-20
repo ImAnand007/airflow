@@ -10,10 +10,18 @@ from runtime import look, picturebudget, privacy
 from runtime.actions import Action, parse_line
 from runtime.axtree import Element, Snapshot
 from runtime.binding import Binding
+from runtime.fast import config
 from runtime.live import LiveCommand
+from runtime.longtask import MOST_PICTURES
 from runtime.picturebudget import PictureBudget
 from runtime.session import FrontContext, Report, Session
 from tests.support.vision_capture import PictureReader
+
+
+@pytest.fixture(autouse=True)
+def strict_looking(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pin the shipped privacy gates on: what this file checks is what they refuse."""
+    monkeypatch.setitem(config(), "look", {"enabled": True, "always": True, "strict": True})
 
 
 def test_budget_count_and_remaining() -> None:
@@ -28,8 +36,9 @@ def test_budget_count_and_remaining() -> None:
     assert budget.taken == 3
 
 
-def test_budget_clamps_both_ends() -> None:
-    assert PictureBudget().remaining == PictureBudget(100).remaining == 16
+def test_budget_has_a_floor_and_no_ceiling() -> None:
+    assert PictureBudget().remaining == MOST_PICTURES
+    assert PictureBudget(100).remaining == 100
     assert not PictureBudget(-1).count()
 
 
@@ -229,8 +238,8 @@ def test_draft_and_session_share_one_budget_including_the_last_turn() -> None:
     assert report.pictures == 1
     assert len(command.cloud.brain.attachments) == 2
     assert all(command.cloud.brain.attachments)
-    assert command.session.picture_request.budget.is_spent
-    assert command.cloud.picture_request.take(_snapshot()) is None
+    assert command.session.picture_request is command.cloud.picture_request
+    assert command.cloud.picture_request.budget.taken == 2
     assert screen.grabs == 2
 
 

@@ -241,9 +241,9 @@ class Session(SessionFront):
                         rep.note = rep.error = "the app in front is not answering"
                         break
                 may_show = (cloud and not blind and not research and takes_picture and sees and not self.ex.dry_run and pictures is not None
-                            and (early and first_picture is not None or not pictures.budget.is_spent)
+                            and (early and first_picture is not None or pictures.budget.has_room_for(budget.pictures))
                             and pictures.screen.is_enabled())
-                shown_instead = may_show and not look
+                shown_instead = may_show and (looking.always() or not look)
                 if traversal and not traversal.accepts(snap):
                     rep.error = UNVERIFIED
                     break
@@ -290,14 +290,17 @@ class Session(SessionFront):
                 page_notes = [] if private_round else notes
                 given = ([where] if where else []) + ([hint] if hint else []) + page_notes
                 picture = None
-                if (may_show and pending_plan is None and snap.elements
-                        and (asked_to_look or by_sight or looking.is_needed(snap))):
-                    # A turn that has to see: a surface or a window with no names in it, the planner
-                    # asked, or its last step was a click on a point of a picture (it sees what came of it).
+                if may_show and pending_plan is None and snap.elements and (
+                        looking.always() or asked_to_look or by_sight or looking.is_needed(snap)):
+                    # With look.always every turn sees; otherwise a surface, no names, `look` or a click.
+                    heard_front = self._listen(None, front=True)
                     if replay_picture is not None:
                         picture = replay_picture(snap) if pictures.budget.count() else None
                     else:
-                        picture = first_picture if early and first_picture is not None else pictures.take(snap)
+                        picture = first_picture if early and first_picture is not None else pictures.take_reusing(
+                            snap, heard_front)
+                    if picture is None:
+                        rep.record_picture_failure(looking.why_not_taken(pictures))
                 if progress and not self._observe(progress, snap, picture):
                     if (rep.finished and picture is not None and picture is first_picture
                             and not pictures.ok_to_send(snap, picture)):
@@ -337,17 +340,19 @@ class Session(SessionFront):
                 if progress:
                     progress.planning()
                 short_prompt = None
+                if picture is not None and replay_picture is None and not pictures.ok_to_send(snap, picture):
+                    picture = None
+                    rep.record_picture_failure(looking.NOT_SENT)
                 if picture is not None:
+                    if self.ex.stop.is_set() or ticket is not None and not self.revision.is_current(ticket):
+                        rep.note = looking.NOT_TAKEN
+                        break
                     if conversation is not None:
                         conversation.reset()   # a turn worked on by sight alone is not part of the exchange
                     if (sight and "system" in inspect.signature(self.brain.plan).parameters
                             and research is None):
                         short_prompt = looking.sight_prompt()
                     self._tell_picture(snap, picture)
-                    if ((replay_picture is None and not pictures.ok_to_send(snap, picture)) or self.ex.stop.is_set()
-                            or ticket is not None and not self.revision.is_current(ticket)):
-                        rep.note = looking.NOT_TAKEN
-                        break
                     rep.pictures += 1
                 if asked_to_look:
                     history.append(f"look   -> {looking.ATTACHED if picture is not None else looking.NOT_TAKEN}")

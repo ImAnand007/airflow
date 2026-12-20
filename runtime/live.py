@@ -523,7 +523,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         only be worked on by seeing it, taken now on a thread of its own. With it comes the app's
         count of changes before the picture: it is used only if the app reports none until then."""
         if (snap is None or self.cloud is None or self._cloud_is_single_action() or self.ex.dry_run
-                or not look.is_enabled() or not look.is_needed(snap)):
+                or not look.is_enabled() or not (look.is_needed(snap) or look.always())):
             return None
         from . import privacy
         if (not getattr(self.cloud.brain, "sees_content", True) or self._private_front()
@@ -1553,7 +1553,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         controls that do have one. The selector chooses among names, so it is not asked: on a
         drawn page it once pressed a button of the browser for "press the black cross"."""
         if (self.cloud is None or self._cloud_is_single_action() or snap is None or self.ex.dry_run
-                or not look.is_enabled() or not look.is_needed(snap)):
+                or not look.is_enabled() or not (look.is_needed(snap) or look.always())):
             return False
         if not getattr(self.cloud.brain, "sees_content", True):
             return False                      # a planner told only the names of controls is shown no picture
