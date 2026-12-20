@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from ..actions import Action, TREE_CHANGING
 from ..snapshot import Snapshot
-from ..longtask import MAX_REPEATS, RECENT_ACTIONS, is_looping
+from ..longtask import MAX_REPEATS, is_looping
 from ..look import Picture
 from .goals import Goal, Outcome, is_rejected
 from .screen import Screen
@@ -13,7 +13,7 @@ from .screen import Screen
 if TYPE_CHECKING:
     from ..session import Report
 
-MAX_PERIOD = 3
+MAX_PERIOD = 10
 NO_EFFECT = "Nothing changed on the screen. Check for a rejection or a pending operation before continuing."
 UNKNOWN = "The result is not visible. Do not repeat an action whose effect is uncertain."
 CYCLE = "The last {width} action(s) repeated {count} times in a cycle. Choose another approach."
@@ -32,7 +32,7 @@ class Progress:
         self.reached = False
         self.current: Screen | None = None
         self._last: Action | None = None
-        self._attempts: deque[tuple[str, int]] = deque(maxlen=RECENT_ACTIONS)
+        self._attempts: deque[tuple[str, int]] = deque(maxlen=MAX_PERIOD * MAX_REPEATS)
         self._feedback = ""
         self._challenged = False
         self._no_effect_run = 0
