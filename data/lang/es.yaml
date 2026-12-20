@@ -90,7 +90,7 @@ fast:
     deslizador, deslizante, desplegable, menú contextual, tabla, texto enriquecido, tamaño
     de fuente, arrastrá, arrastra, arrastrar, reemplazá, reemplaza, reemplazar, hasta que
   ]
-  conjunctions: ["y", "y después", "después", "y luego", "luego", "y entonces"]
+  conjunctions: ["y", "y después", "después", "entonces", "y luego", "luego", "y entonces"]
   # Polite or discourse words before the request: they carry no action of their own.
   fillers: [che, ahora, dale, por favor, porfa, eh, bueno, a ver, mirá, mira, "mirá si", "mira si",
             "si no te molesta", "si no les molesta", "hacéme el favor de", "haceme el favor de",
