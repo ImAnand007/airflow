@@ -44,7 +44,8 @@ struct RoutinesSection: View {
     }
 
     private var noneYet: some View {
-        Text(strings(Wording.noneYet)).figtree(Design.TypeSize.row).foregroundStyle(palette.muted)
+        FlowText(strings(Wording.noneYet), size: Design.TypeSize.row)
+            .foregroundStyle(palette.muted).frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func row(_ routine: SavedRoutine, last: Bool) -> some View {
