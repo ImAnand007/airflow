@@ -2,32 +2,12 @@
 
 Freefall runs on macOS today and has to run on Windows and Linux later. Everything that depends
 on the operating system, reading another app's accessibility tree, posting a key or a click,
-capturing a window, the keychain, the microphone, is named here as a `typing.Protocol`, one
-per capability, and implemented for macOS in `runtime/host/mac.py`. The engine talks to a
-host; a new platform is a new implementation of these protocols and nothing else.
-
-Why it is written this way:
-
-- **The engine never imports a framework.** A protocol says what a capability does in terms of
-  plain data (dicts, lists of points, the action lines' own vocabulary), so a module that
-  decides what to do can be imported and tested on any machine. `tests/system/test_host.py` keeps it
-  that way: importing an engine module must not load AppKit, Quartz, ApplicationServices,
-  Foundation, objc, Vision, mlx or torch.
-- **One protocol per capability, not one per module.** `ScreenReader` is the accessibility
-  tree, `Input` is the keyboard and the pointer, `Pixels` is what is on the screen, and so on.
-  A host is one object with one attribute per protocol (`runtime/host/__init__.py`).
-- **The signatures are the ones the engine uses today.** They were read off the existing macOS
-  code (`runtime/axtree.py`, `runtime/executor.py`, `runtime/keys.py`, `runtime/scroll.py`,
-  `runtime/apps.py`, `runtime/context.py`, `runtime/takeover.py`, `runtime/stop.py`,
-  `runtime/activation.py`, `runtime/secure.py`, `runtime/vision.py`, `runtime/permissions.py`,
-  `runtime/secrets.py`, `runtime/audio.py`); nothing new is asked of a platform. Where a value
-  is a platform object (an AX element, a CGImage, a watcher) the type is `Any`: a host uses
-  whatever its platform hands it.
-
-An implementation must guarantee the behaviour each docstring states, and nothing more: a read
-that failed returns None or an empty result instead of raising, a watcher whose tap cannot be
-installed returns False from `start` instead of pretending it works, and every movement that
-can take time asks `should_stop` where the protocol says so.
+capturing a window, the keychain, the microphone, the spoken output, is named here as a
+`typing.Protocol`, one per capability, implemented for macOS in `runtime/host/mac.py`. A new
+platform is a new implementation of these protocols and nothing else: importing an engine module
+must not load AppKit, Quartz, ApplicationServices, Foundation, objc, Vision, mlx or torch, and an
+implementation must guarantee the behaviour each docstring states: a failed read returns None or
+an empty result instead of raising, and a watcher whose tap cannot be installed returns False.
 """
 from __future__ import annotations
 
