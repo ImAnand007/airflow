@@ -55,6 +55,9 @@ def steps(text: str, code: str, **kwargs) -> list[Step]:
         ("Go ahead, scroll up one step", "en", "scroll up"),
         ("Would you kindly scroll up one step?", "en", "scroll up"),
         ("Please scroll the content up one step", "en", "scroll up"),
+        # the window is the view like any other, where the words are not a window move
+        ("desplazá la ventana hacia abajo", "es", "scroll down"),
+        ("move the window down one step", "en", "scroll down"),
     ],
 )
 def test_quick_scroll_requests_resolve_to_their_direction(text: str, code: str, line: str) -> None:
@@ -91,10 +94,8 @@ def test_original_scroll_variants_resolve_without_a_model(text: str, code: str, 
         ("bajá el volumen", "es"),
         ("subí el volumen", "es"),
         ("andá abajo de la cama", "es"),
-        ("desplazá la ventana hacia abajo", "es"),
         ("bajá hacia arriba", "es"),
         ("subir hacia abajo un paso", "es"),
-        ("move the window down one step", "en"),
         ("scroll down to the store", "en"),
     ],
 )

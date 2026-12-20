@@ -702,9 +702,12 @@ class Router:
 
     def _scroll_step(self, p: _Pack, tok: list[str], closed: bool) -> tuple[str, str | None]:
         """(status, line) for a scroll clause. Ready the moment its words are one whole phrase,
-        like an app name; the beginning of a longer phrase ("bajá") waits for a close."""
+        like an app name; a clause that names no direction takes the default once it is closed."""
         direction, longer = self._scroll(p, tok)
         if direction is None:
+            default = config().get("scroll", {}).get("default_direction") if closed else None
+            if default and p.bare_scroll.match(_content(tok, p.fillers, p.articles)):
+                return READY, f"scroll {default}"
             return (BRAIN if closed else WAIT), None
         if longer and not closed:
             return WAIT, None
@@ -915,15 +918,6 @@ class Router:
         said = " ".join(rest)
         settings = config().get("repeat") or {}
         resolved = self._parse(said, code, closed, 0.0, site)
-        folded = tuple(L.fold(word) for word in rest)
-        pack = self.pack(code)
-        if closed and folded in pack.bare_scroll:
-            resolved = [Step(step.index, "scroll", READY, f"scroll {settings.get('bare_scroll', 'down')}", said)]
-        if closed:
-            for cut in range(1, len(folded)):          # "scrolleá hacia abajo": the bare word and which way
-                way = pack.scroll_ways.get(folded[cut:])
-                if way and folded[:cut] in pack.bare_scroll:
-                    resolved = [Step(step.index, "scroll", READY, f"scroll {way}", said)]
         if len(resolved) != 1 or resolved[0].status != READY:
             return step
 
