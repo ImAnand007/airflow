@@ -41,7 +41,7 @@ package struct Bubble: View {
             .glass(expanded ? Design.panelRadius : Design.pillRadius, pill: true)
     }
 
-    private var contentAlignment: VerticalAlignment {
+    var contentAlignment: VerticalAlignment {
         if case .answer = message, dismiss != nil { return .center }
         return expanded ? .top : .center
     }
