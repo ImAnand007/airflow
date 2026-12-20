@@ -59,7 +59,7 @@ package struct Welcome: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             FlowText(
                 strings.copy(descriptions[step]), size: Design.TypeSize.lead, weight: .regular,
-                lineHeight: Design.welcomeLineHeight, tracking: Metrics.leadTracking)
+                lineHeight: Design.welcomeLineHeight)
                 .foregroundStyle(palette.copy)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }.fixedSize(horizontal: false, vertical: true).frame(minHeight: Design.introHeight, alignment: .topLeading)
@@ -110,9 +110,6 @@ package struct Welcome: View {
 private enum Metrics {
     static let border: CGFloat = 1
     static let stepRow: CGFloat = 16.5
-    /// The shared paragraph view measures with kerning off, so a lead paragraph needs this much
-    /// tightening to break at the same word as the browser.
-    static let leadTracking: CGFloat = -0.005
 }
 
 private struct NextPress: ButtonStyle {
