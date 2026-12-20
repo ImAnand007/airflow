@@ -51,7 +51,7 @@ from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
 from .routing import Target
 from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .sightclaim import Ahead, SightClaim
-from . import browsercommands, contextanswer, longtask, researchnote
+from . import browsercommands, contextanswer, longtask, orientation, researchnote
 from . import draftprivacy, localdraft, look, marks, me, negation, plancontext, proper, surface, surfacewords
 from . import screenwords
 from . import target as command_target
@@ -1150,11 +1150,14 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
 
         self.brain_reports.append(report)
 
-    def _answer_context(self, text: str, lang: str, rep: LiveReport) -> LiveReport:
+    def _answer_context(self, text: str, lang: str, rep: LiveReport, *, inferred: bool = False) -> LiveReport:
         snap = None if self._private_front() or self.ex.stop.is_set() else self._read_fresh()
         if self.ex.stop.is_set() or not draftprivacy.snapshot_may_stand(snap, self.session.reader):
             snap = None
-        answer = contextanswer.answer(text, lang, snap)
+        if inferred or contextanswer.is_orientation(text, lang):
+            if not plancontext.snapshot_is_current(snap, self.session.reader):
+                snap = None
+        answer = contextanswer.answer(text, lang, snap, inferred=inferred)
         rep.answer, rep.finished, self.last_run = answer, True, None
         self.answers.append(answer)
         self.notify("answer", text=answer, lang=lang)
@@ -2054,8 +2057,11 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
             self._button_document = None
         rep.misfires = self._reconcile(steps)
         self._supersede_draft(text)
-        if context and not self.halted:
-            return self._answer_context(text, lang, rep)
+        inferred = (not self.halted and not self.fired and len(steps) == 1 and steps[0].status == BRAIN
+                    and steps[0].intent in ("none", "ask") and self._point_shape(steps[0], lang) is None
+                    and orientation.inferred(text, lang, self.session.brain))
+        if (context or inferred) and not self.halted:
+            return self._answer_context(text, lang, rep, inferred=inferred)
         if research and (self.cloud is None or self.ex.dry_run):
             self.halted = researchnote.unavailable(lang)
         if not protected and not research:

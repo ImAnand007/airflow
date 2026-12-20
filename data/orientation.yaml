@@ -1,0 +1,164 @@
+en:
+  request: >-
+    (?x)
+    (?:(?:please|can\ you|could\ you|tell\ me|show\ me)[, ]+)*
+    (?:
+      where\ (?:am\ i|are\ we)
+      | (?:what|which)\ (?:app(?:lication)?|program|window|page|tab|site)[ ]
+        (?:am\ i\ (?:using|in|on)|are\ we\ (?:using|in|on)|is\ (?:open|active|in\ focus))
+    )
+    (?:\ (?:now|right\ now|currently|at\ the\ moment))?(?:,?\ please)?
+  question: [what, where, which]
+  present: [current, currently, active, foreground, looking, visible, now, front, using, open, here]
+  reply: "You're in {app}."
+  window: "You're in {app}, in the window “{title}”."
+  unavailable: "I couldn't verify which window is active."
+  identity:
+    - What application am I using?
+    - What is the active window?
+    - What page are we on?
+    - What do I currently have open?
+    - Which program is currently open in front of me?
+  other:
+    - What does the word window mean?
+    - What is an application?
+    - Where is something located?
+    - What application would you recommend?
+    - What is my geographic location?
+    - Where are we going?
+    - What are we doing?
+    - What do you see on screen?
+    - What is the status of our work?
+    - What time is it?
+    - What file are we editing?
+    - Where are we on the project?
+es:
+  request: >-
+    (?x)
+    (?:(?:che|por\ favor|podes|podrias|me\ podes|me\ podrias|decime|decirme|dime|mostrame)[, ]+)*
+    (?:
+      (?:en\ )?donde\ (?:estoy|estamos|me\ encuentro|nos\ encontramos)
+      | en\ (?:que|cual)\ (?:app|aplicacion|programa|ventana|pagina|pestana|sitio)[ ]
+        (?:estoy|estamos|me\ encuentro|nos\ encontramos)
+      | que\ (?:app|aplicacion|programa|ventana|pagina|pestana|sitio)[ ]
+        (?:(?:estoy|estamos)\ usando|(?:tengo|tenemos)\ abiert[oa]|esta\ (?:activ[oa]|abiert[oa]))
+    )
+    (?:\ (?:ahora(?:\ mismo)?|en\ este\ momento|actualmente))?(?:,?\ por\ favor)?
+  question: [que, donde, en que, cual, en cual]
+  present: [actual, actualmente, activo, activa, ahora, tengo, tenemos, estoy, estamos, uso,
+            usando, abierta, abierto, delante, vista, primer, viendo, mirando, acá, aquí]
+  reply: "Estás en {app}."
+  window: "Estás en {app}, en la ventana «{title}»."
+  unavailable: "No pude verificar qué ventana está activa."
+  identity:
+    - Qué aplicación estoy usando
+    - Cuál es la ventana activa
+    - Qué página está abierta
+    - Qué tengo abierto en primer plano
+    - En qué página estoy navegando
+    - Qué programa tengo en primer plano
+  other:
+    - Qué significa la palabra ventana
+    - Qué es una aplicación
+    - Dónde está un objeto
+    - Qué aplicación me recomendás
+    - En qué ciudad estoy
+    - Adónde vamos
+    - Qué estamos haciendo
+    - Qué se ve en pantalla
+    - Cómo va el trabajo
+    - Qué hora es
+    - Qué archivo estamos editando
+    - En qué etapa del proyecto estamos
+bg:
+  request: "къде (?:сме|съм)(?: сега)?"
+  reply: "В момента сте в {app}."
+  unavailable: "Не успях да проверя активния прозорец."
+cs:
+  request: "kde (?:jsme|jsem)(?: ted)?"
+  reply: "Jste v aplikaci {app}."
+  unavailable: "Aktivní okno se nepodařilo ověřit."
+da:
+  request: "hvor er (?:vi|jeg)(?: nu)?"
+  reply: "Du er i {app}."
+  unavailable: "Jeg kunne ikke bekræfte det aktive vindue."
+de:
+  request: "wo (?:sind wir|bin ich)(?: gerade| jetzt)?"
+  reply: "Du bist in {app}."
+  unavailable: "Ich konnte das aktive Fenster nicht überprüfen."
+el:
+  request: "που (?:ειμαστε|ειμαι)(?: τωρα)?"
+  reply: "Βρίσκεσαι στο {app}."
+  unavailable: "Δεν μπόρεσα να επιβεβαιώσω το ενεργό παράθυρο."
+et:
+  request: "kus (?:me oleme|ma olen)(?: praegu)?"
+  reply: "Oled rakenduses {app}."
+  unavailable: "Aktiivset akent ei saanud kontrollida."
+fi:
+  request: "missa (?:olemme|olen|me olemme|mina olen)(?: nyt)?"
+  reply: "Käytät sovellusta {app}."
+  unavailable: "Aktiivista ikkunaa ei voitu vahvistaa."
+fr:
+  request: "ou (?:sommes[- ]nous|suis[- ]je|on est|nous sommes)(?: maintenant)?"
+  reply: "Vous êtes dans {app}."
+  unavailable: "Je ne peux pas vérifier la fenêtre active."
+hr:
+  request: "gdje (?:smo|sam)(?: sada)?"
+  reply: "Nalazite se u aplikaciji {app}."
+  unavailable: "Ne mogu potvrditi aktivni prozor."
+hu:
+  request: "hol (?:vagyunk|vagyok)(?: most)?"
+  reply: "A(z) {app} alkalmazásban vagy."
+  unavailable: "Nem sikerült ellenőrizni az aktív ablakot."
+it:
+  request: "dove (?:siamo|sono|mi trovo|ci troviamo)(?: ora| adesso)?"
+  reply: "Sei in {app}."
+  unavailable: "Non ho potuto verificare la finestra attiva."
+lt:
+  request: "kur (?:mes esame|esame|as esu|esu)(?: dabar)?"
+  reply: "Esate programoje {app}."
+  unavailable: "Nepavyko patikrinti aktyvaus lango."
+lv:
+  request: "kur (?:mes esam|es esmu)(?: tagad)?"
+  reply: "Tu esi lietotnē {app}."
+  unavailable: "Neizdevās pārbaudīt aktīvo logu."
+mt:
+  request: "fejn (?:qegħdin|qiegħed|jien|aħna)(?: issa)?"
+  reply: "Qiegħed f’{app}."
+  unavailable: "Ma stajtx nivverifika t-tieqa attiva."
+nl:
+  request: "waar (?:zijn we|ben ik|zijn wij)(?: nu)?"
+  reply: "Je bent in {app}."
+  unavailable: "Ik kon het actieve venster niet verifiëren."
+pl:
+  request: "gdzie (?:jestesmy|jestem)(?: teraz)?"
+  reply: "Jesteś w aplikacji {app}."
+  unavailable: "Nie udało się zweryfikować aktywnego okna."
+pt:
+  request: "onde (?:estamos|estou|nos estamos|eu estou)(?: agora)?"
+  reply: "Você está em {app}."
+  unavailable: "Não consegui verificar a janela ativa."
+ro:
+  request: "unde (?:suntem|sunt)(?: acum)?"
+  reply: "Ești în {app}."
+  unavailable: "Nu am putut verifica fereastra activă."
+ru:
+  request: "где (?:мы|я)(?: сеичас)?(?: находимся| нахожусь)?"
+  reply: "Вы в приложении {app}."
+  unavailable: "Не удалось проверить активное окно."
+sk:
+  request: "kde (?:sme|som)(?: teraz)?"
+  reply: "Ste v aplikácii {app}."
+  unavailable: "Aktívne okno sa nepodarilo overiť."
+sl:
+  request: "kje (?:smo|sem)(?: zdaj)?"
+  reply: "Ste v aplikaciji {app}."
+  unavailable: "Aktivnega okna ni bilo mogoče preveriti."
+sv:
+  request: "var ar (?:vi|jag)(?: nu)?"
+  reply: "Du är i {app}."
+  unavailable: "Jag kunde inte verifiera det aktiva fönstret."
+uk:
+  request: "де (?:ми|я)(?: зараз)?"
+  reply: "Ви в програмі {app}."
+  unavailable: "Не вдалося перевірити активне вікно."

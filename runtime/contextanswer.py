@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from . import privacy, risklabels
+from . import orientation, privacy, risklabels
 from .axtree import safety_rules
 from .draftprivacy import is_private_snapshot
 from .lang import ROOT, fold
@@ -76,19 +76,17 @@ def _intent(text: str, code: str) -> str:
         return ""
 
     normalized = _normalize(text)
-    if not normalized:
-        return ""
-
-    for intent, pattern in language.requests.items():
-        if pattern.fullmatch(normalized):
-            return intent
-
-    return ""
+    return next((intent for intent, pattern in language.requests.items() if pattern.fullmatch(normalized)), "")
 
 
 def matches_request(text: str, code: str) -> bool:
     """Whether the whole request asks to describe the visible screen without acting."""
-    return bool(_intent(text, code))
+    return bool(_intent(text, code)) or is_orientation(text, code)
+
+
+def is_orientation(text: str, code: str) -> bool:
+    """Whether the request asks about the active app or window."""
+    return isinstance(text, str) and orientation.matches(_normalize(text), code)
 
 
 def _clean(text: str) -> str:
@@ -248,17 +246,26 @@ def _screen_answer(language: LanguagePhrases, snapshot: Snapshot, texts: list[st
     return _clip(" ".join(sections), _rules().limits.answer_characters)
 
 
-def answer(text: str, code: str, snapshot: Snapshot | None) -> str:
-    """Describe what is visibly safe on the screen, or return a localized closed reply.
+def _location(code: str, snapshot: Snapshot | None) -> str:
+    if not _is_safe_snapshot(snapshot):
+        return orientation.describe(code, "", "")
 
-    Args:
-        text: The request as heard.
-        code: Language code for the request and the reply.
-        snapshot: The screen read to describe without acting on it.
+    limit = _rules().limits.item_characters
+    values = _field_values(snapshot)
+    name, title = _clean(snapshot.app["name"]), _clean(snapshot.window or "")
+    if _contains_value(fold(name), values):
+        return orientation.describe(code, "", "")
+    if _contains_value(fold(title), values) or "://" in title:
+        title = ""
 
-    Returns:
-        A bounded extractive description, or a localized refusal when unsafe or incomplete.
-    """
+    return orientation.describe(code, _clip(name, limit), _clip(title, limit))
+
+
+def answer(text: str, code: str, snapshot: Snapshot | None, *, inferred: bool = False) -> str:
+    """Describe safe visible content or the active window, without taking any action."""
+    if inferred or is_orientation(text, code):
+        return _location(code, snapshot)
+
     language = _rules().languages.get(code) or _rules().languages["en"]
     intent = _intent(text, code)
     if not intent:
