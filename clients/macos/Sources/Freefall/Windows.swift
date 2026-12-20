@@ -1,3 +1,4 @@
+import FreefallCore
 import FreefallUI
 import SwiftUI
 
@@ -63,7 +64,10 @@ import SwiftUI
     }
 
     func showSettings() {
-        if !settings.isVisible { loadProfile() }
+        if !settings.isVisible {
+            loadProfile()
+            loadNotes()
+        }
         settings.makeKeyAndOrderFront(nil)
         updateActivation()
     }
@@ -94,6 +98,11 @@ import SwiftUI
             guide.save = nil
             guide.profileError = true
         }
+    }
+
+    private func loadNotes() {
+        guide.notesStore = NotesStore(file: CoreLocator.notes(FileManager.default.homeDirectoryForCurrentUser))
+        guide.loadNotes()
     }
 
     /// The window's buttons sit over the content, so the content fills the window under the title bar.

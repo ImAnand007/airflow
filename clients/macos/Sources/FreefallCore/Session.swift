@@ -102,6 +102,11 @@ public actor CoreSession {
         if status.dismissAnswer(id: id) { publish() }
     }
 
+    /// Clears the visible notice once the person dismisses it.
+    package func dismissWarning() {
+        if status.dismissWarning() { publish() }
+    }
+
     private func listen() async {
         do {
             for await line in transport.lines {

@@ -106,6 +106,14 @@ public enum CoreLocator {
         return !files.fileExists(atPath: current.path) && files.fileExists(atPath: earlier.path) ? earlier : current
     }
 
+    /// The notes the planner follows in one app, or the file an earlier install left when it is the only one.
+    public static func notes(_ home: URL) -> URL {
+        let current = support(home).appending(path: "app-notes.json")
+        let earlier = home.appending(path: "Library/Application Support/che/app-notes.json")
+        let files = FileManager.default
+        return !files.fileExists(atPath: current.path) && files.fileExists(atPath: earlier.path) ? earlier : current
+    }
+
     /// Direct both generations of the child to the same local profile during migration.
     package static func childEnvironment(_ environment: [String: String], home: URL,
                                          isBundledPayload: Bool = false) -> [String: String] {

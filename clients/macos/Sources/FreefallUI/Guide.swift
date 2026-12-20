@@ -28,10 +28,20 @@ import Observation
     package var save: ((Profile) -> Void)?
     package var tab = 0
     package var modelSamples: [ModelRow]?
+    package var notes: [AppNote] = []
+    package var notesError = false
+    package var notesStore: NotesStore?
+    package var grantScreenRecording: (() -> Void)?
     package var loginItem: (any LoginItem)?
     package var launchAtLogin = false
     package var canPractice: Bool { !status.isReady || status.state == .stopped }
     package var nativeGranted: Bool { microphone && accessibility && inputMonitoring }
+    /// Whether requests run at once or wait for approval.
+    package var mode: Mode { status.settings?.mode ?? .act }
+    /// Whether a live spoken conversation is on.
+    package var isConversing: Bool { (status.settings?.conversation ?? .off) != .off }
+    /// Recoverable notice from the core, shown until it is dismissed.
+    package var warning: String? { status.warning }
     package var granted: Bool {
         isPermissionGranted(.microphone) && isPermissionGranted(.accessibility)
             && isPermissionGranted(.inputMonitoring)
@@ -117,6 +127,28 @@ import Observation
 
     func stop() {
         Task { await session?.stop() }
+    }
+
+    /// Switch between acting right away and showing each step.
+    package func setMode(_ mode: Mode) {
+        guard mode != self.mode else { return }
+        Task { await select(Changes(\.mode, mode)) }
+    }
+
+    /// End the live spoken conversation, if one is on.
+    package func stopConversation() {
+        guard isConversing else { return }
+        Task { await select(Changes(\.conversation, .off)) }
+    }
+
+    /// Clear the notice the person has read.
+    package func dismissWarning() {
+        Task { await session?.dismissWarning() }
+    }
+
+    /// Open the Screen Recording switch a capture warning asks for.
+    package func openScreenRecordingSettings() {
+        grantScreenRecording?()
     }
 
     package func repeatLast() {

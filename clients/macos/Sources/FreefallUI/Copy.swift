@@ -73,6 +73,9 @@ enum Copy: Hashable {
     case history, historyHint, clearHistory, clearingHistory, clearHistoryFailed, cleared(Int), nothingCleared
     case privatePage, staleAction, continuesIn(String)
     case stepOf(Int, Int), lookedAt(String)
+    case liveConversation, stopConversation, dismiss, openScreenRecording
+    case notes, notesHint, notesEmpty, noteAppPlaceholder, noteTextPlaceholder, addNote, removeNote
+    case notesAppsLimit, notesPerAppLimit, noteTooLong, notesError
 
     static var allCases: [Copy] {
         [.permissions, .talk, .watch, .asks, .stop, .ready, .title0, .title1, .title2, .title3, .title4,
@@ -94,7 +97,10 @@ enum Copy: Hashable {
          .addPrivate, .privateApp, .privateSite, .add, .remove, .privateHint, .privatePlaceholder,
          .history, .historyHint, .clearHistory, .clearingHistory, .clearHistoryFailed, .cleared(0),
          .nothingCleared, .privatePage, .staleAction, .continuesIn(""),
-         .stepOf(1, 2), .lookedAt("Figma"), .lookedAt("")]
+         .stepOf(1, 2), .lookedAt("Figma"), .lookedAt(""),
+         .liveConversation, .stopConversation, .dismiss, .openScreenRecording,
+         .notes, .notesHint, .notesEmpty, .noteAppPlaceholder, .noteTextPlaceholder, .addNote, .removeNote,
+         .notesAppsLimit, .notesPerAppLimit, .noteTooLong, .notesError]
     }
 
     var translations: (en: String, es: String) {
@@ -264,6 +270,23 @@ enum Copy: Hashable {
         case .stepOf(let step, let total): ("\(step) of \(total)", "\(step) de \(total)")
         case .lookedAt(let app):
             app.isEmpty ? ("Looked at the screen", "Miró la pantalla") : ("Looked at \(app)", "Miró \(app)")
+        case .liveConversation: ("Live conversation", "Conversación en vivo")
+        case .stopConversation: ("End live conversation", "Terminar conversación en vivo")
+        case .dismiss: ("Dismiss", "Descartar")
+        case .openScreenRecording: ("Open Screen Recording settings", "Abrir Ajustes de Grabación de pantalla")
+        case .notes: ("App notes", "Notas por app")
+        case .notesHint:
+            ("Standing instructions Freefall follows in one app.",
+             "Instrucciones fijas que Freefall sigue en una app.")
+        case .notesEmpty: ("No app notes yet.", "Todavía no hay notas por app.")
+        case .noteAppPlaceholder: ("App name", "Nombre de la app")
+        case .noteTextPlaceholder: ("What should I remember?", "¿Qué debería recordar?")
+        case .addNote: ("Add note", "Agregar nota")
+        case .removeNote: ("Remove note", "Quitar nota")
+        case .notesAppsLimit: ("Notes can cover up to 10 apps.", "Las notas pueden cubrir hasta 10 apps.")
+        case .notesPerAppLimit: ("Up to 5 notes per app.", "Hasta 5 notas por app.")
+        case .noteTooLong: ("A note holds at most 200 characters.", "Una nota tiene como máximo 200 caracteres.")
+        case .notesError: ("Could not read or save app notes.", "No pude leer o guardar las notas por app.")
         }
     }
 }
