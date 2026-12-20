@@ -26,13 +26,12 @@ struct AboutMCPSheet: View {
     private var steps: some View {
         VStack(alignment: .leading, spacing: Metrics.stepGap) {
             ForEach(Array(AboutCopy.steps.enumerated()), id: \.offset) { index, step in
-                HStack(alignment: .firstTextBaseline, spacing: Metrics.numberGap) {
+                HStack(alignment: .top, spacing: Metrics.numberGap) {
                     Text(verbatim: "\(index + 1)").figtree(Metrics.stepSize, .semibold)
+                        .lineHeight(Metrics.stepLineHeight, size: Metrics.stepSize)
                         .foregroundStyle(Palette(scheme).muted)
                         .frame(width: Metrics.numberWidth, alignment: .leading)
-                    Text(strings(step)).figtree(Metrics.stepSize)
-                        .lineHeight(Metrics.stepLineHeight, size: Metrics.stepSize)
-                        .fixedSize(horizontal: false, vertical: true)
+                    FlowText(strings(step), size: Metrics.stepSize, lineHeight: Metrics.stepLineHeight)
                 }
             }
         }

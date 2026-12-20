@@ -8,6 +8,7 @@ enum AboutAction: CaseIterable {
 /// The mark, the name, the version and the three shortcuts of the About page.
 struct AboutContent: View {
     let strings: Strings
+    let version: String
     let act: (AboutAction) -> Void
     @Environment(\.colorScheme) private var scheme
 
@@ -25,8 +26,8 @@ struct AboutContent: View {
         VStack(alignment: .leading, spacing: Metrics.versionTop) {
             Text(Design.brand).figtree(Metrics.nameSize, .semibold)
                 .tracking(Metrics.nameSize * Design.largeTracking)
-            Text(String(format: strings(AboutCopy.version), AboutVersion.current))
-                .figtree(Metrics.versionSize).foregroundStyle(Palette(scheme).muted)
+            FlowText(String(format: strings(AboutCopy.version), version), size: Metrics.versionSize)
+                .foregroundStyle(Palette(scheme).muted)
         }
     }
 
@@ -53,12 +54,6 @@ private enum AboutCopy {
     static let mcp = Phrase("Use it from another agent (MCP)", "Usar desde otro agente (MCP)")
 }
 
-private enum AboutVersion {
-    static var current: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? Metrics.fallbackVersion
-    }
-}
-
 private enum Metrics {
     static let logo: CGFloat = 72
     static let nameSize: CGFloat = 20
@@ -67,5 +62,4 @@ private enum Metrics {
     static let gap: CGFloat = 14
     static let top: CGFloat = 6
     static let buttonGap: CGFloat = 8
-    static let fallbackVersion = "0.2.0"
 }

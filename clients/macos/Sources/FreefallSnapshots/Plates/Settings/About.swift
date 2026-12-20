@@ -7,6 +7,8 @@ import SwiftUI
 extension Gallery {
     /// The state the design draws on the about settings page.
     static func aboutSample() throws -> Guide {
-        try sample()
+        let guide = try sample()
+        AboutPage.sample = AboutSample(version: "0.2.0")
+        return guide
     }
 }

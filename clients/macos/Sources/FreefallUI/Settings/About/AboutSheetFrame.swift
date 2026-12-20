@@ -39,10 +39,8 @@ struct AboutSheetFrame<Content: View>: View {
             Text(title).figtree(SettingsDesign.titleSize, .semibold)
                 .tracking(SettingsDesign.titleSize * Design.largeTracking)
                 .accessibilityAddTraits(.isHeader)
-            Text(hint).figtree(SettingsDesign.hintSize)
-                .lineHeight(SettingsDesign.hintLineHeight, size: SettingsDesign.hintSize)
+            FlowText(hint, size: SettingsDesign.hintSize, lineHeight: SettingsDesign.hintLineHeight)
                 .foregroundStyle(Palette(scheme).muted)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
