@@ -88,13 +88,20 @@ public struct Activity: Codable, Equatable, Sendable {
     public let isPrivate: Bool?
     /// The command works on a window that is not in front.
     public let background: Background?
-    enum CodingKeys: String, CodingKey { case value, background, isPrivate = "private" }
+    /// A fast model is checking whether the current task is done.
+    public let checking: Bool?
+    /// The current command runs under guide behaviour, whatever the saved mode.
+    public let guiding: Bool?
+    enum CodingKeys: String, CodingKey { case value, background, checking, guiding, isPrivate = "private" }
 
     /// Captures an activity and its optional presence.
-    public init(_ value: CoreState, private isPrivate: Bool? = nil, background: Background? = nil) {
+    public init(_ value: CoreState, private isPrivate: Bool? = nil, background: Background? = nil,
+                checking: Bool? = nil, guiding: Bool? = nil) {
         self.value = value
         self.isPrivate = isPrivate
         self.background = background
+        self.checking = checking
+        self.guiding = guiding
     }
 }
 

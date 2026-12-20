@@ -40,7 +40,7 @@ public struct LayerModel: Sendable {
         case .listening, .thinking, .acting: transcript = status.transcript?.text
         default: transcript = nil
         }
-        isGuiding = status.settings?.mode == .guide
+        isGuiding = status.isGuiding || status.settings?.mode == .guide
         answer = status.answer.flatMap { $0.until > now ? $0 : nil }
         marks = status.marks.filter { $0.until > now }
         notes = status.notes.filter { $0.until > now }
