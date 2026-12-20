@@ -70,7 +70,8 @@ struct SettingsCard<Content: View>: View {
         let shape = RoundedRectangle(cornerRadius: SettingsDesign.cardRadius)
 
         return VStack(alignment: .leading, spacing: 0, content: content)
-            .padding(SettingsDesign.cardPadding).frame(maxWidth: .infinity, alignment: .leading)
+            .padding(SettingsDesign.cardPadding).padding(SettingsDesign.border)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(palette.paper.opacity(SettingsDesign.cardFill), in: shape)
             .overlay(shape.strokeBorder(palette.shade.opacity(SettingsDesign.cardBorder)))
     }

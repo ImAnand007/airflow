@@ -11,6 +11,7 @@ package struct Preferences: View {
             SettingsSidebar(guide: guide)
             page.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
+        .padding(SettingsDesign.border)
         .frame(width: SettingsDesign.window.width, height: SettingsDesign.window.height)
         .glass(Design.settingsRadius)
     }

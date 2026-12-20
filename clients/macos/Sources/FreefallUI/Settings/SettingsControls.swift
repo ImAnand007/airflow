@@ -11,7 +11,7 @@ struct SoftButton: ButtonStyle {
         let shape = RoundedRectangle(cornerRadius: SettingsDesign.buttonRadius)
 
         return configuration.label.figtree(SettingsDesign.buttonSize, .medium).lineLimit(1)
-            .padding(.horizontal, SettingsDesign.buttonInset).frame(height: height)
+            .padding(.horizontal, SettingsDesign.buttonInset + SettingsDesign.border).frame(height: height)
             .foregroundStyle(palette.ink)
             .background(palette.paper.opacity(SettingsDesign.controlFill), in: shape)
             .overlay(shape.strokeBorder(palette.shade.opacity(SettingsDesign.controlBorder)))
@@ -36,7 +36,7 @@ struct SelectLabel: View {
             IconView(.chevronDown, size: SettingsDesign.selectChevron, color: palette.muted)
         }
         .padding(.leading, SettingsDesign.selectLeading).padding(.trailing, SettingsDesign.selectTrailing)
-        .frame(height: SettingsDesign.selectHeight).foregroundStyle(palette.ink)
+        .padding(.horizontal, SettingsDesign.border).frame(height: SettingsDesign.selectHeight).foregroundStyle(palette.ink)
         .background(palette.paper.opacity(SettingsDesign.controlFill), in: shape)
         .overlay(shape.strokeBorder(palette.shade.opacity(SettingsDesign.controlBorder)))
         .contentShape(shape)
@@ -155,6 +155,7 @@ struct ChoiceCard: View {
                     .foregroundStyle(palette.muted).fixedSize(horizontal: false, vertical: true)
             }
             .multilineTextAlignment(.leading).padding(SettingsDesign.choicePadding)
+            .padding(SettingsDesign.choiceBorder)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(palette.paper.opacity(SettingsDesign.controlFill), in: shape)
             .overlay(shape.strokeBorder(border, lineWidth: SettingsDesign.choiceBorder))

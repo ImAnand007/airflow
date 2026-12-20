@@ -3,6 +3,8 @@ import SwiftUI
 /// Measurements of the settings window, as the design draws them.
 package enum SettingsDesign {
     package static let window = CGSize(width: 1080, height: 716)
+    /// A CSS border takes room inside its box; an overlay stroke does not, so each bordered box pads by it.
+    static let border: CGFloat = 1
     static let sidebarWidth: CGFloat = 236
     static let sidebarPadding = EdgeInsets(top: 18, leading: 12, bottom: 18, trailing: 12)
     static let sidebarGap: CGFloat = 2

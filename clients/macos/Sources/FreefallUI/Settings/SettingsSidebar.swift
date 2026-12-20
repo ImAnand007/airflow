@@ -27,7 +27,8 @@ struct SettingsSidebar: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(SettingsDesign.sidebarPadding).frame(width: SettingsDesign.sidebarWidth)
+        .padding(SettingsDesign.sidebarPadding).padding(.trailing, SettingsDesign.border)
+        .frame(width: SettingsDesign.sidebarWidth)
         .frame(maxHeight: .infinity, alignment: .top)
         .overlay(alignment: .trailing) { palette.shade.opacity(SettingsDesign.divider).frame(width: 1) }
         .accessibilityElement(children: .contain).accessibilityLabel(strings(Self.navigationLabel))
@@ -52,8 +53,9 @@ struct SettingsSidebar: View {
 
     private func heading(_ group: SettingsPage.Group) -> some View {
         Text(strings(group.title)).figtree(SettingsDesign.groupSize, .semibold).foregroundStyle(palette.muted)
-            .padding(.horizontal, Design.Space.inline).padding(.bottom, SettingsDesign.groupBottom)
+            .padding(.horizontal, Design.Space.inline)
             .frame(height: SettingsDesign.groupHeight, alignment: .bottomLeading)
+            .padding(.bottom, SettingsDesign.groupBottom)
             .accessibilityAddTraits(.isHeader)
     }
 
