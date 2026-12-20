@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections import Counter
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from .snapshot import Snapshot
@@ -11,6 +12,9 @@ SPENT = "the request reached its time or cost limit"
 STEP_LIMIT = "the request reached its action limit"
 NOTHING_CAME = "nothing changed while waiting"
 EARLIER = "({n} earlier actions are not shown)"
+EARLIER_LINES = "({n} earlier lines are not shown)"
+SUMMARY = " Executor counts for omitted lines"
+HISTORY_HEAD = 6
 MOST_PICTURES = 16
 LONGEST_SECONDS = 1800
 MOST_DOLLARS = 1.0
@@ -109,10 +113,20 @@ def is_looping(ran: Sequence[tuple[str | int, int]], line: str | int, screen: in
     return ran[-RECENT_ACTIONS:].count((line, screen)) >= MAX_REPEATS
 
 
-def shown(history: list[str], keep: int = 80) -> list[str]:
-    """What of a long history the planner is given: its first lines, how many are left out, and
-    the last ones."""
+def shown(history: list[str], keep: int = 80, *, completed: Mapping[int, str] | None = None) -> list[str]:
+    """Bound the history while accounting for executor receipts in the omitted range."""
+    keep = max(0, keep)
     if len(history) <= keep:
         return history
-    head = 6
-    return history[:head] + [EARLIER.format(n=len(history) - keep)] + history[-(keep - head):]
+
+    head = min(HISTORY_HEAD, max(0, keep - 1))
+    end = len(history) - keep + head
+    marker = EARLIER.format(n=end - head)
+    if completed:
+        counts = Counter(verb for position, verb in completed.items() if head <= position < end)
+        if counts:
+            totals = ", ".join(f"{verb}={count}" for verb, count in sorted(counts.items()))
+            marker = EARLIER_LINES.format(n=end - head)
+            marker += f"{SUMMARY} {head + 1}-{end} [{totals}]. Verify effects separately."
+
+    return history[:head] + [marker] + history[end:]

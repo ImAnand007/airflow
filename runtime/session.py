@@ -347,11 +347,9 @@ class Session(SessionFront):
                     history.append(f"look   -> {looking.ATTACHED if picture is not None else looking.NOT_TAKEN}")
                     cannot_see = picture is None
                     asked_to_look = False
-                planner_view = [] if blind else projection.view(
-                    hidden_before=private_history_before,
-                    private=private_round,
+                told = [] if blind else projection.view(
+                    hidden_before=private_history_before, private=private_round, windowed=budget.long or automatic,
                 )
-                told = longtask.shown(planner_view) if budget.long or automatic else planner_view
                 drafted = pending_plan is not None
                 if traversal:
                     plan = iter((Action("scroll", text="down"),))
@@ -553,7 +551,9 @@ class Session(SessionFront):
                     copy_line = f"{res.action}   -> {res.status}" if action.verb == "copy" and not cloud else ""
                     shown = not cloud or getattr(self.brain, "sees_content", True)       # a file's name is content
                     effect = res.detail[:120] if action.verb == "drag" and res.detail and shown else ""
-                    history.append(copy_line or res.action + (f"   -> {effect}" if effect else ""))
+                    entry = copy_line or res.action + (f"   -> {effect}" if effect else "")
+                    completed = action.verb if res.status == DONE and not self.ex.dry_run else None
+                    projection.append_result(entry, completed)
                     previous = key
                     replan = replan or single_action
                     if action.verb in TREE_CHANGING or action.verb in ('type', 'focus'):

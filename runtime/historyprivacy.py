@@ -4,7 +4,7 @@ import re
 from collections.abc import Iterable
 
 from . import longtask, look
-from .actions import Action, ParseError, parse_line
+from .actions import VERBS, Action, ParseError, parse_line
 from .progress import tracker
 
 _SEPARATOR = "   -> "
@@ -163,8 +163,22 @@ class PlannerHistory:
         self._hidden_before = 0
         self._processed = 0
         self._visible: list[str] = []
+        self._completed: dict[int, str] = {}
+        self._visible_verbs: dict[int, str] = {}
 
-    def view(self, *, private: bool = False, hidden_before: int = 0) -> list[str]:
+    def append_result(self, line: str, completed: str | None) -> None:
+        """Record a completion by the actual verb, never by parsing the log."""
+        if completed in VERBS:
+            self._completed[len(self._history)] = completed
+
+        self._history.append(line)
+
+    def view(self, *, private: bool = False, hidden_before: int = 0, windowed: bool = False) -> list[str]:
+        """Show only allowed lines, optionally summarizing the omitted executor records."""
+        visible = self._extend(private, hidden_before)
+        return longtask.shown(visible, completed=self._visible_verbs) if windowed else visible
+
+    def _extend(self, private: bool, hidden_before: int) -> list[str]:
         """Project an append-only session log. Only the final wait can be replaced."""
         size = len(self._history)
         boundary = size if private else min(hidden_before, size)
@@ -172,6 +186,8 @@ class PlannerHistory:
             self._hidden_before = boundary
             self._processed = 0
             self._visible.clear()
+            self._visible_verbs.clear()
+            self._completed = {key: verb for key, verb in self._completed.items() if key >= boundary}
 
         while self._processed < size:
             index = self._processed
@@ -180,6 +196,8 @@ class PlannerHistory:
             if index == size - 1 and longtask.is_wait(line):
                 return [*self._visible, projected] if projected is not None else self._visible.copy()
 
+            if projected is not None and index in self._completed:
+                self._visible_verbs[len(self._visible)] = self._completed[index]
             if projected is not None:
                 self._visible.append(projected)
 
