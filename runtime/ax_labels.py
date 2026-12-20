@@ -33,7 +33,10 @@ _MARKS = dict.fromkeys(map(ord, "\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u206
 
 def plain(text: object) -> str:
     """Text without the invisible marks some apps put between characters."""
-    return T.clean(text.translate(_MARKS)) if isinstance(text, str) else ""
+    if not isinstance(text, str):
+        return ""
+
+    return T.clean(text if text.isascii() else text.translate(_MARKS))
 
 
 def label(node: dict) -> str:
@@ -133,7 +136,7 @@ class StaticText:
 
     def add(self, node: dict, content: bool) -> None:
         """Keep planner labels while distinguishing matches from page content."""
-        if self.document and not content:
+        if self.document and (not content or len(self.labels) >= DOCUMENT_LABELS):
             return
 
         label = _document_label(node) if self.document else plain(node.get("value")) or plain(node.get("title"))

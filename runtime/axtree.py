@@ -258,7 +258,8 @@ def _window_read(tree: dict, max_offscreen: int, document: bool = False) -> _Win
             read.static.add(node, content)
         if role == "AXStaticText":
             continue
-        if not protected and read.surface is None and surface.is_surface(node, _label(node)):
+        if (not protected and read.surface is None and role in surface.SURFACE_ROLES
+                and surface.is_surface(node, _label(node))):
             read.surface = Element(id=0, role=role, kind=surface.SURFACE_KIND, label=surface.surface_label(node["frame"]),
                                    frame=node.get("frame"), handle=node.get(T.HANDLE), in_web=True, region=region)
             continue
