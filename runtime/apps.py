@@ -35,18 +35,17 @@ def _system_index() -> dict[str, str]:
         except OSError:
             continue
     for path in found + [p for p in EXTRA_APPS if os.path.isdir(p)]:
-        if True:
-            n = os.path.basename(path)
-            keys = {n[:-4]}
-            if fm is not None:
-                try:
-                    shown = str(fm.displayNameAtPath_(path))
-                    keys.add(shown[:-4] if shown.endswith(".app") else shown)
-                except Exception:
-                    pass
-            keys |= _localized_names(path)
-            for k in keys:
-                out.setdefault(fold(k), path)
+        n = os.path.basename(path)
+        keys = {n[:-4]}
+        if fm is not None:
+            try:
+                shown = str(fm.displayNameAtPath_(path))
+                keys.add(shown[:-4] if shown.endswith(".app") else shown)
+            except Exception:
+                pass
+        keys |= _localized_names(path)
+        for k in keys:
+            out.setdefault(fold(k), path)
     return out
 
 
