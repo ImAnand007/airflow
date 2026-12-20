@@ -10,7 +10,7 @@ from ..result import Result
 from ..snapshot import Projection, Snapshot
 from ..stopflag import StopFlag
 from . import lines, settings
-from .bargein import BargeIn
+from .bargein import BargeIn, is_stop_phrase
 from .enums import EventKind
 from .pacing import Pacing
 from .resolver import Found, Resolver
@@ -49,6 +49,7 @@ class LiveAgent:
         self._references: dict[str, tuple[Found, int]] = {}
         self._reference_count = 0
         self._pending: list[str] = []
+        self._bargein_revision: int | None = None
         self.is_closed = False
         self.failures: list[str] = []
 
@@ -56,6 +57,9 @@ class LiveAgent:
         """Poll the backend once, handle every event, and send a picture when it is due."""
         if self.is_closed:
             return
+
+        if self._deps.task.is_running() and self._deps.is_guided():
+            self._deps.task.stop()
 
         events = self._backend.poll(timeout_in_seconds)
         terminal = next((event for event in events if event.kind in (EventKind.CLOSED, EventKind.FAILED)), None)
@@ -77,8 +81,19 @@ class LiveAgent:
 
     def _barged_in(self) -> None:
         """The user talked over the reply: cancel it, go silent and stop the long task too."""
-        self._bargein.speech_started()
         self._deps.task.stop()
+        revision = self._deps.stop_flag.revision()
+        was_stopped = self._deps.stop_flag.is_set()
+        self._bargein.speech_started()
+        owns_previous_stop = not was_stopped or self._bargein_revision == revision
+        if owns_previous_stop and self._deps.stop_flag.revision() == revision + 1:
+            self._bargein_revision = revision + 1
+
+    def forget_barge_in(self) -> None:
+        """Clear only the stop belonging to a finished barge-in."""
+        revision, self._bargein_revision = self._bargein_revision, None
+        if revision is not None and not self._deps.task.is_running():
+            self._deps.stop_flag.clear_if_current(revision)
 
     def parse_line(self, raw: str) -> Action | None:
         """One tool line as an action, or None when it cannot be resolved or parsed."""
@@ -101,7 +116,8 @@ class LiveAgent:
             if was_playing(event):
                 self._barged_in()
         elif event.kind == EventKind.HEARD:
-            self._bargein.heard(event.text)
+            if is_stop_phrase(event.text):
+                self._barged_in()
         elif event.kind == EventKind.AUDIO:
             self._deps.audio_out.play(event.audio, self._backend.output_rate)
         elif event.kind == EventKind.TOOL_CALL:
@@ -113,6 +129,15 @@ class LiveAgent:
             self.is_closed = True
 
     def _tool_call(self, event: RealtimeEvent) -> None:
+        self._consume_screen_change()
+        if event.tool in ("act", "mark") and self.is_stopped():
+            self._backend.answer_tool(event.call_id, settings.result("interrupted"))
+            return
+        if event.tool in ("act", "mark") and self._deps.task.is_running():
+            result = f"{settings.result('failed')}: task {settings.result('working')}; task stop / wait"
+            self._backend.answer_tool(event.call_id, result)
+            return
+
         handler = _HANDLERS.get(event.tool)
         if handler is None:
             self._backend.answer_tool(event.call_id, settings.result("failed"))
@@ -137,7 +162,12 @@ class LiveAgent:
         self._snapshot = None
         self._revision += 1
 
+    def _consume_screen_change(self) -> None:
+        if self._deps.task.consume_screen_change():
+            self._after_action()
+
     def _screen(self) -> Snapshot:
+        self._consume_screen_change()
         if self._snapshot is None:
             self._snapshot = self._deps.read_screen()
             self._revision += 1
@@ -147,6 +177,7 @@ class LiveAgent:
         return self._resolver.find(description, self._screen())
 
     def _reference(self, token: str) -> Found | None:
+        self._consume_screen_change()
         stored = self._references.get(token)
         if stored is None or stored[1] != self._revision:
             return None
@@ -233,6 +264,8 @@ def _mark(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
 def _task(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
     operation = str(arguments.get("operation") or "")
     if operation == "delegate":
+        if agent.is_stopped():
+            return settings.result("interrupted")
         if agent._deps.is_guided():
             return settings.result("failed")
         text = arguments.get("text")

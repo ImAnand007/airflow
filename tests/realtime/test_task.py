@@ -64,7 +64,7 @@ def test_a_new_task_runs_once_the_previous_one_finished() -> None:
     assert task.status() == "done: second"
 
 
-def test_stopping_a_task_sets_the_executor_stop_flag_and_reports_stopped() -> None:
+def test_stopping_a_task_signals_the_executor_and_reports_stopped() -> None:
     stop = StopFlag()
 
     def run(text: str) -> TaskOutcome:
@@ -77,7 +77,8 @@ def test_stopping_a_task_sets_the_executor_stop_flag_and_reports_stopped() -> No
     task.start("book a table")
 
     assert task.stop() == "stopped"
-    assert stop.is_set()
+    assert stop.revision() == 1
+    assert not stop.is_set()
     assert task.wait(2.0)
     assert task.status() == "stopped"
 
@@ -158,7 +159,8 @@ def test_task_stop_does_not_set_a_separate_shared_flag() -> None:
 
     task.stop()
 
-    assert executor_stop.is_set()
+    assert executor_stop.revision() == 1
+    assert not executor_stop.is_set()
     assert not conversation_stop.is_set()
 
 

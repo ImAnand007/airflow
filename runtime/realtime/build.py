@@ -69,16 +69,7 @@ class ServiceParts(Protocol):
 
 
 def conversation(service_parts: ServiceParts) -> ConversationRunner | None:
-    """The live conversation the saved setting asks for, or None to run the command loop.
-
-    Args:
-        service_parts: The running service the conversation works through.
-
-    Returns:
-        A runner ready to start, or None when no backend was asked for, its key is nowhere, the
-        microphone is not allowed, or the session could not be opened. Every refusal is kept as a
-        warning on the service.
-    """
+    """Build the saved live conversation, or use the command loop when unavailable."""
     setting = saved_conversation_backend()
     if not setting:
         return None
@@ -289,9 +280,12 @@ def _task_runner(parts: ServiceParts) -> DelegatedTask:
         if cloud is None:
             from ..ownplanner import NEEDS_PLANNER
             return TaskOutcome(TaskState.FAILED, NEEDS_PLANNER)
+        if task.should_stop():
+            return TaskOutcome(TaskState.STOPPED)
         return outcome_of(cloud.handle(text, parts.default_lang))
 
-    return DelegatedTask(run, parts.live.ex.stop)
+    task = DelegatedTask(run, parts.live.ex.stop)
+    return task
 
 
 def _adopt_saved_mode(parts: ServiceParts) -> bool:
