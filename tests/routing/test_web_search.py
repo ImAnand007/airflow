@@ -35,3 +35,17 @@ def test_only_the_requested_subject_reaches_web_search(phrase: str) -> None:
 ])
 def test_keep_web_words_in_the_subject(phrase: str, query: str) -> None:
     assert _search(phrase) == [f'open_url "https://www.google.com/search?q={query}"']
+
+
+@pytest.mark.parametrize("command", ["Fittex Atlas fuq il-web", "Sök på webben efter Atlas"])
+def test_web_phrases_apply_to_additional_spellings(command: str) -> None:
+    assert _search(command) == ['open_url "https://www.google.com/search?q=Atlas"']
+
+
+@pytest.mark.parametrize("command", ["Apri l'app Atlas", "Άνοιξε την εφαρμογή Atlas", "Just open Atlas"])
+def test_qualified_application_requests_keep_the_installed_name(command: str) -> None:
+    router = Router(apps_index=lambda: {"atlas": "/Atlas.app"}, apps_resolve=lambda *args, **kwargs: None,
+                    is_folder=lambda path: False)
+    steps = router.parse(command, detect(command, default="en"), final=True)
+
+    assert [step.line for step in steps] == ['open_app "Atlas"']

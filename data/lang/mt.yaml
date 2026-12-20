@@ -63,7 +63,7 @@ fast:
   complex_controls: [slider, dropdown, menu drop-down, menu tal-kuntest, tabella, test ifformatjat,
     daqs tal-font, iġbed, issostitwixxi, sa]
   folder_words: [folder, direttorju]
-  web_place: ["fuq l-internet għal", "fuq l-internet"]
+  web_place: ["fuq il-web", "fuq il-web għal", "fuq l-internet għal", "fuq l-internet"]
   app_words: [app, applikazzjoni, paġna, sit, websajt]
   open_actions: [iftaħ, tiftaħ, niedi, ibda, ftuħ]
   spoken_dots: [punt]

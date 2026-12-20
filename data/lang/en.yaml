@@ -134,7 +134,7 @@ fast:
   verbs:
     # A polite or modal request is the verb: the whole phrase asks for the action, so the
     # target is clean afterwards ("can you open Notes" -> Notes).
-    open: [open, open up, launch, start, show me, show, go to, take me to, bring up, pull up,
+    open: [open, open up, "just open", launch, start, show me, show, go to, take me to, bring up, pull up,
            can you open, could you open, would you open, can you show me, do you mind opening,
            would you mind opening, i want to open, i want to see, i need to see, i'd like to open, i wanna see,
            let's go to]

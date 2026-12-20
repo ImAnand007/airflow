@@ -61,7 +61,7 @@ fast:
   complex_controls: [reglage, rullningslist, dropdown, rullgardinsmeny, snabbmeny, kontextmeny,
     tabell, rik text, teckenstorlek, dra, ersätt, tills]
   folder_words: [mapp, katalog]
-  web_place: ["på nätet efter", "på internet efter", "på nätet", "på internet"]
+  web_place: ["på webben efter", "på webben", "på nätet efter", "på internet efter", "på nätet", "på internet"]
   app_words: [app, applikation, sida, webbplats, webbplatser, "program", "programmet", "appen"]
   open_actions: [öppna, starta, öppna upp, start, öppningar]
   spoken_dots: [punkt]
