@@ -33,57 +33,40 @@ class SpeechBackend(Protocol):
     def stream(self) -> SpeechStream: ...
 
 
+_Phrases = frozenset[tuple[str, ...]]
+
+
 @lru_cache(maxsize=1)
-def _stop_phrases() -> tuple[tuple[tuple[str, ...], ...], tuple[tuple[str, ...], ...]]:
-    """Every pack's stop phrases and fillers as folded words, the longest fillers first."""
+def _stop_phrases() -> tuple[_Phrases, _Phrases]:
     packs = all_packs()
     phrases = {tuple(_WORDS.findall(fold(phrase))) for pack in packs for phrase in pack.stop_phrases}
     fillers = {tuple(_WORDS.findall(fold(str(word))))
                for pack in packs for word in (pack.fast or {}).get("fillers") or []}
-    return (tuple(phrase for phrase in phrases if phrase),
-            tuple(sorted((filler for filler in fillers if filler), key=len, reverse=True)))
+    return frozenset(phrases - {()}), frozenset(fillers - {()})
 
 
-def _past_leading_fillers(words: list[str], start: int, fillers: tuple[tuple[str, ...], ...]) -> int:
-    """Where the words start once the fillers at the front are left out."""
-    position = start
-    while position < len(words):
-        width = next((len(filler) for filler in fillers
-                      if tuple(words[position:position + len(filler)]) == filler), 0)
-        if width == 0:
-            break
-        position += width
-    return position
+def _filler_width(words: tuple[str, ...], fillers: _Phrases, leading: bool) -> int:
+    for width in range(len(words), 0, -1):
+        candidate = words[:width] if leading else words[-width:]
+        if candidate in fillers:
+            return width
 
-
-def _before_trailing_fillers(words: list[str], start: int, fillers: tuple[tuple[str, ...], ...]) -> int:
-    """Where the words end once the fillers at the back are left out."""
-    end = len(words)
-    while end > start:
-        width = next((len(filler) for filler in fillers
-                      if tuple(words[end - len(filler):end]) == filler), 0)
-        if width == 0:
-            break
-        end -= width
-    return end
-
-
-def _only_the_phrase(words: list[str], phrase: tuple[str, ...], fillers: tuple[tuple[str, ...], ...]) -> bool:
-    """Whether the phrase is all that was said, filler phrases at either end aside."""
-    start = _past_leading_fillers(words, 0, fillers)
-    end = _before_trailing_fillers(words, start, fillers)
-    return tuple(words[start:end]) == phrase
+    return 0
 
 
 def is_stop_phrase(text: str) -> bool:
-    """Whether a decode is a stop: a stop phrase and nothing else, fillers aside (data/lang: stop_phrases)."""
-    words = _WORDS.findall(fold(text or ""))
+    """Recognize a short stop command surrounded only by optional fillers."""
+    words = tuple(_WORDS.findall(fold(text or "")))
     if not words or len(words) > LONGEST_STOP_IN_WORDS:
         return False
 
     phrases, fillers = _stop_phrases()
+    while width := _filler_width(words, fillers, leading=True):
+        words = words[width:]
+    while width := _filler_width(words, fillers, leading=False):
+        words = words[:-width]
 
-    return any(_only_the_phrase(words, phrase, fillers) for phrase in phrases)
+    return words in phrases
 
 
 class StopListener:

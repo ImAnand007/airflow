@@ -37,7 +37,9 @@ def test_a_search_preserves_the_query(code: str) -> None:
 
 @pytest.mark.parametrize("code", LANGUAGES)
 def test_stop_works_independently_of_the_original_command_language(code: str) -> None:
-    assert hush.is_stop_phrase(lang.load(code).stop_phrases[0])
+    for phrase in lang.load(code).stop_phrases:
+        assert hush.is_stop_phrase(phrase)
+        assert not hush.is_stop_phrase(f"Bravo {phrase} Zulu")
 
 
 @pytest.mark.parametrize("code", LANGUAGES)
