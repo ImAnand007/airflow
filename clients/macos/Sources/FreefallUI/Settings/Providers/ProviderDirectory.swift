@@ -2,9 +2,10 @@ import FreefallProtocol
 
 /// Reads the app's own product name, account and logo for a vendor the core reports.
 enum ProviderDirectory {
-    /// The product name shown for a vendor, from the registry or its account.
+    /// The product name shown for a vendor, as the design writes it.
     static func name(of vendor: Vendor, strings: Strings) -> String {
-        VendorRegistry.vendor(named: vendor.name)?.label ?? strings.name(Account(vendor.name))
+        if let wording = displayNames[vendor.name] { return strings(wording) }
+        return VendorRegistry.vendor(named: vendor.name)?.label ?? strings.name(Account(vendor.name))
     }
 
     /// The account a vendor maps to, by its vendor name or its account name.
@@ -28,4 +29,13 @@ enum ProviderDirectory {
     static func isCompatible(_ vendor: Vendor) -> Bool {
         vendor.name == "compatible"
     }
+
+    private static let displayNames: [String: Phrase] = [
+        "vercel": Phrase("Vercel", "Vercel"),
+        "mistral": Phrase("Mistral", "Mistral"),
+        "together": Phrase("Together", "Together"),
+        "fireworks": Phrase("Fireworks", "Fireworks"),
+        "compatible": Phrase("Other compatible", "Otro compatible"),
+        "local": Phrase("llama.cpp", "llama.cpp"),
+    ]
 }
