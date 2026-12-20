@@ -156,3 +156,14 @@ def test_empty_texts_return_empty_matrix_of_requested_dimension() -> None:
 
     assert out.shape == (0, 3)
     assert embed.calls == []
+
+
+def test_missing_parent_package_allows_the_fallback_encoder() -> None:
+    from action.prefilter import has_mlx
+
+    def lookup(name: str) -> None:
+        if "." in name:
+            raise ModuleNotFoundError(name)
+        return None
+
+    assert not has_mlx(lookup)

@@ -13,6 +13,7 @@ import hashlib
 import re
 import threading
 from collections.abc import Callable
+from importlib.util import find_spec
 
 import numpy as np
 
@@ -102,10 +103,9 @@ def keypad_ids(els) -> set:
     return digits | {e.id for e in els if e.kind == "button" and fold(e.label) in named}
 
 
-def has_mlx() -> bool:
+def has_mlx(lookup: Callable[[str], object | None] = find_spec) -> bool:
     """Whether this machine has MLX, the default the encoder runs on."""
-    import importlib.util
-    return importlib.util.find_spec("mlx.core") is not None
+    return lookup("mlx") is not None and lookup("mlx.core") is not None
 
 
 class Prefilter:
