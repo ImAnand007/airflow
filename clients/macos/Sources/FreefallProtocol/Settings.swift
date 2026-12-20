@@ -130,6 +130,16 @@ public struct Settings: Codable, Equatable, Sendable {
     public let conversation: Conversation
     /// Whether the screen always goes to the model.
     public let lookAlways: Bool
+    /// Whether a fast model checks that a task ended as asked.
+    public let judge: Bool
+    /// Model that checks results, or empty for the planner's own.
+    public let judgeModel: String
+    /// Whether private apps and sites stay off every model.
+    public let lookStrict: Bool
+    /// Whether idle local models give their memory back.
+    public let idleRelease: Bool
+    /// Whether times and results are recorded on this Mac.
+    public let metrics: Bool
     private let presentFields: Set<CodingKeys>
 
     enum CodingKeys: String, CodingKey {
@@ -138,6 +148,8 @@ public struct Settings: Codable, Equatable, Sendable {
         case privateApps = "private_apps", privateSites = "private_sites"
         case browserCommands = "browser_commands"
         case mode, speakReplies = "speak_replies", conversation, lookAlways = "look_always"
+        case judge, judgeModel = "judge_model", lookStrict = "look_strict"
+        case idleRelease = "idle_release", metrics
     }
 
     /// Reads a core that may predate these fields with the shipped defaults.
@@ -160,6 +172,11 @@ public struct Settings: Codable, Equatable, Sendable {
         speakReplies = try fields.decodeIfPresent(Bool.self, forKey: .speakReplies) ?? true
         conversation = try fields.decodeIfPresent(Conversation.self, forKey: .conversation) ?? .off
         lookAlways = try fields.decodeIfPresent(Bool.self, forKey: .lookAlways) ?? true
+        judge = try fields.decodeIfPresent(Bool.self, forKey: .judge) ?? true
+        judgeModel = try fields.decodeIfPresent(String.self, forKey: .judgeModel) ?? ""
+        lookStrict = try fields.decodeIfPresent(Bool.self, forKey: .lookStrict) ?? false
+        idleRelease = try fields.decodeIfPresent(Bool.self, forKey: .idleRelease) ?? true
+        metrics = try fields.decodeIfPresent(Bool.self, forKey: .metrics) ?? true
         presentFields = Set(fields.allKeys)
     }
 
@@ -181,6 +198,11 @@ public struct Settings: Codable, Equatable, Sendable {
         if presentFields.contains(.speakReplies) { try fields.encode(speakReplies, forKey: .speakReplies) }
         if presentFields.contains(.conversation) { try fields.encode(conversation, forKey: .conversation) }
         if presentFields.contains(.lookAlways) { try fields.encode(lookAlways, forKey: .lookAlways) }
+        if presentFields.contains(.judge) { try fields.encode(judge, forKey: .judge) }
+        if presentFields.contains(.judgeModel) { try fields.encode(judgeModel, forKey: .judgeModel) }
+        if presentFields.contains(.lookStrict) { try fields.encode(lookStrict, forKey: .lookStrict) }
+        if presentFields.contains(.idleRelease) { try fields.encode(idleRelease, forKey: .idleRelease) }
+        if presentFields.contains(.metrics) { try fields.encode(metrics, forKey: .metrics) }
     }
 }
 
@@ -212,6 +234,16 @@ public struct Changes: Codable, Equatable, Sendable {
     public var conversation: Conversation?
     /// Always show the screen to the model.
     public var lookAlways: Bool?
+    /// Check results with a fast model.
+    public var judge: Bool?
+    /// Model that checks results, or empty for the planner's own.
+    public var judgeModel: String?
+    /// Keep private apps and sites off every model.
+    public var lookStrict: Bool?
+    /// Let idle local models give their memory back.
+    public var idleRelease: Bool?
+    /// Record times and results on this Mac.
+    public var metrics: Bool?
 
     /// Wire keys of the fields a change may carry.
     enum CodingKeys: String, CodingKey {
@@ -219,6 +251,8 @@ public struct Changes: Codable, Equatable, Sendable {
         case showTargets = "show_targets", look
         case browserCommands = "browser_commands"
         case mode, speakReplies = "speak_replies", conversation, lookAlways = "look_always"
+        case judge, judgeModel = "judge_model", lookStrict = "look_strict"
+        case idleRelease = "idle_release", metrics
     }
 
     /// Builds a patch from one preference.
