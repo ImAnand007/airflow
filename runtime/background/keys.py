@@ -79,14 +79,10 @@ def _type(request: Request, ports: Ports) -> Delivery | None:
 
 
 def _wheel(request: Request, ports: Ports) -> Delivery | None:
-    if request.direction:
-        return deliver_wheel(request, ports)
-    if not request.delta:
+    if not request.direction:
         return None
-    if not ports.events.wheel(request.delta, request.pid):
-        return Delivery(PidEvents.name, False, "the wheel was not sent")
 
-    return Delivery(PidEvents.name, True)
+    return deliver_wheel(request, ports)
 
 
 class PidBridge:

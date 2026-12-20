@@ -50,7 +50,6 @@ class Request:
     frame: tuple[float, float, float, float] | None = None
     text: str | None = None
     combo: str | None = None
-    delta: float = 0.0
     direction: str = ""
 
     @property
