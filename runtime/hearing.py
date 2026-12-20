@@ -3,6 +3,8 @@ from __future__ import annotations
 from difflib import SequenceMatcher
 from typing import TYPE_CHECKING
 
+from transcription.scripts import unexpected_script
+
 from . import lang, negation, privacy
 from .fast import BRAIN, Router, config
 from .grounding import words
@@ -58,15 +60,33 @@ def _nearby(router: Router, name: str) -> list[str]:
     return [label for _, label in choices[:MAXIMUM_NAMES]]
 
 
-def _retry(live: LiveCommand, backend: object, audio: list, text: str, code: str) -> tuple[str, str] | None:
+def _other_script(live: LiveCommand, second: SecondOpinion, audio: list, code: str) -> list[str]:
+    heard = second.compare(audio, code) if callable(getattr(second, "compare", None)) else ""
+    label = _destination(live.router, heard, code)
+    if not label or unexpected_script(label, code):
+        return []
+    sites, apps = config()["sites"], live.router._apps_index()
+    if (label in sites) == (label in apps):
+        return []
+    parsed = live.router.parse(heard, code, final=True, site=live.site)
+    if len(parsed) != 1 or parsed[0].is_private or parsed[0].remembered:
+        return []
+    return [label] if parsed[0].line == live.router.resolve(label, code) else []
+
+
+def _retry(live: LiveCommand, backend: object, second: SecondOpinion,
+           audio: list, text: str, code: str) -> tuple[str, str] | None:
     retry = getattr(backend, "retry_names", None)
     if not callable(retry):
         return None
     name = _destination(live.router, text, code)
     screen = getattr(live, "pre_snap", None)
-    if screen and any(words(item.label) == words(name) for item in screen.elements):
+    if not name or screen and any(words(item.label) == words(name) for item in screen.elements):
         return None
-    candidates = _nearby(live.router, name)
+    if unexpected_script(name, code):
+        candidates = _other_script(live, second, audio, code)
+    else:
+        candidates = _nearby(live.router, name)
     if not candidates:
         return None
 
@@ -98,7 +118,7 @@ def check_destination(live: LiveCommand, second: SecondOpinion, audio: list, tex
 
     step = steps[0]
     if step.status == BRAIN and not (step.control or step.ordinal or step.recipe or step.repeat):
-        return _retry(live, backend, audio, text, code)
+        return _retry(live, backend, second, audio, text, code)
     if confidence >= MINIMUM_NAME_CONFIDENCE or not callable(getattr(second, "compare", None)):
         return None
 

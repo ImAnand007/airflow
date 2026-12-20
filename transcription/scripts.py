@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unicodedata
+from functools import cache
 from dataclasses import dataclass
 
 SUPPRESSED_TOKEN_BIAS = -1e4
@@ -50,6 +51,20 @@ def has_letter_outside_scripts(token: str, prefixes: tuple[str, ...]) -> bool:
         if not unicodedata.name(character, "").startswith(prefixes):
             return True
     return False
+
+
+@cache
+def _language_prefixes(code: str) -> tuple[str, ...]:
+    from . import config
+
+    settings = config().get("multilingual", {})
+    return script_prefixes(voice_profile(settings, code, code).scripts)
+
+
+def unexpected_script(text: str, code: str) -> bool:
+    """Allow both native writing and Latin brand names in a spoken command."""
+    prefixes = _language_prefixes(code)
+    return bool(prefixes) and has_letter_outside_scripts(text, prefixes)
 
 
 def banned_token_mask(vocabulary: list[str], scripts: tuple) -> list[bool]:

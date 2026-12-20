@@ -58,3 +58,33 @@ def test_multilingual_decoder_recovers_when_specialists_miss_the_command() -> No
     second = SecondOpinion(understood, ["en", "es"], whole=lambda audio, code: "?",
                            identify=lambda audio: ("abrir Atlas", "pt"))
     assert second.better([object()], "?", "es") == ("abrir Atlas", "pt")
+
+
+@pytest.mark.parametrize(("original", "alternative", "expected"), [
+    ("abrí спотифай", "abrí Spotify", ("abrí Spotify", "es")),
+    ("abrí спотифай", "cerrá Spotify", None),
+    ("abrí спотифай", "no abras Spotify", None),
+    ("abrí спотифай", "abrí Spotify y cerrá Mail", None),
+    ("abrí спотифай", "abrí Spotif", None),
+    ("no abras спотифай", "abrí Spotify", None),
+    ("открой Spotify", "abrí Spotify", None),
+])
+def test_mixed_scripts_require_independent_acoustic_evidence(
+    assistant: Commands, original: str, alternative: str, expected: tuple[str, str] | None,
+) -> None:
+    second = SecondOpinion(assistant.router.understood, ["es"], whole=lambda audio, code: alternative)
+    result = check_destination(assistant, second, [object()], original, "es", .43, Rehear("abrí Spotify"))
+    assert result == expected
+
+
+def test_mixed_script_disagreement_cannot_launch(assistant: Commands) -> None:
+    second = SecondOpinion(assistant.router.understood, ["es"], whole=lambda audio, code: "abrí Spotify")
+    assert check_destination(assistant, second, [object()], "abrí спотифай", "es", .41, Rehear("abrí Mail")) is None
+
+
+def test_native_script_does_not_trigger_cross_language_recovery() -> None:
+    from transcription.scripts import unexpected_script
+
+    assert not unexpected_script("открой Spotify", "ru")
+    assert not unexpected_script("άνοιξε Spotify", "el")
+    assert unexpected_script("abrí спотифай", "es")
