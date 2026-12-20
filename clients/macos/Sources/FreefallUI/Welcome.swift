@@ -6,7 +6,6 @@ package struct Welcome: View {
     private var palette: Palette { Palette(scheme) }
     private var strings: Strings { guide.strings }
     private var step: Int { guide.practice.step }
-    @State private var choosingAccount = false
     private let labels: [Copy] = [.permissions, .talk, .watch, .asks, .stop, .ready]
     private let titles: [Copy] = [.title0, .title1, .title2, .title3, .title4, .ready]
     private let descriptions: [Copy] = [.intro0, .intro1, .intro2, .intro3, .intro4, .intro5]
@@ -25,34 +24,17 @@ package struct Welcome: View {
                         palette.shade.opacity(Design.Alpha.recessed),
                         in: RoundedRectangle(cornerRadius: Design.stageRadius)
                     )
-                    .padding(.leading, Design.Space.inset).padding(.top, Design.Space.top)
+                    .padding(.leading, Design.Space.inset).padding(.top, Design.Space.inset)
                 VStack(alignment: .leading, spacing: 0) {
                     Brand().padding(.bottom, Design.Space.stage)
                     introduction
-                    if step == 5 {
-                        Button(strings.intelligence(.configure)) { choosingAccount = true }
-                            .buttonStyle(Press(primary: true))
-                        Text(guide.accountTitle(guide.selectedPlanner)).foregroundStyle(palette.muted)
-                            .padding(.top, Design.Space.actions)
-                    } else {
-                        steps.padding(.top, Design.Space.actions)
-                    }
+                    steps.padding(.top, Design.Space.actions)
                     Spacer(minLength: 0)
                     navigation
                 }.padding(.horizontal, Design.Space.welcome).padding(.top, Design.Space.top)
             }
             Strip(guide: guide)
         }.frame(width: Design.welcome.width, height: Design.welcome.height).glass(Design.welcomeRadius)
-        .sheet(isPresented: $choosingAccount) {
-            VStack(alignment: .leading) {
-                HStack {
-                    Text(strings.intelligence(.account)).figtree(Design.TypeSize.tab, .semibold)
-                    Spacer()
-                    Button(strings.text(.finish)) { choosingAccount = false }
-                }
-                Planner(guide: guide)
-            }.padding(Design.Space.top).frame(width: 660, height: 580)
-        }
     }
 
     private var introduction: some View {
@@ -70,12 +52,7 @@ package struct Welcome: View {
         VStack(alignment: .leading, spacing: Design.Space.steps) {
             ForEach(labels.indices, id: \.self) { index in
                 HStack(spacing: Design.Space.inline) {
-                    Circle().fill(
-                        index == step
-                            ? Design.accent
-                            : index < step && complete(index)
-                                ? palette.ink : palette.shade.opacity(Design.Alpha.pending)
-                    ).frame(width: Design.stepDiameter, height: Design.stepDiameter)
+                    Circle().fill(marker(index)).frame(width: Design.stepDiameter, height: Design.stepDiameter)
                     Text(strings.copy(labels[index])).figtree(Design.TypeSize.row, index == step ? .semibold : .regular)
                         .foregroundStyle(index == step ? palette.ink : palette.muted)
                 }
@@ -83,21 +60,49 @@ package struct Welcome: View {
         }
     }
 
-    private var nextTitle: String {
-        if step == 5 { return strings.text(guide.granted ? .start : .refresh) }
-        return complete(step) ? strings.text(.next) : strings.copy(.skip)
+    private func marker(_ index: Int) -> Color {
+        if index == step { return Design.accent }
+        return index < step && complete(index) ? palette.ink : palette.shade.opacity(Design.Alpha.pending)
     }
 
     private var navigation: some View {
-        HStack {
-            if step > 0 {
-                Button(strings.text(.back)) { guide.practice.move(-1) }.figtree(Design.TypeSize.body, .medium)
-                    .foregroundStyle(palette.copy)
+        HStack(spacing: 0) {
+            Button(action: { guide.practice.move(-1) }) {
+                Text(strings.text(.back)).figtree(Design.TypeSize.body, .medium).foregroundStyle(palette.copy)
+                    .padding(.horizontal, Design.Space.group).frame(height: Design.control)
             }
-            Spacer()
-            Button(nextTitle) {
-                if step == 5 { guide.finishPractice() } else { guide.practice.move(1) }
-            }.buttonStyle(Press(primary: complete(step)))
+            .offset(x: -Design.Space.group)
+            .opacity(step == 0 ? 0 : 1)
+            .disabled(step == 0)
+            .accessibilityHidden(step == 0)
+            Spacer(minLength: 0)
+            Button(nextTitle, action: advance).buttonStyle(NextPress(primary: step == 5 || complete(step)))
         }
+    }
+
+    private var nextTitle: String {
+        step == 5 ? strings.text(.start) : complete(step) ? strings.text(.next) : strings.copy(.skip)
+    }
+
+    private func advance() {
+        if step == 5 { guide.finishPractice() } else { guide.practice.move(1) }
+    }
+}
+
+private struct NextPress: ButtonStyle {
+    var primary = false
+    @Environment(\.colorScheme) private var scheme
+
+    func makeBody(configuration: Configuration) -> some View {
+        let palette = Palette(scheme)
+        let shape = RoundedRectangle(cornerRadius: Design.buttonRadius)
+        return configuration.label
+            .figtree(Design.TypeSize.body, .semibold)
+            .padding(.horizontal, Design.Space.primary)
+            .frame(height: Design.control)
+            .foregroundStyle(primary ? palette.paper : palette.ink)
+            .background(primary ? palette.ink : palette.paper.opacity(Design.Alpha.button), in: shape)
+            .overlay(shape.strokeBorder(palette.shade.opacity(primary ? 0 : Design.Alpha.border)))
+            .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
