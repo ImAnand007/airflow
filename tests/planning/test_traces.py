@@ -56,3 +56,39 @@ def test_a_small_solid_marker_survives_high_resolution_downsampling(offset: int)
     x = 320 + offset
     image.paste((200, 200, 200), (x, 261, x + 8, 269))
     assert _changed(f"press #1 {x + 4} 265", image)
+
+
+@pytest.mark.parametrize("offset", [(23, 0), (-23, 0), (0, 23), (0, -23), (19, 19)])
+@pytest.mark.parametrize("line", ["press #1 270 190", "drag #1 80 190 270 190"])
+def test_a_neighboring_indicator_cannot_verify_the_target(line: str, offset: tuple[int, int]) -> None:
+    image = Image.new("RGB", (640, 400))
+    x, y = 270 + offset[0], 190 + offset[1]
+    ImageDraw.Draw(image).ellipse((x - 10, y - 10, x + 10, y + 10), fill="white")
+    assert not _changed(line, image)
+
+
+@pytest.mark.parametrize("radius", [13, 21, 29])
+def test_a_selection_outline_can_surround_the_click_without_covering_its_center(radius: int) -> None:
+    image = Image.new("RGB", (640, 400))
+    ImageDraw.Draw(image).rectangle((270 - radius, 190 - radius, 270 + radius, 190 + radius), outline="white", width=2)
+    assert _changed("press #1 270 190", image)
+
+
+def test_a_single_cursor_cannot_turn_a_nearby_animation_into_a_target_change() -> None:
+    image = Image.new("RGB", (640, 400))
+    image.paste("white", (270, 180, 272, 202))
+    image.paste("white", (288, 175, 308, 205))
+    assert not _changed("press #1 270 190", image)
+
+
+def test_an_eight_point_marker_survives_a_4k_capture() -> None:
+    image = Image.new("RGB", (3840, 2160))
+    image.paste((184, 184, 184), (1916, 1076, 1924, 1084))
+    assert _changed("press #1 1920 1080", image)
+
+
+def test_isolated_specks_do_not_form_a_selection_outline() -> None:
+    image = Image.new("RGB", (640, 400))
+    for x, y in [(250, 190), (290, 190), (270, 170), (270, 210)]:
+        image.paste("white", (x, y, x + 2, y + 2))
+    assert not _changed("press #1 270 190", image)

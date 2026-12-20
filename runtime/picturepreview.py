@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 
 THUMBNAIL = (64, 40)
 SAMPLE_SCALE = 4
-MAX_SAMPLE_SIZE = (512, 320)
+MAX_SAMPLE_SIZE = (960, 540)
 
 
 @dataclass(frozen=True)

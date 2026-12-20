@@ -10,6 +10,7 @@ FAINT_CHANGE = 16
 MIN_PATCH_SUM = 4 * 66
 CHANNELS = 3
 TRACE_INTERVALS = 5
+CONTACT_POINTS = 6
 
 
 @dataclass(frozen=True)
@@ -30,7 +31,10 @@ class Gesture:
                   for row in rows for column in columns}
         changes = {point: delta for point, delta in deltas.items() if delta > FAINT_CHANGE}
 
-        return _has_patch(changes) or self._has_trace(changes.keys(), size, points)
+        center = self.destination[0] * width / across, self.destination[1] * height / down
+        radius = CONTACT_POINTS * width / across, CONTACT_POINTS * height / down
+        return (_has_patch(changes, center, radius) or _surrounds(changes.keys(), center)
+                or self._has_trace(changes.keys(), size, points))
 
     def _has_trace(self, changed: Collection[Point], size: Point, points: Point) -> bool:
         x, y = self.destination
@@ -68,11 +72,29 @@ def _has_neighbor(changed: Collection[Point], column: int, row: int) -> bool:
     return any((column + x, row + y) in changed for x in (-1, 0, 1) for y in (-1, 0, 1))
 
 
-def _has_patch(changes: dict[Point, int]) -> bool:
+def _surrounds(changed: Collection[Point], center: tuple[float, float]) -> bool:
+    left = right = above = below = False
+    for column, row in changed:
+        x = column + 0.5 - center[0]
+        y = row + 0.5 - center[1]
+        if abs(y) <= 1 and (column, row - 1) in changed and (column, row + 1) in changed:
+            left |= x < -1
+            right |= x > 1
+        if abs(x) <= 1 and (column - 1, row) in changed and (column + 1, row) in changed:
+            above |= y < -1
+            below |= y > 1
+
+    return left and right and above and below
+
+
+def _has_patch(changes: dict[Point, int], center: tuple[float, float], radius: tuple[float, float]) -> bool:
     if len(changes) < 4:
         return False
 
     for column, row in changes:
+        if abs(column + 1 - center[0]) > radius[0] or abs(row + 1 - center[1]) > radius[1]:
+            continue
+
         square = (changes[column, row], changes.get((column + 1, row), 0),
                   changes.get((column, row + 1), 0), changes.get((column + 1, row + 1), 0))
         if not all(square):
