@@ -108,22 +108,22 @@ private func examples(_ group: String) throws -> [Data] {
     let line = #"{"v":1,"type":"settings","settings":{"language":"es","activation":"hold","hold_key":"right_option","cloud":"auto","account":"key"}}"#
     let event = try #require(try CoreMessage.decode(line: Data(line.utf8)))
     guard case .settings(let settings) = event else { return }
-    #expect(settings.background == false && settings.showTargets == true)
-    #expect(settings.look == false)
+    #expect(settings.background && settings.showTargets)
+    #expect(settings.look)
     #expect(settings.browserCommands == false)
     #expect(settings.privateApps.isEmpty && settings.privateSites.isEmpty)
 }
 
-@Test func lookIsReadWhenPresentAndRidesAChange() throws {
+@Test func lookDefaultsOnAndRidesAChange() throws {
     let without = #"{"v":1,"type":"settings","settings":{"language":"es","activation":"hold","hold_key":"right_option","cloud":"auto","account":"key"}}"#
     let absent = try #require(try CoreMessage.decode(line: Data(without.utf8)))
     guard case .settings(let off) = absent else { return }
-    #expect(off.look == false)
+    #expect(off.look)
 
-    let with = #"{"v":1,"type":"settings","settings":{"language":"es","activation":"hold","hold_key":"right_option","cloud":"auto","account":"key","look":true}}"#
+    let with = #"{"v":1,"type":"settings","settings":{"language":"es","activation":"hold","hold_key":"right_option","cloud":"auto","account":"key","look":false}}"#
     let present = try #require(try CoreMessage.decode(line: Data(with.utf8)))
     guard case .settings(let on) = present else { return }
-    #expect(on.look == true)
+    #expect(on.look == false)
 
     let change = try encode(ClientMessage.settingsSet(Changes(\.look, true)))
     let fields = try #require(JSONSerialization.jsonObject(with: change) as? [String: Any])

@@ -59,7 +59,7 @@ import Testing
         #expect(throws: PolicyValidationError.invalidProvider) {
             _ = try decode(changes: ["fallback": Account.auto.rawValue])
         }
-        #expect(throws: DecodingError.self) {
+        #expect(throws: PolicyValidationError.invalidProvider) {
             _ = try decode(changes: ["primary": "unknown", "fallback": "unknown"])
         }
     }
