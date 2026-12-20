@@ -10,6 +10,7 @@ from ..result import Result
 from ..snapshot import Projection, Snapshot
 from ..stopflag import StopFlag
 from . import lines, settings
+from .arguments import lines_of
 from .bargein import BargeIn, is_stop_phrase
 from .enums import EventKind
 from .pacing import Pacing
@@ -213,7 +214,7 @@ class LiveAgent:
 
 
 def _act(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
-    raw_lines = lines.within_limit(_lines_of(arguments.get("lines")))
+    raw_lines = lines.within_limit(lines_of(arguments.get("lines")))
     if not raw_lines:
         return settings.result("done")
     ran = 0
@@ -260,7 +261,7 @@ def _say(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
 
 
 def _mark(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
-    agent._deps.mark(_lines_of(arguments.get("lines")))
+    agent._deps.mark(lines_of(arguments.get("lines")))
     return settings.result("done")
 
 
@@ -280,14 +281,6 @@ def _task(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
     if operation == "status":
         return agent._deps.task.status()
     return settings.result("failed")
-
-
-def _lines_of(value: object) -> list[str]:
-    if isinstance(value, str):
-        return [line for line in value.splitlines() if line.strip()]
-    if isinstance(value, (list, tuple)):
-        return [str(line) for line in value if str(line).strip()]
-    return []
 
 
 _HANDLERS: dict[str, Callable[[LiveAgent, Mapping[str, object]], str]] = {
