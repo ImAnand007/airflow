@@ -276,7 +276,10 @@ class PointingBrain:
     def __init__(self, brain: Brain, shape: str) -> None:
         self._brain = brain
         self._shape = shape
-        self._accepted = set(inspect.signature(brain.plan).parameters)
+        parameters = inspect.signature(brain.plan).parameters
+        self._accepted = set(parameters)
+        self._accepts_extra = any(parameter.kind is inspect.Parameter.VAR_KEYWORD
+                                  for parameter in parameters.values())
 
     def __getattr__(self, name: str) -> object:
         return getattr(self._brain, name)
@@ -285,9 +288,9 @@ class PointingBrain:
              notes: list[str] | None = None, conversation: object | None = None) -> Iterator[Action]:
         """The brain's plan, with every action it may not take for this request taken out."""
         extra: dict = {}
-        if "notes" in self._accepted:
+        if self._accepts_extra or "notes" in self._accepted:
             extra["notes"] = notes
-        if "conversation" in self._accepted and conversation is not None:
+        if conversation is not None and (self._accepts_extra or "conversation" in self._accepted):
             extra["conversation"] = conversation
         for action in self._brain.plan(lang, transcript, snap, history, **extra):
             yield from pointing_actions(action, snap, self._shape)
