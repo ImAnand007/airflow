@@ -17,6 +17,7 @@ from .interruption import guarded_lines
 from .prompt import LOOK_FIRST as LOOK_FIRST, LOOK_LINE as LOOK_LINE, _read_prompt_file as _read_prompt_file
 from .prompt import system_prompt
 from .providers import registry as provider_directory
+from .request import element_counts as element_counts, pictured_frame as pictured_frame
 from .request import screen_text as screen_text, user_message as user_message
 from .usage_log import USAGE_LOG, Trace, usage_row, write_usage
 
@@ -45,6 +46,8 @@ class Call:
     prompt_tokens: int = 0
     cached_tokens: int = 0
     completion_tokens: int = 0
+    elements_sent: int = 0
+    elements_dropped: int = 0
     cost_usd: float | None = None
     reasoning_tokens: int | None = None
     usage_reported: bool = False
@@ -188,14 +191,16 @@ class ChatBrain:
                                 has_picture=bool(picture))
         private = self.cloud and not self.sees_content
         vault = getattr(self, "vault", None)
+        pictured = pictured_frame(snap, picture)
         if conversation is not None and system is None:
             messages = conversation.ask(lang, transcript, snap, history, notes, private=private, values=True,
-                                        vault=vault, cloud=self.cloud)
+                                        vault=vault, cloud=self.cloud, pictured=pictured)
         else:
             request = user_message(lang, transcript, snap, history, private=private, notes=notes,
-                                   values=True, vault=vault, cloud=self.cloud)
+                                   values=True, vault=vault, cloud=self.cloud, pictured=pictured)
             messages = [{"role": "system", "content": system if system is not None else system_prompt()},
                         {"role": "user", "content": request}]
+        call.elements_sent, call.elements_dropped = element_counts(snap, private, pictured)
         if picture:
             said = messages[-1]["content"]
             content = [{"type": "text", "text": said}, {"type": "image_url", "image_url": {"url": picture}}]
