@@ -6,6 +6,8 @@ from runtime import longtask
 from runtime.actions import parse_line
 from runtime.axtree import Snapshot
 from runtime.executor import DONE, Result
+from runtime.progress.tracker import STUCK, Progress
+from runtime.session_types import Report
 
 from tests.support.longtask_fakes import BoardSession, Hands, Planner, Selector, board
 
@@ -168,7 +170,7 @@ def test_a_drag_on_the_same_points_again_and_again_ends_the_request_whatever_eac
     assert len(session.ex.ran) == 3 and report.repeated == "drag #1 300 700 300 600"
 
 
-def test_a_step_that_failed_does_not_count_towards_a_loop() -> None:
+def test_a_step_that_fails_three_times_in_a_row_counts_as_repetition() -> None:
     class Failing(Hands):
         def run(self, action, snap, lang, wait=True):
             self.ran.append(action.line())
@@ -179,7 +181,45 @@ def test_a_step_that_failed_does_not_count_towards_a_loop() -> None:
 
     report = session.handle("press it", "en")
 
+    assert session.ex.ran == ["press #4"] * 3
+    assert report.repeated == "press #4" and report.error == STUCK
+
+
+def test_different_steps_that_fail_are_not_a_repetition() -> None:
+    class Failing(Hands):
+        def run(self, action, snap, lang, wait=True):
+            self.ran.append(action.line())
+            return Result("failed", action.line(), detail="no such element")
+
+    session = BoardSession(Planner(["press #4", "press #5"] * 3), rounds=5)
+    session.ex = Failing()
+
+    report = session.handle("press it", "en")
+
     assert len(session.ex.ran) == 5 and not report.repeated
+
+
+def test_a_step_that_goes_stale_three_times_in_a_row_counts_as_repetition() -> None:
+    report = Report(lang="en", transcript="edit")
+    progress = Progress(report, [], None)
+
+    assert progress.missed(parse_line("paste")) and progress.missed(parse_line("paste"))
+    assert not progress.missed(parse_line("paste"))
+
+    assert report.repeated == "paste" and report.error == STUCK
+
+
+def test_a_step_that_runs_after_failing_starts_the_count_again() -> None:
+    report = Report(lang="en", transcript="edit")
+    progress = Progress(report, [], None)
+    snapshot = board()
+    progress.observe(snapshot)
+    failing = parse_line("press #4")
+    assert progress.missed(failing) and progress.missed(failing)
+
+    progress.applied(failing, snapshot)
+
+    assert progress.missed(failing) and not report.repeated
 
 
 class BusyBoard(BoardSession):

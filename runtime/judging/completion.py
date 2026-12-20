@@ -8,6 +8,7 @@ from .core import Judging
 from .evidence import EvidenceRequest, evidence_for
 
 NOT_DONE = "The screen does not show the request completed. Inspect it before declaring success."
+NOTHING_DONE = "nothing was done: the planner declared the request finished before any action"
 
 
 @dataclass(frozen=True)
@@ -15,11 +16,15 @@ class Completion:
     progress: Progress | None
     evidence: EvidenceRequest
     is_private: bool = False
+    is_automatic: bool = False
 
 
 def should_replan(completion: Completion, judging: Judging | None) -> bool:
     """Whether a declared done needs another turn, asking the judge when no goal can verify it."""
     progress = completion.progress
+    if completion.is_automatic and progress is not None and progress.gave_up():
+        progress.report.error = NOTHING_DONE
+        return False
     if progress is None:
         completion.evidence.report.finished = True
         return False

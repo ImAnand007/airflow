@@ -6,7 +6,7 @@ from runtime.actions import Action, parse, parse_line
 from runtime.activity import Activity, Page
 from runtime.axtree import Element, Snapshot
 from runtime.binding import Binding
-from runtime.chain import can_chain_points, repeat_key, unexpected_change
+from runtime.chain import STALE_CHAIN, can_chain_points, repeat_key, unexpected_change
 from runtime.executor import DONE, STALE, Result
 from runtime.lang import fold
 from runtime.longtask import MAX_REPEATS
@@ -54,9 +54,15 @@ class Planner:
     cloud = True
     last = None
 
-    def plan(self, language: str, transcript: str, snapshot: Snapshot, history: list[str]) -> list[Action]:
-        """Reject replanning on an unexpected destination."""
-        raise AssertionError("The original reply should be the only plan")
+    def __init__(self) -> None:
+        self.turns: list[list[str]] = []
+
+    def plan(self, language: str, transcript: str, snapshot: Snapshot, history: list[str],
+             notes: list[str] | None = None) -> list[Action]:
+        """Answer the round after a dropped line: nothing is left to do."""
+        self.turns.append(list(history))
+
+        return parse("done")
 
 
 class ChainSession(Session):
@@ -90,17 +96,17 @@ class ChainSession(Session):
     _screen("second"),
 ])
 @pytest.mark.parametrize("queued", ["key return", "paste"])
-def test_unexpected_changes_stop_the_chain(after: Snapshot, queued: str) -> None:
+def test_unexpected_changes_drop_the_queued_line_for_a_cloud_planner(after: Snapshot, queued: str) -> None:
     session = ChainSession(after)
 
     report = session.handle("edit", "en", first_snap=_screen(), first_plan=parse(f"key cmd+a\n{queued}"))
 
-    assert session.ex.lines == ["key cmd+a"]
-    assert report.stopped and report.actions[-1]["status"] == STALE
+    assert session.ex.lines == ["key cmd+a"] and report.actions[-1]["status"] == STALE
+    assert not report.stopped and f"{queued}   -> {STALE}: {STALE_CHAIN}" in session.brain.turns[0]
 
 
 @pytest.mark.parametrize("queued", ['type "draft"', "key return", "paste"])
-def test_new_window_with_unexpected_focus_blocks_queued_input(queued: str) -> None:
+def test_new_window_with_unexpected_focus_drops_the_queued_input_for_a_cloud_planner(queued: str) -> None:
     """A new window in the requested app cannot establish the intended field."""
     before = replace(_screen(), scope="", binding=Binding("original"))
     after = replace(_screen("second"), scope="", window="New Note", binding=Binding("new"))
@@ -108,9 +114,8 @@ def test_new_window_with_unexpected_focus_blocks_queued_input(queued: str) -> No
 
     report = session.handle("edit", "en", first_snap=before, first_plan=parse(f"key cmd+n\n{queued}"))
 
-    assert session.ex.lines == ["key cmd+n"]
-    assert report.stopped and report.actions[-1]["status"] == STALE
-    assert report.actions[-1]["line"] == queued
+    assert session.ex.lines == ["key cmd+n"] and not report.stopped
+    assert report.actions[-1]["status"] == STALE and report.actions[-1]["line"] == queued
 
 
 @pytest.mark.parametrize("focus", ["first", "second", "third"])
@@ -119,8 +124,8 @@ def test_pressing_a_field_only_allows_paste_into_that_field(focus: str) -> None:
 
     report = session.handle("edit", "en", first_snap=_screen(), first_plan=parse("press #2\npaste\ndone"))
 
-    assert report.finished == (focus == "second")
     assert session.ex.lines == (["press #2", "paste"] if focus == "second" else ["press #2"])
+    assert report.actions[-1]["status"] == ("done" if focus == "second" else STALE) and not report.stopped
 
 
 @pytest.mark.parametrize("name", ["Notes", "Other"])
@@ -131,8 +136,8 @@ def test_opening_an_app_only_allows_input_in_the_requested_app(name: str) -> Non
 
     report = session.handle("edit", "en", first_snap=_screen(), first_plan=parse(f"{launch}\nkey cmd+n\ndone"))
 
-    assert report.finished == (name == "Notes")
     assert session.ex.lines == ([launch, "key cmd+n"] if name == "Notes" else [launch])
+    assert report.actions[-1]["status"] == ("done" if name == "Notes" else STALE) and not report.stopped
 
 
 @pytest.mark.parametrize("step, after", [
@@ -155,13 +160,23 @@ def test_opening_an_app_only_allows_input_in_the_requested_app(name: str) -> Non
     ('open_path "~/Downloads"', Snapshot({"pid": 2, "bundle_id": "com.apple.finder"},
                                          window="Downloads", binding=Binding("unrelated"))),
 ])
-def test_unverified_transitions_stop_before_paste(step: str, after: Snapshot) -> None:
+def test_unverified_transitions_drop_the_queued_line_for_a_cloud_planner(step: str, after: Snapshot) -> None:
     session = ChainSession(after)
 
     report = session.handle("edit", "en", first_snap=_screen(), first_plan=parse(f"{step}\npaste"))
 
-    assert session.ex.lines == [step]
-    assert report.stopped and report.actions[-1]["status"] == STALE
+    assert session.ex.lines == [step] and report.actions[-1]["status"] == STALE
+    assert not report.stopped and f"paste   -> {STALE}: {STALE_CHAIN}" in session.brain.turns[0]
+
+
+@pytest.mark.parametrize("queued", ["wait", 'answer "noted"'])
+def test_a_line_that_names_no_element_is_never_dropped_by_the_chain_check(queued: str) -> None:
+    session = ChainSession(_screen())
+
+    report = session.handle("edit", "en", first_snap=_screen(), first_plan=parse(f"key cmd+t\n{queued}"))
+
+    assert session.ex.lines == ["key cmd+t"] and not report.stopped
+    assert all(entry["status"] != STALE for entry in report.actions)
 
 
 @pytest.mark.parametrize("cloud", [True, False])
@@ -173,7 +188,8 @@ def test_matching_titles_cannot_bind_queued_input(cloud: bool) -> None:
     report = session.handle("edit", "en", first_snap=before, first_plan=parse("key cmd+a\npaste"))
 
     assert session.ex.lines == ["key cmd+a"]
-    assert report.stopped and report.actions[-1]["status"] == STALE
+    assert report.actions[-1]["status"] == STALE
+    assert report.stopped == (not cloud)
 
 
 @pytest.mark.parametrize("step, binding", [
