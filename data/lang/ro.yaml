@@ -197,3 +197,63 @@ list_navigation:
   page_actions: ["derulează în jos", "derulează"]
   actions: ["derulează în jos", "coboară", "derulează"]
   destinations: ["până la finalul listei", "până jos în listă"]
+
+# Guide mode: the words that open a request to be shown how something is done instead of done
+# (runtime/guide/request.py). Only the words before the request matter: fillers in front of them
+# are ignored.
+guide:
+  openers: ["cum fac", "cum să fac", "cum fac să", "cum se face", "cum se folosește", "cum pot",
+            "cum aș putea", "cum folosesc", "ce fac", "ce să fac", "unde este", "unde e",
+            "unde se află", "unde găsesc", "unde pot găsi", "arată-mi cum", "arată-mi unde",
+            "învață-mă cum", "învățați-mă cum", "explică-mi cum", "explică cum"]
+
+# Open-ended activities: a request that names one is a task for the planner, never one press on
+# one control. Verbs in the imperative and the infinitive, plus the nouns of the activity.
+activity:
+  words: [juca, joacă, joc, cânta, cântă, desena, desenează, desenez, picta, pictează, scrie,
+          scriu, compune, compun, proiecta, proiectează, organiza, organizează, ordona,
+          ordonează, aranja, aranjează, completa, completează, umple, rezolva, rezolvă,
+          termina, termină, bate, bat, câștiga, câștigă, construi, construiește, edita,
+          editează, curăța, curăță, schița, schițează, mâzgăli, mâzgălește, îmbunătăți,
+          îmbunătățește, corecta, corectează,
+          joc, partidă, desen, schiță, pictură, eseu, cântec, poezie, poem, poveste,
+          bandă desenată, comic, mural, portret, peisaj, schemă, diagramă, cuvinte încrucișate,
+          sudoku, puzzle, scenariu, discurs, coregrafie]
+  needs_planner: "Pentru asta am nevoie de planificatorul din cloud: este o sarcină cu mai mulți pași."
+
+# Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for
+# an element's kind.
+realtime:
+  roles:
+    button: [buton]
+    link: [link, hiperlink, legătură]
+    textfield: [câmp de text, casetă de text, câmp]
+    searchfield: [câmp de căutare, casetă de căutare, bară de căutare, căutare]
+    textarea: [zonă de text, arie de text]
+    checkbox: [casetă de bifat, căsuță de selectare, bifă]
+    radio: [buton radio, buton de opțiune, opțiune]
+    popup: [meniu derulant, listă derulantă, meniu pop-up]
+    menubutton: [buton de meniu]
+    combobox: [casă combinată, combo]
+    slider: [glisor, cursor glisant]
+    row: [rând]
+    cell: [celulă]
+    tab: [filă]
+    disclosure: [triunghi de divulgare, triunghi]
+    menuitem: [element de meniu, element din meniul contextual]
+    menu: [meniu]
+    switch: [comutator, întrerupător]
+    stepper: [selector numeric, pas cu pas]
+    icon: [pictogramă, simbol, imagine]
+    list: [listă]
+    table: [tabel]
+    outline: [contur, structură]
+    grid: [grilă, rețea]
+    column: [coloană]
+    securefield: [câmp de parolă, parolă]
+    dockitem: [element din dock]
+    datefield: [câmp de dată, selector de dată]
+
+# What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "Nu pot vedea ecranul: verifică permisiunea de Înregistrare a ecranului în Setările Sistemului. macOS leagă permisiunea de această aplicație, așa că o aplicație reconstruită are nevoie din nou de ea."
