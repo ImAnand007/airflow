@@ -5,7 +5,7 @@ struct ProvidersPage: View {
 
     var body: some View {
         SettingsScaffold(.providers, strings: guide.strings) {
-            EmptyView()
+            ProvidersContent(guide: guide)
         }
     }
 }
