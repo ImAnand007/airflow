@@ -74,18 +74,18 @@ def _spec_judge(choice: registry.Choice, http: httpx.Client | None,
     if vendor.cloud and not api_key:
         return None
 
+    base_url = None if vendor.wire == "anthropic" else _vendor_base_url(vendor)
+    if vendor.wire != "anthropic" and base_url is None:
+        return None
+
     client = http if http is not None else _client_for(vendor)
     if vendor.wire == "anthropic":
         from .messages import messages_completer
-        return StructuredJudge(complete=messages_completer(None, api_key, choice.model, client),
-                               name=vendor.name)
+        complete = messages_completer(None, api_key, choice.model, client)
+    else:
+        complete = chat_completer(base_url, api_key, choice.model, client)
 
-    base_url = _vendor_base_url(vendor)
-    if base_url is None:
-        return None
-
-    return StructuredJudge(complete=chat_completer(base_url, api_key, choice.model, client),
-                           name=vendor.name)
+    return StructuredJudge(complete=complete, name=vendor.name)
 
 
 def _spec_choice(text: str) -> registry.Choice | None:
