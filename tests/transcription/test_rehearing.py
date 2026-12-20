@@ -109,3 +109,19 @@ def test_shared_stem_is_not_enough_when_the_last_syllable_changes(assistant: Com
     comparison = prepare(assistant.router, "open planar", "en")
 
     assert comparison is None or not comparison.select([-2.0, -30.0, -3.0])
+
+
+def test_second_hearing_preserves_the_existing_site_resolver(assistant: Commands) -> None:
+    listener = Listener("abrí Wikepedja")
+    second = SecondOpinion(assistant.router.understood, ["es"], whole=listener)
+    hearing.rehear(assistant, second, [object()], "avery weeky", "es")
+
+    assert not assistant.hearing_question
+
+
+def test_second_hearing_cannot_remove_a_spoken_qualifier(assistant: Commands) -> None:
+    listener = Listener("open blue Pages")
+    second = SecondOpinion(assistant.router.understood, ["en"], whole=listener)
+    fixed = hearing.rehear(assistant, second, [object()], "hop and blue payjess", "en")
+
+    assert fixed is None or fixed[0] != "Open Pages"

@@ -10,6 +10,7 @@ from . import lang, negation, privacy, pronunciation
 from .fast import BRAIN, Router, config
 from .grounding import words
 from .intent_review import supports_review
+from .name_recovery import MINIMUM_LENGTH as MINIMUM_RECOVERY_LENGTH
 
 if TYPE_CHECKING:
     from transcription.second import SecondOpinion
@@ -116,6 +117,11 @@ class _Match:
     name: str
 
 
+def _drops_qualifier(destination: str, choice: str) -> bool:
+    spoken, proposed = destination.replace(" ", ""), choice.replace(" ", "")
+    return bool(proposed and proposed != spoken and proposed in spoken)
+
+
 def _compare_names(live: LiveCommand, second: SecondOpinion, audio: list, text: str,
                    code: str) -> _Match | None:
     if not callable(getattr(second, "score_names", None)):
@@ -131,8 +137,7 @@ def _compare_names(live: LiveCommand, second: SecondOpinion, audio: list, text: 
     if not scores:
         return None
     selected = comparison.select(scores)
-    spoken, proposed = name.replace(" ", ""), selected.replace(" ", "")
-    if proposed and proposed != spoken and proposed in spoken:
+    if _drops_qualifier(name, selected):
         return _Match("", "")
     command = pronunciation.confirmed(live.router, comparison, (selected, code))
     return _Match(command, selected)
@@ -209,13 +214,18 @@ def rehear(live: LiveCommand, second: SecondOpinion, audio: list, text: str, cod
         if screen and any(words(element.label) in targets for element in screen.elements if element.label):
             return ""
 
+        nearby = _nearby(router, destination) if len(destination) >= MINIMUM_RECOVERY_LENGTH else []
+        if nearby and nearby[0] in config()["sites"]:
+            return ""
+
         comparison = pronunciation.replay_comparison(router, heard, language, text)
         if comparison:
             scores = second.score_names(audio, language, comparison.phrases)
             name = comparison.select(scores, replay=True)
             if name and screen and any(words(element.label) == name for element in screen.elements):
                 return ""
-            if command := pronunciation.confirmed(router, comparison, (name, language)):
+            command = pronunciation.confirmed(router, comparison, (name, language))
+            if command and not _drops_qualifier(destination, name):
                 return command
 
         if step.intent == "open" and destination and router.understood(heard, language):
