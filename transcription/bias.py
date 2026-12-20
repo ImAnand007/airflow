@@ -205,10 +205,14 @@ class BiasedJoint:
             finally:
                 self.reset()
 
+    def logits(self, encoder_output, predictor_output):
+        """Expose biased scores before advancing the prefix on a chosen token."""
+        output = self.joint(encoder_output, predictor_output)
+        return output + self._bias_for(output)
+
     def __call__(self, encoder_output, predictor_output):
         import mlx.core as mx
-        output = self.joint(encoder_output, predictor_output)
-        biased = output + self._bias_for(output)
+        biased = self.logits(encoder_output, predictor_output)
         self._advance(int(mx.argmax(biased[0, 0, 0, :len(self.surfaces) + 1])))
         return biased
 

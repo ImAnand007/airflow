@@ -122,6 +122,13 @@ class ParakeetRedecode(Backend):
 
     def _generate(self, model: object, audio: np.ndarray) -> object:
         mel = self.get_logmel(self.mx.array(audio), model.preprocessor_config)
+        if isinstance(getattr(model, "joint", None), BiasedJoint) and getattr(model, "max_symbols", None):
+            from parakeet_mlx.parakeet import ParakeetTDT
+
+            if isinstance(model, ParakeetTDT):
+                from .greedy import decode
+
+                return decode(model, mel)
         return model.generate(mel)[0]
 
     def retry_stop(self, audio: np.ndarray, words: tuple[str, ...]) -> str:
