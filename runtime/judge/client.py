@@ -64,33 +64,22 @@ def _headers(api_key: str | None) -> dict[str, str]:
 
 def _request_body(endpoint: ChatEndpoint, messages: list[dict[str, object]],
                   max_tokens: int) -> dict[str, object]:
+    request = model_options.ChatRequest(
+        provider=endpoint.provider, model=endpoint.model, messages=messages, temperature=TEMPERATURE,
+        max_tokens=max_tokens, limited_reasoning=False, is_latency_routed=False)
     body: dict[str, object] = {
         "model": endpoint.model,
         "messages": messages,
-        "max_tokens": model_options.max_tokens(endpoint.model, max_tokens),
+        "max_tokens": model_options.max_tokens(request),
         "stream": False,
         "response_format": JSON_RESPONSE_FORMAT,
     }
-    if model_options.is_temperature_supported(endpoint.provider, endpoint.model):
+    if model_options.is_temperature_supported(endpoint.model):
         body["temperature"] = TEMPERATURE
-    if endpoint.provider != OPENROUTER:
-        return body
-
-    body["reasoning"] = _reasoning_options(endpoint, messages, max_tokens)
-    if body["reasoning"] != model_options.DISABLED_REASONING:
-        body["max_tokens"] = max(int(body["max_tokens"]), model_options.MAX_TOKENS_WITH_REASONING)
+    if endpoint.provider == OPENROUTER:
+        body["reasoning"] = model_options.reasoning(request)
 
     return body
-
-
-def _reasoning_options(endpoint: ChatEndpoint, messages: list[dict[str, object]],
-                       max_tokens: int) -> dict[str, object]:
-    request = model_options.ChatRequest(
-        provider=endpoint.provider, model=endpoint.model, messages=messages, temperature=TEMPERATURE,
-        max_tokens=max_tokens, limited_reasoning=False, is_latency_routed=False,
-        is_built_in_endpoint=True)
-
-    return model_options.reasoning(request)
 
 
 def _reply_text(response: httpx.Response) -> str:
