@@ -2,8 +2,9 @@
 
 The agent decides by itself when a request needs the cloud model, so the key has to be
 there without the user starting anything from a terminal. It is kept in the macOS keychain
-(service "freefall"), never in a file of the project. A key stored before the rename, under the
-service "che", is still read; it is never copied or moved to the new service.
+(service "freefall"), never in a file of the project. Every key name is one of the vendors'
+`key_env` values in `data/providers.yaml`. A key stored before the rename, under the service
+"che", is still read; it is never copied or moved to the new service.
 
     key = secrets.get("OPENROUTER_API_KEY")
     secrets.store("OPENROUTER_API_KEY", key)       # once
@@ -19,6 +20,14 @@ SERVICE = "freefall"
 LEGACY_SERVICE = "che"
 SECURITY = "/usr/bin/security"
 ITEM_NOT_FOUND = 44
+USAGE = "usage: python -m runtime.secrets NAME   (the key is read from standard input)"
+
+
+def allowed_names() -> tuple[str, ...]:
+    """The key names this build reads: every vendor's key name in data/providers.yaml."""
+    from .providers import registry
+
+    return registry.key_names()
 
 
 def get(name: str, run=subprocess.run, environ=None) -> str | None:
@@ -72,7 +81,11 @@ def store(name: str, value: str, run=subprocess.run) -> bool:
 def main(argv=None) -> int:
     args = sys.argv[1:] if argv is None else argv
     if len(args) != 1:
-        print("usage: python -m runtime.secrets NAME   (the key is read from standard input)", file=sys.stderr)
+        print(USAGE, file=sys.stderr)
+        return 2
+    names = allowed_names()
+    if args[0] not in names:
+        print(f"unknown key name {args[0]!r}; one of {', '.join(names)}", file=sys.stderr)
         return 2
     value = sys.stdin.readline().strip()
     if not value or not store(args[0], value):

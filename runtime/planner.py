@@ -17,6 +17,7 @@ from .interruption import guarded_lines
 from .pagetext import MAX_CHARS as NOTE_CHARS   # a note is at most a whole page's text; it was cut at 4000, a third of one
 from .prompt import LOOK_FIRST as LOOK_FIRST, LOOK_LINE as LOOK_LINE, _read_prompt_file as _read_prompt_file
 from .prompt import system_prompt
+from .providers import registry as provider_directory
 from .snapshot import Projection
 from .usage_log import USAGE_LOG, Trace, usage_row, write_usage
 
@@ -24,13 +25,9 @@ if TYPE_CHECKING:
     from .conversation import Conversation
 
 PROVIDERS = {
-    "openrouter": {"base_url": "https://openrouter.ai/api/v1", "model": "deepseek/deepseek-v4.1-flash-1214:nitro",
-                   "key_env": "OPENROUTER_API_KEY", "cloud": True},
-    "gemini": {"base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
-               "model": "gemini-3.1-flash-lite", "key_env": "GEMINI_API_KEY", "cloud": True},
-    "vercel": {"base_url": "https://ai-gateway.vercel.sh/v1", "model": "google/gemini-3.1-flash-lite",
-               "key_env": "AI_GATEWAY_API_KEY", "cloud": True},
-    "local": {"base_url": "http://127.0.0.1:8177/v1", "model": "local", "key_env": None, "cloud": False},
+    vendor.name: {"base_url": vendor.base_url, "model": vendor.default_model,
+                  "key_env": vendor.key_env, "cloud": vendor.cloud}
+    for vendor in provider_directory.vendors()
 }
 KEEPALIVE_EXPIRY_IN_SECONDS = local_endpoint.KEEPALIVE_EXPIRY_IN_SECONDS
 LATENCY_ROUTING = "latency"
@@ -91,11 +88,6 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
     parts += [f"Language: {lang}", f"Command (the only user request): {transcript}"]
     message = "\n\n".join(parts)
     return vault.hide(message) if vault is not None else message
-
-
-def _outbound_model(model: str) -> str:
-    """Return the model name with a terminal OpenRouter nitro suffix removed."""
-    return model.removesuffix(NITRO_SUFFIX) or model
 
 
 class ChatBrain:
@@ -160,6 +152,11 @@ class ChatBrain:
 
         return DEFAULT_ROUTING
 
+    def _retry_without_picture(self, call: Call) -> None:
+        """Remember the model reads no pictures and let this turn continue without one."""
+        model_options.remember_text_only(self.provider, call.model)
+        call.has_picture = False
+
     def warm(self) -> None:
         """Open the connection to the endpoint so the first real request does not pay for it.
 
@@ -194,11 +191,22 @@ class ChatBrain:
 
     @classmethod
     def from_env(cls, provider: str | None = None) -> "ChatBrain":
-        provider = provider if provider is not None else environment.variable("BRAIN")
-        if not provider:
+        said = provider if provider is not None else environment.variable("BRAIN")
+        if not said:
             raise BrainError("no brain provider configured; set FREEFALL_BRAIN=local (local server) or "
                              "FREEFALL_BRAIN=openrouter (explicit cloud opt-in)")
-        return cls(provider, model=environment.variable("MODEL"), base_url=environment.variable("BASE_URL"))
+        try:
+            wanted = provider_directory.choice(said)
+        except ValueError:
+            raise BrainError(f"unknown brain provider {said!r}") from None
+        base_url = environment.variable("BASE_URL") or None
+        if wanted.vendor.reads_endpoint_from_settings and base_url is None:
+            raise BrainError(f"the {wanted.vendor.account} planner needs FREEFALL_BASE_URL")
+        model = wanted.model or environment.variable("MODEL") or wanted.vendor.default_model
+        if not model:
+            raise BrainError(f"no model chosen for the {wanted.vendor.account} planner")
+
+        return cls(wanted.vendor.name, model=model, base_url=base_url)
 
     def plan(self, lang: str, transcript: str, snap: Snapshot | None, history: list[str],
              notes: list[str] | None = None, conversation: Conversation | None = None,
@@ -231,18 +239,11 @@ class ChatBrain:
 
     def _stream(self, call: Call, messages: list[dict[str, object]], lang: str,
                 conversation: Conversation | None) -> Iterator[Action]:
-        body = {"model": call.model, "stream": True, "max_tokens": self.max_tokens, "messages": messages}
         is_built_in_endpoint = self.base_url == PROVIDERS[self.provider]["base_url"]
-        if model_options.is_temperature_supported(self.provider, call.model, is_built_in_endpoint):
-            body["temperature"] = self.temperature
-        if self.provider == "openrouter":
-            body["usage"] = {"include": True}
-            body["reasoning"] = {"effort": "low"} if self.limited_reasoning else {"enabled": False}
-            if self.is_latency_routed:
-                body["model"] = _outbound_model(call.model)
-                body["provider"] = {"sort": LATENCY_ROUTING}
-        else:
-            body["stream_options"] = {"include_usage": True}
+        body = model_options.chat_body(model_options.ChatRequest(
+            provider=self.provider, model=call.model, messages=messages, temperature=self.temperature,
+            max_tokens=self.max_tokens, limited_reasoning=self.limited_reasoning,
+            is_latency_routed=self.is_latency_routed, is_built_in_endpoint=is_built_in_endpoint))
         call.effective_route = self._effective_route(body)
         headers = {"Content-Type": "application/json"}
         if self.api_key:
@@ -250,10 +251,16 @@ class ChatBrain:
         t0 = time.perf_counter()
         trace = Trace.start(body["messages"])
         interrupted = False
+        retried = False
         delivered: list[str] = []
         try:
             with self.http.stream("POST", self.base_url + "/chat/completions", json=body, headers=headers) as response:
                 if response.status_code != 200:
+                    if call.has_picture and model_options.is_picture_rejection(response.status_code):
+                        self._retry_without_picture(call)
+                        retried = True
+                        yield from self._stream(call, model_options.without_picture(messages), lang, None)
+                        return
                     raise BrainError(f"{self.provider} HTTP {response.status_code}", response.status_code)
                 lines = response.iter_lines()
                 if self.guard is not None:
@@ -284,7 +291,7 @@ class ChatBrain:
             if conversation is not None and call.text and not interrupted:
                 conversation.answered(call.text)
             trace.answer(call.text)
-            if self.log_usage:
+            if self.log_usage and not retried:
                 self._log(call, lang)
 
     def _log(self, call: Call, lang: str, path: str | None = None) -> None:

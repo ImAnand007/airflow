@@ -15,6 +15,7 @@ from runtime.intelligence.policy import (
     GEMINI_3_5_FLASH_LITE,
     GEMINI_3_8_FLASH,
     LITE,
+    MENU_ACCOUNTS,
     MODELS,
     ROUTING_MODELS,
     VISUAL_MODELS,
@@ -151,11 +152,13 @@ def test_read_catalog_fails_closed_when_the_file_is_missing(tmp_path: Path) -> N
 def test_policy_exports_the_canonical_catalog_for_every_account() -> None:
     catalog = read_catalog()
 
-    assert set(catalog) == set(ACCOUNTS)
+    assert set(catalog) == set(MENU_ACCOUNTS)
     assert set(MODELS) == set(ACCOUNTS)
+    assert set(MENU_ACCOUNTS) <= set(ACCOUNTS)
     for account in ACCOUNTS:
         ids = MODELS[account]
-        assert ids == tuple(option.id for option in catalog[account])
+        expected = tuple(option.id for option in catalog[account]) if account in catalog else ()
+        assert ids == expected
         assert len(set(ids)) == len(ids)
 
 
@@ -190,13 +193,19 @@ def test_supports_picture_matches_each_catalog_entry() -> None:
             assert supports_picture(account, option.id) is option.vision
 
 
-def test_text_only_and_wrong_account_models_do_not_support_pictures() -> None:
+def test_text_only_menu_models_and_unknown_accounts_do_not_support_pictures() -> None:
     assert supports_picture("key", "deepseek/deepseek-v4-pro") is False
     assert supports_picture("vercel", "deepseek/deepseek-v4-pro") is False
     assert supports_picture("vercel", "google/" + FLASH) is True
-    assert supports_picture("gemini", "google/" + FLASH) is False
-    assert supports_picture("key", "unknown/model") is False
+    assert supports_picture("key", "unknown/model") is True
     assert supports_picture("unknown", "google/" + FLASH) is False
+
+
+def test_models_outside_the_menu_follow_their_vendors_answer_about_pictures() -> None:
+    assert supports_picture("gemini", "gemini-not-in-the-menu") is True
+    assert supports_picture("anthropic", "claude-opus-5-5") is True
+    assert supports_picture("groq", "some-model") is True
+    assert supports_picture("local", "local") is True
 
 
 @pytest.mark.parametrize("account", ["claude", "chatgpt"])

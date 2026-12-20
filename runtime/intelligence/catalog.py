@@ -75,8 +75,13 @@ def _parse_option(raw: object) -> ModelOption:
     return ModelOption(model_id, name, recommendation, vision)
 
 
+def is_valid_model_id(raw: object) -> bool:
+    """Whether a value is a model id this project accepts from a file or a vendor."""
+    return isinstance(raw, str) and bool(_ID_PATTERN.fullmatch(raw)) and ".." not in raw
+
+
 def _parse_id(raw: object) -> str:
-    if not isinstance(raw, str) or not _ID_PATTERN.fullmatch(raw) or ".." in raw:
+    if not is_valid_model_id(raw):
         raise ValueError(f"invalid model id {raw!r}")
 
     return raw

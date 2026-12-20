@@ -12,8 +12,10 @@ Nothing leaves the Mac by accident, and nothing has to be set up in a terminal e
    not consent.
 
 Which planner the request goes to is the `account` setting (runtime/providers): "auto" (the first
-available of a stored key, claude, chatgpt), "key", "claude", "chatgpt", "gemini", "vercel" or "none". The old
-`planner` setting and `FREEFALL_PLANNER` still work as aliases (openrouter is key, codex is chatgpt).
+available of a stored key, claude, chatgpt), any vendor of data/providers.yaml ("key", "gemini",
+"groq", "ollama", ...), a vendor with its model ("groq:some-model"), "claude", "chatgpt" or "none".
+The old `planner` setting and `FREEFALL_PLANNER` still work as aliases (openrouter is key, codex is
+chatgpt).
 
 Even when the answer is yes, places that are the person's own (banks, tax sites, mail, messages,
 password managers, terminals) are never shown to the cloud (data/fast.yaml, data/sites.yaml).
@@ -24,11 +26,13 @@ import json
 import os
 
 from . import environment
+from .providers import registry
 
 ON = ("1", "true", "yes", "on", "auto")
 OFF = ("0", "false", "no", "off")
 KEY = "OPENROUTER_API_KEY"
-ACCOUNTS = ("auto", "key", "claude", "chatgpt", "gemini", "vercel", "none")
+PROGRAM_ACCOUNTS = ("claude", "chatgpt")
+ACCOUNTS = ("auto", *registry.accounts(), *PROGRAM_ACCOUNTS, "none")
 ALIASES = {"openrouter": "key", "codex": "chatgpt"}
 
 
@@ -38,9 +42,25 @@ def _settings_path() -> str:
 
 
 def _account(value: str) -> str:
-    normalized = value.strip().lower()
+    normalized = value.strip()
+    if ":" in normalized:
+        return normalized                     # a vendor:model spec keeps the model's own case
 
-    return ALIASES.get(normalized, normalized)
+    lowered = normalized.lower()
+
+    return ALIASES.get(lowered, lowered)
+
+
+def is_known_account(account: str) -> bool:
+    """Whether the account is one the user may choose or a vendor with a model spec."""
+    if account in ("auto", "none", *PROGRAM_ACCOUNTS):
+        return True
+    try:
+        registry.choice(account)
+    except ValueError:
+        return False
+
+    return True
 
 
 def chosen(path: str | None = None) -> bool | None:
@@ -65,7 +85,7 @@ def allowed(environ=None, path: str | None = None, key_stored=None) -> bool:
     if choice is not None:
         return choice
     account = planner_name(env, path)
-    if account not in ACCOUNTS or account == "none":
+    if not is_known_account(account) or account == "none":
         return False
     if account != "auto":
         # Naming an account (in the settings or FREEFALL_PLANNER) is choosing a planner, which is what
@@ -101,9 +121,10 @@ def choose(value: bool, path: str | None = None) -> None:
 
 
 def choose_account(account: str, path: str | None = None, *, enabled: bool | None = None) -> None:
-    """Keep which account the user chose ("auto", "key", "claude", "chatgpt", "gemini", "vercel" or "none"), leaving
-    everything else in the settings file as it is. A value that is none of those is refused."""
-    if account not in ACCOUNTS:
+    """Keep which account the user chose ("auto", any vendor, "claude", "chatgpt" or "none"),
+    leaving everything else in the settings file as it is. A value that is none of those is
+    refused."""
+    if not is_known_account(account):
         raise ValueError(f"unknown account {account!r}; one of {', '.join(ACCOUNTS)}")
     target = path or _settings_path()
     try:
@@ -125,9 +146,10 @@ def choose_account(account: str, path: str | None = None, *, enabled: bool | Non
 
 
 def planner_name(environ=None, path: str | None = None) -> str:
-    """Which account the user chose for what the Mac cannot resolve: "auto" (the default), "key",
-    "claude", "chatgpt" or "none". `FREEFALL_PLANNER`, else `account` in the settings, else the older
-    `planner` key; the old names are read as aliases (openrouter is key, codex is chatgpt)."""
+    """Which account the user chose for what the Mac cannot resolve: "auto" (the default), a vendor
+    of data/providers.yaml, "key", "claude", "chatgpt" or "none". `FREEFALL_PLANNER`, else `account`
+    in the settings, else the older `planner` key; the old names are read as aliases (openrouter is
+    key, codex is chatgpt)."""
     env = os.environ if environ is None else environ
     said = (environment.variable("PLANNER", env) or "").strip().lower()
     if said:
