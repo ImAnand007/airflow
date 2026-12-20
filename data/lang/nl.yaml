@@ -20,7 +20,7 @@ confirm:
 stop_phrases: [stop, stop ermee, dat is genoeg, genoeg, halt, annuleren, stop nu, oké stop, ok stop,
     "stop onmiddellijk", "stop direct", "stop meteen", "stop nu meteen", "hou op", "hou ermee op"]
 risk_labels:
-  send: [versturen, verstuur, plaatsen, plaats, publiceren, publiceer, allen beantwoorden, tweeten,
+  send: [versturen, verstuur, stuur, sturen, plaatsen, plaats, publiceren, publiceer, allen beantwoorden, tweeten,
     indienen, dien in]
   delete: [verwijderen, verwijder, wissen, wis, prullenmand legen, weggooien, gooi weg, naar prullenmand,
     naar de prullenmand]

@@ -66,6 +66,7 @@ def _words(code: str) -> _Words:
         word for fast in fast_packs for phrase in _phrases(fast["conjunctions"]) for word in phrase
     }
     replies = primary["replies"]
+    labels = lang.risk_words(code) if code in available else frozenset()
 
     def collect_words(key: str) -> frozenset[str]:
         return frozenset(_fold(word) for section in sections for word in section[key])
@@ -80,7 +81,7 @@ def _words(code: str) -> _Words:
         boundaries=collect_words("boundaries") | conjunctions,
         dictation=collect_phrases("dictation"),
         fillers=tuple(phrase for fast in fast_packs for phrase in _phrases(fast["fillers"])),
-        danger=collect_words("danger"),
+        danger=collect_words("danger") | labels,
         negated_reply=replies["negated"],
         dangerous_reply=replies["dangerous"],
         partial_reply=replies["partial"],

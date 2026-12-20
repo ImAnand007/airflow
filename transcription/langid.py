@@ -5,7 +5,7 @@ import re
 from dataclasses import dataclass
 from functools import cache
 
-from runtime.lang import available, document, fold
+from runtime.lang import available, document, fold, risk_words
 
 _FUNCTION_KEYS = ("articles", "fillers", "conjunctions")
 
@@ -39,7 +39,7 @@ def _index(code: str) -> _WordIndex:
     secrets = _tokens(fast.get("secret_terms")) - function_words
 
     return _WordIndex(_tokens(verbs) - function_words, common | secrets,
-                      _tokens(guard.get("negators")), _tokens(guard.get("danger")), commands)
+                      _tokens(guard.get("negators")), _tokens(guard.get("danger")) | risk_words(code), commands)
 
 
 def preferred(candidates: list[str]) -> str:

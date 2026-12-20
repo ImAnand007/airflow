@@ -150,13 +150,13 @@ scroll:
   bottom: [choď na koniec]
 negation:
   negators: [nie, ne, nikdy,
-    nemaž, nevymaž, neodstraňuj, neposielaj, nekupuj, neotváraj]
+    nemaž, nevymaž, neodstraňuj, neposielaj, neodosielaj, nekupuj, neotváraj]
   correction: nie
   restart: [otvor]
   boundaries: [ale]
   dictation: [napíš, píš]
   danger: [zmaž, odstráň, pošli, zverejni, zaplať, kúp, heslo, terminál,
-    nemaž, nevymaž, neodstraňuj, neposielaj, nekupuj]
+    nemaž, nevymaž, neodstraňuj, neposielaj, neodosielaj, nekupuj]
   replies:
     negated: Neurobil som nič. Čo by ste chceli, aby som urobil?
     dangerous: Neurobil som nič. Čo by ste chceli urobiť s tou riskantnou akciou?

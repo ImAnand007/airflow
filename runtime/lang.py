@@ -102,3 +102,11 @@ def load(code: str) -> LangPack:
 
 def all_packs() -> list[LangPack]:
     return [load(c) for c in available()]
+
+
+@lru_cache(maxsize=None)
+def risk_words(code: str) -> frozenset[str]:
+    """Share single-word risk labels with automatic language detection and negation."""
+    labels = load(code).risk_labels
+    phrases = (phrase for kind in ("send", "delete", "pay") for phrase in labels.get(kind, ()))
+    return frozenset(fold(phrase) for phrase in phrases if phrase.isalpha())

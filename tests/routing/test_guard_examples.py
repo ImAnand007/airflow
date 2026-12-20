@@ -78,3 +78,17 @@ def test_automatic_language_preserves_negated_deletion(command: str, code: str) 
     assert detected == code
     assert negation.should_wait(command, detected)
     assert negation.guard(command, detected).is_dangerous
+
+
+@pytest.mark.parametrize(("language", "phrase"), [
+    ("mt", "Qatt tibgħat il-messaġġ"),
+    ("pt", "Não envia a mensagem"),
+    ("nl", "Stuur dat bericht niet"),
+    ("sk", "Neodosielaj tú správu"),
+])
+def test_negated_send_is_held_across_automatic_language_fallbacks(language: str, phrase: str) -> None:
+    selected = detect(phrase, default="en")
+
+    assert selected == language
+    assert negation.should_wait(phrase, selected)
+    assert negation.guard(phrase, selected).is_dangerous
