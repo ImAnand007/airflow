@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from runtime.actions import ParseError
-from runtime.realtime import lines
+from runtime.realtime import lines, settings
 from runtime.realtime.resolver import Found
 
 
@@ -40,3 +40,7 @@ def test_an_unknown_verb_is_rejected() -> None:
 def test_an_unresolved_reference_is_rejected() -> None:
     with pytest.raises(lines.ReferenceError):
         lines.parse('press @"nothing here"', lambda description: None, lambda token: None)
+
+
+def test_a_call_carries_at_most_the_named_number_of_lines() -> None:
+    assert len(lines.within_limit(["press #1"] * 40)) == settings.maximum_lines_per_call()

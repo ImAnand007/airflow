@@ -162,7 +162,7 @@ class LiveAgent:
 
 
 def _act(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
-    raw_lines = _lines_of(arguments.get("lines"))[:settings.maximum_lines_per_call()]
+    raw_lines = lines.within_limit(_lines_of(arguments.get("lines")))
     if not raw_lines:
         return settings.result("done")
     ran = 0

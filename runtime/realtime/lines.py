@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 from ..actions import Action, ParseError, parse_line
+from . import settings
 from .resolver import Found
 
 REFERENCE = re.compile(r'@(?:"(?P<description>[^"]*)"|(?P<token>[A-Za-z][A-Za-z0-9_]*))')
@@ -13,6 +14,12 @@ Resolve = Callable[[str], Found | None]
 
 class ReferenceError(ValueError):
     pass
+
+
+def within_limit(raw_lines: Sequence[str]) -> list[str]:
+    """The lines one tool call may carry, at most the named number per call."""
+    return list(raw_lines)[:settings.maximum_lines_per_call()]
+
 
 
 def parse(raw: str, resolve: Resolve, reference: Resolve) -> Action | None:
