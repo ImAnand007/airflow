@@ -95,6 +95,7 @@ public struct MarkLayout {
         path.move(to: tail)
         path.addCurve(to: location(Design.arrowEnd), control1: location(Design.arrowControls.0),
                       control2: location(Design.arrowControls.1))
+        path.move(to: location(Design.arrowWings.0))
         path.addLines(between: [location(Design.arrowWings.0), tip, location(Design.arrowWings.1)])
         guard area.contains(path.boundingBoxOfPath) else { return nil }
         let origin = CGPoint(x: left ? tail.x - label.width : tail.x, y: tail.y - label.height)
