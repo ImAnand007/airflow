@@ -1,0 +1,185 @@
+from __future__ import annotations
+
+import base64
+import threading
+from dataclasses import dataclass
+from typing import Protocol, runtime_checkable
+
+from ..actions import Action
+from .enums import Mode, TaskStatus
+from .tasks import TaskRecord, TaskTable
+
+
+@dataclass(frozen=True)
+class Observation:
+    text: str
+    picture: bytes | None = None
+
+
+@dataclass(frozen=True)
+class ActionResult:
+    line: str
+    status: str
+    detail: str = ""
+    is_ok: bool = True
+
+
+@runtime_checkable
+class Facade(Protocol):
+    def observe(self, include_picture: bool) -> Observation:
+        """The screen in front as text, and its picture when one was asked for."""
+        ...
+
+    def run_task(self, text: str, language: str) -> str:
+        """Start a task and return its identifier at once."""
+        ...
+
+    def task_status(self, identifier: str) -> TaskRecord | None:
+        """One task by identifier, or None when it is unknown."""
+        ...
+
+    def tasks(self) -> list[TaskRecord]:
+        """Every task the server knows, oldest first."""
+        ...
+
+    def act(self, action: Action, language: str) -> ActionResult:
+        """Run one action line through the executor and the local rules."""
+        ...
+
+    def judge(self, question: str, language: str) -> str:
+        """Answer a question about the screen."""
+        ...
+
+    def stop(self) -> None:
+        """Stop the running task now."""
+        ...
+
+    def set_mode(self, mode: str) -> None:
+        """Switch between acting, guiding and dry runs."""
+        ...
+
+
+class ServiceFacade:
+    def __init__(self, service: object, tasks: TaskTable | None = None, mode: str = Mode.DRY_RUN) -> None:
+        self._service = service
+        self._tasks = tasks if tasks is not None else TaskTable()
+        self._lock = threading.Lock()
+        self._mode = Mode(mode)
+
+    def observe(self, include_picture: bool) -> Observation:
+        """Read the app in front into its serialized form, with a picture when asked for one."""
+        with self._lock:
+            live = self._ensure_live()
+            reader = live.session.reader
+            snapshot = _read_screen(reader)
+            picture = self._picture(reader, snapshot) if include_picture else None
+            return Observation(text=snapshot.serialize(values=True), picture=picture)
+
+    def run_task(self, text: str, language: str) -> str:
+        """Start a spoken-style task on its own thread and return its identifier."""
+        record = self._tasks.create(text)
+        thread = threading.Thread(target=self._run_task, args=(record.identifier, text, language),
+                                  name="freefall-mcp-task", daemon=True)
+        thread.start()
+        return record.identifier
+
+    def _run_task(self, identifier: str, text: str, language: str) -> None:
+        try:
+            answer = self._run_command(text, language)
+        except Exception as error:  # noqa: BLE001  a task's failure is its status, not a crash
+            self._tasks.finish(identifier, TaskStatus.FAILED, type(error).__name__)
+            return
+
+        status = TaskStatus.STOPPED if self._is_stopped() else TaskStatus.DONE
+        self._tasks.finish(identifier, status, answer)
+
+    def task_status(self, identifier: str) -> TaskRecord | None:
+        """One task by identifier, or None when the server does not know it."""
+        return self._tasks.get(identifier)
+
+    def tasks(self) -> list[TaskRecord]:
+        """Every task the server knows, oldest first."""
+        return self._tasks.all()
+
+    def act(self, action: Action, language: str) -> ActionResult:
+        """Run one action line through the executor and the local safety rules."""
+        with self._lock:
+            if self._mode is Mode.GUIDE:
+                return ActionResult(line=action.line(), status="guide", detail="guide mode did nothing")
+            live = self._ensure_live()
+            snapshot = _read_screen(live.session.reader)
+            result = live.ex.run(action, snapshot, language or self._default_language())
+            return ActionResult(line=action.line(), status=result.status, detail=result.detail, is_ok=result.ok)
+
+    def judge(self, question: str, language: str) -> str:
+        """Answer a question about the screen through the same session a spoken one uses."""
+        return self._run_command(question, language)
+
+    def stop(self) -> None:
+        """Stop the running task at once, without waiting for the lock the task holds."""
+        stop = getattr(getattr(self._service, "live", None), "ex", None)
+        flag = getattr(stop, "stop", None)
+        if flag is not None:
+            flag.set()
+
+    def set_mode(self, mode: str) -> None:
+        """Switch between acting, guiding and dry runs; an unknown mode is rejected."""
+        with self._lock:
+            self._mode = Mode(mode)
+            self._apply_mode()
+
+    def _run_command(self, text: str, language: str) -> str:
+        with self._lock:
+            live = self._ensure_live()
+            live.ex.stop.clear()
+            live.start()
+            live.last_site = None
+            live.speech_started()
+            report = live.finish(text, language or self._default_language())
+            return report.answer or report.error or ""
+
+    def _ensure_live(self) -> object:
+        live = getattr(self._service, "live", None)
+        if live is None:
+            self._service.build()
+            live = self._service.live
+            self._apply_mode()
+        return live
+
+    def _apply_mode(self) -> None:
+        executor = getattr(getattr(self._service, "live", None), "ex", None)
+        if executor is None:
+            return
+        executor.dry_run = self._mode is not Mode.ACT or bool(getattr(self._service, "dry_run", True))
+
+    def _is_stopped(self) -> bool:
+        flag = getattr(getattr(getattr(self._service, "live", None), "ex", None), "stop", None)
+        return bool(flag is not None and flag.is_set())
+
+    def _default_language(self) -> str:
+        return getattr(self._service, "default_lang", "en")
+
+    def _picture(self, reader: object, snapshot: object) -> bytes | None:
+        from .. import look
+        from ..picturebudget import PictureBudget
+        from ..picturescreen import PictureScreen
+        request = look.PictureRequest(PictureScreen(reader, look.is_enabled), PictureBudget(1))
+        picture = request.take(snapshot)
+        if picture is None:
+            return None
+        return _jpeg_bytes(picture.data_url)
+
+
+def _read_screen(reader: object) -> object:
+    from ..axtree import capture
+    return capture(reader, menus=False)
+
+
+def _jpeg_bytes(data_url: str) -> bytes | None:
+    prefix, separator, encoded = str(data_url).partition(",")
+    if not separator or not prefix.startswith("data:image/jpeg"):
+        return None
+    try:
+        return base64.b64decode(encoded, validate=True)
+    except ValueError:
+        return None
