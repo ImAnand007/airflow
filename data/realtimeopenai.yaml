@@ -1,7 +1,7 @@
 # Defaults for the OpenAI Realtime backend (runtime/realtime/openai.py).
-# The model id is empty on purpose: set it to a Realtime model the account can use, or pass one
-# when the backend is built. An empty model raises RealtimeError on open.
-model: ""
+# Default model, the id the macOS client offers and the realtime tests use. An empty
+# model still raises RealtimeError on open, so a build with no model named fails closed.
+model: gpt-realtime
 # Voice for the spoken replies, one the Realtime API accepts.
 voice: alloy
 # Model that transcribes the user's audio into HEARD events. Empty turns transcription off.

@@ -108,13 +108,12 @@ def test_open_sends_a_session_update_with_tools_formats_and_transcription() -> N
     }]
 
 
-def test_open_raises_when_the_model_is_empty() -> None:
-    backend, _, _ = _backend(model="")
+def test_open_uses_the_configured_model_when_the_argument_is_empty() -> None:
+    backend, _, opener = _backend(model="")
 
-    with pytest.raises(RealtimeError) as raised:
-        backend.open(SETUP)
+    backend.open(SETUP)
 
-    assert str(raised.value) == "openai realtime: set a model id first"
+    assert opener.calls[0][0] == "wss://api.openai.com/v1/realtime?model=gpt-realtime"
 
 
 def test_open_raises_when_the_api_key_is_empty() -> None:
