@@ -4,6 +4,7 @@ import Foundation
 
 private enum Text {
     static let conversing = Phrase("I'm listening", "Te escucho")
+    static let checking = Phrase("Checking the result…", "Comprobando el resultado…")
 
     static func looking(_ app: String) -> Phrase {
         Phrase("Looking at \(app)", "Viendo \(app)")
@@ -21,6 +22,9 @@ extension Message {
         if let answer = status.answer, answer.until > now { return .answer(answer.content.text) }
         if status.isPrivate, [.listening, .thinking].contains(status.state) {
             return .privacy(strings.copy(.privatePage))
+        }
+        if status.isChecking, status.working {
+            return .checking(strings(Text.checking))
         }
         if status.state == .listening, let conversation = status.settings?.conversation, conversation != .off {
             return .conversing(strings(Text.conversing))
@@ -68,7 +72,8 @@ extension Message {
     private static func guiding(
         _ status: CoreStatus, _ strings: Strings, at now: ContinuousClock.Instant
     ) -> Self? {
-        guard status.settings?.mode == .guide, status.working else { return nil }
+        let isGuiding = status.isGuiding || status.settings?.mode == .guide
+        guard isGuiding, status.working else { return nil }
 
         let labels = status.marks.filter { $0.until > now }.compactMap { mark -> String? in
             guard case .draw(let drawing) = mark.content else { return nil }
