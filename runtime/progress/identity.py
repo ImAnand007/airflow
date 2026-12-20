@@ -1,7 +1,21 @@
 from __future__ import annotations
 
 from ..actions import Action
+from ..binding import Binding
 from ..snapshot import Snapshot
+
+
+def readback_origin(snapshot: Snapshot | None) -> tuple[int, Binding] | None:
+    """Bind a delayed read to one app, window and document outside transient overlays."""
+    if snapshot is None or snapshot.scope or snapshot.dialog or snapshot.context_menu:
+        return None
+
+    pid = (snapshot.app or {}).get("pid")
+    binding = snapshot.binding
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0 or not binding or binding.window is None:
+        return None
+
+    return pid, binding
 
 
 class Identities:

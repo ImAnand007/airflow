@@ -5,13 +5,14 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from ..actions import Action, TREE_CHANGING
+from ..binding import Binding
 from ..snapshot import Snapshot
 from ..longtask import MAX_REPEATS, MOST_STEPS, is_looping
 from ..look import Picture
 from ..rows import is_forward_scroll
 from . import edits, readouts
 from .goals import Goal, Outcome, is_rejected
-from .identity import Identities
+from .identity import Identities, readback_origin
 from .screen import Screen
 from .traces import Gesture
 
@@ -40,6 +41,9 @@ class Progress:
         self._origin: Screen | None = None
         self._counter: int | None = None
         self._delayed = False
+        self._can_confirm = False
+        self._confirmation: tuple[int, Binding] | None = None
+        self._counter_origin: tuple[int, Binding] | None = None
         self._pending_edits: list[edits.ControlEdit] = []
         self._observed: set[int] = set()
         self._identities = Identities()
@@ -61,6 +65,21 @@ class Progress:
         """Whether a final observation is needed even if no planner turns remain."""
         return self._last is not None or self.goal is not None or self._delayed
 
+    @property
+    def needs_fresh_read(self) -> bool:
+        """A delayed observation cannot rely on the cached unchanged screen."""
+        return self._delayed
+
+    def confirm_target(self, snapshot: Snapshot) -> bool:
+        """Give a pending counter or edit one fresh read on its original surface."""
+        if not self._can_confirm or (origin := readback_origin(snapshot)) is None:
+            return False
+
+        self._confirmation = origin
+        self._can_confirm = False
+        self._delayed = True
+        return True
+
     def expect_delayed_effect(self) -> bool:
         """Recheck an observed but unchanged screen once after a wait."""
         self._delayed = self._feedback == NO_EFFECT and self._last is None
@@ -68,6 +87,12 @@ class Progress:
 
     def observe(self, snapshot: Snapshot, picture: Picture | None = None) -> bool:
         """Return whether it is safe to continue on this screen."""
+        expected = self._confirmation or self._counter_origin
+        self._confirmation = None
+        if expected is not None and expected != readback_origin(snapshot):
+            self.report.error = UNVERIFIED
+            return False
+
         if self.goal and self.goal.document_scroll:
             snapshot = self.goal.document_view(snapshot)
 
@@ -102,6 +127,8 @@ class Progress:
         fingerprint = self._fingerprint()
         pending = action is not None or self._delayed
         self._delayed = False
+        self._can_confirm = bool(action and self._feedback == NO_EFFECT and self._no_effect_run == 1
+                                 and (self._counter is not None or self._pending_edits))
         self.has_new_effect = pending and not self._feedback and fingerprint not in self._observed
         self._observed.add(fingerprint)
 
@@ -180,6 +207,8 @@ class Progress:
                                    if (prior.pid, prior.handle) != (edit.pid, edit.handle)]
             self._pending_edits.append(edit)
 
+        counting = self._counter is not None and action.verb in {"press", "drag", "key"}
+        self._counter_origin = readback_origin(snapshot) if counting else None
         self._readouts = None if self.goal else readouts.read(snapshot, action, self.report.transcript)
         detail = self.current.detail
         self._gesture = detail.surface.gesture(action) if detail else None

@@ -221,7 +221,8 @@ class Session(SessionFront):
                 elif first_snap is not None:
                     snap, rep.seen = first_snap, None     # read by someone else, some time ago: not vouched for
                 else:
-                    heard = None if traversal else self._listen(None, front=True)
+                    fresh_read = traversal or (progress and progress.needs_fresh_read)
+                    heard = None if fresh_read else self._listen(None, front=True)
                     snap = self._once_it_answers(self._read_front(traversal or heard), pressed)
                     pressed = None
                     rep.seen = (snap, heard) if heard is not None else None
@@ -313,6 +314,10 @@ class Session(SessionFront):
                 verify_list_end = False
                 if automatic and progress and not private_round:
                     budget.advance(rounds, progress.has_new_effect)
+                    if picture is None and not budget.waits and progress.confirm_target(snap):
+                        self.reader.pump(self.chain_confirm_s)
+                        rounds -= 1
+                        continue
                     if budget.can_recheck(rounds) and progress.needs_final_scroll:
                         verify_list_end = True
                         budget.rounds = rounds
@@ -740,17 +745,7 @@ class Session(SessionFront):
         return snap
 
     def _settled(self, snap, heard):
-        """The screen the next element-free line runs on, once it has stopped moving.
-
-        Such a line needs to know one thing: that what the last action set in motion (a sheet
-        opening, a folder appearing, a window closing) is over, so its keys go in then. Asked
-        of the app itself when it can be: an app reports its own changes (runtime/ready.py:
-        Observer), so "it reported some and then went quiet" needs one read of the window and no
-        guessed pause. When the app says nothing, or nobody is listening, the window is read and
-        read again a moment later, because a screen that looks untouched 80 ms after cmd+shift+n
-        is Finder not having shown the new folder yet (two tasks of the live run of 17 Dec 2026
-        failed that way). Measured before any of this, on a document typed and saved to a
-        folder: of 5.8 s, 2.3 s went into 22 reads of the screen and 1.6 s into fixed pauses."""
+        """Wait for the current window to settle before sending an element-free action."""
         from . import ready
         said = ""
         if heard is not None:
