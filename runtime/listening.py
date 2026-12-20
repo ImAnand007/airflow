@@ -115,8 +115,12 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
                 current = may_replay(live.ex.stop, utterance_stop, should_stop)
                 skip = not current or negation.guard(command, lang).holds
                 better = None if skip else second.better(replay.chunks, text, lang)
-                if not skip and better is None and command == text and not is_cancelled():
-                    check_destination(live, second, replay.chunks, command, lang, partial_confidence(u))
+                review = not skip and better is None and command == text and not is_cancelled()
+                if review:
+                    current = may_replay(live.ex.stop, utterance_stop, should_stop)
+                if review and current:
+                    better = check_destination(live, second, replay.chunks, command, lang,
+                                               partial_confidence(u), backend)
                 if not current or is_cancelled() or not may_replay(live.ex.stop, utterance_stop, should_stop):
                     command = None
                 elif better is not None:

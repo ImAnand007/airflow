@@ -95,8 +95,16 @@ class SecondOpinion:
         one was understood, when there is no audio, or when no model does better."""
         if not chunks or self.understood(text, lang):
             return None
+        detect_first = self._identify is not None and lang not in self._order()
+        if detect_first:
+            detected = self._detected(self._identify, chunks)
+            if detected:
+                return detected
         if self._whole is not None:
-            return self._ask(self._whole, chunks, _WHOLE_SENTENCE_NAME)
+            answer = self._ask(self._whole, chunks, _WHOLE_SENTENCE_NAME)
+            if answer or detect_first or self._identify is None:
+                return answer
+            return self._detected(self._identify, chunks)
         for code in self._order():
             try:
                 heard = self.hear(code, chunks)
@@ -105,7 +113,7 @@ class SecondOpinion:
                 continue
             if heard and self.understood(heard, code):
                 return heard, code
-        if self._identify is not None:
+        if self._identify is not None and not detect_first:
             return self._detected(self._identify, chunks)
         if self._last is not None:
             return self._ask(self._last, chunks, _LAST_RESORT_NAME)
@@ -178,7 +186,9 @@ def from_config(understood, torch_installed: bool | None = None,
     present = _torch_installed() if torch_installed is None else torch_installed
     if not present:
         fallback = chosen.get("no_torch") or {}
-        return _whole_sentence(understood, str(fallback.get("model") or DEFAULT_WHOLE), whole_languages)
+        identify = partial(whisper.identify, policy=policy) if whole_languages is None else None
+        model = str(fallback.get("model") or DEFAULT_WHOLE)
+        return _whole_sentence(understood, model, whole_languages, identify)
 
     languages = selected if policy.second_hearing else []
     if languages is None and policy.whole_sentence_models:
@@ -186,7 +196,8 @@ def from_config(understood, torch_installed: bool | None = None,
     return SecondOpinion(understood, languages, last=last)
 
 
-def _whole_sentence(understood, model: str, languages: list[str] | None) -> SecondOpinion:
+def _whole_sentence(understood, model: str, languages: list[str] | None,
+                    identify: Callable | None = None) -> SecondOpinion:
     from .cohere import whole_sentence
 
-    return SecondOpinion(understood, languages, whole=whole_sentence(model))
+    return SecondOpinion(understood, languages, whole=whole_sentence(model), identify=identify)

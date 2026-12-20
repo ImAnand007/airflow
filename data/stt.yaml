@@ -24,6 +24,8 @@ multilingual:
   bias: 2
   # One retry for short, unrecognized interruptions only. Zero disables this retry.
   stop_bias: 4
+  # Only for rechecking an unresolved name against similar catalog entries.
+  name_bias: 4
   # The same bonus, for one utterance, on the labels of the window in front when speech starts
   # (runtime/screenwords.py): the names the user is looking at. Only visible controls of these
   # kinds; never a secure field, a field's contents, a link to another site or a menu-bar entry.

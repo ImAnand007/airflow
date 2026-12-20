@@ -41,6 +41,7 @@ class ParakeetRedecode(Backend):
         self.mx, self.get_logmel = mx, get_logmel
         self._model_id, self._bits, self._scripts = model, bits, scripts
         self._bonus = _resolve_bias(bias, settings)
+        self._name_bonus = float(settings.get("name_bias", 0))
         self._stop_bonus = float(settings.get("stop_bias", 0))
         self._from_pretrained = from_pretrained
         self._lock = threading.Lock()
@@ -133,6 +134,20 @@ class ParakeetRedecode(Backend):
         if hints is None:
             return ""
 
+        return self.decode(audio, hints).text.strip()
+
+    def retry_names(self, chunks: list, names: list[str]) -> str:
+        """Re-decode short utterances with a temporary vocabulary of plausible names."""
+        index = self._token_index
+        if not chunks or not names or index is None or self._name_bonus <= 0:
+            return ""
+        if sum(map(len, chunks)) > self.max_samples:
+            return ""
+        hints = prepare_hot_list(names, index.surfaces, self._name_bonus, index)
+        if hints is None:
+            return ""
+
+        audio = np.concatenate(chunks).astype(np.float32, copy=False)
         return self.decode(audio, hints).text.strip()
 
     def stream(self) -> _ScreenStream:

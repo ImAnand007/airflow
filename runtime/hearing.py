@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from difflib import SequenceMatcher
 from typing import TYPE_CHECKING
 
-from . import lang, negation
+from . import lang, negation, privacy
+from .fast import BRAIN, Router, config
+from .grounding import words
 from .intent_review import supports_review
 
 if TYPE_CHECKING:
@@ -10,27 +13,103 @@ if TYPE_CHECKING:
     from .live import LiveCommand
 
 MINIMUM_NAME_CONFIDENCE = 0.80
+MINIMUM_OVERLAP = 0.70
+MINIMUM_LEAD = 0.08
+MAXIMUM_NAMES = 12
+MAXIMUM_NAME_LENGTH = 48
+
+
+def _destination(router: Router, text: str, code: str) -> str:
+    if not text or negation.guard(text, code).holds or privacy.is_sensitive_text(text):
+        return ""
+    clauses = router.clauses(text, code)
+    if len(clauses) != 1 or clauses[0][0] != "open":
+        return ""
+    _, width, tokens, _, _ = clauses[0]
+    pack = router.pack(code)
+    name = " ".join(router._clean(pack, tokens[width:]))
+    if not 3 <= len(name) <= MAXIMUM_NAME_LENGTH or name in pack.references or name in pack.search_references:
+        return ""
+    return name if all(part.isalnum() for part in name.split()) else ""
+
+
+def _nearby(router: Router, name: str) -> list[str]:
+    sites, apps = config()["sites"], router._apps_index()
+    catalog = sites.keys() | apps.keys()
+    if not name or name in catalog:
+        return []
+    source = name.replace(" ", "")
+    choices = []
+    for label in catalog:
+        if not 3 <= len(label) <= MAXIMUM_NAME_LENGTH or not label.replace(" ", "").isalpha():
+            continue
+        score = SequenceMatcher(None, source, label.replace(" ", "")).ratio()
+        if score >= MINIMUM_OVERLAP:
+            choices.append((score, label))
+    choices.sort(reverse=True)
+    if not choices:
+        return []
+    best, target = choices[0]
+    contenders = [label for score, label in choices if best - score < MINIMUM_LEAD]
+    if any(label in apps and label in sites for label in contenders):
+        return []
+    if any(sites.get(label, label) != sites.get(target, target) for label in contenders):
+        return []
+    return [label for _, label in choices[:MAXIMUM_NAMES]]
+
+
+def _retry(live: LiveCommand, backend: object, audio: list, text: str, code: str) -> tuple[str, str] | None:
+    retry = getattr(backend, "retry_names", None)
+    if not callable(retry):
+        return None
+    name = _destination(live.router, text, code)
+    screen = getattr(live, "pre_snap", None)
+    if screen and any(words(item.label) == words(name) for item in screen.elements):
+        return None
+    candidates = _nearby(live.router, name)
+    if not candidates:
+        return None
+
+    try:
+        heard = retry(audio, candidates)
+    except (RuntimeError, ValueError, OSError):
+        return None
+    if _destination(live.router, heard, code) != candidates[0]:
+        return None
+    alternative = live.router.parse(heard, code, final=True, site=live.site)
+    if len(alternative) != 1 or alternative[0].is_private or alternative[0].remembered:
+        return None
+    expected = live.router.resolve(candidates[0], code)
+    if not expected or not expected.startswith(("open_url ", "open_app ")) or alternative[0].line != expected:
+        return None
+    return heard, code
 
 
 def check_destination(live: LiveCommand, second: SecondOpinion, audio: list, text: str,
-                      code: str, confidence: float) -> None:
-    """Let an independent hearing veto a weak launch, never substitute an action."""
-    if confidence >= MINIMUM_NAME_CONFIDENCE or not callable(getattr(second, "compare", None)):
-        return
-    if not supports_review(getattr(live.session, "brain", None)):
-        return
+                      code: str, confidence: float, backend: object = None) -> tuple[str, str] | None:
+    """Recheck unresolved names and veto conflicting guesses for a weak launch."""
+    session = getattr(live, "session", None)
+    if not supports_review(getattr(session, "brain", None)) or negation.guard(text, code).holds:
+        return None
 
     steps = live.router.parse(text, code, final=True, site=live.site)
-    if len(steps) != 1 or steps[0].intent != "open" or steps[0].remembered:
-        return
+    if len(steps) != 1 or steps[0].intent != "open" or steps[0].remembered or steps[0].is_private:
+        return None
 
-    line = steps[0].line or ""
+    step = steps[0]
+    if step.status == BRAIN and not (step.control or step.ordinal or step.recipe or step.repeat):
+        return _retry(live, backend, audio, text, code)
+    if confidence >= MINIMUM_NAME_CONFIDENCE or not callable(getattr(second, "compare", None)):
+        return None
+
+    line = step.line or ""
     if not line.startswith(("open_url ", "open_app ")):
-        return
+        return None
 
     heard = second.compare(audio, code)
     if not heard:
-        return
+        return None
     alternatives = live.router.parse(heard, code, final=True, site=live.site)
     if len(alternatives) != 1 or alternatives[0].line != line or negation.guard(heard, code).holds:
         live.hearing_question = lang.load(code).fast.get("hearing_question") or lang.load("en").fast["hearing_question"]
+    return None
