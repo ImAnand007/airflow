@@ -56,6 +56,7 @@ class ServiceParts(Protocol):
     default_lang: str
     stop_flag: StopFlag
     warnings: list[str]
+    audio_out: object | None
 
     def _emit(self, kind: str, data: dict) -> None:
         """Report one event to the user."""
@@ -170,6 +171,7 @@ def _runner(backend: RealtimeBackend, host: Host, parts: ServiceParts) -> Conver
         audio_out=host.voice.audio_out(),
         stop_flag=parts.stop_flag,
     )
+    parts.audio_out = deps.audio_out      # the stop key silences this player the moment it is pressed
 
     return ConversationRunner(tap, LiveAgent(tap, deps), microphone, time.monotonic, parts.stop_flag)
 
