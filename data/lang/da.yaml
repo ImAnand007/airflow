@@ -190,3 +190,60 @@ list_navigation:
   page_actions: ["rul ned", "scroll ned"]
   actions: ["gå ned", "rul ned", "scroll ned"]
   destinations: ["til slutningen af listen", "til bunden af listen"]
+
+# Guide mode: the words that open a request to be shown how something is done instead of done
+# (runtime/guide/request.py).
+guide:
+  openers: ["hvordan gør jeg", "hvordan gør man", "hvordan kan jeg", "hvordan skal jeg",
+            "hvordan laver jeg", "hvordan bruger jeg", "hvordan bruger man", "hvad skal jeg gøre",
+            "hvor er", "hvor finder jeg", "hvor kan jeg finde", "hvor ligger",
+            "vis mig hvordan", "vis mig hvor", "lær mig hvordan", "forklar hvordan"]
+
+# Open-ended activities: a request that names one is a task for the planner, never one press on
+# one control. Verbs in the imperative, the infinitive and the common spoken forms, plus the nouns.
+activity:
+  words: [spil, spille, spiller, leg, lege, tegn, tegne, tegner, mal, male, maler, skriv, skrive,
+          skriver, komponér, komponere, design, designe, organisér, organisere, arrangér, arrangere,
+          udfyld, udfylde, løs, løse, løser, afslut, afslutte, besejr, besejre, vind, vinde,
+          vinder, byg, bygge, bygger, redigér, redigere, skitsér, skitsere, forbedr, forbedre,
+          ret, rette, "ryd op", "rydde op", parti, tegning, skitse, maleri, essay, sang, digt,
+          historie, tegneserie, vægmaleri, portræt, landskab, diagram, skema, krydsord, sudoku,
+          puslespil, manuskript, tale, koreografi]
+  needs_planner: "Det her kræver cloud-planlæggeren: det er en opgave med flere trin."
+
+# Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an
+# element's kind.
+realtime:
+  roles:
+    button: [knap]
+    link: [link, hyperlink]
+    textfield: [tekstfelt, felt]
+    searchfield: [søgefelt, søgning]
+    textarea: [tekstområde]
+    checkbox: [afkrydsningsfelt, afkrydsningsboks, flueben]
+    radio: [radioknap, valgknap]
+    popup: [rullemenu, dropdown, pop op-menu]
+    menubutton: [menuknap]
+    combobox: [kombinationsfelt, comboboks]
+    slider: [skyder]
+    row: [række]
+    cell: [celle]
+    tab: [fane]
+    disclosure: [trekant til at folde ud, trekant]
+    menuitem: [menupunkt]
+    menu: [menu]
+    switch: [kontakt, til/fra-knap]
+    stepper: [trinkontrol, tæller med trin]
+    icon: [ikon, billede]
+    list: [liste]
+    table: [tabel]
+    outline: [oversigt, træ]
+    grid: [gitter]
+    column: [kolonne]
+    securefield: [adgangskodefelt, sikkert felt]
+    dockitem: [dock-element, ikon i docken]
+    datefield: [datofelt, datovælger]
+
+# What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "Jeg kan ikke se skærmen: tjek tilladelsen til skærmoptagelse i Systemindstillinger. macOS binder tilladelsen til denne app, så en genopbygget app har brug for den igen."
