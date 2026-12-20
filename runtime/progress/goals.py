@@ -44,7 +44,9 @@ class Goal:
 
     def document_view(self, snapshot: Snapshot) -> Snapshot:
         """Measure scroll progress on prose, preserving an explicitly requested numeric label."""
-        labels = [text for text in _labels(snapshot) if any(map(str.isalpha, text)) or text == self.target]
+        # Element names may end mid-word. The local traversal reads complete document words separately.
+        words = map(_normalize, snapshot.document_texts())
+        labels = [text for text in words if any(map(str.isalpha, text)) or text == self.target]
         return replace(snapshot, elements=[], texts=labels, excluded_texts=frozenset(), window="")
 
     def inspect(self, snapshot: Snapshot, action: Action | None = None) -> Outcome:

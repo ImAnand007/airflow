@@ -15,7 +15,9 @@ CONTROL_ROLES = {
 }
 
 
-NONCONTENT_REGIONS = frozenset({"banner", "navigation", "search"})
+NONCONTENT_REGIONS = frozenset({"banner", "navigation", "search", "contentinfo"})
+DOCUMENT_ROLES = frozenset({"AXHeading", "AXLink", "AXStaticText", "AXRow", "AXCell"})
+DOCUMENT_LABELS = 400
 MAX_LABELS = 60
 
 LABEL_ATTRIBUTES = ("title", "description", "placeholder", "help")
@@ -112,7 +114,8 @@ def with_regions(tree: dict, secure: frozenset[str]) -> Iterator[tuple[dict, str
             region = subrole[len("AXLandmark"):].lower()
         protected = is_protected(node, secure)
         content = (content and not protected and region not in NONCONTENT_REGIONS
-                   and node.get("role") not in CONTROL_ROLES and not node.get("offscreen"))
+                   and node.get("role") not in CONTROL_ROLES and node.get("role") != "AXToolbar"
+                   and not node.get("offscreen"))
         yield node, region, protected, content
         if protected:
             continue
@@ -122,14 +125,18 @@ def with_regions(tree: dict, secure: frozenset[str]) -> Iterator[tuple[dict, str
 
 
 class StaticText:
-    def __init__(self) -> None:
+    def __init__(self, document: bool = False) -> None:
+        self.document = document
         self.labels: list[str] = []
         self.excluded: set[int] = set()
         self._positions: dict[str, int] = {}
 
     def add(self, node: dict, content: bool) -> None:
         """Keep planner labels while distinguishing matches from page content."""
-        label = plain(node.get("value")) or plain(node.get("title"))
+        if self.document and not content:
+            return
+
+        label = _document_label(node) if self.document else plain(node.get("value")) or plain(node.get("title"))
         if not label:
             return
 
@@ -139,11 +146,29 @@ class StaticText:
                 self.excluded.discard(index)
             return
 
-        if len(self.labels) >= MAX_LABELS:
+        if len(self.labels) >= (DOCUMENT_LABELS if self.document else MAX_LABELS):
             return
 
         index = len(self.labels)
         self._positions[label] = index
-        self.labels.append(label[:LABEL_CHARACTER_LIMIT])
+        self.labels.append(label if self.document else label[:LABEL_CHARACTER_LIMIT])
         if not content:
             self.excluded.add(index)
+
+
+def _document_label(node: dict) -> str:
+    role = node.get("role")
+    if role in {"AXHeading", "AXLink"}:
+        text = node.get("title") or node.get("description")
+    else:
+        text = node.get("value") or node.get("title")
+
+    if not isinstance(text, str):
+        return ""
+
+    # The reader may have cut the final word at its attribute limit.
+    if len(text) >= T.MAX_TEXT:
+        parts = text[:T.MAX_TEXT].rsplit(None, 1)
+        text = parts[0] if len(parts) == 2 else ""
+
+    return plain(text)

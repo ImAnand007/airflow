@@ -221,7 +221,7 @@ class Session(SessionFront):
                     snap, rep.seen = first_snap, None     # read by someone else, some time ago: not vouched for
                 else:
                     heard = None if traversal else self._listen(None, front=True)
-                    snap = self._once_it_answers(self._read_front(heard), pressed)
+                    snap = self._once_it_answers(self._read_front(traversal or heard), pressed)
                     pressed = None
                     rep.seen = (snap, heard) if heard is not None else None
                 first_snap = None
@@ -231,7 +231,7 @@ class Session(SessionFront):
                 if "cannot complete" in str((snap.stats.get("window") or {}).get("error") or ""):
                     # Retry a busy window once instead of consuming the whole task budget.
                     self.reader.pump(0.6)
-                    snap = axtree.capture(self.reader)
+                    snap = self._read_front(traversal) if traversal else axtree.capture(self.reader)
                     first_picture = None
                     pending_plan = None     # a plan made for a read that did not answer does not run
                     self.generation += 1

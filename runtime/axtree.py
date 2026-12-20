@@ -1,25 +1,3 @@
-"""Snapshot of the front app's accessibility (AX) tree, and its compact text form.
-
-    snap = capture(reader)            # front app: window elements + menu items, each with an id
-    print(snap.serialize())           # what a brain reads
-    el = snap.get(12)                 # what the executor acts on (keeps the live AX handle)
-
-The reading layer (bounded breadth-first walk, batched attribute reads, value parsing) is
-OpenDive's `fastcu.mac` (MIT), vendored in vendor/opendive. The id assignment and the
-text form are ours.
-
-Text form, one element per line:
-
-    app "Notas" window "Notas – 12 notas"
-    #1 button "Nueva nota"
-    #2 searchfield "Buscar" focused
-    #3 row "Lista del súper | ayer"
-    ...
-    #40 menu "Archivo > Nueva nota" cmd+n
-
-Text field *values* are never serialized (privacy: they may hold what the user typed);
-secure fields are listed as `securefield` so a brain can avoid them.
-"""
 from __future__ import annotations
 
 import os
@@ -222,7 +200,7 @@ def set_ax_flags(reader, app: dict) -> None:
 
 
 def capture(reader, app: dict | None = None, menus: bool = True, max_nodes: int = 1500,
-            budget_s: float = 1.5, max_offscreen: int = 150) -> Snapshot:
+            budget_s: float = 1.5, max_offscreen: int = 150, *, document: bool = False) -> Snapshot:
     """Read the front app (or `app`) into a Snapshot with element ids."""
     t0 = time.perf_counter()
     reader.keep_handles = True
@@ -236,7 +214,7 @@ def capture(reader, app: dict | None = None, menus: bool = True, max_nodes: int 
     # While a context menu is open it is all there is to act on: of its window only the title is read.
     nodes = WINDOW_UNDER_A_MENU_NODES if context else max_nodes
     info, wstats = reader.window(app["pid"], Limits(max_nodes=nodes, budget_s=budget_s))
-    window = _window_read(info.get("tree") or {}, max_offscreen)
+    window = _window_read(info.get("tree") or {}, max_offscreen, document)
     elements = window.elements + _context_elements(context, len(window.elements) + 1)
 
     mstats = {}
@@ -263,9 +241,9 @@ class _WindowRead:
     page_area: float = 0.0
 
 
-def _window_read(tree: dict, max_offscreen: int) -> _WindowRead:
+def _window_read(tree: dict, max_offscreen: int, document: bool = False) -> _WindowRead:
     """The elements, visible texts and open dialog of a window's tree."""
-    read = _WindowRead()
+    read = _WindowRead(static=ax_labels.StaticText(document))
     row_labels: dict[int, str] = {}
     for node, region, protected, content in _with_regions(tree, secure_roles()):
         role = node.get("role", "")
@@ -276,9 +254,9 @@ def _window_read(tree: dict, max_offscreen: int) -> _WindowRead:
         hidden = bool(node.get("offscreen"))
         if hidden and (role == "AXStaticText" or read.hidden_count >= max_offscreen):
             continue
+        if not protected and (role == "AXStaticText" or document and role in ax_labels.DOCUMENT_ROLES):
+            read.static.add(node, content)
         if role == "AXStaticText":
-            if not protected:
-                read.static.add(node, content)
             continue
         if not protected and read.surface is None and surface.is_surface(node, _label(node)):
             read.surface = Element(id=0, role=role, kind=surface.SURFACE_KIND, label=surface.surface_label(node["frame"]),

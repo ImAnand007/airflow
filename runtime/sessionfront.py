@@ -4,6 +4,7 @@ import os
 from typing import TYPE_CHECKING
 
 from . import axtree
+from .progress.traversal import Traversal
 from .session_types import FrontContext
 
 if TYPE_CHECKING:
@@ -37,9 +38,11 @@ class SessionFront:
         except Exception:  # noqa: BLE001  listening is a way to wait less, never a reason to fail
             return None
 
-    def _read_front(self, heard: tuple[Watch, int] | None) -> axtree.Snapshot:
+    def _read_front(self, heard: tuple[Watch, int] | Traversal | None) -> axtree.Snapshot:
         """The app in front; while its watch is listening, its last read is given again when
         nothing can have changed since (runtime/reuse.py), at no cost."""
+        if isinstance(heard, Traversal):
+            return axtree.capture(self.reader, menus=False, document=heard.goal.document_scroll)
         if heard is None:
             return axtree.capture(self.reader)
 
