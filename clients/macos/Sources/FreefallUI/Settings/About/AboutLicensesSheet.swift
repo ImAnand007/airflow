@@ -51,9 +51,9 @@ struct AboutLicensesSheet: View {
 
         return VStack(alignment: .leading, spacing: Metrics.noteGap) {
             Text(strings(AboutCopy.apache)).figtree(SettingsDesign.rowTitle, .semibold)
-            Text(strings(AboutCopy.apacheHint)).figtree(SettingsDesign.rowHint)
-                .lineHeight(SettingsDesign.rowHintLineHeight, size: SettingsDesign.rowHint)
-                .foregroundStyle(palette.muted).fixedSize(horizontal: false, vertical: true)
+            FlowText(strings(AboutCopy.apacheHint), size: SettingsDesign.rowHint,
+                     lineHeight: SettingsDesign.rowHintLineHeight)
+                .foregroundStyle(palette.muted)
             Link(Repository.address, destination: Repository.url)
                 .figtree(SettingsDesign.rowHint, .medium).foregroundStyle(Design.accent)
         }

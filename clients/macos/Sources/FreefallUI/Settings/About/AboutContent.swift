@@ -26,8 +26,8 @@ struct AboutContent: View {
         VStack(alignment: .leading, spacing: Metrics.versionTop) {
             Text(Design.brand).figtree(Metrics.nameSize, .semibold)
                 .tracking(Metrics.nameSize * Design.largeTracking)
-            Text(String(format: strings(AboutCopy.version), version))
-                .figtree(Metrics.versionSize).foregroundStyle(Palette(scheme).muted)
+            FlowText(String(format: strings(AboutCopy.version), version), size: Metrics.versionSize)
+                .foregroundStyle(Palette(scheme).muted)
         }
     }
 
