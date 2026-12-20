@@ -39,7 +39,7 @@ package struct Bubble: View {
     }
 
     var contentAlignment: VerticalAlignment {
-        if case .answer = message { return .center }
+        if case .answer = message, dismiss != nil { return .center }
         return expanded ? .top : .center
     }
 
@@ -64,7 +64,7 @@ package struct Bubble: View {
             Speech(text: words, interval: interval ?? Design.wordInterval)
         case .thinking(let text):
             Logo(Design.logoWidth)
-            lines(text)
+            lines(text, tone: palette.muted)
         case .answer(let text):
             Logo(Design.logoWidth)
             if let answerLayout {
@@ -114,14 +114,15 @@ package struct Bubble: View {
         }
     }
 
-    @ViewBuilder private func lines(_ text: String) -> some View {
+    @ViewBuilder private func lines(_ text: String, tone: Color? = nil) -> some View {
+        let primary = tone ?? palette.ink
         if let line = lookedLine {
             VStack(alignment: .leading, spacing: Design.Space.caption) {
-                Text(verbatim: text)
+                Text(verbatim: text).foregroundStyle(primary)
                 Text(verbatim: line).figtree(Design.TypeSize.caption).foregroundStyle(palette.muted)
             }
         } else {
-            Text(verbatim: text)
+            Text(verbatim: text).foregroundStyle(primary)
         }
     }
 }
