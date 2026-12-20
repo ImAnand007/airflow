@@ -27,6 +27,8 @@ public struct LayerModel: Sendable {
     public let question: Confirmation?
     /// Microphone loudness while it is current.
     public let level: Double?
+    /// Whether the reply shows steps instead of acting.
+    public let isGuiding: Bool
     /// Seconds until automatic refusal, rounded up.
     public let remaining: Int
     /// Earliest time at which to refresh this presentation.
@@ -38,6 +40,7 @@ public struct LayerModel: Sendable {
         case .listening, .thinking, .acting: transcript = status.transcript?.text
         default: transcript = nil
         }
+        isGuiding = status.settings?.mode == .guide
         answer = status.answer.flatMap { $0.until > now ? $0 : nil }
         marks = status.marks.filter { $0.until > now }
         notes = status.notes.filter { $0.until > now }

@@ -91,6 +91,7 @@ package enum Design {
     static let settingHeight: CGFloat = 52
     static let chipHeight: CGFloat = 32
     static let aboutWidth: CGFloat = 420
+    static let fieldWidth: CGFloat = 180
     static let menuRowHeight: CGFloat = 36
     static let toggleSize = CGSize(width: 38, height: 22)
     static let thumbDiameter: CGFloat = 18
@@ -191,6 +192,10 @@ package enum Design {
     ]
     package static let ringWidth: CGFloat = 1.5
     package static let arrowWidth: CGFloat = 2
+    package static let stepCurrentWidth: CGFloat = 2.6
+    package static let stepDimmedAlpha: CGFloat = 0.55
+    package static let stepHighlightAlpha: CGFloat = 0.14
+    package static let stepDimmedHighlightAlpha: CGFloat = 0.07
     static let arrowTip = CGPoint(x: 138, y: 12)
     static let arrowTail = CGPoint(x: 12, y: 98)
     static let arrowControls = (CGPoint(x: 40, y: 60), CGPoint(x: 90, y: 40))

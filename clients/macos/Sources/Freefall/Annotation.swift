@@ -8,32 +8,50 @@ struct Annotation: Equatable {
     let target: CGRect?
     let shape: MarkShape
     let label: String
+    let isGuideStep: Bool
+    let isCurrent: Bool
     let until: ContinuousClock.Instant
 
     @MainActor
     static func collect(_ layer: LayerModel, screens: [NSScreen], main: NSScreen?) -> [Self] {
         let frames = screens.map(\.frame)
-        func anchored(_ frame: Frame, shape: MarkShape, label: String, until: ContinuousClock.Instant) -> Self? {
+        func anchored(_ frame: Frame, shape: MarkShape, label: String, step: GuideStep?,
+                      until: ContinuousClock.Instant) -> Self? {
             guard let target = placement(frame, screens: frames),
                   let screen = screens.first(where: { $0.frame.contains(target) }) else { return nil }
 
-            return Self(visible: screen.visibleFrame, target: target, shape: shape, label: label, until: until)
+            return Self(visible: screen.visibleFrame, target: target, shape: shape, label: label,
+                        isGuideStep: step != nil, isCurrent: step?.isCurrent ?? false, until: until)
         }
 
+        let steps = layer.isGuiding ? guideSteps(drawLabels(layer.marks)) : []
+        var drawn = 0
         let marks = layer.marks.compactMap { mark -> Self? in
             switch mark.content {
-            case .ring(let ring): return anchored(ring.frame, shape: .box, label: ring.label, until: mark.until)
+            case .ring(let ring):
+                return anchored(ring.frame, shape: .box, label: ring.label, step: nil, until: mark.until)
             case .draw(let drawing):
-                return anchored(drawing.frame, shape: drawing.shape, label: drawing.label, until: mark.until)
+                let step = steps.indices.contains(drawn) ? steps[drawn] : nil
+                drawn += 1
+                return anchored(drawing.frame, shape: drawing.shape,
+                                label: step?.drawnLabel ?? drawing.label, step: step, until: mark.until)
             case .note, .clear: return nil
             }
         }
-        return marks + layer.notes.compactMap { note in
+        return marks + layer.notes.compactMap { note -> Self? in
             if let frame = note.content.frame {
-                return anchored(frame, shape: .text, label: note.content.text, until: note.until)
+                return anchored(frame, shape: .text, label: note.content.text, step: nil, until: note.until)
             }
             guard let main else { return nil }
-            return Self(visible: main.visibleFrame, target: nil, shape: .text, label: note.content.text, until: note.until)
+            return Self(visible: main.visibleFrame, target: nil, shape: .text, label: note.content.text,
+                        isGuideStep: false, isCurrent: false, until: note.until)
+        }
+    }
+
+    private static func drawLabels(_ marks: [Timed<Overlay>]) -> [String] {
+        marks.compactMap { mark in
+            guard case .draw(let drawing) = mark.content else { return nil }
+            return drawing.label
         }
     }
 
@@ -51,11 +69,16 @@ struct Annotation: Equatable {
         layer.contentsScale = scale
         layer.path = geometry?.path
         layer.fillColor = nil
+        let dimmed = isGuideStep && !isCurrent
+        let strokeAlpha: CGFloat = dimmed ? Design.stepDimmedAlpha : 1
+        let strokeWidth = isGuideStep && isCurrent ? Design.stepCurrentWidth
+            : (shape == .arrow ? Design.arrowWidth : Design.ringWidth)
         if shape == .highlight {
-            layer.fillColor = Design.ringColor.withAlphaComponent(0.14).cgColor
+            let fill = dimmed ? Design.stepDimmedHighlightAlpha : Design.stepHighlightAlpha
+            layer.fillColor = Design.ringColor.withAlphaComponent(fill).cgColor
         } else if let path = layer.path {
-            layer.strokeColor = Design.ringColor.cgColor
-            layer.lineWidth = shape == .arrow ? Design.arrowWidth : Design.ringWidth
+            layer.strokeColor = Design.ringColor.withAlphaComponent(strokeAlpha).cgColor
+            layer.lineWidth = strokeWidth
             layer.lineJoin = .round
             layer.lineCap = .round
             if shape == .box {
@@ -65,7 +88,8 @@ struct Annotation: Equatable {
                 halo.path = CGPath(roundedRect: bounds, cornerWidth: Design.ringRadius + spread,
                                    cornerHeight: Design.ringRadius + spread, transform: nil)
                 halo.fillColor = nil
-                halo.strokeColor = Design.ringColor.withAlphaComponent(0.14).cgColor
+                halo.strokeColor = Design.ringColor.withAlphaComponent(
+                    Design.stepHighlightAlpha * strokeAlpha).cgColor
                 halo.lineWidth = Design.halo
                 layer.addSublayer(halo)
             }
