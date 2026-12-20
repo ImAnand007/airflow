@@ -18,7 +18,7 @@ from runtime.intelligence.request import Request
 from runtime.intelligence.routing import Routing
 from runtime.measurement import Measurement
 from runtime.metrics import Store
-from runtime.planner import BrainError, ChatBrain
+from runtime.planner import ChatBrain
 
 TERRA = "openai/gpt-6.1-terra"
 SONNET = "anthropic/claude-sonnet-5"
@@ -155,11 +155,13 @@ def test_a_manual_choice_or_disabled_recovery_prevents_escalation(tmp_path: Path
 def test_a_text_only_pin_never_receives_or_redirects_an_image(tmp_path: Path) -> None:
     gateway = Gateway(tmp_path / "usage", Policy(primary="key", model="deepseek/deepseek-v4-pro"))
 
-    with pytest.raises(BrainError):
-        list(gateway.dispatch.plan("en", "draw", None, [], picture="fake"))
-
+    list(gateway.dispatch.plan("en", "draw", None, [], picture="fake"))
     gateway.close()
-    assert not gateway.requests
+
+    body = json.loads(gateway.requests[-1].content)
+    assert body["model"] == "deepseek/deepseek-v4-pro"
+    assert isinstance(body["messages"][-1]["content"], str)
+    assert "fake" not in str(body["messages"])
 
 
 def test_automatic_flash_without_the_speed_suffix_can_still_recover(tmp_path: Path) -> None:

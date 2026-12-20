@@ -8,7 +8,7 @@ import pytest
 
 from runtime.intelligence.dispatch import Controls, VisualDispatch
 from runtime.intelligence.policy import Policy
-from runtime.planner import PROVIDERS, BrainError, ChatBrain
+from runtime.planner import PROVIDERS, ChatBrain
 
 PICTURE = "data:image/jpeg;base64,AAAA"
 STREAM = 'data: {"choices":[{"delta":{"content":"done\\n"}}]}\n\ndata: [DONE]\n\n'
@@ -73,14 +73,19 @@ def plan_once(provider: str, model: str, *, picture: str | None = None,
     return brain, bodies
 
 
-@pytest.mark.parametrize(("provider", "model"), [
-    ("openrouter", "openai/gpt-6.1-terra"),
-    ("openrouter", "anthropic/claude-sonnet-5:nitro"),
-    ("vercel", "openai/gpt-6.1-terra"),
-    ("vercel", "anthropic/claude-sonnet-5"),
+@pytest.mark.parametrize(("provider", "model", "base_url"), [
+    ("openrouter", "openai/gpt-6.1-terra", None),
+    ("openrouter", "anthropic/claude-sonnet-5:nitro", None),
+    ("openrouter", "openai/gpt-6.1-terra", "https://custom.example/v1"),
+    ("vercel", "openai/gpt-6.1-terra", None),
+    ("vercel", "anthropic/claude-sonnet-5", None),
+    ("local", "openai/gpt-6.1-terra", None),
+    ("compatible", "openai/gpt-6.2-sol", "https://custom.example/v1"),
 ])
-def test_temperature_is_omitted_for_new_openai_and_anthropic_families(provider: str, model: str) -> None:
-    _, bodies = plan_once(provider, model)
+def test_temperature_is_omitted_for_a_family_that_rejects_it_on_every_provider(
+    provider: str, model: str, base_url: str | None,
+) -> None:
+    _, bodies = plan_once(provider, model, base_url=base_url)
 
     assert len(bodies) == 1
     assert "temperature" not in bodies[0]
@@ -92,10 +97,9 @@ def test_temperature_is_omitted_for_new_openai_and_anthropic_families(provider: 
     ("vercel", "google/gemini-3.5-flash", None),
     ("gemini", "gemini-3.1-flash-lite", None),
     ("local", "local", None),
-    ("local", "openai/gpt-6.1-terra", None),
-    ("openrouter", "openai/gpt-6.1-terra", "https://custom.example/v1"),
+    ("compatible", "custom/plain-model", "https://custom.example/v1"),
 ])
-def test_temperature_stays_for_other_models_providers_and_custom_endpoints(
+def test_temperature_stays_for_a_family_that_accepts_it(
     provider: str, model: str, base_url: str | None,
 ) -> None:
     brain, bodies = plan_once(provider, model, base_url=base_url)
@@ -134,7 +138,8 @@ def test_a_claude_model_on_another_gateway_gets_no_reasoning_block_at_all() -> N
 
 
 def test_a_picture_refused_by_an_unknown_model_is_retried_once_without_it() -> None:
-    responses = [httpx.Response(400, json={"error": "images"}), httpx.Response(200, text=STREAM)]
+    responses = [httpx.Response(400, json={"error": "images"}), httpx.Response(400, json={"error": "images"}),
+                 httpx.Response(200, text=STREAM), httpx.Response(200, text=STREAM)]
     bodies: list[dict[str, object]] = []
 
     def respond(request: httpx.Request) -> httpx.Response:
@@ -148,46 +153,54 @@ def test_a_picture_refused_by_an_unknown_model_is_retried_once_without_it() -> N
     try:
         list(brain.plan("en", "look", None, [], picture=PICTURE))
 
-        assert len(bodies) == 2
+        assert len(bodies) == 3
         assert isinstance(bodies[0]["messages"][-1]["content"], list)
-        assert isinstance(bodies[1]["messages"][-1]["content"], str)
-        assert "look" in bodies[1]["messages"][-1]["content"]
+        assert isinstance(bodies[1]["messages"][-1]["content"], list)
+        assert isinstance(bodies[2]["messages"][-1]["content"], str)
+        assert "look" in bodies[2]["messages"][-1]["content"]
         assert brain.last.has_picture is False
 
-        with pytest.raises(BrainError):
-            list(brain.plan("en", "look", None, [], picture=PICTURE))
-        assert len(bodies) == 2
+        list(brain.plan("en", "look", None, [], picture=PICTURE))
+        assert len(bodies) == 4
+        assert isinstance(bodies[3]["messages"][-1]["content"], str)
+        assert brain.last.picture_omitted is True
     finally:
         brain.http.close()
 
 
-def test_direct_picture_refuses_known_text_only_model_before_sending() -> None:
+def test_direct_picture_for_a_known_text_only_model_is_sent_without_it() -> None:
     bodies: list[dict[str, object]] = []
     brain = make_brain("openrouter", "deepseek/deepseek-v4-pro", bodies)
     try:
-        with pytest.raises(BrainError):
-            list(brain.plan("en", "draw", None, [], picture=PICTURE))
+        list(brain.plan("en", "draw", None, [], picture=PICTURE))
     finally:
         brain.http.close()
 
-    assert bodies == []
+    assert len(bodies) == 1
+    assert isinstance(bodies[0]["messages"][-1]["content"], str)
+    assert brain.last.has_picture is False
+    assert brain.last.picture_omitted is True
 
 
-def test_direct_picture_refuses_text_only_look_override_before_sending(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_text_only_look_override_drops_the_picture_and_keeps_the_element_list(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setenv("FREEFALL_LOOK_MODEL", "deepseek/deepseek-v4-pro")
     bodies: list[dict[str, object]] = []
     brain = make_brain("openrouter", PROVIDERS["openrouter"]["model"], bodies)
     try:
-        with pytest.raises(BrainError):
-            list(brain.plan("en", "draw", None, [], picture=PICTURE))
+        list(brain.plan("en", "draw", None, [], picture=PICTURE))
     finally:
         brain.http.close()
 
-    assert bodies == []
+    assert len(bodies) == 1
+    assert bodies[0]["model"] == "deepseek/deepseek-v4-pro"
+    assert isinstance(bodies[0]["messages"][-1]["content"], str)
+    assert "draw" in bodies[0]["messages"][-1]["content"]
 
 
 @pytest.mark.parametrize(("account", "provider"), [("key", "openrouter"), ("vercel", "vercel")])
-def test_dispatch_refuses_text_only_picture_before_reserve_or_measurement(
+def test_dispatch_sends_a_text_only_picture_turn_without_the_picture(
     tmp_path: Path, account: str, provider: str,
 ) -> None:
     bodies: list[dict[str, object]] = []
@@ -198,14 +211,14 @@ def test_dispatch_refuses_text_only_picture_before_reserve_or_measurement(
     controls = Controls(policy, allowance, measurement, lambda: True)
     dispatch = VisualDispatch(brain, controls)
     try:
-        with pytest.raises(BrainError):
-            list(dispatch.plan("en", "draw", None, [], picture=PICTURE))
+        list(dispatch.plan("en", "draw", None, [], picture=PICTURE))
     finally:
         brain.http.close()
 
-    assert bodies == []
-    assert allowance.reserves == 0
-    assert (measurement.sent_calls, measurement.model_calls) == (0, 0)
+    assert len(bodies) == 1
+    assert isinstance(bodies[0]["messages"][-1]["content"], str)
+    assert allowance.reserves == 1
+    assert (measurement.sent_calls, measurement.model_calls) == (1, 1)
 
 
 def test_unknown_custom_model_with_picture_still_reaches_the_wire() -> None:

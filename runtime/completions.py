@@ -16,6 +16,8 @@ if TYPE_CHECKING:
 MAXIMUM_EVENT_CHARACTERS = 64 * 1024
 MAXIMUM_REPLY_CHARACTERS = 256 * 1024
 MAXIMUM_REFUSAL_CHARACTERS = 200
+REASONING_MENTION = "reasoning"
+CUT_FINISH_REASONS = frozenset({"length", "content_filter", "error"})
 _INCOMPLETE = object()
 
 
@@ -25,8 +27,7 @@ class StreamFailure(ValueError):
         self.status_code = failure_status(error)
 
 
-def refusal_reason(response: httpx.Response) -> str | None:
-    """The provider's own short reason for refusing a request, cut and escaped for display."""
+def _message_of(response: httpx.Response) -> str | None:
     try:
         body = json.loads(response.read())
     except (ValueError, RecursionError):
@@ -39,9 +40,25 @@ def refusal_reason(response: httpx.Response) -> str | None:
     if not isinstance(message, str) or not message.strip():
         return None
 
+    return message
+
+
+def refusal_reason(response: httpx.Response) -> str | None:
+    """The provider's own short reason for refusing a request, cut and escaped for display."""
+    message = _message_of(response)
+    if message is None:
+        return None
+
     from .axtree import untrusted_text
 
     return untrusted_text(message, MAXIMUM_REFUSAL_CHARACTERS)
+
+
+def refusal_mentions_reasoning(response: httpx.Response) -> bool:
+    """Whether the vendor's own refusal message names reasoning, the only reason to remember one."""
+    message = _message_of(response)
+
+    return message is not None and REASONING_MENTION in message.lower()
 
 
 def _without_line_ending(line: str) -> str:
@@ -228,7 +245,7 @@ def actions_from_stream(lines: Iterable[str], call: Call, started: float) -> Ite
         call.text += text
         yield from _timed(stream.feed(text), call, started)
 
-    call.cut = ended != "stop" if ended else not closed
+    call.cut = ended in CUT_FINISH_REASONS if ended else not closed
     if call.cut and call.ms_first_line is None:
         raise ReplyCut()
     if call.cut and stream.buf.strip():

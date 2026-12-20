@@ -11,7 +11,8 @@ import httpx
 from . import environment, local_endpoint, model_options
 from .actions import Action
 from .axtree import Snapshot
-from .completions import CUT_REPLY, ReplyCut, StreamFailure, actions_from_stream, refusal_reason
+from .completions import (CUT_REPLY, ReplyCut, StreamFailure, actions_from_stream,
+                          refusal_mentions_reasoning, refusal_reason)
 from .errors import BrainError, Interrupted
 from .interruption import guarded_lines
 from .prompt import LOOK_FIRST as LOOK_FIRST, LOOK_LINE as LOOK_LINE, _read_prompt_file as _read_prompt_file
@@ -29,11 +30,7 @@ PROVIDERS = {
                   "key_env": vendor.key_env, "cloud": vendor.cloud}
     for vendor in provider_directory.vendors()
 }
-KEEPALIVE_EXPIRY_IN_SECONDS = local_endpoint.KEEPALIVE_EXPIRY_IN_SECONDS
 LATENCY_ROUTING = "latency"
-NITRO_ROUTING = "nitro"
-DEFAULT_ROUTING = "default"
-NITRO_SUFFIX = ":nitro"
 
 
 @dataclass
@@ -54,9 +51,25 @@ class Call:
     text: str = ""
     errors: list = field(default_factory=list)
     route: str = ""
-    effective_route: str = DEFAULT_ROUTING
+    effective_route: str = model_options.DEFAULT_ROUTING
     has_picture: bool = False
+    picture_omitted: bool = False     # a picture was wanted and this model reads none: the turn went without it
     cut: bool = False                 # the reply ended before the model did: its unfinished last line was not run
+
+
+@dataclass(frozen=True)
+class _Attempt:
+    messages: list[dict[str, object]]
+    lang: str
+    reasoning_error: BrainError | None = None
+    dropped_picture: bool = False
+    remembers_reasoning: bool = False
+
+
+@dataclass(frozen=True)
+class _Refused:
+    response: httpx.Response
+    body: dict[str, object]
 
 
 class ChatBrain:
@@ -107,25 +120,6 @@ class ChatBrain:
 
     def _is_default_openrouter(self) -> bool:
         return self.provider == "openrouter" and self.base_url == PROVIDERS["openrouter"]["base_url"]
-
-    def _effective_route(self, body: dict[str, object]) -> str:
-        if self.provider != "openrouter":
-            return DEFAULT_ROUTING
-
-        provider_options = body.get("provider")
-        if isinstance(provider_options, dict) and provider_options.get("sort") == LATENCY_ROUTING:
-            return LATENCY_ROUTING
-
-        model = body.get("model")
-        if isinstance(model, str) and model.endswith(NITRO_SUFFIX):
-            return NITRO_ROUTING
-
-        return DEFAULT_ROUTING
-
-    def _retry_without_picture(self, call: Call) -> None:
-        """Remember the model reads no pictures and let this turn continue without one."""
-        model_options.remember_text_only(self.provider, call.model)
-        call.has_picture = False
 
     def _refusal(self, response: httpx.Response) -> BrainError:
         """The error for a refused request, carrying the vendor's own short reason when it has one."""
@@ -191,13 +185,17 @@ class ChatBrain:
              picture: str | None = None, system: str | None = None) -> Iterator[Action]:
         """Stream the brain's action lines. `self.last` holds timing and usage afterwards.
         picture: a data URL of what is in front, for the one turn that has to see it (runtime/look.py).
+        A model that reads no pictures still gets the turn, with the element list and no picture.
         system: the instructions of that turn when they are not the planner's own (the short ones for
         a request that is worked on by sight alone)."""
         model = self.selected_model or self.escalated or self.model
-        if picture:
+        wanted_picture = picture is not None
+        if wanted_picture:
             model = model_options.picture_model(self.provider, self.selected_model, self.model)
+            picture = picture if model_options.supports_picture(self.provider, model) else None
         call = self.last = Call(provider=self.provider, model=model, route=self.route,
-                                has_picture=bool(picture))
+                                has_picture=picture is not None,
+                                picture_omitted=wanted_picture and picture is None)
         private = self.cloud and not self.sees_content
         vault = getattr(self, "vault", None)
         pictured = pictured_frame(snap, picture)
@@ -215,19 +213,15 @@ class ChatBrain:
             content = [{"type": "text", "text": said}, {"type": "image_url", "image_url": {"url": picture}}]
             messages = messages[:-1] + [{"role": "user", "content": content}]
 
-        yield from self._stream(call, messages, lang, conversation)
+        yield from self._stream(call, _Attempt(messages, lang), conversation)
 
-    def _stream(self, call: Call, messages: list[dict[str, object]], lang: str,
-                conversation: Conversation | None,
-                reasoning_retry_error: BrainError | None = None) -> Iterator[Action]:
-        is_built_in_endpoint = self.base_url == PROVIDERS[self.provider]["base_url"]
-        limited_reasoning = self.limited_reasoning or reasoning_retry_error is not None
+    def _stream(self, call: Call, attempt: _Attempt, conversation: Conversation | None) -> Iterator[Action]:
+        limited_reasoning = self.limited_reasoning or attempt.reasoning_error is not None
         body = model_options.chat_body(model_options.ChatRequest(
-            provider=self.provider, model=call.model, messages=messages, temperature=self.temperature,
+            provider=self.provider, model=call.model, messages=attempt.messages, temperature=self.temperature,
             max_tokens=self.max_tokens, limited_reasoning=limited_reasoning,
-            is_latency_routed=self.is_latency_routed, is_built_in_endpoint=is_built_in_endpoint),
-            self.reasoning_memory)
-        call.effective_route = self._effective_route(body)
+            is_latency_routed=self.is_latency_routed), self.reasoning_memory)
+        call.effective_route = model_options.effective_route(self.provider, body)
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
@@ -239,23 +233,13 @@ class ChatBrain:
         try:
             with self.http.stream("POST", self.base_url + "/chat/completions", json=body, headers=headers) as response:
                 if response.status_code != 200:
-                    if call.has_picture and model_options.is_picture_rejection(response.status_code):
-                        self._retry_without_picture(call)
-                        retried = True
-                        yield from self._stream(call, model_options.without_picture(messages), lang, None,
-                                                reasoning_retry_error=reasoning_retry_error)
-                        return
-                    if reasoning_retry_error is not None:
-                        raise reasoning_retry_error
-                    error = self._refusal(response)
-                    if not model_options.is_reasoning_refusal(response.status_code, body):
-                        raise error
                     retried = True
-                    yield from self._stream(call, messages, lang, None,
-                                            reasoning_retry_error=error)
-                    model_options.remember_rejects_disabled_reasoning(self.provider, call.model,
-                                                                     self.reasoning_memory)
+                    yield from self._retry(call, attempt, _Refused(response, body))
                     return
+                if attempt.dropped_picture:
+                    model_options.remember_text_only(self.provider, call.model)
+                if attempt.remembers_reasoning:
+                    model_options.remember_rejects_disabled_reasoning(self.provider, call.model, self.reasoning_memory)
                 lines = response.iter_lines()
                 if self.guard is not None:
                     lines = guarded_lines(lines, self.guard)
@@ -288,7 +272,28 @@ class ChatBrain:
                 conversation.answered(call.text)
             trace.answer(call.text)
             if self.log_usage and not retried:
-                self._log(call, lang)
+                self._log(call, attempt.lang)
+
+    def _retry(self, call: Call, attempt: _Attempt, refused: _Refused) -> Iterator[Action]:
+        """Send the one retry a refusal allows, or raise the first refusal when none is left."""
+        decision = model_options.Refusal(refused.response.status_code, refused.body, call.has_picture,
+                                         attempt.reasoning_error is not None).retry()
+        if decision is model_options.Retry.WITH_REASONING:
+            error = self._refusal(refused.response)
+            next_attempt = _Attempt(attempt.messages, attempt.lang, error, attempt.dropped_picture,
+                                    refusal_mentions_reasoning(refused.response))
+            yield from self._stream(call, next_attempt, None)
+            return
+        if decision is model_options.Retry.WITHOUT_PICTURE:
+            call.has_picture = False
+            call.picture_omitted = True
+            next_attempt = _Attempt(model_options.without_picture(attempt.messages), attempt.lang,
+                                    attempt.reasoning_error, dropped_picture=True)
+            yield from self._stream(call, next_attempt, None)
+            return
+        if attempt.reasoning_error is not None:
+            raise attempt.reasoning_error
+        raise self._refusal(refused.response)
 
     def _log(self, call: Call, lang: str, path: str | None = None) -> None:
         write_usage(path or USAGE_LOG, usage_row(call, lang, self.cloud))
