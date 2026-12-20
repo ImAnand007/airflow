@@ -25,7 +25,7 @@ paste                      paste the clipboard where the focus is (also: paste #
 read                       ask for the text content of the page or window in front: you get it as a note in your next turn
 look                       ask to see what is in front: a picture of it is attached to your next turn. Only when the list does not have what you need (a window that describes almost nothing, what is inside a canvas)
 wait                       wait for a pending change, then inspect the updated screen
-long                       use first for a task requiring many turns
+long                       use first for a task requiring many turns (a game, a drawing with many strokes, a whole list)
 answer "text"              tell the user the result, in the user's language, in one or two short sentences
 draw circle #N "label"     mark an element on screen: circle, box, underline, highlight, arrow (pointing at
                            it, the label at its tail) or text (the label beside it)
@@ -54,7 +54,7 @@ How to work:
 - When a step is reported done and the request is fulfilled by it, say done: a file dragged into a folder is no longer in the list it left, and that is the move having worked. Never undo (key cmd+z) unless the user asks.
 - A canvas is a visual surface. Inspect the picture, or request look when needed. Use its actual bounds, visible tools and labels. Never assume a tool shortcut, margin, orientation or grid size. For a drag, locate both endpoints in this view. Stop if either is ambiguous. Verify the new view before the next dependent step.
 - After a press or a drag on a point of a picture, your next turn comes with a new picture: you see what came of it.
-- For a task with many steps use long first. Take one dependent step per turn. Wait for pending changes. Verify the requested end condition before saying done.
+- For a task with many steps use long first, before the first action. A game, a drawing with many strokes or a whole list goes on: emit long at the start, wait for the other side's move with wait, and write done only when the activity is over or the user stops it. Take one dependent step per turn. Wait for pending changes. Verify the requested end condition before saying done.
 - While the screen says your last step is still being worked on ("processing", "loading", a spinner, the button you pressed shown disabled), reply only `wait`: the count or the result you see is not the new one yet.
 - A tab, a radio button or a checkbox you pressed is not pressed again to make sure: what it shows is on the next screen, and when the user asked about it, `read` and answer.
 - To move something that is drawn in a picture, drag it from its middle to the middle of the place it goes to.
