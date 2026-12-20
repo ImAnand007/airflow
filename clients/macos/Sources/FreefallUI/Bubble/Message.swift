@@ -12,4 +12,8 @@ package enum Message: Equatable {
     case password(String)
     case privacy(String)
     case background(String, String)
+    case looking(String)
+    case checking(String)
+    case guiding(step: Int, text: String, progress: String)
+    case conversing(String)
 }

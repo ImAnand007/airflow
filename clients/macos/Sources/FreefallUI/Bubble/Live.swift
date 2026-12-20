@@ -2,6 +2,14 @@ import FreefallCore
 import FreefallProtocol
 import Foundation
 
+private enum Text {
+    static let conversing = Phrase("I'm listening", "Te escucho")
+
+    static func looking(_ app: String) -> Phrase {
+        Phrase("Looking at \(app)", "Viendo \(app)")
+    }
+}
+
 extension Message {
     package static func live(
         _ status: CoreStatus, strings: Strings, now: ContinuousClock.Instant = .now
@@ -14,6 +22,13 @@ extension Message {
         if status.isPrivate, [.listening, .thinking].contains(status.state) {
             return .privacy(strings.copy(.privatePage))
         }
+        if status.state == .listening, let conversation = status.settings?.conversation, conversation != .off {
+            return .conversing(strings(Text.conversing))
+        }
+        if status.state == .listening, let looked = status.looked {
+            return .looking(strings(Text.looking(looked.app)))
+        }
+        if let guiding = guiding(status, strings, at: now) { return guiding }
         if let until = status.hintUntil, until > now, let key = status.settings?.holdKey {
             return .rest(key == .option ? strings.copy(.hint) : strings.text(.holdHint(strings.name(key))))
         }
@@ -48,6 +63,23 @@ extension Message {
             return .background(strings.copy(.continuesIn(app)), progress)
         }
         return .acting(action.description ?? action.line, progress)
+    }
+
+    private static func guiding(
+        _ status: CoreStatus, _ strings: Strings, at now: ContinuousClock.Instant
+    ) -> Self? {
+        guard status.settings?.mode == .guide, status.working else { return nil }
+
+        let labels = status.marks.filter { $0.until > now }.compactMap { mark -> String? in
+            guard case .draw(let drawing) = mark.content else { return nil }
+            return drawing.label
+        }
+        guard let current = guideSteps(labels).last else { return nil }
+
+        let total = status.steps.compactMap(\.of).max() ?? labels.count
+        return .guiding(
+            step: current.number, text: current.label,
+            progress: strings.copy(.stepOf(current.number, total)))
     }
 }
 

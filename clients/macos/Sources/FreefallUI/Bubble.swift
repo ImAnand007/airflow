@@ -80,10 +80,27 @@ package struct Bubble: View {
                     .buttonStyle(Press(height: Design.chipHeight))
                     .accessibilityLabel(dismissLabel)
             }
-        case .acting(let text, let count), .background(let text, let count):
-            if case .acting = message { Glyph.pointer.foregroundStyle(palette.muted) } else { Logo(Design.logoWidth) }
+        case .acting(let text, let count):
+            Glyph.pointer.foregroundStyle(palette.muted)
             lines(text)
-            if !count.isEmpty { Text(verbatim: count).figtree(Design.TypeSize.caption).foregroundStyle(palette.muted) }
+            progress(count)
+        case .background(let text, let count):
+            Logo(Design.logoWidth)
+            lines(text)
+            progress(count)
+        case .looking(let text):
+            IconView(.eye, size: Design.iconSize, weight: Metrics.eyeWeight, color: palette.ink)
+            Text(verbatim: text)
+        case .checking(let text):
+            Logo(Design.logoWidth)
+            Text(verbatim: text)
+        case .guiding(let step, let text, let place):
+            StepDisc(step)
+            Text(verbatim: text)
+            progress(place)
+        case .conversing(let text):
+            SpeakingBars()
+            Text(verbatim: text)
         case .done(let text):
             Glyph.check.foregroundStyle(palette.success)
             Text(text)
@@ -125,4 +142,14 @@ package struct Bubble: View {
             Text(verbatim: text).foregroundStyle(primary)
         }
     }
+
+    @ViewBuilder private func progress(_ text: String) -> some View {
+        if !text.isEmpty {
+            Text(verbatim: text).figtree(Design.TypeSize.caption).foregroundStyle(palette.muted)
+        }
+    }
+}
+
+private enum Metrics {
+    static let eyeWeight: CGFloat = 1.7
 }
