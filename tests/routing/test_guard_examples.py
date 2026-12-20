@@ -92,3 +92,10 @@ def test_negated_send_is_held_across_automatic_language_fallbacks(language: str,
     assert selected == language
     assert negation.should_wait(phrase, selected)
     assert negation.guard(phrase, selected).is_dangerous
+
+
+def test_cycling_all_languages_keeps_their_separate_negation_tables() -> None:
+    tables = {code: negation._words(code) for code in EXAMPLES}
+
+    assert all(negation._words(code) is words for code, words in tables.items())
+    assert negation._words("unknown") is negation._words("unavailable")

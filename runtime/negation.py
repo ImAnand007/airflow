@@ -4,7 +4,7 @@ import os
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cache
 
 import yaml
 
@@ -50,12 +50,20 @@ def _phrases(entries: list[str]) -> tuple[tuple[str, ...], ...]:
     return tuple(tuple(_fold(entry).split()) for entry in entries if entry.strip())
 
 
-@lru_cache(maxsize=8)
-def _words(code: str) -> _Words:
+@cache
+def _base_packs() -> dict[str, dict]:
     with open(_DATA, encoding="utf-8") as stream:
-        packs = yaml.safe_load(stream)
+        return yaml.load(stream, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
 
-    if code not in packs and code in lang.available():
+
+def _words(code: str) -> _Words:
+    return _known_words(code if code in lang.available() else "")
+
+
+@cache
+def _known_words(code: str) -> _Words:
+    packs = _base_packs().copy()
+    if code and code not in packs:
         packs[code] = lang.document(code)["negation"]
 
     sections = [section for section in packs.values() if isinstance(section, dict)]
