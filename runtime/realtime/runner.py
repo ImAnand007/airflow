@@ -15,6 +15,7 @@ from .bargein import is_stop_phrase
 from .enums import EventKind
 from .resample import level, samples_of_pcm16, to_pcm16
 from .schema import RealtimeBackend, RealtimeEvent, SessionSetup
+from .task import DelegatedTask
 
 MICROPHONE_READ_TIMEOUT_IN_SECONDS = 0.05
 BACKEND_POLL_TIMEOUT_IN_SECONDS = 0.05
@@ -100,13 +101,15 @@ def is_talking_over(heard_level: float, played_level: float) -> bool:
 
 class ConversationRunner:
     def __init__(self, backend: SessionBackend, agent: LiveAgent, microphone: MicrophoneSource,
-                 clock: Callable[[], float], stop: StopSignal) -> None:
+                 clock: Callable[[], float], stop: StopSignal,
+                 task: DelegatedTask | None = None) -> None:
         """Store the collaborators; `clock` measures how long the microphone has been silent."""
         self._backend = backend
         self._agent = agent
         self._microphone = microphone
         self._clock = clock
         self._stop = stop
+        self._task = task
         self._thread: threading.Thread | None = None
         self._last_chunk_at = clock()
         self._interrupts = 0
@@ -136,6 +139,8 @@ class ConversationRunner:
         except MicrophoneUnavailable:
             self.reason = Reason.MICROPHONE
         finally:
+            if self._task is not None:
+                self._task.cancel()
             self._backend.ended(self.reason)
 
     def _turn(self) -> None:
