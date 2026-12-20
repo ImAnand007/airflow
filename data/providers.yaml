@@ -176,6 +176,8 @@ providers:
 # rejects_temperature         do not send temperature, top_p or top_k.
 # rejects_disabled_reasoning  do not send reasoning disabled; on OpenRouter send a low effort.
 # minimum_max_tokens          reasoning tokens count against max_tokens, so never ask for less.
+# cache_system                mark the stable system instructions for prompt caching, as an
+#                             ephemeral cache-control block on the request's first message.
 quirks:
   claude:
     prefixes:
@@ -184,6 +186,7 @@ quirks:
     rejects_temperature: true
     rejects_disabled_reasoning: true
     minimum_max_tokens: 4096
+    cache_system: true
   gpt-6:
     prefixes:
       - openai/gpt-6
@@ -191,3 +194,4 @@ quirks:
     rejects_temperature: true
     rejects_disabled_reasoning: false
     minimum_max_tokens: 0
+    cache_system: false

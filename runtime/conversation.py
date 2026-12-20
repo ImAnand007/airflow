@@ -82,14 +82,16 @@ class Conversation:
 
     def ask(self, lang: str, transcript: str, snap: Snapshot | None, history: list[str],
             notes: list[str] | None, private: bool, values: bool,
-            vault: "me.Vault | None" = None, cloud: bool = False) -> list[dict]:
+            vault: "me.Vault | None" = None, cloud: bool = False,
+            pictured: tuple[float, ...] | None = None) -> list[dict]:
         """Append this round's user message and return every message to send.
 
         The first round is the whole request, exactly as the planner was given it before. Later
         rounds carry only what is new, so the provider can serve the unchanged prefix from its
         cache; a message once appended is never edited. Past `most_rounds` the exchange is started
         again from the whole screen and the whole history, so it stays bounded. vault: the user's
-        own data, hidden from every round before it leaves the Mac.
+        own data, hidden from every round before it leaves the Mac. pictured: the frame of the
+        surface an attached picture shows.
         """
         notes = list(notes or [])
         if self.rounds >= self.most_rounds:
@@ -98,9 +100,9 @@ class Conversation:
             self._uses_complex_route = keep_route
         if self.rounds == 0:
             content = user_message(lang, transcript, snap, history, private=private, notes=notes, values=values,
-                                   vault=vault, cloud=cloud)
+                                   vault=vault, cloud=cloud, pictured=pictured)
         else:
-            content = self._new_round(lang, snap, history, notes, private, values)
+            content = self._new_round(lang, snap, history, notes, private, values, pictured)
             if vault is not None:
                 content = vault.hide(content)
 
@@ -120,19 +122,20 @@ class Conversation:
         self.messages.append({"role": "assistant", "content": text})
 
     def _new_round(self, lang: str, snap: Snapshot | None, history: list[str], notes: list[str],
-                   private: bool, values: bool) -> str:
-        blocks = [_UNTRUSTED_NOTICE, self._screen(snap, private, values), self._executed(history)]
+                   private: bool, values: bool, pictured: tuple[float, ...] | None) -> str:
+        blocks = [_UNTRUSTED_NOTICE, self._screen(snap, private, values, pictured), self._executed(history)]
         changed = self._changed_notes(notes)
         if changed:
             blocks.append(self._notes_block(changed))
         blocks.append(f"Language: {lang}")
         return "\n\n".join(blocks)
 
-    def _screen(self, snap: Snapshot | None, private: bool, values: bool) -> str:
-        difference = self._difference(snap, private, values)
+    def _screen(self, snap: Snapshot | None, private: bool, values: bool,
+                pictured: tuple[float, ...] | None) -> str:
+        difference = None if pictured is not None else self._difference(snap, private, values)
         if difference is not None:
             return _fenced("The screen changed since the last round:", difference)
-        return _fenced("The screen now:", screen_text(snap, private, values))
+        return _fenced("The screen now:", screen_text(snap, private, values, pictured))
 
     def _difference(self, snap: Snapshot | None, private: bool, values: bool) -> str | None:
         """The rendered difference from the previous screen, under the same projection the whole

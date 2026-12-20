@@ -5,7 +5,7 @@ from dataclasses import dataclass, field, replace
 from itertools import islice
 
 from .binding import Binding
-from .controls import STATE_WORDS
+from .controls import STATE_WORDS, TEXT_ROLES
 from .widget import is_pick_only
 
 
@@ -95,6 +95,18 @@ _CONTENT_KINDS = ("row", "cell", "icon", "link", "button", "menuitem", "column",
                   "list", "browser", "grid")
 
 
+def has_name_of_its_own(element: Element) -> bool:
+    """Whether the element carries a name of its own, not read from its content or its pixels."""
+    return bool(element.label.strip()) and not element.child_derived and not element.seen
+
+
+def _is_inside(frame: list, area: tuple[float, ...]) -> bool:
+    x, y, width, height = frame
+    left, top, area_width, area_height = area
+
+    return x >= left and y >= top and x + width <= left + area_width and y + height <= top + area_height
+
+
 @dataclass(frozen=True)
 class Projection:
     private: bool = False
@@ -103,6 +115,7 @@ class Projection:
     max_menu: int = 120
     max_texts: int = 25
     menu_shortcuts_only: bool = False
+    pictured: tuple[float, ...] | None = None   # the frame of the surface an attached picture shows
 
     @property
     def shows_values(self) -> bool:
@@ -122,7 +135,7 @@ class Projection:
         """The window's elements a planner reads: context-menu items first, within the element limit."""
         items, rest = [], []
         for element in elements:
-            if element.kind == "menu" or (self.private and element.seen):
+            if self.is_skipped(element) or self.shows_the_picture(element):
                 continue
             if element.kind == "menuitem":
                 items.append(element)
@@ -130,6 +143,26 @@ class Projection:
                 rest.append(element)
 
         return (items + rest)[:self.max_elements]
+
+    def is_skipped(self, element: Element) -> bool:
+        """Whether this element is never part of the window list."""
+        return element.kind == "menu" or (self.private and element.seen)
+
+    def shows_the_picture(self, element: Element) -> bool:
+        """Whether an attached picture already shows this element, which has no name of its own.
+        A named control, a field and everything outside the picture stay: they are what a planner
+        names by id, and the picture only adds a place to act on by point."""
+        if self.pictured is None or element.frame is None or element.role in TEXT_ROLES:
+            return False
+        if has_name_of_its_own(element):
+            return False
+
+        return _is_inside(element.frame, self.pictured)
+
+    def left_out_by_picture(self, elements: list[Element]) -> int:
+        """How many window elements an attached picture already shows without a name of their own."""
+        return sum(1 for element in elements
+                   if not self.is_skipped(element) and self.shows_the_picture(element))
 
     def menu(self, elements: list[Element]) -> list[Element]:
         """The menu-bar items a planner reads; only ones with a shortcut for a private screen or a page."""
