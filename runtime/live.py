@@ -45,7 +45,7 @@ from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .sightclaim import Ahead, SightClaim
 from .guide import gate
 from . import addressing, announcing, browsercommands, canvasedit, contextanswer, longtask, orientation
-from . import draftprivacy, localdraft, look, marks, me, negation, plancontext, proper, surface, surfacewords
+from . import draftprivacy, localdraft, look, marks, me, negation, plancontext, proper, recent, surface, surfacewords
 from . import references, researchnote, screenwords
 from . import pinning, target as command_target
 from .voice_preparation import VoicePreparation
@@ -97,12 +97,10 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         self.on_event = on_event              # on_event(kind, data): state, transcript, action, error
         self.memory = getattr(self.router, "_memory", None)      # what this user means by a word
         self.trigger = trigger                # selector.trigger.Trigger or None
-        self.pre_snap = None
         self.pre_names: tuple[str, ...] = ()  # the names the window showed when speech began (runtime/proper.py)
         self.proper_limits = proper.configured_limits()
         self.pre_heard = (None, 0)            # (the front app's watch and count, Freefall's actions) before pre_snap was read
         self.pre_read = None                  # the same, with the window pre_snap was read in (runtime/localdraft.py)
-        self._lesson_allowed = False
         self._final_request = False
         self.site = None                      # URL of the page in front when the command started
         self.last_site = None                 # (URL, when) of the last page this session opened
@@ -112,15 +110,12 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         self._button_document: object | None = None
         self._last_player_size: tuple[int, str, float] | None = None
         self.drafter = Drafter()              # plans made while the user is still speaking
-        self.draft_used = False
-        self.draft_calls = 0
         self._selector_lock = threading.Lock()   # the local selector never runs on two threads at once
         self._context_lock = threading.Lock()    # guards the generation of the command's speculative read
         self.command_owner = CommandOwner()      # one spoken or typed command owns the live at a time
         self._context_generation = 0
         self._preparation = VoicePreparation(self._prime_if_current)
         self.local_drafts = localdraft.LocalDrafts(self)   # answers kept while the user speaks
-        self._last_partial = ""
         self.q: queue.Queue = queue.Queue()
         self._pending: list[Future] = []      # one completion future per action handed to the worker
         self._closed = False
