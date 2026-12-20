@@ -25,7 +25,7 @@ def test_accessible_tie_wins_even_at_the_end_of_the_screen(attribute: str, unava
 
     ids = EqualLabels().top(Snapshot({}, elements=buttons), "Example", k=3)
 
-    assert ids == [1, 2, 49]
+    assert ids == ([49] if attribute == "offscreen" else [1, 2, 49])
 
 
 @pytest.mark.parametrize("limit", [1, 8])
@@ -55,3 +55,22 @@ def test_repeated_digits_do_not_expand_the_shortlist_without_limit(digits: str) 
     ids = EqualLabels().top(Snapshot({}, elements=elements), "Example", k=8)
 
     assert ids == list(range(1, max(8, len(set(digits))) + 1))
+
+
+@pytest.mark.parametrize("limit", [2, 8])
+def test_offscreen_copies_do_not_compete_with_a_visible_match(limit: int) -> None:
+    buttons = [Element(1, "AXButton", "button", "Open", offscreen=True),
+               Element(2, "AXButton", "button", "Open", offscreen=True),
+               Element(3, "AXButton", "button", "Open")]
+    page = Snapshot({}, elements=buttons)
+
+    assert EqualLabels().top(page, "Open", k=limit) == [3]
+    assert EqualLabels().top(page, "Open", k=limit, keep=(1,)) == [1, 3]
+
+
+def test_preserve_a_distinct_offscreen_target_and_one_with_a_different_shortcut() -> None:
+    buttons = [Element(1, "AXButton", "button", "Open", offscreen=True, shortcut="cmd+o"),
+               Element(2, "AXButton", "button", "Edit", offscreen=True),
+               Element(3, "AXButton", "button", "Open")]
+
+    assert EqualLabels().top(Snapshot({}, elements=buttons), "Open") == [1, 2, 3]

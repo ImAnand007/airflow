@@ -117,6 +117,21 @@ def has_mlx(lookup: Callable[[str], object | None] = find_spec) -> bool:
     return lookup("mlx") is not None and lookup("mlx.core") is not None
 
 
+def selector_identity(element: Element) -> tuple[str, str, str, bool, bool]:
+    """Return the attributes that distinguish available controls in the local prompt."""
+    return element.kind, element.label, element.shortcut, element.marked, element.focused
+
+
+def _candidates(snapshot: Snapshot) -> list[Element]:
+    elements = [element for element in snapshot.elements
+                if element.label or element.kind in ("textfield", "textarea", "searchfield")]
+    if not any(element.offscreen for element in elements):
+        return elements
+
+    visible = {selector_identity(element) for element in elements if element.enabled and not element.offscreen}
+    return [element for element in elements if not element.offscreen or selector_identity(element) not in visible]
+
+
 class Prefilter:
     def __init__(self, model: str | None = None, device: str | None = None):
         from runtime import models
@@ -182,8 +197,7 @@ class Prefilter:
 
     def top(self, snap: Snapshot, command: str, k: int = 32, keep: tuple[int, ...] = ()) -> list[int]:
         """Shortlist by similarity, breaking ties by availability and then screen order."""
-        candidates = [element for element in snap.elements
-                      if element.label or element.kind in ("textfield", "textarea", "searchfield")]
+        candidates = _candidates(snap)
         chosen = set(keep)
         if len(candidates) <= k:
             chosen.update(element.id for element in candidates)
