@@ -1,6 +1,5 @@
 import threading
-import time
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from dataclasses import replace
 
 import pytest
@@ -13,6 +12,7 @@ from runtime.fast import BRAIN
 from runtime.live import LiveCommand
 from runtime.planner import Call
 from runtime.revision import DRAFT_CLAUSE
+from tests.support.waiting import wait_until
 from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
 from tests.support.local_draft_fakes import SNAP, WINDOW_NUMBER, arm
 
@@ -66,17 +66,6 @@ class GatedDrafter(Drafter):
             if action.verb == "done":
                 break
         draft.finish()
-
-
-def wait_until(predicate: Callable[[], bool], timeout: float = 2.0) -> bool:
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if predicate():
-            return True
-
-        time.sleep(0.005)
-
-    return predicate()
 
 
 def text_command(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest,

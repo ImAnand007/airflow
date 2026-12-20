@@ -1,5 +1,4 @@
 import threading
-import time
 from dataclasses import replace
 
 import pytest
@@ -15,6 +14,7 @@ from runtime.executor import DONE, REFUSED, Result
 from runtime.planner import BrainError, Call
 from runtime.safety import StopFlag
 from runtime.session import Session
+from tests.support.waiting import wait_until
 from tests.support.live_board import arm_pre_read, prepare_board
 from tests.commands.test_session import Brain, Reader
 
@@ -79,15 +79,6 @@ def planned_session(monkeypatch, brain=None, executor=None):
     monkeypatch.setattr(S, "watches", lambda: None)
     brain, executor = brain or Brain([]), executor or RecordingExecutor()
     return Session(brain, executor, Reader(), log=lambda *_: None), brain, executor, snap
-
-
-def wait_until(predicate, timeout=2.0):
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if predicate():
-            return True
-        time.sleep(0.005)
-    return predicate()
 
 
 def test_a_draft_yields_the_lines_that_arrive_and_waits_for_the_rest():

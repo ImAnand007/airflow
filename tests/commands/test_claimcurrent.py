@@ -1,5 +1,4 @@
 import threading
-import time
 from concurrent.futures import Future
 
 import pytest
@@ -13,21 +12,13 @@ from runtime.live import LiveCommand
 from runtime.planner import Call
 from runtime.revision import DRAFT_CLAUSE
 from tests.support.live_board import BoardReader, BoardScreen, Watch
+from tests.support.waiting import wait_until
 from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
 from tests.support.vision_pixels import Pixels
 
 TEXT = "press the black cross"
 OTHER = "press the blue cross"
 TASK = "press share"
-
-
-def wait_until(predicate, timeout=2.0):
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if predicate():
-            return True
-        time.sleep(0.005)
-    return predicate()
 
 
 class LateFuture:

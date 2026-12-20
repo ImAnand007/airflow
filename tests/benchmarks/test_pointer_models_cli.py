@@ -4,37 +4,18 @@ import json
 from pathlib import Path
 
 import pytest
-from PIL import Image, ImageDraw
+from PIL import Image
 
 from benchmark.pointer_models import main
 from benchmark.pointer_models_local import LoadOptions
 from benchmark.pointer_models_profiles import PointerProfile, profile_for
 from benchmark.pointer_models_run import BenchmarkSetup
-from benchmark.pointer_models_scenes import GroundTruthTarget, SyntheticScene
 from benchmark.pointer_models_schema import ModelSpec
+from tests.support.pointer_scene import small_scene
 
 MODEL_A = "inclusionAI/UI-Venus-1.5-2B"
 MODEL_B = "Hcompany/Holo-3.1-0.8B"
 EXPERIMENTAL = "Hcompany/Holo-3.1-4B"
-
-
-def small_scene() -> SyntheticScene:
-    image = Image.new("RGB", (100, 100), (255, 255, 255))
-    pen = ImageDraw.Draw(image)
-    pen.rectangle((10, 10, 30, 30), fill=(200, 0, 0))
-    pen.rectangle((60, 60, 80, 80), fill=(0, 0, 200))
-    return SyntheticScene(
-        id="small-base",
-        pair_id="small",
-        variant="base",
-        image=image,
-        width=100,
-        height=100,
-        targets=(
-            GroundTruthTarget("Save", (10.0, 10.0, 20.0, 20.0)),
-            GroundTruthTarget("Search", (60.0, 60.0, 20.0, 20.0)),
-        ),
-    )
 
 
 class FakeAnswerer:

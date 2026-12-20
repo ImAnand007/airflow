@@ -1,5 +1,4 @@
 import threading
-import time
 from concurrent.futures import Future
 
 from PIL import Image
@@ -11,21 +10,12 @@ from runtime.live import LiveCommand
 from runtime.planner import BrainError, Call
 from runtime.session import Session
 from tests.support.live_board import BoardReader, BoardScreen, Watch
+from tests.support.waiting import wait_until
 from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
 from tests.support.vision_pixels import Pixels
 
 TEXT = "press the black cross"
 OTHER = "press the blue cross"
-
-
-def wait_until(predicate, timeout=2.0):
-    """Wait until a background draft reaches the expected state."""
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if predicate():
-            return True
-        time.sleep(0.005)
-    return predicate()
 
 
 class Pending:

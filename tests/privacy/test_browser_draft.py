@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-import time
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from concurrent.futures import Future
 
 import pytest
@@ -16,6 +15,7 @@ from runtime.me import Vault
 from runtime.picturebudget import PictureBudget
 from runtime.revision import DRAFT_CLAUSE
 from runtime.session import Report
+from tests.support.waiting import wait_until
 from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
 
 SAFARI = {"bundle_id": "com.apple.Safari", "name": "Safari", "pid": 7}
@@ -109,15 +109,6 @@ def make_live(reader: FakeReader, request: pytest.FixtureRequest) -> tuple[LiveC
                      decide=lambda note: None, vault_factory=lambda: Vault(profile_data={}))
     request.addfinalizer(lc.close)
     return lc, cloud
-
-
-def wait_until(predicate: Callable[[], bool], timeout: float = 2.0) -> bool:
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if predicate():
-            return True
-        time.sleep(0.005)
-    return predicate()
 
 
 def prepare_picture(image: object, frame: list[float], shown: Element, started: float) -> look.Picture:
