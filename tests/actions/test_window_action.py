@@ -5,6 +5,7 @@ import types
 import pytest
 
 from runtime import lang
+from runtime import target as command_target
 from runtime.actions import ParseError, TREE_CHANGING, parse_line
 from runtime.executor import DONE, FAILED, Executor, Result
 from runtime.fast import BRAIN, READY, Router, Step
@@ -16,6 +17,12 @@ from runtime.windows import place
 SAFARI = 'open_app "Safari"'
 SINGLE = (0.0, 25.0, 1440.0, 875.0)
 LEFT_SCREEN = (-1920.0, 25.0, 1920.0, 1055.0)
+
+
+@pytest.fixture(autouse=True)
+def background_off(monkeypatch):
+    """These cases are about window placement: they run as if background work is turned off."""
+    monkeypatch.setattr(command_target, "is_enabled", lambda: False)
 
 
 def router():

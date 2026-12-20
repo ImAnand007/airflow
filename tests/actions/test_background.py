@@ -287,12 +287,13 @@ def live_nodes(element=("b", "AXButton", "Archivo")):
 
 # ---- the setting and the default path ------------------------------------------------------
 
-def test_the_shipped_setting_keeps_background_work_off():
-    assert command_target.is_enabled() is False
+def test_the_shipped_setting_keeps_background_work_on():
+    assert command_target.is_enabled() is True
     assert command_target.brings_window_forward() is True
 
 
-def test_with_it_off_nothing_is_pinned_and_the_keys_go_to_the_keyboard(quartz):
+def test_with_it_off_nothing_is_pinned_and_the_keys_go_to_the_keyboard(monkeypatch, quartz):
+    monkeypatch.setattr(command_target, "is_enabled", lambda: False)
     reader = FakeReader()
     assert command_target.pin(reader) is None
 
