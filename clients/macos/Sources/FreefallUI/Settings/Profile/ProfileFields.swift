@@ -14,9 +14,10 @@ struct ProfileFields: View {
                 ProfileField(field: field, guide: guide)
             }
         }
-        .padding(Metrics.padding).frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Metrics.padding).padding(Metrics.borderWidth)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.paper.opacity(Metrics.fill), in: shape)
-        .overlay(shape.strokeBorder(palette.shade.opacity(Metrics.border)))
+        .overlay(shape.strokeBorder(palette.shade.opacity(Metrics.borderAlpha)))
     }
 
     private var columns: [GridItem] {
@@ -28,6 +29,7 @@ struct ProfileFields: View {
         static let padding: CGFloat = 16
         static let gap: CGFloat = 12
         static let fill = 0.62
-        static let border = 0.08
+        static let borderWidth: CGFloat = 1
+        static let borderAlpha = 0.08
     }
 }
