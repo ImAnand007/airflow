@@ -281,7 +281,9 @@ busy_wait_s: 3.0
 # task that is waiting for the other side (a game, a drawing handed to someone else) does not give
 # up at most_waits: it keeps waiting with a backoff, each consecutive wait multiplied by
 # wait_backoff up to wait_ceiling_s, until the screen changes, a ceiling is reached or the user
-# stops it. While the screen does not change a waiting long task spends no planner call.
+# stops it. While the screen does not change a waiting long task spends no planner call, and the
+# picture that read takes is given back to the allowance: the planner still has one when the screen
+# changes.
 long_task:
   rounds: 300
   pictures: 16
