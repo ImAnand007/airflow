@@ -49,6 +49,7 @@ private enum Metrics {
     static let tileFill = 0.04
     static let tileValue: CGFloat = 18
     static let tileValueHeight: CGFloat = 21.6
+    static let tileCaptionLineHeight = 1.2
     static let tileCaptionTop: CGFloat = 2
 }
 
@@ -65,7 +66,8 @@ private struct CostTile: View {
                 .tracking(Metrics.tileValue * Design.smallTracking).monospacedDigit()
                 .frame(height: Metrics.tileValueHeight, alignment: .leading)
                 .foregroundStyle(palette.ink)
-            Text(caption).figtree(SettingsDesign.rowHint).foregroundStyle(palette.muted)
+            FlowText(caption, size: SettingsDesign.rowHint, lineHeight: Metrics.tileCaptionLineHeight)
+                .foregroundStyle(palette.muted)
         }
         .padding(Metrics.tilePadding)
         .frame(maxWidth: .infinity, alignment: .leading)
