@@ -102,29 +102,29 @@ class CohereRedecode(Backend):
         """Greedily decode on MLX and keep the probability of each token it chose."""
         import mlx.core as mx
 
-        waveform = mx.array(audio, dtype=mx.float32)
-        waveform = self.model._frontend._normalize_waveform(waveform)
-        if waveform.size == 0:
+        from .likelihood import encode_once
+
+        encoding = encode_once(self.model, audio)
+        if encoding is None:
             return [], []
 
-        features, lengths = self.model._frontend([waveform])
-        weights_dtype = self.model.model["encoder"].subsampler.layers[0].weight.dtype
-        encoded, valid, _ = self.model.encode(features.astype(weights_dtype), lengths)
-        memory = self.model.model["decoder"].proj(encoded)
+        memory, valid = encoding.memory, encoding.valid
         prompt = self.model.prompt_tokens(language or "auto", "verbatim")
         limit = self.model.config.decoder_config.get("max_position_embeddings", 4096)
         budget = min(max_tokens, limit - len(prompt))
         cache, ids = self.model.make_cache(), mx.array([prompt])
         token_ids, confidences = [], []
+        decoder = self.model.model["decoder"]
+        project = decoder.embed_tokens.as_linear if self.model.config.tie_word_embeddings else self.model.proj_out
         for _ in range(budget):
-            logits = self.model.decode(ids, memory, valid, cache)
-            last = logits[:, -1]
+            last = project(decoder(ids, memory, valid, cache)[:, -1])
             chosen = mx.argmax(last, axis=-1)
+            probability = mx.max(mx.softmax(last.astype(mx.float32), axis=-1))
+            mx.eval(chosen, probability)
             token = int(chosen.item())
             if token == self.model.config.eos_token_id:
                 break
 
-            probability = mx.softmax(last.astype(mx.float32), axis=-1)[0, token]
             token_ids.append(token)
             confidences.append(float(probability.item()))
             ids = chosen[:, None]

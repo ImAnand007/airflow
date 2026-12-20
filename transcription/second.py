@@ -10,6 +10,7 @@ from runtime import lang as L
 from .base import Backend
 from .local import cached_model
 
+Review = Callable[[str, str], str]
 DEFAULT_WHOLE = "CohereLabs/cohere-transcribe-2.0-nano"
 _PER_LANGUAGE_NAME = "the per-language model"
 _WHOLE_SENTENCE_NAME = "the whole-sentence model"
@@ -103,7 +104,7 @@ class SecondOpinion:
             _report_cannot_hear(_WHOLE_SENTENCE_NAME if self._whole else _PER_LANGUAGE_NAME, error)
             return ""
 
-    def better(self, chunks: list, text: str, lang: str) -> tuple[str, str] | None:
+    def better(self, chunks: list, text: str, lang: str, *, review: Review | None = None) -> tuple[str, str] | None:
         """A transcript the rules understand, from a per-language model, or None: when the first
         one was understood, when there is no audio, or when no model does better."""
         if not chunks or self.understood(text, lang):
@@ -114,7 +115,10 @@ class SecondOpinion:
             if detected:
                 return detected
         if self._whole is not None:
-            answer = self._ask(self._whole, chunks, _WHOLE_SENTENCE_NAME)
+            from .likelihood import share_encoding
+
+            with share_encoding():
+                answer = self._ask(self._whole, chunks, _WHOLE_SENTENCE_NAME, review)
             if answer or detect_first or self._identify is None:
                 return answer
             return self._detected(self._identify, chunks)
@@ -146,7 +150,7 @@ class SecondOpinion:
             return heard, code
         return None
 
-    def _ask(self, listen, chunks: list, name: str) -> tuple[str, str] | None:
+    def _ask(self, listen, chunks: list, name: str, review: Review | None = None) -> tuple[str, str] | None:
         """What `listen(chunks, code)` heard in the first language whose rules understand it. A
         model that cannot hear is reported once, by name and error type, and the next language is
         tried: nothing is lost, and nothing falls back in silence."""
@@ -156,6 +160,8 @@ class SecondOpinion:
             except Exception as error:  # noqa: BLE001  a model that fails is not a reason to lose the command
                 _report_cannot_hear(name, error)
                 continue
+            if heard and review:
+                heard = review(heard, code) or heard
             if heard and self.understood(heard, code):
                 return heard, code
         return None

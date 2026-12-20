@@ -147,6 +147,11 @@ def check_destination(live: LiveCommand, second: SecondOpinion, audio: list, tex
         return None
 
     steps = live.router.parse(text, code, final=True, site=live.site)
+    if len(steps) > 1 and steps[0].intent == "open" and steps[0].status == BRAIN:
+        clauses = live.router.clauses(text, code)
+        if clauses and not clauses[0][-1]:
+            live.hearing_question = _question(code)
+        return None
     if len(steps) != 1 or steps[0].intent != "open" or steps[0].remembered or steps[0].is_private:
         return None
 
@@ -184,3 +189,44 @@ def check_destination(live: LiveCommand, second: SecondOpinion, audio: list, tex
     if len(alternatives) != 1 or alternatives[0].line != line or negation.guard(heard, code).holds:
         live.hearing_question = _question(code)
     return None
+
+
+def rehear(live: LiveCommand, second: SecondOpinion, audio: list, text: str, code: str) -> tuple[str, str] | None:
+    """Check the name even if the first pass missed the verb."""
+    from transcription.second import SecondOpinion
+
+    def review(heard: str, language: str) -> str:
+        router = live.router
+        steps = router.parse(heard, language, final=True, site=live.site)
+        if len(steps) != 1 or steps[0].status != BRAIN or steps[0].intent not in ("open", "none"):
+            return ""
+        step = steps[0]
+        if step.is_private or step.remembered or step.control or step.repeat or step.ordinal or step.recipe:
+            return ""
+        screen = getattr(live, "pre_snap", None)
+        destination = _destination(router, heard, language)
+        targets = {words(heard), destination}
+        if screen and any(words(element.label) in targets for element in screen.elements if element.label):
+            return ""
+
+        comparison = pronunciation.replay_comparison(router, heard, language, text)
+        if comparison:
+            scores = second.score_names(audio, language, comparison.phrases)
+            name = comparison.select(scores, replay=True)
+            if name and screen and any(words(element.label) == name for element in screen.elements):
+                return ""
+            if command := pronunciation.confirmed(router, comparison, (name, language)):
+                return command
+
+        if step.intent == "open" and destination and router.understood(heard, language):
+            live.hearing_question = _question(language)
+        return ""
+
+    session = getattr(live, "session", None)
+    if not isinstance(second, SecondOpinion) or not supports_review(getattr(session, "brain", None)):
+        return second.better(audio, text, code)
+    if len(text) > pronunciation.MAXIMUM_CHARACTERS or privacy.is_sensitive_text(text):
+        return second.better(audio, text, code)
+    if negation.guard(text, code).holds:
+        return None
+    return second.better(audio, text, code, review=review)

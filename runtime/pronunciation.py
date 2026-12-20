@@ -16,7 +16,13 @@ MINIMUM_SCORE = -16.0
 MINIMUM_LEAD = 3.0
 MAXIMUM_DEFICIT = 8.0
 MINIMUM_SHARED_PREFIX = 4
-MINIMUM_REMAINDER = 3
+MINIMUM_CONSENSUS_SUPPORT = 0.5
+MINIMUM_CONSENSUS_LEAD = 9.0
+MINIMUM_CONSENSUS_SCORE = -20.0
+MAXIMUM_CONSENSUS_DEFICIT = 18.0
+MINIMUM_REPLAY_SCORE = -7.0
+MINIMUM_REPLAY_LEAD = 10.0
+MINIMUM_VERB_LENGTH = 4
 
 
 @dataclass(frozen=True)
@@ -32,31 +38,48 @@ class Comparison:
     phrases: list[str]
     candidates: list[Candidate]
 
-    def select(self, scores: list[float]) -> str:
+    def select(self, scores: list[float], *, replay: bool = False) -> str:
         """Require acoustic separation, spelling support and an open-vocabulary rejection option."""
         if len(scores) != len(self.phrases) or not all(math.isfinite(score) and score <= 0 for score in scores):
             return ""
 
         original, *options = scores
-        best = max(options)
-        if best < MINIMUM_SCORE or best < original - MAXIMUM_DEFICIT:
+        rank = sorted(range(len(options)), key=options.__getitem__, reverse=True)
+        best = options[rank[0]]
+        lead = best - options[rank[1]] if len(rank) > 1 else 0.0
+        chosen = self.candidates[rank[0]]
+        if chosen.support < MINIMUM_SUPPORT:
             return ""
-        if sum(best - score < MINIMUM_LEAD for score in options) != 1:
+        if replay:
+            if best >= MINIMUM_REPLAY_SCORE and lead >= MINIMUM_REPLAY_LEAD and best >= original - MAXIMUM_DEFICIT:
+                return chosen.name
             return ""
-        chosen = self.candidates[options.index(best)]
-        return chosen.name if chosen.support >= MINIMUM_SUPPORT else ""
+
+        if len(rank) > 1 and lead < MINIMUM_LEAD:
+            return ""
+        if best < original and len(rank) > 1 and chosen.support <= self.candidates[1].support:
+            return ""
+        if best >= MINIMUM_SCORE and best >= original - MAXIMUM_DEFICIT:
+            return chosen.name
+
+        # Rare spellings can lose to common words even when both rankings favor the same app.
+        consensus = rank[0] == 0 and chosen.support >= MINIMUM_CONSENSUS_SUPPORT
+        distinct = len(rank) > 1 and chosen.support > self.candidates[1].support and lead >= MINIMUM_CONSENSUS_LEAD
+        if consensus and distinct and best >= max(MINIMUM_CONSENSUS_SCORE, original - MAXIMUM_CONSENSUS_DEFICIT):
+            return chosen.name
+        return ""
 
 
 def _support(subject: str, compact: str) -> float:
     shared = len(commonprefix((subject, compact)))
-    if shared >= MINIMUM_SHARED_PREFIX and max(len(subject), len(compact)) - shared >= MINIMUM_REMAINDER:
+    if shared >= MINIMUM_SHARED_PREFIX and subject != compact:
         endings = SequenceMatcher(None, subject[shared:], compact[shared:])
         if endings.ratio() < MINIMUM_SUPPORT:
             return 0.0
     return SequenceMatcher(None, subject, compact).ratio()
 
 
-def _shortlist(installed: dict[str, str], subject: str) -> list[Candidate]:
+def _shortlist(installed: dict[str, str], subject: str, *, previous: str = "") -> list[Candidate]:
     choices: dict[str, Candidate] = {}
     for name, path in installed.items():
         compact = name.replace(" ", "")
@@ -66,6 +89,10 @@ def _shortlist(installed: dict[str, str], subject: str) -> list[Candidate]:
             continue
 
         support = _support(subject, compact)
+        if _shares_stem(subject[1:], compact):
+            support = min(support, _support(subject[1:], compact))
+        if previous and _shares_stem(subject, compact):
+            support = max(support, _support(previous, compact))
         if path in choices and choices[path].support >= support:
             continue
         stem = PurePath(path).stem
@@ -75,13 +102,17 @@ def _shortlist(installed: dict[str, str], subject: str) -> list[Candidate]:
     return sorted(choices.values(), key=lambda option: (-option.support, option.name))[:MAXIMUM_CHOICES]
 
 
+def _verb_prefixes(openings: list[str], folded: str) -> list[str]:
+    return [verb for verb in openings if len(verb) >= MINIMUM_VERB_LENGTH and folded.startswith(lang.fold(verb))]
+
+
 def _opening(prefix: str, code: str) -> str:
     openings = lang.load(code).fast["verbs"]["open"]
     folded = lang.fold(prefix)
     exact = next((verb for verb in openings if lang.fold(verb) == folded), None)
     if exact:
         return exact.capitalize()
-    starts = [verb for verb in openings if len(verb) >= 4 and folded.startswith(lang.fold(verb))]
+    starts = _verb_prefixes(openings, folded)
     return max(starts, key=len).capitalize() if starts else prefix
 
 
@@ -100,13 +131,18 @@ def prepare(router: Router, text: str, code: str) -> Comparison | None:
     target = " ".join(tokens[width:])
     if not width or not target or len(tokens) - width > 4 or target in pack.references:
         return None
-    if target in config()["sites"] or target in pack.aliases or target in pack.search_references:
+    known_site = target in config()["sites"] and target not in router._apps_index()
+    if known_site or target in pack.aliases or target in pack.search_references:
         return None
 
     prefix = " ".join(raw[:width])
     subject = target.replace(" ", "")
     choices = _shortlist(router._apps_index(), subject)
-    if not choices or choices[0].support < MINIMUM_SUPPORT:
+    if not choices:
+        return None
+    if choices[0].support < MINIMUM_SUPPORT and not any(
+        _shares_stem(subject, candidate.name.replace(" ", "")) for candidate in choices
+    ):
         return None
     canonical = _opening(prefix, code)
     phrases = [text] + [f"{canonical} {option.label}." for option in choices]
@@ -130,3 +166,45 @@ def confirmed(router: Router, comparison: Comparison, evidence: tuple[str, str])
         return ""
     line = parsed[0].line or ""
     return command if line.startswith("open_app ") and line == router.resolve(name, code) else ""
+
+
+def _shares_stem(subject: str, compact: str) -> bool:
+    return len(commonprefix((subject, compact))) >= MINIMUM_SHARED_PREFIX
+
+
+def replay_comparison(router: Router, text: str, code: str, first: str) -> Comparison | None:
+    """Recover a verb boundary only when a second transcript starts with a full opening verb."""
+    if not text or len(text) > MAXIMUM_CHARACTERS or privacy.is_sensitive_text(text):
+        return None
+    if negation.guard(text, code).holds:
+        return None
+
+    clauses = router.clauses(text, code)
+    if len(clauses) != 1 or clauses[0][0] not in ("none", "open"):
+        return None
+    _, width, tokens, raw, _ = clauses[0]
+    if not tokens or len(tokens) > 5:
+        return None
+    if width:
+        prefix = _opening(" ".join(raw[:width]), code)
+        pack = router.pack(code)
+        target = " ".join(tokens[width:])
+        if target in pack.references or target in pack.search_references or target in pack.aliases:
+            return None
+        subject = "".join(tokens[width:])
+    else:
+        verbs = lang.load(code).fast["verbs"]["open"]
+        matches = _verb_prefixes(verbs, tokens[0])
+        if not matches:
+            return None
+        prefix = max(matches, key=len).capitalize()
+        subject = "".join(tokens)[len(lang.fold(prefix)):]
+
+    if not 3 <= len(subject) <= MAXIMUM_CHARACTERS or not subject.isalnum():
+        return None
+
+    previous = "".join(lang.fold(word) for word in first.split()[1:]).strip(".,!?")
+    choices = _shortlist(router._apps_index(), subject, previous=previous)
+    if len(choices) < 2 or choices[0].support < MINIMUM_SUPPORT:
+        return None
+    return Comparison(prefix, [text] + [f"{prefix} {option.label}." for option in choices], choices)

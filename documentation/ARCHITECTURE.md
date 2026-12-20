@@ -132,6 +132,15 @@ evidence or a discarded qualifier trigger clarification. An unavailable scorer l
 hearing path in place. The router rechecks the selected name before normal execution and safety
 checks. The catalog never supplies a verb.
 
+When the first transcript misses the verb, a second whole-sentence hearing can still recover
+the name. A fused opening must begin with a complete verb from the language pack. Recovery
+requires strong acoustic separation, spelling support and a single verified application launch.
+The acoustic encoder output is shared only inside that hearing and cleared on exit. For rare
+spellings, a wider likelihood deficit is allowed only when the spelling and acoustic rankings
+agree on a distinct winner. A common prefix alone cannot override an incompatible ending.
+A spaced site alias and its compact spelling can refer to the same installed application only
+when both site entries have the same address.
+
 ### Vision frame gating
 
 - `runtime/picturebudget.py` binds a picture to a complete, non-private read (`PictureContext`:

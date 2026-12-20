@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from .audio_stop import StopMark, authorize_stop, capture_stop, may_replay
 from .command_owner import VoiceLease
-from .hearing import check_destination
+from .hearing import check_destination, rehear
 from .measurement.local import SpeechTiming
 from . import negation, replay_audio, screenwords
 from .partial_confidence import partial_confidence
@@ -114,7 +114,7 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
             if second is not None and accepted and command and not typing and not live.fired and replay.is_available:
                 current = may_replay(live.ex.stop, utterance_stop, should_stop)
                 skip = not current or negation.guard(command, lang).holds
-                better = None if skip else second.better(replay.chunks, text, lang)
+                better = None if skip else rehear(live, second, replay.chunks, text, lang)
                 review = not skip and better is None and command == text and not is_cancelled()
                 if review:
                     current = may_replay(live.ex.stop, utterance_stop, should_stop)
