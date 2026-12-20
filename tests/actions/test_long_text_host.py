@@ -155,6 +155,16 @@ def test_words_that_are_not_there_are_still_not_found(selectable):
     assert "AXSelectedTextRange" not in [name for _, name, _ in ax.sets]
 
 
+class HostURL:
+    """A page address as a host hands it over raw: an NSURL, not a string."""
+
+    def __init__(self, text: str) -> None:
+        self._text = text
+
+    def absoluteString(self) -> str:
+        return self._text
+
+
 class UrlScreen:
     """A live browser page whose address is far past the cut the tree read applies."""
 
@@ -171,7 +181,7 @@ class UrlScreen:
         if name == "AXChildren":
             return [self.page]
         if name == "AXURL":
-            return self.url
+            return HostURL(self.url)
         return None
 
     def attr(self, handle: object, name: str) -> object:
