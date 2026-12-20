@@ -20,14 +20,27 @@ class Readouts:
     values: dict[int, int]
     named: frozenset[int]
 
-    def ambiguous(self, after: Readouts | None) -> bool:
-        """Check for partial numeric changes with no matching progress in the request."""
+    def _moving(self, after: Readouts | None) -> set[int] | None:
         if not after or self.context != after.context or self.values.keys() != after.values.keys():
+            return None
+
+        return {key for key, value in self.values.items() if after.values[key] != value}
+
+    def target_unchanged(self, snapshot: Snapshot) -> bool:
+        """Ignore changes confined to other readings when the request names a target."""
+        if not self.named:
             return False
 
-        moving = {key for key, value in self.values.items() if after.values[key] != value}
-        expected = self.named or self.values.keys()
-        return bool(moving) and not moving.issuperset(expected)
+        moving = self._moving(_collect(snapshot, ""))
+        return moving is not None and self.named.isdisjoint(moving)
+
+    def ambiguous(self, after: Readouts | None) -> bool:
+        """Check for partial numeric changes with no matching progress in the request."""
+        moving = self._moving(after)
+        if not moving:
+            return False
+
+        return not moving.issuperset(self.named or self.values.keys())
 
 
 def _reading(text: str) -> tuple[str, str, int] | None:
@@ -43,7 +56,7 @@ def _reading(text: str) -> tuple[str, str, int] | None:
 
 
 def read(snapshot: Snapshot | None, action: Action, transcript: str) -> Readouts | None:
-    """Fingerprint competing static readouts before repeating a generic button press."""
+    """Fingerprint competing static readouts before a generic button press."""
     if not snapshot or len(snapshot.texts) < 2 or action.verb != "press" or action.target is None:
         return None
 
@@ -51,6 +64,10 @@ def read(snapshot: Snapshot | None, action: Action, transcript: str) -> Readouts
     if not button or button.kind != "button" or button.secure or button.offscreen:
         return None
 
+    return _collect(snapshot, transcript)
+
+
+def _collect(snapshot: Snapshot, transcript: str) -> Readouts | None:
     values: dict[int, int] = {}
     names: dict[int, str] = {}
     remainder: list[str] = []

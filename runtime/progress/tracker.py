@@ -92,7 +92,7 @@ class Progress:
                 change = "A new document window appeared."
             if previous_counter is not None and self._counter is not None:
                 change = "The counter changed." if previous_counter != self._counter else ""
-            if self._pending_edits:
+            if self._pending_edits or (change and self._readouts and self._readouts.target_unchanged(snapshot)):
                 change = ""
             if not action and change and self._feedback == NO_EFFECT:
                 self.report.no_effect_steps -= 1

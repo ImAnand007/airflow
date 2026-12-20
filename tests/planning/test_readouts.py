@@ -145,3 +145,26 @@ def test_changing_document_content_is_not_just_a_change_in_metrics() -> None:
     after = replace(board(), texts=["Offset: 1", "Area: 0", "Second"])
     assert progress.observe(after)
     assert progress.can_run(parse_line("press #1"), after)
+
+
+@pytest.mark.parametrize("middle", [[], ["wait"]])
+def test_unrelated_changes_cannot_finish_a_single_press_with_a_named_target(middle: list[str]) -> None:
+    session = ReadoutSession(Planner(["press #1", *middle, "done"]), rounds=5)
+    report = session.handle("adjust counter", "en")
+
+    assert not report.finished and report.error == UNVERIFIED
+    assert session.ex.ran == ["press #1"]
+
+
+def test_a_named_readout_can_catch_up_after_the_other_value() -> None:
+    progress = Progress(Report("en", "adjust counter"), [], None)
+    before = replace(board(), texts=["Counter: 0", "Offset: 0"])
+    assert progress.observe(before)
+    progress.applied(parse_line("press #1"), before)
+    assert progress.observe(replace(board(), texts=["Counter: 0", "Offset: 1"]))
+    assert not progress.has_new_effect
+    assert progress.expect_delayed_effect()
+    assert progress.observe(replace(board(), texts=["Counter: 1", "Offset: 1"]))
+
+    assert progress.has_new_effect and not progress.request_finish()
+    assert progress.report.finished and not progress.report.no_effect_steps
