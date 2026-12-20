@@ -11,6 +11,7 @@ class Scroll:
     name = "ax-scroll"
 
     def attempt(self, request: Request, ports: Ports) -> Delivery | None:
+        """Bring one element into view through its own accessibility action, then read it back."""
         handle = request.handle
         if handle is None:
             return None

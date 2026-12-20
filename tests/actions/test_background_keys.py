@@ -1,8 +1,3 @@
-"""Key combos and the shortcuts the system owns, behind a target process.
-
-A shortcut the system acts on is refused before anything is posted, so the planner replans. Every
-test uses a fake event bridge: nothing of this Mac is posted to.
-"""
 from types import SimpleNamespace
 
 import pytest

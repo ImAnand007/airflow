@@ -9,6 +9,7 @@ class PidEvents:
     name = "pid-events"
 
     def attempt(self, request: Request, ports: Ports) -> Delivery | None:
+        """Send keys, a click at a window point or a wheel turn to the process only."""
         if ports.events is None:
             return None
         if request.operation is BackgroundOperation.KEY_COMBO:
@@ -86,17 +87,18 @@ def _wheel(request: Request, ports: Ports) -> Delivery | None:
 
 
 class PidBridge:
-    """The real pid-routed events: keys, a click at a window point and the wheel, one process only."""
-
     def press(self, combo: str, pid: int) -> bool:
+        """Press a key combo for one process only."""
         from .. import keys
         return keys.press(combo, pid=pid) is not False
 
     def type_text(self, text: str, pid: int) -> bool:
+        """Type text for one process only."""
         from .. import keys
         return keys.type_text(text, pid=pid) is not False
 
     def click(self, x: float, y: float, pid: int, count: int = 1, button: str = "left") -> bool:
+        """Click at a window point for one process only, never the session stream."""
         from ..host import events
         clicks = count if count > 1 else None
         events.send_mouse(events.MouseEvent("down", x, y, button, clicks), pid)
@@ -105,6 +107,7 @@ class PidBridge:
         return True
 
     def wheel(self, dy: float, pid: int) -> bool:
+        """Turn the wheel one pixel step for one process only, never the session stream."""
         import Quartz
         from ..host import events
         event = Quartz.CGEventCreateScrollWheelEvent(None, Quartz.kCGScrollEventUnitPixel, 1, dy)

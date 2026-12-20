@@ -1,8 +1,3 @@
-"""Fakes for the background-delivery tests: an accessibility bridge, an event bridge and a target.
-
-Nothing here touches this Mac: the accessibility layer is a dictionary and the events are
-recorded. The destination, the process and the wheel are all data.
-"""
 from runtime.background import Ports, Request
 from runtime.capabilities import BackgroundOperation
 from runtime.target import Target

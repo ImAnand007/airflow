@@ -8,6 +8,7 @@ class Typing:
     name = "ax-insert"
 
     def attempt(self, request: Request, ports: Ports) -> Delivery | None:
+        """Insert text at the caret, then replace the whole value when the selection covers it."""
         handle = request.handle
         if handle is None or not request.text:
             return None

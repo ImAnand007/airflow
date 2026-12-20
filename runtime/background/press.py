@@ -14,6 +14,7 @@ class Press:
     name = "ax-press"
 
     def attempt(self, request: Request, ports: Ports) -> Delivery | None:
+        """Press the control through its own accessibility action and read the result back."""
         handle = request.handle
         if handle is None:
             return None

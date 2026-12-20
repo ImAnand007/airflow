@@ -1,8 +1,3 @@
-"""An action on a window that is not in front, delivered inside its process by the executor.
-
-The accessibility layer, the event bridge, the pointer and the target are fakes: nothing of this
-Mac is touched and the session event stream is never posted to.
-"""
 import pytest
 
 from runtime import executor

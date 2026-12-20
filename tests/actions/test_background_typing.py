@@ -1,8 +1,3 @@
-"""Text inserted inside the target process: at the caret, then the whole value, then the process.
-
-The whole value is only replaced when the selection covers it, so a field behind is never
-overwritten by accident. Every test uses a fake accessibility layer and a fake event bridge.
-"""
 from runtime.background import Delivery, deliver
 
 from .background_fakes import FakeAX, FakeEvents, a_field, ports, typing_request

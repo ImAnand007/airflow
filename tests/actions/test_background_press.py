@@ -1,8 +1,3 @@
-"""A press delivered inside the target process: accessibility first, then process events.
-
-Every test uses fakes: the accessibility layer is a dictionary, the events are recorded, and no
-app, pointer, window or event of this Mac is touched.
-"""
 from runtime import capabilities
 from runtime.background import Delivery, deliver
 
