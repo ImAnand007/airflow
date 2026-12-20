@@ -9,9 +9,10 @@ from pathlib import Path
 import yaml
 
 from ..actions import Action
-from ..snapshot import Snapshot
-from ..lang import ROOT
+from ..lang import ROOT, available, document, fold
+from ..quoted import find_spans, is_inside
 from ..rows import ListTraversal, RowChange, is_forward_scroll, list_rows
+from ..snapshot import Snapshot
 from .controls import (ControlExpectation, ControlRules, ControlVerdict, compile_control_rules,
                        inspect_control, normalize as _normalize, parse_control)
 
@@ -115,6 +116,17 @@ def _patterns(pack: dict[str, object], key: str) -> tuple[re.Pattern[str], ...]:
     return tuple(re.compile(pattern + "$") for pattern in pack.get(key) or ())
 
 
+def _templates(phrases: list[str]) -> tuple[re.Pattern[str], ...]:
+    patterns = []
+    for phrase in phrases:
+        literal = re.escape(_normalize(phrase))
+        literal = literal.replace(re.escape("{text}"), "(?P<text>.+?)")
+        literal = literal.replace(re.escape("{number}"), r"(?P<number>\d+)")
+        patterns.append(re.compile(r"\b" + literal + "$"))
+
+    return tuple(patterns)
+
+
 @lru_cache(maxsize=1)
 def _rules() -> tuple[dict[str, tuple[Rule, ...]], tuple[re.Pattern[str], ...],
                       dict[str, tuple[re.Pattern[str], ...]], dict[str, tuple[re.Pattern[str], ...]],
@@ -122,7 +134,11 @@ def _rules() -> tuple[dict[str, tuple[Rule, ...]], tuple[re.Pattern[str], ...],
     with (Path(ROOT) / "data" / "goals.yaml").open(encoding="utf-8") as stream:
         packs = yaml.safe_load(stream)
 
+    translated = {code: terms for code in available() if (terms := document(code).get("visible_goals"))}
+    labels = {re.escape(_normalize(label)) for terms in translated.values() for label in terms["label"]}
     counters = tuple(re.compile(pack["counter_label"]) for pack in packs.values())
+    if labels:
+        counters += (re.compile(r"(?:" + "|".join(sorted(labels)) + r")\s*[:=]?\s*(?P<number>\d+)"),)
     tiles = tuple(re.compile(pack["tile_label"]) for pack in packs.values())
     rules = {language: (
         Rule(re.compile(pack["counter"] + "$"), counters),
@@ -132,6 +148,13 @@ def _rules() -> tuple[dict[str, tuple[Rule, ...]], tuple[re.Pattern[str], ...],
     endings = {language: _patterns(pack, "list_end") for language, pack in packs.items()}
     row_targets = {language: _patterns(pack, "list_row") for language, pack in packs.items()}
     controls = {language: compile_control_rules(pack) for language, pack in packs.items()}
+    for code, terms in translated.items():
+        rules[code] = (
+            *(Rule(pattern, counters) for pattern in _templates(terms["counter"])),
+            *(Rule(pattern) for pattern in _templates(terms["text"])),
+        )
+        endings[code] = _templates(terms["list_end"])
+        row_targets[code] = _templates(terms["list_row"])
 
     return (rules, tuple(re.compile(pack["rejection"]) for pack in packs.values()), endings,
             row_targets, controls)
@@ -143,16 +166,24 @@ def is_rejected(snapshot: Snapshot) -> bool:
     return any(pattern.fullmatch(label) for label in _labels(snapshot) for pattern in rejections)
 
 
+def _terminal_match(pattern: re.Pattern[str], command: str) -> re.Match[str] | None:
+    match = pattern.search(command)
+    if match is None or not match.start():
+        return None
+    if is_inside(find_spans(command), match.start(), match.start() + 1):
+        return None
+
+    return match
+
+
 def _list_goal(command: str, lang: str) -> Goal | None:
     _, _, endings, row_targets, _ = _rules()
     for pattern in endings.get(lang, ()):
-        match = pattern.search(command)
-        if match and match.start() > 0:
+        if _terminal_match(pattern, command):
             return Goal("", (), ends_at_list_end=True)
 
     for pattern in row_targets.get(lang, ()):
-        match = pattern.search(command)
-        if match and match.start() > 0:
+        if match := _terminal_match(pattern, command):
             target = _normalize(match.group(1))
             if target:
                 return Goal(target, (), traverses_list=True)
@@ -162,7 +193,7 @@ def _list_goal(command: str, lang: str) -> Goal | None:
 
 def parse_goal(transcript: str, lang: str) -> Goal | None:
     """Read a terminal, visible goal without confusing it with a spoken stop request."""
-    command = _normalize(transcript)
+    command = " ".join(fold(transcript).split()).strip(" .?!¡¿")
     rules, _, _, _, controls = _rules()
     control_rules = controls.get(lang)
     if control_rules is not None:
@@ -175,8 +206,7 @@ def parse_goal(transcript: str, lang: str) -> Goal | None:
         return goal
 
     for rule in rules.get(lang, ()):
-        match = rule.command.search(command)
-        if match and match.start() > 0:
+        if match := _terminal_match(rule.command, command):
             target = _normalize(match.group(1))
             if target:
                 return Goal(target, rule.readings)

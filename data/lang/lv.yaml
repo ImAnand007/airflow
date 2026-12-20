@@ -181,3 +181,9 @@ routing:
   same: [tas pats, tā pati poga, vēlreiz, to pašu, atkal]
   fullscreen: [pilnekrāna režīms, uz pilnekrānu, ieiet pilnekrāna režīmā, ieslēgt pilnekrānu]
 stt: {}
+visible_goals:
+  label: ["Skaitītājs"]
+  counter: ["līdz skaitītājs sasniedz {number}", "līdz skaitītāja vērtība sasniedz {number}"]
+  text: ["līdz ieraugāt {text}", "līdz parādās {text}"]
+  list_row: ["līdz sarakstā atrodat {text}", "līdz atrodat {text} sarakstā"]
+  list_end: ["līdz saraksta beigām", "līdz sasniegtas saraksta beigas"]

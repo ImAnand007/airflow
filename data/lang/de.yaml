@@ -184,3 +184,9 @@ routing:
   same: [gleich, gleicher knopf, nochmal, das nochmal]
   fullscreen: [vollbild, ganzen bildschirm, vollbild machen, in den vollbildmodus]
 stt: {}
+visible_goals:
+  label: ["Zähler"]
+  counter: ["bis der Zähler {number} erreicht", "bis der Zähler bei {number} ankommt"]
+  text: ["bis {text} erscheint", "bis du {text} siehst"]
+  list_row: ["bis {text} in der Liste gefunden wird", "bis du {text} in der Liste findest"]
+  list_end: ["bis das Ende der Liste erreicht ist", "bis das Listenende erreicht wird"]

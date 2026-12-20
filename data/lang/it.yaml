@@ -178,3 +178,9 @@ routing:
   fullscreen: [vai a schermo intero, schermo intero, ingrandisci a schermo intero, entra in schermo
       intero]
 stt: {}
+visible_goals:
+  label: ["Contatore"]
+  counter: ["finché il contatore raggiunge {number}", "finché il contatore non raggiunge {number}"]
+  text: ["finché non vedi {text}", "finché {text} non appare"]
+  list_row: ["finché trovi {text} nella lista", "finché {text} non appare nella lista"]
+  list_end: ["finché non raggiungi la fine della lista", "finché la fine della lista non è raggiunta"]

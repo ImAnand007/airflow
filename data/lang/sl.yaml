@@ -174,3 +174,9 @@ routing:
   same: [isto, isti gumb, spet to, to znova]
   fullscreen: [na cel zaslon, preklopi na cel zaslon, povečaj na cel zaslon, celoten zaslon]
 stt: {}
+visible_goals:
+  label: ["števec"]
+  counter: ["dokler števec ne doseže {number}", "dokler se števec ne povzpne na {number}"]
+  text: ["dokler se ne prikaže {text}", "dokler se {text} ne prikaže"]
+  list_row: ["dokler v seznamu ne najdemo {text}", "dokler se {text} ne pojavi na seznamu"]
+  list_end: ["dokler ne dosežemo konca seznama", "dokler ni dosežen konec seznama"]

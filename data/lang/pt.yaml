@@ -186,3 +186,9 @@ routing:
   same: [o mesmo, mesmo botão, de novo, isso de novo, aquilo de novo]
   fullscreen: [tela cheia, ir para tela cheia, entrar em tela cheia, ativar tela cheia, maximizar]
 stt: {}
+visible_goals:
+  label: ["Contador"]
+  counter: ["até o contador chegar a {number}", "até o contador atingir {number}"]
+  text: ["até ver {text}", "até {text} aparecer"]
+  list_row: ["até encontrar {text} na lista", "até achar {text} na lista"]
+  list_end: ["até o fim da lista", "até chegar ao fim da lista"]

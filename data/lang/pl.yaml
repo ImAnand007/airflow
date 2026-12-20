@@ -175,3 +175,9 @@ routing:
   same: [to samo, ten sam przycisk, jeszcze raz, to jeszcze raz]
   fullscreen: [na pełny ekran, pełny ekran, włącz pełny ekran, tryb pełnoekranowy]
 stt: {}
+visible_goals:
+  label: ["Licznik"]
+  counter: ["aż licznik osiągnie {number}", "dopóki licznik nie osiągnie {number}"]
+  text: ["aż zobaczysz {text}", "dopóki nie pojawi się {text}"]
+  list_row: ["aż znajdziesz {text} na liście", "dopóki nie znajdziesz {text} na liście"]
+  list_end: ["aż dojdziesz do końca listy", "dopóki nie dotrzesz do końca listy"]

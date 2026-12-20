@@ -169,3 +169,9 @@ routing:
   same: [samma, samma knapp, det igen, den igen]
   fullscreen: [gå till helskärm, helskärm, gör helskärm, aktivera helskärm]
 stt: {}
+visible_goals:
+  label: ["räknare"]
+  counter: ["tills räknaren når {number}", "tills räknaren har nått {number}"]
+  text: ["tills du ser {text}", "tills {text} visas"]
+  list_row: ["tills du hittar {text} i listan", "tills {text} finns i listan"]
+  list_end: ["tills slutet av listan nås", "tills listan tar slut"]

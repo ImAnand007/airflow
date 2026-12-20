@@ -177,3 +177,9 @@ routing:
   fullscreen: [siirry koko näyttöön, koko näytölle, tee koko näytön kokoiseksi, siirry koko näytön
       tilaan]
 stt: {}
+visible_goals:
+  label: ["Laskuri"]
+  counter: ["kunnes laskuri saavuttaa {number}", "kunnes laskuri on {number}"]
+  text: ["kunnes näet {text}", "kunnes {text} ilmestyy"]
+  list_row: ["kunnes löydät {text} listasta", "kunnes {text} löytyy listasta"]
+  list_end: ["kunnes lista päättyy", "kunnes listan loppu saavutetaan"]

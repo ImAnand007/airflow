@@ -179,3 +179,9 @@ routing:
   same: [l-istess, l-istess buttuna, mill-ġdid, dak mill-ġdid]
   fullscreen: [mur skrin sħiħ, mur fullscreen, agħmel fullscreen, idħol fi skrin sħiħ]
 stt: {}
+visible_goals:
+  label: ["Kontatur"]
+  counter: ["sakemm il-kontatur jilħaq {number}", "sakemm il-kontatur jasal għal {number}"]
+  text: ["sakemm tara {text}", "sakemm jidher {text}"]
+  list_row: ["sakemm issib {text} fil-lista", "sakemm tara {text} fil-lista"]
+  list_end: ["sakemm jintlaħaq l-aħħar tal-lista", "sakemm tasal sal-aħħar tal-lista"]

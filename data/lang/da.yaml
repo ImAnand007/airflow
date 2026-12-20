@@ -171,3 +171,9 @@ routing:
   same: [samme, samme knap, det igen, igen, den igen]
   fullscreen: [gå fuldskærm, gå til fuldskærm, fuldskærm, sæt fuldskærm, vis fuldskærm]
 stt: {}
+visible_goals:
+  label: ["Tæller"]
+  counter: ["indtil tælleren når {number}", "indtil tælleren er oppe på {number}"]
+  text: ["indtil {text} vises", "indtil du ser {text}"]
+  list_row: ["indtil {text} findes i listen", "indtil {text} står i listen"]
+  list_end: ["indtil slutningen af listen nås", "indtil listen slutter"]

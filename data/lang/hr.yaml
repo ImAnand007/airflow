@@ -181,3 +181,9 @@ routing:
   fullscreen: [pređi na cijeli zaslon, prikaži preko cijelog zaslona, povećaj na cijeli zaslon,
     udi u cijeli zaslon]
 stt: {}
+visible_goals:
+  label: ["Brojač", "Brojilo"]
+  counter: ["dok brojač ne dosegne {number}", "dok brojilo ne stigne do {number}"]
+  text: ["dok se ne pojavi {text}", "dok se {text} ne prikaže"]
+  list_row: ["dok ne nađem {text} u popisu", "dok se {text} ne pojavi u listi"]
+  list_end: ["dok se ne dosegne kraj popisa", "dok ne dođem do kraja liste"]

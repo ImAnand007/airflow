@@ -175,3 +175,9 @@ routing:
   same: [la fel, același buton, din nou, din nou]
   fullscreen: [ecran complet, intră în ecran complet, fă ecran complet, intră pe ecran complet]
 stt: {}
+visible_goals:
+  label: ["Contor"]
+  counter: ["până când contorul ajunge la {number}", "până când contorul atinge {number}"]
+  text: ["până când vezi {text}", "până când apare {text}"]
+  list_row: ["până când găsești {text} în listă", "până când {text} apare în listă"]
+  list_end: ["până la sfârșitul listei"]

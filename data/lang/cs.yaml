@@ -179,3 +179,9 @@ routing:
   same: [stejné, stejné tlačítko, to samé, znovu to, ještě jednou to]
   fullscreen: [na celou obrazovku, přejít na celou obrazovku, zapnout celou obrazovku, celá obrazovka]
 stt: {}
+visible_goals:
+  label: ["Čítač", "Počítadlo"]
+  counter: ["než čítač dosáhne {number}", "dokud čítač nedosáhne {number}"]
+  text: ["než se zobrazí {text}", "dokud se neobjeví {text}"]
+  list_row: ["než se v seznamu najde {text}", "dokud se v seznamu nenajde {text}"]
+  list_end: ["než se dosáhne konce seznamu", "dokud se nedosáhne konce seznamu"]
