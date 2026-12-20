@@ -164,3 +164,4 @@ def test_a_delegated_task_refreshes_guide_mode_before_running(tmp_path) -> None:
     task.wait(2.0)
 
     assert parts.live.guide.is_active() is True
+    assert parts.live.cloud.calls == []

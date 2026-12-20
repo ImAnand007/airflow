@@ -279,10 +279,9 @@ def _show(parts: ServiceParts) -> Callable[[str], None]:
 
 
 def _task_runner(parts: ServiceParts) -> DelegatedTask:
-    """Long work handed to the cloud planner, on its own thread and one task at a time."""
-
     def run(text: str) -> TaskOutcome:
-        _adopt_saved_mode(parts)
+        if _adopt_saved_mode(parts):
+            return TaskOutcome(TaskState.STOPPED)
         refresher = getattr(parts.live, "refresh_planner", None)
         if callable(refresher):
             refresher()
