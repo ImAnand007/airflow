@@ -2,10 +2,14 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from .actions import Action
-from .screencache import QUIET
+from .screencache import QUIET, SLEEP_STEP_S
+
+if TYPE_CHECKING:
+    from .progress.tracker import Progress
+    from .snapshot import Snapshot
 
 NAVIGATION_VERBS = frozenset((
     "open_app", "open_url", "open_path", "back", "forward", "tab", "open", "menu", "window",
@@ -21,6 +25,12 @@ class Watch(Protocol):
 
     def settle(self, mark: int, *, first_s: float, quiet_s: float, timeout_s: float,
                sleep: Callable[[float], None]) -> str: ...
+
+
+class Notification(Protocol):
+    alive: bool
+
+    def changed_since(self, mark: int) -> bool: ...
 
 
 class Reader(Protocol):
@@ -69,10 +79,33 @@ class ReplanWait:
         self.first_s = float(waits.get("first_s", 0.3))
         self.quiet_s = float(waits.get("quiet_s", 0.08))
         self.unsettled_effect = False
+        self._remaining = 0.0
+
+    def confirm(self, reader: Reader, progress: Progress, snapshot: Snapshot,
+                seconds: float, stopped: Callable[[], bool]) -> bool:
+        """Wake once on an app event and preserve the remaining wait if the target is unchanged."""
+        remaining, self._remaining = self._remaining, 0.0
+        if not progress.confirm_target(snapshot, after_notice=remaining > 0):
+            return False
+
+        seen = progress.report.seen
+        if remaining or not seen:
+            reader.pump(remaining or seconds)
+            return True
+
+        watch, mark = seen[1]
+        changed = getattr(watch, "changed_since", None)
+        if not callable(changed) or getattr(watch, "pid", None) != snapshot.app.get("pid"):
+            reader.pump(seconds)
+            return True
+
+        self._remaining = _until_notice(reader, watch, mark, seconds, stopped)
+        return True
 
     def finish_round(self, reader: Reader, state: RoundState, *, cloud: bool,
                      research_rejected: bool) -> None:
         """Wait for the next read, skipping or shortening it only when that is safe."""
+        self._remaining = 0.0
         if not cloud:
             reader.pump(self.settle_s)
             self.unsettled_effect = False
@@ -129,3 +162,24 @@ class ReplanWait:
             said = ""
 
         return str(said), spent
+
+
+def _until_notice(reader: Reader, watch: Notification, mark: int, remaining: float,
+                  stopped: Callable[[], bool]) -> float:
+    while remaining > 0 and not stopped():
+        try:
+            if not watch.alive:
+                break
+            if watch.changed_since(mark):
+                return remaining
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            break
+
+        step = min(SLEEP_STEP_S, remaining)
+        reader.pump(step)
+        remaining -= step
+
+    if remaining > 0 and not stopped():
+        reader.pump(remaining)
+
+    return 0.0
