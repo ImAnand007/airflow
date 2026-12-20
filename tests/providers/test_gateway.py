@@ -8,19 +8,20 @@ import pytest
 
 from runtime import cloud
 from runtime.planner import BrainError, ChatBrain
-from runtime.providers import choose
-from runtime.providers.gateway import GatewayProvider
+from runtime.providers import choose, registry
+from runtime.providers.generic import ChatProvider
 
 
 @pytest.mark.parametrize("account, key_name", [("gemini", "GEMINI_API_KEY"), ("vercel", "AI_GATEWAY_API_KEY")])
 def test_named_gateways_use_only_their_own_stored_key(account: str, key_name: str, tmp_path: Path) -> None:
     path = str(tmp_path / "settings.json")
     cloud.choose_account(account, path)
+    vendor = registry.vendor_for(account)
 
     assert cloud.allowed(environ={}, path=path, key_stored=lambda: False)
     assert choose(cloud.planner_name(environ={}, path=path)).name == account
-    assert GatewayProvider(account, stored=lambda key: key == key_name).usable()
-    assert not GatewayProvider(account, stored=lambda key: key == "OPENROUTER_API_KEY").usable()
+    assert ChatProvider(vendor, stored=lambda key: key == key_name).usable()
+    assert not ChatProvider(vendor, stored=lambda key: key == "OPENROUTER_API_KEY").usable()
 
 
 class Exchange:

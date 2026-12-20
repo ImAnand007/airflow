@@ -4,6 +4,7 @@ import pytest
 
 from runtime.planner import BrainError
 from runtime.providers import AUTO_ORDER, choose, providers, usable
+from runtime.providers import registry as provider_directory
 from runtime.providers.catalogue import settings_for
 
 from tests.support.providers_fakes import FakeRunner, FakeProcess, StubProvider, installed_only
@@ -18,10 +19,12 @@ def fake_providers():
     return registry
 
 
-def test_the_registry_has_the_key_and_the_two_subscriptions():
+def test_the_registry_has_every_vendor_and_the_two_subscriptions():
     registry = providers(which=installed_only(), runner=FakeRunner(FakeProcess()))
+    vendors = {vendor.account for vendor in provider_directory.vendors()}
 
-    assert set(registry) == {"key", "claude", "chatgpt", "gemini", "vercel"}
+    assert set(registry) == vendors | {"claude", "chatgpt"}
+    assert {"key", "gemini", "vercel", "openai", "anthropic", "groq", "ollama"} <= set(registry)
     assert registry["claude"].name == "claude"
     assert registry["chatgpt"].name == "chatgpt"
     assert registry["key"].name == "key"
@@ -89,6 +92,28 @@ def test_none_and_an_unknown_account_give_nothing():
 
     assert choose("none", registry) is None
     assert choose("nobody", registry) is None
+
+
+def test_a_vendor_model_spec_selects_that_provider_and_model():
+    from runtime.providers.generic import ChatProvider
+
+    vendor = provider_directory.vendor_for("groq")
+    registry = {"groq": ChatProvider(vendor, api_key="fake")}
+
+    chosen = choose("groq:some-model", registry)
+
+    assert chosen.name == "groq" and chosen.brain().model == "some-model"
+    assert choose("groq", registry) is registry["groq"]
+
+
+def test_a_spec_for_an_unknown_vendor_or_an_unparsable_name_gives_nothing():
+    assert choose("nobody:some-model", fake_providers()) is None
+    assert choose("nobody!", fake_providers()) is None
+
+
+def test_a_provider_that_cannot_select_a_model_refuses_the_spec():
+    with pytest.raises(BrainError):
+        choose("claude:some-model", fake_providers())
 
 
 def test_the_catalogue_pins_the_measured_model_for_each_program():

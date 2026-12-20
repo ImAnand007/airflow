@@ -1,10 +1,12 @@
 from __future__ import annotations
 
-from typing import Iterator, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Iterator, Protocol, runtime_checkable
 
 from ..actions import Action
 from ..snapshot import Snapshot
-from ..planner import Call
+
+if TYPE_CHECKING:
+    from ..planner import Call
 
 
 @runtime_checkable

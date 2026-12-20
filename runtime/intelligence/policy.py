@@ -4,32 +4,51 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..providers import discovery, registry
 from .catalog import read_catalog
 
+MENU_ACCOUNTS = ("key", "vercel", "gemini", "chatgpt", "claude")
 API_ACCOUNTS = ("key", "gemini", "vercel")
-ACCOUNTS = (*API_ACCOUNTS, "claude", "chatgpt")
+ACCOUNTS = tuple(dict.fromkeys((*MENU_ACCOUNTS, *registry.accounts())))
 FLASH = "gemini-3.5-flash"
 GEMINI_3_5_FLASH_LITE = "gemini-3.5-flash-lite"
 GEMINI_3_8_FLASH = "gemini-3.8-flash"
 LITE = "gemini-3.1-flash-lite"
 DEEPSEEK = "deepseek/deepseek-v4.1-flash-1214"
 _CATALOG = read_catalog()
-MODELS = {account: tuple(option.id for option in _CATALOG[account]) for account in ACCOUNTS}
+MODELS = {account: tuple(option.id for option in _CATALOG.get(account, ())) for account in ACCOUNTS}
 ROUTING_MODELS = MODELS["key"]
 VISUAL_MODELS = tuple(option.id for option in _CATALOG["key"] if option.vision)
-_PICTURE_MODELS = frozenset(
-    (account, option.id)
+_PICTURE_DECISIONS = {
+    (account, option.id): option.vision
     for account, options in _CATALOG.items()
     for option in options
-    if option.vision
-)
+}
 _REQUIRED = {"primary", "fallback", "profile", "model", "limit_cents", "alert_percent"}
 PROFILES = ("balanced", "fast", "precise")
 
 
+def known_models(account: str, folder: Path | str | None = None) -> tuple[str, ...]:
+    """Every model the account may be set to: the menu's own, then today's discovered ones."""
+    listed = MODELS.get(account, ())
+    discovered = discovery.remembered(account, folder)
+
+    return (*listed, *(model for model in discovered if model not in listed))
+
+
 def supports_picture(account: str, model: str) -> bool:
-    """Return whether the account catalog lists the model as able to see images."""
-    return (account, model) in _PICTURE_MODELS
+    """Whether the account may be sent a picture for this model.
+
+    A menu model answers with its own mark. Another model follows its vendor: true and unknown
+    accept it (an unknown one learns from the first refusal), false never does.
+    """
+    decided = _PICTURE_DECISIONS.get((account, model))
+    if decided is not None:
+        return decided
+
+    vendor = registry.vendor_for(account)
+
+    return vendor is not None and vendor.vision != "false"
 
 
 @dataclass(frozen=True)
@@ -55,12 +74,12 @@ class Policy:
             return self.fallback
         return None
 
-    def selection(self, account: str) -> str | None:
+    def selection(self, account: str, folder: Path | str | None = None) -> str | None:
         """Use explicit selections before resolving automatic API profiles."""
         if account != self.primary or account not in MODELS:
             return None
 
-        supported = MODELS[account]
+        supported = known_models(account, folder)
         if self.model:
             return self.model if self.model in supported else None
 
@@ -77,8 +96,16 @@ class Policy:
         return None
 
 
-def read_policy(path: Path) -> Policy:
-    """Refuse corrupt preferences instead of discarding the user's spending limit."""
+def read_policy(path: Path, folder: Path | str | None = None) -> Policy:
+    """Refuse corrupt preferences instead of discarding the user's spending limit.
+
+    Args:
+        path: The saved intelligence preferences.
+        folder: Where the discovered model lists are cached; the policy's own folder when None.
+
+    Raises:
+        ValueError: When a field, an account or a model is not one this project knows.
+    """
     try:
         settings = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -90,8 +117,10 @@ def read_policy(path: Path) -> Policy:
     policy = Policy(**settings)
     if policy.primary not in (*ACCOUNTS, "none") or policy.fallback not in (*ACCOUNTS, "none"):
         raise ValueError("invalid provider")
-    if policy.model not in ("", *MODELS.get(policy.primary, ())) or policy.profile not in PROFILES:
+    if policy.model and policy.model not in known_models(policy.primary, folder or path.parent):
         raise ValueError("invalid model")
+    if policy.profile not in PROFILES:
+        raise ValueError("invalid profile")
     if type(policy.limit_cents) is not int or not 0 <= policy.limit_cents <= 100_000_000:
         raise ValueError("invalid monthly limit")
     if type(policy.alert_percent) is not int or policy.alert_percent not in (50, 75, 80, 90, 100):

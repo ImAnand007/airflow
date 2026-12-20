@@ -1,16 +1,53 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from .errors import BrainError
 from .intelligence import policy
+from .providers import registry
 
-_PROVIDER_ACCOUNTS = {
-    "openrouter": "key",
-    "vercel": "vercel",
-    "gemini": "gemini",
-}
-_TEMPERATURE_FREE_PROVIDERS = frozenset(("openrouter", "vercel"))
-_TEMPERATURE_FREE_MODEL_PREFIXES = ("openai/gpt-6", "anthropic/claude-")
-_NITRO_SUFFIX = ":nitro"
+NITRO_SUFFIX = ":nitro"
+LATENCY_SORT = "latency"
+PICTURE_REJECTION_STATUS = 400
+LOW_REASONING_EFFORT = "low"
+
+_TEXT_ONLY: set[tuple[str, str]] = set()
+
+
+@dataclass(frozen=True)
+class ChatRequest:
+    provider: str
+    model: str
+    messages: list[dict[str, object]]
+    temperature: float
+    max_tokens: int
+    limited_reasoning: bool
+    is_latency_routed: bool
+    is_built_in_endpoint: bool
+
+
+def chat_body(request: ChatRequest) -> dict[str, object]:
+    """The JSON body a chat completions request sends to this provider and model."""
+    body: dict[str, object] = {
+        "model": request.model,
+        "stream": True,
+        "max_tokens": max_tokens(request.model, request.max_tokens),
+        "messages": request.messages,
+    }
+    if is_temperature_supported(request.provider, request.model, request.is_built_in_endpoint):
+        body["temperature"] = request.temperature
+
+    if request.provider != "openrouter":
+        body["stream_options"] = {"include_usage": True}
+        return body
+
+    body["usage"] = {"include": True}
+    body["reasoning"] = reasoning(request.model, request.limited_reasoning)
+    if request.is_latency_routed:
+        body["model"] = request.model.removesuffix(NITRO_SUFFIX) or request.model
+        body["provider"] = {"sort": LATENCY_SORT}
+
+    return body
 
 
 def picture_model(provider: str, selected_model: str | None, model: str) -> str:
@@ -24,23 +61,87 @@ def picture_model(provider: str, selected_model: str | None, model: str) -> str:
     effective = selected_model or look.model() or model
     if effective != model:
         _require_vision(provider, effective)
+
     return effective
 
 
-def _require_vision(provider: str, model: str) -> None:
-    account = _PROVIDER_ACCOUNTS.get(provider)
+def supports_picture(provider: str, model: str) -> bool:
+    """Whether this model may be sent a picture, including what this session learned."""
+    account = _account(provider)
     if account is None:
-        return
+        return False
 
-    models = policy.MODELS[account]
-    candidate = model if model in models else model.removesuffix(_NITRO_SUFFIX)
-    if candidate in models and not policy.supports_picture(account, candidate):
-        raise BrainError("The selected model does not accept images")
+    candidate = model.removesuffix(NITRO_SUFFIX)
+    if (account, candidate) in _TEXT_ONLY:
+        return False
+
+    return policy.supports_picture(account, candidate)
+
+
+def remember_text_only(provider: str, model: str) -> None:
+    """Remember for this session that the model refused a picture, so it is not sent again."""
+    account = _account(provider)
+    if account is not None:
+        _TEXT_ONLY.add((account, model.removesuffix(NITRO_SUFFIX)))
+
+
+def is_picture_rejection(status_code: int) -> bool:
+    """Whether the vendor refused a request because of the picture alone."""
+    return status_code == PICTURE_REJECTION_STATUS
+
+
+def without_picture(messages: list[dict[str, object]]) -> list[dict[str, object]]:
+    """The same messages with every picture part replaced by the text that came with it."""
+    return [{**message, "content": _text_of(message.get("content"))} for message in messages]
 
 
 def is_temperature_supported(provider: str, model: str, is_built_in_endpoint: bool = True) -> bool:
     """Whether a request should include the temperature field."""
-    if not is_built_in_endpoint or provider not in _TEMPERATURE_FREE_PROVIDERS:
+    if not is_built_in_endpoint:
         return True
 
-    return not model.startswith(_TEMPERATURE_FREE_MODEL_PREFIXES)
+    vendor = registry.vendor_for(provider)
+    if vendor is None or vendor.is_local:
+        return True
+
+    quirk = registry.quirk_for(model)
+
+    return quirk is None or not quirk.rejects_temperature
+
+
+def max_tokens(model: str, requested: int) -> int:
+    """Never ask for fewer tokens than a model family needs, its reasoning included."""
+    quirk = registry.quirk_for(model)
+
+    return max(requested, quirk.minimum_max_tokens) if quirk is not None else requested
+
+
+def reasoning(model: str, limited_reasoning: bool) -> dict[str, object]:
+    """The reasoning options OpenRouter accepts for this model."""
+    quirk = registry.quirk_for(model)
+    if limited_reasoning or (quirk is not None and quirk.rejects_disabled_reasoning):
+        return {"effort": LOW_REASONING_EFFORT}
+
+    return {"enabled": False}
+
+
+def _account(provider: str) -> str | None:
+    vendor = registry.vendor_for(provider)
+
+    return vendor.account if vendor is not None else None
+
+
+def _require_vision(provider: str, model: str) -> None:
+    if _account(provider) is None or supports_picture(provider, model):
+        return
+
+    raise BrainError("The selected model does not accept images")
+
+
+def _text_of(content: object) -> object:
+    if not isinstance(content, list):
+        return content
+
+    texts = [part.get("text") for part in content if isinstance(part, dict) and part.get("type") == "text"]
+
+    return "\n".join(text for text in texts if isinstance(text, str))

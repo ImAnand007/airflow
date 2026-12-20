@@ -111,6 +111,56 @@ def test_omitting_temperature_keeps_openrouter_usage_and_reasoning() -> None:
     assert bodies[0]["max_tokens"] == 700
 
 
+@pytest.mark.parametrize("model", [
+    "anthropic/claude-sonnet-5.5", "anthropic/claude-opus-5.5", "anthropic/claude-haiku-5.5:nitro",
+])
+def test_claude_models_keep_temperature_out_and_ask_for_room_for_its_reasoning(model: str) -> None:
+    for provider in ("openrouter", "vercel"):
+        _, bodies = plan_once(provider, model)
+        body = bodies[0]
+
+        assert "temperature" not in body
+        assert body["max_tokens"] >= 4096
+
+    _, bodies = plan_once("openrouter", model)
+
+    assert bodies[0]["reasoning"] == {"effort": "low"}
+
+
+def test_a_claude_model_on_another_gateway_gets_no_reasoning_block_at_all() -> None:
+    _, bodies = plan_once("vercel", "anthropic/claude-sonnet-5.5")
+
+    assert "reasoning" not in bodies[0] and "temperature" not in bodies[0]
+
+
+def test_a_picture_refused_by_an_unknown_model_is_retried_once_without_it() -> None:
+    responses = [httpx.Response(400, json={"error": "images"}), httpx.Response(200, text=STREAM)]
+    bodies: list[dict[str, object]] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+
+        return responses.pop(0)
+
+    brain = ChatBrain("openrouter", model="custom/text-only-model", api_key="fake")
+    brain.http.close()
+    brain.http = httpx.Client(transport=httpx.MockTransport(respond))
+    try:
+        list(brain.plan("en", "look", None, [], picture=PICTURE))
+
+        assert len(bodies) == 2
+        assert isinstance(bodies[0]["messages"][-1]["content"], list)
+        assert isinstance(bodies[1]["messages"][-1]["content"], str)
+        assert "look" in bodies[1]["messages"][-1]["content"]
+        assert brain.last.has_picture is False
+
+        with pytest.raises(BrainError):
+            list(brain.plan("en", "look", None, [], picture=PICTURE))
+        assert len(bodies) == 2
+    finally:
+        brain.http.close()
+
+
 def test_direct_picture_refuses_known_text_only_model_before_sending() -> None:
     bodies: list[dict[str, object]] = []
     brain = make_brain("openrouter", "deepseek/deepseek-v4-pro", bodies)

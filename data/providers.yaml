@@ -1,0 +1,193 @@
+# Every vendor Freefall can plan with. Adding a vendor is one entry here and no code.
+#
+# base_url        root of the OpenAI-compatible API, without a trailing slash.
+# key_env         environment variable and keychain account name of the key; null when the
+#                 server takes no key. A cloud vendor always needs one.
+# cloud           false only for a loopback server; the endpoint is then checked as local.
+# default_model   the model used when the user chose none; empty means the user picks one from
+#                 the models discovery lists for the vendor. Never invent an id here.
+# wire            "chat" for chat completions, "anthropic" for the native Messages API.
+# models_path     path of the model listing, appended to base_url.
+# vision          true, false or unknown. Unknown sends the picture once and, if the vendor
+#                 rejects it, the model is remembered as text only for the session.
+# account         the account name the user chooses; the vendor name when it is not given.
+#                 openrouter is the existing "key" account.
+#
+# The empty base_url of "compatible" means the user's own settings supply it (custom_base_url
+# and custom_model in the settings file, or FREEFALL_BASE_URL and FREEFALL_MODEL).
+providers:
+  openrouter:
+    account: key
+    base_url: https://openrouter.ai/api/v1
+    key_env: OPENROUTER_API_KEY
+    cloud: true
+    default_model: deepseek/deepseek-v4.1-flash-1214:nitro
+    wire: chat
+    models_path: /models
+    vision: unknown
+  gemini:
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    key_env: GEMINI_API_KEY
+    cloud: true
+    default_model: gemini-3.1-flash-lite
+    wire: chat
+    models_path: /models
+    vision: true
+  vercel:
+    base_url: https://ai-gateway.vercel.sh/v1
+    key_env: AI_GATEWAY_API_KEY
+    cloud: true
+    default_model: google/gemini-3.1-flash-lite
+    wire: chat
+    models_path: /models
+    vision: unknown
+  openai:
+    base_url: https://api.openai.com/v1
+    key_env: OPENAI_API_KEY
+    cloud: true
+    default_model: ""
+    wire: chat
+    models_path: /models
+    vision: unknown
+  anthropic:
+    base_url: https://api.anthropic.com/v1
+    key_env: ANTHROPIC_API_KEY
+    cloud: true
+    default_model: claude-opus-5-5
+    wire: anthropic
+    models_path: /models
+    vision: true
+  deepseek:
+    base_url: https://api.deepseek.com/v1
+    key_env: DEEPSEEK_API_KEY
+    cloud: true
+    default_model: ""
+    wire: chat
+    models_path: /models
+    vision: unknown
+  groq:
+    base_url: https://api.groq.com/openai/v1
+    key_env: GROQ_API_KEY
+    cloud: true
+    default_model: ""
+    wire: chat
+    models_path: /models
+    vision: unknown
+  xai:
+    base_url: https://api.x.ai/v1
+    key_env: XAI_API_KEY
+    cloud: true
+    default_model: ""
+    wire: chat
+    models_path: /models
+    vision: unknown
+  mistral:
+    base_url: https://api.mistral.ai/v1
+    key_env: MISTRAL_API_KEY
+    cloud: true
+    default_model: ""
+    wire: chat
+    models_path: /models
+    vision: unknown
+  together:
+    base_url: https://api.together.xyz/v1
+    key_env: TOGETHER_API_KEY
+    cloud: true
+    default_model: ""
+    wire: chat
+    models_path: /models
+    vision: unknown
+  fireworks:
+    base_url: https://api.fireworks.ai/inference/v1
+    key_env: FIREWORKS_API_KEY
+    cloud: true
+    default_model: ""
+    wire: chat
+    models_path: /models
+    vision: unknown
+  cerebras:
+    base_url: https://api.cerebras.ai/v1
+    key_env: CEREBRAS_API_KEY
+    cloud: true
+    default_model: ""
+    wire: chat
+    models_path: /models
+    vision: unknown
+  nvidia:
+    base_url: https://integrate.api.nvidia.com/v1
+    key_env: NVIDIA_API_KEY
+    cloud: true
+    default_model: ""
+    wire: chat
+    models_path: /models
+    vision: unknown
+  huggingface:
+    base_url: https://router.huggingface.co/v1
+    key_env: HF_TOKEN
+    cloud: true
+    default_model: ""
+    wire: chat
+    models_path: /models
+    vision: unknown
+  local:
+    base_url: http://127.0.0.1:8177/v1
+    key_env: null
+    cloud: false
+    default_model: local
+    wire: chat
+    models_path: /models
+    vision: unknown
+  ollama:
+    base_url: http://127.0.0.1:11434/v1
+    key_env: null
+    cloud: false
+    default_model: ""
+    wire: chat
+    models_path: /models
+    vision: unknown
+  lmstudio:
+    base_url: http://127.0.0.1:1234/v1
+    key_env: null
+    cloud: false
+    default_model: ""
+    wire: chat
+    models_path: /models
+    vision: unknown
+  vllm:
+    base_url: http://127.0.0.1:8000/v1
+    key_env: null
+    cloud: false
+    default_model: ""
+    wire: chat
+    models_path: /models
+    vision: unknown
+  compatible:
+    base_url: ""
+    key_env: COMPATIBLE_API_KEY
+    cloud: true
+    default_model: ""
+    wire: chat
+    models_path: /models
+    vision: unknown
+
+# Request options the vendors require, keyed by model id prefix: the first matching entry wins.
+# A model that rejects a field is sent without it instead of failing the whole request.
+#
+# rejects_temperature         do not send temperature, top_p or top_k.
+# rejects_disabled_reasoning  do not send reasoning disabled; on OpenRouter send a low effort.
+# minimum_max_tokens          reasoning tokens count against max_tokens, so never ask for less.
+quirks:
+  claude:
+    prefixes:
+      - claude-
+      - anthropic/claude-
+    rejects_temperature: true
+    rejects_disabled_reasoning: true
+    minimum_max_tokens: 4096
+  gpt-6:
+    prefixes:
+      - openai/gpt-6
+      - gpt-6
+    rejects_temperature: true
+    rejects_disabled_reasoning: false
+    minimum_max_tokens: 0

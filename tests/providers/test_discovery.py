@@ -1,0 +1,114 @@
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+
+import httpx
+import pytest
+
+from runtime.providers import discovery, registry
+
+MODELS = {"data": [{"id": "first-model"}, {"id": "second/model"}, {"id": "bad model"}, {"name": "no id"}]}
+ACCOUNT = "groq"
+
+
+class FakeClient:
+    def __init__(self, payload: object = MODELS, status: int = 200) -> None:
+        self.payload = payload
+        self.status = status
+        self.calls: list[tuple[str, dict[str, str], float | None]] = []
+
+    def get(self, url: str, headers: dict[str, str] | None = None,
+            timeout: float | None = None) -> httpx.Response:
+        self.calls.append((url, headers or {}, timeout))
+
+        return httpx.Response(self.status, json=self.payload)
+
+
+def listing_for(vendor_name: str, client: FakeClient, folder: Path, api_key: str | None = None):
+    return discovery.Listing(registry.vendor_for(vendor_name), client, folder, api_key)
+
+
+def write_cache(folder: Path, account: str, models: object, listed_at: object) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / discovery.CACHE_FILE).write_text(
+        json.dumps({account: {"at": listed_at, "models": models}}), encoding="utf-8")
+
+
+def test_discovery_returns_the_ids_of_a_fake_models_reply(tmp_path: Path) -> None:
+    client = FakeClient()
+
+    models = discovery.discover(listing_for(ACCOUNT, client, tmp_path, api_key="fake"))
+
+    assert models == ("first-model", "second/model")
+    url, headers, timeout = client.calls[0]
+    assert url == registry.vendor_for(ACCOUNT).base_url + "/models"
+    assert headers == {"Authorization": "Bearer fake"}
+    assert timeout == discovery.TIMEOUT_IN_SECONDS == 3.0
+
+
+def test_a_discovered_listing_is_remembered_in_memory(tmp_path: Path) -> None:
+    client = FakeClient()
+
+    discovery.discover(listing_for(ACCOUNT, client, tmp_path, api_key="fake"))
+    again = discovery.discover(listing_for(ACCOUNT, client, tmp_path, api_key="fake"))
+
+    assert again == ("first-model", "second/model")
+    assert len(client.calls) == 1
+    assert discovery.remembered(ACCOUNT, tmp_path) == again
+
+
+def test_a_listing_is_kept_in_the_support_folder_for_a_day(tmp_path: Path) -> None:
+    write_cache(tmp_path, ACCOUNT, ["first-model", "second/model"], time.time())
+
+    assert discovery.remembered(ACCOUNT, tmp_path) == ("first-model", "second/model")
+
+
+def test_an_expired_listing_is_not_used(tmp_path: Path) -> None:
+    write_cache(tmp_path, ACCOUNT, ["first-model"], time.time() - discovery.CACHE_SECONDS - 1)
+
+    assert discovery.remembered(ACCOUNT, tmp_path) == ()
+
+
+def test_a_malformed_or_unsafe_cache_is_not_a_listing(tmp_path: Path) -> None:
+    broken = tmp_path / "broken"
+    broken.mkdir()
+    (broken / discovery.CACHE_FILE).write_text("{not json", encoding="utf-8")
+    assert discovery.remembered(ACCOUNT, broken) == ()
+
+    unsafe = tmp_path / "unsafe"
+    write_cache(unsafe, ACCOUNT, ["first-model", 7, "bad model"], time.time())
+    assert discovery.remembered(ACCOUNT, unsafe) == ("first-model",)
+
+
+def test_a_refused_listing_is_an_error_and_is_not_cached(tmp_path: Path) -> None:
+    client = FakeClient(status=401)
+
+    with pytest.raises(ValueError):
+        discovery.discover(listing_for(ACCOUNT, client, tmp_path, api_key="fake"))
+
+    assert discovery.remembered(ACCOUNT, tmp_path) == ()
+
+
+@pytest.mark.parametrize("payload", [{}, {"data": "models"}, ["first-model"]])
+def test_a_reply_that_is_not_a_model_listing_is_refused(tmp_path: Path, payload: object) -> None:
+    with pytest.raises(ValueError):
+        discovery.discover(listing_for(ACCOUNT, FakeClient(payload), tmp_path, api_key="fake"))
+
+
+def test_the_native_wire_uses_its_own_key_header(tmp_path: Path) -> None:
+    client = FakeClient()
+
+    discovery.discover(listing_for("anthropic", client, tmp_path, api_key="fake"))
+
+    _, headers, _ = client.calls[0]
+    assert headers == {"x-api-key": "fake", "anthropic-version": discovery.ANTHROPIC_VERSION}
+
+
+def test_a_local_server_is_listed_without_a_key_or_a_keychain_read(tmp_path: Path) -> None:
+    client = FakeClient()
+
+    discovery.discover(listing_for("ollama", client, tmp_path))
+
+    assert client.calls[0][1] == {}

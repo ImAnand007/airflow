@@ -15,7 +15,7 @@ from ..providers.program import ProgramProvider
 from ..session import Session
 from .budget import Allowance
 from .dispatch import Controls, Dispatch, VisualDispatch
-from .policy import MODELS, read_policy
+from .policy import known_models, read_policy
 from .ranking import preferred
 
 if TYPE_CHECKING:
@@ -23,8 +23,9 @@ if TYPE_CHECKING:
 
 
 def _build(account: str, selected: str | None = None, latency_routing: bool = False,
-           choose: Callable[[str], Provider | None] | None = None) -> Brain:
-    model = _selected_model(account, selected)
+           choose: Callable[[str], Provider | None] | None = None,
+           folder: Path | None = None) -> Brain:
+    model = _selected_model(account, selected, folder)
     provider = (choose or providers.choose)(account)
     if provider is None:
         raise BrainError("Account unavailable")
@@ -43,10 +44,10 @@ def _build(account: str, selected: str | None = None, latency_routing: bool = Fa
     return brain
 
 
-def _selected_model(account: str, selected: str | None) -> str | None:
+def _selected_model(account: str, selected: str | None, folder: Path | None = None) -> str | None:
     if selected is None:
         return None
-    if not isinstance(selected, str) or selected not in MODELS.get(account, ()):
+    if not isinstance(selected, str) or selected not in known_models(account, folder):
         raise BrainError("The selected model is unavailable for this account")
 
     return selected
@@ -62,6 +63,7 @@ class Connection:
                  choose: Callable[[str], Provider | None] | None = None,
                  build_live_planner: Callable[[ChatBrain, Controls], Brain] | None = None):
         self.live = live
+        self.folder = folder
         self.warn = warn
         self.choose = choose
         self.build_live_planner = build_live_planner or _build_live_planner
@@ -101,12 +103,13 @@ class Connection:
         if policy.gemini_live and account != "gemini":
             raise BrainError("Gemini Live requires the Gemini account")
         primary = _build(account, preferred(self.allowance.path, account, policy), policy.latency_routing,
-                         self.choose)
+                         self.choose, folder=self.folder)
         fallback = policy.backup(account)
         controls = Controls(
             policy, self.allowance, self.live.measurement,
             lambda: self._generation == generation and not self.live.ex.stop.is_set(),
-            (lambda: _build(fallback, latency_routing=policy.latency_routing, choose=self.choose))
+            (lambda: _build(fallback, latency_routing=policy.latency_routing, choose=self.choose,
+                            folder=self.folder))
             if fallback else None,
             self.live.revision,
         )
