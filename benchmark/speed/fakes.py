@@ -10,7 +10,9 @@ from runtime.safety import StopFlag, classify
 from vendor.opendive.mac.ax import MacReader
 
 REACTED_HANDLE = "result"
+REACTED_COUNT_HANDLE = "result count"
 REACTED_FRAME = [40.0, 200.0, 70.0, 22.0]
+REACTED_COUNT_FRAME = [40.0, 240.0, 70.0, 22.0]
 
 
 class SimulatedUsage:
@@ -46,10 +48,13 @@ class SimulatedBrain:
 
 
 class SimulatedApp:
-    def __init__(self, behavior: AppBehavior, pid: int = 4242) -> None:
-        self.behavior, self.pid = behavior, pid
+    def __init__(self, behavior: AppBehavior, pid: int = 4242, clock: SimulatedClock | None = None) -> None:
+        self.behavior, self.pid, self.clock = behavior, pid, clock
         self._has_reacted = False
+        self._reactions = 0
+        self._changed_at = 0.0
         self._nodes: dict | None = None
+        self._nodes_show_change = False
 
     def front(self) -> dict:
         """The app record a reader hands to the loop."""
@@ -57,21 +62,31 @@ class SimulatedApp:
                 "path": f"/Applications/{self.behavior.name}.app", "regular": True}
 
     def react(self) -> None:
-        """Show what came of the action that was run."""
+        """Show what came of the action that was run, once its report delay has passed."""
         self._has_reacted = True
+        self._reactions += 1
         self._nodes = None
+        self._changed_at = self._now() + self.behavior.report_delay_ms / 1000.0
 
     def nodes(self) -> dict:
         """The accessibility nodes of what the app shows now, kept for one reading."""
-        if self._nodes is None:
+        shows_change = self._has_reacted and self._shows_its_change()
+        if self._nodes is None or shows_change != self._nodes_show_change:
             self._nodes = self._read_nodes()
+            self._nodes_show_change = shows_change
         return self._nodes
+
+    def _now(self) -> float:
+        return self.clock.now() if self.clock is not None else 0.0
+
+    def _shows_its_change(self) -> bool:
+        return self._now() >= self._changed_at
 
     def _read_nodes(self) -> dict:
         handles = [f"button {index}" for index in range(len(self.behavior.labels))]
         children = ["search", *handles]
-        if self._has_reacted:
-            children.append(REACTED_HANDLE)
+        if self._has_reacted and self._shows_its_change():
+            children.extend((REACTED_HANDLE, REACTED_COUNT_HANDLE))
         nodes = {"app": {"AXFocusedWindow": "window", "AXMenuBar": None},
                  "window": {"AXRole": "AXWindow", "AXSubrole": "AXStandardWindow",
                             "AXTitle": self.behavior.name, "AXFrame": [0.0, 0.0, 1200.0, 800.0],
@@ -81,9 +96,12 @@ class SimulatedApp:
         for index, handle in enumerate(handles):
             nodes[handle] = {"AXRole": "AXButton", "AXTitle": self.behavior.labels[index],
                              "AXFrame": [40.0 + index * 90.0, 140.0, 70.0, 22.0]}
-        if self._has_reacted:
+        if self._has_reacted and self._shows_its_change():
             nodes[REACTED_HANDLE] = {"AXRole": "AXButton", "AXTitle": self.behavior.reacts_with,
                                      "AXFrame": REACTED_FRAME}
+            nodes[REACTED_COUNT_HANDLE] = {"AXRole": "AXButton",
+                                           "AXTitle": f"{self.behavior.reacts_with} {self._reactions}",
+                                           "AXFrame": REACTED_COUNT_FRAME}
         return nodes
 
 
