@@ -5,7 +5,7 @@ struct UsagePage: View {
 
     var body: some View {
         SettingsScaffold(.usage, strings: guide.strings) {
-            UsageDashboard(strings: guide.strings)
+            UsageSettings(guide: guide)
         }
     }
 }
