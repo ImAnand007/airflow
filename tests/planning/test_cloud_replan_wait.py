@@ -49,9 +49,11 @@ class Hands:
 class Reader:
     def __init__(self) -> None:
         self.pumps, self.front_app, self.editor_text, self.ax = [], APP, "", self
+        self.seconds = 0.0
 
     def pump(self, seconds: float) -> None:
         self.pumps.append(round(seconds, 6))
+        self.seconds += seconds
 
     def front(self) -> dict:
         return self.front_app
@@ -108,6 +110,7 @@ class ReplanSession(Session):
         self.app, self.url, self.urls = app, url, []
         self.hands = hands
         self.snapshots, self.snapshot_reads, self.on_read = list(snapshots or []), 0, None
+        self.monotonic = lambda: reader.seconds
 
     def _write(self, report) -> None:
         return None
@@ -122,6 +125,9 @@ class ReplanSession(Session):
         self.snapshot_reads += 1
         if self.snapshots:
             return self.snapshots.pop(0)
+        return snapshot(self.app, ("Ok",) if not self.hands.ran else ("Ok", "Changed"))
+
+    def _window_only(self) -> Snapshot:
         return snapshot(self.app, ("Ok",) if not self.hands.ran else ("Ok", "Changed"))
 
     def _read(self, cloud: bool) -> tuple[str, list[str]]:
@@ -169,7 +175,7 @@ def test_a_skipped_settle_still_reads_the_next_snapshot_fresh():
     session, _, hands, reader, report = run_session(
         ["read", "press #1", "done"], snapshots=[first, second, third])
     assert report.finished and hands.labels == ["Delete"]
-    assert session.snapshot_reads == 3 and reader.pumps == [pytest.approx(0.35)]
+    assert session.snapshot_reads == 3 and 0 < sum(reader.pumps) <= 0.35
 
 
 def test_a_skipped_settle_still_checks_stop_on_the_next_round():
@@ -197,10 +203,10 @@ def test_a_same_app_action_with_a_quiet_watch_skips_the_fixed_wait():
 
 
 @pytest.mark.parametrize("kind", ["silent", "moving", "failed"])
-def test_a_watch_without_reliable_evidence_falls_back_to_the_fixed_wait(kind):
+def test_a_watch_without_reliable_evidence_settles_by_reading_the_screen(kind):
     watch = Watch("quiet" if kind == "failed" else kind, fail=kind == "failed")
     _, _, _, reader, report = run_session(["press #1", "done"], watch=watch)
-    assert report.finished and reader.pumps == [pytest.approx(0.35)]
+    assert report.finished and 0 < sum(reader.pumps) <= 0.35
     assert watch.asked == [(11, 0.3, 0.08, 0.35)]
 
 
@@ -208,14 +214,13 @@ def test_a_watch_that_never_goes_quiet_only_waits_the_remaining_time():
     watch = Watch("moving", sleeps=(0.1, 0.1))
     _, _, _, reader, report = run_session(["press #1", "done"], watch=watch)
     assert report.finished and reader.pumps[:2] == [0.1, 0.1]
-    assert reader.pumps[2] == pytest.approx(0.15)
-    assert sum(reader.pumps) == pytest.approx(0.35)
+    assert len(reader.pumps) > 2 and sum(reader.pumps) <= 0.35
 
 
 def test_a_read_after_an_unsettled_action_still_settles_once():
     watch = Watch("moving")
     _, _, _, reader, report = run_session(["press #1", "read", "done"], watch=watch)
-    assert report.finished and reader.pumps == [pytest.approx(0.35), pytest.approx(0.35)]
+    assert report.finished and reader.pumps[-1] == pytest.approx(0.35)
 
 
 def test_a_read_after_a_quiet_action_skips_the_settle_pump():
@@ -224,17 +229,17 @@ def test_a_read_after_a_quiet_action_skips_the_settle_pump():
     assert report.finished and reader.pumps == [0.08]
 
 
-def test_an_app_switch_keeps_the_fixed_wait_even_when_the_watch_is_quiet():
+def test_an_app_switch_settles_by_reading_the_screen_even_when_the_watch_is_quiet():
     watch = Watch("quiet")
     _, _, _, reader, report = run_session(['open_app "Notes"', "done"], watch=watch)
-    assert report.finished and reader.pumps == [pytest.approx(0.35)] and watch.asked == []
+    assert report.finished and 0 < sum(reader.pumps) <= 0.35 and watch.asked == []
 
 
-def test_a_browser_change_keeps_the_fixed_wait_even_when_the_watch_is_quiet():
+def test_a_browser_change_settles_by_reading_the_screen_even_when_the_watch_is_quiet():
     watch = Watch("quiet")
     _, _, _, reader, report = run_session(
         ["press #1", "done"], watch=watch, app=BROWSER_APP, url=PAGE_URL)
-    assert report.finished and reader.pumps == [pytest.approx(0.35)] and watch.asked == []
+    assert report.finished and 0 < sum(reader.pumps) <= 0.35 and watch.asked == []
 
 
 def test_a_research_note_type_that_needs_proof_keeps_the_fixed_wait():
@@ -260,12 +265,18 @@ def test_proof_typing_and_navigation_are_not_watch_shortcuts():
     assert not proof_type.can_wait_for_quiet and not navigation.can_wait_for_quiet
 
 
-def test_a_local_round_keeps_the_fixed_settle_wait():
+def test_a_local_round_settles_by_reading_the_screen():
     watch, reader, brain = Watch("quiet"), Reader(), Brain(["press #1", "done"])
     brain.cloud = False
     session = ReplanSession(brain, Hands(), reader, watch=watch)
     report = session.handle("do the thing", "en")
-    assert report.finished and reader.pumps == [pytest.approx(0.35)] and watch.asked == []
+    assert report.finished and 0 < sum(reader.pumps) <= 0.35 and watch.asked == []
+
+
+def test_the_settle_time_is_recorded_in_the_report():
+    _, _, _, reader, report = run_session(["press #1", "done"])
+
+    assert report.finished and report.settle_ms and sum(report.settle_ms) <= 0.35
 
 
 def test_a_changed_screen_under_a_cloud_reply_never_runs_a_stale_id():

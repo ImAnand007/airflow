@@ -150,14 +150,19 @@ draft:
   local: true
   local_most: 2
 
-# Waiting for the screen after an action (runtime/session.py). events: ask the app itself (its
-# accessibility notifications) instead of reading its window over and over. first_s: how long an
-# app is given to report anything about an action before its window is looked at instead.
-# quiet_s: how long without a report counts as "it has stopped".
+# Waiting for the screen after an action (runtime/session.py, runtime/settling.py). events: ask the
+# app itself (its accessibility notifications) instead of reading its window over and over. first_s:
+# how long an app is given to report anything about an action before its window is looked at instead.
+# quiet_s: how long without a report counts as "it has stopped". poll_s: the short interval between
+# two reads of a moving window. settle_quiet_s: how long the window has to read the same before the
+# action is believed to have shown its effect. An action the executor already read back is not waited
+# for at all.
 waits:
   events: true
   first_s: 0.3
   quiet_s: 0.08
+  poll_s: 0.01
+  settle_quiet_s: 0.02
   page_events: true    # a page is taken as loaded after one read when the browser reported changes and then went quiet
 
 # Reading the screen (runtime/reuse.py). reuse: a read of the app in front is given again, at no
