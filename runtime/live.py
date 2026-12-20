@@ -2027,6 +2027,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         original = text
         text = self._corrected(self._masked(text, lang), lang)
         self.guide.set(text, lang, self.cloud)
+        if self.guide.is_active():
+            self.notify("guiding", value=True)
         t_end = time.perf_counter() if t_end is None else t_end
         self.t_ref = t_end
         rep = LiveReport(lang=lang, transcript=text)

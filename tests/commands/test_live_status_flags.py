@@ -66,3 +66,19 @@ def test_a_check_the_session_reports_reaches_the_listener() -> None:
     live.finish(ACTING, "en")
 
     assert told(events, "checking") == [True, False]
+
+
+def test_a_how_to_question_tells_the_listener_the_reply_is_guiding() -> None:
+    live, events = command(['answer "Open the menu"'])
+
+    live.finish(ASKED, "en")
+
+    assert told(events, "guiding") == [True]
+
+
+def test_a_command_that_acts_never_tells_the_listener_it_is_guiding() -> None:
+    live, events = command(["press #1"])
+
+    live.finish(ACTING, "en")
+
+    assert told(events, "guiding") == []
