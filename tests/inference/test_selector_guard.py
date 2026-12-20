@@ -6,6 +6,7 @@ fakes and never load a model (AGENTS.md rule 2).
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 from runtime.snapshot import Element, Snapshot
 from runtime.actions import VERBS, Action
@@ -126,3 +127,24 @@ def test_focused_duplicate_can_be_distinguished_from_the_others() -> None:
 
     actions = list(selector.plan("en", "Continue", Snapshot({}, elements=buttons), []))
     assert [action.target for action in actions] == [1]
+
+
+@pytest.mark.parametrize(("language", "instruction"), [
+    ("en", "Could you click on Polaris?"),
+    ("es", "Hacé clic en Polaris"),
+    ("de", "Klicke auf Polaris"),
+    ("fr", "Clique sur Polaris"),
+])
+@pytest.mark.parametrize("line", ['open_app "Example"', 'open_path "~/Downloads"', 'open_url "https://example.org"'])
+def test_a_named_button_cannot_be_replaced_with_an_external_open(
+    language: str, instruction: str, line: str,
+) -> None:
+    selector = _selector("press #1\n" + line, [1])
+    snapshot = Snapshot({}, elements=[Element(1, "AXButton", "button", "Other")])
+    assert list(selector.plan(language, instruction, snapshot, [])) == [Action("wait")]
+
+
+def test_an_explicit_launch_still_accepts_a_local_app_action() -> None:
+    selector = _selector('open_app "Example"', [])
+    actions = list(selector.plan("en", "Open Example", Snapshot({}), []))
+    assert [action.line() for action in actions] == ['open_app "Example"']

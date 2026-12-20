@@ -21,12 +21,14 @@ import threading
 import time
 from typing import TYPE_CHECKING, Callable, Iterator
 
-from runtime import environment
+from runtime import environment, routing
 from runtime.actions import VERBS, Action, LineStream
 from runtime.axtree import ROOT, Snapshot
+from runtime.lang import fold
 from runtime.measurement import Measurement
 from runtime.measurement.local import selector
 from runtime.planner import Call
+from runtime.playback import TOKEN
 
 from . import prompt as P
 from .prefilter import Prefilter, selector_identity
@@ -69,6 +71,14 @@ def validate(actions: list[Action], shortlist_ids: list[int], allowed_verbs: lis
     if any(a.verb == "wait" for a in actions) and any(a.verb != "wait" for a in actions):
         return [Action("wait")]
     return actions[:MAX_ACTIONS]
+
+
+def _unexpected_open(language: str, command: str, actions: list[Action]) -> bool:
+    if not any(action.verb in {"open_app", "open_url", "open_path"} for action in actions):
+        return False
+
+    words = tuple(TOKEN.findall(fold(command)))
+    return routing.phrases(language).request(words) is not None
 
 
 def _missing_match(snapshot: Snapshot, candidates: list[int], actions: list[Action]) -> bool:
@@ -269,7 +279,9 @@ class MLXSelector:
 
         screen_ids = {e.id for e in snap.elements} if snap is not None else None
         checked = validate(acts, call.candidates, VERBS, screen_ids=screen_ids)
-        if snap is not None and _missing_match(snap, call.candidates, checked):
+        if _unexpected_open(lang, transcript, checked) or (
+            snap is not None and _missing_match(snap, call.candidates, checked)
+        ):
             yield Action("wait")
             return
 
