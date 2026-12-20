@@ -780,3 +780,14 @@ list_navigation:
   page_actions: ["bajá", "bajar", "desplazate", "desplázate hacia abajo", "bajá por la página"]
   actions: ["bajá", "bajar", "desplázate", "andá", "ir", "ve"]
   destinations: ["al final de la lista", "hasta el final de la lista", "al final de los resultados"]
+
+# Guide mode: the words that open a request to be shown how something is done instead of done
+# (runtime/guide/request.py). Only the words before the request matter: fillers in front of them
+# ("che, mostrame cómo ...") are ignored. Accents do not matter and the voseo and the infinitive
+# are both listed, because the speech model writes either one ("mostrame" or "mostrar").
+guide:
+  openers: ["cómo hago", "cómo se hace", "cómo se usa", "cómo puedo", "qué hago",
+            "dónde está", "dónde están", "dónde queda", "dónde puedo encontrar",
+            "mostrame cómo", "mostrar cómo", "mostrarme cómo", "mostrame dónde",
+            "enseñame cómo", "enseñame a", "enseñame", "enseñar cómo",
+            "explicame cómo", "explicar cómo"]
