@@ -38,6 +38,7 @@ commit_labels: [dalej, kontynuuj, potwierdź, następny, akceptuj]
 password_labels: [hasło, kod, kod dostępu, pin, cvv, cvc, kod zabezpieczający]
 langid_words: [ten, ta, to, z, do, i, w, na, dla, jest, mój, mi, ty, otwórz, odtwórz, szukaj, zamknij,
   znajdź, pokaż, wyślij, nowy, notatka, notatki, folder, przełącz, idź, ustawienia, kalendarz]
+readout_question: "Którą wartość mam zmienić i na jaką?"
 answers:
   fact_markers: [jest, są, był, była, było, ma, mają, pokazuje, mówi, wyświetla, zawiera, kosztuje,
     wygrał, wygrywa, przegrał, przegrywa, mierzy, waży, jest tam, są tam]

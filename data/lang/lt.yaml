@@ -39,6 +39,7 @@ commit_labels: [tęsti, patvirtinti, toliau, priimti]
 password_labels: [slaptažodis, prieigos kodas, slaptafrazė, pin, cvv, cvc, saugos kodas]
 langid_words: [ir, ar, kad, į, ant, su, yra, tai, mano, man, tu, atidaryti, leisti, ieškoti, uždaryti,
   rasti, rodyti, siųsti, naujas, pastaba, pastabos, aplankas, perjungti, eiti, nustatymai, kalendorius]
+readout_question: "Kurią reikšmę pakeisti ir kokia ji turėtų būti?"
 answers:
   fact_markers: [yra, buvo, turi, turėjo, rodo, sako, skaito, kainuoja, laimėjo, laimi, pralaimėjo,
     pralaimi, matuoja, sveria, ten yra, ten buvo]

@@ -38,6 +38,7 @@ commit_labels: [continuă, confirmă, următorul, acceptă, finalizează, înche
 password_labels: [parolă, cod de acces, fraza de acces, pin, cvv, cvc, cod de securitate]
 langid_words: [și, a, al, ale, de, la, în, pe, pentru, cu, este, sunt, el, ea, tu, deschide, redă,
   caută, închide, găsește, arată, trimite, nou, notă, note, folder, comută, mergi, setări, calendar]
+readout_question: "Ce valoare trebuie să modific și la cât trebuie să ajungă?"
 answers:
   fact_markers: [este, sunt, era, erau, are, au, avea, arată, spune, scrie, afișează, conține, costă,
     a câștigat, câștigă, a pierdut, pierde, măsoară, cântărește, există, se află]

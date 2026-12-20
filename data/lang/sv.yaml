@@ -35,6 +35,7 @@ commit_labels: [fortsätt, bekräfta, nästa, acceptera]
 password_labels: [lösenord, lösenkod, lösenfras, pin, cvv, cvc, säkerhetskod]
 langid_words: [den, det, en, ett, av, till, och, i, på, för, är, min, mig, du, öppna, spela, sök,
   stäng, hitta, visa, skicka, ny, anteckning, anteckningar, mapp, byt, gå, inställningar, kalender]
+readout_question: "Vilket värde ska ändras och vad ska det bli?"
 answers:
   fact_markers: [är, var, varit, har, hade, visar, säger, står, innehåller, kostar, vann, vinner,
     förlorade, förlorar, mäter, väger, det finns]

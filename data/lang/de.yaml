@@ -41,6 +41,7 @@ password_labels: [passwort, passcode, passphrase, pin, cvv, cvc, sicherheitscode
 langid_words: [der, die, das, ein, eine, von, zu, und, in, auf, für, mit, ist, es, mein, mich, du,
   öffne, spiele, suche, schließe, finde, zeige, sende, neu, notiz, notizen, ordner, wechsle, gehe,
   einstellungen, kalender]
+readout_question: "Welcher Wert soll sich ändern und welchen Zielwert möchtest du?"
 answers:
   fact_markers: [ist, sind, war, waren, hat, haben, hatte, zeigt, sagt, liest, enthält, kostet,
     gewann, gewinnt, verlor, verliert, misst, wiegt, es gibt, es ist]

@@ -9,7 +9,7 @@ from ..snapshot import Snapshot
 from ..longtask import MAX_REPEATS, MOST_STEPS, is_looping
 from ..look import Picture
 from ..rows import is_forward_scroll
-from . import edits
+from . import edits, readouts
 from .goals import Goal, Outcome, is_rejected
 from .identity import Identities
 from .screen import Screen
@@ -40,6 +40,7 @@ class Progress:
         self._pending_edits: list[edits.ControlEdit] = []
         self._observed: set[int] = set()
         self._identities = Identities()
+        self._readouts: readouts.Readouts | None = None
         self.has_new_effect = False
         self.needs_final_scroll = False
         self._attempts: deque[tuple[int, int]] = deque(maxlen=MOST_STEPS)
@@ -144,11 +145,19 @@ class Progress:
             self._challenged = True
 
     def can_run(self, action: Action, snapshot: Snapshot | None = None) -> bool:
-        """Do not let the planner repeat a step for a fourth time on an unchanged screen."""
+        """Stop loops and ask which readout matters before repeating an ambiguous press."""
         if not self.current or action.verb not in CHANGES_SCREEN or action.verb in {"key", "scroll"}:
             return True
 
-        if is_looping(list(self._attempts), self._identities.action(action, snapshot), self._fingerprint()):
+        operation = self._identities.action(action, snapshot)
+        if self._readouts and self._attempts and self._attempts[-1][0] == operation:
+            current = readouts.read(snapshot, action, self.report.transcript)
+            if self._readouts.ambiguous(current):
+                self.report.error = UNVERIFIED
+                self.report.answer = readouts.question(self.report.lang)
+                return False
+
+        if is_looping(list(self._attempts), operation, self._fingerprint()):
             return self._halt(action)
         return True
 
@@ -162,6 +171,7 @@ class Progress:
                                    if (prior.pid, prior.handle) != (edit.pid, edit.handle)]
             self._pending_edits.append(edit)
 
+        self._readouts = None if self.goal else readouts.read(snapshot, action, self.report.transcript)
         self._last = action
         self._attempts.append((self._identities.action(action, snapshot), self._fingerprint()))
 

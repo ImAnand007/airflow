@@ -42,6 +42,7 @@ password_labels: [jelszó, jelkód, passzfrázis, pin, cvv, cvc, biztonsági kó
 langid_words: [a, az, egy, és, hogy, meg, ban, ben, ra, re, val, vel, van, ez, azt, nekem, neked,
   nyisd, játszd, keresd, zárd, találd, mutasd, küldd, új, jegyzet, jegyzetek, mappa, válts, menj,
   beállítások, naptár]
+readout_question: "Melyik értéket módosítsam, és mennyire?"
 answers:
   fact_markers: [van, vannak, volt, voltak, mutatja, mondja, olvassa, megjeleníti, tartalmazza,
     kerül, megnyerte, nyer, elvesztette, elveszíti, méri, súlya van, van itt, vannak itt]

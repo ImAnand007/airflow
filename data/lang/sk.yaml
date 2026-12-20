@@ -37,6 +37,7 @@ commit_labels: [pokračovať, potvrdiť, ďalej, prijať]
 password_labels: [heslo, prístupový kód, prístupová fráza, pin, cvv, cvc, bezpečnostný kód]
 langid_words: [ten, tá, to, a, do, na, pre, s, je, môj, mi, ty, otvor, prehraj, hľadaj, zatvor,
   nájdi, ukáž, pošli, nový, poznámka, poznámky, priečinok, prepni, choď, nastavenia, kalendár]
+readout_question: "Ktorú hodnotu mám zmeniť a na koľko?"
 answers:
   fact_markers: [je, sú, bol, boli, má, majú, mal, ukazuje, hovorí, číta, zobrazuje, obsahuje, stojí,
     vyhral, vyhráva, prehral, prehráva, meria, váži, je tam, sú tam]

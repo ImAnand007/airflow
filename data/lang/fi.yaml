@@ -36,6 +36,7 @@ password_labels: [salasana, pääsykoodi, salalause, pin, cvv, cvc, turvakoodi]
 langid_words: [ja, 'on', ei, se, joka, tämä, minun, sinun, kun, avaa, soita, hae, sulje, etsi, näytä,
   lähetä, uusi, muistiinpano, muistiinpanot, kansio, vaihda, mene, asetukset, kalenteri, tiedosto,
   sivu]
+readout_question: "Mitä arvoa pitäisi muuttaa ja mikä on tavoitearvo?"
 answers:
   fact_markers: ['on', ovat, oli, olivat, näyttää, sanoo, lukee, esittää, sisältää, maksaa, voitti,
     voittaa, hävisi, häviää, mittaa, painaa, siellä on, siinä on]

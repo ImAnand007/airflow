@@ -36,6 +36,7 @@ password_labels: [password, passcode, passphrase, pin, cvv, cvc, kodiċi tas-sig
 langid_words: [il, wieħed, wieħed, ta', lil, u, fi, fuq, għal, ma', hu, dan, tiegħi, jien, int,
   iftaħ, ilgħab, fittex, agħlaq, sib, uri, ibgħat, ġdid, nota, noti, folder, aqleb, mur, settings,
   kalendarju]
+readout_question: "Liema valur għandu jinbidel u kemm għandu jkun?"
 answers:
   fact_markers: [hu, huma, kien, kienu, għandu, għandhom, kellu, juri, jgħid, jaqra, juri, fih,
     jiswa, rebaħ, jirbaħ, tilef, jitlief, ikejjel, jiżen, hemm, hemm]

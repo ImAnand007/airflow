@@ -721,6 +721,7 @@ fast:
 # Frequent words for deciding the language of a transcript (transcription/langid.py)
 langid_words: ["el", "la", "los", "las", "de", "que", "y", "en", "un", "una", "por", "para", "con", "no", "se", "lo", "me", "te", "mi", "tu", "es", "al", "del", "abrí", "abrime", "poné", "pone", "buscá", "busca", "cerrá", "mandale", "che", "dale", "nota", "notas", "carpeta", "andá", "anda", "mostrame", "abre", "ajustes", "calendario"]
 # Evidence checking of answers (runtime/answerevidence.py).
+readout_question: "¿Qué valor querés cambiar y a cuánto tiene que llegar?"
 answers:
   fact_markers: ["hay", "había", "tiene", "tenés", "tenes", "son", "es", "está", "esta", "vale", "cuesta",
                  "sale", "salía", "figura", "aparece", "dice", "muestra", "pone", "quedan", "ganó",

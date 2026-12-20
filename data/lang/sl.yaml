@@ -37,6 +37,7 @@ commit_labels: [nadaljuj, potrdi, naprej, sprejmi]
 password_labels: [geslo, koda za dostop, varnostna fraza, pin, cvv, cvc, varnostna koda]
 langid_words: [in, je, na, za, z, v, od, do, se, da, ne, moj, ti, to, odpri, predvajaj, išči, zapri,
   najdi, pokaži, pošlji, nov, opomba, opombe, mapa, preklopi, pojdi, nastavitve, koledar]
+readout_question: "Katero vrednost naj spremenim in na koliko?"
 answers:
   fact_markers: [je, so, je bil, so bili, ima, imajo, je imel, prikazuje, pravi, bere, vsebuje,
     stane, je zmagal, zmaguje, je izgubil, izgublja, meri, tehta, obstajajo, obstaja]

@@ -40,6 +40,7 @@ commit_labels: [turpināt, apstiprināt, tālāk, pieņemt]
 password_labels: [parole, paroles, kods, piekļuves kods, pin, cvv, cvc, drošības kods]
 langid_words: [un, vai, 'no', uz, ar, ir, tas, mans, man, tu, atver, atskaņo, meklē, aizver, atrod,
   parādi, sūti, jauns, piezīme, piezīmes, mape, pārslēdz, iet, iestatījumi, kalendārs]
+readout_question: "Kura vērtība jāmaina, un kādai tai jābūt?"
 answers:
   fact_markers: [ir, bija, būs, tiek, rāda, saka, lasa, attēlo, satur, izmaksā, uzvarēja, uzvar,
     zaudēja, zaudē, mēra, sver, tur ir, tur atrodas]

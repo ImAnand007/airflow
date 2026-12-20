@@ -37,6 +37,7 @@ commit_labels: [doorgaan, bevestigen, bevestig, volgende, accepteren, accepteer,
 password_labels: [wachtwoord, toegangscode, wachtwoordzin, pincode, pin, cvv, cvc, beveiligingscode]
 langid_words: [de, het, een, van, naar, en, in, op, voor, met, is, mijn, mij, je, open, speel, zoek,
   sluit, vind, toon, verstuur, nieuw, notitie, notities, map, wissel, ga, instellingen, agenda]
+readout_question: "Welke waarde moet veranderen en wat moet de nieuwe waarde zijn?"
 answers:
   fact_markers: [is, zijn, was, waren, heeft, hebben, had, toont, zegt, leest, geeft weer, bevat,
     kost, won, wint, verloor, verliest, meet, weegt, er zijn, er is]

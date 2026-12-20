@@ -38,6 +38,7 @@ password_labels: [mot de passe, code d’accès, phrase secrète, pin, cvv, cvc,
 langid_words: [le, la, les, un, une, de, du, à, et, dans, sur, pour, avec, est, il, elle, mon, ma,
   mes, moi, toi, vous, ouvre, ouvrir, joue, cherche, chercher, ferme, trouve, montre, envoie, nouveau,
   nouvelle, note, notes, dossier, bascule, va, réglages, calendrier]
+readout_question: "Quelle valeur faut-il modifier et quelle valeur faut-il atteindre ?"
 answers:
   fact_markers: [est, sont, était, étaient, a, ont, avait, affiche, dit, indique, contient, coûte,
     a gagné, gagne, a perdu, perd, mesure, pèse, il y a]
