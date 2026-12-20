@@ -20,7 +20,9 @@ MINIMUM_CONSENSUS_SUPPORT = 0.5
 MINIMUM_CONSENSUS_LEAD = 9.0
 MINIMUM_CONSENSUS_SCORE = -20.0
 MAXIMUM_CONSENSUS_DEFICIT = 18.0
-MINIMUM_REPLAY_SCORE = -7.0
+MINIMUM_REPLAY_SCORE = -8.0
+MINIMUM_REPLAY_SUPPORT = 0.75
+MAXIMUM_STEM_DEFICIT = 1.0
 MINIMUM_REPLAY_LEAD = 10.0
 MINIMUM_VERB_LENGTH = 4
 
@@ -30,6 +32,7 @@ class Candidate:
     name: str
     label: str
     support: float
+    divergent: bool = False
 
 
 @dataclass(frozen=True)
@@ -50,8 +53,14 @@ class Comparison:
         chosen = self.candidates[rank[0]]
         if chosen.support < MINIMUM_SUPPORT:
             return ""
+        if chosen.divergent and (
+            best < max(MINIMUM_REPLAY_SCORE, original - MAXIMUM_STEM_DEFICIT) or lead < MINIMUM_REPLAY_LEAD
+        ):
+            return ""
         if replay:
-            if best >= MINIMUM_REPLAY_SCORE and lead >= MINIMUM_REPLAY_LEAD and best >= original - MAXIMUM_DEFICIT:
+            strong = best >= MINIMUM_REPLAY_SCORE and best >= original - MAXIMUM_DEFICIT
+            aligned = rank[0] == 0 and chosen.support >= MINIMUM_REPLAY_SUPPORT and best >= MINIMUM_SCORE
+            if lead >= MINIMUM_REPLAY_LEAD and (strong or aligned and best >= original - MAXIMUM_CONSENSUS_DEFICIT):
                 return chosen.name
             return ""
 
@@ -79,7 +88,14 @@ def _support(subject: str, compact: str) -> float:
     return SequenceMatcher(None, subject, compact).ratio()
 
 
-def _shortlist(installed: dict[str, str], subject: str, *, previous: str = "") -> list[Candidate]:
+def _spelling(subject: str, compact: str, allow_stem: bool) -> tuple[float, bool]:
+    support = _support(subject, compact)
+    if allow_stem and not support and _shares_stem(subject, compact):
+        return SequenceMatcher(None, subject, compact).ratio(), True
+    return support, False
+
+
+def _shortlist(installed: dict[str, str], subject: str, *, previous: str = "", fused: str = "") -> list[Candidate]:
     choices: dict[str, Candidate] = {}
     for name, path in installed.items():
         compact = name.replace(" ", "")
@@ -88,7 +104,12 @@ def _shortlist(installed: dict[str, str], subject: str, *, previous: str = "") -
         if abs(len(compact) - len(subject)) > max(len(compact), len(subject)) // 2:
             continue
 
-        support = _support(subject, compact)
+        allow_stem = not previous and " " not in name
+        support, divergent = _spelling(subject, compact, allow_stem)
+        if fused:
+            merged = _spelling(fused + subject, compact, allow_stem)
+            if merged[0] > support:
+                support, divergent = merged
         if _shares_stem(subject[1:], compact):
             support = min(support, _support(subject[1:], compact))
         if previous and _shares_stem(subject, compact):
@@ -97,7 +118,7 @@ def _shortlist(installed: dict[str, str], subject: str, *, previous: str = "") -
             continue
         stem = PurePath(path).stem
         label = stem if lang.fold(stem) == name else name.title()
-        choices[path] = Candidate(name, label, support)
+        choices[path] = Candidate(name, label, support, divergent)
 
     return sorted(choices.values(), key=lambda option: (-option.support, option.name))[:MAXIMUM_CHOICES]
 
@@ -137,14 +158,15 @@ def prepare(router: Router, text: str, code: str) -> Comparison | None:
 
     prefix = " ".join(raw[:width])
     subject = target.replace(" ", "")
-    choices = _shortlist(router._apps_index(), subject)
+    canonical = _opening(prefix, code)
+    fused = lang.fold(prefix).removeprefix(lang.fold(canonical))
+    choices = _shortlist(router._apps_index(), subject, fused=fused)
     if not choices:
         return None
     if choices[0].support < MINIMUM_SUPPORT and not any(
         _shares_stem(subject, candidate.name.replace(" ", "")) for candidate in choices
     ):
         return None
-    canonical = _opening(prefix, code)
     phrases = [text] + [f"{canonical} {option.label}." for option in choices]
     return Comparison(canonical, phrases, choices)
 
@@ -185,8 +207,11 @@ def replay_comparison(router: Router, text: str, code: str, first: str) -> Compa
     _, width, tokens, raw, _ = clauses[0]
     if not tokens or len(tokens) > 5:
         return None
+    fused = ""
     if width:
-        prefix = _opening(" ".join(raw[:width]), code)
+        spoken = " ".join(raw[:width])
+        prefix = _opening(spoken, code)
+        fused = lang.fold(spoken).removeprefix(lang.fold(prefix))
         pack = router.pack(code)
         target = " ".join(tokens[width:])
         if target in pack.references or target in pack.search_references or target in pack.aliases:
@@ -204,7 +229,7 @@ def replay_comparison(router: Router, text: str, code: str, first: str) -> Compa
         return None
 
     previous = "".join(lang.fold(word) for word in first.split()[1:]).strip(".,!?")
-    choices = _shortlist(router._apps_index(), subject, previous=previous)
+    choices = _shortlist(router._apps_index(), subject, previous=previous, fused=fused)
     if len(choices) < 2 or choices[0].support < MINIMUM_SUPPORT:
         return None
     return Comparison(prefix, [text] + [f"{prefix} {option.label}." for option in choices], choices)

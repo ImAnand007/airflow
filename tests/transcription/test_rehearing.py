@@ -125,3 +125,33 @@ def test_second_hearing_cannot_remove_a_spoken_qualifier(assistant: Commands) ->
     fixed = hearing.rehear(assistant, second, [object()], "hop and blue payjess", "en")
 
     assert fixed is None or fixed[0] != "Open Pages"
+
+
+def test_a_verb_can_absorb_the_first_syllable_of_the_destination(assistant: Commands) -> None:
+    from runtime.pronunciation import prepare
+
+    comparison = prepare(assistant.router, "abripa ges", "es")
+    assert comparison and comparison.candidates[0].name == "pages"
+    assert comparison.candidates[0].support == 1.0
+
+
+def test_single_word_ending_needs_acoustic_support_over_the_transcript(assistant: Commands) -> None:
+    from runtime.pronunciation import prepare
+
+    assistant.router._apps_index = lambda: {"lumen": "/Lumen.app", "atlas": "/Atlas.app"}
+    comparison = prepare(assistant.router, "open lumet", "en")
+    assert comparison
+    assert comparison.select([-12.0, -3.0, -25.0]) == "lumen"
+    assert not comparison.select([-1.0, -5.0, -25.0])
+    assert not comparison.select([-18.0, -12.0, -30.0])
+    assert not comparison.select([-12.0, -3.0, -4.0])
+
+
+def test_reconstructed_stem_also_requires_strong_evidence(assistant: Commands) -> None:
+    from runtime.pronunciation import prepare
+
+    assistant.router._apps_index = lambda: {"lumen": "/Lumen.app", "atlas": "/Atlas.app"}
+    comparison = prepare(assistant.router, "abrilu met", "es")
+    assert comparison and comparison.candidates[0].divergent
+    assert not comparison.select([-18.0, -12.0, -30.0])
+    assert comparison.select([-12.0, -3.0, -25.0]) == "lumen"

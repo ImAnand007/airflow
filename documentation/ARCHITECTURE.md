@@ -135,6 +135,9 @@ checks. The catalog never supplies a verb.
 When the first transcript misses the verb, a second whole-sentence hearing can still recover
 the name. A fused opening must begin with a complete verb from the language pack. Recovery
 requires strong acoustic separation, spelling support and a single verified application launch.
+If the recognizer attached part of a name to the verb, both word boundaries compete in the
+same scoring pass. A single-word name with a conflicting ending needs strong absolute evidence,
+a clear lead over alternatives and a score close to or above the original transcript.
 The acoustic encoder output is shared only inside that hearing and cleared on exit. For rare
 spellings, a wider likelihood deficit is allowed only when the spelling and acoustic rankings
 agree on a distinct winner. A common prefix alone cannot override an incompatible ending.
