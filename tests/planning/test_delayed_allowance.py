@@ -1,7 +1,7 @@
 import pytest
 
 from runtime.binding import Binding
-from runtime.longtask import AutomaticTurns, SPENT
+from runtime.longtask import AutomaticTurns, COST_LIMIT
 from runtime.progress.tracker import UNVERIFIED
 from runtime.snapshot import Snapshot
 from tests.planning.test_longtask import BoardSession, Planner, Quiet
@@ -135,6 +135,6 @@ def test_a_late_change_cannot_override_the_cost_limit() -> None:
 
     report = session.handle("Control", "en", max_rounds=AutomaticTurns(2))
 
-    assert not report.finished and report.error == SPENT
+    assert not report.finished and report.error == COST_LIMIT.format(dollars=0.5)
     assert session.ex.ran == ["press #1", "press #1"]
     assert len(session.brain.turns) == 3

@@ -31,7 +31,7 @@ def test_a_command_sends_the_fast_recommendation_with_reasoning_off(tmp_path: Pa
     assert body["reasoning"] == {"enabled": False}
 
 
-def test_a_task_sends_the_precise_recommendation_at_low_effort(tmp_path: Path) -> None:
+def test_a_task_sends_the_balanced_recommendation_at_low_effort(tmp_path: Path) -> None:
     gateway = Gateway(tmp_path / "usage", PLAIN)
     try:
         body = sent(gateway, THINKING)

@@ -1,6 +1,6 @@
 import pytest
 
-from runtime.longtask import AutomaticTurns, SPENT
+from runtime.longtask import AutomaticTurns, COST_LIMIT
 from tests.planning.test_longtask import BoardSession, Planner
 
 
@@ -49,5 +49,5 @@ def test_the_cost_ceiling_survives_automatic_extension() -> None:
 
     report = session.handle("Control", "en", max_rounds=AutomaticTurns(1))
 
-    assert report.error == SPENT
+    assert report.error == COST_LIMIT.format(dollars=0.5)
     assert len(session.brain.turns) == 3

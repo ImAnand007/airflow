@@ -160,7 +160,7 @@ def test_a_long_request_ends_when_it_has_cost_what_it_may() -> None:
 
     report = session.handle("play a game", "en")
 
-    assert len(planner.turns) == 3 and report.note == longtask.SPENT
+    assert len(planner.turns) == 3 and report.note == longtask.COST_LIMIT.format(dollars=0.5)
 
 
 def test_after_a_click_on_a_point_of_a_picture_the_next_turn_sees_what_came_of_it() -> None:

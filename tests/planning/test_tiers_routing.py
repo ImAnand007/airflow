@@ -23,7 +23,7 @@ def test_a_command_takes_the_accounts_fast_recommendation(tmp_path: Path) -> Non
     assert not route.reasoning
 
 
-def test_a_task_takes_the_accounts_precise_recommendation_at_low_effort(tmp_path: Path) -> None:
+def test_a_task_takes_the_accounts_balanced_recommendation_at_low_effort(tmp_path: Path) -> None:
     route = routing(tmp_path, Policy(primary="key")).choose(REQUEST, None, THINKING)
 
     assert route.tier == THINKING and route.model == tier_model("key", THINKING)
@@ -75,13 +75,13 @@ def test_every_menu_account_recommends_a_model_for_each_tier() -> None:
         assert tier_model(account, FAST) is not None and tier_model(account, THINKING) is not None
 
 
-def test_the_tiers_come_from_the_fast_and_precise_recommendation_labels() -> None:
+def test_the_tiers_come_from_the_fast_and_balanced_recommendation_labels() -> None:
     catalog = read_catalog()
 
     for account in MENU_ACCOUNTS:
         recommendations = {option.recommendation: option.id for option in catalog[account]}
         assert tier_model(account, FAST) == recommendations["fast"]
-        assert tier_model(account, THINKING) == recommendations["precise"]
+        assert tier_model(account, THINKING) == recommendations["balanced"]
 
 
 def test_an_unknown_tier_has_no_catalog_model() -> None:

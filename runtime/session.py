@@ -20,6 +20,7 @@ from .answerrequest import AnswerRequest, TurnEvidence
 from .chain import STALE_CHAIN, can_chain, can_chain_points, ends_for_closed_window, repeat_key
 from .escalation import Escalation, ResearchRecovery, can_escalate
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
+from .intelligence.catalog import FAST, THINKING
 from .intelligence.feedback import ResearchResult
 from .judging.completion import Completion
 from .judging.evidence import EvidenceRequest
@@ -169,6 +170,8 @@ class Session(SessionFront, JudgedSession):
         asked_to_look = cannot_see = by_sight = False
         pressed = None                     # the control the last step pressed: a read waits while it is shown as busy
         automatic = isinstance(max_rounds, longtask.AutomaticTurns)
+        if hasattr(self.brain, "tier"):
+            self.brain.tier = THINKING if automatic else FAST
         turns = max_rounds.initial if automatic else max_rounds
         budget = self._budget(self.max_rounds if turns is None else turns)
         pictures = self.picture_request
@@ -203,7 +206,7 @@ class Session(SessionFront, JudgedSession):
                     rep.stopped = True
                     break
                 if budget.is_spent(time.perf_counter() - t_start, rep.cost_usd):
-                    rep.note = rep.error = longtask.SPENT
+                    rep.note = rep.error = budget.spent_note(time.perf_counter() - t_start, rep.cost_usd)
                     break
                 if ends_for_closed_window(rep):
                     break
@@ -345,7 +348,7 @@ class Session(SessionFront, JudgedSession):
                     rep.error = UNVERIFIED
                     break
                 if budget.is_spent(time.perf_counter() - t_start, rep.cost_usd):
-                    rep.note = rep.error = longtask.SPENT
+                    rep.note = rep.error = budget.spent_note(time.perf_counter() - t_start, rep.cost_usd)
                     break
                 if progress:
                     progress.planning()
@@ -406,7 +409,7 @@ class Session(SessionFront, JudgedSession):
                         rep.stopped = True
                         break
                     if budget.is_spent(time.perf_counter() - t_start, self._known_cost(rep)):
-                        rep.note = rep.error = longtask.SPENT
+                        rep.note = rep.error = budget.spent_note(time.perf_counter() - t_start, self._known_cost(rep))
                         break
                     if ticket is not None and not self.revision.is_current(ticket):
                         rep.not_run(action.line(), SUPERSEDED_LINE, round((time.perf_counter() - t0) * 1e3, 1))

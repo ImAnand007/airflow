@@ -10,7 +10,8 @@ MENU_ACCOUNTS = ("key", "vercel", "gemini", "chatgpt", "claude")
 RECOMMENDATIONS = frozenset({"", "fast", "balanced", "precise"})
 FAST = "fast"
 THINKING = "thinking"
-TIER_RECOMMENDATIONS = {FAST: "fast", THINKING: "precise"}
+# A task acts live: it takes the model that balances thought with speed, and the precise one stays the user's choice.
+TIER_RECOMMENDATIONS = {FAST: "fast", THINKING: "balanced"}
 _ENTRY_FIELDS = frozenset({"id", "name", "recommendation", "vision"})
 _ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]*\Z")
 _UNSAFE_NAME_CHARACTERS = frozenset('<>"\'`$\\|;&{}[]*?!=')
