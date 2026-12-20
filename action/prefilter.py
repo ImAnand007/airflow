@@ -18,7 +18,7 @@ from importlib.util import find_spec
 import numpy as np
 
 from runtime import environment
-from runtime.snapshot import Snapshot
+from runtime.snapshot import Element, Snapshot
 from runtime.lang import fold
 
 MODEL = "intfloat/multilingual-e5-small"
@@ -86,16 +86,30 @@ def gather_cached(
     return out
 
 
-def keypad_ids(els) -> set:
-    """On a keypad every digit, the decimal point and the equals key are candidates: a number is
-    several presses, and the words of the command ("quince por doce") name none of the keys."""
-    digits = {e.id for e in els if e.kind == "button" and len(e.label) == 1 and e.label.isdigit()}
+def keypad_ids(elements: list[Element]) -> set[int]:
+    """Retain one available key per digit and operator when a full keypad is present."""
+    digits: dict[int, int] = {}
+    for element in elements:
+        if element.kind != "button" or not element.enabled or element.offscreen:
+            continue
+        if len(element.label) == 1 and element.label.isdecimal():
+            digits.setdefault(int(element.label), element.id)
+
     if len(digits) < 10:
         return set()
+
     from runtime.fast import config
-    cfg = config().get("keypad") or {}
-    named = {fold(str(x)) for key in ("equals", "decimal", "operators") for x in cfg.get(key) or []}
-    return digits | {e.id for e in els if e.kind == "button" and fold(e.label) in named}
+    settings = config().get("keypad") or {}
+    named = {fold(str(word)) for key in ("equals", "decimal", "operators") for word in settings.get(key) or []}
+    operators: dict[str, int] = {}
+    for element in elements:
+        if element.kind != "button" or not element.enabled or element.offscreen:
+            continue
+        label = fold(element.label)
+        if label in named:
+            operators.setdefault(label, element.id)
+
+    return set(digits.values()) | set(operators.values())
 
 
 def has_mlx(lookup: Callable[[str], object | None] = find_spec) -> bool:

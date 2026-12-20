@@ -45,3 +45,13 @@ def test_matches_are_scored_once_per_kind_and_label_and_keep_every_candidate_id(
 
     assert ranker.top(Snapshot({}, elements=buttons), "Example", k=3, keep=(45,)) == [1, 2, 3, 45, 50]
     assert ranker.ranked == ["button Example", "link Example"]
+
+
+@pytest.mark.parametrize("digits", ["1" * 500, "0123456789" * 50, "٠١٢٣٤٥٦٧٨٩" * 50],
+                         ids=["single", "repeated", "localized"])
+def test_repeated_digits_do_not_expand_the_shortlist_without_limit(digits: str) -> None:
+    elements = [Element(index, "AXButton", "button", digit) for index, digit in enumerate(digits, 1)]
+
+    ids = EqualLabels().top(Snapshot({}, elements=elements), "Example", k=8)
+
+    assert ids == list(range(1, max(8, len(set(digits))) + 1))
