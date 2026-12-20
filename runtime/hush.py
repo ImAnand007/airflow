@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import sys
 from collections import deque
 from functools import lru_cache
 from typing import Protocol
@@ -8,8 +9,8 @@ from typing import Protocol
 import numpy as np
 
 from .audio import SR, Endpointer
-from .lang import all_packs, fold
 from .audio_stop import StopMark, capture_stop, may_replay
+from .lang import all_packs, fold
 from .phase import LongPhase
 from .safety import StopFlag
 
@@ -124,8 +125,16 @@ class StopListener:
                 self._forget()
                 return True
 
-            self._listen(chunk, is_key_open)
+            self._hear_or_stop(chunk, is_key_open)
             return True
+
+    def _hear_or_stop(self, chunk: np.ndarray, is_key_open: bool | None) -> None:
+        try:
+            self._listen(chunk, is_key_open)
+        except Exception as error:
+            self._stop_current()
+            self._forget()
+            print(f"stop listener failed ({type(error).__name__})", file=sys.stderr)
 
     def _forget(self) -> None:
         """Drop an utterance begun in a long phase that ended: it is never decoded out of one."""
@@ -175,24 +184,18 @@ class StopListener:
             self._stream = None
             return
 
-        try:
-            self._stream.feed(chunk)
-        except Exception:  # noqa: BLE001  a broken decode only means this utterance is not heard as a stop
-            self._stream = None
+        self._stream.feed(chunk)
 
     def _end(self) -> None:
         stream, self._stream, self._is_hearing = self._stream, None, False
         if stream is None:
             return
 
-        try:
-            heard = stream.finish()
-        except Exception:  # noqa: BLE001  a broken decode only means this utterance is not heard as a stop
-            return
+        heard = stream.finish()
+        if is_stop_phrase(getattr(heard, "text", "") or ""):
+            self._stop_current()
 
-        if not is_stop_phrase(getattr(heard, "text", "") or ""):
-            return
-
+    def _stop_current(self) -> None:
         mark = self._mark
         if mark is None or not may_replay(self._stop, mark, None):
             return
