@@ -166,6 +166,26 @@ def test_a_picture_is_sent_after_an_action_changes_the_screen() -> None:
     assert scene.backend.pictures == [b"picture"]
 
 
+def test_a_window_that_changes_by_itself_is_sent() -> None:
+    scene = Scene([])
+
+    scene.agent().step(0.0)
+
+    assert scene.backend.pictures == [b"picture"]
+    assert scene.captures == 1
+
+
+def test_an_idle_conversation_captures_at_most_once_per_second() -> None:
+    scene = Scene([])
+    agent = scene.agent()
+
+    agent.step(0.0)
+    agent.step(0.0)
+
+    assert scene.captures == 1
+    assert scene.backend.pictures == [b"picture"]
+
+
 def test_the_same_picture_is_not_sent_twice() -> None:
     scene = Scene([tool_call("act", {"lines": ["press #1"]}, "c1")])
     agent = scene.agent()

@@ -19,14 +19,11 @@ class Pacing:
         self._last_signature = ""
         self._last_sent_at = NEVER_SENT
 
-    def should_send(self, picture: bytes, is_user_speaking: bool = False,
-                    screen_changed: bool = False) -> bool:
+    def should_send(self, picture: bytes) -> bool:
         """Whether this picture is one the model has not seen, at least the named rate later.
 
         Args:
             picture: The newest capture of the window in front.
-            is_user_speaking: The agent's report that the person speaks; it does not decide.
-            screen_changed: The agent's report that an action ran; the picture decides itself.
         """
         if signature(picture) == self._last_signature:
             return False
