@@ -187,3 +187,65 @@ list_navigation:
   page_actions: ["skrolla ner", "scrolla ner"]
   actions: ["flytta ner", "skrolla ner", "scrolla ner", "bläddra ner"]
   destinations: ["till slutet av listan", "längst ner i listan"]
+
+# Guide mode: the words that open a request to be shown how something is done instead of done
+# (runtime/guide/request.py). Only the words before the request matter, so everything after the
+# opener is ignored.
+guide:
+  openers: ["hur gör jag", "hur gör man", "hur kan jag", "hur ska jag", "hur man", "var är",
+            "var finns", "var ligger", "var hittar jag", "var kan jag hitta", "visa mig hur",
+            "visa mig var", "lär mig hur", "förklara hur"]
+
+# Open-ended activities: a request that names one is a task for the planner, never one press on
+# one control. The imperative, the infinitive and the common inflected forms of the verbs, plus
+# the nouns of the activity.
+activity:
+  words: [spela, spelar, spela upp, rita, ritar, teckna, tecknar, måla, målar, skriv, skriva,
+          skriver, komponera, komponerar, sätta ihop, sätt ihop, designa, designar, formge,
+          formger, organisera, organiserar, ordna, ordnar, sortera, sorterar, arrangera,
+          arrangerar, fylla i, fyll i, fyller i, fylla ut, fyll ut, lösa, löser, lös, avsluta,
+          avslutar, slutföra, slutför, göra klart, gör klart, besegra, besegrar, slå, slår, vinna,
+          vinner, vinn, bygga, bygger, bygg, redigera, redigerar, städa, städar, rensa, rensar,
+          snygga till, skissa, skissar, skissera, skisserar, klottra, klottrar, kludda, kluddar,
+          förbättra, förbättrar, rätta, rättar, korrigera, korrigerar, uppsats, essä, sång, låt,
+          melodi, dikt, berättelse, saga, historia, serie, tecknad serie, serietidning, mural,
+          väggmålning, porträtt, landskap, landskapsmålning, diagram, schema, korsord, sudoku,
+          pussel, gåta, pyssel, manus, tal, föredrag, rutin, nummer, koreografi]
+  needs_planner: "Det här kräver planeraren i molnet: det är en uppgift med flera steg."
+
+# Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an
+# element's kind. The ordinal words a target is counted with are the fast block's ordinals above.
+realtime:
+  roles:
+    button: [knapp]
+    link: [länk]
+    textfield: [textfält, inmatningsfält, fält]
+    searchfield: [sökfält, sökruta, sökning]
+    textarea: [textområde]
+    checkbox: [kryssruta, markeringsruta]
+    radio: [radioknapp, alternativknapp, valknapp]
+    popup: [rullgardinsmeny, dropdown, listruta, popupmeny]
+    menubutton: [menyknapp]
+    combobox: [kombinationsruta, kombobox]
+    slider: [reglage, skjutreglage]
+    row: [rad]
+    cell: [cell]
+    tab: [flik]
+    disclosure: [avslöjandetriangel, triangel]
+    menuitem: [menyval, menyobjekt, snabbmenyval, kontextmenyval]
+    menu: [meny]
+    switch: [växel, växlingsknapp]
+    stepper: [stegvisare, stegräknare]
+    icon: [ikon, bild, symbol]
+    list: [lista]
+    table: [tabell]
+    outline: [disposition]
+    grid: [rutnät]
+    column: [kolumn]
+    securefield: [lösenordsfält, säkert fält, lösenord]
+    dockitem: [dockobjekt, dockikon]
+    datefield: [datumfält, datumväljare]
+
+# What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "Jag kan inte se skärmen: kontrollera behörigheten för skärminspelning i Systeminställningar. macOS knyter behörigheten till den här appen, så en ombyggd app behöver den igen."
