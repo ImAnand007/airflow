@@ -198,3 +198,66 @@ list_navigation:
   page_actions: ["scorri", "scorri in basso", "scendi"]
   actions: ["scorri", "vai giù", "vai", "scendi"]
   destinations: ["fino in fondo alla lista", "fino alla fine della lista", "in fondo all'elenco"]
+
+# Guide mode: the words that open a request to be shown how something is done instead of done
+# (runtime/guide/request.py). Only the words before the request matter: fillers in front of them
+# ("ehi, come faccio ...") are ignored, and so is everything after the opener.
+guide:
+  openers: ["come faccio", "come posso", "come potrei", "come dovrei", "come devo", "come si fa",
+            "dove è", "dov'è", "dove si trova", "dove sono", "dove posso trovare", "dove lo trovo",
+            "dove posso", "mostrami come", "mostrami dove", "fammi vedere come",
+            "fammi vedere dove", "insegnami come", "spiegami come", "spiega come"]
+
+# Open-ended activities: a request that names one is a task for the planner, never one press on
+# one control. Verbs in the imperative, the infinitive and common spoken forms, plus the nouns
+# of the activity.
+activity:
+  words: [gioca, giochiamo, giocare, disegna, disegnami, disegnare, dipingi, dipingere, colora,
+          colorare, scrivi, scrivimi, scrivere, redigi, redigere, componi, comporre, progetta,
+          progettare, organizza, organizzare, ordina, ordinare, sistema, sistemare, compila,
+          compilare, riempi, riempire, completa, completare, risolvi, risolvere, finisci,
+          finire, termina, terminare, batti, battere, sconfiggi, sconfiggere, vinci, vincere,
+          costruisci, costruire, crea, creare, modifica, modificare, correggi, correggere,
+          pulisci, pulire, riordina, riordinare, abbozza, abbozzare, schizza, schizzare,
+          scarabocchia, scarabocchiare, migliora, migliorare,
+          tema, saggio, elaborato, canzone, poesia, poema, storia, racconto, fumetto, murale,
+          ritratto, paesaggio, diagramma, schema, cruciverba, parole crociate, sudoku, puzzle,
+          rompicapo, copione, sceneggiatura, discorso, routine, coreografia]
+  needs_planner: "Questo richiede il pianificatore nel cloud: è un'attività di più passaggi."
+
+# Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for
+# an element's kind. The ordinal words a target is counted with are the fast block's ordinals above.
+realtime:
+  roles:
+    button: [pulsante, bottone]
+    link: [link, collegamento]
+    textfield: [campo di testo, casella di testo, campo]
+    searchfield: [campo di ricerca, casella di ricerca, barra di ricerca, ricerca]
+    textarea: [area di testo]
+    checkbox: [casella di controllo, casella, spunta, check]
+    radio: [pulsante di opzione, pulsante radio, opzione]
+    popup: [menu a discesa, menu a tendina, tendina, elenco a discesa]
+    menubutton: [pulsante di menu, pulsante menu]
+    combobox: [casella combinata, combo]
+    slider: [cursore]
+    row: [riga]
+    cell: [cella]
+    tab: [scheda]
+    disclosure: [triangolo di apertura, triangolo, freccia]
+    menuitem: [voce di menu, elemento di menu]
+    menu: [menu]
+    switch: [interruttore, levetta, pulsante a levetta]
+    stepper: [selettore numerico, stepper]
+    icon: [icona, immagine]
+    list: [elenco, lista]
+    table: [tabella]
+    outline: [struttura, schema]
+    grid: [griglia]
+    column: [colonna]
+    securefield: [campo password, campo della password, password]
+    dockitem: [elemento del dock, icona del dock]
+    datefield: [campo data, campo di data, selettore di data]
+
+# What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "Non riesco a vedere lo schermo: controlla il permesso di Registrazione schermo nelle Impostazioni di Sistema. macOS lega il permesso a questa app, quindi un'app ricostruita deve ottenerlo di nuovo."

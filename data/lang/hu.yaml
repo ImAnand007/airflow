@@ -210,3 +210,68 @@ list_navigation:
   page_actions: ["görgess le", "görgess lefelé"]
   actions: ["menj le", "görgess le", "görgess lefelé"]
   destinations: ["a lista végéig", "a lista végére"]
+
+# Guide mode: the words that open a request to be shown how something is done instead of done
+# (runtime/guide/request.py). Only the words before the request matter: fillers in front of them
+# ("hé, hogyan tudom ...") are ignored, and so is everything after the opener.
+guide:
+  openers: ["hogyan tudom", "hogyan tudnám", "hogyan csinálom", "hogyan csináljam",
+            "hogyan csinálod", "hogyan kell", "hogyan kellene", "hogyan kéne", "hogyan lehet",
+            "hol van", "hol vannak", "hol található", "hol találom", "hol tudom megtalálni",
+            "hol lehet megtalálni", "mutasd meg hogyan", "mutasd hogyan", "mutasd meg hol",
+            "mutasd hol", "tanítsd meg hogyan", "taníts meg hogyan", "magyarázd el hogyan",
+            "magyarázd el"]
+
+# Open-ended activities: a request that names one is a task for the planner, never one press on
+# one control. Verbs in the imperative, the infinitive and common spoken forms, plus the nouns
+# of the activity.
+activity:
+  words: [játssz, játsszunk, játszani, játszd, rajzolj, rajzolni, fess, festeni, írj, írni,
+          megírj, megírni, komponálj, komponálni, fogalmazz, fogalmazni, tervezz, tervezni,
+          tervezd, megtervezni, szervezz, szervezni, rendezz, rendezni, rendezd, elrendezni,
+          töltsd ki, tölts ki, kitölteni, kitölt, oldd meg, oldj meg, megoldani, fejezd be,
+          fejezz be, befejezni, győzd le, legyőzni, győzz, győzni, nyerj, nyerni, építs,
+          építeni, megépíteni, szerkessz, szerkeszteni, szerkeszd, takaríts, takarítani,
+          tisztíts, tisztítani, vázolj, vázolni, firkálj, firkálni, javíts, javítani, javítsd,
+          fejlessz, fejleszteni, korrigálj, korrigálni,
+          esszé, fogalmazás, dal, vers, történet, mese, képregény, falfestmény, portré, arckép,
+          táj, tájkép, diagram, ábra, keresztrejtvény, sudoku, kirakó, kirakós, rejtvény,
+          forgatókönyv, beszéd, rutin, koreográfia]
+  needs_planner: "Ehhez a felhőtervező kell: ez egy több lépésből álló feladat."
+
+# Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for
+# an element's kind. The ordinal words a target is counted with are the fast block's ordinals above.
+realtime:
+  roles:
+    button: [gomb]
+    link: [hivatkozás, link]
+    textfield: [szövegmező, beviteli mező, mező]
+    searchfield: [keresőmező, kereső, keresősáv, keresés]
+    textarea: [szövegterület, nagy szövegmező]
+    checkbox: [jelölőnégyzet, jelölőmező, pipa]
+    radio: [választógomb, rádiógomb, opciógomb]
+    popup: [legördülő menü, lenyíló menü, legördülő lista, legördülő]
+    menubutton: [menügomb]
+    combobox: [kombinált lista, kombinált mező, combo mező]
+    slider: [csúszka]
+    row: [sor]
+    cell: [cella]
+    tab: [lap, fül]
+    disclosure: [lenyitó háromszög, háromszög, nyíl]
+    menuitem: [menüelem, menüpont, helyi menü eleme]
+    menu: [menü]
+    switch: [kapcsoló, váltókapcsoló, billenőkapcsoló]
+    stepper: [léptető, léptetőgomb]
+    icon: [ikon, kép]
+    list: [lista]
+    table: [táblázat]
+    outline: [vázlat, fastruktúra]
+    grid: [rács]
+    column: [oszlop]
+    securefield: [jelszómező, jelszó]
+    dockitem: [dokelem, dok ikon]
+    datefield: [dátummező, dátumválasztó]
+
+# What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "Nem látom a képernyőt: ellenőrizd a képernyőfelvétel engedélyét a Rendszerbeállításokban. A macOS az engedélyt ehhez az alkalmazáshoz köti, ezért egy újraépített alkalmazásnak újra meg kell adni."
