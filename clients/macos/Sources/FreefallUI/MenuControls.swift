@@ -84,7 +84,8 @@ struct PanelPrimaryButton: ButtonStyle {
         let shape = RoundedRectangle(cornerRadius: PanelDesign.buttonRadius)
 
         return configuration.label.figtree(PanelDesign.buttonSize, .medium).lineLimit(1)
-            .padding(.horizontal, PanelDesign.buttonInset).frame(height: PanelDesign.primaryButton)
+            .padding(.horizontal, PanelDesign.buttonInset + PanelDesign.border)
+            .frame(height: PanelDesign.primaryButton)
             .foregroundStyle(palette.paper)
             .background(palette.ink, in: shape)
             .overlay(shape.strokeBorder(palette.ink))

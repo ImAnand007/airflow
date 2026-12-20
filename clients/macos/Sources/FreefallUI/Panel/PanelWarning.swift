@@ -13,7 +13,7 @@ struct PanelWarning: View {
             }
             PanelModeControl(guide: guide)
             if let settings = guide.status.settings {
-                PanelSettingsRow(title: strings.text(.planner), value: guide.accountTitle(guide.selectedPlanner)) {
+                PanelSettingsRow(title: strings.text(.planner), value: guide.plannerTitle) {
                     guide.page = .account
                     guide.showSettings?()
                 }
@@ -38,30 +38,44 @@ struct PanelWarningCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: PanelDesign.warningGap) {
             HStack(alignment: .top, spacing: PanelDesign.warningGap) {
-                IconView(.warning, size: PanelDesign.warningIcon, color: PanelDesign.caution)
+                IconView(.warning, size: PanelDesign.warningIcon, weight: PanelDesign.warningIconWeight,
+                         color: PanelDesign.caution)
                 Text(verbatim: warning).figtree(PanelDesign.warningSize, .medium)
-                    .lineHeight(PanelDesign.warningLineHeight, size: PanelDesign.warningSize)
+                    .panelLineHeight(PanelDesign.warningLineHeight, size: PanelDesign.warningSize)
                     .fixedSize(horizontal: false, vertical: true)
             }.foregroundStyle(PanelDesign.caution)
-            HStack(spacing: PanelDesign.buttonGap) {
-                if strings.warningNeedsScreenRecording(warning) {
-                    Button(strings(Words.open), action: guide.openScreenRecordingSettings)
-                        .buttonStyle(SoftButton(height: PanelDesign.rowButton))
-                }
-                Button(strings.copy(.dismiss), action: guide.dismissWarning)
-                    .buttonStyle(SoftButton(height: PanelDesign.rowButton))
-            }
+            buttons
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(PanelDesign.cardPadding)
         .background(PanelDesign.amber.opacity(PanelDesign.warningFill),
                     in: RoundedRectangle(cornerRadius: PanelDesign.cardRadius))
     }
+
+    /// The two ways out of the notice: the design lets them run past the card's own width.
+    private var buttons: some View {
+        Color.clear.frame(height: PanelDesign.rowButton)
+            .overlay(alignment: .leading) {
+                HStack(spacing: PanelDesign.buttonGap) {
+                    if strings.warningNeedsScreenRecording(warning) {
+                        Button(strings(Words.open), action: guide.openScreenRecordingSettings)
+                            .buttonStyle(SoftButton(height: PanelDesign.rowButton))
+                    }
+                    Button(strings.copy(.dismiss), action: guide.dismissWarning)
+                        .buttonStyle(SoftButton(height: PanelDesign.rowButton))
+                }.fixedSize(horizontal: true, vertical: false)
+            }
+    }
 }
 
 extension Strings {
-    /// Whether a core notice is about the Screen Recording permission, so it can offer its pane.
+    /// Whether a core notice is about seeing the screen, so it can offer the pane that allows it.
     func warningNeedsScreenRecording(_ warning: String) -> Bool {
         warning.localizedCaseInsensitiveContains(text(.recording))
+            || warning.localizedCaseInsensitiveContains(screenWord)
+    }
+
+    private var screenWord: String {
+        spanish ? "pantalla" : "screen"
     }
 }

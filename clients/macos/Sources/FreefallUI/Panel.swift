@@ -24,10 +24,10 @@ enum PanelPhase: Equatable {
         let status = guide.status
         if !guide.setup.allDone || !status.downloads.isEmpty || guide.progress.action != nil {
             self = .downloading
-        } else if status.working || status.pending != nil {
-            self = guide.mode == .guide ? .guiding : .working
         } else if guide.isConversing {
             self = .conversing
+        } else if status.working || status.pending != nil {
+            self = guide.mode == .guide ? .guiding : .working
         } else if guide.warning != nil {
             self = .warning
         } else {

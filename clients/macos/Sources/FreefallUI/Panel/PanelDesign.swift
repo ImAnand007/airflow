@@ -5,7 +5,9 @@ enum PanelDesign {
     static let width: CGFloat = 340
     static let radius: CGFloat = 20
     static let gap: CGFloat = 10
-    static let padding = EdgeInsets(top: 16, leading: 18, bottom: 12, trailing: 18)
+    /// A CSS border takes room inside its box; an overlay stroke does not, so each padding adds it.
+    static let border: CGFloat = 1
+    static let padding = EdgeInsets(top: 17, leading: 19, bottom: 13, trailing: 19)
 
     static let headerGap: CGFloat = 10
     static let logo: CGFloat = 28
@@ -40,6 +42,15 @@ enum PanelDesign {
     static let quoteSize: CGFloat = 14
     static let quoteLineHeight = 1.35
 
+    /// The line box Figtree's own metrics give in the text system: 0.95 em of ascent and 0.25 em of
+    /// descent, each rounded to a whole point, which is a little shorter than the design's own box.
+    static let ascentRatio: CGFloat = 0.95
+    static let descentRatio: CGFloat = 0.25
+
+    static func lineBox(_ size: CGFloat) -> CGFloat {
+        (size * ascentRatio).rounded() + (size * descentRatio).rounded()
+    }
+
     static let rowGap: CGFloat = 12
     static let rowHeight: CGFloat = 32
     static let rowSize: CGFloat = 13.5
@@ -50,6 +61,8 @@ enum PanelDesign {
 
     static let stepGap: CGFloat = 8
     static let stepSize: CGFloat = 13
+    /// The design rounds a 13 pt line box up to a whole point, so a step row is 16 tall.
+    static let stepRowHeight: CGFloat = 16
     static let stepMarker: CGFloat = 15
     static let stepNumber: CGFloat = 10.5
     static let stepCheckWeight: CGFloat = 1.9
@@ -83,6 +96,7 @@ enum PanelDesign {
     static let warningSize: CGFloat = 13
     static let warningLineHeight = 1.4
     static let warningIcon: CGFloat = 16
+    static let warningIconWeight: CGFloat = 1.7
     static let caution = Design.color(0x7A4A00)
     static let amber = Design.color(0xE8A02A)
 

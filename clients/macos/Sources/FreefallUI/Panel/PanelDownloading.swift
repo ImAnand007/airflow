@@ -4,27 +4,21 @@ import SwiftUI
 /// The panel while local models download: the bar, its sizes and the controls.
 struct PanelDownloading: View {
     let guide: Guide
-    @Environment(\.colorScheme) private var scheme
     private var strings: Strings { guide.strings }
 
     var body: some View {
         let progress = guide.progress
         VStack(alignment: .leading, spacing: PanelDesign.gap) {
             PanelCard {
-                Text(verbatim: progress.title).figtree(PanelDesign.quoteSize, .medium)
-                    .lineHeight(PanelDesign.quoteLineHeight, size: PanelDesign.quoteSize)
-                    .fixedSize(horizontal: false, vertical: true)
+                PanelQuote(progress.title)
                 PanelProgressBar(fraction: progress.fraction)
                 HStack(spacing: 0) {
-                    caption(progress.size)
+                    PanelCaption(progress.size)
                     Spacer(minLength: 0)
-                    caption(progress.remaining)
+                    PanelCaption(progress.remaining)
                 }
             }
-            Text(strings.copy(.closeHint)).figtree(PanelDesign.labelSize)
-                .lineHeight(PanelDesign.labelLineHeight, size: PanelDesign.labelSize)
-                .foregroundStyle(Palette(scheme).muted)
-                .fixedSize(horizontal: false, vertical: true)
+            PanelCaption(strings.copy(.closeHint))
             HStack(spacing: PanelDesign.buttonGap) {
                 Button(strings.text(progress.action ?? .pause), action: guide.transfer)
                     .buttonStyle(SoftButton(height: PanelDesign.guideButton))
@@ -32,12 +26,6 @@ struct PanelDownloading: View {
                     .buttonStyle(SoftButton(height: PanelDesign.guideButton))
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func caption(_ text: String) -> some View {
-        Text(verbatim: text).figtree(PanelDesign.labelSize)
-            .lineHeight(PanelDesign.labelLineHeight, size: PanelDesign.labelSize)
-            .foregroundStyle(Palette(scheme).muted)
     }
 }
 

@@ -4,7 +4,6 @@ import SwiftUI
 /// The panel in guide mode: the numbered steps, the promise and the two ways out.
 struct PanelGuiding: View {
     let guide: Guide
-    @Environment(\.colorScheme) private var scheme
     private var strings: Strings { guide.strings }
 
     private enum Words {
@@ -16,11 +15,8 @@ struct PanelGuiding: View {
     var body: some View {
         VStack(alignment: .leading, spacing: PanelDesign.gap) {
             PanelModeControl(guide: guide)
-            PanelStepsCard(guide: guide)
-            Text(strings(Words.note)).figtree(PanelDesign.labelSize)
-                .lineHeight(PanelDesign.labelLineHeight, size: PanelDesign.labelSize)
-                .foregroundStyle(Palette(scheme).muted)
-                .fixedSize(horizontal: false, vertical: true)
+            PanelStepsCard(plan: PanelPlan(guide.status))
+            PanelCaption(strings(Words.note))
             HStack(spacing: PanelDesign.buttonGap) {
                 Button(strings(Words.youDoIt)) { guide.setMode(.act) }
                     .buttonStyle(SoftButton(height: PanelDesign.guideButton))
