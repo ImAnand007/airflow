@@ -28,10 +28,10 @@ package struct Bubble: View {
                            practice: practice, reply: reply)
         } else {
             HStack(alignment: contentAlignment, spacing: Design.Space.inline) { content }
-                .lineHeight(Design.bubbleLineHeight, size: Design.TypeSize.body)
                 .padding(.leading, Design.Space.section)
                 .padding(.trailing, expanded ? Design.Space.control : Design.Space.inset)
-                .padding(.vertical, expanded ? Design.Space.group : Design.Space.compact)
+                .padding(.horizontal, Metrics.border)
+                .padding(.vertical, expanded ? Design.Space.group + Metrics.border : Design.Space.compact)
                 .frame(minWidth: minimum, minHeight: Design.control)
                 .background { if case .listening = message { Aura(level: level) } }
                 .glass(expanded ? Design.panelRadius : Design.pillRadius, pill: true)
@@ -59,7 +59,7 @@ package struct Bubble: View {
         switch message {
         case .rest(let hint):
             Logo(Design.logoWidth)
-            Text(hint).foregroundStyle(palette.muted)
+            Text(hint).designLine().foregroundStyle(palette.muted)
         case .listening(let words):
             Speech(text: words, interval: interval ?? Design.wordInterval)
         case .thinking(let text):
@@ -68,12 +68,12 @@ package struct Bubble: View {
         case .answer(let text):
             Logo(Design.logoWidth)
             if let answerLayout {
-                let answer = Text(verbatim: text).fixedSize(horizontal: false, vertical: true)
+                let answer = Text(verbatim: text).designLine().fixedSize(horizontal: false, vertical: true)
                 answer.hidden().frame(maxHeight: answerLayout.textHeight).overlay {
                     ScrollView { answer }.scrollBounceBehavior(.basedOnSize)
                 }
             } else {
-                lines(text)
+                lines(text).frame(maxWidth: .infinity, alignment: .leading)
             }
             if let dismiss {
                 Button(action: dismiss) { Image(systemName: "xmark.circle") }
@@ -90,32 +90,32 @@ package struct Bubble: View {
             progress(count)
         case .looking(let text):
             IconView(.eye, size: Design.iconSize, weight: Metrics.eyeWeight, color: palette.ink)
-            Text(verbatim: text)
+            Text(verbatim: text).designLine()
         case .checking(let text):
             Logo(Design.logoWidth)
-            Text(verbatim: text)
+            Text(verbatim: text).designLine()
         case .guiding(let step, let text, let place):
             StepDisc(step)
-            Text(verbatim: text)
+            Text(verbatim: text).designLine()
             progress(place)
         case .conversing(let text):
             SpeakingBars()
-            Text(verbatim: text)
+            Text(verbatim: text).designLine()
         case .done(let text):
             Glyph.check.foregroundStyle(palette.success)
-            Text(text)
+            Text(text).designLine()
         case .failure(let text):
             Glyph.failure.foregroundStyle(palette.failure)
-            Text(verbatim: text)
+            Text(verbatim: text).designLine().frame(maxWidth: .infinity, alignment: .leading)
         case .stopped(let text):
             Glyph.stop.foregroundStyle(palette.failure)
-            Text(text)
+            Text(text).designLine()
         case .password(let text):
             Glyph.password.foregroundStyle(palette.muted)
-            Text(verbatim: text)
+            Text(verbatim: text).designLine()
         case .privacy(let text):
             Glyph.privacy.foregroundStyle(palette.muted)
-            Text(text)
+            Text(text).designLine().frame(maxWidth: .infinity, alignment: .leading)
         case .question: EmptyView()
         }
     }
@@ -135,11 +135,11 @@ package struct Bubble: View {
         let primary = tone ?? palette.ink
         if let line = lookedLine {
             VStack(alignment: .leading, spacing: Design.Space.caption) {
-                Text(verbatim: text).foregroundStyle(primary)
+                Text(verbatim: text).designLine().foregroundStyle(primary)
                 Text(verbatim: line).figtree(Design.TypeSize.caption).foregroundStyle(palette.muted)
             }
         } else {
-            Text(verbatim: text).foregroundStyle(primary)
+            Text(verbatim: text).designLine().foregroundStyle(primary)
         }
     }
 
@@ -151,5 +151,19 @@ package struct Bubble: View {
 }
 
 private enum Metrics {
+    /// The design draws its border inside the box, so the surface has to pay for it.
+    static let border: CGFloat = Design.Space.hairline
+    /// SwiftUI's own line box for Figtree falls short of what `lineHeight * size` asks for, so the
+    /// gap between the lines and the leading above the first one carry the design's box.
+    static let lineSpacing: CGFloat = 2.5
+    static let lineLeading: CGFloat = 0.75
     static let eyeWeight: CGFloat = 1.7
+}
+
+private extension View {
+    /// Sets the copy of a bubble on the design's line box.
+    func designLine(_ size: CGFloat = Design.TypeSize.body) -> some View {
+        let scale = size / Design.TypeSize.body
+        return lineSpacing(Metrics.lineSpacing * scale).padding(.vertical, Metrics.lineLeading * scale)
+    }
 }
