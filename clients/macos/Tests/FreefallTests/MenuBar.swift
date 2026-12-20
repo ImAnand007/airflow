@@ -3,26 +3,28 @@ import Testing
 
 @testable import Freefall
 
-@MainActor @Test func theRestingStatusImageIsATemplateAtTheBarSize() {
-    let image = MenuIcon.resting()
+@MainActor @Test func theTemplateStatusImageIsATemplateAtTheBarSize() {
+    let image = MenuIcon.image(for: .template)
 
     #expect(image.isTemplate)
-    #expect(image.size == NSSize(width: 18, height: 22))
+    #expect(image.size == NSSize(width: 20, height: 14))
 }
 
-@MainActor @Test func theActiveStatusImageKeepsTheBrandColours() {
-    let image = MenuIcon.active()
+@MainActor @Test func theBrandStatusImageKeepsTheBrandColours() {
+    let image = MenuIcon.image(for: .brand)
 
     #expect(!image.isTemplate)
-    #expect(image.size == NSSize(width: 18, height: 22))
+    #expect(image.size == NSSize(width: 20, height: 14))
 }
 
-@MainActor @Test func theStatusCloudIsDrawnInTheMiddleOfTheBar() throws {
-    let rows = try alphaRows(of: MenuIcon.resting())
+@MainActor @Test func theStatusCloudFillsTheBarBoxAndWidensToTheMiddle() throws {
+    let rows = try alphaRows(of: MenuIcon.image(for: .template))
 
-    #expect(rows.count == 22)
-    #expect(rows.first == 0 && rows.last == 0)
-    #expect(rows[11] > 0)
+    #expect(rows.count == 14)
+    #expect(rows.allSatisfy { $0 > 0 })
+    #expect(try #require(rows.first) < rows[7])
+    #expect(try #require(rows.last) < rows[7])
+    #expect(rows[7] == 20)
 }
 
 private func alphaRows(of image: NSImage) throws -> [Int] {

@@ -6,7 +6,7 @@ import Testing
 
 @Test func sharedAndArtboardMeasurementsMatchTheFixture() {
     #expect(Design.welcome == CGSize(width: 940, height: 588))
-    #expect(Design.preferences == CGSize(width: 900, height: 600))
+    #expect(Design.preferences == CGSize(width: 1080, height: 716))
     #expect(Design.stage == 520 && Design.sidebar == 208 && Design.panel == 340)
     #expect(Design.pillRadius == 22 && Design.bubbleWidth == 252 && Design.control == 44)
     #expect(Design.ringWidth == 1.5 && Design.halo == 5 && Design.bottom == 96)
