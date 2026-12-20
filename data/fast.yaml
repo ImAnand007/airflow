@@ -166,6 +166,20 @@ waits:
 reads:
   reuse: true
 
+# The picture a planner turn carries (runtime/frames). One capture is downscaled so its longest
+# edge is at most `longest_edge` pixels and encoded as JPEG once at `jpeg_quality`; an unchanged
+# window is not encoded again until `heartbeat_s` has passed. A change smaller than
+# `change_threshold` (a mean absolute difference out of 255 on the coarse grayscale grid) is
+# skipped, so a checkbox, a caret line or a one-line change is what triggers a new encode. A model
+# whose id starts with a prefix in `model_longest_edge` gets that longer edge instead of the default.
+frames:
+  longest_edge: 1024
+  jpeg_quality: 70
+  change_threshold: 2.0
+  heartbeat_s: 2.5
+  model_longest_edge:
+    "gemini": 1568
+
 # Where the keys and clicks Freefall makes enter the system (runtime/keys.py): `session` (past other
 # programs' taps on the hardware's events) or `hid` (the hardware's level).
 input:

@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import base64
-import io
 import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from . import picturepreview, pixels, rulers
+from .frames.encode import encode_jpeg
 from .snapshot import Element
 
 if TYPE_CHECKING:
@@ -74,9 +74,7 @@ def part_of_pillow_image(whole: Image.Image, window_frame: list[float], shown: E
 
 def encode_jpeg_data_url(part: Image.Image) -> str:
     """Encode a Pillow picture as a JPEG data URL."""
-    encoded = io.BytesIO()
-    part.save(encoded, "JPEG", quality=JPEG_QUALITY)
-    return "data:image/jpeg;base64," + base64.b64encode(encoded.getvalue()).decode()
+    return "data:image/jpeg;base64," + base64.b64encode(encode_jpeg(part, JPEG_QUALITY)).decode()
 
 
 def _encode_picture(part: Image.Image, shown: Element, started: float) -> Picture:
