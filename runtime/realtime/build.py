@@ -227,6 +227,7 @@ def _run(parts: ServiceParts, read_screen: Callable[[], Snapshot]) -> Callable[[
     executor = _executor(parts)
 
     def run(action: Action) -> Result:
+        _adopt_saved_mode(parts)
         parts._emit("state", {"value": "working"})
         try:
             return executor.run(action, read_screen(), parts.default_lang)

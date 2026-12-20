@@ -5,9 +5,12 @@ from types import SimpleNamespace
 import pytest
 
 from runtime import preferences
+from runtime.actions import parse_line
+from runtime.executor import DONE, FAILED
 from runtime.guide import gate
-from runtime.realtime.build import _adopt_saved_mode, _task_runner
+from runtime.realtime.build import _adopt_saved_mode, _run, _task_runner
 from runtime.session_types import Report
+from runtime.snapshot import Element, Snapshot
 from runtime.stopflag import StopFlag
 from tests.support.live_fakes import FakeExecutor
 
@@ -45,11 +48,42 @@ def saved_mode(tmp_path, mode: str) -> None:
     preferences.save(preferences.Preferences(mode=mode), str(tmp_path / SETTINGS))
 
 
+def screen() -> Snapshot:
+    return Snapshot(app={"name": "Fake", "pid": 1},
+                    elements=[Element(id=1, role="AXButton", kind="button", label="Go")])
+
+
 @pytest.fixture(autouse=True)
 def clean_preferences():
     preferences.reset()
     yield
     preferences.reset()
+
+
+def test_an_acting_tool_call_is_refused_when_guide_mode_is_saved_now(tmp_path) -> None:
+    saved_mode(tmp_path, "act")
+    raw = FakeExecutor()
+    parts = FakeParts(gate.wrap(raw))
+    run = _run(parts, screen)
+
+    saved_mode(tmp_path, "guide")
+    result = run(parse_line("press #1"))
+
+    assert result.status == FAILED
+    assert raw.ran == []
+
+
+def test_an_acting_tool_call_runs_when_the_saved_mode_goes_back_to_act(tmp_path) -> None:
+    saved_mode(tmp_path, "guide")
+    raw = FakeExecutor()
+    parts = FakeParts(gate.wrap(raw))
+    run = _run(parts, screen)
+
+    saved_mode(tmp_path, "act")
+    result = run(parse_line("press #1"))
+
+    assert result.status == DONE
+    assert raw.ran == ["press #1"]
 
 
 def test_adopting_the_saved_mode_reports_whether_guide_mode_is_on(tmp_path) -> None:
