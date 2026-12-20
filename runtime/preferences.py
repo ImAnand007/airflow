@@ -10,6 +10,7 @@ from . import activation
 
 DEFAULT_LANGUAGE = "auto"
 DEFAULT_MODE = "act"
+LEGACY_MODE_KEY = "mode"
 DEFAULT_SPEAK_REPLIES = True
 DEFAULT_CONVERSATION = "off"
 DEFAULT_LOOK_ALWAYS = True
@@ -186,7 +187,7 @@ def _read(path: str | None) -> Preferences:
         show_targets=_boolean(data.get("show_targets")),
         look=_boolean(data.get("look")),
         browser_commands=_boolean(data.get("browser_commands")),
-        mode=_choice(data.get("mode"), MODES),
+        mode=_choice(data.get(activation.AGENT_MODE_KEY), MODES) or _choice(data.get(LEGACY_MODE_KEY), MODES),
         speak_replies=_boolean(data.get("speak_replies")),
         conversation=_choice(data.get("conversation"), CONVERSATIONS),
         look_always=_boolean(data.get("look_always")),
@@ -247,7 +248,7 @@ def _with(entries: tuple[str, ...], value: str) -> tuple[str, ...]:
 def _written(preferences: Preferences) -> dict:
     values = {"language": preferences.language, "background": preferences.background,
               "show_targets": preferences.show_targets, "look": preferences.look,
-              "browser_commands": preferences.browser_commands, "mode": preferences.mode,
+              "browser_commands": preferences.browser_commands, activation.AGENT_MODE_KEY: preferences.mode,
               "speak_replies": preferences.speak_replies, "conversation": preferences.conversation,
               "look_always": preferences.look_always, "judge": preferences.judge,
               "judge_model": preferences.judge_model, "look_strict": preferences.look_strict,
@@ -259,12 +260,18 @@ def _written(preferences: Preferences) -> dict:
 
 
 def _other_keys(path: str) -> dict:
+    """Every saved key, dropping the old agent-mode key once its value migrated to its own name."""
     try:
         with open(path, encoding="utf-8") as file:
             data = json.load(file)
     except (OSError, ValueError):
         return {}
-    return data if isinstance(data, dict) else {}
+    if not isinstance(data, dict):
+        return {}
+    if _choice(data.get(LEGACY_MODE_KEY), MODES) is not None:
+        data = {key: value for key, value in data.items() if key != LEGACY_MODE_KEY}
+
+    return data
 
 
 def _write(path: str, data: dict) -> None:

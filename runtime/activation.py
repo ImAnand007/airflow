@@ -36,6 +36,7 @@ from .wake import Wake, _fold_with_map, _pack_wake
 
 __all__ = [
     "ACTIVATION_FILE",
+    "AGENT_MODE_KEY",
     "Activation",
     "DEFAULT_KEY",
     "DEFAULT_MODE",
@@ -57,6 +58,7 @@ __all__ = [
 
 MODES = ("hold", "wake", "always")
 DEFAULT_MODE = "hold"
+AGENT_MODE_KEY = "agent_mode"
 FILE_NAME = "settings.json"
 
 
@@ -123,7 +125,8 @@ def save_settings(settings: Settings, path: str | None = None) -> None:
         with open(chosen, encoding="utf-8") as f:
             old = json.load(f)
         if isinstance(old, dict):
-            data = {**{k: v for k, v in old.items() if k not in data}, **data}
+            kept = _with_migrated_agent_mode(old)
+            data = {**{k: v for k, v in kept.items() if k not in data}, **data}
     except (OSError, ValueError):
         pass
     fd, tmp = tempfile.mkstemp(dir=folder, prefix=".settings-", suffix=".json")
@@ -138,6 +141,19 @@ def save_settings(settings: Settings, path: str | None = None) -> None:
         except OSError:
             pass
         raise
+
+
+def _with_migrated_agent_mode(old: dict) -> dict:
+    """Return the saved keys, moving an older build's agent mode to its own key.
+
+    An older build saved the agent's `act`/`guide` choice under `mode`, the same key the
+    activation uses, so it would be dropped when this file is written again.
+    """
+    legacy = old.get("mode")
+    if AGENT_MODE_KEY in old or legacy is None or legacy in MODES:
+        return old
+
+    return {**old, AGENT_MODE_KEY: legacy}
 
 
 class Activation:
