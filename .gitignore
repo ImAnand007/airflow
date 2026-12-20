@@ -49,7 +49,19 @@ build/
 *.wav
 .DS_Store
 
-# Swift build output
-clients/macos/.build/
-clients/macos/build/
 .claude/worktrees/
+
+# macOS client
+/clients/macos/**/.build/
+/clients/macos/**/.swiftpm/
+
+# Site and onboarding
+/site/**/node_modules/
+/site/**/.next/
+/site/**/out/
+/site/**/next-env.d.ts
+/media/onboarding/**/node_modules/
+/media/onboarding/**/.hyperframes/
+/media/onboarding/**/renders/
+/media/onboarding/**/AGENTS.md
+/media/onboarding/**/CLAUDE.md

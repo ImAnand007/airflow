@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="806" viewBox="0 0 1500 806" role="img"><title>How it works: two partial transcripts and one final command</title>
+    <defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="10" height="10" patternTransform="rotate(30)"><rect width="10" height="10" fill="white"/><path d="M0 0 V10" stroke="#dce0e6" stroke-width="2"/></pattern></defs>
+<rect x="0" y="0" width="1500" height="806" fill="#fff"/>
+<path transform="translate(54 37) scale(.8)" d="M17 42a13 13 0 0 1-2.2-25.8A18 18 0 0 1 49.5 14 14 14 0 0 1 48 42z" fill="#ff681c"/>
+<text x="121" y="64" fill="#171719" text-anchor="start" font-family="Menlo,Consolas,monospace" font-size="21" font-weight="500" letter-spacing="0.6">FIG. 02   /   EXAMPLE</text>
+<text x="55" y="133" fill="#171719" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="52" font-weight="500" letter-spacing="-2">One sentence, two actions</text>
+<text x="1444" y="93" fill="#515359" text-anchor="end" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="400" letter-spacing="-0.35">“Open Notes and type hello.”</text>
+<text x="1444" y="128" fill="#515359" text-anchor="end" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="400" letter-spacing="-0.35">Notes can open while you’re still speaking.</text>
+<path d="M56 171 L1444 171" stroke="#d7d9df" stroke-width="1.5" fill="none" />
+<text x="188" y="244" fill="#171719" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="30" font-weight="600" letter-spacing="-0.45">You</text>
+<path d="M188 289 L188 719" stroke="#b5bbc6" stroke-width="1.8" fill="none" stroke-dasharray="6 7"/>
+<rect x="184" y="285" width="8" height="8" fill="#171719"/>
+<text x="554" y="244" fill="#171719" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="30" font-weight="600" letter-spacing="-0.45">Speech recognition</text>
+<path d="M554 289 L554 719" stroke="#b5bbc6" stroke-width="1.8" fill="none" stroke-dasharray="6 7"/>
+<rect x="550" y="285" width="8" height="8" fill="#171719"/>
+<text x="938" y="244" fill="#171719" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="30" font-weight="600" letter-spacing="-0.45">Your Mac</text>
+<path d="M938 289 L938 719" stroke="#b5bbc6" stroke-width="1.8" fill="none" stroke-dasharray="6 7"/>
+<rect x="934" y="285" width="8" height="8" fill="#171719"/>
+<text x="1311" y="244" fill="#171719" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="30" font-weight="600" letter-spacing="-0.45">Notes</text>
+<path d="M1311 289 L1311 719" stroke="#b5bbc6" stroke-width="1.8" fill="none" stroke-dasharray="6 7"/>
+<rect x="1307" y="285" width="8" height="8" fill="#171719"/>
+<rect x="548" y="361" width="12" height="335" fill="#ffe8d8" stroke="#ff681c" stroke-width="1.7"/>
+<rect x="932" y="492" width="12" height="126" fill="#ffe8d8" stroke="#ff681c" stroke-width="1.7"/>
+<rect x="932" y="696" width="12" height="30" fill="#ffe8d8" stroke="#ff681c" stroke-width="1.7"/>
+<path d="M195 361 L540 361" stroke="#171719" stroke-width="3" fill="none" />
+<path d="M532 355.5 L546 361 L532 366.5" fill="#171719" />
+<rect x="183.5" y="356.5" width="9" height="9" fill="#171719"/>
+<text x="371" y="346" fill="#171719" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="500" letter-spacing="-0.45">“Open Notes”</text>
+<path d="M195 451 L540 451" stroke="#171719" stroke-width="3" fill="none" />
+<path d="M532 445.5 L546 451 L532 456.5" fill="#171719" />
+<rect x="183.5" y="446.5" width="9" height="9" fill="#171719"/>
+<text x="371" y="436" fill="#171719" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="500" letter-spacing="-0.45">“Open Notes and type”</text>
+<path d="M561 492 L924 492" stroke="#ff681c" stroke-width="3" fill="none" />
+<path d="M916 486.5 L930 492 L916 497.5" fill="#ff681c" />
+<rect x="549.5" y="487.5" width="9" height="9" fill="#ff681c"/>
+<text x="746" y="477" fill="#b34308" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="500" letter-spacing="-0.45">Open Notes</text>
+<path d="M945 533 L1297 533" stroke="#ff681c" stroke-width="3" fill="none" />
+<path d="M1289 527.5 L1303 533 L1289 538.5" fill="#ff681c" />
+<rect x="933.5" y="528.5" width="9" height="9" fill="#ff681c"/>
+<text x="1124.5" y="518" fill="#b34308" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="500" letter-spacing="-0.45">Launch</text>
+<path d="M195 575 L540 575" stroke="#171719" stroke-width="3" fill="none" />
+<path d="M532 569.5 L546 575 L532 580.5" fill="#171719" />
+<rect x="183.5" y="570.5" width="9" height="9" fill="#171719"/>
+<text x="371" y="560" fill="#171719" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="500" letter-spacing="-0.45">“… and type hello”</text>
+<path d="M1304 618 L568 618" stroke="#515359" stroke-width="3" fill="none" stroke-dasharray="8 5"/>
+<path d="M576 623.5 L562 618 L576 612.5" fill="#515359" />
+<rect x="1306.5" y="613.5" width="9" height="9" fill="#515359"/>
+<text x="1132" y="603" fill="#515359" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="500" letter-spacing="-0.45">Notes is ready</text>
+<path d="M561 696 L924 696" stroke="#ff681c" stroke-width="3" fill="none" />
+<path d="M916 690.5 L930 696 L916 701.5" fill="#ff681c" />
+<rect x="549.5" y="691.5" width="9" height="9" fill="#ff681c"/>
+<text x="746" y="681" fill="#b34308" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="500" letter-spacing="-0.45">Type “hello”</text>
+<path d="M945 726 L1297 726" stroke="#ff681c" stroke-width="3" fill="none" />
+<path d="M1289 720.5 L1303 726 L1289 731.5" fill="#ff681c" />
+<rect x="933.5" y="721.5" width="9" height="9" fill="#ff681c"/>
+<text x="1124.5" y="711" fill="#b34308" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="26" font-weight="500" letter-spacing="-0.45">Insert “hello”</text>
+<path d="M566 361 L586 361 L586 400 L567 400" stroke="#515359" stroke-width="2" fill="none" />
+<path d="M586 400 L572 400" stroke="#515359" stroke-width="2" fill="none" />
+<path d="M580 405.5 L566 400 L580 394.5" fill="#515359" />
+<text x="605" y="389" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="23" font-weight="400">Keep listening</text>
+<text x="578" y="444" fill="#b34308" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="23" font-weight="500">“Open Notes” is clear</text>
+<text x="155" y="581" fill="#515359" text-anchor="end" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="22" font-weight="500">End</text>
+<text x="575" y="645" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="22" font-weight="400">Find the text field</text>
+<rect x="1304" y="719" width="14" height="14" fill="#ff681c"/>
+<path d="M56 773 L1444 773" stroke="#d7d9df" stroke-width="1.5" fill="none" />
+</svg>

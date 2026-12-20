@@ -124,12 +124,7 @@ fast training path in MLX and ran out of memory on a 24 GB GPU, so the selector 
 transformer, Qwen3, instead. Whether `mlx-lm` can train a LoRA on a 2B Qwen3.5 in a few hours on
 this Mac remains unmeasured.
 
-## 6. Landscape survey
-
-A survey of public computer-use projects on 2026-12-16 found no project offering local voice
-computer use in Spanish; the locally trained projects listed were English-only.
-
-## Cost estimate
+## 6. Cost estimate
 
 Planning estimate from 2026-12-16, not a quote. Actual spending is logged in [COSTS.md](COSTS.md).
 
@@ -140,10 +135,7 @@ Planning estimate from 2026-12-16, not a quote. Actual spending is logged in [CO
 | Selector LoRA, 0.6B-2B | 1-3 GPU hours, or overnight on this Mac if MLX training fits | US$0-3 |
 | Planner while developing | US$0.15 per M input | under US$2 |
 
-## 7. Engineering goals from public lessons
-
-OpenAI Skydive is inspiration for a voice-driven desktop agent, not a source of internals to
-copy. Each design choice below is Freefall's own and is tied to a local measurement or test:
+## 7. Engineering goals
 
 - **Accessibility channel and tree diffs.** Prefer the accessibility tree to pixels: flatten
   containers, prune invisible nodes, tie titles to controls, and send only what changed since the

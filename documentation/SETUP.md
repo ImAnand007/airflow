@@ -1,6 +1,6 @@
-# Set up Freefall on another Mac
+# Set up Airflow on a Mac
 
-Freefall uses macOS Accessibility to control the Mac. Choose automatic speech detection or
+Airflow uses macOS Accessibility to control the Mac. Choose automatic speech detection or
 one of 25 languages. English and Spanish have the broadest command coverage. The other
 23 packs are experimental. The agent runs locally with cloud planning off by default.
 
@@ -21,8 +21,8 @@ A signed public release is still pending. The current path is to run from a chec
 ## Install from a checkout
 
 ```sh
-git clone https://github.com/galfrevn/freefall.git freefall
-cd freefall
+git clone https://github.com/galfrevn/airflow.git
+cd airflow
 uv sync --locked
 .venv/bin/python -m tools.checks.demo --lang en "open Notes"
 .venv/bin/python -m pytest -q tests/routing/test_general.py

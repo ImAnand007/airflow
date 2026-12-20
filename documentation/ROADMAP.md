@@ -1,11 +1,10 @@
 # Roadmap
 
-Freefall is a local-first voice agent for macOS. The [language guide](../README.md#languages-and-control)
+The [language guide](../README.md#languages-and-control)
 describes what the current packs support. This document maps the planned milestones and the
 order of work. Items below are future work unless explicitly marked as baseline, and target dates
-are planning dates rather than release commitments. For measured status, open verification steps
-and implementation handoff, see [NEXT.md](NEXT.md). Recorded design choices are in
-[DECISIONS.md](DECISIONS.md), and the repository map is in [ARCHITECTURE.md](ARCHITECTURE.md).
+are planning dates rather than release commitments. See the [baseline](NEXT.md),
+[design decisions](DECISIONS.md) and [repository map](ARCHITECTURE.md) for context.
 
 ## How work is planned and verified
 
@@ -120,12 +119,3 @@ the Mac before any number or claim about them is published.
    the new vendors, looking with `look.strict` off, the judge and background work.
 4. Connect accessibility tree diffs, evaluate local screen vision and complete human control.
 5. Freeze cross-platform contracts and implement the Windows and Linux backends.
-
-## License and credits
-
-Freefall is distributed under the Apache License 2.0 in [LICENSE](../LICENSE). Preserved MIT
-notices are in [LICENSE-MIT](../LICENSE-MIT). Vendored third-party code in `vendor/` is kept
-unchanged and under its own licenses. Third-party code, model, font and attribution notices,
-including required model redistribution terms, are recorded in
-[THIRD_PARTY.md](THIRD_PARTY.md) and must be preserved and kept current. Only permissive licenses
-are accepted for core code, models and data.

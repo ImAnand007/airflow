@@ -4,44 +4,7 @@ These historical measurements, open issues and evaluation notes describe the pro
 18 December 2026. Later changes can affect every result. Use the [roadmap](ROADMAP.md) for
 priorities and the [validation checklist](VALIDATION.md) before publishing new measurements.
 
-## Since the snapshot (20 December 2026)
-
-The code changed after this snapshot. The following is in the tree now and still needs a live run
-on the Mac before any number is published:
-
-- **Looking is on and takes a picture on every turn** (`data/fast.yaml: look.enabled`,
-  `look.always`). With `look.strict` off, the private app and site check, the sensitive content
-  check and the on-picture text check do not block a capture; the exact process, window and
-  document are still verified, and cloud planning is still a separate consent. `look.strict: true`
-  restores the previous gates. See [LATENCY.md](LATENCY.md).
-- **Frames** (`runtime/frames/`): one capture is downscaled and JPEG-encoded once; an unchanged
-  window is not encoded again until the heartbeat, and a small change is skipped. Checked by
-  `tools/checks/frames.py`.
-- **The judge** (`runtime/judge/`, `runtime/judging/`): typed questions with a time limit and a
-  deterministic local fallback, for completion, early completion and replanning. See
-  [JUDGE.md](JUDGE.md).
-- **The model vendor registry** (`data/providers.yaml`, `runtime/providers/`): every vendor in one
-  file, discovery, the native Anthropic Messages wire and request quirks. Only OpenRouter, the
-  `claude` CLI and the `codex` CLI have recorded measurements.
-- **Background work is on by default** (`background.enabled: true`): actions are delivered inside
-  the target process, accessibility first, then events to that process, with read-back.
-- **A live conversation** (`runtime/realtime/`): a spoken conversation with a live model, Gemini
-  Live and OpenAI Realtime backends, barge-in and tools. See [CONVERSATION.md](CONVERSATION.md).
-- **Spoken output** (`runtime/host/speech.py`, `runtime/speak.py`, the host `Voice` capability):
-  the live conversation plays the model's audio; the answer-reading path is implemented and unit
-  tested but not yet wired into the command loop.
-- **Guide mode** (`runtime/guide/`, `data/prompts/guide.txt`): the policy, request detection, step
-  numbering and prompt exist; the `mode` setting is sent by the client but the voice loop does not
-  yet enforce it.
-- **App notes** (`runtime/appnotes/`): standing per-app preferences the planner follows.
-- **An MCP server** (`runtime/mcp/`, [MCP.md](MCP.md)): another agent can observe, run a task, send
-  action lines and stop.
-- **A capture self-test** (`runtime/captureprobe.py`, `python -m runtime --doctor`) and an offline
-  speed benchmark (`benchmark/speed/`, see [BENCHMARKS.md](BENCHMARKS.md)).
-- **Language packs** carry `guide`, `activity`, `realtime` and `warnings` blocks in every language.
-- **Open-ended activities route as long tasks** (`runtime/routing.py: activity_like`).
-
-The fixes and open questions recorded below still stand unless they name one of these.
+See the [changelog](CHANGELOG.md) for changes since this snapshot.
 
 ## Baseline measurements
 
@@ -257,19 +220,3 @@ that way does not show the product improved on what was not tested.
 
 The plan for training a local model that sees and acts in one pass is in
 [TRAINING_PLAN.md](TRAINING_PLAN.md); its first stage is measuring on the Mac at no cost.
-
-## Recorded priority order (18 December 2026)
-
-The owner recorded this order of work for contributors:
-
-1. Owner validation on the real Mac: three passes per [VALIDATION.md](VALIDATION.md), including the
-   fixes above and the pending accessibility, background, browser and overlay checks; resident
-   memory measurement on 16 GiB and then 8 GiB.
-2. Live validation of effect checking, cycle detection, escalation and conversations on interfaces,
-   vision and chess; comparison of candidate models on completion, cost and latency with
-   [COMPARISON.md](COMPARISON.md) and [BENCHMARKS.md](BENCHMARKS.md).
-3. Collection of 30 to 50 independently written holdout tasks and three runs each, keeping the 40
-   reserved synthetic cases out of tuning.
-4. Audit of public privacy copy against [PRIVACY.md](PRIVACY.md).
-5. Completion of the signed release: restore CI billing, supply the five signing secrets, publish
-   current model assets, and verify a clean install and update per [RELEASING.md](RELEASING.md).
