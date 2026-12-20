@@ -54,7 +54,7 @@ def surface(snapshot: Snapshot, picture: Picture) -> Surface | None:
 class Sample:
     surface: Surface
     size: tuple[int, int]
-    extent: Point
+    extent: tuple[int, int]
     pixels: bytes = field(repr=False)
 
     def changed(self, after: Sample, gesture: Gesture) -> bool:
