@@ -8,7 +8,8 @@ from runtime import preferences
 from runtime.actions import parse_line
 from runtime.executor import DONE, FAILED
 from runtime.guide import gate
-from runtime.realtime.build import _adopt_saved_mode, _run, _task_runner
+from runtime.guide.schema import GuideDecision
+from runtime.realtime.build import _adopt_saved_mode, _mark, _run, _task_runner
 from runtime.session_types import Report
 from runtime.snapshot import Element, Snapshot
 from runtime.stopflag import StopFlag
@@ -38,9 +39,12 @@ class FakeParts:
         self.live = SimpleNamespace(ex=executor, guide=gate.Guide(executor), cloud=cloud, session=session)
         self.default_lang = "en"
         self.stop_flag = StopFlag()
-        self.events: list[tuple[str, dict]] = []
+        self.audio_out = None
+        self.warnings: list[str] = []
+        self.task = None
+        self.events: list[tuple[str, dict[str, str]]] = []
 
-    def _emit(self, kind: str, data: dict) -> None:
+    def _emit(self, kind: str, data: dict[str, str]) -> None:
         self.events.append((kind, data))
 
 
@@ -97,8 +101,9 @@ def test_adopting_the_saved_mode_reports_whether_guide_mode_is_on(tmp_path) -> N
 
 
 def test_a_delegated_task_runs_on_the_cloud_planner() -> None:
-    cloud = FakeCloud(Report(lang="en", transcript="book a table", answer="the table is booked"))
-    session = FakeCloud(Report(lang="en", transcript="book a table"))
+    cloud = FakeCloud(Report(lang="en", transcript="book a table", answer="the table is booked",
+                             finished=True))
+    session = FakeCloud(Report(lang="en", transcript="book a table", finished=True))
     parts = FakeParts(gate.wrap(FakeExecutor()), cloud=cloud, session=session)
 
     task = _task_runner(parts)
@@ -120,3 +125,42 @@ def test_a_delegated_task_without_a_cloud_planner_fails() -> None:
 
     assert task.wait(2.0)
     assert task.status() == f"failed: {NEEDS_PLANNER}"
+
+
+def test_mark_refreshes_the_saved_mode_before_running(tmp_path) -> None:
+    """mark must adopt the saved mode so guide mode refuses mutating actions."""
+    raw = FakeExecutor()
+    parts = FakeParts(gate.wrap(raw))
+    mark = _mark(parts, screen)
+
+    saved_mode(tmp_path, "guide")
+    mark(["press #1"])
+
+    assert raw.ran == []
+
+
+def test_mark_refuses_mutating_actions_in_guide_mode(tmp_path) -> None:
+    """A mark call containing a press in guide mode must not run it."""
+    raw = FakeExecutor()
+    parts = FakeParts(gate.wrap(raw))
+    mark = _mark(parts, screen)
+    saved_mode(tmp_path, "guide")
+
+    mark(["press #1"])
+
+    assert raw.ran == []
+
+
+def test_a_delegated_task_refreshes_guide_mode_before_running(tmp_path) -> None:
+    """Delegation refreshes the saved mode so the gate is current when the cloud acts."""
+    raw = FakeExecutor()
+    parts = FakeParts(gate.wrap(raw), cloud=FakeCloud(
+        Report(lang="en", transcript="do it", answer="done", finished=True)))
+
+    saved_mode(tmp_path, "guide")
+    task = _task_runner(parts)
+
+    task.start("do something")
+    task.wait(2.0)
+
+    assert parts.live.guide.is_active() is True

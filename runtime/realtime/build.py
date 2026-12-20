@@ -49,6 +49,7 @@ class LiveCommand(Protocol):
     session: Session
     cloud: Session | None
     guide: Guide
+    refresh_planner: Callable[[], None] | None
 
 
 @runtime_checkable
@@ -61,6 +62,7 @@ class ServiceParts(Protocol):
     stop_flag: StopFlag
     warnings: list[str]
     audio_out: object | None
+    task: DelegatedTask | None
 
     def _emit(self, kind: str, data: dict) -> None:
         """Report one event to the user."""
@@ -164,6 +166,8 @@ def _runner(backend: RealtimeBackend, host: Host, parts: ServiceParts) -> Conver
 
     read_screen = _screen_reader(parts)
     tap = SessionTap(backend, parts._emit, parts.default_lang)
+    task = _task_runner(parts)
+    parts.task = task
     deps = LiveDeps(
         read_screen=read_screen,
         take_picture=screen_pictures(host, parts.reader, read_screen),
@@ -171,14 +175,14 @@ def _runner(backend: RealtimeBackend, host: Host, parts: ServiceParts) -> Conver
         judge=_judge(parts),
         show=_show(parts),
         mark=_mark(parts, read_screen),
-        task=_task_runner(parts),
+        task=task,
         is_guided=lambda: _adopt_saved_mode(parts),
         audio_out=host.voice.audio_out(),
         stop_flag=parts.stop_flag,
     )
     parts.audio_out = deps.audio_out      # the stop key silences this player the moment it is pressed
 
-    return ConversationRunner(tap, LiveAgent(tap, deps), microphone, time.monotonic, parts.stop_flag)
+    return ConversationRunner(tap, LiveAgent(tap, deps), microphone, time.monotonic, parts.stop_flag, task)
 
 
 class OpenMicrophone:
@@ -212,7 +216,6 @@ class OpenMicrophone:
 
 
 def _screen_reader(parts: ServiceParts) -> Callable[[], Snapshot]:
-    """The app in front, given again from its last read while nothing can have changed."""
     from .. import axtree, reuse
 
     reads = parts.live.session.watches
@@ -223,7 +226,6 @@ def _screen_reader(parts: ServiceParts) -> Callable[[], Snapshot]:
 
 
 def _run(parts: ServiceParts, read_screen: Callable[[], Snapshot]) -> Callable[[Action], Result]:
-    """The executor's entry point, so the risk checks and the stop guards apply unchanged."""
     executor = _executor(parts)
 
     def run(action: Action) -> Result:
@@ -238,11 +240,11 @@ def _run(parts: ServiceParts, read_screen: Callable[[], Snapshot]) -> Callable[[
 
 
 def _mark(parts: ServiceParts, read_screen: Callable[[], Snapshot]) -> Callable[[Sequence[str]], None]:
-    """Draw the given lines on the overlay, without acting on the Mac."""
     executor = _executor(parts)
     resolver = Resolver()
 
     def mark(raw_lines: Sequence[str]) -> None:
+        _adopt_saved_mode(parts)
         snapshot = read_screen()
         for raw in lines.within_limit(raw_lines):
             action = _parse(raw, resolver, snapshot)
@@ -270,7 +272,6 @@ def _judge(parts: ServiceParts) -> Judge:
 
 
 def _show(parts: ServiceParts) -> Callable[[str], None]:
-    """What the agent has to tell the user: shown on the overlay as an answer."""
     def show(text: str) -> None:
         parts._emit("answer", {"text": text, "lang": parts.default_lang})
 
@@ -279,17 +280,21 @@ def _show(parts: ServiceParts) -> Callable[[str], None]:
 
 def _task_runner(parts: ServiceParts) -> DelegatedTask:
     """Long work handed to the cloud planner, on its own thread and one task at a time."""
+
     def run(text: str) -> TaskOutcome:
+        _adopt_saved_mode(parts)
+        refresher = getattr(parts.live, "refresh_planner", None)
+        if callable(refresher):
+            refresher()
         cloud = parts.live.cloud
         if cloud is None:
             from ..ownplanner import NEEDS_PLANNER
             return TaskOutcome(TaskState.FAILED, NEEDS_PLANNER)
         return outcome_of(cloud.handle(text, parts.default_lang))
 
-    return DelegatedTask(run, parts.stop_flag)
+    return DelegatedTask(run, parts.live.ex.stop)
 
 
 def _adopt_saved_mode(parts: ServiceParts) -> bool:
-    """Adopt the mode the person has saved now; whether it is guide mode."""
     parts.live.guide.set("", parts.default_lang)
     return parts.live.guide.is_active()
