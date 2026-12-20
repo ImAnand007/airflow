@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import sys
 import threading
+from collections.abc import Callable
 
 from runtime import capacity
 
@@ -91,32 +92,56 @@ def transcribe(chunks: list, lang: str, run=None, *, policy: capacity.Settings |
     return str((out or {}).get("text") or "").strip()
 
 
-def _release_later() -> None:
+def _cancel_release() -> None:
     global _TIMER
-    from . import config
-    after = float((config().get("last_resort") or {}).get("idle_release_s", IDLE_RELEASE_S))
     if _TIMER is not None:
         _TIMER.cancel()
-    if after > 0:
-        _TIMER = threading.Timer(after, release)
-        _TIMER.daemon = True
-        _TIMER.start()
+        _TIMER = None
+
+
+def _release_later(
+    schedule: Callable[[float, Callable[[], None]], threading.Timer] = threading.Timer,
+    release_model: Callable[[], bool] | None = None,
+) -> None:
+    global _TIMER
+    from . import config
+
+    _cancel_release()
+    after = float((config().get("last_resort") or {}).get("idle_release_s", IDLE_RELEASE_S))
+    if after <= 0:
+        return
+
+    def expire() -> None:
+        global _TIMER
+        with _LOCK:
+            if _TIMER is timer:
+                _TIMER = None
+                (release_model or _let_go)()
+
+    timer = schedule(after, expire)
+    _TIMER = timer
+    timer.daemon = True
+    timer.start()
 
 
 def release() -> bool:
-    """Let the model go (it is loaded again, in a few seconds, the next time it is needed).
-    True when there was one to let go."""
+    """Cancel the current countdown and release the model if it is loaded."""
     with _LOCK:
-        try:
-            import gc
+        _cancel_release()
+        return _let_go()
 
-            import mlx.core as mx
-            from mlx_whisper.transcribe import ModelHolder
-            if ModelHolder.model is None:
-                return False
-            ModelHolder.model, ModelHolder.model_path = None, None
-            gc.collect()
-            mx.clear_cache()
-            return True
-        except Exception:  # noqa: BLE001  not being able to free memory never breaks hearing
+
+def _let_go() -> bool:
+    try:
+        import gc
+
+        import mlx.core as mx
+        from mlx_whisper.transcribe import ModelHolder
+        if ModelHolder.model is None:
             return False
+        ModelHolder.model, ModelHolder.model_path = None, None
+        gc.collect()
+        mx.clear_cache()
+        return True
+    except Exception:  # noqa: BLE001  not being able to free memory never breaks hearing
+        return False
