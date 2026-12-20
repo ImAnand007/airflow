@@ -23,8 +23,6 @@ class Held(Protocol):
 
 @dataclass
 class OtherSide:
-    """A long task waiting for the other side to move, read again without asking the planner."""
-
     reader: Pumper
     stopped: Callable[[], bool]
     budget: Budget
