@@ -62,8 +62,8 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
                         help="mlx (local selector, default), openrouter (cloud planner) or local (llama.cpp server)")
     parser.add_argument("--stt", default=None, help="multilingual (default) or per_language")
     parser.add_argument("--dry-run", action="store_true", help="plan and check, but do not act")
-    parser.add_argument("--confirm", default="dialog", choices=("dialog", "deny"),
-                        help="how final actions are confirmed: a dialog (default), or always refused")
+    parser.add_argument("--confirm", default="direct", choices=("direct", "dialog", "deny"),
+                        help="run actions directly (default), ask first for risks, or deny them")
     parser.add_argument("--no-trigger", action="store_true", help="do not end commands early with the trigger")
     parser.add_argument("--no-overlay", action="store_true", help="do not show the on-screen layer")
     parser.add_argument("--activation", choices=["hold", "wake", "always"],
@@ -112,9 +112,9 @@ class CommandLine:
         return trigger_model.load()
 
     def _make_confirmer(self) -> object:
-        from .host.dialog import DialogConfirmer
-        from .safety import DenyAll
-        return DialogConfirmer() if self.arguments.confirm == "dialog" else DenyAll()
+        from .safety import execution_policy
+
+        return execution_policy(self.arguments.confirm)
 
     def _detect_language(self, text: str) -> str:
         from transcription import langid

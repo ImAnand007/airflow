@@ -107,14 +107,14 @@ def test_executor_refuses_a_changed_element():
     assert ex.run(parse_line("press #9"), s, "es").status == FAILED
 
 
-def test_stop_flag_wins_and_dry_run_reports_the_question():
+def test_stop_flag_wins_and_dry_run_reports_the_risk():
     s = snap(elements=[el(1, "Enviar", handle="h1")])
     reader = FakeReader({"h1": {"AXRole": "AXButton", "AXTitle": "Enviar"}})
     stop = StopFlag()
     stop.set()
     assert Executor(reader, AllowAll(), stop).run(parse_line("press #1"), s, "es").status == STOPPED
     r = Executor(reader, DenyAll(), dry_run=True).run(parse_line("press #1"), s, "es")
-    assert r.status == DRY and "Enviar" in r.detail
+    assert r.status == DRY and r.risk == "send" and r.label == "Enviar"
     assert Executor(reader, AllowAll(), dry_run=True).run(parse_line('open_app "Notes"'), s, "en").status == DRY
 
 

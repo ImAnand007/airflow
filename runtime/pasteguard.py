@@ -96,6 +96,8 @@ def _confirm_secure_paste(host: PasteHost, request: PasteRequest) -> Result | No
         return None
 
     action, snapshot = request.action, request.snapshot
+    if getattr(host, "confirmer", None) == "direct":
+        return Result(STALE, action.line(), "secure input changed", risk="credentials")
     lang_code = getattr(host._ctx, "lang", L.available()[0])
     effective = Risk("credentials", "")
     host.consent.clear()

@@ -41,12 +41,6 @@ ax_flags:
     - com.microsoft.edgemac
     - company.thebrowser.Browser
 
-# Apps where a button called "clear" or "delete" clears a number or a field of the app itself,
-# not something of the user's: the words of a label are not a risk there.
-harmless_label_bundles:
-  - com.apple.calculator
-  - com.apple.clock
-
 # Shortcuts that are not sent while a dialog or sheet is open in the window: the command they stand
 # for is already waiting for an answer there. (Found live: a second cmd+s while the save dialog was
 # open left TextEdit waiting for itself; it had to be force-quit.)

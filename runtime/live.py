@@ -42,7 +42,7 @@ from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
 from .routing import Target
 from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .sightclaim import Ahead, SightClaim
-from . import browsercommands, contextanswer, longtask, orientation, references, researchnote
+from . import browsercommands, canvasedit, contextanswer, longtask, orientation, references, researchnote
 from . import draftprivacy, localdraft, look, marks, me, negation, plancontext, proper, surface, surfacewords
 from . import screenwords
 from . import target as command_target
@@ -349,9 +349,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         return self.vault.renumber(masked, secrets)
 
     def _corrected(self, text: str, lang: str) -> str:
-        """The proper names the speech model mis-heard, put back from the names the window showed
-        when speech began (runtime/proper.py). Never inside dictated text, a recipient, an address,
-        a password or a permission, and never a word that is already a command."""
+        """Correct names using only the window visible at speech onset."""
         if not self.pre_names or not self.proper_limits.enabled:
             return text
 
@@ -1246,15 +1244,15 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
         with that name exists, or the words are not there exactly once: it then goes the usual way."""
         if snap is None or self.ex.dry_run:
             return False
-        board = next((e for e in snap.elements if e.kind == surface.SURFACE_KIND and not e.seen and e.frame), None)
-        said = surfacewords.pressed_words(step.text, lang) if board is not None else None
+        canvas = surface.unique(snap)
+        said = surfacewords.pressed_words(step.text, lang) if canvas is not None else None
         if said is None or self._names_a_control(step, snap):
             return False
-        found = surfacewords.named(surfacewords.drawn((snap.app or {}).get("pid"), board.frame), said)
+        found = surfacewords.named(surfacewords.drawn((snap.app or {}).get("pid"), canvas.frame), said)
         if found is None:
             return False
         _, place = found
-        line = f"press #{board.id} {round(place[0] + place[2] / 2 - board.frame[0])} {round(place[1] + place[3] / 2 - board.frame[1])}"
+        line = f"press #{canvas.id} {round(place[0] + place[2] / 2 - canvas.frame[0])} {round(place[1] + place[3] / 2 - canvas.frame[1])}"
         from .deixis.schema import Pointed
         from .session import Report
         report = Report(lang=lang, transcript=step.text)
@@ -2020,6 +2018,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
             self._change_context(generation)
 
     def _finish(self, text: str, lang: str, t_end: float | None) -> LiveReport:
+        original = text
         text = self._corrected(self._masked(text, lang), lang)
         t_end = time.perf_counter() if t_end is None else t_end
         self.t_ref = t_end
@@ -2045,6 +2044,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
             return rep
         held = negation.guard(text, lang)
         text = held.corrected or text
+        if not held.holds and (answer := canvasedit.perform(self, rep, original)):
+            return self._local_answer(rep, answer)
         if not held.holds and self._taught(text, lang, rep):
             self.activity.clear()
             self._button_document = None

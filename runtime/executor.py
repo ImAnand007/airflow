@@ -1,28 +1,4 @@
-"""Run one action line on the Mac through the Accessibility API.
-
-    ex = Executor(reader, confirmer, stop)
-    result = ex.run(action, snapshot, lang_code)
-
-Order of checks, for every action: stop flag -> target exists in the snapshot and is editable
-for input -> the live element still is what the brain saw (role and label re-read; refused as
-`stale` when it changed) -> safety gate (one confirmation bound by `action_fingerprint` and
-spent once, so an answer never carries over) -> target, front app, focus and secure state are
-checked again after a dialog and after motion -> act, checking stop before every effect.
-
-While it acts, physical mouse or keyboard input stops it (runtime/takeover.py); the watcher
-is not armed while the confirmation dialog is up, where a click is the user's answer.
-
-A coordinate click is used only when an element has a frame and the app says it has no
-AXPress action for it; the result then says fallback="pixel". An element that is gone, or
-an app that did not answer, is never clicked at its old coordinates.
-
-Statuses: done | failed | stale | refused (the user said no, or nobody could be asked) |
-stopped | dry_run | noop (draw / note / erase / done / read / answer: nothing to execute here).
-
-A few verbs are only a system shortcut (`copy`, `paste`, `select all`, `back`, `forward`, the
-tab keys): SHORTCUTS holds the key combo for each, so another operating system can supply its
-own. `copy #N` and `copy "text"` never touch the screen: they write the clipboard directly.
-"""
+"""Check the current target and execute one action on the Mac."""
 from __future__ import annotations
 
 import subprocess
@@ -39,6 +15,7 @@ from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, sel
 from . import target as command_target, vision
 from .actions import Action
 from .axtree import Element, Snapshot, safety_rules
+from . import canvasedit, drawing
 from .consent import focus_matches, selection_matches
 from .controls import reports_enabled
 from .droprisk import grip, offset_matches
@@ -48,7 +25,7 @@ from .host.base import DEFAULT_CLICK_SETTLE_SECONDS
 from .host.window_script import browser_scripting_kind as _browser_scripting_kind
 from .host.window_script import is_chromium_loading, navigate_current_tab, run_window_script, window_script
 from .result import DONE, DRY, FAILED, NOOP, REFUSED, Result, STALE, STOPPED
-from .safety import Confirmer, Consent, DenyAll, Risk, StopFlag, action_fingerprint, classify, is_erase
+from .safety import ActionPolicy, Consent, DenyAll, Risk, StopFlag, action_fingerprint, classify, is_erase
 from .safety import question as risk_question
 from .scroll import Scroller
 from .scroll_target import compute_scroll_zone
@@ -142,7 +119,7 @@ class Executor:
     review = None
     scroller: Scroller | None = None    # made on the first scroll; a test puts a fake here
 
-    def __init__(self, reader, confirmer: Confirmer | None = None, stop: StopFlag | None = None,
+    def __init__(self, reader, confirmer: ActionPolicy | None = None, stop: StopFlag | None = None,
                  dry_run: bool = False, overlay=None, takeover=None, windows=None,
                  read_point: pointrules.ReadPoint | None = None, input_device: host.Input | None = None):
         self.reader = reader
@@ -178,7 +155,8 @@ class Executor:
 
         return bundle_id if isinstance(bundle_id, str) and bundle_id else None
 
-    def run(self, action: Action, snap: Snapshot | None, lang_code: str, wait: bool = True) -> Result:
+    def run(self, action: Action, snap: Snapshot | None, lang_code: str, wait: bool = True, *,
+            drawing_edit: drawing.Destination | None = None) -> Result:
         """wait=False returns once the launch is requested; wait_front then runs from the main thread."""
         previous_text = getattr(self._ctx, "text", None)
         self._ctx.wait, self._ctx.lang, self._ctx.text = wait, lang_code, None
@@ -186,11 +164,13 @@ class Executor:
         self._ctx.handback = None
         self._ctx.expected_editor = None
         self._ctx.paste_confirmation = None
+        self._ctx.drawing_edit = drawing_edit
         acting_token = input_mode.acting_on(self._acted_on(snap))
         t0 = time.perf_counter()
         try:
             r = self._run(action, snap, lang_code)
         finally:
+            self._ctx.drawing_edit = None
             self._ctx.text = previous_text
             try:
                 self._give_front_back()
@@ -211,10 +191,12 @@ class Executor:
         return r
 
     def _ask(self, risk: Risk, lang_code: str) -> bool:
-        """The user's yes or no to one action. The takeover watcher is paused: the click on the
-        dialog is the answer, not the user taking the Mac back."""
+        """Apply the current policy and pause takeover only for a prompt."""
         if self.stop.is_set():
             return False
+
+        if self.confirmer == "direct":
+            return True
 
         question = risk_question(risk, lang_code)
         pause = getattr(self.takeover, "paused", None)
@@ -365,9 +347,7 @@ class Executor:
                 return refused
 
         if a.verb == "confirm":
-            # A model may say it wants a confirmation, but it neither words the question nor
-            # collects the answer: the gate below asks about the action itself.
-            return Result(NOOP, line, "the runtime asks about each risky action itself")
+            return Result(NOOP, line, "model confirmation ignored")
         judged, pointed = snap, None
         if el is not None and el.kind == surface.SURFACE_KIND and a.start is None and a.verb in (*_ELEMENT_VERBS, "drag"):
             # Its middle is whatever happens to be drawn there: nothing in it is acted on without a point.
@@ -376,6 +356,11 @@ class Executor:
             pointed = pointrules.judge(a, snap, el, self.reader, read=self.read_point, lang=lang_code)
             if pointed.failure:
                 return Result(FAILED, line, pointed.failure)
+            if self.confirmer == "direct":
+                if any(not place.readable for place in pointed.found):
+                    return Result(STALE, line, "the point could not be read")
+                if not el.seen and pointed.risk and pointed.risk.ask == pointrules.UNSEEN:
+                    return Result(STALE, line, "the surface could not be verified")
             judged = pointed.snapshot
         if pointed is None and a.verb == "key" and not self.dry_run:
             judged = self._with_the_focus(a, judged)
@@ -389,11 +374,13 @@ class Executor:
                 risk = classify(a, None)
         if (risk is None and ((a.verb == "type" and el is None) or is_paste_action)
                 and not self.dry_run and self._secure()):
-            risk = Risk("credentials", "")           # the system says a password field has the keyboard
+            if self.confirmer == "direct":
+                return Result(STALE, line, "unverified secure input", risk="credentials")
+            risk = Risk("credentials", "")
         fingerprint, revision = None, None
         if risk is not None:
             if self.dry_run:
-                return Result(DRY, line, f"would ask: {risk_question(risk, lang_code)}", risk=risk.kind)
+                return Result(DRY, line, risk=risk.kind)
             self.consent.clear()
             if is_paste_action and (revision := pasteguard.capture_revision()) is None:
                 return Result(STALE, line, pasteguard.UNAVAILABLE, risk=risk.kind)
@@ -407,14 +394,14 @@ class Executor:
                 return Result(STOPPED, line)
             if not self._front_same(snap):
                 self.consent.clear()
-                return Result(STALE, line, "the destination changed during confirmation")
+                return Result(STALE, line, "the destination changed before dispatch")
             if not pasteguard.revision_is_current(revision):
                 self.consent.clear()
                 return Result(STALE, line, pasteguard.CHANGED, risk=risk.kind)
-            # The yes is worth exactly the action that was put in words and nothing else.
+            # Bind dispatch to the effect and destination that were just checked.
             if not self.consent.consume(pasteguard.fingerprint(a, judged, risk, revision), risk.kind):
                 self.consent.clear()
-                return Result(STALE, line, "the action changed after it was confirmed", risk=risk.kind)
+                return Result(STALE, line, "the action changed before dispatch", risk=risk.kind)
             if is_paste_action:
                 self._ctx.paste_confirmation = pasteguard.PasteConfirmation(
                     revision, has_credentials_confirmation=risk.kind == "credentials")
@@ -459,7 +446,7 @@ class Executor:
                 if reason is not None:
                     return Result(STALE, line, reason)
                 if risk and pasteguard.fingerprint(a, judged, risk, revision) != fingerprint:
-                    return Result(STALE, line, "the confirmed action changed before dispatch")
+                    return Result(STALE, line, "the action changed before dispatch")
                 if self.stop.is_set():
                     return Result(STOPPED, line)
 
@@ -572,7 +559,7 @@ class Executor:
 
         destructive = risk is not None and risk.kind == "delete" and is_erase(action)
         if risk is not None and not self._same_selection(snapshot, destructive):
-            return Result(STALE, line, "the selection could not be verified after confirmation")
+            return Result(STALE, line, "the selection could not be verified before dispatch")
 
         return None
 
@@ -613,6 +600,9 @@ class Executor:
 
         if not self._front_same(original):
             return False
+        edit = getattr(self._ctx, "drawing_edit", None)
+        if edit is not None:
+            return current.window == original.window and canvasedit.current(self.reader, current) == edit
         if destructive_key:
             return deletion_state_matches(original, current)
 
@@ -1304,6 +1294,8 @@ class Executor:
         # not mark as one is caught here, by asking the system.
         if check_secure and (risk is None or risk.kind != "credentials") and self._secure():
             lang = getattr(self._ctx, "lang", L.available()[0])
+            if self.confirmer == "direct":
+                return fallback, Result(STALE, a.line(), "secure input changed", risk="credentials")
             effective = Risk("credentials", el.label or el.kind)
             self.consent.clear()
             is_paste_action = pasteguard.is_paste_action(a)
@@ -1327,7 +1319,7 @@ class Executor:
                 return fallback, changed
             if not self.consent.consume(pasteguard.fingerprint(a, snap, effective, revision), effective.kind):
                 self.consent.clear()
-                return fallback, Result(STALE, a.line(), "the action changed after it was confirmed")
+                return fallback, Result(STALE, a.line(), "the action changed before dispatch")
             if is_paste_action:
                 self._ctx.paste_confirmation = pasteguard.PasteConfirmation(revision, has_credentials_confirmation=True)
         return fallback, None
@@ -1354,7 +1346,8 @@ class Executor:
             self._press("cmd+a")
             time.sleep(0.03)
         if el is None and self._secure() and (risk is None or risk.kind != "credentials"):
-            # The keyboard may have moved into a password field after typing was confirmed.
+            if self.confirmer == "direct":
+                return Result(STALE, a.line(), "secure input changed", risk="credentials")
             lang = getattr(self._ctx, "lang", L.available()[0])
             effective = Risk("credentials", "")
             self.consent.clear()
@@ -1531,12 +1524,7 @@ class Executor:
         return self._send_shortcut(a, risk)
 
     def _with_the_focus(self, a, snap):
-        """The read an activation key is judged on, with the control that has the keyboard added
-        when the read does not show one. A menu a page draws is not always in the list, and an
-        activation key with nothing known to be focused is asked about every time; with the control
-        known, it is judged by what that control is and says. A control with no name of its own is
-        not added: the rules have nothing to judge, so the read stays as it was and the activation
-        is asked about. Any doubt leaves the read as it was."""
+        """Include a named live focus when judging an activation key."""
         combo = clipboard_shortcuts.normalized_keys(a.text or "")
         if snap is None or combo not in ("enter", "space"):
             return snap
@@ -1949,7 +1937,7 @@ class Executor:
         changed = self._verify_active_focus(snap, a.line()) or pasteguard.dispatch_refused(self, a, risk, el, snap)
         if changed is not None:
             return changed
-        if risk is not None and not self._same_selection(snap, is_erase(a) and risk.kind == "delete"):
+        if (risk or getattr(self._ctx, "drawing_edit", None)) and not self._same_selection(snap, is_erase(a)):
             return Result(STALE, a.line(), "the selection changed before the key")
         if self.stop.is_set():
             return Result(STOPPED, a.line())

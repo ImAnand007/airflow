@@ -245,7 +245,7 @@ def test_paste_into_secure_field_needs_confirmation() -> None:
 
 
 def test_dry_run_reports_risk_without_asking() -> None:
-    """A dry run reveals the classification question without calling the confirmer."""
+    """A dry run reveals the risk classification without calling the confirmer."""
     el1 = _el(1, "Enviar", role="AXButton", kind="button", handle="h1", frame=[10, 10, 30, 20])
     snap = Snapshot(app={"name": "App", "bundle_id": "com.apple.Notes", "pid": 1}, elements=[el1])
 
@@ -260,7 +260,7 @@ def test_dry_run_reports_risk_without_asking() -> None:
                              front=_DEFAULT_FRONT),
                   Tracker(), dry_run=True)
     r = ex.run(parse_line("press #1"), snap, "es")
-    assert r.status == DRY and "Enviar" in r.detail and not asked
+    assert r.status == DRY and r.risk == "send" and r.label == "Enviar" and not asked
 
 
 def test_executor_refuses_without_matching_front_app() -> None:

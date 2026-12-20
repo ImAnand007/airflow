@@ -208,7 +208,7 @@ def test_a_stop_predicate_error_after_a_reply_denies_the_confirmation() -> None:
 
 def test_server_binds_the_stop_predicate_to_the_current_service_flag() -> None:
     writer = io.StringIO()
-    server = server_module.Server(lambda **_: SimpleNamespace(), [], writer, settings=_settings())
+    server = server_module.Server(lambda **_: SimpleNamespace(), [], writer, settings=_settings(), confirm_timeout=30.0)
     stop_flag = FakeFlag()
     server._service = SimpleNamespace(stop_flag=stop_flag)
     stop_flag.set()
@@ -221,7 +221,7 @@ def test_server_binds_the_stop_predicate_to_the_current_service_flag() -> None:
 
 def test_server_confirmation_works_with_a_service_without_a_stop_flag() -> None:
     writer = ReplyingWriter()
-    server = server_module.Server(lambda **_: SimpleNamespace(), [], writer, settings=_settings())
+    server = server_module.Server(lambda **_: SimpleNamespace(), [], writer, settings=_settings(), confirm_timeout=30.0)
     writer.confirmer = server._confirmer
     server._service = SimpleNamespace()
 

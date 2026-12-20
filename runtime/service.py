@@ -17,7 +17,7 @@ listening | thinking | acting}), "transcript" ({"text", "lang"}), "action" ({"li
 "report" ({"report": LiveReport}) and "error" ({"message"}).
 
 It owns the pieces that make the agent safe to leave running: the double-Escape stop, the
-watcher that stops it when the user touches the mouse or the keyboard, the confirmation gate,
+watcher that stops it when the user touches the mouse or the keyboard, local risk checks,
 and the overlay that shows what it hears and what it is about to touch.
 """
 from __future__ import annotations
@@ -79,7 +79,7 @@ class Service:
     _guard_lock = threading.Lock()
 
     def __init__(self, lang: str = "auto", brain: str | None = None, on_event=None, stt: str | None = None,
-                 dry_run: bool = False, confirm: str | Confirmer = "dialog", overlay: bool | Overlay = True,
+                 dry_run: bool = False, confirm: str | Confirmer = "direct", overlay: bool | Overlay = True,
                  trigger: bool = True, activation=None):
         self.activation_settings = activation     # runtime.activation.Settings; None: what the user saved
         self.lang, self.brain_name, self.on_event, self.stt = lang, brain, on_event, stt
@@ -335,8 +335,7 @@ class Service:
                 from . import axtree, lang, mem
                 from .executor import Executor
                 from .live import LiveCommand
-                from .host.dialog import DialogConfirmer
-                from .safety import Confirmer, DenyAll
+                from .safety import execution_policy
                 from .session import Session
 
                 self.reader = axtree.make_reader()
@@ -355,9 +354,8 @@ class Service:
                 self._fetch_models()
                 self._check_open()
                 self._load_models()
-                confirmer = self.confirm if isinstance(self.confirm, Confirmer) else \
-                    (DialogConfirmer() if self.confirm == "dialog" else DenyAll())
-                executor = Executor(self.reader, confirmer, self.stop_flag, dry_run=self.dry_run, overlay=self.overlay, takeover=takeover)
+                executor = Executor(self.reader, execution_policy(self.confirm), self.stop_flag,
+                                    dry_run=self.dry_run, overlay=self.overlay, takeover=takeover)
                 session = Session(self.brain, executor, self.reader, log=lambda *_: None)
                 from .fast import Router
                 from .memory import Memory

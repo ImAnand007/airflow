@@ -171,7 +171,7 @@ class Server:
                  error_writer: IO[str] | None = None, core_version: str = CORE_VERSION,
                  languages: Sequence[str] | None = None, accounts: wire.Accounts | None = None,
                  settings: object | None = None, permissions: object | None = None,
-                 detect_language: Callable[[str], str] | None = None, confirm_timeout: float = 30.0,
+                 detect_language: Callable[[str], str] | None = None, confirm_timeout: float | None = None,
                  presence: Callable[[], tuple[bool, str | None]] | None = None,
                  secure_input: Callable[[], bool] | None = None):
         self._service_factory = service_factory
@@ -187,7 +187,8 @@ class Server:
         self._presence = presence
         self._secure_input = secure_input
         self._send_lock = threading.Lock()
-        self._confirmer = WireConfirmer(self._send, confirm_timeout, is_stopped=self._is_stopped)
+        self._confirmer = (None if confirm_timeout is None else
+                           WireConfirmer(self._send, confirm_timeout, is_stopped=self._is_stopped))
         self._overlay = OverlayBridge(self._send)
         self._service = None
         self._service_lock = threading.Lock()
@@ -254,7 +255,7 @@ class Server:
         elif isinstance(record, wire.ProfileReload):
             from . import me
             me.reload()
-        elif isinstance(record, wire.ConfirmReply):
+        elif isinstance(record, wire.ConfirmReply) and self._confirmer is not None:
             self._confirmer.deliver(record.id, record.accept)
         elif isinstance(record, wire.PermissionsCheck):
             self._permissions_check()
@@ -327,7 +328,8 @@ class Server:
     def _cancel(self) -> None:
         self._say_jobs.cancel()
         signal_stop(self._service)
-        self._confirmer.cancel_pending()
+        if self._confirmer is not None:
+            self._confirmer.cancel_pending()
 
     def _is_stopped(self) -> bool:
         """Whether the current service's stop flag is set; a service without one is not stopped."""
@@ -373,7 +375,7 @@ class Server:
 
             service = self._service_factory(
                 lang=self._settings.read().language, brain=None,
-                on_event=self._on_event, confirm=self._confirmer, overlay=self._overlay)
+                on_event=self._on_event, confirm=self._confirmer or "direct", overlay=self._overlay)
             if not self._say_jobs.is_closed():
                 self._service = service
                 return

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from functools import cache
+from typing import Literal
 
 from . import lang, pastecontrols
 from .actions import Action
@@ -128,10 +129,8 @@ def _press(element: Element | None, snapshot: Snapshot | None) -> Risk | None:
             return risk
 
     label = element.label
-    if snapshot.app.get("bundle_id") not in safety_rules()["harmless_label_bundles"]:
-        kind = label_risk(label)
-        if kind:
-            return Risk(kind, label, ask="account" if kind == "credentials" else "")
+    if kind := label_risk(label):
+        return Risk(kind, label, ask="account" if kind == "credentials" else "")
 
     if matches("commit_labels", label):
         if matches("checkout_words", snapshot.window) or (element.in_web and not snapshot.window.strip()):
@@ -251,7 +250,7 @@ def _classify(action: Action, snapshot: Snapshot | None) -> Risk | None:
 
 
 def classify(action: Action, snap: Snapshot | None) -> Risk | None:
-    """Describe the confirmation an effect needs, independently of the planner."""
+    """Classify an effect locally, independently of the planner."""
     risk = _classify(action, snap)
     if risk is None:
         return None
@@ -284,3 +283,18 @@ class AllowAll(Confirmer):
     def ask(self, question: str, risk: Risk, lang_code: str) -> bool:
         """Accept a simulated action in tests."""
         return True
+
+
+type ActionPolicy = Confirmer | Literal["direct"]
+
+
+def execution_policy(choice: str | Confirmer) -> ActionPolicy:
+    """Use direct execution unless a caller explicitly selects a stricter policy."""
+    if isinstance(choice, Confirmer) or choice == "direct":
+        return choice
+    if choice == "dialog":
+        from .host.dialog import DialogConfirmer
+
+        return DialogConfirmer()
+
+    return DenyAll()
