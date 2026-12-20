@@ -15,4 +15,4 @@ labels: ["enhancement"]
 
 ## Alternatives considered
 
-Is there already an issue or something in `documentation/LATER.md` / `documentation/STARTUP.md`? Link it.
+Link any related issue or milestone in the [roadmap](../../documentation/ROADMAP.md).

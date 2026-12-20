@@ -12,6 +12,3 @@ attacks.
   public issues.
 - Violations are escalated to the repository owner (`@francogalfre`), who may warn, edit or remove
   content and, if necessary, block accounts.
-
-By contributing, you agree to follow these rules and the project licenses: Apache License 2.0 in
-[LICENSE](../LICENSE), with the preserved MIT notice in [LICENSE-MIT](../LICENSE-MIT).

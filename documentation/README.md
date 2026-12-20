@@ -1,11 +1,13 @@
-# Freefall documentation
+# Airflow documentation
 
-Freefall can start acting on your Mac while you speak. See [languages and control](../README.md#languages-and-control)
+Airflow can start acting on your Mac while you speak. See [languages and control](../README.md#languages-and-control)
 for experimental coverage and limitations. To try the command
 router without downloading models or granting microphone access, start with the
 [offline demo](../README.md#setup).
 
-## Run Freefall
+The development app, local paths and settings still use the name `Freefall`.
+
+## Run Airflow
 
 | Task | Guide |
 | --- | --- |
@@ -13,7 +15,7 @@ router without downloading models or granting microphone access, start with the
 | Run the menu bar app against a checkout | [Local app](LOCAL_APP.md) and [macOS client](../clients/macos/README.md) |
 | Find examples of spoken commands | [Use cases](USE_CASES.md) |
 | Configure optional cloud planning and budgets | [Accounts and usage](INTELLIGENCE.md) |
-| Let another agent drive Freefall | [MCP](MCP.md) |
+| Let another agent drive Airflow | [MCP](MCP.md) |
 | Understand data flows and permissions | [Privacy](PRIVACY.md) and [security](SECURITY.md) |
 | Choose local models and understand memory limits | [Memory policy](MEMORY.md) and [lessons](LESSONS.md) |
 
@@ -50,7 +52,6 @@ Review the [third-party notices](THIRD_PARTY.md) and [changelog](CHANGELOG.md) b
 
 ## Component guides
 
-The [project overview](../README.md) links to the main setup steps.
 See the [onboarding assets](../media/onboarding/README.md) for the first-run flow,
 the [sight fixtures](../benchmark/sight/README.md) for canvas-based tasks and
 [remote training](../training/remote/README.md) for the optional training environment.
@@ -60,5 +61,4 @@ The [cost log](COSTS.md) records spending on previous experiments.
 
 The [December 2026 baseline](NEXT.md), [audit](AUDIT.md), [research](RESEARCH.md) and
 [performance experiments](PERFORMANCE_RESEARCH.md) describe specific revisions or measurements.
-The [training plan](TRAINING_PLAN.md) and [product proposal](STARTUP.md) describe ideas that
-may change as the project develops.
+The [training plan](TRAINING_PLAN.md) describes proposed experiments.

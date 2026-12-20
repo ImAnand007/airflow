@@ -1,7 +1,6 @@
 # Contributing
 
-Freefall is a local voice desktop agent that executes actions on your computer while you speak. It
-currently targets macOS. Before opening a pull request, read [AGENTS.md](../AGENTS.md),
+Before opening a pull request, read [AGENTS.md](../AGENTS.md),
 [ROADMAP.md](ROADMAP.md), [ARCHITECTURE.md](ARCHITECTURE.md) and [CODE.md](CODE.md).
 
 ## Non-negotiable rules
@@ -13,11 +12,11 @@ currently targets macOS. Before opening a pull request, read [AGENTS.md](../AGEN
    and `en` complete; Spanish includes Rioplatense voseo and infinitives.
 4. **Privacy by default.** Nothing the user says, sees or types leaves the machine without explicit
    consent, and there is no telemetry.
-5. **Direct execution.** Local rules classify actions. Freefall runs them without confirmation by
+5. **Direct execution.** Local rules classify actions. Airflow runs them without confirmation by
    default. Preserve target checks, privacy and stop guards in every mode.
 6. **Clean licenses.** Use only permissively licensed models and data (MIT, Apache 2.0, CC BY),
    record additions and attribution in [THIRD_PARTY.md](THIRD_PARTY.md), and keep non-commercial or
-   research-only models out of the core.
+   research-only models out of the core. See the [project license and notices](../README.md#license).
 7. **Done, not placeholders.** No dead code, TODOs or fake implementations. If something cannot be
    done under these rules, say so in the pull request.
 8. **Style and structure.** New code follows [CODE.md](CODE.md): small files, single-purpose
@@ -100,12 +99,6 @@ state leaks between keyboard, cancellation, privacy and other tests that use fak
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the current folder map, the runtime flow and the planned
 contracts for future platforms and Routes. Do not move code without frozen contracts and tests.
 Support for other platforms and Routes is future work tracked in [ROADMAP.md](ROADMAP.md).
-
-## Licenses
-
-Freefall is distributed under the Apache License 2.0 in [LICENSE](../LICENSE), with the preserved
-MIT notice in [LICENSE-MIT](../LICENSE-MIT). Third-party components and models keep their own
-licenses and attribution, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Security reports
 
