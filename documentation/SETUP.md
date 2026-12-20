@@ -25,7 +25,7 @@ git clone https://github.com/galfrevn/freefall.git freefall
 cd freefall
 uv sync --locked
 .venv/bin/python -m tools.checks.demo --lang en "open Notes"
-.venv/bin/python -m pytest -q
+.venv/bin/python -m pytest -q tests/routing/test_general.py
 ```
 
 `uv sync --locked` creates `.venv` with the locked dependencies and installs no models. The offline
@@ -53,7 +53,8 @@ to always listening.
 
 ## Offline rehearsal
 
-A clean checkout can run the offline demo from above, the full test suite and the offline challenge
+Use [focused tests](TESTING.md) for everyday work. For integration, a clean checkout can run
+the full test suite and the offline challenge
 runner with no models, microphone, network, browser or real Mac actions:
 
 ```sh
@@ -160,7 +161,9 @@ Current runtime flags:
   stop guards.
 - `--brain mlx|openrouter|local`: local selector, cloud planner or local llama.cpp server.
 - `--stt multilingual|per_language`: speech model selection.
-- `--confirm dialog|deny`: ask in a dialog for final actions, or always refuse them.
+- `--confirm direct|dialog|deny` runs actions immediately by default, including sending, deleting,
+  payments, installation, passwords and terminal input. Choose `dialog` to review each classified
+  risk or `deny` to refuse those actions.
 - `--activation hold|wake|always`, `--hold-key KEY` (default `right_option`).
 - `--no-trigger`, `--no-overlay`, `--doctor`.
 
@@ -302,7 +305,7 @@ off by default: a screen picture can leave only when cloud planning is enabled b
 is on (`FREEFALL_LOOK=1` or `look.enabled`), `cloud_sees` is `content`, and the selected planner is
 a vision-capable API or gateway planner (`key`, `gemini` or `vercel`). Subscription CLI planners
 (`claude` and `chatgpt`) are text-only, and a local planner never receives a picture. Execution
-and confirmation stay local; `runtime/safety.py` decides risky effects. See [PRIVACY.md](PRIVACY.md)
+and risk classification stay local; `runtime/safety.py` decides risky effects. See [PRIVACY.md](PRIVACY.md)
 for the exact egress rules and [INTELLIGENCE.md](INTELLIGENCE.md) for accounts and budgets.
 
 ## Disk image development preview

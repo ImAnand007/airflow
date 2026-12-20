@@ -21,9 +21,9 @@ fix for the reported environment.
 | 5 | `tests/routing/test_spokencontrols.py` | Try the domain in both languages. The homophone must not open a site by itself. |
 | 6 | `tests/planning/test_stalls.py` | A visible target tile stops play. A score with the same digits does not. |
 | 7, 9 | `tests/routing/test_routing.py`, `tests/routing/test_spokencontrols.py` | Test a visible control, a site link and a missing target. |
-| 8, 13 | `tests/safety/test_wordchoice.py`, `tests/planning/test_answerrequest.py`, `tests/actions/test_layoutkeys.py`, `tests/actions/test_keys.py` | Compare advice and action on each language of the game. Only a small bundled list of opening words is verified. |
+| 8, 13 | `tests/safety/test_wordchoice.py`, `tests/planning/test_answerrequest.py`, `tests/actions/test_layoutkeys.py`, `tests/actions/test_keys.py` | Compare advice and action on each language of the game. Check that the title does not restrict the available words. |
 | 10 | `tests/planning/test_stalls.py`, `tests/planning/test_progress.py`, `tests/actions/test_chain.py` | Check delayed results, cosmetic changes, a rejected action and a repeated action. |
-| 11 | `tests/safety/test_interlock.py`, `tests/safety/test_keyrisk.py` | Backspace in a proven editable field differs from a destructive action. Ambiguous games still need confirmation. |
+| 11 | `tests/safety/test_interlock.py`, `tests/safety/test_keyrisk.py` | Backspace in a proven editable field differs from a destructive action. Check that direct execution shows no prompt. |
 | 12 | `tests/system/test_service.py`, `tests/protocol/test_wire.py` | Confirm a text response appears in the overlay without speech. |
 
 ## Open
@@ -46,7 +46,7 @@ fix for the reported environment.
   `runtime/answerrequest.py`: focus, typing and pressing are limited to a matching comment editor or
   reveal placeholder, and hidden, offscreen, search and protected fields are rejected. Publishing a
   control whose label matches publish, post, send or submit requires a separate explicit publication
-  request and still passes through the `send` confirmation in `runtime/safety.py`.
+  request. The default execution policy runs it directly.
 
 ### 3. An installer's drag to Applications fails
 
@@ -54,9 +54,9 @@ fix for the reported environment.
   onto the Applications folder. It only expanded the window to full screen.
 - **Current behavior:** The window is Finder in icon view inside a mounted disk image. Both icons are
   elements, and `drag #A #B` exists. A drop onto an installation folder is classified as `install`
-  and requires confirmation (`runtime/droprisk.py`, `data/lang/<code>.yaml`:
+  by the local rules (`runtime/droprisk.py`, `data/lang/<code>.yaml`:
   `installation_folders`). Offset drags are judged against every element under the destination, so a
-  replaced or hidden target invalidates approval. Finder drags also verify both hit-tested endpoints
+  replaced or hidden target stops the action. Finder drags also verify both hit-tested endpoints
   and a single selected source (`runtime/finderguard.py`, `runtime/consent.py`).
 
 ### 4. Mac Chess app: wrong squares and "the white queen is not on the board"
@@ -68,16 +68,9 @@ fix for the reported environment.
 - **Current behavior:**
   - Chess.app draws its board; the accessibility tree has no squares or pieces. Looking is off as
     shipped (`data/fast.yaml: look.enabled`), so the planner has no picture.
-  - Drawn board squares are grounded from the drawn file and rank labels in
-    `runtime/groundboard.py` and `runtime/pointrules.py`. Orientation must be established from
-    independent labels; unknown orientation, repeated labels and points off the board are refused or
-    sent to confirmation instead of being guessed.
-  - For requests classified as board questions (`data/answers.yaml: board`), the evidence gate in
-    `runtime/answerrequest.py` requires visible board feedback or a picture on that turn; without
-    one it returns the localized no-evidence reply instead of asserting what is on the board.
-    Questions that match none of the board or screen patterns still bypass this check.
-  - **Future work:** aiming at a drawn square by description, from
-    [RESEARCH.md](RESEARCH.md) section 14, point 3, is planned and not implemented.
+  - The general visual path uses visible names, bounds and a fresh point check. It makes
+    no assumption about the orientation or dimensions of a drawn grid. Reading a position
+    that has no accessible labels may require a picture.
 
 ### 5. "chess.com" is heard as "chef" and the site never opens
 
@@ -122,10 +115,8 @@ fix for the reported environment.
     event. `runtime/keys.py` resolves each character to the user's active keyboard layout, sends a
     real keydown and keyup with the character's key code, and falls back to a Unicode event only for
     unmapped characters. Text fields keep the chunked Unicode path.
-  - `runtime/answerrequest.py` and `runtime/wordchoice.py` allow only a known single word of the
-    game's length in the game window's language (`data/answers.yaml: wordgame`). A made-up word,
-    letter-by-letter entry, clear or submit key without a validated word, and a repeated guess are
-    rejected. A rejected guess is never replayed.
+  - The user can type arbitrary text. A window title cannot select a word list or input
+    length. The progress tracker handles rejection feedback across applications.
 - **Reports covered by the same fix:**
   - Typing "autos" produced "AUTSO"; the letters arrived out of order, pointing to the typing path
     rather than word choice.
@@ -166,11 +157,8 @@ fix for the reported environment.
   was at risk: it was a few letters in a game.
 - **Current behavior:** `runtime/safety.py` (`_erase`) treats a plain delete, backspace or
   forwarddelete as a text correction only when the focused element is a proven enabled, editable
-  text field with no selected rows. It still asks for confirmation in all other cases: an unknown
-  focus, selected rows, modified erase shortcuts such as `cmd+delete`, protected or secure fields,
-  terminals, destructive controls, and ambiguous games. `runtime/executor.py: _with_the_focus` reads
-  the focus for Enter judgments. The gate talks only about the actual effect and still fails closed
-  when focus cannot be read.
+  text field with no selected rows. Other contexts retain their risk classification.
+  Direct execution skips confirmation dialogs even when a shortcut can delete a selection.
 
 ### 12. It answers out loud. It must never speak: answers go as text on the screen
 
@@ -186,12 +174,9 @@ fix for the reported environment.
 
 - **Seen:** With the game's coloured letters on screen (green, yellow), asking for a recommended next
   word did nothing or answered that it could not recommend.
-- **Current behavior:** Tile feedback is read from the game's accessibility labels, and
-  `runtime/wordchoice.py` recognizes advice requests from the language pack (`advice` in
-  `data/answers.yaml`). `runtime/answerrequest.py` routes advice to the answer path rather than the
-  selector and forbids typing or pressing controls; `runtime/answerevidence.py` accepts a single
-  word as advice when the request asks for one, while still requiring board feedback, colours or a
-  picture for other board claims. The answer is returned as text on the overlay as in entry 12.
+- **Current behavior:** `runtime/answerrequest.py` recognizes advice from the language pack
+  and prevents the planner from typing or pressing controls. A recommendation can be a single
+  word. The overlay displays the answer as text.
 
 ## Fixed
 

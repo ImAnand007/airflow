@@ -190,9 +190,8 @@ card-like number or a sensitive phrase (including text visible only in the pixel
 exact app, window or document changes before sending; it is checked again against a fresh read
 before it is sent. A local planner and `cloud_sees: controls` never receive a picture. A click or
 drag on a picture point has no control name to judge by, so the safety rules judge the words read on
-this Mac at that point (for a drag, at the destination). Unreadable or unnamed points ask before
-acting, and ambiguous or out-of-window points are refused; after a yes the point is read again
-before the action is carried out.
+this Mac at that point (for a drag, at the destination). Direct mode rejects unreadable points.
+The executor refuses ambiguous and out-of-window points and rechecks the destination before acting.
 
 **While you are still speaking.** A sight draft (`draft.sight`, on in `data/fast.yaml`) can send
 one such picture and the current partial transcript while you are still speaking, before the final
@@ -209,7 +208,7 @@ aloud that phrase-based masking recognizes (masked as placeholders; see below), 
 a private place. Screen pixels leave only as the pictures described under "Looking at the screen"
 (including during a sight draft while you are still speaking), when cloud planning is enabled by
 consent, looking is on, `cloud_sees` is `content`, and the planner is a vision-capable API or
-gateway planner; subscription CLI planners are text-only. The confirmation gate and every
+gateway planner; subscription CLI planners are text-only. Risk classification and every
 execution stay local. Planner usage records hold timings, tokens, model/provider and cost, never
 payloads: the app records usage in `usage.sqlite3`, and direct HTTP planner runs append
 `logs/usage.jsonl`.
@@ -227,7 +226,7 @@ payloads: the app records usage in `usage.sqlite3`, and direct HTTP planner runs
   never guessed.
 - A password you say out loud that phrase-based masking recognizes is masked as soon as it is
   transcribed: every rule, model, report and log sees `{secret.1}`, not the password. It is typed
-  only into a password field (the usual confirmation for a password field still applies) and
+  only into a password field and
   nowhere else. Masking is phrase-based: it cannot cover a value spoken before you identify its
   type, including in a partial transcript sent while you are still speaking.
 - The honest limit: a window or page is read like the rest of the page. When it goes to a cloud

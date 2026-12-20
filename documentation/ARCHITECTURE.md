@@ -12,13 +12,13 @@ mic -> transcription/ (partial transcripts) -> runtime/live.py (LiveCommand)
         -> action/ (prefilter + small model, for what the rules cannot do) -> action lines
         -> runtime/vision.py (local OCR or pointer model, when the tree has nothing) -> action lines
         -> runtime/planner.py (consented cloud planner or local server, only what is left) -> action lines
-        -> runtime/executor.py (Executor: accessibility actions) -> runtime/safety.py (confirmation gate)
+        -> runtime/executor.py (Executor: accessibility actions) -> runtime/safety.py (risk classification)
 ```
 
 The contract between every decider and the executor is `runtime/actions.py` (`Action` and action
 lines). The screen contract is `runtime/snapshot.py` (`Snapshot` and `Element`), re-exported by
 `runtime/axtree.py`, whose accessibility read stays Mac-only. Whatever picks the next action,
-execution and the confirmation gate stay on the Mac; OS calls use `runtime/host/` or seams below.
+execution and the risk classification stay on the Mac; OS calls use `runtime/host/` or seams below.
 
 ## Repository layout
 
@@ -61,7 +61,7 @@ adapter. `runtime/host/window_script.py` owns browser-window scripting: it build
 current-tab navigation and Chromium loading checks, runs scripts through `/usr/bin/osascript` with
 an injectable runner and timeout, and resolves the browser scripting kind from `data/fast.yaml`
 with lazy Foundation; `runtime/executor.py` uses it for browser navigation and background tab
-loading. `runtime/host/dialog.py` is the macOS confirmation presenter: it passes the question and
+loading. `runtime/host/dialog.py` is the optional macOS confirmation presenter: it passes the question and
 language-pack labels as arguments to a fixed `osascript` script, takes an injectable runner, and
 fails closed unless the exact explicit approval is returned. `runtime/safety.py` holds the
 deterministic risk rules, `Confirmer` protocol and stop flag, with no platform call.
@@ -275,8 +275,7 @@ unrecognized lines. Private apps and sites withhold their content, and leading a
 before or during them stay hidden (`runtime/privacy.py`, `runtime/session.py`).
 
 Spoken passwords are masked to `{secret.N}` before any rule, model, report or log sees them
-(`runtime/me.py`, `runtime/live.py`, `runtime/service.py`) and are typed only into password fields
-with the usual confirmation. Values from `me.yaml` of four or more characters and spoken passwords
+(`runtime/me.py`, `runtime/live.py`, `runtime/service.py`) and are typed only into password fields. Values from `me.yaml` of four or more characters and spoken passwords
 are replaced with placeholders before a cloud request leaves. Credential controls, card-like
 numbers and sensitive phrases block local OCR and screen capture for looking, including text visible
 only in the pixels; in `content` mode, ordinary window text is not filtered for card-like numbers or
@@ -317,9 +316,8 @@ rules judge it with what is read on this Mac at that point (`runtime/pointrules.
 `runtime/pointwords.py` and `runtime/surfacewords.py`): a fresh capture of the window is read in a
 region of 240 x 84 points around the point at the accurate recognition level, using every text
 found or the accessibility name when there are no words; a drag is judged at its destination (and a
-drag that ends where it began is judged as a click). Unreadable or unnamed points ask before acting,
-including on a page's own drawing surface; ambiguous or out-of-window points are refused, and after
-a yes the point is read again and the action is not carried out if it changed. A drawing surface is
+drag that ends where it began is judged as a click). Direct mode refuses unreadable points.
+Ambiguous and out-of-window points fail. The executor rechecks the target before dispatch. A drawing surface is
 never acted on without a point.
 
 ## Conventions

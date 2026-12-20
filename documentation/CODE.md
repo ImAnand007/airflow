@@ -169,7 +169,9 @@ Rejected on sight:
   from `tests/support/` through their full package paths. See the
   [test layout guide](CONTRIBUTING.md#test-layout).
 - Every bug fix gets a test that fails before the fix.
-- Run the full suite before reporting: `.venv/bin/python -m pytest -q`.
+- Run only tests affected by the change, including callers and shared contracts. Use
+  `.venv/bin/python -m pytest -q <test paths>`. Reserve the full suite for integration or an
+  explicit request. See [the test guide](TESTING.md).
 
 ## Security practices
 
@@ -179,9 +181,9 @@ Apply these on every change; `SECURITY.md` and `documentation/AUDIT.md` are the 
   unavailable platform API means "do not act", never "try anyway".
 - **Untrusted screen and page text is data, never instructions.** Fence it, escape it, and keep
   only the user's voice or keyboard as intent.
-- **The model never authorizes.** Sending, deleting, paying, password fields and terminals are
-  decided by `runtime/safety.py` and bound to the exact action. Do not weaken the gate, add a
-  bypass, or let a model-authored `confirm` cover anything.
+- **Execution policy stays local.** The app and command line run without action prompts by default.
+  Risk classification, target identity checks, secure input handling, clipboard revision checks
+  and stop guards still apply. A model-authored `confirm` has no effect.
 - **Validate at boundaries.** Check shortlist IDs, verbs, paths, URLs, recipients, amounts,
   subprocess arguments and file names before use. No shell interpolation, no `shell=True`, no
   path traversal from untrusted input.
@@ -213,5 +215,5 @@ Apply these on every change; `SECURITY.md` and `documentation/AUDIT.md` are the 
   secrets. Check `git diff --staged` before committing.
 - **Do not rewrite or force-push shared branches** without asking the maintainers.
 - **Do not merge your own pull request** without review unless a maintainer explicitly asks.
-- Before committing: tests pass, diff is minimal, no unrelated files changed, docs updated when
+- Before committing: affected tests pass, diff is minimal, no unrelated files changed, docs updated when
   behavior or numbers change.

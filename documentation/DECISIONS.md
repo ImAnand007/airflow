@@ -7,6 +7,9 @@ licenses and credits.
 
 | Date | Decision | Reason | Rejected |
 |---|---|---|---|
+| 2026-12-20 | Default to direct actions in the menu bar service and CLI. Supersedes earlier confirmation defaults. | Repeated dialogs interrupted voice control. Keep classification, stop guards, target checks and optional CLI review. | Mandatory prompts for every classified risk. |
+| 2026-12-20 | Use visible controls, labels and surface bounds for visual tasks. Resolve destinations through the app inventory. | The same request must work across interfaces. | Inferring rules from game titles or app identities. |
+| 2026-12-20 | Run affected tests locally and leave full runs to integration or explicit requests. | Make coverage and verification cost clear. | Running the full suite after every edit. |
 | 2026-12-16 | Default speech-to-text is Parakeet TDT 0.6B v3 on MLX, re-decoding accumulated audio every 160 ms. | One permissive model covers both languages and handles voseo; 84-88 ms per update on the M3 Pro before 8-bit packing. | `parakeet-mlx` streaming mode (190 ms per step, wrong text, crashes); the small Spanish model as default (mishears voseo). |
 | 2026-12-16 | Small speech models are per language, each run through the Earlybird engine. | No permissive multilingual streaming small model exists; both run at about 10 ms per step. | One multilingual small model. |
 | 2026-12-16 | Liquid d1-2B / LFM3-VL is not used. | LFM Open License v1.0 limits commercial use; only permissive licenses are allowed. | Choosing a non-permissive base. |

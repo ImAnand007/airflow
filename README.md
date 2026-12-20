@@ -52,8 +52,10 @@ off by default; without explicit consent, requests stay local.
   escalation also requires the trained local selector.
 - `FREEFALL_CLOUD=1`, `true`, `yes`, `on` or `auto` enables cloud planning for one run;
   `0`, `false`, `no` or `off` forces local planning even after consent is saved.
-- Confirmation and execution stay local; `runtime/safety.py`, never a model, decides sending,
-  deleting, paying, password fields, and terminals.
+- **Actions run immediately by default.** Sending, deleting, paying, installing, entering
+  passwords and running terminal commands can take effect without a second prompt. Check the
+  destination before speaking. Press Escape twice to stop remaining actions. This cannot undo
+  an action already taken. The CLI also supports `--confirm dialog` and `--confirm deny`.
 
 ### Privacy when cloud planning is enabled
 
@@ -77,8 +79,7 @@ are dropped while a private place is in front (only exact runtime hints remain),
 lines stay hidden if the task later leaves it.
 
 A password said aloud that phrase-based masking recognizes is masked as `{secret.N}` before any
-rule, model, report or log sees it and is typed only into a password field, with the usual
-confirmation. Masking is phrase-based, so it cannot cover a value spoken before its type is
+rule, model, report or log sees it and is typed only into a password field. Masking is phrase-based, so it cannot cover a value spoken before its type is
 identified, including in a partial transcript sent while you are still speaking.
 
 Looking is off by default. It can be enabled in the app settings or with `FREEFALL_LOOK=1` (`0`
@@ -98,9 +99,8 @@ looking on, `cloud_sees: content`, a non-private front, and an unchanged picture
 capture checks above. Cancelling, replacing or not using the command later does not retract what
 was already sent. See the [privacy notes](documentation/PRIVACY.md) for what can leave the Mac.
 A click or drag on a picture point, including on a page's drawing surface, is judged by the words
-read locally at that point (for a drag, at its destination): unreadable or unnamed points ask
-first, ambiguous or out-of-window points are refused, and after a yes the point is read again
-before acting. `cloud_sees: controls` in `data/fast.yaml` sends no
+read locally at that point. Direct mode rejects unreadable, ambiguous and out-of-window
+points and checks the target again before acting. `cloud_sees: controls` in `data/fast.yaml` sends no
 picture, omits the window title, visible texts, field values, OCR elements and content-bearing
 element labels, and returns no page text for `read`; it still sends the command transcript, app name
 and page address. Prior action history is reduced to action verbs with element ids (both ids for a
@@ -122,12 +122,12 @@ git clone https://github.com/galfrevn/freefall.git freefall
 cd freefall
 uv sync --locked
 .venv/bin/python -m tools.checks.demo --lang en "open Notes"
-.venv/bin/python -m pytest -q
+.venv/bin/python -m pytest -q tests/routing/test_general.py
 ```
 
 The offline demo (also `make demo`) is the first clean-clone check: it prints the local router's
 action lines using fake browser and desktop fixtures, with no real OS actions, models, microphone
-or network. The test suite also uses fakes only. See [setup](documentation/SETUP.md) for local
+or network. See [testing](documentation/TESTING.md) for focused checks with fakes. See [setup](documentation/SETUP.md) for local
 setup from a checkout and development checks.
 
 For the live agent, `.venv/bin/python -m runtime --doctor` checks Accessibility permission,
@@ -208,7 +208,7 @@ closed instead of calling the cloud.
 ```text
 mic -> transcription/ -> runtime/live.py -> runtime/fast.py (rules, no model)
   -> action/ (prefilter + small local selector) -> runtime/vision.py (window text when needed)
-  -> opt-in cloud planner (when consented) -> runtime/executor.py -> runtime/safety.py (confirmation gate)
+  -> opt-in cloud planner (when consented) -> runtime/executor.py -> runtime/safety.py (risk classification)
 ```
 
 Action lines from `runtime/actions.py` are the contract between decision layers and the executor.

@@ -10,7 +10,7 @@ Do not open a public issue with exploitation steps. Contact the repository owner
 (`@francogalfre` on GitHub) or use GitHub's private vulnerability reporting for the repository. You
 will receive an acknowledgment and a fix plan; please do not publish until a patch is available.
 
-These count as vulnerabilities: bypassing the confirmation gate or a stop guard, bypassing a
+These count as vulnerabilities: overriding the configured execution policy or a stop guard, bypassing a
 permission check, prompt injection from a page or an accessibility label, escaping dry-run mode
 (`--dry-run`), leaking audio, screen content or password fields, acting in a different window or
 tab than requested, and using credentials or tokens the app should not touch.
@@ -26,15 +26,16 @@ tab than requested, and using credentials or tokens the app should not touch.
   other local endpoint is refused. Local planner HTTP clients set `trust_env=False`, so proxy and
   SSL settings from the environment do not apply to local calls. The check constrains where the
   configured local client connects; it is not a sandbox around the local planner server.
-- **Deterministic gate.** `runtime/safety.py` classifies the real effect (send, delete, install,
-  pay, terminal, credentials and secure fields) and requests confirmation bound by a fingerprint
-  to the exact action, window, focus and selection. An approval is tied to that one action. The
-  model cannot approve or cover a confirmation; a model-authored `confirm` is ignored and the
-  runtime asks about each risky action itself. Unknown or unreadable secure state fails closed.
-  A paste that needs confirmation captures the clipboard revision from
+- **Execution policy.** The app and CLI run directly by default. Sending, deleting, paying,
+  installing, using credentials and entering terminal commands can take effect immediately.
+  A mistaken transcript or plan can cause irreversible changes. The CLI offers `--confirm dialog`
+  to ask for each classified risk and `--confirm deny` to refuse it. The executor ignores
+  model-authored `confirm` actions. Local rules in `runtime/safety.py` classify effects in all modes.
+  A fingerprint binds a risky action to its target, focus and selection. A risky paste also
+  captures the clipboard revision from
   `Clipboard.change_count() -> int | None` and is refused when that revision is unavailable. The
   fingerprint includes the revision number, not clipboard contents. The revision is checked again
-  after approval and before sending the paste shortcut, but the check is not atomic with pasting,
+  before sending the paste shortcut, but the check is not atomic with pasting,
   so a clipboard change in that window is not detected.
 - **Stop and takeover.** Double Escape and physical mouse or keyboard input stop the current
   command. Cancellation is checked before every effect and before each typing or scroll chunk, and
@@ -121,10 +122,9 @@ tab than requested, and using credentials or tokens the app should not touch.
   numbers, and it is rechecked before sending. A local planner and `cloud_sees: controls` do not
   receive a picture. A click or drag on a point is judged by the rules on what is at that point,
   read locally just before acting: every word around the point, or the accessibility name for an
-  icon with no text; a drag is judged by where it is dropped. If the screen cannot be read, or the
-  point has no word or name (including on a page's own drawing surface), the app asks before
-  acting; ambiguous or out-of-window points are refused. After a yes, the point is read again; if
-  it changed, the action is not made.
+  icon with no text. Ambiguous or out-of-window points are refused. Direct mode rejects unreadable
+  points. A readable area can have no text, so a visual action can still miss the intended object.
+  The executor checks the point again before acting.
 - **Other credentials.** The app does not read, copy or open another program's credential files or
   settings. When a subscription planner is selected, it runs the provider's official CLI
   unmodified, as the user would from a terminal, in an empty temporary folder, with tools disabled
@@ -150,9 +150,7 @@ System Settings pane; macOS grants and revokes them, not Freefall.
 
 These are access checks, not a sandbox. A granted permission lets the process use the ability macOS
 allows, which can be attributed to the terminal or app that launched it, and the safety gate and
-stop guards still decide whether a particular action runs. Check the confirmation before accepting
-a risky action; a safeguard reduces risk but does not prove that an action cannot have an
-unintended effect.
+stop guards still decide whether a particular action runs. A stop cannot reverse a completed action.
 
 There is no telemetry. Security tests are in `tests/`; the historical static audit and later
 decisions are in [AUDIT.md](AUDIT.md) and [DECISIONS.md](DECISIONS.md). See [PRIVACY.md](PRIVACY.md)

@@ -13,9 +13,8 @@ currently targets macOS. Before opening a pull request, read [AGENTS.md](../AGEN
    and `en` complete; Spanish includes Rioplatense voseo and infinitives.
 4. **Privacy by default.** Nothing the user says, sees or types leaves the machine without explicit
    consent, and there is no telemetry.
-5. **Safety outside the model.** Sending, deleting, paying, typing into password fields and terminal
-   actions are confirmed by `runtime/safety.py`, never by a model. Do not weaken the confirmation
-   gate.
+5. **Direct execution.** Local rules classify actions. Freefall runs them without confirmation by
+   default. Preserve target checks, privacy and stop guards in every mode.
 6. **Clean licenses.** Use only permissively licensed models and data (MIT, Apache 2.0, CC BY),
    record additions and attribution in [THIRD_PARTY.md](THIRD_PARTY.md), and keep non-commercial or
    research-only models out of the core.
@@ -34,9 +33,8 @@ currently targets macOS. Before opening a pull request, read [AGENTS.md](../AGEN
 
 - Pick an open issue from the active milestone in [ROADMAP.md](ROADMAP.md), starting with `p0`.
 - Create a branch named `feat/<issue>-<slug>` or `fix/<issue>-<slug>`.
-- Set up the environment with `make setup` (`uv sync --locked`), then run the Python suite with
-  `make test` (`.venv/bin/python -m pytest -q`). A focused run takes test paths, for example
-  `.venv/bin/python -m pytest -q tests/safety/test_safety.py`.
+- Run only the affected cases with `.venv/bin/python -m pytest -q <test paths>`.
+  See [the test guide](TESTING.md) for coverage, selection and integration runs.
 - Keep one concern per commit and check `git diff --staged` before committing. Every bug fix gets a
   test that fails before the fix.
 - Update [README.md](../README.md) for user-visible behavior changes, record new measurements in

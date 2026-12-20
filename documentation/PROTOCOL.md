@@ -130,8 +130,9 @@ passwords), which step ran and its short description (which may name the target 
 answer to show, confirmation questions and details (which may name the control and app), overlay
 marks and notes (which may carry a control label or text), errors and warnings, and the app name
 when work continues in a background window. These are display fragments, not a dump of the window.
-The confirmation gate is the core's: a client shows the question and returns the answer; it cannot
-approve what was not asked.
+The menu bar service runs directly and sends no confirmation requests by default. Embedders
+can opt into the confirmation protocol with a timeout. Only a matching pending request can
+receive a reply.
 
 ## Changing the protocol
 

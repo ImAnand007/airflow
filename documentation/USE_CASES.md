@@ -146,8 +146,7 @@ An ordinal on a `brain` step tells the selector which result of the page in fron
 ### Left to the selector (`brain`) (es 16 / en 16)
 
 Everything with a verb the pack knows but no closed-set target: the selector presses what is on
-screen. Sending, deleting and paying stay `brain` too; `runtime/safety.py` decides whether any
-risky step needs confirmation before the executor runs it, never a model.
+screen. Local rules classify risky effects. Actions run without confirmation by default.
 
 | say | steps |
 |---|---|
