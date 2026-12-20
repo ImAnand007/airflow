@@ -206,3 +206,66 @@ list_navigation:
   page_actions: ["role para baixo", "rola para baixo", "desça"]
   actions: ["role para baixo", "rola para baixo", "desce", "desça", "role"]
   destinations: ["até o final da lista", "até ao fim da lista"]
+
+# Guide mode: the words that open a request to be shown how something is done instead of done
+# (runtime/guide/request.py). Only the words before the request matter: fillers in front of them
+# are ignored.
+guide:
+  openers: ["como faço", "como eu faço", "como é que faço", "como se faz", "como faz",
+            "como uso", "como eu uso", "como posso", "como eu posso", "o que faço",
+            "o que eu faço", "onde fica", "onde está", "onde estão", "onde posso encontrar",
+            "onde encontro", "me mostra como", "me mostre como", "me ensina como",
+            "me ensine como", "ensina como", "explica como", "explique como"]
+
+# Open-ended activities: a request that names one is a task for the planner, never one press on
+# one control. Verbs in the imperative and the infinitive, plus the nouns of the activity.
+activity:
+  words: [jogar, joga, jogue, jogando, brincar, brinca, brinque, desenhar, desenha, desenhe,
+          pintar, pinta, pinte, escrever, escreve, escreva, redigir, redige, compor, compõe,
+          projetar, projeta, organizar, organiza, organize, ordenar, ordena, ordene, arrumar,
+          arruma, arrume, montar, monta, monte, preencher, preenche, preencha, completar,
+          completa, complete, resolver, resolve, resolva, terminar, termina, termine, ganhar,
+          ganha, vencer, vence, construir, constrói, editar, edita, edite, limpar, limpa,
+          limpe, esboçar, esboça, rabiscar, rabisca, melhorar, melhora, melhore, corrigir,
+          corrige, corrija,
+          partida, jogo, desenho, esboço, pintura, ensaio, canção, poema, conto, história,
+          quadrinho, mural, retrato, paisagem, esquema, diagrama, palavras cruzadas, sudoku,
+          quebra-cabeça, roteiro, discurso, coreografia]
+  needs_planner: "Isso precisa do planejador na nuvem: é uma tarefa de vários passos."
+
+# Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for
+# an element's kind.
+realtime:
+  roles:
+    button: [botão, botao]
+    link: [link, hiperlink, ligação]
+    textfield: [campo de texto, caixa de texto, campo]
+    searchfield: [campo de busca, campo de pesquisa, caixa de busca, barra de busca, busca]
+    textarea: [área de texto, area de texto]
+    checkbox: [caixa de seleção, caixa de marcação, caixa de verificação, check]
+    radio: [botão de opção, botão de rádio, opção, opcao]
+    popup: [menu suspenso, menu de opções, lista suspensa, menu pop-up]
+    menubutton: [botão de menu]
+    combobox: [caixa de combinação, combo]
+    slider: [controle deslizante, deslizador]
+    row: [linha]
+    cell: [célula, celula]
+    tab: [aba]
+    disclosure: [triângulo de divulgação, triângulo]
+    menuitem: [item de menu, item do menu contextual]
+    menu: [menu]
+    switch: [interruptor, botão de alternância]
+    stepper: [controle de etapa, seletor numérico]
+    icon: [ícone, icone, imagem]
+    list: [lista]
+    table: [tabela]
+    outline: [estrutura de tópicos, contorno]
+    grid: [grade, grelha]
+    column: [coluna]
+    securefield: [campo de senha, senha]
+    dockitem: [item do dock]
+    datefield: [campo de data, seletor de data]
+
+# What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "Não consigo ver a tela: verifique a permissão de Gravação de Tela nos Ajustes do Sistema. O macOS vincula a permissão a este app, então um app reconstruído precisa dela de novo."
