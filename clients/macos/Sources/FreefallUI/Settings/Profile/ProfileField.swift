@@ -34,7 +34,7 @@ struct ProfileField: View {
             }
         }
         .figtree(Metrics.size).foregroundStyle(palette.ink).lineLimit(1)
-        .padding(.horizontal, Metrics.inset + Metrics.line)
+        .padding(.horizontal, Metrics.inset + Metrics.borderWidth)
         .frame(maxWidth: .infinity, alignment: .leading).frame(height: Metrics.height)
         .background(palette.paper.opacity(Metrics.fill), in: shape)
         .overlay(shape.strokeBorder(palette.shade.opacity(Metrics.border)))
@@ -44,7 +44,7 @@ struct ProfileField: View {
         static let height: CGFloat = 40
         static let radius: CGFloat = 10
         static let inset: CGFloat = 12
-        static let line: CGFloat = 1
+        static let borderWidth: CGFloat = 1
         static let size: CGFloat = 14
         static let labelSize: CGFloat = 12.5
         static let labelGap: CGFloat = 5
