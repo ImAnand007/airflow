@@ -28,6 +28,9 @@ import Observation
     package var save: ((Profile) -> Void)?
     package var tab = 0
     package var modelSamples: [ModelRow]?
+    package var notes: [AppNote] = []
+    package var notesError = false
+    package var notesStore: NotesStore?
     package var grantScreenRecording: (() -> Void)?
     package var loginItem: (any LoginItem)?
     package var launchAtLogin = false

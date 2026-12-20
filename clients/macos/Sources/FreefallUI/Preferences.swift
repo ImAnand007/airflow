@@ -7,7 +7,7 @@ package struct Preferences: View {
     @Environment(\.snapshot) private var snapshot
     private var palette: Palette { Palette(scheme) }
     private var strings: Strings { guide.strings }
-    private let tabs: [Copy] = [.general, .planner, .privacy, .profile, .models, .usage, .about]
+    private let tabs: [Copy] = [.general, .planner, .privacy, .profile, .models, .notes, .usage, .about]
     private let hints: [Copy] = [.generalHint, .plannerHint, .privacyHint, .profileHint, .modelsHint]
     @State private var kind: PrivacyKind = .app
     @State private var entry = ""
@@ -43,7 +43,13 @@ package struct Preferences: View {
                     } else {
                         ScrollView { Models(guide: guide).frame(maxWidth: .infinity, alignment: .leading) }
                     }
-                case 5: UsageDashboard(strings: strings)
+                case 5:
+                    if snapshot {
+                        NotesSection(guide: guide)
+                    } else {
+                        ScrollView { NotesSection(guide: guide).frame(maxWidth: .infinity, alignment: .leading) }
+                    }
+                case 6: UsageDashboard(strings: strings)
                 default: about
                 }
             }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, Design.Space.top).padding(
@@ -55,7 +61,7 @@ package struct Preferences: View {
         VStack(alignment: .leading, spacing: Design.Space.caption) {
             Brand().padding(.horizontal, Design.Space.group).padding(.top, Design.Space.control).padding(
                 .bottom, Design.Space.control)
-            ForEach([0, 1, 5, 2, 3, 4, 6], id: \.self) { index in
+            ForEach([0, 1, 6, 2, 3, 4, 5, 7], id: \.self) { index in
                 let current = index == guide.tab
                 Button {
                     guide.tab = index
