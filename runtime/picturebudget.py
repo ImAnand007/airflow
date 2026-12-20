@@ -6,8 +6,6 @@ from urllib.parse import urlsplit
 
 import yaml
 
-from vendor.opendive.mac.tree import MAX_TEXT
-
 from . import privacy
 from .snapshot import Snapshot
 from .binding import Binding
@@ -101,7 +99,7 @@ def _has_verified_document(snapshot: Snapshot, binding: Binding, bundle: str) ->
                 and not any(element.in_web or element.role == "AXWebArea" for element in snapshot.elements))
 
     url = binding.url
-    if not url or len(url) >= MAX_TEXT or any(character.isspace() for character in url):
+    if not url or any(character.isspace() for character in url):
         return False
 
     address = urlsplit(url)
