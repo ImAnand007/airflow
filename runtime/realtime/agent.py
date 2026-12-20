@@ -168,6 +168,8 @@ class LiveAgent:
 
     def _screen(self) -> Snapshot:
         self._consume_screen_change()
+        if self._deps.task.is_running():
+            self._snapshot = None
         if self._snapshot is None:
             self._snapshot = self._deps.read_screen()
             self._revision += 1
