@@ -12,6 +12,7 @@ from ..look import Picture
 THUMBNAIL = (64, 40)
 BRIGHTNESS_CHANGE = 16
 MINIMUM_REGION_PIXELS = 6
+LONG_LINE_SHARE = 0.015
 MAX_EXTENSION_LENGTH = 8
 
 
@@ -31,7 +32,7 @@ def thumbnail(picture: Picture | None) -> bytes | None:
 
 
 def visibly_different(before: bytes, after: bytes) -> bool:
-    """Require connected change in both dimensions to reject speckles and a blinking caret."""
+    """Accept a contiguous patch or long line while ignoring scattered noise and blinking carets."""
     if before == after:
         return False
 
@@ -56,7 +57,7 @@ def _has_region(changed: bytearray, start: int) -> bool:
         area += 1
         horizontal |= column != start % width
         vertical |= row != start // width
-        if area >= MINIMUM_REGION_PIXELS and horizontal and vertical:
+        if area >= LONG_LINE_SHARE * len(changed) or (area >= MINIMUM_REGION_PIXELS and horizontal and vertical):
             return True
 
         adjacent = (index - 1 if column else None, index + 1 if column + 1 < width else None,

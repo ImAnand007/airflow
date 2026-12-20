@@ -74,3 +74,11 @@ def test_a_change_at_the_brightness_threshold_is_ignored() -> None:
     _paint(after, (4, 4, 8, 8), BRIGHTNESS_CHANGE)
 
     assert not visibly_different(before, bytes(after))
+
+
+def test_a_long_horizontal_status_line_can_show_progress() -> None:
+    before = bytes(_blank_image())
+    after = _blank_image()
+    _paint(after, (4, 4, 48, 1), 255)
+
+    assert visibly_different(before, bytes(after))
