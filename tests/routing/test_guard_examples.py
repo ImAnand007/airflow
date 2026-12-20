@@ -40,7 +40,10 @@ def test_urgent_stop_is_recognized_during_another_language_session(code: str) ->
 @pytest.mark.parametrize("code", EXAMPLES)
 @pytest.mark.parametrize("word,effect", [("send", "send"), ("delete", "delete"), ("buy", "pay")])
 def test_imperative_button_labels_are_protected(code: str, word: str, effect: str) -> None:
-    assert label_risk(EXAMPLES[code][word]) == effect
+    label = EXAMPLES[code][word]
+    assert label_risk(label) == effect
+    assert label_risk(label + ".") == effect
+    assert label_risk(label + "…") == effect
 
 
 def _router() -> Router:

@@ -88,7 +88,7 @@ def label_risk(label: str) -> str | None:
         return labels[folded]
 
     match = _label_pattern().search(folded)
-    return labels[match.group()] if match else _exact_labels().get(folded)
+    return labels[match.group()] if match else _exact_labels().get(folded.rstrip(".!?…").rstrip())
 
 
 def is_terminal(element: Element | None) -> bool:
