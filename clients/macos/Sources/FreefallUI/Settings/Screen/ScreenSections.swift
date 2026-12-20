@@ -20,8 +20,6 @@ struct ScreenSeeSection: View {
                     Flip(on: settings.look, label: strings(ScreenCopy.lookOnlyWhenNeeded)) {
                         select(\.look, !settings.look)
                     }
-                    .disabled(settings.lookAlways)
-                    .opacity(settings.lookAlways ? Design.Alpha.dimmed : 1)
                 }
             }
         }
