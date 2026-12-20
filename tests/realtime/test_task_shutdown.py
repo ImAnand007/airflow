@@ -3,6 +3,7 @@ from __future__ import annotations
 import threading
 from dataclasses import replace
 
+from runtime.actions import parse_line
 from runtime.realtime.agent import LiveAgent
 from runtime.realtime.enums import EventKind
 from runtime.realtime.fake import FakeBackend
@@ -18,13 +19,11 @@ def test_conversation_waits_for_blocked_worker_before_returning() -> None:
     scene = Scene()
     entered = threading.Event()
     release = threading.Event()
-    actions: list[str] = []
-
     def run(text: str) -> TaskOutcome:
         entered.set()
         release.wait(3.0)
         if not scene.stop.is_set():
-            actions.append("press #1")
+            scene.executor.run(parse_line("press #1"))
         return TaskOutcome(TaskState.DONE)
 
     task = DelegatedTask(run, scene.stop)
@@ -44,7 +43,7 @@ def test_conversation_waits_for_blocked_worker_before_returning() -> None:
         assert runner.wait(2.0)
 
     assert not task.is_running()
-    assert actions == []
+    assert scene.executor.actions == []
 
 
 def test_cleanup_preserves_an_existing_stop_revision() -> None:
