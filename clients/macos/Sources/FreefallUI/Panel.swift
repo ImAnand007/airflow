@@ -27,7 +27,8 @@ enum PanelPhase: Equatable {
         } else if guide.isConversing {
             self = .conversing
         } else if status.working || status.pending != nil {
-            self = guide.mode == .guide ? .guiding : .working
+            let shouldGuide = guide.mode == .guide || (status.isGuiding && !status.steps.isEmpty)
+            self = shouldGuide ? .guiding : .working
         } else if guide.warning != nil {
             self = .warning
         } else {
