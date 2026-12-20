@@ -104,21 +104,28 @@ class _Stream:
     def _timed_words(self, decoded) -> list[list]:
         """[word, confidence, start sample, end sample, timed] for each word, samples from stream start."""
         words: list = []
+        last_end_missing = False
         for token in (token for sentence in decoded.sentences for token in sentence.tokens):
             raw = getattr(token, "confidence", None)   # a real 0.0 is certain, not missing
             confidence = 1.0 if raw is None else float(raw)
             start = getattr(token, "start", None)
-            end_sample = self._sample(getattr(token, "end", None))
-            if token.text.startswith(" ") or not words:
+            end = getattr(token, "end", None)
+            end_sample = self.total if end is None else self._sample(end)
+            exact = start is not None and end is not None
+            starts_word = token.text.startswith(" ") or not words
+            if starts_word and last_end_missing and start is not None:
+                words[-1][3] = max(words[-1][2], self._sample(start))
+            last_end_missing = end is None
+            if starts_word:
                 previous_end = words[-1][3] if words else self.start
                 start_sample = previous_end if start is None else self._sample(start)
-                words.append([token.text.strip(), confidence, start_sample, end_sample, start is not None])
+                words.append([token.text.strip(), confidence, start_sample, max(start_sample, end_sample), exact])
                 continue
 
             words[-1][0] += token.text
             words[-1][1] *= confidence
-            words[-1][3] = end_sample
-            words[-1][4] = words[-1][4] and start is not None
+            words[-1][3] = max(words[-1][2], end_sample)
+            words[-1][4] = words[-1][4] and exact
 
         return words
 
