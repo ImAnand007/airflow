@@ -85,14 +85,12 @@ struct Annotation: Equatable {
         layer.fillColor = nil
         let dimmed = isGuideStep && !isCurrent
         let strokeAlpha: CGFloat = dimmed ? Design.stepDimmedAlpha : 1
-        let strokeWidth = isGuideStep && isCurrent ? Design.stepCurrentWidth
-            : (shape == .arrow ? Design.arrowWidth : Metrics.ringStroke)
         if shape == .highlight {
             let fill = dimmed ? Design.stepDimmedHighlightAlpha : Design.stepHighlightAlpha
             layer.fillColor = Design.ringColor.withAlphaComponent(fill).cgColor
         } else if let path = layer.path {
             layer.strokeColor = Design.ringColor.withAlphaComponent(strokeAlpha).cgColor
-            layer.lineWidth = strokeWidth
+            layer.lineWidth = shape == .arrow ? Design.arrowWidth : Metrics.ringStroke
             layer.lineJoin = .round
             layer.lineCap = .round
             if shape == .box {
