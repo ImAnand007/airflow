@@ -70,6 +70,8 @@ fast:
   complex_controls: [controle deslizante, controle, lista suspensa, menu de contexto, tabela, texto
       rico, tamanho da fonte, arrastar, substituir, até]
   folder_words: [pasta, diretório]
+  web_place: ["na web", "na internet"]
+  search_articles: [o, a, os, as]
   app_words: [app, aplicativo, página, site, sítio, website, "programa", "aplicação"]
   open_actions: [abrir, abre, abrir o, abrir a, lançar, lança, iniciar, inicia]
   spoken_dots: [ponto]

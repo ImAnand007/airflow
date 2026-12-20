@@ -64,6 +64,7 @@ fast:
   complex_controls: [glisor, meniu derulant, meniu contextual, tabel, text bogat, dimensiune font,
     trage, înlocuiește, până]
   folder_words: [folder, dosar, director]
+  web_place: ["pe internet", "pe web"]
   app_words: [aplicație, program, pagină, site, site web, "aplicația", "programul"]
   open_actions: [deschide, pornește, lansează, start, deschidere]
   spoken_dots: [punct]

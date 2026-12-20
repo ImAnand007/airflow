@@ -65,6 +65,7 @@ fast:
   complex_controls: [klizač, padajući izbornik, padajući popis, kontekstni izbornik, tablica, obogaćeni
       tekst, veličina fonta, povuci, zamijeni, dok]
   folder_words: [mapa, direktorij]
+  web_place: ["web za", "na internetu", "na webu"]
   app_words: [aplikacija, program, stranica, web-stranica, web-mjesto, "aplikaciju"]
   open_actions: [otvori, otvoriti, pokreni, pokrenuti, startaj, otvaranje]
   spoken_dots: [točka]

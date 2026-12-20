@@ -38,7 +38,7 @@ def _index(code: str) -> _WordIndex:
     commands = frozenset(tuple(re.findall(r"\w+", fold(phrase))) for phrase in actions)
     secrets = _tokens(fast.get("secret_terms")) - function_words
 
-    return _WordIndex(_tokens(verbs) - function_words, common | secrets,
+    return _WordIndex(_tokens(verbs) - function_words, common | secrets | _tokens(fast.get("web_place")),
                       _tokens(guard.get("negators")), _tokens(guard.get("danger")) | risk_words(code), commands)
 
 

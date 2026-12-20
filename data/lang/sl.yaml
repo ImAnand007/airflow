@@ -62,6 +62,7 @@ fast:
   complex_controls: [drsnik, spustni seznam, spustni meni, kontekstni meni, tabela, obogateno besedilo,
     velikost pisave, povleci, zamenjaj, do]
   folder_words: [mapa, imenik]
+  web_place: ["na spletu", "na internetu"]
   app_words: [aplikacija, program, stran, spletna stran, spletno mesto, "aplikacijo"]
   open_actions: [odpri, zaženi, poženi, startaj, odpiram]
   spoken_dots: [pika]

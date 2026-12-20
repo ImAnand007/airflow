@@ -1037,9 +1037,9 @@ class Router:
             elif intent == "search":
                 keep_articles = (playback.is_play_site(leading_site, _SITES)
                                  or playback.is_play_site(site, _SITES))
-                query_words = quoted.strip_quotation_marks(after.split())
+                query_words = playback.without_web(p, after.split())
                 q, video = playback.query(
-                    p, playback.without_web(p, query_words), keep_articles=keep_articles)
+                    p, quoted.strip_quotation_marks(query_words), keep_articles=keep_articles)
                 destination = leading_site or (config().get("play_site") if video else site)
                 here = site_search_url(destination, q) if q else None
                 named = playback.named_site_search(context, after) if q else None

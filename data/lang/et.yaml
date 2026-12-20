@@ -60,6 +60,7 @@ fast:
   complex_controls: [liugur, rippmenüü, ripploend, kontekstimenüü, tabel, rikas tekst, fondi suurus,
     lohista, asenda, kuni]
   folder_words: [kaust, kataloog]
+  web_place: ["veebist", "internetist"]
   app_words: [rakendus, app, leht, sait, veebileht, "rakenduse", "programmi"]
   open_actions: [ava, tee lahti, käivita, start, avamine]
   spoken_dots: [punkt]

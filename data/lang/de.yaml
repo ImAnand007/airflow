@@ -70,6 +70,7 @@ fast:
   complex_controls: [schieberegler, dropdown, aufklappmenü, kontextmenü, tabelle, rich text, schriftgröße,
     ziehen, ersetzen, bis]
   folder_words: [ordner, verzeichnis]
+  web_place: ["im Web nach", "im Internet nach", "im Web", "im Internet"]
   app_words: [app, anwendung, seite, website, webseite, "programm"]
   open_actions: [öffne, öffnen, aufmachen, starte, starten, los]
   spoken_dots: [punkt]

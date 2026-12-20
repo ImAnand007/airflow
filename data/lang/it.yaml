@@ -65,6 +65,7 @@ fast:
   complex_controls: [cursore, menu a discesa, menu contestuale, tabella, testo formattato, dimensione
       carattere, trascina, sostituisci, fino a]
   folder_words: [cartella, directory]
+  web_place: ["sul web", "su internet", "in rete"]
   app_words: [app, applicazione, pagina, sito, sito web]
   open_actions: [apri, aprire, apri su, avvia, avviare, lancia, lanciare, aprendo]
   spoken_dots: [punto]

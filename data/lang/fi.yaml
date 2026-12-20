@@ -63,6 +63,7 @@ fast:
   complex_controls: [liukusäädin, pudotusvalikko, kontekstivalikko, taulukko, rikas teksti, fonttikoko,
     vedä, korvaa, kunnes]
   folder_words: [kansio, hakemisto]
+  web_place: ["netistä", "verkosta", "internetistä"]
   app_words: [sovellus, ohjelma, sivu, sivusto, verkkosivu, "sovelluksen", "ohjelman"]
   open_actions: [avaa, aukaise, käynnistä, aloita, avataan]
   spoken_dots: [piste]

@@ -189,8 +189,6 @@ def play_query(pack: PlaybackPack, words: list[str]) -> str:
 
 def without_web(pack: PlaybackPack, words: list[str]) -> list[str]:
     """The words to search for, without "the web" named as the place at either end."""
-    words = [word.strip('"“”«»') for word in words]
-    words = [word for word in words if word]
     folded = [L.fold(word).strip(".,;!?") for word in words]
     for place in pack.web_place:
         width = len(place)

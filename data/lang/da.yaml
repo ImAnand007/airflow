@@ -62,6 +62,7 @@ fast:
   complex_controls: [skyder, rullemenu, dropdown, kontekstmenu, tabel, rig tekst, skriftstørrelse,
     træk, erstat, indtil]
   folder_words: [mappe, katalog]
+  web_place: ["på nettet efter", "på internettet efter", "på nettet", "på internettet"]
   app_words: [app, applikation, side, websted, hjemmeside, "appen", "programmet", "applikationen"]
   open_actions: [åbn, åbne, åbner, start, starte, sæt i gang]
   spoken_dots: [punktum, prik, dot]
@@ -79,7 +80,7 @@ fast:
     opslag]
   verbs:
     open: [åbn, åbne, start, vis mig, sæt i gang]
-    search: [søg efter, find, slå op, led efter, "søg venligst efter"]
+    search: ["søg", søg efter, find, slå op, led efter, "søg venligst efter"]
     other: [skriv, luk, send, slet, klik, opret, vælg, kopier, indsæt, gem, tegn, flyt, træk, omdøb,
       sortér, opsummer]
   task_markers: [gem som, omdøb, flyt, træk, sortér, fortæl mig, opsummer, oversæt, tegn, opret]

@@ -63,6 +63,7 @@ fast:
   complex_controls: [posuvník, rozbaľovací zoznam, rozbaľovacia ponuka, kontextová ponuka, tabuľka,
     formátovaný text, veľkosť písma, ťahať, nahradiť, kým]
   folder_words: [priečinok, adresár]
+  web_place: ["na webe", "na internete"]
   app_words: [aplikácia, program, stránka, stránka, webová stránka, "aplikáciu"]
   open_actions: [otvor, otvoriť, spusti, spustiť, otváram]
   spoken_dots: [bodka]

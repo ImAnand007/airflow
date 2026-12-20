@@ -61,6 +61,7 @@ fast:
   complex_controls: [reglage, rullningslist, dropdown, rullgardinsmeny, snabbmeny, kontextmeny,
     tabell, rik text, teckenstorlek, dra, ersätt, tills]
   folder_words: [mapp, katalog]
+  web_place: ["på nätet efter", "på internet efter", "på nätet", "på internet"]
   app_words: [app, applikation, sida, webbplats, webbplatser, "program", "programmet", "appen"]
   open_actions: [öppna, starta, öppna upp, start, öppningar]
   spoken_dots: [punkt]
@@ -76,7 +77,7 @@ fast:
   result_words: [resultat, video, videor, alternativ, länk, produkt, objekt, artikel, inlägg]
   verbs:
     open: [öppna, starta, visa mig]
-    search: [sök efter, hitta, slå upp]
+    search: ["sök", sök efter, hitta, slå upp]
     other: [skriv, skriv, stäng, skicka, radera, klicka, skapa, välj, kopiera, klistra in, spara,
       rita, flytta, dra, byt namn, sortera, sammanfatta]
   task_markers: [spara som, byt namn, flytta, dra, sortera, berätta, sammanfatta, översätt, rita,

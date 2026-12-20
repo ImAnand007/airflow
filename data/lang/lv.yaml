@@ -66,6 +66,7 @@ fast:
   complex_controls: [slīdnis, nolaižamā izvēlne, nolaižamā izvēlne, konteksta izvēlne, tabula, bagātināts
       teksts, burtu izmērs, velc, aizstāt, līdz]
   folder_words: [mape, direktorija, katalogs]
+  web_place: ["internetā", "tīmeklī"]
   app_words: [lietotne, aplikācija, lapa, vietne, mājaslapa, "lietotni", "aplikāciju", "programmu"]
   open_actions: [atver, atvērt, palaid, palaist, sāc, startēt, atverot]
   spoken_dots: [punkts]
@@ -82,7 +83,7 @@ fast:
   result_words: [rezultāts, rezultāti, video, video, opcija, saite, produkts, prece, raksts, ieraksts]
   verbs:
     open: [atver, atvērt, palaid, parādi man]
-    search: [meklē, meklēt, atrod, atrast, uzmeklē]
+    search: ["sameklē", meklē, meklēt, atrod, atrast, uzmeklē]
     other: [ieraksti, raksti, aizver, sūti, dzēs, klikšķini, izveido, izvēlies, kopē, ielīmē, saglabā,
       zīmē, pārvieto, velc, pārsauc, kārto, apkopo]
   task_markers: [saglabāt kā, pārsaukt, pārvietot, vilkt, kārtot, pasaki man, apkopot, tulkot, zīmēt,

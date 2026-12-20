@@ -62,6 +62,7 @@ fast:
   complex_controls: [suwak, lista rozwijana, menu kontekstowe, tabela, tekst sformatowany, rozmiar
       czcionki, przeciągnij, zamień, do]
   folder_words: [folder, katalog]
+  web_place: ["w sieci", "w internecie"]
   app_words: [aplikacja, program, strona, witryna, "aplikację"]
   open_actions: [otwórz, otworzyć, uruchom, uruchomić, włącz, otwieranie]
   spoken_dots: [kropka]

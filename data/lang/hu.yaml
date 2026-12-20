@@ -71,6 +71,7 @@ fast:
   complex_controls: [csúszka, legördülő menü, lenyíló menü, helyi menü, táblázat, formázott szöveg,
     betűméret, húzás, csere, amíg]
   folder_words: [mappa, könyvtár]
+  web_place: ["az interneten", "a neten"]
   app_words: [alkalmazás, app, oldal, webhely, weboldal, "alkalmazást", "applikációt", "programot"]
   open_actions: [nyisd meg, nyit, indítsd, indíts, megnyitás, nyitás]
   spoken_dots: [pont]

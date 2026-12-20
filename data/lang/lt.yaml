@@ -65,6 +65,7 @@ fast:
   complex_controls: [slankiklis, išskleidžiamasis sąrašas, išskleidžiamasis meniu, kontekstinis
       meniu, lentelė, turtingas tekstas, šrifto dydis, vilkimo, pakeisti, iki]
   folder_words: [aplankas, katalogas]
+  web_place: ["internete"]
   app_words: [programa, programėlė, puslapis, svetainė, tinklalapis, "aplikaciją"]
   open_actions: [atidaryti, atverk, paleisti, pradėti, atidarant]
   spoken_dots: [taškas]

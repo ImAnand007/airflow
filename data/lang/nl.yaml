@@ -67,6 +67,7 @@ fast:
   complex_controls: [schuifregelaar, keuzemenu, vervolgkeuzemenu, contextmenu, tabel, opgemaakte
       tekst, lettergrootte, slepen, vervangen, tot]
   folder_words: [map, directory]
+  web_place: ["op internet naar", "op het web naar", "op internet", "op het web"]
   app_words: [app, applicatie, pagina, site, website, "programma", "toepassing"]
   open_actions: [open, openen, start, starten, lanceren]
   spoken_dots: [punt]
@@ -83,7 +84,7 @@ fast:
   result_words: [resultaat, resultaten, video, video's, optie, link, product, artikel, bericht]
   verbs:
     open: [open, openen, starten, toon me, toon mij]
-    search: [zoek naar, zoeken naar, vind, vinden, zoek op,
+    search: ["zoek even op", zoek naar, zoeken naar, vind, vinden, zoek op,
     zoek]
     other: [typ, typen, schrijf, schrijven, sluit, sluiten, verstuur, versturen, verwijder, verwijderen,
       klik, klikken, maak, maken, selecteer, selecteren, kopieer, kopiëren, plak, plakken, bewaar,
