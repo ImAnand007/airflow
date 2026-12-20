@@ -147,6 +147,7 @@ class _Pack:
         indirect = [(phrase[:-1] + (L.fold(word), phrase[-1]), intent) for phrase, intent in self.verbs
                     if intent == "search" and len(phrase) > 1 for word in clitics.get(phrase[-2], [])]
         self.verbs.extend(indirect)
+        self.topic_modifiers = {L.fold(word) for word in f.get("topic_modifiers", [])}
         self.search_references = {L.fold(word) for word in f.get("search_references", [])}
         self.reference_joins = {L.fold(word) for word in f.get("reference_joins", [])}
         self.media_verbs = _phrases(f.get("media_verbs"))

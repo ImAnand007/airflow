@@ -54,6 +54,7 @@ answers:
 wake: [hey freefall]
 fast:
   hearing_question: "Kannst du den Namen wiederholen?"
+  topic_modifiers: ["dieser", "dieses", "diese", "diesen", "diesem"]
   search_references: [das, danach, darüber, dazu, dafür]
   reference_joins: [über, für, nach]
   reference_question: "Wonach soll ich suchen?"

@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 
 from . import lang, references, risklabels, turncontext, visible
 from .actions import Action
+from .topic_history import TopicHistory
 from .deixis.clauses import deictic_clauses
 from .deixis.enums import Deed
 from .deixis.lines import lines_for
@@ -52,7 +53,8 @@ def _proposal(action: Action) -> str:
 class IntentReview:
     def __init__(self, capture: Callable[[], Snapshot]) -> None:
         self.capture = capture
-        self.previous: turncontext.Focus | None = None
+        self.history = TopicHistory()
+        self.control: turncontext.Focus | None = None
         self.end()
 
     def end(self) -> None:
@@ -62,18 +64,24 @@ class IntentReview:
         self.steps: list[Step] = []
         self.anchor: turncontext.Anchor | None = None
         self.terms: frozenset[str] = frozenset()
+        self.recalled: turncontext.Focus | None = None
         self.can_remember = False
 
     def clear(self) -> None:
         """Invalidate references on cancellation, shutdown or explicit erasure."""
-        self.previous = None
+        self.forget()
         self.end()
+
+    def forget(self) -> None:
+        """Discard both subjects and live identities at a privacy boundary."""
+        self.control = None
+        self.history.clear()
 
     def begin(self, brain: object, reader: object, text: str, code: str) -> None:
         """Associate every proposal with the complete masked utterance."""
         self.end()
         if not supports_review(brain):
-            self.previous = None
+            self.forget()
             return
 
         self.brain, self.reader = brain, reader
@@ -86,14 +94,14 @@ class IntentReview:
             return steps
         self.steps = steps
         if len(steps) != 1 or (steps[0].is_private and not steps[0].reference):
-            self.previous = None
+            self.forget()
             return steps
 
         step = steps[0]
         screen = self.capture()
         self.can_remember = turncontext.eligible(screen, self.text) and snapshot_is_current(screen, self.reader)
-        if not self.can_remember or not self.previous or not self.previous.current():
-            self.previous = None
+        if not self.can_remember:
+            self.forget()
         if step.intent != "open" or step.remembered or step.ordinal or step.recipe or step.repeat:
             return steps
 
@@ -124,9 +132,12 @@ class IntentReview:
         """Ask for the destination without echoing a potentially sensitive name."""
         return lang.load(self.code).fast["hearing_question"]
 
-    def topic(self) -> str:
+    def topic(self, step: Step) -> str:
         """Resolve a previous subject only in a still eligible context."""
-        return self.previous.topic if self.previous and self.previous.current() else ""
+        if not self.can_remember or not step.reference or step.reference.source:
+            return ""
+        self.recalled = self.history.select(step.reference.description, self.brain)
+        return self.recalled.topic if self.recalled else ""
 
     def pointed(self, step: Step, router: Router) -> Pointed | None:
         """Rebind a spoken reference to one unchanged, previously acted-on control."""
@@ -136,7 +147,7 @@ class IntentReview:
         if not clauses or len(clauses) != 1:
             return None
         self.missing = visible.missing(Target.TOPIC, self.code)
-        if not self.previous or not self.previous.anchor or not self.previous.current():
+        if not self.control or not self.control.anchor or not self.control.current():
             return None
         if clauses[0].deed in (Deed.DELETE, Deed.PASTE):
             return None
@@ -145,7 +156,7 @@ class IntentReview:
         if not turncontext.eligible(screen, step.text) or not snapshot_is_current(screen, self.reader):
             return None
         matches = [item for item in screen.elements if _candidate(item)
-                   and turncontext.Anchor.capture(screen, item) == self.previous.anchor]
+                   and turncontext.Anchor.capture(screen, item) == self.control.anchor]
         if len(matches) != 1:
             return None
 
@@ -204,15 +215,20 @@ class IntentReview:
 
     def complete(self, report: LiveReport, router: Router, stopped: bool) -> None:
         """Advance conversation focus only after the action has completed."""
-        previous, self.previous = self.previous, None
-        if stopped or not self.can_remember:
+        failed = report.error or report.refused or report.misfires or not report.finished
+        safe = all(item["status"] in ("done", "noop") and not item.get("risk") for item in report.actions)
+        if stopped or not self.can_remember or failed or not safe:
+            self.forget()
             return
-        if report.error or report.refused or report.misfires or not report.finished:
+
+        if self.steps[0].intent == "scroll":
             return
-        if not all(item["status"] in ("done", "noop") and not item.get("risk") for item in report.actions):
+        self.control = None
+        if self.recalled and report.actions:
+            self.history.remember(self.recalled)
             return
-        continuing = self.steps[0].reference and not self.steps[0].reference.source
-        if self.steps[0].intent == "scroll" or continuing and report.actions:
-            self.previous = previous
-            return
-        self.previous = turncontext.remember(report, self.steps, self.brain, router, self.anchor)
+        focus = turncontext.remember(report, self.steps, self.brain, router, self.anchor)
+        if focus:
+            self.history.remember(focus)
+            if focus.anchor:
+                self.control = focus

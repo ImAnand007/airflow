@@ -48,6 +48,7 @@ answers:
 wake: [hey freefall]
 fast:
   hearing_question: "Kan du gentage navnet?"
+  topic_modifiers: ["denne", "dette"]
   search_references: ["det", "dette", "den"]
   reference_joins: ["om", "til"]
   reference_question: "Hvad skal jeg søge efter?"

@@ -50,6 +50,7 @@ answers:
 wake: [hej freefall]
 fast:
   hearing_question: "Czy możesz powtórzyć nazwę?"
+  topic_modifiers: ["ten", "ta", "to", "tym", "tej"]
   search_references: ["to", "tym", "tego"]
   reference_joins: ["o", "na"]
   reference_question: "Czego mam szukać?"

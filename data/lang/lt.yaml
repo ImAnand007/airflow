@@ -52,6 +52,7 @@ answers:
 wake: [hey freefall]
 fast:
   hearing_question: "Gal gali pakartoti pavadinimą?"
+  topic_modifiers: ["šis", "ši", "tą"]
   search_references: ["tai", "šito", "to"]
   reference_joins: ["apie", "dėl"]
   reference_question: "Ko ieškoti?"

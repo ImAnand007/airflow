@@ -47,6 +47,7 @@ answers:
 wake: [hej freefall]
 fast:
   hearing_question: "Kan du upprepa namnet?"
+  topic_modifiers: ["denna", "detta"]
   search_references: ["det", "detta", "den"]
   reference_joins: ["om", "för"]
   reference_question: "Vad ska jag söka efter?"

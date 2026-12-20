@@ -49,6 +49,7 @@ answers:
 wake: [hej freefall]
 fast:
   hearing_question: "Lahko ponoviš ime?"
+  topic_modifiers: ["ta", "to", "tem"]
   search_references: ["to", "tem", "tega"]
   reference_joins: ["o", "za"]
   reference_question: "Kaj naj poiščem?"

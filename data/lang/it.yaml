@@ -51,6 +51,7 @@ answers:
 wake: [hey freefall]
 fast:
   hearing_question: "Puoi ripetere il nome?"
+  topic_modifiers: ["questo", "questa", "quello", "quella", "quel"]
   search_references: [questo, questa, quello, quella, ciò]
   reference_joins: [su, di, per]
   reference_question: "Quale argomento devo cercare?"

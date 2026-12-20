@@ -56,6 +56,7 @@ answers:
 wake: [гей фріфол, гей freefall]
 fast:
   hearing_question: "Повтори назву, будь ласка."
+  topic_modifiers: ["цей", "ця", "це", "цю"]
   search_references: ["це", "цього", "нього", "неї"]
   reference_joins: ["про", "щодо"]
   reference_question: "Що мені знайти?"

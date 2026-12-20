@@ -53,6 +53,7 @@ answers:
 wake: [ei freefall, hey freefall]
 fast:
   hearing_question: "Pode repetir o nome?"
+  topic_modifiers: ["esse", "essa", "este", "esta", "aquele", "aquela"]
   search_references: [isso, isto, aquilo, esse, essa, este, esta]
   reference_joins: [sobre, de, para, por]
   reference_question: "Qual assunto devo pesquisar?"

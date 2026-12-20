@@ -55,6 +55,7 @@ commit_labels: [continue, confirm, next, accept, finalize, complete]
 password_labels: [password, passcode, passphrase, pin, cvv, cvc, "security code"]
 # Fast path without a model (runtime/fast.py): verbs, connectors and closed-set targets.
 fast:
+  topic_modifiers: ["that", "this"]
   search_references: [it, this, that, them]
   reference_joins: [about, for, of, with, "on"]
   hearing_question: "I could not distinguish the destination. Could you repeat the full name?"

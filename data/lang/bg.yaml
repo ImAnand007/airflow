@@ -45,6 +45,7 @@ answers:
 wake: [хей freefall]
 fast:
   hearing_question: "Не разбрах името. Може ли да го повториш?"
+  topic_modifiers: ["този", "тази", "това"]
   search_references: ["това", "онова", "него", "нея"]
   reference_joins: ["за", "относно"]
   reference_question: "Какво да потърся?"

@@ -64,6 +64,7 @@ commit_labels: [continuar, confirmar, siguiente, aceptar, finalizar, completar]
 password_labels: [contraseña, clave, pin, cvv, "código de seguridad", código]
 # Fast path without a model (runtime/fast.py): verbs, connectors and closed-set targets.
 fast:
+  topic_modifiers: ["ese", "esa", "aquel", "aquella", "este", "esta"]
   search_references: [eso, esto, aquello, ello, ella, ese, esa, aquel, aquella]
   reference_joins: [sobre, para, de, con, acerca]
   search_clitics: {que: [me, nos]}

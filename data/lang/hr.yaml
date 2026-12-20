@@ -51,6 +51,7 @@ answers:
 wake: [hej freefall]
 fast:
   hearing_question: "Možeš li ponoviti naziv?"
+  topic_modifiers: ["taj", "ta", "to", "tom"]
   search_references: ["to", "tome", "toga"]
   reference_joins: ["o", "za"]
   reference_question: "Što da potražim?"

@@ -53,6 +53,7 @@ answers:
 wake: [hey freefall]
 fast:
   hearing_question: "Vai vari atkārtot nosaukumu?"
+  topic_modifiers: ["šo", "to", "tā"]
   search_references: ["to", "šo", "tā"]
   reference_joins: ["par"]
   reference_question: "Ko meklēt?"

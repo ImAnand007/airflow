@@ -55,6 +55,7 @@ answers:
 wake: [hé freefall, helló freefall]
 fast:
   hearing_question: "Megismételnéd a nevet?"
+  topic_modifiers: ["ezt", "azt", "erről", "arról"]
   search_references: ["ezt", "azt", "erről", "arról"]
   reference_joins: ["miatt"]
   reference_question: "Mit keressek?"

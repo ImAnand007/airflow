@@ -239,7 +239,7 @@ def test_empty_follow_up_never_reuses_an_expired_subject(assistant: Commands) ->
 
     from runtime.turncontext import MAXIMUM_AGE, Focus
 
-    assistant.review.previous = Focus(monotonic() - MAXIMUM_AGE, topic="telescope")
+    assistant.review.history.remember(Focus(monotonic() - MAXIMUM_AGE, topic="telescope"))
     result = assistant.finish("search for a video about it", "en")
     assert result.answer and not assistant.ex.lines
 
@@ -258,4 +258,4 @@ def test_secure_screen_does_not_create_a_topic(assistant: Commands) -> None:
     field.secure = True
     assistant.snapshot.add([field])
     assistant.finish("buscá RX 9070", "es")
-    assert assistant.review.previous is None
+    assert assistant.review.history.select("", assistant.session.brain) is None

@@ -57,6 +57,7 @@ answers:
 wake: [эй freefall, привет freefall]
 fast:
   hearing_question: "Повтори название, пожалуйста."
+  topic_modifiers: ["этот", "эта", "это", "эту", "этом", "этой"]
   search_references: ["это", "этом", "этого", "него", "неё"]
   reference_joins: ["об", "про", "насчёт"]
   reference_question: "Что мне найти?"

@@ -50,6 +50,7 @@ answers:
 wake: [hej freefall]
 fast:
   hearing_question: "Zopakuješ názov?"
+  topic_modifiers: ["ten", "tá", "to", "tom"]
   search_references: ["to", "tom", "toho"]
   reference_joins: ["o", "pre"]
   reference_question: "Čo mám hľadať?"

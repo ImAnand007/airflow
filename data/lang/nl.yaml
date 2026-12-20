@@ -50,6 +50,7 @@ answers:
 wake: [hey freefall]
 fast:
   hearing_question: "Kun je de naam herhalen?"
+  topic_modifiers: ["dit", "dat", "die", "deze"]
   search_references: ["dat", "dit", "het"]
   reference_joins: ["over", "voor"]
   reference_question: "Wat moet ik zoeken?"

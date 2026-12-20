@@ -27,6 +27,7 @@ class Reference:
     source: tuple[str, ...]
     before: str
     after: str
+    description: str = ""
 
 
 def question(code: str) -> str:
@@ -36,7 +37,7 @@ def question(code: str) -> str:
 
 def _reference(pack: _Pack, clause: Clause, contextual: bool) -> tuple[int, int] | None:
     kind, _, tokens, _, after = clause
-    if kind not in {"search", "play"} or not pack.search_references.intersection(tokens):
+    if kind not in {"search", "play"} or not (pack.search_references | pack.topic_modifiers).intersection(tokens):
         return None
 
     raw, inside = playback.site_tokens(after)
@@ -48,6 +49,8 @@ def _reference(pack: _Pack, clause: Clause, contextual: bool) -> tuple[int, int]
 
     if parts[-1] in pack.search_references and (len(parts) == 1 or parts[-2] in pack.reference_joins):
         phrase = parts[-1:]
+    elif parts[0] in pack.topic_modifiers and 2 <= len(parts) <= 4:
+        phrase = parts
     elif contextual and parts[0] in pack.search_references and len(parts) == 2:
         phrase = parts
     else:
@@ -72,7 +75,9 @@ def detect(pack: _Pack, clauses: list[Clause], text: str) -> Reference | None:
         if len(clauses) == 1:
             _, width, _, raw, after = clause
             start, end = position
-            return Reference(pack.code, (), " ".join(raw[:width]) + " " + after[:start], after[end:])
+            description = " ".join(playback.TOKEN.findall(after[start:end])[1:])
+            before = " ".join(raw[:width]) + " " + after[:start]
+            return Reference(pack.code, (), before, after[end:], description)
         if index != 1 or len(clauses) != 2 or clauses[0][0] != "none":
             return missing
         source = clauses[0][3]

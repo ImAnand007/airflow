@@ -11,7 +11,8 @@ from .grounding import words
 from .live_types import LiveReport
 from .snapshot import Element, Snapshot
 
-MAXIMUM_AGE = 300
+MAXIMUM_AGE = 30 * 60
+MAXIMUM_CONTROL_AGE = 300
 MAXIMUM_SOURCE_WORDS = 24
 
 
@@ -41,7 +42,7 @@ class Focus:
 
     def current(self) -> bool:
         """Limit the lifetime of an implicit reference."""
-        return time.monotonic() - self.at < MAXIMUM_AGE
+        return time.monotonic() - self.at < MAXIMUM_CONTROL_AGE
 
 
 def eligible(screen: Snapshot, text: str) -> bool:

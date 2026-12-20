@@ -50,6 +50,7 @@ answers:
 wake: [hey freefall]
 fast:
   hearing_question: "Μπορείς να επαναλάβεις το όνομα;"
+  topic_modifiers: ["αυτό", "αυτή", "εκείνο"]
   search_references: ["αυτό", "αυτή", "εκείνο"]
   reference_joins: ["για", "σχετικά"]
   reference_question: "Τι να αναζητήσω;"

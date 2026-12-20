@@ -48,6 +48,7 @@ answers:
 wake: [hei freefall]
 fast:
   hearing_question: "Voitko toistaa nimen?"
+  topic_modifiers: ["tätä", "tuota", "tästä", "siitä"]
   search_references: ["sitä", "tästä", "siitä"]
   reference_joins: ["koskien"]
   reference_question: "Mitä etsin?"

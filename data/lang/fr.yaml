@@ -52,6 +52,7 @@ answers:
 wake: [hey freefall]
 fast:
   hearing_question: "Peux-tu répéter le nom ?"
+  topic_modifiers: ["ce", "cette", "cet"]
   search_references: [ça, cela, ceci, celui, celle]
   reference_joins: [sur, de, pour]
   reference_question: "Quel sujet dois-je rechercher ?"
