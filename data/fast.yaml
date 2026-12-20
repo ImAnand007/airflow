@@ -273,3 +273,16 @@ repeat:
   bare_scroll: down
   lines: ["scroll down", "scroll up", "key down", "key up", "key left", "key right", "key pagedown", "key pageup",
           "key volumeup", "key volumedown", "key next", "key previous", "key player.forward", "key player.backward"]
+
+# Checking results with a fast model (runtime/judge). `enabled` false keeps every answer local.
+# `timeout_ms` bounds one request for all questions; past it the local judge answers. `model`
+# empty reuses the planner's own model, and a private planner (cloud_sees: controls) is never
+# asked. The thresholds are for the callers that ask whether the task is done, whether it was
+# done early, and whether the screen makes the plan stale.
+judge:
+  enabled: true
+  timeout_ms: 400
+  done_threshold: 0.7
+  early_done_threshold: 0.9
+  replan_threshold: 0.6
+  model: ""
