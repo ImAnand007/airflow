@@ -7,6 +7,7 @@ from ..actions import Action, TREE_CHANGING
 from ..snapshot import Snapshot
 from ..longtask import MAX_REPEATS, is_looping
 from ..look import Picture
+from . import edits
 from .goals import Goal, Outcome, is_rejected
 from .screen import Screen
 
@@ -32,6 +33,7 @@ class Progress:
         self.reached = False
         self.current: Screen | None = None
         self._last: Action | None = None
+        self._pending_edits: list[edits.FieldEdit] = []
         self._observed: set[int] = set()
         self.has_new_effect = False
         self._attempts: deque[tuple[str, int]] = deque(maxlen=MAX_PERIOD * MAX_REPEATS)
@@ -55,11 +57,14 @@ class Progress:
         action, before = self._last, self.current
         self.current = after
         self._last = None
+        self._pending_edits = [edit for edit in self._pending_edits if not edit.appears(snapshot)]
         if before and (action or self._feedback in {NO_EFFECT, UNKNOWN}):
             change = before.change(after)
             if (not change and action and action.verb == "key" and action.text in ("cmd+n", "command+n")
                     and before.window_handle is not None and not before.named_native_window and after.named_native_window):
                 change = "A new document window appeared."
+            if self._pending_edits:
+                change = ""
             if not action and change and self._feedback == NO_EFFECT:
                 self.report.no_effect_steps -= 1
             if action or change:
@@ -69,7 +74,7 @@ class Progress:
         self.has_new_effect = bool(action and not self._feedback and fingerprint not in self._observed)
         self._observed.add(fingerprint)
 
-        if self.goal is not None and not self._still_pending(snapshot, action):
+        if self.goal is not None and not self._pending_edits and not self._still_pending(snapshot, action):
             return False
         if action and not self.report.error:
             return self._check_cycle(action)
@@ -123,10 +128,15 @@ class Progress:
             return self._halt(action)
         return True
 
-    def applied(self, action: Action) -> None:
+    def applied(self, action: Action, snapshot: Snapshot | None = None) -> None:
         """Record the initial state until the action's result can be observed."""
         if not self.current or action.verb not in CHANGES_SCREEN:
             return
+
+        if snapshot is not None and (edit := edits.build(action, snapshot)) is not None:
+            self._pending_edits = [prior for prior in self._pending_edits
+                                   if (prior.pid, prior.handle) != (edit.pid, edit.handle)]
+            self._pending_edits.append(edit)
 
         self._last = action
         self._attempts.append((action.line(), self._fingerprint()))
@@ -164,7 +174,7 @@ class Progress:
 
     def request_finish(self) -> bool:
         """Allow one corrective turn when a planner declares an unverified success."""
-        if not self._feedback and not self.awaiting_effect:
+        if not self._feedback and not self.awaiting_effect and not self._pending_edits:
             self.report.finished = True
             return False
 
