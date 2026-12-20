@@ -47,7 +47,7 @@ from .guide import gate
 from . import addressing, announcing, browsercommands, canvasedit, contextanswer, longtask, orientation
 from . import draftprivacy, localdraft, look, marks, me, negation, plancontext, proper, surface, surfacewords
 from . import references, researchnote, screenwords
-from . import pinning, target as command_target
+from . import pinning, routines, target as command_target
 from .voice_preparation import VoicePreparation
 
 
@@ -2054,15 +2054,15 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
             self.notify("state", value="idle")
             self._drop_drafts()
             return rep
-        again = self._repeat(text, lang)
-        silenced = again is not None and not again            # "again", with nothing that may be repeated
+        silenced = (again := self._repeat(text, lang)) is not None and not again
         protected = AnswerRequest(text, lang).needs_planner()
-        research = not protected and researchnote.matches_request(text, lang)
-        context = not protected and contextanswer.matches_request(text, lang)
-        if protected or research or context:
-            steps = [Step(0, "task" if research else "answer", BRAIN, None, text)]
-        else:
-            steps = again if again is not None else self.router.parse(text, lang, final=True, site=self.site)
+        research, context = (not protected and researchnote.matches_request(text, lang),
+                             not protected and contextanswer.matches_request(text, lang))
+        if (turn := routines.voice.turn(self, text, lang, rep)).report is not None:
+            return turn.report
+        steps = turn.steps if turn.steps is not None else (
+            [Step(0, "task" if research else "answer", BRAIN, None, text)] if protected or research or context
+            else again if again is not None else self.router.parse(text, lang, final=True, site=self.site))
 
         feedback = len(steps) == 1 and steps[0].intent == "recipe" and "@forget" in steps[0].recipe
         local_condition = (held.holds and not held.is_dangerous and not self.fired and self.cloud is None
@@ -2101,7 +2101,6 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
             rep.actions.append({"line": line, "status": status, "detail": detail, "risk": risk, "source": "fast",
                                 "t": round((t0 - t_end) * 1e3, 1), "t_done": round((t1 - t_end) * 1e3, 1)})
         rep.fast_actions = len(rep.actions)
-        # nothing the rules can even split (and "again" with nothing to repeat says nothing)
         if not steps and text.strip() and not silenced and not self.ex.stop.is_set():
             self._hold()
             self._brain_clause(Step(0, "none", BRAIN, None, text), lang)
@@ -2146,6 +2145,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation):
             rep.ms_first_action = first
         # A verified traversal cannot be replayed as a fixed number of scrolls.
         self._remember_run(rep, complete and not any(step.intent == "goal" for step in steps))
+        routines.voice.remember(self, rep, text, lang)
         self._drop_drafts()
         return rep
 
