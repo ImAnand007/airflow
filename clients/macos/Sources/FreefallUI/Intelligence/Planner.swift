@@ -22,6 +22,11 @@ struct Planner: View {
                 }
                 accounts(.session, Account.subscriptions)
                 accounts(.services, Account.gateways)
+                if !guide.vendors.isEmpty {
+                    Divider()
+                    Vendors(guide: guide)
+                }
+                ConversationPicker(guide: guide)
                 if failed { Text(strings.intelligence(.failed)).foregroundStyle(.red) }
                 if active != .none && active != .auto {
                     Divider()
