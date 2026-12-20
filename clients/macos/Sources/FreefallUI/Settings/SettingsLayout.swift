@@ -109,7 +109,7 @@ struct SettingsRow<Trailing: View>: View {
             }.frame(maxWidth: .infinity, alignment: .leading)
             trailing()
         }
-        .padding(.vertical, SettingsDesign.rowPadding)
+        .padding(.vertical, SettingsDesign.rowPadding).padding(.bottom, last ? 0 : SettingsDesign.border)
         .frame(minHeight: compact ? SettingsDesign.compactRowHeight : SettingsDesign.rowHeight)
         .overlay(alignment: .bottom) { palette.shade.opacity(last ? 0 : SettingsDesign.divider).frame(height: 1) }
     }
