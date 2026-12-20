@@ -133,7 +133,7 @@ def test_the_schema_and_the_types_agree():
     records = set(wire.TYPE_NAMES)
 
     assert records <= defs
-    assert defs - records == {"settings_values", "accounts", "changes"}
+    assert defs - records == {"settings_values", "accounts_values", "changes"}
 
 
 def test_the_version_is_a_constant_of_one():
@@ -177,11 +177,18 @@ def test_the_look_switch_round_trips_through_a_change():
     assert wire.decode(wire.encode(record)) == record
 
 
-def test_a_settings_record_without_look_reads_it_as_off():
+def test_a_settings_record_without_look_reads_it_as_on():
     record = wire.decode('{"v":1,"type":"settings","settings":{"language":"auto","activation":"hold",'
                          '"hold_key":"right_option","cloud":"auto","account":"auto"}}')
 
-    assert record.settings.look is False
+    assert record.settings.look is True
+
+
+def test_a_settings_record_without_background_reads_it_as_on():
+    record = wire.decode('{"v":1,"type":"settings","settings":{"language":"auto","activation":"hold",'
+                         '"hold_key":"right_option","cloud":"auto","account":"auto"}}')
+
+    assert record.settings.background is True
 
 
 def test_a_settings_record_that_still_says_speak_answers_is_read_without_it() -> None:

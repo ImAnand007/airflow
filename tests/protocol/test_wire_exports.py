@@ -3,13 +3,14 @@ from runtime import wire, wiretypes
 REEXPORTED_NAMES = (
     "PROTOCOL_VERSION", "MAX_RECORD_BYTES", "STATES", "RISKS", "CLOSE_REASONS",
     "PERMISSION_STATES", "ACTIVATION_MODES", "CLOUD_VALUES", "ACCOUNT_VALUES",
+    "MODE_VALUES", "CONVERSATION_VALUES",
     "OVERLAY_OPS", "DRAW_SHAPES", "SETTINGS_FIELDS", "PRIVACY_KINDS", "WireError",
-    "Settings", "Accounts", "Changes", "Hello", "Start", "Stop", "Cancel", "Say",
+    "Settings", "Accounts", "AccountsChanged", "Changes", "Hello", "Start", "Stop", "Cancel", "Say",
     "SettingsSet", "ConfirmReply", "PermissionsCheck", "Quit", "PrivacyAdd",
     "PrivacyRemove", "HistoryClear", "ProfileReload", "Ready", "Background", "State",
     "Transcript", "Action", "Answer", "ConfirmRequest", "ConfirmClosed", "Overlay",
     "Download", "Permissions", "SettingsChanged", "Warning", "Error", "Bye",
-    "HistoryCleared", "Level", "Looked",
+    "HistoryCleared", "Level", "Looked", "Vendor", "KeySet", "ModelsList", "Models",
 )
 
 

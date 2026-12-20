@@ -37,7 +37,7 @@ def settings() -> Speech:
     from .fast import config
     block = config().get("speech") or {}
     return Speech(
-        enabled=bool(block.get("enabled", True)) and preferences.speak_replies(True),
+        enabled=bool(block.get("enabled", True)) and preferences.speak_replies(),
         max_characters=int(block.get("max_chars", DEFAULT_MAX_CHARACTERS)),
         rate=float(block.get("rate", DEFAULT_RATE)),
         speaks_while_capturing=bool(block.get("while_capturing", DEFAULT_SPEAKS_WHILE_CAPTURING)),
