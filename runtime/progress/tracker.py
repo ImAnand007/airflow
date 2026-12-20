@@ -35,6 +35,7 @@ class Progress:
         self._last: Action | None = None
         self._pending_edits: list[edits.FieldEdit] = []
         self._observed: set[int] = set()
+        self._unhashable_windows: list[object] = []
         self.has_new_effect = False
         self._attempts: deque[tuple[int, int]] = deque(maxlen=MOST_STEPS)
         self._feedback = ""
@@ -170,7 +171,18 @@ class Progress:
         return True
 
     def _fingerprint(self) -> int:
-        return hash((self.current.tree, self.current.pixels, self.current.menus, self.current.numbers))
+        screen = self.current
+        return hash((screen.tree, screen.pixels, screen.menus, screen.numbers,
+                     self._window_key(screen.window_handle), screen.document_title))
+
+    def _window_key(self, handle: object) -> tuple[bool, int]:
+        try:
+            return True, hash(handle)
+        except TypeError:
+            if handle not in self._unhashable_windows:
+                self._unhashable_windows.append(handle)
+
+            return False, self._unhashable_windows.index(handle)
 
     def _halt(self, action: Action) -> bool:
         self.report.repeated = action.line()
