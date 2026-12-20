@@ -56,6 +56,7 @@ class FakeTaskRunner:
     def __init__(self) -> None:
         self.started: list[str] = []
         self.stopped = 0
+        self.cancelled = False
         self.reply = "done: the table is booked"
 
     def start(self, text: str) -> str:
@@ -68,6 +69,9 @@ class FakeTaskRunner:
     def stop(self) -> str:
         self.stopped += 1
         return "stopped"
+
+    def cancel(self) -> None:
+        self.cancelled = True
 
 
 class Scene:

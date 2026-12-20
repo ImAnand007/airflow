@@ -91,6 +91,42 @@ def test_task_delegate_is_refused_in_guide_mode() -> None:
     assert scene.backend.answers == [("c1", "failed")]
 
 
+def test_task_delegate_with_empty_text_is_refused() -> None:
+    scene = Scene([tool_call("task", {"operation": "delegate", "text": ""})])
+
+    scene.agent().step(0.0)
+
+    assert scene.task.started == []
+    assert scene.backend.answers == [("c1", "failed")]
+
+
+def test_task_delegate_with_missing_text_is_refused() -> None:
+    scene = Scene([tool_call("task", {"operation": "delegate"})])
+
+    scene.agent().step(0.0)
+
+    assert scene.task.started == []
+    assert scene.backend.answers == [("c1", "failed")]
+
+
+def test_task_delegate_with_non_string_text_is_refused() -> None:
+    scene = Scene([tool_call("task", {"operation": "delegate", "text": 42})])
+
+    scene.agent().step(0.0)
+
+    assert scene.task.started == []
+    assert scene.backend.answers == [("c1", "failed")]
+
+
+def test_stopping_a_task_does_not_end_the_conversation() -> None:
+    scene = Scene([tool_call("task", {"operation": "stop"})])
+
+    scene.agent().step(0.0)
+
+    assert scene.backend.answers == [("c1", "stopped")]
+    assert not scene.stop.is_set()
+
+
 def test_talking_over_stops_the_delegated_task() -> None:
     scene = Scene([RealtimeEvent(kind=EventKind.SPEECH_STARTED)])
     agent = scene.agent()
