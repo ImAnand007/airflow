@@ -124,11 +124,13 @@ def _subject(source: tuple[str, ...], proposal: str, code: str) -> str:
     return ""
 
 
-def extract(brain: object, text: str, source: tuple[str, ...], code: str) -> str:
+def extract(brain: object, text: str, source: tuple[str, ...], code: str, *, introduction: bool = False) -> str:
     """Validate a local span prediction against the speaker's own words."""
     if getattr(brain, "cloud", True) is not False:
         return ""
     generate = getattr(brain, "resolve_reference", None)
+    if introduction:
+        generate = getattr(brain, "introduce_topic", generate)
     if not callable(generate):
         return ""
 
@@ -137,7 +139,17 @@ def extract(brain: object, text: str, source: tuple[str, ...], code: str) -> str
     except (RuntimeError, ValueError, OSError):
         return ""
 
-    return _subject(source, proposal, code) if isinstance(proposal, str) else ""
+    if not isinstance(proposal, str):
+        return ""
+    subject = _subject(source, proposal, code)
+    if introduction and subject:
+        proposed = list(map(lang.fold, playback.TOKEN.findall(proposal)))
+        articles = set(map(lang.fold, lang.load(code).fast.get("articles", ())))
+        if proposed and proposed[0] in articles:
+            proposed = proposed[1:]
+        if proposed != list(map(lang.fold, subject.split())):
+            return ""
+    return subject
 
 
 def resolve(step: Step, brain: object, previous: str = "") -> str:

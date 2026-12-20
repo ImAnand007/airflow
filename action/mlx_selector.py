@@ -1,17 +1,3 @@
-"""The local action selector: a prefilter and a small language model on MLX.
-
-    sel = MLXSelector(adapter="adapters/selector")
-    for action in sel.plan("es", "poné la vista de lista", snapshot, []):
-        ...
-
-Per decision: the prefilter shortlists about 32 elements of the screen (embeddings, a few
-milliseconds once the screen's labels are cached), and the model reads that shortlist and the
-command and writes the action lines (greedy decoding). The system prompt, which never changes,
-is kept in a warm cache, so each decision only processes the shortlist and the command.
-
-It has the same `plan` interface as the cloud brain, so the session can use either. Nothing
-leaves the Mac.
-"""
 from __future__ import annotations
 
 import gc
@@ -185,6 +171,13 @@ class MLXSelector:
 
         with self._lock:
             return extract(self.ensure(), self.tok, text)
+
+    def introduce_topic(self, text: str) -> str:
+        """Extract a conversational topic independently of command selection."""
+        from .reference import extract
+
+        with self._lock:
+            return extract(self.ensure(), self.tok, text, introduction=True)
 
     def similarities(self, command: str, labels: list[str]) -> list[float]:
         """Compare screen labels locally under the selector lifecycle lock."""

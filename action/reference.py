@@ -10,15 +10,15 @@ MAX_SUBJECT_TOKENS = 24
 
 
 @cache
-def _prompt() -> str:
-    return Path(ROOT, "data", "prompts", "reference.txt").read_text(encoding="utf-8").strip()
+def _prompt(introduction: bool) -> str:
+    return Path(ROOT, "data", "prompts", "topic.txt" if introduction else "reference.txt").read_text(encoding="utf-8").strip()
 
 
-def extract(model: Any, tokenizer: Any, text: str) -> str:
+def extract(model: Any, tokenizer: Any, text: str, *, introduction: bool = False) -> str:
     """Ask for a subject without the action prompt, screen, or previous turns."""
     from mlx_lm import generate
 
-    messages = [{"role": "system", "content": _prompt()}, {"role": "user", "content": text}]
+    messages = [{"role": "system", "content": _prompt(introduction)}, {"role": "user", "content": text}]
     prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=False)
 
     return generate(model, tokenizer, prompt=prompt, max_tokens=MAX_SUBJECT_TOKENS, verbose=False)

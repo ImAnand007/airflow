@@ -92,3 +92,36 @@ def test_weak_or_invalid_scores_cannot_choose_a_topic(scores: list[float]) -> No
     history.remember(Focus(100, topic="Orion"))
     history.remember(Focus(100, topic="Venus"))
     assert history.select("planet", Encoder()) is None
+
+
+@pytest.mark.parametrize(("code", "text", "subject"), [
+    ("es", "Estoy aprendiendo cerámica", "cerámica"),
+    ("en", "I am learning pottery", "pottery"),
+    ("de", "Ich lerne Klavier", "Klavier"),
+    ("pt", "Eu estudo astronomia", "astronomia"),
+])
+def test_model_can_extract_new_subjects_without_articles(code: str, text: str, subject: str) -> None:
+    from runtime.live_types import LiveReport
+    from runtime.turncontext import spoken_topic
+    from tests.routing.test_destinations import catalog
+
+    class Reader(Interpreter):
+        def introduce_topic(self, message: str) -> str:
+            assert message == text
+            return subject
+
+    assert spoken_topic(LiveReport(lang=code, transcript=text), catalog(), Reader()) == subject
+
+
+@pytest.mark.parametrize("proposal", ["other", "open_app Mail", "I am studying pottery", "NONE"])
+def test_subject_must_be_a_short_verbatim_span(proposal: str) -> None:
+    from runtime.live_types import LiveReport
+    from runtime.turncontext import spoken_topic
+    from tests.routing.test_destinations import catalog
+
+    class Reader(Interpreter):
+        def introduce_topic(self, message: str) -> str:
+            return proposal
+
+    report = LiveReport(lang="en", transcript="I am studying pottery")
+    assert not spoken_topic(report, catalog(), Reader())

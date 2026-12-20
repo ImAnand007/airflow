@@ -92,13 +92,11 @@ def spoken_topic(report: LiveReport, router: Router, brain: object) -> str:
     _, _, tokens, source, _ = clauses[0]
     if not 2 < len(source) <= MAXIMUM_SOURCE_WORDS or not references._usable(pack, source, text):
         return ""
-    if not pack.articles.intersection(tokens) or any(
-        pack.verb_index.starts_within(tokens, index, len(tokens)) for index in range(len(tokens))
-    ):
+    if any(pack.verb_index.starts_within(tokens, index, len(tokens)) for index in range(len(tokens))):
         return ""
 
-    topic = references.extract(brain, text, tuple(source), code)
-    if not topic or tokens[-len(topic.split()) - 1] not in pack.articles:
+    topic = references.extract(brain, text, tuple(source), code, introduction=True)
+    if not topic or not all(part.isalnum() for part in topic.split()):
         return ""
     return "" if references.unquoted(topic, code) else topic
 
