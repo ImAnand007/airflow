@@ -54,6 +54,18 @@ def _filler_width(words: tuple[str, ...], fillers: _Phrases, leading: bool) -> i
     return 0
 
 
+def _only_stop_commands(words: tuple[str, ...], phrases: _Phrases) -> bool:
+    if words in phrases:
+        return True
+
+    boundaries = [0]
+    for end in range(1, len(words) + 1):
+        if any(words[start:end] in phrases for start in boundaries):
+            boundaries.append(end)
+
+    return bool(words) and boundaries[-1] == len(words)
+
+
 def is_stop_phrase(text: str) -> bool:
     """Recognize a short stop command surrounded only by optional fillers."""
     words = tuple(_WORDS.findall(fold(text or "")))
@@ -66,7 +78,7 @@ def is_stop_phrase(text: str) -> bool:
     while words not in phrases and (width := _filler_width(words, fillers, leading=False)):
         words = words[:-width]
 
-    return words in phrases
+    return _only_stop_commands(words, phrases)
 
 
 class StopListener:

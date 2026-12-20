@@ -183,3 +183,19 @@ def test_a_filler_from_another_language_cannot_preempt_a_complete_stop() -> None
     assert is_stop_phrase("Afbryd nu")
     assert is_stop_phrase("Hey, afbryd nu, tak")
     assert not is_stop_phrase("Afbryd nu samtalen med dem")
+
+
+@pytest.mark.parametrize("said", [
+    "stop stop stop", "Stopp, hör auf!", "Basta, fermati", "Állj, hagyd abba",
+    "Стоп, отмена", "Tak dost, přestaň", "Please stop, stop it now, please",
+])
+def test_successive_short_stop_commands_end_a_task(said: str) -> None:
+    assert is_stop_phrase(said)
+
+
+@pytest.mark.parametrize("said", [
+    "Don't stop stop", "stop and cancel", "stop stop the music", "stop please play",
+    "stop stop stop stop stop stop stop", "cancel subscription", "para parar el auto",
+])
+def test_stop_repetition_still_requires_the_entire_utterance(said: str) -> None:
+    assert not is_stop_phrase(said)
