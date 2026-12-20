@@ -237,9 +237,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: clients/macos/.build
-          key: swift-release-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('clients/macos/Package.swift', 'clients/macos/Package.resolved') }}-${{ hashFiles('clients/macos/Sources/**', 'clients/macos/Resources/**') }}
+          key: swift-release-${{ runner.os }}-${{ github.workspace }}-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('clients/macos/Package.swift', 'clients/macos/Package.resolved') }}-${{ hashFiles('clients/macos/Sources/**', 'clients/macos/Resources/**') }}
           restore-keys: |
-            swift-release-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('clients/macos/Package.swift', 'clients/macos/Package.resolved') }}-
+            swift-release-${{ runner.os }}-${{ github.workspace }}-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('clients/macos/Package.swift', 'clients/macos/Package.resolved') }}-
       - uses: ./.github/actions/signing
         with:
           certificate: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}

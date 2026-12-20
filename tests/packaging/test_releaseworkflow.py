@@ -268,3 +268,15 @@ def test_the_draft_targets_the_exact_commit_as_a_draft() -> None:
     assert "--draft" in script
     assert '--target "$GITHUB_SHA"' in script
     assert "--latest" not in script
+
+
+@pytest.mark.parametrize(("workflow", "job"), [("swift.yml", "test"), ("release.yml", "app")])
+def test_compiled_modules_are_restored_only_at_the_same_workspace(workflow: str, job: str) -> None:
+    jobs = yaml.safe_load((WORKFLOW.parent / workflow).read_text())["jobs"]
+    steps = jobs[job]["steps"]
+    cache = next(step["with"] for step in steps if step.get("with", {}).get("path") == "clients/macos/.build")
+
+    assert "${{ github.workspace }}" in cache["key"]
+    for prefix in cache["restore-keys"].splitlines():
+        assert "${{ github.workspace }}" in prefix
+        assert cache["key"].startswith(prefix)

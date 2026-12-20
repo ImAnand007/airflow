@@ -84,9 +84,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: clients/macos/.build
-          key: ${{ matrix.cache_prefix }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('clients/macos/Package.swift', 'clients/macos/Package.resolved') }}-${{ hashFiles('clients/macos/Sources/**', 'clients/macos/Tests/**', 'clients/macos/Resources/**') }}
+          key: ${{ matrix.cache_prefix }}-${{ runner.os }}-${{ github.workspace }}-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('clients/macos/Package.swift', 'clients/macos/Package.resolved') }}-${{ hashFiles('clients/macos/Sources/**', 'clients/macos/Tests/**', 'clients/macos/Resources/**') }}
           restore-keys: |
-            ${{ matrix.cache_prefix }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('clients/macos/Package.swift', 'clients/macos/Package.resolved') }}-
+            ${{ matrix.cache_prefix }}-${{ runner.os }}-${{ github.workspace }}-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('clients/macos/Package.swift', 'clients/macos/Package.resolved') }}-
       - name: Test
         if: matrix.mode != 'production-release'
         env:
