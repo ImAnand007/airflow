@@ -26,8 +26,17 @@ extension Gallery {
         ]
         for (name, message) in states {
             let bubble = Bubble(message, strings: strings, compact: true) { _ in }
-            try render(bubble.frame(maxWidth: Design.bubbleWidth).frame(width: 280, height: 164),
-                       "bubble-" + name, padding: 20)
+            try render(bubble.frame(maxWidth: Design.bubbleWidth)
+                .frame(width: Metrics.tile, height: Metrics.frame)
+                .frame(width: Metrics.plate, height: Metrics.frame), "bubble-" + name, padding: Metrics.padding)
         }
     }
+}
+
+private enum Metrics {
+    /// The design's tile gives the bubble its width, which is what caps a wide answer.
+    static let tile: CGFloat = 248.5
+    static let frame: CGFloat = 164
+    static let plate: CGFloat = 280
+    static let padding: CGFloat = 20
 }
