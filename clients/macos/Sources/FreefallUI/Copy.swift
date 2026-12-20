@@ -1,5 +1,5 @@
 extension Strings {
-    func copy(_ key: Copy) -> String {
+    package func copy(_ key: Copy) -> String {
         let pair = key.translations
         return spanish ? pair.es : pair.en
     }
@@ -53,7 +53,7 @@ private func permissionAction(_ kind: PermissionKind, needsSettings: Bool) -> Co
     }
 }
 
-enum Copy: Hashable {
+package enum Copy: Hashable {
     case permissions, talk, watch, asks, stop, ready, title0, title1, title2, title3, title4
     case intro0, intro1, intro2, intro3, intro4, intro5, skip, microphone, access, openSettings
     case monitorPurpose, recordingPurpose

@@ -12,26 +12,33 @@ struct Stage: View {
     private var asksForMail: Bool { step == 3 && !done }
 
     var body: some View {
-        stage.overlay(alignment: .bottom) { speaker }
+        column.overlay(alignment: .bottom) { speaker.padding(.bottom, Design.Space.demo) }
             .animation(reduced ? nil : Design.rise, value: done)
+    }
+
+    private var column: some View {
+        VStack(spacing: Design.Space.stage) { content }
+            .padding(.top, Design.Space.demo)
+            .padding(.horizontal, Design.Space.demo)
+            .padding(.bottom, Design.Space.demo + Design.stageBottomInset)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     @ViewBuilder private var speaker: some View {
         if asksForMail {
             PracticeQuestion(strings: strings) { guide.practice.answerMail($0 ? .trySend : .skip) }
-                .padding(.bottom, Design.Space.demo)
         } else if let message {
-            practiceBubble(message).id(step).id(done).padding(.bottom, Design.Space.demo)
+            speakerView(message).id(step).id(done)
                 .transition(reduced ? .identity : .offset(y: Design.riseOffset).combined(with: .opacity))
         }
     }
 
-    private var stage: some View {
-        VStack(spacing: Design.Space.stage) {
-            content
+    @ViewBuilder private func speakerView(_ message: Message) -> some View {
+        if case .listening(let text) = message {
+            PracticeListening(text: text, strings: strings, interval: step == 2 ? Design.demoInterval : Design.wordInterval)
+        } else {
+            practiceBubble(message)
         }
-        .padding(Design.Space.demo).padding(.bottom, Design.stageBottomInset)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     @ViewBuilder private var content: some View {
@@ -41,7 +48,7 @@ struct Stage: View {
             Example(guide: guide, wiki: done, mail: false)
             HStack(spacing: Design.Space.section) {
                 key
-                hint.frame(maxWidth: Design.hintWidth, alignment: .leading)
+                hint.fixedSize()
             }
         case 3: Example(guide: guide, wiki: false, mail: true)
         case 5:

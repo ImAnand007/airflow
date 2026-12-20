@@ -101,8 +101,10 @@ private struct StagePermissionRow: View {
         return HStack(spacing: Design.Space.section) {
             IconView(card.icon, size: Design.iconSize, weight: Metrics.iconWeight, color: palette.muted)
             VStack(alignment: .leading, spacing: Design.Space.caption) {
-                Text(card.title).figtree(Design.TypeSize.permission, .semibold)
-                Text(card.purpose).figtree(Design.TypeSize.detail).foregroundStyle(palette.muted)
+                Text(card.title).figtree(Design.TypeSize.permission, .semibold).lineHeight(
+                    Metrics.titleLine, size: Design.TypeSize.permission)
+                Text(card.purpose).figtree(Design.TypeSize.detail).lineHeight(
+                    Metrics.purposeLine, size: Design.TypeSize.detail).foregroundStyle(palette.muted)
                 if let hint = card.hint {
                     Text(hint).figtree(Design.TypeSize.caption).foregroundStyle(palette.muted)
                 }
@@ -110,6 +112,7 @@ private struct StagePermissionRow: View {
             trailing
         }
         .padding(.horizontal, Design.Space.control).padding(.vertical, Design.Space.inline)
+        .padding(Metrics.border)
         .background(palette.paper.opacity(Design.Alpha.field), in: shape)
         .overlay(shape.strokeBorder(palette.shade.opacity(Design.Alpha.hairline)))
     }
@@ -120,13 +123,36 @@ private struct StagePermissionRow: View {
                 .accessibilityLabel(card.label.label).accessibilityValue(card.label.value)
                 .accessibilityIdentifier(card.label.identifier)
         } else {
-            Button(card.action, action: card.grant).buttonStyle(Press()).fixedSize()
+            Button(card.action, action: card.grant).buttonStyle(StageButton()).fixedSize()
                 .accessibilityLabel(card.label.label).accessibilityValue(card.label.value)
                 .accessibilityIdentifier(card.label.identifier)
         }
     }
 }
 
+private struct StageButton: ButtonStyle {
+    @Environment(\.colorScheme) private var scheme
+
+    func makeBody(configuration: Configuration) -> some View {
+        let palette = Palette(scheme)
+        let shape = RoundedRectangle(cornerRadius: Design.buttonRadius)
+        return configuration.label
+            .figtree(Design.TypeSize.body, .medium)
+            .padding(.horizontal, Metrics.buttonInset)
+            .frame(height: Design.control)
+            .offset(y: Metrics.buttonDrop)
+            .foregroundStyle(palette.ink)
+            .background(palette.paper.opacity(Design.Alpha.button), in: shape)
+            .overlay(shape.strokeBorder(palette.shade.opacity(Design.Alpha.border)))
+            .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
 private enum Metrics {
     static let iconWeight: CGFloat = 1.9
+    static let border: CGFloat = 1
+    static let buttonInset: CGFloat = 17
+    static let buttonDrop: CGFloat = 0.5
+    static let titleLine: Double = 17.5 / 14.5
+    static let purposeLine: Double = 16 / 13 + 0.02
 }
