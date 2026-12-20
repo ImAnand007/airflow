@@ -1,6 +1,6 @@
 # Latency and model selection
 
-19 December 2026
+20 December 2026
 
 This guide describes the cloud planner accounts supported by the runtime today and how to compare
 them for voice latency. It records earlier observations as limited evidence, not benchmark results.
@@ -8,20 +8,24 @@ Use the same synthetic fixtures to collect the numbers before changing a default
 
 ## What is enabled today
 
-Cloud planning is opt-in. Local rules and the local selector run first, and private apps and sites
-never go to a cloud planner. The runtime supports these accounts (`runtime/cloud.py`,
-`runtime/providers/`, `runtime/planner.py`):
+Cloud planning is opt-in. Local rules and the local selector run first. `data/providers.yaml` is
+the single list of model vendors, and the runtime supports every vendor it lists
+(`runtime/cloud.py`, `runtime/providers/`, `runtime/planner.py`):
 
 | Account | Implementation | Default model |
 | --- | --- | --- |
 | `key` | OpenRouter | `deepseek/deepseek-v4.1-flash-1214:nitro` |
 | `gemini` | Gemini API | `gemini-3.1-flash-lite` |
 | `vercel` | Vercel AI Gateway | `google/gemini-3.1-flash-lite` |
+| `anthropic` | Native Anthropic Messages API | `claude-opus-5-5`, low effort |
 | `claude` | Authenticated `claude` CLI | `sonnet`, low effort, default in `data/planners.yaml` |
 | `chatgpt` | Authenticated `codex` CLI | `gpt-reserve`, low effort, default in `data/planners.yaml` |
 
-`auto` picks the first usable account among `key`, `claude` and `chatgpt`. `none` disables the
-cloud planner. A shell key alone is not consent; keys live in the login keychain.
+The remaining vendors (OpenAI, DeepSeek, Groq, xAI, Mistral, Together, Fireworks, Cerebras, NVIDIA,
+Hugging Face, Compatible) and the loopback servers (Local, Ollama, LM Studio, vLLM) use the same
+OpenAI-compatible wire. `auto` picks the first usable account among `key`, `claude` and `chatgpt`.
+`none` disables the cloud planner. A shell key alone is not consent; keys live in the login
+keychain.
 
 For the subscription accounts, the authenticated CLI program controls which models are available.
 Choose a model under [Advanced options](INTELLIGENCE.md#advanced-options) or leave it on
@@ -31,9 +35,25 @@ the following models.
 - [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview)
 - [OpenAI GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna)
 
-Looking at the screen is off by default (`data/fast.yaml: look.enabled`). When the user opts in
-(`FREEFALL_LOOK=1` or the setting), the planner can receive a picture for a turn that cannot be
-resolved from control names. This is one-shot and opt-in, not a continuous desktop feed.
+Looking at the screen is on and takes a picture on every turn (`data/fast.yaml: look.enabled`,
+`look.always`). A cloud planner that accepts a picture receives the front window's pixels for each
+turn of a task, not only a turn that cannot be resolved from control names. The picture is
+unredacted: it is the whole window, or the page's drawing surface, one pixel per point, with
+rulers. With `look.strict` off, the private app and site check, the sensitive content check and
+the on-picture text check do not block a capture, so a private app or site, a protected field or a
+sensitive reading can be pictured and sent. The exact process, window and document are still
+verified before capture and before each single-use send. `look.strict: true` restores the previous
+gates. Cloud planning is still a separate consent, and the person can turn looking off in
+settings; `FREEFALL_LOOK=1` or `0` decides looking for one run, over the saved preference and the
+shipped default.
+
+A picture turn costs one capture and one encode. One capture is downscaled so its longest edge is
+at most `frames.longest_edge` pixels and encoded as JPEG once at `frames.jpeg_quality`; an
+unchanged window is not encoded again until `frames.heartbeat_s` has passed, and a change smaller
+than `frames.change_threshold` is skipped (`runtime/frames/`). A model whose id starts with a
+prefix in `frames.model_longest_edge` gets that longer edge instead. The picture allowance follows
+the round budget: one picture per turn, at least `long_task.pictures` (16) for a short task and up
+to the round count for a long one.
 
 ## Latency routing
 
@@ -120,6 +140,10 @@ The runtime records several clocks, and none is output throughput:
   rules, so it does not isolate planner latency. It is negative when the action started before the
   speaker finished, and `ms_done` is the end time of the last `done` action. A command with no
   completed action has no value.
+- `judge_calls` and `judge_ms` (session report): how many questions the judge answered and how long
+  it spent. `judge.timeout_ms` (400) bounds one question and `judge.done_timeout_ms` (2500) the
+  completion check; past either limit the local judge answers and the answer is treated as no
+  answer. See [Checking results with a fast model](JUDGE.md).
 
 Measure output throughput separately if needed: fast tokens per second can coexist with slow time to
 first token, a late first valid line, or a long action. Do not report vendor throughput or
