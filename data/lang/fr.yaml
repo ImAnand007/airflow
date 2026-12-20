@@ -206,3 +206,60 @@ list_navigation:
   page_actions: ["défile vers le bas", "fais défiler vers le bas", "descends"]
   actions: ["descends", "va", "défile"]
   destinations: ["tout en bas de la liste", "en bas de la liste", "à la fin de la liste"]
+
+# Guide mode: the question openers that ask how to do something (runtime/guide/request.py).
+guide:
+  openers: ["comment faire", "comment je fais", "comment on fait", "comment puis-je",
+            "comment je peux", "où est", "où sont", "où se trouve", "où puis-je trouver",
+            "où je peux trouver", "montre-moi comment", "montre-moi où", "apprends-moi comment",
+            "explique-moi comment"]
+
+# Open-ended activities: a request that names one is a task for the planner (runtime/routing.py).
+activity:
+  words: [joue, jouer, dessine, dessiner, peins, peindre, écris, écrire, compose, composer,
+          conçois, concevoir, organise, organiser, range, ranger, arrange, arranger, remplis,
+          remplir, résous, résoudre, termine, terminer, finis, finir, bats, battre, gagne,
+          gagner, construis, construire, modifie, modifier, nettoie, nettoyer, esquisse,
+          esquisser, croque, croquer, gribouille, gribouiller, améliore, améliorer, corrige,
+          corriger,
+          essai, chanson, poème, histoire, conte, "bande dessinée", bd, fresque, murale,
+          portrait, paysage, diagramme, schéma, "mots croisés", sudoku, puzzle, "casse-tête",
+          scénario, script, discours, routine, chorégraphie, dessin, croquis]
+  needs_planner: "Cela nécessite le planificateur cloud : c'est une tâche en plusieurs étapes."
+
+# Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for
+# an element's kind.
+realtime:
+  roles:
+    button: [bouton]
+    link: [lien, hyperlien]
+    textfield: [champ de texte, champ, champ de saisie]
+    searchfield: [champ de recherche, barre de recherche, recherche]
+    textarea: [zone de texte]
+    checkbox: [case à cocher, case]
+    radio: [bouton radio, bouton d'option]
+    popup: [menu déroulant, liste déroulante]
+    menubutton: [bouton de menu]
+    combobox: [liste déroulante combinée, zone de liste modifiable]
+    slider: [curseur]
+    row: [ligne]
+    cell: [cellule]
+    tab: [onglet]
+    disclosure: [triangle de divulgation, triangle déroulant]
+    menuitem: [élément de menu, entrée de menu]
+    menu: [menu]
+    switch: [interrupteur, bouton bascule]
+    stepper: [bouton à flèches]
+    icon: [icône, image]
+    list: [liste]
+    table: [tableau]
+    outline: [plan]
+    grid: [grille]
+    column: [colonne]
+    securefield: [champ mot de passe, champ de mot de passe, mot de passe]
+    dockitem: [élément du dock]
+    datefield: [champ de date, sélecteur de date]
+
+# What a person is told when the core cannot capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "Je ne vois pas l'écran : vérifie l'autorisation Enregistrement de l'écran dans Réglages Système. macOS lie l'autorisation à cette app, donc une app reconstruite en a de nouveau besoin."

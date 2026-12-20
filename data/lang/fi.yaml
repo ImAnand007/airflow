@@ -195,3 +195,59 @@ list_navigation:
   page_actions: ["vieritä alas", "vieritä alaspäin"]
   actions: ["siirry alaspäin", "vieritä alas", "vieritä", "siirry"]
   destinations: ["listan loppuun asti", "listan loppuun", "luettelon loppuun"]
+
+# Guide mode: the question openers that ask how to do something (runtime/guide/request.py).
+guide:
+  openers: ["miten teen", "miten minä teen", "miten voin", "miten minä voin", "miten tehdä",
+            "kuinka teen", "kuinka voin", "kuinka tehdä", "missä on", "missä sijaitsee",
+            "mistä löydän", "näytä miten", "näytä minulle miten", "näytä missä", "opeta miten",
+            "selitä miten"]
+
+# Open-ended activities: a request that names one is a task for the planner (runtime/routing.py).
+activity:
+  words: [pelaa, pelata, pelaan, piirrä, piirtää, piirrän, maalaa, maalata, maalaan, kirjoita,
+          kirjoittaa, kirjoitan, sävellä, säveltää, suunnittele, suunnitella, suunnittelen,
+          järjestä, järjestää, järjestän, asettele, asetella, täytä, täyttää, täytän, ratkaise,
+          ratkaista, ratkaisen, viimeistele, viimeistellä, voita, voittaa, voitan, rakenna,
+          rakentaa, rakennan, muokkaa, muokata, muokkaan, siivoa, siivota, siivoan,
+          luonnostele, luonnostella, paranna, parantaa, parannan, korjaa, korjata, korjaan,
+          essee, laulu, runo, tarina, sarjakuva, seinämaalaus, muotokuva, maisema, kaavio,
+          ristikko, sudoku, palapeli, arvoitus, käsikirjoitus, puhe, rutiini, koreografia]
+  needs_planner: "Tämä tarvitsee pilvisuunnittelijan: se on usean vaiheen tehtävä."
+
+# Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for
+# an element's kind.
+realtime:
+  roles:
+    button: [painike, nappi]
+    link: [linkki]
+    textfield: [tekstikenttä, kenttä, syöttökenttä]
+    searchfield: [hakukenttä, hakupalkki, haku]
+    textarea: [tekstialue]
+    checkbox: [valintaruutu, rasti]
+    radio: [valintanappi, radiopainike]
+    popup: [pudotusvalikko, avattava valikko, ponnahdusvalikko]
+    menubutton: [valikkopainike]
+    combobox: [yhdistelmäruutu, yhdistelmävalikko]
+    slider: [liukusäädin]
+    row: [rivi]
+    cell: [solu]
+    tab: [välilehti]
+    disclosure: [avauskolmio]
+    menuitem: [valikkokohde, valikon kohta]
+    menu: [valikko]
+    switch: [kytkin, vaihtokytkin]
+    stepper: [askellusnappi]
+    icon: [kuvake, kuva]
+    list: [lista, luettelo]
+    table: [taulukko]
+    outline: [jäsennys]
+    grid: [ruudukko]
+    column: [sarake]
+    securefield: [salasanakenttä, salasana]
+    dockitem: [telakan kohde]
+    datefield: [päivämääräkenttä, päivämäärävalitsin]
+
+# What a person is told when the core cannot capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "En näe näyttöä: tarkista näytön tallennuksen lupa järjestelmäasetuksista. macOS sitoo luvan tähän sovellukseen, joten uudelleen rakennettu sovellus tarvitsee sen uudelleen."

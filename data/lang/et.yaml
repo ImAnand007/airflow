@@ -191,3 +191,59 @@ list_navigation:
   page_actions: ["keri alla", "keri allapoole"]
   actions: ["keri alla", "liigu alla", "keri"]
   destinations: ["nimekirja lõpuni", "loendi lõpuni"]
+
+# Guide mode: the question openers that ask how to do something (runtime/guide/request.py).
+guide:
+  openers: ["kuidas ma teen", "kuidas ma saan", "kuidas saan", "kuidas teha", "kuidas seda teha",
+            "kuidas ma võin", "kus on", "kus asub", "kus ma leian", "kus ma võin leida",
+            "näita mulle kuidas", "näita mulle kus", "õpeta mulle kuidas", "selgita kuidas"]
+
+# Open-ended activities: a request that names one is a task for the planner (runtime/routing.py).
+activity:
+  words: [mängi, mängima, mängin, mängime, joonista, joonistama, joonistan, värvi, värvima,
+          värvin, kirjuta, kirjutama, kirjutan, koosta, koostama, koostan, kujunda, kujundama,
+          kujundan, korralda, korraldama, korraldan, paiguta, paigutama, täida, täitma, täidan,
+          lahenda, lahendama, lahendan, lõpeta, lõpetama, lõpetan, viimistle, võida, võitma,
+          võidan, ehita, ehitama, ehitan, redigeeri, redigeerima, korista, koristama, koristan,
+          visanda, visandama, kritselda, kritseldama, paranda, parandama, parandan, korrigeeri,
+          korrigeerima,
+          essee, laul, luuletus, lugu, jutt, koomiks, seinamaal, portree, maastik, diagramm,
+          ristsõna, sudoku, pusle, mõistatus, stsenaarium, kõne, rutiin, koreograafia]
+  needs_planner: "See vajab pilveplaneerijat: see on mitme sammuga ülesanne."
+
+# Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for
+# an element's kind.
+realtime:
+  roles:
+    button: [nupp]
+    link: [link, hüperlink]
+    textfield: [tekstiväli, väli, sisestusväli]
+    searchfield: [otsinguväli, otsingukast, otsinguriba, otsing]
+    textarea: [tekstiala]
+    checkbox: [märkeruut, linnuke]
+    radio: [raadionupp, valikunupp]
+    popup: [rippmenüü, ripploend, avanev menüü]
+    menubutton: [menüünupp]
+    combobox: [liitväli, kombokast]
+    slider: [liugur]
+    row: [rida]
+    cell: [lahter]
+    tab: [vahekaart]
+    disclosure: [avanev kolmnurk]
+    menuitem: [menüüüksus, kontekstimenüü üksus]
+    menu: [menüü]
+    switch: [lüliti, lülitus]
+    stepper: [sammunupp]
+    icon: [ikoon, pilt]
+    list: [nimekiri, loend]
+    table: [tabel]
+    outline: [liigendus]
+    grid: [ruudustik]
+    column: [veerg]
+    securefield: [parooliväli, salasõna väli, parool]
+    dockitem: [doki üksus]
+    datefield: [kuupäevaväli, kuupäevavalija]
+
+# What a person is told when the core cannot capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "Ma ei näe ekraani: kontrolli ekraani salvestamise luba süsteemiseadetes. macOS seob loa selle rakendusega, seega uuesti ehitatud rakendus vajab seda jälle."
