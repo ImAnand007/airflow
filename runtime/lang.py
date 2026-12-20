@@ -20,6 +20,9 @@ LANG_DIR = os.path.join(ROOT, "data", "lang")
 
 def fold(s: str) -> str:
     """Case- and accent-insensitive form for matching words ("Sí" == "si")."""
+    if s.isascii():
+        return s.casefold()
+
     s = unicodedata.normalize("NFKD", s.casefold().replace("’", "'"))
     return "".join(c for c in s if not unicodedata.combining(c))
 
