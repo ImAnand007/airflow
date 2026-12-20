@@ -103,7 +103,7 @@ def is_enabled() -> bool:
     """Whether commands may work in a window that is not in front."""
     from . import preferences
     from .fast import config
-    return preferences.background_enabled(bool((config().get("background") or {}).get("enabled", False)))
+    return preferences.background_enabled(bool((config().get("background") or {}).get("enabled", True)))
 
 
 def brings_window_forward() -> bool:

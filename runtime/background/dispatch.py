@@ -1,0 +1,117 @@
+from __future__ import annotations
+
+from .. import capabilities
+from .. import target as command_target
+from ..result import DONE, FAILED, Result
+from . import refusals
+from .keys import PidEvents
+from .press import Press
+from .schema import Control, Delivery, Ports, Reader, Request, Strategy
+from .scroll import Scroll
+from .typing import Typing
+
+STRATEGIES: dict[capabilities.BackgroundOperation, tuple[Strategy, ...]] = {
+    capabilities.BackgroundOperation.PRESS_CONTROL: (Press(), PidEvents()),
+    capabilities.BackgroundOperation.TYPE_TEXT: (Typing(), PidEvents()),
+    capabilities.BackgroundOperation.SCROLL: (Scroll(), PidEvents()),
+    capabilities.BackgroundOperation.KEY_COMBO: (PidEvents(),),
+}
+
+
+def target_of(reader: Reader) -> command_target.Target | None:
+    """The process an action acts on: the pinned target, else the app the system has in front."""
+    pinned = command_target.current()
+    if pinned is not None and pinned.is_alive(reader):
+        return pinned
+
+    front = command_target.actual_front(reader)
+    if not front or not front.get("pid"):
+        return None
+
+    pid = int(front["pid"])
+    window, number = command_target.window_of(reader, pid)
+    return command_target.Target(pid=pid, bundle_id=str(front.get("bundle_id") or ""),
+                                 path=str(front.get("path") or ""), name=str(front.get("name") or ""),
+                                 window=window, window_number=number)
+
+
+def press_request(reader: Reader, control: Control | None) -> Request | None:
+    """The delivery of a press on one control, or None when there is nothing to press."""
+    target, handle = target_of(reader), _handle(control)
+    if target is None or handle is None:
+        return None
+
+    return Request(target=target, operation=capabilities.BackgroundOperation.PRESS_CONTROL,
+                   handle=handle, frame=_frame(control))
+
+
+def typing_request(reader: Reader, control: Control | None, text: str | None) -> Request | None:
+    """The delivery of a text insertion into one control, or None when there is nothing to type."""
+    target = target_of(reader)
+    if target is None or not text:
+        return None
+
+    return Request(target=target, operation=capabilities.BackgroundOperation.TYPE_TEXT,
+                   handle=_handle(control), text=text)
+
+
+def scroll_request(reader: Reader, control: Control | None, delta: float = 0.0) -> Request | None:
+    """The delivery of a scroll: an element brought into view, or a wheel turn for the process."""
+    target = target_of(reader)
+    if target is None:
+        return None
+
+    return Request(target=target, operation=capabilities.BackgroundOperation.SCROLL,
+                   handle=_handle(control), delta=delta)
+
+
+def key_request(reader: Reader, combo: str | None) -> Request | None:
+    """The delivery of one key combo to the process, or None when there is no combo."""
+    target = target_of(reader)
+    if target is None or not combo:
+        return None
+
+    return Request(target=target, operation=capabilities.BackgroundOperation.KEY_COMBO, combo=combo)
+
+
+def deliver(request: Request, ports: Ports) -> Delivery:
+    """Deliver inside the target process, trying the strategies that work for the operation once."""
+    refusal = refusals.check(request.combo or "")
+    if refusal is not None:
+        return refusal
+
+    last = Delivery(via="none", ok=False, detail="no strategy applies to this operation")
+    for strategy in STRATEGIES.get(request.operation, ()):
+        if capabilities.was_unverified(request.bundle_id, request.operation, strategy.name):
+            continue
+        outcome = strategy.attempt(request, ports)
+        if outcome is None:
+            continue
+        if outcome.ok:
+            return outcome
+        capabilities.mark_unverified(request.bundle_id, request.operation, strategy.name)
+        last = outcome
+
+    return last
+
+
+def as_result(delivery: Delivery, line: str) -> Result | None:
+    """The result for a delivery, or None when nothing worked so the caller falls back."""
+    if delivery.ok:
+        return Result(DONE, line, f"via {delivery.via}")
+    if delivery.via == "refused":
+        return Result(FAILED, line, delivery.detail)
+
+    return None
+
+
+def _handle(control: Control | None) -> object | None:
+    return None if control is None else control.handle
+
+
+def _frame(control: Control | None) -> tuple[float, float, float, float] | None:
+    frame = control.frame if control is not None else None
+    if not frame or len(frame) < 4:
+        return None
+
+    return (float(frame[0]), float(frame[1]), float(frame[2]), float(frame[3]))

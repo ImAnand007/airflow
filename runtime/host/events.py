@@ -240,15 +240,15 @@ def _mouse_kind(bridge: Bridge, phase: MousePhase, button: str) -> tuple[int, in
     return kind, bridge.kCGMouseButtonLeft
 
 
-def send_mouse(request: MouseEvent) -> None:
-    """Post one mouse event through the selected bridge."""
+def send_mouse(request: MouseEvent, pid: int | None = None) -> None:
+    """Post one mouse event through the selected bridge, to the session or to one process."""
     bridge = _bridge()
     kind, which = _mouse_kind(bridge, request.phase, request.button)
     event = bridge.CGEventCreateMouseEvent(None, kind, (request.x, request.y), which)
     if request.click_count is not None:
         bridge.CGEventSetIntegerValueField(event, bridge.kCGMouseEventClickState, request.click_count)
 
-    post(event)
+    post(event, pid)
 
 
 def _release_mouse() -> None:
