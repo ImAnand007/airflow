@@ -1,7 +1,7 @@
 # Roadmap
 
-Freefall is a local-first voice agent for macOS: the user speaks Spanish or English and Freefall
-acts on the Mac while they are still speaking. This document maps the planned milestones and the
+Freefall is a local-first voice agent for macOS. The [language guide](../README.md#languages-and-control)
+describes what the current packs support. This document maps the planned milestones and the
 order of work. Items below are future work unless explicitly marked as baseline, and target dates
 are planning dates rather than release commitments. For measured status, open verification steps
 and implementation handoff, see [NEXT.md](NEXT.md). Recorded design choices are in
@@ -22,26 +22,10 @@ and implementation handoff, see [NEXT.md](NEXT.md). Recorded design choices are 
 
 ## Measured baseline
 
-The latest recorded live runs were made on 18 December 2026 on an M3 Pro, with Chrome as the
-default browser, outside full screen, and one Spanish voice for the spoken command set.
-
-| Battery | Result | Time |
-|---|---|---|
-| 50 spoken commands (Spanish) | 49/50; 50% no model, 8% planner | First action: 191 ms median, 414 ms p90 |
-| App tasks (36) | Spanish 35/36, English 36/36 | 3.0 s median |
-| Web tasks (54) | Spanish 53/54, English 51/54 | 2.4 s and 2.2 s median |
-| Vision tasks with looking enabled (36) | Spanish 33/36, English 32/36 | 1.3 s median |
-| Difficult interfaces (28, Spanish) | 9, 12, 8 and 12 across repeated runs of the same code | 3.5 to 3.9 s median |
-| Background tasks (13, Spanish) | 11/13 with Finder tasks before browser tasks; 9/13 in task order | 0.9 s median |
-| Local selector decision | 100.7 ms; 56% reading the prompt, 39% writing the answer | Not applicable |
-| Repeat until told to stop | 5 scrolls in 5.1 s, stopped by the stop signal | 5.1 s total |
-
-These numbers are a baseline, not release evidence. The vision results used the non-default
-looking setting, and interface results varied by several tasks on identical code. Changes made
-after that date have not been re-validated with new live accuracy, latency, memory or release
-measurements. Re-run the batteries and follow [VALIDATION.md](VALIDATION.md) and
-[BENCHMARKS.md](BENCHMARKS.md) before publishing numbers or changing time and cost ceilings. The
-latest recorded results are in [CHANGELOG.md](CHANGELOG.md).
+Use the [18 December measurements](NEXT.md#baseline-measurements) for historical comparisons.
+They predate the expanded command vocabulary and changes to long tasks. Follow
+[VALIDATION.md](VALIDATION.md) and [BENCHMARKS.md](BENCHMARKS.md) before publishing new numbers
+or changing time and cost ceilings.
 
 ## Milestones
 

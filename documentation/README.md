@@ -1,6 +1,7 @@
 # Freefall documentation
 
-Freefall can start acting on your Mac while you speak in English or Spanish. To try the command
+Freefall can start acting on your Mac while you speak. See [languages and control](../README.md#languages-and-control)
+for experimental coverage and limitations. To try the command
 router without downloading models or granting microphone access, start with the
 [offline demo](../README.md#setup).
 

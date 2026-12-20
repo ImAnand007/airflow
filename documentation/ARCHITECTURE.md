@@ -226,6 +226,17 @@ with a named account or a stored key. The terminal `auto` account needs `OPENROU
 Freefall's keychain entry, the Mac app requires an explicit account choice, and automatic escalation
 also requires the trained local selector.
 
+For multi-step requests routed as tasks, `runtime/live.py` passes an automatic turn allowance
+to the session. At the initial boundary, an observed new effect can earn one more decision.
+An explicit numeric limit takes precedence over the planner's `long` directive. Elapsed time,
+spend and action limits apply throughout. A repeated action cycle or missing field readback
+can stop the task even when turns remain.
+
+`runtime/snapshot.py` defines the visible part of a screen for both full prompts and deltas.
+`runtime/treediff.py` pairs duplicate labels by occurrence. Execution separately checks identity,
+including handles and changed control states. A coordinate action needs fresh planning after
+a screen revision.
+
 In `cloud_sees: content` (the default), a non-private request carries the transcript, app and
 address, window title, elements, visible text, non-secret field values and prior action lines with
 their arguments (except a successful `copy` result); on long tasks above 80 lines, history is

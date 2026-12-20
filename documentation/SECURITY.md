@@ -48,10 +48,9 @@ tab than requested, and using credentials or tokens the app should not touch.
   unreadable, or when the target or a focused control is secure, credential-labelled or unreadable;
   literal `copy "text"` writes only the text the command carries. A copy in a pinned background
   window is refused, without reading selected text, when its focused field is protected or
-  unreadable. Credentials announced in
-  English or Spanish (password, passcode, passphrase, pin, token, security code and their Spanish
-  forms) are masked as `{secret.N}` on partial and final transcripts, before any rule, model,
-  report or log reads them; the same number is kept across one utterance, and descriptive uses
+  unreadable. The runtime masks recognized credential announcements from installed language
+  packs as `{secret.N}` in partial and final transcripts before routing. It keeps the same number
+  across one utterance. Coverage depends on phrasing and recognition accuracy. Descriptive uses
   such as "password settings" are not masked. Transcript events shown to the client or overlay
   replace spoken secrets and `{secret.N}` placeholders with `•••`. Masking failure hides the
   transcript, and while a secure field has secure input active (or the probe is unreadable) the

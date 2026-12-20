@@ -8,10 +8,9 @@
 
 # Freefall
 
-Freefall is an open-source voice agent for macOS. Speak in English or Spanish and it works the Mac
-through macOS Accessibility: opening apps, folders, and sites, searching, pressing controls, typing,
-scrolling, and running short tasks. It needs macOS 14 or later on Apple Silicon; Windows and Linux
-are not implemented, and a signed macOS release is pending. The menu bar client is Swift in `clients/macos/`.
+Freefall is an open-source voice agent for macOS. It can start working through macOS Accessibility
+while you speak. It requires macOS 14 or later on Apple Silicon. The menu bar client uses Swift in
+`clients/macos/`. A signed macOS release is pending.
 
 **Use it to** open apps, folders, known sites, and web or in-site searches; press controls, type
 into fields, scroll, copy, and follow changes in the front window; write and save notes, use media
@@ -19,7 +18,13 @@ controls, or speak consecutive sentences that act on the screen left by the prev
 
 ## Languages and control
 
-- **English and Spanish**, detected per utterance; Spanish includes Rioplatense voseo and infinitives. Packs live in `data/lang/`.
+- **Speech** uses one multilingual model. Select Automatic or choose a spoken language in Settings.
+  English and Spanish have the widest coverage, including Rioplatense voseo in Spanish.
+  The other 23 [language packs](data/lang/) are experimental. They cover common commands, stop
+  phrases, control labels, confirmations and action feedback. The settings interface and standalone
+  speech models remain English and Spanish. Short commands can be ambiguous across languages.
+- **Long tasks** can earn more turns after new observed effects. Explicit caller limits, action,
+  time and cost limits still apply. Progress on a custom canvas may require enabling Look.
 - **Activation:** hold right Option while speaking by default, use a wake phrase, or listen continuously. Change it in the menu or with `--activation`.
 - **Stop** the current command with two presses of Escape. Releasing the activation key finishes dictation and can start an action. Ctrl+C quits the terminal core.
 
