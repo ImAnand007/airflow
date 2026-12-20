@@ -7,6 +7,11 @@ enum Amounts {
         "US$ " + number(value, strings, fractionDigits: 0...2)
     }
 
+    /// A plain number without a currency, for example `10` in Spanish.
+    static func plain(_ value: Double, _ strings: Strings) -> String {
+        number(value, strings, fractionDigits: 0...2)
+    }
+
     /// A duration in seconds with one decimal, for example `0,5` in Spanish.
     static func seconds(_ milliseconds: Double, _ strings: Strings) -> String {
         number(milliseconds / 1_000, strings, fractionDigits: 1...1)

@@ -35,23 +35,38 @@ private enum Presentation: Identifiable {
 struct Planner: View {
     let guide: Guide
     var storage: any UsageStorage = UsageDatabase()
+    var sample: AccountSample?
     @Environment(\.snapshot) private var snapshot
-    @State private var policy = IntelligencePolicy()
-    @State private var states: [Account: ConnectionState] = [:]
+    @State private var policy: IntelligencePolicy
+    @State private var states: [Account: ConnectionState]
     @State private var connections = AccountConnections(validatesOnSave: true)
     @State private var presented: Presentation?
-    @State private var usage = AccountUsage()
+    @State private var usage: AccountUsage
     @State private var failure: Failure?
+
+    init(guide: Guide, storage: any UsageStorage = UsageDatabase(), sample: AccountSample? = nil) {
+        self.guide = guide
+        self.storage = storage
+        self.sample = sample
+        _policy = State(initialValue: sample?.policy ?? IntelligencePolicy())
+        _states = State(initialValue: sample?.states ?? [:])
+        _usage = State(initialValue: sample?.usage ?? AccountUsage())
+    }
 
     private var strings: Strings { guide.strings }
     private var active: Account { guide.selectedPlanner }
+    private var models: [PlannerModel] {
+        if let sample, !sample.models.isEmpty { return sample.plannerModels }
+
+        return active.menuModels
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsDesign.pageGap) {
             AccountCard(guide: guide, account: active, state: states[active], model: modelName,
                         firstLineMilliseconds: usage.firstLineMilliseconds, change: changeAccount)
-            PlannerCard(strings: strings, account: active, policy: policy, save: save)
-            WorkCard(strings: strings, account: active, policy: policy, states: states, save: save)
+            PlannerCard(strings: strings, account: active, policy: policy, models: models, save: save)
+            WorkCard(strings: strings, account: active, policy: policy, states: states, models: models, save: save)
             BudgetCard(strings: strings, limitDollars: Double(policy.limitCents) / 100,
                        alertPercent: policy.alertPercent, spent: usage.budget?.spent ?? 0,
                        warned: usage.budget?.warned ?? false) { presented = .budget }
@@ -69,7 +84,7 @@ struct Planner: View {
     }
 
     private var modelName: String {
-        let menu = ModelMenu(models: active.menuModels, role: .general)
+        let menu = ModelMenu(models: models, role: .general)
 
         return menu.model(id: policy.model)?.name ?? strings.intelligence(.automatic)
     }
