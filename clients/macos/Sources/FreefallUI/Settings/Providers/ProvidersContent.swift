@@ -125,6 +125,7 @@ struct ProvidersContent: View {
     }
 
     private func load() {
+        guard !snapshot else { return }
         for account in Account.subscriptions {
             states[account.rawValue] = connections.summary(account.rawValue)
         }
