@@ -140,3 +140,14 @@ def test_a_toggle_readback_can_arrive_on_the_second_observation() -> None:
 
     assert report.finished and not report.no_effect_steps
     assert len(session.ex.ran) == session.uncached == 1
+
+
+def test_controls_only_planner_sees_a_late_effect_without_screen_text() -> None:
+    session = Lagging(5)
+    session.brain.sees_content = False
+    report = session.handle("Press until the counter reaches 5", "en", max_rounds=AutomaticTurns(16))
+
+    assert report.finished and len(session.brain.turns) == 5
+    for turn in session.brain.turns[1:]:
+        assert turn["history"][-1] == "The counter changed."
+        assert "Counter:" not in str(turn) and "Unrelated:" not in str(turn)

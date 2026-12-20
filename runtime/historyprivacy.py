@@ -113,6 +113,9 @@ def _safe_action_line(line: str) -> tuple[str, bool] | None:
 
 
 def _classify(line: str) -> tuple[str, bool] | None:
+    if line == tracker.COUNTER_CHANGED:
+        return tracker.COUNTER_CHANGED, True
+
     hint = _safe_hint(line)
     if hint is not None:
         return hint, True

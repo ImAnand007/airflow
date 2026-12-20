@@ -43,3 +43,12 @@ def test_redacted_entries_do_not_share_state_between_sessions() -> None:
     assert first.view() == ["type #3", NO_EFFECT]
     assert second.view() == ["press #2"]
     assert first.view() == ["type #3", NO_EFFECT]
+
+
+def test_only_the_exact_counter_hint_passes_in_public_controls_mode() -> None:
+    hint = "The counter changed."
+    projection = historyprivacy.PlannerHistory([hint, hint + " secret", hint + "\n10"], controls=True)
+
+    assert projection.view() == [hint]
+    assert projection.view(private=True) == []
+    assert projection.view() == []

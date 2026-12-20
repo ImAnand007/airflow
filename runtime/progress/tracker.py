@@ -19,6 +19,7 @@ from .traces import Gesture
 if TYPE_CHECKING:
     from ..session import Report
 
+COUNTER_CHANGED = "The counter changed."
 NO_EFFECT = "Nothing changed on the screen. Check for a rejection or a pending operation before continuing."
 UNKNOWN = "The result is not visible. Do not repeat an action whose effect is uncertain."
 CYCLE = "The last {width} action(s) repeated {count} times in a cycle. Choose another approach."
@@ -117,7 +118,7 @@ class Progress:
                     and before.window_handle is not None and not before.named_native_window and after.named_native_window):
                 change = "A new document window appeared."
             if previous_counter is not None and self._counter is not None:
-                change = "The counter changed." if previous_counter != self._counter else ""
+                change = COUNTER_CHANGED if previous_counter != self._counter else ""
             if self._pending_edits or (change and self._readouts and self._readouts.target_unchanged(snapshot)):
                 change = ""
             if not action and change and self._feedback == NO_EFFECT:
