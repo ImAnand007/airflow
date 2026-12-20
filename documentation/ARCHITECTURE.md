@@ -13,6 +13,10 @@ mic -> transcription/ (partial transcripts) -> runtime/live.py (LiveCommand)
         -> runtime/vision.py (local OCR or pointer model, when the tree has nothing) -> action lines
         -> runtime/planner.py (consented cloud planner or local server, only what is left) -> action lines
         -> runtime/executor.py (Executor: accessibility actions) -> runtime/safety.py (risk classification)
+
+mic -> runtime/realtime/ (live conversation: Gemini Live or OpenAI Realtime)
+        -> runtime/realtime/agent.py (tools: act, find, check, say, mark, task) -> action lines
+        -> runtime/executor.py (Executor) -> runtime/safety.py (risk classification)
 ```
 
 The contract between every decider and the executor is `runtime/actions.py` (`Action` and action
@@ -20,11 +24,27 @@ lines). The screen contract is `runtime/snapshot.py` (`Snapshot` and `Element`),
 `runtime/axtree.py`, whose accessibility read stays Mac-only. Whatever picks the next action,
 execution and the risk classification stay on the Mac; OS calls use `runtime/host/` or seams below.
 
+Around the planner loop, three advisory pieces never decide an action on their own:
+`runtime/judging/` asks `runtime/judge/` whether a declared task is finished, whether an early
+finish is certain and whether an unexpected change made the plan stale; `runtime/background/`
+delivers an action inside a window that is not in front; `runtime/frames/` prepares the picture a
+turn carries. Guide mode (`runtime/guide/`) uses the same planner and refuses every action that
+changes the Mac.
+
 ## Repository layout
 
 | Folder | What it is | Notes |
 |---|---|---|
 | `runtime/` | Core agent: live loop, rules, accessibility tree, executor, safety, memory, planner, permissions, vision, capture gating and overlay bridge | Main package. Platform protocols and the macOS adapter are in `runtime/host/`; macOS imports left outside it are listed under Platform boundary. |
+| `runtime/frames/` | The picture a turn carries: change gate, encoder, policy and frame cache | `tools/checks/frames.py` prints its offline timings; `runtime/realtime/pictures.py` uses it. |
+| `runtime/judge/` | Typed questions to a fast model, the native Messages client and the deterministic local judge | Q&A in `data/prompts/judge.yaml`; a model that rejects a picture is asked without one. |
+| `runtime/judging/` | The session's one judge desk: completion, early completion and the replan check, with the thresholds of `data/fast.yaml: judge` | Advisory; it never classifies risk. |
+| `runtime/providers/` | The vendors of `data/providers.yaml`: registry, `vendor:model` spec, discovery, the generic chat brain and the native Anthropic Messages brain | Request quirks are data; a vendor is one entry in the YAML. |
+| `runtime/background/` | Delivery inside the target process: accessibility action first, then events posted to that process, each with a read-back | Operations are `press`, type, scroll and key combo; system shortcuts are refused. |
+| `runtime/realtime/` | Live conversation: agent with tools, target resolver, barge-in, pacing, Gemini Live and OpenAI Realtime backends | Uses `runtime/host/websocket.py`; pictures come from `runtime/realtime/pictures.py`. |
+| `runtime/guide/` | Guide mode: request detection, the verbs that only show something, numbered steps | Prompt in `data/prompts/guide.txt`, verbs in `data/guide.yaml`. |
+| `runtime/appnotes/` | The user's standing preferences per app, stored in `app-notes.json` and given to a planner that reads notes | Managed with `python -m runtime.appnotes`. |
+| `runtime/mcp/` | Model Context Protocol server over JSON-RPC on standard input and output | See [MCP.md](MCP.md). |
 | `action/` | Local selector: multilingual prefilter, prompt, output validation, MLX selector and trigger | The trigger reads `action/weights/trigger.npz` when present; trained weights are not committed. |
 | `transcription/` | Streaming speech recognition via `transcription/base.py`, language identification and second pass. Answers are text only. | Packed model folders live under `models/` in a checkout or in Freefall's app-support folder. The runtime trusts a non-empty packed `models/<name>` folder as is; fetched packs must match the file sizes in `data/models.lock.json`, and each download is checked for size and SHA-256 before being kept. `transcription/local.py` `cached_model` resolves optional speech models from a complete `models/<slug>` folder in Freefall's models root (`~/Library/Application Support/Freefall/models`, or `FREEFALL_MODELS`) before falling back to the existing local-only Hugging Face cache; public speech weights are not shipped. The release manifest (`data/models.release.json`) is separate. |
 | `desktop/application/` | macOS menu bar app (controller and menu) | Desktop UI. |
@@ -35,8 +55,9 @@ execution and the risk classification stay on the Mac; OS calls use `runtime/hos
 | `media/` | First-run onboarding clip source | Rendered clips are copied into the client and site. |
 | `data/` | Versioned data: language packs (`lang/`), sites, apps, safety rules, prompts and splits | Contains no user data. |
 | `training/` | Data generation, training and evaluation for the selector, prefilter and trigger | `training/remote/` runs on rented GPUs. |
-| `benchmark/` | End-to-end benchmark and human voice recording | Outputs go to `benchmark/out/` (ignored). |
+| `benchmark/` | End-to-end benchmark, human voice recording, the background witness and `benchmark/speed/` for the loop's own offline cost | Outputs go to `benchmark/out/` (ignored). |
 | `tools/scripts/` | Model installation, local brain and remote pod scripts | |
+| `tools/checks/` | Repository checks and offline measurements: links, demo, commit subjects, frames, sizes and the development launcher | `python3 tools/checks/links.py`, `python3 tools/checks/frames.py`. |
 | `tools/packaging/` | macOS app bundle, native launcher, runtime and core archives, signing, notarization and disk image tools | Other operating systems are not implemented. |
 | `vendor/` | Third-party code vendored unchanged | Own licenses and notices; see [THIRD_PARTY.md](THIRD_PARTY.md). |
 | `tests/` | Suite with fakes only (no real Mac, network, microphone or apps) | `.venv/bin/python -m pytest -q` |
@@ -83,13 +104,17 @@ imports no platform framework. Portable modules also include the action, languag
 listening logic (`runtime/actions.py`, `runtime/lang.py`, `runtime/pack.py`), the deterministic
 safety and guard policy (`runtime/safety.py`, `runtime/guards.py`, `runtime/activation.py`), the
 capture-gating and picture modules (`runtime/picturebudget.py`, `runtime/picturescreen.py`,
-`runtime/localcapture.py`, `runtime/look.py`, `runtime/pictureencoding.py`), the crop geometry and
-recognition policy (`runtime/host/crop.py`, `runtime/host/levels.py`; `the_focused` in
-`runtime/host/recognition.py`), the pure grounding helpers (`runtime/coordinates.py`,
-`runtime/ground.py`), the memory store and policy (`runtime/memory.py`, `runtime/mem.py`,
-`runtime/capacity.py`; default paths, the physical-memory probe and MLX hooks stay
-platform-specific), and the keyboard helpers with injectable event and layout providers
-(`runtime/keys.py`, `runtime/layout.py`, `runtime/host/events.py`).
+`runtime/localcapture.py`, `runtime/look.py`, `runtime/pictureencoding.py`), the frame policy and
+encoder (`runtime/frames/`), the judge and its desk (`runtime/judge/`, `runtime/judging/`), the
+provider registry (`runtime/providers/`), the background delivery strategies (`runtime/background/`;
+the wheel fallback in `runtime/background/keys.py` imports Quartz lazily), the live conversation
+(`runtime/realtime/`), guide mode (`runtime/guide/`), app notes (`runtime/appnotes/`) and the MCP
+server (`runtime/mcp/`), the crop geometry and recognition policy (`runtime/host/crop.py`,
+`runtime/host/levels.py`; `the_focused` in `runtime/host/recognition.py`), the pure grounding
+helpers (`runtime/coordinates.py`, `runtime/ground.py`), the memory store and policy
+(`runtime/memory.py`, `runtime/mem.py`, `runtime/capacity.py`; default paths, the physical-memory
+probe and MLX hooks stay platform-specific), and the keyboard helpers with injectable event and
+layout providers (`runtime/keys.py`, `runtime/layout.py`, `runtime/host/events.py`).
 
 `runtime/permissions.py` keeps injectable checks and askers with `True`, `False` or `None` status;
 unknown is never treated as granted, and `missing` lists only names known to be missing. Its macOS
@@ -103,7 +128,8 @@ fail-closed confirmation behavior and the typed host contract.
 
 macOS imports remain lazy inside the platform modules under `runtime/host/` (`mac.py`,
 `recognition.py`, `window_script.py`, `events.py`, `taps.py`, `hold.py`, `carbon.py`, `crop.py`,
-`pointer.py`, `text.py`, `dialog.py`) and, until they move behind the host, in the modules that
+`pointer.py`, `text.py`, `dialog.py`, `speech.py`, `gemini_socket.py`, `websocket.py`) and, until
+they move behind the host, in the modules that
 still call platform APIs directly: `runtime/axtree.py` and `runtime/executor.py` (accessibility,
 AppKit, Foundation, `open`; browser scripts go through `runtime/host/window_script.py`),
 `runtime/keys.py` and `runtime/layout.py` (lazy Foundation locale lookups and ANSI keycodes; the
@@ -144,27 +170,41 @@ agree on a distinct winner. A common prefix alone cannot override an incompatibl
 A spaced site alias and its compact spelling can refer to the same installed application only
 when both site entries have the same address.
 
-### Vision frame gating
+### Pictures and frames
 
-- `runtime/picturebudget.py` binds a picture to a complete, non-private read (`PictureContext`:
-  process, bundle id, window, document binding and content hash), rejects missing or inconsistent
-  identity, and enforces the shared `PictureBudget` (at most 16 pictures per request).
-  `recheck_before_sending` reapplies the checks on a fresh read.
+- `runtime/picturebudget.py` binds a picture to a read (`PictureContext`: process, bundle id,
+  window, document binding and content hash), rejects missing or inconsistent identity, and
+  enforces the shared `PictureBudget`. The allowance is one picture per turn: it is at least
+  `long_task.pictures` (16) and grows with the round budget of a long task
+  (`runtime/longtask.py: Budget`). While `look.strict` is on, a private app or site and sensitive
+  content reject the context; while it is off they do not, and `still_matches` compares only the
+  process, window and document. `recheck_before_sending` reapplies the checks on a fresh read.
 - `runtime/picturescreen.py` gates a captured frame. `PictureScreen.capture` resolves the exact
   foreground app, accessibility binding, window number and frame through `host.Pixels`, captures
   only that window number, and requires the same selection before and after the grab. It refuses
-  hosts without exact-window capture. `is_safe_text` runs accurate and fast OCR on the captured
-  image and discards unreadable or sensitive labels; `grab` combines capture, safe-text and
-  consent checks before returning a frame.
+  hosts without exact-window capture. While `look.strict` is on, `is_safe_text` runs accurate and
+  fast OCR on the captured image and discards unreadable or sensitive labels; while it is off the
+  pixels are not read and the frame is allowed, because the send is still bound to the exact
+  window and checked again. `grab` combines capture, safe-text and consent checks before returning
+  a frame.
 - `runtime/localcapture.py` binds a local capture to a snapshot's process and bundle id, requires
   the verified window number through `PictureScreen`, and lets `runtime/vision.py` recheck
   `is_current` after OCR or pointing. A changed focus, binding, window number or frame rejects
   the result.
 - `runtime/look.py` owns `PictureRequest`: consent, budget reservation, capture, and single-use
-  `ok_to_send` verification at the planner boundary. `runtime/pictureencoding.py` crops, draws
-  rulers and encodes the JPEG; `runtime/ocrprivacy.py` detects sensitive readings;
+  `ok_to_send` verification at the planner boundary. It reuses the last picture while the app
+  reports no change, and `always()` turns the every-turn picture on. `runtime/pictureencoding.py`
+  crops, draws rulers and encodes the JPEG; `runtime/ocrprivacy.py` detects sensitive readings;
   `runtime/seencheck.py` verifies that a seen target has a finite, positive frame and fresh words
   under its point before dispatch.
+- `runtime/frames/` prepares the picture of the window when it changes rather than on every read:
+  `policy.py` reads `data/fast.yaml: frames` (longest edge, JPEG quality, change threshold,
+  heartbeat and a model's own longest edge), `gate.py` compares a coarse grayscale grid and
+  keeps a frame on a real change or after the heartbeat, `encode.py` downscales once and encodes
+  the JPEG once, and `cache.py` keeps the last frames by process, window and content signature.
+  `runtime/realtime/pictures.py` builds the realtime picture from this policy and the same capture
+  gate. `tools/checks/frames.py` prints offline timings for the synthetic window sizes; the
+  `benchmark/speed` numbers and the frames table are measurements, not promises.
 
 ### Memory
 
@@ -180,6 +220,117 @@ Two modules share the word and have different jobs:
   and timer) and concurrent-load flag. `runtime/capacity.py` decides the physical-memory tier
   that gates optional pointer, second-hearing and whole-sentence models; tests can inject a byte
   count.
+
+### Judge
+
+`runtime/judge/` answers typed questions about what is on screen. `questions.py` reads the
+instructions of `data/prompts/judge.yaml`; `structured.py` asks one OpenAI-compatible JSON
+request, `messages.py` the same questions in the native Anthropic Messages form and `client.py`
+the plain chat request. `local.py` is the deterministic judge: it answers unknown for a predicate
+and no for a replan, and reads risk only from the local safety rules. `chain.py` holds the time
+limit: a primary answer that fails or runs late is replaced by the local one. `factory.py` builds
+the judge from the session's planner: a planner that sees content is asked with its own endpoint
+and model, `judge.model` may name another vendor as `vendor:model`, and a private or local planner
+stays entirely local. `settings.py` validates the `judge` block of `data/fast.yaml` (enabled,
+`timeout_ms` per question, the done, early-done and replan thresholds, the model).
+
+`runtime/judging/` is the session's one desk. `core.py` builds the judge once and counts its calls
+and milliseconds; `completion.py` asks `task_done` when a declared finish has no goal that can
+verify it; `early.py` asks the same question on its own thread while the planner works, and only an
+answer in time above the early threshold counts; `staleness.py` asks `needs_replan` after an
+unexpected change. The evidence is the request, the last ten action lines, the screen as text and
+the picture of the turn. A judge answer can add a turn or keep a task open; it never authorizes an
+action and never enters `runtime/safety.py`.
+
+### Providers
+
+`data/providers.yaml` is the single list of model vendors. One entry gives the account name the
+person chooses (`openrouter` is the existing `key` account), the base URL, the key variable,
+whether the endpoint is cloud or loopback, the default model, the wire (`chat` for OpenAI-compatible
+chat completions, `anthropic` for the native Messages API), the models path and whether the vendor
+reads pictures (`true`, `false` or `unknown`). A second block gives request quirks by model prefix:
+a model that rejects temperature or disabled reasoning is sent without them, and a reasoning model
+gets a minimum reply budget. Adding a vendor is one entry and no code.
+
+`runtime/providers/registry.py` reads that file once. `spec.py` parses `vendor` or `vendor:model`;
+`generic.py: ChatProvider` builds a chat brain or the native Anthropic one; `anthropic.py` streams
+the Messages API with its own effort and fallback settings; `discovery.py` lists a vendor's models
+from memory, from today's copy in the support folder or from its models path; `catalogue.py`,
+`program.py`, `claude.py` and `chatgpt.py` build the subscription-program planners and their
+pipelines. `runtime/planner.py` is still the chat planner the generic vendors use, and
+`runtime/model_options.py` turns a vendor's `vision` mark and the model menu into whether a picture
+may be sent. The new vendors, discovery and the native brain are implemented and unit tested with
+fakes; live verification against each service is pending.
+
+### Background delivery
+
+`runtime/background/` carries out an action inside the window of a command whose target is behind
+another app. `dispatch.py` chooses a strategy per operation: `press.py` uses the control's own
+accessibility action (`AXPress`, `AXShowMenu`, `AXPick`, `AXConfirm`, `AXIncrement` and the like),
+`typing.py` inserts at the caret and replaces the whole value when the selection covers it,
+`scroll.py` uses `AXScrollToVisible`, and `keys.py` posts keys, text, a click at a window point or
+a wheel turn to the target process only. Every strategy reads the control or its window back
+(`verify.py`); a strategy that does not verify is remembered by `capabilities.py` and not tried
+again in the session. `refusals.py` refuses the shortcuts the system owns, from
+`data/fast.yaml: background.system_shortcuts`. `runtime/executor.py` tries this delivery first for
+a press, type, scroll or key when the target is behind, and falls back to the ordinary rules (bring
+the window forward for that action, or fail) when nothing verifies. `background.enabled` and
+`background.bring_forward` are on by default.
+
+### Live conversation and spoken output
+
+The `conversation` setting (`off`, `gemini` or `openai`) replaces the transcription path with a
+continuous audio conversation. `runtime/realtime/build.py` builds it from the running service: it
+needs the backend's key in the keychain (`GEMINI_API_KEY`, `OPENAI_API_KEY`) and the microphone
+permission, and otherwise leaves a warning and returns none. `runner.py` reads microphone chunks,
+sends PCM16 and plays what comes back; `agent.py` handles the tools of
+`data/prompts/realtime.yaml`: `act` (action lines), `find` (a described target to a reference
+valid only while the screen is unchanged), `check` (a yes or no about the screen), `say` (text to
+the client), `mark` (draw and note lines) and `task` (delegate, status, stop). `resolver.py` matches
+a described label to an element or a point of a picture, `pacing.py` limits how often a picture is
+sent, and `bargein.py` cancels the reply, stops playback and sets the stop flag when the person
+speaks or says a stop phrase. `gemini.py` speaks Gemini Live over `runtime/host/gemini_socket.py`;
+`openai.py` speaks OpenAI Realtime over `runtime/host/websocket.py`. The Gemini model is named in
+`data/realtime.yaml`, and the OpenAI model is empty in `data/realtimeopenai.yaml` until it is set.
+
+`runtime/speak.py` is the policy for speaking a reply: it strips markup, refuses empty, URL-only
+and number-only text, cuts to `speech.max_chars`, respects `speech.enabled`, the saved
+`speak_replies` and whether the microphone is capturing. `runtime/host/speech.py` is the macOS
+`Voice`: it synthesizes a short reply with an installed voice of the language and plays realtime
+PCM without blocking. The policy and the host voice are implemented and unit tested; the live
+conversation plays through `Voice`, while speaking the ordinary command loop's answers is not
+wired into the service yet. Both realtime backends are implemented and unit tested with fakes;
+live verification against the services is pending.
+
+### Guide mode and app notes
+
+`runtime/guide/request.py` recognizes a request opened by one of the `guide.openers` of the
+language pack; `policy.py` allows only the verbs that show something (`data/guide.yaml`) and
+returns the refusal for any other; `steps.py` numbers the draw lines. `data/prompts/guide.txt`
+instructs the planner to answer, point, note, read or wait, never to act. The `mode` setting
+(`act` or `guide`) is saved and travels over the protocol; the modules are implemented and unit
+tested, and wiring the saved mode into the command loop is pending.
+
+`runtime/appnotes/` keeps the person's standing preferences for one app, in the user's own words:
+`python -m runtime.appnotes add|list|remove|clear` writes `app-notes.json` under the support
+folder, bounded to ten apps, five notes each and 200 characters. `select.for_app` gives the notes
+of the app in front to a planner whose `plan` takes notes, under `data/prompts/appnotes.txt`;
+they are preferences, never permission to send, delete, pay or install.
+
+### MCP server and self-checks
+
+`runtime/mcp/` serves Freefall over the Model Context Protocol on standard input and output, with
+`runtime/mcp/facade.py` holding the tasks and `runtime/mcp/tools.py` the tool table. Without
+`--live` every action is checked and not carried out. [MCP.md](MCP.md) describes the tools and the
+safety rules.
+
+`runtime/captureprobe.py` proves the window in front can really be captured: it grabs the front
+window, samples a coarse grid to reject a blank or black image, and reports permission, no window,
+empty image or error. The service starts a watch while looking is on and warns with the language
+pack's `warnings.capture`; `python -m runtime --doctor` runs it once and names the Screen Recording
+pane. `benchmark/speed/` runs the real loop, action parser and safety rules against a simulated
+planner, app and executor to report the loop's own cost before and after the simulated waits; its
+README carries the measured table and its conditions.
 
 ### Keyboard and input injection
 
@@ -248,9 +399,12 @@ Cloud planning is opt-in and off by default (`runtime/cloud.py`,
 `runtime/intelligence/connection.py`). `FREEFALL_CLOUD` decides first (`1`, `true`, `yes`, `on`,
 `auto` enable; `0`, `false`, `no`, `off` disable), then the saved `"cloud"` choice, then naming an
 account (except `none` and unknown values). An explicit `"cloud": false` keeps planning local even
-with a named account or a stored key. The terminal `auto` account needs `OPENROUTER_API_KEY` in
-Freefall's keychain entry, the Mac app requires an explicit account choice, and automatic escalation
-also requires the trained local selector.
+with a named account or a stored key. The account is `auto` (the first available of a stored key,
+`claude` and `chatgpt`), any vendor of `data/providers.yaml` (`key`, `gemini`, `groq`, `ollama`,
+and so on), a vendor with its model (`groq:some-model`), `claude`, `chatgpt` or `none`. The
+terminal `auto` account needs `OPENROUTER_API_KEY` in Freefall's keychain entry, the Mac app
+requires an explicit account choice, and automatic escalation also requires the trained local
+selector.
 
 For multi-step requests routed as tasks, `runtime/live.py` passes an automatic turn allowance
 to the session. At the initial boundary, an observed new effect can earn one more decision.
@@ -276,37 +430,47 @@ before or during them stay hidden (`runtime/privacy.py`, `runtime/session.py`).
 
 Spoken passwords are masked to `{secret.N}` before any rule, model, report or log sees them
 (`runtime/me.py`, `runtime/live.py`, `runtime/service.py`) and are typed only into password fields. Values from `me.yaml` of four or more characters and spoken passwords
-are replaced with placeholders before a cloud request leaves. Credential controls, card-like
-numbers and sensitive phrases block local OCR and screen capture for looking, including text visible
-only in the pixels; in `content` mode, ordinary window text is not filtered for card-like numbers or
-sensitive phrases.
+are replaced with placeholders before a cloud request leaves. With `look.strict` on, credential
+controls, card-like numbers and sensitive phrases block screen capture for looking, including text
+visible only in the pixels; with it off (the shipped setting) they do not. In `content` mode,
+ordinary window text is not filtered for card-like numbers or sensitive phrases.
 
 ## Looking at the screen: one picture per turn
 
-Everything runs on control names without a picture unless looking is on. Looking is off by default
-(`data/fast.yaml: look.enabled`); a saved choice in the app wins, and `FREEFALL_LOOK=1` turns it
-on (any other value turns it off) for one run (`runtime/look.py`, `runtime/preferences.py`).
-A vision-capable API or gateway planner (`key`, `gemini`, or `vercel`) can receive one picture on
-a turn when looking is on, cloud planning is enabled by consent, and `cloud_sees` is `content`, at
-most 16 per request shared with sight drafts. Subscription CLI planners (`claude`, `chatgpt`) are
-text-only; a local planner, dry runs, and `cloud_sees: controls` never receive a picture. A picture
-is taken when what is in front has no names inside (the drawing surface of a page, a window that is
-a single image, or a window that describes almost nothing about itself), when the planner asks with
-the `look` line, or on the turn after a click on a point. It is taken while the person is still
-speaking, on its own thread, only when the app is watched and not private, and used only if the app
-has reported no change since; otherwise it is taken in the turn that needs it (`runtime/live.py`,
-`runtime/session.py`). Capture is refused for private apps and sites (the built-in list and the
-user's own), credential controls, card-like numbers or sensitive phrases (including text visible
-only in the pixels), and when the exact foreground app, window or document changes; consent is
-checked again, and the exact app, window and document are verified before capture and before each
-single-use send. Revoking consent blocks capture and sending (`runtime/look.py`,
-`runtime/picturebudget.py`, `runtime/picturescreen.py`). The picture shows that surface or the whole
-window, one pixel per point, with red rulers on the top and left edges that count points from the
-top-left corner and a faint line every 50 points. The planner acts on a point with `press #N x y`,
-`open #N x y`, `menu #N x y` or `drag #N x1 y1 x2 y2` (`runtime/look.py`, `runtime/executor.py`).
-Unless overridden, a picture turn uses the planner's own model: an active escalation does not apply
-to it, and on OpenRouter `FREEFALL_LOOK_MODEL` or `look.model` (or an authorized visual route) can
-choose another model (`runtime/look.py`, `runtime/planner.py`).
+Looking is on by default (`data/fast.yaml: look.enabled`) and a picture is taken on every turn
+(`look.always`); a saved choice in the app wins for whether looking is on, and `FREEFALL_LOOK`
+decides it for one run (`runtime/look.py`, `runtime/preferences.py`). With `cloud_sees: content`,
+every turn of a cloud planner whose `plan` accepts a picture carries one picture of the window in
+front: any vendor of `data/providers.yaml` whose model reads images, and the native Anthropic
+brain. Subscription programs (`claude`, `chatgpt`), a local planner, a dry run and
+`cloud_sees: controls` never receive one. The allowance is one picture per turn, shared with sight
+drafts; it is at least `long_task.pictures` (16) and grows with a long task's turns
+(`runtime/longtask.py`). A picture is prepared while the person is still speaking, on its own
+thread, when the app is watched; it is reused while the app reports no change and otherwise taken
+in the turn that needs it (`runtime/live.py`, `runtime/session.py`).
+
+This is what leaves the Mac now, by the owner's decision for this phase. With
+`look.strict: false`, the capture gate does not refuse a private app or site, a read with sensitive
+content (credential-labelled controls, card-like numbers, sensitive phrases) or pixels that read
+as sensitive, and the pixel text check is skipped. So a picture of the window in front, including
+text visible only in its pixels and whatever a private place shows, can leave the Mac on a turn of
+the consented planner. Setting `look.strict: true` restores every one of those gates. In both
+modes the capture is bound to the exact process, window and document and checked again before it
+is sent; a changed foreground app, window or document rejects it, consent is checked again, and
+revoking consent blocks capture and sending (`runtime/look.py`, `runtime/picturebudget.py`,
+`runtime/picturescreen.py`). The spoken loop still withholds a private place's element list from
+the planner; a caller that uses the capture gate directly, such as `freefall_observe` in the MCP
+server with `include_picture`, can picture one.
+
+The picture shows the page's drawing surface or the whole window, one pixel per point, with red
+rulers on the top and left edges that count points from the top-left corner and a faint line every
+50 points. The planner acts on a point with `press #N x y`, `open #N x y`, `menu #N x y` or
+`drag #N x1 y1 x2 y2` (`runtime/look.py`, `runtime/executor.py`). Unless overridden, a picture
+turn uses the planner's own model: an active escalation does not apply to it, and on OpenRouter
+`FREEFALL_LOOK_MODEL` or `look.model` (or an authorized visual route) can choose another model
+(`runtime/look.py`, `runtime/planner.py`). A vendor marked `vision: unknown` is sent the picture
+once, and if it rejects it the model is remembered as text only for the session
+(`runtime/model_options.py`).
 
 A turn that can only be seen (one clause about a surface with no names, not a task) receives the
 short instructions in `data/prompts/sight.txt` and, from the tree, only what the picture shows.
@@ -327,9 +491,10 @@ never acted on without a point.
   placeholders.
 - Words and patterns per language live in `data/lang/<code>.yaml` with both `es` and `en` complete
   (Rioplatense voseo and infinitives included).
-- Data leaves the machine only through an explicitly consented cloud planner; a screen picture
-  also requires looking, `cloud_sees: content`, and a vision-capable API or gateway planner. There
-  is no telemetry.
+- Data leaves the machine only through an explicitly consented cloud planner or the provider it
+  names. A screen picture also requires looking, `cloud_sees: content` and a planner that accepts
+  pictures; with `look.strict: false` the private app, sensitive content and pixel text gates are
+  suspended, and `look.strict: true` turns them back on. There is no telemetry.
 - Sending, deleting, paying, typing into password fields and terminals are decided by
-  `runtime/safety.py`, never by a model. Confirmation and every execution stay local.
+  `runtime/safety.py`, never by a model or the judge. Confirmation and every execution stay local.
 - Tests always use fakes; no new dependencies without approval.
