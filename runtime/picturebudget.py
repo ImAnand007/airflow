@@ -122,7 +122,12 @@ def _bind(snapshot: Snapshot, ignore_contents: bool) -> PictureContext | None:
             return None
 
         stats = snapshot.stats.get("window", {})
-        if snapshot.stats.get("error") or any(stats.get(key) for key in ("error", "unread", "truncated")):
+        if snapshot.stats.get("error") or stats.get("error"):
+            return None
+
+        # A read cut short hides what a privacy check would need, so it blocks only in strict mode.
+        # Otherwise the picture is the remedy: a large page is exactly where the list falls short.
+        if strict() and any(stats.get(key) for key in ("unread", "truncated")):
             return None
 
         if not _has_verified_document(snapshot, binding, bundle):

@@ -15,7 +15,7 @@ from tests.support.vision_capture import PictureReader
 from tests.vision.test_look import Hands, named_window, pixels_for, session_on, whiteboard
 from tests.vision.test_picturebudget import Screen, _snapshot, _unsafe_reads
 
-IDENTITY_ONLY_UNSAFE = (0, 4, 7)   # a missing bundle, an address with a user, an incomplete read
+IDENTITY_ONLY_UNSAFE = (0, 4)   # a missing bundle, an address with a user
 
 
 @pytest.fixture
@@ -145,7 +145,7 @@ def test_a_picture_is_taken_again_once_the_app_reports_a_change() -> None:
     assert again is not None and again is not first and screen.grabs == 2
 
 
-def test_without_strict_only_identity_and_completeness_block(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_without_strict_only_identity_blocks(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(config(), "look", {"enabled": True, "always": True, "strict": False})
 
     for index, read in enumerate(_unsafe_reads()):
