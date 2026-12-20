@@ -230,9 +230,10 @@ the plain chat request. `local.py` is the deterministic judge: it answers unknow
 and no for a replan, and reads risk only from the local safety rules. `chain.py` holds the time
 limit: a primary answer that fails or runs late is replaced by the local one. `factory.py` builds
 the judge from the session's planner: a planner that sees content is asked with its own endpoint
-and model, `judge.model` may name another vendor as `vendor:model`, and a private or local planner
-stays entirely local. `settings.py` validates the `judge` block of `data/fast.yaml` (enabled,
-`timeout_ms` per question, the done, early-done and replan thresholds, the model).
+and model, `judge.model` may name another model on that endpoint or another vendor as
+`vendor:model`, and a private or local planner stays entirely local. `settings.py` validates the
+`judge` block of `data/fast.yaml` (enabled, `timeout_ms` per question, the done, early-done and
+replan thresholds, the model).
 
 `runtime/judging/` is the session's one desk. `core.py` builds the judge once and counts its calls
 and milliseconds; `completion.py` asks `task_done` when a declared finish has no goal that can
@@ -269,9 +270,10 @@ another app. `dispatch.py` chooses a strategy per operation: `press.py` uses the
 accessibility action (`AXPress`, `AXShowMenu`, `AXPick`, `AXConfirm`, `AXIncrement` and the like),
 `typing.py` inserts at the caret and replaces the whole value when the selection covers it,
 `scroll.py` uses `AXScrollToVisible`, and `keys.py` posts keys, text, a click at a window point or
-a wheel turn to the target process only. Every strategy reads the control or its window back
-(`verify.py`); a strategy that does not verify is remembered by `capabilities.py` and not tried
-again in the session. `refusals.py` refuses the shortcuts the system owns, from
+a wheel turn to the target process only. Every strategy that has a control reads it or its window
+back (`verify.py`); a key or a text with no target control is reported as sent but cannot be read
+back. A strategy that does not verify is remembered by `capabilities.py` and not tried again in the
+session. `refusals.py` refuses the shortcuts the system owns, from
 `data/fast.yaml: background.system_shortcuts`. `runtime/executor.py` tries this delivery first for
 a press, type, scroll or key when the target is behind, and falls back to the ordinary rules (bring
 the window forward for that action, or fail) when nothing verifies. `background.enabled` and
@@ -283,7 +285,8 @@ The `conversation` setting (`off`, `gemini` or `openai`) replaces the transcript
 continuous audio conversation. `runtime/realtime/build.py` builds it from the running service: it
 needs the backend's key in the keychain (`GEMINI_API_KEY`, `OPENAI_API_KEY`) and the microphone
 permission, and otherwise leaves a warning and returns none. `runner.py` reads microphone chunks,
-sends PCM16 and plays what comes back; `agent.py` handles the tools of
+sends PCM16 and plays what comes back, so the audio of what the person says goes to that provider
+while the conversation runs; the pictures it sends go there too. `agent.py` handles the tools of
 `data/prompts/realtime.yaml`: `act` (action lines), `find` (a described target to a reference
 valid only while the screen is unchanged), `check` (a yes or no about the screen), `say` (text to
 the client), `mark` (draw and note lines) and `task` (delegate, status, stop). `resolver.py` matches
@@ -325,10 +328,11 @@ they are preferences, never permission to send, delete, pay or install.
 safety rules.
 
 `runtime/captureprobe.py` proves the window in front can really be captured: it grabs the front
-window, samples a coarse grid to reject a blank or black image, and reports permission, no window,
-empty image or error. The service starts a watch while looking is on and warns with the language
-pack's `warnings.capture`; `python -m runtime --doctor` runs it once and names the Screen Recording
-pane. `benchmark/speed/` runs the real loop, action parser and safety rules against a simulated
+window, samples a coarse grid and rejects an image whose samples are all one color (a blank, black
+or flat window), and reports permission, no window, empty image or error. The service starts a
+watch while looking is on and warns with the language pack's `warnings.capture`;
+`python -m runtime --doctor` runs it once and names the Screen Recording pane. `benchmark/speed/`
+runs the real loop, action parser and safety rules against a simulated
 planner, app and executor to report the loop's own cost before and after the simulated waits; its
 README carries the measured table and its conditions.
 
@@ -447,20 +451,23 @@ brain. Subscription programs (`claude`, `chatgpt`), a local planner, a dry run a
 drafts; it is at least `long_task.pictures` (16) and grows with a long task's turns
 (`runtime/longtask.py`). A picture is prepared while the person is still speaking, on its own
 thread, when the app is watched; it is reused while the app reports no change and otherwise taken
-in the turn that needs it (`runtime/live.py`, `runtime/session.py`).
+in the turn that needs it (`runtime/live.py`, `runtime/session.py`). The live conversation follows
+its own saved `look_always` choice and the frame policy for the pictures it sends while it runs
+(`runtime/realtime/pictures.py`, `runtime/frames/`).
 
 This is what leaves the Mac now, by the owner's decision for this phase. With
 `look.strict: false`, the capture gate does not refuse a private app or site, a read with sensitive
 content (credential-labelled controls, card-like numbers, sensitive phrases) or pixels that read
-as sensitive, and the pixel text check is skipped. So a picture of the window in front, including
-text visible only in its pixels and whatever a private place shows, can leave the Mac on a turn of
-the consented planner. Setting `look.strict: true` restores every one of those gates. In both
-modes the capture is bound to the exact process, window and document and checked again before it
-is sent; a changed foreground app, window or document rejects it, consent is checked again, and
-revoking consent blocks capture and sending (`runtime/look.py`, `runtime/picturebudget.py`,
-`runtime/picturescreen.py`). The spoken loop still withholds a private place's element list from
-the planner; a caller that uses the capture gate directly, such as `freefall_observe` in the MCP
-server with `include_picture`, can picture one.
+as sensitive, and the pixel text check is skipped. A picture of the window in front, including
+text visible only in its pixels and whatever a private place shows, can leave the Mac: the live
+conversation pictures whatever window is in front as it changes, and any caller of the capture
+gate gets the same (`freefall_observe` with `include_picture` pictures one for its client). The
+spoken command loop still withholds a private place from the planner, because it replaces the
+element list with the app name before a picture is taken. Setting `look.strict: true` restores
+every one of those gates. In both modes the capture is bound to the exact process, window and
+document and checked again before it is sent; a changed foreground app, window or document rejects
+it, consent is checked again, and revoking consent blocks capture and sending (`runtime/look.py`,
+`runtime/picturebudget.py`, `runtime/picturescreen.py`).
 
 The picture shows the page's drawing surface or the whole window, one pixel per point, with red
 rulers on the top and left edges that count points from the top-left corner and a faint line every

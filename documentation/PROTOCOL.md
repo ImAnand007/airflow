@@ -68,19 +68,22 @@ default. `show_targets` shows the pointer glide and the ring over what is about 
 `mode` is `act` or `guide` (show and explain, never change the Mac; the policy, prompt and steps
 are in `runtime/guide/`, and the saved mode is not read by the command loop yet). `speak_replies`
 says whether answers, questions and notes are spoken as well as shown; it is on by default and its
-policy is `runtime/speak.py`. `conversation`
-chooses the continuous audio conversation: `off` (the shipped default), `gemini` or `openai`; its
-backend needs the matching key and the microphone. `look` is saved and on by default: with
-`cloud_sees: content`, every turn of a cloud planner that accepts a picture carries one picture of
-the window in front, from any vendor of `data/providers.yaml` whose model reads images or the
-native Anthropic Messages brain. Subscription programs (`claude` and `chatgpt`), a local planner
-and a dry run never receive one. A private app or site, a read with sensitive content and pixels
-that read as sensitive no longer block that picture while `look.strict` is false in
+policy is `runtime/speak.py`. `conversation` chooses the continuous audio conversation: `off` (the
+shipped default), `gemini` or `openai`; its backend needs the matching key and the microphone.
+
+`look` is saved and on by default: when it is on and `cloud_sees` is `content`, a turn of a cloud
+planner that accepts a picture carries one picture of the window in front
+(`data/fast.yaml: look.always`), from any vendor of `data/providers.yaml` whose model reads images
+or the native Anthropic Messages brain. Subscription programs (`claude` and `chatgpt`), a local
+planner and a dry run never receive one. A private app or site, a read with sensitive content and
+pixels that read as sensitive no longer block that picture while `look.strict` is false in
 `data/fast.yaml` (the shipped setting); `look.strict: true` restores those gates, which are data,
-not a protocol setting. `look_always` is saved and on by default: a live conversation sends the
-picture of the window as it changes; the command loop's every-turn picture comes from
-`data/fast.yaml: look.always`. `settings` also carries `private_apps` and `private_sites`: the
-person's own entries only, never the built-in list.
+not a protocol setting. The spoken command loop still withholds a private place from the planner:
+its element list is replaced with the app name before any picture is taken. `look_always` is saved
+and on by default and governs the live conversation: it sends the picture of
+the window as it changes, and it is separate from `look` and `data/fast.yaml: look.always`, which
+govern the command loop. `settings` also carries `private_apps` and `private_sites`: the person's
+own entries only, never the built-in list.
 
 The optional `browser_commands` boolean defaults to false. With cloud planning enabled,
 it lets Freefall ask the planner about a final command when the browser address is unavailable.
@@ -135,7 +138,10 @@ on an older client.
 ## What never crosses
 
 Audio, screen pictures, the element list, page text and window titles never travel to a client;
-they stay on the core side, or a picture goes to the cloud planner. A picture of the screen is
+they stay on the core side, or go to a provider the person chose. A live conversation sends the
+microphone audio, and the pictures it takes, to its own backend (Gemini Live or OpenAI Realtime);
+that connection is chosen by the `conversation` setting and its key, separately from the planner.
+A picture of the screen is
 given to a cloud planner that accepts one only when cloud planning is enabled by consent, `look`
 is on, and `cloud_sees` is `content`; it goes from the core to the planner, never to a client: the
 client is only told when one is about to be sent (`looked`, with the app name and a surface flag,

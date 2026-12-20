@@ -192,8 +192,10 @@ command loop with a continuous audio conversation. It has no menu control yet: a
 with `settings_set`, or it is written in the settings file. Store the backend's key in Freefall's
 keychain entry (`GEMINI_API_KEY` for Gemini Live, `OPENAI_API_KEY` for OpenAI Realtime) and allow
 the microphone; without a key or the microphone the core leaves a warning and runs the ordinary
-loop. The Gemini model is named in `data/realtime.yaml`; the OpenAI model is empty in
-`data/realtimeopenai.yaml` until it is set. Both backends are implemented and unit tested over
+loop. While it runs, the microphone audio and the pictures it takes go to that provider; this is a
+separate connection from the planner, chosen by the `conversation` setting and its key. The Gemini
+model is named in `data/realtime.yaml`; the OpenAI model is empty in `data/realtimeopenai.yaml`
+until it is set. Both backends are implemented and unit tested over
 fake sockets; live verification against the services is pending.
 
 ### App notes
@@ -356,11 +358,14 @@ lines, with a marker for omitted actions); other requests send their full histor
 sites (banks, government and tax sites, mail, messaging, password managers, terminals) keep their
 text and element list local; the planner receives at most the app name and a notice that the place
 is private. Looking is on by default: every turn of a cloud planner that accepts a picture carries
-one picture of the window in front when `cloud_sees` is `content`. A vendor marked
+one picture of the window in front when `cloud_sees` is `content`. The live conversation follows
+the saved `look_always` choice and sends the window as it changes. A vendor marked
 `vision: unknown` is sent the picture once and remembered as text-only for the session if it
 rejects it. With `look.strict: false` (the shipped setting) the private app and site check, the
 sensitive content check and the pixel text check do not block that picture, so text visible only
-in the pixels and whatever a private place shows can leave the Mac; setting `look.strict: true` in
+in the pixels and whatever a private place shows can leave the Mac: the live conversation pictures
+whatever window is in front as it changes. The spoken command loop still withholds a private place
+from the planner, but any other caller of the capture gate does not. Setting `look.strict: true` in
 `data/fast.yaml` restores those gates. Subscription programs (`claude` and `chatgpt`) are
 text-only, and a local planner never receives a picture. The exact window, process and document
 are verified before a capture and again before it is sent. Execution and risk classification stay

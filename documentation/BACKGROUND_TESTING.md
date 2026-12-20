@@ -141,11 +141,12 @@ that operation in order:
 - **Then events to that process.** Keys and text are posted to the target pid, and a click or a
   wheel turn goes to the target window, never to the session stream (`runtime/background/keys.py`,
   `PidBridge`).
-- **Read back.** Every strategy reads the control or its window after the delivery
+- **Read back.** Every strategy that has a control reads it or its window after the delivery
   (`runtime/background/verify.py`). A press must change a state attribute or the window, a typed
-  text must arrive, an inserted element must move. A strategy that does not verify is remembered
-  for the session and not tried again (`runtime/capabilities.py`), and the executor falls back to
-  the ordinary rules: bring the target's window forward for that action or fail it.
+  text must arrive, an inserted element must move. A key or a text with no target control cannot be
+  read back and is only reported as sent. A strategy that does not verify is remembered for the
+  session and not tried again (`runtime/capabilities.py`), and the executor falls back to the
+  ordinary rules: bring the target's window forward for that action or fail it.
 
 The shortcuts the system owns (Command-Tab, Spotlight, Mission Control, the screenshot keys, and
 the rest of `data/fast.yaml: background.system_shortcuts`) are never posted to a process: the
