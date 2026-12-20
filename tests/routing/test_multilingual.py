@@ -6,7 +6,7 @@ import yaml
 from runtime import answerlanguage, hush, lang, negation
 from runtime.actions import Action
 from runtime.fast import Router
-from runtime.safety import classify
+from runtime.safety import classify, label_risk
 from runtime.snapshot import Element, Snapshot
 from transcription.langid import detect
 
@@ -45,11 +45,12 @@ def test_stop_works_independently_of_the_original_command_language(code: str) ->
 @pytest.mark.parametrize("code", LANGUAGES)
 @pytest.mark.parametrize("kind", ("send", "delete", "pay"))
 def test_risky_buttons_are_gated_across_interface_languages(code: str, kind: str) -> None:
-    label = lang.load(code).risk_labels[kind][0]
-    button = Element(1, "AXButton", "button", label)
-    risk = classify(Action("press", target=1), Snapshot(app={}, elements=[button]))
+    for label in lang.load(code).risk_labels[kind]:
+        button = Element(1, "AXButton", "button", label)
+        risk = classify(Action("press", target=1), Snapshot(app={}, elements=[button]))
 
-    assert risk and risk.kind == kind
+        assert risk and risk.kind == kind, label
+        assert label_risk(f"… {label} …") == kind
 
 
 @pytest.mark.parametrize("code", LANGUAGES)

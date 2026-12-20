@@ -18,14 +18,19 @@ def _pattern(words: set[str]) -> re.Pattern[str]:
 
 
 @cache
-def _labels() -> dict[str, re.Pattern[str]]:
-    words: dict[str, set[str]] = {}
+def _labels() -> dict[str, str]:
+    labels: dict[str, str] = {}
     for pack in lang.all_packs():
         for label, phrases in pack.risk_labels.items():
             kind = "credentials" if label == "account" else label
-            words.setdefault(kind, set()).update(lang.fold(str(phrase)) for phrase in phrases)
+            labels.update((_normalized(phrase), kind) for phrase in phrases)
 
-    return {kind: _pattern(phrases) for kind, phrases in words.items() if phrases}
+    return labels
+
+
+@cache
+def _label_pattern() -> re.Pattern[str]:
+    return _pattern(set(_labels()))
 
 
 @cache
@@ -78,7 +83,12 @@ def _exact_labels() -> dict[str, str]:
 def label_risk(label: str) -> str | None:
     """Identify risky effects by their control label across all packs."""
     folded = _normalized(label)
-    return next((kind for kind, pattern in _labels().items() if pattern.search(folded)), _exact_labels().get(folded))
+    labels = _labels()
+    if folded in labels:
+        return labels[folded]
+
+    match = _label_pattern().search(folded)
+    return labels[match.group()] if match else _exact_labels().get(folded)
 
 
 def is_terminal(element: Element | None) -> bool:
