@@ -390,7 +390,7 @@ class PlanCache:
         """The Plan for what the actions did, or None when they are not worth remembering."""
         request, place, today = normalise(request, lang), _place(place), self._today()
         app = _place(app)
-        if is_private_place(place, app) or is_private_url(start_url) or is_private_url(end_url):
+        if not request or is_private_place(place, app) or is_private_url(start_url) or is_private_url(end_url):
             return None
         if any(action.verb == "open_url" and _clean_url(action.text or "") is None for action in parsed):
             return None
@@ -410,7 +410,9 @@ class PlanCache:
         self._plans = [plan for plan in self._plans if self._is_valid(plan)]
 
     def _is_valid(self, plan: Plan) -> bool:
-        """Whether a stored plan still describes the place, app and page it was learnt in."""
+        """Whether a stored plan still describes the request, place, app and page it was learnt for."""
+        if not plan.request:
+            return False
         if self._is_expired(plan) or not _place(plan.place) or is_private_place(plan.place, plan.app):
             return False
         if plan.kind == "url":
