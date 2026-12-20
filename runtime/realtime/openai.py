@@ -59,17 +59,17 @@ class OpenAIRealtime:
     name = NAME
 
     def __init__(self, open_socket: Callable[[str, Mapping[str, str]], Socket],
-                 api_key: str, model: str) -> None:
-        settings = _settings()
+                 api_key: str, model: str, settings: _Settings | None = None) -> None:
+        configuration = settings or _settings()
         self._open_socket = open_socket
         self._api_key = api_key
-        self._model = model or settings.model
-        self._voice = settings.voice
-        self._transcription_model = settings.transcription_model
+        self._model = model or configuration.model
+        self._voice = configuration.voice
+        self._transcription_model = configuration.transcription_model
         self._socket: Socket | None = None
         self._is_closed = False
-        self.input_rate = settings.input_rate
-        self.output_rate = settings.output_rate
+        self.input_rate = configuration.input_rate
+        self.output_rate = configuration.output_rate
 
     def open(self, setup: SessionSetup) -> None:
         """Connect, configure the session and start the backend."""

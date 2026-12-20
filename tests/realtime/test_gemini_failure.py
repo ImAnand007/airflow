@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 
 import pytest
@@ -15,7 +16,6 @@ from tests.realtime.test_gemini_fakes import (
 @pytest.mark.parametrize("incoming", [
     "not json",
     "[]",
-    frame("unknown.event"),
     json.dumps({"salutation": "hi"}),
     "{" + "x" * 70_000 + "}",
     frame("output.audio.append", data="not base64!"),
@@ -44,10 +44,43 @@ def test_terminal_events_are_reported_once(terminal: str, expected: EventKind):
     assert kinds(live.poll(0.5)) == [expected]
 
 
-def test_a_flood_of_events_fails_closed():
-    live = open_backend(FakeConnector([frame("usage_update") for _ in range(200)]))
+def test_a_burst_of_audio_is_drained_over_several_polls_without_dropping_it():
+    audio = base64.b64encode(b"pcm").decode("ascii")
+    connector = FakeConnector([frame("output.audio.append", data=audio) for _ in range(100)])
+    live = open_backend(connector)
 
-    assert kinds(live.poll(0.5)) == [EventKind.FAILED]
+    first = live.poll(0.5)
+    second = live.poll(0.5)
+
+    assert kinds(first) == [EventKind.AUDIO] * 64
+    assert kinds(second) == [EventKind.AUDIO] * 36
+    assert connector.socket.closed is False
+
+
+def test_a_flood_of_ignored_events_never_ends_the_session():
+    connector = FakeConnector([frame("usage_update") for _ in range(200)])
+    live = open_backend(connector)
+
+    for _ in range(4):
+        assert live.poll(0.5) == []
+
+    assert connector.socket.closed is False
+
+
+def test_an_unknown_event_kind_is_ignored_and_logged_once_without_its_content(caplog):
+    connector = FakeConnector([
+        frame("unknown.event", secret="never logged"),
+        frame("unknown.event", secret="never logged"),
+    ])
+    live = open_backend(connector)
+
+    with caplog.at_level("WARNING"):
+        events = live.poll(0.5)
+
+    assert events == []
+    assert caplog.text.count("unknown.event") == 1
+    assert "never logged" not in caplog.text
+    assert connector.socket.closed is False
 
 
 def test_a_receive_error_fails_closed():
