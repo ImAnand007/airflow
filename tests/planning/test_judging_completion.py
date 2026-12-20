@@ -1,7 +1,9 @@
 from __future__ import annotations
 
-from runtime.judge.schema import Answer
+from runtime.judge.questions import task_done
+from runtime.judge.schema import Answer, Evidence, JudgeError
 from runtime.judge.settings import JudgeSettings
+from runtime.judging.answer import model_probability
 from runtime.judging.completion import NOT_DONE
 from runtime.judging.core import Judging
 from runtime.judging.desk import Desk
@@ -94,3 +96,22 @@ def test_the_completion_check_waits_the_longer_done_timeout() -> None:
     session.handle("play a game", "en")
 
     assert judge.asked == [("task_done", DONE_WAIT_IN_SECONDS)]
+
+
+class FailingJudge(Judge):
+    def decide(self, questions, evidence, timeout_in_seconds: float) -> list[Answer]:
+        """Fail the way a model that answers too late fails."""
+        raise JudgeError("too late")
+
+
+def test_a_local_answer_is_not_a_verdict() -> None:
+    assert model_probability([Answer("task_done", probability=0.5, backend="local")], "task_done") is None
+    assert model_probability([Answer("task_done", probability=0.5, backend="fake")], "task_done") == 0.5
+    assert model_probability([], "task_done") is None
+
+
+def test_a_judge_that_fails_answers_nothing_and_is_still_counted() -> None:
+    judging = judging_for(FailingJudge({}))
+
+    assert judging.probability(task_done(), Evidence(), 0.2) is None
+    assert judging.calls == 1 and judging.milliseconds >= 0.0
