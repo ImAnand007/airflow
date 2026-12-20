@@ -1,4 +1,5 @@
 import Foundation
+import FreefallProtocol
 
 enum UsageLabel: Hashable {
     case period(UsagePeriod), route(UsageRoute), dates, refresh, enabled, clear, confirm, cancel, export, exportFailed
@@ -81,15 +82,11 @@ extension Strings {
     }
 
     func provider(_ source: UsageSource) -> String {
-        switch source.provider {
-        case "local": usage(source.kind == .speech ? .speechModel : .local)
-        case "openrouter": "OpenRouter"
-        case "claude": "Claude"
-        case "chatgpt": "ChatGPT"
-        case "gemini": "Gemini"
-        case "vercel": "Vercel AI Gateway"
-        default: source.provider
+        if source.provider == "local" {
+            return usage(source.kind == .speech ? .speechModel : .local)
         }
+
+        return VendorRegistry.vendor(named: source.provider)?.label ?? name(Account(source.provider))
     }
 
     func duration(_ milliseconds: Double?) -> String {
