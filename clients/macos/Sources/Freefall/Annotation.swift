@@ -4,6 +4,12 @@ import FreefallProtocol
 import FreefallUI
 
 private enum Metrics {
+    /// The design's family and the semibold instance its label uses.
+    static let fontFamily = "Figtree"
+    static let semiboldFont = "Figtree-SemiBold"
+    /// Room around the label's one line of text, as in the design's 7px 13px padding.
+    static let labelPaddingX: CGFloat = 13
+    static let labelPaddingY: CGFloat = 7
     static let ringStroke: CGFloat = Design.ringWidth
     static let halo: CGFloat = Design.halo
     /// The halo band starts where the ring's stroke ends.
@@ -65,10 +71,11 @@ struct Annotation: Equatable {
     @MainActor
     func makeLayer(scale: CGFloat, row: Int) -> CAShapeLayer {
         let layout = MarkLayout(visible: visible)
-        let font = NSFont(name: "Figtree-SemiBold", size: Design.labelSize)
-            ?? NSFont(name: "Figtree", size: Design.labelSize) ?? NSFont.systemFont(ofSize: Design.labelSize)
+        let font = labelFont
+        let line = font.ascender - font.descender + font.leading
         let width = (label as NSString).size(withAttributes: [.font: font]).width
-        let size = label.isEmpty ? CGSize.zero : CGSize(width: ceil(width) + 26, height: 30)
+        let size = label.isEmpty ? CGSize.zero
+            : CGSize(width: ceil(width) + 2 * Metrics.labelPaddingX, height: line + 2 * Metrics.labelPaddingY)
         let geometry = target.map { layout.mark(shape, around: $0, bubble: size) }
         let layer = CAShapeLayer()
         layer.bounds = visible
@@ -94,7 +101,7 @@ struct Annotation: Equatable {
         }
         if !label.isEmpty {
             let frame = geometry?.bubble ?? layout.note(size, row: row)
-            layer.addSublayer(bubble(frame: frame, font: font, scale: scale))
+            layer.addSublayer(bubble(frame: frame, font: font, line: line, scale: scale))
         }
         return layer
     }
@@ -112,8 +119,14 @@ struct Annotation: Equatable {
         return halo
     }
 
+    private var labelFont: NSFont {
+        NSFont(name: Metrics.semiboldFont, size: Design.labelSize)
+            ?? NSFont(name: Metrics.fontFamily, size: Design.labelSize)
+            ?? NSFont.systemFont(ofSize: Design.labelSize)
+    }
+
     @MainActor
-    private func bubble(frame: CGRect, font: NSFont, scale: CGFloat) -> CALayer {
+    private func bubble(frame: CGRect, font: NSFont, line: CGFloat, scale: CGFloat) -> CALayer {
         let background = CALayer()
         background.frame = frame
         background.cornerRadius = Design.labelRadius
@@ -127,8 +140,8 @@ struct Annotation: Equatable {
         text.foregroundColor = NSColor.white.cgColor
         text.alignmentMode = .center
         text.truncationMode = .end
-        let lineHeight = ceil(font.ascender - font.descender + font.leading)
-        text.frame = background.bounds.insetBy(dx: 8, dy: floor((frame.height - lineHeight) / 2))
+        text.frame = CGRect(x: Metrics.labelPaddingX, y: Metrics.labelPaddingY,
+                            width: max(0, frame.width - 2 * Metrics.labelPaddingX), height: line)
         background.addSublayer(text)
         return background
     }
