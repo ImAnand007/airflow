@@ -100,11 +100,14 @@ class Service:
         self.live = None
         self.lessons = None                # runtime.lessonsstore.LessonStore, or None: where a failure's lesson is kept
         self.warnings: list[str] = []
+        self.capture = None                # runtime.captureprobe.Watch: the capture self-test, when looking is on
 
     # ---------------------------------------------------------------- events
     def _emit(self, kind: str, data: dict) -> None:
         if self._closed:
             return                       # a retired generation must not wake the one that replaced it
+        if self.capture is not None:
+            self.capture.note(kind)
         if kind == "transcript" and data.get("text"):
             if self._is_secure_input():
                 # A password field has the keyboard: whatever is being said is not put on the screen.
@@ -241,6 +244,11 @@ class Service:
             self._last_warm = now
         threading.Thread(target=brain.warm, name="freefall-warm-planner", daemon=True).start()
 
+    def _capture_warning(self, message: str) -> None:
+        """Tell the client that the screen cannot really be captured."""
+        self.warnings.append(message)
+        self._emit("warning", {"message": message})
+
     # ---------------------------------------------------------------- assembly
     def _load_selector(self) -> object:
         import action as selector
@@ -332,7 +340,7 @@ class Service:
                 if self._closed:
                     raise RuntimeError("the service is closed")
             try:
-                from . import axtree, lang, mem
+                from . import axtree, captureprobe, lang, mem
                 from .executor import Executor
                 from .live import LiveCommand
                 from .safety import execution_policy
@@ -382,6 +390,8 @@ class Service:
             except BaseException:
                 self._teardown()
                 raise
+            if not self.dry_run:
+                self.capture = captureprobe.start_watch(self.reader, self.default_lang, self._capture_warning)
 
     def _fetch_models(self) -> None:
         """A light build carries a list of the project's own models instead of the models

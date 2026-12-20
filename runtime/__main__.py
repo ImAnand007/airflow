@@ -252,7 +252,7 @@ class CommandLine:
               + (f" | error: {error}" if report.error else ""))
 
     def _doctor(self) -> int:
-        from . import axtree, lang
+        from . import axtree, captureprobe, host, lang
         from .planner import PROVIDERS
         ok = True
         reader = axtree.make_reader()
@@ -261,6 +261,16 @@ class CommandLine:
                       "MISSING (System Settings > Privacy & Security > Accessibility)")
         print(f"accessibility permission : {permission}")
         ok &= trusted
+        try:
+            front = reader.front()
+        except Exception:  # noqa: BLE001  a front that cannot be read is no window to capture
+            front = None
+        checked = captureprobe.probe(host.current().pixels, front)
+        print(f"{'screen capture':<25}: {checked.result.value} ({checked.ms:.0f} ms)")
+        if checked.result is captureprobe.Result.PERMISSION_DENIED:
+            pane = host.current().permissions.settings_url("screen_recording")
+            print(f"  grant Screen Recording in System Settings ({pane}); macOS ties the permission "
+                  "to the app build, so a rebuilt app must be granted again")
         print(f"language packs           : {', '.join(lang.available())}")
         for name, provider in PROVIDERS.items():
             if provider["key_env"]:
