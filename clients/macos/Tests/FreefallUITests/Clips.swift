@@ -3,7 +3,7 @@ import Foundation
 import FreefallUI
 import Testing
 
-private let clipSteps = [OnboardingClip.hold: 1, .act: 2, .ask: 3, .stop: 4]
+private let clipSteps = [OnboardingClip.hold: 1, .act: 2, .stop: 4]
 
 @Test func everyClipKnowsItsStep() {
     for (clip, step) in clipSteps {
@@ -11,6 +11,7 @@ private let clipSteps = [OnboardingClip.hold: 1, .act: 2, .ask: 3, .stop: 4]
         #expect(OnboardingClip.forStep(step) == clip)
     }
     #expect(OnboardingClip.forStep(0) == nil)
+    #expect(OnboardingClip.forStep(3) == nil)
     #expect(OnboardingClip.forStep(5) == nil)
 }
 
@@ -36,7 +37,7 @@ private let clipSteps = [OnboardingClip.hold: 1, .act: 2, .ask: 3, .stop: 4]
     let video = try #require(library.video(for: .hold, spanish: true))
     #expect(video.lastPathComponent == "hold.es.mp4")
     #expect(FileManager.default.fileExists(atPath: video.path))
-    #expect(try #require(library.frame(for: .ask)).lastPathComponent == "ask.png")
+    #expect(try #require(library.frame(for: .act)).lastPathComponent == "act.png")
 }
 
 @Test func aClipStandsUntilTheGestureAndReturnsUntilTheStepIsDone() {

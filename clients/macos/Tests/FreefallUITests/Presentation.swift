@@ -302,3 +302,20 @@ func thePanelListsOnlyThePermissionsTheGuideCanAskFor(
     #expect(thinking.lookedLine == "Looked at Preview")
     #expect(answering.lookedLine == nil)
 }
+
+@Test func staleActionsExplainWhyTheActionStopped() throws {
+    let now = ContinuousClock.now
+    let status = try snapshot([
+        #""type":"state","value":"acting""#,
+        #""type":"action","line":"key","status":"stale""#,
+        #""type":"state","value":"idle""#,
+    ], at: now)
+    for language in ["es", "en"] {
+        guard case .failure(let message) = Message.live(status, strings: Strings(language: language), now: now) else {
+            Issue.record("Expected an explanation for the skipped action")
+            return
+        }
+        #expect(!message.contains("stale"))
+        #expect(message.count > 20)
+    }
+}

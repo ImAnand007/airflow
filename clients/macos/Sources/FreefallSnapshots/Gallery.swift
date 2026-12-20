@@ -78,7 +78,6 @@ import SwiftUI
                 guide.practice.step = step
                 guide.practice.completed.formUnion(0..<step)
                 if done { guide.practice.completed.insert(step) }
-                guide.practice.accepted = true
                 guide.microphone = step > 0 || done
                 guide.accessibility = guide.microphone
                 guide.inputMonitoring = guide.microphone
@@ -90,10 +89,6 @@ import SwiftUI
                 if showsClip { try render(Welcome(guide), name + "-clip") }
                 guide.practice.started.insert(step)
                 try render(Welcome(guide), name + (done ? "-done" : ""))
-                if step == 3 && done {
-                    guide.practice.accepted = false
-                    try render(Welcome(guide), name + "-no")
-                }
                 if [1, 2].contains(step) && !done {
                     guide.practice.hold(true)
                     try render(Welcome(guide), name + "-holding")

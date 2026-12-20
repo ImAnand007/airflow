@@ -44,7 +44,8 @@ package enum Message: Equatable {
             guard let action = status.action else { return nil }
             let progress = strings.progressLine(action)
             guard action.succeeded else {
-                return .failure(progress.isEmpty ? action.status : "\(action.status) · \(progress)")
+                let reason = action.status == "stale" ? strings.copy(.staleAction) : action.status
+                return .failure(progress.isEmpty ? reason : "\(reason) · \(progress)")
             }
             return .done(progress.isEmpty ? strings.text(.idle) : progress)
         case .loading: return nil

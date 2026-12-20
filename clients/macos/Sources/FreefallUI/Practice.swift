@@ -2,8 +2,7 @@ import Foundation
 
 package struct Practice {
     package var step = 0
-    package var completed: Set<Int> = [5]
-    package var accepted = false
+    package var completed: Set<Int> = [3, 5]
     package var started: Set<Int> = []
     private var pressed: ContinuousClock.Instant?
     private var escape: ContinuousClock.Instant?

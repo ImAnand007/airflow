@@ -59,7 +59,7 @@ enum Copy: Hashable {
     case microphoneSettingsHint
     case allowMicrophone, allowAccessibility, allowInputMonitoring, openSettingsForMicrophone
     case hold, release, again, holdSay, repeatSite, twice, always, hint, hello, heard, say, wiki, opened
-    case blank, encyclopedia, recipient, send, question, emailButton, sent, refused, sorting, count, stopped, lives
+    case blank, encyclopedia, recipient, send, sent, sorting, count, stopped, lives
     case paused, downloading, last, repeatOrder, stopHint, tour, closeHint, general, planner, privacy, profile, models, usage, about
     case generalHint, plannerHint, privacyHint, profileHint, modelsHint, change, holdHint
     case wakePhraseHint, alwaysListeningHint, claude, chatGPT, key, local
@@ -69,7 +69,7 @@ enum Copy: Hashable {
     case browserCommands, browserCommandsHint
     case addPrivate, privateApp, privateSite, add, remove, privateHint, privatePlaceholder
     case history, historyHint, clearHistory, clearingHistory, clearHistoryFailed, cleared(Int), nothingCleared
-    case privatePage, continuesIn(String)
+    case privatePage, staleAction, continuesIn(String)
     case stepOf(Int, Int), lookedAt(String)
 
     static var allCases: [Copy] {
@@ -78,7 +78,7 @@ enum Copy: Hashable {
          .microphoneSettingsHint,
          .allowMicrophone, .allowAccessibility, .allowInputMonitoring, .openSettingsForMicrophone,
          .hold, .release, .again, .holdSay, .repeatSite, .twice, .always, .hint, .hello, .heard, .say, .wiki, .opened,
-         .blank, .encyclopedia, .recipient, .send, .question, .emailButton, .sent, .refused, .sorting, .count,
+         .blank, .encyclopedia, .recipient, .send, .sent, .sorting, .count,
          .stopped, .lives, .paused, .downloading, .last, .repeatOrder, .stopHint, .tour, .closeHint, .general,
          .planner, .privacy, .profile, .models, .usage, .about, .generalHint, .plannerHint, .privacyHint, .profileHint,
          .modelsHint, .change, .holdHint, .wakePhraseHint, .alwaysListeningHint, .claude, .chatGPT, .key, .local,
@@ -89,7 +89,7 @@ enum Copy: Hashable {
          .browserCommands, .browserCommandsHint,
          .addPrivate, .privateApp, .privateSite, .add, .remove, .privateHint, .privatePlaceholder,
          .history, .historyHint, .clearHistory, .clearingHistory, .clearHistoryFailed, .cleared(0),
-         .nothingCleared, .privatePage, .continuesIn(""),
+         .nothingCleared, .privatePage, .staleAction, .continuesIn(""),
          .stepOf(1, 2), .lookedAt("Figma"), .lookedAt("")]
     }
 
@@ -98,13 +98,13 @@ enum Copy: Hashable {
         case .permissions: ("Permissions", "Permisos")
         case .talk: ("Speak", "Hablá")
         case .watch: ("Watch it work", "Mirá cómo actúa")
-        case .asks: ("It asks you", "Te pregunta")
+        case .asks: ("Direct actions", "Acciones directas")
         case .stop: ("Stop", "Frená")
         case .ready: ("Ready", "Listo")
         case .title0: ("Permissions to get started", "Permisos para empezar")
         case .title1: ("Hold and speak", "Mantené y hablá")
         case .title2: ("I act while you speak", "Actúo mientras hablás")
-        case .title3: ("I ask before important actions", "Antes de lo importante, pregunto")
+        case .title3: ("Actions run immediately", "Las acciones se ejecutan al instante")
         case .title4: ("Escape twice stops everything", "Escape dos veces frena todo")
         case .intro0: ("I hear you through the microphone, watch the keyboard shortcuts and use Accessibility to touch controls.",
                        "Te escucho por el micrófono, detecto los atajos de teclado y uso Accesibilidad para tocar controles.")
@@ -112,8 +112,8 @@ enum Copy: Hashable {
                        "Apretá la tecla Option de la derecha, decí lo que querés y soltá. Probalo acá: mantené apretada la tecla de la izquierda.")
         case .intro2: ("I open, search, type and click for you. Hold the key and say “open Wikipedia”: watch the window.",
                        "Abro, busco, escribo y hago clic por vos. Mantené la tecla y decí «abrí Wikipedia»: mirá la ventana.")
-        case .intro3: ("Sending, deleting, paying or using a password always goes through you. Answer either way: it’s practice.",
-                       "Enviar, borrar, pagar o usar una contraseña siempre pasa por vos. Respondé como quieras: es una práctica.")
+        case .intro3: ("I send, delete, pay, enter passwords and run terminal commands without asking first. Check the destination before speaking.",
+                       "Envío, borro, pago, ingreso contraseñas y ejecuto comandos de terminal sin pedir confirmación. Revisá el destino antes de hablar.")
         case .intro4: ("Any time, no exceptions. Try pressing esc twice in a row.",
                        "En cualquier momento, sin excepción. Probalo: apretá dos veces seguidas la tecla esc.")
         case .intro5: ("Try holding right Option. For complex tasks, connect an account or keep everything on this Mac.",
@@ -146,10 +146,7 @@ enum Copy: Hashable {
         case .encyclopedia: ("The free encyclopedia", "La enciclopedia libre")
         case .recipient: ("To: team@example.com", "Para: equipo@ejemplo.com")
         case .send: ("Send", "Enviar")
-        case .question: ("Send this?", "¿Envío esto?")
-        case .emailButton: ("“Send” button in this email", "Botón «Enviar» de este correo")
-        case .sent: ("Sent. That was practice.", "Enviado. Era una práctica.")
-        case .refused: ("I sent nothing.", "No envié nada.")
+        case .sent: ("Example only. Nothing was sent.", "Es un ejemplo. No se envió nada.")
         case .sorting: ("Organizing Downloads", "Ordenando la carpeta Descargas")
         case .count: ("2 of 5", "2 de 5")
         case .stopped: ("Stopped. I touched nothing else.", "Frenado. No toqué nada más.")
@@ -244,6 +241,8 @@ enum Copy: Hashable {
             (entries == 1 ? "1 entry cleared" : "\(entries) entries cleared",
              entries == 1 ? "1 entrada borrada" : "\(entries) entradas borradas")
         case .nothingCleared: ("Nothing to clear", "No había nada para borrar")
+        case .staleAction:
+            ("I couldn't verify the target. Please try again.", "No pude verificar el destino. Probá de nuevo.")
         case .privatePage: ("This page is private. I only resolve it here.", "Esta página es privada. La resuelvo solo acá.")
         case .continuesIn(let app): ("Still in \(app)", "Sigue en \(app)")
         case .stepOf(let step, let total): ("\(step) of \(total)", "\(step) de \(total)")

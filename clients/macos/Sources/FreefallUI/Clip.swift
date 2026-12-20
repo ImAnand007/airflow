@@ -4,13 +4,12 @@ import os
 let onboardingClipLog = Logger(subsystem: "app.freefall.mac", category: "onboarding")
 
 package enum OnboardingClip: String, CaseIterable {
-    case hold, act, ask, stop
+    case hold, act, stop
 
     package var step: Int {
         switch self {
         case .hold: 1
         case .act: 2
-        case .ask: 3
         case .stop: 4
         }
     }

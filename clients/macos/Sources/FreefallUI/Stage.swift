@@ -41,12 +41,7 @@ struct Stage: View {
     }
 
     private var controls: some View {
-        stage(controlsOnly: true)
-            .overlay(alignment: .bottom) {
-                if step == 3, let message {
-                    practiceBubble(message).padding(.bottom, Design.Space.demo)
-                }
-            }.allowsHitTesting(false)
+        stage(controlsOnly: true).allowsHitTesting(false)
     }
 
     private var clipLayer: some View {
@@ -95,10 +90,7 @@ struct Stage: View {
     }
 
     private func practiceBubble(_ message: Message) -> Bubble {
-        var bubble = Bubble(message, strings: strings) { accepted in
-            guide.practice.accepted = accepted
-            guide.practice.completed.insert(3)
-        }
+        var bubble = Bubble(message, strings: strings) { _ in }
         bubble.interval = step == 2 ? Design.demoInterval : Design.wordInterval
         return bubble
     }
@@ -109,9 +101,7 @@ struct Stage: View {
         case 0: return nil
         case 1: return done ? .done(strings.copy(.heard)) : .rest(strings.copy(.hint))
         case 2: return done ? .done(strings.copy(.opened)) : .rest(strings.copy(.say))
-        case 3:
-            if done { return .done(strings.copy(guide.practice.accepted ? .sent : .refused)) }
-            return .question(strings.copy(.question), strings.copy(.emailButton))
+        case 3: return .done(strings.copy(.sent))
         case 4: return done ? .done(strings.copy(.stopped)) : .acting(strings.copy(.sorting), strings.copy(.count))
         default: return .rest(strings.copy(.hint))
         }
