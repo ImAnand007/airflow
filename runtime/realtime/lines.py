@@ -21,7 +21,6 @@ def within_limit(raw_lines: Sequence[str]) -> list[str]:
     return list(raw_lines)[:settings.maximum_lines_per_call()]
 
 
-
 def parse(raw: str, resolve: Resolve, reference: Resolve) -> Action | None:
     """One tool line, its references resolved, as an action; None for a blank line.
 
