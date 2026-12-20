@@ -3,9 +3,11 @@ from __future__ import annotations
 import io
 import json
 
+import httpx
 import pytest
 
-from runtime import preferences, server, wire
+from runtime import preferences, server, vendors, wire
+from runtime.providers import registry
 
 SECRET_MARKER = "synthetic-key-value-9f1c"
 
@@ -58,6 +60,13 @@ def test_an_account_accepts_a_vendor_name_and_a_vendor_model_spec():
         record = wire.decode(json.dumps({"v": 1, "type": "settings_set", "changes": {"account": account}}))
 
         assert record.changes.account == account
+
+
+@pytest.mark.parametrize("account", [*registry.accounts(), "claude", "chatgpt"])
+def test_every_registry_account_and_program_is_accepted(account: str):
+    record = wire.decode(json.dumps({"v": 1, "type": "settings_set", "changes": {"account": account}}))
+
+    assert record.changes.account == account
 
 
 @pytest.mark.parametrize("account", ["bogus", "key:", "key: two words", "unknown:model"])
@@ -197,8 +206,24 @@ def test_models_list_answers_with_the_vendors_menu():
     assert wire.decode(output.strip()) == wire.Models("key", ("a/b", "c/d"))
 
 
-def test_models_list_for_a_known_vendor_reads_the_shipped_menu():
-    output, _ = _serve('{"v":1,"type":"models_list","vendor":"key"}')
+def test_models_list_answers_from_discovery_through_a_fake_transport(tmp_path):
+    def respond(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"data": [{"id": "vendor-model"}]})
+
+    client = httpx.Client(transport=httpx.MockTransport(respond))
+    sent: list[object] = []
+    vendors.list_models(wire.ModelsList("groq"), sent.append, client=client, folder=tmp_path)
+
+    assert sent == [wire.Models("groq", ("vendor-model",))]
+
+
+def test_models_list_for_a_known_vendor_falls_back_to_the_shipped_menu(tmp_path):
+    def respond(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(500, text="no")
+
+    client = httpx.Client(transport=httpx.MockTransport(respond))
+    output, _ = _serve('{"v":1,"type":"models_list","vendor":"key"}',
+                       model_ids=lambda vendor: vendors.model_ids(vendor, client=client, folder=tmp_path))
 
     record = wire.decode(output.strip())
     assert isinstance(record, wire.Models) and record.ids
@@ -208,3 +233,13 @@ def test_models_list_for_an_unknown_vendor_is_empty():
     output, _ = _serve('{"v":1,"type":"models_list","vendor":"nope"}')
 
     assert wire.decode(output.strip()) == wire.Models("nope", ())
+
+
+def test_the_catalogue_reports_each_vendors_key_and_availability():
+    entries = {vendor.name: vendor for vendor in vendors.catalogue({"key": True, "groq": True})}
+
+    assert entries["key"].usable is True and entries["key"].key_env == "OPENROUTER_API_KEY"
+    assert entries["groq"].usable is True and entries["groq"].key_env == "GROQ_API_KEY"
+    assert entries["anthropic"].usable is False and entries["anthropic"].key_env == "ANTHROPIC_API_KEY"
+    assert entries["local"].local is True and entries["local"].key_env is None
+    assert entries["claude"].usable is False and entries["claude"].local is False

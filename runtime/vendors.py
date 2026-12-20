@@ -1,23 +1,21 @@
 from __future__ import annotations
 
-import os
 from collections.abc import Callable
+from pathlib import Path
+
+import httpx
 
 from . import wiretypes
+from .providers import discovery
+from .providers import registry
 
-PROVIDER_ALIASES = {"key": "openrouter"}
-ACCOUNT_NAMES = {"openrouter": "key"}
-TODAY_ACCOUNTS = ("claude", "chatgpt", "key", "gemini", "vercel")
-DECLARED_FILE = os.path.join("data", "providers.yaml")
-_NAMES: tuple[str, ...] | None = None
+PROGRAM_NAMES = ("claude", "chatgpt")
+DISCOVERY_FAILURES = (ValueError, httpx.HTTPError)
 
 
 def names() -> tuple[str, ...]:
-    """Every vendor an account may name: data/providers.yaml, else the planner and today's names."""
-    global _NAMES
-    if _NAMES is None:
-        _NAMES = _declared_names() or _planner_names()
-    return _NAMES
+    """Every account a client may name: the registry's accounts, then the two programs."""
+    return tuple(dict.fromkeys((*registry.accounts(), *PROGRAM_NAMES)))
 
 
 def catalogue(available: dict[str, bool]) -> tuple[wiretypes.Vendor, ...]:
@@ -34,11 +32,15 @@ def accounts() -> wiretypes.Accounts:
 
 
 def is_account(value: str) -> bool:
-    """Whether an account value is a special, a vendor, or `vendor:model` with a known vendor."""
-    if value in wiretypes.ACCOUNT_SPECIALS or value in names():
+    """Whether an account value is a special, a program, or a registry account with an optional model."""
+    if value in wiretypes.ACCOUNT_SPECIALS or value in PROGRAM_NAMES:
         return True
-    vendor, separator, model = value.partition(":")
-    return bool(separator) and vendor in names() and model == model.strip() and _is_single_line(model)
+    try:
+        registry.choice(value)
+    except ValueError:
+        return False
+
+    return True
 
 
 def store_key(record: wiretypes.KeySet, send: Callable[[object], object],
@@ -56,63 +58,55 @@ def store_key(record: wiretypes.KeySet, send: Callable[[object], object],
 
 
 def list_models(record: wiretypes.ModelsList, send: Callable[[object], object],
-                source: Callable[[str], tuple[str, ...]] | None = None) -> None:
+                source: Callable[[str], tuple[str, ...]] | None = None,
+                client: httpx.Client | None = None, folder: Path | None = None) -> None:
     """Answer with the model ids a vendor offers, in the menu's order."""
-    finder = model_ids if source is None else source
-    send(wiretypes.Models(record.vendor, tuple(finder(record.vendor))))
+    if source is not None:
+        ids = source(record.vendor)
+    else:
+        ids = model_ids(record.vendor, client=client, folder=folder)
+    send(wiretypes.Models(record.vendor, tuple(ids)))
 
 
 def key_environment(vendor: str) -> str | None:
     """The environment variable a vendor's key is stored under, or None for a vendor without one."""
-    if vendor not in names():
-        return None
-    spec = _planner_spec(vendor)
-    return spec["key_env"] if spec else None
+    found = registry.vendor_for(vendor)
+
+    return found.key_env if found is not None else None
 
 
-def model_ids(vendor: str) -> tuple[str, ...]:
-    """The model menu ids for a vendor, or nothing when the menu does not list it."""
+def model_ids(vendor: str, client: httpx.Client | None = None,
+              folder: Path | None = None) -> tuple[str, ...]:
+    """The model ids a vendor lists, from discovery, falling back to the shipped menu."""
+    found = registry.vendor_for(vendor)
+    if found is None:
+        return _menu_ids(vendor)
+
+    owned = client is None
+    chosen = httpx.Client() if owned else client
+    try:
+        return discovery.discover(discovery.Listing(found, chosen, folder))
+    except DISCOVERY_FAILURES:
+        return _menu_ids(vendor)
+    finally:
+        if owned:
+            chosen.close()
+
+
+def _entry(name: str, available: dict[str, bool]) -> wiretypes.Vendor:
+    found = registry.vendor_for(name)
+    return wiretypes.Vendor(name=name, key_env=found.key_env if found is not None else None,
+                            local=bool(found is not None and found.is_local), usable=available.get(name, False))
+
+
+def _menu_ids(vendor: str) -> tuple[str, ...]:
     from .intelligence import catalog
     try:
         menu = catalog.read_catalog()
     except (OSError, ValueError):
         return ()
+
     return tuple(option.id for option in menu.get(vendor, ()))
-
-
-def _entry(name: str, available: dict[str, bool]) -> wiretypes.Vendor:
-    spec = _planner_spec(name)
-    return wiretypes.Vendor(name=name, key_env=spec["key_env"] if spec else None,
-                            local=bool(spec) and not spec["cloud"], usable=available.get(name, False))
-
-
-def _planner_spec(name: str) -> dict | None:
-    from .planner import PROVIDERS
-    return PROVIDERS.get(name) or PROVIDERS.get(PROVIDER_ALIASES.get(name, ""))
-
-
-def _planner_names() -> tuple[str, ...]:
-    from .planner import PROVIDERS
-    translated = (ACCOUNT_NAMES.get(name, name) for name in PROVIDERS)
-    return tuple(dict.fromkeys([*translated, *TODAY_ACCOUNTS]))
-
-
-def _declared_names() -> tuple[str, ...]:
-    declared = _read_declared()
-    vendors = declared.get("vendors") if isinstance(declared, dict) else None
-    if not isinstance(vendors, dict):
-        return ()
-    return tuple(str(name) for name in vendors)
-
-
-def _read_declared() -> object:
-    try:
-        import yaml
-        from .axtree import ROOT
-        with open(os.path.join(ROOT, DECLARED_FILE), encoding="utf-8") as file:
-            return yaml.safe_load(file)
-    except (OSError, ValueError, ImportError):
-        return None
 
 
 def _store_in_keychain(variable: str, value: str) -> bool:
