@@ -235,9 +235,11 @@ def test_an_unknown_name_does_not_scroll_the_screen(assistant: Commands) -> None
 
 
 def test_empty_follow_up_never_reuses_an_expired_subject(assistant: Commands) -> None:
-    from runtime.turncontext import Focus
+    from time import monotonic
 
-    assistant.review.previous = Focus(0, topic="telescope")
+    from runtime.turncontext import MAXIMUM_AGE, Focus
+
+    assistant.review.previous = Focus(monotonic() - MAXIMUM_AGE, topic="telescope")
     result = assistant.finish("search for a video about it", "en")
     assert result.answer and not assistant.ex.lines
 
