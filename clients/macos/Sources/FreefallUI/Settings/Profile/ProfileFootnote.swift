@@ -9,27 +9,31 @@ struct ProfileFootnote: View {
         static let before = Phrase("The model writes a marker like ",
                                    "El modelo escribe un marcador como ")
         static let marker = Phrase("{me.email}", "{me.email}")
-        static let after = Phrase(
-            " and I put the value on this Mac. Once written, your details stay visible in the window.",
-            " y yo pongo el valor en esta Mac. Una vez escritos, tus datos quedan visibles en la ventana.")
+        /// The design breaks the sentence before its last word, which sits alone on the second line.
+        static let body = Phrase(
+            " and I put the value on this Mac. Once written, your details stay visible in the ",
+            " y yo pongo el valor en esta Mac. Una vez escritos, tus datos quedan visibles en la ")
+        static let lastWord = Phrase("window.", "ventana.")
     }
 
     var body: some View {
-        SwiftUI.Text(line)
+        SwiftUI.Text(paragraph)
             .lineSpacing(Metrics.leading)
             .padding(.vertical, Metrics.halfLeading)
             .foregroundStyle(Palette(scheme).muted)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var line: AttributedString {
+    private var paragraph: AttributedString {
         var before = AttributedString(strings(Text.before))
         before.font = .custom(Design.family, fixedSize: Metrics.size)
         var marker = AttributedString(strings(Text.marker))
         marker.font = .custom(Metrics.markerFamily, fixedSize: Metrics.markerSize)
-        var after = AttributedString(strings(Text.after))
-        after.font = .custom(Design.family, fixedSize: Metrics.size)
-        return before + marker + after
+        var body = AttributedString(strings(Text.body))
+        body.font = .custom(Design.family, fixedSize: Metrics.size)
+        var lastWord = AttributedString("\n" + strings(Text.lastWord))
+        lastWord.font = .custom(Design.family, fixedSize: Metrics.size)
+        return before + marker + body + lastWord
     }
 
     private enum Metrics {
