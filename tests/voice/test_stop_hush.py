@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import gc
+import threading
+import weakref
+
 import pytest
 
 from runtime import announcing, preferences
@@ -85,9 +89,36 @@ def test_the_watch_stops_a_reply_after_speaking_is_turned_off(tmp_path) -> None:
 
     ticks = iter([False, True])
 
-    announcing.watch_disabled(announcer.hush_if_disabled, wait=lambda _: next(ticks))
+    announcing.watch_disabled(lambda: announcer, wait=lambda _: next(ticks))
 
     assert speaker.stops == 1
+
+
+def test_the_watch_returns_as_soon_as_the_announcer_is_gone() -> None:
+    waits = 0
+
+    def never_stops(_: float) -> bool:
+        nonlocal waits
+        waits += 1
+        return False
+
+    announcing.watch_disabled(lambda: None, wait=never_stops)
+
+    assert waits == 1
+
+
+def test_the_watch_does_not_keep_the_announcer_alive() -> None:
+    speaker = FakeSpeaker()
+    announcer = Announcer(speaker, Speech(), SpeechChoice(is_enabled=lambda: True))
+    parked = threading.Event()
+    announcing.start_watch(announcer, wait=lambda _: parked.wait(timeout=2))
+    reference = weakref.ref(announcer)
+
+    del announcer
+    gc.collect()
+
+    assert reference() is None
+    parked.set()
 
 
 def test_the_settings_revision_changes_when_the_saved_file_is_written(tmp_path, monkeypatch) -> None:
