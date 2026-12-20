@@ -10,13 +10,13 @@ from dataclasses import replace
 from vendor.opendive.mac import tree as T
 
 from . import apps, backgroundedit, capabilities, clipboard, controlaction, copydispatch, copyguard
-from . import clipboard_shortcuts, environment, handback, host, keys
+from . import clipboard_shortcuts, environment, handback, host, keys, liveapps
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
 from . import target as command_target, vision
 from .actions import Action
 from .axtree import Element, Snapshot, safety_rules
-from . import canvasedit, drawing
+from . import canvasedit, drawing, pointwords
 from .consent import focus_matches, selection_matches
 from .controls import reports_enabled
 from .droprisk import grip, offset_matches
@@ -721,13 +721,9 @@ class Executor:
         """A hit-test agrees with the snapshot element at (x, y), for an explicit unsupported AX action."""
         if snap is None or not snap.app.get("pid"):
             return False
-        ax = getattr(self.reader, "ax", None)
-        fn = getattr(ax, "element_at", None) or getattr(self.reader, "element_at", None)
-        if not callable(fn):
-            return False
         try:
-            hit = fn(int(snap.app["pid"]), x, y)
-        except Exception:  # noqa: BLE001
+            hit = pointwords.element_at(self.reader, int(snap.app["pid"]), x, y)
+        except Exception:  # noqa: BLE001  a hit test that fails verifies nothing
             return False
         if hit is None:
             return False
@@ -789,20 +785,23 @@ class Executor:
         whether a launch may take the screen from it, and sometimes it does not (measured: three
         of fifty launches stayed behind the terminal or the browser). An accessibility client
         may set the front app itself."""
+        record = command_target.running_app(self.reader, path)
+        if not record or not record.get("pid"):
+            return
         try:
-            from AppKit import NSWorkspace
-            for app in NSWorkspace.sharedWorkspace().runningApplications():
-                if app.bundleURL() is not None and str(app.bundleURL().path()) == path:
-                    app.activateWithOptions_(1 << 0)        # all of its windows
-                    self.reader.ax.set_attr(self.reader.ax.app_element(int(app.processIdentifier())), "AXFrontmost", True)
-                    return
+            from AppKit import NSRunningApplication
+            app = NSRunningApplication.runningApplicationWithProcessIdentifier_(int(record["pid"]))
+            if app is None:
+                return
+            app.activateWithOptions_(1 << 0)        # all of its windows
+            self.reader.ax.set_attr(self.reader.ax.app_element(int(record["pid"])), "AXFrontmost", True)
         except Exception:  # noqa: BLE001  asking again is a courtesy: the wait decides
             pass
 
     def wait_front(self, path: str, timeout: float = 4.0) -> bool:
         """Block (main thread) until the app at `path` is the front app."""
         pinned = command_target.current()
-        if pinned is not None and command_target.same_app_path(pinned.path, path):
+        if pinned is not None and liveapps.same_app_path(pinned.path, path):
             # It is the command's target and it was deliberately opened without taking the screen:
             # what is waited for is its window, not the keyboard.
             return pinned.is_alive(self.reader)
@@ -859,7 +858,7 @@ class Executor:
     def _target_is_browser(self, browser_path: str) -> bool:
         """Whether the pinned target is the browser the page is asked for."""
         pinned = command_target.current()
-        return pinned is not None and command_target.same_app_path(pinned.path, browser_path)
+        return pinned is not None and liveapps.same_app_path(pinned.path, browser_path)
 
     def _window_navigation_supported(self) -> bool:
         """Whether the pinned browser is observed to load a page in its own window in the background."""
@@ -894,7 +893,7 @@ class Executor:
     def _open_in_background(self, action: Action, browser: str, url: str) -> Result:
         pinned = command_target.current()
         failure = Result(FAILED, action.line(), "the page could not be opened in its window")
-        if pinned is None or not command_target.same_app_path(pinned.path, browser):
+        if pinned is None or not liveapps.same_app_path(pinned.path, browser):
             return failure
 
         taken = handback.remember(self.reader, pinned.pid, self._background_pointer)
@@ -933,8 +932,7 @@ class Executor:
                 break
             if handback.target_in_front(self.reader, pinned.pid):
                 break
-            application = self.reader.ax.app_element(pinned.pid)
-            if self.reader.ax.attr_raw(application, "AXFocusedWindow") != pinned.window:
+            if command_target.real_focused_window(self.reader, pinned.pid) != pinned.window:
                 break
             if not self._chromium_loading(pinned):
                 break
@@ -1636,9 +1634,7 @@ class Executor:
         if not front or not front.get("pid") or int(front["pid"]) == pinned.pid:
             return True
 
-        accessibility = self.reader.ax
-        application = accessibility.app_element(pinned.pid)
-        return (accessibility.attr_raw(application, "AXFocusedWindow") != pinned.window
+        return (command_target.real_focused_window(self.reader, pinned.pid) != pinned.window
                 or field is None or self._focused_in_target() != field or self.stop.is_set())
 
     def _expected_editor(self, snap: Snapshot | None) -> object | None:

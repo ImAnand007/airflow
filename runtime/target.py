@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import threading
 import time
 from dataclasses import dataclass
@@ -8,8 +7,10 @@ from dataclasses import dataclass
 from vendor.opendive.mac import tree as T
 
 from . import pinning
+from .liveapps import running_app, window_infos
 
 WINDOW_CLOSED = "its window was closed"
+AX_INVALID_ELEMENT = -25202
 
 
 @dataclass(frozen=True)
@@ -29,13 +30,20 @@ class Target:
                 "regular": True, "via": "target"}
 
     def is_alive(self, reader) -> bool:
-        """Whether its window is still there."""
+        """Whether its window is still there.
+
+        A busy app that does not answer in time also reads as None, and that keeps the pin. Only
+        an element the system calls invalid, or a reader that cannot tell them apart, means the
+        window is gone.
+        """
         if self.window is None:
             return False
-        try:
-            return reader.ax.attr_raw(self.window, "AXRole") is not None
-        except Exception:
+        if reader.ax.attr_raw(self.window, "AXRole") is not None:
+            return True
+        error = getattr(reader.ax, "last_error", None)
+        if error is None:
             return False
+        return error != AX_INVALID_ELEMENT
 
     def in_front(self, reader) -> bool:
         """Whether its app is the one the system has in front now, with its window the app's
@@ -47,13 +55,15 @@ class Target:
         return self._is_front_window(reader)
 
     def _is_front_window(self, reader) -> bool:
-        """Whether the app's focused (else main) window is this one; unknown counts as not."""
-        window, number = window_of(reader, self.pid)
+        """Whether the app's real focused window is this one; unknown counts as not."""
+        window = real_focused_window(reader, self.pid)
         if window is None:
             return False
 
-        if self.window_number is not None and number is not None:
-            return number == self.window_number
+        if self.window_number is not None:
+            number = window_number(reader, window)
+            if number is not None:
+                return number == self.window_number
 
         return window == self.window
 
@@ -165,22 +175,6 @@ def mark_closed() -> None:
         _CLOSED = True
 
 
-def same_app_path(left: str, right: str) -> bool:
-    """Whether two app paths name the same bundle."""
-    if not left or not right:
-        return False
-    return os.path.realpath(left) == os.path.realpath(right)
-
-
-def running_app(reader, path: str) -> dict | None:
-    """The running app at a bundle path, or None when it is not running."""
-    try:
-        records = reader.running_apps() or ()
-    except Exception:
-        return None
-    return next((record for record in records if same_app_path(str(record.get("path") or ""), path)), None)
-
-
 def window_of(reader, pid: int) -> tuple[object | None, int | None]:
     """The app's focused window (else its main one) and the number the system gives it."""
     try:
@@ -194,6 +188,20 @@ def window_of(reader, pid: int) -> tuple[object | None, int | None]:
     if window is None:
         return None, None
     return window, window_number(reader, window)
+
+
+def real_focused_window(reader, pid: int) -> object | None:
+    """The window an app really has focused now.
+
+    The reader answers the pinned window for AXFocusedWindow while a command has a target, so
+    that a read shows it even when another window covers it; this asks the backend under that
+    wrapper, which is the only way to tell whether the pinned window is the app's front one.
+    """
+    backend = getattr(reader.ax, "ax", reader.ax)
+    try:
+        return backend.attr_raw(backend.app_element(int(pid)), "AXFocusedWindow")
+    except Exception:  # noqa: BLE001  an app that cannot be asked has no focused window
+        return None
 
 
 def window_number(reader, window) -> int | None:
@@ -223,17 +231,10 @@ def number_by_place(reader, window) -> int | None:
         frame = frame_of(reader, window)
         if pid is None or frame is None:
             return None
-        infos = _system_windows()
+        infos = window_infos()
     except Exception:  # noqa: BLE001  a window that is not the system's (a test's, a dead one) has no number
         return None
     return the_one_at((round(frame[0]), round(frame[1]), round(frame[2]), round(frame[3])), int(pid), infos)
-
-
-def _system_windows() -> list:
-    """Every window the window manager knows, as Quartz gives them. The reader has no window list,
-    so this is the one place a window is numbered by asking the platform directly."""
-    import Quartz
-    return list(Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionAll, Quartz.kCGNullWindowID) or [])
 
 
 def the_one_at(frame: tuple, pid: int, infos) -> int | None:
