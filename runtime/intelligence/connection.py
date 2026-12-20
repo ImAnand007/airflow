@@ -17,6 +17,7 @@ from .budget import Allowance
 from .dispatch import Controls, Dispatch, VisualDispatch
 from .policy import known_models, read_policy
 from .ranking import preferred
+from .request import takes_picture
 
 if TYPE_CHECKING:
     from ..live import LiveCommand
@@ -116,7 +117,7 @@ class Connection:
         if policy.gemini_live:
             brain = self._gemini_live_brain(primary, controls)
         else:
-            dispatch = VisualDispatch if isinstance(primary, ChatBrain) else Dispatch
+            dispatch = VisualDispatch if takes_picture(primary) else Dispatch
             brain = dispatch(primary, controls)
         session = Session(brain, self.live.ex, self.live.session.reader, log=lambda *_: None)
         session.revision = self.live.revision
