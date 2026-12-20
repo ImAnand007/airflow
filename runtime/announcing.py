@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from . import speak
+from .realtime.schema import AudioOut
 from .stopflag import StopFlag
 
 
@@ -42,3 +43,16 @@ class Replies:
             return False
         self.hush()
         return True
+
+
+def hush_at_stop(replies: Replies | None = None, audio_out: AudioOut | None = None) -> None:
+    """Silence speech the moment the stop key is pressed, before the next event is handled.
+
+    Args:
+        replies: The spoken-reply wrapper, None before the command loop is built.
+        audio_out: The live conversation's player, None when no conversation is running.
+    """
+    if replies is not None:
+        replies.hush()
+    if audio_out is not None:
+        audio_out.stop()

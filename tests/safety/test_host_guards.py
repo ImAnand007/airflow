@@ -7,6 +7,7 @@ import pytest
 from runtime import host
 from runtime.guards import install, require_healthy
 from runtime.safety import StopFlag
+from runtime.service import Service
 from runtime.stop import GuardSet, GuardStop
 
 
@@ -26,10 +27,12 @@ class FakeGuards:
         self.takeover = FakeWatcher(takeover_starts)
         self.stop_flags: list[StopFlag] = []
         self.takeover_calls = 0
+        self.escape_on_stop: Callable[[], None] | None = None
 
     def escape_watcher(self, stop: StopFlag, window_s: float = 0.45,
                        on_stop: Callable[[], None] | None = None) -> FakeWatcher:
         self.stop_flags.append(stop)
+        self.escape_on_stop = on_stop
         return self.escape
 
     def takeover_watcher(self, stop: StopFlag, on_takeover: Callable[[str], None] | None = None) -> FakeWatcher:
@@ -63,6 +66,29 @@ def test_install_starts_both_guards_against_one_stop_flag() -> None:
     assert guards.stop_flags == [result.stop, result.stop]
     assert guards.escape.start_calls == 1
     assert guards.takeover.start_calls == 1
+
+
+def test_install_gives_the_stop_key_the_on_stop_callback() -> None:
+    guards = FakeGuards()
+    hushed: list[bool] = []
+
+    install(guards, on_stop=lambda: hushed.append(True))
+
+    assert guards.escape_on_stop is not None
+    guards.escape_on_stop()
+    assert hushed == [True]
+
+
+def test_the_service_registers_its_hush_with_the_stop_key() -> None:
+    guards = FakeGuards()
+    host.set_host(FakeHost(guards))
+    try:
+        service = Service()
+        service._new_guards()
+    finally:
+        host.set_host(None)
+
+    assert guards.escape_on_stop == service._hush_at_stop
 
 
 def test_install_uses_the_current_host_guards_when_no_adapter_is_given() -> None:

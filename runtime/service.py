@@ -75,6 +75,7 @@ class Service:
         self.lessons = None                # runtime.lessonsstore.LessonStore, or None: where a failure's lesson is kept
         self.warnings: list[str] = []
         self.capture = None                # runtime.captureprobe.Watch: the capture self-test, when looking is on
+        self.audio_out = None              # the live conversation's player, when one is running
 
     # ---------------------------------------------------------------- events
     def _emit(self, kind: str, data: dict) -> None:
@@ -301,7 +302,14 @@ class Service:
     def _new_guards(self) -> GuardSet:
         from .guards import install
 
-        return install()
+        return install(on_stop=self._hush_at_stop)
+
+    def _hush_at_stop(self) -> None:
+        """Silence the announcer and the live conversation's audio the moment the stop key fires."""
+        from . import announcing
+
+        replies = getattr(getattr(self, "live", None), "replies", None)
+        announcing.hush_at_stop(replies, self.audio_out)
 
     def build(self) -> None:
         """Load the models and wire the pieces. Slow (seconds) the first time; safe to call twice.
