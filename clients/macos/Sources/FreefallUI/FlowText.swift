@@ -92,10 +92,12 @@ private struct FlowLines: Layout {
         return CGSize(width: lines.map(\.width).max() ?? 0, height: CGFloat(lines.count) * lineBox)
     }
 
+    /// Lines are broken for the proposed width, not for the narrower size reported from it: a size rounded to
+    /// the pixel grid would otherwise push the last word of a full line down.
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let baseline = face.baseline(in: lineBox)
 
-        for (row, line) in lines(fitting: bounds.width).enumerated() {
+        for (row, line) in lines(fitting: proposal.width ?? bounds.width).enumerated() {
             for (column, index) in line.range.enumerated() {
                 let rise = subviews[index].dimensions(in: .unspecified)[.firstTextBaseline]
                 let point = CGPoint(x: bounds.minX + line.starts[column],
