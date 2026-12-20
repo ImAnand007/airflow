@@ -206,3 +206,63 @@ list_navigation:
   page_actions: ["scroll omlaag", "scroll naar beneden"]
   actions: ["scroll omlaag", "ga naar beneden", "scroll"]
   destinations: ["tot onderaan de lijst", "naar het einde van de lijst"]
+
+# Guide mode: the words that open a request to be shown how something is done instead of done
+# (runtime/guide/request.py). Only the words before the request matter: fillers in front of them
+# are ignored, and so is everything after the opener.
+guide:
+  openers: ["hoe doe ik", "hoe doe je", "hoe kan ik", "hoe kan je", "hoe moet ik",
+            "hoe maak ik", "hoe werkt", "hoe gebruik ik", "waar is", "waar staat",
+            "waar vind ik", "waar kan ik vinden", "laat me zien hoe", "toon me hoe",
+            "leer me hoe", "leg uit hoe", "vertel me hoe"]
+
+# Open-ended activities: a request that names one is a task for the planner, never one press on
+# one control. Verbs in the imperative and the infinitive, plus the nouns of the activity.
+activity:
+  words: [spelen, speel, speelt, laten we spelen, tekenen, teken, teken maar, schilderen, schilder,
+          schrijven, schrijf, schrijf op, opschrijven, componeren, componeer, ontwerpen,
+          ontwerp, organiseren, organiseer, ordenen, orden, opruimen, ruim op, indelen,
+          deel in, invullen, vul in, oplossen, los op, afmaken, maak af, voltooien,
+          voltooi, winnen, win, verslaan, versla, bouwen, bouw, bewerken, bewerk,
+          schetsen, schets, verbeteren, verbeter, corrigeren, corrigeer, spel, potje,
+          liedje, lied, gedicht, verhaal, strip, muurschildering, portret, landschap,
+          diagram, kruiswoordpuzzel, sudoku, puzzel, script, toespraak, choreografie,
+          tekening, essay]
+  needs_planner: "Dit heeft de cloudplanner nodig: het is een taak van meerdere stappen."
+
+# Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an
+# element's kind. The ordinal words a target is counted with are the fast block's ordinals above.
+realtime:
+  roles:
+    button: [knop]
+    link: [link, hyperlink]
+    textfield: [tekstveld, invoerveld, veld]
+    searchfield: [zoekveld, zoekbalk, zoeken]
+    textarea: [tekstvak]
+    checkbox: [selectievakje, aanvinkvakje, vinkje]
+    radio: [keuzerondje, radioknop]
+    popup: [keuzemenu, vervolgkeuzemenu, dropdown, uitklapmenu]
+    menubutton: [menuknop]
+    combobox: [keuzelijst met invoervak, combinatievak]
+    slider: [schuifregelaar, schuifbalk]
+    row: [rij]
+    cell: [cel]
+    tab: [tabblad, tab]
+    disclosure: [uitklapdriehoek, driehoek]
+    menuitem: [menu-item, contextmenu-item]
+    menu: [menu]
+    switch: [schakelaar, toggle]
+    stepper: [stappenknop, stepper]
+    icon: [pictogram, icoon, afbeelding]
+    list: [lijst]
+    table: [tabel]
+    outline: [overzicht]
+    grid: [raster, grid]
+    column: [kolom]
+    securefield: [wachtwoordveld, beveiligd veld, wachtwoord]
+    dockitem: [dock-item]
+    datefield: [datumveld, datumkiezer]
+
+# What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "Ik kan het scherm niet zien: controleer de toestemming voor schermopname in Systeeminstellingen. macOS koppelt de toestemming aan deze app, dus een opnieuw gebouwde app heeft die opnieuw nodig."
