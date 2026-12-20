@@ -136,6 +136,7 @@ def _run(command: object, state: Routines, name: str, text: str, lang: str, rep:
 
 def _carry_out(command: object, lines: tuple[str, ...], snapshot: Snapshot, lang: str) -> None:
     """Run a routine's lines through the same executor and the same gate as any action."""
+    command._hold()
     for line in lines:
         if command.ex.stop.is_set() or command.halted:
             return
