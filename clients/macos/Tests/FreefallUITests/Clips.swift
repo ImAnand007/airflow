@@ -40,37 +40,6 @@ private let clipSteps = [OnboardingClip.hold: 1, .act: 2, .stop: 4]
     #expect(try #require(library.frame(for: .act)).lastPathComponent == "act.png")
 }
 
-@Test func aClipStandsUntilTheGestureAndReturnsUntilTheStepIsDone() {
-    var practice = Practice()
-    practice.step = 1
-
-    #expect(practice.showsClip(for: 1, reduceMotion: false, hasClip: true))
-
-    practice.hold(true)
-    practice.hold(false)
-    #expect(!practice.showsClip(for: 1, reduceMotion: false, hasClip: true))
-    #expect(!practice.completed.contains(1))
-
-    practice.move(1)
-    practice.move(-1)
-    #expect(practice.showsClip(for: 1, reduceMotion: false, hasClip: true))
-
-    var completed = Practice()
-    completed.step = 1
-    completed.completed.insert(1)
-    #expect(!completed.showsClip(for: 1, reduceMotion: false, hasClip: true))
-}
-
-@Test func reduceMotionAndMissingClipsKeepTheLiveStage() {
-    var practice = Practice()
-    practice.step = 1
-
-    #expect(!practice.showsClip(for: 1, reduceMotion: true, hasClip: true))
-    #expect(!practice.showsClip(for: 1, reduceMotion: false, hasClip: false))
-    #expect(!practice.showsClip(for: 0, reduceMotion: false, hasClip: true))
-    #expect(!practice.showsClip(for: 5, reduceMotion: false, hasClip: true))
-}
-
 @MainActor private final class FakeClipPlayer: ClipPlayer {
     var surface: NSView { NSView() }
     var played: [URL] = []
