@@ -1,0 +1,87 @@
+# Live conversation
+
+Freefall can hold a spoken conversation with a live model instead of running the one-command loop.
+The model hears the microphone continuously, calls tools to act on the Mac, and speaks back. It is
+off by default.
+
+## Settings
+
+- `conversation` chooses the backend: `off` (the default), `gemini` or `openai`. It is saved with
+  the other preferences and sent over the protocol as the `conversation` setting.
+- `speak_replies` (default on) is the person's choice to hear replies out loud. It is sent as the
+  `speak_replies` setting.
+- `look_always` (default on) is the person's choice to send the window in front to the live model;
+  the picture is gated by the same change gate and encoder as the planner's pictures
+  (`runtime/frames/`).
+- The backend's key is stored in the login keychain (`GEMINI_API_KEY` or `OPENAI_API_KEY`), the
+  same way as any other account.
+
+## How it runs
+
+When the saved `conversation` setting names a backend, its key is stored, and the microphone is
+allowed, the service starts the conversation instead of the command loop (`runtime/realtime/`,
+`runtime/service.py`). The runner opens the microphone, forwards audio to the backend, steps the
+agent on every event, and ends on a stop, a closed or failed backend, or a lost microphone. Each
+refusal (no key, no microphone, no device, could not open) is kept as a warning and the command
+loop runs instead.
+
+## The agent and its tools
+
+The live model is given six tools (`data/prompts/realtime.yaml`):
+
+| Tool | What it does |
+| --- | --- |
+| `act` | Run action lines through the same executor and safety rules as a spoken command. |
+| `find` | Turn a described target into a reference (`@t1`) that `act` accepts while the screen is unchanged. |
+| `check` | Ask a yes or no question about the current screen, answered by the judge. |
+| `say` | Show a short line to the person. |
+| `mark` | Draw on the overlay without acting. |
+| `task` | Hand long work to the planner loop: `delegate`, `status` or `stop`. |
+
+The instructions are in `data/prompts/realtime.txt`. The resolver
+(`runtime/realtime/resolver.py`) finds a described control from the accessibility tree first and
+from a picture second; role words come from each pack's `realtime.roles` block. A reference
+expires as soon as the screen changes.
+
+## Barge-in
+
+Speech or a stop phrase interrupts the model at once: the backend's response is cancelled, the
+audio output stops, the stop flag is set, and any pending tool call is answered as `interrupted`
+(`runtime/realtime/bargein.py`). The runner also stops the action when the person talks over a
+played reply (`runtime/realtime/runner.py`).
+
+## Backends
+
+- **Gemini Live** (`runtime/realtime/gemini.py`): model `gemini-live-1` (`data/realtime.yaml`),
+  16 kHz in and 24 kHz out, over `runtime/host/gemini_socket.py`.
+- **OpenAI Realtime** (`runtime/realtime/openai.py`): the model is empty by default and must be
+  set (`data/realtimeopenai.yaml`), voice `alloy`, transcription `whisper-1`, 24 kHz in and out,
+  over `runtime/host/websocket.py`.
+
+Both speak through the host `Voice` capability (`runtime/host/speech.py`): the model's own audio
+goes to `audio_out`, and `runtime/speak.py` holds the policy for reading a short answer aloud
+(markup stripped, at most `speech.max_chars` characters, never over the person while the
+microphone is capturing), gated by `speech.enabled` and the `speak_replies` choice.
+
+## Limits
+
+- One `act` call runs at most `limits.maximum_lines_per_call` (12) lines.
+- A described label must match an element's label with a similarity of at least
+  `limits.minimum_label_similarity` (0.6).
+- A picture is sent at most once every `limits.picture_minimum_gap_seconds` (2 s) while the person
+  speaks.
+- The `check` tool gives the judge `limits.judge_timeout_seconds` (3 s).
+
+## Safety
+
+The conversation adds no path around the executor or `runtime/safety.py`. Every action line goes
+through the same risk checks, target verification and stop guards as a spoken command, and the
+stop flag it sets is the one double Escape sets.
+
+## Not verified live
+
+The agent, the resolver, barge-in, the runner and both backends are implemented and unit tested
+with fakes only. Neither backend has been run against the live service, the OpenAI model must be
+set before it can open, and the WebSocket host capability is tested with a fake Foundation. The
+answer-reading path (`runtime/speak.py`) is implemented and unit tested but not yet connected to
+the spoken command loop.

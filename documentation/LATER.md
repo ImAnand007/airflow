@@ -20,7 +20,9 @@ Ideas and work in Freefall that are intentionally deferred past the first Mac re
 - A single end-to-end streaming model (audio and screen in, actions out). It is a different
   architecture from the current cascade; revisit only if such a model is released with weights and
   a permissive license.
-- Open-ended tasks through an external computer-use harness.
+- An external computer-use harness for open-ended tasks. Open-ended activities now route as long
+  tasks to the cloud planner (`runtime/routing.py: activity_like`); the external harness stays
+  deferred.
 
 ## Next
 
@@ -29,10 +31,8 @@ Ideas and work in Freefall that are intentionally deferred past the first Mac re
    Rioplatense and English corpus before any fine-tune. The 51 existing clips (one speaker: 13.4%
    WER and 88% rule agreement after language fixes, not a population estimate) remain
    evaluation-only.
-2. **Local visual fallback** for canvases and drawn controls the accessibility tree does not
-   describe, with explicit abstention when the content cannot be read.
-3. **A signed app** with permission onboarding, per-app consent and tap-health checks.
-4. **A one-pass scorer instead of the generating selector.** The selector (Qwen3-0.6B + LoRA)
+2. **A signed app** with permission onboarding, per-app consent and tap-health checks.
+3. **A one-pass scorer instead of the generating selector.** The selector (Qwen3-0.6B + LoRA)
    writes its answer token by token: 118 ms per decision, 91.0% Spanish / 88.3% English on
    held-out apps. A scorer that reads the shortlist once and ranks candidate/action pairs (plus
    wait, clarify, absent and done) could decide in one forward pass, the audit's route to about
@@ -44,29 +44,33 @@ Ideas and work in Freefall that are intentionally deferred past the first Mac re
 
 ## Release 2: delegated multi-step tasks
 
-The first release drives the screen: open, touch, type, scroll, one spoken step at a time. The
-second release should handle delegated multi-step tasks with an optional cloud planner such as
-DeepSeek V4.1 Flash, while execution stays local. Goals to validate: answer a question about
-what is on screen ("what's going on during that review?", "what should I prioritize?"); change
-things that need several steps ("move the crit to tomorrow"); read a page and write from it (a
-recipe into a list of ingredients); carry a task across apps (a screenshot or a short screen
-recording attached to an email, with the message written for the user); multi-step shopping;
+The first release drove the screen one spoken step at a time. The second release handles delegated
+multi-step tasks with an optional cloud planner such as DeepSeek V4.1 Flash, while execution stays
+local. It is now in the tree: a task loop that plans, acts, observes and replans only when the
+screen is not what the plan expected (`runtime/session.py`, `runtime/longtask.py`); per-task
+planner conversations that send only what changed (`runtime/conversation.py`,
+`runtime/treediff.py`); reading content (the text of a page) and answering as text on screen; long
+tasks with turn, time and cost ceilings; and the judge that checks completion, early completion
+and replanning. Open-ended activities route as long tasks (`runtime/routing.py: activity_like`).
+The goals to validate are unchanged: answer a question about what is on screen; change things that
+need several steps; read a page and write from it; carry a task across apps; multi-step shopping;
 edits in creative tools. Out of scope: sound triggers such as a finger snap. Writing code: the
 agent should know how to hand the work to specialised development tools and use them as a last
-resort rather than write code itself.
+resort rather than write code itself. It still needs a live run on the Mac before its numbers are
+published.
 
-Where the speed has to come from, as engineering goals tied to validation (see
+Where the speed comes from, as engineering goals tied to validation (see
 [RESEARCH.md](RESEARCH.md) section 7):
 
-- **The cloud plans, this Mac acts.** The planner should stream a short list of intents ("open the
-  mail from Lia", "press the link") and the local selector should ground and execute each as its
-  line arrives (about 120 ms per decision), while the planner is still writing the next one. One
-  round trip per task, not per click. Validate with time to first action and planner round count.
+- **The cloud plans, this Mac acts.** The planner streams a short list of intents ("open the mail
+  from Lia", "press the link") and the local selector grounds and executes each as its line
+  arrives (about 120 ms per decision), while the planner is still writing the next one. One round
+  trip per task, not per click. Validate with time to first action and planner round count.
 - **No screenshot round trip** for what the accessibility tree already says; pixels only for what
   it does not. Validate the latency saved on each platform.
-- **Send the difference, not the screen**: after each step, only what changed in the tree. The
-  runtime already has per-task planner conversations using `runtime/treediff.py`; confirm the
-  token savings for every supported planner.
+- **Send the difference, not the screen**: after each step, only what changed in the tree, through
+  the per-task planner conversations (`runtime/conversation.py`, `runtime/treediff.py`); confirm
+  the token savings for every supported planner.
 - **A warm, cached prefix**: instructions and screen first, the command last, so only a few tokens
   are new per call; this is already the planner prompt order. Provider route choice matters: an
   early measurement was 442 ms against 1013 ms, and later routing tests measured a 548 ms median
@@ -75,24 +79,17 @@ Where the speed has to come from, as engineering goals tied to validation (see
 - **Publish both numbers** for every task: time to the first action and time until the task is
   done.
 
-What has to be built: a task loop on top of the current one (plan, act, observe, replan only when
-the screen is not what the plan expected); reading content (the text of a mail, a page, a
-calendar event) and answering as text on screen (the overlay already displays written answers);
-tools the planner can call besides the screen (screenshot and screen recording to a file,
-composing a message, the clipboard, files); additional typed gestures for creative tools; and a
-hand-off to development tools for code and to an external computer-use harness for open-ended
-tasks.
+Still to build: additional typed gestures for creative tools, and a hand-off to development tools
+for code and to an external computer-use harness for open-ended tasks.
 
-Open decisions before starting: whether answering questions about mail or calendar content may
-send that content to the cloud planner (the first release keeps banks, government sites, mail
-and messages local regardless of settings); which workflows define done; how much a task may
-spend.
+Open decisions: whether answering questions about mail or calendar content may send that content to
+the cloud planner (banks, government sites, mail and messages stay local regardless of settings);
+which workflows define done; how much a task may spend.
 
 ## Product direction
 
-Taking inspiration from voice-driven desktop agents such as OpenAI Skydive, the goal is to drive
-the Mac by voice: open a program or a page and use it, in one window, with the pointer visibly
-going to what is touched. Not a set of disconnected shortcuts.
+The goal is to drive the Mac by voice: open a program or a page and use it, in one window, with the
+pointer visibly going to what is touched. Not a set of disconnected shortcuts.
 
 - **Preference memory.** "Open the calendar" should open Google Calendar for someone who uses
   that instead of the Mac's Calendar. Aliases can already be taught by voice and kept on the Mac;

@@ -4,6 +4,45 @@ These historical measurements, open issues and evaluation notes describe the pro
 18 December 2026. Later changes can affect every result. Use the [roadmap](ROADMAP.md) for
 priorities and the [validation checklist](VALIDATION.md) before publishing new measurements.
 
+## Since the snapshot (20 December 2026)
+
+The code changed after this snapshot. The following is in the tree now and still needs a live run
+on the Mac before any number is published:
+
+- **Looking is on and takes a picture on every turn** (`data/fast.yaml: look.enabled`,
+  `look.always`). With `look.strict` off, the private app and site check, the sensitive content
+  check and the on-picture text check do not block a capture; the exact process, window and
+  document are still verified, and cloud planning is still a separate consent. `look.strict: true`
+  restores the previous gates. See [LATENCY.md](LATENCY.md).
+- **Frames** (`runtime/frames/`): one capture is downscaled and JPEG-encoded once; an unchanged
+  window is not encoded again until the heartbeat, and a small change is skipped. Checked by
+  `tools/checks/frames.py`.
+- **The judge** (`runtime/judge/`, `runtime/judging/`): typed questions with a time limit and a
+  deterministic local fallback, for completion, early completion and replanning. See
+  [JUDGE.md](JUDGE.md).
+- **The model vendor registry** (`data/providers.yaml`, `runtime/providers/`): every vendor in one
+  file, discovery, the native Anthropic Messages wire and request quirks. Only OpenRouter, the
+  `claude` CLI and the `codex` CLI have recorded measurements.
+- **Background work is on by default** (`background.enabled: true`): actions are delivered inside
+  the target process, accessibility first, then events to that process, with read-back.
+- **A live conversation** (`runtime/realtime/`): a spoken conversation with a live model, Gemini
+  Live and OpenAI Realtime backends, barge-in and tools. See [CONVERSATION.md](CONVERSATION.md).
+- **Spoken output** (`runtime/host/speech.py`, `runtime/speak.py`, the host `Voice` capability):
+  the live conversation plays the model's audio; the answer-reading path is implemented and unit
+  tested but not yet wired into the command loop.
+- **Guide mode** (`runtime/guide/`, `data/prompts/guide.txt`): the policy, request detection, step
+  numbering and prompt exist; the `mode` setting is sent by the client but the voice loop does not
+  yet enforce it.
+- **App notes** (`runtime/appnotes/`): standing per-app preferences the planner follows.
+- **An MCP server** (`runtime/mcp/`, [MCP.md](MCP.md)): another agent can observe, run a task, send
+  action lines and stop.
+- **A capture self-test** (`runtime/captureprobe.py`, `python -m runtime --doctor`) and an offline
+  speed benchmark (`benchmark/speed/`, see [BENCHMARKS.md](BENCHMARKS.md)).
+- **Language packs** carry `guide`, `activity`, `realtime` and `warnings` blocks in every language.
+- **Open-ended activities route as long tasks** (`runtime/routing.py: activity_like`).
+
+The fixes and open questions recorded below still stand unless they name one of these.
+
 ## Baseline measurements
 
 Measured on 18 December 2026 on an M3 Pro with Chrome as the default browser, outside full screen,
@@ -54,7 +93,7 @@ live run. Live verification on the real Mac is covered by [VALIDATION.md](VALIDA
 | Area | Implemented in this tree | Evidence still required |
 |---|---|---|
 | Selection and safety | Selection and destination checks, emergency guard health, negation handling, confirmation tests. | Verify intervention, double Escape, denied actions and false prompts on the installed app. |
-| Privacy and pictures | Consent copy, sensitive-content checks, exact window capture, shared limit of 16 pictures. | Check permission revocation and tab switches in a real browser. A stalled request cannot enable pictures. Cloud access and pictures remain separate choices. A picture, custom system instruction or conversation history cannot move to a backup account on quota failure ([INTELLIGENCE.md](INTELLIGENCE.md)). |
+| Privacy and pictures | Consent copy, exact window capture, a picture on every turn with `look.strict` off, and a picture allowance that follows the round budget. | Check permission revocation and tab switches in a real browser. A stalled request cannot enable pictures. Cloud access and pictures remain separate choices. A picture, custom system instruction or conversation history cannot move to a backup account on quota failure ([INTELLIGENCE.md](INTELLIGENCE.md)). |
 | Progress and long tasks | Observe effects and goals, stop cycles, bound time and cost, report progress and repetitions. Progress checks distinguish ineffective actions from a new window, document creation or visible content change. | Validate delayed results, repeated actions, cancellation and partial results. Check consecutive long phases, double Escape, cancellation during a prompt and confirmation on unknown destructive targets. |
 | Answers and input | Written answers shown in the overlay, visible controls, active keyboard layout, fullscreen guard, vocabulary and scoped references. Enter can proceed in a verified search combo box; sensitive and ambiguous cases still confirm. Name corrections use visible evidence and avoid ambiguous matches. | Try the installed overlay, several layouts, ambiguous names, partial speech, bilingual speech, recipients and dictation. Count unnecessary prompts and missed risks on real forms. Confirm text responses appear in the overlay without speech. |
 | Evidence and drafts | Screen evidence, separate advice from actions and protect draft comments. | Check unsupported answers, rejected guesses and posting consent on real pages. |
@@ -118,10 +157,10 @@ Decisions recorded as of that date:
   [LATER.md](LATER.md); the local pointer (UI-Venus-1.5-2B) adds unmeasured memory. Later on
   18 December, [CHANGELOG.md](CHANGELOG.md) recorded 2200 MB at startup after the prefilter and MLX
   reserve changes. Current policy is in [MEMORY.md](MEMORY.md).
-- Answers are text only, on screen in the overlay; there is no spoken response. The speech path was
-  later recorded as removed from the runtime, wire schema and Mac client
-  ([DECISIONS.md](DECISIONS.md), 19 December 2026; [BUGS.md](BUGS.md) entry 12), while installed-app
-  confirmation was still listed as remaining.
+- Answers are shown in the overlay. A later change added a host `Voice` capability and a
+  reply-reading policy (`runtime/host/speech.py`, `runtime/speak.py`); the live conversation plays
+  the model's audio, and the answer-reading path is not yet wired into the command loop
+  ([DECISIONS.md](DECISIONS.md), 19 December 2026, superseded).
 - More voices and more Macs are not current priorities.
 - Installation and live validation are owner-run on the real Mac.
 

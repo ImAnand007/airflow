@@ -152,6 +152,35 @@ It reports the initial result after load, `warm_up`, and aggregate per language 
 timings for 48,160 button screens with the same twelve synthetic actions repeated (six per
 language). It is limited to smoke testing and in-memory simulated inputs.
 
+## Offline speed benchmark
+`benchmark/speed/` measures how long Freefall itself takes, from the end of speech to the first
+action and to done, with the parts that are slow and outside its code simulated. It runs the real
+session loop, action parser and safety rules, and replaces only the brain, the app and the
+executor with stand-ins (`benchmark/speed/fakes.py`); no Mac is driven, no model or network is
+used, and nothing is written outside `benchmark/out/`.
+
+```sh
+.venv/bin/python -m benchmark.speed --runs 30 --seed 1 --first-line-ms 600 --line-gap-ms 40 --app-delay-ms 20
+```
+
+`--runs` (30), `--seed` (1), `--first-line-ms` (600), `--line-gap-ms` (40) and `--app-delay-ms`
+(20) are the defaults; `--out` writes JSON to `benchmark/out/speed.json`. It prints two tables: the
+raw clocks and the overhead with the simulated model and app time removed. One run on this machine
+(Apple silicon, the defaults above, five scenarios):
+
+| Scenario | first p50 | first p95 | done p50 | done p95 | calls | acts |
+|---|---:|---:|---:|---:|---:|---:|
+| one-line | 617.1 | 688.6 | 672.9 | 753.2 | 1 | 1 |
+| three-lines-one-reply | 616.8 | 680.6 | 1177.1 | 1253.6 | 1 | 3 |
+| two-rounds | 610.6 | 681.4 | 1650.6 | 1789.4 | 2 | 2 |
+| eight-strokes | 611.2 | 683.2 | 1090.6 | 1180.2 | 1 | 8 |
+| ends-with-done | 581.8 | 671.9 | 639.5 | 731.8 | 1 | 1 |
+
+The first-action overhead is a fraction of a millisecond in every scenario; what shows in the done
+column is the loop's own waiting between turns (about 350 to 390 ms for the two multi-turn
+scenarios). `tests/benchmarks/test_speed_loop.py` keeps every scenario under `OVERHEAD_BOUND_MS`
+(6000) and checks that one seed repeats.
+
 ## Vision chain
 On macOS, from the repository root:
 
@@ -194,6 +223,22 @@ are synthetic controls, not live permissions or private apps. Compare only on th
 libraries, flags and run count; results do not cover real windows, occlusion, animation, changing
 content, capture cost, planning, action success or end-to-end latency.
 
+## Frame encoding check
+`tools/checks/frames.py` prints the offline cost of the picture pipeline on synthetic windows
+(`runtime/frames/measure.py`): the grayscale thumbnail, the change gate and the JPEG encode, with
+median and p95 milliseconds for a 1512x982 and a 3024x1964 window. It reads no screen, calls no
+model and uses the shipped `frames` policy.
+
+```sh
+python3 tools/checks/frames.py
+```
+
+Before a live capture, `python -m runtime --doctor` checks the setup and exits: Accessibility,
+screen capture through the `runtime/captureprobe.py` self-test (which samples a dense grid so a
+flat window is not read as a blank capture), the language packs, the provider key variables and
+the microphone. It prints `ok` or the missing item and returns a nonzero status when something is
+missing.
+
 ## Timing metrics and log coverage
 
 Planner call timing fields measure different points and are not output throughput:
@@ -211,6 +256,9 @@ start of the first successful action that is neither an overlay nor a confirmati
 relative to the end of speech when available. A negative `ms_first_action` means it started before
 the speaker finished. These are latency figures, not task scoring: task success is checked
 separately from the final screen or page state, so a fast first action can still fail.
+
+Session reports also carry `judge_calls` and `judge_ms`, what the judge spent answering its
+questions (`runtime/judging/`). See [Checking results with a fast model](JUDGE.md).
 
 `benchmark.provider_latency` reads only the usage JSONL file passed on its command line and groups
 rows by provider, model, routing and modality (`text` or `picture`). It reports p50 and p95 for
