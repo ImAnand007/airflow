@@ -1,0 +1,63 @@
+# Driving Freefall from another agent (MCP)
+
+Freefall can be served over the Model Context Protocol so another agent, such as a coding agent,
+can observe this Mac, start a task written in text, send action lines and stop, all on the same
+executor and the same local safety rules a spoken command uses.
+
+The server speaks JSON-RPC 2.0 over newline-delimited JSON on standard input and output
+(`python -m runtime.mcp`). On macOS it is the only transport today; the tools themselves are
+portable and run behind the `runtime.host` protocols.
+
+## Register it in a client
+
+Point the client at the interpreter in the checkout and the module. Without `--live` the server
+only observes: it builds the agent but every action is checked and not carried out.
+
+```json
+{
+  "mcpServers": {
+    "freefall": {
+      "command": "/path/to/freefall/.venv/bin/python",
+      "args": ["-m", "runtime.mcp", "--live"],
+      "cwd": "/path/to/freefall"
+    }
+  }
+}
+```
+
+Useful options: `--live` lets the tools act, `--lang <code>` fixes the language a pack in
+`data/lang` (default `auto`), and `--brain mlx|openrouter|local` chooses the planner.
+
+## Tools
+
+- `freefall_observe` (optional `include_picture`): the app in front, its window title and the
+  accessibility elements with their ids. With `include_picture` it also returns a JPEG image
+  content block, when looking is on.
+- `freefall_run_task` (`text`, optional `language`): starts a task the way a spoken one starts and
+  returns its id at once.
+- `freefall_task_status` (`id`): one task, whether it is running and its short result once it has
+  ended.
+- `freefall_tasks`: every task the server knows, oldest first.
+- `freefall_act` (`lines`, optional `language`): action lines, exactly as a planner writes them,
+  one per entry. Each line is parsed with `runtime.actions.parse_line` and run through the
+  executor.
+- `freefall_judge` (`question`, optional `language`): a yes or no question about the screen,
+  answered in one or two sentences.
+- `freefall_stop`: stops the task that is running now. It is answered while the task still runs, so
+  it can interrupt one.
+- `freefall_set_mode` (`mode`): `act` runs actions, `guide` only describes what would happen,
+  `dry-run` checks them against the safety rules without acting.
+
+An unknown method gets `-32601`, malformed parameters `-32602`, a line that is not JSON `-32700`
+and a message over one mebibyte `-32700`. A tool that fails answers with `isError: true` and the
+reason in its text, so the agent can correct itself.
+
+## Safety
+
+The server adds no path around the executor or `runtime/safety.py`. Sending, deleting, paying,
+typing into password fields and terminals are still decided locally: a model, and the agent driving
+this server, cannot change that policy, and `freefall_act` lines go through the same risk checks,
+target verification and stop guards as a spoken command. `freefall_stop` sets the same stop flag
+the double-Escape key and the takeover watcher set, so a running task ends the way it always does.
+Nothing the agent sends is written anywhere; the server keeps only the short result of each task in
+memory, bounded to the most recent hundred.
