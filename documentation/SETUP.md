@@ -357,16 +357,17 @@ tasks only, action history above 80 lines is bounded to an 80-line window (the f
 lines, with a marker for omitted actions); other requests send their full history. Private apps and
 sites (banks, government and tax sites, mail, messaging, password managers, terminals) keep their
 text and element list local; the planner receives at most the app name and a notice that the place
-is private. Looking is on by default: every turn of a cloud planner that accepts a picture carries
-one picture of the window in front when `cloud_sees` is `content`. The live conversation follows
-the saved `look_always` choice and sends the window as it changes. A vendor marked
+is private. Looking is on by default (`FREEFALL_LOOK=0` turns it off for one run): when it is on,
+every turn of a cloud planner that accepts a picture carries one picture of the window in front and
+`cloud_sees` is `content`. The live conversation follows the saved `look_always` choice and sends
+the window as it changes. A vendor marked
 `vision: unknown` is sent the picture once and remembered as text-only for the session if it
 rejects it. With `look.strict: false` (the shipped setting) the private app and site check, the
 sensitive content check and the pixel text check do not block that picture, so text visible only
 in the pixels and whatever a private place shows can leave the Mac: the live conversation pictures
 whatever window is in front as it changes. The spoken command loop still withholds a private place
-from the planner, but any other caller of the capture gate does not. Setting `look.strict: true` in
-`data/fast.yaml` restores those gates. Subscription programs (`claude` and `chatgpt`) are
+from the planner, but other callers of the capture gate do not withhold it. Setting
+`look.strict: true` in `data/fast.yaml` restores those gates. Subscription programs (`claude` and `chatgpt`) are
 text-only, and a local planner never receives a picture. The exact window, process and document
 are verified before a capture and again before it is sent. Execution and risk classification stay
 local; `runtime/safety.py` decides risky effects. See [PRIVACY.md](PRIVACY.md) for the exact egress

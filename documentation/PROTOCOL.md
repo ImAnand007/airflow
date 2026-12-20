@@ -80,9 +80,9 @@ pixels that read as sensitive no longer block that picture while `look.strict` i
 `data/fast.yaml` (the shipped setting); `look.strict: true` restores those gates, which are data,
 not a protocol setting. The spoken command loop still withholds a private place from the planner:
 its element list is replaced with the app name before any picture is taken. `look_always` is saved
-and on by default and governs the live conversation: it sends the picture of
-the window as it changes, and it is separate from `look` and `data/fast.yaml: look.always`, which
-govern the command loop. `settings` also carries `private_apps` and `private_sites`: the person's
+and on by default and governs the live conversation: it sends the picture of the window as it
+changes, and it is separate from `look` and `data/fast.yaml: look.always`, which govern the command
+loop. `settings` also carries `private_apps` and `private_sites`: the person's
 own entries only, never the built-in list.
 
 The optional `browser_commands` boolean defaults to false. With cloud planning enabled,
@@ -141,13 +141,13 @@ Audio, screen pictures, the element list, page text and window titles never trav
 they stay on the core side, or go to a provider the person chose. A live conversation sends the
 microphone audio, and the pictures it takes, to its own backend (Gemini Live or OpenAI Realtime);
 that connection is chosen by the `conversation` setting and its key, separately from the planner.
-A picture of the screen is
-given to a cloud planner that accepts one only when cloud planning is enabled by consent, `look`
-is on, and `cloud_sees` is `content`; it goes from the core to the planner, never to a client: the
-client is only told when one is about to be sent (`looked`, with the app name and a surface flag,
-never the picture). Looking is on by default, so a picture of the window in front goes with every
-turn of that planner. While `look.strict` is false in `data/fast.yaml`, a private app or site, a
-read with sensitive content and pixels that read as sensitive do not block that picture; setting
+A picture of the screen is given to a cloud planner that accepts one only when cloud planning is
+enabled by consent, `look` is on, and `cloud_sees` is `content`; it goes from the core to the
+planner, never to a client: the client is only told when one is about to be sent (`looked`, with
+the app name and a surface flag, never the picture). Looking is on by default, so a picture of the
+window in front goes with every turn of that planner, except in a private place the spoken loop
+withholds. While `look.strict` is false in `data/fast.yaml`, a private app or site, a read with
+sensitive content and pixels that read as sensitive do not block that picture; setting
 `look.strict: true` restores those gates. Subscription programs are text-only and never receive a
 picture.
 
