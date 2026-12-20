@@ -148,16 +148,13 @@ class GeminiLive:
         if self._is_closed:
             return
 
-        self._is_closed = True
-        socket, self._socket = self._socket, None
-        if socket is None:
-            return
+        socket = self._socket
+        if socket is not None:
+            cancel = json.dumps(geminiwire.encode_cancel(), separators=(",", ":"))
+            with suppress(Exception):
+                socket.send(cancel, CLOSE_TIMEOUT_SECONDS)
 
-        cancel = json.dumps(geminiwire.encode_cancel(), separators=(",", ":"))
-        with suppress(Exception):
-            socket.send(cancel, CLOSE_TIMEOUT_SECONDS)
-        with suppress(Exception):
-            socket.close()
+        self._shutdown()
 
     def _make_socket(self) -> LiveSocket:
         try:
