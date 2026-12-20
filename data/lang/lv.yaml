@@ -203,3 +203,67 @@ list_navigation:
   page_actions: ["ritini lejup", "ritini uz leju"]
   actions: ["ritini lejup", "pārvietojies lejup", "ritini uz leju"]
   destinations: ["līdz saraksta galam", "līdz pašām saraksta beigām"]
+
+# Guide mode: the words that open a request to be shown how something is done instead of done
+# (runtime/guide/request.py). Only the words before the request matter: fillers in front of them
+# are ignored, and so is everything after the opener.
+guide:
+  openers: ["kā es varu", "kā varu", "kā man", "kā lai", "kā izdarīt", "kā to izdarīt",
+            "kā darīt", "kā lietot", "kā nokļūt", "kur ir", "kur atrodas", "kur atrast",
+            "kur var atrast", "kur es varu atrast", "parādi man kā", "parādi kā",
+            "iemāci man kā", "iemāci man", "paskaidro kā", "izskaidro kā"]
+
+# Open-ended activities: a request that names one is a task for the planner, never one press on
+# one control. Verbs in the imperative and the infinitive, plus the nouns of the activity.
+activity:
+  words: [spēlēt, spēlē, spēlēju, spēlēsim, uzspēlēt, uzspēlē, nospēlēt, nospēlē,
+          zīmēt, zīmē, zīmēju, uzzīmēt, uzzīmē, krāsot, krāso, nokrāsot, nokrāso,
+          gleznot, glezno, rakstīt, raksti, rakstu, uzrakstīt, uzraksti, komponēt, komponē,
+          sacerēt, sacerē, noformēt, noformē, dizainēt, dizainē, projektēt, projektē,
+          organizēt, organizē, sakārtot, sakārto, kārtot, kārto, izkārtot, izkārto,
+          novietot, novieto, aizpildīt, aizpildi, izpildīt, izpildi, atrisināt, atrisini,
+          risināt, risini, pabeigt, pabeidz, pabeidzu, uzvarēt, uzvari, pārspēt, pārspēj,
+          laimēt, laimē, uzbūvēt, uzbūvē, būvēt, būvē, veidot, veido, rediģēt, rediģē,
+          labot, labo, izlabot, izlabo, sakopt, sakop, notīrīt, notīri, satīrīt, skicēt,
+          skicē, ieskicēt, ieskicē, skrabstīt, skrabsti, uzlabot, uzlabo, pilnveidot,
+          pilnveido, spēle, partija, dziesma, dzejolis, stāsts, komikss, murālis,
+          portrets, ainava, diagramma, "krustvārdu mīkla", sudoku, mīkla, scenārijs,
+          runa, horeogrāfija, zīmējums, melnraksts, eseja]
+  needs_planner: "Šim vajadzīgs mākoņa plānotājs: tas ir uzdevums ar vairākiem soļiem."
+
+# Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an
+# element's kind. The ordinal words a target is counted with are the fast block's ordinals above.
+realtime:
+  roles:
+    button: [poga]
+    link: [saite, hipersaite]
+    textfield: [teksta lauks, ievades lauks, lauks]
+    searchfield: [meklēšanas lauks, meklēšanas josla, meklētājs]
+    textarea: [teksta apgabals]
+    checkbox: [atzīmēšanas lodziņš, izvēles lodziņš, ķeksis]
+    radio: [radio poga, izvēles poga]
+    popup: [nolaižamā izvēlne, nolaižamais saraksts, nolaižamais]
+    menubutton: [izvēlnes poga]
+    combobox: [kombinētais lauks, kombinētā izvēlne]
+    slider: [slīdnis]
+    row: [rinda]
+    cell: [šūna]
+    tab: [cilne]
+    disclosure: [atvēršanas trijstūris, trijstūris]
+    menuitem: [izvēlnes vienums, konteksta izvēlnes vienums]
+    menu: [izvēlne]
+    switch: [pārslēgs, slēdzis]
+    stepper: [soļu regulators]
+    icon: [ikona, attēls, bilde]
+    list: [saraksts]
+    table: [tabula]
+    outline: [kontūra]
+    grid: [režģis]
+    column: [kolonna]
+    securefield: [paroles lauks, drošais lauks, parole]
+    dockitem: [doka vienums]
+    datefield: [datuma lauks, datuma izvēlne]
+
+# What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+warnings:
+  capture: "Es neredzu ekrānu: pārbaudi Ekrāna ierakstīšanas atļauju Sistēmas iestatījumos. macOS piesaista atļauju šai lietotnei, tāpēc pārkompilētai lietotnei tā vajadzīga no jauna."
