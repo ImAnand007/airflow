@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import os
 import threading
 import time
+import weakref
 from collections.abc import Callable
 
 from . import speak
@@ -16,30 +18,60 @@ def _pause_until_next_tick(interval_in_seconds: float) -> bool:
     return False
 
 
+def settings_revision() -> object:
+    """A token that changes whenever the saved settings file is written, or None while it is absent."""
+    from . import activation
+
+    try:
+        info = os.stat(activation.settings_path())
+    except OSError:
+        return None
+    return (info.st_ino, info.st_mtime_ns)
+
+
 def build() -> speak.Announcer:
     """The announcer for short spoken replies, from this Mac's host and the speech policy."""
-    from . import host
+    from . import host, preferences
 
-    announcer = speak.Announcer(host.current().voice.speaker(), speak.settings())
-    start_watch(announcer.hush_if_disabled)
+    choice = speak.SpeechChoice(is_enabled=preferences.speak_replies, settings_revision=settings_revision)
+    announcer = speak.Announcer(host.current().voice.speaker(), speak.settings(), choice)
+    start_watch(announcer)
     return announcer
 
 
-def watch_disabled(hush_if_disabled: Callable[[], None],
+def _hush_once(announcer_of: Callable[[], speak.Announcer | None]) -> bool:
+    announcer = announcer_of()
+    if announcer is None:
+        return False
+
+    announcer.hush_if_disabled()
+    return True
+
+
+def watch_disabled(announcer_of: Callable[[], speak.Announcer | None],
                    interval_in_seconds: float = WATCH_INTERVAL_SECONDS,
                    wait: Callable[[float], bool] = _pause_until_next_tick) -> None:
-    """Hush a reply in progress as soon as the person turns speaking off.
+    """Hush a reply in progress as soon as speaking is turned off or the saved settings change.
 
     The saved choice lives in preferences and nothing else signals its change, so a short poll is
-    the only way to react while a reply is still being spoken and no other event arrives.
+    the only way to react while a reply is being spoken and no other event arrives. The announcer
+    is looked up on every tick and never kept, so the poll ends on its own once the caller drops it.
     """
     while not wait(interval_in_seconds):
-        hush_if_disabled()
+        if not _hush_once(announcer_of):
+            return
 
 
-def start_watch(hush_if_disabled: Callable[[], None]) -> None:
-    """Start the one background poll that silences a reply when the person turns speaking off."""
-    threading.Thread(target=watch_disabled, args=(hush_if_disabled,),
+def start_watch(announcer: speak.Announcer,
+                interval_in_seconds: float = WATCH_INTERVAL_SECONDS,
+                wait: Callable[[float], bool] = _pause_until_next_tick) -> None:
+    """Start the one background poll that silences a reply when speaking is turned off.
+
+    The announcer is held weakly, so service shutdown and a failed build end the poll instead of
+    leaving a thread waking every tick for the life of the process.
+    """
+    start = weakref.ref(announcer)
+    threading.Thread(target=watch_disabled, args=(start, interval_in_seconds, wait),
                      name="freefall-speech-watch", daemon=True).start()
 
 
@@ -75,7 +107,7 @@ class Replies:
             self._announcer.hush()
 
     def hush_if_disabled(self) -> None:
-        """Stop a reply in progress when the person has turned speaking off."""
+        """Stop a reply in progress when speaking has been turned off or the saved settings changed."""
         if self._announcer is not None:
             self._announcer.hush_if_disabled()
 
