@@ -18,7 +18,8 @@ confirm:
     unseen: Mám tam kliknout? Nedokázal jsem přečíst, co je na tom místě.
     model: '{what}'
 stop_phrases: [stop, zastav, zastav to, stačí, to stačí, dost, dost už, přestaň, přestaň hned, tak
-    dost, zrušit, hotovo]
+    dost, zrušit, hotovo,
+    zastav teď]
 risk_labels:
   send: [poslat, pošli, odeslat, odešli, zveřejnit, zveřejni, odpovědět všem, odpověz všem, tweetnout,
     potvrdit]
@@ -103,13 +104,15 @@ scroll:
   top: [jdi nahoru, jdi na začátek, na začátek, nahoru na začátek]
   bottom: [jdi dolů, jdi na konec, na konec, dolů na konec]
 negation:
-  negators: [ne, není, nikdy]
+  negators: [ne, není, nikdy,
+    nemaž, neodstraňuj, neposílej, neplať, nekupuj, neotvírej]
   correction: ne
   restart: [otevřít, otevři]
   boundaries: [ale]
   dictation: [napsat, napiš, psát, piš, zapsat, zapiš]
   danger: [smazat, smaž, odstranit, odstraň, poslat, pošli, zveřejnit, zveřejni, zaplatit, zaplať,
-    koupit, kup, heslo, terminál]
+    koupit, kup, heslo, terminál,
+    nemaž, neodstraňuj, neposílej, neplať, nekupuj]
   replies:
     negated: Nic jsem neudělal. Co bys chtěl, abych udělal?
     dangerous: Nic jsem neudělal. Co bys chtěl, abych s tou riskantní akcí udělal?

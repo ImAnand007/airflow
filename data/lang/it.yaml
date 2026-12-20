@@ -18,7 +18,8 @@ confirm:
     unseen: Devo cliccare lì? Non sono riuscito a leggere cosa c'è in quel punto.
     model: '{what}'
 stop_phrases: [stop, basta, basta così, fermati, ferma, smetti, smettila, annulla, ok basta, va
-    bene basta]
+    bene basta,
+    fermati ora]
 risk_labels:
   send: [invia, inviare, pubblica, pubblicare, rispondi a tutti, invia tutto, invia messaggio]
   delete: [elimina, eliminare, cancella, cancellare, rimuovi, rimuovere, svuota cestino, svuotare
@@ -96,8 +97,10 @@ fast:
     impostazioni: System Settings
   account_words: *account_labels
 scroll:
-  down: [scorri in basso, pagina giù]
-  up: [scorri in alto, pagina su]
+  down: [scorri in basso, pagina giù,
+    scorri giù]
+  up: [scorri in alto, pagina su,
+    scorri su]
   top: [vai all'inizio, vai in cima]
   bottom: [vai alla fine, vai in fondo]
 negation:

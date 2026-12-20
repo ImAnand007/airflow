@@ -82,7 +82,8 @@ fast:
   result_words: [resultaat, resultaten, video, video's, optie, link, product, artikel, bericht]
   verbs:
     open: [open, openen, starten, toon me, toon mij]
-    search: [zoek naar, zoeken naar, vind, vinden, zoek op]
+    search: [zoek naar, zoeken naar, vind, vinden, zoek op,
+    zoek]
     other: [typ, typen, schrijf, schrijven, sluit, sluiten, verstuur, versturen, verwijder, verwijderen,
       klik, klikken, maak, maken, selecteer, selecteren, kopieer, kopiëren, plak, plakken, bewaar,
       bewaren, teken, tekenen, verplaats, verplaatsen, sleep, slepen, hernoem, hernoemen, sorteer,
@@ -101,8 +102,10 @@ fast:
     instellingen: System Settings
   account_words: *account_labels
 scroll:
-  down: [scroll omlaag, pagina omlaag]
-  up: [scroll omhoog, pagina omhoog]
+  down: [scroll omlaag, pagina omlaag,
+    scroll naar beneden]
+  up: [scroll omhoog, pagina omhoog,
+    scroll naar boven]
   top: [ga naar boven]
   bottom: [ga naar beneden]
 negation:

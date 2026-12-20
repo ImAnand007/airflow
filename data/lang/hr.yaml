@@ -18,7 +18,8 @@ confirm:
     unseen: Da kliknem tamo? Nisam mogao pročitati što je na tom mjestu.
     model: '{what}'
 stop_phrases: [stani, stani sad, prestani, dosta, dosta je, prekini, otkaži, zaustavi, ok stani,
-  ok prestani, dosta je bilo]
+  ok prestani, dosta je bilo,
+    stani sada]
 risk_labels:
   send: [pošalji, poslati, objavi, objaviti, podijeli, podijeliti, odgovori svima, tvitaj, predaj,
     predati]
@@ -79,7 +80,8 @@ fast:
     objava]
   verbs:
     open: [otvori, otvoriti, pokreni, pokrenuti, pokaži mi, prikaži mi]
-    search: [traži, tražiti, nađi, pronađi, pronaći, potraži]
+    search: [traži, tražiti, nađi, pronađi, pronaći, potraži,
+    pretraži]
     other: [upiši, napiši, zatvori, pošalji, izbriši, klikni, stvori, odaberi, kopiraj, zalijepi,
       spremi, nacrtaj, pomakni, povuci, preimenuj, sortiraj, sažmi]
   task_markers: [spremi kao, preimenuj, pomakni, povuci, sortiraj, reci mi, sažmi, prevedi, nacrtaj,

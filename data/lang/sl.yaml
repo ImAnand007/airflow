@@ -18,7 +18,8 @@ confirm:
     unseen: Naj kliknem tam? Nisem mogel prebrati, kaj je na tisti točki.
     model: '{what}'
 stop_phrases: [ustavi, ustavi se, dovolj, dovolj je, nehaj, prekliči, ustavi zdaj, v redu ustavi,
-  'v redu, ustavi']
+  'v redu, ustavi',
+    ustavi se zdaj]
 risk_labels:
   send: [pošlji, objavi, publikuj, odgovori vsem, tvituj, oddaj]
   delete: [izbriši, odstrani, pobriši, izprazni smetnjak, zavrzi, premakni v smetnjak, premakni
@@ -93,8 +94,10 @@ fast:
     nastavitve: System Settings
   account_words: *account_labels
 scroll:
-  down: [pomakni se dol, stran dol]
-  up: [pomakni se gor, stran gor]
+  down: [pomakni se dol, stran dol,
+    pomakni se navzdol]
+  up: [pomakni se gor, stran gor,
+    pomakni se navzgor]
   top: [pojdi na vrh]
   bottom: [pojdi na dno]
 negation:

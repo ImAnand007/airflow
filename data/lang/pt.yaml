@@ -17,7 +17,8 @@ confirm:
     terminal: Executar isto no Terminal? ({what})
     unseen: Devo clicar aí? Não consegui ler o que está nesse ponto.
     model: '{what}'
-stop_phrases: [pare, pare já, chega, já chega, basta, cancelar, pare agora, ok pare, okay pare]
+stop_phrases: [pare, pare já, chega, já chega, basta, cancelar, pare agora, ok pare, okay pare,
+    para agora]
 risk_labels:
   send: [enviar, envia, publicar, publica, postar, poste, mandar, manda, responder a todos, tweetar,
     submeter, submete]
@@ -105,8 +106,10 @@ fast:
     configurações: System Settings
   account_words: *account_labels
 scroll:
-  down: [rolar para baixo, página para baixo, descer]
-  up: [rolar para cima, página para cima, subir]
+  down: [rolar para baixo, página para baixo, descer,
+    rola para baixo]
+  up: [rolar para cima, página para cima, subir,
+    rola para cima]
   top: [ir para o topo, voltar ao topo, ir ao início]
   bottom: [ir para o fim, ir ao final, ir para baixo até o fim]
 negation:

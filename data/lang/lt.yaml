@@ -97,17 +97,21 @@ fast:
     nustatymai: System Settings
   account_words: *account_labels
 scroll:
-  down: [slinkti žemyn, puslapis žemyn]
-  up: [slinkti aukštyn, puslapis aukštyn]
+  down: [slinkti žemyn, puslapis žemyn,
+    slink žemyn]
+  up: [slinkti aukštyn, puslapis aukštyn,
+    slink aukštyn]
   top: [eiti į viršų]
   bottom: [eiti į apačią]
 negation:
-  negators: [ne, nė, niekada]
+  negators: [ne, nė, niekada,
+    neištrink, nešalink, nesiųsk, nepirk, neatidaryk]
   correction: ne
   restart: [atidaryti]
   boundaries: [bet]
   dictation: [rašyti, įvesti]
-  danger: [ištrinti, pašalinti, siųsti, paskelbti, mokėti, pirkti, slaptažodis, terminalas]
+  danger: [ištrinti, pašalinti, siųsti, paskelbti, mokėti, pirkti, slaptažodis, terminalas,
+    neištrink, nešalink, nesiųsk, nepirk]
   replies:
     negated: Nieko nedariau. Ką norėtumėte, kad padaryčiau?
     dangerous: Nieko nedariau. Ką norėtumėte, kad padaryčiau dėl to rizikingo veiksmo?

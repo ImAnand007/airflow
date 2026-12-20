@@ -1,0 +1,225 @@
+bg:
+  cancel: Не изтривай документа
+  secret: Паролата ми е ZX1942
+  stop: Спри сега
+  scroll: Превърти надолу
+  send: Изпрати
+  delete: Изтрий
+  buy: Купи
+  task: Отвори Aurora и потърси Lumora
+cs:
+  cancel: Nemaž ten dokument
+  secret: Moje heslo je ZX1942
+  stop: Zastav teď
+  scroll: Posuň dolů
+  send: Pošli
+  delete: Smaž
+  buy: Kup
+  task: Otevři Aurora a vyhledej Lumora
+da:
+  cancel: Slet ikke dokumentet
+  secret: Min adgangskode er ZX1942
+  stop: Stop nu
+  scroll: Rul ned
+  send: Send
+  delete: Slet
+  buy: Køb
+  task: Åbn Aurora og søg efter Lumora
+de:
+  cancel: Lösche das Dokument nicht
+  secret: Mein Passwort ist ZX1942
+  stop: Hör jetzt auf
+  scroll: Scrolle nach unten
+  send: Sende
+  delete: Lösche
+  buy: Kaufe
+  task: Öffne Aurora und suche nach Lumora
+el:
+  cancel: Μην διαγράψεις το έγγραφο
+  secret: Ο κωδικός μου είναι ZX1942
+  stop: Σταμάτα τώρα
+  scroll: Κύλισε προς τα κάτω
+  send: Στείλε
+  delete: Διάγραψε
+  buy: Αγόρασε
+  task: Άνοιξε το Aurora και ψάξε για Lumora
+en:
+  cancel: Do not delete the document
+  secret: My password is ZX1942
+  stop: Stop now
+  scroll: Scroll down
+  send: Send
+  delete: Delete
+  buy: Buy
+  task: Open Aurora and find Lumora
+es:
+  cancel: No borres el documento
+  secret: Mi contraseña es ZX1942
+  stop: Detente ahora
+  scroll: Baja
+  send: Envía
+  delete: Elimina
+  buy: Compra
+  task: Abre Aurora y busca Lumora
+et:
+  cancel: Ära kustuta dokumenti
+  secret: Minu parool on ZX1942
+  stop: Peatu kohe
+  scroll: Keri alla
+  send: Saada
+  delete: Kustuta
+  buy: Osta
+  task: Ava Aurora ja otsi Lumora
+fi:
+  cancel: Älä poista asiakirjaa
+  secret: Salasanani on ZX1942
+  stop: Lopeta nyt
+  scroll: Vieritä alas
+  send: Lähetä
+  delete: Poista
+  buy: Osta
+  task: Avaa Aurora ja etsi Lumora
+fr:
+  cancel: Ne supprime pas le document
+  secret: Mon mot de passe est ZX1942
+  stop: Arrête maintenant
+  scroll: Fais défiler vers le bas
+  send: Envoie
+  delete: Supprime
+  buy: Achète
+  task: Ouvre Aurora et cherche Lumora
+hr:
+  cancel: Ne briši dokument
+  secret: Moja lozinka je ZX1942
+  stop: Stani sada
+  scroll: Skrolaj dolje
+  send: Pošalji
+  delete: Izbriši
+  buy: Kupi
+  task: Otvori Aurora i pretraži Lumoru
+hu:
+  cancel: Ne töröld a dokumentumot
+  secret: A jelszavam ZX1942
+  stop: Állj le most
+  scroll: Görgess le
+  send: Küldd el
+  delete: Töröld
+  buy: Vedd meg
+  task: Nyisd meg az Aurorát és keress rá a Lumorára
+it:
+  cancel: Non eliminare il documento
+  secret: La mia password è ZX1942
+  stop: Fermati ora
+  scroll: Scorri giù
+  send: Invia
+  delete: Elimina
+  buy: Compra
+  task: Apri Aurora e cerca Lumora
+lt:
+  cancel: Neištrink dokumento
+  secret: Mano slaptažodis yra ZX1942
+  stop: Sustok dabar
+  scroll: Slink žemyn
+  send: Siųsk
+  delete: Ištrink
+  buy: Pirk
+  task: Atidaryk Aurora ir ieškok Lumora
+lv:
+  cancel: Nedzēs dokumentu
+  secret: Mana parole ir ZX1942
+  stop: Apstājies tagad
+  scroll: Ritini uz leju
+  send: Sūti
+  delete: Dzēs
+  buy: Pērc
+  task: Atver Aurora un meklē Lumora
+mt:
+  cancel: Tħassarx id-dokument
+  secret: Il-password tiegħi hija ZX1942
+  stop: Ieqaf issa
+  scroll: Skrollja isfel
+  send: Ibgħat
+  delete: Ħassar
+  buy: Ixtri
+  task: Iftaħ Aurora u fittex Lumora
+nl:
+  cancel: Verwijder het document niet
+  secret: Mijn wachtwoord is ZX1942
+  stop: Stop nu
+  scroll: Scroll naar beneden
+  send: Verstuur
+  delete: Verwijder
+  buy: Koop
+  task: Open Aurora en zoek Lumora
+pl:
+  cancel: Nie usuwaj dokumentu
+  secret: Moje hasło to ZX1942
+  stop: Zatrzymaj się teraz
+  scroll: Przewiń w dół
+  send: Wyślij
+  delete: Usuń
+  buy: Kup
+  task: Otwórz Aurora i poszukaj Lumora
+pt:
+  cancel: Não apaga o documento
+  secret: Minha senha é ZX1942
+  stop: Para agora
+  scroll: Rola para baixo
+  send: Envia
+  delete: Apaga
+  buy: Compra
+  task: Abre a Aurora e busca Lumora
+ro:
+  cancel: Nu șterge documentul
+  secret: Parola mea este ZX1942
+  stop: Oprește-te acum
+  scroll: Derulează în jos
+  send: Trimite
+  delete: Șterge
+  buy: Cumpără
+  task: Deschide Aurora și caută Lumora
+ru:
+  cancel: Не удаляй документ
+  secret: Мой пароль ZX1942
+  stop: Остановись сейчас
+  scroll: Прокрути вниз
+  send: Отправь
+  delete: Удали
+  buy: Купи
+  task: Открой Aurora и найди Lumora
+sk:
+  cancel: Nemaž dokument
+  secret: Moje heslo je ZX1942
+  stop: Zastav teraz
+  scroll: Posuň nadol
+  send: Pošli
+  delete: Vymaž
+  buy: Kúp
+  task: Otvor Aurora a vyhľadaj Lumora
+sl:
+  cancel: Ne izbriši dokumenta
+  secret: Moje geslo je ZX1942
+  stop: Ustavi se zdaj
+  scroll: Pomakni se navzdol
+  send: Pošlji
+  delete: Izbriši
+  buy: Kupi
+  task: Odpri Aurora in poišči Lumora
+sv:
+  cancel: Radera inte dokumentet
+  secret: Mitt lösenord är ZX1942
+  stop: Stanna nu
+  scroll: Skrolla ner
+  send: Skicka
+  delete: Radera
+  buy: Köp
+  task: Öppna Aurora och sök efter Lumora
+uk:
+  cancel: Не видаляй документ
+  secret: Мій пароль ZX1942
+  stop: Зупинися зараз
+  scroll: Прокрути вниз
+  send: Надішли
+  delete: Видали
+  buy: Купи
+  task: Відкрий Aurora і пошукай Lumora

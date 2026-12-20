@@ -19,13 +19,17 @@ confirm:
     unseen: Kattintsak oda? Nem tudtam elolvasni, mi van azon a ponton.
     model: '{what}'
 stop_phrases: [állj, állj le, hagyd abba, elég, elég volt, megállás, mégse, most állj, oké állj,
-  ok állj]
+  ok állj,
+    állj le most]
 risk_labels:
-  send: [küldés, küld, elküldés, bejegyzés, közzététel, válasz mindenkinek, tweet, beküldés]
+  send: [küldés, küld, elküldés, bejegyzés, közzététel, válasz mindenkinek, tweet, beküldés,
+    küldd el, elküld]
   delete: [törlés, töröl, eltávolítás, eltávolít, kitöröl, kuka ürítése, lomtár ürítése, kukába,
-    lomtárba, kukába helyezés, selejtbe dobás]
+    lomtárba, kukába helyezés, selejtbe dobás,
+    töröld, töröld ki]
   pay: [fizet, fizetés, vásárol, vásárlás, megvásárol, előfizet, előfizetés, megrendelés, rendelés
-      leadása, fizetés véglegesítése, megrendelés megerősítése]
+      leadása, fizetés véglegesítése, megrendelés megerősítése,
+    vedd meg, fizess]
   account: &account_labels [fiók létrehozása, fiókot létrehozni, regisztráció, regisztrálás, folytatás mint,
     folytatás Google-lel, folytatás Apple-lel, bejelentkezés Google-lel, bejelentkezés Apple-lel]
 trash_names: [kuka, lomtár, szemét]
@@ -54,7 +58,8 @@ fast:
   determiners: [a, az, egy, az én, a te, az ő, a mi, az ön, ez a]
   secret_words: [jelszó, jelkód, pin]
   secret_particles: [van, az]
-  secret_terms: [jelszó, jelkód, passzfrázis, pin, token, biztonsági kód]
+  secret_terms: [jelszó, jelkód, passzfrázis, pin, token, biztonsági kód,
+    jelszavam, jelszavad, jelszava]
   secret_owners: [az én, a mi, a te, az ő, az ön, a]
   secret_for_words: [nak, nek, részére]
   secret_value_breaks: [és, vagy, de, aztán, mi, melyik, hol, mikor, miért, hogyan]
@@ -82,7 +87,8 @@ fast:
     bejegyzés]
   verbs:
     open: [nyisd meg, nyit, indítsd, mutasd meg]
-    search: [keresd, keress rá, kutass, nézd meg]
+    search: [keresd, keress rá, kutass, nézd meg,
+    keress]
     other: [írj, gépelj, zárd, küldd, töröld, kattints, hozz létre, válaszd, másold, illeszd be,
       mentsd, rajzolj, mozgass, húzd, nevezd át, rendezd, foglald össze]
   task_markers: [mentés másként, nevezd át, mozgasd, húzd, rendezd, mondd el, foglald össze, fordítsd
@@ -109,7 +115,8 @@ negation:
   restart: [nyisd]
   boundaries: [de]
   dictation: [írj, gépelj]
-  danger: [töröl, távolíts el, küldd, tedd közzé, fizess, vásárolj, jelszó, terminál]
+  danger: [töröl, távolíts el, küldd, tedd közzé, fizess, vásárolj, jelszó, terminál,
+    töröld, vedd]
   replies:
     negated: Nem tettem semmit. Mit szeretnél, hogy tegyek?
     dangerous: Nem tettem semmit. Mit szeretnél tenni ezzel a kockázatos művelettel?

@@ -52,7 +52,8 @@ fast:
   determiners: [se, minun, sinun, hänen, meidän, heidän, tämä]
   secret_words: [salasana, pääsykoodi, pin]
   secret_particles: ['on']
-  secret_terms: [salasana, pääsykoodi, salalause, pin, token, turvakoodi]
+  secret_terms: [salasana, pääsykoodi, salalause, pin, token, turvakoodi,
+    salasanani, salasanasi, salasanamme]
   secret_owners: [minun, meidän, sinun, hänen, heidän, se]
   secret_for_words: [varten]
   secret_value_breaks: [ja, tai, mutta, sitten, mitä, mikä, missä, milloin, miksi, miten]
@@ -100,7 +101,8 @@ scroll:
   top: [siirry ylälaitaan, mene alkuun]
   bottom: [siirry alalaitaan, mene loppuun]
 negation:
-  negators: [ei, en, ei koskaan]
+  negators: [ei, en, ei koskaan,
+    älä, älkää]
   correction: ei
   restart: [avaa]
   boundaries: [mutta]

@@ -18,7 +18,8 @@ confirm:
     unseen: Vai man tur klikšķināt? Es nevarēju nolasīt, kas ir tajā vietā.
     model: '{what}'
 stop_phrases: [stop, pietiek, beidz, apstājies, apstāties, pietiek jau, atcelt, beidz tagad, 'labi,
-    beidz', 'labi, pietiek']
+    beidz', 'labi, pietiek',
+    apstājies tagad]
 exact_risk_labels:
   pay: [pērc]
 risk_labels:
@@ -102,12 +103,14 @@ scroll:
   top: [dodies uz augšu, uz sākumu, pašā augšā]
   bottom: [dodies uz leju, uz beigām, pašā lejā]
 negation:
-  negators: [nē, ne, nekad, nav]
+  negators: [nē, ne, nekad, nav,
+    nedzēs, nenosūti, nesūti, nepērc, neatver]
   correction: nē
   restart: [atver]
   boundaries: [bet]
   dictation: [ieraksti, raksti]
-  danger: [dzēs, noņem, sūti, publicē, maksā, pērc, parole, terminālis]
+  danger: [dzēs, noņem, sūti, publicē, maksā, pērc, parole, terminālis,
+    nedzēs, nenosūti, nesūti, nepērc]
   replies:
     negated: Es neko nedarīju. Ko tu vēlētos, lai es daru?
     dangerous: Es neko nedarīju. Ko tu vēlētos, lai es daru ar šo riskanto darbību?

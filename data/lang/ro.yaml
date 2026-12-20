@@ -18,7 +18,8 @@ confirm:
     unseen: Să dau clic acolo? Nu am putut citi ce se află în acel punct.
     model: '{what}'
 stop_phrases: [stop, oprește, oprește-te, ajunge, destul, halt, anulează, oprește acum, bine oprește,
-  ok oprește]
+  ok oprește,
+    oprește-te acum]
 risk_labels:
   send: [trimite, postează, publică, răspunde tuturor, twittează, expediază]
   delete: [șterge, elimină, radiază, golește coșul, renunță, mută în coș, mută la gunoi]
@@ -51,7 +52,8 @@ fast:
   determiners: [a, al, ale, meu, tău, lui, ei, nostru, lor, acest, această]
   secret_words: [parolă, cod de acces, pin]
   secret_particles: [este]
-  secret_terms: [parolă, cod de acces, fraza de acces, pin, token, cod de securitate]
+  secret_terms: [parolă, cod de acces, fraza de acces, pin, token, cod de securitate,
+    parola mea, parola ta]
   secret_owners: [meu, nostru, tău, lui, ei, lor, al]
   secret_for_words: [pentru]
   secret_value_breaks: [și, sau, dar, apoi, ce, care, unde, când, de ce, cum]

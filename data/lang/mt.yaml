@@ -22,7 +22,8 @@ stop_phrases: [ieqaf, ieqaf daqshekk, biżżejjed, waqaf, ikkanċella, ieqaf iss
 risk_labels:
   send: [ibgħat, tibgħat, ippubblika, wieġeb lil kulħadd, tweet, issottometti]
   delete: [ħassar, tħassar, neħħi, battal il-basket, armi, mexxi fil-basket]
-  pay: [ħallas, tħallas, xtri, akkwista, abbona, agħmel ordni, ħlas, ikkonferma l-ordni]
+  pay: [ħallas, tħallas, xtri, akkwista, abbona, agħmel ordni, ħlas, ikkonferma l-ordni,
+    ixtri]
   account: &account_labels [oħloq kont, toħloq kont, irreġistra, kompli bħala, kompli b'Google, kompli b'Apple,
     idħol b'Google, idħol b'Apple]
 trash_names: [basket, landa, basket tar-riċiklaġġ]
@@ -51,7 +52,8 @@ fast:
   determiners: [il, wieħed, wieħed, tiegħi, tiegħek, tiegħu, tagħha, tagħna, tagħhom, dan]
   secret_words: [password, passcode, pin]
   secret_particles: [hu]
-  secret_terms: [password, passcode, passphrase, pin, token, kodiċi tas-sigurtà]
+  secret_terms: [password, passcode, passphrase, pin, token, kodiċi tas-sigurtà,
+    il-password, il-password tiegħi, il-password tiegħek]
   secret_owners: [tiegħi, tagħna, tiegħek, tiegħu, tagħha, tagħhom, il]
   secret_for_words: [għal]
   secret_value_breaks: [u, jew, imma, imbagħad, xi, liema, fejn, meta, għaliex, kif]
@@ -94,17 +96,21 @@ fast:
     impostazzjonijiet: System Settings
   account_words: *account_labels
 scroll:
-  down: [iskrollja 'l isfel, paġna 'l isfel]
-  up: [iskrollja 'l fuq, paġna 'l fuq]
+  down: [iskrollja 'l isfel, paġna 'l isfel,
+    skrollja isfel]
+  up: [iskrollja 'l fuq, paġna 'l fuq,
+    skrollja fuq]
   top: [mur fil-bidu]
   bottom: [mur fl-aħħar]
 negation:
-  negators: [le, mhux, qatt]
+  negators: [le, mhux, qatt,
+    tħassarx, tibgħatx, tixtrix, tiftaħx]
   correction: le
   restart: [iftaħ]
   boundaries: [imma]
   dictation: [ikteb, tikteb]
-  danger: [ħassar, neħħi, ibgħat, ippubblika, ħallas, xtri, password, terminal]
+  danger: [ħassar, neħħi, ibgħat, ippubblika, ħallas, xtri, password, terminal,
+    tħassarx, tibgħatx, tixtrix]
   replies:
     negated: Ma għamilt xejn. X'tixtieq li nagħmel?
     dangerous: Ma għamilt xejn. X'tixtieq li nagħmel dwar dik l-azzjoni riskjuża?

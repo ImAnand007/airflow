@@ -35,7 +35,8 @@ confirm:
 # What stops, aloud, a long task that is running (a game, "bajá hasta que te diga"): a short
 # decode (six words or fewer) that contains one of these phrases whole.
 stop_phrases: [pará, para, parate, detenete, detente, basta, frená, frena, alto, stop, "ya está", "listo, pará",
-               "pará ya", "pará pará", "ya basta", "frená ya"]
+               "pará ya", "pará pará", "ya basta", "frená ya",
+    detente ahora, detenete ahora, pará ahora]
 # Words that, in interface labels in this language, mark final actions
 risk_labels:
   send: [enviar, mandar, publicar, responder a todos, postear, twittear]

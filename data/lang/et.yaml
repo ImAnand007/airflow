@@ -17,7 +17,8 @@ confirm:
     terminal: Käivitada see Terminalis? ({what})
     unseen: Kas ma peaksin sinna klõpsama? Ma ei suutnud lugeda, mis selles kohas on.
     model: '{what}'
-stop_phrases: [stop, lõpeta, peatu, aitab, aitab küll, tühista, lõpeta kohe, olgu lõpeta, ok lõpeta]
+stop_phrases: [stop, lõpeta, peatu, aitab, aitab küll, tühista, lõpeta kohe, olgu lõpeta, ok lõpeta,
+    peatu kohe]
 risk_labels:
   send: [saada, saatma, postita, postitama, avalda, avaldama, vasta kõigile, esita, esitama]
   delete: [kustuta, kustutama, eemalda, eemaldama, kustuta ära, tühjenda prügikast, viska ära, vii
@@ -96,7 +97,8 @@ scroll:
   top: [mine tippu, mine päris üles]
   bottom: [mine põhja, mine päris alla]
 negation:
-  negators: [ei, mitte, mitte kunagi]
+  negators: [ei, mitte, mitte kunagi,
+    ära, ärge]
   correction: ei
   restart: [ava]
   boundaries: [aga]

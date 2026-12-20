@@ -18,13 +18,17 @@ confirm:
     unseen: Soll ich dort klicken? Ich konnte nicht lesen, was an dieser Stelle ist.
     model: '{what}'
 stop_phrases: [stopp, hör auf, aufhören, genug, es reicht, halt, abbrechen, stopp jetzt, jetzt stopp,
-  ok stopp, okay stopp]
+  ok stopp, okay stopp,
+    hör jetzt auf, jetzt stoppen]
 risk_labels:
-  send: [senden, absenden, abschicken, posten, veröffentlichen, allen antworten, twittern, einreichen]
+  send: [senden, absenden, abschicken, posten, veröffentlichen, allen antworten, twittern, einreichen,
+    sende, schicke]
   delete: [löschen, entfernen, ausradieren, papierkorb leeren, verwerfen, in den papierkorb, in
-      den müll]
+      den müll,
+    lösche, entferne]
   pay: [bezahlen, kaufen, erwerben, abonnieren, bestellen, bestellung aufgeben, zur kasse, kasse,
-    bestellung bestätigen]
+    bestellung bestätigen,
+    kaufe, bezahle]
   account: &account_labels [konto erstellen, ein konto erstellen, registrieren, anmelden, weiter als, weiter
       mit google, weiter mit apple, mit google anmelden, mit apple anmelden]
 trash_names: [papierkorb, müll, mülleimer]
@@ -98,8 +102,10 @@ fast:
     einstellungen: System Settings
   account_words: *account_labels
 scroll:
-  down: [runter scrollen, nach unten scrollen, seite runter]
-  up: [hoch scrollen, nach oben scrollen, seite hoch]
+  down: [runter scrollen, nach unten scrollen, seite runter,
+    scrolle nach unten]
+  up: [hoch scrollen, nach oben scrollen, seite hoch,
+    scrolle nach oben]
   top: [ganz nach oben, nach oben]
   bottom: [ganz nach unten, nach unten]
 negation:

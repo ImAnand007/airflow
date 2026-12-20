@@ -14,6 +14,9 @@ _FUNCTION_KEYS = ("articles", "fillers", "conjunctions")
 class _WordIndex:
     command_verbs: frozenset[str]
     common_words: frozenset[str]
+    negators: frozenset[str]
+    danger: frozenset[str]
+    commands: frozenset[tuple[str, ...]]
 
 
 def _tokens(phrases: list | None) -> frozenset[str]:
@@ -29,7 +32,13 @@ def _index(code: str) -> _WordIndex:
     verbs = [phrase for phrases in fast.get("verbs", {}).values() for phrase in phrases]
     common = _tokens(pack.get("langid_words")) | _tokens(fast.get("folder_words")) | function_words
 
-    return _WordIndex(_tokens(verbs) - function_words, common)
+    guard = pack.get("negation") or {}
+    scroll = (phrase for phrases in pack.get("scroll", {}).values() for phrase in phrases)
+    commands = frozenset(tuple(re.findall(r"\w+", fold(phrase))) for phrase in scroll)
+    secrets = _tokens(fast.get("secret_terms")) - function_words
+
+    return _WordIndex(_tokens(verbs) - function_words, common | secrets,
+                      _tokens(guard.get("negators")), _tokens(guard.get("danger")), commands)
 
 
 def preferred(candidates: list[str]) -> str:
@@ -46,7 +55,7 @@ def preferred(candidates: list[str]) -> str:
     return candidates[0]
 
 
-def _score(tokens: list[str], index: _WordIndex) -> tuple[int, int]:
+def _score(tokens: tuple[str, ...], index: _WordIndex) -> tuple[int, int, int]:
     """How many command verbs and how many other frequent words the transcript matches."""
     command_verbs = 0
     common_words = 0
@@ -55,7 +64,8 @@ def _score(tokens: list[str], index: _WordIndex) -> tuple[int, int]:
             command_verbs += 1
         elif token in index.common_words:
             common_words += 1
-    return (command_verbs, common_words)
+    guarded = not index.negators.isdisjoint(tokens) and not index.danger.isdisjoint(tokens)
+    return (int(guarded or tokens in index.commands), command_verbs, common_words)
 
 
 def detect(text: str, candidates: list[str] | None = None, default: str = "") -> str:
@@ -74,13 +84,13 @@ def detect(text: str, candidates: list[str] | None = None, default: str = "") ->
         One of `candidates`, or the fallback for empty or unrecognized input.
     """
     candidate_codes = candidates or available()
-    tokens = re.findall(r"\w+", fold(text))
+    tokens = tuple(re.findall(r"\w+", fold(text)))
     if not tokens:
         return default or preferred(candidate_codes)
 
     scores = {code: _score(tokens, _index(code)) for code in candidate_codes}
     best = max(scores.values())
-    if best == (0, 0):
+    if not any(best):
         return default or preferred(candidate_codes)
 
     leaders = [code for code in candidate_codes if scores[code] == best]

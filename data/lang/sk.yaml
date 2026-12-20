@@ -17,7 +17,8 @@ confirm:
     terminal: Spustiť toto v Termináli? ({what})
     unseen: Mám tam kliknúť? Nevedel som prečítať, čo je na tom mieste.
     model: '{what}'
-stop_phrases: [stop, zastav, zastav to, stačilo, to stačí, dosť, prestaň, zrušiť, 'ok, stop']
+stop_phrases: [stop, zastav, zastav to, stačilo, to stačí, dosť, prestaň, zrušiť, 'ok, stop',
+    zastav teraz]
 risk_labels:
   send: [poslať, pošli, zverejniť, zverejni, publikovať, odpovedať všetkým, odoslať, odošli]
   delete: [zmazať, zmaž, odstrániť, odstráň, vymazať, vymaž, vyprázdniť kôš, zahodiť, presunúť do
@@ -99,12 +100,14 @@ scroll:
   top: [choď na začiatok]
   bottom: [choď na koniec]
 negation:
-  negators: [nie, ne, nikdy]
+  negators: [nie, ne, nikdy,
+    nemaž, nevymaž, neodstraňuj, neposielaj, nekupuj, neotváraj]
   correction: nie
   restart: [otvor]
   boundaries: [ale]
   dictation: [napíš, píš]
-  danger: [zmaž, odstráň, pošli, zverejni, zaplať, kúp, heslo, terminál]
+  danger: [zmaž, odstráň, pošli, zverejni, zaplať, kúp, heslo, terminál,
+    nemaž, nevymaž, neodstraňuj, neposielaj, nekupuj]
   replies:
     negated: Neurobil som nič. Čo by ste chceli, aby som urobil?
     dangerous: Neurobil som nič. Čo by ste chceli urobiť s tou riskantnou akciou?

@@ -18,7 +18,8 @@ confirm:
     unseen: Czy kliknąć w tym miejscu? Nie udało mi się odczytać, co tam jest.
     model: '{what}'
 stop_phrases: [stop, przestań, wystarczy, dość, starczy, anuluj, zatrzymaj się, koniec, przestań
-    już]
+    już,
+    zatrzymaj się teraz]
 risk_labels:
   send: [wyślij, wysłać, opublikuj, opublikować, odpowiedz wszystkim, zamieść, prześlij]
   delete: [usuń, usunąć, skasuj, skasować, wymaż, wymazać, opróżnij kosz, odrzuć, przenieś do kosza]
@@ -103,7 +104,8 @@ negation:
   boundaries: [ale]
   dictation: [napisz, wpisz]
   danger: [usuń, usunąć, wyślij, wysłać, opublikuj, opublikować, zapłać, zapłacić, kup, kupić, hasło,
-    terminal]
+    terminal,
+    usuwaj, wysyłaj, kupuj]
   replies:
     negated: Nic nie zrobiłem. Co mam zrobić?
     dangerous: Nic nie zrobiłem. Co mam zrobić z tą ryzykowną akcją?
