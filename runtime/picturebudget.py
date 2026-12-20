@@ -8,19 +8,35 @@ import yaml
 
 from vendor.opendive.mac.tree import MAX_TEXT
 
-from . import privacy
+from . import environment, privacy
 from .snapshot import Snapshot
 from .binding import Binding
 from .fast import config
 from .longtask import MOST_PICTURES
 
 
+def is_enabled() -> bool:
+    """Whether a picture may be taken: the environment for one run, else the person's saved
+    choice, else the shipped setting (data/fast.yaml: look.enabled)."""
+    asked = environment.variable("LOOK")
+    if asked is not None:
+        return asked == "1"
+
+    from . import preferences
+
+    return preferences.look(bool((config().get("look") or {}).get("enabled", False)))
+
+
 def always() -> bool:
     """Whether a picture is taken for every planner round, not only a window with no names.
 
-    The person's saved choice wins over `data/fast.yaml: look.always` and is read at each call, so
-    a change applies to the next turn.
+    An every-turn picture needs the consent to look at all, so the environment that turns looking
+    off for one run wins. The person's saved choice wins over `data/fast.yaml: look.always` and is
+    read at each call, so a change applies to the next turn.
     """
+    if not is_enabled():
+        return False
+
     from . import preferences
 
     saved = preferences.current().look_always

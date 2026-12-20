@@ -109,6 +109,24 @@ def test_with_looking_off_a_saved_look_always_takes_no_picture(monkeypatch, tmp_
     assert report.pictures == 0 and session.ex.pixels.grabs == 0
 
 
+def test_always_taking_a_picture_needs_the_consent_to_look(monkeypatch, tmp_path):
+    monkeypatch.delenv("FREEFALL_LOOK", raising=False)
+    monkeypatch.delenv("CHE_LOOK", raising=False)
+    monkeypatch.setitem(config(), "look", {"enabled": True, "always": True, "strict": False})
+    preferences.save(preferences.Preferences(look=False, look_always=True), str(tmp_path / "settings.json"))
+
+    assert look.always() is False
+
+
+def test_the_environment_turning_looking_off_wins_over_look_always(monkeypatch, tmp_path):
+    monkeypatch.setenv("FREEFALL_LOOK", "0")
+    monkeypatch.setitem(config(), "look", {"enabled": True, "always": True, "strict": False})
+    preferences.save(preferences.Preferences(look=True, look_always=True), str(tmp_path / "settings.json"))
+
+    assert look.is_enabled() is False
+    assert look.always() is False
+
+
 def test_a_picture_is_taken_on_every_round_of_a_task(monkeypatch, seeing):
     session, planner = session_on(monkeypatch, named_window, ["press #1", "press #2", "done"])
 
