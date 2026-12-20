@@ -56,11 +56,13 @@ private func permissionAction(_ kind: PermissionKind, needsSettings: Bool) -> Co
 enum Copy: Hashable {
     case permissions, talk, watch, asks, stop, ready, title0, title1, title2, title3, title4
     case intro0, intro1, intro2, intro3, intro4, intro5, skip, microphone, access, openSettings
+    case monitorPurpose, recordingPurpose
     case microphoneSettingsHint
     case allowMicrophone, allowAccessibility, allowInputMonitoring, openSettingsForMicrophone
     case hold, release, again, holdSay, repeatSite, twice, always, hint, hello, heard, say, wiki, opened
     case blank, encyclopedia, recipient, send, sent, sorting, count, stopped, lives
-    case paused, downloading, last, repeatOrder, stopHint, tour, closeHint, general, planner, privacy, profile, models, usage, about
+    case sendMail, sendMailDetail, trySend, skipped
+    case paused, downloading, fetching, verified, last, repeatOrder, stopHint, tour, closeHint, general, planner, privacy, profile, models, usage, about
     case generalHint, plannerHint, privacyHint, profileHint, modelsHint, change, holdHint
     case wakePhraseHint, alwaysListeningHint, claude, chatGPT, key, local
     case accountHint, keyHint, localHint, cloudHint, banks, government, mail, messages, passwords, terminal
@@ -80,11 +82,13 @@ enum Copy: Hashable {
     static var allCases: [Copy] {
         [.permissions, .talk, .watch, .asks, .stop, .ready, .title0, .title1, .title2, .title3, .title4,
          .intro0, .intro1, .intro2, .intro3, .intro4, .intro5, .skip, .microphone, .access, .openSettings,
+         .monitorPurpose, .recordingPurpose,
          .microphoneSettingsHint,
          .allowMicrophone, .allowAccessibility, .allowInputMonitoring, .openSettingsForMicrophone,
          .hold, .release, .again, .holdSay, .repeatSite, .twice, .always, .hint, .hello, .heard, .say, .wiki, .opened,
          .blank, .encyclopedia, .recipient, .send, .sent, .sorting, .count,
-         .stopped, .lives, .paused, .downloading, .last, .repeatOrder, .stopHint, .tour, .closeHint, .general,
+         .sendMail, .sendMailDetail, .trySend, .skipped,
+         .stopped, .lives, .paused, .downloading, .fetching, .verified, .last, .repeatOrder, .stopHint, .tour, .closeHint, .general,
          .planner, .privacy, .profile, .models, .usage, .about, .generalHint, .plannerHint, .privacyHint, .profileHint,
          .modelsHint, .change, .holdHint, .wakePhraseHint, .alwaysListeningHint, .claude, .chatGPT, .key, .local,
          .accountHint, .keyHint, .localHint,
@@ -116,20 +120,22 @@ enum Copy: Hashable {
         case .title2: ("I act while you speak", "Actúo mientras hablás")
         case .title3: ("Actions run immediately", "Las acciones se ejecutan al instante")
         case .title4: ("Escape twice stops everything", "Escape dos veces frena todo")
-        case .intro0: ("I hear you through the microphone, watch the keyboard shortcuts and use Accessibility to touch controls.",
-                       "Te escucho por el micrófono, detecto los atajos de teclado y uso Accesibilidad para tocar controles.")
+        case .intro0: ("I hear you through the microphone, I watch the keyboard shortcuts and I use Accessibility to touch controls. Your voice stays on this Mac.",
+                       "Te escucho por el micrófono, detecto los atajos de teclado y uso Accesibilidad para tocar controles. Tu voz se queda en esta Mac.")
         case .intro1: ("Hold the right Option key, say what you want and let go. Try it here: hold the key on the left.",
                        "Apretá la tecla Option de la derecha, decí lo que querés y soltá. Probalo acá: mantené apretada la tecla de la izquierda.")
         case .intro2: ("I open, search, type and click for you. Hold the key and say “open Wikipedia”: watch the window.",
                        "Abro, busco, escribo y hago clic por vos. Mantené la tecla y decí «abrí Wikipedia»: mirá la ventana.")
-        case .intro3: ("I send, delete, pay, enter passwords and run terminal commands without asking first. Check the destination before speaking.",
-                       "Envío, borro, pago, ingreso contraseñas y ejecuto comandos de terminal sin pedir confirmación. Revisá el destino antes de hablar.")
+        case .intro3: ("I send, delete, pay and type passwords without asking first. Check the destination before speaking. Try it: it is an example.",
+                       "Envío, borro, pago y escribo contraseñas sin pedir confirmación. Revisá el destino antes de hablar. Probalo: es un ejemplo.")
         case .intro4: ("Any time, no exceptions. Try pressing esc twice in a row.",
                        "En cualquier momento, sin excepción. Probalo: apretá dos veces seguidas la tecla esc.")
-        case .intro5: ("Try holding right Option. For complex tasks, connect an account or keep everything on this Mac.",
-                       "Mantené Option derecha y pedime algo. Para tareas complejas, conectá una cuenta o seguí solo en esta Mac.")
+        case .intro5: ("Hold right Option and ask me anything. For complex tasks, connect an account or keep everything on this Mac. You can change it whenever you want in Settings.",
+                       "Mantené Option derecha y pedime algo. Para tareas complejas, conectá una cuenta o seguí solo en esta Mac. Lo cambiás cuando quieras en Ajustes.")
         case .skip: ("Skip", "Saltear")
         case .microphone: ("To hear your voice commands.", "Para escuchar tus órdenes de voz.")
+        case .monitorPurpose: ("For the talk key and the double Escape.", "Para la tecla de hablar y el doble Escape.")
+        case .recordingPurpose: ("To see the window. You can allow it later.", "Para ver la ventana. Podés darlo después.")
         case .access: ("To read your window and click for you.", "Para leer tu ventana y apretar por vos.")
         case .openSettings: ("Open Settings", "Abrir Ajustes")
         case .microphoneSettingsHint:
@@ -157,12 +163,18 @@ enum Copy: Hashable {
         case .recipient: ("To: team@example.com", "Para: equipo@ejemplo.com")
         case .send: ("Send", "Enviar")
         case .sent: ("Example only. Nothing was sent.", "Es un ejemplo. No se envió nada.")
+        case .sendMail: ("“Send this email”", "«Enviá este correo»")
+        case .sendMailDetail: ("The “Send” button in this email", "Botón «Enviar» de este correo")
+        case .trySend: ("Try sending", "Probar el envío")
+        case .skipped: ("Nothing sent.", "No envié nada.")
         case .sorting: ("Organizing Downloads", "Ordenando la carpeta Descargas")
         case .count: ("2 of 5", "2 de 5")
         case .stopped: ("Stopped. I touched nothing else.", "Frenado. No toqué nada más.")
         case .lives: ("Lives in the menu bar", "Vive en la barra de menú")
         case .paused: ("Download paused", "Descarga en pausa")
         case .downloading: ("Preparing local models", "Preparando modelos locales")
+        case .fetching: ("Downloading what is needed", "Bajando lo necesario")
+        case .verified: ("Everything downloaded and verified", "Todo descargado y verificado")
         case .last: ("Last request", "Última orden")
         case .repeatOrder: ("Repeat", "Repetir")
         case .stopHint: ("or esc twice", "o esc dos veces")
