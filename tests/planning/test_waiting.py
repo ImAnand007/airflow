@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from runtime import longtask
+import pytest
+
+from runtime import longtask, otherside
 from runtime.axtree import Snapshot
 from runtime.safety import StopFlag
 
@@ -48,6 +50,16 @@ class UnchangedUntilTheOpponentMoves(BoardSession):
         return shown
 
 
+class StopsAfterASlice(Quiet):
+    def __init__(self) -> None:
+        super().__init__()
+        self.stopped = False
+
+    def pump(self, seconds: float) -> None:
+        super().pump(seconds)
+        self.stopped = True
+
+
 def test_a_long_task_keeps_waiting_for_a_slow_opponent() -> None:
     planner = Planner(["long\npress #1"] + ["wait"] * 50)
     session = BoardSession(planner, rounds=8)
@@ -56,7 +68,7 @@ def test_a_long_task_keeps_waiting_for_a_slow_opponent() -> None:
     report = session.handle("play a game", "en")
 
     assert report.stopped and not report.error and not report.finished
-    assert len(planner.turns) > 4
+    assert len(planner.turns) > 2
 
 
 def test_a_long_task_does_not_ask_the_planner_again_while_the_screen_is_unchanged() -> None:
@@ -103,6 +115,37 @@ def test_a_recheck_does_not_spend_the_picture_the_planner_needs() -> None:
 
     assert len(planner.turns) == 4
     assert all(turn["picture"] is not None for turn in planner.turns)
+
+
+def test_a_long_wait_gives_the_host_no_more_than_a_slice_at_a_time() -> None:
+    planner = Planner(["long\npress #1"] + ["wait"] * 50)
+    session = BoardSession(planner, rounds=8)
+    session.reader = Stopping(session.ex.stop, after=20)
+
+    session.handle("play a game", "en", max_rounds=longtask.AutomaticTurns(4))
+
+    assert session.reader.pumped
+    assert max(session.reader.pumped) <= otherside.SLICE_SECONDS
+
+
+def test_a_wait_stops_at_the_time_ceiling() -> None:
+    reader = Quiet()
+    budget = longtask.Budget(4, 16, limits={"longest_s": 10.0})
+    other_side = otherside.OtherSide(reader, lambda: False, budget)
+
+    other_side.pause(8.0, elapsed=9.5)
+
+    assert sum(reader.pumped) == pytest.approx(0.5)
+
+
+def test_a_stop_ends_a_wait_after_one_slice() -> None:
+    reader = StopsAfterASlice()
+    budget = longtask.Budget(4, 16, limits={"longest_s": 600.0})
+    other_side = otherside.OtherSide(reader, lambda: reader.stopped, budget)
+
+    other_side.pause(16.0, elapsed=0.0)
+
+    assert reader.pumped == [otherside.SLICE_SECONDS]
 
 
 def test_a_long_task_waits_longer_each_time_up_to_a_ceiling() -> None:

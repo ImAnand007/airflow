@@ -181,7 +181,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 replay_picture = self._take_picture
             screen = PictureScreen(self.reader, self._picture_enabled if replay_picture else looking.is_enabled)
             pictures = looking.PictureRequest(screen, PictureBudget(budget.pictures))
-        other_side = otherside.OtherSide(self.reader, budget, pictures)
+        other_side = otherside.OtherSide(self.reader, self.ex.stop.is_set, budget, pictures)
         progress = None
         if traversal:
             progress = Progress(rep, history, traversal.goal)
@@ -340,7 +340,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         verify_list_end = True
                         budget.rounds = rounds
                     elif budget.can_recheck(rounds) and other_side.should_recheck(progress):
-                        if other_side.recheck(budget.wait()):
+                        if other_side.recheck(budget.wait(), time.perf_counter() - t_start):
                             rounds -= 1
                             continue
                 if rounds > budget.rounds:
@@ -470,7 +470,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             other_side.began(progress)
                             budget.advance(rounds + 1, progress.has_new_effect)
                         longtask.waited(history, budget.waits)
-                        self.reader.pump(seconds)
+                        other_side.pause(seconds, time.perf_counter() - t_start)
                         if budget.long:
                             rounds -= 1
                         round_wait.idle_wait = True
