@@ -22,9 +22,11 @@ from .pictures import screen_pictures
 from .resolver import Resolver
 from .runner import ConversationRunner, SessionTap
 from .schema import RealtimeBackend, RealtimeError
+from .task import DelegatedTask, TaskOutcome, TaskState, outcome_of
 
 if TYPE_CHECKING:
     from ..executor import Executor
+    from ..guide.gate import Guide
     from ..session import Session
 
 GEMINI = "gemini"
@@ -45,6 +47,8 @@ class LiveCommand(Protocol):
 
     ex: Executor
     session: Session
+    cloud: Session | None
+    guide: Guide
 
 
 @runtime_checkable
@@ -167,7 +171,8 @@ def _runner(backend: RealtimeBackend, host: Host, parts: ServiceParts) -> Conver
         judge=_judge(parts),
         show=_show(parts),
         mark=_mark(parts, read_screen),
-        delegate=_delegate(parts),
+        task=_task_runner(parts),
+        is_guided=lambda: _adopt_saved_mode(parts),
         audio_out=host.voice.audio_out(),
         stop_flag=parts.stop_flag,
     )
@@ -222,6 +227,7 @@ def _run(parts: ServiceParts, read_screen: Callable[[], Snapshot]) -> Callable[[
     executor = _executor(parts)
 
     def run(action: Action) -> Result:
+        _adopt_saved_mode(parts)
         parts._emit("state", {"value": "working"})
         try:
             return executor.run(action, read_screen(), parts.default_lang)
@@ -271,9 +277,19 @@ def _show(parts: ServiceParts) -> Callable[[str], None]:
     return show
 
 
-def _delegate(parts: ServiceParts) -> Callable[[str], None]:
-    """Long work handed to the planner loop, on the service's own session."""
-    def delegate(text: str) -> None:
-        parts.live.session.handle(text, parts.default_lang)
+def _task_runner(parts: ServiceParts) -> DelegatedTask:
+    """Long work handed to the cloud planner, on its own thread and one task at a time."""
+    def run(text: str) -> TaskOutcome:
+        cloud = parts.live.cloud
+        if cloud is None:
+            from ..ownplanner import NEEDS_PLANNER
+            return TaskOutcome(TaskState.FAILED, NEEDS_PLANNER)
+        return outcome_of(cloud.handle(text, parts.default_lang))
 
-    return delegate
+    return DelegatedTask(run, parts.stop_flag)
+
+
+def _adopt_saved_mode(parts: ServiceParts) -> bool:
+    """Adopt the mode the person has saved now; whether it is guide mode."""
+    parts.live.guide.set("", parts.default_lang)
+    return parts.live.guide.is_active()

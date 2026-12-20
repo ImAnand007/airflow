@@ -50,6 +50,26 @@ class RecordingJudge:
         return [Answer(name=question.name, probability=self.probability) for question in questions]
 
 
+class FakeTaskRunner:
+    """The long task as the conversation drives it, recording what it was asked."""
+
+    def __init__(self) -> None:
+        self.started: list[str] = []
+        self.stopped = 0
+        self.reply = "done: the table is booked"
+
+    def start(self, text: str) -> str:
+        self.started.append(text)
+        return "working"
+
+    def status(self) -> str:
+        return self.reply
+
+    def stop(self) -> str:
+        self.stopped += 1
+        return "stopped"
+
+
 class Scene:
     def __init__(self, events: Sequence = (), status: str = DONE) -> None:
         self.backend = FakeBackend(events)
@@ -59,7 +79,8 @@ class Scene:
         self.judge = RecordingJudge()
         self.shown: list[str] = []
         self.marked: list[list[str]] = []
-        self.delegated: list[str] = []
+        self.task = FakeTaskRunner()
+        self.guided = False
         self.pictures: list[bytes] = []
         self.captures = 0
         self.reads = 0
@@ -75,7 +96,7 @@ class Scene:
     def deps(self) -> LiveDeps:
         return LiveDeps(read_screen=self.read_screen, take_picture=self.take_picture,
                         run=self.executor.run, judge=self.judge, show=self.shown.append,
-                        mark=self.marked.append, delegate=self.delegated.append,
+                        mark=self.marked.append, task=self.task, is_guided=lambda: self.guided,
                         audio_out=self.audio, stop_flag=self.stop)
 
     def agent(self, resolver: Resolver | None = None) -> LiveAgent:
