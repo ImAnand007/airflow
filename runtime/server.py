@@ -189,6 +189,7 @@ class Server:
         elif isinstance(record, wire.Say):
             self._say(record)
         elif isinstance(record, wire.SettingsSet):
+            previous = self._settings.read().conversation
             connection = getattr(self._service, "connection", None)
             changing = record.changes.cloud is not None or record.changes.account is not None
             if connection and changing:
@@ -198,6 +199,9 @@ class Server:
             else:
                 settings = self._settings.apply(record.changes)
             self._send(wire.SettingsChanged(settings))
+            restart = getattr(self._service, "restart", None)
+            if restart is not None and settings.conversation != previous:
+                restart()
         elif isinstance(record, wire.KeySet):
             vendors.store_key(record, self._send, self._store_key, self._refresh_accounts)
         elif isinstance(record, wire.ModelsList):

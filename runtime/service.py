@@ -615,6 +615,23 @@ class Service:
                 if self._thread is thread and not thread.is_alive():
                     self._thread = None
 
+    def restart(self) -> None:
+        """Stop the listener and start it again so a changed setting takes effect at once. A stop
+        that arrives for the listener being retired keeps the service stopped."""
+        if not self.running or self.stopping:
+            return
+
+        stop_flag = getattr(self, "stop_flag", None)
+        revision = stop_flag.revision() if stop_flag is not None else None
+
+        self._hush_at_stop()
+        self.stop()
+        stopped_again = stop_flag is not None and stop_flag.revision() > revision + 1
+        if self.running or stopped_again:
+            return
+
+        self.start()
+
     def close(self) -> None:
         """Stop, and give back what the service holds: the action thread and the overlay. A close
         during loading is completed by the listener thread as soon as the build returns."""
