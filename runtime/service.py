@@ -1,24 +1,6 @@
-"""The whole agent as one object: listen, understand, act. The command line and the menu bar
-app both run this.
-
-    service = Service(lang="auto", brain="mlx", on_event=print)
-    service.start()            # a background thread; returns at once
-    ...
-    service.stop()
-
-`brain`: "auto" (the default: rules, then the local selector; automatic cloud escalation only
-with explicit FREEFALL_CLOUD=1 and a configured key, and only when the local selector is installed),
-"mlx" (nothing leaves the Mac) or "openrouter" (the cloud planner for everything the rules do
-not resolve, an explicit opt-in).
-
-`on_event(kind, data)` is called from the service's thread: "state" ({"value": idle |
-listening | working | thinking | acting}), "transcript" ({"text", "lang"}), "action" ({"line",
-"status"}), "answer" ({"text", "lang"}: what the agent tells the user, shown on the overlay),
-"report" ({"report": LiveReport}) and "error" ({"message"}).
-
-It owns the pieces that make the agent safe to leave running: the double-Escape stop, the
-watcher that stops it when the user touches the mouse or the keyboard, local risk checks,
-and the overlay that shows what it hears and what it is about to touch.
+"""The whole agent as one object: listen, understand, act. The command line and the menu bar app
+both run this. What `brain` chooses, the events `on_event(kind, data)` reports and the guards that
+make it safe to leave running are in documentation/ARCHITECTURE.md.
 """
 from __future__ import annotations
 
