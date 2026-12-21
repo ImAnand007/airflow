@@ -98,6 +98,7 @@ class PictureContext:
     window: str
     binding: Binding
     contents: int
+    dialog: str = ""
 
     @property
     def url(self) -> str:
@@ -164,7 +165,7 @@ def _bind(snapshot: Snapshot, ignore_contents: bool) -> PictureContext | None:
             return None
 
         contents = IGNORED_CONTENTS if ignore_contents else _contents(snapshot)
-        return PictureContext(pid, bundle, snapshot.window, binding, contents)
+        return PictureContext(pid, bundle, snapshot.window, binding, contents, snapshot.dialog)
     except (AttributeError, KeyError, OSError, TypeError, ValueError, yaml.YAMLError):
         return None
 

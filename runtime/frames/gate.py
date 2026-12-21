@@ -30,6 +30,14 @@ class ChangeGate:
         self._last_kept: Thumbnail | None = None
         self._kept_at: float | None = None
 
+    def should_keep(self, thumbnail: Thumbnail) -> bool:
+        """Whether this thumbnail would be kept, without recording it."""
+        if self._last_kept is None:
+            return True
+
+        difference = _difference(thumbnail, self._last_kept, self._policy.change_threshold)
+        return difference.should_keep or self._is_heartbeat_due(self._clock())
+
     def decide(self, thumbnail: Thumbnail) -> ChangeDecision:
         """Whether a picture of this thumbnail is worth keeping, and what changed since the last.
 

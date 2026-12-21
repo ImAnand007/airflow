@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from threading import Lock
 from weakref import ReferenceType, ref
 
@@ -15,10 +15,9 @@ from .picturebudget import (PictureBudget, PictureContext, always as always, cap
                             is_enabled as is_enabled, still_matches, take_context)
 from .pictureencoding import (JPEG_QUALITY as JPEG_QUALITY, Picture as Picture, marked as marked,
                               marked_copy as _marked_copy, render_picture as _picture)
-from .picturescreen import CapturedScreen, Screen
+from .perception.capture import view_of
+from .picturescreen import CapturedScreen, PictureScreen, Screen
 
-# A picture of the window in front goes with every turn of a picture-capable planner; its names
-# are still used whenever the target has one (data/prompts/planner.txt).
 POINT_VERBS = ("press", "open", "menu")
 TURNED_OFF = "looking at the screen is turned off: work with the list, or tell the user what cannot be found"
 ATTACHED = "a picture is attached to this turn"
@@ -28,23 +27,18 @@ _SIGHT_PROMPT: str | None = None
 
 
 def is_needed(snap: Snapshot) -> bool:
-    """Whether what is in front can only be worked on by seeing it: a surface with no names inside
-    (a whiteboard, a window that is one picture), or a window that describes almost nothing. Decided
-    from the read alone, before any picture is taken; every other window is never looked at unless
-    the planner asks."""
+    """Whether a surface or sparse accessibility read needs a picture."""
     return any(e.kind == surface.SURFACE_KIND for e in snap.elements) or vision.needed(snap)
 
 
 def model() -> str:
-    """The model a turn with a picture is given to, when it is not the planner's own ("" then):
-    placing a click needs a model that reads a point off a picture exactly."""
+    """The configured model for turns with pictures."""
     from .fast import config
     return environment.variable("LOOK_MODEL") or str((config().get("look") or {}).get("model") or "")
 
 
 def sight_prompt() -> str:
-    """The instructions of a turn that works by sight alone: a few lines instead of the planner's
-    whole page, because the first line of the reply comes sooner after a short one."""
+    """The short instructions for a turn by sight alone."""
     global _SIGHT_PROMPT
     if _SIGHT_PROMPT is None:
         from .axtree import ROOT
@@ -118,6 +112,11 @@ class PictureRequest:
             self._closed = True
             self._pending.clear()
             self._cached = self._click = None
+
+    def discard_reuse(self) -> None:
+        """Force the next turn to capture again after visual invalidation."""
+        with self._lock:
+            self._cached = None
 
     def remember_click(self, snapshot: Snapshot | None, picture: Picture | None,
                        click: clickmark.PointClick | None) -> bool:
@@ -200,12 +199,14 @@ class PictureRequest:
         if not self._is_allowed(changed):
             return None
 
+        observation = view_of(captured) if isinstance(screen, PictureScreen) else None
+
         def encode() -> Picture:
             encode_started = time.perf_counter()
             picture = self.prepare(captured.image, captured.frame, shown, started)
             self._phases.encode_seconds += time.perf_counter() - encode_started
 
-            return picture
+            return replace(picture, observation=observation) if observation is not None else picture
 
         prepared, is_safe = pipeline.overlap(
             encode,
@@ -272,7 +273,6 @@ class PictureRequest:
 
         if added is not None:
             snapshot.add([added])
-
         return picture if self._remember(_Cached(picture, context, added), changed) else None
 
     def ok_to_send(self, snapshot: Snapshot, picture: Picture) -> bool:

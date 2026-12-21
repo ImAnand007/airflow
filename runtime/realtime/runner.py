@@ -135,8 +135,19 @@ class ConversationRunner:
         except MicrophoneUnavailable:
             self.reason = Reason.MICROPHONE
         finally:
+            self._finish()
+
+    def _finish(self) -> None:
+        try:
+            self._agent.close_observation()
+        finally:
+            self._end_session()
+
+    def _end_session(self) -> None:
+        try:
             if self._task is not None:
                 self._task.cancel()
+        finally:
             self._backend.ended(self.reason)
 
     def _turn(self) -> None:

@@ -207,6 +207,21 @@ when both site entries have the same address.
   pixels are not read and the frame is allowed, because the send is still bound to the exact
   window and checked again. `grab` combines capture, safe-text and consent checks before returning
   a frame.
+- `runtime/perception/` checks visual actions locally. A picture-backed planner turn, a visual
+  draft or a live conversation with an eligible window starts a watch. Its clock targets one
+  sample every 200 ms (5 FPS) and skips missed deadlines. The watch keeps a grayscale baseline
+  (320 pixels on the longest edge) and the largest difference seen at each pixel. No sequence
+  of images is stored. A return to the original appearance cannot erase a sampled change.
+  These samples never go to the planner and do not consume its picture allowance. Live uploads
+  still use the change gate and the one-second pacing limit.
+- Before dispatch, a final local sample checks the window and the relevant control, click area,
+  focused receiver or drag endpoints. A grayscale difference of at least 12 levels in a checked
+  area invalidates the action. Window-only commands check identity. Loss of a running watch,
+  consent or the verified window also invalidates dependent actions. The session discards the
+  cached picture and requests a fresh plan within its existing budget. Live actions compare the
+  resolved target with a fresh accessibility read, stop the batch on failure and expire references.
+  When pictures are disabled, live resolution still checks accessibility identity. Sampling can
+  miss changes between frames and cannot guarantee that the screen stays still during execution.
 - `runtime/localcapture.py` binds a local capture to a snapshot's process and bundle id, requires
   the verified window number through `PictureScreen`, and lets `runtime/vision.py` recheck
   `is_current` after OCR or pointing. A changed focus, binding, window number or frame rejects

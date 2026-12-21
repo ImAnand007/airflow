@@ -29,6 +29,12 @@ class LegacyPixels:
 
 
 class Pixels(LegacyPixels):
+    def pointer_fitted_picture(self, image: object, frame: list[float], size: tuple[int, int]) -> object | None:
+        """Fit a synthetic image to the local observation size."""
+        from PIL import Image
+
+        return image.resize(size, Image.Resampling.BOX) if isinstance(image, Image.Image) else None
+
     def grab_window(self, window_number: int) -> object:
         """Capture only the requested window before focus settles."""
         self.grabs += 1

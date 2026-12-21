@@ -3,6 +3,7 @@ from __future__ import annotations
 import queue
 import time
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 import numpy as np
@@ -12,7 +13,8 @@ from ..audio import MicrophoneUnavailable
 from ..audio import SR as MICROPHONE_RATE
 from ..host.schema import Host
 from ..judge.schema import Judge
-from ..result import Result
+from ..result import STALE, STOPPED, Result
+from ..revision import STALE_READ
 from ..snapshot import Snapshot
 from ..stopflag import StopFlag
 from . import lines, tools
@@ -20,6 +22,7 @@ from .agent import LiveAgent, LiveDeps
 from .batches import run_mark
 from .judge import ScreenJudge
 from .messages import task_message
+from .perception import LiveObservation
 from .pictures import screen_pictures
 from .resolver import Resolver
 from .runner import ConversationRunner, SessionTap
@@ -82,15 +85,7 @@ def conversation(service_parts: ServiceParts) -> ConversationRunner | None:
 
 
 def saved_conversation_backend(reader: Callable[[], str] | None = None) -> str:
-    """The live-conversation backend the saved setting asks for, or "" when it asks for none.
-
-    Args:
-        reader: Where the saved setting comes from, `runtime/preferences.py` by default. A runtime
-            whose preferences do not carry the setting yet asks for no conversation.
-
-    Returns:
-        `gemini`, `openai`, or "" when no live conversation was asked for.
-    """
+    """Read the selected backend, returning an empty string when disabled."""
     if reader is None:
         from .. import preferences
 
@@ -102,17 +97,7 @@ def saved_conversation_backend(reader: Callable[[], str] | None = None) -> str:
 
 
 def build(setting: str, host: Host, parts: ServiceParts) -> ConversationRunner | None:
-    """The live conversation for this setting, or None with a warning when it cannot run.
-
-    Args:
-        setting: The saved conversation backend: `gemini`, `openai`, or anything else for none.
-        host: The host the session is opened, heard and played through.
-        parts: The running service the conversation works through.
-
-    Returns:
-        A runner ready to start, or None when no backend was asked for, its key is nowhere, the
-        microphone is not allowed, or the session could not be opened.
-    """
+    """Build a runner or return a warning when the session cannot open."""
     if setting not in BACKENDS:
         return None
 
@@ -157,15 +142,24 @@ def _runner(backend: RealtimeBackend, host: Host, parts: ServiceParts) -> Conver
         backend.close()
         return None
 
+    from .. import axtree
+
+    def fresh_read() -> Snapshot:
+        return axtree.capture(parts.reader, menus=True)
+
     read_screen = _screen_reader(parts)
-    judge = ScreenJudge(read_screen, parts.reader, lambda: _judge(parts))
+    pictures = screen_pictures(host, parts.reader, read_screen)
+    observation = LiveObservation(pictures.screen, parts.stop_flag.is_set)
+    pictures = replace(pictures, on_capture=observation.on_capture)
+    judge = ScreenJudge(fresh_read, parts.reader, lambda: _judge(parts))
     tap = SessionTap(backend, parts._emit, parts.default_lang)
     task = _task_runner(parts)
     parts.task = task
     deps = LiveDeps(
         read_screen=judge.read_screen,
-        take_picture=screen_pictures(host, parts.reader, read_screen),
-        run=_run(parts, read_screen),
+        take_picture=pictures,
+        observation=observation,
+        run=_run(parts, fresh_read, observation),
         judge=judge,
         show=_show(parts),
         mark=_mark(parts, read_screen),
@@ -220,14 +214,23 @@ def _screen_reader(parts: ServiceParts) -> Callable[[], Snapshot]:
     return lambda: reuse.capture(parts.reader, reads, menus=True)
 
 
-def _run(parts: ServiceParts, read_screen: Callable[[], Snapshot]) -> Callable[[Action], Result]:
+def _run(parts: ServiceParts, read_screen: Callable[[], Snapshot],
+         observation: LiveObservation | None = None) -> Callable[[Action], Result]:
     executor = _executor(parts)
 
     def run(action: Action) -> Result:
         _adopt_saved_mode(parts)
         parts._emit("state", {"value": "working"})
         try:
-            return executor.run(action, read_screen(), parts.default_lang)
+            fresh = read_screen()
+            current = observation is None or observation.is_current(action, fresh)
+            if parts.stop_flag.is_set():
+                return Result(STOPPED, action.line())
+            if not current:
+                return Result(STALE, action.line(), STALE_READ)
+
+            _adopt_saved_mode(parts)
+            return executor.run(action, fresh, parts.default_lang)
         finally:
             parts._emit("state", {"value": "listening"})
 

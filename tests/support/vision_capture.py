@@ -111,6 +111,12 @@ class WindowPixels:
         self.grabs += 1
         return self.image
 
+    def pointer_fitted_picture(self, image: object, frame: list[float], size: tuple[int, int]) -> object | None:
+        """Fit a synthetic image to the local observation size."""
+        from PIL import Image
+
+        return image.resize(size, Image.Resampling.BOX) if isinstance(image, Image.Image) else None
+
     def read_text(self, image: object, languages: Sequence[str] | None = None, min_confidence: float = 0.4,
                   max_words_per_line: int = 8, level: str = "ui") -> list[tuple[str, list[float]]]:
         """Report readable text from the exact capture."""

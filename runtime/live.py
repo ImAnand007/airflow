@@ -317,7 +317,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         self._close_sight()
         if getattr(self, "_closed", False):
             return
-        self._sight = SightClaim(self.picture_request)
+        self._sight = SightClaim(self.picture_request, lambda: self.ex.stop.is_set() or self.pre_snap is None)
 
     @property
     def pre_sight(self) -> Ahead | None:
@@ -524,9 +524,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         return not getattr(self, "_closed", False) and sight is self._sight and sight.is_active
 
     def _seen_ahead(self):
-        """(the read, its picture) made while the user spoke, when the app has reported no change
-        since and nothing was done yet; None otherwise. The read is reused without the picture
-        when that picture was already claimed or its capture wait already expired."""
+        """Reuse an untouched speech-onset read, with its picture only when still unclaimed."""
         if getattr(self, "_closed", False) or self._cloud_is_single_action():
             return None
         sight = self._sight
@@ -1499,6 +1497,8 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
                     and browserread.snapshot_browser_matches(draft.snap, self.session.reader):
                 self.draft_used = True
                 given.update(first_snap=draft.snap, first_plan=draft.lines())
+                if getattr(self, "drafted_by_sight", False):
+                    given["first_observation"] = self._sight.observation
         if step.intent not in ("task", "answer") and self._only_by_sight(step, given.get("first_snap") or self.pre_snap):
             given["sight"] = True             # one clause about what can only be seen: the short instructions
         ahead = self._seen_ahead() if "first_snap" not in given else None

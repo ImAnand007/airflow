@@ -181,7 +181,9 @@ def test_a_window_that_does_not_change_is_pictured_once_for_a_task(monkeypatch, 
 
     report = session.handle("press the red icons", "en")
 
-    assert report.pictures == 3 and session.ex.pixels.grabs == 1
+    assert report.pictures == 3 and session.picture_request.budget.taken == 1
+    assert session.ex.pixels.grabs >= 3
+    assert session.ex.ran == ["press #1", "press #2"]
     assert [turn["picture"] is not None for turn in planner.turns] == [True, True, True]
 
 

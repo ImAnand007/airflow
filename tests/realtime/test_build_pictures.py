@@ -9,8 +9,10 @@ import pytest
 from PIL import Image, ImageDraw
 
 from runtime.binding import Binding
+from runtime.frames.encode import grayscale_thumbnail
 from runtime.frames.gate import ChangeGate
 from runtime.frames.policy import policy_for
+from runtime.frames.schema import Thumbnail
 from runtime.picturescreen import Captured
 from runtime.realtime.pictures import NOT_PICTURED_MESSAGE, ScreenPictures
 from runtime.snapshot import Element, Snapshot
@@ -34,14 +36,15 @@ class FakeScreen:
         self.image = image
         self.pixels = pixels if pixels is not None else FakePixels()
         self.captures = 0
+        self.number: int | None = WINDOW_NUMBER
 
     def is_enabled(self) -> bool:
         """Whether a picture may be taken: the test's consent is not asked here."""
         return True
 
-    def read(self) -> None:
-        """Nothing to read: this screen only hands over the capture it was given."""
-        return None
+    def read(self) -> Snapshot:
+        """The verified read of the window in front, used for the send-time recheck."""
+        return window()
 
     def grab(self, context: object) -> tuple[object, list[float]]:
         """The capture and its frame, as the look path takes them."""
@@ -50,11 +53,52 @@ class FakeScreen:
     def capture(self, context: object) -> Captured:
         """The verified capture of the window in front."""
         self.captures += 1
-        return Captured(self.image, WINDOW_FRAME, self.pixels)
+        return Captured(self.image, WINDOW_FRAME, self.pixels, self.number)
+
+    def is_safe_text(self, captured: Captured) -> bool:
+        """Accept the capture's text as safe."""
+        return True
+
+    def is_current(self, context: object, selected: tuple[int, list[float]]) -> bool:
+        """Accept the selected window and frame as still current."""
+        return True
+
+
+class PartialScreen:
+    """A screen provider that lacks one required capability."""
+
+    def __init__(self, image: object) -> None:
+        self.screen = FakeScreen(image)
+
+    def is_enabled(self) -> bool:
+        return True
+
+    def read(self) -> Snapshot:
+        return window()
+
+    def capture(self, context: object) -> Captured:
+        return self.screen.capture(context)
+
+    def grab(self, context: object) -> tuple[object, list[float] | None]:
+        return self.screen.grab(context)
+
+
+class ScreenWithoutSafeText(PartialScreen):
+    def is_current(self, context: object, selected: tuple[int, list[float]]) -> bool:
+        return True
+
+
+class ScreenWithoutCurrent(PartialScreen):
+    def is_safe_text(self, captured: Captured) -> bool:
+        return True
 
 
 WINDOW_FRAME = [0.0, 0.0, 200.0, 100.0]
+WINDOW_NUMBER = 1
 POLICY = replace(policy_for(None), heartbeat_in_seconds=3600.0)
+
+
+_BINDING = Binding(window=object())
 
 
 def window() -> Snapshot:
@@ -62,7 +106,7 @@ def window() -> Snapshot:
     return Snapshot(app={"name": "Fake", "bundle_id": "com.example.fake", "pid": 1},
                     window="Fake window",
                     elements=[Element(id=1, role="AXButton", kind="button", label="Go")],
-                    stats={"window": {}}, binding=Binding(window=object()))
+                    stats={"window": {}}, binding=_BINDING)
 
 
 def window_with_no_identity() -> Snapshot:
@@ -161,6 +205,34 @@ def test_a_host_that_fails_to_convert_the_capture_is_not_pictured(caplog: pytest
 
     assert data is None
     assert _warnings(caplog) == [NOT_PICTURED_MESSAGE]
+
+
+@pytest.mark.parametrize("provider", [ScreenWithoutSafeText, ScreenWithoutCurrent])
+def test_a_screen_missing_a_required_capability_is_not_pictured(provider: type[PartialScreen]) -> None:
+    pictures = ScreenPictures(read_screen=window, screen=provider(blank_window()), policy=POLICY,
+                              gate=ChangeGate(POLICY), allowed=lambda: True, clock=time.monotonic)
+
+    assert pictures() is None
+
+
+@pytest.mark.parametrize("number", [None, 0])
+def test_a_capture_without_a_valid_window_number_is_not_pictured(number: int | None) -> None:
+    pictures, screen = pictures_of(blank_window())
+    screen.number = number
+
+    assert pictures() is None
+
+
+def test_the_gate_preview_does_not_record_the_frame() -> None:
+    gate = ChangeGate(POLICY)
+    gate.decide(_thumbnail(blank_window()))
+
+    assert gate.should_keep(_thumbnail(changed_window())) is True
+    assert gate.decide(_thumbnail(blank_window())).should_keep is False
+
+
+def _thumbnail(image: Image.Image) -> Thumbnail:
+    return grayscale_thumbnail(image, 160, 0.0)
 
 
 def _warnings(caplog: pytest.LogCaptureFixture) -> list[str]:

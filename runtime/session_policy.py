@@ -5,11 +5,26 @@ import re
 from dataclasses import asdict, replace
 
 from . import environment, host, vision
+from .appnotes import store
 from .session_types import Report
 
 # Quoted action arguments and detail values are payloads. Also matches escaped quotes so a
 # payload with a quote inside cannot leave its tail in the log.
 _QUOTED = re.compile(r'"(?:[^"\\]|\\.)*"')
+
+
+def load_waits() -> dict:
+    """data/fast.yaml: waits."""
+    from .fast import config
+    return config().get("waits") or {}
+
+
+def load_app_notes() -> list:
+    """The stored app notes, or none when the file cannot be read safely."""
+    try:
+        return store.load()
+    except OSError:
+        return []
 
 
 def recognize_lines(encoded: bytes) -> list[tuple[str, list[float]]]:

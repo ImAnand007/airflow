@@ -113,7 +113,7 @@ def test_preparation_overlaps_ocr_on_the_same_immutable_frame() -> None:
 
     picture = request.take(snapshot)
 
-    assert picture is prepare.picture
+    assert picture == prepare.picture and picture.observation is not None
     assert pixels.overlapped and prepare.overlapped
     assert pixels.grabs == 1
     assert pixels.levels == ["accurate", "fast"]

@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from PIL import Image
 
     from .host.ocrbridge import OcrGraphics
+    from .perception.schema import View
 
 JPEG_QUALITY = 70
 _NATIVE_SIZE_FAILURES = (AttributeError, ImportError, OSError, RuntimeError, TypeError, ValueError)
@@ -28,6 +29,7 @@ class Picture:
     preview: picturepreview.Preview | None = field(default=None, repr=False, compare=False)
     geometry: clickmark.PictureGeometry | None = field(default=None, repr=False, compare=False)
     is_click_marked: bool = field(default=False, repr=False, compare=False)
+    observation: View | None = field(default=None, repr=False, compare=False)
 
     def note(self) -> str:
         """What the planner is told about the picture it is given."""

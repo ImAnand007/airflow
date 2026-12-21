@@ -9,7 +9,8 @@ from dataclasses import replace
 from . import axtree, chainfollow, clickmark, dictated, historyprivacy, longtask, look as looking, me
 from . import planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
 from . import callrecord, environment, otherside
-from .appnotes import select, store
+from .appnotes import select
+from .perception.turn import VisualTurn
 
 from . import target as command_target
 from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES, append_jsonl as append_jsonl
@@ -37,7 +38,7 @@ from .progress.traversal import Traversal
 from .recall.delivery import RecallDelivery, RecallTurn
 from .revision import STALE_READ, SUPERSEDED, Reply, Revision, Ticket, is_same_element, is_stale
 from .rows import is_forward_scroll
-from .session_policy import log_fields
+from .session_policy import load_app_notes, load_waits as _waits, log_fields
 from .session_policy import keep_words as keep_words
 from .session_policy import public_action_line as public_action_line
 from .session_policy import recognize_lines as recognize_lines
@@ -56,12 +57,6 @@ UNMASKED_SECRET_ERROR = "the request carried an unmasked secret"
 DETAIL_CHARS = 80            # how much of an action's detail the planner history keeps (a copy's first words)
 
 
-def _waits() -> dict:
-    """data/fast.yaml: waits."""
-    from .fast import config
-    return config().get("waits") or {}
-
-
 _WATCHES: list = []
 
 
@@ -77,14 +72,6 @@ def watches() -> object | None:
                 made = None
         _WATCHES.append(made)
     return _WATCHES[0]
-
-
-def _app_notes() -> list:
-    """The stored app notes, or none when the file cannot be read safely."""
-    try:
-        return store.load()
-    except OSError:
-        return []
 
 
 def _elapsed_ms(start: float) -> float:
@@ -120,7 +107,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                first_snap=None, forbid: tuple = (), look: bool = False, permit=None,
                max_rounds: int | longtask.AutomaticTurns | None = None,
                first_plan=None, sight: bool = False, first_picture=None,
-               traversal: Traversal | None = None) -> Report:
+               traversal: Traversal | None = None, first_observation: VisualTurn | None = None) -> Report:
         """Run with a fixed planner limit or an adaptive allowance for progress."""
         t_start = time.perf_counter()
         cloud = bool(getattr(self.brain, "cloud", False))
@@ -151,7 +138,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         previous = None                    # what the last action run here did on what it touched
         reads = PageReads()
         takes_notes = plandispatch.accepts_parameter(self.brain, "notes")
-        app_notes = _app_notes() if takes_notes and not is_dry_run else []
+        app_notes = load_app_notes() if takes_notes and not is_dry_run else []
         pending_plan = first_plan
         ticket = self.revision.ticket() if self.revision is not None else None
         takes_picture = not single_action and plandispatch.accepts_parameter(self.brain, "picture")
@@ -187,6 +174,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         replan_wait = replanwait.ReplanWait(self.settle_s, _waits() if cloud else {}, clock=self.monotonic)
         conversation = self._conversation(cloud)
         wants_early = False
+        visual = first_observation or VisualTurn(lambda: self.ex.stop.is_set() or self._was_superseded(ticket))
         ocr_cache = self._ocr_cache()
         try:
             while rounds < budget.rounds or (progress and progress.awaiting_effect):
@@ -339,6 +327,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 planner_picture = picture
                 if picture is not None and replay_picture is None and pictures is not None:
                     planner_picture = pictures.for_planner(snap, picture)
+                    if isinstance(pictures.screen, PictureScreen):
+                        visual.begin(pictures.screen, snap, picture.observation)
                 plan, pending_plan = plandispatch.open_plan(plandispatch.PlanCall(
                     planner=self.brain, lang=lang, transcript=transcript, snapshot=snap,
                     told=told, given=given, picture=planner_picture, short_prompt=short_prompt,
@@ -445,9 +435,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             replan = not progress or progress.missed(action)
                             break
                         action, rep.stale_kept = revived, rep.stale_kept + 1
-                    # Small models do not always say `done`: proposing again what was just
-                    # executed means there is nothing left to do. "The same" is the same verb on
-                    # the same thing: after the screen changed, an id can belong to another element.
+                    # After a change the same id can belong to another element.
                     target = snap.get(action.target) if action.target is not None else None
                     key = repeat_key(action, target.label if target is not None else None)
                     again = key == previous if action.target is not None else action.line() in history
@@ -462,9 +450,19 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         break
                     heard = self._listen(snap)                # what the app says from here on is about this action
                     self.ex.point_origin = surface.sent_frame(reply.snapshot, picture, getattr(self.brain, "last", None))
+                    if not visual.is_current(action, snap, self.ex.point_origin):
+                        if self._stop_if_requested(rep) or self._was_superseded(ticket):
+                            rep.stopped = True
+                            break
+                        if pictures is not None:
+                            pictures.discard_reuse()
+                        rep.stale_dropped += 1
+                        rep.not_run(action.line(), STALE_LINE, _elapsed_ms(t0))
+                        history.append(f"{action.line()}   -> {STALE}: {STALE_READ}")
+                        replan = not progress or progress.missed(action)
+                        break
                     res = self.ex.run(action, snap, lang)
-                    if (pictures is not None and picture is not None
-                            and replay_picture is None):
+                    if pictures is not None and picture is not None and replay_picture is None:
                         clicked = res.status == DONE and not is_dry_run and not res.fallback
                         click = clickmark.for_action(action) if clicked else None
                         pictures.remember_click(snap, picture, click)
@@ -533,6 +531,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             break
                         held.append((step.action, self.generation))
                         continue
+                visual.close()
                 plan.close()
                 rep.sent_again += len(reply.sent_again)
                 if not traversal:
@@ -554,6 +553,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
 
             self._account(rep)
         finally:
+            visual.close()
             self.ex.point_origin = None
             notes = reads.finish(controls)
             ocr_cache.clear()

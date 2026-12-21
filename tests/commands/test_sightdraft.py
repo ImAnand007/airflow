@@ -145,7 +145,7 @@ def test_a_failed_sight_draft_does_not_hand_its_consumed_picture_to_the_next_pla
 
     assert len(brain.calls) == 2 and all(brain.attachments)
     assert ex.ran == ["copy_page"] and rep.error == ""
-    assert pixels.grabs == 2 and lc.picture_request.budget.taken == 2
+    assert pixels.grabs >= 3 and lc.picture_request.budget.taken == 2
 
 
 def test_a_sent_sight_picture_is_not_offered_to_a_later_draft_or_the_fallback(monkeypatch, request):
@@ -161,7 +161,7 @@ def test_a_sent_sight_picture_is_not_offered_to_a_later_draft_or_the_fallback(mo
 
     assert brain.calls == [TEXT, OTHER] and all(brain.attachments)
     assert ex.ran == ["copy_page"] and rep.error == ""
-    assert pixels.grabs == 2
+    assert pixels.grabs >= 3
 
 
 def test_an_expired_sight_wait_is_not_repeated_by_the_fallback(monkeypatch, request):
