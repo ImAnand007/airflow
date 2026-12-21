@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 from itertools import accumulate
 
@@ -48,7 +49,7 @@ def rule(text: str, lang: str) -> Rule | None:
     if _SENTENCE_END.search(text[beyond:].strip(_CLOSING)):
         return None                          # what follows the preference is something else to do
 
-    return Rule(text[first:].strip(_CLOSING), negation.names_risk(text[beyond:], lang))
+    return Rule(text[first:].strip(_CLOSING), _names_risk(folded[starts[found.start("object")]:], lang))
 
 
 def forgets(text: str, lang: str) -> bool:
@@ -57,6 +58,10 @@ def forgets(text: str, lang: str) -> bool:
     start = len(kinds) - len(kinds.lstrip("ft"))
 
     return start < len(kinds) and words[starts[start]:] in phrases(lang, "rules", "forget")
+
+
+def _names_risk(words: tuple[str, ...], lang: str) -> bool:
+    return negation.names_risk(" ".join((*words, *(stem for word in words for stem in _stems(word, lang)))), lang)
 
 
 def _read(words: tuple[str, ...], lang: str) -> tuple[str, list[int]]:
@@ -80,7 +85,10 @@ def _kind(words: tuple[str, ...], place: int, lang: str) -> tuple[str, int]:
 
 def _verb_with_clitic(word: str, lang: str) -> str:
     """The kind of the verb in a word that carries its object: "guardalo" is read as "guardá"."""
-    stems = (word.removesuffix(clitic) for (clitic,) in phrases(lang, "rules", "clitics") if word.endswith(clitic))
-    kinds = (_kind((stem,), 0, lang)[0] for stem in stems if stem)
+    kinds = (_kind((stem,), 0, lang)[0] for stem in _stems(word, lang) if stem)
 
     return next((kind for kind in kinds if kind in VERBS), OTHER)
+
+
+def _stems(word: str, lang: str) -> Iterator[str]:
+    return (word.removesuffix(clitic) for (clitic,) in phrases(lang, "rules", "clitics") if word.endswith(clitic))

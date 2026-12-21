@@ -13,6 +13,7 @@ from runtime.appnotes import spoken
     ("es", "nunca me la abras en otra ventana", "nunca me la abras en otra ventana"),
     ("es", "no uses nunca el modo oscuro", "no uses nunca el modo oscuro"),
     ("es", "no, ponelo siempre en negrita", "ponelo siempre en negrita"),
+    ("es", "nunca se lo mandes a Juan", "nunca se lo mandes a Juan"),
     ("en", "from now on you should use the list view", "from now on you should use the list view"),
     ("es", "No. Ahora siempre usá la vista de lista.", "siempre usá la vista de lista"),
     ("es", "siempre guardalo en Descargas de ahora en más", "siempre guardalo en Descargas de ahora en más"),
@@ -88,6 +89,8 @@ def test_a_preference_about_being_asked_is_not_a_rule(lang: str, text: str) -> N
 @pytest.mark.parametrize(("lang", "text", "is_risky"), [
     ("es", "siempre guardalo y mandalo a Juan", True),
     ("en", "always save it and send it", True),
+    ("es", "siempre guardalo y mandáselo a Juan", True),
+    ("es", "siempre guardalo y después borralos", True),
     ("es", "nunca borres mis notas", False),
     ("en", "never delete my notes", False),
 ])

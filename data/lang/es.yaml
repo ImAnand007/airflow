@@ -976,7 +976,7 @@ rules:
                leas, contestes, agrupes, toques, "hagas clic", borres, borrar, elimines, eliminar, descartes,
                mandes, mandar, envíes, enviar, publiques, publicar, compartas, compartir, respondas, responder,
                compres, comprar, pagues, pagar, instales, instalar]
-  clitics: [melos, melas, melo, mela, me, los, las, les, lo, la, le, nos]
+  clitics: [selos, selas, selo, sela, se, melos, melas, melo, mela, me, los, las, les, lo, la, le, nos]
   forget: ["olvidá esa regla", "olvidar esa regla", "olvida esa regla", "olvidate de esa regla",
            "olvidá esta regla", "olvidar esta regla", "olvidá la regla", "olvidar la regla",
            "olvidá la última regla", "olvidar la última regla", "borrá esa regla", "borrar esa regla",
