@@ -16,6 +16,7 @@ mic -> transcription/ (partial transcripts) -> runtime/live.py (LiveCommand)
 
 mic -> runtime/realtime/ (live conversation: Gemini Live or OpenAI Realtime)
         -> runtime/realtime/agent.py (tools: act, find, check, say, mark, task) -> action lines
+        -> runtime/realtime/task.py (a delegated long task, on a worker thread) -> the cloud planner
         -> runtime/executor.py (Executor) -> runtime/safety.py (risk classification)
 ```
 
@@ -308,29 +309,41 @@ while the conversation runs; the pictures it sends go there too. `agent.py` hand
 valid only while the screen is unchanged), `check` (a yes or no about the screen), `say` (text to
 the client), `mark` (draw and note lines) and `task` (delegate, status, stop). `resolver.py` matches
 a described label to an element or a point of a picture, `pacing.py` limits how often a picture is
-sent, and `bargein.py` cancels the reply, stops playback and sets the stop flag when the person
-speaks or says a stop phrase. `gemini.py` speaks Gemini Live over `runtime/host/gemini_socket.py`;
-`openai.py` speaks OpenAI Realtime over `runtime/host/websocket.py`. The Gemini model is named in
-`data/realtime.yaml`, and the OpenAI model is empty in `data/realtimeopenai.yaml` until it is set.
+sent (at most once a second, `runtime/realtime/settings.py`), and `bargein.py` cancels the reply,
+stops playback and sets the stop flag when the person speaks or says a stop phrase. `gemini.py`
+speaks Gemini Live over `runtime/host/gemini_socket.py`; `openai.py` speaks OpenAI Realtime over
+`runtime/host/websocket.py`. The Gemini model is named in `data/realtime.yaml` (`gemini-live-1`),
+and the OpenAI model ships as `gpt-realtime` in `data/realtimeopenai.yaml`.
+
+`task.py` hands a delegated long task to the cloud planner on a worker thread, so the conversation
+keeps talking while it runs. One actor at a time: `act` and `mark` are refused as busy while a task
+is running, the task's own stop never clears a double Escape, and a finished task reports its state
+without the plan's answer text (`runtime/realtime/task.py`, `agent.py`). The `check` tool asks the
+routed cloud judge, and a delegated task runs with the command loop's automatic turn allowance
+(`runtime/longtask.py: AutomaticTurns`).
 
 `runtime/speak.py` is the policy for speaking a reply: it strips markup, refuses empty, URL-only
 and number-only text, cuts to `speech.max_chars`, respects `speech.enabled`, the saved
 `speak_replies` and whether the microphone is capturing. `runtime/host/speech.py` is the macOS
 `Voice`: it synthesizes a short reply with an installed voice of the language and plays realtime
 PCM without blocking. The policy and the host voice are implemented and unit tested; the live
-conversation plays through `Voice`, while speaking the ordinary command loop's answers is not
-wired into the service yet. Both realtime backends are implemented and unit tested with fakes;
-live verification against the services is pending.
+conversation plays through `Voice`, and the saved `speak_replies` choice is read on each reply, so
+the ordinary command loop's answers are spoken too (`runtime/announcing.py` watches for a change
+and silences a reply in progress). Both realtime backends are implemented and unit tested with
+fakes; live verification against the services is pending.
 
 ### Guide mode and app notes
 
 `runtime/guide/request.py` recognizes a request opened by one of the `guide.openers` of the
 language pack; `policy.py` allows only the verbs that show something (`data/guide.yaml`) and
 returns the refusal for any other; `steps.py` numbers the draw lines. `data/prompts/guide.txt`
-instructs the planner to answer, point, note, read or wait, never to act. The `mode` setting
-(`act` or `guide`) is saved and travels over the protocol; the command loop enforces it, so with
-`guide` saved only the showing lines run even while the words ask for an action (`runtime/guide/`,
-`preferences.mode()` in the gate).
+instructs the planner to answer, point, note, read or wait, never to act. The mode (`act` or
+`guide`) is saved under the `agent_mode` key of the settings file and travels over the protocol as
+`mode`; the command loop enforces it when a command starts and before every action, including an
+action fired from a partial transcript, so with `guide` saved only the showing lines run even while
+the words ask for an action (`runtime/guide/`, `preferences.mode()` in the gate, `runtime/live.py:
+_guide_reply`). The activation (`hold`, `wake` or `always`) keeps the `mode` key
+(`runtime/activation.py`, `runtime/preferences.py`).
 
 `runtime/appnotes/` keeps the person's standing preferences for one app, in the user's own words:
 `python -m runtime.appnotes add|list|remove|clear` writes `app-notes.json` under the support
@@ -403,6 +416,23 @@ README carries the measured table and its conditions.
   words (`activity_like`) and routes it as a task with an automatic turn allowance
   (`runtime/live.py`, `runtime/longtask.py: AutomaticTurns`); without a planner it says what the
   activity needs (`activity_message`).
+- `runtime/routines/` handles "save this as <name>" and "run <name>" by voice: `voice.py` reads the
+  phrases from the language pack, records the task that just finished, and replays a saved routine
+  step by step against a fresh screen. It ships off (`data/fast.yaml: routines.voice`,
+  `voice.is_enabled`), and a replay is fail closed: a step it cannot tie to the recorded place and
+  control hands the rest back to the planner (`voice.py: _replay_stepwise`). Saved routines are
+  listed in the client's Settings > Routines.
+- `runtime/settingslive.py` applies a client settings change to the running service: idle release
+  and language take effect at once, and a change to conversation, activation, hold key or language
+  restarts the listener (`runtime/service.py: restart`); a cloud or account change invalidates the
+  connection, so the judge that decides whether always-listening speech was addressed is re-resolved
+  (`runtime/addressing.py: ConnectedJudge`). `runtime/wiresettings.py` carries the settings the
+  client saves, including `judge`, `judge_model`, `look_strict`, `idle_release` and `metrics`, so
+  they are no longer data-file-only.
+- `runtime/statusflags.py` rides `checking` (a judge request for the current task is in flight) and
+  `guiding` (the command runs under guide behaviour) on the `state` message (`runtime/server.py`).
+- `runtime/usage_log.py` writes `logs/usage.jsonl` only while recording is on (the saved `metrics`
+  choice and the metrics store's own switch) and clears it with its rotations.
 - `runtime/recent.py` keeps the last requests in the same window in memory, bounded to four
   exchanges for three minutes, and gives them as a note only to a follow-up whose words the rules
   do not resolve (`data/prompts/recent.txt`); a private or changed place clears them.
@@ -439,7 +469,10 @@ selector.
 
 For multi-step requests routed as tasks, `runtime/live.py` passes an automatic turn allowance
 to the session. At the initial boundary, an observed new effect can earn one more decision.
-An explicit numeric limit takes precedence over the planner's `long` directive. Elapsed time,
+An explicit numeric limit takes precedence over the planner's `long` directive. A task with
+automatic turns that is waiting for the other side (a game, a page that loads on its own) waits
+locally while the screen is unchanged instead of asking the planner, backing off up to
+`long_task.wait_ceiling_s` (`runtime/longtask.py: can_recheck`, `recheck_wait`). Elapsed time,
 spend and action limits apply throughout. A repeated action cycle or missing field readback
 can stop the task even when turns remain. A cloud task never ends without a reason
 (`runtime/taskends.py`, `runtime/session.py`): a chained line the destination check dropped and a

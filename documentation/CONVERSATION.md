@@ -33,10 +33,10 @@ The live model is given six tools (`data/prompts/realtime.yaml`):
 | --- | --- |
 | `act` | Run action lines through the same executor and safety rules as a spoken command. |
 | `find` | Turn a described target into a reference (`@t1`) that `act` accepts while the screen is unchanged. |
-| `check` | Ask a yes or no question about the current screen, answered by the judge. |
+| `check` | Ask a yes or no question about the current screen, answered by the routed cloud judge. |
 | `say` | Show a short line to the person. |
 | `mark` | Draw on the overlay without acting. |
-| `task` | Hand long work to the planner loop: `delegate`, `status` or `stop`. |
+| `task` | Hand long work to the cloud planner on a worker thread: `delegate`, `status` or `stop`. |
 
 The instructions are in `data/prompts/realtime.txt`. The resolver
 (`runtime/realtime/resolver.py`) finds a described control from the accessibility tree first and
@@ -50,12 +50,22 @@ audio output stops, the stop flag is set, and any pending tool call is answered 
 (`runtime/realtime/bargein.py`). The runner also stops the action when the person talks over a
 played reply (`runtime/realtime/runner.py`).
 
+## Delegated tasks
+
+The `task` tool with `delegate` hands a long request to the cloud planner on a worker thread, so the
+conversation keeps listening and talking while it runs (`runtime/realtime/task.py`,
+`runtime/realtime/build.py`). One actor at a time: while a task runs, `act` and `mark` are refused
+as busy, and the conversation's own stop ends the task too. The task's stop never clears a double
+Escape, and a task that ends reports its state (`working`, `done`, `failed` or `stopped`) without the
+plan's answer text. A delegated task runs with the command loop's automatic turn allowance
+(`runtime/longtask.py: AutomaticTurns`), and guide mode refuses delegation.
+
 ## Backends
 
 - **Gemini Live** (`runtime/realtime/gemini.py`): model `gemini-live-1` (`data/realtime.yaml`),
   16 kHz in and 24 kHz out, over `runtime/host/gemini_socket.py`.
-- **OpenAI Realtime** (`runtime/realtime/openai.py`): the model is empty by default and must be
-  set (`data/realtimeopenai.yaml`), voice `alloy`, transcription `whisper-1`, 24 kHz in and out,
+- **OpenAI Realtime** (`runtime/realtime/openai.py`): model `gpt-realtime` by default
+  (`data/realtimeopenai.yaml`), voice `alloy`, transcription `whisper-1`, 24 kHz in and out,
   over `runtime/host/websocket.py`.
 
 Both speak through the host `Voice` capability (`runtime/host/speech.py`): the model's own audio
@@ -81,7 +91,7 @@ stop flag it sets is the one double Escape sets.
 ## Not verified live
 
 The agent, the resolver, barge-in, the runner and both backends are implemented and unit tested
-with fakes only. Neither backend has been run against the live service, the OpenAI model must be
-set before it can open, and the WebSocket host capability is tested with a fake Foundation. The
-answer-reading path (`runtime/speak.py`) is implemented and unit tested but not yet connected to
-the spoken command loop.
+with fakes only. Neither backend has been run against the live service, and the WebSocket host
+capability is tested with a fake Foundation. The spoken-reply path (`runtime/speak.py`) is
+implemented and unit tested, and the saved `speak_replies` choice is read on each reply, so the
+spoken command loop's answers are spoken too (`runtime/announcing.py`).

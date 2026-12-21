@@ -111,7 +111,9 @@ it is on, Freefall streams the microphone audio to that provider (Gemini Live or
 Realtime API) and follows the turn as it happens. While its `look_always` setting is on (the
 default) it sends the provider pictures of the front window, governed by `look.strict`: while
 `strict` is off it pictures a private app or site too. It also sends the short answers its tools
-return about the screen (a found reference, or a yes or no). The provider's spoken reply plays on
+return about the screen (a found reference, or a yes or no). A long task it delegates is handed to
+the consented cloud planner on a worker thread, with that planner's own request and its own egress
+rules, while the conversation keeps talking. The provider's spoken reply plays on
 the Mac. Both backends are implemented and unit tested with fakes; live verification against the
 services is pending. The normal turn-based planner is a separate path and never receives audio.
 

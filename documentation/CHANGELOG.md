@@ -79,6 +79,42 @@ All notable changes to Freefall are documented in this file. The format is based
 - **Language packs.** Every pack (all 25) adds `guide`, `activity`, `realtime` and `warnings`
   blocks; logic still reads the words from data by language code.
 
+### Client settings, routines and live delegation (2026-12-20)
+
+- **A new settings window.** The macOS client's settings are 1080 by 716 points: a sidebar with a
+  search field and thirteen pages in four groups (You: General, Your details, Notes per app,
+  Routines; How I work: Behavior, Screen, Privacy; Intelligence: Account and model, Providers, Live
+  conversation; This Mac: Local models, Usage and metrics, About). The first-run guide lists four
+  permissions with Screen Recording optional, the bubble has sixteen states, the menu bar panel six,
+  and the snapshot gallery renders one plate per surface and takes a name prefix
+  (`swift run FreefallSnapshots settings-general`). Paragraphs use the client's own `FlowText` so
+  they break where the design's browser breaks them.
+- **Five more saved settings over the wire.** `judge`, `judge_model`, `look_strict`, `idle_release`
+  and `metrics` are sent and saved, so `look.strict`, the judge switch and its model, the idle
+  release of local models and usage recording are no longer data-file-only. The `state` message may
+  carry `checking` and `guiding`.
+- **Saved settings apply while the core runs.** Speak replies, look always, idle release, language,
+  hold key, activation and conversation take effect without a relaunch; a change to conversation,
+  activation, hold key or language restarts the listener at once, and an account or cloud-consent
+  change re-resolves the judge that decides whether always-listening speech was addressed. The saved
+  `look_always` choice reaches the planner, the saved `speak_replies` choice is read on each reply
+  (the command loop's answers are spoken), and the command loop reads the saved mode, so guide mode
+  is enforced when a command starts and before every action, including from a partial transcript.
+- **Routines by voice.** "save this as <name>" and "run <name>" are handled by voice
+  (`runtime/routines/voice.py`, phrases in `data/lang/*.yaml`) and listed in Settings > Routines.
+  Shipped switched off (`data/fast.yaml: routines.voice`); a replay is fail closed, so a step it
+  cannot tie to the recorded place and control goes back to the planner.
+- **Live conversation delegation.** A live conversation hands a long task to the cloud planner on a
+  worker thread and keeps talking. One actor at a time (`act` and `mark` are refused as busy while a
+  task runs), the task's stop never clears a double Escape, the `check` tool asks the routed cloud
+  judge, the task runs with the command loop's automatic turn allowance, and its result returns
+  without the answer text. The screen goes as it changes at most once a second, the OpenAI backend
+  opens on a default model (`gpt-realtime`), and a burst of Gemini audio no longer ends the session.
+- **Long tasks that wait.** A task with automatic turns backs off instead of giving up and polls
+  locally while the screen is unchanged, up to `long_task.wait_ceiling_s`.
+- **Usage log.** `logs/usage.jsonl` is written only while recording is on and can be cleared with
+  its rotations (`runtime/usage_log.py`).
+
 ### Hold-to-talk microphone (2026-12-18)
 
 With the hold-to-talk key, the core used to open the microphone at startup and keep capturing, so
