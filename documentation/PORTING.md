@@ -100,7 +100,7 @@ that still has to move behind the interface before that is true.
   the vendored reader; `runtime/backgroundedit.py: attribute_text`), and a document address is read
   from a URL object through `absoluteString` (`runtime/binding.py`). The children of a node or a
   window list arrive as the host's own array type, walkable and countable but not necessarily a
-  Python list (`runtime/background/verify.py: _children`, `runtime/target.py: window_of`,
+  Python list (`runtime/background/verify.py: _children`, `runtime/targetwindow.py: window_of`,
   `runtime/liveapps.py`). `tests/actions/test_background_host_types.py` holds
   the fakes that model these types, and a new host's fakes should follow it.
 - **Clipboard contract.** `Clipboard.get` returns the text as `str`, or `None` when there is no
@@ -282,7 +282,7 @@ engine, and they should stay as they are:
 | `runtime/host/clipboard.py` | `MacClipboard`: AppKit `NSPasteboard` resolved lazily; `Clipboard` protocol adapter |
 | `runtime/pixels.py` | Quartz image helpers, capture and Core Graphics crop/byte conversion |
 | `runtime/mac_windows.py` | AppKit and ApplicationServices window geometry |
-| `runtime/target.py` | Quartz window list, `AXRaise`, screen coordinates and raw-reader `actual_front`/`running_apps` lookups |
+| `runtime/target.py`, `runtime/targetwindow.py`, `runtime/host/windowid.py` | Quartz window list and window id, `AXRaise`, screen coordinates and raw-reader `actual_front`/`running_apps` lookups |
 | `runtime/layout.py` | Carbon keyboard layout and ANSI keycodes; non-darwin uses a fallback keymap |
 | `runtime/surfacewords.py`, `runtime/pointwords.py` | Default window capture and OCR through `runtime/vision.py`, AX hit-testing and role attributes; crop geometry itself comes from `runtime/host/crop.py` |
 | `runtime/backgroundedit.py`, `runtime/finderguard.py` | Direct `AXUIElementCopyActionNames`, `AXUIElementCopyAttributeValue`, `AXUIElementPerformAction` and `AXUIElementCopyElementAtPosition` calls with AX role rules |
