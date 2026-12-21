@@ -10,7 +10,7 @@ from dataclasses import replace
 from vendor.opendive.mac import tree as T
 
 from . import apps, backgroundedit, capabilities, chain, clipboard, controlaction, copydispatch, copyguard, savepanel
-from . import clipboard_shortcuts, environment, handback, host, keys, liveapps
+from . import clipboard_shortcuts, environment, handback, host, keys, liveapps, point
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
 from . import target as command_target, targetwindow, vision
@@ -1114,7 +1114,7 @@ class Executor:
 
     def _do_point(self, a, el, snap, risk) -> Result:
         """A click on a point inside an element: once for press, twice for open, secondary for menu."""
-        x, y = surface.point_inside(self.point_origin or el.frame, a.start)
+        x, y = point.find(self.point_origin, el.frame, a.start)
         allowed = self._pointer_allowed(a.line())
         if allowed is not None:
             return allowed
@@ -1727,7 +1727,7 @@ class Executor:
             clicked = self._do_point(a, el, snap, risk)
             if clicked.status != DONE:
                 return clicked
-            return self._read_open_menu(a, chain, snap, risk, "pixel", surface.point_inside(el.frame, a.start))
+            return self._read_open_menu(a, chain, snap, risk, "pixel", point.find(self.point_origin, el.frame, a.start))
         if el.seen or el.handle is None:
             return Result(FAILED, a.line(), "an element read from the pixels has no menu that can be read")
         if not self._point_at(el, snap):
