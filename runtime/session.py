@@ -553,7 +553,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         break
                     if action.verb in TREE_CHANGING or (progress and action.verb in ("type", "focus")):
                         self.generation += 1
-                        nxt = next(plan, None)
+                        nxt = None if action.verb == "menu" else next(plan, None)
                         if nxt is not None and nxt.verb == "done":
                             if progress:
                                 replan = self._verify_completion(progress, snap, pressed, pictures)
