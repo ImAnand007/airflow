@@ -63,8 +63,7 @@ def clear(scope: Scope | None = None, path: str | None = None) -> None:
 
 def _target(path: str | None) -> str:
     target = os.path.expanduser(path) if path else store.default_path()
-    name = os.path.basename(target)
-    if not name or name in (".", ".."):
+    if not store.is_safe_target_path(target):
         raise OSError(store.UNSAFE_PATH_ERROR)
     return target
 
@@ -83,10 +82,12 @@ def _exclusive(target: str) -> Iterator[None]:
 
 
 def _prepare_folder(folder: str) -> None:
+    store.validate_folder_path(folder)
     try:
         entry = os.lstat(folder)
     except FileNotFoundError:
         os.makedirs(folder, mode=_DIRECTORY_MODE, exist_ok=True)
+        store._check_folder(folder)
         return
     if not _is_owned_directory(entry):
         raise OSError(store.UNSAFE_PATH_ERROR)
@@ -116,10 +117,20 @@ def _acquire_lock(lock_path: str) -> int:
             if time.monotonic() >= deadline:
                 raise OSError(LOCK_BUSY_ERROR)
             continue
-        if not _wait_for_lock(descriptor, deadline):
+        try:
+            locked = _wait_for_lock(descriptor, deadline)
+        except BaseException:
+            os.close(descriptor)
+            raise
+        if not locked:
             os.close(descriptor)
             raise OSError(LOCK_BUSY_ERROR)
-        if _is_current_lock(lock_path, descriptor):
+        try:
+            is_current = _is_current_lock(lock_path, _file_identity(descriptor))
+        except BaseException:
+            _unlock_and_close(descriptor)
+            raise
+        if is_current:
             return descriptor
         _unlock_and_close(descriptor)
 
@@ -153,15 +164,19 @@ def _wait_for_lock(descriptor: int, deadline: float) -> bool:
     return True
 
 
-def _is_current_lock(lock_path: str, descriptor: int) -> bool:
+def _file_identity(descriptor: int) -> tuple[int, int]:
+    metadata = os.fstat(descriptor)
+    return metadata.st_dev, metadata.st_ino
+
+
+def _is_current_lock(lock_path: str, identity: tuple[int, int]) -> bool:
     try:
         entry = os.lstat(lock_path)
     except FileNotFoundError:
         return False
     if not is_owned_regular(entry):
         return False
-    held = os.fstat(descriptor)
-    return entry.st_dev == held.st_dev and entry.st_ino == held.st_ino
+    return (entry.st_dev, entry.st_ino) == identity
 
 
 def _try_lock(descriptor: int) -> bool:
@@ -181,16 +196,25 @@ def _try_lock(descriptor: int) -> bool:
 
 
 def _release(descriptor: int, lock_path: str) -> None:
-    if os.name != "nt":
-        _remove_lock(lock_path, descriptor)
-        _unlock_and_close(descriptor)
+    if os.name == "nt":
+        _close_and_remove_lock(descriptor, lock_path)
         return
-    _unlock_and_close(descriptor)
-    _remove_lock(lock_path, descriptor)
+    try:
+        _remove_lock(lock_path, _file_identity(descriptor))
+    finally:
+        _unlock_and_close(descriptor)
 
 
-def _remove_lock(lock_path: str, descriptor: int) -> None:
-    if not _is_current_lock(lock_path, descriptor):
+def _close_and_remove_lock(descriptor: int, lock_path: str) -> None:
+    try:
+        identity = _file_identity(descriptor)
+    finally:
+        _unlock_and_close(descriptor)
+    _remove_lock(lock_path, identity)
+
+
+def _remove_lock(lock_path: str, identity: tuple[int, int]) -> None:
+    if not _is_current_lock(lock_path, identity):
         return
     try:
         os.unlink(lock_path)
@@ -199,8 +223,10 @@ def _remove_lock(lock_path: str, descriptor: int) -> None:
 
 
 def _unlock_and_close(descriptor: int) -> None:
-    _release_lock(descriptor)
-    os.close(descriptor)
+    try:
+        _release_lock(descriptor)
+    finally:
+        os.close(descriptor)
 
 
 def _release_lock(descriptor: int) -> None:
