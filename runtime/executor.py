@@ -28,6 +28,7 @@ from .host.window_script import is_chromium_loading, navigate_current_tab, run_w
 from .result import DONE, DRY, FAILED, NOOP, REFUSED, Result, STALE, STOPPED
 from .safety import ActionPolicy, Consent, DenyAll, Risk, StopFlag, action_fingerprint, classify, is_erase
 from .safety import question as risk_question
+from .pageedge import FrontPage, scroll_page
 from .scroll import Scroller
 from .scroll_target import compute_scroll_zone
 from .window_action import move_window
@@ -2047,12 +2048,10 @@ class Executor:
             return Result(STOPPED, a.line(), "stopped while scrolling")
         if command_target.is_target_behind(self.reader):
             return Result(FAILED, a.line(), "this needs the window in front")
-        move = self.scroller.edge if direction in ("top", "bottom") else self.scroller.page
-        if move(direction, should_stop=self.stop.is_set) is False:
-            return Result(STOPPED, a.line(), "stopped while scrolling")
+        outcome = scroll_page(FrontPage(self.scroller, self.reader, self._press, self.stop.is_set), direction)
         if self.stop.is_set():
-            return Result(STOPPED, a.line())
-        return Result(DONE, a.line())
+            return Result(STOPPED, a.line(), "stopped while scrolling")
+        return Result(outcome.status, a.line(), outcome.detail)
 
     def _aim_scroll(self, snap) -> None:
         """The wheel turns whatever is under the pointer, which may be another window (it once
