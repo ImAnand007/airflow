@@ -3,6 +3,7 @@ from runtime.background import Delivery, Ports, Request, as_result, deliver, ver
 from runtime.background.press import ACCEPTED
 from runtime.background.scroll import (KEYS_NOT_SENT, PAGE_DID_NOT_MOVE, Paging, SCROLL_UNCONFIRMED,
                                        WHEEL)
+from runtime.effects import Effect
 from runtime.result import STOPPED
 
 from .background_fakes import (KEY, NOTES, PRESS, SCROLL, FakeAX, FakeAS, FakeEvents, a_button,
@@ -132,7 +133,7 @@ def test_a_key_combo_is_verified_against_the_state_before_it_was_sent():
 
     outcome = deliver(request, ports(ax, events))
 
-    assert outcome == Delivery("pid-events", True)
+    assert outcome == Delivery("pid-events", True, effect=Effect.VERIFIED)
 
 
 def test_paging_keys_that_were_not_sent_are_final_and_never_turn_the_wheel():

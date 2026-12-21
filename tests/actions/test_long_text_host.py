@@ -14,6 +14,7 @@ from runtime.background import Delivery, Ports, Request, deliver, verify
 from runtime.background.text import read_text_state
 from runtime.binding import Binding
 from runtime.capabilities import BackgroundOperation
+from runtime.effects import Effect
 from runtime.executor import DONE, Executor
 from runtime.fast import config
 from runtime.fileguard import FileGuard
@@ -88,7 +89,7 @@ def test_an_insert_is_verified_in_a_field_that_already_holds_more_than_two_hundr
 
     outcome = deliver(request, ports)
 
-    assert outcome == Delivery("ax-insert", True)
+    assert outcome == Delivery("ax-insert", True, effect=Effect.VERIFIED)
     assert nodes["f"]["AXValue"] == "a" * 250 + "mundo"
 
 
