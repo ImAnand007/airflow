@@ -7,9 +7,8 @@ from itertools import takewhile
 from ..actions import Action
 from ..browserread import is_browser_bundle
 from ..grounding import words
-from ..safety import classify
-from ..snapshot import Element, Snapshot
 from .asking import template_of
+from .controls import foreseen_risk
 from .detours import is_decided, loses_work, repeats_work, straightened
 from .evidence import expected, is_opposite, narrowed
 from .limits import MAX_STEPS
@@ -100,11 +99,7 @@ def _is_usable(step: Performed, values: _Values) -> bool:
     if action.verb == "save":                # the file is there by now, so it would always read as an overwrite
         return True
 
-    control = Element(1, "", action.kind, action.label, focused=True)
-    screen = Snapshot({"bundle_id": step.app, "name": step.app_name}, elements=[control] if action.kind else [])
-    target = 1 if action.kind and action.verb != "key" else None
-
-    return classify(replace(action, target=target, kind="", label=""), screen) is None
+    return foreseen_risk(action, {"bundle_id": step.app, "name": step.app_name}) is None
 
 
 def _refine(skills: dict[str, Skill], part: Part, values: _Values) -> None:

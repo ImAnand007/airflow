@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import replace
 from functools import lru_cache
 
@@ -11,6 +12,7 @@ from ..controlaction import is_editable_text
 from ..grounding import words
 from ..host.events import MEDIA
 from ..progress.edits import SELECTIONS, TOGGLES
+from ..safety import Risk, classify
 from ..snapshot import Element, Snapshot
 from ..surface import SURFACE_KIND
 from .fields import PLACEHOLDER
@@ -140,6 +142,15 @@ def appeared(before: Snapshot, after: Snapshot) -> tuple[str, ...]:
     news.sort(key=lambda element: element.kind in CONTENT_KINDS)
 
     return tuple(dict.fromkeys(map(describe, news)))[:MAX_APPEARED]
+
+
+def foreseen_risk(action: Action, app: Mapping[str, object]) -> Risk | None:
+    """The risk of a line in an app by its words alone, before its control is on a read."""
+    control = Element(1, "", action.kind, action.label, focused=True)
+    screen = Snapshot(dict(app), elements=[control] if action.kind else [])
+    target = 1 if action.kind and action.verb != "key" else None
+
+    return classify(replace(action, target=target, kind="", label=""), screen)
 
 
 def _state_left(step: Performed, before: Snapshot, after: Snapshot) -> str:
