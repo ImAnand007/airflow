@@ -13,6 +13,13 @@ UNSAFE_WINDOWS_ROOTS = [
     "/tmp/evil",
     "\\AppData",
     r"C:\Users\example\..\Windows",
+    r"\\server\share\Roaming",
+    r"\\?\C:\Users\example",
+    r"\\.\C:\Users\example",
+    "//server/share/Roaming",
+    r"C:AppData",
+    r"C:",
+    "C:\\",
 ]
 
 

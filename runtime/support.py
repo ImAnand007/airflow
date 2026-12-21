@@ -12,11 +12,18 @@ WINDOWS_PLATFORM = "win32"
 
 
 def _is_unsafe_windows_root(root: str) -> bool:
-    """Whether `root` is not the absolute, drive-rooted Windows folder a settings path may use."""
-    if not ntpath.isabs(root) or not ntpath.splitdrive(root)[0]:
+    """Whether `root` is not the local, absolute, drive-rooted folder a settings path may use."""
+    if root.startswith(("\\\\", "//")):
         return True
 
-    return ".." in root.replace("/", "\\").split("\\")
+    drive, tail = ntpath.splitdrive(root)
+    if not ntpath.isabs(root) or len(drive) != 2 or not drive[0].isalpha():
+        return True
+
+    if not tail.strip("\\/"):
+        return True
+
+    return ".." in tail.replace("/", "\\").split("\\")
 
 
 def _windows_root(variables: Mapping[str, str]) -> str:
@@ -41,9 +48,9 @@ def _legacy_file(name: str) -> str:
 
 
 def user_file(name: str) -> str:
-    """Where the user's file `name` is read and written.
+    r"""Where the user's file `name` is read and written.
 
-    It is in Freefall's folder: on Windows `%APPDATA%\\Freefall`, under the Mac application
+    It is in Freefall's folder: on Windows `%APPDATA%\Freefall`, under the Mac application
     support folder elsewhere. A file found only in the older `che` folder stays there and keeps
     being used there: nothing is moved, copied or deleted. Windows never reads that old folder.
 
