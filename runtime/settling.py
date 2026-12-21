@@ -84,15 +84,25 @@ def settle_until_stable(read: Callable[[], Snapshot], before: int, waits: Waits,
         now = clock()
         if current != seen:
             changed_at, seen = now, current
-        elif changed_at is not None and now - changed_at >= waits.quiet_s:
+        elif changed_at is not None and now >= changed_at + waits.quiet_s:
             return max(0.0, now - start), last
         if now >= deadline:
             return max(0.0, now - start), last
-        delay = min(max(0.0, read_at + waits.poll_s - now), deadline - now)
-        if delay > 0:
-            pump(delay)
+        poll = waits.poll_s if waits.poll_s > 0 else DEFAULT_POLL_IN_SECONDS
+        due = read_at + poll if changed_at is None else max(read_at + poll, changed_at + waits.quiet_s)
+        _wait_until(min(due, deadline), poll, pump, stopped, clock)
 
     return max(0.0, clock() - start), last
+
+
+def _wait_until(deadline: float, interval: float, pump: Callable[[float], None],
+                stopped: Callable[[], bool], clock: Callable[[], float]) -> None:
+    """Service stop checks between samples without walking the tree again."""
+    remaining = deadline - clock()
+    while remaining > 0 and not stopped():
+        step = min(interval, remaining)
+        pump(step)
+        remaining = min(remaining - step, deadline - clock())
 
 
 def wait_for_quiet(heard: tuple[Watch, int], waits: Waits,
