@@ -220,7 +220,7 @@ activity:
           upravit, uklid, uklidit, načrtni, načrtnout, vylepši, vylepšit, oprav, opravit, hra,
           partie, kresba, náčrt, malba, esej, píseň, báseň, příběh, komiks, portrét, krajina,
           schéma, diagram, křížovka, sudoku, hlavolam, scénář, projev, choreografie]
-  nouns: []
+  nouns: [hra, hry, partie, deska, desky, plátno, plátna, tah, tahy, kolo, kola, čára, čáry]
   needs_planner: "Na tohle potřebuji cloudový plánovač: je to úkol s několika kroky."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an

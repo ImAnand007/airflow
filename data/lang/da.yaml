@@ -211,7 +211,7 @@ activity:
           "ryd op", "rydde op", parti, tegning, skitse, maleri, essay, sang, digt, historie,
           tegneserie, vægmaleri, portræt, landskab, diagram, skema, krydsord, sudoku, puslespil,
           manuskript, tale, koreografi]
-  nouns: []
+  nouns: [spil, bræt, brætter, lærred, træk, tur, ture, streg, streger]
   needs_planner: "Det her kræver cloud-planlæggeren: det er en opgave med flere trin."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an

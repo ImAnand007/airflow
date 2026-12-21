@@ -37,13 +37,44 @@ def activity_like(text: str, code: str) -> bool:
 
 def _activity_in(text: str, code: str) -> bool:
     """Whether these words name an open-ended activity in one language."""
-    words = tuple(fold(word) for word in re.findall(r"\w+", text))
+    words = _tokens(text)
     spoken = phrases(code)
     if not words or spoken.request(words) is not None:
         return False
-    if _open_verbs(code).intersection(words) or words[0] in _search_verbs(code):
+    if words[0] in _search_verbs(code) or _is_bounded_write(spoken, words):
         return False
+    if _open_verbs(code).intersection(words):
+        return _activity_after_opening(text, code)
     return spoken.activity.occurs_in(words)
+
+
+def _tokens(text: str) -> tuple[str, ...]:
+    return tuple(fold(word) for word in re.findall(r"\w+", text))
+
+
+def _is_bounded_write(spoken: Phrases, words: tuple[str, ...]) -> bool:
+    """Whether a request looks one thing up and puts it somewhere, or writes one thing a
+    pronoun or pointing word names: a bounded task, never an open-ended activity."""
+    if not spoken.activity_puts.intersection(words):
+        return False
+    return bool(spoken.activity_lookups.intersection(words)
+                or spoken.activity_references.intersection(words))
+
+
+def _activity_after_opening(text: str, code: str) -> bool:
+    """Whether the clause that follows an opening in this request names one of the language's
+    activity nouns, so that the request opens something and then plays, draws or makes in it.
+
+    A clause that carries an activity verb belongs to split_open_and_activity, which opens the
+    app at once and hands the rest to the planner, so only a noun-only clause counts here.
+    """
+    spoken = phrases(code)
+    for opening, activity in _split_after_joiners(text, code):
+        if not _opens_something(opening, code) or _carries_activity_verb(activity, code):
+            continue
+        if spoken.activity_nouns.occurs_in(_tokens(activity)):
+            return True
+    return False
 
 
 def activity_message(code: str) -> str:
@@ -93,7 +124,7 @@ def _split_after_joiners(text: str, code: str) -> list[tuple[str, str]]:
 
 def _opens_something(opening: str, code: str) -> bool:
     """Whether these words are one plain request to open something, with nothing else."""
-    words = tuple(fold(word) for word in re.findall(r"\w+", opening))
+    words = _tokens(opening)
     start = _skip_fillers(words, code)
     width = _open_index(code).width_at(words, start)
     return bool(width) and start + width < len(words) and not _joiners(code).occurs_in(words)
@@ -110,7 +141,7 @@ def _skip_fillers(words: tuple[str, ...], code: str) -> int:
 
 def _carries_activity_verb(text: str, code: str) -> bool:
     """Whether these words carry one of the language's activity verbs."""
-    words = tuple(fold(word) for word in re.findall(r"\w+", text))
+    words = _tokens(text)
     return bool(words) and phrases(code).activity_verbs.occurs_in(words)
 
 

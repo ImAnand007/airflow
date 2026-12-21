@@ -216,7 +216,8 @@ activity:
           luonnostella, paranna, parantaa, parannan, korjaa, korjata, korjaan, essee, laulu, runo,
           tarina, sarjakuva, seinämaalaus, muotokuva, maisema, kaavio, ristikko, sudoku, palapeli,
           arvoitus, käsikirjoitus, puhe, rutiini, koreografia]
-  nouns: []
+  nouns: [peli, pelit, ottelu, ottelut, lauta, laudat, kangas, kankaat, siirto, siirrot, vuoro,
+          vuorot, veto, vedot, viiva, viivat]
   needs_planner: "Tämä tarvitsee pilvisuunnittelijan: se on usean vaiheen tehtävä."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for

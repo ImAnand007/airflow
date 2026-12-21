@@ -43,6 +43,10 @@ class Phrases:
     interactive: re.Pattern[str]
     activity: PhraseIndex = field(default_factory=PhraseIndex)
     activity_verbs: PhraseIndex = field(default_factory=PhraseIndex)
+    activity_nouns: PhraseIndex = field(default_factory=PhraseIndex)
+    activity_lookups: frozenset[str] = frozenset()
+    activity_puts: frozenset[str] = frozenset()
+    activity_references: frozenset[str] = frozenset()
 
     def is_interactive(self, command: str) -> bool:
         """Recognize a request to interact with the current screen."""
@@ -140,6 +144,11 @@ def _activity_index(activity: dict, key: str = "") -> PhraseIndex:
     return PhraseIndex(_phrases({"words": listed}, "words"))
 
 
+def _folded_words(section: dict, *keys: str) -> frozenset[str]:
+    """Every listed word under these keys, folded, in one language."""
+    return frozenset(fold(str(word)) for key in keys for word in _listed_words(section, key))
+
+
 @lru_cache(maxsize=None)
 def phrases(code: str) -> Phrases:
     """Load spoken phrases in one language and visible labels in all UI languages."""
@@ -148,6 +157,7 @@ def phrases(code: str) -> Phrases:
     close_labels = frozenset.union(*(_words(other, "close_labels") for other in packs.values()))
     play_labels = frozenset.union(*(_words(other, "play_labels") for other in packs.values()))
     activity = _section(document(code).get("activity"))
+    references = _section(document(code).get("deixis"))
 
     return Phrases(
         _phrases(pack, "polite"),
@@ -163,6 +173,10 @@ def phrases(code: str) -> Phrases:
         re.compile(pack.get("interactive", "(?!)")),
         _activity_index(activity),
         _activity_index(activity, "verbs"),
+        _activity_index(activity, "nouns"),
+        _folded_words(activity, "lookups"),
+        _folded_words(activity, "puts"),
+        _folded_words(references, "words", "carried"),
     )
 
 

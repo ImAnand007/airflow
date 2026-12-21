@@ -235,7 +235,8 @@ activity:
           esė, daina, eilėraštis, pasakojimas, apsakymas, komiksas, muralas, freska, portretas,
           peizažas, kraštovaizdis, diagrama, schema, brėžinys, kryžiažodis, sudoku, dėlionė,
           galvosūkis, scenarijus, kalba, kalbą, rutina, choreografija]
-  nouns: []
+  nouns: [žaidimas, žaidimai, partija, partijos, lenta, lentos, drobė, drobės, ėjimas, ėjimai,
+          ratas, ratai, brūkšnys, brūkšniai]
   needs_planner: "Tam reikia debesies planuotojo: tai kelių žingsnių užduotis."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for

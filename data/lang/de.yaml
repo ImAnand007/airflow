@@ -227,7 +227,8 @@ activity:
           verbessern, korrigiere, korrigieren, partie, zeichnung, skizze, gemälde, aufsatz, lied,
           gedicht, geschichte, comic, wandbild, porträt, landschaft, diagramm, schaubild,
           kreuzworträtsel, sudoku, rätsel, drehbuch, rede, choreografie]
-  nouns: []
+  nouns: [Spiel, Spiele, Partie, Partien, Brett, Bretter, Leinwand, Zug, Züge, Runde, Runden,
+          Strich, Striche, Zeichnung]
   needs_planner: "Dafür brauche ich den Cloud-Planer: das ist eine Aufgabe mit mehreren Schritten."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an

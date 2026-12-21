@@ -231,7 +231,8 @@ activity:
           verbeter, corrigeren, corrigeer, spel, potje, liedje, lied, gedicht, verhaal, strip,
           muurschildering, portret, landschap, diagram, kruiswoordpuzzel, sudoku, puzzel, script,
           toespraak, choreografie, tekening, essay]
-  nouns: []
+  nouns: [spel, spellen, partij, partijen, wedstrijd, bord, borden, doek, doeken, zet, zetten,
+          beurt, beurten, streek, streken, tekening]
   needs_planner: "Dit heeft de cloudplanner nodig: het is een taak van meerdere stappen."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an

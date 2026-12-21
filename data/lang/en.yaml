@@ -64,7 +64,14 @@ activity:
           build, builds, edit, edits, "clean up", sketch, sketches, doodle, doodles, improve,
           improves, correct, corrects]
   nouns: [essay, song, poem, story, comic, mural, portrait, landscape, diagram, crossword, sudoku,
-          puzzle, script, speech, routine, choreography]
+          puzzle, script, speech, routine, choreography, game, games, match, matches, board, boards,
+          canvas, canvases, move, moves, turn, turns, stroke, strokes, drawing, drawings]
+  # A bounded cross-app request: look one thing up (or read or copy it) and put it somewhere, or
+  # write one thing a pronoun or pointing word names. It is a task, never an open-ended activity.
+  lookups: [find, finds, finding, search, searches, searching, look, looking, read, reads, reading,
+            copy, copies, copying, google]
+  puts: [write, writes, writing, written, type, types, typing, paste, pastes, pasting, put, puts,
+         putting, save, saves, saving, add, adds, enter, enters, note, notes]
   needs_planner: "This needs the cloud planner: it is a task of several steps."
 # Fast path without a model (runtime/fast.py): verbs, connectors and closed-set targets.
 fast:

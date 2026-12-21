@@ -217,7 +217,8 @@ activity:
           låt, melodi, dikt, berättelse, saga, historia, serie, "tecknad serie", serietidning,
           mural, väggmålning, porträtt, landskap, landskapsmålning, diagram, schema, korsord,
           sudoku, pussel, gåta, pyssel, manus, tal, föredrag, rutin, nummer, koreografi]
-  nouns: []
+  nouns: [spel, match, matcher, bräda, brädor, duk, dukar, drag, tur, turer, linje, linjer,
+          streck]
   needs_planner: "Det här kräver planeraren i molnet: det är en uppgift med flera steg."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an

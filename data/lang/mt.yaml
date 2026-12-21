@@ -226,7 +226,7 @@ activity:
           tabbozza, iskerċja, tiskerċja, tejjeb, ittejjeb, logħba, kanzunetta, poeżija, storja,
           komiks, mural, ritratt, pajsaġġ, dijagramma, tisliba, sudoku, puzzle, skript, diskors,
           koreografija, tpinġija, abbozz, esej]
-  nouns: []
+  nouns: [logħba, logħob, partita, bord, kanvas, dawra, mossa, linja, linji]
   needs_planner: "Dan jeħtieġ il-planner tal-cloud: huwa kompitu b'diversi passi."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an
