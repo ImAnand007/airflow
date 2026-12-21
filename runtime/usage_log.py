@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from . import environment, support
 from .axtree import ROOT
+from .callrecord import planner_fields
 from .metrics import Store
 from .privatelog import _ensure_directory, append_jsonl, is_owned_regular
 
@@ -37,12 +38,12 @@ def usage_row(call: Call, lang: str, cloud: bool) -> dict[str, object]:
         "picture": call.has_picture,
         "cloud": cloud,
         "prompt_tokens": call.prompt_tokens,
-        "cached_tokens": call.cached_tokens,
         "completion_tokens": call.completion_tokens,
         "cost_usd": call.cost_usd,
         "ms_first_token": call.ms_first_token,
         "ms_first_line": call.ms_first_line,
         "ms_total": call.ms_total,
+        **planner_fields(call),
     }
 
 
