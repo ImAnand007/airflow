@@ -46,7 +46,7 @@ from .sightclaim import Ahead, SightClaim
 from .guide import gate
 from . import addressing, announcing, browsercommands, canvasedit, contextanswer, longtask, orientation
 from . import draftprivacy, localdraft, look, marks, me, negation, outcome, plancontext, proper, recent, surface, surfacewords
-from . import ownplanner, references, screenwords
+from . import ownplanner, recollection, references, screenwords
 from . import routines, statusflags, target as command_target, targetwindow
 from .voice_preparation import VoicePreparation
 
@@ -257,6 +257,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         self.hearing_question = ""
         self._heard_request = self._final_request = False
         self.draft_used, self.draft_calls, self._last_partial, self.routine_notes = False, 0, "", ()
+        self._memory_turn = False
         self.draft_ticket: Ticket | None = None
         self.local_drafts.reset()
         self.local_drafted = False
@@ -1667,6 +1668,9 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         if self.replies.stopped() or not text.strip():
             return
         self._heard_request = True
+        if recollection.is_prefix(text, lang):
+            self._hold_negation()
+            return
         if supports_review(getattr(self.session, "brain", None)):
             return
         if (negation.should_wait(text, lang) or AnswerRequest(text, lang).needs_planner()
@@ -1710,7 +1714,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
 
     def _maybe_draft(self, text: str, lang: str, quiet_ms: float) -> None:
         """Ask the planner ahead of the end of speech, once what is heard has settled."""
-        if self._cloud_is_single_action():
+        if recollection.is_prefix(text, lang) or self._cloud_is_single_action():
             return
         current = draft_key(text)
         settled = quiet_ms >= float(self._draft_settings().get("quiet_ms", 120)) or current == self._last_partial
@@ -1960,7 +1964,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
             report = self._finish(text, lang, t_end)
             self.review.complete(report, self.router, self.ex.stop.is_set())
             report.error = _safe_error_message(report.error)
-            if self.measurement is not None and text.strip():
+            if self.measurement is not None and text.strip() and not self._memory_turn:
                 self.measurement.finish(report, self.ex.stop.is_set())
             return report
         finally:
@@ -1993,16 +1997,22 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
             self.notify("state", value="idle")
             self._drop_drafts()
             return rep
+        if self._recollection(text, lang, rep):
+            return self._finish_memory_turn(rep)
         held = negation.guard(text, lang)
         text = held.corrected or text
         if not held.holds and (answer := canvasedit.perform(self, rep, original)):
             return self._local_answer(rep, answer)
+        if not held.holds and self._recollection(text, lang, rep):
+            return self._finish_memory_turn(rep)
         if not held.holds and self._taught(text, lang, rep):
             self.activity.clear()
             self._button_document = None
             self.notify("state", value="idle")
             self._drop_drafts()
             return rep
+        if not held.holds and self._recollection(text, lang, rep, after_alias=True):
+            return self._finish_memory_turn(rep)
         silenced = (again := self._repeat(text, lang)) is not None and not again
         protected = AnswerRequest(text, lang).needs_planner()
         context = not protected and contextanswer.matches_request(text, lang)
