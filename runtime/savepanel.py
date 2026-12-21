@@ -163,17 +163,13 @@ class SavePanel:
         return Result(DONE, action.line(), target.path)
 
     def _key(self, combo: str, handle: object = None) -> str | None:
-        if self._focused_field(handle) is None:
-            return "focus_lost"
-        if not self.press(combo):
+        if self._focused_field(handle) is None or not self.press(combo):
             return "focus_lost"
 
         return None
 
     def _type(self, text: str, handle: object = None) -> str | None:
-        if self._focused_field(handle) is None:
-            return "focus_lost"
-        if not self.type_text(text):
+        if self._focused_field(handle) is None or not self.type_text(text):
             return "focus_lost"
 
         return None
