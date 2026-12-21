@@ -1,8 +1,10 @@
-from runtime.background import verify
+from runtime.background import deliver, verify
+from runtime.background.press import INVALID_ELEMENT
 
-from .background_fakes import FakeAX
+from .background_fakes import FakeAX, FakeEvents, ports, press_request
 
 RAW_ONLY = ("AXChildren", "AXFrame")
+GONE = "the element is gone"
 
 
 class HostArray:
@@ -70,3 +72,19 @@ def test_a_bar_with_an_empty_range_is_not_read_as_an_end_of_the_page() -> None:
 
     assert found is not None and found.position is not None
     assert not verify.at_edge(found.position, "down") and not verify.at_edge(found.position, "up")
+
+
+def test_a_gone_element_is_never_clicked_at_the_frame_it_had() -> None:
+    ax = HostAX()
+    ax.nodes["win"] = {"AXRole": "AXWindow"}
+    ax.nodes["b"] = {"AXRole": "AXButton", "AXTitle": "Archivo"}
+    ax.AS.actions["b"] = ["AXPress"]
+    ax.AS.problem = INVALID_ELEMENT
+    events = FakeEvents()
+    events.on_click = lambda: ax.nodes["b"].update(AXTitle="Listo")
+
+    outcome = deliver(press_request(), ports(ax, events))
+
+    assert not outcome.ok and outcome.is_final and outcome.detail == GONE
+    assert outcome.target_gone
+    assert events.clicks == []
