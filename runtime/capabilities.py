@@ -1,7 +1,12 @@
 from __future__ import annotations
 
+import os
 import threading
 from enum import Enum
+from functools import cache
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_CAPABILITIES = os.path.join(ROOT, "data", "capabilities.yaml")
 
 
 class BackgroundOperation(Enum):
@@ -18,11 +23,6 @@ class Support(Enum):
     UNKNOWN = "unknown"
 
 
-# Apps observed to carry out an operation in a window that is not in front. Anything not listed is
-# unknown, and a command abstains rather than try an operation an app has not been seen to support.
-_OBSERVED_OPERATIONS = {
-    "com.apple.finder": frozenset({BackgroundOperation.EDIT_NAME_FIELD}),
-}
 _NO_OPERATIONS: frozenset[BackgroundOperation] = frozenset()
 _NO_STRATEGIES: frozenset[str] = frozenset()
 
@@ -37,7 +37,7 @@ def support(bundle_id: str, operation: BackgroundOperation) -> Support:
     if operation is BackgroundOperation.NAVIGATE_WINDOW and _scripts_a_window(bundle_id):
         return Support.OBSERVED
 
-    if operation in _OBSERVED_OPERATIONS.get(bundle_id, _NO_OPERATIONS):
+    if operation in _observed_operations().get(bundle_id, _NO_OPERATIONS):
         return Support.OBSERVED
 
     return Support.UNKNOWN
@@ -74,6 +74,22 @@ def forget_failures(bundle_id: str | None = None) -> None:
             return
         for key in [key for key in _UNVERIFIED if key[0] == bundle_id]:
             _UNVERIFIED.pop(key)
+
+
+@cache
+def _observed_operations() -> dict[str, frozenset[BackgroundOperation]]:
+    """data/capabilities.yaml, keyed by bundle id, read once and parsed into operations."""
+    from .host import platformdata
+
+    document = platformdata.read_document(_CAPABILITIES, "capabilities")
+    return {str(bundle_id): _operations(entries) for bundle_id, entries in document.items()}
+
+
+def _operations(entries: object) -> frozenset[BackgroundOperation]:
+    if not isinstance(entries, list):
+        raise ValueError("an app in data/capabilities.yaml must list its operations")
+
+    return frozenset(BackgroundOperation(str(name)) for name in entries)
 
 
 def _scripts_a_window(bundle_id: str) -> bool:

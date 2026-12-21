@@ -71,7 +71,7 @@ stuck-task recovery only (`runtime/intelligence/`).
 | `protocol/` | Core-client wire protocol schema and shared fixtures | Read by the core tests and every client's tests. |
 | `site/` | Project website source | |
 | `media/` | First-run onboarding clip source | Rendered clips are copied into the client and site. |
-| `data/` | Versioned data: language packs (`lang/`), sites, apps, safety rules, prompts and splits | Contains no user data. |
+| `data/` | Versioned data: language packs (`lang/`), sites, apps, app capabilities, safety rules, prompts and splits | Contains no user data. |
 | `training/` | Data generation, training and evaluation for the selector, prefilter and trigger | `training/remote/` runs on rented GPUs. |
 | `benchmark/` | End-to-end benchmark, human voice recording, the background witness and `benchmark/speed/` for the loop's own offline cost | Outputs go to `benchmark/out/` (ignored). |
 | `tools/scripts/` | Model installation, local brain and remote pod scripts | |
