@@ -101,6 +101,21 @@ def test_a_completed_named_count_is_not_reused_by_a_later_shortcut_sequence() ->
     assert loops.is_looping(later, "key cmd+n", 16, line, history, request)
 
 
+def test_a_later_sequence_after_a_completed_named_count_gets_the_normal_loop_guard() -> None:
+    history: list[str] = []
+    line = parse_line("key cmd+n")
+    request = Report(lang="en", transcript="open five tabs")
+    first = [("key cmd+n", screen) for screen in range(5)] + [("press #1", 9)]
+
+    for screen in range(10, 16):
+        ran = first + [("key cmd+n", prior) for prior in range(10, screen)]
+        assert not loops.is_looping(ran, "key cmd+n", screen, line, history, request)
+
+    assert history == [loops.REPEATED.format(line="key cmd+n", n=3)]
+    later = first + [("key cmd+n", screen) for screen in range(10, 16)]
+    assert loops.is_looping(later, "key cmd+n", 16, line, history, request)
+
+
 def test_a_named_count_without_a_matching_key_does_not_exempt_a_shortcut() -> None:
     history: list[str] = []
     line = parse_line("key cmd+n")
