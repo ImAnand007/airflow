@@ -142,6 +142,7 @@ fast:
     key: "Pulsando teclas"
     open_url: "Abriendo {host}"
     open_path: "Abriendo {name}"
+    save: "Guardando el documento"
     draw: "Señalando «{label}»"
     note: "Escribiendo una nota"
     erase: "Borrando los dibujos"

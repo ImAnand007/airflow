@@ -7,11 +7,11 @@ from dataclasses import dataclass, field, replace
 from .actiontext import escape, escape_line_breaks, unescape
 from .linestream import MAX_ERROR_LENGTH, MAX_ERRORS, MAX_LINE_LENGTH, LineBuffer
 
-VERBS = ("open_app", "press", "type", "key", "open_url", "open_path", "draw", "note", "erase", "scroll", "drag",
+VERBS = ("open_app", "press", "type", "key", "open_url", "open_path", "save", "draw", "note", "erase", "scroll", "drag",
          "copy", "copy_page", "paste", "select", "back", "forward", "tab", "focus", "read", "answer", "open",
          "confirm", "done", "wait", "menu", "select_text", "window", "look", "long")
 # Verbs after which the element ids of the snapshot can no longer be trusted.
-TREE_CHANGING = ("open_app", "press", "key", "open_url", "open_path", "scroll", "drag",
+TREE_CHANGING = ("open_app", "press", "key", "open_url", "open_path", "save", "scroll", "drag",
                  "paste", "back", "forward", "tab", "open", "menu", "window")
 # `scroll` takes one of these words, or a #N target (bring that element into view).
 DIRECTIONS = ("down", "up", "top", "bottom")
@@ -175,7 +175,7 @@ def parse_line(line: str) -> Action | None:
         return Action(verb, text=word, raw=raw)
     if bare is not None:
         raise ParseError(f"unexpected text in {shown}")
-    if verb in ("open_app", "open_url", "open_path", "confirm", "answer"):
+    if verb in ("open_app", "open_url", "open_path", "save", "confirm", "answer"):
         if not text or target is not None:
             raise ParseError(f"{verb} needs one quoted argument: {shown}")
     elif verb == "copy":
