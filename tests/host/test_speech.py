@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from runtime.host.speech import MAXIMUM_QUEUED_SECONDS, MacAudioOut
+from runtime.host.speech import MAXIMUM_QUEUED_SECONDS, MacAudioOut, voice_languages
 
 
 class FakeStream:
@@ -123,3 +123,17 @@ def test_mac_audio_out_opens_no_stream_for_an_empty_payload() -> None:
     audio.play(b"", 24000)
 
     assert factory.streams == []
+
+
+class FakeVoice:
+    def __init__(self, language: str) -> None:
+        self._language = language
+
+    def language(self) -> str:
+        return self._language
+
+
+def test_each_platform_voice_is_read_through_its_language_method() -> None:
+    voices = [FakeVoice("en-US"), FakeVoice("es-AR"), FakeVoice("en-US")]
+
+    assert voice_languages(voices) == ["en-US", "es-AR"]

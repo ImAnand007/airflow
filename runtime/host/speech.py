@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import threading
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any, Protocol
 
 import numpy as np
@@ -23,6 +23,10 @@ class OutputStream(Protocol):
     def stop(self) -> None: ...
 
     def close(self) -> None: ...
+
+
+class PlatformVoice(Protocol):
+    def language(self) -> str: ...
 
 
 OutputFill = Callable[[np.ndarray], None]
@@ -196,7 +200,12 @@ def installed_voice_languages() -> list[str]:
     except ImportError:
         return _appkit_voice_languages()
 
-    return sorted({str(voice.language) for voice in AVSpeechSynthesisVoice.speechVoices()})
+    return voice_languages(AVSpeechSynthesisVoice.speechVoices())
+
+
+def voice_languages(voices: Iterable[PlatformVoice]) -> list[str]:
+    """The language codes of platform voices, each read with its own language method."""
+    return sorted({str(voice.language()) for voice in voices})
 
 
 def _appkit_voice_languages() -> list[str]:
