@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from runtime.axtree import Element
-from runtime.savemenu import SAVE_AS_SHORTCUT, SAVE_SHORTCUT, press, save_entry
+from runtime.savemenu import SAVE_AS_SHORTCUT, SAVE_AS_WITH_OPTION_SHORTCUT, SAVE_SHORTCUT, press, save_entry
 
 
 class Actions:
@@ -24,26 +24,49 @@ def menu(label: str, shortcut: str, enabled: bool = True, handle: str | None = N
     return Element(1, "AXMenuItem", "menu", label, shortcut=shortcut, enabled=enabled, handle=handle)
 
 
-def test_the_save_entry_is_found_by_shortcut_in_the_first_document_menu():
-    elements = [menu("Notes > About Notes", ""), menu("File > Save", SAVE_SHORTCUT, handle="save"),
-                menu("File > Save As...", SAVE_AS_SHORTCUT, handle="save as")]
-
-    entry = save_entry(elements)
-
-    assert entry is not None and entry.label == "File > Save As..."
-
-
-def test_the_save_entry_falls_back_to_save_when_save_as_is_disabled():
+def test_the_save_entry_is_the_option_variant_when_the_menu_reports_one():
     elements = [menu("File > Save", SAVE_SHORTCUT, handle="save"),
-                menu("File > Save As...", SAVE_AS_SHORTCUT, enabled=False, handle="save as")]
+                menu("File > Duplicate", SAVE_AS_SHORTCUT, handle="duplicate"),
+                menu("File > Save As", SAVE_AS_WITH_OPTION_SHORTCUT, handle="save as")]
 
     entry = save_entry(elements)
 
-    assert entry is not None and entry.label == "File > Save"
+    assert entry is not None and entry.label == "File > Save As"
 
 
-def test_no_save_entry_is_found_without_a_save_shortcut():
+def test_the_save_entry_is_the_plain_shift_command_when_the_menu_has_no_option_variant():
+    elements = [menu("File > Save", SAVE_SHORTCUT, handle="save"),
+                menu("File > Save As", SAVE_AS_SHORTCUT, handle="save as")]
+
+    entry = save_entry(elements)
+
+    assert entry is not None and entry.label == "File > Save As"
+
+
+def test_the_duplicate_shortcut_is_never_chosen_when_the_menu_also_reports_the_option_variant():
+    elements = [menu("File > Duplicate", SAVE_AS_SHORTCUT, handle="duplicate"),
+                menu("File > Save As", SAVE_AS_WITH_OPTION_SHORTCUT, handle="save as")]
+
+    entry = save_entry(elements)
+
+    assert entry is not None and entry.handle == "save as"
+
+
+def test_no_save_entry_is_found_without_a_save_as_shortcut():
+    assert save_entry([menu("File > Save", SAVE_SHORTCUT, handle="save")]) is None
     assert save_entry([menu("Notes > About Notes", "")]) is None
+
+
+def test_an_unreadable_save_as_entry_is_not_chosen():
+    elements = [menu("File > Save As", SAVE_AS_SHORTCUT, handle=None)]
+
+    assert save_entry(elements) is None
+
+
+def test_a_disabled_save_as_entry_is_not_chosen():
+    elements = [menu("File > Save As", SAVE_AS_SHORTCUT, enabled=False, handle="save as")]
+
+    assert save_entry(elements) is None
 
 
 def test_a_press_the_app_accepted_is_a_success():

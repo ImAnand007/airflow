@@ -1008,7 +1008,7 @@ class Executor:
         return Result(DONE, a.line())
 
     def _do_save(self, a, el, snap, risk) -> Result:
-        return savepanel.save(self, a, snap, self._ctx.lang)
+        return savepanel.save(self, a, self._ctx.lang)
 
     def _window_frame(self, snap) -> list | None:
         """[x, y, w, h] of the front window of the snapshot's app, or None when it cannot be known."""
