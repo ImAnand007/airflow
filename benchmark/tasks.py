@@ -34,6 +34,7 @@ from benchmark import seen
 from benchmark.background.spec import BackgroundSpec, parse_background
 from benchmark.comparison_capture import count_no_effect_steps, format_cost, total_if_complete
 from runtime import lang as L
+from runtime import target as command_target
 
 ROOT = L.ROOT
 OUT = os.path.join(ROOT, "benchmark", "out")
@@ -485,13 +486,13 @@ def _spin(seconds: float) -> None:
 
 
 def _set_stage(task: Task, host: object, opening: State) -> None:
-    """Write the task's files into the sandbox and run its starting lines."""
     for path, content in task.files:
         path = _expand(path, opening)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as file:
             file.write(content)
 
+    command_target.clear()                      # the previous command's target is not this task's
     for line in task.start:
         host.run_line(_expand(line, opening))
 
@@ -504,9 +505,7 @@ def run_task(task: Task, lang: str, agent: Callable[[str, str], dict], host: obj
     confirmation gate had to approve (`confirmations`), the actions fired on words the final
     transcript did not confirm (`false_activations`), and an error.
     `host` carries the system calls (`run_line`, `state`, `tidy`, `stop`). A task with a `follow`
-    request runs it after the first and reads the Mac again at the end. Every outcome is a
-    TaskResult: a failed check carries its reason, a raised exception its message, a slow agent
-    is a "timeout". `host.tidy()` always runs.
+    request runs it after the first. A failed check carries its reason; a slow agent is a "timeout".
     """
     started = time.monotonic()
     result: dict[str, object] = {}
@@ -545,6 +544,7 @@ def run_task(task: Task, lang: str, agent: Callable[[str, str], dict], host: obj
         setup_failed = setup_seconds is None
         if setup_failed:
             setup_seconds = round(time.monotonic() - started, 3)
+        command_target.clear()                      # the next task's start lines run with no target held
         host.tidy()
 
     return TaskResult(task.id, lang, ok, _optional_number(result.get("seconds")), steps, cloud_calls,
