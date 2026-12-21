@@ -187,6 +187,14 @@ quirks:
     rejects_disabled_reasoning: true
     minimum_max_tokens: 4096
     cache_system: true
+  claude-haiku:
+    prefixes:
+      - claude-haiku-
+      - anthropic/claude-haiku-
+    rejects_temperature: true
+    rejects_disabled_reasoning: false
+    minimum_max_tokens: 4096
+    cache_system: true
   gpt-6:
     prefixes:
       - openai/gpt-6

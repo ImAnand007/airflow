@@ -8,6 +8,7 @@ import pytest
 
 from runtime.intelligence.dispatch import Controls, VisualDispatch
 from runtime.intelligence.policy import Policy
+from runtime.model_options import DISABLED_REASONING
 from runtime.planner import PROVIDERS, ChatBrain
 
 PICTURE = "data:image/jpeg;base64,AAAA"
@@ -116,7 +117,7 @@ def test_omitting_temperature_keeps_openrouter_usage_and_reasoning() -> None:
 
 
 @pytest.mark.parametrize("model", [
-    "anthropic/claude-sonnet-5.5", "anthropic/claude-opus-5.5", "anthropic/claude-haiku-5.5:nitro",
+    "anthropic/claude-sonnet-5.5", "anthropic/claude-opus-5.5",
 ])
 def test_claude_models_keep_temperature_out_and_ask_for_room_for_its_reasoning(model: str) -> None:
     for provider in ("openrouter", "vercel"):
@@ -129,6 +130,15 @@ def test_claude_models_keep_temperature_out_and_ask_for_room_for_its_reasoning(m
     _, bodies = plan_once("openrouter", model)
 
     assert bodies[0]["reasoning"] == {"effort": "low"}
+
+
+def test_a_haiku_claude_model_keeps_its_room_but_turns_reasoning_off() -> None:
+    _, bodies = plan_once("openrouter", "anthropic/claude-haiku-5.5:nitro")
+
+    body = bodies[0]
+    assert "temperature" not in body
+    assert body["max_tokens"] >= 4096
+    assert body["reasoning"] == DISABLED_REASONING
 
 
 def test_a_claude_model_on_another_gateway_gets_no_reasoning_block_at_all() -> None:

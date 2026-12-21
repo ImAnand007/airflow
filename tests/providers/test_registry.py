@@ -90,12 +90,21 @@ def test_key_names_are_the_environment_variables_the_vendors_read() -> None:
 
 
 def test_a_claude_prefix_carries_the_options_that_family_rejects() -> None:
-    for model in ("claude-opus-5-5", "anthropic/claude-sonnet-5.5", "anthropic/claude-haiku-5.5:nitro"):
+    for model in ("claude-opus-5-5", "anthropic/claude-sonnet-5.5"):
         quirk = registry.quirk_for(model)
 
         assert quirk is not None
         assert quirk.rejects_temperature and quirk.rejects_disabled_reasoning
         assert quirk.minimum_max_tokens == 4096
+
+
+def test_a_haiku_claude_prefix_accepts_disabled_reasoning_and_keeps_the_rest() -> None:
+    for model in ("claude-haiku-5-5", "anthropic/claude-haiku-5.5:nitro"):
+        quirk = registry.quirk_for(model)
+
+        assert quirk is not None
+        assert quirk.rejects_temperature and quirk.rejects_disabled_reasoning is False
+        assert quirk.minimum_max_tokens == 4096 and quirk.cache_system is True
 
 
 def test_a_model_outside_every_family_has_no_quirk() -> None:

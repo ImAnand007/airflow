@@ -54,7 +54,34 @@ def test_the_prompt_carries_text_with_one_general_paragraph():
 
     text = system_prompt()
 
-    assert "open the app or page the user named" in text
+    assert "go to the destination with open_app or open_url" in text
     assert "paste where the focus is" in text
     assert "check on the next screen what arrived" in text
     assert "a new document with key cmd+n" not in text
+
+
+def _screen_part(message: str) -> str:
+    return message.split("<screen_data>\n", 1)[1].split("\n</screen_data>", 1)[0]
+
+
+def test_the_screen_list_starts_with_the_app_and_window_in_front():
+    from runtime.axtree import Element, Snapshot
+    from runtime.planner import user_message
+    snap = Snapshot(app={"name": "Editor", "bundle_id": "com.example.editor"}, window="Draft",
+                    elements=[Element(1, "AXButton", "button", "Send")])
+
+    message = user_message("en", "press it", snap, [])
+
+    assert _screen_part(message).splitlines()[0] == 'app "Editor" window "Draft"'
+
+
+def test_a_private_screen_keeps_the_app_and_withholds_the_window_title():
+    from runtime.axtree import Element, Snapshot
+    from runtime.planner import user_message
+    snap = Snapshot(app={"name": "Editor", "bundle_id": "com.example.editor"}, window="Draft",
+                    elements=[Element(1, "AXButton", "button", "Send")])
+
+    message = user_message("en", "press it", snap, [], private=True)
+
+    assert _screen_part(message).splitlines()[0] == 'app "Editor"'
+    assert "Draft" not in message

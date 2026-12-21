@@ -134,6 +134,7 @@ class AnthropicBrain:
         self.log_usage = True
         self.last = Call()
         self.vault = None
+        self.origin: Snapshot | None = None
 
     def plan(self, lang: str, transcript: str, snap: Snapshot | None, history: list[str],
              notes: list[str] | None = None, conversation: Conversation | None = None,
@@ -146,13 +147,14 @@ class AnthropicBrain:
         pictured = pictured_frame(snap, picture)
         if conversation is not None and system is None:
             rounds = conversation.ask(lang, transcript, snap, history, notes, private=private, values=True,
-                                      vault=self.vault, cloud=self.cloud, pictured=pictured)
+                                      vault=self.vault, cloud=self.cloud, pictured=pictured, origin=self.origin)
             system_text, messages = _instructions_and_messages(rounds)
         else:
             system_text = system if system is not None else system_prompt()
             messages = [{"role": "user", "content": user_message(lang, transcript, snap, history, private=private,
                                                                  notes=notes, values=True, vault=self.vault,
-                                                                 cloud=self.cloud, pictured=pictured)}]
+                                                                 cloud=self.cloud, pictured=pictured,
+                                                                 origin=self.origin)}]
         call.elements_sent, call.elements_dropped = element_counts(snap, private, pictured)
         if picture:
             messages = _with_picture(messages, picture)
