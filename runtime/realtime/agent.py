@@ -7,12 +7,12 @@ from ..actions import Action, ParseError
 from ..judge.enums import QuestionKind
 from ..judge.schema import Evidence, Judge, Question
 from ..recall.access import untrusted
-from ..result import FAILED, Result
+from ..result import Result
 from ..snapshot import Projection, Snapshot
 from ..stopflag import StopFlag
 from . import lines, settings
 from .bargein import BargeIn, is_stop_phrase
-from .batches import BatchGuards, LineBatch
+from .batches import BatchGuards, LineBatch, annotation_failure
 from .enums import EventKind
 from .messages import task_message
 from .pacing import Pacing
@@ -25,8 +25,6 @@ MINIMUM_YES_PROBABILITY = 0.5
 
 @dataclass(frozen=True)
 class LiveDeps:
-    """Everything the agent reaches the Mac and the model through, injected by the owner."""
-
     read_screen: Callable[[], Snapshot]
     take_picture: Callable[[], bytes | None]
     run: Callable[[Action], Result]
@@ -115,8 +113,8 @@ class LiveAgent:
 
     def _perform_mark(self, raw: str, action: Action) -> Result | None:
         """Show one annotation line and expire the current screen references."""
-        if not lines.is_annotation(action):
-            return Result(FAILED, action.line(), f"{action.verb} is not an annotation line")
+        if (failure := annotation_failure(action)) is not None:
+            return failure
         try:
             return self._deps.mark([raw])
         finally:
@@ -153,7 +151,7 @@ class LiveAgent:
             self._backend.answer_tool(event.call_id, settings.result("interrupted"))
             return
         if event.tool in ("act", "mark") and self._deps.task.is_running():
-            result = f"{settings.result('failed')}: {task_message(self._language, 'busy')}"
+            result = settings.with_detail("failed", task_message(self._language, "busy"))
             self._backend.answer_tool(event.call_id, result)
             return
 
@@ -167,7 +165,7 @@ class LiveAgent:
             with untrusted():
                 result = handler(self, event.arguments)
         except (RealtimeError, KeyError, TypeError, ValueError) as error:
-            result = f"{settings.result('failed')}: {error}"
+            result = settings.with_detail("failed", str(error))
 
         if event.call_id in self._pending:
             self._pending.remove(event.call_id)

@@ -13,6 +13,9 @@ results:
   no: "no"
   working: working
   stopped: stopped
+  too_many_lines: too many action lines
+  annotation_only: "{verb} is not an annotation line"
+  unresolved_reference: "could not resolve {reference}"
 tools:
   act:
     description: >-

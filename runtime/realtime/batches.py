@@ -81,7 +81,7 @@ class LineBatch:
         if self._guards.is_guided() != guided:
             return settings.result("failed")
         if result is not None and not result.ok:
-            return f"{settings.result('failed')}: {result.detail or result.status}"
+            return settings.with_detail("failed", result.detail or result.status)
         return None
 
     def _refusal(self, action: Action) -> str | None:
@@ -92,13 +92,20 @@ class LineBatch:
         if decision.allowed:
             return None
 
-        return f"{settings.result('failed')}: {decision.reason}"
+        return settings.with_detail("failed", decision.reason)
+
+
+def annotation_failure(action: Action) -> Result | None:
+    """The failure for a mark line that is not an annotation, or None when it is one."""
+    if is_annotation(action):
+        return None
+    return Result(FAILED, action.line(), settings.result("annotation_only", verb=action.verb))
 
 
 def run_mark(raw_lines: Sequence[str], parse: Parse, run: Callable[[Action], Result]) -> Result | None:
     """Run annotation lines in order, returning the first failure or None."""
     if len(raw_lines) > line_limit():
-        return Result(FAILED, "", "too many action lines")
+        return Result(FAILED, "", settings.result("too_many_lines"))
 
     for raw in raw_lines:
         try:
@@ -109,8 +116,9 @@ def run_mark(raw_lines: Sequence[str], parse: Parse, run: Callable[[Action], Res
         if action is None:
             continue
 
-        if not is_annotation(action):
-            return Result(FAILED, action.line(), f"{action.verb} is not an annotation line")
+        failure = annotation_failure(action)
+        if failure is not None:
+            return failure
 
         result = run(action)
         if not result.ok:

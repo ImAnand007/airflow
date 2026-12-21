@@ -156,12 +156,8 @@ def _describe(outcome: TaskOutcome) -> str:
     if outcome.state == TaskState.STOPPED:
         return settings.result("stopped")
     if outcome.state == TaskState.FAILED:
-        return _with_detail(settings.result("failed"), outcome.detail)
-    return _with_detail(settings.result("done"), outcome.detail)
-
-
-def _with_detail(label: str, detail: str) -> str:
-    return f"{label}: {detail}" if detail else label
+        return settings.with_detail("failed", outcome.detail)
+    return settings.with_detail("done", outcome.detail)
 
 
 def outcome_of(report: Report) -> TaskOutcome:
