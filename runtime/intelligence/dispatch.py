@@ -97,7 +97,8 @@ class Dispatch:
 
     def _route(self, brain: ChatBrain, request: Request) -> None:
         account = account_for(brain.provider)
-        routing = Routing(self.controls.policy, self.controls.allowance.path, brain.model, account)
+        routing = Routing(self.controls.policy, self.controls.allowance.path, brain.model, account,
+                          brain.provider)
         route = routing.choose(request, brain.escalated, self._tier(request))
         brain.route = route.category or route.tier
         if route.category or route.model != brain.model:
@@ -204,7 +205,7 @@ class VisualDispatch(Dispatch):
     def recovery_base(self) -> str:
         """The model this planner is actually using for the current request, not the configured one."""
         routing = Routing(self.controls.policy, self.controls.allowance.path, self.primary.model,
-                          account_for(self.primary.provider))
+                          account_for(self.primary.provider), self.primary.provider)
 
         return routing.own_model(self.tier or FAST)
 

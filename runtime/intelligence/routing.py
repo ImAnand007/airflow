@@ -19,6 +19,8 @@ from .request import Request
 
 _HARD_CONTROLS = frozenset({"slider", "stepper", "popup", "combobox", "menubutton", "tab", "cell", "textarea"})
 _LENGTHENED_MARK = longtask.LENGTHENED.partition("{")[0]
+# The picture model of data/fast.yaml (look.model) is a model of this provider's own menu.
+_PICTURE_PROVIDER = "openrouter"
 
 
 @dataclass(frozen=True)
@@ -73,6 +75,7 @@ class Routing:
     path: Path
     primary: str
     account: str | None = None
+    provider: str = ""
 
     def choose(self, request: Request, recovery: str | None, tier: str = FAST) -> Route:
         """Respect manual choices and keep picture authorization separate from model routing."""
@@ -110,10 +113,19 @@ class Routing:
         """Prefer the picture model the user chose, then the look model, then this tier's own."""
         if self.policy.visual_model:
             return self._select("visual", self.policy.visual_model, tier, reasoning=is_activity)
-        own = self.own_model(tier, is_activity)
-        if look.model():
-            return Route("", own, reasoning=self.policy.reasoning or is_activity, tier=tier)
-        return self._select("visual", own, tier, reasoning=is_activity)
+
+        picture = self._picture_model()
+        if picture:
+            return Route("", picture, reasoning=self.policy.reasoning or is_activity, tier=tier)
+
+        return self._select("visual", self.own_model(tier, is_activity), tier, reasoning=is_activity)
+
+    def _picture_model(self) -> str:
+        """The picture model configured for this planner, empty when its provider keeps none."""
+        if self.provider != _PICTURE_PROVIDER:
+            return ""
+
+        return look.model()
 
     def _recovery_route(self, request: Request, recovery: str, tier: str, is_activity: bool) -> Route | None:
         """The stuck-task upgrade: a model that sees the turn and is no weaker than this one, or
