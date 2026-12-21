@@ -151,8 +151,8 @@ def test_a_reply_runs_the_named_number_of_lines_and_tells_the_planner_the_rest_w
     session.handle("type it", "en", first_snap=_screen(), first_plan=parse(reply))
 
     assert len(session.ex.lines) == limit
-    assert f'type "{limit}"' in session.brain.turns[0]
-    assert f'type "{limit + 1}"' not in session.brain.turns[0]
+    assert any(entry.startswith(f'type "{limit}"') for entry in session.brain.turns[0])
+    assert not any(entry.startswith(f'type "{limit + 1}"') for entry in session.brain.turns[0])
 
 
 def test_a_line_without_an_element_runs_when_the_same_app_is_in_front() -> None:

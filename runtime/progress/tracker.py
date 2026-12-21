@@ -12,6 +12,7 @@ from ..loops import is_looping, skips_loop_check
 from ..look import Picture, always
 from ..rows import is_forward_scroll
 from . import edits, readouts
+from .cycles import CYCLE, repeated_cycle
 from .goals import Goal, Outcome, is_rejected
 from .identity import Identities, readback_origin
 from .screen import Screen
@@ -26,7 +27,6 @@ ENTRY_SEPARATOR = "   -> "
 NO_EFFECT_MARK = ENTRY_SEPARATOR + "done, but nothing on screen changed"
 ALREADY_IN_FRONT = "The app or page the line opened is already in front."
 UNKNOWN = "The result is not visible. Do not repeat an action whose effect is uncertain."
-CYCLE = "The last {width} action(s) repeated {count} times in a cycle. Choose another approach."
 REJECTED = "The input was rejected. Check the current screen before trying a different action."
 STUCK = "the task stopped because it repeated actions without progress"
 UNVERIFIED = "the requested result could not be verified"
@@ -59,7 +59,8 @@ class Progress:
         self._challenged = False
         self.judge_objection_standing = False
         self._no_effect_run = 0
-        self._missed_line, self._missed_run = "", 0
+        self._missed_line = ""
+        self._missed_run = 0
 
     @property
     def ineffective_run(self) -> int:
@@ -105,7 +106,8 @@ class Progress:
 
         after = Screen.read(snapshot, picture)
         action, before = self._last, self.current
-        self.current, self._last = after, None
+        self.current = after
+        self._last = None
         counter_result = None
         previous_counter = self._counter
         if self.goal and self.goal.counter:
@@ -164,9 +166,12 @@ class Progress:
     def _observe_change(self, before: Screen, change: str, snapshot: Snapshot) -> None:
         entry, self._entry = self._entry, None
         if change and is_rejected(snapshot):
-            self._no_effect_run, self._feedback = 0, REJECTED
+            self._no_effect_run = 0
+            self._feedback = REJECTED
         elif change:
-            self._feedback, self._challenged, self._no_effect_run = "", False, 0
+            self._feedback = ""
+            self._challenged = False
+            self._no_effect_run = 0
             self.history.append(change)
             return
         elif before.pixels and not self.current.pixels and (self._gesture is not None or not always()):
@@ -177,8 +182,8 @@ class Progress:
             self._feedback = NO_EFFECT
             self._no_effect_run += 1
             self.report.no_effect_steps += 1
-            if entry is not None:
-                self.history[entry] = self.history[entry].partition(ENTRY_SEPARATOR)[0] + NO_EFFECT_MARK
+            if entry is not None and ENTRY_SEPARATOR not in self.history[entry]:
+                self.history[entry] = self.history[entry] + NO_EFFECT_MARK
         else:
             self._feedback = UNKNOWN
             self._no_effect_run = 0
@@ -232,7 +237,8 @@ class Progress:
     def forget(self) -> None:
         """Reset the loop counters and the effects seen so far, keeping the last unverified one."""
         self._attempts.clear()
-        self._challenged, self.saw_effect, self._no_effect_run = False, False, 0
+        self._challenged = self.saw_effect = False
+        self._no_effect_run = 0
 
     def missed(self, action: Action) -> bool:
         """Count a line that failed or went stale; False when the same line missed three times in a row."""
@@ -245,27 +251,14 @@ class Progress:
         return self._halt(action)
 
     def _check_cycle(self, action: Action) -> bool:
-        recent = list(self._attempts)
-        if (self._pending_edits or self._gesture) and self._no_effect_run >= MAX_REPEATS and len(recent) >= MAX_REPEATS:
-            if all(operation == recent[-1][0] for operation, _ in recent[-MAX_REPEATS:]):
-                return self._halt(action)
+        repeated_without_effect = bool((self._pending_edits or self._gesture)
+                                       and self._no_effect_run >= MAX_REPEATS)
+        cycle = repeated_cycle(list(self._attempts), self._fingerprint(), repeated_without_effect)
+        if cycle.halts:
+            return self._halt(action)
 
-        current = self._fingerprint()
-        shortest = None
-        for width in range(1, len(recent) // 2 + 1):
-            if recent[-width][1] != current:
-                continue
-
-            period = recent[-width:]
-            if recent[-width * 2:] != period * 2:
-                continue
-            if recent[-width * MAX_REPEATS:] == period * MAX_REPEATS:
-                return self._halt(action)
-
-            shortest = shortest or width
-
-        if shortest is not None:
-            self.history.append(CYCLE.format(width=shortest, count=2))
+        if cycle.width is not None:
+            self.history.append(CYCLE.format(width=cycle.width, count=2))
         return True
 
     def _fingerprint(self) -> int:
