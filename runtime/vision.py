@@ -13,6 +13,7 @@ from .coordinates import DEFAULT_GRID as DEFAULT_GRID, parse_point
 from .host.recognition import (available, focused_frame as focused_frame, grab, read_text,
                                the_focused as the_focused, to_pil as to_pil,
                                window_numbered as window_numbered, window_of as window_of)
+from .incremental.adapter import NativeOcrCache
 from .measurement import Measurement
 from .measurement.local import PointerCall
 
@@ -54,50 +55,64 @@ def needed(snap: Snapshot) -> bool:
     return len(named) < settings()["min_elements"]
 
 
+def _forget(incremental: NativeOcrCache | None) -> None:
+    if incremental is not None:
+        incremental.clear()
+
+
+def _no_vision(snap: Snapshot, incremental: NativeOcrCache | None, elapsed: float = 0.0) -> int:
+    _forget(incremental)
+    snap.stats["vision"] = {"added": 0, "ms": elapsed}
+    return 0
+
+
 def augment(snap: Snapshot, grab=_DEFAULT_GRAB, read=read_text, allowed=available, reader=None,
-            scaler: localocr.Scaler | None = None) -> int:
+            scaler: localocr.Scaler | None = None, incremental: NativeOcrCache | None = None) -> int:
     """Add what can be read in the front window to the snapshot. Returns how many elements were
     added (0 when the screen may not be looked at, the window is private or sensitive, or there
     is no window)."""
     pid = localcapture.snapshot_pid(snap)
     if not pid or snap.stats.get("vision") is not None or not allowed():
+        _forget(incremental)
         return 0
     if snap.scope or snap.context_menu or ocrprivacy.has_sensitive_snapshot(snap):
-        snap.stats["vision"] = {"added": 0, "ms": 0.0}
-        return 0
+        return _no_vision(snap, incremental)
     configuration = settings()
     t0 = time.perf_counter()
     local = None
     if grab is _DEFAULT_GRAB:
         local = localcapture.capture(snap, reader)
         if local is None:
-            snap.stats["vision"] = {"added": 0, "ms": 0.0}
-            return 0
+            return _no_vision(snap, incremental)
         image, frame = local.image, local.frame
     else:
         image, frame = grab(pid)
     if image is None:
-        snap.stats["vision"] = {"added": 0, "ms": 0.0}
-        return 0
+        return _no_vision(snap, incremental)
     if not allowed():
+        _forget(incremental)
         return 0
     if local is not None and (scaler is not None or read is read_text):
         captured = image
         image = localocr.scale_window(image, frame, scaler)
         if not allowed():
+            _forget(incremental)
             return 0
         if image is not captured and not localcapture.is_current(local, snap, reader):
-            snap.stats["vision"] = {"added": 0, "ms": round((time.perf_counter() - t0) * 1e3, 1)}
-            return 0
-    found = read(image, configuration["languages"], configuration["min_confidence"], 1)
+            return _no_vision(snap, incremental, round((time.perf_counter() - t0) * 1e3, 1))
+    found = None
+    if incremental is not None and local is not None and image is local.image:
+        found = incremental.read(snap, local, configuration)
+    if found is None:
+        _forget(incremental)
+        found = read(image, configuration["languages"], configuration["min_confidence"], 1)
     if not allowed():
+        _forget(incremental)
         return 0
     if local is not None and not localcapture.is_current(local, snap, reader):
-        snap.stats["vision"] = {"added": 0, "ms": round((time.perf_counter() - t0) * 1e3, 1)}
-        return 0
+        return _no_vision(snap, incremental, round((time.perf_counter() - t0) * 1e3, 1))
     if ocrprivacy.has_sensitive_reading(found, snap):
-        snap.stats["vision"] = {"added": 0, "ms": round((time.perf_counter() - t0) * 1e3, 1)}
-        return 0
+        return _no_vision(snap, incremental, round((time.perf_counter() - t0) * 1e3, 1))
     known = {L.fold(e.label) for e in snap.elements if _visible_label(e)}
     new = elements_from_text(found, frame, known, len(snap.elements) + 1, configuration["max_elements"])
     snap.add(new)
