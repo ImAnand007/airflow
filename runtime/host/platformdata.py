@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import os
 import sys
 from functools import cache
@@ -29,7 +30,8 @@ def overlay(block_name: str, platform: str | None = None) -> dict:
     if file_name is None:
         return {}
 
-    return _platform_document(file_name).get(key, {}).get(block_name) or {}
+    block = _platform_document(file_name).get(key, {}).get(block_name) or {}
+    return copy.deepcopy(block)
 
 
 def merged(base: dict, block_name: str, platform: str | None = None) -> dict:

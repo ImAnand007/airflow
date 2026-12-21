@@ -36,6 +36,21 @@ def test_a_platform_without_an_overlay_keeps_the_base_mapping_untouched() -> Non
     assert platformdata.merged(base, "safety", "darwin") is base
 
 
+def test_mutating_a_read_overlay_does_not_change_the_cached_data() -> None:
+    platformdata.overlay("fast", "win32")["private_bundles"].append("intruder.exe")
+
+    assert "intruder.exe" not in platformdata.overlay("fast", "win32")["private_bundles"]
+
+
+def test_mutating_a_merged_overlay_does_not_change_the_cached_next_one() -> None:
+    first = platformdata.merged({}, "fast", "win32")
+    first["private_bundles"].append("intruder.exe")
+
+    second = platformdata.merged({}, "fast", "win32")
+
+    assert "intruder.exe" not in second["private_bundles"]
+
+
 def test_the_windows_catalogue_lists_executables_lowercase_with_the_exe_suffix() -> None:
     executables = platformdata.overlay("fast", "win32")["browser_bundles"]
 
