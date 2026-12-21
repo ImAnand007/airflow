@@ -90,6 +90,10 @@ def deliver(request: Request, ports: Ports) -> Delivery:
             continue
         if outcome.ok:
             return outcome
+        # The target itself is gone: nothing left can act on it, and a click at the frame it used
+        # to occupy would hit whatever took its place.
+        if outcome.target_gone:
+            return outcome
         # A final delivery is the whole answer for this operation: remembering it as unsupported
         # would make the next attempt skip the strategy and fall back to the pointer.
         if not outcome.is_final:

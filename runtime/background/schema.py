@@ -69,6 +69,7 @@ class Delivery:
     ok: bool
     detail: str = ""
     is_final: bool = False
+    target_gone: bool = False
 
 
 @dataclass(frozen=True)

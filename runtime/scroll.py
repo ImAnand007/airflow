@@ -29,7 +29,7 @@ from collections.abc import Callable
 from . import keys
 
 # Quartz wheel deltas are pixels; a single delta above this is clamped by most apps.
-_STEP_PX = 400
+WHEEL_STEP_PX = 400
 # One screenful, a little less than the screen so nothing is skipped.
 PAGE_FRACTION = 0.8
 # How far "to the bottom" goes: enough for any page we are likely to meet, in one turn.
@@ -119,7 +119,7 @@ class Scroller:
         while left > 0:
             if should_stop is not None and should_stop():
                 return False
-            step = min(left, _STEP_PX)
+            step = min(left, WHEEL_STEP_PX)
             self.events.wheel(sign * step)
             left -= step
         return True
