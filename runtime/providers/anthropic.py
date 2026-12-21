@@ -155,7 +155,7 @@ class AnthropicBrain:
                                                                  notes=notes, values=True, vault=self.vault,
                                                                  cloud=self.cloud, pictured=pictured,
                                                                  origin=self.origin)}]
-        call.elements_sent, call.elements_dropped = element_counts(snap, private, pictured)
+        call.elements_sent, call.elements_dropped = element_counts(snap, private, pictured, transcript)
         if picture:
             messages = _with_picture(messages, picture)
 

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from ..snapshot import Projection, Snapshot
+from dataclasses import dataclass
+
+from ..snapshot import Element, Projection, Snapshot
 from .select import (
     count_window_elements,
     eligible_menu_elements,
@@ -11,6 +13,22 @@ from .select import (
 )
 
 LARGE_VIEW_THRESHOLD = 60
+
+
+@dataclass(frozen=True)
+class Selection:
+    elements: list[Element]
+    texts: list[str]
+    menu: list[Element]
+
+
+def select_screen(snapshot: Snapshot, projection: Projection, transcript: str = "") -> Selection:
+    """The window elements, texts and menus a large planner read keeps for this command."""
+    return Selection(
+        select_window_elements(snapshot, projection, transcript),
+        select_texts(snapshot, projection, transcript),
+        select_menu_elements(snapshot, projection, transcript),
+    )
 
 
 def is_large(snapshot: Snapshot, projection: Projection) -> bool:
@@ -29,9 +47,8 @@ def is_large(snapshot: Snapshot, projection: Projection) -> bool:
 
 def render(snapshot: Snapshot, projection: Projection, transcript: str = "") -> str:
     """The planner screen context narrowed to what matters for this command."""
-    lines = snapshot.lines_for(projection, select_window_elements(snapshot, projection, transcript),
-                               select_texts(snapshot, projection, transcript),
-                               select_menu_elements(snapshot, projection, transcript))
+    selected = select_screen(snapshot, projection, transcript)
+    lines = snapshot.lines_for(projection, selected.elements, selected.texts, selected.menu)
     return "\n".join(lines)
 
 

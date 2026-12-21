@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from . import draftprivacy, me, relevance, surface
-from .axtree import Snapshot, untrusted_text
+from .axtree import Element, Snapshot, untrusted_text
 from .pagetext import MAX_CHARS as NOTE_CHARS   # a note is at most a whole page's text; it was cut at 4000, a third of one
 from .snapshot import Projection, quote_field
 
@@ -62,6 +62,17 @@ def task_screen_text(snap: Snapshot | None, private: bool, values: bool,
     if relevance.is_large(snap, projection):
         return relevance.render(snap, projection, transcript)
     return snap.render(projection)
+
+
+def task_selection(snap: Snapshot, projection: Projection,
+                   transcript: str) -> tuple[list[Element], list[str]]:
+    """The readable elements and texts one planner round selects under `projection`: the
+    relevance-selected view on a large screen, the whole projection on a small one."""
+    if not relevance.is_large(snap, projection):
+        return projection.window(snap.elements) + projection.menu(snap.elements), projection.texts(snap.texts)
+
+    selected = relevance.select_screen(snap, projection, transcript)
+    return selected.elements + selected.menu, selected.texts
 
 
 def element_counts(snap: Snapshot | None, private: bool, pictured: tuple[float, ...] | None,
