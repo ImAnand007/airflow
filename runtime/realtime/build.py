@@ -23,7 +23,7 @@ from .pictures import screen_pictures
 from .resolver import Resolver
 from .runner import ConversationRunner, SessionTap
 from .schema import RealtimeBackend, RealtimeError
-from .task import DelegatedTask, TaskOutcome, TaskState, outcome_of
+from .task import DelegatedTask, TaskOutcome, TaskState, run_as_task
 
 if TYPE_CHECKING:
     from ..executor import Executor
@@ -283,7 +283,7 @@ def _task_runner(parts: ServiceParts) -> DelegatedTask:
             return TaskOutcome(TaskState.FAILED, task_message(parts.default_lang, "needs_planner"))
         if task.should_stop():
             return TaskOutcome(TaskState.STOPPED)
-        return outcome_of(cloud.handle(text, parts.default_lang))
+        return run_as_task(cloud, text, parts.default_lang)
 
     task = DelegatedTask(run, parts.live.ex.stop, parts.default_lang)
     return task

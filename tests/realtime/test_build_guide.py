@@ -25,7 +25,7 @@ class FakeCloud:
         self.report = report
         self.calls: list[tuple[str, str]] = []
 
-    def handle(self, text: str, lang: str) -> Report:
+    def handle(self, text: str, lang: str, *, max_rounds: object = None) -> Report:
         self.calls.append((text, lang))
         return self.report
 
