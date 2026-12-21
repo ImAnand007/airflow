@@ -11,6 +11,8 @@ SAVE_AS_SHORTCUT = "cmd+shift+s"
 SAVE_SHORTCUT = "cmd+s"
 MENU_SEPARATOR = " > "
 PRESS = "AXPress"
+# The app did not answer in time, which for a menu item is what opening a sheet looks like.
+ACCEPTED = (0, -25204)
 
 
 def save_entry(elements: Sequence[Element]) -> Element | None:
@@ -34,7 +36,7 @@ def press(accessibility: Accessibility, handle: object) -> bool:
     except Exception:  # noqa: BLE001  a platform that cannot press it fails closed
         return False
 
-    return (answer[0] if isinstance(answer, tuple) else answer) == 0
+    return (answer[0] if isinstance(answer, tuple) else answer) in ACCEPTED
 
 
 def _menu_name(label: str) -> str:
