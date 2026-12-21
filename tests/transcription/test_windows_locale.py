@@ -1,10 +1,8 @@
 from __future__ import annotations
 
 import ctypes
-import sys
 
-import pytest
-
+from runtime.host import locale as host_locale
 from runtime.host.windows import locale
 from transcription import langid
 
@@ -84,6 +82,25 @@ def test_the_language_buffer_is_a_wide_character_buffer() -> None:
     assert locale.user_preferred_languages(read) == ["en"]
 
 
+def test_the_windows_platform_reads_the_windows_languages() -> None:
+    assert host_locale.system_language_tags("win32", lambda: ["es-AR", "en-US"]) == ["es-AR", "en-US"]
+
+
+def test_a_platform_without_a_language_source_reads_no_languages() -> None:
+    assert host_locale.system_language_tags("linux") == []
+
+
+def test_the_macos_source_reads_the_ns_locale_languages() -> None:
+    assert host_locale.macos_language_tags(lambda: ["es-AR", "en-US"]) == ["es-AR", "en-US"]
+
+
+def test_the_macos_source_fails_closed_when_the_framework_is_unavailable() -> None:
+    def read() -> list[str]:
+        raise OSError("Foundation is unavailable")
+
+    assert host_locale.macos_language_tags(read) == []
+
+
 def test_preferred_takes_the_first_system_language_that_has_a_pack() -> None:
     assert langid.preferred(["en", "es"], lambda: ["fr-FR", "es-AR", "en-US"]) == "es"
 
@@ -98,10 +115,3 @@ def test_preferred_falls_back_to_the_first_candidate_when_no_system_language_mat
 
 def test_preferred_reads_no_system_languages_as_the_first_candidate() -> None:
     assert langid.preferred(["en", "es"], lambda: []) == "en"
-
-
-@pytest.mark.skipif(sys.platform == "win32", reason="the native call exists on Windows")
-def test_the_windows_source_fails_closed_when_the_native_call_is_unavailable(monkeypatch) -> None:
-    monkeypatch.setattr(sys, "platform", "win32")
-
-    assert langid.preferred(["en", "es"]) == "en"
