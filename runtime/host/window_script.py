@@ -8,6 +8,10 @@ OSASCRIPT_PATH = "/usr/bin/osascript"
 CURRENT_TAB_TIMEOUT_IN_SECONDS = 8
 WINDOW_SCRIPT_TIMEOUT_IN_SECONDS = 8
 LOADING_TIMEOUT_IN_SECONDS = 3
+# A new tab gets the same three seconds a same-tab load gets to report its address, well inside
+# the timeout of the call itself.
+NEW_TAB_READ_TRIES = 30
+NEW_TAB_READ_PAUSE_IN_SECONDS = 0.1
 
 
 class ScriptProcess(Protocol):
@@ -87,15 +91,21 @@ def navigate_current_tab(browser_path: str, url: str, kind: str,
 
 def navigate_new_tab(browser_path: str, url: str, kind: str,
                      run: ScriptRunner | None = None) -> str | None:
-    """Ask the browser to load `url` in a new tab and read the tab count back, or return None."""
+    """Open `url` in a new tab of the browser's front window and read that tab's address back.
+
+    Returns:
+        The address the browser's front tab shows, or None when no new tab could be read back.
+    """
     script = _new_tab_script(browser_path, url, kind)
     if not script:
         return None
     process = _execute(run, script, CURRENT_TAB_TIMEOUT_IN_SECONDS)
-    if process is None or process.returncode != 0 or (process.stdout or "").strip() != "ok":
+    if process is None or process.returncode != 0:
         return None
 
-    return "new tab"
+    address = (process.stdout or "").strip()
+
+    return address or None
 
 
 def is_chromium_loading(browser_path: str, run: ScriptRunner | None = None) -> bool:
@@ -144,20 +154,34 @@ def _new_tab_script(browser_path: str, url: str, kind: str) -> str:
         quoted_url = _quoted(url)
     except ValueError:
         return ""
+    read_back = _front_tab_script(kind)
     if kind == "safari":
         return (f"tell application {application}\n if (count of windows) = 0 then\n"
-                f"  make new document with properties {{URL:{quoted_url}}}\n  activate\n  return \"ok\"\n"
+                f"  make new document with properties {{URL:{quoted_url}}}\n"
+                f" else\n  set before_count to count of tabs of front window\n"
+                f"  tell front window to set current tab to (make new tab with properties {{URL:{quoted_url}}})\n"
+                f"  if (count of tabs of front window) <= before_count then return \"\"\n"
                 f" end if\n set front_window to front window\n"
-                f" set before_count to count of tabs of front_window\n"
-                f" tell front_window to set current tab to (make new tab with properties {{URL:{quoted_url}}})\n"
-                f" set after_count to count of tabs of front_window\n activate\n"
-                f" if after_count > before_count then return \"ok\"\n return \"no\"\nend tell")
+                f" activate\n{read_back}\nend tell")
 
-    return (f"tell application {application}\n if (count of windows) = 0 then\n  make new window\n end if\n"
+    return (f"tell application {application}\n if (count of windows) = 0 then\n make new window\n end if\n"
             f" set front_window to front window\n set before_count to count of tabs of front_window\n"
             f" tell front_window to make new tab with properties {{URL:{quoted_url}}}\n"
-            f" set after_count to count of tabs of front_window\n activate\n"
-            f" if after_count > before_count then return \"ok\"\n return \"no\"\nend tell")
+            f" set active tab index of front_window to (count of tabs of front_window)\n"
+            f" if (count of tabs of front_window) <= before_count then return \"\"\n"
+            f" activate\n{read_back}\nend tell")
+
+
+def _front_tab_script(kind: str) -> str:
+    """The AppleScript that returns the front tab's address once the browser reports one."""
+    tab = "current tab" if kind == "safari" else "active tab"
+
+    return (f" repeat {NEW_TAB_READ_TRIES} times\n"
+            f"  set front_address to URL of {tab} of front_window\n"
+            f"  if front_address is not \"\" then return front_address\n"
+            f"  delay {NEW_TAB_READ_PAUSE_IN_SECONDS}\n"
+            f" end repeat\n"
+            " return \"\"")
 
 
 def _execute(run: ScriptRunner | None, script: str,
