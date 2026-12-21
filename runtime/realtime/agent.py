@@ -6,12 +6,12 @@ from dataclasses import dataclass
 from ..actions import Action, ParseError
 from ..judge.enums import QuestionKind
 from ..judge.schema import Evidence, Judge, Question
-from ..result import Result
+from ..result import FAILED, Result
 from ..snapshot import Projection, Snapshot
 from ..stopflag import StopFlag
 from . import lines, settings
-from .arguments import lines_of
 from .bargein import BargeIn, is_stop_phrase
+from .batches import BatchGuards, LineBatch
 from .enums import EventKind
 from .messages import task_message
 from .pacing import Pacing
@@ -31,7 +31,7 @@ class LiveDeps:
     run: Callable[[Action], Result]
     judge: Judge
     show: Callable[[str], None]
-    mark: Callable[[Sequence[str]], None]
+    mark: Callable[[Sequence[str]], Result | None]
     task: TaskRunner
     is_guided: Callable[[], bool]
     audio_out: AudioOut
@@ -104,13 +104,22 @@ class LiveAgent:
         if revision is not None and not self._deps.task.is_running():
             self._deps.stop_flag.clear_if_current(revision)
 
-    def parse_line(self, raw: str) -> Action | None:
-        """One tool line as an action, or None when it cannot be resolved or parsed."""
+    def _parse(self, raw: str, reference: Callable[[str], Found | None] | None = None) -> Action | None:
+        """One tool line as an action, raising when it cannot be resolved or parsed."""
         try:
-            return lines.parse(raw, self._resolve_description, self._reference)
+            return lines.parse(raw, self._resolve_description, reference or self._reference)
         except (lines.ReferenceError, ParseError) as error:
             self.failures.append(str(error))
-            return None
+            raise
+
+    def _perform_mark(self, raw: str, action: Action) -> Result | None:
+        """Show one annotation line and expire the current screen references."""
+        if not lines.is_annotation(action):
+            return Result(FAILED, action.line(), f"{action.verb} is not an annotation line")
+        try:
+            return self._deps.mark([raw])
+        finally:
+            self._after_action()
 
     def run(self, action: Action) -> Result:
         """Run one action through the injected executor and note that the screen may have changed."""
@@ -217,23 +226,16 @@ class LiveAgent:
 
 
 def _act(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
-    raw_lines = lines.within_limit(lines_of(arguments.get("lines")))
+    raw_lines = lines.requested_lines(arguments)
     if not raw_lines:
-        return settings.result("done")
-    ran = 0
-    for raw in raw_lines:
-        if agent.is_stopped():
-            return settings.result("interrupted")
-        action = agent.parse_line(raw)
-        if action is None:
-            continue
-        result = agent.run(action)
-        ran += 1
-        if not result.ok:
-            return f"{settings.result('failed')}: {result.detail or result.status}"
-        if agent.is_stopped():
-            return settings.result("interrupted")
-    return settings.result("done") if ran else settings.result("failed")
+        return settings.result("done" if raw_lines is not None else "failed")
+
+    guards = BatchGuards(is_stopped=agent.is_stopped, is_guided=agent._deps.is_guided)
+    outcome = LineBatch(agent._parse, lambda _raw, action: agent.run(action), guards).run(raw_lines)
+    if outcome.executed == 0 and outcome.result == settings.result("done"):
+        return settings.result("failed")
+
+    return outcome.result
 
 
 def _find(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
@@ -264,8 +266,10 @@ def _say(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
 
 
 def _mark(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
-    agent._deps.mark(lines_of(arguments.get("lines")))
-    return settings.result("done")
+    guards = BatchGuards(is_stopped=agent.is_stopped, is_guided=agent._deps.is_guided)
+    batch = LineBatch(lambda raw: agent._parse(raw, lambda token: None), agent._perform_mark, guards)
+
+    return batch.run(lines.requested_lines(arguments)).result
 
 
 def _task(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
