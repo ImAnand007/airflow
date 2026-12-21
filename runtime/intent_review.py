@@ -67,6 +67,7 @@ class IntentReview:
         self.terms: frozenset[str] = frozenset()
         self.recalled: turncontext.Focus | None = None
         self.can_remember = False
+        self.issued: set[str] = set()
 
     def clear(self) -> None:
         """Invalidate references on cancellation, shutdown or explicit erasure."""
@@ -95,6 +96,7 @@ class IntentReview:
         if self.brain is None:
             return steps
         self.steps = steps
+        self.issued = {step.line for step in steps if step.status == READY and step.line}
         if len(steps) != 1 or (steps[0].is_private and not steps[0].reference):
             self.forget()
             return steps
@@ -124,10 +126,12 @@ class IntentReview:
                    for item in screen.elements):
             if step.status == BRAIN and (line := recover(name, router, code, screen, self.brain)):
                 self.steps = [replace(step, status=READY, line=line)]
+                self.issued = {line}
                 return self.steps
             return steps
 
         request = Request(Target.TOPIC, frozenset(name.split()))
+        self.issued = set()
         return [replace(step, status=BRAIN, line=None, control=request)]
 
     def unclear(self) -> str:
@@ -173,6 +177,8 @@ class IntentReview:
             return True
         if self.brain is None or not self.text:
             return False
+        if action.line() in self.issued:
+            return True
         screen = snapshot if snapshot is not None else self.capture()
         if references.unresolved(action, screen, self.terms):
             return False
@@ -190,8 +196,6 @@ class IntentReview:
         if len(scores) != len(labels) or not all(math.isfinite(score) for score in scores):
             return False
 
-        if snapshot is None and screen.binding and not snapshot_is_current(screen, self.reader):
-            return False
         if self._conflict(action, items, scores):
             return False
         if self.can_remember and action.target is not None and turncontext.eligible(screen, self.text):
