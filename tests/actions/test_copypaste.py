@@ -9,7 +9,7 @@ from runtime import host
 from runtime import target as command_target
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
-from runtime.executor import DONE, Executor
+from runtime.executor import DONE, FAILED, Executor
 from runtime.safety import ActionPolicy, AllowAll
 
 
@@ -140,15 +140,15 @@ def test_a_paste_reports_the_focused_field_and_the_first_words(board: FakeClipbo
     assert executor.presses == ["cmd+v"]
 
 
-def test_a_paste_without_a_focused_field_names_the_way_to_get_one(board: FakeClipboard) -> None:
+def test_a_paste_without_a_focused_field_fails_and_names_the_way_to_get_one(board: FakeClipboard) -> None:
     board.text = "hola"
     executor = PressingExecutor(FakeReader())
 
     result = executor.run(parse_line("paste"), screen(), "en")
 
-    assert result.status == DONE
-    assert "no focused field" in result.detail and "press the field first" in result.detail
-    assert executor.presses == ["cmd+v"]
+    assert result.status == FAILED
+    assert "no focused field" in result.detail and "paste #N" in result.detail
+    assert executor.presses == []
 
 
 def test_a_paste_into_a_secure_field_does_not_echo_the_text(board: FakeClipboard) -> None:

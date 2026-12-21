@@ -127,7 +127,7 @@ class VanishingExecutor(PressingExecutor):
 
 
 def _field() -> Element:
-    return Element(id=1, role="AXTextField", kind="textfield", label="Body", handle="field")
+    return Element(id=1, role="AXTextField", kind="textfield", label="Body", handle="field", focused=True)
 
 
 def _reader(state: dict[str, bool], activate_on_focus: bool = False) -> FakeReader:
@@ -158,7 +158,7 @@ def _paste(clipboard: FakeClipboard, guards: FakeGuards, line: str, snapshot: Sn
 
 def _terminal_paste(clipboard: FakeClipboard, guards: FakeGuards,
                     after: str = "") -> tuple[Result, PressingExecutor, RecordingConfirmer]:
-    snapshot = Snapshot(app=TERMINAL, elements=[], binding=None)
+    snapshot = Snapshot(app=TERMINAL, elements=[_field()], binding=None)
     return _paste(clipboard, guards, "paste", snapshot, after=after)
 
 
@@ -211,7 +211,7 @@ def test_a_risky_paste_refuses_an_unavailable_revision_before_the_shortcut(envir
     clipboard, guards = environment
     confirmer = RecordingConfirmer(clipboard)
     executor = VanishingExecutor(_reader(guards.state), confirmer, clipboard)
-    snapshot = Snapshot(app=TERMINAL, elements=[], binding=None)
+    snapshot = Snapshot(app=TERMINAL, elements=[_field()], binding=None)
 
     result = executor.run(parse_line("paste"), snapshot, "en")
 
@@ -250,7 +250,7 @@ def test_a_late_focus_confirmation_rejects_a_missing_revision(environment) -> No
 def test_a_late_secure_input_confirmation_binds_the_paste_to_the_revision(environment) -> None:
     clipboard, guards = environment
     guards.returns = [False, True]
-    snapshot = Snapshot(app=APP, elements=[], binding=None)
+    snapshot = Snapshot(app=APP, elements=[_field()], binding=None)
     result, executor, _confirmer = _paste(clipboard, guards, "paste", snapshot, after="bump")
 
     assert result.status == STALE
@@ -260,7 +260,7 @@ def test_a_late_secure_input_confirmation_binds_the_paste_to_the_revision(enviro
 def test_an_ordinary_paste_without_a_revision_still_presses_the_shortcut(environment) -> None:
     clipboard, guards = environment
     clipboard.revision = None
-    snapshot = Snapshot(app=APP, elements=[], binding=None)
+    snapshot = Snapshot(app=APP, elements=[_field()], binding=None)
     result, executor, _confirmer = _paste(clipboard, guards, "paste", snapshot)
 
     assert result.status == DONE
@@ -269,7 +269,7 @@ def test_an_ordinary_paste_without_a_revision_still_presses_the_shortcut(environ
 
 
 def test_the_action_fingerprint_changes_with_the_clipboard_revision() -> None:
-    snapshot = Snapshot(app=TERMINAL, elements=[], binding=None)
+    snapshot = Snapshot(app=TERMINAL, elements=[_field()], binding=None)
     risk = Risk("terminal", "paste")
 
     first = action_fingerprint(parse_line("paste"), snapshot, risk, clipboard_revision=1)

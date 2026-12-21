@@ -1259,7 +1259,7 @@ class Executor:
             return fallback, Result(STALE, a.line(), seencheck.STALE_SEEN)
         if not self._point_at(el, snap):
             return fallback, Result(STOPPED, a.line(), "stopped while moving to the target")
-        changed = self._verify_target(el, snap, a.line())
+        changed = pasteguard.keyboard_refused(el, snap, a.line()) or self._verify_target(el, snap, a.line())
         if changed is not None:
             return fallback, changed
         if a.verb in ("type", "paste"):

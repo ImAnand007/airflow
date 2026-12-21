@@ -91,6 +91,10 @@ def _field() -> Element:
                    focused=True, secure=True)
 
 
+def _plain_focused() -> Element:
+    return Element(id=1, role="AXTextField", kind="textfield", label="Command", focused=True)
+
+
 @pytest.fixture
 def environment() -> Iterator[tuple[FakeClipboard, FakeGuards]]:
     clipboard = FakeClipboard()
@@ -114,7 +118,7 @@ def _paste_key(clipboard: FakeClipboard, line: str, snapshot: Snapshot,
 
 @pytest.mark.parametrize("line", ["key cmd+v", "key command+v", "key CMD + V"])
 def test_direct_paste_key_aliases_need_terminal_confirmation(line: str) -> None:
-    snapshot = Snapshot(app=TERMINAL, elements=[], binding=None)
+    snapshot = Snapshot(app=TERMINAL, elements=[_plain_focused()], binding=None)
 
     risk = classify(parse_line(line), snapshot)
 
@@ -146,7 +150,7 @@ def test_direct_paste_key_in_a_secure_field_presses_when_the_revision_is_stable(
 
 def test_direct_paste_key_whose_revision_changes_while_pending_is_not_pressed(environment) -> None:
     clipboard, _guards = environment
-    snapshot = Snapshot(app=TERMINAL, elements=[], binding=None)
+    snapshot = Snapshot(app=TERMINAL, elements=[_plain_focused()], binding=None)
 
     result, executor, confirmer = _paste_key(clipboard, "key command+v", snapshot, after="bump")
 
@@ -158,7 +162,7 @@ def test_direct_paste_key_whose_revision_changes_while_pending_is_not_pressed(en
 
 def test_direct_paste_key_with_a_stable_revision_presses_the_original_combo(environment) -> None:
     clipboard, _guards = environment
-    snapshot = Snapshot(app=TERMINAL, elements=[], binding=None)
+    snapshot = Snapshot(app=TERMINAL, elements=[_plain_focused()], binding=None)
 
     result, executor, _confirmer = _paste_key(clipboard, "key command+v", snapshot)
 
@@ -171,7 +175,7 @@ def test_direct_paste_key_with_a_stable_revision_presses_the_original_combo(envi
 def test_direct_paste_key_rejects_a_missing_revision_before_asking(environment) -> None:
     clipboard, _guards = environment
     clipboard.revision = None
-    snapshot = Snapshot(app=TERMINAL, elements=[], binding=None)
+    snapshot = Snapshot(app=TERMINAL, elements=[_plain_focused()], binding=None)
 
     result, executor, confirmer = _paste_key(clipboard, "key cmd+v", snapshot)
 
@@ -183,7 +187,7 @@ def test_direct_paste_key_rejects_a_missing_revision_before_asking(environment) 
 
 def test_direct_paste_key_with_secure_input_asks_for_credentials_and_checks_revision(environment) -> None:
     clipboard, _guards = environment
-    snapshot = Snapshot(app=APP, elements=[], binding=None)
+    snapshot = Snapshot(app=APP, elements=[_plain_focused()], binding=None)
     guards = FakeGuards([True])
     host.set_host(FakeHost(clipboard, guards))
 
@@ -197,7 +201,7 @@ def test_direct_paste_key_with_secure_input_asks_for_credentials_and_checks_revi
 
 def test_late_secure_input_for_direct_paste_key_asks_with_the_clipboard_revision(environment) -> None:
     clipboard, _guards = environment
-    snapshot = Snapshot(app=APP, elements=[], binding=None)
+    snapshot = Snapshot(app=APP, elements=[_plain_focused()], binding=None)
     guards = FakeGuards([False, True])
     host.set_host(FakeHost(clipboard, guards))
 
@@ -212,7 +216,7 @@ def test_late_secure_input_for_direct_paste_key_asks_with_the_clipboard_revision
 def test_an_ordinary_direct_paste_key_without_a_revision_still_presses(environment) -> None:
     clipboard, _guards = environment
     clipboard.revision = None
-    snapshot = Snapshot(app=APP, elements=[], binding=None)
+    snapshot = Snapshot(app=APP, elements=[_plain_focused()], binding=None)
 
     result, executor, confirmer = _paste_key(clipboard, "key cmd+v", snapshot)
 

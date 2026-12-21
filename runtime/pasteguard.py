@@ -16,7 +16,9 @@ UNAVAILABLE = "the clipboard revision is unavailable"
 CHANGED = "the clipboard changed after it was confirmed"
 SECURE = "secure input became active before dispatch"
 UNVERIFIED = "the paste target cannot be verified in a context menu"
-NO_FOCUS = "the screen showed no focused field to paste into: press the field first, then paste"
+NO_FOCUS = ("the screen showed no focused field to paste into: press or focus the field or document "
+            "first, then paste, or name the field with paste #N")
+DIALOG_OPEN = 'a {what} is open in this window{title}: act on the {what} first, or close it'
 DETAIL_CHARS = 200                  # what the caller is told was pasted: enough to name it
 
 
@@ -157,12 +159,27 @@ def _pasted_detail(request: PasteRequest, text: str) -> str:
     return f'pasted {len(text)} characters into {where}: "{excerpt}"'
 
 
+def _nowhere_to_paste(request: PasteRequest) -> bool:
+    """A paste with no target and no focused field has nowhere to land: it is a failure, not a run.
+
+    With no screen read it cannot be said that no field is focused, so the paste is left to run.
+    """
+    if request.element is not None or request.snapshot is None:
+        return False
+    if _focused_element(request.snapshot) is not None:
+        return False
+
+    return not is_context_paste(request.action, None, request.snapshot)
+
+
 def perform_paste(host: PasteHost, request: PasteRequest) -> Result:
     """Paste the clipboard where focused or into a target, guarding risky revisions."""
     action = request.action
     text = clipboard.get()
     if action.verb == "paste" and not text:
         return Result(FAILED, action.line(), "the clipboard is empty")
+    if _nowhere_to_paste(request):
+        return Result(FAILED, action.line(), NO_FOCUS)
 
     fallback = None
     if request.element is not None:
@@ -228,3 +245,18 @@ def dispatch_refused(host: PasteHost, action: Action, risk: Risk | None,
     if not pastecontrols.has_verified_editable_focus(snapshot):
         return Result(REFUSED, action.line(), UNVERIFIED, risk=risk.kind if risk else None)
     return None
+
+
+def keyboard_refused(element: Element | None, snapshot: Snapshot | None, line: str) -> Result | None:
+    """Refuse the keyboard for an element that may be behind the dialog or sheet on top.
+
+    A read scoped to the sheet, or a dialog read as its own window, holds only the dialog's own
+    elements, so an element it names is inside it. A sheet that left the window under it in the
+    same read does not, so an element from that read may be behind the sheet and cannot take keys.
+    """
+    if element is None or snapshot is None or snapshot.dialog != "sheet" or snapshot.scope == "sheet":
+        return None
+
+    title = f' "{snapshot.window}"' if snapshot.window else ""
+
+    return Result(FAILED, line, DIALOG_OPEN.format(what="sheet", title=title))

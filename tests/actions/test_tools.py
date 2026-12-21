@@ -187,13 +187,6 @@ def test_pasting_an_empty_clipboard_fails_before_touching_the_keys(fake_keys, bo
     assert fake_keys.combos == []
 
 
-def test_a_paste_presses_the_shortcut(fake_keys, board):
-    board.text = "hola"
-    r = Executor(FakeReader(), AllowAll()).run(parse_line("paste"), None, "es")
-    assert (r.status, fake_keys.combos) == (DONE, ["cmd+v"])
-    assert fake_keys.typed == []                        # a paste is not typing
-
-
 def test_a_paste_into_an_element_focuses_it_first(fake_keys, board):
     board.text = "hola"
     el = element(1, "documento")
@@ -244,23 +237,6 @@ def test_a_paste_into_a_password_field_needs_confirmation(fake_keys, board):
     assert (r.status, r.risk) == (REFUSED, "credentials")
     assert fake_keys.combos == []
     assert Executor(reader_for(el), AllowAll()).run(parse_line("paste #1"), snap(el), "es").status == DONE
-
-
-def test_a_plain_paste_where_the_system_reports_secure_input_is_asked_about_once(fake_keys, board, monkeypatch):
-    monkeypatch.setattr(Executor, "_secure", staticmethod(lambda: True))
-    board.text = "x"
-
-    class Count(AllowAll):
-        n = 0
-
-        def ask(self, q, risk, code):
-            self.n += 1
-            return True
-
-    c = Count()
-    r = Executor(FakeReader(), c).run(parse_line("paste"), snap(), "es")
-    assert (r.status, r.risk, c.n) == (DONE, "credentials", 1)
-    assert fake_keys.combos == ["cmd+v"]
 
 
 def test_a_focus_gives_the_keyboard_away_without_typing(fake_keys):
