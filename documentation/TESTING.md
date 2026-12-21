@@ -2,7 +2,10 @@
 
 Run only the tests that exercise the change. Include the caller and any shared contract that
 changed. Keep unrelated suites out of the local run. Use fakes for the screen, apps, hardware,
-models and network. No live commands or downloads are needed.
+models and network. No live commands or downloads are needed. A fake that stands in for the Mac
+must answer in the types the Mac answers in, not convenient Python ones: a long text read whole
+past the host's cut, a node's children as the host's own array, a page address as a URL object.
+`tests/actions/test_background_host_types.py` is the model to follow.
 
 ## Find and run one behavior
 
