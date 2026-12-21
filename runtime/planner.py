@@ -18,7 +18,8 @@ from .prompt import LOOK_FIRST as LOOK_FIRST, LOOK_LINE as LOOK_LINE, _read_prom
 from .prompt import system_prompt
 from .providers import registry as provider_directory
 from .request import element_counts as element_counts, pictured_frame as pictured_frame
-from .request import screen_text as screen_text, user_message as user_message
+from .request import screen_text as screen_text, task_screen_text as task_screen_text
+from .request import task_selection as task_selection, user_message as user_message
 from .usage_log import USAGE_LOG, Trace, usage_row, write_usage
 
 if TYPE_CHECKING:
@@ -180,7 +181,7 @@ class ChatBrain:
                                    values=True, vault=vault, cloud=self.cloud, pictured=pictured, origin=self.origin)
             messages = [{"role": "system", "content": system if system is not None else system_prompt()},
                         {"role": "user", "content": request}]
-        call.elements_sent, call.elements_dropped = element_counts(snap, private, pictured)
+        call.elements_sent, call.elements_dropped = element_counts(snap, private, pictured, transcript)
         if picture:
             said = messages[-1]["content"]
             content = [{"type": "text", "text": said}, {"type": "image_url", "image_url": {"url": picture}}]

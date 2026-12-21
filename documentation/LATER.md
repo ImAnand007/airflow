@@ -13,7 +13,6 @@ Ideas and work in Freefall that are intentionally deferred past the first Mac re
 - Evaluate Sico-GUI-4B on this Mac as a selector candidate.
 - Run the two small speech models side by side as a language detector for the per-language path
   (implemented as `PickByConfidence`; not evaluated).
-- Rank or prune menu items in the element list per command; terminal apps can add roughly 300 lines.
 - Constrained decoding in the selector so it can only emit element ids present in the shortlist.
   A reply with an unknown id or verb becomes `wait` today, but the model can still generate it first.
 - Parakeet on the Neural Engine through Core ML so speech and the selector do not share the GPU.
@@ -49,9 +48,15 @@ multi-step tasks with an optional cloud planner such as DeepSeek V4.1 Flash, whi
 local. It is now in the tree: a task loop that plans, acts, observes and replans when a line cannot
 run on the screen it was planned for (`runtime/session.py`, `runtime/longtask.py`); one stateless
 message per round, with an optional per-task conversation that sends only what changed shipped off
-(`runtime/conversation.py`, `runtime/treediff.py`; `planner_conversation: false`); reading content
-(the text of a page) and answering as text on screen; long tasks with turn, time and cost ceilings;
-and the judge that checks completion and early completion.
+(`runtime/conversation.py`, `runtime/treediff.py`; `planner_conversation: false`); task-scoped page
+read memory that clears at privacy boundaries (`runtime/notebook/`); relevance-selected screen
+context on large screens (`runtime/relevance/`), bounded receipt progress and closing hints
+(`runtime/planhints.py`, `runtime/taskprogress.py`), repeat and loop guards
+(`runtime/loops.py`, `runtime/progress/`), stop-aware background delivery with bounded 60-second
+exclusions (`runtime/background/`, `runtime/capabilities.py`), and screen answers that fail closed
+on terminal and sensitive screens (`runtime/contextanswer.py`); reading content (the text
+of a page) and answering as text on screen; long tasks with turn, time and cost ceilings; and the
+judge that checks completion and early completion.
 Open-ended activities route as long tasks (`runtime/routing.py: activity_like`).
 The goals to validate are unchanged: answer a question about what is on screen; change things that
 need several steps; read a page and write from it; carry a task across apps; multi-step shopping;
@@ -70,7 +75,9 @@ Where the speed comes from, as engineering goals tied to validation (see
 - **No screenshot round trip** for what the accessibility tree already says; pixels only for what
   it does not. Validate the latency saved on each platform.
 - **Send one small message per round**: a task ships one stateless message per round
-  (`planner_conversation: false`), so the prompt does not grow with the task; a per-task planner
+  (`planner_conversation: false`), with relevance-selected screen context (`runtime/relevance/`),
+  task-scoped page read memory (`runtime/notebook/`) and one bounded receipt progress line
+  (`runtime/taskprogress.py`), so the prompt does not grow without bound; a per-task planner
   conversation that sends only the changes is available and off (`runtime/conversation.py`,
   `runtime/treediff.py`). Confirm the token use of both.
 - **A warm, cached prefix**: instructions and screen first, the command last, so only a few tokens

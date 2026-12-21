@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from runtime.snapshot import Element, Projection, Snapshot, projected_line, quote_field
 
 Identity = tuple[str, str, str, bool]
+Selection = Callable[[Snapshot, Projection], tuple[list[Element], list[str]]]
 
 _STATE_FIELDS = ("enabled", "focused", "marked", "selected", "offscreen", "shortcut")
 _VALUE_FIELDS = ("value", "value_range", "leaves")
@@ -40,6 +42,7 @@ class Diff:
     texts_removed: list[str]
     dialog: tuple[str, str]
     projection: Projection
+    selected_window: list[Element] | None = None
 
 
 def identity(element: Element) -> Identity:
@@ -47,14 +50,21 @@ def identity(element: Element) -> Identity:
     return (element.kind, element.label, element.region, element.in_web)
 
 
-def diff(before: Snapshot, after: Snapshot, private: bool = False, values: bool = True) -> Diff:
+def diff(before: Snapshot, after: Snapshot, private: bool = False, values: bool = True,
+         select: Selection | None = None) -> Diff:
     """What changed between two readings of the same screen, over what a planner reads of it.
     private and values are the projection the whole screen would be sent under, so the delta never
-    names a menu, element, text or value that the projection kept back."""
+    names a menu, element, text or value that the projection kept back. select reads each screen
+    the way its full round would send it."""
     before_projection = Projection(private=private, values=values).for_snapshot(before)
     after_projection = Projection(private=private, values=values).for_snapshot(after)
-    before_elements = _readable(before, before_projection)
-    after_elements = _readable(after, after_projection)
+    reader = _projected_readable if select is None else select
+    before_elements, before_texts = reader(before, before_projection)
+    after_elements, after_texts = reader(after, after_projection)
+    selected_window = None
+    if select is not None:
+        selected_window = [element for element in after_elements
+                           if not after_projection.is_skipped(element)]
     remaining = _indexed(before_elements)
     added = []
     changed = []
@@ -74,10 +84,11 @@ def diff(before: Snapshot, after: Snapshot, private: bool = False, values: bool 
         removed=list(remaining.values()),
         changed=changed,
         renumbered=renumbered,
-        texts_added=_text_surplus(before_projection.texts(before.texts), after_projection.texts(after.texts)),
-        texts_removed=_text_surplus(after_projection.texts(after.texts), before_projection.texts(before.texts)),
+        texts_added=_text_surplus(before_texts, after_texts),
+        texts_removed=_text_surplus(after_texts, before_texts),
         dialog=(before.dialog, after.dialog),
         projection=after_projection,
+        selected_window=selected_window,
     )
 
 
@@ -95,11 +106,17 @@ def render(d: Diff, after: Snapshot, max_lines: int = 120) -> str:
     return "\n".join([_SAME_WINDOW, *changes, *_closing_lines(d, after)])
 
 
-def worth_it(d: Diff, after: Snapshot, ratio: float = 0.5, *, rendered: str | None = None) -> bool:
+def worth_it(d: Diff, after: Snapshot, ratio: float = 0.5, *, rendered: str | None = None,
+             screen: str | None = None) -> bool:
     """Whether the difference is cheaper to send than the whole screen. Pass `rendered` to reuse a
-    render the caller already built, so the same change is not serialized twice."""
+    render the caller already built, so the same change is not serialized twice. Pass `screen` to
+    compare against the screen text a full round sends instead of the whole projection."""
     text = render(d, after) if rendered is None else rendered
-    return bool(text) and _is_compact(text, d.projection, after, ratio)
+    if not text:
+        return False
+    if screen is not None:
+        return len(text) < ratio * len(screen)
+    return _is_compact(text, d.projection, after, ratio)
 
 
 def _is_compact(rendered: str, projection: Projection, after: Snapshot, ratio: float) -> bool:
@@ -111,9 +128,10 @@ def _is_compact(rendered: str, projection: Projection, after: Snapshot, ratio: f
     return False
 
 
-def _readable(snapshot: Snapshot, projection: Projection) -> list[Element]:
-    """What a planner reads of one screen: its window elements and its menu items."""
-    return projection.window(snapshot.elements) + projection.menu(snapshot.elements)
+def _projected_readable(snapshot: Snapshot, projection: Projection) -> tuple[list[Element], list[str]]:
+    """What a planner reads of one screen: its window elements, menu items and visible texts."""
+    elements = projection.window(snapshot.elements) + projection.menu(snapshot.elements)
+    return elements, projection.texts(snapshot.texts)
 
 
 def _indexed(elements: list[Element]) -> dict[tuple[Identity, int], Element]:
@@ -222,5 +240,6 @@ def _closing_lines(d: Diff, after: Snapshot) -> list[str]:
     if not d.renumbered:
         return [_SAME_IDS]
 
-    window_lines = [projected_line(element, d.projection) for element in d.projection.window(after.elements)]
+    window = d.selected_window if d.selected_window is not None else d.projection.window(after.elements)
+    window_lines = [projected_line(element, d.projection) for element in window]
     return [_RENUMBERED, *window_lines]

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from . import historyprivacy
 from .actions import Action
+from .recall.access import trusted
 from .result import DONE
 from .snapshot import Snapshot
 
@@ -100,7 +101,7 @@ class Recent:
 
     def use(self, intent: str, snapshot: Snapshot | None, *, planner: object | None) -> Use:
         """Whether a follow-up may be planned with the exchanges kept here."""
-        if planner is None or not self._kept:
+        if not trusted() or planner is None or not self._kept:
             return INACTIVE
         self._refresh(place_of(snapshot))
         if not self._kept:
@@ -111,7 +112,7 @@ class Recent:
     def attached(self, session: object, use: Use) -> Iterator[object]:
         """A planner that is told the kept exchanges as a note while the follow-up is planned."""
         brain = getattr(session, "brain", None)
-        if not use.should_attach or not callable(getattr(brain, "plan", None)):
+        if not trusted() or not use.should_attach or not callable(getattr(brain, "plan", None)):
             yield session
             return
         note = self._note_text(not getattr(brain, "sees_content", True))

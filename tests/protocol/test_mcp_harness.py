@@ -2,10 +2,13 @@ import json
 import queue
 import threading
 import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 
+from runtime.actions import Action
 from runtime.mcp.enums import Mode, TaskStatus
 from runtime.mcp.facade import ActionResult, Observation
-from runtime.mcp.tasks import TaskTable
+from runtime.mcp.tasks import TaskRecord, TaskTable
 
 _END = object()
 
@@ -16,7 +19,7 @@ class Streams:
         self._condition = threading.Condition()
         self._buffer = ""
 
-    def __iter__(self) -> "Streams":
+    def __iter__(self) -> Iterator[str]:
         return self
 
     def __next__(self) -> str:
@@ -25,7 +28,7 @@ class Streams:
             raise StopIteration
         return item
 
-    def feed(self, payload) -> None:
+    def feed(self, payload: dict | str) -> None:
         self._lines.put(json.dumps(payload) if isinstance(payload, dict) else payload)
 
     def end(self) -> None:
@@ -35,6 +38,7 @@ class Streams:
         with self._condition:
             self._buffer += text
             self._condition.notify_all()
+
         return len(text)
 
     def flush(self) -> None:
@@ -43,7 +47,7 @@ class Streams:
     def messages(self) -> list[dict]:
         return [json.loads(line) for line in self._buffer.split("\n") if line]
 
-    def wait_for(self, predicate, timeout: float = 3.0) -> dict:
+    def wait_for(self, predicate: Callable[[dict], bool], timeout: float = 3.0) -> dict:
         deadline = time.monotonic() + timeout
         with self._condition:
             while True:
@@ -85,13 +89,13 @@ class FakeFacade:
             self.table.finish(record.identifier, TaskStatus.DONE, f"did {text}")
         return record.identifier
 
-    def task_status(self, identifier: str):
+    def task_status(self, identifier: str) -> TaskRecord | None:
         return self.table.get(identifier)
 
-    def tasks(self):
+    def tasks(self) -> list[TaskRecord]:
         return self.table.all()
 
-    def act(self, action, language: str) -> ActionResult:
+    def act(self, action: Action, language: str) -> ActionResult:
         self.actions.append((action.line(), language))
         return ActionResult(line=action.line(), status="done")
 
@@ -105,3 +109,8 @@ class FakeFacade:
 
     def set_mode(self, mode: str) -> None:
         self.mode = Mode(mode)
+
+    @contextmanager
+    def serialize(self) -> Iterator[None]:
+        """Stand in for the service lock without serializing tests that do not ask for it."""
+        yield

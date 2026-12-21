@@ -39,7 +39,7 @@ microphone has its own 250-chunk capture queue. If that queue fills, the stream 
 
 ## Fail closed local by default
 
-- `selector.make()` and the default runtime path use the local MLX selector. If the trained
+- `action.make()` and the default runtime path use the local MLX selector. If the trained
   weights are missing (`models/selector` is absent or empty), it raises `BrainError` instead of
   downloading a remote base model, choosing OpenRouter, or making any HTTP request.
 - `ChatBrain()` and `ChatBrain.from_env()` require a provider to be named explicitly. With no
@@ -107,8 +107,18 @@ sensitive-content and pixel checks). It also sends the short answers its tools
 return about the screen (a found reference, or a yes or no). A long task it delegates is handed to
 the consented cloud planner on a worker thread, with that planner's own request and its own egress
 rules, while the conversation keeps talking. The provider's spoken reply plays on
-the Mac. Both backends are implemented and unit tested with fakes; live verification against the
-services is pending. The normal turn-based planner is a separate path and never receives audio.
+the Mac. Its tool calls and any delegated long task run as untrusted callers, so they cannot add,
+edit, forget or clear saved facts or taught aliases. Both backends are implemented and unit tested
+with fakes; live verification against the services is pending. The normal turn-based planner is a
+separate path and never receives audio.
+
+The local MCP server (`python -m runtime.mcp`, [MCP.md](MCP.md)) exchanges JSON-RPC over standard
+input and output with the connected client. It returns front-screen text and, when requested and
+allowed, a picture under the same picture checks as above, and runs actions, tasks and judge
+questions through the same executor and local safety rules. MCP callers run untrusted and cannot
+add, edit, forget or clear saved facts or taught aliases. The server keeps at most 100 task records
+(identifier, request text, status and short result) in memory only and does not write the request
+text or result to disk.
 
 When the planner is enabled by consent (see above), each request is text. A picture of the screen
 is included when looking is on (see "Looking at the screen"; on by default), `cloud_sees` is
@@ -218,6 +228,20 @@ execution stay local. Planner usage records hold timings, tokens, model/provider
 payloads: the app records usage in `usage.sqlite3`, and direct HTTP planner runs append
 `logs/usage.jsonl`.
 
+Saved facts stay local unless a trusted content-mode cloud planner request explicitly references
+one stored key through `runtime/recall/context.py`, wired in `Session` by
+`runtime/recall/delivery.py`. Such a request sends at most one matching fact, and only when cloud
+planning is on, `cloud_sees: content`, the planner accepts notes, the call is trusted and not a
+draft, dry run or guide-mode call, the same app stays in front, and the
+command carries an unquoted, unnegated marker from `data/recall.yaml` directly attached to the
+full stored key as one contiguous folded phrase. Local, controls-only, guide,
+dry-run, draft and untrusted calls never receive saved facts. The note is escaped untrusted stored
+data fenced in `<recall_data>...</recall_data>`, with at most one fact and 600 characters; app
+scope sees app and global facts, preferring the app fact on a shared key; global scope sees only
+global; missing, corrupt or unsafe storage returns nothing. When the app changes or the note is
+withdrawn, any rolling conversation that received it is reset. The full memory account is in
+[MEMORY.md](MEMORY.md).
+
 ## What you own: `me.yaml` and a spoken password
 
 - `me.yaml` is a small file you write yourself, one flat `key: value` per line (`name`, `email`,
@@ -287,6 +311,22 @@ and `models/`. Local stores that hold anything derived from requests are:
 
 - `memory.json` (`runtime/memory.py`): only taught aliases and their destination lines, counts and
   dates; no transcripts.
+- `recall.json` (`runtime/recall/`): saved facts the user explicitly asked Freefall to remember,
+  at `~/Library/Application Support/Freefall/recall.json` or `FREEFALL_RECALL`. Each fact is a
+  cleaned key and value scoped globally or to one app bundle id. Storage holds at most 200 facts
+  and 512,000 bytes, with keys up to 80 characters and values up to 500 (200 for voice or typed
+  commands). The file is `0600` in a `0700` folder, written atomically under `recall.json.lock`,
+  and refuses links, unsafe paths, foreign owners, corrupt documents and oversized files. Writes
+  refuse credentials, card-like numbers, secret placeholders, URL user info and other sensitive
+  content. Voice and typed commands run locally before any planner and manage global facts only;
+  write replies never echo the value. `python -m runtime.recall list|update|forget|clear` manages
+  the same file: `list` prints every scope or only `--app <bundle-id>`, while `update` and `forget`
+  use global by default or `--app <bundle-id>`. `forget` exits 1 when nothing matched and errors
+  exit 2 without overwriting a corrupt file. `forget` drops one key in its scope, voice and typed
+  clear drop global facts, and CLI `clear` drops every scope; deletion leaves aliases, app notes,
+  plans, logs and task notes alone. MCP, live conversation and other
+  model or external callers run untrusted and cannot add, edit, forget or clear facts or taught
+  aliases; guide mode refuses changes and dry runs write nothing. See [MEMORY.md](MEMORY.md).
 - `plans.json` (`runtime/plancache.py`): up to 300 successful fixed plans for 30 days, with
   normalized request, place, language, app id, URL and replayable action lines. Plans that type,
   paste, copy, name an element or point, drag or fail, and requests with `@` or six or more
@@ -302,6 +342,25 @@ and `models/`. Local stores that hold anything derived from requests are:
 - `app-notes.json` (`runtime/appnotes/`): short notes the user writes about an app (at most 10
   apps, 5 notes each, 200 characters), owner-only, given to the planner when that app is in front.
   They are read locally and are never uploaded on their own.
+- Task page reads (`runtime/notebook/`): successful `read` results live in memory only for the
+  current task and reset when the task ends. Identical source and body reads are deduplicated,
+  failed reads are not stored, and at most six reads are kept: the latest up to 12,000 characters,
+  older ones clipped to a 2,000-character head and 50-character tail with an omission marker,
+  within a bounded total. Each is fenced as untrusted page content under
+  `<page_text>...</page_text>`. Controls-only mode clears the notebook. A
+  denial notice clears prior content. Notes go only to a planner that accepts them; a rolling
+  conversation sends new or changed notes and resets when page content is withdrawn.
+- Task-scoped OCR cache (`runtime/incremental/`, `runtime/session.py`): local OCR keeps the last
+  normalized frame and its labels in memory for one task only, never on disk. It reuses them only
+  for the exact process, bundle, window, document, frame, image size and recognition settings; a
+  localized change reads a padded crop, while an identity change or malformed reading falls back to
+  a full read. Sensitive labels, guarded or ineligible snapshots, revoked permission, stale or
+  unsupported captures clear the cache; it is also cleared on turns that do not read pixels and
+  when the task ends. OCR labels join the local snapshot and leave only as allowed screen text or a
+  picture under the rules above.
+- MCP task records (`runtime/mcp/tasks.py`): the local MCP server keeps at most 100 task records
+  (identifier, request text, status and short result) in memory only and does not write the request
+  text or result to disk.
 
 Evaluation recordings stay on the Mac and out of git.
 
@@ -353,5 +412,7 @@ network isolation. The `runtime` command has no `--offline` switch.
 Processing is local unless you enable cloud planning; there is no required account or server of
 ours that stores your data. You can inspect, export or delete the local files at any time;
 usage history can be paused, exported as aggregate CSV or cleared in Settings > Usage & metrics,
-and plan memory can be cleared from the app. For privacy questions, open an issue or contact the
-repository owner.
+plan memory can be cleared from the app, and saved facts can be forgotten or cleared by voice,
+typed commands or `python -m runtime.recall` (`clear` removes every scope). Task notes and the OCR
+cache are dropped when a task ends. For privacy questions, open an issue or contact the repository
+owner.

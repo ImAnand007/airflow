@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from ..capabilities import BackgroundOperation
 from . import refusals, verify
-from .press import ACCEPTED
-from .schema import Delivery, Ports, Request
+from .press import ACCEPTED, TARGET_GONE
+from .schema import Delivery, Ports, Request, stopped_delivery
 from .scroll import deliver_wheel, wheel_in_steps
+
+UNREADABLE_ROLE = object()
 
 
 class PidEvents:
@@ -32,15 +36,19 @@ def _send_keys(request: Request, ports: Ports) -> Delivery | None:
         return refusal
 
     combo = request.combo or ""
+    before = None if request.handle is None else verify.signature(ports.accessibility, request.handle)
     if not ports.events.press(combo, request.pid):
         return Delivery(PidEvents.name, False, "the keys were not sent")
-    if request.handle is None:
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
+    if before is None:
         return Delivery(PidEvents.name, True, ACCEPTED)
 
-    before = verify.signature(ports.accessibility, request.handle)
-    changed = verify.until(ports, lambda: verify.signature(ports.accessibility, request.handle) != before)
+    changed = verify.until(ports, lambda: _signature_changed(ports, request.handle, before))
     if changed:
         return Delivery(PidEvents.name, True)
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
 
     return Delivery(PidEvents.name, True, ACCEPTED, is_final=True)
 
@@ -49,42 +57,105 @@ def _click(request: Request, ports: Ports) -> Delivery | None:
     frame = request.frame
     if frame is None or frame[2] <= 0 or frame[3] <= 0:
         return None
+    if _is_gone(ports.accessibility, request.handle):
+        return _gone()
 
     before = verify.signature(ports.accessibility, request.handle)
     window_before = verify.window_signature(ports.accessibility, request.target.window)
     x, y = frame[0] + frame[2] / 2, frame[1] + frame[3] / 2
     if not ports.events.click(x, y, request.pid):
         return Delivery(PidEvents.name, False, "the click was not sent")
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
 
     if verify.until(ports, lambda: _clicked(ports, request, before, window_before)):
         return Delivery(PidEvents.name, True)
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
 
     return Delivery(PidEvents.name, True, ACCEPTED, is_final=True)
 
 
 def _clicked(ports: Ports, request: Request, before: tuple, window_before: tuple) -> bool:
-    if request.handle is not None and ports.accessibility.attr_raw(request.handle, "AXRole") is None:
+    if _role_is_missing(ports.accessibility, request.handle):
         return True
-    if verify.window_signature(ports.accessibility, request.target.window) != window_before:
+    if _window_changed(ports, request.target.window, window_before):
         return True
 
-    return verify.signature(ports.accessibility, request.handle) != before
+    return _signature_changed(ports, request.handle, before)
+
+
+def _window_changed(ports: Ports, window: object | None, window_before: tuple) -> bool:
+    try:
+        return verify.window_signature(ports.accessibility, window) != window_before
+    except Exception:  # A failed read-back is uncertainty, never a verified change.
+        return False
+
+
+def _signature_changed(ports: Ports, handle: object, before: tuple) -> bool:
+    try:
+        return verify.signature(ports.accessibility, handle) != before
+    except Exception:  # A failed read-back is uncertainty, never a verified change.
+        return False
 
 
 def _type(request: Request, ports: Ports) -> Delivery | None:
     text = request.text or ""
     if not text:
         return None
+    if _is_gone(ports.accessibility, request.handle):
+        return _gone()
     if not ports.events.type_text(text, request.pid):
         return Delivery(PidEvents.name, False, "the text was not typed")
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
     if request.handle is None:
         return Delivery(PidEvents.name, True, ACCEPTED)
 
-    arrived = verify.until(ports, lambda: verify.contains_text(ports.accessibility, request.handle, text))
+    arrived = verify.until(ports, lambda: _text_arrived(ports, request.handle, text))
     if arrived:
         return Delivery(PidEvents.name, True)
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
 
     return Delivery(PidEvents.name, True, ACCEPTED, is_final=True)
+
+
+def _text_arrived(ports: Ports, handle: object, text: str) -> bool:
+    try:
+        return verify.contains_text(ports.accessibility, handle, text)
+    except Exception:  # A failed read-back is uncertainty, never a verified insertion.
+        return False
+
+
+def _role_of(accessibility, handle: object) -> object:
+    if handle is None:
+        return UNREADABLE_ROLE
+    try:
+        return accessibility.attr_raw(handle, "AXRole")
+    except Exception:  # A role that cannot be read is not safe to act on.
+        return UNREADABLE_ROLE
+
+
+def _is_gone(accessibility, handle: object) -> bool:
+    """Whether acting on the handle is unsafe: its role is absent or unreadable."""
+    if handle is None:
+        return False
+    role = _role_of(accessibility, handle)
+
+    return role is None or role is UNREADABLE_ROLE
+
+
+def _role_is_missing(accessibility, handle: object) -> bool:
+    """Whether the element is observably gone; a failed read is not evidence it vanished."""
+    if handle is None:
+        return False
+
+    return _role_of(accessibility, handle) is None
+
+
+def _gone() -> Delivery:
+    return Delivery(PidEvents.name, False, TARGET_GONE, is_final=True, target_gone=True)
 
 
 def _wheel(request: Request, ports: Ports) -> Delivery | None:
@@ -95,30 +166,44 @@ def _wheel(request: Request, ports: Ports) -> Delivery | None:
 
 
 class PidBridge:
+    def __init__(self, should_stop: Callable[[], bool] | None = None) -> None:
+        """Create the bridge with the stop its deliveries must honor."""
+        self._should_stop = should_stop
+
+    def _is_stopped(self) -> bool:
+        return self._should_stop is not None and self._should_stop()
+
     def press(self, combo: str, pid: int) -> bool:
         """Press a key combo for one process only, never the session stream."""
         from .. import keys
         if keys.is_hardware_app():
             return False
 
-        return keys.press(combo, pid=pid) is not False
+        return keys.press(combo, should_stop=self._should_stop, pid=pid) is not False
 
     def type_text(self, text: str, pid: int) -> bool:
         """Type text for one process only."""
         from .. import keys
-        return keys.type_text(text, pid=pid) is not False
+        return keys.type_text(text, should_stop=self._should_stop, pid=pid) is not False
 
     def click(self, x: float, y: float, pid: int, count: int = 1, button: str = "left") -> bool:
         """Click at a window point for one process only, never the session stream."""
+        if self._is_stopped():
+            return False
         from ..host import events
         clicks = count if count > 1 else None
         events.send_mouse(events.MouseEvent("down", x, y, button, clicks), pid)
+        if self._is_stopped():
+            events.send_mouse(events.MouseEvent("up", x, y, button, clicks), pid)
+            return False
         events.send_mouse(events.MouseEvent("up", x, y, button, clicks), pid)
 
         return True
 
     def wheel(self, dy: float, pid: int) -> bool:
         """Turn the wheel for one process only, in small steps, never the session stream."""
+        if self._is_stopped():
+            return False
         import Quartz
         from ..host import events
         create = Quartz.CGEventCreateScrollWheelEvent
@@ -126,9 +211,7 @@ class PidBridge:
         def post(step: float) -> None:
             events.post(create(None, Quartz.kCGScrollEventUnitPixel, 1, step), pid)
 
-        wheel_in_steps(post, dy)
-
-        return True
+        return wheel_in_steps(post, dy, self._should_stop)
 
     def screen_height(self) -> float:
         """The height of the main screen in points, for the distance of a scroll."""

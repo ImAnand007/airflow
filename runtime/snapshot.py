@@ -142,7 +142,8 @@ class Projection:
             elif len(rest) < self.max_elements or self.max_elements < 0:
                 rest.append(element)
 
-        return (items + rest)[:self.max_elements]
+        readable = items + rest
+        return readable if self.max_elements < 0 else readable[:self.max_elements]
 
     def is_skipped(self, element: Element) -> bool:
         """Whether this element is never part of the window list."""
@@ -170,11 +171,13 @@ class Projection:
             items = [element for element in elements if element.kind == "menu" and element.shortcut]
         else:
             items = [element for element in elements if element.kind == "menu"]
-        return items[:self.max_menu]
+        return items if self.max_menu < 0 else items[:self.max_menu]
 
     def texts(self, texts: list[str]) -> list[str]:
         """The visible texts a planner reads, within the text limit; none when content is withheld."""
-        return [] if self.private else texts[:self.max_texts]
+        if self.private:
+            return []
+        return list(texts) if self.max_texts < 0 else texts[:self.max_texts]
 
 
 def private_line(element: Element) -> str:
@@ -249,14 +252,21 @@ class Snapshot:
 
     def lines(self, projection: Projection) -> Iterator[str]:
         """Yield the projected context in wire order."""
+        elements = projection.window(self.elements)
+        texts = projection.texts(self.texts)
+        menu = projection.menu(self.elements)
+        yield from self.lines_for(projection, elements, texts, menu)
+
+    def lines_for(self, projection: Projection, elements: list[Element], texts: list[str],
+                  menu: list[Element]) -> Iterator[str]:
+        """Yield a selected element, text and menu context in the same wire order."""
         head = f'app "{quote_field(self.app.get("name", ""))}"'
         if self.window and not projection.private:
             head += f' window "{quote_field(self.window)}"'
         yield head
-        for element in projection.window(self.elements):
+        for element in elements:
             yield projected_line(element, projection)
-        texts = projection.texts(self.texts)
         if texts:
             yield "text: " + " | ".join(quote_field(text) for text in texts)
-        for element in projection.menu(self.elements):
+        for element in menu:
             yield element.line()

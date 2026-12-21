@@ -235,6 +235,15 @@ Two modules share the word and have different jobs:
   `open_path` lines, keeps only folded names, destination lines, counts and timestamps, and
   receives the resolver as a parameter instead of importing the router. Portable apart from the
   default path in `runtime/support.py`.
+- `runtime/notebook/` keeps successful `read` results for the task. `Notebook` stores up to six
+  reads, deduplicated by source and text, with the latest read up to 12000 characters and older
+  reads clipped to a 2000-character head and a 50-character tail with an omitted marker, all under
+  a 24000-character total cap; `runtime/pagenote.py` escapes title and text once inside a single
+  page-text fence. Failed reads are not stored and do not count as evidence. `PageReads` clears prior
+  content in controls mode and on a read denial while keeping the denial notice. The session
+  clears the notebook when the task ends. The kept
+  notes go to later planner rounds, and conversation retraction treats only fenced page notes and
+  denial notes as page evidence, not failed reads.
 - `runtime/mem.py` holds the model memory policy: MLX buffer-cache limit (applied once, with a
   lazy `mlx` import), prefilter device, idle-release timer (`IdleRelease` with injectable clock
   and timer) and concurrent-load flag. `runtime/capacity.py` decides the physical-memory tier
@@ -260,10 +269,13 @@ without a relaunch (`desk.py`).
 
 `runtime/judging/` is the session's one desk. `core.py` builds the judge once and counts its calls
 and milliseconds; `completion.py` asks `task_done` when a declared finish has no goal that can
-verify it; `early.py` asks the same question on its own thread while the planner works, and only an
-answer in time above the early threshold counts. The evidence is the request, the last ten action
-lines, the screen as text and the picture of the turn. A judge answer can add a turn or keep a task
-open; it never authorizes an action and never enters `runtime/safety.py`.
+verify it, and accepts a finish only when the report has no stop, refusal or error, the last action
+status is a success (`done`, `dry_run` or `noop`), and no local effect or edit is pending; `early.py`
+asks the same question on its own thread while the planner works, and only an answer in time above
+the early threshold counts when the report and pending-evidence checks pass and the last action
+needs no local readback. The evidence is the request, the last ten action lines, the screen as text
+and the picture of the turn. A judge answer can add a turn or keep a task open; it never authorizes
+an action and never enters `runtime/safety.py`.
 
 ### Providers
 
@@ -301,10 +313,15 @@ accessibility action (`AXPress`, `AXShowMenu`, `AXPick`, `AXConfirm`, `AXIncreme
 `scroll.py` uses `AXScrollToVisible`, and `keys.py` posts keys, text, a click at a window point or
 a wheel turn to the target process only. Every strategy that has a control reads it or its window
 back (`verify.py`); a key or a text with no target control is reported as sent but cannot be read
-back. A strategy that does not verify is remembered by `capabilities.py` and not tried again in the
-session. A press whose element is gone ends there instead of clicking at the frame it used to
-occupy, and the process wheel is turned in small steps. `refusals.py` refuses the shortcuts the
-system owns, from
+back. A press or write whose native call raised or timed out is reported as accepted and final
+instead of being repeated; final outcomes end delivery, except paging keys read back as not moving
+the page, which leave the process wheel as the fallback. A press or typing target that is gone ends
+there instead of clicking at the frame it used to occupy, and the process wheel is turned in small
+steps. A non-final strategy that does not verify is remembered by `capabilities.py` for 60 seconds
+(at most 256 entries, keyed only by app, operation and strategy name) and not tried again until it
+expires; clearing history forgets these exclusions. A stop before or during delivery returns a
+stopped result and runs no fallback (`background/dispatch.py`). `refusals.py` refuses the shortcuts
+the system owns, from
 `data/fast.yaml: background.system_shortcuts`. `runtime/executor.py` tries this delivery first for
 a press, type, scroll or key when the target is behind, and falls back to the ordinary rules (bring
 the window forward for that action, or fail) when nothing verifies. `background.enabled` and
@@ -322,7 +339,13 @@ sends PCM16 and plays what comes back, so the audio of what the person says goes
 while the conversation runs; the pictures it sends go there too. `agent.py` handles the tools of
 `data/prompts/realtime.yaml`: `act` (action lines), `find` (a described target to a reference
 valid only while the screen is unchanged), `check` (a yes or no about the screen), `say` (text to
-the client), `mark` (draw and note lines) and `task` (delegate, status, stop). `resolver.py` matches
+the client), `mark` (only `draw`, `note` and `erase` annotation lines) and `task` (delegate,
+status, stop). An `act` or `mark` call carries at most the stricter of
+`limits.maximum_lines_per_call` (12) and `chain_lines` (12) lines; an oversized call runs no line.
+Both batches stop at the first fault: a malformed or unresolved line, a failed action, a line
+outside the `mark` whitelist, a stop or a guide-mode change ends the call and later lines do not
+run. Every tool call and delegated task runs as an untrusted caller (`runtime/recall/access.py`),
+so it cannot add, edit, forget or clear saved facts or taught aliases. `resolver.py` matches
 a described label to an element or a point of a picture, `pacing.py` limits how often a picture is
 sent (at most once a second, `runtime/realtime/settings.py`), and `bargein.py` cancels the reply,
 stops playback and sets the stop flag when the person speaks or says a stop phrase. `gemini.py`
@@ -438,6 +461,22 @@ README carries the measured table and its conditions.
   `voice.is_enabled`), and a replay is fail closed: a step it cannot tie to the recorded place and
   control hands the rest back to the planner (`voice.py: _replay_stepwise`). Saved routines are
   listed in the client's Settings > Routines.
+- `runtime/loops.py` and `runtime/progress/` guard repeated steps: a line run three times in the
+  last ten steps on the same screen is a loop, and a command shortcut (with Cmd/Ctrl) repeated
+  three times on a changing screen is warned once and stops after three more repeats. Scrolling and
+  unmodified keys are exempt; an explicitly requested key repeat is allowed up to its named count
+  and stops on the next, and a named repeating goal keeps its own completion check. Progress
+  replaces clock readings that include seconds with a placeholder before comparing screens
+  (stateful and editable values keep theirs), so ticking clocks do not hide a no-effect loop, and
+  renumbered ids, advancing counters and forward scrolling are not stagnation
+  (`runtime/progress/stagnation.py`). A rescue round that changed the screen hands the task back
+  with only the loop error cleared (`runtime/escalation.py`).
+- `runtime/contextanswer.py` answers visible-text, controls and screen-summary requests from one
+  fresh snapshot with bounded, deduplicated text. It fails closed on
+  sensitive content or protected controls, terminal screens (by bundle, title, name or embedded
+  terminal element), field values, scoped sheets, dialogs and context menus, and failed or partial
+  reads; `runtime/orientation.py` answers foreground app and window questions from verified
+  metadata.
 - `runtime/settingslive.py` applies a client settings change to the running service: idle release
   and language take effect at once, and a change to conversation, activation, hold key or language
   restarts the listener (`runtime/service.py: restart`); a cloud or account change invalidates the
@@ -512,7 +551,10 @@ action line is told to the planner once, a run of `idle_rounds` rounds with no a
 request, and a line that fails or goes stale three times in a row counts as repetition. A task
 that ended without an answer is closed by one planner `answer` line saying what was done and what
 was not, with the language pack's unfinished wording as the fallback
-(`runtime/closing.py: close_report`). A task the
+(`runtime/closing.py: close_report`).
+Planner turns with notes also get a bounded summary after two action receipts. It names
+the verbs and outcomes without arguments, paths or ids. A long task near its turn limit also
+gets a closing hint. Neither hint can authorize an action or prove completion. A task the
 planner left undone is never handed to the local selector (`runtime/live.py`).
 
 The lines of one reply run in order until one fails, is refused, goes stale or the reply ends, up to
@@ -525,9 +567,21 @@ planned again with the lines that ran.
 
 `runtime/snapshot.py` defines the visible part of a screen for both full prompts and deltas.
 `runtime/treediff.py` pairs duplicate labels by occurrence (the per-task conversation is
-`runtime/conversation.py`, shipped off). Execution separately checks identity,
+`runtime/conversation.py`, shipped off); the conversation resets when page evidence is withdrawn,
+drops its previous screen when the screen is withheld, and tracks notes by content. Execution separately checks identity,
 including handles and changed control states. A coordinate action needs fresh planning after
 a screen revision.
+
+On a large screen (more than 60 eligible window elements, menu items and texts, or a projection
+limit exceeded), `runtime/relevance/` narrows window elements, menu items and visible texts to the
+command. Open-menu items come first, protected controls (focused, selected or editable) and
+focused, selected or marked menu items are kept, remaining non-secure lines are ranked by folded
+command-word overlap (exact words or a common prefix of at least four characters), duplicate
+element labels are capped at two, repeated static text lines are removed, and unfilled slots take
+the earliest lines in original screen order. Negative projection limits remain unlimited. The same
+selection feeds full prompts, tree diffs and rolling conversation deltas; a diff is sent only when
+shorter than half the selected full screen, and controls projections still withhold
+content. Sent and dropped element counts use the selected view.
 
 In `cloud_sees: content` (the default), a request carries the transcript, app and
 address, window title, elements, visible text, non-secret field values and prior action lines with

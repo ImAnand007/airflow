@@ -2,12 +2,18 @@ from __future__ import annotations
 
 import base64
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Protocol, runtime_checkable
+from typing import ContextManager, Protocol, runtime_checkable
 
 from .. import target
 from ..actions import Action
+from ..recall.access import untrusted
+from ..result import STALE
+from .cancellation import Cancellation, CancellationMark
 from .enums import Mode, TaskStatus
+from .identity import Identity
 from .tasks import TaskRecord, TaskTable
 
 
@@ -23,6 +29,13 @@ class ActionResult:
     status: str
     detail: str = ""
     is_ok: bool = True
+
+
+@dataclass(frozen=True)
+class _Command:
+    text: str
+    language: str
+    mark: CancellationMark
 
 
 @runtime_checkable
@@ -59,34 +72,59 @@ class Facade(Protocol):
         """Switch between acting, guiding and dry runs."""
         ...
 
+    def serialize(self) -> ContextManager[None]:
+        """Hold the facade so a whole action batch and its observation do not interleave."""
+        ...
+
 
 class ServiceFacade:
     def __init__(self, service: object, tasks: TaskTable | None = None, mode: str = Mode.DRY_RUN) -> None:
         self._service = service
         self._tasks = tasks if tasks is not None else TaskTable()
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._mode = Mode(mode)
+        self._cancellation = Cancellation()
+        self._identity = Identity()
+
+    @contextmanager
+    def serialize(self) -> Iterator[None]:
+        """Hold the lock across a whole action batch and its observation."""
+        with self._lock:
+            self._identity.begin_batch()
+            try:
+                yield
+            finally:
+                self._identity.end_batch()
 
     def observe(self, include_picture: bool) -> Observation:
         """Read the app in front into its serialized form, with a picture when asked for one."""
         with self._lock:
-            live = self._ensure_live()
-            reader = live.session.reader
-            snapshot = _read_screen(reader)
-            picture = self._picture(reader, snapshot) if include_picture else None
-            return Observation(text=snapshot.serialize(values=True), picture=picture)
+            mark = self._cancellation.capture_observation()
+            try:
+                live = self._ensure_live()
+                reader = live.session.reader
+                snapshot = _read_screen(reader)
+                picture = self._picture(reader, snapshot) if include_picture else None
+                observation = Observation(text=snapshot.serialize(values=True), picture=picture)
+            except Exception:  # noqa: BLE001  a failed observation must still invalidate the old screen
+                self._cancellation.discard_observation(mark, self._identity.clear)
+                raise
+
+            self._cancellation.keep_observation(mark, lambda: self._identity.remember(snapshot))
+            return observation
 
     def run_task(self, text: str, language: str) -> str:
         """Start a spoken-style task on its own thread and return its identifier."""
         record = self._tasks.create(text)
-        thread = threading.Thread(target=self._run_task, args=(record.identifier, text, language),
+        command = self._command(text, language)
+        thread = threading.Thread(target=self._run_task, args=(record.identifier, command),
                                   name="freefall-mcp-task", daemon=True)
         thread.start()
         return record.identifier
 
-    def _run_task(self, identifier: str, text: str, language: str) -> None:
+    def _run_task(self, identifier: str, command: _Command) -> None:
         try:
-            answer = self._run_command(text, language)
+            answer = self._run_command(command)
         except Exception as error:  # noqa: BLE001  a task's failure is its status, not a crash
             self._tasks.finish(identifier, TaskStatus.FAILED, type(error).__name__)
             return
@@ -111,35 +149,50 @@ class ServiceFacade:
                 return ActionResult(line=action.line(), status="guide", detail="guide mode did nothing")
             live = self._ensure_live()
             snapshot = _read_screen(live.session.reader)
+            stale = self._identity.check(action, snapshot, self._is_live(live))
+            if stale is not None:
+                return ActionResult(line=action.line(), status=STALE, detail=stale.detail, is_ok=False)
             result = live.ex.run(action, snapshot, language or self._default_language())
+            if result.ok and not getattr(live.ex, "dry_run", False):
+                self._identity.record(action, snapshot, result)
             return ActionResult(line=action.line(), status=result.status, detail=result.detail, is_ok=result.ok)
 
     def judge(self, question: str, language: str) -> str:
         """Answer a question about the screen through the same session a spoken one uses."""
-        return self._run_command(question, language)
+        return self._run_command(self._command(question, language))
 
     def stop(self) -> None:
         """Stop the running task at once, without waiting for the lock the task holds."""
-        stop = getattr(getattr(self._service, "live", None), "ex", None)
-        flag = getattr(stop, "stop", None)
-        if flag is not None:
-            flag.set()
+        self._cancellation.stop(self._live_stop(), self._identity.clear)
 
     def set_mode(self, mode: str) -> None:
         """Switch between acting, guiding and dry runs; an unknown mode is rejected."""
         with self._lock:
             self._mode = Mode(mode)
+            self._identity.clear()
             self._apply_mode()
 
-    def _run_command(self, text: str, language: str) -> str:
+    def _command(self, text: str, language: str) -> _Command:
+        return _Command(text, language, self._cancellation.capture(self._live_stop()))
+
+    def _run_command(self, command: _Command) -> str:
         with self._lock:
+            self._identity.clear()
             live = self._ensure_live()
-            live.ex.stop.clear()
+            if not self._cancellation.begin(command.mark, live.ex.stop):
+                return ""
             live.start()
+            if not self._cancellation.is_current(command.mark) or self._is_stopped():
+                return ""
             live.last_site = None
             live.speech_started()
-            report = live.finish(text, language or self._default_language())
+            with untrusted():
+                report = live.finish(command.text, command.language or self._default_language())
             return report.answer or report.error or ""
+
+    def _live_stop(self) -> object | None:
+        executor = getattr(getattr(self._service, "live", None), "ex", None)
+        return getattr(executor, "stop", None)
 
     def _ensure_live(self) -> object:
         live = getattr(self._service, "live", None)
@@ -149,6 +202,13 @@ class ServiceFacade:
             self._apply_mode()
         return live
 
+    def _is_live(self, live: object) -> bool:
+        if self._mode is not Mode.ACT:
+            return False
+
+        executor = getattr(live, "ex", None)
+        return not bool(getattr(executor, "dry_run", False))
+
     def _apply_mode(self) -> None:
         executor = getattr(getattr(self._service, "live", None), "ex", None)
         if executor is None:
@@ -156,7 +216,7 @@ class ServiceFacade:
         executor.dry_run = self._mode is not Mode.ACT or bool(getattr(self._service, "dry_run", True))
 
     def _is_stopped(self) -> bool:
-        flag = getattr(getattr(getattr(self._service, "live", None), "ex", None), "stop", None)
+        flag = self._live_stop()
         return bool(flag is not None and flag.is_set())
 
     def _default_language(self) -> str:
@@ -170,7 +230,12 @@ class ServiceFacade:
         picture = request.take(snapshot)
         if picture is None:
             return None
-        return _jpeg_bytes(picture.data_url)
+
+        encoded = _jpeg_bytes(picture.data_url)
+        if encoded is None or not request.ok_to_send(snapshot, picture):
+            return None
+
+        return encoded
 
 
 def _read_screen(reader: object) -> object:

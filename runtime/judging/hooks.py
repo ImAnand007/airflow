@@ -63,11 +63,11 @@ class JudgedSession:
             Completion(progress, EvidenceRequest(report, fresh, picture)))
 
 
-def early_for(session: JudgedSession, evidence: EvidenceRequest, is_allowed: bool) -> EarlyDone | None:
+def early_for(session: JudgedSession, completion: Completion, is_allowed: bool) -> EarlyDone | None:
     """Start the early completion check of this round, or None when the round may not ask."""
     if not is_allowed:
         return None
 
     from .early import start_early
 
-    return start_early(session.judging.judge(), evidence)
+    return start_early(session.judging.judge(), completion.evidence, completion.progress)

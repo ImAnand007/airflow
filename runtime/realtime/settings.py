@@ -35,7 +35,7 @@ def _limit(name: str, fallback: float) -> float:
 
 
 def maximum_lines_per_call() -> int:
-    """How many action lines one act call may run."""
+    """How many action lines one act or mark call may run."""
     return int(_limit("maximum_lines_per_call", DEFAULT_MAXIMUM_LINES_PER_CALL))
 
 
@@ -54,7 +54,18 @@ def judge_timeout_seconds() -> float:
     return _limit("judge_timeout_seconds", DEFAULT_JUDGE_TIMEOUT_SECONDS)
 
 
-def result(name: str) -> str:
-    """One short result string a tool answers with, from the realtime data."""
+def result(name: str, **values: object) -> str:
+    """One short result or message a tool answers with, from the realtime data."""
     value = _section("results").get(name)
-    return str(value) if value is not None else name
+    text = str(value) if value is not None else name
+    if values:
+        return text.format(**values)
+    return text
+
+
+def with_detail(name: str, detail: str) -> str:
+    """A result string with its detail after a colon, or alone when the detail is empty."""
+    label = result(name)
+    if detail:
+        return f"{label}: {detail}"
+    return label

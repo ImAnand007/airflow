@@ -127,3 +127,32 @@ def test_surface_frames_extending_outside_the_window_are_still_rejected() -> Non
     assert surfacewords.drawn(7, [50.0, 50.0, 100.0, 100.0],
                               grab=lambda pid: (object(), [0.0, 0.0, 100.0, 100.0]),
                               read=lambda *args, **kwargs: [], allowed=lambda: True) == []
+
+
+class FailingGraphics(FakeGraphics):
+    def crop_image(self, image: object, region: tuple[float, float, float, float]) -> object:
+        raise RuntimeError("crop failed")
+
+
+def test_pixel_crop_uses_pixel_coordinates_directly() -> None:
+    image = object()
+    graphics = FakeGraphics(400)
+
+    cropped = crop.crop_pixels(image, (10, 20, 50, 60), graphics=graphics)
+
+    assert cropped == ("cropped", (10.0, 20.0, 40.0, 40.0))
+    assert graphics.requests == [(image, (10.0, 20.0, 40.0, 40.0))]
+
+
+def test_pixel_crop_rejects_malformed_boxes_without_cropping() -> None:
+    for box in ((10, 20, 10, 60), (-1, 0, 10, 10), (0, 0, 10.5, 10), (0, 0, 10), (True, 0, 10, 10)):
+        graphics = FakeGraphics(400)
+
+        assert crop.crop_pixels(object(), box, graphics=graphics) is None
+        assert graphics.requests == []
+
+
+def test_pixel_crop_returns_none_when_graphics_fails() -> None:
+    graphics = FailingGraphics(400)
+
+    assert crop.crop_pixels(object(), (0, 0, 10, 10), graphics=graphics) is None

@@ -1,11 +1,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from ..judge.questions import task_done
-from ..progress.tracker import Progress
+from ..progress.tracker import UNVERIFIED, Progress
+from ..result import DONE, DRY, NOOP, STALE
 from .core import Judging
 from .evidence import EvidenceRequest, evidence_for
+
+if TYPE_CHECKING:
+    from ..session_types import Report
 
 NOT_DONE = "The check could not see the request completed. Look once more and reply done again if it is complete."
 NOTHING_DONE = "nothing was done: the planner declared the request finished before any action"
@@ -19,9 +24,54 @@ class Completion:
     is_automatic: bool = False
 
 
+SUCCESS_STATUSES = frozenset((DONE, DRY, NOOP))
+
+
+def report_allows_success(report: Report) -> bool:
+    """Whether the report has no stop, refusal, error or final action that did not run."""
+    if report.finished or report.stopped or report.refused or report.error:
+        return False
+    if not report.actions:
+        return True
+    if report.actions[-1].get("status") in SUCCESS_STATUSES:
+        return True
+
+    return _has_fresh_stale_recovery(report)
+
+
+def _has_fresh_stale_recovery(report: Report) -> bool:
+    """Whether only dropped stale lines followed concrete work before the latest fresh replan."""
+    if report.actions_at_fresh_replan != len(report.actions):
+        return False
+
+    statuses = [action.get("status") for action in report.actions]
+    if not statuses or statuses[-1] != STALE:
+        return False
+
+    successes = [index for index, status in enumerate(statuses) if status == DONE]
+    if not successes:
+        return False
+
+    return all(status == STALE for status in statuses[successes[-1] + 1:])
+
+
+def has_pending_evidence(progress: Progress | None) -> bool:
+    """Whether a local effect or edit still needs verification."""
+    if progress is None:
+        return False
+
+    return progress.awaiting_effect or progress.has_pending_edits
+
+
 def should_replan(completion: Completion, judging: Judging | None) -> bool:
     """Whether a declared done needs another turn, asking the judge when no goal can verify it."""
     progress = completion.progress
+    report = completion.evidence.report
+    if report.stopped or report.refused or report.error or report.finished:
+        return False
+    if not report_allows_success(report):
+        report.error = UNVERIFIED
+        return False
     if completion.is_automatic and progress is not None and progress.gave_up():
         if progress.asked_to_act:
             progress.report.error = NOTHING_DONE
@@ -30,27 +80,34 @@ def should_replan(completion: Completion, judging: Judging | None) -> bool:
         progress.history.append(ACT_FIRST)
         return True
     if progress is None:
-        completion.evidence.report.finished = True
+        report.finished = True
         return False
     if progress.goal is not None or judging is None:
         return progress.request_finish()
     if progress.judge_objection_standing:
-        judging.record_overrule()
-        progress.report.finished = True
+        if _accept_done(progress):
+            return True
+        if progress.report.finished:
+            judging.record_overrule()
         return False
 
     probability = judging.probability(task_done(), evidence_for(completion.evidence),
                                       judging.done_timeout_in_seconds)
     if probability is None:
         return progress.request_finish()
-    if probability >= judging.done_threshold:
-        progress.report.finished = True
-        return False
     if probability <= judging.not_done_threshold:
         progress.judge_objection_standing = True
         judging.record_objection()
         progress.history.append(NOT_DONE)
         return True
 
+    return _accept_done(progress)
+
+
+def _accept_done(progress: Progress) -> bool:
+    """Accept a declared done unless a local effect still needs verification."""
+    if has_pending_evidence(progress):
+        return progress.request_finish()
     progress.report.finished = True
+
     return False

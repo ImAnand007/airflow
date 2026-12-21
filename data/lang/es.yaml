@@ -394,6 +394,11 @@ fast:
     setenta: 70
     ochenta: 80
     noventa: 90
+  # Command shortcuts and the counted units that explicitly request repeating them.
+  repeat_count_keys:
+    cmd+n: [pestaña, pestañas, pestana, pestanas, ventana, ventanas, página, páginas, pagina, paginas,
+            archivo, archivos, documento, documentos, nota, notas]
+    cmd+t: [pestaña, pestañas, pestana, pestanas, página, páginas, pagina, paginas]
   search_articles: [el, la, los, las, un, una, mi, mis]
   indefinite_articles: [un, una]
   search_prefixes: ["juego sobre", "juego llamado", "algo sobre", "cómics sobre", "cómics de",
@@ -924,3 +929,90 @@ routines:
   refused: "No puedo guardar esa tarea."
   missing: "No tengo ninguna rutina llamada \"{name}\"."
   store_error: "No puedo acceder a las rutinas guardadas en este momento."
+
+# Explicit user memory commands and replies (runtime/recollection/): remember a named fact, edit it
+# by its key, ask its value, forget a key, or clear all memory. The voseo and the infinitive are
+# both listed because the speech model writes either one; accents and case do not matter.
+recollection:
+  articles: [el, la, los, las, un, una, unos, unas, mi, mis, tu, tus, su, sus, este, esta, estos,
+             estas, del, de, que, sobre]
+  non_keys: [todo, toda, todos, todas, nada, everything, all, everyone, nothing]
+  negations: ["no", nunca, jamás, ni, tampoco, sin, nadie, not, never, dont, doesnt, didnt,
+              wont, cant, cannot, without, nor, neither]
+  negation_leads: [do, does, did, will, would, can, could, should]
+  markers: [recordá, recordar, recuerda, acordate, acordar, acuérdate, recordate, editá, editar,
+            edita, cambiá, cambiar, cambia, actualizá, actualizar, actualiza, modificá, modificar,
+            modifica, corregí, corregir, corrige, definí, definir, define, reemplazá, reemplazar,
+            reemplaza, asigná, asignar, asigna, poné, poner, pone, renombrá, renombrar, renombra,
+            olvidá, olvidar, olvida, olvidate, olvidarse, borrá, borrar, borra, eliminá, eliminar,
+            elimina, sacá, sacar, saca, quitá, quitar, quita, remové, remover, limpiá, limpiar,
+            limpia, vaciá, vaciar, vacia, "qué es", "cuál es", "qué vale", "cuánto vale", decime,
+            remember, edit, change, update, modify, set, rename, assign, replace, forget, drop,
+            remove, delete, erase, wipe, clear, reset, tell, "what is", "what's", "tell me",
+            "what do you remember", "what is the value", "what do you have stored"]
+  # Alias teaching and routine phrases belong to their own grammars, never to recollection.
+  exclusions: [means, mean, "when i say", "when i tell you", "when i ask for", significa,
+               significar, "quiere decir", "cuando digo", "cuando te diga", "cuando te pido",
+               "cuando te pida", "cuando te digo", "save this as", "save this task as",
+               "save it as", "save as", "guardá esto como", "guardar esto como",
+               "guardá esta tarea como", "guardar esta tarea como", "guardalo como",
+               "guardala como", "salvá esto como", "guardá como", "guardar como", run, replay,
+               ejecutá, ejecutar, corré, correr, correla, correlo, "volvé a hacer",
+               "volver a hacer", "hacé de nuevo", "hacer de nuevo"]
+  # Clause joiners keep a multi-command utterance from becoming one memory write or draft.
+  clause_joiners: [and, then, also, "and then", "y", luego, después, "y luego", también, entonces]
+  remember:
+    openers: ["recordá que", "recordar que", "acordate que", "acordar que", "acuérdate que",
+              "recuerda que", "recordate que", "recordá el hecho de que", "recordá el hecho que",
+              "recordá el hecho", "recordar el hecho de que", "recordar el hecho",
+              "recuerda el hecho", "acordate del hecho", "acordar del hecho",
+              "acuérdate del hecho", "recordate el hecho"]
+    joiners: ["es"]
+  edit:
+    openers: ["editá el hecho", "editar el hecho", "edita el hecho", "cambiá el hecho",
+              "cambiar el hecho", "cambia el hecho", "actualizá el hecho", "actualizar el hecho",
+              "actualiza el hecho", "modificá el hecho", "modificar el hecho",
+              "modifica el hecho", "corregí el hecho", "corregir el hecho", "corrige el hecho",
+              "definí el hecho", "definir el hecho", "define el hecho", "reemplazá el hecho",
+              "reemplazar el hecho", "reemplaza el hecho", "asigná el hecho", "asignar el hecho",
+              "asigna el hecho", "renombrá el hecho", "renombrar el hecho", "renombra el hecho"]
+    joiners: ["a", "como", "por", "en", "con"]
+  ask:
+    openers: ["qué recordás sobre", "qué recordás de", "qué recuerdas sobre",
+              "qué recuerdas de", "qué sabés sobre", "qué sabés de", "qué tenés guardado sobre",
+              "qué tenés guardado de", "qué es el valor de", "qué es el valor del",
+              "cuál es el valor de", "cuál es el valor del"]
+  forget:
+    prefixes: ["olvidá el hecho", "olvidar el hecho", "olvida el hecho",
+               "olvidate del hecho", "olvidarse del hecho", "olvidarse el hecho",
+               "borrá el hecho", "borrar el hecho", "borra el hecho",
+               "eliminá el hecho", "eliminar el hecho", "elimina el hecho",
+               "sacá el hecho", "sacar el hecho", "saca el hecho",
+               "remové el hecho", "remover el hecho",
+               "dejá de recordar el hecho", "dejar de recordar el hecho"]
+    suffixes: ["de la memoria", "de tu memoria", "de lo que recordás", "de lo que sabés",
+               "del recuerdo"]
+  clear:
+    phrases: ["borrá toda la memoria", "borrar toda la memoria", "borra toda la memoria",
+              "borrá toda tu memoria", "borrar toda tu memoria", "limpiá toda la memoria",
+              "limpiar toda la memoria", "limpia toda la memoria", "eliminá toda la memoria",
+              "eliminar toda la memoria", "elimina toda la memoria", "vaciá toda la memoria",
+              "vaciar toda la memoria", "vacia toda la memoria", "olvidá todo lo que recordás",
+              "olvidar todo lo que recordás", "olvida todo lo que recordas",
+              "olvidate de todo lo que recordás", "olvidate de todo lo que sabés",
+              "olvidarse de todo lo que recordás", "borrá todo lo que recordás",
+              "borrar todo lo que recordás", "olvidá todo lo que sabés",
+              "borrá todo lo que sabés",
+              "borrá todos los datos guardados", "borrar todos los datos guardados",
+              "eliminá todo lo que recordás", "eliminar todo lo que recordás",
+              "olvidá todos los hechos guardados", "vaciá todos los datos guardados"]
+  replies:
+    remembered: "Anotado, voy a recordar {key}."
+    updated: "Listo, actualicé {key}."
+    value: "{key} es {value}."
+    missing: "No me acuerdo de {key}."
+    forgotten: "Listo, olvidé {key}."
+    cleared: "Listo, borré todo lo que recordaba."
+    invalid: "No entendí ese comando de memoria."
+    refused: "No puedo cambiar esa memoria."
+    unavailable: "No puedo acceder a las memorias guardadas en este momento."

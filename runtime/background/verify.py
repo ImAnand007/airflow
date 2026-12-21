@@ -75,6 +75,8 @@ def window_signature(accessibility: Accessibility, window: object | None) -> tup
 
 def until(ports: Ports, predicate, timeout_in_seconds: float = DEFAULT_TIMEOUT_IN_SECONDS) -> bool:
     """Wait for `predicate` while the platform delivers notifications, never sleeping blindly."""
+    if ports.should_stop():
+        return False
     if predicate():
         return True
 
@@ -83,10 +85,12 @@ def until(ports: Ports, predicate, timeout_in_seconds: float = DEFAULT_TIMEOUT_I
         if ports.should_stop():
             return False
         ports.reader.pump(POLL_INTERVAL_IN_SECONDS)
+        if ports.should_stop():
+            return False
         if predicate():
             return True
 
-    return predicate()
+    return not ports.should_stop() and predicate()
 
 
 def holds_text(accessibility: Accessibility, handle: object) -> bool:

@@ -1,7 +1,10 @@
+import pytest
+
 from runtime.actions import parse
 from runtime.axtree import Element, Snapshot
 from runtime.executor import Executor
 from runtime.planner import Call
+from runtime.progress.tracker import UNVERIFIED
 from runtime.safety import AllowAll
 from runtime.session import Session
 import runtime.session as S
@@ -325,52 +328,13 @@ def test_nothing_is_said_when_the_browser_is_not_known(monkeypatch):
     assert Session._browser_note() == ""
 
 
-# ------------------------------------------- a background command whose window was closed
-class ClosingTarget:
-    """An executor whose target window is gone: the first action finds it closed, as runtime/executor.py does."""
+class Presses:
     dry_run = False
 
     def __init__(self):
         from runtime.safety import StopFlag
         self.stop, self.ran = StopFlag(), []
 
-    def run(self, action, snap, lang, wait=True):
-        from runtime import target as command_target
-        from runtime.executor import FAILED, Result
-        self.ran.append(action.line())
-        command_target.mark_closed()
-        return Result(FAILED, action.line(), "its window was closed")
-
-
-def test_a_closed_target_window_ends_the_session_without_reading_the_users_app(monkeypatch):
-    from runtime import target as command_target
-    read = users_app_reads(monkeypatch)
-    brain = Brain(["press #1"] * 6)
-    try:
-        Session(brain, ClosingTarget(), Reader(), log=lambda *_: None,
-                watch_factory=lambda: None).handle("press ok", "en")
-    finally:
-        command_target.clear()
-
-    assert len(brain.calls) == 1 and len(read) == 1
-
-
-class CloudBrain(Brain):
-    cloud = True
-
-
-class ClosesAfterActing(ClosingTarget):
-    """An executor whose action works, and the target window is closed right after it."""
-
-    def run(self, action, snap, lang, wait=True):
-        from runtime import target as command_target
-        from runtime.executor import DONE, Result
-        self.ran.append(action.line())
-        command_target.mark_closed()
-        return Result(DONE, action.line())
-
-
-class Presses(ClosingTarget):
     def run(self, action, snap, lang, wait=True):
         from runtime.executor import DONE, Result
         self.ran.append(action.line())
@@ -396,61 +360,49 @@ def users_app_reads(monkeypatch, close_on_read=None):
     return read
 
 
-def test_a_closed_target_window_is_the_reason_the_report_gives(monkeypatch):
-    from runtime import target as command_target
-    users_app_reads(monkeypatch)
-    try:
-        rep = Session(Brain(["press #1"] * 6), ClosingTarget(), Reader(), log=lambda *_: None,
-                      watch_factory=lambda: None).handle("press ok", "en")
-    finally:
-        command_target.clear()
+@pytest.mark.parametrize("status", ["failed", "stale"])
+def test_a_local_done_after_a_final_action_that_did_not_run_is_not_success(monkeypatch, status):
+    from runtime.executor import Result
 
-    assert rep.stopped and rep.error == "its window was closed" and not rep.finished
-
-
-def test_a_window_closed_after_an_action_makes_no_further_cloud_planner_call(monkeypatch):
-    from runtime import target as command_target
-    users_app_reads(monkeypatch)
-    brain, executor = CloudBrain(["press #1"] * 6), ClosesAfterActing()
-    try:
-        rep = Session(brain, executor, Reader(), log=lambda *_: None,
-                      watch_factory=lambda: None).handle("press ok", "en")
-    finally:
-        command_target.clear()
-
-    assert len(brain.calls) == 1 and rep.cloud_calls == 1
-    assert executor.ran == ["press #1"] and rep.error == "its window was closed"
-
-
-def test_a_read_that_finds_the_window_closed_is_never_given_to_the_planner(monkeypatch):
-    from runtime import target as command_target
-    users_app_reads(monkeypatch, close_on_read=2)
-    brain = CloudBrain(["press #1"] * 6)
-    try:
-        rep = Session(brain, Presses(), Reader(), log=lambda *_: None,
-                      watch_factory=lambda: None).handle("press ok", "en")
-    finally:
-        command_target.clear()
-
-    assert len(brain.calls) == 1
-    assert rep.stopped and rep.error == "its window was closed"
-
-
-def test_a_session_with_no_target_pinned_replans_after_a_failure_as_before(monkeypatch):
-    from runtime.executor import FAILED, Result
-
-    class Fails(Presses):
+    class DidNotRun(Presses):
         def run(self, action, snap, lang, wait=True):
             self.ran.append(action.line())
-            return Result(FAILED, action.line(), "the element is gone")
+            return Result(status, action.line(), "the element is gone")
 
     read = users_app_reads(monkeypatch)
     brain = Brain(["press #1", "done"])
 
-    rep = Session(brain, Fails(), Reader(), log=lambda *_: None,
+    rep = Session(brain, DidNotRun(), Reader(), log=lambda *_: None,
                   watch_factory=lambda: None).handle("press ok", "en")
 
-    assert len(brain.calls) == 2 and len(read) == 2 and rep.finished and not rep.error
+    assert len(brain.calls) == 2 and len(read) == 2
+    assert not rep.finished and rep.error == UNVERIFIED
+
+
+def test_a_local_done_after_a_recovered_action_is_success(monkeypatch):
+    from runtime.executor import DONE, FAILED, Result
+
+    class Recovers(Presses):
+        def run(self, action, snap, lang, wait=True):
+            self.ran.append(action.line())
+            status = FAILED if len(self.ran) == 1 else DONE
+            return Result(status, action.line())
+
+    users_app_reads(monkeypatch)
+    brain = Brain(["press #1", "copy\ndone"])
+
+    rep = Session(brain, Recovers(), Reader(), log=lambda *_: None,
+                  watch_factory=lambda: None).handle("copy the text", "en")
+
+    assert len(brain.calls) == 2 and rep.finished and not rep.error
+
+
+def test_a_local_done_with_no_actions_is_finished(monkeypatch):
+    local, brain = session(monkeypatch, ["done"])
+
+    rep = local.handle("do nothing", "en")
+
+    assert rep.finished and not rep.actions and not rep.error and len(brain.calls) == 1
 
 
 def test_a_report_that_carries_the_screen_it_read_is_still_written(monkeypatch, tmp_path):

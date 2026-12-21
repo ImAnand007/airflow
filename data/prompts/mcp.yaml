@@ -20,7 +20,9 @@ tools:
     description: >-
       Send action lines, exactly as the voice loop writes them, one per entry. Every line goes
       through the same executor and the same local safety rules as a spoken command. The batch
-      stops at the first invalid line or unsuccessful action. Observe again before retrying.
+      stops at the first invalid line or unsuccessful action. Set observe_after to also return
+      the screen as it is after the batch, when every line succeeded; include_picture is only
+      allowed with observe_after and also returns a picture of the window, when looking is on.
   freefall_judge:
     description: >-
       Ask a yes or no question about what is on screen and get the answer in one or two

@@ -36,6 +36,7 @@ from .phase import LongPhase
 from .picturebudget import MOST_PICTURES, PictureBudget, capture_context, recheck_before_sending
 from .picturescreen import PictureScreen
 from .ready import has_content
+from .recall.references import has_marker
 from .progress.goals import direct_scroll_goal
 from .progress.traversal import Traversal, affirmative_condition
 from .reconcile import FiredClauses, reconcile
@@ -216,7 +217,9 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         self._release_review()
         self._release()
         self._change_context(generation)
-        if self.measurement is not None:
+        memory_request = self._memory_turn or self._memory_speech
+        self._memory_turn = self._memory_speech = False
+        if self.measurement is not None and not memory_request:
             requested = self._heard_request or bool(self.fired)
             self.measurement.cancel(requested, sum(action.status == DONE for action in self.results))
         self.notify("state", value="idle")
@@ -257,6 +260,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         self.hearing_question = ""
         self._heard_request = self._final_request = False
         self.draft_used, self.draft_calls, self._last_partial, self.routine_notes = False, 0, "", ()
+        self._memory_turn = self._memory_speech = False
         self.draft_ticket: Ticket | None = None
         self.local_drafts.reset()
         self.local_drafted = False
@@ -575,6 +579,8 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         if supports_review(getattr(self.session, "brain", None)):
             return False
         if self.trigger is None or quiet_ms < config().get("soft_close_ms", 160) or not text.strip():
+            return False
+        if self._is_memory_speech(text, lang):
             return False
         if contextanswer.matches_request(text, lang):
             return False
@@ -1039,7 +1045,9 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
             r = Report(lang=lang, transcript=step.text)       # nothing is asked of the selector: the planner plans it
             brain = object()
         else:
-            draft = self.local_drafts.usable(step, lang) if snap is self.pre_snap else None
+            draft = None
+            if snap is self.pre_snap and not self._uses_saved_facts(step):
+                draft = self.local_drafts.usable(step, lang)
             if draft is None:
                 r = self.session.handle(step.text, lang, t0, history=done, first_snap=snap, forbid=forbid, permit=named)
             else:
@@ -1382,7 +1390,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         """Do again what this same request came to the last time it was asked in this place and
         app (runtime/plancache.py). True when it was done; a plan that is stale, belongs to another
         app or no longer works is forgotten and the request goes the usual way."""
-        if self.plans is None or self.ex.dry_run:
+        if self.plans is None or self.ex.dry_run or has_marker(step.text):
             return False
         place, _ = self._place()
         plan = self.plans.lookup(step.text, place, lang, self._bundle())
@@ -1468,7 +1476,8 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
     def _escalate(self, step, local, lang: str, t0: float, done: list, forbid: tuple, permit=None, learn: bool = True,
                   use: recent.Use = recent.INACTIVE):
         """Give the cloud planner the same clause on the screen as it is now, with what the local brain already did."""
-        learning = learn and self.plans is not None and not self.ex.dry_run and not local.executed
+        learning = (learn and self.plans is not None and not self.ex.dry_run
+                    and not local.executed and not has_marker(step.text))
         place, start_url = self._place() if learning else ("", None)
         app = self._bundle() if learning else ""
         turns = int(config().get("task_rounds", 16))
@@ -1482,7 +1491,8 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         drafted_kind = (not use.active and not self._cloud_is_single_action() and (
             step.intent == "task" or (step.intent != "answer" and self._only_by_sight(step, self.pre_snap))))
         if (drafted_kind and self._point_shape(step, lang) is None
-                and self.submitted == 0 and not self.brain_reports):
+                and self.submitted == 0 and not self.brain_reports
+                and not self._uses_saved_facts(step)):
             draft = self.drafter.take(step.text, same_but_the_verb if getattr(self, "drafted_by_sight", False) else None)
             if draft is not None and self.draft_ticket is not None and self.revision.is_current(self.draft_ticket) \
                     and self._is_pre_read_current() \
@@ -1615,6 +1625,9 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         if self.replies.stopped() or not text.strip():
             return
         self._heard_request = True
+        if self._note_memory_speech(text, lang):
+            self._hold_negation()
+            return
         if supports_review(getattr(self.session, "brain", None)):
             return
         if (negation.should_wait(text, lang) or AnswerRequest(text, lang).needs_planner()
@@ -1630,6 +1643,11 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         self.local_drafts.consider(partial)
         self._maybe_draft(text, lang, quiet_ms)
 
+    def _note_memory_speech(self, text: str, lang: str) -> bool:
+        """Remember whether the current speech is or may still become a local memory command."""
+        self._memory_speech = self._is_memory_speech(text, lang)
+        return self._memory_speech
+
     def _hold_negation(self) -> None:
         """Discard speculative work while the speaker may still correct the command."""
         self.prev.clear()
@@ -1640,6 +1658,10 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
             if future.cancel():
                 self.fired.pop(index, None)
         self.revision.change()
+
+    def _uses_saved_facts(self, step) -> bool:
+        """Whether the final transcript explicitly refers to a saved fact, so no draft answers it."""
+        return self._final_request and has_marker(step.text)
 
     def _draft_settings(self) -> dict:
         """data/fast.yaml: draft."""
@@ -1658,6 +1680,8 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
 
     def _maybe_draft(self, text: str, lang: str, quiet_ms: float) -> None:
         """Ask the planner ahead of the end of speech, once what is heard has settled."""
+        if self._note_memory_speech(text, lang):
+            return
         if self._cloud_is_single_action():
             return
         current = draft_key(text)
@@ -1905,12 +1929,13 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
             report = self._finish(text, lang, t_end)
             self.review.complete(report, self.router, self.ex.stop.is_set())
             report.error = _safe_error_message(report.error)
-            if self.measurement is not None and text.strip():
+            if self.measurement is not None and text.strip() and not self._memory_turn:
                 self.measurement.finish(report, self.ex.stop.is_set())
             return report
         finally:
             self._release_review(keep_history=True)
             self._change_context(generation)
+            self._memory_turn = self._memory_speech = False
 
     def _finish(self, text: str, lang: str, t_end: float | None) -> LiveReport:
         original = text
@@ -1931,16 +1956,18 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
             self.notify("state", value="idle")
             self._drop_drafts()
             return rep
+        if self._recollection(text, lang, rep):
+            return self._finish_memory_turn(rep)
         held = negation.guard(text, lang)
         text = held.corrected or text
         if not held.holds and (answer := canvasedit.perform(self, rep, original)):
             return self._local_answer(rep, answer)
+        if not held.holds and self._recollection(text, lang, rep):
+            return self._finish_memory_turn(rep)
         if not held.holds and self._taught(text, lang, rep):
-            self.activity.clear()
-            self._button_document = None
-            self.notify("state", value="idle")
-            self._drop_drafts()
-            return rep
+            return self._finish_memory_turn(rep)
+        if not held.holds and self._recollection(text, lang, rep, after_alias=True):
+            return self._finish_memory_turn(rep)
         silenced = (again := self._repeat(text, lang)) is not None and not again
         protected = AnswerRequest(text, lang).needs_planner()
         context = not protected and contextanswer.matches_request(text, lang)
@@ -2029,6 +2056,10 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         first = first_effective_start(rep.actions)
         if first is not None:
             rep.ms_first_action = first
+        if has_marker(text) or any(has_marker(step.text) for step in steps):
+            self.recent.clear()
+            self._routines = routines.voice.Routines()
+            return self._finish_memory_turn(rep)
         # A verified traversal cannot be replayed as a fixed number of scrolls.
         self._remember_run(rep, complete and not any(step.intent == "goal" for step in steps))
         routines.voice.remember(self, rep, text, lang)

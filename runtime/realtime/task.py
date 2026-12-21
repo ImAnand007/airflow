@@ -10,6 +10,7 @@ from .. import longtask
 from .. import target
 from ..fast import config
 from ..ownplanner import DEFAULT_TASK_ROUNDS
+from ..recall.access import untrusted
 from ..session_types import Report
 from ..stopflag import StopFlag
 from . import settings
@@ -139,7 +140,8 @@ class DelegatedTask:
 
     def _work(self, text: str) -> None:
         try:
-            outcome = TaskOutcome(TaskState.STOPPED) if self._stopping.is_set() else self._run(text)
+            with untrusted():
+                outcome = TaskOutcome(TaskState.STOPPED) if self._stopping.is_set() else self._run(text)
         except Exception:  # noqa: BLE001  a task that blows up is reported, not raised
             outcome = TaskOutcome(TaskState.FAILED, task_message(self._language, "failed"))
 
@@ -154,12 +156,8 @@ def _describe(outcome: TaskOutcome) -> str:
     if outcome.state == TaskState.STOPPED:
         return settings.result("stopped")
     if outcome.state == TaskState.FAILED:
-        return _with_detail(settings.result("failed"), outcome.detail)
-    return _with_detail(settings.result("done"), outcome.detail)
-
-
-def _with_detail(label: str, detail: str) -> str:
-    return f"{label}: {detail}" if detail else label
+        return settings.with_detail("failed", outcome.detail)
+    return settings.with_detail("done", outcome.detail)
 
 
 def outcome_of(report: Report) -> TaskOutcome:
@@ -179,6 +177,7 @@ def run_as_task(session: Session, text: str, language: str) -> TaskOutcome:
     """Run a delegated request with the command loop's adaptive task allowance."""
     turns = longtask.AutomaticTurns(int(config().get("task_rounds", DEFAULT_TASK_ROUNDS)))
     try:
-        return outcome_of(session.handle(text, language, max_rounds=turns))
+        with untrusted():
+            return outcome_of(session.handle(text, language, max_rounds=turns))
     finally:
         target.clear()
