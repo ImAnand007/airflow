@@ -8,66 +8,15 @@ import pytest
 from runtime.realtime.enums import EventKind
 from runtime.realtime.openai import OpenAIRealtime
 from runtime.realtime.openaiwire import MALFORMED_CALL_MESSAGE, MALFORMED_EVENT_MESSAGE
-from runtime.realtime.schema import RealtimeBackend, RealtimeError, RealtimeEvent, SessionSetup, ToolSpec
-
-MODEL = "gpt-realtime"
-SETUP = SessionSetup(
-    instructions="be brief",
-    tools=(ToolSpec(name="do", description="do it", parameters={"type": "object"}),),
-)
-
-
-class FakeSocket:
-    def __init__(self) -> None:
-        self.sent: list[dict[str, object]] = []
-        self.pending: list[str] = []
-        self.closed = 0
-        self.is_broken = False
-
-    def send(self, text: str, timeout: float) -> None:
-        if self.is_broken:
-            raise OSError("broken")
-
-        self.sent.append(json.loads(text))
-
-    def receive(self, timeout: float) -> str:
-        if self.is_broken:
-            raise OSError("broken")
-
-        if self.pending:
-            return self.pending.pop(0)
-
-        raise TimeoutError("empty")
-
-    def close(self) -> None:
-        self.closed += 1
-
-
-class _Opener:
-    def __init__(self, socket: FakeSocket) -> None:
-        self.socket = socket
-        self.calls: list[tuple[str, dict[str, str]]] = []
-
-    def __call__(self, url: str, headers: dict[str, str]) -> FakeSocket:
-        self.calls.append((url, headers))
-        return self.socket
+from runtime.realtime.schema import RealtimeBackend, RealtimeError, RealtimeEvent
+from tests.support.openai_session import FakeSocket, Opener as _Opener, _event, _opened
+from tests.support.openai_session import MODEL, SETUP
 
 
 def _backend(model: str = MODEL, api_key: str = "test-key") -> tuple[OpenAIRealtime, FakeSocket, _Opener]:
     socket = FakeSocket()
     opener = _Opener(socket)
     return OpenAIRealtime(opener, api_key, model), socket, opener
-
-
-def _opened() -> tuple[OpenAIRealtime, FakeSocket, _Opener]:
-    backend, socket, opener = _backend()
-    backend.open(SETUP)
-    socket.sent.clear()
-    return backend, socket, opener
-
-
-def _event(event_name: str, **fields: object) -> str:
-    return json.dumps({"type": event_name, **fields})
 
 
 def test_the_openai_backend_satisfies_the_realtime_contract() -> None:
@@ -153,7 +102,7 @@ def test_send_text_creates_a_user_message_and_asks_for_a_reply() -> None:
     assert socket.sent == [
         {"type": "conversation.item.create",
          "item": {"type": "message", "role": "user",
-                  "content": {"type": "input_text", "text": "hola"}}},
+                  "content": [{"type": "input_text", "text": "hola"}]}},
         {"type": "response.create"},
     ]
 
@@ -167,7 +116,7 @@ def test_send_picture_creates_an_image_message_and_asks_for_a_reply() -> None:
     assert socket.sent == [
         {"type": "conversation.item.create",
          "item": {"type": "message", "role": "user",
-                  "content": {"type": "input_image", "image_url": image_url}}},
+                  "content": [{"type": "input_image", "image_url": image_url}]}},
         {"type": "response.create"},
     ]
 
@@ -219,7 +168,7 @@ def test_poll_maps_speech_transcription_and_turn_end() -> None:
     socket.pending.append(_event("input_audio_buffer.speech_started"))
     socket.pending.append(_event("conversation.item.input_audio_transcription.completed", transcript="hola"))
     socket.pending.append(_event("response.audio_transcript.done", transcript="listo"))
-    socket.pending.append(_event("response.done"))
+    socket.pending.append(_event("response.done", response={"status": "completed"}))
 
     events = backend.poll(0.0)
 
@@ -289,6 +238,58 @@ def test_a_server_error_becomes_a_failed_event() -> None:
     events = backend.poll(0.0)
 
     assert events == [RealtimeEvent(EventKind.FAILED, text="bad request")]
+
+
+def test_a_no_active_cancel_error_is_ignored() -> None:
+    backend, socket, _ = _opened()
+    socket.pending.append(_event("error", error={
+        "type": "invalid_request_error", "code": "response_cancel_not_active",
+        "message": "Cancellation failed: no active response found",
+    }))
+
+    assert backend.poll(0.0) == []
+
+
+def test_a_no_active_cancel_error_without_a_code_is_ignored() -> None:
+    backend, socket, _ = _opened()
+    socket.pending.append(_event("error", error={
+        "type": "invalid_request_error",
+        "message": "Cancellation failed: no active response found",
+    }))
+
+    assert backend.poll(0.0) == []
+
+
+def test_a_different_server_error_after_cancel_is_still_failed() -> None:
+    backend, socket, _ = _opened()
+    socket.pending.append(_event("error", error={
+        "type": "invalid_request_error",
+        "code": "invalid_value",
+        "message": "bad request",
+    }))
+
+    assert backend.poll(0.0) == [RealtimeEvent(EventKind.FAILED, text="bad request")]
+
+
+def test_a_new_server_response_after_cancellation_can_answer_a_tool() -> None:
+    backend, socket, _ = _opened()
+    socket.pending.append(_event("response.created"))
+    backend.poll(0.0)
+    backend.cancel_response()
+    socket.pending.append(_event("response.done", response={"status": "completed"}))
+    backend.poll(0.0)
+    socket.pending.append(_event("response.created"))
+    backend.poll(0.0)
+    backend.answer_tool("call-1", "done")
+    socket.pending.append(_event("response.done", response={"status": "completed"}))
+    backend.poll(0.0)
+
+    assert socket.sent == [
+        {"type": "response.cancel"},
+        {"type": "conversation.item.create",
+         "item": {"type": "function_call_output", "call_id": "call-1", "output": "done"}},
+        {"type": "response.create"},
+    ]
 
 
 def test_a_broken_socket_reports_closed_once() -> None:

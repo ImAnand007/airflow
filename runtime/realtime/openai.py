@@ -13,7 +13,8 @@ import yaml
 
 from ..host.websocket import Socket
 from ..lang import ROOT
-from . import openaiwire
+from . import openaiwire, settings as tool_settings
+from .responses import Responses
 from .enums import EventKind
 from .schema import RealtimeError, RealtimeEvent, SessionSetup, ToolSpec
 
@@ -68,6 +69,7 @@ class OpenAIRealtime:
         self._transcription_model = configuration.transcription_model
         self._socket: Socket | None = None
         self._is_closed = False
+        self._responses = Responses()
         self.input_rate = configuration.input_rate
         self.output_rate = configuration.output_rate
 
@@ -110,6 +112,15 @@ class OpenAIRealtime:
 
         self._send_user_content(openaiwire.INPUT_TEXT_CONTENT, {openaiwire.TEXT_KEY: text})
 
+    def begin_turn(self) -> None:
+        """Open one turn whose items share a single response request."""
+        self._responses.begin()
+
+    def flush_turn(self) -> None:
+        """Request a continuation when every tool has answered."""
+        self._responses.finish()
+        self._flush_response_request()
+
     def answer_tool(self, call_id: str, result: str) -> None:
         """Return a tool result and let the model continue."""
         if not call_id:
@@ -117,14 +128,14 @@ class OpenAIRealtime:
 
         item = openaiwire.client_event(openaiwire.FUNCTION_CALL_OUTPUT_ITEM,
                                        call_id=call_id, output=result)
-        self._send(openaiwire.client_event(openaiwire.CONVERSATION_ITEM_CREATE, item=item))
-        self._send(openaiwire.client_event(openaiwire.RESPONSE_CREATE))
+        self._send_item_and_response(item, call_id)
 
     def cancel_response(self) -> None:
         """Stop the reply in progress, used when the user talks over it."""
         if self._socket is None or self._is_closed:
             return
 
+        self._responses.cancel()
         self._send(openaiwire.client_event(openaiwire.RESPONSE_CANCEL))
 
     def poll(self, timeout_in_seconds: float) -> list[RealtimeEvent]:
@@ -133,14 +144,24 @@ class OpenAIRealtime:
         if socket is None or self._is_closed:
             return []
 
-        return self._collect(socket, timeout_in_seconds)
+        try:
+            events = self._collect(socket, timeout_in_seconds)
+            if all(event.kind == EventKind.TURN_DONE for event in events):
+                self._flush_response_request()
+            return events
+        except RealtimeError:
+            return [RealtimeEvent(EventKind.CLOSED)]
 
     def close(self) -> None:
         """Close the session. Never raises."""
         if self._is_closed:
             return
 
+        self._shutdown()
+
+    def _shutdown(self) -> None:
         self._is_closed = True
+        self._responses = Responses()
         socket, self._socket = self._socket, None
 
         if socket is None:
@@ -150,11 +171,18 @@ class OpenAIRealtime:
             socket.close()
 
     def _send_user_content(self, content_type: str, content: Mapping[str, object]) -> None:
-        content_item = openaiwire.client_event(content_type, **content)
-        item = openaiwire.client_event(openaiwire.MESSAGE_ITEM, role=openaiwire.USER_ROLE,
-                                       content=content_item)
+        if content_type == openaiwire.INPUT_TEXT_CONTENT:
+            self._responses.user_message()
+        self._send_item_and_response(openaiwire.user_message_item(content_type, content))
+
+    def _send_item_and_response(self, item: Mapping[str, object], call_id: str = "") -> None:
         self._send(openaiwire.client_event(openaiwire.CONVERSATION_ITEM_CREATE, item=item))
-        self._send(openaiwire.client_event(openaiwire.RESPONSE_CREATE))
+        self._responses.sent_item(call_id)
+        self._flush_response_request()
+
+    def _flush_response_request(self) -> None:
+        if self._responses.take_request():
+            self._send(openaiwire.client_event(openaiwire.RESPONSE_CREATE))
 
     def _require_openable(self) -> None:
         if not self._model:
@@ -192,6 +220,7 @@ class OpenAIRealtime:
         try:
             socket.send(json.dumps(event, separators=(",", ":")), SEND_TIMEOUT_SECONDS)
         except (OSError, TimeoutError):
+            self._shutdown()
             raise RealtimeError(SEND_FAILED_MESSAGE) from None
 
     def _collect(self, socket: Socket, timeout_in_seconds: float) -> list[RealtimeEvent]:
@@ -205,14 +234,24 @@ class OpenAIRealtime:
             except TimeoutError:
                 break
             except OSError:
-                self._is_closed = True
+                self._shutdown()
                 events.append(RealtimeEvent(EventKind.CLOSED))
                 break
 
             received += 1
-            events.extend(openaiwire.translate(raw))
+            decoded = openaiwire.decode(raw)
+            events.extend(self._received(decoded))
             remaining = 0.0
 
+        return events
+
+    def _received(self, decoded: openaiwire.Decoded) -> list[RealtimeEvent]:
+        events = []
+        for event in self._responses.ready(decoded):
+            if self._responses.cancelled and event.kind == EventKind.TOOL_CALL:
+                self.answer_tool(event.call_id, tool_settings.result("interrupted"))
+            elif self._responses.accept(event):
+                events.append(event)
         return events
 
 
