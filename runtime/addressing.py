@@ -6,7 +6,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from .fast import READY, Step
+from .fast import READY, Step, config
 from .judge import questions
 from .judge.local import LocalJudge
 from .judge.schema import Answer, Evidence, Judge, JudgeError, Question
@@ -26,6 +26,12 @@ NO_ANSWER = "the judge gave no answer"
 NO_PROBABILITY = "the judge gave no probability"
 LOCAL_ANSWER = "the local judge answered"
 NO_JUDGE_WARNING_KEY = "no_judge"
+UNATTRIBUTED_IGNORE = "ignore"
+UNATTRIBUTED_ACT = "act"
+DEFAULT_UNATTRIBUTED = UNATTRIBUTED_IGNORE
+# The reasons that mean no model attributed this sentence: there was no judge, a local-only judge
+# answered, the judge failed, or it gave no answer or no probability.
+UNATTRIBUTED_REASONS = frozenset({NO_JUDGE, JUDGE_FAILED, NO_ANSWER, NO_PROBABILITY, LOCAL_ANSWER})
 RECENT_UTTERANCES = 3
 MILLISECONDS_IN_A_SECOND = 1e3
 
@@ -42,6 +48,13 @@ def limits() -> Limits:
 
     settings = current()
     return Limits(settings.addressed_threshold, settings.timeout_ms / MILLISECONDS_IN_A_SECOND)
+
+
+def unattributed_action() -> str:
+    """data/fast.yaml: what to do with a sentence no judge could attribute (ignore unless act)."""
+    chosen = (config().get("listening") or {}).get("unattributed")
+
+    return UNATTRIBUTED_ACT if chosen == UNATTRIBUTED_ACT else DEFAULT_UNATTRIBUTED
 
 
 def build(planner: object | None) -> Judge | None:
@@ -142,12 +155,16 @@ class Addressing:
         if any(step.status == READY for step in steps):
             return False
         addressed, reason = self._judged(transcript)
-        if addressed:
+        if addressed or self._acts_on_unattributed(reason):
             return False
         self._log(f"  ignored  {reason}")
         self._decide({"ignored": NOT_ADDRESSED, "reason": reason, "mode": self.mode,
                       "time": round(time.time(), 3)})
         return True
+
+    def _acts_on_unattributed(self, reason: str) -> bool:
+        """Whether a sentence no judge could attribute is acted on (data/fast.yaml: listening)."""
+        return reason in UNATTRIBUTED_REASONS and unattributed_action() == UNATTRIBUTED_ACT
 
     def is_addressed(self, transcript: str) -> bool:
         """Whether a model answered that the utterance is spoken to the agent.
@@ -158,12 +175,14 @@ class Addressing:
         return self._judged(transcript)[0]
 
     def no_judge_warning(self, code: str) -> str:
-        """The warning that always listening has no model judge, or "" when it has one.
+        """The warning that always listening has no model judge, or "" when it is not needed.
 
         Args:
             code: The language code whose pack holds the warning text.
         """
         if self.mode != ALWAYS_MODE or _is_model_judge(self._judge):
+            return ""
+        if unattributed_action() != UNATTRIBUTED_IGNORE:
             return ""
 
         return _no_judge_words(code)
