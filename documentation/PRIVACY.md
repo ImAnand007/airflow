@@ -341,8 +341,8 @@ and `models/`. Local stores that hold anything derived from requests are:
   date, up to 200 entries, to build synthetic regression tasks. See [LESSONS.md](LESSONS.md).
 - `world.yaml` (`runtime/world/`, on by default): what Freefall learned from the tasks it finished, on
   this Mac, owner-only and readable. It holds app names, the names of controls, key combos, the menu
-  items that have a shortcut (never history, recent files or windows, which have none or a numbered
-  one) and the wording of requests with the values you said taken out. Typed text, document text, addresses, file
+  items that have a shortcut (history, recent files and window lists have none, or a numbered one,
+  and are left out) and the wording of requests with the values you said taken out. Typed text, document text, addresses, file
   names and secure fields are not written to it. The name of a row or link a task went through can be
   kept in a request, when it does not look like a file, an amount, a date or personal data; the name
   of a person in such a row can therefore remain. Words of a request that Freefall could not
