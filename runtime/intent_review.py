@@ -59,6 +59,7 @@ class IntentReview:
 
     def end(self) -> None:
         """Release the entire live request and any pending control identity."""
+        self.active = False
         self.brain = self.reader = None
         self.text = self.code = self.destination = self.missing = ""
         self.steps: list[Step] = []
@@ -87,6 +88,7 @@ class IntentReview:
         self.brain, self.reader = brain, reader
         self.text, self.code = text, code
         self.terms = references.unquoted(text, code)
+        self.active = True
 
     def prepare(self, steps: list[Step], router: Router) -> list[Step]:
         """Look for direct evidence before accepting an approximate external destination."""
@@ -164,7 +166,11 @@ class IntentReview:
         return Pointed(lines, 1, True, screen) if lines else None
 
     def allows(self, action: Action, snapshot: Snapshot | None) -> bool:
-        """Veto contradictory proposals without ever authorizing an effect."""
+        """Veto contradictory proposals without ever authorizing an effect. With no command
+        running there is nothing to review: a caller that is not a command (a live conversation,
+        the MCP server) acts freely, while a command whose review has no words yet stays closed."""
+        if not self.active:
+            return True
         if self.brain is None or not self.text:
             return False
         screen = snapshot if snapshot is not None else self.capture()
