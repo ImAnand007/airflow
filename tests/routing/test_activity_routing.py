@@ -1,11 +1,17 @@
 """An open-ended activity is a task for the planner, never one press on one control."""
+import os
+
 import pytest
+import yaml
 
 from runtime.fast import Router
+from runtime.lang import ROOT
 from runtime.live import LiveCommand
 from runtime.longtask import AutomaticTurns
 from runtime.routing import activity_like, activity_message
 from tests.support.live_fakes import FakeExecutor, FakeSession, screen as screen
+
+TASK_FILE = os.path.join(ROOT, "data", "eval", "agent_tasks.yaml")
 
 
 def _router() -> Router:
@@ -47,6 +53,7 @@ OPEN_ACTIVITIES = [
            "trazos hiciste"),
     ("es", "abrí Excalidraw y hacé tres trazos en el lienzo; decime cuántos trazos hiciste"),
     ("es", "abrí el Ajedrez, empezá una partida nueva y hacé tres jugadas"),
+    ("es", "abrí Freeform y dibujá tres trazos"),
     ("es", "escribí un poema sobre el mar"),
     ("es", "jugá una partida de ajedrez"),
     ("es", "dibujá una casa"),
@@ -79,6 +86,7 @@ BOUNDED_TASKS = [
     ("es", "abrí la partida guardada"),
     ("es", "abrí el poema.txt"),
     ("es", "abrí example.com"),
+    ("es", "abrí example.com y volvé atrás"),
     ("es", "apretá jugar"),
     ("es", "abrí el Ajedrez"),
     ("en", "find out what year Ada Lovelace was born and write it here"),
@@ -104,6 +112,23 @@ def test_an_open_then_activity_request_names_an_activity(code: str, text: str) -
 @pytest.mark.parametrize(("code", "text"), BOUNDED_TASKS)
 def test_a_bounded_lookup_put_or_a_plain_open_is_not_an_activity(code: str, text: str) -> None:
     assert not activity_like(text, code)
+
+
+def _tagged_requests(*tags: str) -> list[tuple[str, str]]:
+    """Every request of the shipped tasks carrying one of these tags, in both languages."""
+    with open(TASK_FILE, encoding="utf-8") as stream:
+        tasks = yaml.safe_load(stream) or []
+
+    return [(code, text) for task in tasks if set(tags) & set(task.get("tags") or [])
+            for code, text in (task.get("say") or {}).items()]
+
+
+def test_every_shipped_task_that_turns_or_draws_names_an_activity() -> None:
+    requests = _tagged_requests("turns", "draw")
+    missed = [text for code, text in requests if not activity_like(text, code)]
+
+    assert requests
+    assert not missed, f"these shipped requests are not routed as activities: {missed}"
 
 
 @pytest.mark.parametrize(("code", "text"), ACTIVITIES)

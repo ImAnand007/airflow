@@ -62,19 +62,31 @@ def _is_bounded_write(spoken: Phrases, words: tuple[str, ...]) -> bool:
 
 
 def _activity_after_opening(text: str, code: str) -> bool:
-    """Whether the clause that follows an opening in this request names one of the language's
-    activity nouns, so that the request opens something and then plays, draws or makes in it.
-
-    A clause that carries an activity verb belongs to split_open_and_activity, which opens the
-    app at once and hands the rest to the planner, so only a noun-only clause counts here.
-    """
+    """Whether the clause that follows an opening in this request names an activity, so that the
+    request opens something and then plays, draws or makes in it."""
     spoken = phrases(code)
     for opening, activity in _split_after_joiners(text, code):
-        if not _opens_something(opening, code) or _carries_activity_verb(activity, code):
-            continue
-        if spoken.activity_nouns.occurs_in(_tokens(activity)):
+        if _opens_something(opening, code) and _names_an_activity(spoken, activity):
             return True
+
     return False
+
+
+def _names_an_activity(spoken: Phrases, clause: str) -> bool:
+    """Whether this clause is an activity of its own: it names one, or acts on something new.
+
+    A clause whose activity verb acts on a pronoun or a pointing word is a command on what was
+    just opened ("open the song and play it"), not an activity that starts in it.
+    """
+    words = _tokens(clause)
+    if not words:
+        return False
+    if spoken.activity_nouns.occurs_in(words):
+        return True
+    if not spoken.activity_verbs.occurs_in(words):
+        return False
+
+    return not spoken.activity_references.intersection(words)
 
 
 def activity_message(code: str) -> str:

@@ -1551,30 +1551,9 @@ class Executor:
                         if element.handle is not None and element.handle == handle), None)
         if matched is not None:
             return matched
+        named = controlaction.named_live_element(getattr(self.reader, "ax", None), handle, elements)
 
-        return self._named_live_element(handle, snap) or controlaction.keyboard_element(elements, None)
-
-    def _named_live_element(self, handle: object | None, snap: Snapshot | None) -> Element | None:
-        """The app's own focused element as a read element, when its role is one that is acted on."""
-        if handle is None:
-            return None
-        from .axtree import Element, is_secure_subrole, short_kind
-        ax = self.reader.ax
-        try:
-            raw = ax.attrs(handle, ["AXRole", "AXTitle", "AXDescription", "AXSubrole", "AXEnabled"]) or {}
-        except Exception:  # noqa: BLE001  an unreadable element cannot be named
-            return None
-        role, sub = str(raw.get("AXRole") or ""), str(raw.get("AXSubrole") or "")
-        kind = short_kind(role, sub)
-        if kind is None:
-            return None
-        label = next((str(raw[key]).strip() for key in ("AXTitle", "AXDescription")
-                      if isinstance(raw.get(key), str) and str(raw[key]).strip()), "")
-        secure = is_secure_subrole(sub)
-        number = max((element.id for element in (snap.elements if snap is not None else ())), default=0) + 1
-        return Element(number, role, "securefield" if secure else kind, label, subrole=sub,
-                       secure=secure, handle=handle, focused=True,
-                       enabled=reports_enabled(raw.get("AXEnabled")))
+        return named or controlaction.keyboard_element(elements, None)
 
     def _verify_input(self, element: Element | None, snapshot: Snapshot | None, line: str) -> Result | None:
         if element is None:
@@ -1619,7 +1598,7 @@ class Executor:
         matched = next((e for e in snap.elements if e.handle is not None and e.handle == focus), None)
         if matched is not None:
             return replace(snap, elements=[replace(e, focused=e is matched) for e in snap.elements])
-        named = self._named_live_element(focus, snap)
+        named = controlaction.named_live_element(getattr(self.reader, "ax", None), focus, snap.elements)
         if named is None or not named.label:
             return snap
         named.in_web = self._in_a_page(focus)

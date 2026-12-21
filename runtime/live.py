@@ -1926,7 +1926,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
                 or (len(steps) > 1 and not all(step.status == READY for step in steps)))
 
     def _as_task(self, steps: list, text: str, lang: str) -> list:
-        """A request the rules do not fully resolve goes to the cloud planner whole, as one task."""
+        """What the rules do not resolve goes to the planner as one task; with no planner their own clauses run."""
         if steps and steps[0].intent == "goal" and (self.ex.dry_run or self._private_front()):
             self.halted = ownplanner.NEEDS_PLANNER
             return steps
@@ -1934,7 +1934,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
                 self.cloud is None and not self.ex.dry_run and not any(s.is_private for s in steps)
                 and activity_like(text, lang) and self.router.is_task(steps, text, lang)):
             return steps
-        if self.fired:
+        if self.fired or self.cloud is None:
             return ownplanner.as_one_task(steps, self.fired, text)
 
         return [Step(steps[0].index, "task", BRAIN, None, text)]

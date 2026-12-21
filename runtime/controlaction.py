@@ -6,7 +6,8 @@ from typing import TYPE_CHECKING, Protocol, TypeVar
 from . import controls, widget
 
 if TYPE_CHECKING:
-    from .livecontrol import FocusAccessibility
+    from .livecontrol import Accessibility, FocusAccessibility
+    from .snapshot import Element
 
 TEXT_INPUT_KINDS = frozenset({"textfield", "textarea", "searchfield", "combobox", "datefield"})
 MENU_KINDS = frozenset({"menu", "menuitem"})
@@ -148,6 +149,31 @@ def keyboard_element(elements: Iterable[View], live_handle: object) -> View | No
     flagged = [element for element in items if element.focused]
 
     return next((element for element in flagged if is_text_input(element)), None) or next(iter(flagged), None)
+
+
+def named_live_element(accessibility: Accessibility, handle: object | None,
+                       elements: Iterable[ControlView]) -> Element | None:
+    """The app's own focused element as a read element, when its role is one that is acted on."""
+    if handle is None:
+        return None
+    from .axtree import Element, is_secure_subrole
+
+    try:
+        raw = accessibility.attrs(handle, ["AXRole", "AXTitle", "AXDescription", "AXSubrole", "AXEnabled"]) or {}
+    except Exception:  # noqa: BLE001  an unreadable element cannot be named
+        return None
+    role, sub = str(raw.get("AXRole") or ""), str(raw.get("AXSubrole") or "")
+    kind = controls.short_kind(role, sub)
+    if kind is None:
+        return None
+    label = next((str(raw[key]).strip() for key in ("AXTitle", "AXDescription")
+                  if isinstance(raw.get(key), str) and str(raw[key]).strip()), "")
+    secure = is_secure_subrole(sub)
+    number = max((element.id for element in elements), default=0) + 1
+
+    return Element(number, role, "securefield" if secure else kind, label, subrole=sub,
+                   secure=secure, handle=handle, focused=True,
+                   enabled=controls.reports_enabled(raw.get("AXEnabled")))
 
 
 def mark_focused(elements: Iterable[View], accessibility: FocusAccessibility, pid: int) -> None:
