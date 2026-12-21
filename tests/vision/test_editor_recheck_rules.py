@@ -101,7 +101,6 @@ def test_follow_ups_reject_a_fresh_modal_or_truncated_editor(action: Action, cha
 
 
 @pytest.mark.parametrize("attribute", [
-    {"kind": "textfield", "role": "AXTextField"},
     {"secure": True},
     {"has_lossy_value": True},
     {"handle": None},
@@ -127,8 +126,6 @@ def test_follow_ups_only_allow_a_readable_native_textarea(attribute: dict, actio
 
 @pytest.mark.parametrize("action", [
     Action("key", text="cmd+enter"),
-    Action("key", text="shift+enter"),
-    Action("key", text="cmd+a"),
     Action("key", text="delete"),
     Action("focus", target=1),
     Action("select_text", target=2, text="draft"),

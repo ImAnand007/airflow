@@ -1,0 +1,114 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from ..actions import Action
+from ..clipboard_shortcuts import normalized_keys
+from ..consent import selected_rows
+from ..revision import is_same_one, is_same_window
+from ..safety import classify, is_erase
+from ..snapshot import Element, Snapshot
+from . import editor
+
+if TYPE_CHECKING:
+    from ..desktopstate.guard import StructuralGuard, StructuralReads
+
+MAX_READS = 4
+KEYBOARD_VERBS = frozenset({"key", "type"})
+CONTROL_VERBS = frozenset({"press", "open", "menu", "focus", "type"})
+READ_ERRORS = (AttributeError, OSError, RuntimeError, TypeError, ValueError)
+
+
+@dataclass(frozen=True)
+class Recheck:
+    guard: StructuralGuard
+    reads: StructuralReads | None
+    read: Callable[[], Snapshot]
+    stopped: Callable[[], bool]
+    follows_a_step: bool      # the last step of this same reply may still be moving the keyboard
+
+    def settled(self, action: Action, snapshot: Snapshot) -> Snapshot | None:
+        """Read again until the action means the same on two reads in a row, or None when it no longer does."""
+        previous = snapshot
+        for number in range(MAX_READS):
+            try:
+                fresh = self.read()
+            except READ_ERRORS:
+                return None
+            if self.stopped() or not _still_applies(action, snapshot, fresh, self.follows_a_step):
+                return None
+
+            self.guard.arm(fresh, self.reads)
+            is_quiet = not self.follows_a_step and self.guard.rejection() in ("", "content")
+            if (number or is_quiet) and _still_applies(action, previous, fresh, False):
+                return fresh
+            previous = fresh
+
+        return None
+
+
+def _still_applies(action: Action, before: Snapshot, after: Snapshot, follows_a_step: bool) -> bool:
+    if not _is_plain(action, before) or not _is_plain(action, after) or not _has_app(before, after):
+        return False
+    if action.target is None and follows_a_step:
+        return not _presses_enter(action) or before.dialog == after.dialog
+
+    return _is_same_place(before, after) and (
+        _is_same_keyboard(before, after) if action.target is None else _is_same_control(action, before, after))
+
+
+def _is_plain(action: Action, snapshot: Snapshot) -> bool:
+    """Whether the effect depends only on where it lands: no risk, no point of a picture, no strict editor rule."""
+    verbs = KEYBOARD_VERBS if action.target is None else CONTROL_VERBS
+    if action.verb not in verbs or action.start is not None or action.target2 is not None or is_erase(action):
+        return False
+    if editor.names_textarea(action, snapshot):
+        return False
+    if _presses_enter(action) and any(element.focused and element.in_web for element in snapshot.elements):
+        return False
+
+    return not _failed(snapshot) and classify(action, snapshot) is None
+
+
+def _presses_enter(action: Action) -> bool:
+    return action.verb == "key" and normalized_keys(action.text or "").rsplit("+", 1)[-1] == "enter"
+
+
+def _failed(snapshot: Snapshot) -> bool:
+    window = snapshot.stats.get("window")
+    return bool(snapshot.stats.get("error") or (isinstance(window, dict) and window.get("error")))
+
+
+def _has_app(before: Snapshot, after: Snapshot) -> bool:
+    return bool(after.app.get("pid")) and all(before.app.get(key) == after.app.get(key) for key in ("pid", "bundle_id"))
+
+
+def _is_same_place(before: Snapshot, after: Snapshot) -> bool:
+    return (is_same_window(before, after) and before.binding is not None and before.binding.window is not None
+            and (before.dialog, before.scope, before.context_menu) == (after.dialog, after.scope, after.context_menu)
+            and _are_same(selected_rows(before), selected_rows(after)))
+
+
+def _is_same_keyboard(before: Snapshot, after: Snapshot) -> bool:
+    planned = [element for element in before.elements if element.focused]
+    current = [element for element in after.elements if element.focused]
+
+    return _are_same(planned, current) and [field.value for field in planned] == [field.value for field in current]
+
+
+def _is_same_control(action: Action, before: Snapshot, after: Snapshot) -> bool:
+    planned, current = before.get(action.target), after.get(action.target)
+    if planned is None or current is None or planned.handle is None or planned.secure or not current.enabled:
+        return False
+
+    states = [(element.selected, element.marked, element.value) for element in (planned, current)]
+
+    return is_same_one(planned, current) and states[0] == states[1] and (
+        action.verb != "type" or _is_same_keyboard(before, after))
+
+
+def _are_same(before: list[Element], after: list[Element]) -> bool:
+    return len(before) == len(after) and all(
+        old.handle is not None and is_same_one(old, new) for old, new in zip(before, after, strict=True))

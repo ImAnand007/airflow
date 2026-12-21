@@ -84,7 +84,7 @@ def _recording_focus() -> tuple[Streams, screencache.ScreenCache, NotificationMe
          ("AXWindowCreated", NotificationMetadata(role="AXWindow", window=WINDOW))],
     ],
 )
-def test_a_structural_event_while_the_planner_thinks_drops_the_stale_action(
+def test_a_notice_that_left_the_control_as_it_was_costs_no_planner_turn(
     events: list[tuple[str, NotificationMetadata]],
 ) -> None:
     def emit_during(call: int) -> None:
@@ -95,15 +95,36 @@ def test_a_structural_event_while_the_planner_thinks_drops_the_stale_action(
     streams = Streams()
     cache = screencache.ScreenCache(make_observer=streams)
     hands = Hands()
-    brain = Brain(["press #1", "press #1\ndone"], emit_during)
+    brain = Brain(["press #1\ndone"], emit_during)
     session = RecordingSession(brain, hands, Reader(counting_ax()), max_rounds=3, settle_s=0.0,
                                log=lambda *_: None, watch_factory=lambda: cache)
 
     report = session.handle("press the go button", "en")
 
-    assert report.stale_dropped == 1
+    assert report.stale_dropped == 0
     assert hands.ran == ["press #1"]
-    assert brain.calls == 2
+    assert brain.calls == 1
+
+
+@pytest.mark.parametrize("change", [{"AXTitle": "Remove"}, {"AXEnabled": False}, {"AXRole": "AXCheckBox"}])
+def test_a_control_that_changed_while_the_planner_thinks_drops_the_stale_action(change: dict) -> None:
+    streams, cache, metadata = _recording_focus()
+    ax = counting_ax()
+
+    def change_during(call: int) -> None:
+        if call == 1:
+            ax.nodes["go"].update(change)
+            streams.latest().emit("AXTitleChanged", metadata)
+
+    hands = Hands()
+    brain = Brain(["press #1", "press #2\ndone"], change_during)
+    session = RecordingSession(brain, hands, Reader(ax), max_rounds=3, settle_s=0.0,
+                               log=lambda *_: None, watch_factory=lambda: cache)
+
+    report = session.handle("press the go button", "en")
+
+    assert report.stale_dropped == 1
+    assert hands.ran == ["press #2"]
 
 
 @pytest.mark.parametrize(
@@ -135,7 +156,7 @@ def test_an_unrelated_window_or_visual_animation_keeps_the_planned_action(
     assert hands.ran == ["press #1"]
 
 
-def test_an_event_during_the_read_makes_the_planner_read_again_before_acting() -> None:
+def test_an_event_during_the_read_is_read_again_before_acting() -> None:
     streams = Streams()
     cache = screencache.ScreenCache(make_observer=streams)
     emitted = [False]
@@ -147,15 +168,15 @@ def test_an_event_during_the_read_makes_the_planner_read_again_before_acting() -
 
     ax = counting_ax(emit_during_read)
     hands = Hands()
-    brain = Brain(["press #1", "press #1\ndone"])
+    brain = Brain(["press #1\ndone"])
     session = RecordingSession(brain, hands, Reader(ax), max_rounds=3, settle_s=0.0,
                                log=lambda *_: None, watch_factory=lambda: cache)
 
     report = session.handle("press the go button", "en")
 
-    assert report.stale_dropped == 1
+    assert report.stale_dropped == 0
     assert hands.ran == ["press #1"]
-    assert brain.calls == 2
+    assert brain.calls == 1
 
 
 def test_a_structural_event_during_a_direct_read_is_recorded_stale() -> None:
@@ -177,7 +198,7 @@ def test_a_structural_event_during_a_direct_read_is_recorded_stale() -> None:
     assert recorded.is_stale
 
 
-def test_an_event_during_the_retry_read_makes_the_planner_read_again_before_acting() -> None:
+def test_an_event_during_the_retry_read_is_read_again_before_acting() -> None:
     streams, cache, metadata = _recording_focus()
     armed = [False]
     emitted = [False]
@@ -198,18 +219,18 @@ def test_an_event_during_the_retry_read_makes_the_planner_read_again_before_acti
             return snapshot
 
     hands = Hands()
-    brain = Brain(["press #1", "press #1\ndone"])
+    brain = Brain(["press #1\ndone"])
     session = Busy(brain, hands, Reader(ax), max_rounds=3, settle_s=0.0,
                    log=lambda *_: None, watch_factory=lambda: cache)
 
     report = session.handle("press the go button", "en")
 
-    assert report.stale_dropped == 1
+    assert report.stale_dropped == 0
     assert hands.ran == ["press #1"]
-    assert brain.calls == 2
+    assert brain.calls == 1
 
 
-def test_an_event_during_a_chained_read_drops_the_chained_action() -> None:
+def test_an_event_during_a_chained_read_keeps_the_chained_action() -> None:
     streams, cache, metadata = _recording_focus()
     emitted = [False]
     hands = Hands()
@@ -220,15 +241,15 @@ def test_an_event_during_a_chained_read_drops_the_chained_action() -> None:
             streams.latest().emit("AXFocusedUIElementChanged", metadata)
 
     ax = counting_ax(emit_during_read)
-    brain = Brain(["press #1\npress #2\ndone", "press #2\ndone"])
+    brain = Brain(["press #1\npress #2\ndone"])
     session = RecordingSession(brain, hands, Reader(ax), max_rounds=3, settle_s=0.0,
                                log=lambda *_: None, watch_factory=lambda: cache)
 
     report = session.handle("press and press", "en")
 
-    assert report.stale_dropped == 1
+    assert report.stale_dropped == 0
     assert hands.ran == ["press #1", "press #2"]
-    assert brain.calls == 2
+    assert brain.calls == 1
 
 
 def test_the_production_observer_feeds_the_desktop_state_through_its_listener() -> None:
@@ -242,7 +263,7 @@ def test_the_production_observer_feeds_the_desktop_state_through_its_listener() 
     assert state.revisions(PID, WINDOW).focus == 1
 
 
-def test_lost_observer_drops_the_action_and_reconnect_rearms_a_fresh_read() -> None:
+def test_a_lost_observer_reconnects_and_the_action_runs_on_a_fresh_read() -> None:
     streams = Streams()
     cache = screencache.ScreenCache(make_observer=streams)
 
@@ -251,12 +272,12 @@ def test_lost_observer_drops_the_action_and_reconnect_rearms_a_fresh_read() -> N
             cache.watch(PID).stop()
 
     hands = Hands()
-    brain = Brain(["press #1", "press #1\ndone"], lose_during)
+    brain = Brain(["press #1\ndone"], lose_during)
     session = RecordingSession(brain, hands, Reader(counting_ax()), max_rounds=3,
                                settle_s=0.0, log=lambda *_: None, watch_factory=lambda: cache)
 
     report = session.handle("press the go button", "en")
 
-    assert report.stale_dropped == 1
+    assert report.stale_dropped == 0
     assert hands.ran == ["press #1"]
     assert len(streams.made) == 2

@@ -2,18 +2,19 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol, TypeGuard
+from typing import TYPE_CHECKING, Protocol
 
 from ..actions import Action
 from ..desktopstate.guard import StructuralGuard, StructuralReads, visual_sink
-from ..frames.schema import Thumbnail
-from ..ground import is_finite, is_frame
+from ..ground import is_frame
 from ..picturebudget import PictureContext, take_context
 from ..safety import classify, is_erase
 from ..snapshot import Element, Snapshot
 from . import editor, submit, targets
+from .meaning import Recheck
 from .regions import INDEPENDENT_VERBS, regions_for
 from .schema import Region, View
+from .views import is_valid_view
 
 if TYPE_CHECKING:
     from ..picturescreen import PictureScreen
@@ -23,6 +24,9 @@ if TYPE_CHECKING:
 class WatchCreator(Protocol):
     def __call__(self, screen: PictureScreen, context: PictureContext, initial: View) -> Watch:
         """Return a started watch for the screen identity bound to the turn."""
+
+
+FINAL_REASONS = frozenset({"stopped", "query_changed", "selection"})
 
 
 @dataclass(frozen=True)
@@ -44,12 +48,14 @@ class VisualTurn:
         self._bound: _Bound | None = None
         self._row: Element | None = None
         self._edit_matches: bool | None = None
+        self._follows_a_step = False
         self.reason = ""
 
     def arm(self, snapshot: Snapshot, reads: StructuralReads | None = None) -> None:
         """Capture the structural revisions of a fresh read for this turn."""
         self._row = None
         self._edit_matches = None
+        self._follows_a_step = False
         if reads is not None:
             self._reads = reads
         self._structural.arm(snapshot, self._reads)
@@ -57,6 +63,7 @@ class VisualTurn:
     def after_step(self, action: Action, previous: Snapshot, fresh: Snapshot) -> None:
         """Bind one following key to the row or query that the last step touched."""
         self.arm(fresh)
+        self._follows_a_step = True
         self._row = targets.pressed_row(action, previous)
         self._edit_matches = submit.edit_matches(action, previous, fresh)
         if self._edit_matches is None:
@@ -66,7 +73,7 @@ class VisualTurn:
         """Arm the guard for one visual turn bound to this snapshot and view."""
         self._close_watch()
         self._armed = True
-        if self._is_stopped() or not _is_valid_view(initial):
+        if self._is_stopped() or not is_valid_view(initial):
             return
 
         context = take_context(snapshot)
@@ -114,7 +121,17 @@ class VisualTurn:
 
     def confirmed(self, action: Action, snapshot: Snapshot, origin: list[float] | None,
                   read: Callable[[], Snapshot]) -> Snapshot | None:
-        """Resolve content noise once locally, without retrying an action or trusting a different target."""
+        """The screen the action may run on: this one, or a newer read where it means the same; else None."""
+        checked = self._confirmed(action, snapshot, origin, read)
+        is_drawn_over = self.reason == "region" and action.target is not None
+        if checked is not None or self.reason in FINAL_REASONS or is_drawn_over:
+            return checked
+
+        return Recheck(self._structural, self._reads, read, self._is_stopped,
+                       self._follows_a_step).settled(action, snapshot)
+
+    def _confirmed(self, action: Action, snapshot: Snapshot, origin: list[float] | None,
+                   read: Callable[[], Snapshot]) -> Snapshot | None:
         enter = submit.is_enter(action)
         if self._edit_matches is False and (enter or editor.names_textarea(action, snapshot)):
             self.reason = "query_changed"
@@ -267,31 +284,3 @@ class VisualTurn:
         before = bound.context
         return (before.pid == current.pid and before.bundle_id == current.bundle_id
                 and before.window == current.window and before.binding == current.binding)
-
-
-def _is_valid_view(view: object) -> TypeGuard[View]:
-    if not isinstance(view, View):
-        return False
-    if isinstance(view.number, bool) or not isinstance(view.number, int) or view.number <= 0:
-        return False
-    if not is_frame(view.frame):
-        return False
-
-    return _is_valid_thumbnail(view.thumbnail)
-
-
-def _is_valid_thumbnail(thumbnail: object) -> bool:
-    if not isinstance(thumbnail, Thumbnail):
-        return False
-
-    size = thumbnail.size
-    if not isinstance(size, (tuple, list)) or len(size) != 2:
-        return False
-
-    width, height = size
-    if type(width) is not int or type(height) is not int or width <= 0 or height <= 0:
-        return False
-    if not is_finite(thumbnail.scale) or thumbnail.scale <= 0:
-        return False
-
-    return isinstance(thumbnail.pixels, bytes) and len(thumbnail.pixels) == width * height

@@ -101,7 +101,7 @@ def test_highlighting_the_row_just_pressed_does_not_block_the_following_key() ->
     assert scenario.ran == ["press #1", "key delete"]
 
 
-@pytest.mark.parametrize("change", ["value", "identity", "focus", "sheet", "pixels"])
+@pytest.mark.parametrize("change", ["value", "identity", "focus", "pixels"])
 def test_caret_recheck_rejects_an_unverified_destination(change: str) -> None:
     scenario = Scenario()
 
@@ -114,8 +114,6 @@ def test_caret_recheck_rejects_an_unverified_destination(change: str) -> None:
             editor.handle = "another"
         if change == "focus":
             editor.focused = False
-        if change == "sheet":
-            scenario.streams.latest().emit("AXSheetCreated")
         if change == "pixels":
             scenario.pixels.image.paste("black", (410, 210, 600, 400))
 

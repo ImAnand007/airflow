@@ -1,0 +1,125 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import replace
+
+import pytest
+
+from runtime.actions import Action
+from runtime.binding import Binding
+from runtime.perception.meaning import MAX_READS, Recheck
+from runtime.snapshot import Element, Snapshot
+
+APP = {"name": "Board", "bundle_id": "org.example.board", "pid": 7}
+LIST = Element(1, "AXOutline", "outline", "Files", handle="list", frame=[0, 0, 100, 100], focused=True)
+ROW = Element(2, "AXRow", "row", "alpha", handle="alpha", frame=[0, 0, 100, 20], selected=True)
+SAVE = Element(3, "AXButton", "button", "Apply", handle="apply", frame=[0, 120, 40, 20])
+FIELD = Element(4, "AXTextField", "textfield", "", handle="field", frame=[0, 0, 100, 20], focused=True, value="alpha")
+NEW_FOLDER, TYPE, PRESS = Action("key", text="cmd+shift+n"), Action("type", text="beta"), Action("press", target=3)
+
+
+class Guard:
+    """A structural guard over an app that keeps saying its content changed while it is read."""
+
+    def __init__(self, reasons: list[str]) -> None:
+        self.reasons, self.reason = reasons, ""
+
+    def arm(self, snapshot: Snapshot, reads: object) -> None:
+        self.reason = self.reasons.pop(0) if self.reasons else ""
+
+    def rejection(self) -> str:
+        return self.reason
+
+
+def screen(*elements: Element, **changes: object) -> Snapshot:
+    return Snapshot(**{"app": dict(APP), "window": "Files", "binding": Binding("window"),
+                       "elements": [replace(element) for element in elements or (LIST, ROW, SAVE)], **changes})
+
+
+def settled(action: Action, reads: list[Snapshot], *, before: Snapshot | None = None, reasons: tuple[str, ...] = (),
+            follows_a_step: bool = False, stopped: Callable[[], bool] = lambda: False) -> Snapshot | None:
+    left = list(reads)
+    recheck = Recheck(Guard(list(reasons)), None, lambda: left.pop(0) if len(left) > 1 else left[0], stopped,
+                      follows_a_step)
+
+    return recheck.settled(action, before or screen())
+
+
+@pytest.mark.parametrize("action", [NEW_FOLDER, TYPE, PRESS])
+def test_an_action_runs_on_a_newer_read_where_it_means_the_same(action: Action) -> None:
+    fresh = screen(texts=["12 items"])
+
+    assert settled(action, [fresh], reasons=("content",)) is fresh
+
+
+def test_an_app_that_never_stops_notifying_is_believed_after_two_equal_reads() -> None:
+    reads = [screen(), screen()]
+
+    assert settled(PRESS, reads, reasons=("changed_during_read",) * MAX_READS) is reads[1]
+
+
+@pytest.mark.parametrize("changed", [
+    replace(SAVE, label="Delete all"), replace(SAVE, handle="other"), replace(SAVE, enabled=False),
+    replace(SAVE, secure=True), replace(SAVE, selected=True),
+])
+def test_a_control_that_is_no_longer_the_same_is_not_pressed(changed: Element) -> None:
+    assert settled(PRESS, [screen(LIST, ROW, changed)]) is None
+
+
+@pytest.mark.parametrize("changes", [
+    {"dialog": "sheet"}, {"context_menu": True}, {"scope": "sheet"}, {"binding": Binding("other")}, {"binding": None},
+    {"app": {**APP, "pid": 8}}, {"stats": {"error": "no front app"}},
+])
+@pytest.mark.parametrize("action", [NEW_FOLDER, PRESS])
+def test_another_place_ends_the_action(action: Action, changes: dict) -> None:
+    assert settled(action, [screen(**changes)]) is None
+
+
+@pytest.mark.parametrize("elements", [
+    (replace(LIST, focused=False), ROW, SAVE), (replace(LIST, handle="other"), ROW, SAVE),
+    (LIST, replace(ROW, label="gamma", handle="gamma"), SAVE),
+])
+def test_a_key_does_not_follow_a_keyboard_or_a_selection_that_moved(elements: tuple[Element, ...]) -> None:
+    assert settled(NEW_FOLDER, [screen(*elements)]) is None
+
+
+def test_text_waits_for_the_field_the_last_step_opened() -> None:
+    editing = screen(replace(LIST, focused=False), ROW, FIELD)
+    reads = [screen(), editing, screen(replace(LIST, focused=False), ROW, FIELD)]
+
+    assert settled(TYPE, reads, reasons=("changed_during_read",) * MAX_READS, follows_a_step=True) is not None
+    assert settled(TYPE, [editing, reads[2]], follows_a_step=True) is reads[2]
+
+
+def test_enter_does_not_answer_a_dialog_the_last_step_did_not_show() -> None:
+    assert settled(Action("key", text="enter"), [screen(dialog="sheet")], follows_a_step=True) is None
+
+
+@pytest.mark.parametrize("action", [
+    Action("key", text="delete"), Action("press", target=3, start=(1, 2)), Action("drag", target=2, target2=3),
+])
+def test_erasing_and_drawn_actions_keep_the_strict_rule(action: Action) -> None:
+    assert settled(action, [screen()]) is None
+
+
+def test_a_risky_control_keeps_the_strict_rule() -> None:
+    risky = screen(LIST, ROW, replace(SAVE, label="Delete"))
+
+    assert settled(PRESS, [risky], before=risky) is None
+
+
+def test_enter_on_a_page_keeps_the_strict_rule() -> None:
+    page = screen(replace(LIST, in_web=True), ROW, SAVE)
+
+    assert settled(Action("key", text="shift+enter"), [page], before=page) is None
+
+
+def test_a_stop_ends_it() -> None:
+    assert settled(PRESS, [screen()], stopped=lambda: True) is None
+
+
+def test_a_read_that_fails_ends_it() -> None:
+    def broken() -> Snapshot:
+        raise OSError("the app went away")
+
+    assert Recheck(Guard([]), None, broken, lambda: False, False).settled(PRESS, screen()) is None
