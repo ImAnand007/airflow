@@ -1374,7 +1374,8 @@ class Executor:
         if self._type_text(text) is False:
             return Result(STOPPED, a.line(), "stopped while typing")
 
-        return Result(DONE, a.line(), fallback=fallback, risk=risk.kind if risk else None)
+        return Result(DONE, a.line(), self._typed_field_detail(a, el, risk), fallback=fallback,
+                      risk=risk.kind if risk else None)
 
     @staticmethod
     def _localised(text: str) -> str:
@@ -1671,6 +1672,17 @@ class Executor:
         held = backgroundedit.attribute_text(self.reader.ax, el.handle, "AXValue") or text
 
         return Result(DONE, a.line(), f'the focused field now holds "{quote_field(held, FIELD_DETAIL_CHARS)}"')
+
+    def _typed_field_detail(self, a: Action, el: Element | None, risk: Risk | None) -> str:
+        """What a bare type left in the live field, so a value that came out wrong is visible."""
+        if a.target is not None or el is None or el.handle is None or not controlaction.is_text_input(el):
+            return ""
+        if el.secure or self._secure() or (risk is not None and risk.kind == "credentials"):
+            return ""
+
+        held = backgroundedit.attribute_text(self.reader.ax, el.handle, "AXValue")
+
+        return "" if held is None else f'the focused field now holds "{quote_field(held, FIELD_DETAIL_CHARS)}"'
 
     # ---- an element's own menu (what a secondary click shows) -------------------------------
 

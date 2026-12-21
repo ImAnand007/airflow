@@ -186,3 +186,11 @@ def test_a_field_with_nothing_selected_takes_the_keys_at_the_caret() -> None:
     assert result.status == DONE
     assert reader.ax.nodes[FIELD]["AXValue"] == STEM + EXTENSION
     assert reader.sent == [("type", EXTENSION)]
+
+
+def test_a_typed_field_is_read_back_and_reported_when_the_keys_were_posted() -> None:
+    reader = reader_with_editor(value=STEM, selected=None)
+
+    result = type_into(reader, AllowAll(), Typing, text=EXTENSION)
+
+    assert result.detail == f'the focused field now holds "{STEM}{EXTENSION}"'
