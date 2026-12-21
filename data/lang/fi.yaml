@@ -38,8 +38,6 @@ langid_words: [ja, 'on', ei, se, joka, tämä, minun, sinun, kun, avaa, soita, h
   sivu]
 readout_question: "Mitä arvoa pitäisi muuttaa ja mikä on tavoitearvo?"
 answers:
-  fact_markers: ['on', ovat, oli, olivat, näyttää, sanoo, lukee, esittää, sisältää, maksaa, voitti,
-    voittaa, hävisi, häviää, mittaa, painaa, siellä on, siinä on]
   no_evidence: 'näyttö ei näytä sitä, mitä väitettiin: se on ehkä luettava tai katsottava ensin'
 wake: [hei freefall]
 fast:

@@ -40,8 +40,6 @@ langid_words: [a, se, na, v, ve, do, je, to, já, mi, mě, ty, otevřít, otevř
   zavřít, ukázat, poslat, nový, poznámka, poznámky, složka, přepnout, jít, nastavení, kalendář]
 readout_question: "Která hodnota se má změnit a na kolik?"
 answers:
-  fact_markers: [je, jsou, byl, byla, bylo, byli, má, mají, měl, zobrazuje, říká, uvádí, obsahuje,
-    stojí, vyhrál, vyhrává, prohrál, prohrává, měří, váží, je tam, existuje, existují]
   no_evidence: 'obrazovka neukazuje tvrzené: možná je potřeba ji nejdřív přečíst nebo se na ni podívat'
 wake: [hey freefall, hej freefall]
 fast:

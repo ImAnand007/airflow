@@ -37,8 +37,6 @@ langid_words: [den, det, en, ett, av, till, och, i, på, för, är, min, mig, du
   stäng, hitta, visa, skicka, ny, anteckning, anteckningar, mapp, byt, gå, inställningar, kalender]
 readout_question: "Vilket värde ska ändras och vad ska det bli?"
 answers:
-  fact_markers: [är, var, varit, har, hade, visar, säger, står, innehåller, kostar, vann, vinner,
-    förlorade, förlorar, mäter, väger, det finns]
   no_evidence: 'skärmen visar inte det som påstods: den kan behöva läsas eller tittas på först'
 wake: [hej freefall]
 fast:

@@ -43,8 +43,6 @@ langid_words: [der, die, das, ein, eine, von, zu, und, in, auf, für, mit, ist, 
   einstellungen, kalender]
 readout_question: "Welcher Wert soll sich ändern und welchen Zielwert möchtest du?"
 answers:
-  fact_markers: [ist, sind, war, waren, hat, haben, hatte, zeigt, sagt, liest, enthält, kostet,
-    gewann, gewinnt, verlor, verliert, misst, wiegt, es gibt, es ist]
   no_evidence: 'der bildschirm zeigt nicht, was behauptet wurde: er muss vielleicht zuerst gelesen
     oder angesehen werden'
 wake: [hey freefall]

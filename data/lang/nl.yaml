@@ -39,8 +39,6 @@ langid_words: [de, het, een, van, naar, en, in, op, voor, met, is, mijn, mij, je
   sluit, vind, toon, verstuur, nieuw, notitie, notities, map, wissel, ga, instellingen, agenda]
 readout_question: "Welke waarde moet veranderen en wat moet de nieuwe waarde zijn?"
 answers:
-  fact_markers: [is, zijn, was, waren, heeft, hebben, had, toont, zegt, leest, geeft weer, bevat,
-    kost, won, wint, verloor, verliest, meet, weegt, er zijn, er is]
   no_evidence: 'het scherm toont niet wat werd beweerd: het moet misschien eerst worden gelezen
     of bekeken'
 wake: [hey freefall]

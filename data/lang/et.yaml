@@ -37,8 +37,6 @@ langid_words: [ja, 'on', ei, see, ma, sa, ta, me, te, nad, ava, mängi, otsi, su
   saada, uus, märkus, märkmed, kaust, vaheta, mine, seaded, kalender]
 readout_question: "Millist väärtust tuleks muuta ja milline peaks olema tulemus?"
 answers:
-  fact_markers: ['on', olid, oli, näitab, ütleb, loeb, kuvab, sisaldab, maksab, võitis, võidab,
-    kaotas, kaotab, mõõdab, kaalub, seal on, neid on]
   no_evidence: 'ekraan ei näita seda, mida väideti: selle võib olla vaja esmalt lugeda või vaadata'
 wake: [hei freefall, hey freefall]
 fast:

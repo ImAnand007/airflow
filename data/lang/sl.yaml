@@ -39,8 +39,6 @@ langid_words: [in, je, na, za, z, v, od, do, se, da, ne, moj, ti, to, odpri, pre
   najdi, pokaži, pošlji, nov, opomba, opombe, mapa, preklopi, pojdi, nastavitve, koledar]
 readout_question: "Katero vrednost naj spremenim in na koliko?"
 answers:
-  fact_markers: [je, so, je bil, so bili, ima, imajo, je imel, prikazuje, pravi, bere, vsebuje,
-    stane, je zmagal, zmaguje, je izgubil, izgublja, meri, tehta, obstajajo, obstaja]
   no_evidence: 'zaslon ne prikazuje navedenega: najprej ga je morda treba prebrati ali pogledati'
 wake: [hej freefall]
 fast:

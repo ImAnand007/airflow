@@ -700,9 +700,6 @@ langid_words: ["the", "a", "an", "of", "to", "and", "in", "on", "for", "with", "
 # Answer phrases (runtime/answerlanguage.py) and the readout question (runtime/progress/readouts.py).
 readout_question: "Which value should change, and what should it reach?"
 answers:
-  fact_markers: ["is", "are", "was", "were", "has", "have", "had", "shows", "says", "reads",
-                 "displays", "contains", "costs", "won", "wins", "lost", "loses", "measures",
-                 "weighs", "there are", "there is"]
   no_evidence: "the screen does not show what was claimed: it may need to be read or looked at first"
 # Voice activation phrases: the phrase the user opens a command with. The recogniser spellings
 # of "hey che" are included because that word is not in its dictionary. The free fall spelling

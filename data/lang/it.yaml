@@ -41,8 +41,6 @@ langid_words: [il, lo, la, un, una, di, a, e, in, su, per, con, è, esso, mio, m
   cerca, chiudi, trova, mostra, invia, nuovo, nota, note, cartella, cambia, vai, impostazioni, calendario]
 readout_question: "Quale valore devo modificare e a quanto deve arrivare?"
 answers:
-  fact_markers: [è, sono, era, erano, ha, hanno, aveva, mostra, dice, legge, visualizza, contiene,
-    costa, ha vinto, vince, ha perso, perde, misura, pesa, ci sono, c'è]
   no_evidence: 'lo schermo non mostra quanto affermato: potrebbe dover essere letto o guardato prima'
 wake: [hey freefall]
 fast:

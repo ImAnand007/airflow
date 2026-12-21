@@ -42,8 +42,6 @@ langid_words: [un, vai, 'no', uz, ar, ir, tas, mans, man, tu, atver, atskaņo, m
   parādi, sūti, jauns, piezīme, piezīmes, mape, pārslēdz, iet, iestatījumi, kalendārs]
 readout_question: "Kura vērtība jāmaina, un kādai tai jābūt?"
 answers:
-  fact_markers: [ir, bija, būs, tiek, rāda, saka, lasa, attēlo, satur, izmaksā, uzvarēja, uzvar,
-    zaudēja, zaudē, mēra, sver, tur ir, tur atrodas]
   no_evidence: 'ekrānā nav redzams tas, kas tika apgalvots: to vispirms var būt nepieciešams nolasīt
     vai apskatīt'
 wake: [hey freefall]
