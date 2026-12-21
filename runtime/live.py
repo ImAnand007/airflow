@@ -316,14 +316,6 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
             return
         self._sight.set_ahead(ahead)
 
-    @property
-    def _pre_sight_claimed(self) -> bool:
-        return self._sight.is_claimed
-
-    @property
-    def _pre_sight_expired(self) -> bool:
-        return self._sight.is_expired
-
     def _hand_vault(self) -> None:
         """Keep the utterance's vault and its origin with the executor that types and the brains
         that plan: no value the user owns leaves the Mac without a placeholder."""
@@ -474,11 +466,6 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
             self.pre_names = names
             self.pre_sight = sight
 
-    def _grounded_names(self) -> tuple[str, ...]:
-        """The names the window shows that read as one thing: what a mis-heard word is put back
-        from (runtime/screenwords.py, runtime/proper.py)."""
-        return self._grounded_names_of(self.pre_snap)
-
     @staticmethod
     def _is_single_action(brain) -> bool:
         """Whether a planner takes one task at a time and no speech-time draft or picture."""
@@ -520,12 +507,6 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
 
         threading.Thread(target=take, name="see-ahead", daemon=True).start()
         return taken, heard
-
-    def _claim_pre_sight(self, snapshot: Snapshot, picture: look.Picture | None) -> bool:
-        """Consume the prepared picture's ticket once for one planner call."""
-        if getattr(self, "_closed", False):
-            return False
-        return self._sight.claim(snapshot, picture)
 
     def _is_sight_live(self, sight: SightClaim) -> bool:
         """Whether this sight state still belongs to the command and is open."""

@@ -171,7 +171,7 @@ def test_an_expired_sight_wait_is_not_repeated_by_the_fallback(monkeypatch, requ
     lc.pre_sight = pending, (Watch(False), 0)
 
     assert list(lc._draft_plan(TEXT, "en", lc.pre_snap, by_sight=True)) == []
-    assert lc._pre_sight_expired is True
+    assert lc._sight.is_expired is True
     assert lc._seen_ahead() == (lc.pre_snap, None)
     assert pending.waits == 1
 
@@ -186,12 +186,12 @@ def test_an_expired_draft_from_the_previous_command_does_not_expire_the_next_com
     old_draft = lc.drafter.current
     assert late.entered.wait(2)
     lc.start()
-    assert lc._pre_sight_expired is False
+    assert lc._sight.is_expired is False
 
     late.release.set()
     assert wait_until(lambda: old_draft.is_closed)
 
-    assert lc._pre_sight_expired is False
+    assert lc._sight.is_expired is False
 
 
 def test_a_late_picture_from_the_previous_command_cannot_claim_the_next_commands_sight(monkeypatch, request):
@@ -217,9 +217,9 @@ def test_a_late_picture_from_the_previous_command_cannot_claim_the_next_commands
     late.release.set()
     assert wait_until(lambda: old_draft.is_closed)
 
-    assert lc._pre_sight_claimed is False
+    assert lc._sight.is_claimed is False
     assert brain.calls == []
-    assert lc._claim_pre_sight(lc.pre_snap, new_picture) is True
+    assert lc._sight.claim(lc.pre_snap, new_picture) is True
 
 
 def test_a_draft_does_not_deliver_its_picture_after_the_command_resets_during_the_looked_notice(monkeypatch, request):
@@ -237,4 +237,4 @@ def test_a_draft_does_not_deliver_its_picture_after_the_command_resets_during_th
     late.release.set()
     assert wait_until(lambda: old_draft.is_closed)
 
-    assert brain.calls == [] and lc._pre_sight_claimed is False
+    assert brain.calls == [] and lc._sight.is_claimed is False

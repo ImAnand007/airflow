@@ -154,8 +154,8 @@ def test_an_old_sight_draft_waiting_for_the_picture_cannot_send_after_replacemen
 
     assert brain.calls == [OTHER] and all(brain.attachments)
     assert len(looked) == 1
-    assert lc._pre_sight_claimed is True
-    assert lc._claim_pre_sight(lc.pre_snap, picture) is False
+    assert lc._sight.is_claimed is True
+    assert lc._sight.claim(lc.pre_snap, picture) is False
 
 
 def test_a_sight_draft_dropped_while_awaiting_the_picture_never_claims_it(request):
@@ -174,7 +174,7 @@ def test_a_sight_draft_dropped_while_awaiting_the_picture_never_claims_it(reques
     late.release.set()
     assert wait_until(lambda: old_draft.is_closed)
 
-    assert brain.calls == [] and lc._pre_sight_claimed is False
+    assert brain.calls == [] and lc._sight.is_claimed is False
 
 
 @pytest.mark.parametrize("change", ["stop", "revision", "pre_snap", "drop"])
@@ -195,8 +195,8 @@ def test_a_sight_draft_cancelled_while_awaiting_consent_never_tells_or_calls_the
     assert wait_until(lambda: old_draft.is_closed)
 
     assert brain.calls == [] and looked == []
-    assert lc._pre_sight_claimed is True
-    assert lc._claim_pre_sight(lc.pre_snap, picture) is False
+    assert lc._sight.is_claimed is True
+    assert lc._sight.claim(lc.pre_snap, picture) is False
 
 
 def test_a_sight_draft_replaced_while_awaiting_consent_never_tells_or_calls_the_planner(request):
@@ -210,8 +210,8 @@ def test_a_sight_draft_replaced_while_awaiting_consent_never_tells_or_calls_the_
     assert wait_until(lambda: old_draft.is_closed)
 
     assert brain.calls == [] and looked == []
-    assert lc._pre_sight_claimed is True
-    assert lc._claim_pre_sight(lc.pre_snap, picture) is False
+    assert lc._sight.is_claimed is True
+    assert lc._sight.claim(lc.pre_snap, picture) is False
 
 
 def test_closing_a_command_while_a_sight_draft_awaits_consent_never_tells_or_calls_the_planner(request):
@@ -223,7 +223,7 @@ def test_closing_a_command_while_a_sight_draft_awaits_consent_never_tells_or_cal
     assert wait_until(lambda: old_draft.is_closed)
 
     assert brain.calls == [] and looked == []
-    assert lc._claim_pre_sight(lc.pre_snap, picture) is False
+    assert lc._sight.claim(lc.pre_snap, picture) is False
 
 
 @pytest.mark.parametrize("change", ["stop", "revision", "drop"])
@@ -247,8 +247,8 @@ def test_a_sight_draft_changed_during_the_looked_notice_never_reaches_the_planne
     assert wait_until(lambda: seen and seen[0] is not None and seen[0].is_closed)
 
     assert len(seen) == 1 and brain.calls == []
-    assert lc._pre_sight_claimed is True
-    assert lc._claim_pre_sight(lc.pre_snap, picture) is False
+    assert lc._sight.is_claimed is True
+    assert lc._sight.claim(lc.pre_snap, picture) is False
 
 
 def test_closing_a_command_during_the_looked_notice_never_reaches_the_planner(request):
@@ -266,4 +266,4 @@ def test_closing_a_command_during_the_looked_notice_never_reaches_the_planner(re
     assert wait_until(lambda: seen and seen[0] is not None and seen[0].is_closed)
 
     assert len(seen) == 1 and brain.calls == []
-    assert lc._claim_pre_sight(lc.pre_snap, picture) is False
+    assert lc._sight.claim(lc.pre_snap, picture) is False

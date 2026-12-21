@@ -88,7 +88,7 @@ def test_a_closed_command_rejects_a_late_pre_sight_picture() -> None:
 
     assert lc.pre_sight is None
     assert lc._seen_ahead() is None
-    assert lc._claim_pre_sight(snap, picture) is False
+    assert lc._sight.claim(snap, picture) is False
     assert list(lc._draft_plan("press the black cross", "en", snap, by_sight=True)) == []
 
 
