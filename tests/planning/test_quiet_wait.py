@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from runtime import closing, longtask
+from runtime.actions import Action
+from runtime.axtree import Snapshot
 from runtime.closing import DEFAULT_UNFINISHED
 from runtime.executor import DONE, STALE, Result
 from runtime.longtask import AutomaticTurns, Budget
@@ -9,7 +11,7 @@ from tests.support.longtask_fakes import BoardSession, Hands, Planner
 
 
 class StaleFirst(Hands):
-    def run(self, action, snap, lang, wait=True):
+    def run(self, action: Action, snapshot: Snapshot, language: str, wait: bool = True) -> Result:
         """Dropped as stale the first time, so the planner gets a round with nothing run."""
         self.ran.append(action.line())
         if len(self.ran) == 1:

@@ -6,7 +6,8 @@ from runtime.actions import Action
 from runtime.result import DONE, Result
 from runtime.session import FrontContext, Report, Session
 from runtime.snapshot import Snapshot
-from tests.planning.test_progress import PicturePlanner, Recorder
+from tests.planning.test_progress import PicturePlanner
+from tests.support.progress_fakes import Recorder
 from tests.support.vision_capture import BOARD, PictureReader, WindowPixels, picture_request
 from tests.vision.test_look import pixels_for, whiteboard
 
