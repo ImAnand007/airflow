@@ -278,4 +278,12 @@ private final class FakeProviderModelPreferences: ProviderModelPreferences {
             #expect(ProviderDecision.vendorMenu(vendor, isUsable: false) == [.replaceKey])
         }
     }
+
+    @Test func providerActionCancelRefreshesUsabilityOnlyAfterSavedStateChange() {
+        #expect(!ProviderDecision.didSavedStateChange(from: nil, to: .quota))
+        #expect(!ProviderDecision.didSavedStateChange(from: .missing, to: .missing))
+        #expect(!ProviderDecision.didSavedStateChange(from: .connected, to: .connected))
+        #expect(ProviderDecision.didSavedStateChange(from: .missing, to: .quota))
+        #expect(ProviderDecision.didSavedStateChange(from: .connected, to: .unverified))
+    }
 }

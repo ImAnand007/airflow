@@ -123,6 +123,13 @@ enum ProviderDecision {
     static func isConnected(_ state: ConnectionState?) -> Bool {
         state == .connected || state == .quota
     }
+
+    /// Whether a cancelled sheet changed saved state and should refresh key usability.
+    static func didSavedStateChange(from previous: ConnectionState?, to current: ConnectionState) -> Bool {
+        guard let previous else { return false }
+
+        return previous != current
+    }
 }
 
 protocol ProviderModelPreferences {
