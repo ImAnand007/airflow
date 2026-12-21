@@ -7,7 +7,7 @@ open_url "https://..."   open a page in the browser (also open_url "https://..."
 open_path "~/Downloads"  show a folder in the file browser
 open #N                  open the item #N of a list: a file, a folder, a song
 press #N                 press element #N
-press #N x y             click the point x,y inside #N, counted in points from its top-left corner (also open #N x y, menu #N x y)
+press #N x y             click the point x,y of the picture, from its top-left corner, in element #N (also open #N x y, menu #N x y)
 type #N "text"           focus element #N and type into it (type "text" types where the focus already is)
 key combo                a key or shortcut: enter, tab, escape, space, delete, up, down, cmd+n, cmd+f, cmd+shift+g
 scroll down              move the page (also up, top, bottom; scroll #N brings #N into view)
