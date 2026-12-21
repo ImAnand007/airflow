@@ -51,11 +51,14 @@ class Watch:
         capture: Callable[[], View | None],
         stopped: Callable[[], bool],
         pacing: Pacing = Pacing(),
+        *,
+        on_visual_change: Callable[[], None] | None = None,
     ) -> None:
         self._capture = capture
         self._stopped = stopped
         self._pacing = pacing
         self._motion = Motion(initial)
+        self._on_visual_change = on_visual_change
         self._state_lock = threading.Lock()
         self._capture_lock = threading.Lock()
         self._wake = threading.Event()
@@ -138,11 +141,26 @@ class Watch:
             self._capture_lock.release()
 
     def _record(self, view: View | None) -> bool:
+        should_notify = False
         with self._state_lock:
             if self._closed:
                 return False
+            was_changed = self._motion.has_changed()
             self._motion.observe(view)
-            return not self._motion.is_lost()
+            should_notify = (self._on_visual_change is not None and not was_changed
+                             and self._motion.has_changed())
+            keep = not self._motion.is_lost()
+
+        if should_notify:
+            self._notify_visual_change()
+
+        return keep
+
+    def _notify_visual_change(self) -> None:
+        try:
+            self._on_visual_change()
+        except Exception:  # noqa: BLE001 - a visual revision sink must never break the watch
+            return
 
     def _check_current(self, regions: tuple[Region, ...]) -> bool:
         if self._has_ended():

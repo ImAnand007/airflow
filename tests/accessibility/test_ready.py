@@ -1,10 +1,8 @@
 """The timing of the readiness loops, on a fake clock and fake snapshots.
 
-Nothing here touches the real accessibility API: `Observer` is exercised only through a
-monkeypatched module loader and a fake ApplicationServices.
+Nothing here touches the real accessibility API: `Observer` is exercised only through an
+injected notification stream.
 """
-import time
-
 import pytest
 
 from runtime.axtree import Element, Snapshot
@@ -177,106 +175,83 @@ def test_wake_can_cut_a_wait_short(monkeypatch):
     assert res["samples"] > 20                  # many more than the 17 a plain sleep would allow
 
 
-def test_observer_start_fails_when_ax_cannot_be_imported(monkeypatch):
-    def boom():
-        raise ImportError("no pyobjc here")
+class Stream:
+    def __init__(self, result: bool = True) -> None:
+        self.result = result
+        self.callback = None
+        self.loss = None
+        self.started = 0
+        self.stopped = 0
 
-    monkeypatch.setattr(ready, "_ax_modules", boom)
-    observer = ready.Observer(4321)
-    assert observer.start() is False
-    assert observer.wait(0) is None            # a failed observer is a plain sleep
-    observer.stop()                             # and stopping it is harmless
+    def start(self) -> bool:
+        self.started += 1
+        return self.result
+
+    def stop(self) -> None:
+        self.stopped += 1
 
 
-def test_observer_start_fails_when_ax_refuses_to_create(monkeypatch):
-    class AS:
-        def AXUIElementCreateApplication(self, pid):
-            return "app"
+class Streams:
+    def __init__(self, result: bool = True, raises: bool = False) -> None:
+        self.result, self.raises = result, raises
+        self.made: list[Stream] = []
 
-        def AXObserverCreate(self, pid, callback, out):
-            return -25211, None                 # API disabled
+    def __call__(self, pid, names, on_notification, on_loss):
+        if self.raises:
+            raise RuntimeError("no accessibility permission")
+        stream = Stream(self.result)
+        stream.callback, stream.loss = on_notification, on_loss
+        self.made.append(stream)
+        return stream
 
-    monkeypatch.setattr(ready, "_ax_modules", lambda: (AS(), object()))
-    observer = ready.Observer(7)
+
+def test_observer_start_fails_when_the_stream_factory_fails():
+    streams = Streams(raises=True)
+    observer = ready.Observer(4321, make_stream=streams)
+
     assert observer.start() is False
     assert observer.wait(0) is None
+    observer.stop()
 
 
-def test_observer_delivers_a_notification_without_the_real_api(monkeypatch):
-    captured = {}
+def test_observer_start_fails_when_the_stream_refuses_to_start():
+    streams = Streams(result=False)
+    observer = ready.Observer(7, make_stream=streams)
 
-    class AS:
-        def AXUIElementCreateApplication(self, pid):
-            return "app"
+    assert observer.start() is False
+    assert observer.wait(0) is None
+    assert observer.alive is False
 
-        def AXObserverCreate(self, pid, callback, out):
-            captured["callback"] = callback
-            return 0, "observer"
 
-        def AXObserverAddNotification(self, observer, element, name, refcon):
-            return 0
-
-        def AXObserverGetRunLoopSource(self, observer):
-            return "source"
-
-    class CF:
-        kCFRunLoopDefaultMode = "mode"
-
-        def CFRunLoopGetCurrent(self):
-            return "loop"
-
-        def CFRunLoopAddSource(self, loop, source, mode):
-            pass
-
-        def CFRunLoopRunInMode(self, mode, seconds, flag):
-            time.sleep(0.001)                   # keep the fake run loop off the CPU
-
-        def CFRunLoopRemoveSource(self, loop, source, mode):
-            pass
-
-    monkeypatch.setattr(ready, "_ax_modules", lambda: (AS(), CF()))
-    observer = ready.Observer(9, names=("AXLayoutComplete",))
+def test_observer_delivers_a_notification_through_the_injected_stream():
+    streams = Streams()
+    observer = ready.Observer(9, names=("AXLayoutComplete",), make_stream=streams)
     assert observer.start() is True
     try:
-        captured["callback"](None, None, "AXLayoutComplete", None)
+        streams.made[0].callback(None, "AXLayoutComplete")
         assert observer.wait(0.5) == "AXLayoutComplete"
         assert observer.wait(0) is None
     finally:
         observer.stop()
 
-
-def test_the_observer_hands_the_system_a_closure_it_accepts(monkeypatch):
-    """pyobjc refuses a plain function as the callback; the observer never started because of it."""
-    import sys
-    import types
-
-    from runtime import ready
-    wrapped = []
-
-    def callback_for(target):
-        def wrap(fn):
-            wrapped.append((target, fn))
-            return ("closure", fn)
-        return wrap
-
-    monkeypatch.setitem(sys.modules, "objc", types.SimpleNamespace(callbackFor=callback_for))
-    AS = types.SimpleNamespace(AXObserverCreate=object())
-    fn = lambda *a: None                                     # noqa: E731
-    assert ready._closure(AS, fn) == ("closure", fn)
-    assert wrapped == [(AS.AXObserverCreate, fn)]
+    assert streams.made[0].stopped == 1
 
 
-def test_without_pyobjc_the_function_is_used_as_it_is(monkeypatch):
-    import sys
+def test_observer_loss_clears_the_observer_and_notifies_listeners():
+    streams = Streams()
+    observer = ready.Observer(9, make_stream=streams)
+    lost: list[int] = []
+    observer.on_loss(lambda: lost.append(1))
+    assert observer.start() is True
 
-    from runtime import ready
-    monkeypatch.setitem(sys.modules, "objc", None)           # importing it fails
-    fn = lambda *a: None                                     # noqa: E731
-    assert ready._closure(object(), fn) is fn
+    streams.made[0].loss()
+
+    assert observer.alive is False
+    assert lost == [1]
+    assert observer.wait_change(0, 5.0) is False
 
 
 def test_the_observer_counts_what_it_hears():
-    from runtime import ready
     o = ready.Observer(1)
     assert o.heard == 0
     o._callback(None, None, "AXValueChanged", None)

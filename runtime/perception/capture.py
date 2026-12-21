@@ -111,6 +111,7 @@ def start_watch(
     screen: PictureScreen,
     source: Source,
     stopped: Callable[[], bool],
+    on_visual_change: Callable[[], None] | None = None,
 ) -> Watch:
     """Start observing the bound source window until consent or stop ends the watch.
 
@@ -136,7 +137,7 @@ def start_watch(
 
         return view
 
-    watch = Watch(source.initial, capture_view, stopped)
+    watch = Watch(source.initial, capture_view, stopped, on_visual_change=on_visual_change)
     watch.start()
     return watch
 
