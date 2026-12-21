@@ -14,9 +14,30 @@ from runtime.axtree import Element
 from runtime.executor import DONE, FAILED, Executor
 from runtime.safety import AllowAll
 
-from tests.support.menufakes import FakeReader, Hands, menu_under, snap
+from tests.support.menufakes import FakeAX, FakeReader, Hands, menu_under, snap
 
 ROW_FRAME = [100.0, 100.0, 300.0, 20.0]
+
+
+class MovesTheHolder(FakeAX):
+    """An app that hangs its menu from another holder once it has been asked for the app twice."""
+
+    def __init__(self, nodes: dict, holder: str) -> None:
+        super().__init__(nodes)
+        self.holder, self.looks = holder, 0
+
+    def app_element(self, pid: int) -> str:
+        self.looks += 1
+        if self.looks > 1:
+            menu_under(self.nodes, self.holder, ["Cortar"])
+            self.nodes["app7"]["AXFocusedUIElement"] = "field"
+
+        return super().app_element(pid)
+
+
+class LateMenuReader(FakeReader):
+    def __init__(self, nodes: dict, holder: str) -> None:
+        self.ax = MovesTheHolder(nodes, holder)
 
 
 @pytest.fixture(autouse=True)
@@ -90,6 +111,18 @@ def test_a_press_on_a_choice_control_reads_its_menu_back():
 
     assert r.status == DONE and axtree.context_menu_owners() == ["p", "p"]
     assert [path[0] for path, *_ in axtree._context_items(reader)] == ["PDF", "PNG"]
+
+
+def test_a_menu_the_app_hangs_from_a_late_holder_is_still_found():
+    nodes = {"row": {"AXRole": "AXRow", "AXTitle": "informe.txt"},
+             "app7": {"AXRole": "AXApplication"},
+             "field": {"AXRole": "AXTextField", "AXParent": "box"},
+             "box": {"AXRole": "AXGroup"}}
+    reader = LateMenuReader(nodes, "box")
+
+    r = Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("menu #1 150 10"), snap(row()), "es")
+
+    assert r.status == DONE and axtree.context_menu_owners() == ["row", "box"]
 
 
 def test_a_copy_on_a_menu_a_window_shows_keeps_the_field_it_was_asked_of(quiet_host):

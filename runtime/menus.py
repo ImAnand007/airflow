@@ -29,16 +29,24 @@ def note_open_menu(reader: object, handles: list[object], pid: int | None, wait_
     Returns:
         The element the open menu hangs from, or None when none can be read.
     """
-    candidates = _menu_candidates(reader, handles, pid)
     deadline = time.monotonic() + wait_s
     while True:
-        for handle in _hit_candidates(reader, pid, point) + candidates:
-            if _holds_open_menu(reader, handle):
-                note_context_menu(handle, _asked(handles))
-                return handle
+        if (handle := _note_the_open_menu(reader, handles, pid, point)) is not None:
+            return handle
         if time.monotonic() >= deadline or should_stop():
             return None
         time.sleep(poll_s)
+
+
+def _note_the_open_menu(reader: object, handles: list[object], pid: int | None,
+                        point: tuple[float, float] | None) -> object | None:
+    """Note the menu a candidate shows; the app may move it while it opens, so look again each time."""
+    for handle in _hit_candidates(reader, pid, point) + _menu_candidates(reader, handles, pid):
+        if _holds_open_menu(reader, handle):
+            note_context_menu(handle, _asked(handles))
+            return handle
+
+    return None
 
 
 def _asked(handles: list[object]) -> object | None:
