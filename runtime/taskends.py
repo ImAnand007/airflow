@@ -11,7 +11,6 @@ from .executor import DONE, STALE
 if TYPE_CHECKING:
     from .replanwait import RoundState
     from .session_types import Report
-    from .snapshot import Snapshot
 
 DEFAULT_IDLE_ROUNDS = 3
 IDLE = "no action in {n} rounds"
@@ -52,7 +51,6 @@ class Ending:
     is_cloud: bool
     had_a_line: bool
     ran_an_action: bool
-    origin: Snapshot | None = None
 
 
 class TaskEnds:
@@ -111,12 +109,12 @@ class TaskEnds:
         if not (report.finished or report.answer) or not puthere.asks_to_put_somewhere(report):
             return False
 
-        if puthere.wrote_in_the_destination(report, ending.origin):
+        if puthere.wrote_something(report):
             return False
 
         self.asked_to_write = True
         report.finished = False
-        ending.history.append(puthere.corrective_line(ending.origin))
+        ending.history.append(puthere.CORRECTIVE)
 
         return True
 
