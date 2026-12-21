@@ -14,12 +14,15 @@ DONE = "done"
 IGNORED_STATUSES = frozenset({"noop", "skipped"})
 SUCCESSFUL_STATUSES = frozenset({DONE, *IGNORED_STATUSES})
 SECURE_KINDS = frozenset({"securefield"})
+RISKY_RISKS = frozenset({"credentials", "delete", "pay", "send", "terminal", "install"})
+EDIT_KINDS = frozenset({"textfield", "textarea", "searchfield"})
 
 
 @dataclass(frozen=True)
 class SessionAction:
     line: str
     status: str
+    risk: str | None = None
 
 
 @dataclass(frozen=True)
@@ -71,10 +74,20 @@ def _is_saveable(name: str, finished: Finished) -> bool:
     if any(action.status not in SUCCESSFUL_STATUSES for action in finished.actions):
         return False
     snapshot = _snapshot(finished)
-    return all(_is_safe(action, snapshot) for action in finished.actions if action.status == DONE)
+    for action in finished.actions:
+        if action.status != DONE:
+            continue
+        has_risk = action.risk is not None and action.risk != ""
+        if has_risk:
+            if action.risk in RISKY_RISKS:
+                return False
+        elif not _is_safe(action, snapshot):
+            return False
+    return True
 
 
 def _is_safe(action: SessionAction, snapshot: Snapshot) -> bool:
+    """Whether an action carries no local risk on the screen it was executed on."""
     try:
         parsed = parse_line(action.line)
     except ParseError:
@@ -118,7 +131,7 @@ def _step(line: str, request_words: list[str], name_words: list[str],
     if action.verb in ELEMENT_VERBS:
         return _element_step(action.verb, action.target, by_id)
     if action.verb == "type":
-        return _type_step(action.text, request_words, name_words)
+        return _type_step(action.text, action.target, request_words, name_words, by_id)
     if action.verb == "key" and (action.text or "") in SAFE_KEYS:
         return RoutineStep(verb="key", text=action.text or "")
     if action.verb in OPENING_VERBS:
@@ -136,11 +149,20 @@ def _element_step(verb: str, target: int | None, by_id: dict[int, Element]) -> R
     return RoutineStep(verb=verb, role=element.kind, label=label)
 
 
-def _type_step(text: str | None, request_words: list[str], name_words: list[str]) -> RoutineStep | None:
+def _type_step(text: str | None, target: int | None, request_words: list[str],
+               name_words: list[str], by_id: dict[int, Element]) -> RoutineStep | None:
     word = fold(text or "")
     if not word or word not in request_words or word not in name_words:
         return None
-    return RoutineStep(verb="type", ordinal=name_words.index(word) + 1)
+    ordinal = name_words.index(word) + 1
+    target_role = ""
+    target_label = ""
+    if target is not None:
+        element = by_id.get(target)
+        if element is not None and element.kind in EDIT_KINDS:
+            target_role = element.kind
+            target_label = element.label.strip()
+    return RoutineStep(verb="type", ordinal=ordinal, target_role=target_role, target_label=target_label)
 
 
 def _opening_step(verb: str, text: str | None) -> RoutineStep | None:
