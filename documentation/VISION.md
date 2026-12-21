@@ -23,13 +23,15 @@ Each section states its options, what its output means and what it does not cove
   window image to 2x with Lanczos when point-sized and within limits, else reads it unchanged.
   Read text becomes `seen` elements up to 120; tree text and repeated reads at the same place are
   left out.
-- **Cloud picture authorization (`runtime/picturescreen.py: is_safe_text`).** Before a captured
-  window picture is authorized for a cloud planner, the runtime reads the same immutable capture
-  with `accurate` first. It rejects the picture when that pass fails, finds no readable label or
-  finds sensitive text. Only then it reads with `fast` and rejects when that pass fails, is
-  malformed or finds sensitive text; empty `fast` labels do not by themselves reject. Both passes
-  must pass, so this is an accurate-then-fast rejection check, not the local fast-first fallback,
-  and recognition errors fail closed.
+- **Cloud picture authorization (`runtime/picturescreen.py: is_safe_text`).** While `look.strict`
+  is true, before a captured window picture is authorized for a cloud planner, the runtime reads
+  the same immutable capture with `accurate` first. It rejects the picture when that pass fails,
+  finds no readable label or finds sensitive text. Only then it reads with `fast` and rejects when
+  that pass fails, is malformed or finds sensitive text; empty `fast` labels do not by themselves
+  reject. Both passes must pass, so this is an accurate-then-fast rejection check, not the local
+  fast-first fallback, and recognition errors fail closed. With `look.strict` false as shipped,
+  `is_safe_text` returns true without reading pixels, so those label and sensitivity checks are
+  skipped.
 - **Point clicks and drags (`runtime/pointwords.py`).** Before judging a point action, the runtime
   crops at most 240 by 84 points around the point and reads it with `accurate` directly, keeping
   each text whose box is within 14 points of the point, else using the accessibility name.
@@ -54,40 +56,51 @@ Each section states its options, what its output means and what it does not cove
   changed the image. Resets are exact: a new task, every task exit, any turn that does not read
   pixels locally (a picture replaces the list, or traversal, blind, dry run or a window that
   needs no local read), a scope or context menu, a sensitive snapshot or reading, denied
-  permission, a failed or stale capture check, an identity or settings change, malformed labels
-  and a failed crop. A sensitive full or merged reading is returned once, filtered as before,
-  and clears the cache. Cached labels are only local `seen` text and are never used for safety
-  or to authorize a cloud picture.
+  permission, a failed or stale capture check, an identity or settings change and a malformed
+  full reading. A crop or size failure and a malformed partial reading fall back to a full read.
+  A sensitive full or merged reading is returned once, filtered as before, and clears the cache.
+  Cached labels are only local `seen` text and are never used for safety or to authorize a cloud
+  picture.
 - **Safety readers stay separate.** Cloud picture authorization
-  (`runtime/picturescreen.py: is_safe_text`) reads the immutable capture with `accurate` then
-  `fast`; point and drag judgement (`runtime/pointrules.py`, `runtime/pointwords.py: words_at`)
-  reads the current crop at the point with `accurate`; surface word lookup
-  (`runtime/surfacewords.py`) reads fresh with `accurate`; and previously authorized images use
-  `recognize_lines` with `accurate`. Cached or partial labels can come from an earlier frame or
-  crop and are not keyed to a safety decision, so safety never consumes them and fails closed on
-  recognition errors. The incremental cache does not replace, skip or alter any of these checks.
+  (`runtime/picturescreen.py: is_safe_text`), while `look.strict` is true, reads the immutable
+  capture with `accurate` then `fast`; point and drag judgement (`runtime/pointrules.py`,
+  `runtime/pointwords.py: words_at`) reads the current crop at the point with `accurate`; surface
+  word lookup (`runtime/surfacewords.py`) reads fresh with `accurate`; and previously authorized
+  images use `recognize_lines` with `accurate`. Cached or partial labels can come from an earlier
+  frame or crop and are not keyed to a safety decision, so safety never consumes them and fails
+  closed on recognition errors. The incremental cache does not replace, skip or alter any of these
+  checks.
 - **Planner click feedback (`runtime/clickmark.py`, `runtime/look.py`,
   `runtime/pictureencoding.py`).** One successful point click (`press`, `open` or `menu` with a
   point; not `drag` or an element press) is remembered as the latest click, bound to its picture
-  context and window-relative point. On the next planner picture, `PictureRequest.for_planner`
-  returns a new copy with a 12-pixel high-contrast ring and the note hint "The ring marks where
-  the last click landed." only when `take_context` still matches the exact pid, bundle, window
-  and binding, and the window frame and scale still match and the point maps inside the crop.
+  context and window-relative point. On the next planner picture, `PictureRequest.for_planner`,
+  called by `Session` before planning, returns a new copy with a 12-pixel high-contrast ring and
+  the note hint "The ring marks where the last click landed." only when `take_context` still
+  matches the exact pid, bundle, window and binding, and the window frame and scale still match
+  and the point maps inside the crop.
   The pending mark is consumed by one planner copy, replaced by a later click and cleared when
   the request closes. The local original, its preview, change detection and safety OCR keep the
-  unmarked pixels, and no capture is retaken for the ring. Privacy controls still apply: an
-  incomplete, private, sensitive or disallowed context does not mark, and the ring changes no
-  safety policy or action line. The ring and short hint are visual feedback on that copy only;
-  they do not confirm that an action succeeded or prove what lies under the point.
+  unmarked pixels, and no capture is retaken for the ring. With `look.strict` true an incomplete,
+  private or sensitive context does not mark; in both modes the exact process, window, document,
+  frame and scale must match. The ring changes no safety policy or action line. The ring and
+  short hint are visual feedback on that copy only; they do not confirm that an action succeeded
+  or prove what lies under the point.
 
 Pixel-read words are untrusted. Local planning can receive `seen` text; with cloud planning enabled
 by consent, `cloud_sees: content` can send it to a planner; `cloud_sees: controls` omits `seen`
-elements (`runtime/snapshot.py: serialize(private=True)`). A screen picture needs separate
-consent (off by default) in content mode. `runtime/pointrules.py` judges a point click or
-drag from the local read above or the accessibility name; unreadable or unnamed points are refused
-or ask first (a page's own drawing surface keeps its rule), a drag is judged at its destination
-and a point is read again after a yes. `runtime/safety.py` still decides confirmation, never a
-model; picture rules for looking at the screen are unchanged.
+elements (`runtime/snapshot.py: serialize(private=True)`). Looking is on by default
+(`data/fast.yaml: look.enabled`, `look.always`): a picture of the window in front goes only to a
+consenting content-mode cloud planner that accepts pictures, never a local planner, a subscription
+CLI planner, a controls-only request or a dry run. With `look.strict: false` as shipped the
+capture gate suspends the private app or site, sensitive-content and sensitive-pixel checks; the
+spoken command loop still empties a private front to its app name before planning, so that
+planner gets no text or picture of it. Setting `look.strict: true` restores those capture gates.
+The exact process, window and document are verified and rechecked before sending in both modes.
+`runtime/pointrules.py` judges a point click or drag from the local read above or the
+accessibility name; unreadable or unnamed points are refused or ask first (a page's own drawing
+surface keeps its rule), a drag is judged at its destination and a point is read again after a
+yes. `runtime/safety.py` still decides confirmation, never a model; picture rules for looking at
+the screen are unchanged.
 
 ## `benchmark.macos_vision`
 
