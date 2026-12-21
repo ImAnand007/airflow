@@ -10,7 +10,7 @@ from dataclasses import replace
 from vendor.opendive.mac import tree as T
 
 from . import apps, capabilities, chain, clipboard, controlaction, copydispatch, copyguard
-from . import fileguard, livefield, savepanel
+from . import fileguard, livefield, menushortcut, savepanel
 from . import clipboard_shortcuts, handback, hitcheck, host, keys, liveapps, point
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
@@ -177,10 +177,10 @@ class Executor(CursorActions):
                 self._give_front_back()
             finally:
                 input_mode.restore(acting_token)
-        if snap is not None and action.target is not None:
-            element = snap.get(action.target)
-            if element is not None:
-                r.label = " ".join((element.label or "").split())
+        element = snap.get(action.target) if snap is not None and action.target is not None else None
+        if element is not None:
+            r.label = " ".join((element.label or "").split())
+        menushortcut.note_disabled(r, action, snap)
         if snap is not None and (snap.app or {}).get("name"):
             r.app = str((snap.app or {}).get("name"))
         if r.ok:
