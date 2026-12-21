@@ -95,6 +95,16 @@ def test_a_display_name_that_differs_from_the_bundle_name_still_matches():
     assert executor.wait_front("/System/Applications/Music.app", timeout=0.0) is True
 
 
+def test_an_app_already_in_front_is_not_waited_for():
+    reader = wrapped(front={"name": "Musica", "bundle_id": "com.apple.Music", "pid": 51,
+                            "path": "/System/Applications/Music.app"}, running=[MUSIC])
+    started = time.monotonic()
+
+    assert Executor(reader, AllowAll()).wait_front("/System/Applications/Music.app", timeout=5.0) is True
+
+    assert time.monotonic() - started < 1.0
+
+
 def test_a_key_goes_to_the_session_stream_when_the_target_app_is_in_front():
     reader = wrapped({"app41": {"AXFocusedWindow": "win"}, "win": {"AXRole": "AXWindow", "AXWindowNumber": 77}})
     pinned(reader)
