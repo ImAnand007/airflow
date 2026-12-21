@@ -6,6 +6,7 @@ from dataclasses import dataclass, field, replace
 
 from .actiontext import escape, escape_line_breaks, unescape
 from .linestream import MAX_ERROR_LENGTH, MAX_ERRORS, MAX_LINE_LENGTH, LineBuffer
+from .toolmarkup import ToolMarkup, has_tool_markup, record_error
 
 VERBS = ("open_app", "press", "type", "key", "open_url", "open_path", "save", "draw", "note", "erase", "scroll", "drag",
          "copy", "copy_page", "paste", "select", "back", "forward", "tab", "focus", "read", "answer", "open",
@@ -232,7 +233,9 @@ def parse_line(line: str) -> Action | None:
 
 
 def parse(text: str) -> list[Action]:
-    """Every valid action of a block of text; invalid lines are skipped."""
+    """Every valid action of a block of text; invalid lines and markup replies are skipped."""
+    if any(has_tool_markup(line) for line in text.splitlines()):
+        return []
     out = []
     for line in text.splitlines():
         try:
@@ -249,7 +252,8 @@ class LineStream:
 
     def __init__(self) -> None:
         self._line = LineBuffer()
-        self.errors: list[str] = []
+        self._markup = ToolMarkup()
+        self.errors: list[str] = self._markup.errors
         self.emitted = 0
 
     @property
@@ -276,7 +280,7 @@ class LineStream:
 
     def _append(self, delta: str, start: int, end: int) -> None:
         if not self._line.append(delta, start, end):
-            self._record_error(f"action line too long: exceeds {MAX_LINE_LENGTH} characters")
+            record_error(self.errors, f"action line too long: exceeds {MAX_LINE_LENGTH} characters")
 
     def _end_line(self, out: list[Action]) -> None:
         line = self._line.take_line()
@@ -284,15 +288,13 @@ class LineStream:
             self._take(line, out)
 
     def _take(self, line: str, out: list[Action]) -> None:
+        if self._markup.blocks(line):
+            return
         try:
             action = parse_line(line)
         except ParseError as error:
-            self._record_error(str(error))
+            record_error(self.errors, str(error))
             return
         if action is not None:
             out.append(action.at(self.emitted))
             self.emitted += 1
-
-    def _record_error(self, message: str) -> None:
-        if len(self.errors) < MAX_ERRORS:
-            self.errors.append(message[:MAX_ERROR_LENGTH])
