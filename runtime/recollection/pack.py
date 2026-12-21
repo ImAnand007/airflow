@@ -15,6 +15,9 @@ class Replies:
     missing: str
     forgotten: str
     cleared: str
+    invalid: str
+    refused: str
+    unavailable: str
 
 
 @dataclass(frozen=True)
@@ -86,10 +89,12 @@ def _fillers(pack: dict[str, object]) -> tuple[Phrase, ...]:
     return _string_phrases(raw, "fast.fillers")
 
 
-def _reply(section: dict[str, object], name: str) -> str:
+def _reply(section: dict[str, object], name: str, *, is_write: bool = False) -> str:
     raw = section.get(name)
     if not isinstance(raw, str) or not raw.strip():
         raise ValueError(f"recollection replies.{name} must be a sentence")
+    if is_write and "{value}" in raw:
+        raise ValueError(f"recollection replies.{name} must not echo the value")
 
     return raw
 
@@ -98,12 +103,15 @@ def _replies(block: dict[str, object]) -> Replies:
     section = _mapping(block, "replies")
 
     return Replies(
-        remembered=_reply(section, "remembered"),
-        updated=_reply(section, "updated"),
+        remembered=_reply(section, "remembered", is_write=True),
+        updated=_reply(section, "updated", is_write=True),
         value=_reply(section, "value"),
         missing=_reply(section, "missing"),
-        forgotten=_reply(section, "forgotten"),
-        cleared=_reply(section, "cleared"),
+        forgotten=_reply(section, "forgotten", is_write=True),
+        cleared=_reply(section, "cleared", is_write=True),
+        invalid=_reply(section, "invalid"),
+        refused=_reply(section, "refused"),
+        unavailable=_reply(section, "unavailable"),
     )
 
 

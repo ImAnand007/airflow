@@ -19,6 +19,12 @@ def _template(replies: Replies, name: str) -> str:
             return replies.forgotten
         case "cleared":
             return replies.cleared
+        case "invalid":
+            return replies.invalid
+        case "refused":
+            return replies.refused
+        case "unavailable":
+            return replies.unavailable
         case _:
             return ""
 
