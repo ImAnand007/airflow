@@ -11,13 +11,17 @@ from ..safety import classify
 from ..snapshot import Element, Snapshot
 
 
+QUERY_KINDS = frozenset({"combobox", "searchfield"})
+PLAIN_FIELD_KIND = "textfield"
+
+
 def is_enter(action: Action) -> bool:
     """Match only an explicit, unmodified Enter."""
     return action.verb == "key" and normalized_keys(action.text or "") == "enter"
 
 
 def _web_field(field: Element) -> bool:
-    return field.in_web and field.kind in {"combobox", "searchfield"}
+    return field.in_web and field.kind in {*QUERY_KINDS, PLAIN_FIELD_KIND}
 
 
 def focused_field(snapshot: Snapshot) -> Element | None:
@@ -38,7 +42,11 @@ def focused_field(snapshot: Snapshot) -> Element | None:
 
 
 def edit_matches(action: Action, previous: Snapshot, fresh: Snapshot) -> bool | None:
-    """Check the readback of an explicit web query, or return None for other steps."""
+    """Check the readback of an explicit edit of a one-line web field, or return None for other steps.
+
+    A query that reads back another value refuses the Enter after it. A plain field may write what it
+    was given in a form of its own, so another value there proves nothing.
+    """
     if action.verb != "type" or action.target is None:
         return None
     before = previous.get(action.target)
@@ -46,8 +54,10 @@ def edit_matches(action: Action, previous: Snapshot, fresh: Snapshot) -> bool | 
         return None
     field = focused_field(fresh)
     edit = edits.build(action, previous)
-    return bool(field and edit and is_same_window(previous, fresh) and is_same_one(before, field)
-                and field.frame == before.frame and edit.appears(fresh))
+    is_read_back = bool(field and edit and is_same_window(previous, fresh) and is_same_one(before, field)
+                        and field.frame == before.frame and edit.appears(fresh))
+
+    return is_read_back or (False if before.kind in QUERY_KINDS else None)
 
 
 def still_focused(action: Action, original: Snapshot, fresh: Snapshot) -> bool:

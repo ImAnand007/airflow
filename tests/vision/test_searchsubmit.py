@@ -34,8 +34,8 @@ class SearchReader(PictureReader):
 
 
 class Search:
-    def __init__(self) -> None:
-        self.field = Element(1, "AXComboBox", "combobox", "Search", in_web=True, handle="search",
+    def __init__(self, role: str = "AXComboBox", kind: str = "combobox") -> None:
+        self.field = Element(1, role, kind, "Search", in_web=True, handle="search",
                              frame=[50, 100, 400, 42], focused=True)
         self.other = replace(self.field, id=2, handle="other", focused=False, frame=[50, 250, 400, 42])
         self.page = Snapshot(app={"name": "Chrome", "pid": 3, "bundle_id": "com.google.Chrome"},
@@ -115,6 +115,16 @@ def test_enter_cannot_follow_an_unverified_edit(change: str) -> None:
     search.run(f"{TYPE}\n{ENTER}", change)
 
     assert search.ran == [TYPE]
+
+
+@pytest.mark.parametrize(("change", "ran"), [
+    ("", [TYPE, ENTER]), ("value", [TYPE]), ("handle", [TYPE]), ("page", [TYPE]),
+])
+def test_the_requested_enter_follows_a_verified_edit_of_a_plain_field(change: str, ran: list[str]) -> None:
+    search = Search("AXTextField", "textfield")
+    search.run(f"{TYPE}\n{ENTER}\ndone", change)
+
+    assert search.ran == ran
 
 
 @pytest.mark.parametrize("change", ["caret", "layout"])
