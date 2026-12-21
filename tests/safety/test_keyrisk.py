@@ -126,6 +126,74 @@ def test_a_mixed_search_and_composer_focus_is_ambiguous() -> None:
     assert _key("enter", _screen(search, composer)) == "send"
 
 
+def test_enter_in_a_search_field_with_a_highlighted_suggestion_row_is_not_a_send() -> None:
+    search = Element(1, "AXSearchField", "searchfield", "Search", focused=True, in_web=True)
+    suggestion = Element(2, "AXRow", "row", "Suggested page", focused=True, in_web=True)
+    screen = _screen(search, suggestion, bundle="com.apple.Safari")
+
+    assert safety.search_focus_safe(screen)
+    assert _key("enter", screen) is None
+
+
+def test_enter_with_several_non_editable_focus_stays_a_send() -> None:
+    button = Element(1, "AXButton", "button", "Next", focused=True, in_web=True)
+    row = Element(2, "AXRow", "row", "Suggested page", focused=True, in_web=True)
+
+    assert _key("enter", _screen(button, row, bundle="com.apple.Safari")) == "send"
+
+
+def test_enter_with_several_editable_fields_stays_a_send() -> None:
+    search = Element(1, "AXSearchField", "searchfield", "Search", focused=True, in_web=True)
+    other = Element(2, "AXTextField", "textfield", "Buscar", focused=True, in_web=True, region="search")
+
+    assert _key("enter", _screen(search, other, bundle="com.apple.Safari")) == "send"
+
+
+def test_enter_with_a_suggestion_row_on_a_checkout_page_still_asks_to_pay() -> None:
+    search = Element(1, "AXSearchField", "searchfield", "Search", focused=True, in_web=True)
+    suggestion = Element(2, "AXRow", "row", "Suggested page", focused=True, in_web=True)
+    screen = Snapshot(app={"name": "Safari", "bundle_id": "com.apple.Safari", "pid": 1},
+                      window="Checkout - Payment", elements=[search, suggestion])
+
+    assert _key("enter", screen) == "pay"
+
+
+def test_enter_with_a_suggestion_row_in_a_credential_field_still_asks_for_credentials() -> None:
+    field = Element(1, "AXTextField", "textfield", "Password", focused=True, in_web=True)
+    suggestion = Element(2, "AXRow", "row", "Suggested page", focused=True, in_web=True)
+
+    assert _key("enter", _screen(field, suggestion, bundle="com.apple.Safari")) == "credentials"
+
+
+def test_enter_with_a_suggestion_row_beside_a_secure_field_stays_gated() -> None:
+    field = Element(1, "AXTextField", "securefield", "Password", focused=True, in_web=True, secure=True)
+    suggestion = Element(2, "AXRow", "row", "Suggested page", focused=True, in_web=True)
+
+    assert _key("enter", _screen(field, suggestion, bundle="com.apple.Safari")) == "send"
+
+
+def test_typing_beside_a_focused_secure_field_still_asks_for_credentials() -> None:
+    field = Element(1, "AXTextField", "textfield", "Body", focused=True)
+    secure = Element(2, "AXTextField", "securefield", "Password", focused=True, secure=True)
+
+    assert safety.classify(Action("type", text="hola"), _screen(field, secure)).kind == "credentials"
+
+
+def test_paste_activation_beside_a_focused_secure_field_still_asks_for_credentials() -> None:
+    paste = Element(1, "AXMenuItem", "menuitem", "Paste", focused=True, shortcut="cmd+v")
+    field = Element(2, "AXTextField", "textfield", "Body", focused=True)
+    secure = Element(3, "AXTextField", "securefield", "Password", focused=True, secure=True)
+
+    assert _key("enter", _screen(paste, field, secure)) == "credentials"
+
+
+def test_enter_with_a_suggestion_row_in_a_field_labelled_as_sending_still_asks_to_send() -> None:
+    field = Element(1, "AXTextField", "textfield", "Send message", focused=True, in_web=True)
+    suggestion = Element(2, "AXRow", "row", "Suggested page", focused=True, in_web=True)
+
+    assert _key("enter", _screen(field, suggestion, bundle="com.apple.Safari")) == "send"
+
+
 def test_a_native_delete_button_still_deletes_when_activated_with_return() -> None:
     button = Element(1, "AXButton", "button", "Delete message", focused=True)
 
