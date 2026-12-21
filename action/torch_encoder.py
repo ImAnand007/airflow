@@ -11,6 +11,8 @@ import os
 
 import numpy as np
 
+from runtime.host.windows.device import select_device
+
 BATCH = 128
 MAX_TOKENS = 48
 
@@ -29,17 +31,15 @@ class TorchEncoder:
     name = "torch"
 
     def __init__(self, folder: str, device: str = "cpu"):
-        """Load the model in `folder` on `device` ("cpu", or "mps" when the Mac has one)."""
+        """Load the model in `folder` on `device` when torch can run there, else the processor."""
         if _is_packed(folder):
             raise RuntimeError(f"{folder}: the prefilter is packed for MLX and this machine has no MLX to read it")
         import torch
         from transformers import AutoModel, AutoTokenizer
         self.torch = torch
-        if device == "mps" and not torch.backends.mps.is_available():
-            device = "cpu"
-        self.device = device
+        self.device = select_device(torch, device)
         self.tokenizer = AutoTokenizer.from_pretrained(folder)
-        self.net = AutoModel.from_pretrained(folder).eval().to(device)
+        self.net = AutoModel.from_pretrained(folder).eval().to(self.device)
         self.hidden_size = int(self.net.config.hidden_size)
 
     def embed(self, texts: list[str], prefix: str = "") -> np.ndarray:

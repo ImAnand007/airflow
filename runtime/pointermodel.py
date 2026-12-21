@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from . import capacity
 from .coordinates import DEFAULT_GRID, _is_number
+from .host.windows.device import CPU, select_device, select_dtype
 
 POINTER_MODULES = ("torch", "transformers", "torchvision")
 # A pointer model with no entry in the `pointers` map of data/fast.yaml is asked the way Holo is.
@@ -69,17 +70,52 @@ def pointer_on_this_mac(name: str, load: Callable[[str], dict[str, object]]) -> 
         return None
 
 
+def torch_placement(torch_module: object) -> tuple[str, object]:
+    """The device and the floating point type the pointer model runs on for this machine.
+
+    Args:
+        torch_module: the imported torch module.
+
+    Returns:
+        The device name and the dtype to load the model with.
+    """
+    device = select_device(torch_module)
+
+    return device, select_dtype(torch_module, device)
+
+
+def place_on_device(torch_module: object, model: object, device: str) -> str:
+    """Move `model` onto `device`, keeping it on the processor when torch cannot allocate there.
+
+    Args:
+        torch_module: the imported torch module.
+        model: the loaded model, on the processor.
+        device: the device the model was asked for.
+
+    Returns:
+        The device the model ended up on.
+    """
+    try:
+        model.to(device)
+    except RuntimeError:
+        model.to(CPU, dtype=select_dtype(torch_module, CPU))
+
+        return CPU
+
+    return device
+
+
 def load_pointer(name: str) -> dict[str, object]:
-    """The pointer model, its processor and torch, loaded from this Mac through transformers.
+    """The pointer model, its processor and torch, loaded from this machine through transformers.
 
     Both loads are local only: a model that is not here is never fetched over the network.
     """
     import torch
     from transformers import AutoModelForImageTextToText, AutoProcessor
-    device = "mps" if torch.backends.mps.is_available() else "cpu"
-    dtype = torch.float16 if device == "mps" else torch.float32
+    device, dtype = torch_placement(torch)
     processor = AutoProcessor.from_pretrained(name, local_files_only=True)
-    model = AutoModelForImageTextToText.from_pretrained(name, dtype=dtype, local_files_only=True).to(device).eval()
+    model = AutoModelForImageTextToText.from_pretrained(name, dtype=dtype, local_files_only=True).eval()
+    device = place_on_device(torch, model, device)
 
     return {"name": name, "processor": processor, "model": model, "device": device, "torch": torch}
 
