@@ -40,7 +40,7 @@ class Socket:
 
     def send(self, text: str, timeout: float) -> None:
         """Send UTF-8 text, raising TimeoutError or OSError on failure."""
-        _check_text(text)
+        check_text(text)
 
         try:
             message = self._make_text_message(text)
@@ -182,7 +182,8 @@ class Socket:
             raise OSError(error_message)
 
 
-def _check_text(text: object) -> str:
+def check_text(text: object) -> str:
+    """Return the text when it is a string within the message cap, else fail closed."""
     if not isinstance(text, str):
         raise OSError(INVALID_MESSAGE)
 
@@ -210,12 +211,13 @@ def _decode_message(message: object) -> str:
         raise OSError(INVALID_MESSAGE) from None
 
     if message_type == MESSAGE_TYPE_STRING:
-        return _check_text(text)
+        return check_text(text)
 
-    return _decode_binary(binary)
+    return decode_binary(binary)
 
 
-def _decode_binary(data: object) -> str:
+def decode_binary(data: object) -> str:
+    """Return strict UTF-8 text from a binary message, else fail closed."""
     if data is None:
         raise OSError(INVALID_MESSAGE)
 
