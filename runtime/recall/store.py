@@ -1,0 +1,157 @@
+from __future__ import annotations
+
+import errno
+import json
+import os
+import stat
+import tempfile
+
+from .. import environment, support
+from ..privatelog import is_owned_regular
+from . import records
+from .limits import MAX_FACTS, MAX_FILE_BYTES
+from .records import CORRUPT_FILE_ERROR, VERSION
+from .schema import Fact, fact_for
+
+FILE_NAME = "recall.json"
+FILE_MODE = 0o600
+DIRECTORY_MODE = 0o700
+UNSAFE_FILE_ERROR = "unsafe recall file"
+UNSAFE_PATH_ERROR = "unsafe recall path"
+TOO_LARGE_ERROR = "recall file is too large"
+_READ_FLAGS = (
+    os.O_RDONLY
+    | getattr(os, "O_NOFOLLOW", 0)
+    | getattr(os, "O_NONBLOCK", 0)
+    | getattr(os, "O_CLOEXEC", 0)
+    | getattr(os, "O_BINARY", 0)
+)
+
+
+def default_path() -> str:
+    """Where recall lives when no path is given: FREEFALL_RECALL, else the app-support file."""
+    chosen = environment.variable("RECALL")
+    return os.path.expanduser(chosen) if chosen else support.user_file(FILE_NAME)
+
+
+def load(path: str | None = None) -> list[Fact]:
+    """The stored facts, or [] when the file is missing, raising OSError when unsafe or corrupt."""
+    target = _target(path)
+    _check_folder(os.path.dirname(os.path.abspath(target)))
+    try:
+        entry = os.lstat(target)
+    except FileNotFoundError:
+        return []
+    if not is_owned_regular(entry):
+        raise OSError(UNSAFE_FILE_ERROR)
+    return records.parse(_read_text(target))
+
+
+def save(facts: list[Fact], path: str | None = None) -> None:
+    """Write the facts in one atomic owner-only file, refusing links and invalid facts."""
+    target = _target(path)
+    text = _serialized(records.encode(_normalized(facts)))
+    _refuse_unsafe(target)
+    _write(target, text)
+
+
+def _target(path: str | None) -> str:
+    target = os.path.expanduser(path) if path else default_path()
+    name = os.path.basename(target)
+    if not name or name in (".", ".."):
+        raise OSError(UNSAFE_PATH_ERROR)
+    return target
+
+
+def _check_folder(folder: str) -> None:
+    try:
+        entry = os.lstat(folder)
+    except FileNotFoundError:
+        return
+    if not _is_owned_directory(entry):
+        raise OSError(UNSAFE_PATH_ERROR)
+
+
+def _is_owned_directory(entry: os.stat_result) -> bool:
+    if not stat.S_ISDIR(entry.st_mode):
+        return False
+    getuid = getattr(os, "getuid", None)
+    return getuid is None or entry.st_uid == getuid()
+
+
+def _refuse_unsafe(path: str) -> None:
+    try:
+        entry = os.lstat(path)
+    except FileNotFoundError:
+        return
+    if not is_owned_regular(entry):
+        raise OSError(UNSAFE_FILE_ERROR)
+
+
+def _read_text(path: str) -> str:
+    try:
+        descriptor = os.open(path, _READ_FLAGS)
+    except OSError as error:
+        if error.errno == errno.ELOOP:
+            raise OSError(UNSAFE_FILE_ERROR) from error
+        raise
+    try:
+        metadata = os.fstat(descriptor)
+        if not is_owned_regular(metadata):
+            raise OSError(UNSAFE_FILE_ERROR)
+        if metadata.st_size > MAX_FILE_BYTES:
+            raise OSError(TOO_LARGE_ERROR)
+        with os.fdopen(descriptor, "rb") as file:
+            descriptor = -1
+            payload = file.read(MAX_FILE_BYTES + 1)
+    finally:
+        if descriptor >= 0:
+            os.close(descriptor)
+    if len(payload) > MAX_FILE_BYTES:
+        raise OSError(TOO_LARGE_ERROR)
+    try:
+        return payload.decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise OSError(CORRUPT_FILE_ERROR) from error
+
+
+def _normalized(facts: list[Fact]) -> list[Fact]:
+    prepared: list[Fact] = []
+    for fact in facts:
+        if not isinstance(fact, Fact):
+            raise ValueError("recall only stores facts")
+        clean_fact = fact_for(fact.scope, fact.key, fact.value)
+        kept = [saved for saved in prepared if saved.scope != clean_fact.scope or saved.key != clean_fact.key]
+        prepared = [*kept, clean_fact]
+    if len(prepared) > MAX_FACTS:
+        raise ValueError(f"recall holds at most {MAX_FACTS} facts")
+    return prepared
+
+
+def _serialized(payload: dict[str, object]) -> str:
+    text = json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    if len(text.encode("utf-8")) > MAX_FILE_BYTES:
+        raise ValueError(TOO_LARGE_ERROR)
+    return text
+
+
+def _write(path: str, text: str) -> None:
+    folder = os.path.dirname(os.path.abspath(path))
+    os.makedirs(folder, mode=DIRECTORY_MODE, exist_ok=True)
+    _check_folder(folder)
+    descriptor, temporary = tempfile.mkstemp(dir=folder, prefix=".recall-", suffix=".json")
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as file:
+            file.write(text)
+        os.chmod(temporary, FILE_MODE)
+        os.replace(temporary, path)
+    except BaseException:
+        _discard(temporary)
+        raise
+
+
+def _discard(path: str) -> None:
+    try:
+        os.unlink(path)
+    except OSError:
+        return
