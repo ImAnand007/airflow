@@ -48,6 +48,8 @@ class Desk:
         report.judge_calls = self._counters.calls
         report.judge_ms = round(self._counters.milliseconds, 1)
         report.judge_fallbacks = self._counters.fallbacks
+        report.judge_objections = self._counters.objections
+        report.judge_overruled = self._counters.overrules
 
     def _replace(self, settings: JudgeSettings) -> None:
         """Build the judge for the new settings and let it report into the session's counters."""

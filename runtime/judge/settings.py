@@ -7,6 +7,7 @@ from .schema import JudgeError
 DEFAULT_TIMEOUT_MS = 400.0
 DEFAULT_DONE_TIMEOUT_MS = 2500.0
 DEFAULT_DONE_THRESHOLD = 0.7
+DEFAULT_NOT_DONE_THRESHOLD = 0.3
 DEFAULT_EARLY_DONE_THRESHOLD = 0.9
 DEFAULT_REPLAN_THRESHOLD = 0.6
 DEFAULT_ADDRESSED_THRESHOLD = 0.5
@@ -20,6 +21,7 @@ class JudgeSettings:
     timeout_ms: float = DEFAULT_TIMEOUT_MS
     done_timeout_ms: float = DEFAULT_DONE_TIMEOUT_MS
     done_threshold: float = DEFAULT_DONE_THRESHOLD
+    not_done_threshold: float = DEFAULT_NOT_DONE_THRESHOLD
     early_done_threshold: float = DEFAULT_EARLY_DONE_THRESHOLD
     replan_threshold: float = DEFAULT_REPLAN_THRESHOLD
     addressed_threshold: float = DEFAULT_ADDRESSED_THRESHOLD
@@ -43,6 +45,7 @@ def load(block: object) -> JudgeSettings:
         timeout_ms=_milliseconds(block, "timeout_ms", DEFAULT_TIMEOUT_MS),
         done_timeout_ms=_milliseconds(block, "done_timeout_ms", DEFAULT_DONE_TIMEOUT_MS),
         done_threshold=_fraction(block, "done_threshold", DEFAULT_DONE_THRESHOLD),
+        not_done_threshold=_fraction(block, "not_done_threshold", DEFAULT_NOT_DONE_THRESHOLD),
         early_done_threshold=_fraction(block, "early_done_threshold", DEFAULT_EARLY_DONE_THRESHOLD),
         replan_threshold=_fraction(block, "replan_threshold", DEFAULT_REPLAN_THRESHOLD),
         addressed_threshold=_fraction(block, "addressed_threshold", DEFAULT_ADDRESSED_THRESHOLD),

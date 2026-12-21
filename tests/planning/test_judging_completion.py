@@ -45,16 +45,17 @@ class JudgedBoard(BoardSession):
         self.judging.record(report)
 
 
-def test_a_done_with_no_visible_goal_is_refused_below_the_threshold() -> None:
+def test_a_done_sent_back_by_the_judge_is_accepted_on_the_second_declaration() -> None:
     planner = Planner(["done", "done"])
     judge = Judge({"task_done": 0.2})
     session = JudgedBoard(planner, judge, rounds=2)
 
     report = session.handle("play a game", "en")
 
-    assert not report.finished and report.error
-    assert [name for name, _ in judge.asked] == ["task_done", "task_done"]
+    assert report.finished
+    assert [name for name, _ in judge.asked] == ["task_done"]
     assert all(any(NOT_DONE in line for line in turn["history"]) for turn in planner.turns[1:])
+    assert report.judge_objections == 1 and report.judge_overruled == 1
 
 
 def test_a_done_with_no_visible_goal_is_accepted_at_the_threshold() -> None:

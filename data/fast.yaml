@@ -353,6 +353,9 @@ judge:
   timeout_ms: 1500
   done_timeout_ms: 4000
   done_threshold: 0.7
+  # At or below this probability the judge is sure the request is not finished and sends the done
+  # back for one more look; between it and done_threshold the planner's done is accepted.
+  not_done_threshold: 0.3
   early_done_threshold: 0.9
   replan_threshold: 0.6
   # In always listening, an utterance no rule matched is acted on only when the judge says it was
