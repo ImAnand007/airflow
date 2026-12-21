@@ -1,3 +1,4 @@
+from runtime import site_catalog
 from runtime.routines import record
 from runtime.routines.schema import PLANNER, RoutineStep
 from runtime.snapshot import Element
@@ -7,9 +8,10 @@ FIELD = Element(2, "AXTextField", "textfield", "Search")
 UNLABELLED = Element(3, "AXTextField", "textfield", "")
 
 
-def finished(actions, elements=(BUTTON, FIELD), *, request="save the note", **kwargs):
+def finished(actions, elements=(BUTTON, FIELD), *, request="save the note",
+             place="com.example.editor", **kwargs):
     return record.Finished(request=request, lang="es", app="com.example.editor",
-                           place="com.example.editor",
+                           place=place,
                            actions=tuple(record.SessionAction(line, status) for line, status in actions),
                            elements=tuple(elements), **kwargs)
 
@@ -91,3 +93,54 @@ def test_the_name_is_folded_and_the_place_kept():
 
     assert routine is not None
     assert routine.name == "save it" and routine.app == "com.example.editor"
+
+
+def test_a_page_address_is_stored_without_its_query_or_fragment():
+    routine = record.build("save it", finished([("press #1", "done")],
+                                               place="https://example.com/board?page=2#top"))
+
+    assert routine is not None
+    assert routine.place == "https://example.com/board"
+
+
+def test_a_page_address_is_stored_without_its_user_info():
+    routine = record.build("save it", finished([("press #1", "done")],
+                                               place="https://user:pass@example.com/board"))
+
+    assert routine is not None
+    assert routine.place == "https://example.com/board"
+
+
+def test_a_named_data_rule_keeps_only_the_parameters_it_names():
+    configuration = site_catalog.config()
+    original = configuration.get("routines")
+    configuration["routines"] = {"keep_query_parameters": ["page"]}
+    try:
+        routine = record.build("save it", finished([("press #1", "done")],
+                                                   place="https://example.com/board?page=2&sort=date"))
+    finally:
+        configuration["routines"] = original
+
+    assert routine is not None
+    assert routine.place == "https://example.com/board?page=2"
+
+
+def test_a_named_parameter_is_not_kept_from_an_address_the_masking_refuses():
+    configuration = site_catalog.config()
+    original = configuration.get("routines")
+    configuration["routines"] = {"keep_query_parameters": ["page"]}
+    try:
+        routine = record.build("save it", finished([("press #1", "done")],
+                                                   place="https://example.com/board?page=2&token=secret"))
+    finally:
+        configuration["routines"] = original
+
+    assert routine is not None
+    assert routine.place == "https://example.com/board"
+
+
+def test_a_place_that_is_not_a_page_address_is_kept_as_it_is():
+    routine = record.build("save it", finished([("press #1", "done")], place="com.example.editor"))
+
+    assert routine is not None
+    assert routine.place == "com.example.editor"
