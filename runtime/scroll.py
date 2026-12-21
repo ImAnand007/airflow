@@ -3,7 +3,7 @@
 The agent can only act on what the accessibility tree exposes, and a page or a long list
 shows a fraction of it. Three moves cover what people ask for:
 
-    page("down")      one screenful, a little less than the screen so nothing is skipped
+    page("down")      just under half the screen, capped on tall displays, so nothing is skipped
     edge("bottom")    as far as the page goes, in one long turn of the wheel
     reveal(ax, el)    scroll the element itself into view through AXScrollToVisible
 
@@ -32,17 +32,22 @@ from . import keys
 
 # Quartz wheel deltas are pixels; a single delta above this is clamped by most apps.
 WHEEL_STEP_PX = 400
-# One screenful, a little less than the screen so nothing is skipped.
-PAGE_FRACTION = 0.8
+# One ordinary screenful: less than half the screen so seeking a section does not skip it.
+PAGE_FRACTION = 0.45
+# A tall display does not need a longer ordinary stride than this.
+MAXIMUM_PAGE_PIXELS = 480.0
 # How far "to the bottom" goes: enough for any page we are likely to meet, in one turn.
 EDGE_SCREENS = 24
 # A positive wheel1 delta moves the view towards the top of the page, so going down is negative.
 _SIGN = {"up": 1, "top": 1, "down": -1, "bottom": -1}
 
 
-def page_distance(screen_height: float, fraction: float = PAGE_FRACTION) -> float:
-    """The pixels one screenful down or up moves, never less than one."""
-    return max(1.0, screen_height * fraction)
+def page_distance(screen_height: float, fraction: float | None = None) -> float:
+    """The pixels one page down or up moves: the requested fraction, or the capped default."""
+    if fraction is not None:
+        return max(1.0, screen_height * fraction)
+
+    return max(1.0, min(screen_height * PAGE_FRACTION, MAXIMUM_PAGE_PIXELS))
 
 
 def edge_distance(screen_height: float) -> float:
@@ -83,9 +88,9 @@ class Scroller:
             self._events = _QuartzEvents()
         return self._events
 
-    def page(self, direction: str, fraction: float = PAGE_FRACTION,
+    def page(self, direction: str, fraction: float | None = None,
              should_stop: Callable[[], bool] | None = None) -> bool:
-        """One screenful of the page in front, up or down. False when stopped part way."""
+        """One capped page down or up in front, or the fraction asked for. False when stopped."""
         if direction not in ("up", "down"):
             raise ValueError(f"page needs up or down, not {direction!r}")
         pixels = page_distance(self.events.screen_height(), fraction)

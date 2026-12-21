@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from . import settling
-from .actions import Action
+from .actions import Action, DIRECTIONS
 from .axtree import Snapshot
 from .chain import STALE_CHAIN, can_chain_points, follows
 from .executor import STALE
@@ -90,12 +90,24 @@ def follow_chain(host: ChainHost, state: ChainState) -> ChainStep:
     if next_action is None or state.action.verb == "menu" or state.ran >= state.chain_limit or host.ex.dry_run:
         return ChainStep(replan=True)
 
+    if _is_cloud_directional_scroll_chain(state, next_action):
+        return ChainStep(replan=True)
+
     fresh, spent = _read_after_action(host, state, next_action)
     next_action, keeps = _kept_action(state, fresh, next_action)
     if keeps:
         return _continued(host, state, fresh, next_action, spent)
 
     return _dropped(state, next_action, spent)
+
+
+def _is_cloud_directional_scroll_chain(state: ChainState, next_action: Action) -> bool:
+    return (state.cloud and _is_directional_scroll(state.action)
+            and _is_directional_scroll(next_action))
+
+
+def _is_directional_scroll(action: Action) -> bool:
+    return action.verb == "scroll" and action.text in DIRECTIONS
 
 
 def _done_step(host: ChainHost, state: ChainState) -> ChainStep:
