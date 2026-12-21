@@ -11,7 +11,6 @@ from . import planhints, plandispatch, replanwait, roundpicture, settling, surfa
 from . import callrecord, diagnostics, environment, fast, otherside
 from .appnotes import select
 from .perception.turn import VisualTurn
-
 from . import target as command_target
 from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES, append_jsonl as append_jsonl
 from .actions import Action, TREE_CHANGING
@@ -324,7 +323,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     planner_picture = pictures.for_planner(snap, picture)
                     if isinstance(pictures.screen, PictureScreen):
                         visual.begin(pictures.screen, snap, picture.observation)
-                debug.plan(rounds)
+                debug.plan(rounds, planning=not drafted and traversal is None)
                 plan, pending_plan = plandispatch.open_plan(plandispatch.PlanCall(
                     planner=self.brain, lang=lang, transcript=transcript, snapshot=snap,
                     told=told, given=given, picture=planner_picture, short_prompt=short_prompt,
@@ -447,6 +446,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     self.ex.point_origin = surface.sent_frame(reply.snapshot, picture, getattr(self.brain, "last", None))
                     chained_key = action.verb == "key" and snap is not reply.snapshot
                     read = self._window_only if chained_key else (lambda: self._read_front(None))
+                    debug.dispatch(action.verb)
                     checked = visual.confirmed(action, snap, self.ex.point_origin, read)
                     if self._stop_if_requested(rep) or self._was_superseded(ticket):
                         rep.stopped = True
@@ -456,15 +456,13 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             pictures.discard_reuse()
                         rep.stale_dropped += 1
                         rep.not_run(action.line(), STALE_LINE, _elapsed_ms(t0), visual.reason)
-                        debug.rejected(action.verb, STALE, visual.reason)
+                        debug.result(action.verb, STALE, visual.reason)
                         history.append(f"{action.line()}   -> {STALE}: {STALE_READ}")
                         replan = not progress or progress.missed(action)
                         break
                     rep.stale_kept += int(checked is not snap)
                     snap = checked
-                    debug.dispatch(action.verb)
                     res = self.ex.run(action, snap, lang)
-                    debug.result(action.verb, res.status)
                     if pictures is not None and picture is not None and replay_picture is None:
                         clicked = res.status == DONE and not is_dry_run and not res.fallback
                         click = clickmark.for_action(action) if clicked else None
@@ -478,6 +476,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                                              snapshot=snap if direct else None,
                                              read_back=settling.verified_success(res))
                     now = time.perf_counter()
+                    debug.result(action.verb, res.status)
                     touched = snap.get(action.target) if action.target is not None and snap is not None else None
                     rep.actions.append({"line": res.action, "status": res.status, "detail": res.detail,
                                         "kind": touched.kind if touched is not None else "", "verb": action.verb,
@@ -527,6 +526,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             pictures=pictures, snapshot=snap, reply=reply, heard=heard, pressed=pressed,
                             ran=ran, chain_limit=chain_limit, result=res, report=rep, history=history,
                             cloud=cloud, started=t0, is_browser=is_browser))
+                        diagnostics.record_chain_rejection(debug, rep)
                         if step.snapshot is not None:
                             visual.after_step(action, snap, step.snapshot)
                             snap = step.snapshot

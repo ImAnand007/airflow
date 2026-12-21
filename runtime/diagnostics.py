@@ -2,23 +2,19 @@ from __future__ import annotations
 
 import os
 import secrets
-import stat
 import time
 from collections.abc import Callable
 from itertools import combinations
 
+from . import diagnosticmarker
 from .actions import VERBS
 from .desktopstate.enums import STRUCTURAL_KINDS
-from .privatelog import append_jsonl, is_owned_regular
+from .privatelog import append_jsonl
 from .result import DONE, DRY, FAILED, NOOP, REFUSED, STALE, STOPPED
 from .session_types import Report
 
-MARKER_NAME = "debug.active"
 LOG_NAME = "debug.jsonl"
-ACTIVE_WINDOW_SECONDS = 10.0
 RUN_BYTES = 8
-MARKER_MODE = 0o600
-GROUP_OR_OTHER_WRITE_BITS = stat.S_IWGRP | stat.S_IWOTH
 STATUSES = frozenset({DONE, FAILED, STALE, REFUSED, STOPPED, DRY, NOOP})
 BASE_REASONS = frozenset({
     "stopped", "geometry", "missing_view", "watch_lost", "identity", "capture_lost", "region", "content",
@@ -53,40 +49,6 @@ def outcome_status(report: Report) -> str:
     return DONE if report.finished else NOOP
 
 
-def _is_private_directory(directory: os.stat_result) -> bool:
-    if not stat.S_ISDIR(directory.st_mode):
-        return False
-
-    getuid = getattr(os, "getuid", None)
-    if getuid is not None and directory.st_uid != getuid():
-        return False
-
-    if os.name != "posix":
-        return True
-
-    return directory.st_mode & GROUP_OR_OTHER_WRITE_BITS == 0
-
-
-def _marker_is_active(folder: str, now: float) -> bool:
-    try:
-        marker = os.lstat(os.path.join(folder, MARKER_NAME))
-    except OSError:
-        return False
-
-    age = now - marker.st_mtime
-    if (not is_owned_regular(marker) or marker.st_size != 0
-            or stat.S_IMODE(marker.st_mode) != MARKER_MODE
-            or age < 0.0 or age > ACTIVE_WINDOW_SECONDS):
-        return False
-
-    try:
-        directory = os.lstat(folder)
-    except OSError:
-        return False
-
-    return _is_private_directory(directory)
-
-
 class DebugTrace:
     def __init__(self, log_path: str, clock: Callable[[], float] = time.time,
                  monotonic: Callable[[], float] = time.perf_counter) -> None:
@@ -101,11 +63,11 @@ class DebugTrace:
         self._turn = 0
         self._step = 0
 
-    def _elapsed_ms(self) -> float:
+    def _elapsed_milliseconds(self) -> float:
         return round(max(0.0, (self._monotonic() - self._started) * 1e3), 1)
 
     def _begin(self, now: float) -> None:
-        if not _marker_is_active(self._folder, now):
+        if not diagnosticmarker.is_active(self._folder, now):
             return
 
         self._enabled = True
@@ -116,15 +78,16 @@ class DebugTrace:
     def _emit(self, event: str, *, verb: str | None = None, status: str | None = None,
               reason: str | None = None) -> None:
         now = self._clock()
-        if not _marker_is_active(self._folder, now):
+        if not diagnosticmarker.is_active(self._folder, now):
             return
 
-        self._write(event, now, self._elapsed_ms(), verb=verb, status=status, reason=reason)
+        self._write(event, now, self._elapsed_milliseconds(), verb=verb, status=status, reason=reason)
 
-    def _write(self, event: str, now: float, elapsed_ms: float, *, verb: str | None = None,
+    def _write(self, event: str, now: float, elapsed_milliseconds: float, *, verb: str | None = None,
                status: str | None = None, reason: str | None = None) -> None:
         row: dict[str, object] = {"time": round(now, 3), "event": event, "run": self._run,
-                                  "turn": self._turn, "step": self._step, "elapsed_ms": elapsed_ms}
+                                  "turn": self._turn, "step": self._step,
+                                  "elapsed_ms": elapsed_milliseconds}
         if verb in VERBS:
             row["verb"] = verb
         if status in STATUSES:
@@ -134,12 +97,15 @@ class DebugTrace:
 
         append_jsonl(self._output_path, row)
 
-    def plan(self, turn: int) -> None:
-        """Record the planner turn about to start."""
+    def plan(self, turn: int, *, planning: bool = True) -> None:
+        """Record the planner turn about to start, emitting only for a real planner call."""
         if not self._enabled:
             return
 
         self._turn, self._step = turn, 0
+        if not planning:
+            return
+
         self._emit("plan")
 
     def dispatch(self, verb: str) -> None:
@@ -171,6 +137,22 @@ class DebugTrace:
             return
 
         self._emit("end", status=status)
+
+
+def record_chain_rejection(trace: DebugTrace, report: Report) -> None:
+    """Record the stale action chain follow-up just dropped, when it names a known verb."""
+    if not report.actions:
+        return
+
+    last = report.actions[-1]
+    reason = last.get("stale_reason")
+    if reason not in ("chain", "chain_target"):
+        return
+
+    line = str(last.get("line", ""))
+    verb = line.split(maxsplit=1)[0] if line else ""
+    if verb in VERBS:
+        trace.rejected(verb, STALE, reason)
 
 
 def trace_for(log_path: str, *, clock: Callable[[], float] = time.time,
