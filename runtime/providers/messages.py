@@ -8,6 +8,7 @@ from ..completions import StreamFailure
 from ..errors import BrainError
 
 MAXIMUM_EVENT_CHARACTERS = 64 * 1024
+ANTHROPIC_VERSION = "2026-10-21"
 _ERROR = "error"
 _TEXT_DELTA = "text_delta"
 _MESSAGE_START = "message_start"
