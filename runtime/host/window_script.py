@@ -85,6 +85,19 @@ def navigate_current_tab(browser_path: str, url: str, kind: str,
     return "same tab"
 
 
+def navigate_new_tab(browser_path: str, url: str, kind: str,
+                     run: ScriptRunner | None = None) -> str | None:
+    """Ask the browser to load `url` in a new tab, or return None when it could not."""
+    script = _new_tab_script(browser_path, url, kind)
+    if not script:
+        return None
+    process = _execute(run, script, CURRENT_TAB_TIMEOUT_IN_SECONDS)
+    if process is None or process.returncode != 0:
+        return None
+
+    return "new tab"
+
+
 def is_chromium_loading(browser_path: str, run: ScriptRunner | None = None) -> bool:
     """Whether the browser's front window active tab is still loading."""
     try:
@@ -123,6 +136,22 @@ def _current_tab_script(browser_path: str, url: str, kind: str) -> str:
 
     return (f"tell application {application}\n if (count of windows) = 0 then\n make new window\n end if\n"
             f" set URL of active tab of front window to {quoted_url}\n activate\nend tell")
+
+
+def _new_tab_script(browser_path: str, url: str, kind: str) -> str:
+    try:
+        application = _quoted(_application_name(browser_path))
+        quoted_url = _quoted(url)
+    except ValueError:
+        return ""
+    if kind == "safari":
+        return (f"tell application {application}\n if (count of windows) = 0 then\n"
+                f" make new document with properties {{URL:{quoted_url}}}\n else\n"
+                f" tell front window to set current tab to (make new tab with properties {{URL:{quoted_url}}})\n"
+                f" end if\n activate\nend tell")
+
+    return (f"tell application {application}\n if (count of windows) = 0 then\n make new window\n end if\n"
+            f" tell front window to make new tab with properties {{URL:{quoted_url}}}\n activate\nend tell")
 
 
 def _execute(run: ScriptRunner | None, script: str,

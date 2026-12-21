@@ -24,7 +24,7 @@ from .finderguard import FinderGuard, FinderScreen
 from .host import input_mode
 from .host.base import DEFAULT_CLICK_SETTLE_SECONDS
 from .host.window_script import browser_scripting_kind as _browser_scripting_kind
-from .host.window_script import is_chromium_loading, navigate_current_tab, run_window_script, window_script
+from .host.window_script import is_chromium_loading, navigate_current_tab, navigate_new_tab, run_window_script, window_script
 from .result import DONE, DRY, FAILED, NOOP, REFUSED, Result, STALE, STOPPED
 from .safety import ActionPolicy, Consent, DenyAll, Risk, StopFlag, action_fingerprint, classify, is_erase
 from .safety import question as risk_question
@@ -802,8 +802,7 @@ class Executor:
         return True
 
     def _do_open_url(self, a, el, snap, risk) -> Result:
-        """Go to a page in the browser, in the tab that is already open. A new window is made
-        only when the browser has none."""
+        """Go to a page in the browser, in the tab already open or in a new one for the `tab` form."""
         url = (a.text or "").strip()
         if not url.lower().startswith(("https://", "http://")):
             return Result(FAILED, a.line(), "only http(s) URLs are opened")
@@ -818,10 +817,11 @@ class Executor:
                 self._wait_launched(browser)
                 if self.stop.is_set():
                     return Result(STOPPED, a.line())
-            if background and self._target_is_browser(browser) and self._window_navigation_supported():
+            load_behind = background and not a.opens_in_new_tab
+            if load_behind and self._target_is_browser(browser) and self._window_navigation_supported():
                 return self._open_in_background(a, browser, url)
             if not background:
-                how = self._navigate(browser, url)
+                how = self._navigate(browser, url, a.opens_in_new_tab)
                 if how:
                     self.last_opened = browser
                     command_target.move(self.reader, browser)
@@ -870,14 +870,14 @@ class Executor:
 
         return Result(DONE if r.returncode == 0 else FAILED, action.line(), detail)
 
-    def _navigate(self, browser_path: str, url: str) -> str | None:
-        """Ask the browser to load `url` in its current tab. None when that could not be done
-        (no scripting for this browser, or the user has not allowed it yet)."""
+    def _navigate(self, browser_path: str, url: str, in_new_tab: bool = False) -> str | None:
+        """Ask the browser to load `url` in its current tab, or in a new one. None when it could not."""
         kind = _browser_scripting_kind(browser_path)
         if kind is None:
             return None
 
-        return navigate_current_tab(browser_path, url, kind)
+        ask = navigate_new_tab if in_new_tab else navigate_current_tab
+        return ask(browser_path, url, kind)
 
     def _open_in_background(self, action: Action, browser: str, url: str) -> Result:
         pinned = command_target.current()

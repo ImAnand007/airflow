@@ -11,6 +11,7 @@ from runtime.host.window_script import (
     WINDOW_SCRIPT_TIMEOUT_IN_SECONDS,
     is_chromium_loading,
     navigate_current_tab,
+    navigate_new_tab,
     run_window_script,
     window_script,
 )
@@ -74,6 +75,46 @@ def test_navigate_current_tab_escapes_application_names_in_scripts(
 
     assert navigate_current_tab(browser_path, URL, "chromium", run=runner) == "same tab"
     assert runner.calls[0][0].startswith(f"tell application {literal}\n")
+
+
+def test_navigate_new_tab_keeps_the_chromium_script_unchanged() -> None:
+    runner = FakeRunner()
+
+    assert navigate_new_tab(CHROME, URL, "chromium", run=runner) == "new tab"
+
+    assert runner.calls == [(
+        'tell application "Google Chrome"\n if (count of windows) = 0 then\n make new window\n end if\n'
+        f' tell front window to make new tab with properties {{URL:"{URL}"}}\n activate\nend tell',
+        CURRENT_TAB_TIMEOUT_IN_SECONDS,
+    )]
+
+
+def test_navigate_new_tab_keeps_the_safari_script_unchanged() -> None:
+    runner = FakeRunner()
+
+    assert navigate_new_tab("/Applications/Safari.app", URL, "safari", run=runner) == "new tab"
+
+    assert runner.calls == [(
+        'tell application "Safari"\n if (count of windows) = 0 then\n'
+        f' make new document with properties {{URL:"{URL}"}}\n else\n'
+        f' tell front window to set current tab to (make new tab with properties {{URL:"{URL}"}})\n'
+        f' end if\n activate\nend tell',
+        CURRENT_TAB_TIMEOUT_IN_SECONDS,
+    )]
+
+
+def test_navigate_new_tab_returns_none_when_the_browser_refuses() -> None:
+    assert navigate_new_tab(CHROME, URL, "chromium", run=FakeRunner(returncode=1)) is None
+    assert navigate_new_tab(CHROME, URL, "chromium", run=FakeRunner(missing=True)) is None
+
+
+@pytest.mark.parametrize("control", ["\n", "\r", "\x00"])
+def test_navigate_new_tab_refuses_controls_without_running_a_script(control: str) -> None:
+    runner = FakeRunner()
+
+    assert navigate_new_tab(f"/Applications/Chrome{control}.app", URL, "chromium", run=runner) is None
+    assert navigate_new_tab(CHROME, f"{URL}{control}", "safari", run=runner) is None
+    assert runner.calls == []
 
 
 def test_is_chromium_loading_escapes_application_names_and_reads_true() -> None:
