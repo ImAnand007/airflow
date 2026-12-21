@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from . import ground
@@ -87,3 +88,36 @@ def unique(snapshot: Snapshot) -> Element | None:
     candidates = [element for element in snapshot.elements
                   if element.kind == SURFACE_KIND and element.frame and not element.offscreen and not element.seen]
     return candidates[0] if len(candidates) == 1 else None
+
+
+# How many elements up from a point a hit test is followed before it is believed to have missed the
+# element it is being compared with. A page puts a group or a wrapper around what it draws, so the
+# hit is rarely the element itself; past this many steps it is something else on the page.
+MAX_ANCESTORS = 8
+
+
+def reaches(start: object, target: object, parent: Callable[[object], object | None],
+            limit: int = MAX_ANCESTORS) -> bool:
+    """Whether `target` is `start` or one of the at most `limit` elements it is inside."""
+    node: object | None = start
+    for _ in range(limit):
+        if node is None:
+            return False
+        if node == target:
+            return True
+
+        node = parent(node)
+
+    return False
+
+
+def holds(hit: object, handle: object, parent: Callable[[object], object | None]) -> bool:
+    """Whether what was found at a point is the element, something inside it, or what wraps it.
+
+    A hit test on a page's drawing surface answers with a group drawn inside it or a wrapper around
+    it rather than the surface itself, so either ancestor chain reaching the other counts as a hit.
+    """
+    if hit is None or handle is None:
+        return False
+
+    return reaches(hit, handle, parent) or reaches(handle, hit, parent)

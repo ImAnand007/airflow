@@ -114,13 +114,26 @@ def _outside(place: ground.Grounded, origin: list[float] | None, element: Elemen
 
 def _hits_surface(reader: object, snapshot: Snapshot, element: Element, found: tuple[Evidence, ...]) -> bool:
     pid = (snapshot.app or {}).get("pid")
-    if not pid or not getattr(reader, "ax", None) or element.handle is None:
+    bridge = getattr(reader, "ax", None)
+    if not pid or bridge is None or element.handle is None:
         return False
 
+    parent = _parent_of(bridge)
+
     try:
-        return all(pointwords.element_at(reader, pid, *place.point) == element.handle for place in found)
+        return all(surface.holds(pointwords.element_at(reader, pid, *place.point), element.handle, parent)
+                   for place in found)
     except (AttributeError, TypeError, ValueError, OSError, RuntimeError):
         return False
+
+
+def _parent_of(bridge: object) -> Callable[[object], object | None]:
+    """The step from an element to what it is inside, through the reader's own bridge."""
+    attr_raw = getattr(bridge, "attr_raw", None)
+    if not callable(attr_raw):
+        return lambda handle: None
+
+    return lambda handle: attr_raw(handle, "AXParent")
 
 
 def _classify(action: Action, snapshot: Snapshot, found: tuple[Evidence, ...]) -> Judged:
