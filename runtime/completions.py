@@ -17,7 +17,8 @@ MAXIMUM_EVENT_CHARACTERS = 64 * 1024
 MAXIMUM_REPLY_CHARACTERS = 256 * 1024
 MAXIMUM_REFUSAL_CHARACTERS = 200
 REASONING_MENTION = "reasoning"
-CUT_FINISH_REASONS = frozenset({"length", "content_filter", "error"})
+TRUNCATED_FINISH_REASON = "length"
+CUT_FINISH_REASONS = frozenset({TRUNCATED_FINISH_REASON, "content_filter", "error"})
 _INCOMPLETE = object()
 
 
@@ -217,6 +218,11 @@ CUT_REPLY = "the reply was cut at its limit before any action"
 class ReplyCut(Exception):
     """The reply ended at its limit before it gave one whole line."""
 
+    def __init__(self, truncated: bool = False) -> None:
+        """Keep whether the model ran out of room, the only case more room can answer."""
+        super().__init__("the reply ended before any whole line")
+        self.truncated = truncated
+
 
 def actions_from_stream(lines: Iterable[str], call: Call, started: float) -> Iterator[Action]:
     """Emit complete action lines without ever executing a truncated final line."""
@@ -247,7 +253,7 @@ def actions_from_stream(lines: Iterable[str], call: Call, started: float) -> Ite
 
     call.cut = ended in CUT_FINISH_REASONS if ended else not closed
     if call.cut and call.ms_first_line is None:
-        raise ReplyCut()
+        raise ReplyCut(ended == TRUNCATED_FINISH_REASON)
     if call.cut and stream.buf.strip():
         stream.errors.append("unfinished line not run")
         return

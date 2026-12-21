@@ -50,7 +50,7 @@ class Progress:
         self._observed: set[int] = set()
         self._identities = Identities()
         self._readouts: readouts.Readouts | None = None
-        self.has_new_effect = self.needs_final_scroll = self.asked_to_act = False
+        self.has_new_effect = self.needs_final_scroll = self.asked_to_act = self.saw_effect = False
         self._attempts: deque[tuple[int, int]] = deque(maxlen=MOST_STEPS)
         self._feedback = ""
         self._challenged = False
@@ -137,6 +137,7 @@ class Progress:
         self._can_confirm = bool(action and self._feedback == NO_EFFECT and self._no_effect_run == 1
                                  and (self._counter is not None or self._pending_edits))
         self.has_new_effect = pending and not self._feedback and fingerprint not in self._observed
+        self.saw_effect = self.saw_effect or self.has_new_effect
         self._observed.add(fingerprint)
 
         self.needs_final_scroll = False
@@ -228,9 +229,9 @@ class Progress:
         self._attempts.append((self._identities.action(action, snapshot), self._fingerprint()))
 
     def forget(self) -> None:
-        """Reset loop counters while retaining the last unverified effect."""
+        """Reset the loop counters and the effects seen so far, keeping the last unverified one."""
         self._attempts.clear()
-        self._challenged = False
+        self._challenged = self.saw_effect = False
         self._no_effect_run = 0
 
     def missed(self, action: Action) -> bool:

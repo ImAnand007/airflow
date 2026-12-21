@@ -3,16 +3,15 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Iterator
 from contextvars import ContextVar
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 import httpx
 
-from . import environment, local_endpoint, model_options
+from . import environment, local_endpoint, model_options, retrying, usage
 from .actions import Action
 from .axtree import Snapshot
-from .completions import (CUT_REPLY, ReplyCut, StreamFailure, actions_from_stream,
-                          refusal_mentions_reasoning, refusal_reason)
+from .completions import CUT_REPLY, ReplyCut, StreamFailure, actions_from_stream
 from .errors import BrainError, Interrupted
 from .interruption import guarded_lines
 from .prompt import LOOK_FIRST as LOOK_FIRST, LOOK_LINE as LOOK_LINE, _read_prompt_file as _read_prompt_file
@@ -55,21 +54,6 @@ class Call:
     has_picture: bool = False
     picture_omitted: bool = False     # a picture was wanted and this model reads none: the turn went without it
     cut: bool = False                 # the reply ended before the model did: its unfinished last line was not run
-
-
-@dataclass(frozen=True)
-class _Attempt:
-    messages: list[dict[str, object]]
-    lang: str
-    reasoning_error: BrainError | None = None
-    dropped_picture: bool = False
-    remembers_reasoning: bool = False
-
-
-@dataclass(frozen=True)
-class _Refused:
-    response: httpx.Response
-    body: dict[str, object]
 
 
 class ChatBrain:
@@ -121,13 +105,6 @@ class ChatBrain:
 
     def _is_default_openrouter(self) -> bool:
         return self.provider == "openrouter" and self.base_url == PROVIDERS["openrouter"]["base_url"]
-
-    def _refusal(self, response: httpx.Response) -> BrainError:
-        """The error for a refused request, carrying the vendor's own short reason when it has one."""
-        reason = refusal_reason(response)
-        suffix = f": {reason}" if reason else ""
-
-        return BrainError(f"{self.provider} HTTP {response.status_code}{suffix}", response.status_code)
 
     def warm(self) -> None:
         """Open the connection to the endpoint so the first real request does not pay for it.
@@ -209,30 +186,76 @@ class ChatBrain:
             content = [{"type": "text", "text": said}, {"type": "image_url", "image_url": {"url": picture}}]
             messages = messages[:-1] + [{"role": "user", "content": content}]
 
-        yield from self._stream(call, _Attempt(messages, lang), conversation)
+        yield from self._stream(call, retrying.Attempt(messages, lang), conversation)
 
-    def _stream(self, call: Call, attempt: _Attempt, conversation: Conversation | None,
-                maximum_tokens: int | None = None) -> Iterator[Action]:
-        limited_reasoning = self.limited_reasoning or attempt.reasoning_error is not None
-        body = model_options.chat_body(model_options.ChatRequest(
+    def _stream(self, call: Call, attempt: retrying.Attempt,
+                conversation: Conversation | None) -> Iterator[Action]:
+        """Stream this turn's lines, giving one refusal and one cut a single retry each."""
+        t0 = time.perf_counter()
+        interrupted = False
+        delivered: list[str] = []
+        try:
+            for action in self._lines(call, attempt, delivered):
+                yield action
+        except Interrupted:
+            interrupted = True
+            raise
+        except GeneratorExit:
+            interrupted = True
+            self._answer_after_close(conversation, delivered)
+            raise
+        finally:
+            call.ms_total = round((time.perf_counter() - t0) * 1e3, 1)
+            if conversation is not None and call.text and not interrupted:
+                conversation.answered(call.text)
+            if self.log_usage:
+                self._log(call, attempt.lang)
+
+    def _lines(self, call: Call, attempt: retrying.Attempt, delivered: list[str]) -> Iterator[Action]:
+        """Yield this turn's lines, retrying once where the provider allows it."""
+        while True:
+            body = self._body(call, attempt)
+            spent = usage.spend_of(call)
+            try:
+                for action in self._one_try(call, attempt, body):
+                    delivered.append(action.line())
+                    yield action
+                return
+            except ReplyCut as cut:
+                if not retrying.retry_with_room(cut, body, attempt):
+                    raise BrainError(f"{self.provider}: {CUT_REPLY}") from None
+                call.text = ""
+                attempt = replace(attempt, maximum_tokens=model_options.MAX_TOKENS_WITH_REASONING)
+            except retrying.Refused as refused:
+                attempt = retrying.next_attempt(call, attempt, refused)
+            finally:
+                usage.add_spend(call, spent)
+
+    def _body(self, call: Call, attempt: retrying.Attempt) -> dict[str, object]:
+        """The request body for one attempt, with the room that attempt is allowed."""
+        request = model_options.ChatRequest(
             provider=self.provider, model=call.model, messages=attempt.messages, temperature=self.temperature,
-            max_tokens=maximum_tokens or self.max_tokens, limited_reasoning=limited_reasoning,
-            is_latency_routed=self.is_latency_routed), self.reasoning_memory)
+            max_tokens=attempt.maximum_tokens or self.max_tokens,
+            limited_reasoning=self.limited_reasoning or attempt.reasoning_error is not None,
+            is_latency_routed=self.is_latency_routed)
+        body = model_options.chat_body(request, self.reasoning_memory)
         call.effective_route = model_options.effective_route(self.provider, body)
+
+        return body
+
+    def _one_try(self, call: Call, attempt: retrying.Attempt, body: dict[str, object]) -> Iterator[Action]:
+        """Send one request and yield its lines, raising the refusal it met instead of retrying."""
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
+        if self.guard is not None:
+            self.guard()
         t0 = time.perf_counter()
         trace = Trace.start(body["messages"])
-        interrupted = False
-        retried = False
-        delivered: list[str] = []
         try:
             with self.http.stream("POST", self.base_url + "/chat/completions", json=body, headers=headers) as response:
                 if response.status_code != 200:
-                    retried = True
-                    yield from self._retry(call, attempt, _Refused(response, body))
-                    return
+                    raise retrying.Refused(response, body)
                 if attempt.dropped_picture:
                     model_options.remember_text_only(self.provider, call.model)
                 if attempt.remembers_reasoning:
@@ -240,61 +263,25 @@ class ChatBrain:
                 lines = response.iter_lines()
                 if self.guard is not None:
                     lines = guarded_lines(lines, self.guard)
-                for action in actions_from_stream(lines, call, t0):
-                    if conversation is not None:
-                        delivered.append(action.line())
-                    yield action
-        except ReplyCut:
-            if maximum_tokens is not None:
-                raise BrainError(f"{self.provider}: {CUT_REPLY}") from None
-            retried = True
-            call.text = ""
-            yield from self._stream(call, attempt, None, model_options.MAX_TOKENS_WITH_REASONING)
+                yield from actions_from_stream(lines, call, t0)
         except StreamFailure as failure:
             raise BrainError(f"{self.provider} stream failed", failure.status_code) from None
         except httpx.HTTPError as error:
             raise BrainError(f"{self.provider}: {type(error).__name__}") from None
-        except Interrupted:
-            interrupted = True
-            raise
-        except GeneratorExit:
-            interrupted = True
-            if conversation is not None and delivered:
-                try:
-                    if self.guard is not None:
-                        self.guard()
-                    conversation.answered("\n".join(delivered))
-                except Interrupted:
-                    return
-            raise
         finally:
-            call.ms_total = round((time.perf_counter() - t0) * 1e3, 1)
-            if conversation is not None and call.text and not interrupted:
-                conversation.answered(call.text)
             trace.answer(call.text)
-            if self.log_usage and not retried:
-                self._log(call, attempt.lang)
 
-    def _retry(self, call: Call, attempt: _Attempt, refused: _Refused) -> Iterator[Action]:
-        """Send the one retry a refusal allows, or raise the first refusal when none is left."""
-        decision = model_options.Refusal(refused.response.status_code, refused.body, call.has_picture,
-                                         attempt.reasoning_error is not None).retry()
-        if decision is model_options.Retry.WITH_REASONING:
-            error = self._refusal(refused.response)
-            next_attempt = _Attempt(attempt.messages, attempt.lang, error, attempt.dropped_picture,
-                                    refusal_mentions_reasoning(refused.response))
-            yield from self._stream(call, next_attempt, None)
+    def _answer_after_close(self, conversation: Conversation | None, delivered: list[str]) -> None:
+        """Record the lines the caller already took when it stops reading the stream."""
+        if conversation is None or not delivered:
             return
-        if decision is model_options.Retry.WITHOUT_PICTURE:
-            call.has_picture = False
-            call.picture_omitted = True
-            next_attempt = _Attempt(model_options.without_picture(attempt.messages), attempt.lang,
-                                    attempt.reasoning_error, dropped_picture=True)
-            yield from self._stream(call, next_attempt, None)
+
+        try:
+            if self.guard is not None:
+                self.guard()
+            conversation.answered("\n".join(delivered))
+        except Interrupted:
             return
-        if attempt.reasoning_error is not None:
-            raise attempt.reasoning_error
-        raise self._refusal(refused.response)
 
     def _log(self, call: Call, lang: str, path: str | None = None) -> None:
         write_usage(path or USAGE_LOG, usage_row(call, lang, self.cloud))

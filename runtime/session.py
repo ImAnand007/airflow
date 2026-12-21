@@ -29,7 +29,7 @@ from .planner import BrainError, ChatBrain
 from .pointfresh import PointLine, revive_point_line
 from .progress.goals import Outcome, parse_goal
 from .progress.reading import Recognizer, read_goal_text
-from .progress.tracker import Progress, UNVERIFIED
+from .progress.tracker import Progress, STUCK, UNVERIFIED
 from .progress.traversal import Traversal
 from .revision import STALE_READ, SUPERSEDED, Reply, Revision, is_same_element, is_stale
 from .rows import is_forward_scroll
@@ -325,6 +325,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     break
                 if progress:
                     progress.planning()
+                if escalation is not None:
+                    escalation.planned()
                 short_prompt = None
                 if picture is not None and replay_picture is None and not pictures.ok_to_send(snap, picture):
                     picture = None
@@ -602,7 +604,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     private_history_before = len(history)
                 previous_was_private = private_round
                 wants_early = acted
-                if rep.finished or rep.stopped or rep.refused or rep.error or not replan:
+                rescue_left = rep.error == STUCK and escalation is not None and escalation.may_continue()
+                if not rescue_left and (rep.finished or rep.stopped or rep.refused or rep.error or not replan):
                     break
                 if rounds >= budget.rounds and progress and not progress.awaiting_effect:
                     rep.error = UNVERIFIED

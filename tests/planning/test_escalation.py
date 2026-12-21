@@ -11,7 +11,7 @@ from runtime.binding import Binding
 from runtime.conversation import Conversation
 from runtime.escalation import (DEFAULT_MODEL, ESCALATION_MODEL, BUILT_IN_ESCALATION_MODEL, Escalation,
                                 can_escalate, rescue_rounds)
-from runtime.executor import DONE, REFUSED, Result
+from runtime.executor import DONE, FAILED, REFUSED, Result
 from runtime.planner import Call, ChatBrain
 from runtime.progress.tracker import STUCK, UNVERIFIED
 from runtime.safety import StopFlag
@@ -46,13 +46,15 @@ class Planner:
 class Worker:
     dry_run = False
 
-    def __init__(self, refuse_on=None):
-        self.stop, self.lines, self.refuse_on = StopFlag(), [], refuse_on
+    def __init__(self, refuse_on=None, fails=False):
+        self.stop, self.lines, self.refuse_on, self.fails = StopFlag(), [], refuse_on, fails
 
     def run(self, action, snapshot, language, wait=True):
         self.lines.append(action.line())
         if self.refuse_on is not None and len(self.lines) == self.refuse_on:
             return Result(REFUSED, action.line(), "the user said no")
+        if self.fails:
+            return Result(FAILED, action.line(), "the target is gone")
         return Result(DONE, action.line())
 
     def pump(self, seconds):
@@ -60,21 +62,24 @@ class Worker:
 
 
 class Replay(Session):
-    def __init__(self, screens, replies, worker=None, brain=None):
+    def __init__(self, screens, replies, worker=None, brain=None, windows=None):
         self.screens = screens
         self.brain = brain or Planner(replies)
         self.reader = self.ex = worker or Worker()
         self.max_rounds = 12
         self.settle_s = self.generation = 0
         self.watches = None
+        self.windows = windows
 
     def log(self, message):
         return None
 
     def _read_front(self, heard):
-        texts = self.screens[min(len(self.ex.lines), len(self.screens) - 1)]
+        at = min(len(self.ex.lines), len(self.screens) - 1)
+        texts = self.screens[at]
         elements = [Element(index, "AXButton", "button", str(index), handle=index) for index in range(1, 20)]
-        return Snapshot(app={"bundle_id": "test", "pid": 1}, texts=texts, elements=elements, binding=Binding("game"))
+        window = self.windows[at] if self.windows is not None else "game"
+        return Snapshot(app={"bundle_id": "test", "pid": 1}, texts=texts, elements=elements, binding=Binding(window))
 
     def _window_only(self):
         return self._read_front(None)
@@ -84,13 +89,14 @@ class Replay(Session):
 
 
 class FakeProgress:
-    def __init__(self, report, ineffective_run=0, has_new_effect=False):
+    def __init__(self, report, ineffective_run=0):
         self.report = report
         self.ineffective_run = ineffective_run
-        self.has_new_effect = has_new_effect
+        self.saw_effect = False
 
     def forget(self):
         self.ineffective_run = 0
+        self.saw_effect = False
 
 
 def progressed(ineffective_run=0, **report_fields):
@@ -138,27 +144,66 @@ def test_the_rescue_is_bounded_and_the_cumulative_evidence_is_kept():
     progress = FakeProgress(report, 2)
 
     assert escalation.advance(progress)         # round one of the rescue
+    escalation.planned()
     assert brain.escalated == ESCALATION_MODEL
     assert report.no_effect_steps == 2          # the cumulative count is evidence, never reset
     assert escalation.advance(progress)         # round two, still within the bound
+    escalation.planned()
     assert not escalation.advance(progress)     # the bound is reached without an effect
     assert report.error == STUCK
 
 
-def test_a_rescue_round_that_changes_the_screen_hands_the_task_back_once():
+def test_a_rescue_round_that_never_reaches_the_planner_is_not_charged():
+    escalation = Escalation(Planner([]), rounds=2)
+    progress = FakeProgress(Report(lang="en", transcript="try"), 2)
+
+    assert escalation.advance(progress)         # the rescue takes the round
+    assert escalation.advance(progress)         # the round was skipped before it reached the planner
+    escalation.planned()                        # only now does the planner run
+    assert escalation.advance(progress)         # one round was charged, one is left
+    escalation.planned()
+    assert not escalation.advance(progress)
+
+
+def test_an_active_rescue_never_takes_the_round_after_a_failed_readback():
     brain = Planner([])
     escalation = Escalation(brain, rounds=3)
     progress = FakeProgress(Report(lang="en", transcript="try"), 2)
 
     assert escalation.advance(progress)
-    progress.has_new_effect = True
+    progress.report.error = UNVERIFIED
 
     assert not escalation.advance(progress)
-    assert brain.escalated is None              # the task goes on with its own model
+    assert progress.report.error == UNVERIFIED
 
-    progress.has_new_effect = False
+
+def test_a_rescue_round_that_changed_the_screen_hands_the_task_back_once():
+    brain = Planner([])
+    escalation = Escalation(brain, rounds=3)
+    progress = FakeProgress(Report(lang="en", transcript="try"), 2)
+
+    assert escalation.advance(progress)
+    progress.saw_effect = True                  # a change seen earlier, a later no-op overwrote it
+
+    assert escalation.advance(progress)         # the round goes on, on the task's own model
+    assert brain.escalated is None
+
     progress.ineffective_run = 2
     assert not escalation.advance(progress)     # the rescue is never entered again
+
+
+def test_a_handback_clears_only_the_loop_it_broke_out_of():
+    brain = Planner([])
+    escalation = Escalation(brain, rounds=3)
+    looped = Report(lang="en", transcript="try", error=STUCK, repeated="press #1")
+    progress = FakeProgress(looped, 2)
+
+    assert escalation.advance(progress)
+    progress.saw_effect = True
+
+    assert escalation.advance(progress)
+    assert not looped.error and not looped.repeated
+    assert brain.escalated is None
 
 
 def test_the_upgrade_clears_only_the_loop_it_broke_out_of():
@@ -177,57 +222,6 @@ def test_the_upgrade_does_not_erase_an_unrelated_failure():
     escalation.advance(FakeProgress(failed, 2))
 
     assert failed.error == UNVERIFIED
-
-
-# ------------------------------------------------------------------------- through a whole task
-
-def test_upgrade_still_requires_a_verified_effect() -> None:
-    session = Replay([["Start"]], ["press #1", "press #1", "done"])
-
-    report = session.handle("Try", "en")
-
-    assert not report.finished and report.error == UNVERIFIED
-    assert session.brain.models[:3] == [DEFAULT_MODEL, DEFAULT_MODEL, ESCALATION_MODEL]
-
-
-def test_upgrade_can_finish_after_a_verified_effect() -> None:
-    session = Replay([["Start"], ["Start"], ["Start"], ["Changed"]], ["press #1", "press #1", "press #2", "done"])
-
-    report = session.handle("Try", "en")
-
-    assert report.finished and report.no_effect_steps == 2
-    assert session.brain.models == [DEFAULT_MODEL, DEFAULT_MODEL, ESCALATION_MODEL, DEFAULT_MODEL]
-
-
-def test_a_refused_request_ends_without_upgrading_the_planner():
-    session = Replay([["Start"]] * 4, ["press #1", "press #1"], Worker(refuse_on=2))
-
-    report = session.handle("Try", "en")
-
-    assert report.refused and not report.finished
-    assert session.brain.escalations == [] and session.brain.escalated is None
-
-
-def test_a_task_that_still_fails_after_the_rescue_gives_up_with_one_upgrade():
-    session = Replay([["Start"]], ["press #1"] * 8)
-
-    report = session.handle("Try", "en")
-
-    assert report.error == STUCK
-    assert session.brain.escalations == [ESCALATION_MODEL]
-    assert session.brain.models.count(DEFAULT_MODEL) == 2
-    assert session.brain.models.count(ESCALATION_MODEL) == 2
-    assert session.brain.escalated is None                  # put back for the next task
-
-
-def test_the_next_task_starts_on_the_default_model():
-    session = Replay([["Start"]], ["press #1", "press #1", "press #1", "done"])
-    session.handle("Try", "en")
-
-    session.handle("Try again", "en")                       # replies exhausted: the planner says done
-
-    assert session.brain.models[-1] == DEFAULT_MODEL
-    assert session.brain.escalated is None
 
 
 # ------------------------------------------------------------------- the real planner call path
