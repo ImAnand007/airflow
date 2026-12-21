@@ -125,10 +125,9 @@ class ChatBrain:
     def _refusal(self, response: httpx.Response) -> BrainError:
         """The error for a refused request, carrying the vendor's own short reason when it has one."""
         reason = refusal_reason(response)
-        if reason is None:
-            return BrainError(f"{self.provider} HTTP {response.status_code}", response.status_code)
+        suffix = f": {reason}" if reason else ""
 
-        return BrainError(f"{self.provider} HTTP {response.status_code}: {reason}", response.status_code)
+        return BrainError(f"{self.provider} HTTP {response.status_code}{suffix}", response.status_code)
 
     def warm(self) -> None:
         """Open the connection to the endpoint so the first real request does not pay for it.
@@ -146,21 +145,17 @@ class ChatBrain:
         """The stronger model of this task's upgrade, if any, kept out of other tasks."""
         return self._escalated.get()
 
-    @escalated.setter
-    def escalated(self, model: str | None) -> None:
-        self._escalated.set(model)
-
     def escalate(self, model: str) -> None:
         """Plan the rest of this task on another model of the same provider.
 
         The endpoint, connection, limits and privacy are unchanged; a turn that carries a
         picture keeps the planner's own model.
         """
-        self.escalated = model
+        self._escalated.set(model)
 
     def restore(self) -> None:
         """Go back to the planner's own model for the next task."""
-        self.escalated = None
+        self._escalated.set(None)
 
     @classmethod
     def from_env(cls, provider: str | None = None) -> "ChatBrain":
