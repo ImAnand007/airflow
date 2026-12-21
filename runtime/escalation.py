@@ -90,17 +90,31 @@ class Escalation:
         if not self._may_take_over(progress):
             return False
 
-        self._enter_or_continue(progress)
+        self._enter(progress)
 
         return True
+
+    def planned(self) -> None:
+        """Count the round the rescue is about to plan, so a round it never plans is not charged."""
+        if self.is_active:
+            self.rounds_run += 1
+
+    def may_continue(self) -> bool:
+        """Whether the rescue could still plan another round, before its bound is spent."""
+        if not self.is_active:
+            return not self.has_run
+
+        return self.rounds_run < self.round_limit
 
     def _may_take_over(self, progress: Progress) -> bool:
         report = progress.report
         if report.finished or report.stopped or report.refused:
             return False
+        if report.error and report.error != STUCK:
+            return False
         if not self.is_active:
             return not self.has_run and self._is_needed(progress)
-        if progress.has_new_effect:
+        if progress.saw_effect:
             self._hand_back()
             return False
         if self.rounds_run >= self.round_limit:
@@ -111,17 +125,14 @@ class Escalation:
 
     @staticmethod
     def _is_needed(progress: Progress) -> bool:
-        report = progress.report
-        if report.error:
-            return report.error == STUCK
+        if progress.report.error == STUCK:
+            return True
 
         return progress.ineffective_run >= INEFFECTIVE_STEPS
 
-    def _enter_or_continue(self, progress: Progress) -> None:
-        if self.is_active:
-            self.rounds_run += 1
-        else:
-            self.is_active, self.has_run, self.rounds_run = True, True, 1
+    def _enter(self, progress: Progress) -> None:
+        if not self.is_active:
+            self.is_active, self.has_run = True, True
             self.brain.escalate(ESCALATION_MODEL)
         report = progress.report
         if report.error == STUCK:
