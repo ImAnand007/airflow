@@ -7,6 +7,7 @@ import threading
 import pytest
 
 from runtime import wire
+from runtime.realtime import codes
 from runtime.server import Server
 from tests.support.server_fakes import FakeService, FakeSettings, factory_for
 from tests.support.server_harness import Harness
@@ -148,22 +149,44 @@ def test_a_failure_for_a_previous_provider_is_ignored() -> None:
     assert "conversation_failed" not in records[0]["settings"]
 
 
-def test_a_stale_failure_warning_is_discarded_without_dropping_unrelated_warnings() -> None:
-    """A failure for a previous provider drops its warning but keeps other warnings."""
+def test_a_stale_failure_warning_is_skipped_without_dropping_unrelated_warnings() -> None:
+    """A stale failure code is never sent and unrelated warnings are delivered once."""
     service = FakeService()
     store = FakeSettings(wire.Settings(conversation="openai"))
     with Harness(factory_for(service), settings=store) as harness:
         start_listening(harness)
-        service.warnings.append("unavailable")
+        service.warnings.append(codes.LIVE_KEY)
         service.warnings.append("the trained selector is not installed")
-        service.emit("conversation_failed", {"conversation": "gemini", "message": "unavailable"})
         service.emit("warning", {"message": "the trained selector is not installed"})
         warning = harness.records.wait_for(lambda record: isinstance(record, wire.Warning))
+        service.emit("conversation_failed", {"conversation": "gemini", "message": codes.LIVE_KEY})
+        service.emit("warning", {"message": "the trained selector is not installed"})
 
+    warnings = [record for record in harness.records.records() if isinstance(record, wire.Warning)]
     assert warning.message == "the trained selector is not installed"
-    assert service.warnings == ["the trained selector is not installed"]
+    assert [record.message for record in warnings] == ["the trained selector is not installed"]
+    assert service.warnings == [codes.LIVE_KEY, "the trained selector is not installed"]
     assert not any(isinstance(record, wire.SettingsChanged) and record.settings.conversation_failed
                    for record in harness.records.records())
+
+
+def test_a_selected_failure_code_is_delivered_once_after_a_generic_flush() -> None:
+    """A flush before a matching failure skips its code, which the event then delivers once."""
+    service = FakeService()
+    store = FakeSettings(wire.Settings(conversation="gemini"))
+    with Harness(factory_for(service), settings=store) as harness:
+        start_listening(harness)
+        service.warnings.append(codes.LIVE_KEY)
+        service.warnings.append("the trained selector is not installed")
+        service.emit("warning", {"message": "the trained selector is not installed"})
+        harness.records.wait_for(lambda record: isinstance(record, wire.Warning))
+        service.emit("conversation_failed", {"conversation": "gemini", "message": codes.LIVE_KEY})
+        service.emit("warning", {"message": "the trained selector is not installed"})
+
+    warnings = [record.message for record in harness.records.records() if isinstance(record, wire.Warning)]
+    assert warnings == ["the trained selector is not installed", codes.LIVE_KEY]
+    assert any(isinstance(record, wire.SettingsChanged) and record.settings.conversation_failed
+               for record in harness.records.records())
 
 
 def test_a_failure_while_the_conversation_is_off_is_ignored() -> None:
