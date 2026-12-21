@@ -23,7 +23,7 @@ extension Message {
         if status.isChecking, status.working {
             return .checking(strings(Text.checking))
         }
-        if status.state == .listening, let conversation = status.settings?.conversation, conversation != .off {
+        if status.state == .listening, status.settings?.isConversationActive == true {
             return .conversing(strings(Text.conversing))
         }
         if status.state == .listening, let looked = status.looked {
