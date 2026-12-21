@@ -45,11 +45,7 @@ readout_question: "Qual valor devo alterar e qual deve ser o valor final?"
 answers:
   fact_markers: [é, são, era, eram, tem, têm, tinha, mostra, diz, lê, exibe, contém, custa, ganhou,
     ganha, perdeu, perde, mede, pesa, há, existem]
-  advice_markers: [você pode, você poderia, você deveria, talvez você, tente, considere, talvez,
-    eu sugiro, eu recomendo, você talvez queira, pode ajudar, uma opção]
   no_evidence: 'a tela não mostra o que foi afirmado: talvez seja preciso ler ou olhar primeiro'
-  repaired: 'Corrigindo: '
-  no_answer: Não saberia dizer
 wake: [ei freefall, hey freefall]
 fast:
   hearing_question: "Pode repetir o nome?"

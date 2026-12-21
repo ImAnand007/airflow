@@ -43,12 +43,8 @@ readout_question: "Kurią reikšmę pakeisti ir kokia ji turėtų būti?"
 answers:
   fact_markers: [yra, buvo, turi, turėjo, rodo, sako, skaito, kainuoja, laimėjo, laimi, pralaimėjo,
     pralaimi, matuoja, sveria, ten yra, ten buvo]
-  advice_markers: [gali, galėtum, turėtum, galbūt, pabandyk, apsvarstyk, gal, siūlau, rekomenduoju,
-    vertėtų, tai gali padėti, vienas variantas]
   no_evidence: 'ekranas nerodo to, kas buvo teigiama: gali tekti pirmiausia tai perskaityti arba
     pažiūrėti'
-  repaired: 'Taisoma: '
-  no_answer: Negalėčiau pasakyti
 wake: [hey freefall]
 fast:
   hearing_question: "Gal gali pakartoti pavadinimą?"

@@ -40,11 +40,7 @@ readout_question: "Hvilken værdi skal ændres, og hvad skal den være?"
 answers:
   fact_markers: [er, var, har, havde, viser, siger, står, læser, indeholder, koster, vandt, vinder,
     tabte, taber, måler, vejer, der er, der findes]
-  advice_markers: [du kan, du kunne, du bør, du kan måske, prøv, overvej, måske, måske kan du, jeg
-      foreslår, jeg anbefaler, du vil måske, det kan hjælpe, en mulighed]
   no_evidence: 'skærmen viser ikke det, der blev påstået: den skal måske læses eller ses først'
-  repaired: 'Retter: '
-  no_answer: Det kan jeg ikke sige
 wake: [hey freefall]
 fast:
   hearing_question: "Kan du gentage navnet?"

@@ -41,11 +41,7 @@ readout_question: "Katero vrednost naj spremenim in na koliko?"
 answers:
   fact_markers: [je, so, je bil, so bili, ima, imajo, je imel, prikazuje, pravi, bere, vsebuje,
     stane, je zmagal, zmaguje, je izgubil, izgublja, meri, tehta, obstajajo, obstaja]
-  advice_markers: [lahko, lahko bi, moral bi, utegneš, poskusi, razmisli, morda, mogoče, predlagam,
-    priporočam, morda želite, morda pomaga, ena od možnosti]
   no_evidence: 'zaslon ne prikazuje navedenega: najprej ga je morda treba prebrati ali pogledati'
-  repaired: 'Popravljam: '
-  no_answer: Ne morem reči
 wake: [hej freefall]
 fast:
   hearing_question: "Lahko ponoviš ime?"

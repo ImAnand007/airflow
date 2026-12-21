@@ -43,11 +43,7 @@ readout_question: "Quale valore devo modificare e a quanto deve arrivare?"
 answers:
   fact_markers: [è, sono, era, erano, ha, hanno, aveva, mostra, dice, legge, visualizza, contiene,
     costa, ha vinto, vince, ha perso, perde, misura, pesa, ci sono, c'è]
-  advice_markers: [puoi, potresti, dovresti, potrebbe, prova, provare, considera, considerare, forse,
-    magari, suggerisco, consiglio, potresti voler, può aiutare, un'opzione]
   no_evidence: 'lo schermo non mostra quanto affermato: potrebbe dover essere letto o guardato prima'
-  repaired: 'Correggo: '
-  no_answer: Non saprei dire
 wake: [hey freefall]
 fast:
   hearing_question: "Puoi ripetere il nome?"

@@ -797,19 +797,13 @@ fast:
     - "Neutral Latin American Spanish with tuteo imperatives (abre, pon, ve a, muéstrame)."
 # Frequent words for deciding the language of a transcript (transcription/langid.py)
 langid_words: ["el", "la", "los", "las", "de", "que", "y", "en", "un", "una", "por", "para", "con", "no", "se", "lo", "me", "te", "mi", "tu", "es", "al", "del", "abrí", "abrime", "poné", "pone", "buscá", "busca", "cerrá", "mandale", "che", "dale", "nota", "notas", "carpeta", "andá", "anda", "mostrame", "abre", "ajustes", "calendario"]
-# Evidence checking of answers (runtime/answerevidence.py).
+# Answer phrases (runtime/answerlanguage.py) and the readout question (runtime/progress/readouts.py).
 readout_question: "¿Qué valor querés cambiar y a cuánto tiene que llegar?"
 answers:
   fact_markers: ["hay", "había", "tiene", "tenés", "tenes", "son", "es", "está", "esta", "vale", "cuesta",
                  "sale", "salía", "figura", "aparece", "dice", "muestra", "pone", "quedan", "ganó",
                  "gana", "perdió", "pierde", "mide", "pesa"]
-  advice_markers: ["podés", "podes", "podrías", "podrias", "deberías", "deberias", "tendrías", "tendrias",
-                   "te conviene", "te recomiendo", "recomiendo", "sugiero", "probá", "proba", "intentá",
-                   "intenta", "fijate", "mirá", "mira", "mejor", "quizás", "quizas", "tal vez", "capaz",
-                   "por ahí", "a lo mejor"]
   no_evidence: "la pantalla no muestra lo que se dijo: quizás haya que leerla o mirarla primero"
-  repaired: "Corrijo: "
-  no_answer: "no podría decirlo"
 # Voice activation phrases: the phrase the user talks to the agent with.
 # `che` is already used as a filler, so the spellings the recogniser tries also appear.
 # The free fall spellings cover spaced transcripts of the branded phrases; the bare product

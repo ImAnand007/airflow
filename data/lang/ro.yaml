@@ -42,11 +42,7 @@ readout_question: "Ce valoare trebuie să modific și la cât trebuie să ajung�
 answers:
   fact_markers: [este, sunt, era, erau, are, au, avea, arată, spune, scrie, afișează, conține, costă,
     a câștigat, câștigă, a pierdut, pierde, măsoară, cântărește, există, se află]
-  advice_markers: [poți, ai putea, ar trebui, s-ar putea, încearcă, ia în considerare, poate, probabil,
-    sugerez, recomand, poate ai vrea, ar putea ajuta, o opțiune]
   no_evidence: 'ecranul nu arată ce s-a afirmat: poate trebuie citit sau privit mai întâi'
-  repaired: 'Corectez: '
-  no_answer: Nu aș putea spune
 wake: [hey freefall]
 fast:
   hearing_question: "Poți repeta numele?"

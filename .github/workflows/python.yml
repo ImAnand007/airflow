@@ -80,7 +80,6 @@ jobs:
         run: >-
           uv run --no-sync python -m pytest -q
           tests/actions/test_actions.py
-          tests/planning/test_answerevidence.py
           tests/planning/test_answerrequest.py
           tests/voice/test_audio_failures.py
           tests/voice/test_audio_stop.py

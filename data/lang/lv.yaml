@@ -44,12 +44,8 @@ readout_question: "Kura vērtība jāmaina, un kādai tai jābūt?"
 answers:
   fact_markers: [ir, bija, būs, tiek, rāda, saka, lasa, attēlo, satur, izmaksā, uzvarēja, uzvar,
     zaudēja, zaudē, mēra, sver, tur ir, tur atrodas]
-  advice_markers: [tu vari, tu varētu, tev vajadzētu, pamēģini, apsver, varbūt, iesaku, ieteiktu,
-    tu varētu gribēt, tas var palīdzēt, viens variants]
   no_evidence: 'ekrānā nav redzams tas, kas tika apgalvots: to vispirms var būt nepieciešams nolasīt
     vai apskatīt'
-  repaired: 'Laboju: '
-  no_answer: Es nevarēju pateikt
 wake: [hey freefall]
 fast:
   hearing_question: "Vai vari atkārtot nosaukumu?"

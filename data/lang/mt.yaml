@@ -40,12 +40,8 @@ readout_question: "Liema valur għandu jinbidel u kemm għandu jkun?"
 answers:
   fact_markers: [hu, huma, kien, kienu, għandu, għandhom, kellu, juri, jgħid, jaqra, juri, fih,
     jiswa, rebaħ, jirbaħ, tilef, jitlief, ikejjel, jiżen, hemm, hemm]
-  advice_markers: [tista', tista', għandek, jista' jkun, ipprova, ikkunsidra, forsi, jista' jkun,
-    nipproponi, nissuġġerixxi, tista' tkun trid, jista' jgħin, għażla waħda]
   no_evidence: 'l-iskrin ma jurix dak li ġie allegat: jista'' jkun jeħtieġ li jinqara jew jinħares
     lejh l-ewwel'
-  repaired: 'Qed nikkoreġi: '
-  no_answer: Ma nistax ngħid
 wake: [ej freefall]
 fast:
   hearing_question: "Tista’ tirrepeti l-isem?"

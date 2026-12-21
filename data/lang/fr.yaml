@@ -42,13 +42,8 @@ readout_question: "Quelle valeur faut-il modifier et quelle valeur faut-il attei
 answers:
   fact_markers: [est, sont, était, étaient, a, ont, avait, affiche, dit, indique, contient, coûte,
     a gagné, gagne, a perdu, perd, mesure, pèse, il y a]
-  advice_markers: [tu peux, vous pouvez, tu pourrais, vous pourriez, tu devrais, vous devriez, essaie,
-    essayez, envisage, envisagez, peut-être, je suggère, je recommande, tu voudras peut-être, ça
-      peut aider, une option]
   no_evidence: 'l''écran ne montre pas ce qui a été affirmé : il faut peut-être d''abord le lire
     ou le regarder'
-  repaired: 'Correction : '
-  no_answer: Je ne pourrais pas le dire
 wake: [hey freefall]
 fast:
   hearing_question: "Peux-tu répéter le nom ?"

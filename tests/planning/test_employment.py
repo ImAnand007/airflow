@@ -4,7 +4,7 @@ import pytest
 
 from runtime.actions import Action
 from runtime.answerlanguage import phrases
-from runtime.answerrequest import AnswerRequest, TurnEvidence
+from runtime.answerrequest import AnswerRequest
 from runtime.axtree import Element, Snapshot
 from runtime.planner import BrainError
 from runtime.safety import StopFlag
@@ -20,7 +20,7 @@ def test_a_field_can_be_read_in_another_language(language: str, question: str, r
     request = AnswerRequest(question, language)
     screen = Snapshot(app={}, texts=[row])
 
-    assert request.answer("ignored", screen, TurnEvidence([], False, True)) == "Nube Azul"
+    assert request.field_answer(screen, []) == "Nube Azul"
     assert request.needs_planner() and not request.allows(Action("press", 1), screen)
 
 
@@ -37,7 +37,7 @@ def test_unrelated_or_ambiguous_names_do_not_prove_current_employment(rows: list
     ])
     request = AnswerRequest("Where do I work?", "en")
 
-    assert request.answer("Nube Azul", screen, TurnEvidence([], False, False)) == phrases("en").no_evidence
+    assert request.field_answer(screen, []) == ""
 
 
 class QuietSession(Session):

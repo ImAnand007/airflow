@@ -15,7 +15,7 @@ from . import target as command_target
 from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES
 from .privatelog import append_jsonl as append_jsonl
 from .actions import Action, TREE_CHANGING
-from .answerrequest import AnswerRequest, TurnEvidence
+from .answerrequest import AnswerRequest
 from .chain import STALE_CHAIN, can_chain, can_chain_points, ends_for_closed_window, repeat_key
 from .escalation import Escalation, can_escalate
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
@@ -50,6 +50,7 @@ from .taskends import Ending, TaskEnds, drop_chain, exempt
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
 SUPERSEDED_LINE = ("skipped", SUPERSEDED)
 STALE_LINE = (STALE, STALE_READ)
+ANSWER_SIGHT_HINT = "Read the screen or look at it before answering from it."
 UNMASKED_SECRET_ERROR = "the request carried an unmasked secret"
 
 
@@ -142,8 +143,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
             raise ValueError("first_plan needs the snapshot it was planned for")
         t0 = t_start if t0 is None else t0
         request = AnswerRequest(transcript, lang)
-        read_results: list[str] = []
-        requested_evidence = False
         history = list(history or [])
         previous = None                    # what the last action run here did on what it touched
         notes: list[str] = []              # what the brain asked to know: the text of a page, what a copy took
@@ -157,7 +156,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         projection = historyprivacy.PlannerHistory(history, controls=controls)
         private_history_before = 0
         previous_was_private = False
-        asked_to_look = cannot_see = by_sight = False
+        asked_to_look = cannot_see = by_sight = asked_to_see = False
         pressed = None                     # the control the last step pressed: a read waits while it is shown as busy
         automatic = isinstance(max_rounds, longtask.AutomaticTurns)
         if hasattr(self.brain, "tier"):
@@ -439,16 +438,18 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     if action.verb == "type" and action.text and not cloud:
                         action = replace(action, text=dictated.whole(transcript, action.text, lang))
                     if action.verb == "answer":
-                        evidence = TurnEvidence(read_results, picture_available, requested_evidence or picture is not None)
-                        rep.answer = request.answer(action.text or "", snap, evidence)
-                        history.append(replace(action, text=rep.answer).line())
+                        rep.answer = action.text or ""
+                        history.append(action.line())
                         if single_action:
                             replan = progress.request_finish() if progress else False
                             rep.finished = not replan and not rep.error
                             break
+                        if cloud and not picture_available and not notes and not asked_to_see:
+                            asked_to_see = replan = True
+                            history.append(ANSWER_SIGHT_HINT)
+                            break
                         continue
                     if action.verb == "look":
-                        requested_evidence = True
                         if cannot_see:
                             history.append(f"look   -> {looking.NOT_TAKEN}")
                         elif not may_show or pictures.budget.is_spent:
@@ -459,8 +460,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         replan = True
                         break
                     if action.verb == "read":
-                        requested_evidence = True
-                        note, read_results = self._read(cloud)
+                        note, _ = self._read(cloud)
                         notes[:] = [note]
                         history.append(historyprivacy.READ_HINT)
                         round_wait.read_only_replan = True
@@ -537,7 +537,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     previous = key
                     replan = replan or single_action
                     if action.verb in TREE_CHANGING or action.verb in ('type', 'focus'):
-                        read_results = []
                         picture_available = False
                     budget.waits = 0
                     pressed = touched.handle if action.verb == "press" and touched is not None and action.start is None else None

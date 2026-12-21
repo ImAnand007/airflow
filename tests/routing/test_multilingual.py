@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from runtime import answerlanguage, hush, lang, negation
+from runtime import hush, lang, negation
 from runtime.actions import Action
 from runtime.fast import Router
 from runtime.safety import classify, label_risk
@@ -111,11 +111,6 @@ def test_automatic_routing_with_independent_phrasing(code: str) -> None:
     steps = Router(is_folder=lambda path: False).parse(spoken, detect(spoken, default="en"), final=True)
 
     assert [step.line for step in steps] == ['open_app "Safari"']
-
-
-@pytest.mark.parametrize("code", LANGUAGES)
-def test_general_answer_feedback_uses_the_spoken_language(code: str) -> None:
-    assert answerlanguage.phrases(code).no_answer == lang.document(code)["answers"]["no_answer"]
 
 
 @pytest.mark.parametrize(("code", "request_text"), [

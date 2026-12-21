@@ -42,11 +42,7 @@ readout_question: "Která hodnota se má změnit a na kolik?"
 answers:
   fact_markers: [je, jsou, byl, byla, bylo, byli, má, mají, měl, zobrazuje, říká, uvádí, obsahuje,
     stojí, vyhrál, vyhrává, prohrál, prohrává, měří, váží, je tam, existuje, existují]
-  advice_markers: [můžeš, mohl bys, měl bys, můžete, mohl byste, měl byste, zkus, zvaž, snad, možná,
-    doporučuji, navrhuji, mohl bys chtít, může pomoci, jedna možnost]
   no_evidence: 'obrazovka neukazuje tvrzené: možná je potřeba ji nejdřív přečíst nebo se na ni podívat'
-  repaired: 'Opravuji: '
-  no_answer: Nedokázal jsem říct
 wake: [hey freefall, hej freefall]
 fast:
   hearing_question: "Nerozuměl jsem názvu. Zopakuješ ho?"

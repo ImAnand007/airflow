@@ -129,8 +129,8 @@ number is stated.
 - **Planner.** `planner_conversation: true` keeps one conversation per task and appends only
   new screen and history data from the second round; `runtime/treediff.py` supplies a compact
   screen diff when it is smaller than the full screen. The connection is warmed while
-  listening, at most once every five seconds (`runtime/service.py`). Answer-evidence checks and
-  task progress checks live in `runtime/answerevidence.py` and `runtime/progress/tracker.py`.
+  listening, at most once every five seconds (`runtime/service.py`). Task progress
+  checks live in `runtime/progress/tracker.py`.
 - **Model loading and memory.** Models load in parallel when the memory tier allows
   (`runtime/service.py`); always-loaded models are released after ten idle minutes and loaded
   again when listening starts (`data/fast.yaml: memory.idle_release_s`, `runtime/mem.py`).

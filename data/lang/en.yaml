@@ -693,18 +693,13 @@ fast:
     - "Conversational English with fillers like 'hey', 'okay', 'please'."
 # Frequent words for deciding the language of a transcript (transcription/langid.py)
 langid_words: ["the", "a", "an", "of", "to", "and", "in", "on", "for", "with", "is", "it", "my", "me", "you", "open", "play", "search", "close", "find", "show", "send", "new", "note", "notes", "folder", "switch", "go", "settings", "calendar"]
-# Evidence checking for planner answers (runtime/answerevidence.py).
+# Answer phrases (runtime/answerlanguage.py) and the readout question (runtime/progress/readouts.py).
 readout_question: "Which value should change, and what should it reach?"
 answers:
   fact_markers: ["is", "are", "was", "were", "has", "have", "had", "shows", "says", "reads",
                  "displays", "contains", "costs", "won", "wins", "lost", "loses", "measures",
                  "weighs", "there are", "there is"]
-  advice_markers: ["you can", "you could", "you should", "you might", "try", "consider",
-                   "perhaps", "maybe", "i suggest", "i recommend", "you may want to",
-                   "it may help", "one option"]
   no_evidence: "the screen does not show what was claimed: it may need to be read or looked at first"
-  repaired: "Correcting: "
-  no_answer: "I could not say"
 # Voice activation phrases: the phrase the user opens a command with. The recogniser spellings
 # of "hey che" are included because that word is not in its dictionary. The free fall spelling
 # covers spaced transcripts of the branded phrase; the bare product name never wakes it.
