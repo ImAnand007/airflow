@@ -32,6 +32,7 @@ from .progress.goals import Outcome, parse_goal
 from .progress.reading import Recognizer, read_goal_text
 from .progress.tracker import Progress, STUCK, UNVERIFIED
 from .progress.traversal import Traversal
+from .recall.delivery import RecallDelivery, RecallTurn
 from .revision import STALE_READ, SUPERSEDED, Reply, Revision, is_same_element, is_stale
 from .rows import is_forward_scroll
 from .session_policy import log_fields
@@ -151,6 +152,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         takes_picture = not single_action and plandispatch.accepts_parameter(self.brain, "picture")
         sees = bool(getattr(self.brain, "sees_content", True))     # told only the names of controls: it is shown no window either
         controls = cloud and not sees
+        recall = RecallDelivery(transcript, lang)
+        is_draft = first_plan is not None
         projection = historyprivacy.PlannerHistory(history, controls=controls)
         private_history_before, private_round, previous_was_private = 0, False, False
         asked_to_look = cannot_see = by_sight = asked_to_see = False
@@ -280,6 +283,13 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 given = ([where] if where else []) + page_notes + app_given
                 if cloud and takes_notes and not blind and not private_round:
                     given += planhints.planner_notes(budget, rep, rounds)
+                given += recall.notes(RecallTurn(
+                    bundle_id=str((snap.app or {}).get("bundle_id") or ""),
+                    is_private=private_round, is_blind=blind,
+                    is_guided=bool(getattr(self.ex, "active", False)),
+                    is_dry_run=bool(getattr(self.ex, "dry_run", False)),
+                    sees_content=sees, is_cloud=cloud, is_draft=is_draft,
+                    accepts_notes=takes_notes, conversation=conversation))
                 wants_picture = (may_show and pending_plan is None and bool(snap.elements)
                                  and (looking.always() or asked_to_look or by_sight or looking.is_needed(snap)))
                 heard_front = None if blind or budget.is_waiting_for_other_side() else self._listen(None, front=True)

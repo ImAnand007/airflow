@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from . import operations, store
+from . import access, operations, store
 from .references import Reference, matching_reference
 from .relevance import planner_matches
 from .schema import Fact, Scope
@@ -31,10 +31,10 @@ def recall_note(request: RecallRequest) -> str:
             planner caller allows saved facts, and an optional store path.
 
     Returns:
-        A bounded fenced note when recall is enabled, the instruction carries an explicit
-        memory reference and a full key matches; otherwise an empty string.
+        A bounded fenced note when the caller is trusted, recall is enabled, the instruction
+        carries an explicit memory reference and a full key matches; otherwise an empty string.
     """
-    if not request.is_enabled or not isinstance(request.command, str):
+    if not access.trusted() or not request.is_enabled or not isinstance(request.command, str):
         return ""
     if not isinstance(request.scope, Scope):
         return ""
