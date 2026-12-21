@@ -27,7 +27,7 @@ def test_remember_keeps_the_value_while_normalizing_the_key(
         ("en", "remember that expression is (a+b)", "(a+b)"),
         ("en", "remember that message is wait...", "wait..."),
         ("en", "remember that project code is Maple-42.", "Maple-42"),
-        ("es", "cambiá el código del proyecto a María-José", "María-José"),
+        ("es", "cambiá el hecho del código del proyecto a María-José", "María-José"),
     ],
 )
 def test_values_keep_their_punctuation_and_digits(

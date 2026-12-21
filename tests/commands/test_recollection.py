@@ -14,7 +14,8 @@ def test_each_pack_has_every_recollection_section_and_reply(language: str) -> No
 
     assert set(block["replies"]) == set(REPLY_NAMES)
     assert all(str(block["replies"][name]).strip() for name in REPLY_NAMES)
-    assert block["articles"] and block["negations"] and block["markers"] and block["exclusions"]
+    assert block["articles"] and block["negations"] and block["markers"]
+    assert block["exclusions"] and block["clause_joiners"]
     assert block["remember"]["openers"] and block["remember"]["joiners"]
     assert block["edit"]["openers"] and block["edit"]["joiners"]
     assert block["ask"]["openers"]
@@ -201,6 +202,9 @@ def test_negated_writes_fail_closed(language: str, text: str) -> None:
 )
 def test_multi_command_writes_fail_closed(language: str, text: str) -> None:
     assert parse(text, language) is None
+
+
+
 
 
 @pytest.mark.parametrize(

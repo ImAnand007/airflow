@@ -931,9 +931,6 @@ routines:
 # Explicit user memory commands and replies (runtime/recollection/): remember a named fact, edit it
 # by its key, ask its value, forget a key, or clear all memory. The voseo and the infinitive are
 # both listed because the speech model writes either one; accents and case do not matter.
-# Explicit user memory commands and replies (runtime/recollection/): remember a named fact, edit it
-# by its key, ask its value, forget a key, or clear all memory. The voseo and the infinitive are
-# both listed because the speech model writes either one; accents and case do not matter.
 recollection:
   articles: [el, la, los, las, un, una, unos, unas, mi, mis, tu, tus, su, sus, este, esta, estos,
              estas, del, de, que, sobre]
@@ -951,8 +948,7 @@ recollection:
             remember, edit, change, update, modify, set, rename, assign, replace, forget, drop,
             remove, delete, erase, wipe, clear, reset, tell, "what is", "what's", "tell me",
             "what do you remember", "what is the value", "what do you have stored"]
-  # Alias teaching, routine phrases and clause joiners belong to their own grammars, never to
-  # recollection; the joiners keep a multi-command utterance from becoming one memory write.
+  # Alias teaching and routine phrases belong to their own grammars, never to recollection.
   exclusions: [means, mean, "when i say", "when i tell you", "when i ask for", significa,
                significar, "quiere decir", "cuando digo", "cuando te diga", "cuando te pido",
                "cuando te pida", "cuando te digo", "save this as", "save this task as",
@@ -960,8 +956,9 @@ recollection:
                "guardá esta tarea como", "guardar esta tarea como", "guardalo como",
                "guardala como", "salvá esto como", "guardá como", "guardar como", run, replay,
                ejecutá, ejecutar, corré, correr, correla, correlo, "volvé a hacer",
-               "volver a hacer", "hacé de nuevo", "hacer de nuevo", and, then, also, "and then",
-               "y", luego, después, "y luego", también, entonces]
+               "volver a hacer", "hacé de nuevo", "hacer de nuevo"]
+  # Clause joiners keep a multi-command utterance from becoming one memory write or draft.
+  clause_joiners: [and, then, also, "and then", "y", luego, después, "y luego", también, entonces]
   remember:
     openers: ["recordá que", "recordar que", "acordate que", "acordar que", "acuérdate que",
               "recuerda que", "recordate que", "recordá el hecho de que", "recordá el hecho que",
