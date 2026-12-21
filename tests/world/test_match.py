@@ -153,6 +153,12 @@ def test_a_retired_skill_or_one_with_nothing_in_common_is_not_relevant() -> None
     assert relevant(world(skills=(retired, NOTE)), "create a folder", FINDER) == ()
 
 
+def test_a_skill_that_only_types_where_the_keyboard_is_is_not_offered() -> None:
+    typing = Skill("type text", NOTES, (parse_line('type "{text}"'),), ("text",), "types a text")
+
+    assert relevant(world(skills=(typing, NOTE)), "write a text in a note", NOTES) == (NOTE,)
+
+
 def test_the_catalog_has_one_line_per_skill() -> None:
     assert catalog((FOLDER, BACK), world().apps).splitlines() == [
         'run "create folder" "{name}"  makes a folder in the open window (Finder)',

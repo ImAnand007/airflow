@@ -10,6 +10,7 @@ from ..lang import available
 from ..relevance.tokens import command_words, words
 from ..snapshot import quote_field
 from .commands import item_of
+from .controls import KEYBOARD_VERBS
 from .fields import PLACEHOLDER, fill
 from .phrasing import captured, naming_words
 from .schema import App, Request, Skill, World
@@ -57,9 +58,15 @@ def relevant(world: World, request: str, bundle: str, limit: int = MAX_SKILLS_SH
         shared = asked.get(skill.name, set()) | said & (_stems(skill.name) | _stems(skill.does))
         return -len(shared), skill.app != bundle, -skill.wins, skill.name
 
-    ranked = sorted((rank(skill), skill.name) for skill in world.skills.values() if skill.is_trusted)
+    useful = (skill for skill in world.skills.values() if skill.is_trusted and not _only_types(skill))
+    ranked = sorted((rank(skill), skill.name) for skill in useful)
 
     return tuple(world.skills[name] for (shared, *_), name in ranked[:limit] if shared)
+
+
+def _only_types(skill: Skill) -> bool:
+    """Whether it types where the keyboard happens to be, which a line of the planner does on the field it means."""
+    return all(step.verb in KEYBOARD_VERBS and not step.kind for step in skill.steps)
 
 
 def catalog(skills: tuple[Skill, ...], apps: Mapping[str, App]) -> str:
@@ -85,7 +92,7 @@ def effects_note(app: App, request: str) -> str:
 
 def commands_note(world: World, request: str, bundle: str) -> str:
     """The commands that share words with the request, in the menus of the apps it names and that are not in front:
-    `press menu "File > New Note" (cmd+n, Notes)`. A read of the app in front lists its own."""
+    `press menu "File > New" (cmd+n, Editor)`. A read of the app in front lists its own."""
     named = [app for app in world.apps.values() if app.bundle != bundle and _names_app(request, app)]
     found = [entry for app in named for entry in _commands_for(request, app)]
     closest = sorted(found, key=lambda entry: -entry[0])[:MAX_COMMANDS_SHOWN]
