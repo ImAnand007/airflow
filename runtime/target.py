@@ -210,10 +210,10 @@ def pin_window(reader, app_path: str | None = None, timeout: float | None = None
     return _bind(reader, record)
 
 
-def move_within(reader, path: str, timeout: float, should_stop) -> Target | None:
-    """Make the running app at `path` the target once it runs, within `timeout`: None when it does
-    not start, which leaves the previous target in place."""
-    deadline = pinning.now() + timeout
+def move_within(reader, path: str, should_stop) -> Target | None:
+    """Make the running app at `path` the target once it runs, within the wait for one: None when
+    it does not start, which leaves the previous target in place."""
+    deadline = pinning.now() + DEFAULT_APP_WAIT_IN_SECONDS
     while True:
         moved = move(reader, path)
         if moved is not None:

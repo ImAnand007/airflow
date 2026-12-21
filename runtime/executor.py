@@ -82,8 +82,8 @@ MENU_ANCESTORS = 6          # how far up from the element the open menu is looke
 WINDOW_ANCESTORS = 16       # how far up from an element its enclosing window is looked for
 # How long words that were just typed are given to show up in the text they were typed into.
 TEXT_ARRIVES_S = 0.8
-# Seconds an opened app is given to reach the front, to be running behind, and to finish loading.
-FRONT_WAIT_S, APP_WAIT_S, LOAD_WAIT_S = 8.0, 3.0, 3.0
+# Seconds an opened app is given to reach the front, and to finish loading.
+FRONT_WAIT_S, LOAD_WAIT_S = 8.0, 3.0
 
 # A plain `copy` is an asynchronous request to the app: the pasteboard changes a moment later.
 CLIPBOARD_WAIT_S = 0.3
@@ -756,7 +756,7 @@ class Executor:
         if not getattr(self._ctx, "wait", True):
             return Result(DONE, a.line(), f"{name} ({how})")   # the main thread waits and moves the target
         if background:
-            moved = command_target.move_within(self.reader, path, APP_WAIT_S, self.stop.is_set)
+            moved = command_target.move_within(self.reader, path, self.stop.is_set)
             if moved is None:
                 return Result(STOPPED if self.stop.is_set() else FAILED, a.line(), f"{name} did not appear")
             return Result(DONE, a.line(), f"{name} ({how})")
