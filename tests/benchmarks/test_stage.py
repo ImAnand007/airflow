@@ -67,10 +67,30 @@ def test_a_page_the_stage_did_not_open_is_a_setup_failure(monkeypatch):
     assert result.setup_failed == 1 and "not in front" in result.reason
 
 
-def test_the_stage_page_is_compared_by_host_and_path():
+def test_the_stage_page_is_compared_by_host():
     host = FakeHost({"url": "https://example.com/landing?q=1"})
 
     result = T.run_task(_task(('open_url "https://example.com/landing"',)), "es", _agent, host)
+
+    assert result.ok is True and result.setup_failed == 0
+
+
+def test_the_stage_accepts_a_redirect_on_the_same_host():
+    host = FakeHost({"url": "https://es.wikipedia.org/wiki/San_Carlos_de_Bariloche"})
+    task = T.Task(id="t", say={"es": "hola", "en": "hi"}, start=('open_url "https://es.wikipedia.org/wiki/Bariloche"',),
+                  expect=(("url_contains", "Bariloche"),), max_seconds=5.0, tags=("web",))
+
+    result = T.run_task(task, "es", _agent, host)
+
+    assert result.ok is True and result.setup_failed == 0
+
+
+def test_the_stage_accepts_a_dropped_www_on_the_same_site():
+    host = FakeHost({"url": "https://chess.com/play/computer"})
+    task = T.Task(id="t", say={"es": "hola", "en": "hi"}, start=('open_url "https://www.chess.com/play/computer"',),
+                  expect=(("url_contains", "chess.com"),), max_seconds=5.0, tags=("web",))
+
+    result = T.run_task(task, "es", _agent, host)
 
     assert result.ok is True and result.setup_failed == 0
 

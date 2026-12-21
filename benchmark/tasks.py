@@ -466,11 +466,11 @@ class SetupFailed(Exception):
 
 def _stage_checks(start: tuple[str, ...]) -> tuple:
     """The check the last open of the start lines must satisfy: that app (by bundle id) or page
-    (by host and path) is in front."""
+    (by host, accepting a redirect on the same site) is in front."""
     line = next((line for line in reversed(start) if line.startswith(("open_app ", "open_path ", "open_url "))), "")
     if line.startswith("open_url "):
-        page = urlsplit(line[len('open_url "'):-1])
-        return (("url_matches", f"^https?://(?:www\\.)?{re.escape(page.hostname or '')}{re.escape(page.path)}"),)
+        host = (urlsplit(line[len('open_url "'):-1]).hostname or "").removeprefix("www.")
+        return (("url_matches", rf"^https?://(?:www\.)?{re.escape(host)}(?::\d+)?(?:/|$)"),)
     if not line:
         return ()
     name = "Finder" if line.startswith("open_path ") else line[len('open_app "'):-1]
