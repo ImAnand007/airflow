@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from .longtask import signature
+from .result import DONE, Result
 from .session_policy import window_signature
 from .snapshot import Snapshot
 
@@ -13,14 +14,8 @@ DEFAULT_QUIET_IN_SECONDS = 0.03
 DEFAULT_WATCH_QUIET_IN_SECONDS = 0.08
 DEFAULT_FIRST_IN_SECONDS = 0.3
 WATCH_TIMEOUT_IN_SECONDS = 1.5
+# runtime/background/dispatch.py still imports this until its detail text is removed.
 READ_BACK_MARK = "read back"
-NOT_READ_BACK_MARK = "no change was read back"
-READ_BACK_DETAILS = frozenset((
-    "selected",
-    "named in its window",
-    "confirmed in its window",
-    "cancelled in its window",
-))
 
 
 class Watch(Protocol):
@@ -48,12 +43,9 @@ def waits_for(values: Mapping[str, object], maximum_s: float) -> Waits:
                  maximum_s=max(0.0, maximum_s))
 
 
-def effect_was_read_back(detail: str) -> bool:
-    """Whether the executor said it already saw the effect of the action it ran."""
-    if NOT_READ_BACK_MARK in detail:
-        return False
-
-    return READ_BACK_MARK in detail or detail in READ_BACK_DETAILS
+def verified_success(result: Result) -> bool:
+    """Whether an action succeeded and its effect was positively verified."""
+    return result.status == DONE and result.verified
 
 
 def settle_until_stable(read: Callable[[], Snapshot], before: int, waits: Waits, *,
@@ -82,6 +74,8 @@ def settle_until_stable(read: Callable[[], Snapshot], before: int, waits: Waits,
         last = read()
         current = signature(last)
         now = clock()
+        if stopped():
+            return max(0.0, now - start), last
         if current != seen:
             changed_at, seen = now, current
         elif changed_at is not None and now - changed_at >= waits.quiet_s:
@@ -95,25 +89,47 @@ def settle_until_stable(read: Callable[[], Snapshot], before: int, waits: Waits,
     return max(0.0, clock() - start), last
 
 
-def wait_for_quiet(heard: tuple[Watch, int], waits: Waits,
-                   pump: Callable[[float], None]) -> tuple[str, float]:
-    """Let the app report its change and then go quiet, and say how long that took."""
-    watch, mark = heard
+class _StopListening(Exception):
+    pass
+
+
+def _never_stopped() -> bool:
+    return False
+
+
+def _watch_wait(watch: Watch, mark: int, *, first_s: float, quiet_s: float, timeout_s: float,
+                pump: Callable[[float], None], stopped: Callable[[], bool]) -> tuple[str, float]:
+    if stopped():
+        return "", 0.0
+
     spent = 0.0
 
     def sleep(seconds: float) -> None:
         nonlocal spent
+        if stopped():
+            raise _StopListening
         if seconds > 0:
             spent += seconds
             pump(seconds)
 
     try:
-        said = watch.settle(mark, first_s=min(waits.first_s, waits.maximum_s), quiet_s=waits.watch_quiet_s,
-                            timeout_s=waits.maximum_s, sleep=sleep)
+        said = watch.settle(mark, first_s=first_s, quiet_s=quiet_s, timeout_s=timeout_s, sleep=sleep)
+    except _StopListening:
+        return "", spent
     except Exception:  # noqa: BLE001  listening is a way to wait less, never a reason to fail
         return "", spent
 
-    return str(said), spent
+    return ("" if stopped() else str(said)), spent
+
+
+def wait_for_quiet(heard: tuple[Watch, int], waits: Waits, pump: Callable[[float], None],
+                   stopped: Callable[[], bool] | None = None) -> tuple[str, float]:
+    """Let the app report its change and then go quiet, and say how long that took."""
+    watch, mark = heard
+
+    return _watch_wait(watch, mark, first_s=min(waits.first_s, waits.maximum_s),
+                       quiet_s=waits.watch_quiet_s, timeout_s=waits.maximum_s,
+                       pump=pump, stopped=stopped or _never_stopped)
 
 
 @dataclass(frozen=True)
@@ -130,54 +146,66 @@ class Settle:
     def before_next(self, before: Snapshot, heard: tuple[Watch, int] | None,
                     read_back: bool) -> tuple[Snapshot, float]:
         """Wait for an action to show before the next line of the same reply runs."""
+        started = self.clock()
+        fresh = self._next_snapshot(before, heard, read_back)
+
+        return fresh, max(0.0, self.clock() - started)
+
+    def _next_snapshot(self, before: Snapshot, heard: tuple[Watch, int] | None,
+                       read_back: bool) -> Snapshot:
+        if self.stopped():
+            return before
         if read_back:
-            return self.read_window(), 0.0
+            return self.read_window()
         if heard is None:
-            spent, last = settle_until_stable(self.read_window, signature(before), self.waits,
-                                              clock=self.clock, pump=self.pump, stopped=self.stopped)
-            return (last or before), spent
+            _, last = settle_until_stable(self.read_window, signature(before), self.waits,
+                                          clock=self.clock, pump=self.pump, stopped=self.stopped)
+            return last or before
+
         return self._with_watch(before, heard)
 
-    def _with_watch(self, before: Snapshot, heard: tuple[Watch, int]) -> tuple[Snapshot, float]:
-        said = self._watch_settle(heard)
+    def _with_watch(self, before: Snapshot, heard: tuple[Watch, int]) -> Snapshot:
+        said, _ = _watch_wait(heard[0], heard[1], first_s=self.waits.first_s,
+                              quiet_s=self.waits.watch_quiet_s, timeout_s=WATCH_TIMEOUT_IN_SECONDS,
+                              pump=self.pump, stopped=self.stopped)
+        if self.stopped():
+            return before
         if said == "quiet":
-            return self.read_window(), 0.0
-
-        spent = 0.0
+            return self.read_window()
         if said != "silent":
             self.pump(self.chain_settle_s)
-            spent += self.chain_settle_s
+        if self.stopped():
+            return before
         fresh = self.read_window()
         if said != "silent" and window_signature(fresh) == window_signature(before):
             self.pump(self.chain_confirm_s)
-            spent += self.chain_confirm_s
+            if self.stopped():
+                return fresh
             fresh = self.read_window()
-        if window_signature(fresh) == window_signature(before):
-            return fresh, spent
+        if self.stopped() or window_signature(fresh) == window_signature(before):
+            return fresh
 
-        return self._until_two_reads_agree(fresh, spent)
+        return self._until_two_reads_agree(fresh)
 
-    def _watch_settle(self, heard: tuple[Watch, int]) -> str:
-        watch, mark = heard
-        try:
-            said = watch.settle(mark, first_s=self.waits.first_s, quiet_s=self.waits.watch_quiet_s,
-                                timeout_s=WATCH_TIMEOUT_IN_SECONDS, sleep=self.pump)
-        except Exception:  # noqa: BLE001  listening is a way to wait less, never a reason to fail
-            return ""
-
-        return str(said)
-
-    def _until_two_reads_agree(self, fresh: Snapshot, spent: float) -> tuple[Snapshot, float]:
+    def _until_two_reads_agree(self, fresh: Snapshot) -> Snapshot:
         from . import ready
         first = [fresh]
 
         def sample() -> Snapshot:
             return first.pop() if first else self.read_window()
 
-        waited = ready.wait_stable(sample, timeout_s=WATCH_TIMEOUT_IN_SECONDS,
-                                   interval_s=self.chain_poll_s, sleep=self.pump)
+        def sleep(seconds: float) -> None:
+            if self.stopped():
+                raise _StopListening
+            self.pump(seconds)
 
-        return waited.get("last") or fresh, spent
+        try:
+            waited = ready.wait_stable(sample, timeout_s=WATCH_TIMEOUT_IN_SECONDS,
+                                       interval_s=self.chain_poll_s, clock=self.clock, sleep=sleep)
+        except _StopListening:
+            return fresh
+
+        return waited.get("last") or fresh
 
 
 def _seconds(values: Mapping[str, object], name: str, default: float) -> float:

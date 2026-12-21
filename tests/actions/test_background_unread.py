@@ -1,4 +1,3 @@
-from runtime import settling
 from runtime.background import Delivery, Request, as_result, deliver
 from runtime.background.press import ACCEPTED
 from runtime.background.scroll import wheel_in_steps
@@ -39,7 +38,7 @@ def test_a_key_with_nothing_to_read_back_says_it_was_not_read():
     assert outcome == Delivery("pid-events", True, ACCEPTED)
     result = as_result(outcome, "key cmd+s")
     assert result is not None and result.status == DONE
-    assert not settling.effect_was_read_back(result.detail)
+    assert not result.verified
     assert events.keys == [("cmd+s", NOTES.pid)]
 
 

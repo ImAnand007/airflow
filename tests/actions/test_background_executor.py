@@ -1,7 +1,6 @@
 import pytest
 
 from runtime import executor
-from runtime import settling
 from runtime import target as command_target
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
@@ -241,12 +240,12 @@ def test_with_no_bridge_wired_the_press_runs_exactly_as_before(behind, hands):
     assert behind.ax.AS.performed == [("b", "AXPress")]
 
 
-def test_a_delivery_read_back_is_marked_so_the_settle_can_skip_it():
+def test_a_delivery_read_back_is_verified_so_the_settle_can_skip_it():
     read_back = as_result(Delivery("ax-press", True), "press #1")
     accepted = as_result(Delivery("ax-press", True, ACCEPTED), "press #1")
 
-    assert read_back.status == DONE and settling.effect_was_read_back(read_back.detail)
-    assert accepted.status == DONE and not settling.effect_was_read_back(accepted.detail)
+    assert read_back.status == DONE and read_back.verified
+    assert accepted.status == DONE and not accepted.verified
 
 
 class StoppingReader(FakeReader):

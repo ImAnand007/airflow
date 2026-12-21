@@ -83,15 +83,6 @@ def test_a_malformed_interval_does_not_change_the_settle() -> None:
     assert waits.poll_s == settling.DEFAULT_POLL_IN_SECONDS
 
 
-def test_an_effect_the_executor_read_back_is_not_waited_for() -> None:
-    assert settling.effect_was_read_back("selected")
-    assert settling.effect_was_read_back("named in its window")
-    assert settling.effect_was_read_back("the effect was read back")
-    assert not settling.effect_was_read_back("")
-    assert not settling.effect_was_read_back("accepted by the app; no change was read back")
-    assert not settling.effect_was_read_back("the click could not be verified")
-
-
 def test_a_line_after_a_read_back_effect_is_not_waited_for() -> None:
     clock = Clock()
     settle_helper = settling.Settle(WAITS, lambda: screen("b"), clock.pump, lambda: False, clock.now, 0.08, 0.15, 0.08)

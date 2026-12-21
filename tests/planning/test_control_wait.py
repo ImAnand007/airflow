@@ -132,3 +132,14 @@ def test_stop_during_the_first_pause_prevents_another_read() -> None:
     ReplanWait(0.35, {}).finish_round(reader, state, cloud=True,
                                      stopped=lambda: bool(reader.pumps))
     assert reader.pumps == [0.08] and reader.values == [1, 1]
+
+
+def test_a_shortened_selection_readback_reports_the_time_it_really_waited() -> None:
+    reader, state = ToggleReader(), RoundState()
+    state.record_action(Action("press", target=1), None, is_browser=False,
+                        snapshot=toggle(False))
+
+    spent = ReplanWait(0.35, {}, clock=lambda: reader.seconds).finish_round(
+        reader, state, cloud=True, stopped=lambda: False)
+
+    assert reader.pumps == [0.08, 0.08] and spent == pytest.approx(sum(reader.pumps))

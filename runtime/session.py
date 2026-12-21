@@ -469,11 +469,11 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     elif pictures is not None:
                         pictures.remember_click(None, None, None)
                     ran += 1
-                    is_browser = cloud and self._is_browser((snap.app or {}).get("bundle_id"))
+                    is_browser = self._is_browser((snap.app or {}).get("bundle_id"))
                     direct = res.status == DONE and not (is_dry_run or res.fallback or res.risk)
                     round_wait.record_action(action, heard if cloud else None, is_browser=is_browser,
                                              snapshot=snap if direct else None,
-                                             read_back=settling.effect_was_read_back(res.detail))
+                                             read_back=settling.verified_success(res))
                     now = time.perf_counter()
                     touched = snap.get(action.target) if action.target is not None and snap is not None else None
                     rep.actions.append({"line": res.action, "status": res.status, "detail": res.detail,
@@ -523,9 +523,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             action=action, plan=plan, progress=progress, picture=picture,
                             pictures=pictures, snapshot=snap, reply=reply, heard=heard, pressed=pressed,
                             ran=ran, chain_limit=chain_limit, result=res, report=rep, history=history,
-                            cloud=cloud, started=t0))
-                        if step.snapshot is not None:
-                            snap = step.snapshot
+                            cloud=cloud, started=t0, is_browser=is_browser))
+                        snap = step.snapshot if step.snapshot is not None else snap
+                        self._settle_seconds.extend((step.spent,) if step.spent else ())
                         replan = replan if step.replan is None else step.replan
                         if step.action is None:
                             break
@@ -646,9 +646,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
 
     def _settled(self, snap, heard, read_back: bool = False):
         """Wait for the current window to settle before sending an element-free action."""
-        settle = settling.Settle(settling.waits_for(_waits(), self.chain_settle_s + self.chain_confirm_s),
-                                 self._window_only, self.reader.pump, self.ex.stop.is_set, self.monotonic,
-                                 self.chain_settle_s, self.chain_confirm_s, self.chain_poll_s)
+        waits = settling.waits_for(_waits(), self.chain_settle_s + self.chain_confirm_s)
+        settle = settling.Settle(waits, self._window_only, self.reader.pump, self.ex.stop.is_set,
+                                 self.monotonic, self.chain_settle_s, self.chain_confirm_s, self.chain_poll_s)
         fresh, spent = settle.before_next(snap, heard, read_back)
         self._settle_seconds.append(spent)
 

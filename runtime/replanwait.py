@@ -47,11 +47,13 @@ class Reader(Protocol):
     def pump(self, seconds: float) -> None: ...
 
 
-def is_same_app_change(action: Action) -> bool:
+def is_same_app_change(action: Action, snapshot: Snapshot | None = None, *,
+                       is_browser: bool = False) -> bool:
     """Return whether an action changes its app's screen without navigating or switching apps."""
-    if action.verb in NAVIGATION_VERBS:
+    if is_browser or action.verb in NAVIGATION_VERBS:
         return False
-
+    if snapshot is not None and (snapshot.dialog or snapshot.context_menu or snapshot.scope):
+        return False
     if action.verb != "key":
         return True
 
@@ -76,19 +78,17 @@ class RoundState:
                       read_back: bool = False) -> None:
         """Record a host action and whether its app watch may end the settle wait early."""
         self.selection = None
-        if not self.host_action_ran and watch is None and not is_browser and snapshot:
+        first_action = not self.host_action_ran
+        if first_action and watch is None and not is_browser and snapshot:
             self.selection = selection(action, snapshot)
 
         self.host_action_ran = True
         self.quiet_watch = watch
-        self.read_back = self.read_back or read_back
-        if snapshot is not None:
-            self.signature_before = signature(snapshot)
-        eligible = (
-            watch is not None
-            and not is_browser
-            and is_same_app_change(action)
-        )
+        safe = is_same_app_change(action, snapshot, is_browser=is_browser)
+        verified = read_back and safe and snapshot is not None
+        self.read_back = verified if first_action else self.read_back and verified
+        self.signature_before = signature(snapshot) if snapshot is not None else None
+        eligible = watch is not None and safe
         self.can_wait_for_quiet = self.can_wait_for_quiet and eligible
 
 
@@ -143,9 +143,11 @@ class ReplanWait:
             return spent
 
         if state.selection and stopped is not None:
-            state.selection.wait(reader, self.settle_s, self.quiet_s, stopped)
+            started = self.clock()
+            timed = _MeasuredReader(reader)
+            state.selection.wait(timed, self.settle_s, self.quiet_s, stopped)
             self.unsettled_effect = True
-            return self.settle_s
+            return max(timed.spent, max(0.0, self.clock() - started))
 
         if state.host_action_ran:
             settled, spent = self._settle_action(reader, state, read_window, stopped or _never_stopped)
@@ -160,6 +162,9 @@ class ReplanWait:
         if state.read_only_replan and not self.unsettled_effect:
             return 0.0
 
+        if stopped is not None and stopped():
+            return 0.0
+
         reader.pump(self.settle_s)
         self.unsettled_effect = False
         return self.settle_s
@@ -168,27 +173,50 @@ class ReplanWait:
                        stopped: Callable[[], bool]) -> tuple[bool, float]:
         if state.read_back:
             return True, 0.0
+        if stopped():
+            return False, 0.0
 
         spent = 0.0
         if state.can_wait_for_quiet and state.quiet_watch is not None:
-            said, spent = settling.wait_for_quiet(state.quiet_watch, self.waits, reader.pump)
-            if said == QUIET:
+            said, spent = settling.wait_for_quiet(state.quiet_watch, self.waits, reader.pump, stopped)
+            if said == QUIET and not stopped():
                 return True, spent
+            if stopped():
+                return False, spent
 
         remaining = max(0.0, self.settle_s - spent)
-        self._poll_signature(reader, state, read_window, stopped, remaining=remaining)
+        polled = self._poll_signature(reader, state, read_window, stopped, remaining=remaining)
 
-        return False, self.settle_s
+        return False, spent + polled
 
     def _poll_signature(self, reader: Reader, state: RoundState, read_window: Callable[[], Snapshot] | None,
-                        stopped: Callable[[], bool], *, remaining: float) -> None:
+                        stopped: Callable[[], bool], *, remaining: float) -> float:
+        if stopped():
+            return 0.0
         if read_window is None or state.signature_before is None or remaining <= 0:
-            reader.pump(max(0.0, remaining))
-            return
+            wait = max(0.0, remaining)
+            reader.pump(wait)
+            return wait
 
         waits = replace(self.waits, maximum_s=remaining)
-        settling.settle_until_stable(read_window, state.signature_before, waits,
-                                     clock=self.clock, pump=reader.pump, stopped=stopped)
+        spent, _ = settling.settle_until_stable(read_window, state.signature_before, waits,
+                                                clock=self.clock, pump=reader.pump, stopped=stopped)
+
+        return spent
+
+
+class _MeasuredReader:
+    def __init__(self, reader: ControlReader) -> None:
+        self.ax = reader.ax
+        self._reader = reader
+        self.spent = 0.0
+
+    def front(self) -> dict | None:
+        return self._reader.front()
+
+    def pump(self, seconds: float) -> None:
+        self.spent += max(0.0, seconds)
+        self._reader.pump(seconds)
 
 
 def _notification(progress: Progress, snapshot: Snapshot) -> tuple[Notification, int] | None:
