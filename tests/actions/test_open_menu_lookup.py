@@ -82,7 +82,8 @@ def test_a_point_menu_is_found_through_the_target_window():
              "win": {"AXRole": "AXWindow"}}
     menu_under(nodes, "win", ["Comprimir"])
 
-    r = Executor(FakeReader(nodes), AllowAll(), input_device=Hands()).run(parse_line("menu #1 150 10"), snap(row()), "es")
+    r = Executor(FakeReader(nodes), AllowAll(), input_device=Hands()).run(
+        parse_line("menu #1 150 10"), snap(row()), "es")
 
     assert r.status == DONE and axtree.context_menu_owners() == ["row", "win"]
 
@@ -94,7 +95,8 @@ def test_a_point_menu_is_found_through_the_keyboard_elements_holders():
              "box": {"AXRole": "AXGroup"}}
     menu_under(nodes, "box", ["Comprimir"])
 
-    r = Executor(FakeReader(nodes), AllowAll(), input_device=Hands()).run(parse_line("menu #1 150 10"), snap(row()), "es")
+    r = Executor(FakeReader(nodes), AllowAll(), input_device=Hands()).run(
+        parse_line("menu #1 150 10"), snap(row()), "es")
 
     assert r.status == DONE and axtree.context_menu_owners() == ["row", "box"]
 
