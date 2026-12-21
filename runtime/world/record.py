@@ -4,8 +4,9 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 from ..actions import Action
-from ..snapshot import Snapshot
 from ..result import Result
+from ..scope import SHEET
+from ..snapshot import Snapshot
 from . import controls, store
 from .learn import learn
 from .name import name_skills, renamed
@@ -74,8 +75,10 @@ class Trace:
                            for earlier in self.steps[:-1])
 
         is_closed = after.is_windowless or bool(before.dialog) and not after.dialog
+        # A sheet is read alone: once it closes, all of the window under it looks new.
+        led_nowhere = before.scope == SHEET or not step.appeared
 
-        return is_answer and is_first and is_closed and not step.appeared
+        return is_answer and is_first and is_closed and led_nowhere
 
     def changed(self, before: World, after: World) -> World:
         """Note what learning from this task changes, so that a correction can take it back."""

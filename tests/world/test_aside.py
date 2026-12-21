@@ -32,10 +32,11 @@ def _pressed(before: Snapshot, after: Snapshot, *earlier: object) -> bool:
     (CHOOSER, EMPTY, (), True),
     (CHOOSER, EMPTY, (step('open_app "Notes"', NOTES),), True),
     (Snapshot(APP, "", [CANCEL], dialog="sheet"), Snapshot(APP, "", []), (), True),
+    (Snapshot(APP, "", [CANCEL], dialog="sheet", scope="sheet"), EDITOR, (), True),
     (CHOOSER, EMPTY, (step("key cmd+o", NOTES),), False),
     (CHOOSER, EMPTY, (None,), False),
     (CHOOSER, EDITOR, (), False),
-], ids=["chooser", "opened app", "sheet", "its own dialog", "gap", "led somewhere"])
+], ids=["chooser", "opened app", "sheet", "sheet read alone", "its own dialog", "gap", "led somewhere"])
 def test_only_closing_what_was_open_before_the_task_is_aside(before: Snapshot, after: Snapshot,
                                                             earlier: tuple[object, ...], is_aside: bool) -> None:
     assert _pressed(before, after, *earlier) is is_aside
