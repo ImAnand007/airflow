@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import threading
+from dataclasses import dataclass
+
 from .enums import EventKind
 from .openaiwire import Decoded
 from .schema import RealtimeEvent
@@ -7,9 +10,18 @@ from .schema import RealtimeEvent
 MAXIMUM_TOOLS_PER_RESPONSE = 64
 
 
+@dataclass(frozen=True)
+class Incoming:
+    events: tuple[RealtimeEvent, ...]
+    interrupted_calls: tuple[str, ...]
+    epoch: int
+
+
 class Responses:
     def __init__(self) -> None:
-        self.cancelled = False
+        self._lock = threading.Lock()
+        self._epoch = 0
+        self._cancelled = False
         self._open = False
         self._requested = False
         self._awaiting_start = False
@@ -19,54 +31,143 @@ class Responses:
         self._resume_after_cancel = False
         self._tools: list[RealtimeEvent] = []
 
+    def reset(self) -> None:
+        """Clear every transition for a closed session."""
+        with self._lock:
+            self._epoch += 1
+            self._cancelled = False
+            self._open = False
+            self._requested = False
+            self._awaiting_start = False
+            self._active = False
+            self._pending.clear()
+            self._cancelling = False
+            self._resume_after_cancel = False
+            self._tools.clear()
+
     def begin(self) -> None:
         """Group outputs until the caller finishes handling one poll."""
-        self._open = True
+        with self._lock:
+            self._open = True
 
     def finish(self) -> None:
         """End a local batch without lifting a previous cancellation."""
-        self._open = False
+        with self._lock:
+            self._open = False
 
     def cancel(self) -> None:
-        """Suppress continuations until a new server response or user message."""
-        self._resume_after_cancel = False
-        self._cancelling = True
-        self.cancelled = True
-        self._requested = False
-        self._pending.clear()
-        self._tools.clear()
+        """Suppress pending calls, results and continuations until a new user message."""
+        with self._lock:
+            self._resume_after_cancel = False
+            self._cancelling = True
+            self._cancelled = True
+            self._epoch += 1
+            self._requested = False
+            self._pending.clear()
+            self._tools.clear()
 
     def user_message(self) -> None:
         """Resume on an explicit user message."""
-        self._resume_after_cancel = self._cancelling and (self._active or self._awaiting_start)
-        self.cancelled = False
+        with self._lock:
+            self._resume_after_cancel = self._cancelling and (self._active or self._awaiting_start)
+            self._set_cancelled(False)
 
-    def observe(self, decoded: Decoded) -> None:
-        """Track generation on the server independently of local batches."""
+    def receive(self, decoded: Decoded) -> Incoming:
+        """Apply one received message and classify its events under one lock."""
+        with self._lock:
+            ready_events = self._ready(decoded)
+            emitted: list[RealtimeEvent] = []
+            interrupted: list[str] = []
+
+            for event in ready_events:
+                if event.kind == EventKind.TOOL_CALL and self._cancelled:
+                    interrupted.append(event.call_id)
+                elif self._accept(event):
+                    emitted.append(event)
+
+            return Incoming(tuple(emitted), tuple(interrupted), self._epoch)
+
+    def sent_item(self, call_id: str = "", *, schedule_continuation: bool = True) -> None:
+        """Forget an answered call and optionally schedule one continuation."""
+        with self._lock:
+            self._pending.discard(call_id)
+            if schedule_continuation:
+                self._requested = not self._cancelled
+
+    def ready_request_epoch(self) -> int | None:
+        """Return the current epoch when a continuation could be sent right now."""
+        with self._lock:
+            if not self._can_request():
+                return None
+
+            return self._epoch
+
+    def take_request(self, epoch: int | None = None) -> bool:
+        """Reserve the continuation only when it is still eligible."""
+        with self._lock:
+            if epoch is not None and epoch != self._epoch:
+                return False
+
+            if not self._can_request():
+                return False
+
+            self._requested = False
+            self._awaiting_start = True
+            return True
+
+    def abandon_request(self) -> None:
+        """Release a reserved continuation that was cancelled before it was sent."""
+        with self._lock:
+            self._awaiting_start = False
+
+    def accepts_interrupted(self, epoch: int) -> bool:
+        """Whether a delayed interrupted tool answer is still current and suppressed."""
+        with self._lock:
+            return self._cancelled and epoch == self._epoch
+
+    @property
+    def cancelled(self) -> bool:
+        """Whether pending output and continuations are suppressed."""
+        with self._lock:
+            return self._cancelled
+
+    def _set_cancelled(self, value: bool) -> None:
+        if self._cancelled == value:
+            return
+
+        self._cancelled = value
+        self._epoch += 1
+
+    def _can_request(self) -> bool:
+        if self._cancelled or self._open or self._active or self._awaiting_start:
+            return False
+
+        return bool(self._requested) and not self._pending
+
+    def _observe(self, decoded: Decoded) -> None:
         if decoded.cancel_idle and self._cancelling:
             self._cancelling = False
-            if self.cancelled:
+            if self._cancelled:
                 self._awaiting_start = False
         if decoded.overlap:
-            self._requested = not self.cancelled
+            self._requested = not self._cancelled
             self._awaiting_start = False
             self._active = True
         if decoded.is_response_created:
             if not self._cancelling and not self._awaiting_start and not self._active:
-                self.cancelled = False
+                self._set_cancelled(False)
             self._active = True
             self._awaiting_start = False
         if decoded.is_response_done:
             self._cancelling = self._active = self._awaiting_start = False
             if not decoded.completed and not self._resume_after_cancel:
-                self.cancelled = True
+                self._set_cancelled(True)
                 self._requested = False
             self._resume_after_cancel = False
 
-    def ready(self, decoded: Decoded) -> tuple[RealtimeEvent, ...]:
-        """Release arguments only once an active response completed successfully."""
+    def _ready(self, decoded: Decoded) -> tuple[RealtimeEvent, ...]:
         interrupted = self._cancelling
-        self.observe(decoded)
+        self._observe(decoded)
         if decoded.is_tool and self._active:
             if len(self._tools) >= MAXIMUM_TOOLS_PER_RESPONSE:
                 return (RealtimeEvent(EventKind.FAILED),)
@@ -74,29 +175,15 @@ class Responses:
             return ()
         if decoded.is_response_done:
             calls, self._tools = self._tools, []
-            if decoded.completed and not interrupted and not self.cancelled:
+            if decoded.completed and not interrupted and not self._cancelled:
                 return (*calls, *decoded.events)
-        if decoded.is_tool and self.cancelled:
+        if decoded.is_tool and self._cancelled:
             return tuple(event for event in decoded.events if event.kind == EventKind.TOOL_CALL)
         return decoded.events
 
-    def accept(self, event: RealtimeEvent) -> bool:
-        """Keep active calls pending until their asynchronous tools answer."""
-        if event.kind == EventKind.TOOL_CALL and not self.cancelled:
+    def _accept(self, event: RealtimeEvent) -> bool:
+        if event.kind == EventKind.TOOL_CALL and not self._cancelled:
             if event.call_id in self._pending:
                 return False
             self._pending.add(event.call_id)
-        return not (self.cancelled and event.kind in (EventKind.AUDIO, EventKind.SAID))
-
-    def sent_item(self, call_id: str = "") -> None:
-        """Schedule a single continuation for all outstanding items."""
-        self._pending.discard(call_id)
-        self._requested = not self.cancelled
-
-    def take_request(self) -> bool:
-        """Reserve the continuation only when it can safely be sent."""
-        if self._open or self._active or self._awaiting_start or self._pending or not self._requested:
-            return False
-        self._requested = False
-        self._awaiting_start = True
-        return True
+        return not (self._cancelled and event.kind in (EventKind.AUDIO, EventKind.SAID))

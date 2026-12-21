@@ -1,30 +1,22 @@
 from __future__ import annotations
 
-import base64
 import json
+import threading
 from collections.abc import Callable, Mapping
 from contextlib import suppress
-from dataclasses import dataclass
-from functools import cache
-from pathlib import Path
 from urllib.parse import quote
 
-import yaml
-
 from ..host.websocket import Socket
-from ..lang import ROOT
-from . import openaiwire, settings as tool_settings
-from .responses import Responses
+from . import openaisetup, openaiwire, settings as tool_settings
 from .enums import EventKind
-from .schema import RealtimeError, RealtimeEvent, SessionSetup, ToolSpec
+from .openaisetup import IMAGE_URL_PREFIX, MODEL_PARAMETER, Settings as _Settings, settings as _settings
+from .responses import Responses
+from .schema import RealtimeError, RealtimeEvent, SessionSetup
 
 NAME = "openai"
 ENDPOINT_URL = "wss://api.openai.com/v1/realtime"
-MODEL_PARAMETER = "model"
 AUTHORIZATION_HEADER = "Authorization"
 AUTHORIZATION_PREFIX = "Bearer "
-IMAGE_URL_PREFIX = "data:image/jpeg;base64,"
-PCM16_FORMAT = "pcm16"
 SEND_TIMEOUT_SECONDS = 8.0
 MAXIMUM_MESSAGES_PER_POLL = 256
 
@@ -33,27 +25,6 @@ EMPTY_API_KEY_MESSAGE = "openai realtime: set an api key first"
 OPEN_FAILED_MESSAGE = "openai realtime: could not open the socket"
 SEND_FAILED_MESSAGE = "openai realtime: could not send"
 CLOSED_MESSAGE = "openai realtime: the session is closed"
-
-
-@dataclass(frozen=True)
-class _Settings:
-    model: str
-    voice: str
-    transcription_model: str
-    input_rate: int
-    output_rate: int
-
-
-@cache
-def _settings() -> _Settings:
-    data = yaml.safe_load(Path(ROOT, "data", "realtimeopenai.yaml").read_text(encoding="utf-8"))
-    return _Settings(
-        model=str(data.get("model") or ""),
-        voice=str(data.get("voice") or ""),
-        transcription_model=str(data.get("transcription_model") or ""),
-        input_rate=int(data["input_rate"]),
-        output_rate=int(data["output_rate"]),
-    )
 
 
 class OpenAIRealtime:
@@ -65,13 +36,23 @@ class OpenAIRealtime:
         self._open_socket = open_socket
         self._api_key = api_key
         self._model = model or configuration.model
-        self._voice = configuration.voice
-        self._transcription_model = configuration.transcription_model
+        self._configuration = configuration
+        self._lock = threading.Lock()
+        self._dispatch: Callable[[Callable[[], None]], None] = _dispatch_inline
         self._socket: Socket | None = None
         self._is_closed = False
         self._responses = Responses()
         self.input_rate = configuration.input_rate
         self.output_rate = configuration.output_rate
+
+    def set_dispatch(self, dispatch: Callable[[Callable[[], None]], None]) -> None:
+        """Set where receive-triggered sends run, defaulting to the calling thread."""
+        with self._lock:
+            self._dispatch = dispatch
+
+    def suppress_response(self) -> None:
+        """Suppress pending tool calls, results and continuations before a provider cancel."""
+        self._responses.cancel()
 
     def open(self, setup: SessionSetup) -> None:
         """Connect, configure the session and start the backend."""
@@ -82,10 +63,11 @@ class OpenAIRealtime:
         except OSError:
             raise RealtimeError(OPEN_FAILED_MESSAGE) from None
 
-        self._socket = socket
+        with self._lock:
+            self._socket = socket
 
         try:
-            self._send(self._session_update(setup))
+            self._send(openaisetup.session_update(setup, self._configuration))
         except RealtimeError:
             self.close()
             raise
@@ -95,14 +77,14 @@ class OpenAIRealtime:
         if not pcm16:
             return
 
-        self._send(openaiwire.client_event(openaiwire.INPUT_AUDIO_APPEND, audio=_encode(pcm16)))
+        self._send(openaiwire.client_event(openaiwire.INPUT_AUDIO_APPEND, audio=openaisetup.encode(pcm16)))
 
     def send_picture(self, jpeg: bytes) -> None:
         """Send the newest screen picture as a user turn and ask for a reply."""
         if not jpeg:
             return
 
-        image = {openaiwire.IMAGE_URL_KEY: IMAGE_URL_PREFIX + _encode(jpeg)}
+        image = {openaiwire.IMAGE_URL_KEY: IMAGE_URL_PREFIX + openaisetup.encode(jpeg)}
         self._send_user_content(openaiwire.INPUT_IMAGE_CONTENT, image)
 
     def send_text(self, text: str) -> None:
@@ -132,37 +114,39 @@ class OpenAIRealtime:
 
     def cancel_response(self) -> None:
         """Stop the reply in progress, used when the user talks over it."""
-        if self._socket is None or self._is_closed:
-            return
+        with self._lock:
+            if self._socket is None or self._is_closed:
+                return
 
-        self._responses.cancel()
+        self.suppress_response()
         self._send(openaiwire.client_event(openaiwire.RESPONSE_CANCEL))
 
     def poll(self, timeout_in_seconds: float) -> list[RealtimeEvent]:
         """Return the events received so far, waiting at most the timeout for the first."""
-        socket = self._socket
-        if socket is None or self._is_closed:
+        socket = self._socket_if_open()
+        if socket is None:
             return []
 
         try:
             events = self._collect(socket, timeout_in_seconds)
             if all(event.kind == EventKind.TURN_DONE for event in events):
-                self._flush_response_request()
+                self._dispatch_flush()
             return events
         except RealtimeError:
             return [RealtimeEvent(EventKind.CLOSED)]
 
     def close(self) -> None:
         """Close the session. Never raises."""
-        if self._is_closed:
-            return
-
         self._shutdown()
 
     def _shutdown(self) -> None:
-        self._is_closed = True
-        self._responses = Responses()
-        socket, self._socket = self._socket, None
+        with self._lock:
+            if self._is_closed:
+                return
+
+            self._is_closed = True
+            socket, self._socket = self._socket, None
+            self._responses.reset()
 
         if socket is None:
             return
@@ -170,19 +154,56 @@ class OpenAIRealtime:
         with suppress(Exception):  # the session must close even when the socket fails
             socket.close()
 
+    def _socket_if_open(self) -> Socket | None:
+        with self._lock:
+            if self._is_closed:
+                return None
+
+            return self._socket
+
+    def _is_closed_now(self) -> bool:
+        with self._lock:
+            return self._is_closed
+
+    def _submit(self, operation: Callable[[], None]) -> None:
+        with self._lock:
+            dispatch = self._dispatch
+
+        dispatch(operation)
+
     def _send_user_content(self, content_type: str, content: Mapping[str, object]) -> None:
         if content_type == openaiwire.INPUT_TEXT_CONTENT:
             self._responses.user_message()
+
         self._send_item_and_response(openaiwire.user_message_item(content_type, content))
 
     def _send_item_and_response(self, item: Mapping[str, object], call_id: str = "") -> None:
-        self._send(openaiwire.client_event(openaiwire.CONVERSATION_ITEM_CREATE, item=item))
+        self._send_item(item)
         self._responses.sent_item(call_id)
         self._flush_response_request()
 
-    def _flush_response_request(self) -> None:
-        if self._responses.take_request():
-            self._send(openaiwire.client_event(openaiwire.RESPONSE_CREATE))
+    def _send_item(self, item: Mapping[str, object]) -> None:
+        self._send(openaiwire.client_event(openaiwire.CONVERSATION_ITEM_CREATE, item=item))
+
+    def _dispatch_flush(self) -> None:
+        epoch = self._responses.ready_request_epoch()
+        if epoch is None:
+            return
+
+        self._submit(lambda: self._flush_response_request(epoch))
+
+    def _flush_response_request(self, epoch: int | None = None) -> None:
+        if self._is_closed_now():
+            return
+
+        if not self._responses.take_request(epoch):
+            return
+
+        if self._responses.cancelled:
+            self._responses.abandon_request()
+            return
+
+        self._send(openaiwire.client_event(openaiwire.RESPONSE_CREATE))
 
     def _require_openable(self) -> None:
         if not self._model:
@@ -197,24 +218,12 @@ class OpenAIRealtime:
     def _headers(self) -> dict[str, str]:
         return {AUTHORIZATION_HEADER: AUTHORIZATION_PREFIX + self._api_key}
 
-    def _session_update(self, setup: SessionSetup) -> dict[str, object]:
-        session: dict[str, object] = {
-            openaiwire.INSTRUCTIONS_KEY: setup.instructions,
-            openaiwire.TOOLS_KEY: [_tool_spec(tool) for tool in setup.tools],
-            openaiwire.VOICE_KEY: self._voice,
-            openaiwire.INPUT_AUDIO_FORMAT_KEY: PCM16_FORMAT,
-            openaiwire.OUTPUT_AUDIO_FORMAT_KEY: PCM16_FORMAT,
-            openaiwire.TURN_DETECTION_KEY: {openaiwire.EVENT_TYPE_KEY: openaiwire.SERVER_VAD},
-        }
-
-        if self._transcription_model:
-            session[openaiwire.TRANSCRIPTION_KEY] = {MODEL_PARAMETER: self._transcription_model}
-
-        return openaiwire.client_event(openaiwire.SESSION_UPDATE, session=session)
-
     def _send(self, event: Mapping[str, object]) -> None:
-        socket = self._socket
-        if socket is None or self._is_closed:
+        with self._lock:
+            socket = self._socket
+            is_closed = self._is_closed
+
+        if socket is None or is_closed:
             raise RealtimeError(CLOSED_MESSAGE)
 
         try:
@@ -246,19 +255,28 @@ class OpenAIRealtime:
         return events
 
     def _received(self, decoded: openaiwire.Decoded) -> list[RealtimeEvent]:
-        events = []
-        for event in self._responses.ready(decoded):
-            if self._responses.cancelled and event.kind == EventKind.TOOL_CALL:
-                self.answer_tool(event.call_id, tool_settings.result("interrupted"))
-            elif self._responses.accept(event):
-                events.append(event)
-        return events
+        incoming = self._responses.receive(decoded)
+
+        for call_id in incoming.interrupted_calls:
+            self._dispatch_interrupted(call_id, incoming.epoch)
+
+        return list(incoming.events)
+
+    def _dispatch_interrupted(self, call_id: str, epoch: int) -> None:
+        self._submit(lambda: self._answer_interrupted(call_id, epoch))
+
+    def _answer_interrupted(self, call_id: str, epoch: int) -> None:
+        if not self._responses.accepts_interrupted(epoch):
+            return
+
+        if self._is_closed_now():
+            return
+
+        item = openaiwire.client_event(openaiwire.FUNCTION_CALL_OUTPUT_ITEM,
+                                       call_id=call_id, output=tool_settings.result("interrupted"))
+        self._send_item(item)
+        self._responses.sent_item(call_id, schedule_continuation=False)
 
 
-def _tool_spec(tool: ToolSpec) -> dict[str, object]:
-    return openaiwire.client_event(openaiwire.FUNCTION_TOOL, name=tool.name,
-                                   description=tool.description, parameters=tool.parameters)
-
-
-def _encode(payload: bytes) -> str:
-    return base64.b64encode(payload).decode("ascii")
+def _dispatch_inline(operation: Callable[[], None]) -> None:
+    operation()
