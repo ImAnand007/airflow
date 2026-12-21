@@ -71,8 +71,12 @@ public actor CoreSession {
         await send(.keySet(KeySet(vendor: vendor, value: value)))
     }
     /// Ask the core for one vendor's model ids.
-    public func listModels(vendor: String) async {
+    @discardableResult
+    public func listModels(vendor: String) async -> Bool {
+        guard !ended else { return false }
+
         await send(.modelsList(ModelsList(vendor: vendor)))
+        return true
     }
     /// Forget what was learnt from past requests.
     @discardableResult

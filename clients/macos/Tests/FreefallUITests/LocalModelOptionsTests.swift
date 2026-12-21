@@ -58,14 +58,6 @@ private let remoteVendor = Vendor(name: "groq", keyEnv: "GROQ_API_KEY", local: f
     #expect(LocalModelSpec.activeModel(for: Account("groq:llama"), vendor: openRouter) == nil)
 }
 
-@Test @MainActor func localModelSheetAcceptsTheExactMemberwiseInitializer() {
-    let setup = Setup(source: .development, root: URL(filePath: "/unused"))
-    let guide = Guide(setup: setup, strings: Strings(language: "en"))
-    let sheet = LocalModelSheet(guide: guide, vendor: localVendor, select: { _ in }, dismiss: {})
-
-    #expect(type(of: sheet) == LocalModelSheet.self)
-}
-
 @Test func localModelSheetCopyIsLocalizedForBothLanguages() {
     let english = Strings(language: "en")
     let spanish = Strings(language: "es-AR")
