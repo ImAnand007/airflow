@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -83,6 +84,36 @@ def _set_counts(call: Call, totals: tuple[object, object], included: tuple[objec
     call.cached_tokens = cached if cached is not None and cached <= prompt else 0
     call.reasoning_tokens = reasoning if reasoning is not None and reasoning <= completion else None
     call.usage_reported = True
+
+
+@dataclass(frozen=True)
+class Spend:
+    """What one billed request reported."""
+
+    cost_usd: float | None = None
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    cached_tokens: int = 0
+    reasoning_tokens: int | None = None
+    reported: bool = False
+
+
+def spend_of(call: Call) -> Spend:
+    """What this call has reported so far."""
+    return Spend(call.cost_usd, call.prompt_tokens, call.completion_tokens, call.cached_tokens,
+                 call.reasoning_tokens, call.usage_reported)
+
+
+def add_spend(call: Call, spend: Spend) -> None:
+    """Add an earlier request's usage to this call, so a retried turn charges both."""
+    if spend.cost_usd is not None:
+        call.cost_usd = (call.cost_usd or 0.0) + spend.cost_usd
+    call.prompt_tokens += spend.prompt_tokens
+    call.completion_tokens += spend.completion_tokens
+    call.cached_tokens += spend.cached_tokens
+    if spend.reasoning_tokens is not None:
+        call.reasoning_tokens = (call.reasoning_tokens or 0) + spend.reasoning_tokens
+    call.usage_reported = call.usage_reported or spend.reported
 
 
 class ClaudeUsage:

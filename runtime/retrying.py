@@ -1,0 +1,69 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING
+
+import httpx
+
+from . import model_options
+from .completions import ReplyCut, refusal_mentions_reasoning, refusal_reason
+from .errors import BrainError
+
+if TYPE_CHECKING:
+    from .planner import Call
+
+
+@dataclass(frozen=True)
+class Attempt:
+    """One request of a turn: its messages, its language and what it is allowed to spend."""
+
+    messages: list[dict[str, object]]
+    lang: str
+    reasoning_error: BrainError | None = None
+    dropped_picture: bool = False
+    remembers_reasoning: bool = False
+    maximum_tokens: int | None = None
+
+
+class Refused(Exception):
+    """The provider refused a request, carrying the answer the one retry may read."""
+
+    def __init__(self, response: httpx.Response, body: dict[str, object]) -> None:
+        """Keep the refused response and the body it refused."""
+        super().__init__("the provider refused the request")
+        self.response, self.body = response, body
+
+
+def refusal_error(response: httpx.Response, provider: str) -> BrainError:
+    """The error for a refused request, carrying the vendor's own short reason when it has one."""
+    reason = refusal_reason(response)
+    if reason is None:
+        return BrainError(f"{provider} HTTP {response.status_code}", response.status_code)
+
+    return BrainError(f"{provider} HTTP {response.status_code}: {reason}", response.status_code)
+
+
+def next_attempt(call: Call, attempt: Attempt, refused: Refused) -> Attempt:
+    """The one retry a refusal allows, or the first refusal raised when none is left."""
+    decision = model_options.Refusal(refused.response.status_code, refused.body, call.has_picture,
+                                     attempt.reasoning_error is not None).retry()
+    if decision is model_options.Retry.WITH_REASONING:
+        error = refusal_error(refused.response, call.provider)
+        return replace(attempt, reasoning_error=error,
+                       remembers_reasoning=refusal_mentions_reasoning(refused.response))
+    if decision is model_options.Retry.WITHOUT_PICTURE:
+        call.has_picture, call.picture_omitted = False, True
+        return Attempt(model_options.without_picture(attempt.messages), attempt.lang,
+                       attempt.reasoning_error, dropped_picture=True,
+                       maximum_tokens=attempt.maximum_tokens)
+    if attempt.reasoning_error is not None:
+        raise attempt.reasoning_error
+    raise refusal_error(refused.response, call.provider)
+
+
+def retry_with_room(cut: ReplyCut, body: dict[str, object], attempt: Attempt) -> bool:
+    """Whether one more attempt is allowed and would actually have more room than this one."""
+    if not cut.truncated or attempt.maximum_tokens is not None:
+        return False
+
+    return int(body["max_tokens"]) < model_options.MAX_TOKENS_WITH_REASONING
