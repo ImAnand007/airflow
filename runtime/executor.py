@@ -1018,10 +1018,10 @@ class Executor:
         r = subprocess.run(argv, capture_output=True, text=True, timeout=30)
         if r.returncode != 0:
             return Result(FAILED, a.line(), (r.stderr or "").strip())
-        folder_app = apps.resolve("Finder")
+        folder_app = host.current().apps.default_for_path(path)
         if folder_app is not None:
-            self.last_opened = folder_app[0]
-            command_target.move(self.reader, folder_app[0])
+            self.last_opened = folder_app
+            command_target.move(self.reader, folder_app)
         return Result(DONE, a.line())
 
     def _do_save(self, a, el, snap, risk) -> Result:

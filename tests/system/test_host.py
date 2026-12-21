@@ -1,13 +1,15 @@
 """The host interface: the engine stays free of the operating system, macOS implements it.
 
-Three things are checked, all with fakes or in a fresh interpreter, never by driving the Mac:
+Four things are checked, all with fakes or in a fresh interpreter, never by driving the Mac:
 
 - importing an engine module loads no macOS framework (that is the point of the interface);
+- no engine module names a platform detail of one app or of the system's own panels;
 - `MacHost` has one adapter per protocol and every adapter has every method of its protocol;
 - `current()` refuses a platform that has no host, naming it and pointing at documentation/PORTING.md.
 """
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -15,6 +17,11 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent.parent
+
+# A platform detail in engine code: an app's bundle id, or the identifier the system's own save
+# and open panels give their fields. Both belong behind the host boundary (`runtime/host/`).
+BUNDLE_IDENTIFIER = re.compile(r"""['"]com\.[a-z][A-Za-z0-9]*\.[A-Za-z0-9.]+['"]""")
+PANEL_FIELD_IDENTIFIERS = ("saveAsNameTextField", "PathTextField")
 
 # The modules that decide what to do. None of them may pull a macOS framework (or a model)
 # into sys.modules just by being imported: that is what keeps the engine portable.
@@ -73,6 +80,30 @@ def test_the_server_and_the_default_configuration_need_no_torch():
     """A fresh interpreter starts the product and reads its settings without torch."""
     r = subprocess.run([sys.executable, "-c", _PRODUCT_IMPORT_CHECK], cwd=ROOT, capture_output=True, text=True)
     assert r.returncode == 0, f"the product imports {r.stdout.strip() or r.stderr.strip()}"
+
+
+def engine_sources() -> list[Path]:
+    """Every engine module: the Python sources under `runtime/`, without the host boundary."""
+    runtime_root = ROOT / "runtime"
+
+    return sorted(path for path in runtime_root.rglob("*.py")
+                  if path.relative_to(runtime_root).parts[0] != "host")
+
+
+def test_no_engine_module_names_a_bundle_identifier() -> None:
+    """An app's bundle id is a platform detail: it belongs behind the host boundary."""
+    named = [str(path.relative_to(ROOT)) for path in engine_sources()
+             if BUNDLE_IDENTIFIER.search(path.read_text(encoding="utf-8"))]
+
+    assert named == []
+
+
+def test_no_engine_module_names_a_system_panel_field() -> None:
+    """The identifiers the system's own panels give their fields belong behind the host boundary."""
+    named = [str(path.relative_to(ROOT)) for path in engine_sources()
+             if any(identifier in path.read_text(encoding="utf-8") for identifier in PANEL_FIELD_IDENTIFIERS)]
+
+    assert named == []
 
 
 # The attribute a host must have for each protocol.

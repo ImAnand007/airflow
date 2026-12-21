@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import tests.support.axfakes as F
+from runtime import host, savedialog
 from runtime.actions import parse_line
 from runtime.executor import Executor
 from runtime.result import DONE, FAILED, STOPPED
@@ -256,3 +259,39 @@ def test_the_executor_dispatches_a_save_line_to_the_panel():
     result = Executor(reader, AllowAll()).run(parse_line('save "/etc/nota.txt"'), None, "en")
 
     assert result.status == FAILED and result.detail == message("en", "outside_home")
+
+
+def a_host_naming(field: str, identifier: str) -> SimpleNamespace:
+    """A host that names one panel field the way a platform does."""
+    return SimpleNamespace(screen=SimpleNamespace(panel_field_identifier=lambda name: identifier if name == field else ""))
+
+
+def test_the_panel_field_identifier_is_asked_of_the_host() -> None:
+    host.set_host(a_host_naming(savedialog.NAME_FIELD, "the-name-field"))
+    try:
+        assert savedialog.panel_field_identifier(savedialog.NAME_FIELD) == "the-name-field"
+    finally:
+        host.set_host(None)
+
+
+def test_a_platform_that_cannot_name_a_panel_field_has_none() -> None:
+    host.set_host(SimpleNamespace())
+    try:
+        assert savedialog.panel_field_identifier(savedialog.GO_TO_FOLDER_FIELD) == ""
+    finally:
+        host.set_host(None)
+
+
+def test_the_folder_sheet_is_found_by_its_role_when_the_platform_names_no_field() -> None:
+    """The engine keeps the field it finds for itself when the system names none."""
+    scene = Scene()
+    files = Files(folders={FOLDER}, written={DOCUMENT: 2000.0})
+    host.set_host(a_host_naming(savedialog.NAME_FIELD, "the-name-field"))
+
+    try:
+        result = saved(scene, files)
+    finally:
+        host.set_host(None)
+
+    assert result.status == DONE and result.detail == DOCUMENT
+    assert scene.typed == [FOLDER, "nota.txt"]

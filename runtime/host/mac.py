@@ -15,6 +15,8 @@ from .clipboard import MacClipboard
 from .levels import UI_LEVEL
 from .speech import MacVoice
 
+PANEL_FIELD_IDENTIFIERS = {"name": "saveAsNameTextField", "go_to_folder": "PathTextField"}
+
 
 class _MacScreenReader:
     """`ScreenReader` over `runtime/axtree.py`'s reader (`vendor/opendive/mac/ax.py`)."""
@@ -97,6 +99,10 @@ class _MacScreenReader:
 
     def prompt_trust(self) -> bool:
         return self._r().prompt_trust()
+
+    def panel_field_identifier(self, field_name: str) -> str:
+        """The identifier the system's own panel gives one of its fields, or "" when it names none."""
+        return PANEL_FIELD_IDENTIFIERS.get(field_name, "")
 
 
 class _MacInput:

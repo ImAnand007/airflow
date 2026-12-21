@@ -20,7 +20,6 @@ SELECT_ALL_KEY = "cmd+a"
 CANCEL_KEY = "escape"
 PANEL_WAIT_IN_SECONDS = 4.0
 POLL_IN_SECONDS = 0.1
-NAME_FIELD_IDENTIFIER = "saveAsNameTextField"
 DOCUMENT_ATTRIBUTE = "AXDocument"
 
 
@@ -264,7 +263,7 @@ class SavePanel:
 
     def _name_field(self, snapshot: Snapshot | None) -> Element | None:
         """The panel's name field: the focused field the panel names as its own, else the focused one."""
-        return savedialog.name_field(self.reader, snapshot, NAME_FIELD_IDENTIFIER)
+        return savedialog.name_field(self.reader, snapshot)
 
     @staticmethod
     def _window(screen: Snapshot) -> object | None:

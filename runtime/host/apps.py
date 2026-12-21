@@ -36,3 +36,14 @@ class MacApps:
             return str(application.path()) if application is not None else None
         except Exception:  # noqa: BLE001  no browser lookup is never fatal
             return None
+
+    def default_for_path(self, path: str) -> str | None:
+        """The app macOS opens this path with, or None when the system cannot say."""
+        try:
+            from AppKit import NSWorkspace
+            from Foundation import NSURL
+            application = NSWorkspace.sharedWorkspace().URLForApplicationToOpenURL_(NSURL.fileURLWithPath_(path))
+        except Exception:  # noqa: BLE001  a path the system does not answer for has no app
+            return None
+
+        return str(application.path()) if application is not None else None

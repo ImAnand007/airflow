@@ -12,12 +12,15 @@ if TYPE_CHECKING:
 
 
 class _Catalog:
-    def __init__(self, app_paths: dict[str, str], browser_path: str | None) -> None:
+    def __init__(self, app_paths: dict[str, str], browser_path: str | None,
+                 path_app: str | None = None) -> None:
         self.app_paths = dict(app_paths)
         self.browser_path = browser_path
+        self.path_app = path_app
         self.index_calls = 0
         self.browser_lookups = 0
         self.browser_checks: list[str] = []
+        self.path_lookups = 0
 
     def index(self) -> dict[str, str]:
         """Return the configured app inventory."""
@@ -29,6 +32,11 @@ class _Catalog:
         self.browser_lookups += 1
         return self.browser_path
 
+    def default_for_path(self, path: str) -> str | None:
+        """Return the configured app a path opens with and count lookups."""
+        self.path_lookups += 1
+        return self.path_app
+
     def is_browser(self, app_path: str) -> bool:
         """Return whether the path matches the configured browser."""
         self.browser_checks.append(app_path)
@@ -36,14 +44,21 @@ class _Catalog:
 
 
 class _HostApps:
-    def __init__(self, browser_path: str | None) -> None:
+    def __init__(self, browser_path: str | None, path_app: str | None = None) -> None:
         self.browser_path = browser_path
+        self.path_app = path_app
         self.browser_lookups = 0
+        self.path_lookups = 0
 
     def default_browser(self) -> str | None:
         """Return the configured host browser and count lookups."""
         self.browser_lookups += 1
         return self.browser_path
+
+    def default_for_path(self, path: str) -> str | None:
+        """Return the configured host app for a path and count lookups."""
+        self.path_lookups += 1
+        return self.path_app
 
 
 class _Host:
@@ -77,6 +92,48 @@ def test_the_injected_catalog_supplies_the_default_browser() -> None:
     try:
         assert fast.default_browser() == "/Applications/Firefox.app"
         assert catalog.browser_lookups == 1
+    finally:
+        appcatalog.use(previous)
+
+
+def test_the_injected_catalog_supplies_the_app_a_path_opens_with() -> None:
+    catalog = _Catalog({}, None, path_app="/System/Applications/Notes.app")
+    previous = appcatalog.use(catalog)
+    try:
+        assert apps.default_for_path("/Users/ana/Documents") == "/System/Applications/Notes.app"
+        assert catalog.path_lookups == 1
+    finally:
+        appcatalog.use(previous)
+
+
+def test_the_app_a_path_opens_with_is_asked_of_the_host_without_a_catalog() -> None:
+    host_apps = _HostApps(None, path_app="/System/Applications/Notes.app")
+    previous = appcatalog.use(None)
+    host.set_host(_Host(host_apps))
+    try:
+        assert apps.default_for_path("/Users/ana/Documents") == "/System/Applications/Notes.app"
+        assert host_apps.path_lookups == 1
+    finally:
+        host.set_host(None)
+        appcatalog.use(previous)
+
+
+def test_the_system_folder_app_is_indexed_although_it_is_not_in_the_app_folders(tmp_path) -> None:
+    folder_app = tmp_path / "Files.app"
+    folder_app.mkdir()
+    catalog = _Catalog({}, None, path_app=str(folder_app))
+    previous = appcatalog.use(catalog)
+    try:
+        assert apps._system_folder_app() == [str(folder_app)]
+    finally:
+        appcatalog.use(previous)
+
+
+def test_a_folder_app_that_is_not_there_is_not_indexed(tmp_path) -> None:
+    catalog = _Catalog({}, None, path_app=str(tmp_path / "Missing.app"))
+    previous = appcatalog.use(catalog)
+    try:
+        assert apps._system_folder_app() == []
     finally:
         appcatalog.use(previous)
 

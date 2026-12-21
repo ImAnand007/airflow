@@ -73,6 +73,11 @@ class ScreenReader(Protocol):
     def prompt_trust(self) -> bool:
         """Ask the platform to show its permission prompt."""
 
+    def panel_field_identifier(self, field_name: str) -> str:
+        """The identifier the system's own save or open panel gives one of its fields ("name",
+        "go_to_folder"), or an empty string when it names none: the caller then finds the field
+        by its role in the panel."""
+
 
 class Input(Protocol):
     """Synthetic keyboard and pointer events, posted to the whole system.
@@ -134,6 +139,9 @@ class Apps(Protocol):
 
     def default_browser(self) -> str | None:
         """The default browser's app path, or None."""
+
+    def default_for_path(self, path: str) -> str | None:
+        """The app the system opens this path with, or None when it cannot say."""
 
 
 class Browser(Protocol):

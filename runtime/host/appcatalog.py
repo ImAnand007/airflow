@@ -12,6 +12,10 @@ class AppCatalog(Protocol):
         """Return the default browser bundle path, or None when unknown."""
         ...
 
+    def default_for_path(self, path: str) -> str | None:
+        """Return the app the system opens this path with, or None when unknown."""
+        ...
+
     def is_browser(self, app_path: str) -> bool:
         """Return whether the app at app_path is a known browser."""
         ...

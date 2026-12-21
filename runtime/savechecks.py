@@ -13,13 +13,18 @@ CANCEL_SUBROLE = "AXCancelButton"
 NAME_ATTRIBUTE = "AXValue"
 
 
-def focused_fields(snapshot: Snapshot | None) -> list[Element]:
-    """The focused, unprotected text fields of a snapshot, in reading order."""
+def text_fields(snapshot: Snapshot | None) -> list[Element]:
+    """The unprotected text fields of a snapshot, in reading order."""
     if snapshot is None:
         return []
 
     return [element for element in snapshot.elements
-            if element.focused and element.role in TEXT_FIELD_ROLES and not element.secure]
+            if element.role in TEXT_FIELD_ROLES and not element.secure]
+
+
+def focused_fields(snapshot: Snapshot | None) -> list[Element]:
+    """The focused, unprotected text fields of a snapshot, in reading order."""
+    return [element for element in text_fields(snapshot) if element.focused]
 
 
 def focused_text(snapshot: Snapshot | None) -> Element | None:
