@@ -497,18 +497,22 @@ selector.
 
 For multi-step requests routed as tasks, `runtime/live.py` passes an automatic turn allowance
 to the session. At the initial boundary, an observed new effect can earn one more decision.
-An explicit numeric limit takes precedence over the planner's `long` directive. A task with
-automatic turns that is waiting for the other side (a game, a page that loads on its own) waits
-locally while the screen is unchanged instead of asking the planner, backing off up to
-`long_task.wait_ceiling_s` (`runtime/longtask.py: can_recheck`, `recheck_wait`). Elapsed time,
+An explicit numeric limit takes precedence over the planner's `long` directive. A task the
+planner calls open-ended (`long`) that is waiting for the other side (a game, a page that loads
+on its own) waits locally while the screen is unchanged instead of asking the planner, backing
+off up to `long_task.wait_ceiling_s` (`runtime/longtask.py: can_recheck`, `recheck_wait`). Every
+other task, automatic turns included, gives a wait the short fixed `long_task.wait_s` and may
+spend at most `long_task.wait_budget_s` in waits that saw no change before it ends with "nothing
+changed while waiting"; a wait that sees the screen change resets that debt. Elapsed time,
 spend and action limits apply throughout. A repeated action cycle or missing field readback
 can stop the task even when turns remain. A cloud task never ends without a reason
-(`runtime/taskends.py`, `runtime/session.py`): a chained line the destination check dropped and a
-reply that ends without `done` get another round, a reply with no action line is told to the
-planner once, a run of `idle_rounds` rounds with no action ends the request, and a line that fails
-or goes stale three times in a row counts as repetition. A task that ended with an error and no
-answer is closed by one planner `answer` line saying what was done and what was not, with the
-language pack's unfinished wording as the fallback (`runtime/taskends.py: close_report`). A task the
+(`runtime/taskends.py`, `runtime/session.py`, `runtime/closing.py`): a chained line the
+destination check dropped and a reply that ends without `done` get another round, a reply with no
+action line is told to the planner once, a run of `idle_rounds` rounds with no action ends the
+request, and a line that fails or goes stale three times in a row counts as repetition. A task
+that ended without an answer is closed by one planner `answer` line saying what was done and what
+was not, with the language pack's unfinished wording as the fallback
+(`runtime/closing.py: close_report`). A task the
 planner left undone is never handed to the local selector (`runtime/live.py`).
 
 The lines of one reply run in order until one fails, is refused, goes stale or the reply ends, up to

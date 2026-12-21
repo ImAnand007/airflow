@@ -3,9 +3,10 @@ from __future__ import annotations
 import inspect
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from . import quoted
 from .longtask import NOTHING_CAME
 
 if TYPE_CHECKING:
@@ -37,6 +38,8 @@ class Closing:
     revision: Revision | None
     ticket: Ticket | None
     account: Callable[[Report], None]
+    private_history_before: int = 0
+    notes: list[str] = field(default_factory=list)
 
 
 def close_report(closing: Closing, write: Callable[[Report], None]) -> None:
@@ -64,7 +67,7 @@ def _needs_words(closing: Closing) -> bool:
     if report.error:
         return True
     if report.finished:
-        return _can_ask(closing) and asks_to_be_told(report.transcript, report.lang)
+        return asks_to_be_told(report.transcript, report.lang)
 
     return bool(closing.brain.cloud and not report.stopped)
 
@@ -74,7 +77,11 @@ def _reason_or_closing(closing: Closing) -> str:
     if not _can_ask(closing) or not _may_ask(closing):
         return _local_reason(closing.report)
 
-    return _planned_answer(closing) or _local_reason(closing.report)
+    answer = _planned_answer(closing)
+    if not _still_current(closing):
+        return _local_reason(closing.report)
+
+    return answer or _local_reason(closing.report)
 
 
 def _local_reason(report: Report) -> str:
@@ -88,16 +95,45 @@ def _can_ask(closing: Closing) -> bool:
 
 
 def asks_to_be_told(transcript: str, lang: str) -> bool:
-    """Whether the request asks for something to be said back (data/lang/<code>.yaml: fast.verbs.ask)."""
-    from .lang import document, fold
-    try:
-        fast = document(lang).get("fast") or {}
-        verbs = fast.get("verbs") or {}
-        said = " ".join(fold(transcript).split())
-
-        return any(_says(said, fold(str(verb))) for verb in verbs.get(ASK_INTENT) or [])
-    except (KeyError, OSError, ValueError):
+    """Whether the request asks for something to be said back, outside any dictated text."""
+    from .lang import fold
+    said = " ".join(fold(_without_quotations(transcript)).split())
+    if not said:
         return False
+
+    return any(_says(said, fold(phrase)) for phrase in _ask_phrases(lang))
+
+
+def _without_quotations(transcript: str) -> str:
+    """The request with every quoted span blanked, so dictated words are never read as intent."""
+    spans = quoted.find_spans(transcript)
+    if not spans:
+        return transcript
+
+    characters = list(transcript)
+    for start, end in spans:
+        characters[start:end] = " " * (end - start)
+
+    return "".join(characters)
+
+
+def _ask_phrases(lang: str) -> tuple[str, ...]:
+    """The language's ask phrases, or its task markers when it lists none (data/lang/<code>.yaml)."""
+    from .lang import load
+    try:
+        fast = load(lang).fast
+    except (KeyError, OSError, ValueError):
+        return ()
+    if not isinstance(fast, dict):
+        return ()
+    verbs = fast.get("verbs")
+    listed = verbs.get(ASK_INTENT) if isinstance(verbs, dict) else None
+    if not isinstance(listed, list) or not listed:
+        listed = fast.get("task_markers")
+    if not isinstance(listed, list):
+        return ()
+
+    return tuple(str(phrase) for phrase in listed)
 
 
 def _says(said: str, phrase: str) -> bool:
@@ -115,10 +151,15 @@ def _may_ask(closing: Closing) -> bool:
     The closing request is one call after the last round, not a planning round, so the round
     budget never bounds it; its named time and cost limits still do.
     """
-    if closing.stop.is_set() or _is_superseded(closing):
+    if not _still_current(closing) or closing.report.stopped:
         return False
 
     return not closing.budget.is_spent(closing.report.ms_total / 1000, closing.report.cost_usd)
+
+
+def _still_current(closing: Closing) -> bool:
+    """Whether the request is still the live one: not stopped, not replaced by newer words."""
+    return not closing.stop.is_set() and not _is_superseded(closing)
 
 
 def _is_superseded(closing: Closing) -> bool:
@@ -135,7 +176,7 @@ def _planned_answer(closing: Closing) -> str:
     before = closing.brain.last
     try:
         lines = closing.brain.plan(report.lang, f"{report.transcript.rstrip()} {CLOSE}", closing.snapshot,
-                                   _shown(closing), **_notes_of(closing.brain))
+                                   _shown(closing), **_notes_of(closing))
         answers = [action.text.strip() for action in lines if action.verb == "answer" and action.text]
     except (BrainError, OSError, RuntimeError, ValueError):
         return ""
@@ -149,11 +190,15 @@ def _shown(closing: Closing) -> list[str]:
     """The history as the last planning turn saw it: the same projection and the same privacy mode."""
     windowed = closing.budget.long or closing.budget.automatic
 
-    return closing.projection.view(private=closing.is_private, windowed=windowed)
+    return closing.projection.view(private=closing.is_private, hidden_before=closing.private_history_before,
+                                   windowed=windowed)
 
 
-def _notes_of(brain: Brain) -> dict[str, list]:
-    return {"notes": []} if "notes" in inspect.signature(brain.plan).parameters else {}
+def _notes_of(closing: Closing) -> dict[str, list]:
+    if "notes" not in inspect.signature(closing.brain.plan).parameters:
+        return {}
+
+    return {"notes": [] if closing.is_private else closing.notes}
 
 
 def _count_call(closing: Closing, before: Call | None) -> None:

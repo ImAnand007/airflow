@@ -1,7 +1,12 @@
 from __future__ import annotations
 
-from runtime.progress.tracker import STUCK
-from tests.planning.test_progress import Replay
+from runtime.actions import parse_line
+from runtime.progress.effectmark import NO_EFFECT_MARK
+from runtime.progress.goals import parse_goal
+from runtime.progress.tracker import STUCK, Progress
+from runtime.session_types import Report
+from tests.support.longtask_fakes import board
+from tests.support.progress_fakes import Replay
 
 
 def test_a_line_that_changed_nothing_is_marked_on_its_result_entry() -> None:
@@ -40,3 +45,22 @@ def test_a_repeated_pair_that_changed_nothing_still_ends_the_task() -> None:
 
     assert report.error == STUCK and not report.finished
     assert replay.ex.lines == ["press #1", "press #2"] * 3
+
+
+def test_a_readback_that_confirms_the_action_takes_the_no_effect_mark_back() -> None:
+    report = Report(lang="en", transcript="Press until the counter says 2")
+    history = ["press #1"]
+    progress = Progress(report, history, parse_goal(report.transcript, "en"))
+    start = board()
+    start.texts = ["Counter: 1"]
+    progress.observe(start)
+    progress.applied(parse_line("press #1"), start, entry=0)
+    progress.observe(start)
+
+    assert history[0].endswith(NO_EFFECT_MARK)
+
+    later = board()
+    later.texts = ["Counter: 2"]
+    progress.observe(later)
+
+    assert not history[0].endswith(NO_EFFECT_MARK)

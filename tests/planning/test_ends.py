@@ -14,7 +14,7 @@ from runtime.closing import (
 from runtime.longtask import AutomaticTurns, Budget
 from runtime.session_types import Report
 from runtime.taskends import NO_ACTION, NO_ACTION_REPLY
-from tests.planning.test_closing import Closed, closing
+from tests.support.closing_fakes import Closed, closing
 from tests.support.longtask_fakes import BoardSession, Planner, board
 
 
@@ -49,6 +49,19 @@ class ChangingSession(BoardSession):
 def test_a_request_that_asks_to_be_told_is_read_from_the_language_pack(
         lang: str, transcript: str, expected: bool) -> None:
     assert asks_to_be_told(transcript, lang) is expected
+
+
+@pytest.mark.parametrize("lang, transcript, expected", [
+    ("fr", "dis-moi combien il y en a", True),
+    ("en", "dis-moi combien il y en a", False),
+])
+def test_a_request_that_asks_to_be_told_is_recognized_in_another_language(
+        lang: str, transcript: str, expected: bool) -> None:
+    assert asks_to_be_told(transcript, lang) is expected
+
+
+def test_a_dictated_phrase_is_not_read_as_a_request_to_be_told() -> None:
+    assert not asks_to_be_told('type "tell me what happened" in Notes', "en")
 
 
 def test_an_empty_reply_is_retried_once_with_a_new_call_and_then_the_task_ends_with_a_reason() -> None:

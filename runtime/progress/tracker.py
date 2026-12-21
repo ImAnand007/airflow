@@ -13,6 +13,7 @@ from ..look import Picture, always
 from ..rows import is_forward_scroll
 from . import edits, readouts
 from .cycles import CYCLE, repeated_cycle
+from .effectmark import mark_no_effect, unmark_no_effect
 from .goals import Goal, Outcome, is_rejected
 from .identity import Identities, readback_origin
 from .screen import Screen
@@ -23,8 +24,6 @@ if TYPE_CHECKING:
 
 COUNTER_CHANGED = "The counter changed."
 NO_EFFECT = "Nothing changed on the screen. Check for a rejection or a pending operation before continuing."
-ENTRY_SEPARATOR = "   -> "
-NO_EFFECT_MARK = ENTRY_SEPARATOR + "done, but nothing on screen changed"
 ALREADY_IN_FRONT = "The app or page the line opened is already in front."
 UNKNOWN = "The result is not visible. Do not repeat an action whose effect is uncertain."
 REJECTED = "The input was rejected. Check the current screen before trying a different action."
@@ -44,6 +43,7 @@ class Progress:
         self._last: Action | None = None
         self._gesture: Gesture | None = None
         self._entry: int | None = None
+        self._marked: int | None = None
         self._origin: Screen | None = None
         self._counter: int | None = None
         self._delayed = self._can_confirm = False
@@ -169,6 +169,8 @@ class Progress:
             self._no_effect_run = 0
             self._feedback = REJECTED
         elif change:
+            unmark_no_effect(self.history, self._marked)
+            self._marked = None
             self._feedback = ""
             self._challenged = False
             self._no_effect_run = 0
@@ -182,13 +184,13 @@ class Progress:
             self._feedback = NO_EFFECT
             self._no_effect_run += 1
             self.report.no_effect_steps += 1
-            if entry is not None and ENTRY_SEPARATOR not in self.history[entry]:
-                self.history[entry] = self.history[entry] + NO_EFFECT_MARK
+            self._marked = mark_no_effect(self.history, entry)
         else:
             self._feedback = UNKNOWN
             self._no_effect_run = 0
 
         self.history.append(self._feedback)
+
 
     def planning(self) -> None:
         """Count a replan shown the failed step as the corrective turn."""
@@ -232,6 +234,7 @@ class Progress:
         self._gesture = detail.surface.gesture(action) if detail else None
         self._origin = self.current if self._gesture else None
         self._last, self._entry = action, entry
+        self._marked = None
         self._attempts.append((self._identities.action(action, snapshot), self._fingerprint()))
 
     def forget(self) -> None:
@@ -239,6 +242,7 @@ class Progress:
         self._attempts.clear()
         self._challenged = self.saw_effect = False
         self._no_effect_run = 0
+        self._marked = None
 
     def missed(self, action: Action) -> bool:
         """Count a line that failed or went stale; False when the same line missed three times in a row."""

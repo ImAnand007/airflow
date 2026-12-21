@@ -3,9 +3,9 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
-from . import longtask, look
+from . import longtask, look, puthere
 from .actions import VERBS, Action, ParseError, parse_line
-from .progress import tracker
+from .progress import effectmark, tracker
 
 _SEPARATOR = "   -> "
 READ_HINT = "read   -> the text is in the notes"
@@ -27,7 +27,7 @@ _PROGRESS_HINTS = frozenset((
     "Controls or their state changed. Inspect the latest controls.",
     "The drawing changed. Inspect the new picture before continuing.",
 ))
-_SAFE_HINTS = frozenset((READ_HINT, *LOOK_HINTS, *_PROGRESS_HINTS))
+_SAFE_HINTS = frozenset((READ_HINT, puthere.CORRECTIVE, *LOOK_HINTS, *_PROGRESS_HINTS))
 _HINT_TEMPLATES = (longtask.WAITED, longtask.LENGTHENED, longtask.EARLIER, tracker.CYCLE)
 _HINT_ONLY_VERBS = frozenset(("look", "long", "read", "wait"))
 _PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
@@ -110,7 +110,9 @@ def _safe_action_line(line: str) -> tuple[str, bool] | None:
     if has_hint and action.verb in _HINT_ONLY_VERBS:
         return None
 
-    return _safe_action(action), False
+    marked = line == prefix + effectmark.NO_EFFECT_MARK
+
+    return _safe_action(action) + (effectmark.NO_EFFECT_MARK if marked else ""), False
 
 
 def _classify(line: str) -> tuple[str, bool] | None:

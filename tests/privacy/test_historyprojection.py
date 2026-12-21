@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from runtime import historyprivacy, longtask
+from runtime import historyprivacy, longtask, puthere
+from runtime.progress.effectmark import NO_EFFECT_MARK
 from runtime.progress.tracker import NO_EFFECT
 
 
@@ -52,3 +53,18 @@ def test_only_the_exact_counter_hint_passes_in_public_controls_mode() -> None:
     assert projection.view() == [hint]
     assert projection.view(private=True) == []
     assert projection.view() == []
+
+
+def test_a_marked_action_keeps_its_no_effect_mark_in_controls_mode() -> None:
+    marked = "press #12" + NO_EFFECT_MARK
+
+    projection = historyprivacy.PlannerHistory([marked], controls=True)
+
+    assert projection.view() == [marked]
+
+
+def test_the_corrective_line_passes_the_projection_on_a_private_turn() -> None:
+    entries = ["press #1", puthere.CORRECTIVE]
+    projection = historyprivacy.PlannerHistory(entries, controls=True)
+
+    assert projection.view(private=True) == [puthere.CORRECTIVE]

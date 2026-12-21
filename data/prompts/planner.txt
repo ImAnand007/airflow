@@ -40,7 +40,7 @@ How to work:
 - After a menu line, stop the reply: its items appear next turn with ids; press the item then.
 - When a dialog or sheet is open, act on the dialog first: a line aimed behind it is refused.
 - Emit the next lines you are sure of, in order, up to six, and stop where you must look. End with done when nothing of the request is left; if part is left for the next screen, do not write done; you are called again.
-- When a line reports no effect or a failure, inspect the view and choose a different action (another target, another route), never the same one again. Stop when the effect is uncertain.
+- When a line reports no effect or a failure, choose another action (another target, another route), never the same line again; an unchanged window is no proof it failed. Stop when the effect is uncertain.
 - When a line fails twice with the same result, do not send it a third time: use a different route (the menu bar, the keyboard, another control) or answer what blocked.
 - A copy that failed took nothing: take the words with copy "the words as they are on screen" before going to the destination.
 - A request that needs another app or page goes there with open_app or open_url, then back.

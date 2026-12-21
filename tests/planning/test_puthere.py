@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import pytest
 
-from runtime import preferences
+from runtime import preferences, puthere
+from runtime.actions import Action
 from runtime.axtree import Snapshot
-from runtime.puthere import corrective_line, destination_app
 from runtime.replanwait import RoundState
 from runtime.result import DONE, Result
 from runtime.session_types import Report
@@ -31,7 +31,7 @@ class WritingHands(Hands):
         super().__init__()
         self.app = app
 
-    def run(self, action, snap, lang, wait=True):
+    def run(self, action: Action, snapshot: Snapshot, language: str, wait: bool = True) -> Result:
         self.ran.append(action.line())
 
         return Result(DONE, action.line(), app=self.app)
@@ -51,18 +51,18 @@ def put_report() -> Report:
     return report
 
 
-def ending(report: Report, history: list[str], origin: Snapshot | None) -> Ending:
-    return Ending(report, history, RoundState(), True, True, False, origin)
+def ending(report: Report, history: list[str]) -> Ending:
+    return Ending(report, history, RoundState(), True, True, False)
 
 
 def test_a_put_request_that_answered_without_writing_gets_one_corrective_round() -> None:
     report = put_report()
     history: list[str] = []
 
-    assert TaskEnds().round_ended(ending(report, history, NOTES))
+    assert TaskEnds().round_ended(ending(report, history))
 
     assert not report.finished
-    assert history == [corrective_line(NOTES)]
+    assert history == [puthere.CORRECTIVE]
 
 
 def test_the_corrective_telling_is_only_given_once() -> None:
@@ -70,10 +70,10 @@ def test_the_corrective_telling_is_only_given_once() -> None:
     history: list[str] = []
     ends = TaskEnds()
 
-    ends.round_ended(ending(report, history, NOTES))
-    ends.round_ended(ending(report, history, NOTES))
+    ends.round_ended(ending(report, history))
+    ends.round_ended(ending(report, history))
 
-    assert history.count(corrective_line(NOTES)) == 1
+    assert history.count(puthere.CORRECTIVE) == 1
 
 
 def test_a_request_that_only_asks_a_question_is_not_corrected() -> None:
@@ -82,54 +82,41 @@ def test_a_request_that_only_asks_a_question_is_not_corrected() -> None:
     report.answer = "1815"
     history: list[str] = []
 
-    assert not TaskEnds().round_ended(ending(report, history, NOTES))
+    assert not TaskEnds().round_ended(ending(report, history))
 
     assert history == []
 
 
-def test_a_put_request_that_wrote_in_the_origin_is_not_corrected() -> None:
+def test_a_put_request_that_wrote_somewhere_is_not_corrected() -> None:
     report = put_report()
-    report.actions.append({"line": 'type #1 "1815"', "status": DONE, "app": "Notes"})
+    report.actions.append({"line": 'type #1 "1815"', "verb": "type", "status": DONE, "app": "Notes"})
     history: list[str] = []
 
-    assert not TaskEnds().round_ended(ending(report, history, NOTES))
+    assert not TaskEnds().round_ended(ending(report, history))
 
     assert history == []
 
 
-def test_a_write_in_another_app_does_not_count_as_the_destination() -> None:
+def test_a_write_in_another_app_still_counts_as_having_written() -> None:
     report = put_report()
-    report.actions.append({"line": 'type #1 "1815"', "status": DONE, "app": "Chrome"})
+    report.actions.append({"line": 'type #1 "1815"', "verb": "type", "status": DONE, "app": "Chrome"})
     history: list[str] = []
 
-    assert TaskEnds().round_ended(ending(report, history, NOTES))
+    assert not TaskEnds().round_ended(ending(report, history))
 
-    assert corrective_line(NOTES) in history
+    assert history == []
 
 
-def test_without_a_known_origin_any_write_counts_as_the_destination() -> None:
+def test_a_failed_write_is_not_a_write() -> None:
     report = put_report()
-    report.actions.append({"line": 'type #1 "1815"', "status": DONE, "app": "Chrome"})
-
-    assert not TaskEnds().round_ended(ending(report, [], None))
-
-
-def test_a_private_origin_withholds_the_app_name(tmp_path) -> None:
-    preferences.save(preferences.Preferences(private_apps=("com.example.secret",)), str(tmp_path / "settings.json"))
-    private = Snapshot(app={"name": "Secret Notes", "bundle_id": "com.example.secret"}, window="Diary")
-
-    assert destination_app(private) == ""
-
-
-def test_a_private_origin_is_never_named_in_the_corrective_line(tmp_path) -> None:
-    preferences.save(preferences.Preferences(private_apps=("com.example.secret",)), str(tmp_path / "settings.json"))
-    private = Snapshot(app={"name": "Secret Notes", "bundle_id": "com.example.secret"}, window="Diary")
-    report = put_report()
+    report.actions.append({"line": 'type #1 "1815"', "verb": "type", "status": "failed", "app": "Notes"})
     history: list[str] = []
 
-    assert TaskEnds().round_ended(ending(report, history, private))
+    assert TaskEnds().round_ended(ending(report, history))
 
-    assert "Secret Notes" not in " ".join(history)
+
+def test_the_corrective_line_never_names_the_app_the_request_started_in() -> None:
+    assert "Notes" not in puthere.CORRECTIVE
 
 
 def test_a_put_request_that_declared_done_without_writing_gets_the_corrective_round() -> None:
@@ -137,9 +124,9 @@ def test_a_put_request_that_declared_done_without_writing_gets_the_corrective_ro
     report.finished = True
     history: list[str] = []
 
-    assert TaskEnds().round_ended(ending(report, history, NOTES))
+    assert TaskEnds().round_ended(ending(report, history))
 
-    assert corrective_line(NOTES) in history
+    assert puthere.CORRECTIVE in history
 
 
 def test_a_stopped_request_is_not_given_the_corrective_round() -> None:
@@ -147,7 +134,7 @@ def test_a_stopped_request_is_not_given_the_corrective_round() -> None:
     report.stopped = True
     history: list[str] = []
 
-    assert not TaskEnds().round_ended(ending(report, history, NOTES))
+    assert not TaskEnds().round_ended(ending(report, history))
 
     assert history == []
 
@@ -155,7 +142,7 @@ def test_a_stopped_request_is_not_given_the_corrective_round() -> None:
 def test_a_local_planner_is_never_given_the_corrective_round() -> None:
     report = put_report()
     history: list[str] = []
-    end = Ending(report, history, RoundState(), False, True, False, NOTES)
+    end = Ending(report, history, RoundState(), False, True, False)
 
     assert not TaskEnds().round_ended(end)
     assert history == []
@@ -163,23 +150,21 @@ def test_a_local_planner_is_never_given_the_corrective_round() -> None:
 
 def test_the_corrective_round_reaches_the_cloud_planner_once() -> None:
     planner = Planner(['answer "1815"\ndone', 'answer "1815"\ndone'])
-    planner.origin = NOTES
     session = BoardSession(planner, rounds=6)
 
     report = session.handle(PUT_HERE, "en")
 
-    told = [line for turn in planner.turns for line in turn["history"] if line == corrective_line(NOTES)]
+    told = [line for turn in planner.turns for line in turn["history"] if line == puthere.CORRECTIVE]
     assert len(told) == 1
     assert report.answer == "1815"
 
 
-def test_a_put_request_that_typed_in_the_origin_finishes_without_a_corrective_round() -> None:
+def test_a_put_request_that_typed_elsewhere_finishes_without_a_corrective_round() -> None:
     planner = Planner(['type #1 "1815"\ndone'])
-    planner.origin = NOTES
-    session = WritingSession(planner, "Notes")
+    session = WritingSession(planner, "Chrome")
 
     report = session.handle(PUT_HERE, "en")
 
-    told = [line for turn in planner.turns for line in turn["history"] if line == corrective_line(NOTES)]
+    told = [line for turn in planner.turns for line in turn["history"] if line == puthere.CORRECTIVE]
     assert told == []
     assert report.finished
