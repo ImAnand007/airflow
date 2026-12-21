@@ -6,6 +6,7 @@ from dataclasses import dataclass
 GIGABYTE = 1024 ** 3
 SMALL_LIMIT = 8 * GIGABYTE
 MEDIUM_LIMIT = 18 * GIGABYTE
+WINDOWS_PLATFORM = "win32"
 
 
 @dataclass(frozen=True)
@@ -30,12 +31,32 @@ def _physical_memory_in_bytes(read_sysconf: Callable[[str], int]) -> int | None:
     return pages * page_size if pages > 0 and page_size > 0 else None
 
 
-def _read_physical_memory(module: object = os) -> int | None:
-    read_sysconf = getattr(module, "sysconf", None)
-    if not callable(read_sysconf):
+def _windows_kernel32() -> object:
+    """The Windows kernel32 library, loaded the first time it is asked for."""
+    from .host.windows import memory
+
+    return memory.kernel32()
+
+
+def _read_windows_memory(platform: str, library: Callable[[], object]) -> int | None:
+    """Physical memory through GlobalMemoryStatusEx, only where the platform is Windows."""
+    if platform != WINDOWS_PLATFORM:
         return None
 
-    return _physical_memory_in_bytes(read_sysconf)
+    from .host.windows import memory
+
+    return memory.physical_memory_in_bytes(library())
+
+
+def _read_physical_memory(module: object = os) -> int | None:
+    """Physical memory in bytes through the system module `os`, or one that stands in for it."""
+    read_sysconf = getattr(module, "sysconf", None)
+    if callable(read_sysconf):
+        return _physical_memory_in_bytes(read_sysconf)
+    if module is not os:
+        return None
+
+    return _read_windows_memory(sys.platform, _windows_kernel32)
 
 
 def _choose(read: Callable[[], object]) -> Settings:
