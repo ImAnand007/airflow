@@ -276,3 +276,20 @@ def test_the_catalogue_reports_each_vendors_key_and_availability():
     assert entries["anthropic"].usable is False and entries["anthropic"].key_env == "ANTHROPIC_API_KEY"
     assert entries["local"].local is True and entries["local"].key_env is None
     assert entries["claude"].usable is False and entries["claude"].local is False
+
+
+@pytest.mark.parametrize("account", ["ollama:Qwen3:30B-Instruct", "openrouter:OpenAI/GPT-Case"])
+def test_an_explicit_model_with_case_and_tags_round_trips_through_the_wire(account: str) -> None:
+    record = wire.decode(json.dumps({"v": 1, "type": "settings_set",
+                                     "changes": {"account": account, "cloud": "auto"}}))
+
+    assert record.changes.account == account
+    assert wire.decode(wire.encode(record)) == record
+
+
+@pytest.mark.parametrize("account", ["ollama:Qwen3:30B-Instruct", "openrouter:OpenAI/GPT-Case"])
+def test_saving_an_explicit_model_keeps_its_vendor_tag_case_and_tags(settings_path, account: str) -> None:
+    saved = server.SettingsStore().apply(wire.Changes(account=account, cloud="auto"))
+
+    assert saved.account == account
+    assert json.loads(settings_path.read_text(encoding="utf-8"))["account"] == account

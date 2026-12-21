@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
+from runtime import vendors, wiretypes
 from runtime.intelligence.connection import Connection
 from runtime.intelligence.dispatch import Controls, VisualDispatch
 from runtime.intelligence.policy import FLASH, LITE, MODELS, Policy, read_policy
@@ -211,15 +212,15 @@ def test_gemini_live_false_keeps_visual_dispatch(
     assert live.cloud.brain.primary is primary
 
 
-@pytest.mark.parametrize(("environment", "expected_warnings"), [
+@pytest.mark.parametrize(("environment", "expected_requested"), [
     ({"FREEFALL_CLOUD": "0"}, []),
-    ({"FREEFALL_PLANNER": "key"}, [UNAVAILABLE]),
-    ({"FREEFALL_PLANNER": "vercel"}, [UNAVAILABLE]),
-    ({"FREEFALL_PLANNER": "auto"}, [UNAVAILABLE]),
+    ({"FREEFALL_PLANNER": "key"}, ["key"]),
+    ({"FREEFALL_PLANNER": "vercel"}, ["vercel"]),
+    ({"FREEFALL_PLANNER": "auto"}, ["auto"]),
 ])
-def test_gemini_live_respects_consent_and_selected_account(
+def test_gemini_live_policy_only_applies_to_its_own_primary(
     policy_path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
-    environment: dict[str, str], expected_warnings: list[str],
+    environment: dict[str, str], expected_requested: list[str],
 ) -> None:
     for name, value in environment.items():
         monkeypatch.setenv(name, value)
@@ -237,10 +238,10 @@ def test_gemini_live_respects_consent_and_selected_account(
                             build_live_planner=reject_live)
     connection.refresh()
 
-    assert requested == []
-    assert live.cloud is None
-    assert live.plans is None
-    assert warnings == expected_warnings
+    assert requested == expected_requested
+    assert (live.cloud is None) is (not expected_requested)
+    assert (live.plans is None) is (not expected_requested)
+    assert warnings == []
 
 
 @pytest.mark.parametrize("kind", ["other_provider", "not_chat"])
@@ -259,3 +260,27 @@ def test_gemini_live_rejects_an_incompatible_primary(
 
     assert live.cloud is None
     assert warnings == [UNAVAILABLE]
+
+
+def test_storing_a_key_invalidates_and_rebuilds_the_connection_on_the_next_refresh(
+    policy_path: Path, tmp_path: Path,
+) -> None:
+    live = FakeLive()
+    warnings: list[str] = []
+    connection = Connection(live, tmp_path, warnings.append,
+                            choose=lambda account: FakeProvider(FakeBrain))
+    connection.refresh()
+    first_session = live.cloud
+    first_dispatch = first_session.brain
+    service = SimpleNamespace(connection=connection)
+
+    sent: list[object] = []
+    vendors.store_key(wiretypes.KeySet("groq", "new-key"), vendors.wrap(sent.append, service),
+                      lambda variable, value: True,
+                      lambda: wiretypes.Accounts(False, False, False))
+    connection.refresh()
+
+    assert warnings == []
+    assert live.cloud is not None and live.cloud is not first_session
+    assert live.cloud.brain is not first_dispatch
+    assert first_dispatch.controls.current() is False

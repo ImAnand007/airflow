@@ -3,13 +3,15 @@ from __future__ import annotations
 import json
 import os
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 import httpx
 
-from .. import secrets, support
+from .. import local_endpoint, secrets, support
 from ..intelligence.catalog import is_valid_model_id
+from . import registry
 from .custom import CustomEndpoint, read_custom_endpoint
 from .messages import ANTHROPIC_VERSION
 from .schema import Vendor
@@ -19,6 +21,7 @@ CACHE_SECONDS = 24 * 60 * 60
 CACHE_FILE = "models.json"
 
 _MEMORY: dict[tuple[str, str], tuple[str, ...]] = {}
+_STALE: set[tuple[str, str]] = set()
 
 
 @dataclass(frozen=True)
@@ -38,18 +41,23 @@ def default_folder() -> Path:
 def discover(listing: Listing) -> tuple[str, ...]:
     """List the vendor's model ids for its settings menu.
 
-    The listing comes from memory, from today's copy in the support folder, or from the
-    vendor's own models path, in that order.
+    A local server is asked fresh every time; a cloud vendor's listing comes from memory, from
+    today's copy in the support folder, or from its own models path, in that order.
 
     Raises:
         ValueError: When the vendor answers with a failure or something that is not a listing.
     """
-    known = remembered(listing.vendor.account, listing.folder)
-    if known:
-        return known
+    if listing.vendor.is_local:
+        return _fetch(listing)
+
+    where = _folder(listing.folder)
+    if (listing.vendor.account, str(where)) not in _STALE:
+        known = remembered(listing.vendor.account, where)
+        if known:
+            return known
 
     models = _fetch(listing)
-    _remember(listing.vendor.account, models, listing.folder)
+    _remember(listing.vendor.account, models, where)
 
     return models
 
@@ -57,11 +65,30 @@ def discover(listing: Listing) -> tuple[str, ...]:
 def remembered(account: str, folder: Path | str | None = None) -> tuple[str, ...]:
     """The model ids listed for the account earlier today, from memory or the support folder."""
     where = _folder(folder)
-    key = (account, str(where))
-    if key not in _MEMORY:
-        _MEMORY[key] = _read_cache(account, where)
+    if (account, str(where)) in _STALE or _is_local_account(account):
+        return ()
 
-    return _MEMORY[key]
+    return _entry_for(account, where)
+
+
+def forget(account: str) -> None:
+    """Forget the account's listing so the next request asks the vendor with the current key."""
+    folders = {folder for name, folder in _MEMORY if name == account}
+    folders.add(str(default_folder()))
+    for folder in folders:
+        _STALE.add((account, folder))
+        _MEMORY.pop((account, folder), None)
+
+
+def client_for(vendor: Vendor, factory: Callable[..., httpx.Client] = httpx.Client) -> httpx.Client:
+    """The HTTP client for a vendor listing, ignoring proxies for a local server."""
+    return local_endpoint.make_http_client(TIMEOUT_IN_SECONDS, not vendor.is_local, factory)
+
+
+def _is_local_account(account: str) -> bool:
+    vendor = registry.vendor_for(account)
+
+    return vendor is not None and vendor.is_local
 
 
 def _folder(folder: Path | str | None) -> Path:
@@ -87,9 +114,13 @@ def _base_url(listing: Listing) -> str:
 
 
 def _headers(listing: Listing) -> dict[str, str]:
+    if listing.vendor.is_local:
+        return {}
+
     key = listing.api_key if listing.api_key is not None else _stored_key(listing.vendor)
     if not key:
         return {}
+
     if listing.vendor.wire == "anthropic":
         return {"x-api-key": key, "anthropic-version": ANTHROPIC_VERSION}
 
@@ -101,6 +132,14 @@ def _stored_key(vendor: Vendor) -> str | None:
         return None
 
     return secrets.get(vendor.key_env)
+
+
+def _entry_for(account: str, folder: Path) -> tuple[str, ...]:
+    key = (account, str(folder))
+    if key not in _MEMORY:
+        _MEMORY[key] = _read_cache(account, folder)
+
+    return _MEMORY[key]
 
 
 def _parse(payload: object) -> tuple[str, ...]:
@@ -147,10 +186,13 @@ def _is_fresh(listed_at: object) -> bool:
 def _remember(account: str, models: tuple[str, ...], folder: Path | str | None) -> None:
     """Keep the listing for a day; a folder that cannot be written only costs a new request."""
     where = _folder(folder)
-    entries = {name: entry for name, entry in _read_entries(where).items()
-               if isinstance(entry, dict) and _is_fresh(entry.get("at"))}
+    entries = {name: {"at": entry["at"], "models": list(entry["models"])}
+               for name, entry in _read_entries(where).items()
+               if isinstance(entry, dict) and _is_fresh(entry.get("at"))
+               and isinstance(entry.get("models"), list)}
     entries[account] = {"at": time.time(), "models": list(models)}
     _MEMORY[(account, str(where))] = models
+    _STALE.discard((account, str(where)))
     try:
         where.mkdir(parents=True, exist_ok=True)
         temporary = where / (CACHE_FILE + ".tmp")

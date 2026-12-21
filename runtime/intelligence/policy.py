@@ -151,6 +151,15 @@ def read_policy(path: Path, folder: Path | str | None = None) -> Policy:
     return policy
 
 
+def effective_policy(saved: Policy, account: str) -> Policy:
+    """Apply a validated policy to the account about to run, keeping its budget limits."""
+    if saved.primary == account:
+        return saved
+
+    return Policy(primary=account, profile=saved.profile, limit_cents=saved.limit_cents,
+                  alert_percent=saved.alert_percent)
+
+
 def _validate_routes(policy: Policy) -> None:
     if any(type(flag) is not bool for flag in
            (policy.reasoning, policy.adaptive, policy.allow_recovery, policy.latency_routing,

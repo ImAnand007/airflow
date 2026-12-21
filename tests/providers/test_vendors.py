@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import httpx
 import pytest
 
+from runtime import vendors, wiretypes
 from runtime.planner import PROVIDERS, BrainError, ChatBrain
 from runtime.providers import registry
 from runtime.providers.custom import CustomEndpoint
@@ -175,3 +177,80 @@ def test_the_brain_table_is_built_from_the_same_file() -> None:
 def test_from_env_refuses_what_it_cannot_build(name: str) -> None:
     with pytest.raises(BrainError):
         ChatBrain.from_env(name)
+
+
+@pytest.mark.parametrize("account", ["local", "ollama", "lmstudio", "vllm"])
+def test_local_model_lists_are_fresh_each_request_and_never_use_a_menu_fallback(
+    tmp_path: Path, account: str,
+) -> None:
+    def respond(payload: object, status: int = 200) -> httpx.Client:
+        return httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(status, json=payload)))
+
+    first = respond({"data": [{"id": "first-model"}]})
+    second = respond({"data": [{"id": "second-model"}]})
+    failed = respond({}, 500)
+    sent: list[object] = []
+    try:
+        vendors.list_models(wiretypes.ModelsList(account), sent.append, client=first, folder=tmp_path)
+        vendors.list_models(wiretypes.ModelsList(account), sent.append, client=second, folder=tmp_path)
+        vendors.list_models(wiretypes.ModelsList(account), sent.append, client=failed, folder=tmp_path)
+    finally:
+        first.close()
+        second.close()
+        failed.close()
+
+    assert sent == [
+        wiretypes.Models(account, ("first-model",)),
+        wiretypes.Models(account, ("second-model",)),
+        wiretypes.Models(account, ()),
+    ]
+
+
+class RecordingLock:
+    def __init__(self) -> None:
+        self.is_held = False
+        self.entries = 0
+
+    def __enter__(self) -> None:
+        self.is_held = True
+        self.entries += 1
+
+    def __exit__(self, *_args: object) -> None:
+        self.is_held = False
+
+
+class FakeConnection:
+    def __init__(self) -> None:
+        self.lock = RecordingLock()
+        self.invalidated_while_locked: list[bool] = []
+
+    def invalidate(self) -> None:
+        self.invalidated_while_locked.append(self.lock.is_held)
+
+
+def test_a_failed_key_store_and_a_failed_reply_never_invalidate_the_connection() -> None:
+    fake = FakeConnection()
+    service = SimpleNamespace(connection=fake)
+    sent: list[object] = []
+    send = vendors.wrap(sent.append, service)
+
+    vendors.store_key(wiretypes.KeySet("groq", "new-key"), send,
+                      lambda variable, value: False,
+                      lambda: wiretypes.Accounts(False, False, False))
+    send(wiretypes.Error("the key was not stored", False))
+
+    assert len(sent) == 2
+    assert fake.invalidated_while_locked == []
+    assert fake.lock.entries == 0
+
+
+def test_a_successful_key_reply_invalidates_the_connection_under_its_lock() -> None:
+    fake = FakeConnection()
+    service = SimpleNamespace(connection=fake)
+    sent: list[object] = []
+    send = vendors.wrap(sent.append, service)
+
+    send(wiretypes.AccountsChanged(wiretypes.Accounts(False, False, False)))
+
+    assert len(sent) == 1
+    assert fake.invalidated_while_locked == [True]

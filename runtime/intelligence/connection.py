@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from threading import RLock
 from typing import TYPE_CHECKING
@@ -10,12 +11,13 @@ from ..measurement import Measurement
 from ..metrics import Store
 from ..plancache import PlanCache, configured_path
 from ..planner import BrainError, ChatBrain
+from ..providers import spec
 from ..providers.base import Brain, Provider
 from ..providers.program import ProgramProvider
 from ..session import Session
 from .budget import Allowance
 from .dispatch import Controls, Dispatch, VisualDispatch
-from .policy import known_models, read_policy
+from .policy import effective_policy, known_models, read_policy
 from .ranking import preferred
 from .request import takes_picture
 
@@ -58,6 +60,15 @@ def _selected_model(account: str, selected: str | None, folder: Path | None = No
         raise BrainError("The selected model is unavailable for this account")
 
     return selected
+
+
+def _explicit_model(account: str) -> str | None:
+    try:
+        parsed = spec.parse(account)
+    except ValueError:
+        return None
+
+    return parsed.model
 
 
 def _build_live_planner(primary: ChatBrain, controls: Controls) -> Brain:
@@ -105,10 +116,11 @@ class Connection:
             self.warn("Cloud planner unavailable. Check Intelligence settings.")
 
     def _connect(self, generation: int) -> None:
-        policy = read_policy(self.policy_path)
         account = cloud.planner_name()
-        if policy.gemini_live and account != "gemini":
-            raise BrainError("Gemini Live requires the Gemini account")
+        policy = effective_policy(read_policy(self.policy_path), account)
+        explicit = _explicit_model(account)
+        if explicit is not None:
+            policy = replace(policy, model=explicit)
         primary = _build(account, preferred(self.allowance.path, account, policy), policy.latency_routing,
                          self.choose, folder=self.folder)
         fallback = policy.backup(account)

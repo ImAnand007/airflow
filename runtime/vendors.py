@@ -45,15 +45,30 @@ def is_account(value: str) -> bool:
 def store_key(record: wiretypes.KeySet, send: Callable[[object], object],
               storer: Callable[[str, str], bool] | None, refresh: Callable[[], wiretypes.Accounts]) -> None:
     """Keep one vendor's key; the value is never echoed, logged or reported back."""
-    variable = key_environment(record.vendor)
-    if variable is None or not _is_single_line(record.value):
+    found = registry.vendor_for(record.vendor)
+    if found is None or found.key_env is None or not _is_single_line(record.value):
         send(wiretypes.Error("the key was not stored", False))
         return
+
     put = storer if storer is not None else _store_in_keychain
-    if not put(variable, record.value):
+    if not put(found.key_env, record.value):
         send(wiretypes.Error("the key was not stored", False))
         return
+
+    discovery.forget(found.account)
     send(wiretypes.AccountsChanged(refresh()))
+
+
+def wrap(send: Callable[[object], object], service: object) -> Callable[[object], object]:
+    """Wrap a key store reply so a successful store retires the running connection first."""
+    def reply(answer: object) -> object:
+        connection = getattr(service, "connection", None)
+        if connection is not None and isinstance(answer, wiretypes.AccountsChanged):
+            with connection.lock:
+                connection.invalidate()
+        return send(answer)
+
+    return reply
 
 
 def list_models(record: wiretypes.ModelsList, send: Callable[[object], object],
@@ -76,17 +91,17 @@ def key_environment(vendor: str) -> str | None:
 
 def model_ids(vendor: str, client: httpx.Client | None = None,
               folder: Path | None = None) -> tuple[str, ...]:
-    """The model ids a vendor lists, from discovery, falling back to the shipped menu."""
+    """The model ids a vendor lists, falling back to the shipped menu only for a cloud vendor."""
     found = registry.vendor_for(vendor)
     if found is None:
         return _menu_ids(vendor)
 
     owned = client is None
-    chosen = httpx.Client() if owned else client
+    chosen = discovery.client_for(found) if owned else client
     try:
         return discovery.discover(discovery.Listing(found, chosen, folder))
     except DISCOVERY_FAILURES:
-        return _menu_ids(vendor)
+        return () if found.is_local else _menu_ids(vendor)
     finally:
         if owned:
             chosen.close()

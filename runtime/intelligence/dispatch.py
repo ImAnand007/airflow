@@ -101,7 +101,7 @@ class Dispatch:
                           brain.provider)
         route = routing.choose(request, brain.escalated, self._tier(request))
         brain.route = route.category or route.tier
-        if route.category or route.model != brain.model:
+        if self.controls.policy.model or route.category or route.model != brain.model:
             brain.selected_model = route.model
         brain.limited_reasoning = route.reasoning
 
