@@ -31,27 +31,33 @@ class LiveObservation:
         self._bound = None
         self._context = None
 
-    def bind(self, snapshot: Snapshot) -> None:
-        """Bind a fresh accessibility resolution to its own visual evidence."""
+    def bind(self, snapshot: Snapshot) -> bool:
+        """Bind a fresh accessibility resolution and report whether the previous evidence was current."""
+        previous_current = self._bound is None or not self.has_changed()
         self.clear()
         if self._is_stopped():
-            return
+            return False
 
         self._bound = snapshot
         self._structural.arm(snapshot, self._reads)
+        if not self._structural.is_current():
+            previous_current = False
         if not self._screen.is_enabled():
-            return
+            return previous_current
 
         context = capture_context(snapshot)
         self._context = context
         if context is None:
-            return
+            return previous_current and self._structural.is_current()
 
         initial = read_view(self._screen, context)
+        previous_current = previous_current and self._structural.is_current()
         if initial is None or self._is_stopped():
-            return
+            return previous_current and self._structural.is_current()
 
         self._watch = start_watch(self._screen, Source(context, initial), self._stopped)
+
+        return previous_current and self._structural.is_current()
 
     def on_capture(self, context: PictureContext, captured: Captured) -> None:
         """Use a verified remote candidate as baseline only while no resolution is bound."""
@@ -104,17 +110,21 @@ class LiveObservation:
             return False
         if watch.is_lost():
             return False
+        if not watch.is_current(regions):
+            return False
 
-        return watch.is_current(regions)
+        return self._structural.is_current()
 
     def _is_current_without_watch(self, action: Action, fresh: Snapshot,
                                   planned: Snapshot | None) -> bool:
         if planned is not None:
-            return self._matches_context(fresh)
-        if not _is_targetless(action):
-            return False
+            current = self._matches_context(fresh)
+        elif not _is_targetless(action):
+            current = False
+        else:
+            current = is_current_target(action, fresh, fresh)
 
-        return is_current_target(action, fresh, fresh)
+        return current and self._structural.is_current()
 
     def _matches_context(self, fresh: Snapshot) -> bool:
         context = self._context

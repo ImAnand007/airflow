@@ -63,6 +63,10 @@ class VisualTurn:
             return True
         if self._is_stopped():
             return False
+        if not self._armed:
+            if action.verb in INDEPENDENT_VERBS:
+                return regions_for(action, snapshot, origin) is not None
+            return self._structural.is_current()
 
         regions = regions_for(action, snapshot, origin)
         if regions is None:
@@ -71,15 +75,15 @@ class VisualTurn:
             return True
         if not self._structural.is_current():
             return False
-        if not self._armed:
-            return True
         bound = self._bound
         if bound is None or bound.watch.is_lost():
             return False
         if not self._identity_holds(snapshot, bound):
             return False
+        if not bound.watch.is_current(regions):
+            return False
 
-        return bound.watch.is_current(regions)
+        return self._structural.is_current()
 
     def close(self) -> None:
         """Disarm the turn and stop its watch; repeated calls do nothing."""

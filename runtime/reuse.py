@@ -8,18 +8,14 @@ from typing import Protocol
 from runtime import axtree
 from runtime import target as command_target
 from runtime.axtree import Element, Snapshot
-from runtime.desktopstate.guard import REVISION_KEY, record_revision
-from runtime.desktopstate.schema import normalize_window
+from runtime.desktopstate.guard import (
+    REVISION_KEY, ReadMark, StructuralWatch, mark_before_read, record_read, record_revision)
 
 READ_UNDER = "read under"
 REUSED = "reused"
 
 
-class Watch(Protocol):
-    alive: bool
-
-    def mark(self) -> int: ...
-
+class Watch(StructuralWatch, Protocol):
     def has_reported(self, mark: int) -> bool: ...
 
 
@@ -56,13 +52,23 @@ def capture(reader, reads: Reads, menus: bool) -> Snapshot:
     app = reader.front() or {}
     pid = app.get("pid")
     if not pid or not is_enabled() or axtree.is_context_menu_noted() or axtree.is_reading_whole_page():
-        return axtree.capture(reader, app=app or None, menus=menus)
+        return _read_uncached(reader, reads, app, menus)
 
     window = _kept(reads, pid)
     if window is None:
         window = _read_and_keep(reader, reads, app)
 
     return _with_menus(reader, window, menus)
+
+
+def capture_fresh(reader, reads: Reads | None, menus: bool = True) -> Snapshot:
+    """Read the app in front without reusing a kept tree, carrying its pre-read mark."""
+    app = reader.front() or {}
+    read_mark = mark_before_read(reads, app.get("pid"))
+    snapshot = axtree.capture(reader, app=app or None, menus=menus)
+    record_read(snapshot, read_mark)
+
+    return snapshot
 
 
 def is_enabled() -> bool:
@@ -86,26 +92,28 @@ def _kept(reads: Reads, pid: int) -> Snapshot | None:
     return served
 
 
+def _read_uncached(reader, reads: Reads | None, app: dict, menus: bool) -> Snapshot:
+    read_mark = mark_before_read(reads, app.get("pid"))
+    snapshot = axtree.capture(reader, app=app or None, menus=menus)
+    record_read(snapshot, read_mark)
+
+    return snapshot
+
+
 def _read_and_keep(reader, reads: Reads, app: dict) -> Snapshot:
     watch = reads.watch(app["pid"])
-    mark = watch.mark()
+    read_mark = ReadMark(watch, watch.mark())
     conditions = conditions_now()
     read_at = time.monotonic()
 
     snapshot = axtree.capture(reader, app=app, menus=False)
-    window = normalize_window(snapshot.window)
-    stale = bool(watch.is_structured and watch.structural_changed_since(mark, window))
-    kept = None
+    record_revision(snapshot, watch, start_mark=read_mark.mark)
 
     # An app that has never said anything may be one that never does: its silence proves nothing.
-    if watch.has_reported(mark) and _can_be_kept(snapshot):
+    if watch.has_reported(read_mark.mark) and _can_be_kept(snapshot):
         kept = _copy(snapshot)
         kept.stats[READ_UNDER] = conditions
-        reads.store(app["pid"], kept, mark, read_at)
-
-    recorded = record_revision(snapshot, watch, is_stale=stale)
-    if kept is not None:
-        kept.stats[REVISION_KEY] = recorded
+        reads.store(app["pid"], kept, read_mark.mark, read_at)
 
     return snapshot
 

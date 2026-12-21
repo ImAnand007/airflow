@@ -210,7 +210,8 @@ class LiveAgent:
 
     def _bind_observation(self, snapshot: Snapshot) -> None:
         if self._observation is not None:
-            self._observation.bind(snapshot)
+            if self._observation.bind(snapshot) is False:
+                self._expire_references()
             self._observation_cleared = False
 
     def _consume_screen_change(self) -> bool:

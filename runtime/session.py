@@ -39,12 +39,15 @@ from .recall.delivery import RecallDelivery, RecallTurn
 from .revision import STALE_READ, SUPERSEDED, Reply, Revision, Ticket, is_same_element, is_stale
 from .rows import is_forward_scroll
 from .session_policy import load_app_notes, load_waits as _waits, log_fields
-from .session_policy import keep_words as keep_words, public_action_line as public_action_line
-from .session_policy import recognize_lines as recognize_lines, redact_line as redact_line
+from .session_policy import keep_words as keep_words
+from .session_policy import public_action_line as public_action_line
+from .session_policy import recognize_lines as recognize_lines
+from .session_policy import redact_line as redact_line
 from .session_policy import should_read_pixels as should_read_pixels
 from .session_policy import takes_conversation as _takes_conversation
 from .session_types import FrontContext as FrontContext, Report
 from .sessionfront import SessionFront
+from .sessionread import SessionReads
 from .taskends import Ending, TaskEnds, drop_chain
 
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
@@ -77,7 +80,7 @@ def _elapsed_ms(start: float) -> float:
     return round((time.perf_counter() - start) * 1e3, 1)
 
 
-class Session(SessionFront, JudgedSession, JudgingProgress):
+class Session(SessionReads, SessionFront, JudgedSession, JudgingProgress):
     recognize: Recognizer = staticmethod(recognize_lines)
     monotonic = staticmethod(time.monotonic)
     screen_available: Callable[[], bool] = staticmethod(vision.available)
@@ -204,7 +207,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 if "cannot complete" in str((snap.stats.get("window") or {}).get("error") or ""):
                     # Retry a busy window once instead of consuming the whole task budget.
                     self.reader.pump(0.6)
-                    snap = self._read_front(traversal) if traversal else axtree.capture(self.reader)
+                    snap = self._read_front(traversal) if traversal else self._read_front(None)
                     first_picture = None
                     pending_plan = None     # a plan made for a read that did not answer does not run
                     self.generation += 1
@@ -653,10 +656,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         self._settle_seconds.append(spent)
 
         return fresh
-
-    def _window_only(self):
-        """A quick read of the window in front, for knowing whether it is still moving."""
-        return axtree.capture(self.reader, menus=False, max_nodes=600, budget_s=0.4)
 
     def _known_cost(self, report: Report) -> float:
         call = self.brain.last

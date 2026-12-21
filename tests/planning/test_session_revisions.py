@@ -4,7 +4,6 @@ from collections.abc import Callable, Iterator
 
 import pytest
 
-import tests.support.axfakes as F
 from runtime import axtree, ready, screencache
 from runtime import target as command_target
 from runtime.actions import Action, parse
@@ -12,81 +11,16 @@ from runtime.axtree import Snapshot
 from runtime.desktopstate import (
     DesktopState,
     NotificationMetadata,
-    ObservedNotification,
     RevisionTracker,
 )
+from runtime.desktopstate.guard import REVISION_KEY, RecordedRevision
 from runtime.executor import DONE, Result
 from runtime.planner import Call
 from runtime.safety import StopFlag
 from runtime.session import Report, Session
+from tests.support.revisions import WINDOW, Reader, Streams, counting_ax
 
-WINDOW = "Notes"
-PID = F.APP["pid"]
-
-
-def page_nodes() -> dict[str, dict]:
-    nodes: dict[str, dict] = {
-        "app": {"AXFocusedWindow": "window", "AXMenuBar": "menubar"},
-        "window": {"AXRole": "AXWindow", "AXTitle": WINDOW, "AXFrame": [0, 0, 600, 400],
-                   "AXChildren": ["go", "cancel", "help", "one", "two", "three"]},
-        "menubar": {"AXRole": "AXMenuBar", "AXChildren": []},
-    }
-    for name, title in (("go", "Go"), ("cancel", "Cancel"), ("help", "Help"),
-                        ("one", "One"), ("two", "Two"), ("three", "Three")):
-        nodes[name] = {"AXRole": "AXButton", "AXTitle": title, "AXFrame": [20, 20, 80, 30]}
-    return nodes
-
-
-class Stream:
-    def __init__(self, pid: int) -> None:
-        self.pid = pid
-        self.heard = 1
-        self.last_at = 0.0
-        self.listeners: list[Callable[[ObservedNotification], None]] = []
-
-    def start(self) -> bool:
-        return True
-
-    def stop(self) -> None:
-        self.listeners.clear()
-
-    def on_notification(self, listener: Callable[[ObservedNotification], None]) -> None:
-        self.listeners.append(listener)
-
-    def emit(self, name: str, metadata: NotificationMetadata | None = None) -> None:
-        self.heard += 1
-        self.last_at += 0.001
-        observed = ObservedNotification(self.pid, name, self.last_at, metadata or NotificationMetadata())
-        for listener in tuple(self.listeners):
-            listener(observed)
-
-
-class Streams:
-    def __init__(self) -> None:
-        self.made: list[Stream] = []
-
-    def __call__(self, pid: int) -> Stream:
-        stream = Stream(pid)
-        self.made.append(stream)
-        return stream
-
-    def latest(self) -> Stream:
-        return self.made[-1]
-
-
-class Reader(F.FakeReader):
-    def __init__(self, ax: F.CountingAX) -> None:
-        super().__init__(ax)
-        self.pumps: list[float] = []
-
-    def pump(self, seconds: float) -> None:
-        self.pumps.append(seconds)
-
-
-def counting_ax() -> F.CountingAX:
-    ax = F.CountingAX(page_nodes())
-    ax.last_error = None
-    return ax
+PID = 41
 
 
 class Hands:
@@ -133,6 +67,12 @@ def clean_state() -> Iterator[None]:
     command_target.clear()
 
 
+def _recording_focus() -> tuple[Streams, screencache.ScreenCache, NotificationMetadata]:
+    streams = Streams()
+    cache = screencache.ScreenCache(make_observer=streams)
+    return streams, cache, NotificationMetadata(window=WINDOW)
+
+
 @pytest.mark.parametrize(
     "events",
     [
@@ -154,10 +94,9 @@ def test_a_structural_event_while_the_planner_thinks_drops_the_stale_action(
 
     streams = Streams()
     cache = screencache.ScreenCache(make_observer=streams)
-    ax = counting_ax()
     hands = Hands()
     brain = Brain(["press #1", "press #1\ndone"], emit_during)
-    session = RecordingSession(brain, hands, Reader(ax), max_rounds=3, settle_s=0.0,
+    session = RecordingSession(brain, hands, Reader(counting_ax()), max_rounds=3, settle_s=0.0,
                                log=lambda *_: None, watch_factory=lambda: cache)
 
     report = session.handle("press the go button", "en")
@@ -206,8 +145,7 @@ def test_an_event_during_the_read_makes_the_planner_read_again_before_acting() -
             emitted[0] = True
             streams.latest().emit("AXFocusedUIElementChanged", NotificationMetadata(window=WINDOW))
 
-    ax = F.CountingAX(page_nodes(), during=emit_during_read)
-    ax.last_error = None
+    ax = counting_ax(emit_during_read)
     hands = Hands()
     brain = Brain(["press #1", "press #1\ndone"])
     session = RecordingSession(brain, hands, Reader(ax), max_rounds=3, settle_s=0.0,
@@ -217,6 +155,79 @@ def test_an_event_during_the_read_makes_the_planner_read_again_before_acting() -
 
     assert report.stale_dropped == 1
     assert hands.ran == ["press #1"]
+    assert brain.calls == 2
+
+
+def test_a_structural_event_during_a_direct_read_is_recorded_stale() -> None:
+    streams, cache, metadata = _recording_focus()
+    emitted = [False]
+
+    def emit_during_read(element: str) -> None:
+        if not emitted[0]:
+            emitted[0] = True
+            streams.latest().emit("AXFocusedUIElementChanged", metadata)
+
+    ax = counting_ax(emit_during_read)
+    session = RecordingSession(Brain([]), Hands(), Reader(ax), watch_factory=lambda: cache)
+
+    snapshot = session._read_front(None)
+
+    recorded = snapshot.stats.get(REVISION_KEY)
+    assert isinstance(recorded, RecordedRevision)
+    assert recorded.is_stale
+
+
+def test_an_event_during_the_retry_read_makes_the_planner_read_again_before_acting() -> None:
+    streams, cache, metadata = _recording_focus()
+    armed = [False]
+    emitted = [False]
+
+    def emit_during_read(element: str) -> None:
+        if armed[0] and not emitted[0]:
+            emitted[0] = True
+            streams.latest().emit("AXFocusedUIElementChanged", metadata)
+
+    ax = counting_ax(emit_during_read)
+
+    class Busy(RecordingSession):
+        def _read_front(self, heard: object) -> Snapshot:
+            snapshot = super()._read_front(heard)
+            if not armed[0]:
+                armed[0] = True
+                snapshot.stats = {"window": {"error": "cannot complete"}}
+            return snapshot
+
+    hands = Hands()
+    brain = Brain(["press #1", "press #1\ndone"])
+    session = Busy(brain, hands, Reader(ax), max_rounds=3, settle_s=0.0,
+                   log=lambda *_: None, watch_factory=lambda: cache)
+
+    report = session.handle("press the go button", "en")
+
+    assert report.stale_dropped == 1
+    assert hands.ran == ["press #1"]
+    assert brain.calls == 2
+
+
+def test_an_event_during_a_chained_read_drops_the_chained_action() -> None:
+    streams, cache, metadata = _recording_focus()
+    emitted = [False]
+    hands = Hands()
+
+    def emit_during_read(element: str) -> None:
+        if hands.ran and not emitted[0]:
+            emitted[0] = True
+            streams.latest().emit("AXFocusedUIElementChanged", metadata)
+
+    ax = counting_ax(emit_during_read)
+    brain = Brain(["press #1\npress #2\ndone", "press #2\ndone"])
+    session = RecordingSession(brain, hands, Reader(ax), max_rounds=3, settle_s=0.0,
+                               log=lambda *_: None, watch_factory=lambda: cache)
+
+    report = session.handle("press and press", "en")
+
+    assert report.stale_dropped == 1
+    assert hands.ran == ["press #1", "press #2"]
     assert brain.calls == 2
 
 

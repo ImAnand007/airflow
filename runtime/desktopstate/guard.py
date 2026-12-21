@@ -16,13 +16,25 @@ class StructuralWatch(Protocol):
     @property
     def is_structured(self) -> bool: ...
 
+    def mark(self) -> int: ...
+
+    def structural_changed_since(self, mark: int, window: str | None = None) -> bool: ...
+
     def capture_structural(self, window: str | None = None) -> StructuralRevision: ...
 
     def delta_since(self, before: StructuralRevision) -> StructuralDelta: ...
 
+    def observe(self, snapshot: Snapshot) -> object: ...
+
 
 class StructuralReads(Protocol):
     def watch(self, pid: int) -> StructuralWatch: ...
+
+
+@dataclass(frozen=True, slots=True)
+class ReadMark:
+    watch: StructuralWatch
+    mark: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,16 +43,59 @@ class RecordedRevision:
     is_stale: bool = False
 
 
-def record_revision(snapshot: Snapshot, watch: StructuralWatch, *, is_stale: bool = False) -> RecordedRevision | None:
-    """Attach the structural revision of a fresh read to a snapshot before evidence can change."""
+def mark_before_read(reads: StructuralReads | None, pid: object) -> ReadMark | None:
+    """Take the structural mark of a process before an accessibility read."""
+    if reads is None or isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
+        return None
+
+    try:
+        watch = reads.watch(pid)
+    except Exception:  # an unavailable watcher leaves the read without structural evidence
+        return None
+
+    if not _is_listening(watch):
+        return None
+
+    try:
+        return ReadMark(watch, watch.mark())
+    except Exception:  # a watcher that cannot mark leaves the read unvouched
+        return None
+
+
+def record_revision(snapshot: Snapshot, watch: StructuralWatch, *, is_stale: bool = False,
+                    start_mark: int | None = None) -> RecordedRevision | None:
+    """Attach the structural revision of a fresh read before evidence can change."""
     if not isinstance(snapshot.stats, dict) or not _is_listening(watch):
         return None
 
-    token = watch.capture_structural(normalize_window(snapshot.window))
+    window = normalize_window(snapshot.window)
+    try:
+        token = watch.capture_structural(window)
+        if token.process_epoch < 0:
+            watch.observe(snapshot)
+            token = watch.capture_structural(window)
+    except Exception:  # a watcher that cannot register a read or token leaves it unvouched
+        return None
+
+    if start_mark is not None:
+        try:
+            is_stale = is_stale or watch.structural_changed_since(start_mark, window)
+        except Exception:  # a watcher that cannot answer makes the read stale
+            is_stale = True
+
     recorded = RecordedRevision(token, is_stale)
     snapshot.stats[REVISION_KEY] = recorded
 
     return recorded
+
+
+def record_read(snapshot: Snapshot, read_mark: ReadMark | None, *,
+                is_stale: bool = False) -> RecordedRevision | None:
+    """Attach the revision captured for a read that started at `read_mark`."""
+    if read_mark is None:
+        return None
+
+    return record_revision(snapshot, read_mark.watch, is_stale=is_stale, start_mark=read_mark.mark)
 
 
 class StructuralGuard:
@@ -60,11 +115,10 @@ class StructuralGuard:
         if reads is None:
             return
 
-        target = _target(snapshot)
-        if target is None:
+        pid = _target(snapshot)
+        if pid is None:
             return
 
-        pid, window = target
         try:
             watch = reads.watch(pid)
         except Exception:  # an unavailable watcher leaves the original read checks in place
@@ -81,10 +135,7 @@ class StructuralGuard:
             return
 
         self._watch = watch
-        try:
-            self._token = watch.capture_structural(window)
-        except Exception:  # a watcher that cannot capture revisions fails closed below
-            self._stale = True
+        self._stale = True
 
     def is_current(self) -> bool:
         """Whether an armed read still has the structural revisions it was captured with."""
@@ -105,13 +156,13 @@ class StructuralGuard:
         self._stale = False
 
 
-def _target(snapshot: Snapshot) -> tuple[int, str | None] | None:
+def _target(snapshot: Snapshot) -> int | None:
     app = snapshot.app if isinstance(snapshot.app, dict) else {}
     pid = app.get("pid")
     if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
         return None
 
-    return pid, normalize_window(snapshot.window)
+    return pid
 
 
 def _recorded(snapshot: Snapshot) -> RecordedRevision | None:
