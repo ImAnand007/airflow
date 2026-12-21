@@ -69,6 +69,12 @@ class Program:
 
         return {one for one in self.expects if one.is_on(screen)} if is_own else set()
 
+    def is_done(self, start: Snapshot | None, screen: Snapshot) -> bool:
+        """Whether all that is expected shows. What the first step that ran already found there says nothing."""
+        was_there = start is not None and self.shown_on(start) == self.expects
+
+        return bool(self.expects) and not was_there and self.shown_on(screen) == self.expects
+
     def reached_by(self, steps: Iterable[Performed]) -> set[Expected]:
         """The states that steps left in their controls, which may be gone from the screen by now."""
         return {one for step in steps if step.state for one in self.expects

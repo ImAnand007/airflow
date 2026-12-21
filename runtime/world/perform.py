@@ -213,7 +213,7 @@ class _Attempt(Sight):
         if result is not None:
             return Halted(result.detail or result.status)
         is_unknown = bool(step.kind) and step not in self.program.given and not is_shown(step, self.screen)
-        is_done = bool(self.program.expects) and self.program.shown_on(self.screen) == self.program.expects
+        is_done = self.program.is_done(self.start if self.steps else None, self.screen)
 
         return Halted(self._obstacle(step), is_at_fault=is_unknown and not is_done and self._is_plain_screen())
 

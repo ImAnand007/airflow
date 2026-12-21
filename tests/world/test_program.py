@@ -166,6 +166,16 @@ def test_only_a_control_that_its_own_app_does_not_have_is_the_fault_of_the_skill
     assert (outcome.result.status, outcome.is_at_fault) == (FAILED, is_at_fault)
 
 
+@pytest.mark.parametrize("before, is_at_fault", [(('button "New"', 'button "Path"'), True), (('button "New"',), False)])
+def test_what_was_there_from_the_start_does_not_excuse_a_step_that_never_finds_its_control(before, is_at_fault):
+    mac = Mac(screen(*before))
+    mac.on('press button "New"', (0.1, screen('button "New"', 'button "Path"', 'row "Trips"')))
+
+    outcome = run_new(mac, 'press button "New"', 'press button "OK"', expects=('button "Path"',))
+
+    assert (outcome.result.status, outcome.is_at_fault) == (FAILED, is_at_fault)
+
+
 def test_a_missing_control_that_the_caller_named_is_not_the_fault_of_the_skill():
     outcome = perform(Mac(screen('row "Ana"')), 'run "new" "Bob"', skill('open row "{who}"', parameters=("who",)))
 
