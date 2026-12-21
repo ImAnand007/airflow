@@ -299,39 +299,19 @@ class Executor:
             handback.give_back(self.reader, taken, self._background_pointer)
 
     # ---------------------------------------------------------------- internals
-    def _window_gone_refusal(self, a: Action, line: str) -> Result | None:
-        """The refusal when the command's window is gone, except a key the app itself can still take.
-
-        A `key` with no element is addressed to the target app, and pressing the app's own shortcut
-        is how a new window is made: it is sent while the app is in front. A line that names an
-        element of the closed window is still refused.
-        """
-        pinned = command_target.current()
-        if pinned is not None and pinned.is_alive(self.reader):
-            return None
-        if pinned is None and not command_target.window_closed():
-            return None
-        gone = pinned if pinned is not None else command_target.closed_app()
-        if gone is not None and self._key_reaches_the_app(a, gone):
-            return None
-        if pinned is not None:
-            command_target.mark_closed()
-        return Result(FAILED, line, command_target.WINDOW_CLOSED)
-
-    def _key_reaches_the_app(self, a: Action, app: command_target.Target) -> bool:
-        """Whether a key with no element is still sent to the target app: it is alive and in front."""
-        if a.verb != "key" or a.target is not None or liveapps.app_exited(self.reader, app.pid):
-            return False
-        return app.in_front(self.reader)
+    @staticmethod
+    def _app_key(action: Action) -> bool:
+        """Whether the line is a key with no element: it is addressed to the target app, not its window."""
+        return action.verb == "key" and action.target is None
 
     def _run(self, a: Action, snap: Snapshot | None, lang_code: str) -> Result:
         line = a.line()
         self.consent.clear()                         # no answer survives into another action
         if self.stop.is_set():
             return Result(STOPPED, line)
-        gone = self._window_gone_refusal(a, line)
-        if gone is not None:
-            return gone
+        stop = targetwindow.window_gone_stop(self.reader, self._app_key(a))
+        if stop is not None:
+            return Result(FAILED, line, stop)
         if self.review is not None and a.verb not in ("read", "look", "done", "wait", "answer", "confirm"):
             if not self.review.allows(a, snap):
                 return Result(FAILED, line, "the proposed action does not match the request or current screen")
