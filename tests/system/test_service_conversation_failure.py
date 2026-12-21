@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -23,6 +24,7 @@ class FailedRunner:
     def __init__(self) -> None:
         self._backend = SimpleNamespace(send_audio=lambda audio: None)
         self.reason = Reason.MICROPHONE
+        self.on_started: Callable[[], None] | None = None
 
     def start(self) -> None:
         pass
@@ -40,9 +42,11 @@ class StartedRunner:
     def __init__(self) -> None:
         self._backend = SimpleNamespace(send_audio=lambda audio: None)
         self.reason = Reason.STOPPED
+        self.on_started: Callable[[], None] | None = None
 
     def start(self) -> None:
-        pass
+        if self.on_started is not None:
+            self.on_started()
 
     def wait(self) -> None:
         pass
@@ -77,6 +81,7 @@ def test_a_microphone_failure_disables_the_failed_conversation(tmp_path: Path) -
         preferences.reset()
 
     assert ("conversation_failed", {"conversation": "openai", "message": ENDED_MESSAGES[Reason.MICROPHONE]}) in events
+    assert not [event for event in events if event[0] == "conversation_started"]
 
 
 def test_a_started_conversation_reports_that_it_started(tmp_path: Path) -> None:

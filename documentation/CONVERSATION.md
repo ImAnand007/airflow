@@ -32,7 +32,8 @@ The core keeps `conversation` as saved, shows the warning once, falls back to th
 and sends a settings record with the optional `conversation_failed: true` field for the provider
 that is selected. The flag is transient: it is not saved, it only appears in `settings` and
 `ready` output, and it is omitted when there is no failure. A failure that names a provider that
-is no longer selected is stale and does not mark the current one.
+is no longer selected is stale and is ignored. A successful start is reported only after the
+microphone is open.
 
 To retry, the client sends `settings_set` with the same `conversation` value: that explicit
 request restarts the listener and clears the flag. Changing to another provider or `off` also

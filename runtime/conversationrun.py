@@ -42,9 +42,9 @@ def run_conversation(service: Service) -> bool:
     if hasattr(runner._backend, "can_stream"):
         runner._backend.can_stream = can_stream
     runner._backend.send_audio = send_if_listening
+    runner.on_started = lambda: service._emit("conversation_started", {"conversation": selected})
     service._emit("state", {"value": "listening"})
     runner.start()
-    service._emit("conversation_started", {"conversation": selected})
     runner.wait()
     if runner.reason not in (Reason.MICROPHONE, Reason.FAILED) or service.is_set():
         return True

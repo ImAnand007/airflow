@@ -138,7 +138,7 @@ def test_an_old_conversation_failure_does_not_disable_a_new_selection() -> None:
 
     records = [json.loads(line) for line in output.getvalue().splitlines()]
     assert settings.read().conversation == "openai"
-    assert [record["type"] for record in records] == ["warning"]
+    assert records == []
 
 
 def test_a_conversation_warning_is_not_repeated_on_the_next_start() -> None:

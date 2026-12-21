@@ -1,12 +1,8 @@
-"""Conversation failures keep the selected provider and report a transient flag for a retry.
-
-Fakes only: a failed live conversation must not quietly turn the saved choice off, must
-survive unrelated settings updates, and clears its flag on a retry or a successful start.
-"""
 from __future__ import annotations
 
 import io
 import json
+import threading
 
 import pytest
 
@@ -17,20 +13,24 @@ from tests.support.server_harness import Harness
 
 
 def start_listening(harness: Harness) -> None:
+    """Start the listener and wait for it to report idle."""
     harness.pipe.feed({"v": 1, "type": "start"})
     harness.records.wait_for(lambda record: isinstance(record, wire.State) and record.value == "idle")
 
 
 def decode_records(output: io.StringIO) -> list[dict]:
+    """Decode every record the server wrote to the output."""
     return [json.loads(line) for line in output.getvalue().splitlines()]
 
 
 def fail(service: FakeService, provider: str = "gemini") -> None:
+    """Emit a failed conversation event through the fake service."""
     service.warnings.append("unavailable")
     service.emit("conversation_failed", {"conversation": provider, "message": "unavailable"})
 
 
-def test_a_conversation_failure_keeps_the_selected_provider_without_retrying():
+def test_a_conversation_failure_keeps_the_selected_provider_without_retrying() -> None:
+    """A selected provider failure is flagged without changing the saved choice."""
     service = FakeService()
     store = FakeSettings(wire.Settings(conversation="gemini"))
     with Harness(factory_for(service), settings=store) as harness:
@@ -46,7 +46,8 @@ def test_a_conversation_failure_keeps_the_selected_provider_without_retrying():
     assert service.restarts == 0
 
 
-def test_an_unrelated_settings_change_keeps_the_failed_conversation_flag():
+def test_an_unrelated_settings_change_keeps_the_failed_conversation_flag() -> None:
+    """Changing another setting preserves the failure flag for the selected provider."""
     service = FakeService()
     store = FakeSettings(wire.Settings(conversation="gemini"))
     with Harness(factory_for(service), settings=store) as harness:
@@ -61,7 +62,8 @@ def test_an_unrelated_settings_change_keeps_the_failed_conversation_flag():
     assert updated.settings.conversation_failed is True
 
 
-def test_setting_the_same_conversation_after_a_failure_restarts_and_clears_the_flag():
+def test_setting_the_same_conversation_after_a_failure_restarts_and_clears_the_flag() -> None:
+    """Selecting the failed provider again retries it and clears the flag."""
     service = FakeService()
     store = FakeSettings(wire.Settings(conversation="gemini"))
     with Harness(factory_for(service), settings=store) as harness:
@@ -79,7 +81,8 @@ def test_setting_the_same_conversation_after_a_failure_restarts_and_clears_the_f
 
 
 @pytest.mark.parametrize("selected", ["off", "openai"])
-def test_choosing_another_conversation_after_a_failure_clears_the_flag(selected: str):
+def test_choosing_another_conversation_after_a_failure_clears_the_flag(selected: str) -> None:
+    """Choosing another provider or off clears the failure flag."""
     service = FakeService()
     store = FakeSettings(wire.Settings(conversation="gemini"))
     with Harness(factory_for(service), settings=store) as harness:
@@ -95,7 +98,8 @@ def test_choosing_another_conversation_after_a_failure_clears_the_flag(selected:
     assert store.settings.conversation == selected
 
 
-def test_a_successful_conversation_start_clears_the_failure_flag():
+def test_a_successful_conversation_start_clears_the_failure_flag() -> None:
+    """A started event for the selected provider clears its failure flag."""
     output = io.StringIO()
     settings = FakeSettings(wire.Settings(conversation="gemini"))
     server = Server(lambda **kwargs: None, [], output, settings=settings)
@@ -112,7 +116,8 @@ def test_a_successful_conversation_start_clears_the_failure_flag():
     assert settings.read().conversation == "gemini"
 
 
-def test_a_start_for_another_provider_does_not_clear_the_failure_flag():
+def test_a_start_for_another_provider_does_not_clear_the_failure_flag() -> None:
+    """A started event for another provider leaves the selected failure flagged."""
     output = io.StringIO()
     settings = FakeSettings(wire.Settings(conversation="openai"))
     server = Server(lambda **kwargs: None, [], output, settings=settings)
@@ -128,7 +133,8 @@ def test_a_start_for_another_provider_does_not_clear_the_failure_flag():
     assert records[0]["settings"]["conversation_failed"] is True
 
 
-def test_a_failure_for_a_previous_provider_does_not_mark_the_current_selection():
+def test_a_failure_for_a_previous_provider_is_ignored() -> None:
+    """A stale failure for a provider that is not selected sends nothing."""
     output = io.StringIO()
     settings = FakeSettings(wire.Settings(conversation="openai"))
     server = Server(lambda **kwargs: None, [], output, settings=settings)
@@ -137,24 +143,38 @@ def test_a_failure_for_a_previous_provider_does_not_mark_the_current_selection()
     server._dispatch(wire.SettingsSet(wire.Changes(look=False)))
 
     records = decode_records(output)
-    assert [record["type"] for record in records] == ["warning", "settings"]
     assert settings.read().conversation == "openai"
-    assert "conversation_failed" not in records[1]["settings"]
+    assert [record["type"] for record in records] == ["settings"]
+    assert "conversation_failed" not in records[0]["settings"]
 
 
-def test_a_failure_while_the_conversation_is_off_emits_no_settings():
+def test_a_failure_while_the_conversation_is_off_is_ignored() -> None:
+    """A failure while the conversation is off emits no warning or settings."""
     output = io.StringIO()
     settings = FakeSettings(wire.Settings(conversation="off"))
     server = Server(lambda **kwargs: None, [], output, settings=settings)
 
     server._on_event("conversation_failed", {"conversation": "off", "message": "unavailable"})
 
-    records = decode_records(output)
-    assert [record["type"] for record in records] == ["warning"]
+    assert decode_records(output) == []
     assert settings.read().conversation == "off"
 
 
-def test_ready_reports_the_transient_failure_flag():
+def test_malformed_conversation_events_are_ignored() -> None:
+    """Conversation events with non-string fields are ignored safely."""
+    output = io.StringIO()
+    settings = FakeSettings(wire.Settings(conversation="gemini"))
+    server = Server(lambda **kwargs: None, [], output, settings=settings)
+
+    server._on_event("conversation_failed", {"conversation": ["gemini"], "message": None})
+    server._on_event("conversation_started", {"conversation": 1})
+
+    assert decode_records(output) == []
+    assert settings.read().conversation == "gemini"
+
+
+def test_ready_reports_the_transient_failure_flag() -> None:
+    """Ready includes the failure flag for the selected failed provider."""
     output = io.StringIO()
     settings = FakeSettings(wire.Settings(conversation="gemini"))
     server = Server(lambda **kwargs: None, [], output, settings=settings,
@@ -168,3 +188,55 @@ def test_ready_reports_the_transient_failure_flag():
     records = decode_records(output)
     assert records[0]["type"] == "ready"
     assert records[0]["settings"]["conversation_failed"] is True
+
+
+def test_ready_reads_settings_under_the_lock_and_releases_it_before_io() -> None:
+    """Ready takes one locked settings snapshot and runs its other I/O unlocked."""
+    output = io.StringIO()
+    reading = threading.Event()
+    release = threading.Event()
+
+    class BlockingSettings(FakeSettings):
+        def read(self) -> wire.Settings:
+            """Wait until released, then return the stored settings."""
+            reading.set()
+            release.wait(2.0)
+            return super().read()
+
+    settings = BlockingSettings(wire.Settings(conversation="gemini"))
+    server: Server
+
+    def accounts_source() -> wire.Accounts:
+        acquired = threading.Event()
+
+        def acquire() -> None:
+            with server._settings_lock:
+                acquired.set()
+
+        thread = threading.Thread(target=acquire)
+        thread.start()
+        assert acquired.wait(0.5)
+        return wire.Accounts(False, False, False)
+
+    server = Server(lambda **kwargs: None, [], output, settings=settings,
+                    languages=("en",), accounts_source=accounts_source)
+    reader = threading.Thread(target=lambda: server._dispatch(wire.Hello("test", "0")))
+    reader.start()
+    assert reading.wait(1.0)
+    acquired = threading.Event()
+
+    def try_lock() -> None:
+        with server._settings_lock:
+            acquired.set()
+
+    probe = threading.Thread(target=try_lock)
+    probe.start()
+    assert not acquired.wait(0.05)
+    release.set()
+    assert acquired.wait(1.0)
+    reader.join(1.0)
+    probe.join(1.0)
+
+    records = decode_records(output)
+    assert records[0]["type"] == "ready"
+    assert not reader.is_alive()

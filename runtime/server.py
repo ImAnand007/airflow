@@ -171,7 +171,8 @@ class Server:
 
     def _dispatch(self, record: object) -> None:
         if isinstance(record, wire.Hello):
-            settings = conversationstatus.present(self._settings.read(), self._conversation_status)
+            with self._settings_lock:
+                settings = conversationstatus.present(self._settings.read(), self._conversation_status)
             self._send(wire.Ready(self._core_version, settings,
                                   self._languages_now(), self._accounts_now()))
         elif isinstance(record, wire.Start):
