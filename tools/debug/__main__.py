@@ -10,7 +10,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NoReturn, TextIO
 
-from .lease import HEARTBEAT_INTERVAL_SECONDS, LeaseConflict, LeaseLost, LeaseUnsafe, MarkerLease
+from .lease import (
+    HEARTBEAT_INTERVAL_SECONDS,
+    LeaseConflict,
+    LeaseError,
+    LeaseLost,
+    LeaseUnsafe,
+    MarkerLease,
+)
 from .reader import MAXIMUM_LAST_ROWS, LogFollower, RawRow, RowProjector, read_recent
 
 DEFAULT_LOGS_DIRECTORY = "~/Library/Application Support/Freefall/core/logs"
@@ -20,7 +27,7 @@ FOLLOW_POLL_SECONDS = 0.2
 
 
 class CliError(Exception):
-    """Invalid command line options."""
+    pass
 
 
 class _Parser(argparse.ArgumentParser):
@@ -43,6 +50,7 @@ class Runtime:
     stderr: TextIO
     clock: Callable[[], float]
     sleep: Callable[[float], None]
+    monotonic_clock: Callable[[], float] | None = None
 
 
 @dataclass(frozen=True)
@@ -55,7 +63,13 @@ class _FollowPlan:
 
 def default_runtime() -> Runtime:
     """Build the process streams and timing collaborators."""
-    return Runtime(sys.stdout, sys.stderr, time.time, time.sleep)
+    return Runtime(sys.stdout, sys.stderr, time.time, time.sleep, time.monotonic)
+
+
+def _elapsed_clock(runtime: Runtime) -> Callable[[], float]:
+    if runtime.monotonic_clock is not None:
+        return runtime.monotonic_clock
+    return runtime.clock
 
 
 def _parse_last(value: str) -> int:
@@ -78,7 +92,7 @@ def _parse_seconds(value: str) -> float:
     return seconds
 
 
-def parse_arguments(argv: Sequence[str] | None = None) -> Configuration:
+def parse_arguments(arguments: Sequence[str] | None = None) -> Configuration:
     """Parse and validate command line options."""
     parser = _Parser(prog="python -m tools.debug", add_help=True)
     parser.add_argument("--logs", default=DEFAULT_LOGS_DIRECTORY, help="Freefall logs directory")
@@ -86,17 +100,17 @@ def parse_arguments(argv: Sequence[str] | None = None) -> Configuration:
     parser.add_argument("--follow", action="store_true", help="stream appended rows")
     parser.add_argument("--seconds", type=_parse_seconds, default=None, help="bounded follow duration")
     parser.add_argument("--live", action="store_true", help="follow with a live session marker")
-    arguments = parser.parse_args(argv)
-    follow = bool(arguments.follow or arguments.live)
-    if arguments.seconds is not None and not follow:
+    options = parser.parse_args(arguments)
+    follow = bool(options.follow or options.live)
+    if options.seconds is not None and not follow:
         raise CliError
-    if not isinstance(arguments.logs, str) or not arguments.logs.strip() or "\x00" in arguments.logs:
+    if not isinstance(options.logs, str) or not options.logs.strip() or "\x00" in options.logs:
         raise CliError
     try:
-        directory = Path(arguments.logs).expanduser()
+        directory = Path(options.logs).expanduser()
     except (RuntimeError, ValueError) as error:
         raise CliError from error
-    return Configuration(directory, int(arguments.last), follow, arguments.seconds, bool(arguments.live))
+    return Configuration(directory, int(options.last), follow, options.seconds, bool(options.live))
 
 
 def _load_projector() -> RowProjector | None:
@@ -107,12 +121,13 @@ def _load_projector() -> RowProjector | None:
     return project
 
 
-def _write_status(stream: TextIO, message: str) -> None:
+def _write_status(stream: TextIO, message: str) -> bool:
     try:
         stream.write(f"debug: {message}\n")
         stream.flush()
     except (OSError, ValueError):
-        pass
+        return False
+    return True
 
 
 def _serialize(row: RawRow) -> str | None:
@@ -150,28 +165,53 @@ def _next_pause(plan: _FollowPlan, next_heartbeat: float | None, now: float) -> 
     return delay
 
 
+def _deadline_reached(plan: _FollowPlan, now: float) -> bool:
+    return plan.deadline is not None and now >= plan.deadline
+
+
+def _refresh_if_due(plan: _FollowPlan, next_heartbeat: float | None, now: float) -> float | None:
+    lease = plan.lease
+    if lease is None or next_heartbeat is None or now < next_heartbeat:
+        return next_heartbeat
+    lease.refresh()
+    return now + HEARTBEAT_INTERVAL_SECONDS
+
+
+def _publish_rows(
+    plan: _FollowPlan, next_heartbeat: float | None, elapsed: Callable[[], float]
+) -> tuple[int | None, float | None]:
+    for row in plan.follower.poll():
+        now = elapsed()
+        if _deadline_reached(plan, now):
+            _write_status(plan.runtime.stderr, "stopped after bounded duration")
+            return 0, next_heartbeat
+        next_heartbeat = _refresh_if_due(plan, next_heartbeat, now)
+        if not _write_row(row, plan.runtime):
+            return 0, next_heartbeat
+    return None, next_heartbeat
+
+
 def _run_follow(plan: _FollowPlan) -> int:
     runtime = plan.runtime
-    next_heartbeat = None if plan.lease is None else runtime.clock() + HEARTBEAT_INTERVAL_SECONDS
-    while True:
-        now = runtime.clock()
-        if plan.deadline is not None and now >= plan.deadline:
-            _write_status(runtime.stderr, "stopped after bounded duration")
-            return 0
-        if plan.lease is not None and next_heartbeat is not None and now >= next_heartbeat:
-            try:
-                plan.lease.refresh()
-            except LeaseLost:
-                _write_status(runtime.stderr, "live debug marker was lost")
-                return 1
-            next_heartbeat = now + HEARTBEAT_INTERVAL_SECONDS
-        for row in plan.follower.poll():
-            if not _write_row(row, runtime):
+    elapsed = _elapsed_clock(runtime)
+    next_heartbeat = None if plan.lease is None else elapsed() + HEARTBEAT_INTERVAL_SECONDS
+    try:
+        while True:
+            now = elapsed()
+            if _deadline_reached(plan, now):
+                _write_status(runtime.stderr, "stopped after bounded duration")
                 return 0
-        if plan.deadline is not None and runtime.clock() >= plan.deadline:
-            _write_status(runtime.stderr, "stopped after bounded duration")
-            return 0
-        runtime.sleep(_next_pause(plan, next_heartbeat, runtime.clock()))
+            next_heartbeat = _refresh_if_due(plan, next_heartbeat, now)
+            exit_code, next_heartbeat = _publish_rows(plan, next_heartbeat, elapsed)
+            if exit_code is not None:
+                return exit_code
+            if _deadline_reached(plan, elapsed()):
+                _write_status(runtime.stderr, "stopped after bounded duration")
+                return 0
+            runtime.sleep(_next_pause(plan, next_heartbeat, elapsed()))
+    except LeaseLost:
+        _write_status(runtime.stderr, "live debug marker was lost")
+        return 1
 
 
 def _follow(configuration: Configuration, projector: RowProjector, runtime: Runtime) -> int:
@@ -188,7 +228,8 @@ def _follow(configuration: Configuration, projector: RowProjector, runtime: Runt
             except LeaseUnsafe:
                 _write_status(runtime.stderr, "debug marker is unavailable or unsafe")
                 return 1
-        deadline = None if configuration.seconds is None else runtime.clock() + configuration.seconds
+        elapsed = _elapsed_clock(runtime)
+        deadline = None if configuration.seconds is None else elapsed() + configuration.seconds
         _write_status(runtime.stderr, "following debug logs; press Ctrl+C to stop")
         return _run_follow(_FollowPlan(follower, lease, runtime, deadline))
     except KeyboardInterrupt:
@@ -197,18 +238,21 @@ def _follow(configuration: Configuration, projector: RowProjector, runtime: Runt
     finally:
         follower.close()
         if lease is not None:
-            lease.release()
+            try:
+                lease.release()
+            except LeaseError:
+                _write_status(runtime.stderr, "debug marker cleanup failed")
 
 
 def main(
-    argv: Sequence[str] | None = None,
+    arguments: Sequence[str] | None = None,
     projector: RowProjector | None = None,
     runtime: Runtime | None = None,
 ) -> int:
     """Run the debug log reader command."""
     output = runtime if runtime is not None else default_runtime()
     try:
-        configuration = parse_arguments(argv)
+        configuration = parse_arguments(arguments)
     except CliError:
         _write_status(output.stderr, "invalid arguments")
         return 2

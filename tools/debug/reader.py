@@ -1,151 +1,126 @@
 from __future__ import annotations
 
 import heapq
-import json
-import math
 import os
-import stat
-from collections.abc import Callable, Iterator
+from collections.abc import Generator, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from .files import close_descriptor, is_owned_regular, is_safe_directory, open_owned_regular
+from .records import MAXIMUM_RECORD_BYTES, RawRow, RecordDecoder, RowProjector
 
 SOURCE_NAMES = ("session", "decisions", "usage", "debug")
 LOG_SUFFIX = ".jsonl"
 READ_CHUNK_BYTES = 64 * 1024
-MAXIMUM_RECORD_BYTES = 256 * 1024
 MAXIMUM_LAST_ROWS = 10_000
 FINGERPRINT_BYTES = 64
-_OPEN_FLAGS = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
-_OPEN_FLAGS |= getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_BINARY", 0)
-
-type RawRow = dict[str, object]
-type RowProjector = Callable[[str, RawRow], RawRow | None]
+POLL_BUDGET_BYTES = 2 * MAXIMUM_RECORD_BYTES
 
 
-def _is_current_user(entry: os.stat_result) -> bool:
-    getuid = getattr(os, "getuid", None)
-    return getuid is None or entry.st_uid == getuid()
-def is_owned_regular(entry: os.stat_result) -> bool:
-    """Whether the entry is a single-link regular file owned by the current user."""
-    return stat.S_ISREG(entry.st_mode) and entry.st_nlink == 1 and _is_current_user(entry)
-def is_safe_directory(path: Path) -> bool:
-    """Whether the path is a real directory owned by the current user."""
-    try:
-        entry = os.lstat(path)
-    except OSError:
-        return False
-    return stat.S_ISDIR(entry.st_mode) and _is_current_user(entry)
-def open_owned_regular(path: Path) -> tuple[int, os.stat_result] | None:
-    """Open a safe regular file without following links, returning its descriptor and stat."""
-    try:
-        before = os.lstat(path)
-        if not is_owned_regular(before):
-            return None
-        descriptor = os.open(path, _OPEN_FLAGS)
-    except OSError:
-        return None
-    try:
-        after = os.fstat(descriptor)
-    except OSError:
-        os.close(descriptor)
-        return None
-    if not is_owned_regular(after) or (after.st_dev, after.st_ino) != (before.st_dev, before.st_ino):
-        os.close(descriptor)
-        return None
-    return descriptor, after
-class RecordBuffer:
-    """Collect newline-ended records with bounded memory and oversized-record skipping."""
-    def __init__(self, maximum_bytes: int = MAXIMUM_RECORD_BYTES) -> None:
-        self._maximum_bytes = maximum_bytes
-        self._partial = bytearray()
-        self._is_discarding = False
-    def feed(self, chunk: bytes) -> list[bytes]:
-        """Consume bytes and return the completed records within the size limit."""
-        records: list[bytes] = []
-        start = 0
-        while start < len(chunk):
-            newline = chunk.find(b"\n", start)
-            if newline == -1:
-                self._append(chunk[start:])
-                break
-            completed = self._append(chunk[start:newline])
-            if completed and not self._is_discarding:
-                records.append(bytes(self._partial))
-            self._partial.clear()
-            self._is_discarding = False
-            start = newline + 1
-        return records
-    def discard_until_newline(self) -> None:
-        """Ignore the current unfinished record until its terminating newline."""
-        self._partial.clear()
-        self._is_discarding = True
-    def reset(self) -> None:
-        """Forget any unfinished record."""
-        self._partial.clear()
-        self._is_discarding = False
-    def _append(self, fragment: bytes) -> bool:
-        if self._is_discarding:
-            return False
-        if len(self._partial) + len(fragment) > self._maximum_bytes:
-            self._partial.clear()
-            self._is_discarding = True
-            return False
-        self._partial.extend(fragment)
-        return True
+@dataclass
+class _FileCursor:
+    descriptor: int
+    identity: tuple[int, int]
+    decoder: RecordDecoder
+    offset: int = 0
+    fingerprint: bytes = b""
+
+
 @dataclass
 class _FileState:
     source: str
     path: Path
-    descriptor: int | None = None
-    identity: tuple[int, int] | None = None
-    offset: int = 0
-    fingerprint: bytes = b""
-    buffer: RecordBuffer = field(default_factory=RecordBuffer)
-    def close(self) -> None:
-        if self.descriptor is not None:
-            try:
-                os.close(self.descriptor)
-            except OSError:
-                pass
-        self.descriptor = None
-        self.identity = None
-        self.offset = 0
-        self.fingerprint = b""
-        self.buffer.reset()
-    def adopt(self, descriptor: int, identity: tuple[int, int], offset: int = 0) -> None:
-        self.close()
-        self.descriptor = descriptor
-        self.identity = identity
-        self.offset = offset
-def parse_record(line: bytes) -> RawRow | None:
-    """Decode one JSON object line, rejecting invalid UTF-8, non-finite numbers and other shapes."""
+    cursor: _FileCursor | None = None
+    retired: list[_FileCursor] = field(default_factory=list)
+
+
+@dataclass
+class _ReadBudget:
+    remaining: int
+
+    def is_spent(self) -> bool:
+        """Whether the budget has no bytes left."""
+        return self.remaining <= 0
+
+    def spend(self, count: int) -> None:
+        """Record bytes read against the budget."""
+        self.remaining -= count
+
+
+def _read_at(descriptor: int, offset: int, length: int) -> bytes:
+    if length <= 0:
+        return b""
     try:
-        parsed = json.loads(line.decode("utf-8"), parse_constant=_reject_constant)
-    except (UnicodeDecodeError, ValueError, RecursionError):
-        return None
-    if not isinstance(parsed, dict) or not all(isinstance(key, str) for key in parsed):
-        return None
-    return parsed
-def _reject_constant(value: str) -> object:
-    raise ValueError(value)
-def project_row(projector: RowProjector, source: str, raw: RawRow) -> tuple[float, RawRow] | None:
-    """Project an untrusted row and retain it only when it has a finite numeric time."""
+        os.lseek(descriptor, offset, os.SEEK_SET)
+        return os.read(descriptor, length)
+    except OSError:
+        return b""
+
+
+def _fingerprint_before(descriptor: int, offset: int) -> bytes:
+    length = min(FINGERPRINT_BYTES, offset)
+    if length <= 0:
+        return b""
+    return _read_at(descriptor, offset - length, length)
+
+
+def _fingerprint_matches(cursor: _FileCursor) -> bool:
+    expected = cursor.fingerprint
+    if len(expected) != min(FINGERPRINT_BYTES, cursor.offset):
+        return False
+    if not expected:
+        return True
+    current = _read_at(cursor.descriptor, cursor.offset - len(expected), len(expected))
+    return current == expected
+
+
+def _reset_cursor(cursor: _FileCursor) -> None:
+    cursor.offset = 0
+    cursor.fingerprint = b""
+    cursor.decoder.reset()
+
+
+def _update_fingerprint(cursor: _FileCursor, chunk: bytes) -> None:
+    if len(chunk) >= FINGERPRINT_BYTES:
+        cursor.fingerprint = chunk[-FINGERPRINT_BYTES:]
+        return
+    cursor.fingerprint = (cursor.fingerprint + chunk)[-FINGERPRINT_BYTES:]
+
+
+def _prepare_cursor(cursor: _FileCursor) -> bool:
     try:
-        payload = projector(source, raw)
-    except Exception:
-        return None
-    if not isinstance(payload, dict):
-        return None
-    value = payload.get("time")
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return None
+        size = os.fstat(cursor.descriptor).st_size
+    except OSError:
+        return False
+    if size < cursor.offset or not _fingerprint_matches(cursor):
+        _reset_cursor(cursor)
+    return True
+
+
+def _read_cursor(cursor: _FileCursor, budget: _ReadBudget) -> Generator[tuple[float, RawRow], None, bool]:
+    if not _prepare_cursor(cursor):
+        return True
     try:
-        time_value = float(value)
-    except OverflowError:
-        return None
-    return (time_value, payload) if math.isfinite(time_value) else None
-def _read_records(descriptor: int) -> Iterator[bytes]:
-    buffer = RecordBuffer()
+        os.lseek(cursor.descriptor, cursor.offset, os.SEEK_SET)
+    except OSError:
+        return True
+    while not budget.is_spent():
+        length = min(READ_CHUNK_BYTES, budget.remaining)
+        try:
+            chunk = os.read(cursor.descriptor, length)
+        except OSError:
+            return True
+        if not chunk:
+            return True
+        budget.spend(len(chunk))
+        cursor.offset += len(chunk)
+        _update_fingerprint(cursor, chunk)
+        yield from cursor.decoder.feed(chunk)
+    return False
+
+
+def _read_records(descriptor: int, source: str, projector: RowProjector) -> Iterator[tuple[float, RawRow]]:
+    decoder = RecordDecoder(source, projector)
     while True:
         try:
             chunk = os.read(descriptor, READ_CHUNK_BYTES)
@@ -153,25 +128,20 @@ def _read_records(descriptor: int) -> Iterator[bytes]:
             return
         if not chunk:
             return
-        yield from buffer.feed(chunk)
+        yield from decoder.feed(chunk)
+
+
 def _iterate_file(path: Path, source: str, projector: RowProjector) -> Iterator[tuple[float, RawRow]]:
     opened = open_owned_regular(path)
     if opened is None:
         return
     descriptor, _ = opened
     try:
-        for line in _read_records(descriptor):
-            raw = parse_record(line)
-            if raw is None:
-                continue
-            projected = project_row(projector, source, raw)
-            if projected is not None:
-                yield projected
+        yield from _read_records(descriptor, source, projector)
     finally:
-        try:
-            os.close(descriptor)
-        except OSError:
-            pass
+        close_descriptor(descriptor)
+
+
 def read_recent(logs_directory: Path, projector: RowProjector, limit: int) -> list[RawRow]:
     """Read the most recent distinct rows chronologically across the four log files."""
     if limit <= 0 or not is_safe_directory(logs_directory):
@@ -188,31 +158,48 @@ def read_recent(logs_directory: Path, projector: RowProjector, limit: int) -> li
             elif entry > retained[0]:
                 heapq.heapreplace(retained, entry)
     return [entry[3] for entry in sorted(retained, key=lambda entry: entry[:3])]
-def _read_at(descriptor: int, offset: int, length: int) -> bytes:
-    if length <= 0:
-        return b""
-    try:
-        os.lseek(descriptor, offset, os.SEEK_SET)
-        return os.read(descriptor, length)
-    except OSError:
-        return b""
+
+
 class LogFollower:
-    """Poll the four log files incrementally from their current end."""
     def __init__(self, logs_directory: Path, projector: RowProjector) -> None:
         self._logs_directory = logs_directory
         self._projector = projector
-        self._states = {source: _FileState(source, logs_directory / f"{source}{LOG_SUFFIX}") for source in SOURCE_NAMES}
+        self._states = {
+            source: _FileState(source, logs_directory / f"{source}{LOG_SUFFIX}")
+            for source in SOURCE_NAMES
+        }
         self._establish_baseline()
-    def poll(self) -> Iterator[RawRow]:
+
+    def poll(self, maximum_bytes: int = POLL_BUDGET_BYTES) -> Iterator[RawRow]:
         """Yield projected rows appended since the previous poll."""
         if not is_safe_directory(self._logs_directory):
             return
         for source in SOURCE_NAMES:
-            yield from self._poll_source(self._states[source])
+            state = self._states[source]
+            budget = _ReadBudget(max(0, maximum_bytes))
+            for projected in self._poll_source(state, budget):
+                yield projected[1]
+
     def close(self) -> None:
         """Close every tracked log file."""
         for state in self._states.values():
-            state.close()
+            self._close_cursor(state.cursor)
+            state.cursor = None
+            for cursor in state.retired:
+                self._close_cursor(cursor)
+            state.retired.clear()
+
+    def _close_cursor(self, cursor: _FileCursor | None) -> None:
+        if cursor is None:
+            return
+        close_descriptor(cursor.descriptor)
+
+    def _new_cursor(self, source: str, descriptor: int, identity: tuple[int, int], offset: int = 0) -> _FileCursor:
+        decoder = RecordDecoder(source, self._projector)
+        cursor = _FileCursor(descriptor, identity, decoder, offset)
+        cursor.fingerprint = _fingerprint_before(descriptor, offset)
+        return cursor
+
     def _establish_baseline(self) -> None:
         if not is_safe_directory(self._logs_directory):
             return
@@ -221,64 +208,51 @@ class LogFollower:
             if opened is None:
                 continue
             descriptor, entry = opened
-            state.adopt(descriptor, (entry.st_dev, entry.st_ino), entry.st_size)
-            state.fingerprint = _read_at(descriptor, 0, min(FINGERPRINT_BYTES, entry.st_size))
+            identity = (entry.st_dev, entry.st_ino)
+            cursor = self._new_cursor(state.source, descriptor, identity, entry.st_size)
             if entry.st_size > 0 and _read_at(descriptor, entry.st_size - 1, 1) != b"\n":
-                state.buffer.discard_until_newline()
-    def _sync(self, state: _FileState) -> int | None:
+                cursor.decoder.discard_until_newline()
+            state.cursor = cursor
+
+    def _retire_current(self, state: _FileState) -> None:
+        if state.cursor is None:
+            return
+        state.retired.append(state.cursor)
+        state.cursor = None
+
+    def _sync_cursor(self, state: _FileState) -> _FileCursor | None:
         try:
             entry = os.lstat(state.path)
         except OSError:
-            state.close()
+            self._retire_current(state)
             return None
         if not is_owned_regular(entry):
-            state.close()
+            self._retire_current(state)
             return None
         identity = (entry.st_dev, entry.st_ino)
-        if state.descriptor is None or state.identity != identity:
-            opened = open_owned_regular(state.path)
-            if opened is None:
-                state.close()
-                return None
-            descriptor, opened_entry = opened
-            state.adopt(descriptor, (opened_entry.st_dev, opened_entry.st_ino))
-        return state.descriptor
-    def _poll_source(self, state: _FileState) -> Iterator[RawRow]:
-        descriptor = self._sync(state)
-        if descriptor is None:
-            return
-        try:
-            size = os.fstat(descriptor).st_size
-        except OSError:
-            state.close()
-            return
-        fingerprint = _read_at(descriptor, 0, len(state.fingerprint)) if state.fingerprint else b""
-        if size < state.offset or fingerprint != state.fingerprint:
-            state.offset = 0
-            state.buffer.reset()
-            state.fingerprint = _read_at(descriptor, 0, min(FINGERPRINT_BYTES, size))
-        try:
-            os.lseek(descriptor, state.offset, os.SEEK_SET)
-        except OSError:
-            return
-        while True:
-            try:
-                chunk = os.read(descriptor, READ_CHUNK_BYTES)
-            except OSError:
+        if state.cursor is not None and state.cursor.identity == identity:
+            return state.cursor
+        self._retire_current(state)
+        opened = open_owned_regular(state.path)
+        if opened is None:
+            return None
+        descriptor, opened_entry = opened
+        new_identity = (opened_entry.st_dev, opened_entry.st_ino)
+        state.cursor = self._new_cursor(state.source, descriptor, new_identity)
+        return state.cursor
+
+    def _drain_retired(self, state: _FileState, budget: _ReadBudget) -> Iterator[tuple[float, RawRow]]:
+        while state.retired and not budget.is_spent():
+            cursor = state.retired[0]
+            reached_end = yield from _read_cursor(cursor, budget)
+            if not reached_end:
                 return
-            if not chunk:
-                break
-            state.offset += len(chunk)
-            for line in state.buffer.feed(chunk):
-                raw = parse_record(line)
-                if raw is None:
-                    continue
-                projected = project_row(self._projector, state.source, raw)
-                if projected is not None:
-                    yield projected[1]
-        if len(state.fingerprint) < FINGERPRINT_BYTES:
-            try:
-                size = os.fstat(descriptor).st_size
-            except OSError:
-                return
-            state.fingerprint = _read_at(descriptor, 0, min(FINGERPRINT_BYTES, size))
+            state.retired.pop(0)
+            self._close_cursor(cursor)
+
+    def _poll_source(self, state: _FileState, budget: _ReadBudget) -> Iterator[tuple[float, RawRow]]:
+        self._sync_cursor(state)
+        yield from self._drain_retired(state, budget)
+        if state.retired or state.cursor is None:
+            return
+        yield from _read_cursor(state.cursor, budget)
