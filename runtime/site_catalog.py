@@ -175,7 +175,7 @@ def _is_private_host_with_configuration(
     return host is not None and configuration["private_host_index"].contains(host)
 
 
-def is_private(url: str | None, bundle_id: str | None, platform: str | None = None) -> bool:
+def is_private(url: str | None, bundle_id: str | None) -> bool:
     """Whether what is in front belongs to the person (a bank, a government site, mail, messages,
     a terminal): its content stays on the Mac even when the cloud model is allowed."""
     return _is_private_with_configuration(url, bundle_id, config())
