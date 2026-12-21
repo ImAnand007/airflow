@@ -40,7 +40,7 @@ def _settings_path() -> str:
 def _account(value: str) -> str:
     normalized = value.strip()
     if ":" in normalized:
-        return normalized                     # a vendor:model spec keeps the model's own case
+        return normalized
 
     lowered = normalized.lower()
 
@@ -147,7 +147,7 @@ def planner_name(environ=None, path: str | None = None) -> str:
     in the settings, else the older `planner` key; the old names are read as aliases (openrouter is
     key, codex is chatgpt)."""
     env = os.environ if environ is None else environ
-    said = (environment.variable("PLANNER", env) or "").strip().lower()
+    said = (environment.variable("PLANNER", env) or "").strip()
     if said:
         return _account(said)
     try:

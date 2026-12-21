@@ -8,9 +8,13 @@ struct LiveNotice: View {
     var body: some View {
         let palette = Palette(scheme)
 
-        return HStack(alignment: .top, spacing: Metrics.gap) {
-            IconView(.about, size: Metrics.icon, weight: Metrics.stroke, color: palette.copy)
-            FlowText(strings(Text.notice), size: Metrics.size, lineHeight: Metrics.lineHeight)
+        return VStack(alignment: .leading, spacing: Metrics.copyGap) {
+            HStack(alignment: .top, spacing: Metrics.gap) {
+                IconView(.about, size: Metrics.icon, weight: Metrics.stroke, color: palette.copy)
+                FlowText(strings(Text.notice), size: Metrics.size, lineHeight: Metrics.lineHeight)
+            }
+            FlowText(strings.liveHowToNotice, size: Metrics.size, lineHeight: Metrics.lineHeight)
+            FlowText(strings.livePrivacyNotice, size: Metrics.size, lineHeight: Metrics.lineHeight)
         }
         .foregroundStyle(palette.copy)
         .padding(Metrics.padding)
@@ -29,6 +33,7 @@ private enum Text {
 
 private enum Metrics {
     static let gap: CGFloat = 10
+    static let copyGap: CGFloat = 8
     static let icon: CGFloat = 16
     static let stroke: CGFloat = 1.7
     static let size: CGFloat = 12.5

@@ -168,7 +168,7 @@ public struct MenuModel: Sendable {
         toggle = strings.text(starts ? .start : .stop)
         quit = strings.text(.quit)
         mode = status.settings?.mode ?? .act
-        isConversing = (status.settings?.conversation ?? .off) != .off
+        isConversing = status.settings?.isConversationActive ?? false
         let links = PermissionLink.missing(status.permissions, strings: strings)
         missing = links
         requests = Self.permissions(links, microphone: status.permissions?.microphone)

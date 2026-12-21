@@ -5,8 +5,16 @@ import SwiftUI
 struct ProviderKeySheet: View {
     let guide: Guide
     let vendor: Vendor
+    let onSent: (() -> Void)?
     let dismiss: () -> Void
     @State private var entry = ""
+
+    init(guide: Guide, vendor: Vendor, onSent: (() -> Void)? = nil, dismiss: @escaping () -> Void) {
+        self.guide = guide
+        self.vendor = vendor
+        self.onSent = onSent
+        self.dismiss = dismiss
+    }
 
     private var strings: Strings { guide.strings }
 
@@ -30,7 +38,10 @@ struct ProviderKeySheet: View {
         let value = entry
         entry = ""
         dismiss()
-        Task { await guide.setKey(vendor: vendor.name, value: value) }
+        Task {
+            await guide.setKey(vendor: vendor.name, value: value)
+            onSent?()
+        }
     }
 }
 

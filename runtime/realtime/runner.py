@@ -87,6 +87,7 @@ class ConversationRunner:
         self._clock = clock
         self._stop = stop
         self.retiring: Callable[[], bool] = lambda: False
+        self.on_started: Callable[[], None] | None = None
         self._task = task
         self._thread: threading.Thread | None = None
         self._last_chunk_at = clock()
@@ -116,12 +117,20 @@ class ConversationRunner:
         self._enable_worker()
         try:
             with self._microphone:
+                if not self.retiring() and not self._stop.is_set():
+                    self._notify_started()
                 while self.reason is None:
                     self._turn()
         except MicrophoneUnavailable:
             self.reason = Reason.MICROPHONE
         finally:
             self._finish()
+
+    def _notify_started(self) -> None:
+        callback = self.on_started
+        self.on_started = None
+        if callback is not None:
+            callback()
 
     def _enable_worker(self) -> None:
         enable = getattr(self._agent, "enable_worker", None)

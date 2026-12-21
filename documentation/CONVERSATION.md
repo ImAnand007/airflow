@@ -4,6 +4,18 @@ Freefall can hold a spoken conversation with a live model instead of running the
 The model hears the microphone continuously, calls tools to act on the Mac, and speaks back. It is
 off by default.
 
+## Start a conversation
+
+1. In **Settings > Providers**, save a Gemini or OpenAI API key. A saved key can be reused
+   even if another account is selected for planning.
+2. Turn on Freefall, allow microphone access and open **Settings > Live conversation**.
+3. Choose **Gemini Live** or **OpenAI Realtime**. During the session, speak without holding a key.
+   The provider receives audio continuously and can receive pictures of the front window as it changes.
+4. Choose **Off** to return to your usual activation method.
+
+If the session fails, follow the notice and click **Retry**. The highlighted card shows the saved
+choice. Freefall uses the regular command loop while the failure notice is visible.
+
 ## Settings
 
 - `conversation` chooses the backend: `off` (the default), `gemini` or `openai`. It is saved with
@@ -24,6 +36,21 @@ allowed, the service starts the conversation instead of the command loop (`runti
 agent on every event, and ends on a stop, a closed or failed backend, or a lost microphone. Each
 refusal (no key, no microphone, no device, could not open) is kept as a warning and the command
 loop runs instead.
+
+## Failure and retry
+
+A refused start or a failure that ends a live conversation never turns the selected provider off.
+The core keeps `conversation` as saved, shows the warning once, falls back to the command loop,
+and sends a settings record with the optional `conversation_failed: true` field for the provider
+that is selected. The flag appears only in `settings` and `ready` output during a failure.
+Freefall never saves it. A failure that names a provider that
+is no longer selected is stale and is ignored. A successful start is reported only after the
+microphone is open.
+
+To retry, the client sends `settings_set` with the same `conversation` value. That
+request restarts the listener and clears the flag. Changing to another provider or `off` also
+clears it, and a successful start (including a manual stop and start) clears it as well. The core
+never retries a failed conversation on its own.
 
 ## The agent and its tools
 

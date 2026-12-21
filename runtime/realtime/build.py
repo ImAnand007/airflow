@@ -17,11 +17,19 @@ from ..result import STALE, STOPPED, Result
 from ..revision import STALE_READ
 from ..snapshot import Snapshot
 from ..stopflag import StopFlag
-from . import lines, tools
+from . import causes, lines, tools
 from .agent import LiveAgent, LiveDeps
 from .batches import ensure_target, run_mark
+from .codes import LIVE_CONNECTION, LIVE_DEVICE, LIVE_KEY, LIVE_PERMISSION
 from .judge import ScreenJudge
 from .messages import task_message
+from .opening import (
+    BACKENDS,
+    GEMINI,
+    GEMINI_KEY,
+    OPENAI_KEY,
+    BuildRequest,
+)
 from .perception import LiveObservation
 from .pictures import screen_pictures
 from .resolver import Resolver
@@ -34,16 +42,11 @@ if TYPE_CHECKING:
     from ..guide.gate import Guide
     from ..session import Session
 
-GEMINI = "gemini"
-OPENAI = "openai"
-BACKENDS = (GEMINI, OPENAI)
-GEMINI_KEY = "GEMINI_API_KEY"
-OPENAI_KEY = "OPENAI_API_KEY"
 MICROPHONE_PERMISSION = "microphone"
-NO_KEY_MESSAGE = "the live conversation needs an API key in the keychain: it was not started"
-NO_MICROPHONE_MESSAGE = "the microphone is not allowed: the live conversation was not started"
-NO_DEVICE_MESSAGE = "the microphone could not be opened: the live conversation was not started"
-NOT_OPENED_MESSAGE = "the live conversation could not be opened: it was not started"
+NO_KEY_MESSAGE = LIVE_KEY
+NO_MICROPHONE_MESSAGE = LIVE_PERMISSION
+NO_DEVICE_MESSAGE = LIVE_DEVICE
+NOT_OPENED_MESSAGE = LIVE_CONNECTION
 
 
 @runtime_checkable
@@ -98,6 +101,14 @@ def saved_conversation_backend(reader: Callable[[], str] | None = None) -> str:
 
 def build(setting: str, host: Host, parts: ServiceParts) -> ConversationRunner | None:
     """Build a runner or return a warning when the session cannot open."""
+    return build_session(BuildRequest(setting, host, parts))
+
+
+def build_session(request: BuildRequest) -> ConversationRunner | None:
+    """Build a runner for a request or append a safe warning when it cannot open."""
+    setting = request.setting
+    host = request.host
+    parts = request.parts
     if setting not in BACKENDS:
         return None
 
@@ -110,27 +121,14 @@ def build(setting: str, host: Host, parts: ServiceParts) -> ConversationRunner |
         parts.warnings.append(NO_MICROPHONE_MESSAGE)
         return None
 
-    backend = _backend(setting, key)
     try:
+        backend = request.make_backend(setting, key)
         backend.open(tools.setup(parts.default_lang))
-    except RealtimeError:
-        parts.warnings.append(NOT_OPENED_MESSAGE)
+    except RealtimeError as error:
+        parts.warnings.append(causes.code_for(error))
         return None
 
     return _runner(backend, host, parts)
-
-
-def _backend(setting: str, key: str) -> RealtimeBackend:
-    if setting == GEMINI:
-        from ..host.gemini_socket import open_socket
-        from .gemini import GeminiLive
-
-        return GeminiLive(open_socket=open_socket, api_key=key)
-
-    from ..host.websocket import open_socket as open_websocket
-    from .openai import OpenAIRealtime
-
-    return OpenAIRealtime(open_socket=open_websocket, api_key=key, model="")
 
 
 def _runner(backend: RealtimeBackend, host: Host, parts: ServiceParts) -> ConversationRunner | None:

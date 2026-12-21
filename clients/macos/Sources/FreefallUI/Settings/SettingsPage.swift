@@ -73,8 +73,8 @@ package enum SettingsPage: String, CaseIterable, Hashable, Sendable {
             Phrase("I handle the simple things on this Mac. For a task of several steps I use the model you choose here.",
                    "Lo simple lo resuelvo en esta Mac. Para una tarea de varios pasos uso el modelo que elijas acá.")
         case .providers:
-            Phrase("Nineteen ways to give me a model. Use the subscription you already have, a key, or one that runs here.",
-                   "Diecinueve formas de darme un modelo. Usá la suscripción que ya tenés, una clave, o uno que corra acá.")
+            Phrase("Give me a model. Use the subscription you already have, a key, or one that runs here.",
+                   "Dame un modelo. Usá la suscripción que ya tenés, una clave, o uno que corra acá.")
         case .live:
             Phrase("A model that listens, watches and speaks at once, and acts while you keep talking.",
                    "Un modelo que escucha, mira y habla a la vez, y actúa mientras seguís hablando.")

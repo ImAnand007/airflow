@@ -35,7 +35,7 @@ struct AccountCard: View {
 
         return HStack(spacing: Metrics.gap) {
             VStack(alignment: .leading, spacing: Metrics.copyGap) {
-                Text(guide.accountTitle(account)).figtree(SettingsDesign.rowTitle, .semibold)
+                Text(title).figtree(SettingsDesign.rowTitle, .semibold)
                 FlowText(subtitle, size: SettingsDesign.rowHint).foregroundStyle(palette.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -47,9 +47,22 @@ struct AccountCard: View {
         .overlay(shape.strokeBorder(Design.accent, lineWidth: Metrics.border))
     }
 
+    private var title: String {
+        if let vendor = AccountVendor(account) {
+            return vendor.title(vendors: guide.vendors, strings: strings)
+        }
+
+        return guide.accountTitle(account)
+    }
+
     private var subtitle: String {
         if account == Account.none { return strings.copy(.localHint) }
         if account == Account.auto { return strings.copy(.accountHint) }
+
+        if AccountVendor(account) != nil {
+            let parts: [String?] = [model.isEmpty ? nil : model, latencyText]
+            return parts.compactMap { $0 }.joined(separator: " · ")
+        }
 
         let parts: [String?] = [stateText, model.isEmpty ? nil : model, latencyText]
 

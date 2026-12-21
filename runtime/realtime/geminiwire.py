@@ -166,6 +166,14 @@ def encode_cancel() -> dict[str, object]:
     return {EVENT_TYPE_FIELD: CANCEL_EVENT}
 
 
+def encoded_size(text: str) -> int:
+    """Return the UTF-8 byte length of a frame, raising WireError when it cannot encode."""
+    try:
+        return len(text.encode("utf-8"))
+    except UnicodeEncodeError:
+        raise WireError() from None
+
+
 def parse_event(raw: object) -> dict[str, object]:
     """Parse one received frame, raising WireError when it is not a JSON object."""
     if not isinstance(raw, str):

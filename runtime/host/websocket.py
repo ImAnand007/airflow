@@ -6,16 +6,22 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from functools import cache
 
-MAXIMUM_MESSAGE_BYTES = 1_048_576
+from .failure import native_failure
+from .messages import (
+    INVALID_MESSAGE,
+    INVALID_UTF8 as INVALID_UTF8,
+    MAXIMUM_MESSAGE_BYTES,
+    MESSAGE_TOO_LARGE as MESSAGE_TOO_LARGE,
+    check_text,
+    decode_binary,
+)
+
 MESSAGE_TYPE_DATA = 0
 MESSAGE_TYPE_STRING = 1
 CLOSED = "websocket is closed"
 OPEN_FAILED = "could not open websocket"
 SEND_FAILED = "websocket send failed"
 RECEIVE_FAILED = "websocket receive failed"
-INVALID_MESSAGE = "invalid websocket message"
-MESSAGE_TOO_LARGE = "websocket message is too large"
-INVALID_UTF8 = "websocket message is not valid UTF-8"
 SEND_TIMEOUT = "websocket send timed out"
 RECEIVE_TIMEOUT = "websocket receive timed out"
 CLOSE_FAILED = "websocket close failed"
@@ -25,7 +31,7 @@ CLOSE_FAILED = "websocket close failed"
 class _Operation:
     event: threading.Event = field(default_factory=threading.Event)
     text: str | None = None
-    error_message: str | None = None
+    failure: OSError | None = None
 
 
 class Socket:
@@ -59,7 +65,7 @@ class Socket:
             self._task.sendMessage_completionHandler_(
                 message, lambda error: self._finish_send(operation, error))
         except Exception:  # noqa: BLE001  native errors can carry the key or URL
-            self._complete(operation, error_message=SEND_FAILED)
+            self._complete(operation, failure=OSError(SEND_FAILED))
             raise OSError(SEND_FAILED) from None
 
         if not operation.event.wait(timeout):
@@ -82,11 +88,11 @@ class Socket:
                 self._pending_receive = None
 
             self._operations.discard(operation)
-            error_message = operation.error_message
+            failure = operation.failure
             text = operation.text
 
-        if error_message is not None:
-            raise OSError(error_message)
+        if failure is not None:
+            raise failure
 
         if text is None:
             raise OSError(INVALID_MESSAGE)
@@ -105,7 +111,7 @@ class Socket:
             self._pending_receive = None
 
         for operation in pending_operations:
-            self._complete(operation, error_message=CLOSED)
+            self._complete(operation, failure=OSError(CLOSED))
 
         has_failure = False
 
@@ -140,7 +146,7 @@ class Socket:
             self._task.receiveMessageWithCompletionHandler_(
                 lambda message, error: self._finish_receive(operation, message, error))
         except Exception:  # noqa: BLE001  native errors can carry the key or URL
-            self._complete(operation, error_message=RECEIVE_FAILED)
+            self._complete(operation, failure=OSError(RECEIVE_FAILED))
             with self._lock:
                 if self._pending_receive is operation:
                     self._pending_receive = None
@@ -148,55 +154,46 @@ class Socket:
             raise OSError(RECEIVE_FAILED) from None
 
     def _finish_send(self, operation: _Operation, error: object) -> None:
-        self._complete(operation, error_message=SEND_FAILED if error is not None else None)
+        if error is None:
+            self._complete(operation)
+            return
+
+        failure = native_failure(SEND_FAILED, error, self._task)
+        self._complete(operation, failure=failure)
 
     def _finish_receive(self, operation: _Operation, message: object, error: object) -> None:
         if error is not None or message is None:
-            self._complete(operation, error_message=RECEIVE_FAILED)
+            failure = (native_failure(RECEIVE_FAILED, error, self._task)
+                       if error is not None else OSError(RECEIVE_FAILED))
+            self._complete(operation, failure=failure)
             return
 
         try:
             text = _decode_message(message)
         except OSError as decode_error:
-            self._complete(operation, error_message=str(decode_error))
+            self._complete(operation, failure=decode_error)
             return
 
         self._complete(operation, text=text)
 
     def _complete(self, operation: _Operation, *, text: str | None = None,
-                  error_message: str | None = None) -> None:
+                  failure: OSError | None = None) -> None:
         with self._lock:
             if operation.event.is_set():
                 return
 
             operation.text = text
-            operation.error_message = error_message
+            operation.failure = failure
             operation.event.set()
             self._operations.discard(operation)
 
     def _consume_error(self, operation: _Operation) -> None:
         with self._lock:
             self._operations.discard(operation)
-            error_message = operation.error_message
+            failure = operation.failure
 
-        if error_message is not None:
-            raise OSError(error_message)
-
-
-def check_text(text: object) -> str:
-    """Return the text when it is a string within the message cap, else fail closed."""
-    if not isinstance(text, str):
-        raise OSError(INVALID_MESSAGE)
-
-    try:
-        encoded = text.encode("utf-8")
-    except UnicodeEncodeError:
-        raise OSError(INVALID_UTF8) from None
-
-    if len(encoded) > MAXIMUM_MESSAGE_BYTES:
-        raise OSError(MESSAGE_TOO_LARGE)
-
-    return text
+        if failure is not None:
+            raise failure
 
 
 def _decode_message(message: object) -> str:
@@ -215,25 +212,6 @@ def _decode_message(message: object) -> str:
         return check_text(text)
 
     return decode_binary(binary)
-
-
-def decode_binary(data: object) -> str:
-    """Return strict UTF-8 text from a binary message, else fail closed."""
-    if data is None:
-        raise OSError(INVALID_MESSAGE)
-
-    try:
-        encoded = bytes(data)
-    except (TypeError, ValueError):
-        raise OSError(INVALID_MESSAGE) from None
-
-    if len(encoded) > MAXIMUM_MESSAGE_BYTES:
-        raise OSError(MESSAGE_TOO_LARGE)
-
-    try:
-        return encoded.decode("utf-8")
-    except UnicodeDecodeError:
-        raise OSError(INVALID_UTF8) from None
 
 
 @cache

@@ -18,6 +18,7 @@
         "mode": {"enum": ["act", "guide"], "default": "act"},
         "speak_replies": {"type": "boolean", "default": true},
         "conversation": {"enum": ["off", "gemini", "openai"], "default": "off"},
+        "conversation_failed": {"type": "boolean"},
         "look_always": {"type": "boolean", "default": true},
         "judge": {"type": "boolean", "default": true},
         "judge_model": {"type": "string", "default": ""},

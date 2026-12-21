@@ -76,6 +76,15 @@ def test_selection_returns_the_discovered_model_of_a_vendor_account(tmp_path: Pa
     assert Policy(primary="groq", model="unknown").selection("groq", tmp_path) is None
 
 
+def test_a_listing_invalidated_by_a_key_change_still_validates_its_policy_model(tmp_path: Path) -> None:
+    write_listing(tmp_path, "groq", ["llama-3.3-70b"])
+    discovery.forget("groq", tmp_path)
+    saved = Policy(primary="groq", model="llama-3.3-70b")
+
+    assert discovery.remembered("groq", tmp_path) == ()
+    assert policy.read_policy(write_policy(tmp_path, saved)) == saved
+
+
 def test_known_models_lists_the_menu_then_the_discovered_ids(tmp_path: Path) -> None:
     write_listing(tmp_path, "gemini", ["gemini-new", policy.MODELS["gemini"][0]])
 
@@ -83,3 +92,45 @@ def test_known_models_lists_the_menu_then_the_discovered_ids(tmp_path: Path) -> 
 
     assert known[:len(policy.MODELS["gemini"])] == policy.MODELS["gemini"]
     assert known[-1] == "gemini-new"
+
+
+def test_effective_policy_drops_stale_pins_and_routing_but_keeps_budget_limits() -> None:
+    stale = Policy(primary="key", fallback="gemini", model=policy.MODELS["key"][0],
+                   complex_model=policy.ROUTING_MODELS[0], visual_model=policy.VISUAL_MODELS[0],
+                   recovery_model=policy.ROUTING_MODELS[0], reasoning=True, adaptive=True,
+                   allow_recovery=False, latency_routing=True, limit_cents=100, alert_percent=75)
+    account = "ollama:Qwen3:30B-Instruct"
+
+    effective = policy.effective_policy(stale, account)
+
+    assert effective == Policy(primary=account, limit_cents=100, alert_percent=75)
+
+
+def test_effective_policy_resets_the_profile_when_the_primary_changes() -> None:
+    saved = Policy(primary="gemini", profile="precise", limit_cents=100, alert_percent=75)
+
+    effective = policy.effective_policy(saved, "key")
+
+    assert effective == Policy(primary="key", limit_cents=100, alert_percent=75)
+    assert effective.profile == "balanced"
+
+
+def test_effective_policy_keeps_choices_saved_for_the_same_primary() -> None:
+    saved = Policy(primary="gemini", model=policy.MODELS["gemini"][-1], limit_cents=100)
+
+    assert policy.effective_policy(saved, "gemini") == saved
+
+
+def test_a_corrupt_policy_is_still_rejected(tmp_path: Path) -> None:
+    path = tmp_path / "intelligence.json"
+    path.write_text("{not json", encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        policy.read_policy(path)
+
+
+def test_a_stale_policy_whose_old_model_is_no_longer_known_is_still_rejected(tmp_path: Path) -> None:
+    path = write_policy(tmp_path, Policy(primary="groq", model="model-from-yesterday"))
+
+    with pytest.raises(ValueError):
+        policy.read_policy(path)

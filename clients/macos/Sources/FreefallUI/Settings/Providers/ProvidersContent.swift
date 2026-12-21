@@ -8,6 +8,9 @@ struct ProvidersContent: View {
     @State private var connections = AccountConnections(validatesOnSave: true)
     @State private var states: [String: ConnectionState] = [:]
     @State private var presentation: Presentation?
+    @State private var pendingDisconnect: Account?
+    @State private var failure: ProviderDisconnectFailure?
+    private let modelMemory = ProviderModelMemory()
 
     private var strings: Strings { guide.strings }
     private var subscriptionAccounts: [Account] { [.claude, .chatgpt] }
@@ -20,13 +23,24 @@ struct ProvidersContent: View {
             keysGroup
             localGroup
             footer
+            if let failure { SettingsNotice(failure.text(strings)) }
         }
         .task { load() }
+        .onChange(of: guide.vendors) { _, _ in accountsChanged() }
         .sheet(item: $presentation) { item in
             switch item {
             case .connection(let account): connectionSheet(account)
-            case .key(let vendor): ProviderKeySheet(guide: guide, vendor: vendor) { presentation = nil }
+            case .key(let vendor):
+                ProviderKeySheet(guide: guide, vendor: vendor, onSent: { keySent(vendor) },
+                                 dismiss: { presentation = nil })
+            case .models(let vendor):
+                LocalModelSheet(guide: guide, vendor: vendor,
+                                select: { account in select(account) },
+                                dismiss: { presentation = nil })
             }
+        }
+        .confirmationDialog(strings.intelligence(.disconnect), isPresented: isConfirmingDisconnect) {
+            Button(strings.intelligence(.disconnect), role: .destructive) { confirmDisconnect() }
         }
     }
 
@@ -34,9 +48,10 @@ struct ProvidersContent: View {
         SettingsSection(strings.intelligence(.session)) {
             LazyVGrid(columns: grid(Metrics.subscriptionColumns), spacing: Metrics.gridGap) {
                 ForEach(subscriptionAccounts, id: \.self) { account in
-                    ProviderTile(strings: strings, name: subscriptionTitle(account),
+                    ProviderTile(strings: strings, account: account, name: subscriptionTitle(account),
                                  state: subscriptionState(account),
-                                 action: { presentation = .connection(account) })
+                                 action: { click(account) })
+                        .contextMenu { subscriptionMenu(account) }
                 }
             }
         }
@@ -46,8 +61,10 @@ struct ProvidersContent: View {
         SettingsSection(strings(Wording.apiKeys)) {
             LazyVGrid(columns: grid(Metrics.keyColumns), spacing: Metrics.gridGap) {
                 ForEach(remoteVendors) { vendor in
-                    ProviderTile(strings: strings, name: ProviderDirectory.name(of: vendor, strings: strings),
-                                 state: state(of: vendor), action: { open(vendor) })
+                    ProviderTile(strings: strings, account: ProviderDirectory.account(of: vendor),
+                                 name: ProviderDirectory.name(of: vendor, strings: strings),
+                                 state: state(of: vendor), action: { click(vendor) })
+                        .contextMenu { vendorMenu(vendor) }
                 }
             }
         }
@@ -57,8 +74,10 @@ struct ProvidersContent: View {
         SettingsSection(strings(Wording.localServers)) {
             LazyVGrid(columns: grid(Metrics.localColumns), spacing: Metrics.gridGap) {
                 ForEach(localVendors) { vendor in
-                    ProviderTile(strings: strings, name: ProviderDirectory.name(of: vendor, strings: strings),
-                                 state: state(of: vendor))
+                    ProviderTile(strings: strings, account: ProviderDirectory.account(of: vendor),
+                                 name: ProviderDirectory.name(of: vendor, strings: strings),
+                                 state: state(of: vendor), action: { click(vendor) })
+                        .contextMenu { vendorMenu(vendor) }
                 }
             }
         }
@@ -79,8 +98,8 @@ struct ProvidersContent: View {
     }
 
     private func subscriptionState(_ account: Account) -> ProviderState {
-        if isSelected(account) { return .inUse }
-        return isConnected(connectionState(account)) ? .connected : .signIn
+        ProviderDecision.subscriptionState(account, connection: connectionState(account),
+                                           selectedPlanner: guide.selectedPlanner)
     }
 
     private func connectionState(_ account: Account) -> ConnectionState? {
@@ -89,69 +108,158 @@ struct ProvidersContent: View {
     }
 
     private func state(of vendor: Vendor) -> ProviderState {
-        if isSelected(ProviderDirectory.account(of: vendor)) { return .inUse }
-        if vendor.local { return vendor.usable ? .detected : .notOpen }
-        if ProviderDirectory.isCompatible(vendor) && !vendor.usable { return .configure }
-        return vendor.usable ? .keyStored : .noKey
+        ProviderDecision.vendorState(vendor, isUsable: vendor.usable,
+                                     selectedPlanner: guide.selectedPlanner)
     }
 
-    private func open(_ vendor: Vendor) {
+    private func click(_ account: Account) {
+        perform(ProviderDecision.subscriptionRoute(account, connection: connectionState(account),
+                                                   selectedPlanner: guide.selectedPlanner))
+    }
+
+    private func click(_ vendor: Vendor) {
+        perform(ProviderDecision.vendorRoute(vendor, isUsable: vendor.usable,
+                                             selectedPlanner: guide.selectedPlanner,
+                                             rememberedModel: modelMemory.modelID(for: vendor)))
+    }
+
+    private func perform(_ action: ProviderAction) {
+        failure = nil
+        switch action {
+        case .activate(let account): select(account)
+        case .connection(let account): presentation = .connection(account)
+        case .key(let vendor): presentation = .key(vendor)
+        case .models(let vendor): presentation = .models(vendor)
+        }
+    }
+
+    @ViewBuilder private func subscriptionMenu(_ account: Account) -> some View {
+        if ProviderDecision.subscriptionMenu(connection: connectionState(account)).contains(.disconnect) {
+            Button(strings.intelligence(.disconnect), role: .destructive) { pendingDisconnect = account }
+        }
+    }
+
+    @ViewBuilder private func vendorMenu(_ vendor: Vendor) -> some View {
+        let actions = ProviderDecision.vendorMenu(vendor, isUsable: vendor.usable)
         let account = ProviderDirectory.account(of: vendor)
-        presentation = account.requiresKey ? .connection(account) : .key(vendor)
+
+        if actions.contains(.chooseModel) {
+            Button(ProviderState.chooseModel.text(strings)) {
+                presentation = .models(vendor)
+            }
+        }
+        if actions.contains(.replaceKey) {
+            Button(strings.intelligence(vendor.usable ? .replace : .connect)) {
+                perform(ProviderDecision.managementRoute(vendor, account: account))
+            }
+        }
+        if actions.contains(.disconnect) {
+            Button(strings.intelligence(.disconnect), role: .destructive) { pendingDisconnect = account }
+        }
     }
 
     private func connectionSheet(_ account: Account) -> some View {
         ConnectionSheet(strings: strings, account: account, connections: connections,
                         state: states[account.rawValue] ?? connections.summary(account.rawValue),
                         cancel: {
-            states[account.rawValue] = connections.summary(account.rawValue)
+            let summary = connections.summary(account.rawValue)
+            let previous = states[account.rawValue]
+            states[account.rawValue] = summary
+            if ProviderDecision.didSavedStateChange(from: previous, to: summary) {
+                updateKeyUsability(account, state: summary)
+            }
             presentation = nil
         }, complete: { state, use in
             states[account.rawValue] = state
-            if use { select(account) } else if isSelected(account) { deselect() }
+            updateKeyUsability(account, state: state)
+            if use {
+                select(account)
+            } else {
+                guide.setVendorUsability(false, for: account)
+                removeDisconnectedAccount(account)
+            }
             presentation = nil
         })
     }
 
+    private func keySent(_ vendor: Vendor) {
+        let account = ProviderDirectory.account(of: vendor)
+        guide.clearVendorUsability(for: account)
+        load()
+    }
+
+    private func updateKeyUsability(_ account: Account, state: ConnectionState) {
+        guard account.requiresKey else { return }
+
+        let isStored = ProviderDecision.isConnected(state) || state == .unverified
+        guide.setVendorUsability(isStored, for: account)
+    }
+
+    private var isConfirmingDisconnect: Binding<Bool> {
+        Binding(get: { pendingDisconnect != nil }, set: { if !$0 { pendingDisconnect = nil } })
+    }
+
+    private func confirmDisconnect() {
+        guard let account = pendingDisconnect else { return }
+        pendingDisconnect = nil
+        disconnect(account)
+    }
+
+    private func disconnect(_ account: Account) {
+        failure = nil
+        Task {
+            do {
+                try await connections.disconnect(account.rawValue)
+            } catch {
+                failure = ProviderDisconnectFailure(error)
+                return
+            }
+            states[account.rawValue] = connections.summary(account.rawValue)
+            guide.setVendorUsability(false, for: account)
+            removeDisconnectedAccount(account)
+        }
+    }
+
+    private func removeDisconnectedAccount(_ account: Account) {
+        let route = ProviderDisconnect.route(account: account, selectedPlanner: guide.selectedPlanner,
+                                             policyAt: IntelligencePolicy.location)
+        failure = route.failure
+        Task {
+            for changes in route.changes { await guide.select(changes) }
+        }
+    }
+
     private func select(_ account: Account) {
+        modelMemory.remember(account)
         var changes = Changes(\.account, account)
         changes.cloud = .auto
         Task { await guide.select(changes) }
     }
 
-    private func deselect() {
-        var changes = Changes(\.account, Account.none)
-        changes.cloud = .off
-        Task { await guide.select(changes) }
-    }
-
     private func load() {
         guard !hasSample else { return }
-        for account in Account.subscriptions {
+        for account in Account.subscriptions + Account.gateways {
             states[account.rawValue] = connections.summary(account.rawValue)
         }
     }
 
+    private func accountsChanged() {
+        load()
+    }
+
     private var hasSample: Bool { !ProviderSamples.connections.isEmpty }
-
-    private func isConnected(_ state: ConnectionState?) -> Bool {
-        state == .connected || state == .quota
-    }
-
-    private func isSelected(_ account: Account) -> Bool {
-        ProviderDirectory.accountName(of: guide.selectedPlanner.rawValue)
-            == ProviderDirectory.accountName(of: account.rawValue)
-    }
 }
 
 private enum Presentation: Identifiable {
     case connection(Account)
     case key(Vendor)
+    case models(Vendor)
 
     var id: String {
         switch self {
         case .connection(let account): "connection:\(account.rawValue)"
         case .key(let vendor): "key:\(vendor.name)"
+        case .models(let vendor): "models:\(vendor.name)"
         }
     }
 }
@@ -159,8 +267,12 @@ private enum Presentation: Identifiable {
 private enum Wording {
     static let apiKeys = Phrase("API keys", "Claves de API")
     static let localServers = Phrase("Run on this Mac, no key", "Corren en esta Mac, sin clave")
-    static let footer = Phrase("Tap a provider to paste its key. It stays in the Mac Keychain, never in a file.",
-                               "Tocá un proveedor para pegar su clave. Queda en el llavero de la Mac y nunca en un archivo.")
+    static let footer = Phrase(
+        "Tap a provider to use it or set it up. Right-click to manage its key or model. "
+            + "Keys stay in the Mac Keychain.",
+        "Tocá un proveedor para usarlo o configurarlo. Con clic derecho gestionás su clave o modelo. "
+            + "Las claves quedan en el llavero de la Mac."
+    )
 }
 
 private enum Metrics {

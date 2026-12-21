@@ -6,12 +6,12 @@ import threading
 from collections.abc import Callable, Iterable, Sequence
 from typing import IO
 
-from . import statusflags, version, vendors, wire
+from . import conversationstatus, statusflags, version, vendors, wire
 from .command_queue import Command, CommandQueue, signal_stop
 from .historyclear import handle_history_clear
 from .overlaybridge import OverlayBridge
 from .permissionword import permission_word as _permission_word
-from .settingslive import apply_settings
+from .settingslive import apply_settings, invalidate_after_key_store
 from .state_events import StateEvents
 from .transcriptmask import HIDDEN_TEXT, mask_transcript
 from .typed_command import COMMAND_BUSY_MESSAGE as COMMAND_BUSY_MESSAGE
@@ -121,6 +121,7 @@ class Server:
         self._accounts = accounts
         self._settings = settings if settings is not None else SettingsStore()
         self._settings_lock = threading.RLock()
+        self._conversation_status = conversationstatus.ConversationStatus()
         self._permissions = permissions
         self._detect_language = detect_language
         self._presence = presence
@@ -170,7 +171,9 @@ class Server:
 
     def _dispatch(self, record: object) -> None:
         if isinstance(record, wire.Hello):
-            self._send(wire.Ready(self._core_version, self._settings.read(),
+            with self._settings_lock:
+                settings = conversationstatus.present(self._settings.read(), self._conversation_status)
+            self._send(wire.Ready(self._core_version, settings,
                                   self._languages_now(), self._accounts_now()))
         elif isinstance(record, wire.Start):
             self._start()
@@ -183,7 +186,8 @@ class Server:
         elif isinstance(record, wire.SettingsSet):
             apply_settings(self, record.changes)
         elif isinstance(record, wire.KeySet):
-            vendors.store_key(record, self._send, self._store_key, self._refresh_accounts)
+            send = invalidate_after_key_store(self._send, self._service)
+            vendors.store_key(record, send, self._store_key, self._refresh_accounts)
         elif isinstance(record, wire.ModelsList):
             vendors.list_models(record, self._send, self._model_ids)
         elif isinstance(record, wire.HistoryClear):
@@ -386,20 +390,16 @@ class Server:
         elif kind == "warning":
             self._flush_warnings()
         elif kind == "conversation_failed":
-            with self._settings_lock:
-                if self._service is None:
-                    self._send(wire.Warning(_text(data.get("message"))))
-                else:
-                    self._flush_warnings()
-                if self._settings.read().conversation == data.get("conversation"):
-                    self._send(wire.SettingsChanged(self._settings.apply(wire.Changes(conversation="off"))))
+            conversationstatus.handle_failure(self, data)
+        elif kind == "conversation_started":
+            conversationstatus.handle_started(self, data)
 
     def _flush_warnings(self) -> None:
         with self._warnings_lock:
             warnings = list(getattr(self._service, "warnings", []))
-            while self._warned < len(warnings):
-                self._send(wire.Warning(warnings[self._warned]))
-                self._warned += 1
+            for message in filter(conversationstatus.is_generic_warning, warnings[self._warned:]):
+                self._send(wire.Warning(message))
+            self._warned = len(warnings)
 
     def _shutdown(self) -> None:
         self._state_events.suppress()

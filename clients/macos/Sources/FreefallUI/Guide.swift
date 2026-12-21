@@ -39,9 +39,9 @@ import Observation
     /// Whether requests run at once or wait for approval.
     package var mode: Mode { status.settings?.mode ?? .act }
     /// Whether a live spoken conversation is on.
-    package var isConversing: Bool { (status.settings?.conversation ?? .off) != .off }
+    package var isConversing: Bool { status.settings?.isConversationActive ?? false }
     /// Recoverable notice from the core, shown until it is dismissed.
-    package var warning: String? { status.warning }
+    package var warning: String? { status.warning.map { strings.liveWarning(for: $0) } }
     package var granted: Bool {
         isPermissionGranted(.microphone) && isPermissionGranted(.accessibility)
             && isPermissionGranted(.inputMonitoring)
@@ -146,6 +146,11 @@ import Observation
         Task { await session?.dismissWarning() }
     }
 
+    /// Clear the notice and wait until the session has dropped it.
+    package func dismissWarningAndWait() async {
+        await session?.dismissWarning()
+    }
+
     /// Open the Screen Recording switch a capture warning asks for.
     package func openScreenRecordingSettings() {
         grantScreenRecording?()
@@ -162,7 +167,7 @@ import Observation
         Task { await session?.say(text) }
     }
     public var failure: Strings.Label?
-    private var session: CoreSession?
+    package private(set) var session: CoreSession?
     private var pending: Changes?
     private var account: Account = .auto
     private var connected = false
@@ -185,32 +190,11 @@ import Observation
         await session.set(changes)
     }
 
-    /// Every planner vendor the core reports.
-    package var vendors: [Vendor] { status.capabilities?.accounts.vendors ?? [] }
-
+    /// Explicit vendor usability changes until the core sends new accounts.
+    package var usabilityOverrides: [String: Bool] = [:]
     /// Vendors whose model listing the core has not answered yet.
-    package private(set) var listingModels: Set<String> = []
-
-    /// Model ids the core reported for one vendor.
-    package func models(for vendor: String) -> [String] { status.modelsByVendor[vendor] ?? [] }
-
-    /// Store one vendor's API key in the core and keep no copy here.
-    package func setKey(vendor: String, value: String) async {
-        await session?.setKey(vendor: vendor, value: value)
-    }
-
-    /// Ask the core which models a vendor offers, once per selection while the answer is pending.
-    package func listModels(vendor: String) async {
-        guard let session, !listingModels.contains(vendor) else { return }
-
-        listingModels.insert(vendor)
-        await session.listModels(vendor: vendor)
-    }
-
-    /// Whether the core has yet to answer a model listing for the vendor.
-    package func isListingModels(_ vendor: String) -> Bool {
-        listingModels.contains(vendor)
-    }
+    package var listingModels: Set<String> = []
+    package var listingRevisions: [String: UInt64] = [:]
 
     /// Forget what was learnt from past requests.
     public func clearHistory() async {
@@ -242,12 +226,23 @@ import Observation
 
     /// Send a queued choice once when the core accepts commands.
     public func update(_ status: CoreStatus, session: CoreSession) async {
-        if self.session !== session { checkedPermissions = false }
+        let previousAccounts = self.status.capabilities?.accounts
+        if self.session !== session {
+            checkedPermissions = false
+            clearPendingListings()
+            usabilityOverrides.removeAll()
+        }
         self.status = status
         self.session = session
         connected = status.isReady
         account = status.settings?.account ?? .auto
-        listingModels.subtract(status.modelsByVendor.keys)
+        finishAnsweredListings(status)
+        if status.capabilities?.accounts != previousAccounts {
+            usabilityOverrides.removeAll()
+        }
+        if status.issue != nil || (status.state == .stopped && !status.isReady) {
+            clearPendingListings()
+        }
         if status.issue != nil || status.error?.fatal == true { failure = .disconnected }
         await refreshPermissions()
         guard connected, let pending else { return }

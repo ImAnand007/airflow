@@ -2,11 +2,19 @@
 
 ## Connect a planner
 
-Open **Settings > Intelligence**, choose a provider, and authorize it. The next command uses that
-account for requests that need cloud planning. **Only on this Mac** keeps saved connections
-available for later while preventing remote planning. Choosing another primary clears the previous
-backup, model, and routing choices (including latency routing) while preserving the monthly limit
-and warning percentage.
+Open **Settings > Providers**. Click a connected subscription or a provider with a saved key to
+switch accounts. If the provider has no default model, choose a model the first time. Freefall
+remembers that choice on the Mac. Right-click a provider to manage its connection. For a separate
+voice session, see [Live conversation](CONVERSATION.md).
+
+To use a local planner, start the server and load a model. Click its name in **Providers** and
+pick one of the models it reports. If the list is empty, check the server and retry. The server
+must expose the OpenAI-compatible `/v1/models` and `/v1/chat/completions` paths on `127.0.0.1`.
+The default ports are 8177 for llama.cpp, 11434 for Ollama, 1234 for LM Studio and 8000 for vLLM.
+Choosing a local planner leaves the separate live conversation setting unchanged. To try the
+local planner with normal voice commands, turn **Live conversation** off. A verified local
+server on this Mac can still handle requests when the monthly API budget is exhausted. Your
+saved limit applies again when you switch back to a metered API.
 
 `data/providers.yaml` is the single list of model vendors: adding a vendor is one entry there and
 no code. The settings menu offers every vendor the file lists, plus the two subscription programs:
@@ -32,7 +40,7 @@ program; the `claude` account runs the `claude` program the person is already si
 client stores a key with the `key_set` message (the value is never echoed back), asks for a
 vendor's model list with `models_list` and receives it as `models`, and is told which accounts are
 usable with `accounts` (each entry carries the vendor name, its key variable, whether it is local,
-and whether it runs on this Mac). A fixed model choice is a `vendor:model` spec, for example
+and whether it is usable without further credentials). A fixed model choice is a `vendor:model` spec, for example
 `openrouter:deepseek/deepseek-v4.1-flash-1214:nitro`.
 
 For an optional text-only connection to Gemini, see [Live planning](LIVE_PLANNING.md).
@@ -50,7 +58,8 @@ current choices. Select an explicit version to keep requesting that version. Bot
 connections receive text only.
 
 The app and runtime share `data/model_menu.json`, and the picker can ask the vendor for its own
-model list. A listing is kept for a day in Freefall's support folder, so opening the menu again
+model list. Freefall asks a local server for a fresh list each time you open its model picker.
+A remote listing is kept for a day in Freefall's support folder, so opening the menu again
 makes no request, and the shipped menu is used when the vendor cannot be reached. A model that
 rejects temperature is sent without it, and a model that rejects a request that disables reasoning
 is sent with reasoning at low effort and remembered for the session once the retry is accepted

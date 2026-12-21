@@ -19,27 +19,16 @@ private enum Failure {
     }
 }
 
-private enum Presentation: Identifiable {
-    case account(Account)
-    case budget
-
-    var id: String {
-        switch self {
-        case .account(let account): "account-\(account.rawValue)"
-        case .budget: "budget"
-        }
-    }
-}
-
 /// The account page: the account that plans now, what it plans with and what the month costs.
 struct Planner: View {
     let guide: Guide
     var storage: any UsageStorage = UsageDatabase()
     var sample: AccountSample?
     @State private var policy: IntelligencePolicy
+    @State private var policyLoaded: Bool
     @State private var states: [Account: ConnectionState]
     @State private var connections = AccountConnections(validatesOnSave: true)
-    @State private var presented: Presentation?
+    @State private var showingBudget = false
     @State private var usage: AccountUsage
     @State private var failure: Failure?
 
@@ -48,6 +37,7 @@ struct Planner: View {
         self.storage = storage
         self.sample = sample
         _policy = State(initialValue: sample?.policy ?? IntelligencePolicy())
+        _policyLoaded = State(initialValue: sample != nil)
         _states = State(initialValue: sample?.states ?? [:])
         _usage = State(initialValue: sample?.usage ?? AccountUsage())
     }
@@ -64,120 +54,99 @@ struct Planner: View {
         VStack(alignment: .leading, spacing: SettingsDesign.pageGap) {
             AccountCard(guide: guide, account: active, state: states[active], model: modelName,
                         firstLineMilliseconds: usage.firstLineMilliseconds, change: changeAccount)
-            PlannerCard(strings: strings, account: active, policy: policy, models: models, save: save)
-            WorkCard(strings: strings, account: active, policy: policy, states: states, models: models, save: save)
+            if PlannerAccount.isPolicyAccount(active) {
+                PlannerCard(strings: strings, account: active, policy: policy, models: models, save: save)
+                WorkCard(strings: strings, account: active, policy: policy, states: states, models: models, save: save)
+            } else if active != .auto {
+                PlannerVendorCard(strings: strings, model: modelName) { guide.page = .providers }
+            }
             BudgetCard(strings: strings, limitDollars: Double(policy.limitCents) / 100,
                        alertPercent: policy.alertPercent, spent: usage.budget?.spent ?? 0,
-                       warned: usage.budget?.warned ?? false) { presented = .budget }
+                       warned: usage.budget?.warned ?? false) { showingBudget = true }
             if let failure { SettingsNotice(strings(failure.text)) }
         }
         .task { await load() }
-        .onChange(of: active) { _, account in reselect(account) }
-        .onChange(of: policy.model) { _, _ in Task { await readFirstLine() } }
-        .sheet(item: $presented) { item in
-            switch item {
-            case .account(let account): connection(account)
-            case .budget: budgetSheet
-            }
+        .onChange(of: active) { _, account in
+            reselect(account)
+            Task { await readFirstLine() }
         }
+        .onChange(of: policy.model) { _, _ in Task { await readFirstLine() } }
+        .sheet(isPresented: $showingBudget) { budgetSheet }
     }
 
     private var modelName: String {
+        if active == .auto { return strings.intelligence(.automatic) }
+        if let vendor = AccountVendor(active) { return vendor.modelLabel(strings: strings) }
+
         let menu = ModelMenu(models: models, role: .general)
 
         return menu.model(id: policy.model)?.name ?? strings.intelligence(.automatic)
     }
 
     private func changeAccount() {
-        let account = active == Account.none || active == Account.auto ? Account.key : active
-        presented = .account(account)
-    }
-
-    @ViewBuilder private func connection(_ account: Account) -> some View {
-        ConnectionSheet(strings: strings, account: account, connections: connections,
-                        state: states[account] ?? .missing,
-                        cancel: { cancelConnection(account) }) { status, use in
-            finishConnection(account, status: status, use: use)
-        }
+        guide.page = .providers
     }
 
     private var budgetSheet: some View {
         BudgetSheet(strings: strings, policy: policy, save: { updated in
-            presented = nil
+            showingBudget = false
             save(updated)
-        }, cancel: { presented = nil })
-    }
-
-    private func cancelConnection(_ account: Account) {
-        let summary = connections.summary(account.rawValue)
-        if summary == .quota || summary == .connected { states[account] = summary }
-        presented = nil
-    }
-
-    private func finishConnection(_ account: Account, status: ConnectionState, use: Bool) {
-        states[account] = status
-        if use {
-            activate(account)
-        } else if active == account || policy.primary == account {
-            activate(Account.none)
-        } else if policy.fallback == account {
-            var updated = policy
-            updated.fallback = Account.none
-            save(updated)
-        }
-        presented = nil
-    }
-
-    private func activate(_ account: Account) {
-        var updated = policy
-        updated.select(account)
-        save(updated)
+        }, cancel: { showingBudget = false })
     }
 
     private func reselect(_ account: Account) {
-        guard policy.primary != account else { return }
+        guard policyLoaded else { return }
 
-        var updated = policy
-        updated.select(account)
-        policy = updated
+        policy = PlannerPolicy.aligned(policy, to: account)
     }
 
     private func save(_ updated: IntelligencePolicy) {
-        do {
-            try updated.save(to: IntelligencePolicy.location)
+        switch PlannerPolicy.save(updated, to: IntelligencePolicy.location, isLoaded: policyLoaded) {
+        case .saved:
             policy = updated
             failure = nil
-        } catch {
+        case .readFailed:
+            failure = .read
+            return
+        case .saveFailed:
             failure = .save
             return
         }
 
-        var changes = Changes(\.account, active)
-        changes.cloud = active == Account.none ? .off : .auto
+        guard let changes = PlannerPolicy.guideChanges(for: active) else { return }
+
         Task { await guide.select(changes) }
     }
 
     private func load() async {
         guard sample == nil else { return }
 
-        do {
-            policy = try IntelligencePolicy.read(from: IntelligencePolicy.location)
+        if let loaded = PlannerPolicy.load(from: IntelligencePolicy.location) {
+            policyLoaded = true
+            policy = PlannerPolicy.aligned(loaded, to: active)
             failure = nil
-        } catch {
+        } else {
+            policyLoaded = false
             failure = .read
         }
-        reselect(active)
         for account in Account.gateways + Account.subscriptions {
             states[account] = state(of: account)
         }
         usage.budget = await AccountUsage.readBudget(storage)
+        await readFirstLine()
     }
 
     private func readFirstLine() async {
         guard sample == nil else { return }
 
-        usage.firstLineMilliseconds = await AccountUsage.firstLine(account: active, model: policy.model,
-                                                                   storage: storage)
+        let request = PlannerAccount.latencyRequest(for: active, policy: policy)
+        usage.firstLineMilliseconds = nil
+        guard let request,
+              let milliseconds = await AccountUsage.firstLine(account: request.account, model: request.model,
+                                                             storage: storage) else { return }
+        guard PlannerAccount.latencyRequest(for: active, policy: policy) == request else { return }
+
+        usage.firstLineMilliseconds = milliseconds
     }
 
     private func state(of account: Account) -> ConnectionState {

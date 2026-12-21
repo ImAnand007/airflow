@@ -4,26 +4,76 @@ import SwiftUI
 /// The vendor of the live conversation, as three cards that save the setting.
 struct LiveChoices: View {
     let guide: Guide
+    @State private var missingKey: Conversation?
     private var strings: Strings { guide.strings }
     private var current: Conversation { guide.status.settings?.conversation ?? .off }
+    private var model: LiveStatusModel { LiveStatusModel(guide.status, strings: strings) }
 
     var body: some View {
         SettingsSection(strings(Text.heading)) {
-            Grid(horizontalSpacing: Metrics.cardGap) {
-                GridRow {
-                    ForEach(LiveVendor.allCases) { vendor in
-                        card(vendor)
+            VStack(alignment: .leading, spacing: Metrics.cardGap) {
+                Grid(horizontalSpacing: Metrics.cardGap) {
+                    GridRow {
+                        ForEach(LiveVendor.allCases) { vendor in
+                            card(vendor)
+                        }
                     }
                 }
+                .fixedSize(horizontal: false, vertical: true)
+                notices
             }
-            .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    @ViewBuilder private var notices: some View {
+        serviceNotice
+        failureNotice
+        missingKeyNotice
+    }
+
+    @ViewBuilder private var serviceNotice: some View {
+        if let notice = model.serviceNotice {
+            LiveServiceNotice(text: notice, turnOn: strings.liveTurnFreefallOnTitle,
+                              action: guide.status.isReady ? { guide.toggle() } : nil)
+        }
+    }
+
+    @ViewBuilder private var failureNotice: some View {
+        if let reason = model.failureReason {
+            LiveFailureNotice(reason: reason, retryTitle: strings.text(.retry),
+                              providersTitle: strings.liveOpenProvidersTitle,
+                              offersProviders: model.failureOffersProviders,
+                              retry: { Task { await retryLiveConversation(guide) } },
+                              openProviders: { guide.page = .providers })
+        }
+    }
+
+    @ViewBuilder private var missingKeyNotice: some View {
+        if showsMissingKey, let missingKey {
+            LiveMissingKeyNotice(reason: strings.liveMissingKeyReason(for: missingKey),
+                                 providersTitle: strings.liveOpenProvidersTitle,
+                                 openProviders: { guide.page = .providers })
+        }
+    }
+
+    private var showsMissingKey: Bool {
+        guard let missingKey, case .missingKey = liveChoiceDecision(for: missingKey, vendors: guide.vendors) else {
+            return false
+        }
+
+        return true
     }
 
     private func card(_ vendor: LiveVendor) -> some View {
         LiveCard(title: strings(vendor.title), hint: hint(vendor),
                  selected: vendor.conversation == current) {
-            Task { await guide.select(Changes(\.conversation, vendor.conversation)) }
+            Task {
+                let decision = await chooseLiveConversation(guide, vendor.conversation)
+                switch decision {
+                case .missingKey(let conversation): missingKey = conversation
+                case .select: missingKey = nil
+                }
+            }
         }
     }
 

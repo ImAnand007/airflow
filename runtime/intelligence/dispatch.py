@@ -5,7 +5,7 @@ from copy import copy
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
-from .. import model_options
+from .. import local_endpoint, model_options
 from ..actions import Action
 from ..errors import Interrupted
 from ..snapshot import Snapshot
@@ -101,7 +101,7 @@ class Dispatch:
                           brain.provider)
         route = routing.choose(request, brain.escalated, self._tier(request))
         brain.route = route.category or route.tier
-        if route.category or route.model != brain.model:
+        if self.controls.policy.model or route.category or route.model != brain.model:
             brain.selected_model = route.model
         brain.limited_reasoning = route.reasoning
 
@@ -126,6 +126,7 @@ class Dispatch:
         brain = copy(provider)
         brain.vault = self.vault
         has_guard = hasattr(brain, "guard")
+        is_local = _is_local_chat_brain(brain)
         if hasattr(brain, "log_usage"):
             brain.log_usage = False
         if isinstance(brain, ChatBrain):
@@ -136,11 +137,13 @@ class Dispatch:
         if has_guard:
             brain.guard = lambda: self._check_current(ticket)
         stream = request.stream(brain)
-        month = self.controls.allowance.reserve(self.controls.policy) if has_guard else None
+        reserves_allowance = has_guard and not is_local
+        month = self.controls.allowance.reserve(self.controls.policy) if reserves_allowance else None
         try:
             self._check_current(ticket)
         except BrainError:
-            self.controls.allowance.settle(month, 0.0)
+            if not is_local:
+                self.controls.allowance.settle(month, 0.0)
             raise
         self.controls.measurement.sent()
         pending: list[Action] = []
@@ -168,7 +171,8 @@ class Dispatch:
             event = event_for(brain.last, outcome, request.picture is not None)
             self.controls.measurement.model(event)
             cost = 0.0 if outcome in ("auth", "quota") and event.cost_usd is None else event.cost_usd
-            self.controls.allowance.settle(month, cost)
+            if not is_local:
+                self.controls.allowance.settle(month, cost)
 
         # A terminal line and budget-limited requests wait for the final usage chunk.
         for action in pending:
@@ -183,6 +187,15 @@ class Dispatch:
         revision = self.controls.revision
         if ticket is not None and revision is not None and not revision.is_current(ticket):
             raise Interrupted("The request changed")
+
+
+def _is_local_chat_brain(brain: Brain) -> bool:
+    """Whether a planner is a local ChatBrain on a verified loopback endpoint."""
+    return (
+        isinstance(brain, ChatBrain)
+        and not brain.cloud
+        and local_endpoint.is_trusted_local_endpoint(brain.base_url)
+    )
 
 
 class VisualDispatch(Dispatch):

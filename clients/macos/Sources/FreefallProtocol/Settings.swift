@@ -132,6 +132,8 @@ public struct Settings: Codable, Equatable, Sendable {
     public let speakReplies: Bool
     /// Vendor for a live spoken conversation.
     public let conversation: Conversation
+    /// Whether the selected live conversation failed to start or stopped unexpectedly.
+    public let conversationFailed: Bool
     /// Whether the screen always goes to the model.
     public let lookAlways: Bool
     /// Whether a fast model checks that a task ended as asked.
@@ -149,10 +151,14 @@ public struct Settings: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case language, activation, cloud, account, background, holdKey = "hold_key"
         case showTargets = "show_targets", look
-        case mode, speakReplies = "speak_replies", conversation, lookAlways = "look_always"
+        case mode, speakReplies = "speak_replies", conversation
+        case conversationFailed = "conversation_failed", lookAlways = "look_always"
         case judge, judgeModel = "judge_model", lookStrict = "look_strict"
         case idleRelease = "idle_release", metrics
     }
+
+    /// Whether a live conversation is selected and has not failed.
+    public var isConversationActive: Bool { conversation != .off && !conversationFailed }
 
     /// Reads a core that may predate these fields with the shipped defaults.
     public init(from decoder: Decoder) throws {
@@ -170,6 +176,7 @@ public struct Settings: Codable, Equatable, Sendable {
         mode = try fields.decodeIfPresent(Mode.self, forKey: .mode) ?? .act
         speakReplies = try fields.decodeIfPresent(Bool.self, forKey: .speakReplies) ?? true
         conversation = try fields.decodeIfPresent(Conversation.self, forKey: .conversation) ?? .off
+        conversationFailed = try fields.decodeIfPresent(Bool.self, forKey: .conversationFailed) ?? false
         lookAlways = try fields.decodeIfPresent(Bool.self, forKey: .lookAlways) ?? true
         judge = try fields.decodeIfPresent(Bool.self, forKey: .judge) ?? true
         judgeModel = try fields.decodeIfPresent(String.self, forKey: .judgeModel) ?? ""
@@ -194,6 +201,9 @@ public struct Settings: Codable, Equatable, Sendable {
         if presentFields.contains(.mode) { try fields.encode(mode, forKey: .mode) }
         if presentFields.contains(.speakReplies) { try fields.encode(speakReplies, forKey: .speakReplies) }
         if presentFields.contains(.conversation) { try fields.encode(conversation, forKey: .conversation) }
+        if presentFields.contains(.conversationFailed) {
+            try fields.encode(conversationFailed, forKey: .conversationFailed)
+        }
         if presentFields.contains(.lookAlways) { try fields.encode(lookAlways, forKey: .lookAlways) }
         if presentFields.contains(.judge) { try fields.encode(judge, forKey: .judge) }
         if presentFields.contains(.judgeModel) { try fields.encode(judgeModel, forKey: .judgeModel) }

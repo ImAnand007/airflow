@@ -68,6 +68,10 @@ are in `runtime/guide/`, and the saved mode is not read by the command loop yet)
 says whether answers, questions and notes are spoken as well as shown; it is on by default and its
 policy is `runtime/speak.py`. `conversation` chooses the continuous audio conversation: `off` (the
 shipped default), `gemini` or `openai`; its backend needs the matching key and the microphone.
+If the session fails, `ready` and `settings` can include `conversation_failed: true` inside
+`settings`. The selected backend stays saved while the ordinary command loop takes over.
+Send the same `conversation` choice again to retry, or choose `off` to disable it. The failure
+flag is transient and output only.
 
 `look` is saved and on by default: when it is on and `cloud_sees` is `content`, a turn of a cloud
 planner that accepts a picture carries one picture of the window in front
@@ -96,7 +100,7 @@ timings from being recorded in the local usage log and metrics database.
 |---|---|---|
 | `ready` | `core_version`, `settings` (object), `languages` (array of codes), `accounts` (object: `claude`, `chatgpt` and `key` availability flags, each boolean, and `vendors`, one entry per account with `name`, `key_env`, `local` and `usable`) | The answer to `hello`. |
 | `accounts` | `accounts` (object: the same shape as in `ready`) | The accounts after a key was stored or the availability changed. |
-| `models` | `vendor` (string), `ids` (array of strings) | The model ids a vendor offers, for the settings menu; an unavailable listing answers with the shipped menu. |
+| `models` | `vendor` (string), `ids` (array of strings) | An unavailable local server returns an empty list. Remote listings can fall back to the shipped menu. |
 | `state` | `value`: `loading`, `idle`, `listening`, `thinking`, `acting`, or `stopped`; optional `background` (`{"app": name}`: the command works on a window that is not in front), `checking` (boolean: a fast model is checking whether the current task is done) and `guiding` (boolean: the current command runs under guide behaviour, whatever the saved mode) | What the core is doing. |
 | `transcript` | `text`, `lang`, `final` (boolean) | What was heard so far. While a secure input field is active the text is masked, and spoken passwords are hidden as well. |
 | `action` | `line` (the action line's verb or its redacted form with quoted arguments replaced unless `FREEFALL_LOG=full`), `status`; optional `description` (one short sentence in the interface language, which may name the target control), `app` (the app it acted in), `step` and `of` (its number and the total when the plan's length is known), `count` (how many times a repetition ran) | One step and how it came out. |
