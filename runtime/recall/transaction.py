@@ -27,14 +27,13 @@ LOCK_POLL_SECONDS = 0.02
 LOCK_BUSY_ERROR = "another process is writing the recall file"
 LOCK_UNAVAILABLE_ERROR = "no file locking is available on this platform"
 _FILE_MODE = store.FILE_MODE
-_DIRECTORY_MODE = store.DIRECTORY_MODE
 _LOCK_FLAGS = os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
 
 
 def remember(fact: Fact, path: str | None = None) -> None:
     """Store or replace one fact, under an exclusive lock on the recall file."""
     access.require_trusted()
-    target = _target(path)
+    target = store.resolve_target(path)
     with _exclusive(target):
         facts = store.load(target)
         store.save(operations.remember(facts, fact), target)
@@ -43,7 +42,7 @@ def remember(fact: Fact, path: str | None = None) -> None:
 def forget(scope: Scope, key: str, path: str | None = None) -> bool:
     """Drop one fact, under an exclusive lock, and say whether there was one."""
     access.require_trusted()
-    target = _target(path)
+    target = store.resolve_target(path)
     with _exclusive(target):
         facts = store.load(target)
         kept = operations.forget(facts, scope, key)
@@ -56,7 +55,7 @@ def forget(scope: Scope, key: str, path: str | None = None) -> bool:
 def clear(scope: Scope | None = None, path: str | None = None) -> bool:
     """Drop every fact, or every fact of one scope, under a lock, and say whether one was dropped."""
     access.require_trusted()
-    target = _target(path)
+    target = store.resolve_target(path)
     with _exclusive(target):
         facts = store.load(target)
         kept = operations.clear(facts, scope)
@@ -66,52 +65,17 @@ def clear(scope: Scope | None = None, path: str | None = None) -> bool:
         return True
 
 
-def _target(path: str | None) -> str:
-    target = os.path.expanduser(path) if path else store.default_path()
-    if not store.is_safe_target_path(target):
-        raise OSError(store.UNSAFE_PATH_ERROR)
-    return target
-
-
 @contextmanager
 def _exclusive(target: str) -> Iterator[None]:
     folder = os.path.dirname(os.path.abspath(target))
-    _prepare_folder(folder)
-    _refuse_unsafe(target)
+    store.prepare_folder(folder)
+    store.refuse_unsafe_file(target)
     lock_path = target + LOCK_SUFFIX
     descriptor = _acquire_lock(lock_path)
     try:
         yield
     finally:
         _release(descriptor, lock_path)
-
-
-def _prepare_folder(folder: str) -> None:
-    store.validate_folder_path(folder)
-    try:
-        entry = os.lstat(folder)
-    except FileNotFoundError:
-        os.makedirs(folder, mode=_DIRECTORY_MODE, exist_ok=True)
-        store._check_folder(folder)
-        return
-    if not _is_owned_directory(entry):
-        raise OSError(store.UNSAFE_PATH_ERROR)
-
-
-def _is_owned_directory(entry: os.stat_result) -> bool:
-    if not stat.S_ISDIR(entry.st_mode):
-        return False
-    getuid = getattr(os, "getuid", None)
-    return getuid is None or entry.st_uid == getuid()
-
-
-def _refuse_unsafe(path: str) -> None:
-    try:
-        entry = os.lstat(path)
-    except FileNotFoundError:
-        return
-    if not is_owned_regular(entry):
-        raise OSError(store.UNSAFE_FILE_ERROR)
 
 
 def _acquire_lock(lock_path: str) -> int:
@@ -141,7 +105,7 @@ def _acquire_lock(lock_path: str) -> int:
 
 
 def _open_lock(lock_path: str) -> int | None:
-    _refuse_unsafe(lock_path)
+    store.refuse_unsafe_file(lock_path)
     try:
         descriptor = os.open(lock_path, _LOCK_FLAGS, _FILE_MODE)
     except OSError as error:

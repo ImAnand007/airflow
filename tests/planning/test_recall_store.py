@@ -233,3 +233,34 @@ def test_save_validates_and_deduplicates_facts_latest_wins(tmp_path):
     store.save(facts, str(path))
 
     assert store.load(str(path)) == [Fact(GLOBAL, "favorite drink", "coffee")]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="file modes are a POSIX idea")
+def test_an_owner_controlled_folder_without_group_or_world_write_is_accepted(tmp_path):
+    folder = tmp_path / "sub"
+    folder.mkdir()
+    os.chmod(folder, 0o755)
+    path = str(folder / "recall.json")
+    facts = [fact_for(GLOBAL, "favorite drink", "flat white")]
+
+    store.save(facts, path)
+
+    assert store.load(path) == facts
+
+
+@pytest.mark.skipif(os.name != "posix", reason="file modes are a POSIX idea")
+@pytest.mark.parametrize("mode", [0o775, 0o777])
+def test_a_group_or_world_writable_folder_is_refused_without_changing_its_mode(tmp_path, mode):
+    folder = tmp_path / "writable"
+    folder.mkdir()
+    path = folder / "recall.json"
+    write_document(path, {"version": store.VERSION, "facts": []})
+    os.chmod(folder, mode)
+
+    with pytest.raises(OSError):
+        store.load(str(path))
+    with pytest.raises(OSError):
+        store.save([], str(path))
+
+    assert stat.S_IMODE(folder.stat().st_mode) == mode
+    assert json.loads(path.read_text(encoding="utf-8")) == {"version": store.VERSION, "facts": []}
