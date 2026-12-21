@@ -628,7 +628,8 @@ can earn one more decision.
 An explicit numeric limit takes precedence over the planner's `long` directive. A task the
 planner calls open-ended (`long`) that is waiting for the other side (a game, a page that loads
 on its own) waits locally while the screen is unchanged instead of asking the planner, backing
-off up to `long_task.wait_ceiling_s` (`runtime/longtask.py: can_recheck`, `recheck_wait`). Every
+off up to `long_task.wait_ceiling_s` (`runtime/longtask.py: can_recheck`, `recheck_wait`). A
+`wait` in the reply that acted is short, because the answer may already be on the screen. Every
 other task, automatic turns included, gives a wait the short fixed `long_task.wait_s` and may
 spend at most `long_task.wait_budget_s` in waits that saw no change before it ends with "nothing
 changed while waiting"; a wait that sees the screen change resets that debt. The stop flag remains active throughout. A repeated action cycle or missing field readback
@@ -702,7 +703,8 @@ brain. Subscription programs (`claude`, `chatgpt`), a local planner, a dry run a
 drafts; it is at least `long_task.pictures` (16) and grows with a long task's turns
 (`runtime/longtask.py`). A picture is prepared while the person is still speaking, on its own
 thread, when the app is watched; it is reused while the app reports no change and otherwise taken
-in the turn that needs it (`runtime/live.py`, `runtime/session.py`). The live conversation follows
+in the turn that needs it (`runtime/live.py`, `runtime/session.py`). An action on a page, a `wait`
+and a `look` always get a new one, because a page draws without its browser reporting it. The live conversation follows
 its own saved `look_always` choice and the frame policy for the pictures it sends while it runs
 (`runtime/realtime/pictures.py`, `runtime/frames/`).
 

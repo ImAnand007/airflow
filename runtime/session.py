@@ -258,7 +258,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     conversation=conversation))
                 wants_picture = (may_show and pending_plan is None and bool(snap.elements)
                                  and (looking.always() or asked_to_look or by_sight or looking.is_needed(snap)))
-                heard_front = None if budget.waits else self._listen(None, front=True)
+                heard_front = None if budget.waits or asked_to_look else self._listen(None, front=True)
                 ahead = roundpicture.start(pictures, snap, wants_picture and heard_front is None
                                            and replay_picture is None and first_picture is None)
                 picture = None
@@ -483,12 +483,11 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     action, snap = located(action, snap, checked), checked
                     res = self.ex.run(action, snap, lang)
                     self._keep_step(action, snap, res)
-                    if pictures is not None and picture is not None and replay_picture is None:
-                        clicked = res.status == DONE and not is_dry_run and not res.fallback
-                        click = clickmark.for_action(action) if clicked else None
-                        pictures.remember_click(snap, picture, click)
-                    elif pictures is not None:
-                        pictures.remember_click(None, None, None)
+                    if pictures is not None:
+                        if surface.is_web_document(snap):     # a page draws without its browser reporting a change
+                            pictures.discard_reuse()
+                        clicked = res.status == DONE and not is_dry_run and not res.fallback and replay_picture is None
+                        pictures.remember_click(snap, picture, clickmark.for_action(action) if clicked else None)
                     ran += 1
                     is_browser = self._is_browser((snap.app or {}).get("bundle_id"))
                     direct = res.status == DONE and not (is_dry_run or res.fallback or res.risk)
