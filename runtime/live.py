@@ -217,7 +217,9 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         self._release_review()
         self._release()
         self._change_context(generation)
-        if self.measurement is not None and not (self._memory_speech or self._memory_turn):
+        memory_request = self._memory_turn or self._memory_speech
+        self._memory_turn = self._memory_speech = False
+        if self.measurement is not None and not memory_request:
             requested = self._heard_request or bool(self.fired)
             self.measurement.cancel(requested, sum(action.status == DONE for action in self.results))
         self.notify("state", value="idle")
@@ -1674,8 +1676,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         if self.replies.stopped() or not text.strip():
             return
         self._heard_request = True
-        if self._is_memory_speech(text, lang):
-            self._memory_speech = True
+        if self._note_memory_speech(text, lang):
             self._hold_negation()
             return
         if supports_review(getattr(self.session, "brain", None)):
@@ -1692,6 +1693,11 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
                        last_conf >= config().get("min_word_confidence", 0.85), fresh)
         self.local_drafts.consider(partial)
         self._maybe_draft(text, lang, quiet_ms)
+
+    def _note_memory_speech(self, text: str, lang: str) -> bool:
+        """Remember whether the current speech is or may still become a local memory command."""
+        self._memory_speech = self._is_memory_speech(text, lang)
+        return self._memory_speech
 
     def _hold_negation(self) -> None:
         """Discard speculative work while the speaker may still correct the command."""
@@ -1725,8 +1731,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
 
     def _maybe_draft(self, text: str, lang: str, quiet_ms: float) -> None:
         """Ask the planner ahead of the end of speech, once what is heard has settled."""
-        if self._is_memory_speech(text, lang):
-            self._memory_speech = True
+        if self._note_memory_speech(text, lang):
             return
         if self._cloud_is_single_action():
             return
@@ -1978,12 +1983,13 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
             report = self._finish(text, lang, t_end)
             self.review.complete(report, self.router, self.ex.stop.is_set())
             report.error = _safe_error_message(report.error)
-            if self.measurement is not None and text.strip() and not (self._memory_turn or self._memory_speech):
+            if self.measurement is not None and text.strip() and not self._memory_turn:
                 self.measurement.finish(report, self.ex.stop.is_set())
             return report
         finally:
             self._release_review(keep_history=True)
             self._change_context(generation)
+            self._memory_turn = self._memory_speech = False
 
     def _finish(self, text: str, lang: str, t_end: float | None) -> LiveReport:
         original = text
