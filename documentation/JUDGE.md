@@ -15,30 +15,42 @@ The judge asks one of a fixed set of questions (`runtime/judge/questions.py`, in
 | `needs_replan` | Whether what is on screen makes the current plan stale. |
 | `addressed` | Whether a sentence is spoken to the agent. |
 | `intent_complete` | Whether what the person asked for has been carried out. |
+| `outcome` | Whether a request that opened a page of results wants more than the page: a choice, a recommendation, a comparison or an answer. |
 | `risk` | A risk level for a described step. |
 | `target` | Which of several options a step should act on. |
 
 The session loop uses `task_done` for the completion check and the early completion check, and
-`needs_replan` for the replan check. The other questions are built and tested but not yet asked by
-the session loop.
+`needs_replan` for the replan check. The always-listening path asks `addressed` to decide whether an
+unmatched sentence was spoken to the agent (`runtime/addressing.py`), and the rules ask `outcome`
+while a search opens its page, so a request for more than the page continues as a cloud task
+(`runtime/outcome.py`). The other questions are built and tested but not asked by the session loop.
 
 ## Model and fallback
 
-The judge is built from the session's planner (`runtime/judge/factory.py`). By default it reuses
-the planner's own model (`judge.model` is empty); `judge.model` may name another model as a
-`vendor:model` spec. A planner that does not see content (a private planner, `cloud_sees:
-controls`) is never asked, and a disabled judge stays entirely local. When the model does not
-answer in time or fails, the local judge answers with a fixed rule (`runtime/judge/local.py`); a
-local answer is treated as no answer, never as a verdict.
+The judge is built from the session's planner (`runtime/judge/factory.py`), through the routed
+planner on the account's fast model, so a question is answered by the model a command would use. A
+`judge.model` may name another model as a `vendor:model` spec. The judge's request follows the same
+option rules as the planner (`runtime/judge/client.py`): it omits a temperature the model rejects,
+sends reasoning the way that model takes it, and asks for a reply budget the model's reasoning
+fits in. A planner that does not see content (a private planner, `cloud_sees: controls`) is never
+asked, and a disabled judge stays entirely local. When the model does not answer in time or fails,
+the local judge answers with a fixed rule (`runtime/judge/local.py`); a local answer is treated as
+no answer, never as a verdict, and each fallback is counted with its reason (`judge_fallbacks`). A
+change to the saved judge settings (on or off, another model) applies to the next question without
+a relaunch (`runtime/judging/desk.py`).
 
 ## Time limit and thresholds
 
-- `judge.timeout_ms` (400) bounds one question; past it the local judge answers.
-- `judge.done_timeout_ms` (2500) is the longer limit for the completion check.
+- `judge.timeout_ms` (1500) bounds one question; past it the local judge answers.
+- `judge.done_timeout_ms` (4000) is the longer limit for the completion check.
 - `judge.done_threshold` (0.7): at or above it a declared `done` is accepted.
 - `judge.early_done_threshold` (0.9): at or above it the task is taken as finished while the
   planner works on the next round.
 - `judge.replan_threshold` (0.6): at or above it an unexpected change asks for a new plan.
+- `judge.addressed_threshold` (0.5): at or above it an unmatched sentence is taken as spoken to the
+  agent in always-listening mode.
+- `judge.outcome_threshold` (0.5): at or above it a request that opened a page of results continues
+  as a cloud task.
 
 ## Where it runs
 
@@ -49,9 +61,14 @@ local answer is treated as no answer, never as a verdict.
   its own thread while the planner works on the next round; a yes ends the task early.
 - **Replan check** (`runtime/judging/staleness.py`): when the screen changes in a way the plan does
   not explain, the judge is asked whether a new plan is needed.
+- **Outcome** (`runtime/outcome.py`): a search the rules resolved opens its page at once, and in
+  parallel the judge is asked whether the request wants more than the page; at or above the
+  threshold the request continues as a cloud task.
+- **Addressed** (`runtime/addressing.py`): in always-listening mode an unmatched sentence is acted
+  on only when the judge says it was spoken to the agent.
 
 Evidence is the rendered screen, fenced as untrusted data (`data/prompts/judge.txt`). The judge
-cost is kept in the session report as `judge_calls` and `judge_ms`.
+cost is kept in the session report as `judge_calls`, `judge_ms` and `judge_fallbacks`.
 
 ## Not verified live
 
