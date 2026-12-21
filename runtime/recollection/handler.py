@@ -14,6 +14,12 @@ from .schema import Command
 from .words import words
 
 DRY_RUN = "dry_run"
+_ACTION_TEMPLATES: dict[CommandKind, str] = {
+    CommandKind.REMEMBER: 'remember "{key}"',
+    CommandKind.EDIT: 'update "{key}"',
+    CommandKind.FORGET: 'forget "{key}"',
+    CommandKind.CLEAR: "clear memory",
+}
 
 
 @dataclass(frozen=True)
@@ -34,20 +40,38 @@ class MemoryOutcome:
 
 def handle(text: str, language: str, conditions: MemoryConditions, *, path: str | None = None,
            is_trusted: Callable[[], bool] | None = None) -> MemoryOutcome:
-    """Run one explicit recollection utterance against the global facts, without a planner."""
+    """Answer or apply one recollection utterance against the global facts, without a planner.
+
+    Args:
+        text: What the user said.
+        language: The language whose phrases and reply are read.
+        conditions: Dry-run, guide and stop state for this turn.
+        path: Recall file to read or change, or None for the default.
+        is_trusted: Whether the caller may change memory, or None for the local trust check.
+
+    Returns:
+        The handled outcome; an unreadable or malformed local store answers unavailable.
+    """
     command = grammar.parse(text, language)
     if command is None:
-        if not grammar.is_prefix(text, language):
-            return MemoryOutcome()
-        if conditions.is_stopped:
-            return MemoryOutcome(handled=True)
-        name = "refused" if _is_negated(text, language) else "invalid"
-        return _answer(language, name)
+        return _answer_unparsed(text, language, conditions)
     if conditions.is_stopped:
         return MemoryOutcome(handled=True)
     if not _is_trusted(is_trusted):
         return _answer(language, "refused")
+
     return _dispatch(command, language, conditions, path)
+
+
+def _answer_unparsed(text: str, language: str, conditions: MemoryConditions) -> MemoryOutcome:
+    if not grammar.is_prefix(text, language):
+        return MemoryOutcome()
+    if conditions.is_stopped:
+        return MemoryOutcome(handled=True)
+
+    name = "refused" if _is_negated(text, language) else "invalid"
+
+    return _answer(language, name)
 
 
 def _dispatch(command: Command, language: str, conditions: MemoryConditions, path: str | None) -> MemoryOutcome:
@@ -68,8 +92,9 @@ def _ask(command: Command, language: str, path: str | None) -> MemoryOutcome:
     except OSError:
         return _answer(language, "unavailable")
 
-    known = stored.value if stored is not None else None
-    return MemoryOutcome(handled=True, answer=reply(command, language, known))
+    known_value = stored.value if stored is not None else None
+
+    return MemoryOutcome(handled=True, answer=reply(command, language, known_value))
 
 
 def _mutate(command: Command, language: str, path: str | None) -> MemoryOutcome:
@@ -87,28 +112,22 @@ def _mutate(command: Command, language: str, path: str | None) -> MemoryOutcome:
 
 
 def _apply(command: Command, path: str | None) -> None:
+    scope = global_scope()
     if command.kind is CommandKind.FORGET:
-        transaction.forget(global_scope(), command.key, path)
+        transaction.forget(scope, command.key, path)
         return
     if command.kind is CommandKind.CLEAR:
-        transaction.clear(global_scope(), path)
+        transaction.clear(scope, path)
         return
-    fact = fact_for(global_scope(), command.key, command.value)
+
+    fact = fact_for(scope, command.key, command.value)
     transaction.remember(fact, path)
 
 
 def _action_line(command: Command) -> str:
-    match command.kind:
-        case CommandKind.REMEMBER:
-            return f'remember "{command.key}"'
-        case CommandKind.EDIT:
-            return f'update "{command.key}"'
-        case CommandKind.FORGET:
-            return f'forget "{command.key}"'
-        case CommandKind.CLEAR:
-            return "clear memory"
-        case CommandKind.ASK:
-            return f'ask "{command.key}"'
+    template = _ACTION_TEMPLATES.get(command.kind, "")
+
+    return template.format(key=command.key)
 
 
 def _is_negated(text: str, language: str) -> bool:
@@ -116,9 +135,8 @@ def _is_negated(text: str, language: str) -> bool:
         pack = load_pack(language)
     except ValueError:
         return False
-    if pack is None:
-        return False
-    return any(token in pack.negations for token in words(text))
+
+    return pack is not None and any(token in pack.negations for token in words(text))
 
 
 def _is_trusted(check: Callable[[], bool] | None) -> bool:

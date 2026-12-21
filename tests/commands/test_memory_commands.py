@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from runtime import preferences
-from runtime.executor import DONE
+from runtime.executor import DONE, FAILED
 from runtime.fast import READY
 from runtime.live import LiveCommand
 from runtime.recall import store, transaction
@@ -227,6 +229,25 @@ def test_untrusted_access_never_mutates_memory(recall_file) -> None:
 
     assert outcome.handled and outcome.answer == handler.message("en", "refused")
     assert not outcome.changed and store.load(recall_file) == []
+
+
+def test_an_ask_on_a_malformed_local_store_answers_unavailable(recall_file) -> None:
+    Path(recall_file).write_text("{ not json", encoding="utf-8")
+
+    outcome = handler.handle(ASK, "en", MemoryConditions(), path=recall_file)
+
+    assert outcome.handled and outcome.answer == handler.message("en", "unavailable")
+    assert not outcome.changed and outcome.action_line == ""
+
+
+def test_a_memory_change_on_a_malformed_local_store_answers_unavailable(recall_file) -> None:
+    Path(recall_file).write_text("{ not json", encoding="utf-8")
+
+    outcome = handler.handle(REMEMBER, "en", MemoryConditions(), path=recall_file)
+
+    assert outcome.handled and outcome.answer == handler.message("en", "unavailable")
+    assert not outcome.changed and outcome.action_line == 'remember "project name"'
+    assert outcome.status == FAILED
 
 
 def test_a_memory_turn_does_not_keep_last_run_usage_or_recent_records(build, recall_file) -> None:
