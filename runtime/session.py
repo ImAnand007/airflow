@@ -279,7 +279,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 app_given = [] if private_round else select.for_app(app_notes, snap)
                 given = ([where] if where else []) + page_notes + app_given
                 if cloud and takes_notes and not blind and not private_round:
-                    given += planhints.planner_notes(budget, rep, rounds)
+                    given += planhints.planner_notes(budget, None if private_history_before else rep, rounds)
                 wants_picture = (may_show and pending_plan is None and bool(snap.elements)
                                  and (looking.always() or asked_to_look or by_sight or looking.is_needed(snap)))
                 heard_front = None if blind or budget.is_waiting_for_other_side() else self._listen(None, front=True)
