@@ -836,6 +836,7 @@ readout_question: "¿Qué valor querés cambiar y a cuánto tiene que llegar?"
 answers:
   no_evidence: "la pantalla no muestra lo que se dijo: quizás haya que leerla o mirarla primero"
   unfinished: "No pude terminar la tarea."
+  untold: "No pude decirte lo que se hizo."
   nothing_changed: "no cambió nada mientras esperaba"
 # Voice activation phrases: the phrase the user talks to the agent with.
 # `che` is already used as a filler, so the spellings the recogniser tries also appear.
