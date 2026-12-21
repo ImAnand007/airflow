@@ -79,7 +79,8 @@ class FakeService:
         self.is_running = False
         self.emit("state", {"value": "idle"})
 
-    def restart(self):
+    def restart(self) -> None:
+        """Record a restart while the fake listener is running."""
         if self.is_running:
             self.restarts += 1
 

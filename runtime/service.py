@@ -1,7 +1,4 @@
-"""The whole agent as one object: listen, understand, act. The command line and the menu bar app
-both run this. What `brain` chooses, the events `on_event(kind, data)` reports and the guards that
-make it safe to leave running are in documentation/ARCHITECTURE.md.
-"""
+"""The agent's listener, command runner and guards."""
 from __future__ import annotations
 
 import threading
@@ -23,6 +20,7 @@ if TYPE_CHECKING:
     from .activation import Activation, Settings
     from .lessons import FailureReport
     from .lessonsstore import LessonStore
+    from .realtime.runner import ConversationRunner
     from .safety import Confirmer, StopFlag
     from .stop import GuardSet
     from .takeover import TakeoverWatcher
@@ -42,6 +40,8 @@ class Service:
         self.dry_run, self.confirm, self.use_overlay, self.use_trigger = dry_run, confirm, overlay, trigger
         self._thread: threading.Thread | None = None
         self._halt = threading.Event()
+        self._stopped = threading.Event()
+        self._restart_revision: int | None = None
         self._closed = False
         self._lock = threading.RLock()
         self._building = threading.Lock()
@@ -117,11 +117,7 @@ class Service:
         return lessonsstore.LessonStore()
 
     def _record_lesson(self, report: FailureReport) -> None:
-        """Keep a lesson from a failed command, only while the user has lessons on and the command
-        did not happen where what the user sees or types must stay on the Mac.
-
-        Only the failure code, the language and the date are ever kept (runtime/lessons.py).
-        """
+        """Keep a lesson from a non-private failed command when lessons are enabled."""
         from . import lessons
         if not lessons.enabled():
             self.lessons = None          # a consent that is gone also drops the store it built
@@ -145,16 +141,12 @@ class Service:
 
     @staticmethod
     def _private_context(report: FailureReport) -> bool:
-        """Whether a failure happened where a lesson must not be kept.
-
-        A report that does not carry the decision is an unknown context and counts as private.
-        """
+        """Treat an unknown failure context as private."""
         return getattr(report, "private", None) is not False
 
     # ---------------------------------------------------------------- idle models
     def _on_state(self, value: str) -> None:
-        """The command lifecycle drives the idle timer: the always-loaded models are let go only
-        after a long silence, never while a command is being heard or carried out."""
+        """Update model activity and the idle release timer."""
         if value in ("listening", "thinking", "acting"):
             self._model_lifecycle.set_active(True)
             self._cancel_idle_release()
@@ -187,9 +179,7 @@ class Service:
         self._model_lifecycle.warm()
 
     def _warm_planner(self) -> None:
-        """Open the cloud planner's connection while the user speaks, so the first request that
-        reaches it does not pay for DNS, TCP and TLS. Off the listener's thread, at most once
-        every few seconds. No cloud planner is nothing to do."""
+        """Warm the cloud planner connection at most once per interval."""
         cloud = getattr(getattr(self, "live", None), "cloud", None)
         brain = getattr(cloud, "brain", None)
         if brain is None or not hasattr(brain, "warm"):
@@ -231,13 +221,7 @@ class Service:
         selector.require_selector(self.brain_name, self._selector_is_trained)
 
     def _load_models(self) -> None:
-        """Load the local selector, the trigger and the speech model. A required selector that is
-        missing fails before any loader starts. Otherwise the models load at the same time when
-        this Mac can hold them all at once, one after another when it cannot (runtime/capacity.py,
-        runtime/mem.py). They do not depend on each other. Any loader that fails fails the build,
-        after every other loader has been joined, so no thread is left behind. The
-        untrained-selector warning stays with the load it belongs to.
-        """
+        """Load the local models after checking the required selector."""
         self._require_selector()
         loaded = _load_models_together([
             ("selector", self._load_selector),
@@ -363,9 +347,7 @@ class Service:
                 self.capture = captureprobe.start_watch(self.reader, self.default_lang, self._capture_warning)
 
     def _fetch_models(self) -> None:
-        """A light build carries a list of the project's own models instead of the models
-        (runtime/models.py). What is missing is fetched before anything loads it, and the menu
-        shows how far it is. With no address to fetch from, the start goes on as it always did."""
+        """Fetch missing models when a download address is configured."""
         from . import models
         try:
             if not models.missing() or not models.base_url():
@@ -387,8 +369,7 @@ class Service:
             self._emit("download", {"done": 0, "total": 0})
 
     def _check_open(self) -> None:
-        """A close that happened while the slow parts were loading stops the build before it starts
-        more helpers the caller already gave up on."""
+        """Stop the build if the service was closed."""
         with self._lock:
             if self._closed:
                 raise RuntimeError("the service is closed")
@@ -413,9 +394,9 @@ class Service:
 
     # ---------------------------------------------------------------- running
     def _reset_stop(self) -> None:
-        """A new listener generation starts with the stop flag clear; a stop that arrives after
-        this point stays set until the listener has really ended."""
+        """Clear the stop signals before starting a new listener."""
         self._halt.clear()
+        self._stopped.clear()
         flag = getattr(self, "stop_flag", None)
         if flag is not None:
             flag.clear()
@@ -431,14 +412,26 @@ class Service:
 
     def _listen(self, source, once) -> None:
         from .live import listen
-        from .realtime.build import conversation
 
         self.build()
-        if self._halt.is_set() or self._closed:   # stopped while the models were loading: the microphone stays closed
+        if self.is_set() or self._closed:
             return
         if self._built and not once and source is None:
-            runner = conversation(self)
+            runner = self._conversation()
             if runner is not None:
+                if self.is_set():
+                    runner._backend.ended(None)
+                    return
+                runner._stop = self
+                send_audio = runner._backend.send_audio
+
+                def send_if_listening(audio: bytes) -> None:
+                    with self._lock:
+                        if not self.is_set():
+                            send_audio(audio)
+
+                runner._backend.send_audio = send_if_listening
+                self._emit("state", {"value": "listening"})
                 runner.start()
                 runner.wait()
                 return
@@ -497,10 +490,19 @@ class Service:
             if activation is not None:
                 stop_activation(activation)
 
+    def _conversation(self) -> ConversationRunner | None:
+        from .realtime.build import conversation
+
+        return conversation(self)
+
+    def is_set(self) -> bool:
+        """Whether the listener or its current command was stopped."""
+        flag = getattr(self, "stop_flag", None)
+        return self._halt.is_set() or self._stopped.is_set() or (flag is not None and flag.is_set())
+
     @staticmethod
     def _microphone(activation):
-        """The microphone: open only while the key is down when a held key says who is spoken to,
-        open all the time when every sound has to be heard (always, or a wake phrase)."""
+        """Choose the microphone for the selected activation."""
         if activation is not None and activation.mode == "hold":
             from .heldmic import HeldMic
             return HeldMic(activation)
@@ -533,9 +535,7 @@ class Service:
             flag.set()
 
     def _activation(self, live_mic: bool) -> Activation | None:
-        """How the user says "this is for you": a held key, a wake phrase, or nothing at all
-        (runtime/activation.py). A recording played from a file is always a command. A chosen
-        activation that cannot start refuses to listen instead of falling back to the microphone."""
+        """Start the selected activation, refusing to listen if it fails."""
         if not live_mic:
             self._deliberate(True)
             return None
@@ -566,15 +566,12 @@ class Service:
         return act
 
     def _deliberate(self, value: bool) -> None:
-        """Tell the command runner whether what it hears was said to Freefall on purpose (a held key,
-        the wake phrase, a recording) or may be anything said in the room (always listening):
-        words the rules do not know are acted on only in the first case (runtime/live.py)."""
+        """Tell the command runner whether it was addressed deliberately."""
         if self.live is not None:
             self.live.deliberate = value
 
     def start(self) -> None:
-        """Begin listening on a thread. Refused while a listener of this service is still alive
-        (one that was told to stop and is finishing): two would act at once."""
+        """Start one listener, refusing to overlap a stopping listener."""
         with self._lock:
             if self._closed:
                 raise RuntimeError("the service is closed")
@@ -586,28 +583,38 @@ class Service:
             self._thread = None
             self._reset_stop()               # cleared before thread creation only: a later stop holds
 
-            def target():
-                try:
-                    self._listen(None, False)
-                except (ActivationUnavailable, MicrophoneUnavailable):
-                    pass                     # the refusal already reached the user as actionable guidance
-                except Exception as error:  # noqa: BLE001
-                    self._emit("error", {"message": type(error).__name__})
-                finally:
-                    if self._closed:
-                        self._teardown()
-                    self._emit("state", {"value": "stopped"})
+            def target() -> None:
+                while True:
+                    try:
+                        self._listen(None, False)
+                    except (ActivationUnavailable, MicrophoneUnavailable):
+                        pass  # The refusal was already reported.
+                    except Exception as error:  # noqa: BLE001
+                        self._emit("error", {"message": type(error).__name__})
+                    with self._lock:
+                        revision, self._restart_revision = self._restart_revision, None
+                        flag = getattr(self, "stop_flag", None)
+                        if (revision is not None and not self._closed and not self._stopped.is_set() and flag is not None
+                                and flag.revision() == revision and flag.clear_if_current(revision)
+                                and not flag.is_set()):
+                            self._halt.clear()
+                            continue
+                        if self._closed:
+                            self._teardown()
+                        self._emit("state", {"value": "stopped"})
+                        return
 
             self._thread = threading.Thread(target=target, name="freefall-service", daemon=True)
             self._thread.start()
 
     def stop(self) -> None:
-        """Stop acting now and stop listening. The thread is kept until it has really ended, so
-        `running`, `stopping` and `start()` tell the truth."""
+        """Stop acting and listening, keeping the thread until it ends."""
+        self._stopped.set()
         self._halt.set()
         if getattr(self, "stop_flag", None) is not None:
             self.stop_flag.set()
         with self._lock:
+            self._restart_revision = None
             thread = self._thread
         if thread is not None and thread is not threading.current_thread():
             thread.join(timeout=3.0)
@@ -616,21 +623,15 @@ class Service:
                     self._thread = None
 
     def restart(self) -> None:
-        """Stop the listener and start it again so a changed setting takes effect at once. A stop
-        that arrives for the listener being retired keeps the service stopped."""
-        if not self.running or self.stopping:
-            return
-
-        stop_flag = getattr(self, "stop_flag", None)
-        revision = stop_flag.revision() if stop_flag is not None else None
-
-        self._hush_at_stop()
-        self.stop()
-        stopped_again = stop_flag is not None and stop_flag.revision() > revision + 1
-        if self.running or stopped_again:
-            return
-
-        self.start()
+        """Retire the listener and replace it unless a stop arrives."""
+        with self._lock:
+            flag = getattr(self, "stop_flag", None) or getattr(Service._guards, "stop", None)
+            revision = flag.revision() if flag is not None else 0
+            if not self.running or self.stopping or (flag is not None and flag.is_set()):
+                return
+            self._restart_revision = revision
+            self._halt.set()
+            self._hush_at_stop()
 
     def close(self) -> None:
         """Stop, and give back what the service holds: the action thread and the overlay. A close
