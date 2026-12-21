@@ -120,3 +120,85 @@ def test_the_threshold_of_the_configured_file_is_read() -> None:
 
     assert limits().threshold == 0.5
     assert limits().timeout_in_seconds == 1.5
+
+
+def test_addressing_uses_the_current_connection_after_invalidation() -> None:
+    import threading
+    from types import SimpleNamespace
+
+    from runtime.addressing import connected_judge
+
+    first = FakeJudge(0.1)
+    second = FakeJudge(0.9)
+
+    class Connection:
+        def __init__(self) -> None:
+            self.lock = threading.RLock()
+            self._generation = 0
+            self.selected = first
+            self.live = SimpleNamespace(cloud=SimpleNamespace(brain=first))
+
+        def refresh(self) -> None:
+            self.live.cloud = SimpleNamespace(brain=self.selected) if self.selected else None
+
+        def invalidate(self) -> None:
+            self._generation += 1
+
+    connection = Connection()
+
+    def selection() -> tuple[bool, str]:
+        return connection.selected is not None, str(id(connection.selected))
+
+    addressing = addressing_with(connected_judge(connection, lambda planner: planner, selection))
+    addressing.mode = "always"
+
+    assert addressing.ignores("first", [], False)
+    with connection.lock:
+        connection.selected = second
+        connection._generation += 1
+    assert not addressing.ignores("second", [], False)
+    with connection.lock:
+        connection.selected = None
+        connection._generation += 1
+    assert not addressing.ignores("third", [], False)
+    with connection.lock:
+        connection.selected = first
+        connection._generation += 1
+    assert addressing.ignores("fourth", [], False)
+    assert first.asked == 2
+    assert second.asked == 1
+    assert second.evidence == ["second"]
+    assert first.evidence == ["first", "fourth"]
+
+
+def test_addressing_refreshes_a_connection_that_finished_building_after_consent_changed() -> None:
+    import threading
+    from types import SimpleNamespace
+
+    from runtime.addressing import connected_judge
+
+    previous = FakeJudge(0.1)
+    current = FakeJudge(0.9)
+
+    class Connection:
+        def __init__(self) -> None:
+            self.lock = threading.RLock()
+            self._generation = 0
+            self.loaded = True
+            self.live = SimpleNamespace(cloud=SimpleNamespace(brain=previous))
+
+        def invalidate(self) -> None:
+            self._generation += 1
+            self.loaded = False
+
+        def refresh(self) -> None:
+            if not self.loaded:
+                self.live.cloud = SimpleNamespace(brain=current)
+                self.loaded = True
+
+    connection = Connection()
+    addressing = addressing_with(connected_judge(connection, lambda planner: planner, lambda: (True, "new")))
+
+    assert addressing.is_addressed("new utterance")
+    assert previous.asked == 0
+    assert current.asked == 1

@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING
 
 from . import environment
 from .audio import MicrophoneUnavailable
+from .conversationrun import run_conversation
+from .languageapply import apply_language, request_language
 from .listener_health import (
     ACTIVATION_ERROR_MESSAGE, MICROPHONE_ERROR_MESSAGE, ActivationUnavailable,
     activation_lost, refuse_activation, refuse_microphone, stop_activation)
@@ -37,6 +39,7 @@ class Service:
                  trigger: bool = True, activation=None):
         self.activation_settings = activation     # runtime.activation.Settings; None: what the user saved
         self.lang, self.brain_name, self.on_event, self.stt = lang, brain, on_event, stt
+        self._requested_language = lang
         self.dry_run, self.confirm, self.use_overlay, self.use_trigger = dry_run, confirm, overlay, trigger
         self._thread: threading.Thread | None = None
         self._halt = threading.Event()
@@ -207,9 +210,13 @@ class Service:
         from action import trigger as trigger_model
         return trigger_model.load()
 
-    def _load_speech(self) -> object:
+    def _load_speech(self, language: str | None = None) -> object:
         import transcription as stt
-        return stt.load(self.lang, self.stt)
+        return stt.load(language or self.lang, self.stt)
+
+    def request_language(self, language: str) -> None:
+        """Queue a language for the next listener."""
+        request_language(self, language)
 
     def _selector_is_trained(self) -> bool:
         import action as selector
@@ -331,8 +338,8 @@ class Service:
                 automatic = self.brain_name in (None, "auto") and not environment.variable("BRAIN")
                 if not self.dry_run:
                     self.connection = configure(self.live, automatic and self._selector_is_trained(), self.warnings.append)
-                    planner = getattr(getattr(self.live, "cloud", None), "brain", None)
-                    self.live.addressing.set_judge(addressing.build(planner), addressing.limits())
+                    self.live.addressing.set_judge(
+                        addressing.connected_judge(self.connection) if self.connection else None, addressing.limits())
                 from transcription import second as second_hearing
                 self.second = second_hearing.from_config(self.live.router.understood, language=self.lang)
                 self.default_lang = lang.available()[0] if self.lang == "auto" else self.lang
@@ -416,25 +423,11 @@ class Service:
         self.build()
         if self.is_set() or self._closed:
             return
-        if self._built and not once and source is None:
-            runner = self._conversation()
-            if runner is not None:
-                if self.is_set():
-                    runner._backend.ended(None)
-                    return
-                runner._stop = self
-                send_audio = runner._backend.send_audio
-
-                def send_if_listening(audio: bytes) -> None:
-                    with self._lock:
-                        if not self.is_set():
-                            send_audio(audio)
-
-                runner._backend.send_audio = send_if_listening
-                self._emit("state", {"value": "listening"})
-                runner.start()
-                runner.wait()
-                return
+        apply_language(self)
+        if self.is_set() or self._closed:
+            return
+        if self._built and not once and source is None and run_conversation(self):
+            return
 
         activation = None
         try:

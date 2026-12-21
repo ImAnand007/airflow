@@ -10,6 +10,8 @@ from . import statusflags, version, vendors, wire
 from .command_queue import Command, CommandQueue, signal_stop
 from .historyclear import handle_history_clear
 from .overlaybridge import OverlayBridge
+from .permissionword import permission_word as _permission_word
+from .settingslive import apply_settings
 from .state_events import StateEvents
 from .transcriptmask import HIDDEN_TEXT, mask_transcript
 from .typed_command import COMMAND_BUSY_MESSAGE as COMMAND_BUSY_MESSAGE
@@ -131,6 +133,7 @@ class Server:
         self._languages = languages
         self._accounts = accounts
         self._settings = settings if settings is not None else SettingsStore()
+        self._settings_lock = threading.RLock()
         self._permissions = permissions
         self._detect_language = detect_language
         self._presence = presence
@@ -146,6 +149,7 @@ class Server:
         self._service_lock = threading.Lock()
         self._built = False
         self._warned = 0
+        self._warnings_lock = threading.Lock()
         self._quit = False
         self._state_events = StateEvents()
         self._status = statusflags.StatusFlags(self._state_events, self._send, self._presence_now)
@@ -190,19 +194,7 @@ class Server:
         elif isinstance(record, wire.Say):
             self._say(record)
         elif isinstance(record, wire.SettingsSet):
-            previous = self._settings.read().conversation
-            connection = getattr(self._service, "connection", None)
-            changing = record.changes.cloud is not None or record.changes.account is not None
-            if connection and changing:
-                with connection.lock:
-                    connection.invalidate()
-                    settings = self._settings.apply(record.changes)
-            else:
-                settings = self._settings.apply(record.changes)
-            restart = getattr(self._service, "restart", None)
-            if restart is not None and settings.conversation != previous:
-                restart()
-            self._send(wire.SettingsChanged(settings))
+            apply_settings(self, record.changes)
         elif isinstance(record, wire.KeySet):
             vendors.store_key(record, self._send, self._store_key, self._refresh_accounts)
         elif isinstance(record, wire.ModelsList):
@@ -301,8 +293,9 @@ class Server:
         self._say_jobs.put(record.text, record.lang or detector(record.text))
 
     def _permissions_check(self) -> None:
-        from . import permissions
-        source = self._permissions if self._permissions is not None else permissions
+        source = self._permissions
+        if source is None:
+            from . import permissions as source
         state = source.status()
         self._send(wire.Permissions(
             accessibility=_permission_word(state.get("accessibility")),
@@ -427,12 +420,23 @@ class Server:
             self._send_final_transcript(data.get("report"), "", "")
         elif kind == "error":
             self._send(wire.Error(_text(data.get("message")), False))
+        elif kind == "warning":
+            self._flush_warnings()
+        elif kind == "conversation_failed":
+            with self._settings_lock:
+                if self._service is None:
+                    self._send(wire.Warning(_text(data.get("message"))))
+                else:
+                    self._flush_warnings()
+                if self._settings.read().conversation == data.get("conversation"):
+                    self._send(wire.SettingsChanged(self._settings.apply(wire.Changes(conversation="off"))))
 
     def _flush_warnings(self) -> None:
-        warnings = list(getattr(self._service, "warnings", []))
-        while self._warned < len(warnings):
-            self._send(wire.Warning(warnings[self._warned]))
-            self._warned += 1
+        with self._warnings_lock:
+            warnings = list(getattr(self._service, "warnings", []))
+            while self._warned < len(warnings):
+                self._send(wire.Warning(warnings[self._warned]))
+                self._warned += 1
 
     def _shutdown(self) -> None:
         self._state_events.suppress()
@@ -505,14 +509,6 @@ def _optional_int(value: object) -> int | None:
 
 def _is_number(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
-
-
-def _permission_word(value) -> str:
-    if value is True:
-        return "granted"
-    if value is False:
-        return "denied"
-    return "unknown"
 
 
 def _valid_language(language: str | None) -> str | None:

@@ -34,23 +34,37 @@ class IdleRelease:
         self._lock = threading.Lock()
         self._timer = None
         self._touched_at: float | None = None
+        self._is_idle = False
 
     def touch(self) -> None:
         """The thing was just used: restart the countdown."""
         with self._lock:
+            self._is_idle = True
             self._stop()
-            if self._after_s <= 0:
-                return
-            self._touched_at = self._clock()
-            timer = self._timer_factory(self._after_s, self._fire)
-            timer.daemon = True
-            self._timer = timer
-            timer.start()
+            self._arm()
 
     def cancel(self) -> None:
         """Stop the countdown until the next touch."""
         with self._lock:
+            self._is_idle = False
             self._stop()
+
+    def configure(self, after_s: float) -> None:
+        """Apply a new idle timeout without arming during a command."""
+        with self._lock:
+            self._stop()
+            self._after_s = float(after_s)
+            if self._is_idle:
+                self._arm()
+
+    def _arm(self) -> None:
+        if self._after_s <= 0:
+            return
+        self._touched_at = self._clock()
+        timer = self._timer_factory(self._after_s, self._fire)
+        timer.daemon = True
+        self._timer = timer
+        timer.start()
 
     def _stop(self) -> None:
         if self._timer is not None:
@@ -103,6 +117,14 @@ def idle_release_seconds() -> float:
         return 0.0
 
     return float(settings().get("idle_release_s", IDLE_RELEASE_S))
+
+
+def apply_idle_release(service: object, enabled: bool) -> None:
+    """Apply the saved idle choice to an already built service."""
+    release = getattr(service, "_idle_release", None)
+    if release is not None:
+        seconds = float(settings().get("idle_release_s", IDLE_RELEASE_S)) if enabled else 0.0
+        release.configure(seconds)
 
 
 def concurrent_loads_allowed() -> bool:

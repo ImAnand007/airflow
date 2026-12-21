@@ -4,11 +4,15 @@ import time
 from collections import deque
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from .fast import READY, Step
 from .judge import questions
-from .judge.schema import Answer, Evidence, Judge, JudgeError
+from .judge.schema import Answer, Evidence, Judge, JudgeError, Question
 from .judge.settings import DEFAULT_ADDRESSED_THRESHOLD
+
+if TYPE_CHECKING:
+    from .intelligence.connection import Connection
 
 DEFAULT_TIMEOUT_IN_SECONDS = 0.4
 DEFAULT_MODE = "hold"
@@ -44,6 +48,57 @@ def build(planner: object | None) -> Judge | None:
     if not settings.enabled:
         return None
     return build_judge(settings, planner)
+
+
+class ConnectedJudge:
+    name = "connected"
+
+    def __init__(self, connection: Connection, factory: Callable[[object | None], Judge | None],
+                 selection: Callable[[], tuple[bool, str]]) -> None:
+        self._connection = connection
+        self._factory = factory
+        self._selection = selection
+        with connection.lock:
+            connection.invalidate()
+            self._generation = connection._generation
+            self._selected = selection()
+
+    def is_addressed(self, transcript: str, recent: deque[str], limits: Limits) -> bool:
+        """Keep context within the account and consent generation that heard it."""
+        with self._connection.lock:
+            selected = self._selection()
+            if selected != self._selected:
+                self._connection.invalidate()
+                self._selected = selected
+            if self._generation != self._connection._generation:
+                recent.clear()
+                self._generation = self._connection._generation
+            addressed = _ask(self, transcript, " ".join(recent), limits)
+            if transcript.strip():
+                recent.append(" ".join(transcript.split()))
+            return addressed
+
+    def decide(self, questions: Sequence[Question], evidence: Evidence, timeout_in_seconds: float) -> list[Answer]:
+        """Resolve and ask only the planner currently authorized by the connection."""
+        with self._connection.lock:
+            self._connection.refresh()
+            cloud = self._connection.live.cloud
+            judge = self._factory(cloud.brain if cloud is not None else None)
+            if judge is None:
+                return []
+            return judge.decide(questions, evidence, timeout_in_seconds)
+
+
+def _selected_account() -> tuple[bool, str]:
+    from . import cloud
+
+    return cloud.allowed(), cloud.planner_name()
+
+
+def connected_judge(connection: Connection, factory: Callable[[object | None], Judge | None] = build,
+                    selection: Callable[[], tuple[bool, str]] = _selected_account) -> Judge:
+    """Bind addressing to the current authorized planner."""
+    return ConnectedJudge(connection, factory, selection)
 
 
 class Addressing:
@@ -86,6 +141,8 @@ class Addressing:
         The utterances heard just before are given as context, and this one becomes context for
         the next.
         """
+        if isinstance(self._judge, ConnectedJudge):
+            return self._judge.is_addressed(transcript, self._recent, self._limits)
         addressed = _ask(self._judge, transcript, " ".join(self._recent), self._limits)
         if transcript.strip():
             self._recent.append(" ".join(transcript.split()))

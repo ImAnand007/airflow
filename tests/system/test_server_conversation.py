@@ -6,9 +6,14 @@ the same backend again changes nothing (AGENTS.md rules 1 and 2).
 """
 from __future__ import annotations
 
+import io
+import json
 import threading
 
+import pytest
+
 from runtime import wire
+from runtime.server import Server
 from tests.support.server_fakes import FakeService, FakeSettings, factory_for
 from tests.support.server_harness import Harness
 
@@ -96,3 +101,66 @@ def test_setting_acknowledgment_waits_until_the_old_listener_is_signaled() -> No
         finally:
             service.release.set()
         harness.records.wait_for(lambda record: isinstance(record, wire.SettingsChanged))
+
+
+@pytest.mark.parametrize("changes", [{"activation": "always"}, {"hold_key": "f5"}])
+def test_activation_changes_restart_the_listening_service(changes: dict[str, str]) -> None:
+    service = FakeService()
+    with Harness(factory_for(service)) as harness:
+        start_listening(harness)
+        harness.pipe.feed({"v": 1, "type": "settings_set", "changes": changes})
+        harness.records.wait_for(lambda record: isinstance(record, wire.SettingsChanged))
+
+    assert service.restarts == 1
+
+
+def test_a_conversation_start_failure_warns_and_turns_the_saved_choice_off() -> None:
+    output = io.StringIO()
+    settings = FakeSettings(wire.Settings(conversation="gemini"))
+    server = Server(lambda **kwargs: None, [], output, settings=settings)
+
+    server._on_event("conversation_failed", {"conversation": "gemini", "message": "unavailable"})
+
+    records = [json.loads(line) for line in output.getvalue().splitlines()]
+    assert settings.read().conversation == "off"
+    assert [record["type"] for record in records] == ["warning", "settings"]
+    assert records[0]["message"] == "unavailable"
+
+
+def test_an_old_conversation_failure_does_not_disable_a_new_selection() -> None:
+    output = io.StringIO()
+    settings = FakeSettings(wire.Settings(conversation="openai"))
+    server = Server(lambda **kwargs: None, [], output, settings=settings)
+
+    server._on_event("conversation_failed", {"conversation": "gemini", "message": "unavailable"})
+
+    assert settings.read().conversation == "openai"
+
+
+def test_a_conversation_warning_is_not_repeated_on_the_next_start() -> None:
+    output = io.StringIO()
+    settings = FakeSettings(wire.Settings(conversation="gemini"))
+    server = Server(lambda **kwargs: None, [], output, settings=settings)
+    server._service = FakeService()
+    server._service.warnings.append("unavailable")
+
+    server._on_event("conversation_failed", {"conversation": "gemini", "message": "unavailable"})
+    server._flush_warnings()
+
+    records = [json.loads(line) for line in output.getvalue().splitlines()]
+    assert [record["type"] for record in records] == ["warning", "settings"]
+
+
+def test_a_language_change_restarts_an_injected_listening_service() -> None:
+    service = FakeService()
+    settings = FakeSettings(wire.Settings(language="es"))
+    output = io.StringIO()
+    server = Server(lambda **kwargs: service, [], output, settings=settings)
+    server._service = service
+    service.is_running = True
+
+    server._dispatch(wire.SettingsSet(wire.Changes(language="en")))
+
+    assert settings.read().language == "en"
+    assert service.restarts == 1
+    assert json.loads(output.getvalue())["type"] == "settings"
