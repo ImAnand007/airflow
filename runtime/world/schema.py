@@ -40,6 +40,7 @@ class App:
     bundle: str
     name: str
     effects: dict[str, tuple[str, ...]] = field(default_factory=dict)   # action line -> controls it brought up
+    commands: dict[str, str] = field(default_factory=dict)              # item of a menu -> its shortcut
 
 
 @dataclass(frozen=True)

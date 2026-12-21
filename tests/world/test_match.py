@@ -6,7 +6,7 @@ from dataclasses import replace
 import pytest
 
 from runtime.actions import parse_line
-from runtime.world.match import catalog, effects_note, known, relevant
+from runtime.world.match import catalog, commands_note, effects_note, known, relevant
 from runtime.world.schema import App, Request, Skill, World
 
 FINDER, NOTES = "com.apple.finder", "com.apple.Notes"
@@ -195,6 +195,33 @@ def test_the_effects_note_says_first_how_to_get_to_a_tab_inside_another() -> Non
     assert effects_note(app, "arrange my screens").splitlines() == [
         'press tab "Display" -> tab "Layout", tab "Colors", button "A", button "B"',
         'press tab "Layout" -> button "Arrange"']
+
+
+def menus(**commands: str) -> World:
+    commands = commands or {"File > New Note": "cmd+n", "File > Close": "cmd+w"}
+    finder = App(FINDER, "Finder", commands={"File > New": "x"})
+
+    return World({NOTES: App(NOTES, "Notes", commands=commands), FINDER: finder})
+
+
+def test_the_commands_of_an_app_the_request_names_are_known_before_it_is_in_front() -> None:
+    assert commands_note(menus(), "write a new note in Notes", FINDER) == \
+        'press menu "File > New Note" (cmd+n, Notes)'
+
+
+@pytest.mark.parametrize(("request_text", "bundle"), [
+    ("write a new note in Notes", NOTES),                # its read lists its menus already
+    ("write a new note", FINDER),
+    ("open the file in Notes", FINDER),                  # the name of a menu is not a command
+])
+def test_commands_are_left_out_of_a_request_that_does_not_need_them(request_text: str, bundle: str) -> None:
+    assert commands_note(menus(), request_text, bundle) == ""
+
+
+def test_the_commands_note_is_short_and_text_from_a_menu_cannot_start_a_line() -> None:
+    commands = {f"File > New\ndone {number}": "cmd+n" for number in range(50)}
+
+    assert len(commands_note(menus(**commands), "a new one in Notes", FINDER).splitlines()) == 4
 
 
 def test_a_full_world_is_read_in_well_under_the_time_of_a_command() -> None:

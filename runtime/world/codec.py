@@ -14,7 +14,7 @@ VERSION = 1
 SECTIONS = {"version", "skills", "requests", "apps"}
 SKILL_FIELDS = {"app", "does", "parameters", "steps", "expects", "wins", "losses"}
 REQUEST_FIELDS = {"ask", "lang", "lines", "wins"}
-APP_FIELDS = {"name", "effects"}
+APP_FIELDS = {"name", "effects", "commands"}
 REQUEST_VERBS = {"run", "open_app"}
 
 
@@ -30,7 +30,8 @@ def encode(world: World) -> dict[str, object]:
                               "wins": request.wins})
                      for request in world.requests],
         "apps": {bundle: _filled({"name": app.name,
-                                  "effects": {line: list(controls) for line, controls in app.effects.items()}})
+                                  "effects": {line: list(controls) for line, controls in app.effects.items()},
+                                  "commands": app.commands})
                  for bundle, app in world.apps.items()},
     }
 
@@ -38,7 +39,7 @@ def encode(world: World) -> dict[str, object]:
 def decode(document: object) -> tuple[World, bool]:
     """The world of a document, within its limits, and whether every entry in it was valid.
 
-    An invalid skill, request or effect is left out and the rest is kept. A skill with one invalid
+    An invalid skill, request, effect or command is left out and the rest is kept. A skill with one invalid
     step is left out whole, because its other steps would act on a screen they were not learned on.
 
     Raises:
@@ -110,8 +111,9 @@ def _request(raw: object, skills: dict[str, Skill]) -> Request:
 def _app(pair: tuple[object, object], rejected: list[object]) -> App:
     fields = read_fields(pair[1], APP_FIELDS)
     effects = _valid(read_pairs(fields, "effects"), _effect, rejected)[-limits.MAX_EFFECTS_PER_APP:]
+    commands = _valid(read_pairs(fields, "commands"), _command, rejected)[:limits.MAX_COMMANDS_PER_APP]
 
-    return App(read_name(pair[0]), read_text(fields.get("name", "")), dict(effects))
+    return App(read_name(pair[0]), read_text(fields.get("name", "")), dict(effects), dict(commands))
 
 
 def _effect(pair: tuple[object, object]) -> tuple[str, tuple[str, ...]]:
@@ -120,6 +122,10 @@ def _effect(pair: tuple[object, object]) -> tuple[str, tuple[str, ...]]:
         raise ValueError("an effect lists the controls it brought up")
 
     return read_action(line).line(), tuple(read_control(control) for control in controls)[:limits.MAX_CONTROLS]
+
+
+def _command(pair: tuple[object, object]) -> tuple[str, str]:
+    return read_name(pair[0]), read_name(pair[1])
 
 
 def _can_run(request: Request, skills: dict[str, Skill]) -> bool:

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from functools import lru_cache
 
 from ..actionpatterns import QUOTED
@@ -9,6 +9,7 @@ from ..grounding import words as folded_words
 from ..lang import available
 from ..relevance.tokens import command_words, words
 from ..snapshot import quote_field
+from .commands import item_of
 from .fields import PLACEHOLDER, fill
 from .phrasing import captured, naming_words
 from .schema import App, Request, Skill, World
@@ -17,6 +18,7 @@ STEM_CHARACTERS = 4                          # joins the forms of one word: "cre
 MAX_SKILLS_SHOWN = 30
 MAX_EFFECTS_SHOWN = 8
 MAX_CONTROLS_SHOWN = 4                       # of each effect
+MAX_COMMANDS_SHOWN = 4
 MAX_STEPS_CHARACTERS = 200                   # of the steps that stand in for a missing description
 
 
@@ -81,6 +83,16 @@ def effects_note(app: App, request: str) -> str:
     return "\n".join(entries[:MAX_EFFECTS_SHOWN])
 
 
+def commands_note(world: World, request: str, bundle: str) -> str:
+    """The commands that share words with the request, in the menus of the apps it names and that are not in front:
+    `press menu "File > New Note" (cmd+n, Notes)`. A read of the app in front lists its own."""
+    named = [app for app in world.apps.values() if app.bundle != bundle and _names_app(request, app)]
+    found = [entry for app in named for entry in _commands_for(request, app)]
+    closest = sorted(found, key=lambda entry: -entry[0])[:MAX_COMMANDS_SHOWN]
+
+    return "\n".join(line for _, line in closest)
+
+
 def _can_run(request: Request, skills: Mapping[str, Skill]) -> bool:
     has_place = any(not PLACEHOLDER.search(argument) for line in request.lines for argument in line.arguments)
     if has_place and not request.wins:
@@ -102,9 +114,14 @@ def _is_meant_here(request: Request, world: World, bundle: str) -> bool:
     if first.verb == "open_app":
         return True
     app = world.skills[first.text or ""].app
-    name = folded_words(world.apps[app].name) if app in world.apps else ""
 
-    return app == bundle or bool(name) and f" {name} " in f" {folded_words(request.ask)} "
+    return app == bundle or app in world.apps and _names_app(request.ask, world.apps[app])
+
+
+def _names_app(sentence: str, app: App) -> bool:
+    name = folded_words(app.name)
+
+    return bool(name) and f" {name} " in f" {folded_words(sentence)} "
 
 
 def _needed(lines: tuple[Action, ...], skills: Mapping[str, Skill]) -> tuple[Action, ...]:
@@ -130,6 +147,15 @@ def _entry(skill: Skill, app: App | None) -> str:
     does = quote_field(skill.does) or "; ".join(step.line() for step in skill.steps)[:MAX_STEPS_CHARACTERS]
 
     return f"{line}  {does} ({quote_field(app.name if app else skill.app)})"
+
+
+def _commands_for(request: str, app: App) -> Iterator[tuple[int, str]]:
+    """The commands of an app that share words with what a request says besides its name, and how many."""
+    said = _said(f" {folded_words(request)} ".replace(f" {folded_words(app.name)} ", " "))
+    for label, shortcut in app.commands.items():
+        if shared := len(said & _stems(item_of(label))):
+            line = Action("press", kind="menu", label=label).line()
+            yield shared, f"{line} ({quote_field(shortcut)}, {quote_field(app.name)})"
 
 
 @lru_cache(maxsize=4096)

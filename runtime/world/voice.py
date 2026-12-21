@@ -5,12 +5,14 @@ from typing import TYPE_CHECKING
 
 from ..lang import document
 from . import store
+from .commands import commands
 from .explore import asks_to_learn, explore
 from .schema import App, World
 
 if TYPE_CHECKING:
     from ..live import LiveCommand
     from ..live_types import LiveReport
+    from ..snapshot import Snapshot
 
 
 def turn(command: LiveCommand, text: str, lang: str, report: LiveReport) -> LiveReport | None:
@@ -24,25 +26,31 @@ def turn(command: LiveCommand, text: str, lang: str, report: LiveReport) -> Live
     if is_overheard or is_held:
         return command._local_answer(report, "")
 
-    effects = _visited(command, lang)
-    is_stopped = command.ex.stop.is_set()
+    app = _explored(command, lang)
+    has_news = bool(app.effects or app.commands)
+    if has_news:
+        store.update(lambda world: _with_map(world, app))
+    answer = document(lang)["world"]["learned" if has_news else "nothing"]
 
-    return command._local_answer(report, "" if is_stopped else document(lang)["world"]["learned" if effects else "nothing"])
+    return command._local_answer(report, "" if command.ex.stop.is_set() else answer)
 
 
-def _visited(command: LiveCommand, lang: str) -> dict[str, tuple[str, ...]]:
+def _explored(command: LiveCommand, lang: str) -> App:
     front = command.session.reader.front() or {}
     bundle, name = str(front.get("bundle_id") or ""), str(front.get("name") or "")
-    effects = explore(command.ex, lambda: command.session._read_front(None), command.session.reader.pump,
-                      command.ex.stop.is_set, bundle, lang=lang)
-    if effects:
-        store.update(lambda world: _with_effects(world, App(bundle, name), effects))
 
-    return effects
+    def look() -> Snapshot:
+        return command.session._read_front(None)
+
+    in_menus = commands(look(), bundle)
+    effects = explore(command.ex, look, command.session.reader.pump, command.ex.stop.is_set, bundle, lang=lang)
+
+    return App(bundle, name, effects, in_menus)
 
 
-def _with_effects(world: World, app: App, effects: dict[str, tuple[str, ...]]) -> World:
+def _with_map(world: World, app: App) -> World:
     known = world.apps.get(app.bundle, app)
-    kept = {line: shown for line, shown in known.effects.items() if line not in effects}
+    kept = {line: shown for line, shown in known.effects.items() if line not in app.effects}
+    whole = replace(known, effects={**kept, **app.effects}, commands=app.commands or known.commands)
 
-    return replace(world, apps={**world.apps, app.bundle: replace(known, effects={**kept, **effects})})
+    return replace(world, apps={**world.apps, app.bundle: whole})

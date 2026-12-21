@@ -270,3 +270,4 @@ skills:
   and `FREEFALL_WORLD=0` does it for one run.
 - "Learn this app" ("aprendé esta app") visits the tabs and the sidebar of the app in front, and the
   tabs inside each, only when asked. The names of the rows of a sidebar are not kept.
+  Under `commands` it keeps the items of its menus that have a shortcut, without opening a menu.

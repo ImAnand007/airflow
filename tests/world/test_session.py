@@ -13,6 +13,7 @@ from runtime.session import Session
 from runtime.session_types import FrontContext, Report
 from runtime.snapshot import Element, Snapshot
 from runtime.world import store
+from runtime.world.schema import App, World
 
 NOTES = {"name": "Notes", "bundle_id": "com.apple.Notes", "pid": 7, "path": "/System/Applications/Notes.app"}
 FINDER = {"name": "Finder", "bundle_id": "com.apple.finder", "pid": 3, "path": "/System/Library/CoreServices/Finder.app"}
@@ -262,3 +263,20 @@ def test_done_after_an_ordinary_line_and_a_named_one_ends_the_task() -> None:
 
     assert report.finished and desk.rows == ["Taxes"]
     assert [system for _, _, system in planner.requests].count("") == 1
+
+
+class MenuDesk(Desk):
+    def screen(self) -> Snapshot:
+        shown = super().screen()
+        if self.app is NOTES:
+            shown.add([Element(1000, "AXMenuItem", "menu", "File > New Folder", shortcut="cmd+n", handle="menu")])
+        return shown
+
+
+def test_a_command_of_an_app_that_is_not_open_yet_is_in_the_first_plan() -> None:
+    store.save(World({NOTES["bundle_id"]: App(NOTES["bundle_id"], "Notes", commands={"File > New Folder": "cmd+n"})}))
+
+    _, desk, planner = ask("new folder in Notes", ['open_app "Notes"\npress menu "File > New Folder"\ndone'], desk=MenuDesk())
+
+    assert any('press menu "File > New Folder" (cmd+n, Notes)' in note for note in planner.requests[0][1])
+    assert desk.ran == ['open_app "Notes"', "press #1000"]

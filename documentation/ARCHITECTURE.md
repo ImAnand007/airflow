@@ -525,7 +525,9 @@ README carries the measured table and its conditions.
   app in front, the rows of its sidebar and the tabs inside each, records what each tab shows and opens
   again what was open; nothing explores on its own. `navigation.py` says which places can be visited:
   a sidebar only when it divides the app, never next to a list or a text, where its rows are the
-  user's. The note for the planner puts the tab that leads to another before it.
+  user's. The note for the planner puts the tab that leads to another before it. `commands.py` keeps
+  the menu items that have a shortcut, from the same accessibility read as any other, which opens no
+  menu; the planner gets the few that match a request that names an app not in front.
   "That was wrong"
   (`forget.py`, from `runtime/livememory.py: _forget_last`) takes back what the last command taught,
   also when its learning is not written yet, and drops the request that ran for it; a skill that was

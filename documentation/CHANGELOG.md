@@ -14,7 +14,7 @@ All notable changes to Freefall are documented in this file. The format is based
   and a different one that needs the same steps takes one. It works in any app and with any planner,
   cloud or local, and `world.yaml` can be read and edited. See [MEMORY.md](MEMORY.md).
 - **"Learn this app"** visits the tabs of the app in front, its sidebar and the tabs inside each, and
-  records what each tab shows.
+  records what each tab shows and the menu items that have a shortcut, without opening a menu.
 - **Fewer discarded steps.** A step planned before the screen changed runs when a new read shows the
   same control or keyboard focus, and is still dropped when it does not.
 - **Inline editors are visible.** The text field that has the keyboard is read even when its window

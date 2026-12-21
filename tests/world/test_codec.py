@@ -42,7 +42,7 @@ def decoded_skills(**changes: object) -> tuple[dict[str, Skill], bool]:
 
 
 def test_a_world_survives_being_written_and_read() -> None:
-    finder = App(FINDER, "Finder", {"key cmd+shift+n": ('textfield "Name"',)})
+    finder = App(FINDER, "Finder", {"key cmd+shift+n": ('textfield "Name"',)}, {"File > New Folder": "cmd+shift+n"})
     quoted = skill('say "hi"', steps=(action(r'press button "Save \"as\"…"'),), parameters=(), expects=())
     world = world_of(skill(losses=1), quoted, requests=(request(),), apps=(finder,))
 
@@ -127,15 +127,16 @@ def test_a_request_whose_value_is_not_in_the_words_is_left_out() -> None:
     assert not is_whole
 
 
-def test_one_bad_effect_does_not_take_its_app_with_it() -> None:
+def test_one_bad_effect_or_command_does_not_take_its_app_with_it() -> None:
     document = {"apps": {FINDER: {
         "name": "Finder",
         "effects": {"key cmd+n": ['window "Finder"'], "press #3": ['button "Save"'], "key cmd+f": "a field"},
+        "commands": {"File > New": "cmd+n", "File > Open": None, "Edit > Undo": 7},
     }}}
 
     world, is_whole = codec.decode(document)
 
-    assert world.apps[FINDER] == App(FINDER, "Finder", {"key cmd+n": ('window "Finder"',)})
+    assert world.apps[FINDER] == App(FINDER, "Finder", {"key cmd+n": ('window "Finder"',)}, {"File > New": "cmd+n"})
     assert not is_whole
 
 
@@ -162,12 +163,14 @@ def test_the_world_never_holds_more_than_its_limits() -> None:
     controls = tuple(f'button "{number}"' for number in range(limits.MAX_CONTROLS + 5))
     effects = {f'press button "{number}"': controls for number in range(limits.MAX_EFFECTS_PER_APP + 5)}
 
-    world, _ = codec.decode(codec.encode(
-        world_of(*skills, requests=requests, apps=(App(FINDER, "Finder", effects),))))
+    commands = {f"File > {number}": "cmd+n" for number in range(limits.MAX_COMMANDS_PER_APP + 5)}
+    finder = App(FINDER, "Finder", effects, commands)
+
+    world, _ = codec.decode(codec.encode(world_of(*skills, requests=requests, apps=(finder,))))
 
     finder = world.apps[FINDER]
     assert (len(world.skills), len(world.requests)) == (limits.MAX_SKILLS, limits.MAX_REQUESTS)
-    assert len(finder.effects) == limits.MAX_EFFECTS_PER_APP
+    assert (len(finder.effects), len(finder.commands)) == (limits.MAX_EFFECTS_PER_APP, limits.MAX_COMMANDS_PER_APP)
     assert all(len(shown) == limits.MAX_CONTROLS for shown in finder.effects.values())
 
 

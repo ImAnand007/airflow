@@ -942,7 +942,7 @@ world:
   momentary: [alterná, alternar, alterna, últimos, últimas, "más nuevo", "más nueva", "más reciente", "más recientes",
               "sin leer", "no leído", "no leída", "no leídos", "no leídas"]
   learned: "Listo, ya conozco esta app."
-  nothing: "Esta app no tiene pestañas que pueda recorrer."
+  nothing: "No encontré nada para aprender en esta app."
 
 # Explicit user memory commands and replies (runtime/recollection/): remember a named fact, edit it
 # by its key, ask its value, forget a key, or clear all memory. The voseo and the infinitive are

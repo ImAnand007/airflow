@@ -819,7 +819,7 @@ world:
   # Words that make a request mean something else each time: it is planned, never repeated as learned.
   momentary: [toggle, latest, newest, "most recent", unread]
   learned: "Done, I know this app now."
-  nothing: "This app has no tabs I can go through."
+  nothing: "I found nothing to learn in this app."
 
 # Explicit user memory commands and replies (runtime/recollection/): remember a named fact, edit it
 # by its key, ask its value, forget a key, or clear all memory. Accents and case do not matter.

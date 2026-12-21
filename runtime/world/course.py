@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from ..session_types import Report
     from ..snapshot import Snapshot
 
-LEADS = ("Learned skills:", "What these lines brought up here before:")
+LEADS = ("Learned skills:", "What these lines brought up here before:", "In the menus of apps not in front:")
 FOR_THE_SESSION = frozenset(("done", "look", "read", "wait", "long", "confirm"))
 
 
@@ -63,8 +63,11 @@ class Course:
         known = self.world.apps.get(bundle)
 
         effects = match.effects_note(known, self.report.transcript) if known else ""
+        commands = match.commands_note(self.world, self.report.transcript, bundle)
 
-        return [f"{LEADS[place]}\n{note}" for place, note in enumerate((self._catalog(), effects)) if note]
+        notes = zip(LEADS, (self._catalog(), effects, commands), strict=True)
+
+        return [f"{lead}\n{note}" for lead, note in notes if note]
 
     def follow(self, lines: Iterator[Action]) -> Action | None:
         """Perform lines that find their own controls until one fails, and give back the first that is the session's to run."""

@@ -21,7 +21,7 @@ ONE_LINE = 2**31 - 1
 HEADER = """\
 # What Freefall has learned to do on this Mac. You can edit or delete anything here.
 # skills: steps that worked, one action per line. {name} is a value taken from what you say.
-# requests: your words, and the skills that carry them out. apps: what each control brought up.
+# requests: your words, and the skills that carry them out. apps: what each control brought up, and menu shortcuts.
 # An entry Freefall cannot read is left out, and the file as you wrote it is kept as world.yaml.bad.
 """
 
