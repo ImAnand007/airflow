@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import os
 import threading
+import time
+from collections.abc import Callable
 from enum import Enum
 from functools import cache
 
@@ -23,12 +25,19 @@ class Support(Enum):
 
 
 _NO_OPERATIONS: frozenset[BackgroundOperation] = frozenset()
-_NO_STRATEGIES: frozenset[str] = frozenset()
 
-# What the session learned the hard way: a strategy that did not verify for an app and operation is
-# not tried again until it verifies, so a slow or refusing app is not asked twice.
+EXCLUSION_SECONDS = 60.0
+MAX_EXCLUSIONS = 256
+
 _LEARNED_LOCK = threading.Lock()
-_UNVERIFIED: dict[tuple[str, BackgroundOperation], set[str]] = {}
+_CLOCK: Callable[[], float] = time.monotonic
+_EXCLUSIONS: dict[tuple[str, BackgroundOperation, str], float] = {}
+
+
+def use_clock(clock: Callable[[], float]) -> None:
+    """Set the monotonic clock learned exclusions measure with; a test passes a fake."""
+    global _CLOCK
+    _CLOCK = clock
 
 
 def support(bundle_id: str, operation: BackgroundOperation) -> Support:
@@ -51,28 +60,52 @@ def can_work_in_background(bundle_id: str, operation: BackgroundOperation) -> bo
 
 
 def mark_unverified(bundle_id: str, operation: BackgroundOperation, via: str) -> None:
-    """Remember a strategy that did not verify for this app and operation in this session."""
+    """Remember a strategy that did not verify for this app and operation for a short while."""
     if not bundle_id:
         return
 
+    now = _CLOCK()
     with _LEARNED_LOCK:
-        _UNVERIFIED.setdefault((bundle_id, operation), set()).add(via)
+        _discard_expired(now)
+        _EXCLUSIONS[(bundle_id, operation, via)] = now + EXCLUSION_SECONDS
+        _trim_excess()
 
 
 def was_unverified(bundle_id: str, operation: BackgroundOperation, via: str) -> bool:
-    """Whether a strategy failed verification for this app and operation in this session."""
+    """Whether a strategy failed verification recently for this app and operation."""
+    key = (bundle_id, operation, via)
     with _LEARNED_LOCK:
-        return via in _UNVERIFIED.get((bundle_id, operation), _NO_STRATEGIES)
+        expires_at = _EXCLUSIONS.get(key)
+        if expires_at is None:
+            return False
+
+        if expires_at <= _CLOCK():
+            _EXCLUSIONS.pop(key, None)
+            return False
+
+        return True
 
 
 def forget_failures(bundle_id: str | None = None) -> None:
     """Clear the session's learned failures, for one app or for every app."""
     with _LEARNED_LOCK:
         if bundle_id is None:
-            _UNVERIFIED.clear()
+            _EXCLUSIONS.clear()
             return
-        for key in [key for key in _UNVERIFIED if key[0] == bundle_id]:
-            _UNVERIFIED.pop(key)
+
+        for key in [key for key in _EXCLUSIONS if key[0] == bundle_id]:
+            _EXCLUSIONS.pop(key)
+
+
+def _discard_expired(now: float) -> None:
+    for key in [key for key, expires_at in _EXCLUSIONS.items() if expires_at <= now]:
+        _EXCLUSIONS.pop(key)
+
+
+def _trim_excess() -> None:
+    while len(_EXCLUSIONS) > MAX_EXCLUSIONS:
+        oldest = min(_EXCLUSIONS.items(), key=lambda entry: entry[1])[0]
+        _EXCLUSIONS.pop(oldest)
 
 
 @cache

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from . import wire
+from . import capabilities, wire
 from .typed_command import TypedCommandLease
 
 HISTORY_BUSY_MESSAGE = "cannot clear history while another command is already running; try again"
@@ -26,6 +26,8 @@ def _clear_live_history(live: object) -> int:
     recent = getattr(live, "recent", None)
     if recent is not None:
         recent.clear()
+
+    capabilities.forget_failures()
 
     clear = getattr(live, "clear_history", None)
     if clear is not None:
