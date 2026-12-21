@@ -886,3 +886,4 @@ routines:
   nothing: "No tengo ninguna tarea terminada para guardar."
   refused: "No puedo guardar esa tarea."
   missing: "No tengo ninguna rutina llamada \"{name}\"."
+  store_error: "No puedo acceder a las rutinas guardadas en este momento."

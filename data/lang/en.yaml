@@ -772,3 +772,4 @@ routines:
   nothing: "I have no finished task to save."
   refused: "I cannot save that task."
   missing: "I have no routine called \"{name}\"."
+  store_error: "I cannot reach the saved routines right now."

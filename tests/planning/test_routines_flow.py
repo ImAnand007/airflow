@@ -22,11 +22,13 @@ def test_a_saved_task_replays_from_its_name(tmp_path, monkeypatch):
     run_name = request.run_request("ejecutá comprar café", "es")
     saved = store.RoutineStore().get(run_name)
     assert saved is not None and saved.steps == (RoutineStep("press", "searchfield", "Buscar"),
-                                                 RoutineStep("type", ordinal=2))
+                                                 RoutineStep("type", ordinal=2,
+                                                             target_role="searchfield",
+                                                             target_label="Buscar"))
 
     screen = Snapshot(app={"name": "Shop", "bundle_id": "com.example.shop"},
                       elements=[Element(9, "AXSearchField", "searchfield", "Buscar")])
     result = replay.replay(saved, screen)
 
-    assert result.lines == ("press #9", 'type "cafe"')
+    assert result.lines == ("press #9", 'type #9 "cafe"')
     assert result.handed_back is False
