@@ -1,10 +1,9 @@
 """Where the keyboard is and what the keys reach: the app's own focused element, not the read."""
 from __future__ import annotations
 
-from dataclasses import replace
-
 import pytest
 
+from runtime import controlaction
 from runtime.actions import parse_line
 from runtime.executor import DONE, FAILED, REFUSED, STALE
 from runtime.safety import AllowAll, DenyAll
@@ -256,15 +255,36 @@ def test_a_selection_that_fails_with_no_element_points_at_copy_and_names_no_fiel
     assert "Primera" not in result.detail and "importante" not in result.detail
 
 
-def test_a_selection_with_no_element_says_page_words_are_taken_with_copy():
+def test_a_key_reaches_the_control_that_holds_the_apps_focused_element() -> None:
     reader = LiveReader()
-    reader.ax.focus = "field"
-    reader.ax.says("field", AXRole="AXTextField", AXTitle="Buscar", AXValue="")
+    reader.ax.focus = "text"
+    reader.ax.says("row", AXRole="AXRow", AXTitle="documento.txt", AXParent="window")
+    reader.ax.says("text", AXRole="AXStaticText", AXParent="row")
     keys = Keyboard(reader)
-    window = replace(snapshot(field(handle="field", focused=True)), texts=["Augusta Ada King was born in 1815"])
 
-    result = keys.run(parse_line('select_text "Augusta Ada King"'), window, "es")
+    result = keys.run(parse_line("key enter"), snapshot(row()), "en")
 
-    assert result.status == FAILED
-    assert "on the page, not in a field" in result.detail
-    assert 'copy "Augusta Ada King"' in result.detail
+    assert result.status == DONE and keys.pressed == ["enter"]
+
+
+@pytest.mark.parametrize("combo", ["cmd+down", "shift+tab"])
+def test_a_shortcut_with_a_modifier_is_never_a_plain_move(combo: str) -> None:
+    assert controlaction.key_only_dismisses_or_moves(combo) is False
+
+
+@pytest.mark.parametrize("combo", ["escape", "tab", "left", "down"])
+def test_a_bare_dismiss_or_move_key_is_a_plain_move(combo: str) -> None:
+    assert controlaction.key_only_dismisses_or_moves(combo) is True
+
+
+@pytest.mark.parametrize("combo", ["cmd+down", "shift+tab"])
+def test_a_shortcut_that_also_commits_is_refused_for_a_focus_change(combo: str) -> None:
+    reader = LiveReader()
+    reader.ax.focus = "other"
+    reader.ax.says("field", AXRole="AXTextField", AXTitle="Buscar")
+    keys = Keyboard(reader)
+    window = snapshot(field(handle="field", focused=True))
+
+    result = keys.run(parse_line(f"key {combo}"), window, "es")
+
+    assert result.status == STALE and keys.pressed == []

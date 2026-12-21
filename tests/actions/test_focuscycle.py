@@ -168,7 +168,7 @@ def test_a_name_for_a_stale_field_is_not_written_and_no_keys_are_sent(background
     assert not [change for change in reader.ax.sets if change[1] in ("AXValue", "AXSelectedText")]
 
 
-def test_a_name_without_snapshot_focus_cannot_move_to_another_field(background, hands) -> None:
+def test_a_name_is_written_to_the_field_the_app_focuses_when_the_action_runs(background, hands) -> None:
     reader = FakeReader(other=CHROME)
     pin(reader, FINDER)
     a_finder_name_field(reader, handle="first")
@@ -178,13 +178,13 @@ def test_a_name_without_snapshot_focus_cannot_move_to_another_field(background, 
             a_finder_name_field(reader, handle="second")
             return nullcontext()
 
-    executor = Quiet(reader, hands)
-    executor.takeover = FocusChange()
-    result = executor.run(parse_line(f'type "{NAME}"'), snapshot(FINDER), "en")
+    ex = Quiet(reader, hands)
+    ex.takeover = FocusChange()
 
-    assert result.status == FAILED and result.detail == "the field is not focused in its window"
-    assert executor.sent == []
-    assert not reader.ax.sets
+    result = ex.run(parse_line(f'type "{NAME}"'), snapshot(FINDER), "en")
+
+    assert result.status == DONE and result.detail == "named in its window"
+    assert ("second", "AXValue", NAME) in reader.ax.sets and ex.sent == []
 
 
 def test_a_user_app_that_cannot_be_asked_for_leaves_the_front_where_it_is() -> None:

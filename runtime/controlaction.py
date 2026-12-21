@@ -1,21 +1,26 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from typing import Protocol, TypeVar
+from typing import TYPE_CHECKING, Protocol, TypeVar
 
 from . import controls, widget
+
+if TYPE_CHECKING:
+    from .livecontrol import FocusAccessibility
 
 TEXT_INPUT_KINDS = frozenset({"textfield", "textarea", "searchfield", "combobox", "datefield"})
 MENU_KINDS = frozenset({"menu", "menuitem"})
 KNOWN_CONTROL_KINDS = frozenset(controls.ACTIONABLE.values())
 DISMISS_OR_MOVE_KEYS = frozenset({"escape", "esc", "tab", "left", "right", "up", "down"})
+FOCUS_ANCESTOR_LIMIT = 16   # how far up from the focused element the read's own element is looked for
 
 
 def key_only_dismisses_or_moves(combo: str) -> bool:
-    """Whether a key combo only dismisses or moves and never commits what is on screen."""
-    key = combo.lower().replace(" ", "").rsplit("+", 1)[-1]
+    """Whether a key combo only dismisses or moves and never commits what is on screen. A modifier
+    makes the key do more than move (cmd+down opens what is selected), so only a bare key counts."""
+    keys = combo.lower().replace(" ", "").split("+")
 
-    return key in DISMISS_OR_MOVE_KEYS
+    return len(keys) == 1 and keys[0] in DISMISS_OR_MOVE_KEYS
 
 
 class ControlView(Protocol):
@@ -119,33 +124,32 @@ def keyboard_element(elements: Iterable[View], live_handle: object) -> View | No
     return next((element for element in flagged if is_text_input(element)), None) or next(iter(flagged), None)
 
 
-class FocusAccessibility(Protocol):
-    def app_element(self, pid: int) -> object: ...
-
-    def attr_raw(self, handle: object, name: str) -> object: ...
-
-
 def mark_focused(elements: Iterable[View], accessibility: FocusAccessibility, pid: int) -> None:
     """Mark the one element the app says has the keyboard: its focused element, or the nearest
     ancestor of it the read holds. Per-node flags stand only when the app names no focused element,
     so a row that merely reports AXFocused never passes for the keyboard."""
-    live_handle = _focused_handle(accessibility, pid)
+    from .livecontrol import focused_element
+
+    live_handle = focused_element(accessibility, pid)
     if live_handle is None:
         return
 
     items = list(elements)
     by_handle = {element.handle: element for element in items if element.handle is not None}
-    while live_handle is not None and live_handle not in by_handle:
-        live_handle = _parent_handle(accessibility, live_handle)
+    held = _nearest_held_ancestor(accessibility, live_handle, by_handle)
     for element in items:
-        element.focused = element is by_handle.get(live_handle)
+        element.focused = element is by_handle.get(held)
 
 
-def _focused_handle(accessibility: FocusAccessibility, pid: int) -> object | None:
-    try:
-        return accessibility.attr_raw(accessibility.app_element(pid), "AXFocusedUIElement")
-    except Exception:  # noqa: BLE001  an unreadable focus is not presumed
-        return None
+def _nearest_held_ancestor(accessibility: FocusAccessibility, handle: object,
+                           by_handle: Mapping[object, object]) -> object | None:
+    """Walk up from a handle to the nearest one the read holds, stopping at the walk limit."""
+    for _ in range(FOCUS_ANCESTOR_LIMIT):
+        if handle is None or handle in by_handle:
+            return handle
+        handle = _parent_handle(accessibility, handle)
+
+    return None
 
 
 def _parent_handle(accessibility: FocusAccessibility, handle: object) -> object | None:

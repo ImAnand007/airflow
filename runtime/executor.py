@@ -81,6 +81,7 @@ MENU_POLL_S = 0.05
 MENU_ANCESTORS = 6          # how far up from the element the open menu is looked for
 MENU_NONE_AT_POINT = "no readable menu appeared at that point; the same items may be in the menu bar"
 WINDOW_ANCESTORS = 16       # how far up from an element its enclosing window is looked for
+FOCUS_ANCESTORS = 16        # how far up from the app's focused element the read's own is looked for
 # How long words that were just typed are given to show up in the text they were typed into.
 TEXT_ARRIVES_S = 0.8
 # Seconds an opened app is given to reach the front, and to finish loading.
@@ -160,7 +161,6 @@ class Executor:
         self._ctx.wait, self._ctx.lang, self._ctx.text = wait, lang_code, None
         self._ctx.brought_forward = False
         self._ctx.handback = None
-        self._ctx.expected_editor = None
         self._ctx.paste_confirmation = None
         self._ctx.drawing_edit = drawing_edit
         acting_token = input_mode.acting_on(self._acted_on(snap))
@@ -336,11 +336,9 @@ class Executor:
                 if not self._still_same(el, raw):
                     return Result(STALE, line, "the element changed since it was read")
         if a.verb in ("type", "paste") and el is None:
-            el, refused = self._bare_text_target(line, snap)
+            el, refused = self._bare_text_target(a, line, snap)
             if refused is not None:
                 return refused
-        if a.verb == "type" and el is None and not self.dry_run and self._name_editor() is not None:
-            self._ctx.expected_editor = self._expected_editor(snap)
         if a.verb in ("type", "paste"):
             refused = self._resolve_text(a, el, line)
             if refused is not None:
@@ -702,11 +700,11 @@ class Executor:
         return None
 
     def _still_focused(self, el, live: object | None, raw: dict) -> bool:
-        """Whether the keyboard is in this control: the app's own focused element when it can be
-        read, else the control's own AXFocused flag. A control whose focus is neither read nor
-        affirmed is treated as no longer focused."""
+        """Whether the keyboard is in this control: the app's own focused element when it can be read,
+        the control itself or one of the elements inside it, else the control's own AXFocused flag.
+        A control whose focus is neither read nor affirmed is treated as no longer focused."""
         if live is not None:
-            return live == el.handle
+            return live == el.handle or el.handle in self._ancestors(live, FOCUS_ANCESTORS)
 
         return reports_focused(raw.get("AXFocused"))
 
@@ -1493,8 +1491,11 @@ class Executor:
                 return None
             time.sleep(CLIPBOARD_POLL_S)
 
-    def _bare_text_target(self, line: str, snap: Snapshot | None) -> tuple[Element | None, Result | None]:
-        """Where a bare type or paste goes: the keyboard's own field, or the window's only one."""
+    def _bare_text_target(self, a: Action, line: str, snap: Snapshot | None) -> tuple[Element | None, Result | None]:
+        """Where a bare type or paste goes: the name editor, the keyboard's own field, or the window's only one."""
+        if a.verb == "type" and self._live_name_field() is not None:
+            return None, None
+
         target = self._keyboard_element(snap)
         if target is not None:
             refused = self._refuse_text_control(target, line, is_focused=True)
@@ -1518,8 +1519,7 @@ class Executor:
             changed = self._verify_active_focus(snapshot, line)
             if changed is not None:
                 return changed
-
-            focused = self._keyboard_element(snapshot)
+            focused = None if self._live_name_field() is not None else self._keyboard_element(snapshot)
             return None if focused is None else self._refuse_text_control(focused, line, is_focused=True)
 
         changed = self._verify_target(element, snapshot, line, require_focus=True)
@@ -1579,18 +1579,14 @@ class Executor:
         return replace(snap, elements=[*snap.elements, named])
 
     def _focused_in_target(self):
-        """The element that has the keyboard in the window a command is pinned to, None when the
-        keyboard is elsewhere (another window of the same app, or another app)."""
+        """The element the keyboard is in for the window a command is pinned to, or None."""
         pinned = command_target.current()
         if pinned is None:
             return None
         window = targetwindow.ask_window(self.reader, pinned.pid)
         if window is None:
             return None
-        try:
-            focus = self.reader.ax.attr_raw(self.reader.ax.app_element(pinned.pid), "AXFocusedUIElement")
-        except Exception:  # noqa: BLE001
-            return None
+        focus = livecontrol.focused_element(self.reader.ax, pinned.pid)
         if focus is None or not self._belongs_to_window(focus, window):
             return None
         return focus
@@ -1630,40 +1626,38 @@ class Executor:
         return Result(DONE, a.line(), "selected in its window")
 
     def _name_editor(self) -> command_target.Target | None:
+        """The pinned target when its app is known to edit a name field in its own window."""
         pinned = command_target.current()
-        if pinned is None:
-            return None
-
         operation = capabilities.BackgroundOperation.EDIT_NAME_FIELD
-        if not capabilities.can_work_in_background(pinned.bundle_id, operation):
+        if pinned is None or not capabilities.can_work_in_background(pinned.bundle_id, operation):
             return None
 
         return pinned
+
+    def _live_name_field(self):
+        """The app's own focused element when it is the name field of the pinned editor app."""
+        field = self._focused_in_target() if self._name_editor() is not None else None
+        if field is None or not backgroundedit.is_name_field(self.reader.ax, field):
+            return None
+
+        return field
 
     def _lost_editor(self, pinned: command_target.Target, field: object) -> bool:
         if not command_target.is_current(pinned) or not pinned.is_alive(self.reader):
             return True
 
-        if field is None or self._focused_in_target() != field or self.stop.is_set():
+        if field is None or self.stop.is_set():
             return True
 
-        return pinned.window is None or not self._belongs_to_window(field, pinned.window)
-
-    def _expected_editor(self, snap: Snapshot | None) -> object | None:
-        """Bind a targetless edit before a prompt or handoff can change focus."""
-        focused = [item for item in snap.elements if item.focused] if snap is not None else []
-        if not focused:
-            return self._focused_in_target()
-        return focused[0].handle if len(focused) == 1 and not focused[0].secure else None
+        return self._focused_in_target() != field
 
     def _edit_in_its_window(self, a: Action, el: Element | None, text: str) -> Result | None:
         pinned = self._name_editor()
         if pinned is None:
             return None
 
-        expected = el.handle if el is not None else self._ctx.expected_editor
         field = self._focused_in_target()
-        if self._lost_editor(pinned, field) or expected != field:
+        if self._lost_editor(pinned, field):
             return Result(FAILED, a.line(), "the field is not focused in its window")
         if self._secure() or (el is not None and el.secure):
             return None
@@ -1682,6 +1676,8 @@ class Executor:
         edited = backgroundedit.replace_name(self.reader.ax, edit)
         if self.stop.is_set():
             return Result(STOPPED, a.line())
+        if not edited and not command_target.is_target_behind(self.reader):
+            return None
         if edited is None:
             return Result(FAILED, a.line(), "the field cannot be named in its window")
         if not edited:
@@ -1690,6 +1686,7 @@ class Executor:
         return Result(DONE, a.line(), "named in its window")
 
     def _confirm_in_its_window(self, a: Action) -> Result | None:
+        """Confirm or cancel the name editor the app has focused when the key is dispatched."""
         combo = (a.text or "").replace(" ", "").lower()
         if combo not in ("enter", "return", "escape", "esc"):
             return None
@@ -1700,7 +1697,7 @@ class Executor:
 
         field = self._focused_in_target()
         if self._lost_editor(pinned, field):
-            return Result(FAILED, a.line(), "the field is not focused in its window")
+            return None
         if self._secure() or not backgroundedit.is_name_field(self.reader.ax, field):
             return None
 
