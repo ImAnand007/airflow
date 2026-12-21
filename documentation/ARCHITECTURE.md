@@ -339,7 +339,13 @@ sends PCM16 and plays what comes back, so the audio of what the person says goes
 while the conversation runs; the pictures it sends go there too. `agent.py` handles the tools of
 `data/prompts/realtime.yaml`: `act` (action lines), `find` (a described target to a reference
 valid only while the screen is unchanged), `check` (a yes or no about the screen), `say` (text to
-the client), `mark` (draw and note lines) and `task` (delegate, status, stop). `resolver.py` matches
+the client), `mark` (only `draw`, `note` and `erase` annotation lines) and `task` (delegate,
+status, stop). An `act` or `mark` call carries at most the stricter of
+`limits.maximum_lines_per_call` (12) and `chain_lines` (12) lines; an oversized call runs no line.
+Both batches stop at the first fault: a malformed or unresolved line, a failed action, a line
+outside the `mark` whitelist, a stop or a guide-mode change ends the call and later lines do not
+run. Every tool call and delegated task runs as an untrusted caller (`runtime/recall/access.py`),
+so it cannot add, edit, forget or clear saved facts or taught aliases. `resolver.py` matches
 a described label to an element or a point of a picture, `pacing.py` limits how often a picture is
 sent (at most once a second, `runtime/realtime/settings.py`), and `bargein.py` cancels the reply,
 stops playback and sets the stop flag when the person speaks or says a stop phrase. `gemini.py`

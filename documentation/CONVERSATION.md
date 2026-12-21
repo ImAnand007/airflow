@@ -35,13 +35,13 @@ The live model is given six tools (`data/prompts/realtime.yaml`):
 | `find` | Turn a described target into a reference (`@t1`) that `act` accepts while the screen is unchanged. |
 | `check` | Ask a yes or no question about the current screen, answered by the routed cloud judge. |
 | `say` | Show a short line to the person. |
-| `mark` | Draw on the overlay without acting. |
+| `mark` | Draw, note or erase on the overlay without acting; only those three annotation lines are accepted. |
 | `task` | Hand long work to the cloud planner on a worker thread: `delegate`, `status` or `stop`. |
 
 The instructions are in `data/prompts/realtime.txt`. The resolver
 (`runtime/realtime/resolver.py`) finds a described control from the accessibility tree first and
 from a picture second; role words come from each pack's `realtime.roles` block. A reference
-expires as soon as the screen changes.
+expires as soon as the screen changes or an `act` or `mark` line runs.
 
 ## Barge-in
 
@@ -75,7 +75,12 @@ microphone is capturing), gated by `speech.enabled` and the `speak_replies` choi
 
 ## Limits
 
-- One `act` call runs at most `limits.maximum_lines_per_call` (12) lines.
+- One `act` or `mark` call carries at most the stricter of `limits.maximum_lines_per_call`
+  (12, `data/prompts/realtime.yaml`) and `chain_lines` (12, `data/fast.yaml`), shipped as 12
+  lines. A call over the limit is rejected without running any line.
+- A batch stops at its first fault: a malformed or unresolved line, a failed action, a stop, or a
+  change into guide mode ends the call and later lines do not run. `mark` accepts only `draw`,
+  `note` and `erase` lines; any other line fails the call.
 - A described label must match an element's label with a similarity of at least
   `limits.minimum_label_similarity` (0.6).
 - A picture of the window in front is sent whenever it changes, at most once every
@@ -86,7 +91,9 @@ microphone is capturing), gated by `speech.enabled` and the `speak_replies` choi
 
 The conversation adds no path around the executor or `runtime/safety.py`. Every action line goes
 through the same risk checks, target verification and stop guards as a spoken command, and the
-stop flag it sets is the one double Escape sets.
+stop flag it sets is the one double Escape sets. Every tool call and delegated task runs inside
+the untrusted caller scope (`runtime/recall/access.py`), so the conversation cannot add, edit,
+forget or clear saved facts or taught aliases.
 
 ## Not verified live
 
