@@ -4,6 +4,7 @@ import pytest
 
 from runtime import longtask, otherside
 from runtime.axtree import Snapshot
+from runtime.progress.screen import Screen
 from runtime.safety import StopFlag
 
 from tests.support.longtask_fakes import BoardSession, Hands, Planner, Quiet, board
@@ -102,7 +103,7 @@ def test_a_long_task_asks_the_planner_again_when_the_other_side_moves() -> None:
 
     assert session.ex.ran == ["press #1", "press #2"]
     assert session.ex.boards == [("Counter: 0",), ("Counter: 1",)]
-    assert len(planner.turns) == 4
+    assert len(planner.turns) == 5
 
 
 def test_a_recheck_does_not_spend_the_picture_the_planner_needs() -> None:
@@ -113,8 +114,8 @@ def test_a_recheck_does_not_spend_the_picture_the_planner_needs() -> None:
 
     session.handle("play a game", "en", max_rounds=longtask.AutomaticTurns(4))
 
-    assert len(planner.turns) == 4
-    assert all(turn["picture"] is not None for turn in planner.turns)
+    assert len(planner.turns) == 5
+    assert all(turn["picture"] is not None for turn in planner.turns[:4])
 
 
 def test_a_long_wait_gives_the_host_no_more_than_a_slice_at_a_time() -> None:
@@ -179,3 +180,28 @@ def test_the_shipped_long_task_limits_name_the_wait_backoff() -> None:
 
     assert float(limits["wait_backoff"]) > 1
     assert float(limits["wait_ceiling_s"]) >= float(limits["wait_s"])
+
+
+def test_a_hold_pauses_the_seconds_it_was_given_in_slices() -> None:
+    reader = Quiet()
+    budget = longtask.Budget(4, 16, limits={"longest_s": 600.0})
+    other_side = otherside.OtherSide(reader, lambda: False, budget, read_window=lambda: board())
+    other_side.waiting_screen = Screen.read(board(), None)
+
+    other_side.hold(0.75, 0.0)
+
+    assert sum(reader.pumped) == 0.75
+    assert max(reader.pumped) == otherside.SLICE_SECONDS
+
+
+def test_a_hold_ends_as_soon_as_the_window_changes() -> None:
+    reader = Quiet()
+    budget = longtask.Budget(4, 16, limits={"longest_s": 600.0})
+    changed = board()
+    changed.texts = ["Counter: 1"]
+    other_side = otherside.OtherSide(reader, lambda: False, budget, read_window=lambda: changed)
+    other_side.waiting_screen = Screen.read(board(), None)
+
+    other_side.hold(1.0, 0.0)
+
+    assert sum(reader.pumped) == otherside.SLICE_SECONDS

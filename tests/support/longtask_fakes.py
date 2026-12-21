@@ -76,6 +76,9 @@ class BoardSession(Session):
         shown.texts = [f"Counter: {len(self.ex.ran) if self.advancing else 0}"]
         return shown
 
+    def _window_only(self) -> Snapshot:
+        return self._read_front(None)
+
     def _picture_enabled(self) -> bool:
         return self.seeing
 

@@ -158,6 +158,16 @@ def test_rounds_that_only_read_end_the_task() -> None:
     assert report.error == IDLE.format(n=idle_rounds_limit())
 
 
+def test_a_reply_that_only_says_long_ends_the_task_as_idle() -> None:
+    planner = Planner(["long"] * 12)
+    session = BoardSession(planner, rounds=40)
+
+    report = session.handle("play a game", "en")
+
+    assert report.error == IDLE.format(n=idle_rounds_limit())
+    assert len(planner.turns) == idle_rounds_limit() + 1
+
+
 def test_a_long_task_that_declares_done_before_acting_gets_one_corrective_round() -> None:
     planner = Planner(["done"])
     session = BoardSession(planner, rounds=3)
@@ -165,7 +175,7 @@ def test_a_long_task_that_declares_done_before_acting_gets_one_corrective_round(
     report = session.handle("play a game", "en", max_rounds=AutomaticTurns(3))
 
     assert report.error == NOTHING_DONE and not report.finished
-    assert len(planner.turns) == 2
+    assert len(planner.turns) == 3
     assert ACT_FIRST in planner.turns[1]["history"]
 
 

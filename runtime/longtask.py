@@ -6,9 +6,12 @@ from dataclasses import dataclass, field
 from math import log
 from time import monotonic
 
+from .actions import Action
 from .snapshot import Snapshot
 
 WAITED = "wait   -> waited {n} time(s): nothing new yet"
+REPEATED = "{line}   -> the same command shortcut ran {n} times in a row on a screen that kept changing"
+REPEATED_MARK = "   -> the same command shortcut ran"
 LENGTHENED = "long   -> this request may go on for up to {rounds} turns"
 SPENT = "the request reached its time or cost limit"
 TIME_LIMIT = "the request reached its time limit of {seconds} seconds"
@@ -84,14 +87,14 @@ class Budget:
         if self.long:
             return False
         self.long = True
-        self.rounds = max(self.rounds, int(self.limits.get("rounds", LONG_ROUNDS)))
+        self.rounds = max(self.rounds, min(int(self.limits.get("rounds", LONG_ROUNDS)), int(self.longest_s)))
         self.pictures = max(self.rounds, self.pictures)
         return True
 
     def advance(self, turn: int, has_new_effect: bool) -> None:
         """Earn one decision at the boundary after a new observed result."""
         self.planner_turn = turn
-        maximum = int(self.limits.get("rounds", LONG_ROUNDS))
+        maximum = min(int(self.limits.get("rounds", LONG_ROUNDS)), int(self.longest_s))
         if has_new_effect and turn == self.rounds + 1 and turn <= maximum:
             self.rounds = turn
 
@@ -100,7 +103,7 @@ class Budget:
 
         A task waiting for the other side may poll locally until its wait ceiling.
         """
-        maximum = int(self.limits.get("rounds", LONG_ROUNDS))
+        maximum = min(int(self.limits.get("rounds", LONG_ROUNDS)), int(self.longest_s))
         if self.is_waiting_for_other_side():
             return turn <= maximum
 
@@ -243,12 +246,38 @@ def signature(snap: Snapshot | None) -> int:
     return hash((app.get("pid"), app.get("bundle_id"), snap.window, snap.dialog, parts, tuple(snap.texts)))
 
 
-def is_looping(ran: Sequence[tuple[str | int, int]], line: str | int, screen: int) -> bool:
-    """Whether a planner about to write this line again is going round in circles: it already ran
-    it three times of its last ten steps on a screen that said the same as this one. The same
-    step on a screen that changed (a counter that went up, the next item of a list, a board after
-    the other side moved) is the task going on, not a loop."""
-    return ran[-RECENT_ACTIONS:].count((line, screen)) >= MAX_REPEATS
+def skips_loop_check(verb: str, text: str | None) -> bool:
+    """Whether repeating this line is how it works: scrolling, or a key that moves, not commands."""
+    if verb == "scroll":
+        return True
+
+    return verb == "key" and not (text or "").lower().startswith(("cmd+", "command+", "ctrl+", "control+"))
+
+
+def is_looping(ran: Sequence[tuple[str | int, int]], line: str | int, screen: int,
+               action: Action | None = None, history: list[str] | None = None,
+               goal: object | None = None) -> bool:
+    """Whether a planner about to write this line again is going round in circles.
+
+    It ran it three times of its last ten steps on a screen that said the same as this one, or,
+    with no named goal to measure progress against, it ran the same command shortcut three times
+    in a row while the screen kept changing: the planner is told once and the next repeat ends it.
+    """
+    if ran[-RECENT_ACTIONS:].count((line, screen)) >= MAX_REPEATS:
+        return True
+    if goal is not None or history is None or action is None or action.verb != "key":
+        return False
+
+    shown = action.line()
+    repeats = next((count for count, (step, _) in enumerate(reversed(ran)) if step != line), len(ran))
+    if repeats < MAX_REPEATS:
+        return False
+    if any(entry.startswith(shown + REPEATED_MARK) for entry in history):
+        return True
+
+    history.append(REPEATED.format(line=shown, n=repeats))
+
+    return False
 
 
 def shown(history: list[str], keep: int = 80, *, completed: Mapping[int, str] | None = None) -> list[str]:

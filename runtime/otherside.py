@@ -12,6 +12,7 @@ from .frames.policy import policy_for
 from .longtask import Budget, is_wait
 from .look import Picture, PictureRequest
 from .progress.screen import DRAWING_CHANGED, Screen
+from .snapshot import Snapshot
 
 SLICE_SECONDS = 0.25
 
@@ -33,6 +34,7 @@ class OtherSide:
     stopped: Callable[[], bool]
     budget: Budget
     pictures: PictureRequest | None = None
+    read_window: Callable[[], Snapshot] | None = None
     waiting_screen: Screen | None = field(default=None, repr=False)
     rechecks: int = 0
     picture_gate: ChangeGate | None = field(default=None, repr=False)
@@ -100,6 +102,31 @@ class OtherSide:
             step = min(SLICE_SECONDS, remaining)
             self.reader.pump(step)
             remaining -= step
+
+    def hold(self, seconds: float, elapsed: float) -> None:
+        """Give the other side its wait in slices, ending it as soon as the screen changes."""
+        remaining = min(seconds, max(0.0, self.budget.longest_s - elapsed))
+        waiting = self.budget.is_waiting_for_other_side()
+        while remaining > 0 and not self.stopped():
+            step = min(SLICE_SECONDS, remaining)
+            if waiting:
+                allowed = self.budget.poll_wait(step)
+                if allowed is None:
+                    return
+                step = allowed
+            self.reader.pump(step)
+            remaining -= step
+            if self.screen_changed():
+                return
+
+    def screen_changed(self) -> bool:
+        """Whether the window read during a wait differs from the screen the wait started on."""
+        if self.read_window is None or self.waiting_screen is None:
+            return False
+        try:
+            return bool(self.waiting_screen.change(Screen.read(self.read_window(), None)))
+        except (OSError, RuntimeError, TypeError, ValueError):
+            return False
 
     def credit_picture(self) -> None:
         """Return a recheck's picture to the allowance the planner's own turns draw on."""

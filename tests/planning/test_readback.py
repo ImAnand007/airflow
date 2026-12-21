@@ -70,7 +70,7 @@ def test_a_change_of_page_cannot_confirm_the_pending_result() -> None:
     report = session.handle("Press until the counter reaches 5", "en", max_rounds=AutomaticTurns(16))
 
     assert not report.finished and report.error == UNVERIFIED
-    assert len(session.ex.ran) == len(session.brain.turns) == 1
+    assert len(session.ex.ran) == 1 and len(session.brain.turns) == 2
 
 
 def test_a_frozen_counter_keeps_the_original_repeat_limit() -> None:
