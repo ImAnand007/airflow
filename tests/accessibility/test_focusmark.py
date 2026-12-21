@@ -1,17 +1,14 @@
-"""One truth for focus: a read marks the element the app says has the keyboard, not the rows and
-cells that merely report AXFocused. The fake models the host: two handles for one element are
-equal without being the same object, so focus cannot be told apart by identity."""
 from __future__ import annotations
 
 import pytest
 
-from runtime import axtree
+from runtime import axtree, controlaction
 from tests.support.axfakes import FakeReader
+
+PARENT_READ_CAP = 64
 
 
 class Handle:
-    """An accessibility handle as the host hands it over: equal by value, never identical."""
-
     def __init__(self, name: str) -> None:
         self.name = name
 
@@ -26,12 +23,11 @@ class Handle:
 
 
 class FocusAX:
-    """The window's tree with the app's focused element, the way the host delivers both."""
-
     def __init__(self, nodes: dict, focused: object | None) -> None:
         self.nodes = nodes
         self.focused = focused
         self.app = Handle("app")
+        self.parent_reads = 0
 
     def app_element(self, pid: int) -> object:
         return self.app
@@ -39,12 +35,16 @@ class FocusAX:
     def attr_raw(self, element: object, name: str) -> object:
         if element == self.app and name == "AXFocusedUIElement":
             return self.focused
+        if name == "AXParent":
+            if self.parent_reads >= PARENT_READ_CAP:
+                return None
+            self.parent_reads += 1
         return self.nodes.get(element, {}).get(name)
 
     def attr(self, element: object, name: str) -> object:
         return self.nodes.get(element, {}).get(name)
 
-    def attrs(self, element: object, names) -> dict:
+    def attrs(self, element: object, names: list[str]) -> dict[str, object]:
         node = self.nodes.get(element, {})
         return {name: node.get(name) for name in names}
 
@@ -61,7 +61,6 @@ def no_open_menu():
 
 
 def tree(focused: object | None, reports_focused: bool = True) -> FocusAX:
-    """A window with a search field, a row that reports AXFocused and its one cell."""
     app, window, search = Handle("app"), Handle("window"), Handle("search")
     row, cell, text = Handle("row"), Handle("cell"), Handle("text")
     nodes = {
@@ -118,3 +117,13 @@ def test_the_per_node_flags_stand_when_the_app_names_no_focused_element():
     snap = read(tree(None))
 
     assert {element.kind for element in focused_elements(snap)} == {"row"}
+
+
+def test_a_parent_chain_that_loops_is_walked_only_a_bounded_number_of_times():
+    backend = tree(Handle("loop"))
+    backend.nodes[Handle("loop")] = {"AXRole": "AXRow", "AXParent": Handle("loop")}
+
+    snap = read(backend)
+
+    assert focused_elements(snap) == []
+    assert backend.parent_reads <= controlaction.FOCUS_ANCESTOR_LIMIT

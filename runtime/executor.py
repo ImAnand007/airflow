@@ -81,6 +81,7 @@ MENU_POLL_S = 0.05
 MENU_ANCESTORS = 6          # how far up from the element the open menu is looked for
 MENU_NONE_AT_POINT = "no readable menu appeared at that point; the same items may be in the menu bar"
 WINDOW_ANCESTORS = 16       # how far up from an element its enclosing window is looked for
+FOCUS_ANCESTORS = 16        # how far up from the app's focused element the read's own is looked for
 # How long words that were just typed are given to show up in the text they were typed into.
 TEXT_ARRIVES_S = 0.8
 # Seconds an opened app is given to reach the front, and to finish loading.
@@ -702,11 +703,11 @@ class Executor:
         return None
 
     def _still_focused(self, el, live: object | None, raw: dict) -> bool:
-        """Whether the keyboard is in this control: the app's own focused element when it can be
-        read, else the control's own AXFocused flag. A control whose focus is neither read nor
-        affirmed is treated as no longer focused."""
+        """Whether the keyboard is in this control: the app's own focused element when it can be read,
+        the control itself or one of the elements inside it, else the control's own AXFocused flag.
+        A control whose focus is neither read nor affirmed is treated as no longer focused."""
         if live is not None:
-            return live == el.handle
+            return live == el.handle or el.handle in self._ancestors(live, FOCUS_ANCESTORS)
 
         return reports_focused(raw.get("AXFocused"))
 

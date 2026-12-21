@@ -252,3 +252,15 @@ def test_a_selection_that_fails_names_no_text_of_the_field():
     assert result.status == FAILED
     assert "not in it" in result.detail and "characters" in result.detail
     assert "Primera" not in result.detail and "importante" not in result.detail
+
+
+def test_a_key_reaches_the_control_that_holds_the_apps_focused_element() -> None:
+    reader = LiveReader()
+    reader.ax.focus = "text"
+    reader.ax.says("row", AXRole="AXRow", AXTitle="documento.txt", AXParent="window")
+    reader.ax.says("text", AXRole="AXStaticText", AXParent="row")
+    keys = Keyboard(reader)
+
+    result = keys.run(parse_line("key enter"), snapshot(row()), "en")
+
+    assert result.status == DONE and keys.pressed == ["enter"]
