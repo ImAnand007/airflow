@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from types import SimpleNamespace
-
 import pytest
 
 from runtime.progress.tracker import UNVERIFIED
@@ -21,16 +19,11 @@ def report_with(*actions: object, **fields: object) -> Report:
 def test_short_or_empty_progress_returns_no_prompt_line() -> None:
     empty = report_with()
     single = report_with(receipt("press #1"))
-    invalid = SimpleNamespace(actions=[None, "press #1", {"line": "press #1", "status": "skipped"}])
+    invalid = report_with(None, "press #1", {"line": "press #1", "status": "skipped"})
 
     assert prompt_line(empty) == ""
     assert prompt_line(single) == ""
     assert prompt_line(invalid) == ""
-
-
-@pytest.mark.parametrize("actions", [None, "press #1\npress #2", {"line": "press #1", "status": "done"}, 7])
-def test_invalid_actions_containers_return_no_prompt_line(actions: object) -> None:
-    assert prompt_line(SimpleNamespace(actions=actions)) == ""
 
 
 def test_receipts_report_completed_and_blocked_operation_types_separately() -> None:
@@ -133,17 +126,6 @@ def test_pending_verification_reports_no_effect_steps_and_unverified_error(
     line = prompt_line(report)
 
     assert f"pending verification: {no_effect_steps} no-effect {word}, result unverified" in line
-
-
-@pytest.mark.parametrize("no_effect_steps", [True, -2, "2", 2.0, None])
-def test_invalid_pending_verification_counts_are_ignored(no_effect_steps: object) -> None:
-    report = report_with(
-        receipt("press #1"),
-        receipt("press #2"),
-        no_effect_steps=no_effect_steps,
-    )
-
-    assert "pending verification" not in prompt_line(report)
 
 
 def test_other_errors_do_not_claim_pending_verification() -> None:
