@@ -30,8 +30,8 @@ def _accessibility(host: LiveFieldHost) -> object:
 
 
 def _field_lost(host: LiveFieldHost, handle: object, snapshot: Snapshot | None) -> Callable[[], bool]:
-    """Whether a write in progress must be abandoned: secure input, or the focus moved away."""
-    return lambda: host._secure() or handle != host._live_focused_handle(snapshot)
+    """Whether a write in progress must be abandoned: the user stopped, secure input, or the focus moved."""
+    return lambda: host.stop.is_set() or host._secure() or handle != host._live_focused_handle(snapshot)
 
 
 def write(host: LiveFieldHost, action: Action, element: Element | None, snapshot: Snapshot | None,
@@ -48,7 +48,9 @@ def write(host: LiveFieldHost, action: Action, element: Element | None, snapshot
         return None
 
     behind = command_target.is_target_behind(host.reader)
-    if not behind and not backgroundedit.selection_takes_text(_accessibility(host), handle, text):
+    if behind and host._focused_in_target() is None:
+        return None
+    if not behind and not backgroundedit.can_selection_take_text(_accessibility(host), handle, text):
         return None
 
     edit = backgroundedit.TextEdit(handle, text, _field_lost(host, handle, snapshot))
@@ -58,13 +60,14 @@ def write(host: LiveFieldHost, action: Action, element: Element | None, snapshot
     if edited is None:
         return Result(FAILED, action.line(), "the focused field is not an editable text field") if behind else None
     if not edited:
-        return Result(FAILED, action.line(), "the focused field did not take the text") if behind else None
+        return Result(FAILED, action.line(), "the focused field did not take the text")
     held = backgroundedit.attribute_text(_accessibility(host), handle, "AXValue") or text
 
     return Result(DONE, action.line(), f'the focused field now holds "{quote_field(held, FIELD_DETAIL_CHARS)}"')
 
 
-def text_detail(host: LiveFieldHost, action: Action, element: Element | None, risk: Risk | None) -> str:
+def text_detail(host: LiveFieldHost, action: Action, element: Element | None, snapshot: Snapshot | None,
+                risk: Risk | None) -> str:
     """What a bare type left in the live field, so a value that came out wrong is visible."""
     handle = element.handle if element is not None else None
     if action.target is not None or element is None or handle is None:
@@ -72,6 +75,8 @@ def text_detail(host: LiveFieldHost, action: Action, element: Element | None, ri
     if not controlaction.is_text_input(element):
         return ""
     if element.secure or host._secure() or (risk is not None and risk.kind == "credentials"):
+        return ""
+    if handle != host._live_focused_handle(snapshot):
         return ""
 
     held = backgroundedit.attribute_text(_accessibility(host), handle, "AXValue")

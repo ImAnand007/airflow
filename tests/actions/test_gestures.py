@@ -404,14 +404,14 @@ def test_words_that_are_not_there_fail_and_select_nothing(hands):
     assert r.status == FAILED and "not on screen as written" in r.detail and reader.ax.sets == []
 
 
-def test_a_named_field_gets_the_keyboard_first(hands):
+def test_a_named_field_that_already_has_the_keyboard_is_not_refocused(hands):
     nodes, _ = text_area({"app7": {"AXRole": "AXApplication", "AXFocusedUIElement": "ta"}})
     nodes["ta"]["AXTitle"] = "Cuerpo"
     el = Element(id=4, role="AXTextArea", kind="textarea", label="Cuerpo", frame=[1.0, 1.0, 50.0, 50.0], handle="ta")
     reader = FakeReader(nodes)
     r = Executor(reader, AllowAll(), input_device=hands).run(parse_line('select_text #4 "segunda"'), snap(el), "es")
     assert r.status == DONE and nodes["ta"]["AXSelectedText"] == "segunda"
-    assert reader.ax.sets[0] == ("ta", "AXFocused", True)
+    assert not any(name == "AXFocused" for _, name, _ in reader.ax.sets)
 
 
 def test_what_a_secure_field_holds_is_never_read(hands):

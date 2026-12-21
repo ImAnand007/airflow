@@ -48,6 +48,13 @@ def action_names(accessibility: Accessibility, handle: object) -> set[str]:
         return set()
 
 
+def is_secure_field(accessibility: Accessibility, handle: object) -> bool:
+    """Whether the element says it is a secure field, read from its subrole alone."""
+    attributes = accessibility.attrs(handle, ("AXRole", "AXSubrole"))
+
+    return is_secure_subrole(str(attributes.get("AXSubrole") or ""))
+
+
 def is_text_editor(accessibility: Accessibility, handle: object) -> bool:
     """Whether the element is a plain editable text field whose value can be written."""
     attributes = accessibility.attrs(handle, ("AXRole", "AXSubrole", "AXEnabled"))
@@ -59,9 +66,12 @@ def is_text_editor(accessibility: Accessibility, handle: object) -> bool:
     return isinstance(accessibility.attr(handle, "AXValue"), str)
 
 
-def selection_takes_text(accessibility: Accessibility, handle: object, text: str) -> bool:
+def can_selection_take_text(accessibility: Accessibility, handle: object, text: str) -> bool:
     """Whether the field's own selection stands for the whole value the typed text brings: it is
     the whole value, or a pre-selected part whose unselected tail the text already carries."""
+    if is_secure_field(accessibility, handle):
+        return False
+
     value = attribute_text(accessibility, handle, "AXValue")
     if not value:
         return False
@@ -70,17 +80,19 @@ def selection_takes_text(accessibility: Accessibility, handle: object, text: str
     if not selected:
         return False
 
-    return selected == value or carries_unselected_tail(value, selected, text)
+    return selected == value or has_text_carrying_the_tail(value, selected, text)
 
 
-def carries_unselected_tail(value: str, selected: str, text: str) -> bool:
+def has_text_carrying_the_tail(value: str, selected: str, text: str) -> bool:
     """Whether typed text already ends with what follows a selection that starts the value.
 
     An app that pre-selects the start of a value leaves the rest outside the selection. Typing the
     full new value there would keep that rest as a tail; when the text carries it, the person means
-    the whole value. A selection anywhere else stands for its own part.
+    the whole value. The rule holds only when the selected text sits nowhere else, so where the
+    selection is can be told from the text: a selection that could be elsewhere stands for its own
+    part.
     """
-    if not value.startswith(selected):
+    if not value.startswith(selected) or value.count(selected) != 1:
         return False
 
     tail = value[len(selected):]
@@ -147,7 +159,7 @@ def replace_text(accessibility: Accessibility, edit: TextEdit) -> bool | None:
     if selected is not None and (not selected or selected not in before):
         return False
 
-    replaces_whole = selected is None or carries_unselected_tail(before, selected, edit.text)
+    replaces_whole = selected is None or has_text_carrying_the_tail(before, selected, edit.text)
     attribute = "AXValue" if replaces_whole else "AXSelectedText"
     if edit.should_stop() or accessibility.set_attr(edit.handle, attribute, edit.text) != 0:
         return False

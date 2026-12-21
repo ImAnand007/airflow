@@ -1285,7 +1285,8 @@ class Executor:
                 return fallback, refused
         if self.stop.is_set():
             return fallback, Result(STOPPED, a.line())
-        ok = el.handle is not None and self.reader.ax.set_attr(el.handle, "AXFocused", True) == 0
+        live = self._live_focused_handle(snap)
+        ok = el.handle is not None and (el.handle == live or self.reader.ax.set_attr(el.handle, "AXFocused", True) == 0)
         if not ok and el.frame and el.frame[2] > 0:
             if self.stop.is_set():
                 return fallback, Result(STOPPED, a.line())
@@ -1366,7 +1367,8 @@ class Executor:
             return allowed
         typed = getattr(self._ctx, "text", None)
         text = self._localised((a.text or "") if typed is None else typed)
-        if (delivered := self._deliver_in_target(a.line(), typing_request(self.reader, el, text))) is not None:
+        request = None if el is not None and self._password_field(el) else typing_request(self.reader, el, text)
+        if (delivered := self._deliver_in_target(a.line(), request)) is not None:
             return delivered
         edited = livefield.write(self, a, el, snap, text)
         if edited is not None:
@@ -1395,7 +1397,7 @@ class Executor:
         if self._type_text(text) is False:
             return Result(STOPPED, a.line(), "stopped while typing")
 
-        return Result(DONE, a.line(), livefield.text_detail(self, a, el, risk), fallback=fallback,
+        return Result(DONE, a.line(), livefield.text_detail(self, a, el, snap, risk), fallback=fallback,
                       risk=risk.kind if risk else None)
 
     @staticmethod

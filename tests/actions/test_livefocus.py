@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import pytest
+
+from runtime import backgroundedit
+from runtime import target as command_target
 from runtime.actions import parse_line
 from runtime.axtree import Snapshot
 from runtime.executor import DONE, FAILED, REFUSED
@@ -7,12 +11,21 @@ from runtime.result import Result
 from runtime.safety import ActionPolicy, AllowAll, DenyAll
 
 from tests.support.keyfakes import clipboard
-from tests.support.namefakes import FINDER, FakeAS, FakeAX, FakeReader, Quiet
+from tests.support.namefakes import FINDER, MUSIC, FakeAS, FakeAX, FakeReader, Quiet
+
+from .background_fakes import FakeEvents
 
 FIELD = "editor"
 DEFAULT_NAME = "sin título"
 STEM, EXTENSION = "informe", ".txt"
 RENAMED = "revisado"
+
+
+@pytest.fixture(autouse=True)
+def clean_target():
+    command_target.clear()
+    yield
+    command_target.clear()
 
 
 class HostArray:
@@ -30,15 +43,15 @@ class HostValue:
     pass
 
 
-class FieldAS(FakeAS):
-    def __init__(self, nodes: dict) -> None:
+class AttributeServices(FakeAS):
+    def __init__(self, nodes: dict[object, dict[str, object]]) -> None:
         super().__init__()
         self.nodes = nodes
 
     def AXUIElementCopyAttributeValue(self, handle: object, name: str, output: None) -> tuple[int, object]:
         """Answer a read of the field's selected text, as a real app does."""
         if name not in self.nodes.get(handle, {}):
-            return -25205, None
+            return backgroundedit.ATTRIBUTE_UNSUPPORTED, None
 
         return 0, self.nodes[handle][name]
 
@@ -52,6 +65,9 @@ def put_text(node: dict, text: str) -> None:
 
 
 class HostAX(FakeAX):
+    refuses_focus = False
+    mangles_value = False
+
     def attr_raw(self, handle: object, name: str) -> object:
         """A host array for children, an opaque value for a frame, plain values otherwise."""
         value = super().attr_raw(handle, name)
@@ -66,8 +82,12 @@ class HostAX(FakeAX):
         """Take a value as the whole text and a selection as the part it replaces, as a field does."""
         self.sets.append((handle, name, value))
         node = self.nodes.setdefault(handle, {})
+        if name == "AXFocused" and self.refuses_focus:
+            return backgroundedit.ATTRIBUTE_UNSUPPORTED
         if name == "AXSelectedText":
             put_text(node, str(value))
+        elif name == "AXValue" and self.mangles_value:
+            node[name] = str(value).upper()
         else:
             node[name] = value
 
@@ -80,6 +100,17 @@ class Typing(Quiet):
     def _type_text(self, text: str) -> bool:
         self.reader.sent.append(("type", text))
         put_text(self.reader.ax.nodes[FIELD], text)
+
+        return True
+
+
+class MovingFocus(Typing):
+    """Post the keys and then hand the keyboard to another control, as a slow app can."""
+
+    def _type_text(self, text: str) -> bool:
+        super()._type_text(text)
+        app = self.reader.ax.app_element(FINDER["pid"])
+        self.reader.ax.nodes[app]["AXFocusedUIElement"] = "elsewhere"
 
         return True
 
@@ -98,7 +129,7 @@ def reader_with_editor(secure: bool = False, value: str = DEFAULT_NAME,
     if selected is not None:
         node["AXSelectedText"] = selected
     reader.ax.nodes[FIELD] = node
-    reader.ax.AS = FieldAS(reader.ax.nodes)
+    reader.ax.AS = AttributeServices(reader.ax.nodes)
 
     return reader
 
@@ -194,3 +225,46 @@ def test_a_typed_field_is_read_back_and_reported_when_the_keys_were_posted() -> 
     result = type_into(reader, AllowAll(), Typing, text=EXTENSION)
 
     assert result.detail == f'the focused field now holds "{STEM}{EXTENSION}"'
+
+
+def test_a_field_that_already_has_the_keyboard_is_not_refocused() -> None:
+    reader = reader_with_editor()
+    reader.ax.refuses_focus = True
+
+    result = type_into(reader, AllowAll())
+
+    assert result.status == DONE and reader.ax.nodes[FIELD]["AXValue"] == RENAMED
+    assert not [change for change in reader.ax.sets if change[1] == "AXFocused"]
+
+
+def test_a_front_write_that_does_not_read_back_is_not_typed_again() -> None:
+    reader = reader_with_editor(value=STEM + EXTENSION, selected=STEM)
+    reader.ax.mangles_value = True
+
+    result = type_into(reader, AllowAll(), Typing, text=RENAMED + EXTENSION)
+
+    assert result.status == FAILED and reader.sent == []
+
+
+def test_a_field_that_lost_the_keyboard_is_not_reported_as_the_typed_field() -> None:
+    reader = reader_with_editor(value=STEM, selected=None)
+
+    result = type_into(reader, AllowAll(), MovingFocus, text=EXTENSION)
+
+    assert result.detail == "" and reader.sent == [("type", EXTENSION)]
+
+
+def test_a_secure_live_field_behind_is_never_written_by_the_pid_bridge() -> None:
+    reader = reader_with_editor(secure=True)
+    reader.ax.nodes[FIELD]["AXWindow"] = "win"
+    reader.ax.nodes[f"app{FINDER['pid']}"].update(AXFocusedWindow="win", AXMainWindow="win")
+    reader.ax.nodes["win"] = {"AXRole": "AXWindow", "AXWindowNumber": 7}
+    assert command_target.pin_window(reader) is not None
+    reader.ax.front_pid = MUSIC["pid"]
+    executor = Quiet(reader, AllowAll())
+    executor.pid_events = FakeEvents()
+
+    result = executor.run(parse_line(f'type "{RENAMED}"'), window(), "es")
+
+    assert result.status == FAILED and executor.pid_events.typed == []
+    assert not [change for change in reader.ax.sets if change[1] in ("AXValue", "AXSelectedText")]
