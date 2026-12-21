@@ -43,7 +43,7 @@ def _host(url) -> str:
 
 
 def _site(host: str) -> str:
-    """The last two labels of a host: a rough "same site" (music.youtube.com and youtube.com)."""
+    """The last two labels of a host: a rough "same site" (media.example.com and example.com)."""
     return ".".join(host.split(".")[-2:])
 
 
@@ -298,7 +298,7 @@ def _note_page_and_dialog(read: _WindowRead, node: dict) -> None:
 
 
 # Controls a brain may name by the text inside them (a row of files: name, date, size) when they
-# carry no label of their own: a Finder icon-view item and a table's column header included.
+# carry no label of their own: an icon-view item of a file list and a table's column header included.
 _NAMED_BY_CONTENT = ("AXRow", "AXCell", "AXButton", "AXLink", "AXRadioButton", "AXCheckBox",
                      "AXImage", "AXIcon", "AXColumn")
 # How much of what a control holds the planner is shown: enough to tell one value from another.
