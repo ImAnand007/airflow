@@ -12,6 +12,7 @@ from .fields import PLACEHOLDER
 
 NUMBER = "number"                   # a hole with this name takes nothing but a number, and one with the next, a file
 FILE = "file"
+PLAIN = "name"
 # One more instruction at the end of a sentence ("... in Documents") adds at least two words to the value.
 MAX_VALUE_WORDS = 2
 EMPTY_WORDS = ("articles", "conjunctions", "determiners", "fillers", "months", "reference_joins", "repeat_words",
@@ -66,6 +67,11 @@ def shape_of(text: str) -> str | None:
         return FILE
 
     return None if _SHAPED.search(text) else ""
+
+
+def hole_for(value: str, name: str) -> str:
+    """The name of the hole a value leaves: its shape, else the given name unless that one takes only a shape."""
+    return shape_of(value) or (PLAIN if _SHAPED_HOLE.fullmatch(name) else name)
 
 
 def naming_words(words: Words, lang: str) -> Words:

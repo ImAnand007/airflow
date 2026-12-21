@@ -11,7 +11,7 @@ from ..lang import available, document, fold
 from ..redaction.spoken_secrets import mask_secrets
 from .controls import CONTENT_KINDS
 from .parameters import TEXT_NAMES, unused
-from .phrasing import NUMBER, captured, phrases, shape_of, spoken, template
+from .phrasing import NUMBER, captured, hole_for, phrases, spoken, template
 from .privacy import PERSONAL, is_content, mentions
 from .said import is_said, listed, says_enough, with_holes
 from .schema import Episode, Request, Skill
@@ -66,9 +66,8 @@ def _holes(lines: list[Action], skills: Mapping[str, Skill], places: set[str]) -
     for line in lines:
         names = skills[line.text].parameters if line.verb == "run" else ()
         for value, name in zip(line.arguments, names, strict=True):
-            hole = shape_of(value) or name
             if value not in places:
-                holes.setdefault(value, unused(hole, holes.values()))
+                holes.setdefault(value, unused(hole_for(value, name), holes.values()))
 
     return holes
 

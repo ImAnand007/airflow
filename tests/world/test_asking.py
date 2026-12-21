@@ -8,6 +8,7 @@ from runtime.actions import parse_line
 from runtime.world.fields import read_action
 from runtime.world.learn import learn
 from runtime.world.match import known
+from runtime.world.name import Renamed, renamed
 from runtime.world.schema import Skill, World
 from tests.world.episodes import FINDER, NOTES, PLAYER, REMINDERS, episode, folder, lines, search, step
 
@@ -63,6 +64,16 @@ def test_a_file_name_only_takes_file_names() -> None:
     assert known(world, "rename the file plan.md in the open folder to Trip Plan.md", "en", FINDER[0])[0].arguments == (
         "plan.md", "Trip Plan.md")
     assert known(world, "rename the file plan in the open folder to notes", "en", FINDER[0]) is None
+
+
+@pytest.mark.parametrize("parameter", ["file", "number"])
+def test_a_plain_value_of_a_parameter_named_after_a_shape_makes_a_request(parameter: str) -> None:
+    world, (skill,) = learn(World(), folder("Taxes"))
+    named = renamed(world, (Renamed(skill.name, "create folder", (parameter,), "makes a folder"),))
+
+    world, _ = learn(named, folder("Trips", "please add the folder Trips"))
+
+    assert world.requests[-1].ask == "please add the folder {name}"
 
 
 def test_a_number_after_an_article_is_still_a_value() -> None:
