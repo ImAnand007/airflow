@@ -53,6 +53,17 @@ def test_a_correction_that_comes_before_the_learning_wins() -> None:
     assert store.load().skills == {} and store.load().requests == ()
 
 
+def test_a_task_that_was_left_teaches_nothing_once_its_learning_is_due() -> None:
+    pending: list[Callable[[], None]] = []
+    (course,) = told("make a folder called Taxes in Notes", [*LEARNING, NAMING], pending.append)
+
+    course.leave()
+    store.clear()
+    pending.pop()()
+
+    assert store.load() == World()
+
+
 class CorrectedWhileNaming(Planner):
     def __init__(self, courses: list[Course]) -> None:
         super().__init__([*LEARNING, NAMING])

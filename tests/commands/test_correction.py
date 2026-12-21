@@ -23,6 +23,9 @@ class RecordingCourse:
     def forget(self) -> None:
         self.forgotten.append(self.name)
 
+    def leave(self) -> None:
+        self.forgotten.append(f"pending {self.name}")
+
 
 class LearningSession(FakeSession):
     """A session whose every task leaves two courses, as a clause that was tried twice does."""
@@ -72,8 +75,8 @@ def test_speech_that_did_nothing_does_not_hide_the_last_command(live) -> None:
     assert say(live, "", WRONG) == ["second", "first"]
 
 
-def test_a_cleared_history_leaves_nothing_to_correct(live) -> None:
+def test_a_cleared_history_leaves_nothing_to_correct_and_nothing_still_to_be_learned(live) -> None:
     say(live, "make a folder")
     live.clear_history()
 
-    assert say(live, WRONG) == []
+    assert say(live, WRONG) == ["pending first", "pending second"]

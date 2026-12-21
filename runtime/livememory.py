@@ -208,6 +208,12 @@ class LiveMemory:
         for course in reversed(courses):
             course.forget()
 
+    def _leave_courses(self) -> None:
+        """Leave nothing to correct, nor a learning that is not written yet: the history was cleared."""
+        courses, self.last_courses = self.last_courses, ()
+        for course in courses:
+            course.leave()
+
     def _front_bundle_id(self) -> str:
         """The bundle id of the app in front, or "" when it cannot be read."""
         try:

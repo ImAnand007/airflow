@@ -109,6 +109,10 @@ class Course:
         with suppress(OSError, ValueError):  # an unsafe or full file is left as it is, as when learning
             forget(self.report, self.trace)
 
+    def leave(self) -> None:
+        """Teach nothing that is not written yet."""
+        self.trace.is_wrong = True
+
     def _keep(self) -> None:
         try:
             keep(self.report, self.trace, self.brain, self.is_whole)

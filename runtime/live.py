@@ -159,7 +159,8 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         self._release_review()
         self.activity.clear()
         self._button_document = None
-        self._last_player_size, self.last_courses = None, ()
+        self._last_player_size = None
+        self._leave_courses()
         self._preparation.invalidate()
         brain = getattr(self.session, "brain", None)
         if hasattr(brain, "clear_history"):
