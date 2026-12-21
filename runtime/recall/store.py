@@ -8,7 +8,7 @@ import tempfile
 
 from .. import environment, support
 from ..privatelog import is_owned_regular
-from . import records
+from . import access, records
 from .limits import MAX_FACTS, MAX_FILE_BYTES
 from .records import CORRUPT_FILE_ERROR, VERSION
 from .schema import Fact, fact_for
@@ -49,6 +49,7 @@ def load(path: str | None = None) -> list[Fact]:
 
 def save(facts: list[Fact], path: str | None = None) -> None:
     """Write the facts in one atomic owner-only file, refusing links and invalid facts."""
+    access.require_trusted()
     target = _target(path)
     text = _serialized(records.encode(_normalized(facts)))
     _refuse_unsafe(target)

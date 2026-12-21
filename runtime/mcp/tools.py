@@ -7,6 +7,7 @@ from pathlib import Path
 import yaml
 
 from ..lang import ROOT
+from ..recall.access import untrusted
 from . import wire
 from .arguments import only, optional_language, read_call, required_text
 from .batch import act
@@ -39,7 +40,9 @@ class ToolTable:
         handler = _HANDLERS.get(name)
         if handler is None:
             raise wire.RpcError(wire.INVALID_PARAMS, f"unknown tool: {name}")
-        return handler(self._facade, arguments).as_object()
+
+        with untrusted():
+            return handler(self._facade, arguments).as_object()
 
 
 def build_tools(facade: Facade) -> ToolTable:

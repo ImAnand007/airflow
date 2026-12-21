@@ -9,6 +9,7 @@ from typing import ContextManager, Protocol, runtime_checkable
 
 from .. import target
 from ..actions import Action
+from ..recall.access import untrusted
 from ..result import STALE
 from .cancellation import Cancellation, CancellationMark
 from .enums import Mode, TaskStatus
@@ -178,7 +179,8 @@ class ServiceFacade:
                 return ""
             live.last_site = None
             live.speech_started()
-            report = live.finish(command.text, command.language or self._default_language())
+            with untrusted():
+                report = live.finish(command.text, command.language or self._default_language())
             return report.answer or report.error or ""
 
     def _live_stop(self) -> object | None:

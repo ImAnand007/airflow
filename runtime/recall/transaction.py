@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from ..privatelog import is_owned_regular
-from . import operations, store
+from . import access, operations, store
 from .schema import Fact, Scope
 
 try:
@@ -33,6 +33,7 @@ _LOCK_FLAGS = os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0) | getattr(os
 
 def remember(fact: Fact, path: str | None = None) -> None:
     """Store or replace one fact, under an exclusive lock on the recall file."""
+    access.require_trusted()
     target = _target(path)
     with _exclusive(target):
         facts = store.load(target)
@@ -41,6 +42,7 @@ def remember(fact: Fact, path: str | None = None) -> None:
 
 def forget(scope: Scope, key: str, path: str | None = None) -> bool:
     """Drop one fact, under an exclusive lock, and say whether there was one."""
+    access.require_trusted()
     target = _target(path)
     with _exclusive(target):
         facts = store.load(target)
@@ -53,6 +55,7 @@ def forget(scope: Scope, key: str, path: str | None = None) -> bool:
 
 def clear(scope: Scope | None = None, path: str | None = None) -> None:
     """Drop every fact, or every fact of one scope, under an exclusive lock."""
+    access.require_trusted()
     target = _target(path)
     with _exclusive(target):
         store.save(operations.clear(store.load(target), scope), target)
