@@ -479,6 +479,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         replan = not progress or progress.missed(action)
                         break
                     rep.stale_kept += int(checked is not snap)
+                    self.generation += int(checked is not snap)     # the rest of the reply names the older numbers
                     action, snap = located(action, snap, checked), checked
                     res = self.ex.run(action, snap, lang)
                     self._keep_step(action, snap, res)
@@ -525,8 +526,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         replan = not progress or progress.missed(action)
                         break
                     copy_line = f"{res.action}   -> {res.status}" if action.verb == "copy" and not cloud else ""
-                    shown = not cloud or sees       # a file's name is content
-                    effect = res.detail[:DETAIL_CHARS] if res.detail and shown and not copy_line else ""
+                    effect = res.detail[:DETAIL_CHARS] if res.detail and (not cloud or sees) and not copy_line else ""   # a file's name is content
                     entry = copy_line or res.action + (f"   -> {effect}" if effect else "")
                     completed = action.verb if res.status == DONE and not is_dry_run else None
                     projection.append_result(entry, completed)
