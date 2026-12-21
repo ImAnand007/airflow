@@ -122,6 +122,7 @@ def _reports_focused(value: object) -> bool:
 class Executor:
     review = None
     scroller: Scroller | None = None    # made on the first scroll; a test puts a fake here
+    point_origin: list[float] | None = None   # the picture's corner this turn's points are counted from
 
     def __init__(self, reader, confirmer: ActionPolicy | None = None, stop: StopFlag | None = None,
                  dry_run: bool = False, overlay=None, takeover=None, windows=None,
@@ -359,7 +360,7 @@ class Executor:
             # Its middle is whatever happens to be drawn there: nothing in it is acted on without a point.
             return Result(FAILED, line, "a surface has no names in it: name a point of it (press #N x y, drag #N x1 y1 x2 y2)")
         if a.start is not None and el is not None and not self.dry_run and snap is not None:
-            pointed = pointrules.judge(a, snap, el, self.reader, read=self.read_point, lang=lang_code)
+            pointed = pointrules.judge(a, snap, el, self.reader, read=self.read_point, lang=lang_code, origin=self.point_origin)
             if pointed.failure:
                 return Result(FAILED, line, pointed.failure)
             if self.confirmer == "direct":
@@ -511,7 +512,7 @@ class Executor:
     def _point_change_reason(self, action: Action, snapshot: Snapshot, previous: pointrules.Judged, lang: str) -> str | None:
         """Why the point may no longer be acted on, or None when what is there is unchanged."""
         current = pointrules.judge(action, snapshot, snapshot.get(action.target), self.reader,
-                                   read=self.read_point, lang=lang)
+                                   read=self.read_point, lang=lang, origin=self.point_origin)
         if current.failure:
             return current.failure
         if current.found == previous.found and current.risk == previous.risk:
@@ -1099,7 +1100,7 @@ class Executor:
 
     def _do_point(self, a, el, snap, risk) -> Result:
         """A click on a point inside an element: once for press, twice for open, secondary for menu."""
-        x, y = surface.point_inside(el.frame, a.start)
+        x, y = surface.point_inside(self.point_origin or el.frame, a.start)
         allowed = self._pointer_allowed(a.line())
         if allowed is not None:
             return allowed
@@ -1110,8 +1111,7 @@ class Executor:
         if self.stop.is_set():
             return Result(STOPPED, a.line())
         # No glide and no pause after: the click takes the pointer there and what follows reads the screen.
-        clicked = self._click(
-            x, y, count=2 if a.verb == "open" else 1, button="right" if a.verb == "menu" else "left", settle_s=0.0)
+        clicked = self._click(x, y, count=2 if a.verb == "open" else 1, button="right" if a.verb == "menu" else "left", settle_s=0.0)
         if not clicked:
             return Result(STOPPED, a.line())
         return Result(DONE, a.line(), "clicked on the point", fallback="pixel", risk=risk.kind if risk else None)
@@ -2163,7 +2163,7 @@ class Executor:
         if b is not None:
             x2, y2 = self._grip(b)
         elif a.start is not None and a.end is not None:
-            points = surface.points_inside(el.frame, a.start, a.end)
+            points = surface.points_inside(self.point_origin or el.frame, a.start, a.end)
             if points is None:
                 return Result(FAILED, a.line(), f"a point is outside the element, which is {round(el.frame[2])} wide and {round(el.frame[3])} high")
             x1, y1, x2, y2 = points

@@ -43,16 +43,22 @@ class Judged:
 
 
 def judge(action: Action, snapshot: Snapshot, element: Element, reader: object,
-          read: ReadPoint | None = None, lang: str = "en") -> Judged:
-    """What the rules say of a click (press, open), a secondary click (menu) or a drag on points."""
+          read: ReadPoint | None = None, lang: str = "en",
+          origin: list[float] | None = None) -> Judged:
+    """What the rules say of a click (press, open), a secondary click (menu) or a drag on points.
+
+    `origin` is the frame the points of the line are counted from: the element a picture shows when
+    the planner was shown one, and the named element itself when it was not.
+    """
     if element is None or snapshot.get(action.target) is not element:
         return Judged(failure=ground.explain("no_bounds", lang))
 
-    start = ground.relative(element.frame, action.start)
-    end = ground.relative(element.frame, action.end) if action.end is not None else None
+    frame = origin if ground.is_frame(origin) else element.frame
+    start = ground.relative(frame, action.start)
+    end = ground.relative(frame, action.end) if action.end is not None else None
     missed = start if not start.is_grounded else end
     if missed is not None and missed.point is None:
-        return Judged(failure=ground.explain(missed.reason, lang))
+        return Judged(failure=_outside(missed.reason, origin, lang))
 
     points = [start.point]
     if end is not None and end.point != start.point:
@@ -81,25 +87,28 @@ def judge(action: Action, snapshot: Snapshot, element: Element, reader: object,
     judged = _classify(action, snapshot, found)
     if judged.risk or element.kind != surface.SURFACE_KIND or found[-1].label:
         return judged
-    if _hits_surface(reader, snapshot, found):
+    if _hits_surface(reader, snapshot, element, found):
         return judged
 
     return replace(judged, risk=Risk("send", "", ask=UNSEEN))
 
 
-def _hits_surface(reader: object, snapshot: Snapshot, found: tuple[Evidence, ...]) -> bool:
-    pid = snapshot.app.get("pid")
-    if not pid or not getattr(reader, "ax", None):
-        return False
+def _outside(reason: str, origin: list[float] | None, lang: str) -> str:
+    """The sentence for a point that missed, with the picture's size when a picture set the corner."""
+    message = ground.explain(reason, lang)
+    if reason != "outside_the_element" or not ground.is_frame(origin):
+        return message
 
-    targets = [element for element in snapshot.elements if element.kind == surface.SURFACE_KIND
-               and element.handle is not None and not element.seen and not element.offscreen
-               and ground.is_frame(element.frame) and all(ground.inside(element.frame, place.point) for place in found)]
-    if len(targets) != 1:
+    return f"{message} ({round(origin[2])} x {round(origin[3])})"
+
+
+def _hits_surface(reader: object, snapshot: Snapshot, element: Element, found: tuple[Evidence, ...]) -> bool:
+    pid = (snapshot.app or {}).get("pid")
+    if not pid or not getattr(reader, "ax", None) or element.handle is None:
         return False
 
     try:
-        return all(pointwords.element_at(reader, pid, *place.point) == targets[0].handle for place in found)
+        return all(pointwords.element_at(reader, pid, *place.point) == element.handle for place in found)
     except (AttributeError, TypeError, ValueError, OSError, RuntimeError):
         return False
 

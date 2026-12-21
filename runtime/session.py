@@ -7,13 +7,12 @@ import time
 from collections.abc import Callable
 from dataclasses import replace
 
-from . import axtree, dictated, historyprivacy, longtask, look as looking, me, replanwait, roundpicture, settling, vision
+from . import axtree, dictated, historyprivacy, longtask, look as looking, me, replanwait, roundpicture, settling, surface, vision
 from . import callrecord, environment, otherside, preferences, privacy
 from .appnotes import select, store
 
 from . import target as command_target
-from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES
-from .privatelog import append_jsonl as append_jsonl
+from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES, append_jsonl as append_jsonl
 from .actions import Action, TREE_CHANGING
 from .answerrequest import AnswerRequest
 from .chain import STALE_CHAIN, can_chain_points, ends_for_closed_window, follows, repeat_key
@@ -343,6 +342,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             conversation.reset()
                     self._tell_picture(snap, picture)
                     rep.pictures += 1
+                self.ex.point_origin = surface.pictured_frame(snap, picture)
                 early_done = early_for(self, EvidenceRequest(rep, snap, picture),
                                        wants_early and not private_round and not budget.long and not blind)
                 wants_early = False
@@ -625,6 +625,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
 
             self._account(rep)
         finally:
+            self.ex.point_origin = None
             if escalation is not None:
                 escalation.restore()
             if conversation is not None and callable(getattr(self.brain, "new_conversation", None)):

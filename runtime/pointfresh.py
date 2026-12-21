@@ -14,7 +14,7 @@ from .longtask import signature
 from .look import Picture, PictureRequest
 from .revision import is_same_window
 from .snapshot import Element, Snapshot
-from .surface import SURFACE_KIND
+from .surface import SURFACE_KIND, pictured_frame
 
 if TYPE_CHECKING:
     from PIL import Image
@@ -22,6 +22,8 @@ if TYPE_CHECKING:
 POINT_LINE_VERBS = ("press", "open", "menu", "drag")
 SURFACE_FRAME_TOLERANCE_IN_POINTS = 2.0
 THUMBNAIL_CAPTURED_AT = 0.0
+# How far around a line's points the picture is compared: a change elsewhere does not drop the line.
+REGION_REACH_IN_POINTS = 24
 
 
 @dataclass(frozen=True)
@@ -36,9 +38,10 @@ class PointLine:
 def revive_point_line(line: PointLine) -> Action | None:
     """A point line planned on a picture, kept on a fresh read when its surface is unchanged.
 
-    A point line names a place inside a surface a picture showed. The ids of a live page shift
-    between reads, so the line is kept only when the surface is the same element, it did not move
-    or resize, and the pixels the line was planned on did not change.
+    A point line names a place inside a surface a picture showed, whether the picture is of that
+    surface or of the whole window. The ids of a live page shift between reads, so the line is kept
+    only when the surface is the same element, it did not move or resize, and the pixels around the
+    line's points did not change.
 
     Args:
         line: The line, the read and picture it was planned on, the fresh read, and the request
@@ -49,9 +52,9 @@ def revive_point_line(line: PointLine) -> Action | None:
     """
     if line.action.start is None or line.action.verb not in POINT_LINE_VERBS or line.action.target is None:
         return None
-    if line.picture is None or line.picture.element_id != line.action.target:
+    if line.picture is None or line.planned is None or not is_same_window(line.planned, line.fresh):
         return None
-    if line.planned is None or not is_same_window(line.planned, line.fresh):
+    if pictured_frame(line.planned, line.picture) is None:
         return None
 
     before = line.planned.get(line.action.target)
@@ -91,14 +94,26 @@ def _same_surface_in(before: Element, fresh: Snapshot) -> Element | None:
 
 
 def _pixels_unchanged(line: PointLine, taken: Picture | None, surface: Element) -> bool:
-    if taken is not None and taken.element_id == surface.id:
+    if taken is None:
+        return signature(line.planned) == signature(line.fresh)
+    if taken.element_id == surface.id:
         return not _changed(line.picture, taken)
 
-    return signature(line.planned) == signature(line.fresh)
+    return not _changed(line.picture, taken, _region(line.picture, line.action))
 
 
-def _changed(before: Picture, after: Picture) -> bool:
-    first, second = _thumbnail(before), _thumbnail(after)
+def _region(picture: Picture, action: Action) -> tuple[int, int, int, int]:
+    """The pictured box around a line's points, clamped to the picture."""
+    xs = [point[0] for point in (action.start, action.end) if point is not None]
+    ys = [point[1] for point in (action.start, action.end) if point is not None]
+    left, top = max(0, min(xs) - REGION_REACH_IN_POINTS), max(0, min(ys) - REGION_REACH_IN_POINTS)
+    right, bottom = min(picture.width, max(xs) + REGION_REACH_IN_POINTS), min(picture.height, max(ys) + REGION_REACH_IN_POINTS)
+
+    return left, top, max(left + 1, right), max(top + 1, bottom)
+
+
+def _changed(before: Picture, after: Picture, box: tuple[int, int, int, int] | None = None) -> bool:
+    first, second = _thumbnail(before, box), _thumbnail(after, box)
     if first is None or second is None:
         return True
 
@@ -108,10 +123,12 @@ def _changed(before: Picture, after: Picture) -> bool:
     return gate.decide(second).should_keep
 
 
-def _thumbnail(picture: Picture) -> Thumbnail | None:
+def _thumbnail(picture: Picture, box: tuple[int, int, int, int] | None = None) -> Thumbnail | None:
     image = _open(picture)
     if image is None:
         return None
+    if box is not None:
+        image = image.crop(box)
 
     return grayscale_thumbnail(image, DEFAULT_THUMBNAIL_LONGEST_EDGE, THUMBNAIL_CAPTURED_AT)
 

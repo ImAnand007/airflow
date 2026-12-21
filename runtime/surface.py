@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from . import ground
+
 if TYPE_CHECKING:
     from .snapshot import Element, Snapshot
 
@@ -49,6 +51,14 @@ def point_inside(frame: list, point: tuple[int, int]) -> tuple[float, float] | N
     if not (0 <= point[0] <= width and 0 <= point[1] <= height):
         return None
     return x + point[0], y + point[1]
+
+
+def pictured_frame(snapshot: Snapshot, picture: object | None) -> list[float] | None:
+    """The place of the element a picture shows: the corner the points of that picture are counted from."""
+    element = snapshot.get(getattr(picture, "element_id", 0)) if picture is not None else None
+    frame = getattr(element, "frame", None)
+
+    return frame if ground.is_frame(frame) else None
 
 
 def points_inside(frame: list, start: tuple[int, int], end: tuple[int, int]) -> tuple[float, float, float, float] | None:
