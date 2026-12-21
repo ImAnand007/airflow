@@ -1,0 +1,6 @@
+# Apps observed to carry out an operation in a window that is not in front, keyed by bundle
+# identifier. Anything not listed is unknown, and a command abstains rather than try an operation an
+# app has not been seen to support. Each value lists the operations that app was seen to carry out:
+# navigate_window, edit_name_field, press_control, type_text, scroll, key_combo.
+com.apple.finder:
+  - edit_name_field
