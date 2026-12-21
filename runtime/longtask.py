@@ -159,12 +159,13 @@ class Budget:
         self.wait_deadline_s = 0.0
         return float(self.limits.get("wait_s", WAIT_SECONDS)) if allowed else None
 
-    def begin_wait(self) -> float | None:
-        """Start a planner's wait: the long backoff for an open-ended task, a short bounded one otherwise."""
+    def begin_wait(self, *, after_action: bool = False) -> float | None:
+        """Start a planner's wait: the long backoff for an open-ended task, a short bounded one otherwise,
+        and right after an action, when the other side may have answered while it settled."""
         if self.no_change_waits_spent():
             return None
 
-        return self._task_wait() if self.long else self._short_wait()
+        return self._task_wait() if self.long and not after_action else self._short_wait()
 
     def _short_wait(self) -> float | None:
         """Count a short fixed wait against the consecutive limit and what a no-change screen may spend."""

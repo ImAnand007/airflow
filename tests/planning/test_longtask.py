@@ -283,6 +283,6 @@ def test_a_wait_that_sees_the_screen_change_forgets_the_no_change_debt() -> None
     other.quick_screen = Screen.read(board(), None)
     assert budget.begin_wait() == 0.5
 
-    other.hold(0.5, 0.0)
+    other.hold(0.5, 0.0, [])
 
     assert not budget.no_change_waits_spent()

@@ -105,8 +105,11 @@ class OtherSide:
             self.reader.pump(step)
             remaining -= step
 
-    def hold(self, seconds: float, elapsed: float) -> None:
-        """Give the other side its wait in slices, ending it as soon as the screen changes."""
+    def hold(self, seconds: float, elapsed: float, history: list[str]) -> None:
+        """Give the other side its wait in slices, ending it as soon as the screen changes.
+
+        A short wait goes back to the planner next, so the change it saw is told here.
+        """
         remaining = min(seconds, max(0.0, self.budget.longest_s - elapsed))
         waiting = self.budget.is_waiting_for_other_side()
         while remaining > 0 and not self.stopped():
@@ -118,18 +121,17 @@ class OtherSide:
                 step = allowed
             self.reader.pump(step)
             remaining -= step
-            if self.screen_changed():
+            if change := self.screen_change():
                 self.budget.observed_change()
+                if not waiting:
+                    self.record_change(history, change)
                 return
 
-    def screen_changed(self) -> bool:
-        """Whether the quick read during a wait differs from the quick read the wait started on."""
-        if self.quick_screen is None:
-            return False
+    def screen_change(self) -> str:
+        """How the quick read during a wait differs from the quick read the wait started on."""
+        after = self.window_screen() if self.quick_screen is not None else None
 
-        after = self.window_screen()
-
-        return after is not None and bool(self.quick_screen.change(after))
+        return self.quick_screen.change(after) if after is not None else ""
 
     def window_screen(self) -> Screen | None:
         """The quick read both sides of a wait compare on: no menus and no picture, once each."""

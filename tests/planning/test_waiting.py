@@ -188,7 +188,7 @@ def test_a_hold_pauses_the_seconds_it_was_given_in_slices() -> None:
     other_side = otherside.OtherSide(reader, lambda: False, budget, read_window=lambda: board())
     other_side.quick_screen = Screen.read(board(), None)
 
-    other_side.hold(0.75, 0.0)
+    other_side.hold(0.75, 0.0, [])
 
     assert sum(reader.pumped) == 0.75
     assert max(reader.pumped) == otherside.SLICE_SECONDS
@@ -202,7 +202,7 @@ def test_a_hold_ends_as_soon_as_the_window_changes() -> None:
     other_side = otherside.OtherSide(reader, lambda: False, budget, read_window=lambda: changed)
     other_side.quick_screen = Screen.read(board(), None)
 
-    other_side.hold(1.0, 0.0)
+    other_side.hold(1.0, 0.0, [])
 
     assert sum(reader.pumped) == otherside.SLICE_SECONDS
 
@@ -224,6 +224,6 @@ def test_a_hold_starts_from_the_same_quick_read_it_compares_against() -> None:
     other_side = otherside.OtherSide(reader, lambda: False, budget, read_window=lambda: quick)
 
     other_side.began(Held(Screen.read(planned, None)), None)
-    other_side.hold(0.75, 0.0)
+    other_side.hold(0.75, 0.0, [])
 
     assert sum(reader.pumped) == 0.75

@@ -202,7 +202,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 if first_snap is not None:
                     snap, rep.seen = first_snap, None     # read by someone else, some time ago: not vouched for
                 else:
-                    fresh_read = traversal or budget.is_waiting_for_other_side() or (progress and progress.needs_fresh_read)
+                    fresh_read = traversal or budget.waits or (progress and progress.needs_fresh_read)
                     heard = None if fresh_read else self._listen(None, front=True)
                     snap = self._once_it_answers(self._read_front(traversal or heard), pressed)
                     pressed = None
@@ -258,7 +258,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     conversation=conversation))
                 wants_picture = (may_show and pending_plan is None and bool(snap.elements)
                                  and (looking.always() or asked_to_look or by_sight or looking.is_needed(snap)))
-                heard_front = None if budget.is_waiting_for_other_side() else self._listen(None, front=True)
+                heard_front = None if budget.waits else self._listen(None, front=True)
                 ahead = roundpicture.start(pictures, snap, wants_picture and heard_front is None
                                            and replay_picture is None and first_picture is None)
                 picture = None
@@ -391,15 +391,15 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         rep.waited = True
                         break
                     if action.verb == "wait":
-                        seconds = budget.begin_wait()
+                        seconds = budget.begin_wait(after_action=ran > 0)
                         if seconds is None:
                             rep.note = rep.error = nothing_came(lang)
                             break
                         if progress and (automatic or budget.long):
                             other_side.began(progress, picture)
-                            budget.advance(rounds + 1, progress.has_new_effect)
+                            budget.advance(rounds + 1, progress.has_new_effect, elapsed=elapsed, actions=len(rep.actions))
                         longtask.waited(history, budget.waits)
-                        other_side.hold(seconds, time.perf_counter() - t_start)
+                        other_side.hold(seconds, time.perf_counter() - t_start, history)
                         replan = round_wait.idle_wait = True
                         break
                     if action.finds_itself:
