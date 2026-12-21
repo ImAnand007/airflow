@@ -110,3 +110,15 @@ def test_a_command_that_began_in_an_app_without_a_window_goes_on_after_the_wait_
         pinning.use_clock(time.monotonic)
 
     assert waited == [60.0]
+
+@pytest.mark.parametrize("verb", ["draw", "note", "copy", "answer"])
+def test_a_window_the_user_closes_after_a_line_that_touched_nothing_ends_the_command(verb: str):
+    reader = wrapped({"app41": {"AXFocusedWindow": "win", "AXMainWindow": "win"},
+                      "win": {"AXRole": "AXWindow", "AXWindowNumber": 77}})
+    pinned(reader)
+    closing(reader, opens_next=False)
+    successor.expect(Action(verb, target=1), None, lambda: False)
+    try:
+        assert command_target.pinned_front(reader) is None
+    finally:
+        pinning.use_clock(time.monotonic)

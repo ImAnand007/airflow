@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from . import pinning
 from .clipboard_shortcuts import normalized_keys
 from .liveapps import app_exited
+from .progress.messages import CHANGES_SCREEN
 
 if TYPE_CHECKING:
     from .actions import Action
@@ -35,6 +36,10 @@ _IS_LEFT = False                             # the command closed the window and
 def expect(action: Action, snapshot: Snapshot | None, is_stopped: Callable[[], bool]) -> None:
     """Note what the action about to run means for the window it runs in."""
     global _LAST
+    if action.verb not in CHANGES_SCREEN:
+        _LAST = replace(_LAST, is_stopped=is_stopped)
+        return
+
     element = snapshot.get(action.target) if snapshot is not None and action.target is not None else None
     is_closing = (action.verb == "key" and normalized_keys(action.text or "") in CLOSING_KEYS
                   or action.verb == "tab" and action.text == "close"
