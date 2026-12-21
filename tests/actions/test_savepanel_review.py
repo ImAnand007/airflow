@@ -8,12 +8,30 @@ from runtime.executor import Executor
 from runtime.result import FAILED, STOPPED
 from runtime.safety import AllowAll
 from runtime.savepanel import LocalFiles, SavePanel, message
-from tests.support.savefakes import FOLDER, Files, Reader, Scene, saved
+from runtime.snapshot import Element, Snapshot
+from tests.support.savefakes import APP, FOLDER, Files, Reader, Scene, saved
 
 
 def panel(files: Files, language: str = "en") -> SavePanel:
     return SavePanel(object(), lambda combo: True, lambda text: True, lambda: False,
                      language=language, files=files)
+
+
+def test_the_name_field_is_the_one_the_panel_names_however_the_fields_are_ordered():
+    scene = Scene()
+    search = Element(1, "AXTextField", "textfield", "Search", focused=True, handle="search")
+    name = Element(2, "AXTextField", "textfield", "Save As", focused=True, handle="name")
+    snapshot = Snapshot(app=dict(APP), dialog="sheet", elements=[search, name])
+
+    assert scene.panel(Files())._name_field(snapshot) is name
+
+
+def test_a_focused_field_with_no_name_of_its_own_is_still_the_name_field():
+    scene = Scene()
+    search = Element(1, "AXTextField", "textfield", "Search", focused=True, handle="search")
+    snapshot = Snapshot(app=dict(APP), dialog="sheet", elements=[search])
+
+    assert scene.panel(Files())._name_field(snapshot) is search
 
 
 def test_a_protected_field_stops_the_flow_with_the_name_untyped():
