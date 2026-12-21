@@ -42,6 +42,7 @@ import numpy as np
 import yaml
 
 from benchmark.comparison_capture import count_no_effect_steps, format_cost, total_if_complete
+from benchmark.sandbox import SANDBOX, create_sandbox, remove_sandbox
 from runtime import axtree
 from runtime import lang as L
 
@@ -132,9 +133,6 @@ def check(reader, expect: dict) -> tuple[bool, str]:
         if not any(L.fold(w) in m for w in expect["menu_marked"] for m in marked):
             return False, f"no checked menu item among {expect['menu_marked']}"
     return True, ""
-
-
-SANDBOX = os.path.join(OUT, "sandbox")
 
 
 class Tidy:
@@ -249,10 +247,6 @@ def setup(cmd: dict, reader, ex, tidy=None) -> None:
     the front and the `setup` action lines run there. "{sandbox}" is a scratch folder, so view
     changes made in Finder do not touch the user's own folders."""
     from runtime.actions import parse_line
-    if not os.path.isdir(SANDBOX):
-        os.makedirs(SANDBOX)
-        for name in ("alpha.txt", "beta.txt", "gamma.txt"):
-            open(os.path.join(SANDBOX, name), "w").close()
 
     def launch(app):
         if tidy is not None:
@@ -521,6 +515,7 @@ def main(argv=None) -> int:
     if not a.text:
         import transcription as stt
         backend = stt.load("auto", a.stt)       # the language is detected, never given
+    create_sandbox()
     results = []
     tidy = Tidy(reader)
     try:
@@ -530,6 +525,7 @@ def main(argv=None) -> int:
     finally:
         tidy.clean()
         tidy.restore()
+        remove_sandbox()
     meta = {"set": a.set, "trigger": bool(live.trigger), "brain": f"{brain.provider}:{brain.model}", "stt": "text" if a.text else (a.stt or "multilingual"),
             "dry_run": a.dry_run, "time": time.strftime("%Y-%m-%d %H:%M:%S"),
             "machine": subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip()}

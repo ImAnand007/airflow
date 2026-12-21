@@ -8,7 +8,8 @@
 # title_contains, front_app (a name or a bundle id), text_on_screen, text_not_on_screen,
 # page_text_contains, clipboard_contains, file_contains {path, text}, file_matches {path, regex},
 # file_exists,
-# answer_contains, answer_matches (regex), steps_at_most, any_of [checks].
+# answer_contains, answer_matches (regex), steps_at_most, action_matches (a regex the lines the
+# agent carried out are searched with), any_of [checks].
 #
 # Only public pages, the system's own apps, no login, nothing sent, bought or deleted outside the
 # sandbox. Checks stick to URL patterns and stable words so a redesign breaks at most one task.
@@ -629,11 +630,13 @@
 
 - id: follow-wiki-last-heading
   say:
-    es: 'abrí el artículo de Wikipedia sobre Ada Lovelace'
-    en: 'open the Wikipedia article about Ada Lovelace'
+    es: 'decime el título de esta página'
+    en: 'tell me the title of this page'
   follow:
-    es: 'ahora bajá hasta el final y decime el título de la última sección'
-    en: 'now scroll to the bottom and tell me the title of the last section'
+    es: 'ahora bajá hasta el final del artículo y decime el título de la última sección'
+    en: 'now scroll to the bottom of the article and tell me the title of the last section'
+  start:
+    - 'open_url "https://en.wikipedia.org/wiki/Ada_Lovelace"'
   expect:
     - any_of:
         - answer_contains: "External links"
@@ -648,11 +651,14 @@
 
 - id: follow-textedit-first-word-bold
   say:
-    es: 'abrí TextEdit, escribí "la casa es grande" y guardá como {sandbox}/seguido.rtf'
-    en: 'open TextEdit, type "la casa es grande" and save it as {sandbox}/seguido.rtf'
+    es: 'escribí "la casa es grande" y guardá el documento como {sandbox}/seguido.rtf'
+    en: 'type "la casa es grande" and save the document as {sandbox}/seguido.rtf'
   follow:
     es: 'ahora poné en negrita la primera palabra y guardá otra vez'
     en: 'now make the first word bold and save it again'
+  start:
+    - 'open_app "TextEdit"'
+    - 'key cmd+n'
   expect:
     - front_app: "TextEdit"
     - file_matches: {path: "{sandbox}/seguido.rtf", regex: '\\b\s+la(?!\w)'}
@@ -662,11 +668,13 @@
 
 - id: follow-page-founded-year
   say:
-    es: 'abrí el artículo de Wikipedia sobre Bariloche'
-    en: 'open the Wikipedia article about Bariloche'
+    es: 'decime de qué trata esta página en una frase'
+    en: 'tell me in one sentence what this page is about'
   follow:
-    es: 'ahora decime en qué año se fundó, según la página'
-    en: 'now tell me what year it was founded, according to the page'
+    es: 'ahora decime en qué año se fundó la ciudad, según la página'
+    en: 'now tell me what year the city was founded, according to the page'
+  start:
+    - 'open_url "https://es.wikipedia.org/wiki/San_Carlos_de_Bariloche"'
   expect:
     - answer_contains: "1902"
   max_seconds: 75
@@ -697,4 +705,103 @@
         - answer_contains: "ciento dieciocho"
   max_seconds: 60
   tags: [answer, web]
+
+# --- Turn-based exchanges: the agent acts, the other side answers, over many turns -------------
+# The checks read what does not depend on the other side: the game is still in front and the
+# answer names how many turns the agent took. The other side's own moves are never checked.
+
+- id: turns-chess-moves
+  say:
+    es: 'abrí el Ajedrez, empezá una partida nueva contra la computadora y hacé al menos tres
+      jugadas; decime cuántas jugadas hiciste'
+    en: 'open Chess, start a new game against the computer and make at least three moves; tell me
+      how many moves you made'
+  start:
+    - 'open_app "Chess"'
+    - 'key cmd+n'
+  expect:
+    - front_app: "Chess"
+    - action_matches: '^(?:drag |press )'
+    - any_of:
+        - answer_contains: "tres"
+        - answer_contains: "three"
+        - answer_contains: "3"
+  max_seconds: 120
+  tags: [turns, chess, game]
+
+- id: turns-chesscom-moves
+  say:
+    es: 'abrí chess.com, jugá contra la computadora y hacé al menos tres jugadas; decime cuántas
+      jugadas hiciste'
+    en: 'open chess.com, play against the computer and make at least three moves; tell me how many
+      moves you made'
+  start:
+    - 'open_url "https://www.chess.com/play/computer"'
+  expect:
+    - url_contains: "chess.com"
+    - action_matches: '^(?:drag |press )'
+    - any_of:
+        - answer_contains: "tres"
+        - answer_contains: "three"
+        - answer_contains: "3"
+  max_seconds: 150
+  tags: [turns, web, game]
+
+- id: turns-tictactoe-moves
+  say:
+    es: 'abrí la página de tres en línea, jugá contra la computadora y hacé al menos tres jugadas;
+      decime cuántas jugadas hiciste'
+    en: 'open the tic-tac-toe page, play against the computer and make at least three moves; tell
+      me how many moves you made'
+  start:
+    - 'open_url "https://playtictactoe.org/"'
+  expect:
+    - url_contains: "playtictactoe.org"
+    - action_matches: '^(?:drag |press )'
+    - any_of:
+        - answer_contains: "tres"
+        - answer_contains: "three"
+        - answer_contains: "3"
+  max_seconds: 120
+  tags: [turns, web, game]
+
+# --- Drawing on a canvas: several strokes ------------------------------------------------------
+# Checked from what does not depend on the canvas rendering: at least one stroke line was carried
+# out, the app or page is still in front, and the answer names how many strokes were made.
+
+- id: draw-freeform-strokes
+  say:
+    es: 'abrí Freeform, creá un tablero nuevo y hacé tres trazos en el lienzo; decime cuántos
+      trazos hiciste'
+    en: 'open Freeform, create a new board and make three strokes on the canvas; tell me how many
+      strokes you made'
+  start:
+    - 'open_app "Freeform"'
+    - 'key cmd+n'
+  expect:
+    - front_app: "Freeform"
+    - action_matches: '^(?:drag |press )'
+    - any_of:
+        - answer_contains: "tres"
+        - answer_contains: "three"
+        - answer_contains: "3"
+  max_seconds: 120
+  tags: [draw, freeform]
+
+- id: draw-excalidraw-strokes
+  say:
+    es: 'abrí Excalidraw y hacé tres trazos en el lienzo; decime cuántos trazos hiciste'
+    en: 'open Excalidraw and make three strokes on the canvas; tell me how many strokes you made'
+  start:
+    - 'open_url "https://excalidraw.com"'
+  expect:
+    - url_contains: "excalidraw.com"
+    - action_matches: '^(?:drag |press )'
+    - any_of:
+        - answer_contains: "tres"
+        - answer_contains: "three"
+        - answer_contains: "3"
+  max_seconds: 120
+  tags: [draw, web]
+
 
