@@ -9,7 +9,8 @@ from runtime.actions import parse
 from runtime.axtree import Element, Snapshot
 from runtime.binding import Binding
 from runtime.conversation import Conversation
-from runtime.escalation import DEFAULT_MODEL, ESCALATION_MODEL, BUILT_IN_ESCALATION_MODEL, Escalation, can_escalate
+from runtime.escalation import (DEFAULT_MODEL, ESCALATION_MODEL, BUILT_IN_ESCALATION_MODEL, Escalation,
+                                can_escalate, rescue_rounds)
 from runtime.executor import DONE, REFUSED, Result
 from runtime.planner import Call, ChatBrain
 from runtime.progress.tracker import STUCK, UNVERIFIED
@@ -83,9 +84,10 @@ class Replay(Session):
 
 
 class FakeProgress:
-    def __init__(self, report, ineffective_run=0):
+    def __init__(self, report, ineffective_run=0, has_new_effect=False):
         self.report = report
         self.ineffective_run = ineffective_run
+        self.has_new_effect = has_new_effect
 
     def forget(self):
         self.ineffective_run = 0
@@ -112,50 +114,67 @@ def test_the_built_in_recovery_model_is_the_accounts_balanced_recommendation():
     assert BUILT_IN_ESCALATION_MODEL == recommended("key", "balanced")
 
 
-def test_two_ineffective_steps_in_a_row_or_a_loop_ask_for_the_upgrade():
-    escalation = Escalation(Planner([]))
+def test_the_rescue_bound_comes_from_the_data_file():
+    assert Escalation(Planner([])).round_limit == rescue_rounds()
 
-    assert not escalation.should_escalate(progressed())
-    assert escalation.should_escalate(progressed(ineffective_run=2))
-    assert escalation.should_escalate(progressed(error=STUCK))
-    assert not escalation.should_escalate(progressed(ineffective_run=2, error=UNVERIFIED))
+
+def test_two_ineffective_steps_in_a_row_or_a_loop_take_over_the_round():
+    assert not Escalation(Planner([]), rounds=2).advance(progressed())
+    assert Escalation(Planner([]), rounds=2).advance(progressed(ineffective_run=2))
+    assert Escalation(Planner([]), rounds=2).advance(progressed(error=STUCK))
+    assert not Escalation(Planner([]), rounds=2).advance(progressed(ineffective_run=2, error=UNVERIFIED))
 
 
 def test_a_finished_refused_or_stopped_request_is_never_upgraded():
-    escalation = Escalation(Planner([]))
-
-    assert not escalation.should_escalate(progressed(ineffective_run=2, finished=True))
-    assert not escalation.should_escalate(progressed(ineffective_run=2, refused=True))
-    assert not escalation.should_escalate(progressed(ineffective_run=2, stopped=True))
+    assert not Escalation(Planner([]), rounds=2).advance(progressed(ineffective_run=2, finished=True))
+    assert not Escalation(Planner([]), rounds=2).advance(progressed(ineffective_run=2, refused=True))
+    assert not Escalation(Planner([]), rounds=2).advance(progressed(ineffective_run=2, stopped=True))
 
 
-def test_the_upgrade_is_used_once_and_the_cumulative_evidence_is_kept():
+def test_the_rescue_is_bounded_and_the_cumulative_evidence_is_kept():
     brain = Planner([])
-    escalation = Escalation(brain)
+    escalation = Escalation(brain, rounds=2)
     report = Report(lang="en", transcript="try", no_effect_steps=2)
     progress = FakeProgress(report, 2)
 
-    escalation.apply(progress)
-
+    assert escalation.advance(progress)         # round one of the rescue
     assert brain.escalated == ESCALATION_MODEL
     assert report.no_effect_steps == 2          # the cumulative count is evidence, never reset
-    assert not escalation.should_escalate(progress)
+    assert escalation.advance(progress)         # round two, still within the bound
+    assert not escalation.advance(progress)     # the bound is reached without an effect
+    assert report.error == STUCK
+
+
+def test_a_rescue_round_that_changes_the_screen_hands_the_task_back_once():
+    brain = Planner([])
+    escalation = Escalation(brain, rounds=3)
+    progress = FakeProgress(Report(lang="en", transcript="try"), 2)
+
+    assert escalation.advance(progress)
+    progress.has_new_effect = True
+
+    assert not escalation.advance(progress)
+    assert brain.escalated is None              # the task goes on with its own model
+
+    progress.has_new_effect = False
+    progress.ineffective_run = 2
+    assert not escalation.advance(progress)     # the rescue is never entered again
 
 
 def test_the_upgrade_clears_only_the_loop_it_broke_out_of():
-    escalation = Escalation(Planner([]))
+    escalation = Escalation(Planner([]), rounds=2)
     looped = Report(lang="en", transcript="try", error=STUCK, repeated="press #1")
 
-    escalation.apply(FakeProgress(looped))
+    escalation.advance(FakeProgress(looped))
 
     assert not looped.error and not looped.repeated
 
 
 def test_the_upgrade_does_not_erase_an_unrelated_failure():
-    escalation = Escalation(Planner([]))
+    escalation = Escalation(Planner([]), rounds=2)
     failed = Report(lang="en", transcript="try", error=UNVERIFIED)
 
-    escalation.apply(FakeProgress(failed, 2))
+    escalation.advance(FakeProgress(failed, 2))
 
     assert failed.error == UNVERIFIED
 
@@ -177,7 +196,7 @@ def test_upgrade_can_finish_after_a_verified_effect() -> None:
     report = session.handle("Try", "en")
 
     assert report.finished and report.no_effect_steps == 2
-    assert session.brain.models == [DEFAULT_MODEL, DEFAULT_MODEL, ESCALATION_MODEL, ESCALATION_MODEL]
+    assert session.brain.models == [DEFAULT_MODEL, DEFAULT_MODEL, ESCALATION_MODEL, DEFAULT_MODEL]
 
 
 def test_a_refused_request_ends_without_upgrading_the_planner():
@@ -189,7 +208,7 @@ def test_a_refused_request_ends_without_upgrading_the_planner():
     assert session.brain.escalations == [] and session.brain.escalated is None
 
 
-def test_a_task_that_still_fails_after_the_upgrade_gives_up_with_one_upgrade():
+def test_a_task_that_still_fails_after_the_rescue_gives_up_with_one_upgrade():
     session = Replay([["Start"]], ["press #1"] * 8)
 
     report = session.handle("Try", "en")
@@ -197,7 +216,7 @@ def test_a_task_that_still_fails_after_the_upgrade_gives_up_with_one_upgrade():
     assert report.error == STUCK
     assert session.brain.escalations == [ESCALATION_MODEL]
     assert session.brain.models.count(DEFAULT_MODEL) == 2
-    assert session.brain.models.count(ESCALATION_MODEL) == 3
+    assert session.brain.models.count(ESCALATION_MODEL) == 2
     assert session.brain.escalated is None                  # put back for the next task
 
 
