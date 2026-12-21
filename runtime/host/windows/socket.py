@@ -35,8 +35,10 @@ class _Operation:
 
 
 class Socket:
-    def __init__(self, connection: object) -> None:
+    def __init__(self, connection: object,
+                 close_timeout: float = CLOSE_TIMEOUT_SECONDS) -> None:
         self._connection = connection
+        self._close_timeout = close_timeout
         self._lock = threading.Lock()
         self._is_closed = False
 
@@ -78,18 +80,24 @@ class Socket:
         return _decode(message)
 
     def close(self) -> None:
-        """Close the connection once; safe to call again."""
+        """Close the connection once within a bounded wait; safe to call again."""
         with self._lock:
             if self._is_closed:
                 return
 
             self._is_closed = True
             connection = self._connection
+            close_timeout = self._close_timeout
 
-        try:
-            connection.close()
-        except Exception:  # noqa: BLE001  native errors can carry the key or URL
-            raise OSError(CLOSE_FAILED) from None
+        operation = _Operation()
+        worker = threading.Thread(target=_close, args=(connection, operation), daemon=True)
+        worker.start()
+
+        if not operation.event.wait(close_timeout):
+            raise OSError(CLOSE_FAILED)
+
+        if operation.error_message is not None:
+            raise OSError(operation.error_message)
 
     def _raise_receive_failure(self) -> None:
         with self._lock:
@@ -103,6 +111,15 @@ def _write(connection: object, text: str, operation: _Operation) -> None:
         connection.send(text)
     except Exception:  # noqa: BLE001  native errors can carry the key or URL
         operation.error_message = SEND_FAILED
+    finally:
+        operation.event.set()
+
+
+def _close(connection: object, operation: _Operation) -> None:
+    try:
+        connection.close()
+    except Exception:  # noqa: BLE001  native errors can carry the key or URL
+        operation.error_message = CLOSE_FAILED
     finally:
         operation.event.set()
 
