@@ -99,12 +99,19 @@ class ServiceFacade:
     def observe(self, include_picture: bool) -> Observation:
         """Read the app in front into its serialized form, with a picture when asked for one."""
         with self._lock:
-            live = self._ensure_live()
-            reader = live.session.reader
-            snapshot = _read_screen(reader)
-            picture = self._picture(reader, snapshot) if include_picture else None
-            self._identity.remember(snapshot)
-            return Observation(text=snapshot.serialize(values=True), picture=picture)
+            mark = self._cancellation.capture_observation()
+            try:
+                live = self._ensure_live()
+                reader = live.session.reader
+                snapshot = _read_screen(reader)
+                picture = self._picture(reader, snapshot) if include_picture else None
+                observation = Observation(text=snapshot.serialize(values=True), picture=picture)
+            except Exception:  # noqa: BLE001  a failed observation must still invalidate the old screen
+                self._cancellation.discard_observation(mark, self._identity.clear)
+                raise
+
+            self._cancellation.keep_observation(mark, lambda: self._identity.remember(snapshot))
+            return observation
 
     def run_task(self, text: str, language: str) -> str:
         """Start a spoken-style task on its own thread and return its identifier."""
@@ -156,7 +163,7 @@ class ServiceFacade:
 
     def stop(self) -> None:
         """Stop the running task at once, without waiting for the lock the task holds."""
-        self._cancellation.stop(self._live_stop())
+        self._cancellation.stop(self._live_stop(), self._identity.clear)
 
     def set_mode(self, mode: str) -> None:
         """Switch between acting, guiding and dry runs; an unknown mode is rejected."""

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from ..audio_stop import StopMark, authorize_stop, capture_stop
@@ -12,10 +13,17 @@ class CancellationMark:
     live_stop: StopMark | None
 
 
+@dataclass(frozen=True)
+class ObservationMark:
+    cancellation_revision: int
+    observation_epoch: int
+
+
 class Cancellation:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._revision = 0
+        self._observation_epoch = 0
 
     def capture(self, stop_flag: object | None) -> CancellationMark:
         """Snapshot the cancellation revision and live stop state at scheduling."""
@@ -23,12 +31,40 @@ class Cancellation:
             mark = capture_stop(stop_flag) if _has_stop(stop_flag) else None
             return CancellationMark(self._revision, mark)
 
-    def stop(self, stop_flag: object | None) -> None:
-        """Advance the revision and raise the live stop flag when one exists."""
+    def stop(self, stop_flag: object | None,
+             invalidate: Callable[[], None] | None = None) -> None:
+        """Advance the revision, raise the live stop flag and invalidate the visible observation."""
         with self._lock:
             self._revision += 1
+            self._observation_epoch += 1
             if _has_stop(stop_flag):
                 stop_flag.set()
+            if invalidate is not None:
+                invalidate()
+
+    def capture_observation(self) -> ObservationMark:
+        """Start a fresh observation and snapshot the cancellation state it belongs to."""
+        with self._lock:
+            self._observation_epoch += 1
+            return ObservationMark(self._revision, self._observation_epoch)
+
+    def keep_observation(self, mark: ObservationMark, remember: Callable[[], None]) -> bool:
+        """Remember a fresh observation only when no stop or newer observation replaced it."""
+        with self._lock:
+            if not self._is_current_observation(mark):
+                return False
+
+            remember()
+            return True
+
+    def discard_observation(self, mark: ObservationMark, invalidate: Callable[[], None]) -> None:
+        """Invalidate the screen for a failed observation only when no newer one replaced it."""
+        with self._lock:
+            if self._is_current_observation(mark):
+                invalidate()
+
+    def _is_current_observation(self, mark: ObservationMark) -> bool:
+        return self._revision == mark.cancellation_revision and self._observation_epoch == mark.observation_epoch
 
     def begin(self, mark: CancellationMark, stop_flag: object) -> bool:
         """Allow an operation to start and clear only stops older than its mark."""
