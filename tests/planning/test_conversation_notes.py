@@ -132,3 +132,29 @@ def test_reset_forgets_sent_notes_and_sends_them_fresh() -> None:
     last = round_of(conversation, [page_note("Docs", "unique delta")])
 
     assert "unique delta" in last
+
+
+FAILED_PAGE_NOTE = "Page text: (nothing could be read here)"
+
+
+def test_a_cleared_failed_read_note_does_not_reset_the_exchange() -> None:
+    conversation = Conversation("SYS")
+    round_of(conversation, [FAILED_PAGE_NOTE])
+
+    last = round_of(conversation, [])
+
+    assert conversation.rounds == 2
+    assert len(conversation.messages) == 5
+    assert FAILED_PAGE_NOTE not in last
+
+
+def test_a_failed_read_followed_by_a_real_page_keeps_the_exchange() -> None:
+    conversation = Conversation("SYS")
+    round_of(conversation, [FAILED_PAGE_NOTE])
+
+    last = round_of(conversation, [page_note("Docs", "unique epsilon")])
+
+    assert conversation.rounds == 2
+    assert len(conversation.messages) == 5
+    assert "Notes that changed" in last
+    assert "unique epsilon" in last
