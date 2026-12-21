@@ -270,3 +270,15 @@ def test_a_stop_while_resolving_an_app_never_launches_it(monkeypatch):
     result = executor_under_test.run(parse_line('open_app "Ghost"'), Snapshot(app=dict(NOTES)), "en")
 
     assert result.status == STOPPED and launched == []
+
+
+def test_a_shortcut_goes_to_the_session_stream_when_the_app_focuses_the_pinned_window(monkeypatch):
+    reader = Reader()
+    reader.user_app = dict(NOTES)
+    assert command_target.pin_window(reader, app_path=NOTES["path"]) is not None
+    pressed = []
+    monkeypatch.setattr(executor.keys, "press", lambda combo, *args, **kwargs: pressed.append(combo))
+
+    result = Executor(reader, AllowAll()).run(parse_line("select all"), Snapshot(app=dict(NOTES)), "en")
+
+    assert result.status == DONE and pressed == ["cmd+a"]

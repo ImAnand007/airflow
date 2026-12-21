@@ -554,7 +554,8 @@ class Executor:
         if not self._front_same(snapshot):
             return Result(STALE, line, "the destination changed before dispatch")
 
-        if action.target is None and action.verb in ("key", "type", "paste", "select", "copy", "select_text"):
+        if action.target is None and action.verb in ("key", "type", "paste", "select", "copy", "select_text",
+                                                     "back", "forward", "tab"):
             changed = self._verify_active_focus(snapshot, line)
             if changed is not None:
                 return changed
@@ -681,8 +682,8 @@ class Executor:
             return Result(STOPPED, line)
         if snap is None:
             return None
-        if not self._front_same(snap):
-            return Result(STALE, line, "the front app changed since the screen was read")
+        if not self._front_same(snap) or command_target.key_window_changed(self.reader, snap):
+            return Result(STALE, line, "the front app or window changed since the screen was read")
         el = next((e for e in snap.elements if e.focused), None)
         if el is None or el.seen or el.handle is None:
             return None
