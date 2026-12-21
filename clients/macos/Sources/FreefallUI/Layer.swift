@@ -29,8 +29,6 @@ public struct LayerModel: Sendable {
     public let level: Double?
     /// Whether the reply shows steps instead of acting.
     public let isGuiding: Bool
-    /// Whether the core is listening, thinking or acting.
-    package let isWorking: Bool
     /// When the current command started working, for telling its rings from earlier ones.
     package let commandStartedAt: ContinuousClock.Instant?
     /// Whether the person chose to see the target cursor and ring.
@@ -48,7 +46,6 @@ public struct LayerModel: Sendable {
         }
         isGuiding = status.isGuiding || status.settings?.mode == .guide
             || (status.guidingUntil.map { $0 > now } ?? false)
-        isWorking = status.working
         commandStartedAt = status.startedAt
         showsTargets = status.settings?.showTargets ?? true
         answer = status.answer.flatMap { $0.until > now ? $0 : nil }

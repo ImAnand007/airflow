@@ -10,6 +10,13 @@ final class ScreenLayer {
     private var captions: NSPanel?
     private var hosting: NSHostingView<Caption>?
     private var refresh: Task<Void, Never>?
+    private var cursorSettings = CursorMotionSettings.standard
+
+    var coreDirectory: URL? {
+        didSet {
+            cursorSettings = coreDirectory.map { CursorMotionSettings.read(fromCoreDirectory: $0) } ?? .standard
+        }
+    }
 
     func display(_ status: CoreStatus, strings: Strings, session: CoreSession) {
         refresh?.cancel()
@@ -45,7 +52,7 @@ final class ScreenLayer {
             let cursorHere = cursor.flatMap { point in
                 screens.contains { $0.frame.contains(point) && $0.visibleFrame == area.rectValue } ? point : nil
             }
-            canvas.display(marks, cursor: cursorHere, reduceMotion: reduceMotion)
+            canvas.display(marks, cursor: cursorHere, reduceMotion: reduceMotion, cursorSettings: cursorSettings)
             canvases[area] = canvas
         }
     }

@@ -31,13 +31,16 @@ private func snapshot(_ records: [String], at now: ContinuousClock.Instant = .no
     #expect(target == CGPoint(x: 350, y: 580))
 }
 
-@Test func aStoppedOrIdleCoreCancelsTheAgentCursor() throws {
+@Test func aStoppedOrIdleCoreKeepsTheCursorWhileTheRingIsLive() throws {
     let now = ContinuousClock.now
     let stopped = try snapshot([acting, firstRing, #""type":"state","value":"stopped""#], at: now)
     let idle = try snapshot([acting, firstRing, #""type":"state","value":"idle""#], at: now)
+    let lateRing = try snapshot([acting, #""type":"state","value":"idle""#, firstRing], at: now)
 
-    #expect(agentCursorTarget(in: LayerModel(stopped, at: now), screens: screens) == nil)
-    #expect(agentCursorTarget(in: LayerModel(idle, at: now), screens: screens) == nil)
+    #expect(agentCursorTarget(in: LayerModel(stopped, at: now), screens: screens) != nil)
+    #expect(agentCursorTarget(in: LayerModel(idle, at: now), screens: screens) != nil)
+    #expect(agentCursorTarget(in: LayerModel(lateRing, at: now), screens: screens) != nil)
+    #expect(agentCursorTarget(in: LayerModel(stopped, at: now + .milliseconds(1200)), screens: screens) == nil)
 }
 
 @Test func clearingOrExpiringTheRingCancelsTheAgentCursor() throws {
@@ -68,7 +71,7 @@ private func snapshot(_ records: [String], at now: ContinuousClock.Instant = .no
     status.apply(try message(acting), at: now)
     status.apply(try message(firstRing), at: now)
     status.apply(try message(#""type":"state","value":"stopped""#), at: now + .milliseconds(100))
-    #expect(agentCursorTarget(in: LayerModel(status, at: now + .milliseconds(100)), screens: screens) == nil)
+    #expect(agentCursorTarget(in: LayerModel(status, at: now + .milliseconds(100)), screens: screens) != nil)
 
     status.apply(try message(acting), at: now + .milliseconds(200))
     #expect(agentCursorTarget(in: LayerModel(status, at: now + .milliseconds(200)), screens: screens) == nil)
@@ -88,4 +91,41 @@ private func snapshot(_ records: [String], at now: ContinuousClock.Instant = .no
     #expect(CursorMotion.retarget(current: current, to: target, reduceMotion: true) == nil)
     #expect(CursorMotion.retarget(current: target, to: target, reduceMotion: false) == nil)
     #expect(CursorMotion.retarget(current: nil, to: target, reduceMotion: false) == nil)
+}
+
+@Test func retargetingHonorsThePointerMotionSettings() {
+    let current = CGPoint(x: 10, y: 20)
+    let target = CGPoint(x: 100, y: 200)
+    let shorter = CursorMotionSettings(isAnimated: true, duration: 0.05)
+    let disabled = CursorMotionSettings(isAnimated: false, duration: 0.05)
+
+    #expect(CursorMotion.retarget(current: current, to: target, reduceMotion: false, settings: shorter)
+            == CursorMotion(from: current, to: target, duration: 0.05))
+    #expect(CursorMotion.retarget(current: current, to: target, reduceMotion: false, settings: disabled) == nil)
+}
+
+@Test func pointerMotionSettingsParseThePointerBlockOfTheFastConfig() {
+    let yaml = """
+    # pointer configuration
+    pointer:
+      animate: false # off
+      ms: 40
+    marks:
+      draw_ms: 6000
+    """
+
+    #expect(CursorMotionSettings.parse(yaml) == CursorMotionSettings(isAnimated: false, duration: 0.04))
+    #expect(CursorMotionSettings.parse("other:\n  animate: false\n") == .standard)
+}
+
+@Test func pointerMotionSettingsReadFromTheCoreDirectory() throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: "cursor-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: directory) }
+    try FileManager.default.createDirectory(at: directory.appending(path: "data"), withIntermediateDirectories: true)
+    try "pointer:\n  animate: true\n  ms: 50\n".write(
+        to: directory.appending(path: "data/fast.yaml"), atomically: true, encoding: .utf8)
+
+    #expect(CursorMotionSettings.read(fromCoreDirectory: directory)
+            == CursorMotionSettings(isAnimated: true, duration: 0.05))
+    #expect(CursorMotionSettings.read(fromCoreDirectory: directory.appending(path: "missing")) == .standard)
 }

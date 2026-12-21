@@ -15,7 +15,6 @@ final class MarkCanvas {
     private var entries: [Entry] = []
     private var cursorTarget: CGPoint?
     private let fadeDuration: TimeInterval = 0.18
-    private let cursorDuration: TimeInterval = 0.18
     private let cursorScale: CGFloat = 0.7
 
     init(panel: NSPanel, visible: CGRect) {
@@ -43,7 +42,8 @@ final class MarkCanvas {
         cursorContainer.addSublayer(cursorGlyph)
     }
 
-    func display(_ annotations: [Annotation], cursor: CGPoint?, reduceMotion: Bool) {
+    func display(_ annotations: [Annotation], cursor: CGPoint?, reduceMotion: Bool,
+                 cursorSettings: CursorMotionSettings = .standard) {
         let annotationsChanged = annotations != entries.map(\.annotation)
         guard annotationsChanged || cursor != cursorTarget else { return }
 
@@ -72,12 +72,12 @@ final class MarkCanvas {
             for entry in previous { fade(entry.layer, to: 0) }
             CATransaction.commit()
         }
-        updateCursor(cursor, reduceMotion: reduceMotion)
+        updateCursor(cursor, reduceMotion: reduceMotion, settings: cursorSettings)
         if !panel.isVisible { panel.orderFrontRegardless() }
     }
 
     func dismiss() {
-        updateCursor(nil, reduceMotion: true)
+        updateCursor(nil, reduceMotion: true, settings: .standard)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         CATransaction.setCompletionBlock { [panel] in panel.orderOut(nil) }
@@ -85,7 +85,7 @@ final class MarkCanvas {
         CATransaction.commit()
     }
 
-    private func updateCursor(_ target: CGPoint?, reduceMotion: Bool) {
+    private func updateCursor(_ target: CGPoint?, reduceMotion: Bool, settings: CursorMotionSettings) {
         guard target != cursorTarget else { return }
         let previous = cursorTarget
         cursorTarget = target
@@ -102,7 +102,7 @@ final class MarkCanvas {
         cursorGlyph.isHidden = false
         cursorGlyph.opacity = 1
         if let motion = CursorMotion.retarget(current: current, to: target, reduceMotion: reduceMotion,
-                                              duration: cursorDuration) {
+                                              settings: settings) {
             cursorGlyph.position = motion.to
             let animation = CABasicAnimation(keyPath: "position")
             animation.fromValue = NSValue(point: motion.from)
