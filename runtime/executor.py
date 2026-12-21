@@ -1859,11 +1859,11 @@ class Executor:
                 return Result(FAILED, a.line(), "no text has the keyboard")
             if focused is not None and focused.secure:
                 return Result(FAILED, a.line(), "what a secure field holds is never read")
+        page_detail = text_selection.page_absent_detail(snap.texts, a.text or "") if el is None else ""
         sub = str(ax.attr(handle, "AXSubrole") or "")
         if sub in set(safety_rules().get("secure_subroles") or []) or self._secure():
             return Result(FAILED, a.line(), "what a secure field holds is never read")
-        # What was typed a moment ago may still be on its way into the document: the keys are
-        # posted and the app takes them when it can. So the words are looked for more than once.
+        # Posted keys reach the document late, so the words are looked for more than once.
         deadline = time.monotonic() + TEXT_ARRIVES_S
         while True:
             value = verify.field_text(ax, handle)
@@ -1874,7 +1874,7 @@ class Executor:
                 break
             time.sleep(0.05)
         if at < 0:
-            return Result(FAILED, a.line(), text_selection.absent_detail(value))
+            return Result(FAILED, a.line(), page_detail if el is None else text_selection.absent_detail(value))
         if self.stop.is_set():
             return Result(STOPPED, a.line())
         location, length = text_selection.utf16_range(value, at, n)

@@ -1,6 +1,6 @@
 import pytest
 
-from runtime.selection import absent_detail, find_text, is_selection_matching, utf16_range
+from runtime.selection import absent_detail, find_text, is_selection_matching, page_absent_detail, utf16_range
 
 
 def test_an_exact_match_keeps_its_character_positions():
@@ -99,6 +99,26 @@ def test_a_failed_selection_reports_the_size_of_the_field_and_no_text():
 
     assert "not in it" in detail and "characters" in detail
     assert "Primera" not in detail and "importante" not in detail
+
+
+def test_words_on_the_page_point_at_copy_and_not_at_a_field():
+    detail = page_absent_detail(["Augusta Ada King was born in 1815"], "Augusta Ada King")
+
+    assert "on the page, not in a field" in detail
+    assert 'copy "Augusta Ada King"' in detail
+
+
+def test_words_that_are_not_on_screen_are_reported_as_such():
+    detail = page_absent_detail(["otra cosa"], "Augusta Ada King")
+
+    assert "not on screen as written" in detail
+    assert 'copy "Augusta Ada King"' in detail
+
+
+def test_words_across_a_run_of_whitespace_still_count_as_on_the_page():
+    detail = page_absent_detail(["Augusta   Ada King"], "Augusta Ada King")
+
+    assert "on the page, not in a field" in detail
 
 
 def test_a_selection_that_reads_back_the_same_text_matches():

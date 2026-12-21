@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 
 
 STALE_CHAIN = "the destination changed before the next action"
+ACTS_ON_NOTHING = frozenset({"wait", "answer", "done"})
 
 
 def repeat_key(action: Action, label: str | None) -> tuple:
@@ -32,20 +33,25 @@ def ends_for_closed_window(report: Report) -> bool:
     return True
 
 
-def follows(before: Snapshot, fresh: Snapshot, action: Action, opened: str | None = None,
-            new_tab: bool = False) -> bool:
+def follows(before: Snapshot, fresh: Snapshot, action: Action, next_action: Action | None = None,
+            opened: str | None = None, new_tab: bool = False) -> bool:
     """Whether a line that names no element id may run on this fresh read after `action`.
 
     Args:
         before: The screen the line was planned on.
         fresh: The screen read after `action` ran.
         action: The line that ran.
+        next_action: The line that would run next, when one is known.
         opened: The app the executor targeted with `action`, when it recorded one.
         new_tab: Whether `action` reported a new tab it read back.
 
     Returns:
-        True when the fresh screen is still the place `action` was meant to reach.
+        True when the next line acts on nothing, or the fresh screen is still the place `action`
+        was meant to reach.
     """
+    if next_action is not None and next_action.verb in ACTS_ON_NOTHING:
+        return True
+
     if action.verb == "open_app":
         return _opened_app(fresh, action.text, opened)
     if action.verb == "open_path":
