@@ -1,0 +1,185 @@
+"""A request to put a result in a place is not finished by an answer given somewhere else."""
+from __future__ import annotations
+
+import pytest
+
+from runtime import preferences
+from runtime.axtree import Snapshot
+from runtime.puthere import corrective_line, destination_app
+from runtime.replanwait import RoundState
+from runtime.result import DONE, Result
+from runtime.session_types import Report
+from runtime.taskends import Ending, TaskEnds
+from tests.support.longtask_fakes import BoardSession, Hands, Planner
+
+PUT_HERE = "find out what year Ada Lovelace was born and write it here"
+NOTES = Snapshot(app={"name": "Notes"}, window="Shopping list")
+CHROME = Snapshot(app={"name": "Chrome"}, window="Search")
+
+
+@pytest.fixture(autouse=True)
+def clean_preferences():
+    preferences.reset()
+    yield
+    preferences.reset()
+
+
+class WritingHands(Hands):
+    """An executor that records the app each action ran in."""
+
+    def __init__(self, app: str) -> None:
+        super().__init__()
+        self.app = app
+
+    def run(self, action, snap, lang, wait=True):
+        self.ran.append(action.line())
+
+        return Result(DONE, action.line(), app=self.app)
+
+
+class WritingSession(BoardSession):
+    def __init__(self, brain: Planner, app: str, rounds: int = 6) -> None:
+        super().__init__(brain, rounds)
+        self.ex = WritingHands(app)
+
+
+def put_report() -> Report:
+    report = Report(lang="en", transcript=PUT_HERE)
+    report.finished = True
+    report.answer = "1815"
+
+    return report
+
+
+def ending(report: Report, history: list[str], origin: Snapshot | None) -> Ending:
+    return Ending(report, history, RoundState(), True, True, False, origin)
+
+
+def test_a_put_request_that_answered_without_writing_gets_one_corrective_round() -> None:
+    report = put_report()
+    history: list[str] = []
+
+    assert TaskEnds().round_ended(ending(report, history, NOTES))
+
+    assert not report.finished
+    assert history == [corrective_line(NOTES)]
+
+
+def test_the_corrective_telling_is_only_given_once() -> None:
+    report = put_report()
+    history: list[str] = []
+    ends = TaskEnds()
+
+    ends.round_ended(ending(report, history, NOTES))
+    ends.round_ended(ending(report, history, NOTES))
+
+    assert history.count(corrective_line(NOTES)) == 1
+
+
+def test_a_request_that_only_asks_a_question_is_not_corrected() -> None:
+    report = Report(lang="en", transcript="what year was Ada Lovelace born")
+    report.finished = True
+    report.answer = "1815"
+    history: list[str] = []
+
+    assert not TaskEnds().round_ended(ending(report, history, NOTES))
+
+    assert history == []
+
+
+def test_a_put_request_that_wrote_in_the_origin_is_not_corrected() -> None:
+    report = put_report()
+    report.actions.append({"line": 'type #1 "1815"', "status": DONE, "app": "Notes"})
+    history: list[str] = []
+
+    assert not TaskEnds().round_ended(ending(report, history, NOTES))
+
+    assert history == []
+
+
+def test_a_write_in_another_app_does_not_count_as_the_destination() -> None:
+    report = put_report()
+    report.actions.append({"line": 'type #1 "1815"', "status": DONE, "app": "Chrome"})
+    history: list[str] = []
+
+    assert TaskEnds().round_ended(ending(report, history, NOTES))
+
+    assert corrective_line(NOTES) in history
+
+
+def test_without_a_known_origin_any_write_counts_as_the_destination() -> None:
+    report = put_report()
+    report.actions.append({"line": 'type #1 "1815"', "status": DONE, "app": "Chrome"})
+
+    assert not TaskEnds().round_ended(ending(report, [], None))
+
+
+def test_a_private_origin_withholds_the_app_name(tmp_path) -> None:
+    preferences.save(preferences.Preferences(private_apps=("com.example.secret",)), str(tmp_path / "settings.json"))
+    private = Snapshot(app={"name": "Secret Notes", "bundle_id": "com.example.secret"}, window="Diary")
+
+    assert destination_app(private) == ""
+
+
+def test_a_private_origin_is_never_named_in_the_corrective_line(tmp_path) -> None:
+    preferences.save(preferences.Preferences(private_apps=("com.example.secret",)), str(tmp_path / "settings.json"))
+    private = Snapshot(app={"name": "Secret Notes", "bundle_id": "com.example.secret"}, window="Diary")
+    report = put_report()
+    history: list[str] = []
+
+    assert TaskEnds().round_ended(ending(report, history, private))
+
+    assert "Secret Notes" not in " ".join(history)
+
+
+def test_a_put_request_that_declared_done_without_writing_gets_the_corrective_round() -> None:
+    report = Report(lang="en", transcript=PUT_HERE)
+    report.finished = True
+    history: list[str] = []
+
+    assert TaskEnds().round_ended(ending(report, history, NOTES))
+
+    assert corrective_line(NOTES) in history
+
+
+def test_a_stopped_request_is_not_given_the_corrective_round() -> None:
+    report = put_report()
+    report.stopped = True
+    history: list[str] = []
+
+    assert not TaskEnds().round_ended(ending(report, history, NOTES))
+
+    assert history == []
+
+
+def test_a_local_planner_is_never_given_the_corrective_round() -> None:
+    report = put_report()
+    history: list[str] = []
+    end = Ending(report, history, RoundState(), False, True, False, NOTES)
+
+    assert not TaskEnds().round_ended(end)
+    assert history == []
+
+
+def test_the_corrective_round_reaches_the_cloud_planner_once() -> None:
+    planner = Planner(['answer "1815"\ndone', 'answer "1815"\ndone'])
+    planner.origin = NOTES
+    session = BoardSession(planner, rounds=6)
+
+    report = session.handle(PUT_HERE, "en")
+
+    told = [line for turn in planner.turns for line in turn["history"] if line == corrective_line(NOTES)]
+    assert len(told) == 1
+    assert report.answer == "1815"
+
+
+def test_a_put_request_that_typed_in_the_origin_finishes_without_a_corrective_round() -> None:
+    planner = Planner(['type #1 "1815"\ndone'])
+    planner.origin = NOTES
+    session = WritingSession(planner, "Notes")
+
+    report = session.handle(PUT_HERE, "en")
+
+    told = [line for turn in planner.turns for line in turn["history"] if line == corrective_line(NOTES)]
+    assert told == []
+    assert report.finished

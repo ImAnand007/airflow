@@ -599,7 +599,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 rep.sent_again += len(reply.sent_again)
                 if not traversal:
                     self._account(rep)
-                replan = ends.round_ended(Ending(rep, history, round_wait, cloud, got_any, acted)) or replan
+                replan = ends.round_ended(Ending(rep, history, round_wait, cloud, got_any, acted,
+                                                 getattr(self.brain, "origin", None))) or replan
                 if private_round:
                     private_history_before = len(history)
                 previous_was_private = private_round

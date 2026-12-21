@@ -5,6 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from . import puthere
 from .actions import Action
 from .chain import STALE_CHAIN
 from .executor import DONE, STALE
@@ -63,6 +64,7 @@ class Ending:
     is_cloud: bool
     had_a_line: bool
     ran_an_action: bool
+    origin: Snapshot | None = None
 
 
 class TaskEnds:
@@ -70,9 +72,13 @@ class TaskEnds:
         """Count the rounds that should not happen again: silent replies and rounds with no action."""
         self.silent_replies = 0
         self.idle_rounds = 0
+        self.asked_to_write = False
 
     def round_ended(self, ending: Ending) -> bool:
         """Whether the next round asks the planner again, or the request ends here."""
+        if self._owes_a_write(ending):
+            return True
+
         if _is_over(ending.report):
             return False
 
@@ -97,6 +103,32 @@ class TaskEnds:
             return False
 
         ending.history.append(NO_ACTION_REPLY)
+
+        return True
+
+    def _owes_a_write(self, ending: Ending) -> bool:
+        """Give one corrective round to a request that answered before writing where it asked.
+
+        A request that asks to put something in a place is only done once a typing, pasting or
+        saving line ran there. The planner is told once, in its own history, and then the ordinary
+        rules apply: a second answer ends the request and its answer stands.
+        """
+        report = ending.report
+        if self.asked_to_write or not ending.is_cloud:
+            return False
+
+        if report.stopped or report.refused or report.error:
+            return False
+
+        if not (report.finished or report.answer) or not puthere.asks_to_put_somewhere(report):
+            return False
+
+        if puthere.wrote_in_the_destination(report, ending.origin):
+            return False
+
+        self.asked_to_write = True
+        report.finished = False
+        ending.history.append(puthere.corrective_line(ending.origin))
 
         return True
 
