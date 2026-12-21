@@ -726,8 +726,8 @@ class Router:
         return READY, f"window {side}"
 
     def resolve(self, words: str, code: str) -> str | None:
-        """The action line for a spoken name ("google calendar", "notas"), ignoring what the user
-        has taught: this is what a taught name is made to point at."""
+        """The action line for a spoken name, ignoring what the user has taught: this is what a
+        taught name is made to point at."""
         p = self.pack(code)
         memory, self._memory = self._memory, None
         try:
