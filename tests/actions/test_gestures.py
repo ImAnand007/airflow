@@ -149,20 +149,20 @@ def text_area(nodes=None):
 
 def test_the_menu_is_asked_for_through_accessibility_and_nothing_is_clicked(hands):
     nodes, el = text_area()
+    nodes.update(m={"AXRole": "AXMenu", "AXChildren": ["mi"]}, mi=item("Cortar"))
     reader = FakeReader(nodes)
     reader.ax.on_action[("ta", "AXShowMenu")] = lambda: nodes["ta"].update(AXChildren=["m"])
-    nodes["m"] = {"AXRole": "AXMenu", "AXChildren": []}
     r = Executor(reader, AllowAll(), input_device=hands).run(parse_line("menu #1"), snap(el), "es")
     assert r.status == DONE and r.fallback is None
     assert reader.ax.AS.performed == [("ta", "AXShowMenu")]
     assert hands.clicks == []
-    assert axtree._CONTEXT == {"owner": "ta"}
+    assert axtree.context_menu_owners() == ["ta", "ta"]
 
 
 def test_a_row_is_selected_and_its_list_shows_the_menu(hands):
     nodes = {"row": {"AXRole": "AXRow", "AXTitle": "dos.txt", "AXParent": "list", "actions": ("AXShowDefaultUI",)},
              "list": {"AXRole": "AXOutline", "AXParent": "win", "actions": ("AXShowMenu",)},
-             "win": {"AXRole": "AXWindow"}, "m": {"AXRole": "AXMenu", "AXChildren": []}}
+             "win": {"AXRole": "AXWindow"}, "m": {"AXRole": "AXMenu", "AXChildren": ["mi"]}, "mi": item("Cortar")}
     reader = FakeReader(nodes)
     reader.ax.on_action[("list", "AXShowMenu")] = lambda: nodes["list"].update(AXChildren=["m"])
     el = Element(id=1, role="AXRow", kind="row", label="dos.txt", frame=[10.0, 10.0, 300.0, 20.0], handle="row")
@@ -171,7 +171,7 @@ def test_a_row_is_selected_and_its_list_shows_the_menu(hands):
     assert r.status == DONE
     assert ("list", "AXSelectedRows", ["row"]) in reader.ax.sets          # the menu is about this row
     assert reader.ax.AS.performed == [("list", "AXShowMenu")]
-    assert hands.clicks == [] and axtree._CONTEXT == {"owner": "list"}
+    assert hands.clicks == [] and axtree.context_menu_owners() == ["row", "list"]
 
 
 def button(nodes, actions=("AXPress",)):
@@ -181,7 +181,7 @@ def button(nodes, actions=("AXPress",)):
 
 
 def test_without_a_menu_action_it_is_a_secondary_click_where_the_element_still_is(hands):
-    nodes = {"m": {"AXRole": "AXMenu", "AXChildren": []}}
+    nodes = {"m": {"AXRole": "AXMenu", "AXChildren": ["mi"]}, "mi": item("Cortar")}
     el = button(nodes)
     reader = FakeReader(nodes)
     reader.ax.hit = "b"
@@ -195,7 +195,7 @@ def test_without_a_menu_action_it_is_a_secondary_click_where_the_element_still_i
     r = Executor(reader, AllowAll(), input_device=hands).run(parse_line("menu #1"), snap(el), "es")
     assert r.status == DONE and r.fallback == "pixel"
     assert hands.clicks == [(120.0, 110.0, "right")]
-    assert axtree._CONTEXT == {"owner": "win"}
+    assert axtree.context_menu_owners() == ["b", "win"]
 
 
 def test_nothing_is_clicked_when_something_else_is_at_its_place(hands):

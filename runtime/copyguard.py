@@ -4,7 +4,7 @@ from collections.abc import Mapping
 
 from . import clipboard_shortcuts
 from .actions import Action
-from .axtree import context_menu_owner, is_context_menu_noted, is_secure_subrole
+from .axtree import context_menu_owners, is_context_menu_noted, is_secure_subrole
 from .risklabels import is_protected, label_risk, matches
 from .scope import is_context_menu
 from .snapshot import Element, Snapshot
@@ -34,9 +34,9 @@ def context_menu_owner_handles(snapshot: Snapshot | None, element: Element | Non
     if not is_context_menu(snapshot, element) and not is_context_menu_noted():
         return []
 
-    owner = context_menu_owner()
+    owners = context_menu_owners()
 
-    return [owner]
+    return [handle for handle in owners if handle is not None] or [None]
 
 
 def is_keyboard_copy(action: Action) -> bool:

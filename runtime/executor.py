@@ -1204,7 +1204,9 @@ class Executor:
         err = err[0] if isinstance(err, tuple) else err
         if err == 0:
             if el.role in CHOICE_ROLES:
-                self._read_open_menu(a, self._ancestors(el.handle), snap, risk, None)
+                opened = self._read_open_menu(a, self._ancestors(el.handle), snap, risk, None)
+                if opened.status == STOPPED:
+                    return opened
             return Result(DONE, a.line(), risk=risk.kind if risk else None)
         if err == AX_CANNOT_COMPLETE:
             # The app did not answer in time, which is what a press that opens a sheet or starts a
@@ -1760,7 +1762,7 @@ class Executor:
         if self.stop.is_set():
             return Result(STOPPED, a.line())
         AS = self.reader.ax.AS
-        asked, fallback = None, None
+        asked = None
         if "AXShowMenu" in self._actions(el.handle):
             asked = el.handle
         elif el.role in ("AXRow", "AXCell") and not el.in_web and len(chain) > 1:
@@ -1793,14 +1795,15 @@ class Executor:
                 return Result(STOPPED, a.line())
             if not self._click(x, y, button="right"):
                 return Result(STOPPED, a.line())
-            fallback = "pixel"
-        return self._read_open_menu(a, chain, snap, risk, fallback)
+            return self._read_open_menu(a, chain, snap, risk, "pixel", (x, y))
+        return self._read_open_menu(a, chain, snap, risk, None)
 
     def _read_open_menu(self, a, handles, snap, risk, fallback, point=None) -> Result:
         """Find the menu the app is showing and note it: both forms of `menu` end here."""
         from . import menus
         pid = (snap.app or {}).get("pid") if snap is not None else None
-        owner = menus.note_open_menu(self.reader, handles, pid, MENU_WAIT_S, MENU_POLL_S, self.stop.is_set, point)
+        lookup = menus.MenuLookup(self.reader, handles, pid, MENU_WAIT_S, MENU_POLL_S, self.stop.is_set, point)
+        owner = menus.note_open_menu(lookup)
         if owner is None:
             if self.stop.is_set():
                 return Result(STOPPED, a.line())
@@ -1809,10 +1812,7 @@ class Executor:
                 return Result(DONE, a.line(), "no readable menu appeared", fallback=fallback, risk=risk.kind if risk else None)
             if fallback:
                 # Something open that cannot be read is closed, so the next action does not land in it.
-                try:
-                    self._press("escape")
-                except keys.KeyError_:
-                    pass
+                self._press("escape")
             return Result(FAILED, a.line(), MENU_NONE_AT_POINT)
         return Result(DONE, a.line(), "its menu is open", fallback=fallback, risk=risk.kind if risk else None)
 

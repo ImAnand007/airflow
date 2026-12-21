@@ -4,88 +4,208 @@ Every test uses fakes: the accessibility tree is a dictionary whose children com
 host hands them over, the pointer and the keys are recorded, and no menu, document or window of
 this machine is touched.
 """
+from collections.abc import Iterator
+from types import SimpleNamespace
+
 import pytest
 
-from runtime import axtree, keys
+from runtime import axtree, copyguard, host
 from runtime.actions import parse_line
 from runtime.axtree import Element
-from runtime.executor import DONE, Executor
-from runtime.safety import AllowAll
+from runtime.executor import DONE, FAILED, STOPPED, Executor
+from runtime.safety import AllowAll, StopFlag
 
-from tests.actions.test_point_menu import FakeReader, Hands, item, snap
+from tests.support.menufakes import FakeAX, FakeReader, Hands, menu_under, snap
 
 ROW_FRAME = [100.0, 100.0, 300.0, 20.0]
 
 
+class LateApp(FakeAX):
+    """An app that changes its tree the second time it is asked for the app element."""
+
+    def __init__(self, nodes: dict, on_second_look) -> None:
+        super().__init__(nodes)
+        self.on_second_look, self.looks = on_second_look, 0
+
+    def app_element(self, pid: int) -> str:
+        self.looks += 1
+        if self.looks > 1:
+            self.on_second_look()
+
+        return super().app_element(pid)
+
+
+class LateAppReader(FakeReader):
+    def __init__(self, nodes: dict, on_second_look) -> None:
+        self.ax = LateApp(nodes, on_second_look)
+
+
+class ClickOpensTheMenu(Hands):
+    """The pointer: the click puts a menu on the screen, under the point where it was made."""
+
+    def __init__(self, on_click) -> None:
+        super().__init__()
+        self.on_click = on_click
+
+    def click(self, x, y, count=1, should_stop=None, button="left", settle_s=0.04) -> bool:
+        clicked = super().click(x, y, count=count, should_stop=should_stop, button=button, settle_s=settle_s)
+        self.on_click()
+
+        return clicked
+
+
+@pytest.fixture(autouse=True)
+def clean_context_menu() -> Iterator[None]:
+    axtree.forget_context_menu()
+    yield
+    axtree.forget_context_menu()
+
+
+class FakeGuards:
+    def secure_input_active(self) -> bool:
+        return False
+
+
 @pytest.fixture
-def hands(monkeypatch):
-    h = Hands()
-    monkeypatch.setattr(keys, "press", h.press)
-    monkeypatch.setattr("runtime.executor.time.sleep", lambda s: None)
-    monkeypatch.setattr("runtime.executor.MENU_WAIT_S", 0.0)
-    axtree.forget_context_menu()
-    yield h
-    axtree.forget_context_menu()
+def quiet_host() -> Iterator[None]:
+    host.set_host(SimpleNamespace(guards=FakeGuards()))
+    yield
+    host.set_host(None)
 
 
-def menu_of(nodes, owner, titles):
-    """A menu of `titles` hanging from `owner`, the way an app shows it."""
-    items = [f"i{index}" for index in range(len(titles))]
-    nodes[owner] = {**nodes.get(owner, {}), "AXChildren": ["m"]}
-    nodes["m"] = {"AXRole": "AXMenu", "AXChildren": items}
-    for handle, title in zip(items, titles):
-        nodes[handle] = item(title)
-
-
-def row():
+def row() -> Element:
     return Element(id=1, role="AXRow", kind="row", label="informe.txt", frame=ROW_FRAME, handle="row")
 
 
-def test_a_point_menu_is_found_through_the_target_window(hands):
+def test_a_point_menu_is_found_through_the_target_window():
     nodes = {"row": {"AXRole": "AXRow", "AXTitle": "informe.txt"},
              "app7": {"AXRole": "AXApplication", "AXFocusedWindow": "win"},
              "win": {"AXRole": "AXWindow"}}
-    menu_of(nodes, "win", ["Comprimir"])
+    menu_under(nodes, "win", ["Comprimir"])
 
-    r = Executor(FakeReader(nodes), AllowAll(), input_device=hands).run(parse_line("menu #1 150 10"), snap(row()), "es")
+    r = Executor(FakeReader(nodes), AllowAll(), input_device=Hands()).run(
+        parse_line("menu #1 150 10"), snap(row()), "es")
 
-    assert r.status == DONE and axtree._CONTEXT == {"owner": "win"}
+    assert r.status == DONE and axtree.context_menu_owners() == ["row", "win"]
 
 
-def test_a_point_menu_is_found_through_the_keyboard_elements_holders(hands):
+def test_a_point_menu_is_found_through_the_keyboard_elements_holders():
     nodes = {"row": {"AXRole": "AXRow", "AXTitle": "informe.txt"},
              "app7": {"AXRole": "AXApplication", "AXFocusedUIElement": "field"},
              "field": {"AXRole": "AXTextField", "AXParent": "box"},
              "box": {"AXRole": "AXGroup"}}
-    menu_of(nodes, "box", ["Comprimir"])
+    menu_under(nodes, "box", ["Comprimir"])
 
-    r = Executor(FakeReader(nodes), AllowAll(), input_device=hands).run(parse_line("menu #1 150 10"), snap(row()), "es")
+    r = Executor(FakeReader(nodes), AllowAll(), input_device=Hands()).run(
+        parse_line("menu #1 150 10"), snap(row()), "es")
 
-    assert r.status == DONE and axtree._CONTEXT == {"owner": "box"}
+    assert r.status == DONE and axtree.context_menu_owners() == ["row", "box"]
 
 
-def test_a_point_menu_is_found_by_a_hit_test_at_the_click(hands):
+def test_a_point_menu_is_found_by_a_hit_test_at_the_click():
     nodes = {"row": {"AXRole": "AXRow", "AXTitle": "informe.txt"},
              "app7": {"AXRole": "AXApplication"}}
-    menu_of(nodes, "m", ["Comprimir"])
+    menu_under(nodes, "m", ["Comprimir"])
     nodes["i0"]["AXParent"] = "m"
     reader = FakeReader(nodes)
     reader.ax.hit = "i0"
 
-    r = Executor(reader, AllowAll(), input_device=hands).run(parse_line("menu #1 150 10"), snap(row()), "es")
+    r = Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("menu #1 150 10"), snap(row()), "es")
 
-    assert r.status == DONE and axtree._CONTEXT == {"owner": "m"}
+    assert r.status == DONE and axtree.context_menu_owners() == ["row", "m"]
 
 
-def test_a_press_on_a_choice_control_reads_its_menu_back(hands):
+def test_a_press_on_a_choice_control_reads_its_menu_back():
     nodes = {"p": {"AXRole": "AXPopUpButton", "AXTitle": "Formato", "actions": ("AXPress",)},
              "app7": {"AXRole": "AXApplication"}}
-    menu_of(nodes, "p", ["PDF", "PNG"])
+    menu_under(nodes, "p", ["PDF", "PNG"])
     reader = FakeReader(nodes)
     el = Element(id=1, role="AXPopUpButton", kind="popup", label="Formato",
                  frame=[100.0, 100.0, 80.0, 20.0], handle="p")
 
-    r = Executor(reader, AllowAll(), input_device=hands).run(parse_line("press #1"), snap(el), "es")
+    r = Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("press #1"), snap(el), "es")
 
-    assert r.status == DONE and axtree._CONTEXT == {"owner": "p"}
+    assert r.status == DONE and axtree.context_menu_owners() == ["p", "p"]
     assert [path[0] for path, *_ in axtree._context_items(reader)] == ["PDF", "PNG"]
+
+
+def test_a_menu_the_app_hangs_from_a_late_holder_is_still_found():
+    nodes = {"row": {"AXRole": "AXRow", "AXTitle": "informe.txt"},
+             "app7": {"AXRole": "AXApplication"},
+             "field": {"AXRole": "AXTextField", "AXParent": "box"},
+             "box": {"AXRole": "AXGroup"}}
+
+    def moves_the_menu() -> None:
+        menu_under(nodes, "box", ["Cortar"])
+        nodes["app7"]["AXFocusedUIElement"] = "field"
+
+    reader = LateAppReader(nodes, moves_the_menu)
+
+    r = Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("menu #1 150 10"), snap(row()), "es")
+
+    assert r.status == DONE and axtree.context_menu_owners() == ["row", "box"]
+
+
+def test_a_stop_while_the_menu_of_a_choice_press_is_read_is_kept():
+    nodes = {"p": {"AXRole": "AXPopUpButton", "AXTitle": "Formato", "actions": ("AXPress",)},
+             "app7": {"AXRole": "AXApplication"}}
+    reader = FakeReader(nodes)
+    stop = StopFlag()
+    reader.ax.AS.on_action[("p", "AXPress")] = stop.set
+    el = Element(id=1, role="AXPopUpButton", kind="popup", label="Formato",
+                 frame=[100.0, 100.0, 80.0, 20.0], handle="p")
+
+    r = Executor(reader, AllowAll(), stop, input_device=Hands()).run(parse_line("press #1"), snap(el), "es")
+
+    assert r.status == STOPPED and not axtree.is_context_menu_noted()
+
+
+def test_a_menu_only_the_hit_test_finds_is_read_after_a_verified_click():
+    nodes = {"b": {"AXRole": "AXButton", "AXTitle": "Archivo", "actions": ()},
+             "app7": {"AXRole": "AXApplication"}}
+    reader = FakeReader(nodes)
+    reader.ax.hit = "b"
+
+    def opens_the_menu() -> None:
+        menu_under(nodes, "popup", ["Cortar"])
+        reader.ax.hit = "popup"
+
+    el = Element(id=1, role="AXButton", kind="button", label="Archivo",
+                 frame=[100.0, 100.0, 40.0, 20.0], handle="b")
+
+    r = Executor(reader, AllowAll(), input_device=ClickOpensTheMenu(opens_the_menu)).run(
+        parse_line("menu #1"), snap(el), "es")
+
+    assert r.status == DONE and axtree.context_menu_owners() == ["b", "popup"]
+    assert [path[0] for path, *_ in axtree._context_items(reader)] == ["Cortar"]
+
+
+def test_a_menu_that_lists_nothing_yet_is_looked_at_until_it_does():
+    nodes = {"row": {"AXRole": "AXRow", "AXTitle": "informe.txt"},
+             "app7": {"AXRole": "AXApplication", "AXFocusedWindow": "win"},
+             "win": {"AXRole": "AXWindow"}}
+    menu_under(nodes, "win", [])
+    reader = LateAppReader(nodes, lambda: menu_under(nodes, "win", ["Cortar"]))
+    reader.ax.hit = "row"
+
+    r = Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("menu #1"), snap(row()), "es")
+
+    assert r.status == DONE and axtree.context_menu_owners() == ["row", "win"]
+    assert [path[0] for path, *_ in axtree._context_items(reader)] == ["Cortar"]
+
+
+def test_a_copy_on_a_window_menu_still_checks_the_field_it_was_asked_of(quiet_host):
+    nodes = {"f": {"AXRole": "AXTextField", "AXSubrole": "AXSecureTextField", "AXTitle": "PIN", "AXParent": "win"},
+             "win": {"AXRole": "AXWindow"},
+             "app7": {"AXRole": "AXApplication", "AXFocusedUIElement": "i0"}}
+    menu_under(nodes, "win", ["Copy"])
+    reader = FakeReader(nodes)
+    field = Element(id=1, role="AXTextField", kind="field", label="PIN", subrole="AXSecureTextField",
+                    secure=True, frame=[100.0, 100.0, 200.0, 20.0], handle="f")
+
+    opened = Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("menu #1 150 10"), snap(field), "es")
+    copy_item = Element(id=1, role="AXMenuItem", kind="menuitem", label="Copy", handle="i0", region="context")
+    copied = Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("press #1"), snap(copy_item), "en")
+
+    assert opened.status == DONE and axtree.context_menu_owners() == ["f", "win"]
+    assert (copied.status, copied.detail) == (FAILED, copyguard.COPY_REFUSAL)
