@@ -1,23 +1,130 @@
 from __future__ import annotations
 
+import re
 import time
+from functools import lru_cache
 
 from . import memory, recollection
 from .executor import DONE
 from .fast import READY, Step
+from .lang import fold
 from .live_results import REPEAT_MAX_AGE_S, _is_repeatable
 from .live_types import LiveReport, _Run
 from .recollection import handler as recollection_handler
+from .recollection.pack import load_pack
+from .recollection.words import occurs_in, words as recollection_words
 from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .session import public_action_line
 
+_ALIAS_PLACEHOLDER = re.compile(r"(\{(?:name|target)\})")
+_ALIAS_WORD = re.compile(r"\w+")
+_ALIAS_KINDS = ("teach", "forget")
+
+
+def _alias_tokens(text: str) -> tuple[str, ...]:
+    return tuple(_ALIAS_WORD.findall(fold(text)))
+
+
+def _pattern_tokens(pattern: str) -> tuple[str | None, ...]:
+    pieces = _ALIAS_PLACEHOLDER.split(pattern)
+    tokens: list[str | None] = []
+    for position, piece in enumerate(pieces):
+        if position % 2:
+            tokens.append(None)
+            continue
+
+        tokens.extend(_alias_tokens(piece))
+
+    return tuple(tokens)
+
+
+def _has_distinct_opening(tokens: tuple[str | None, ...]) -> bool:
+    opening = 0
+    for token in tokens:
+        if token is None:
+            break
+        opening += 1
+
+    return opening >= 2
+
+
+@lru_cache(maxsize=8)
+def _alias_patterns(language_code: str) -> tuple[tuple[str | None, ...], ...]:
+    block = memory.config().get(language_code)
+    if not isinstance(block, dict):
+        return ()
+
+    patterns: list[tuple[str | None, ...]] = []
+    for kind in _ALIAS_KINDS:
+        entries = block.get(kind)
+        if not isinstance(entries, list):
+            continue
+
+        for entry in entries:
+            if not isinstance(entry, str):
+                continue
+
+            tokens = _pattern_tokens(entry)
+            if _has_distinct_opening(tokens):
+                patterns.append(tokens)
+
+    return tuple(patterns)
+
+
+def _can_be_prefix(words: tuple[str, ...], pattern: tuple[str | None, ...]) -> bool:
+    if not words:
+        return True
+    if not pattern:
+        return False
+
+    head = pattern[0]
+    if head is None:
+        return any(_can_be_prefix(words[count:], pattern[1:]) for count in range(1, len(words) + 1))
+    if words[0] != head:
+        return False
+
+    return _can_be_prefix(words[1:], pattern[1:])
+
+
+def _has_clause_joiner(text: str, language_code: str) -> bool:
+    try:
+        pack = load_pack(language_code)
+    except ValueError:
+        return False
+    if pack is None:
+        return False
+
+    tokens = recollection_words(text)
+    return any(occurs_in(tokens, joiner) for joiner in pack.clause_joiners)
+
 
 class LiveMemory:
+    def _is_memory_speech(self, text: str, language_code: str) -> bool:
+        """Whether the words are or may still become a local memory command."""
+        if recollection.is_prefix(text, language_code):
+            return True
+        if memory.parse_teach(text, language_code) is not None or memory.parse_forget(text, language_code) is not None:
+            return True
+
+        words = _alias_tokens(text)
+        if not words:
+            return False
+
+        return any(_can_be_prefix(words, pattern) for pattern in _alias_patterns(language_code))
+
+    def _is_ordinary_command(self, text: str, language_code: str) -> bool:
+        """Whether the router reads the words as a real command instead of an unknown sentence."""
+        steps = self.router.parse(text, language_code, final=True, site=self.site)
+        return any(step.intent != "none" for step in steps)
+
     def _recollection(self, text: str, language_code: str, report: LiveReport, *, after_alias: bool = False) -> bool:
         """Run an explicit memory command locally, except a legacy alias teach that resolves first."""
         command = recollection.parse(text, language_code)
         is_alias_candidate = command is not None and command.kind is recollection.CommandKind.REMEMBER
         if is_alias_candidate != after_alias:
+            return False
+        if (command is None and recollection.is_prefix(text, language_code)
+                and not _has_clause_joiner(text, language_code) and self._is_ordinary_command(text, language_code)):
             return False
         conditions = recollection_handler.MemoryConditions(
             is_dry_run=self.ex.dry_run, is_guide=self.guide.is_active(), is_stopped=self.ex.stop.is_set())
@@ -145,11 +252,16 @@ class LiveMemory:
         return True
 
     def _finish_memory_turn(self, report: LiveReport) -> LiveReport:
-        """Close a recollection turn without activity, buttons, drafts or usage state."""
+        """Close a local memory turn without activity, buttons, drafts, history or usage state."""
+        report.private = True
+        self._memory_turn = True
+        self._memory_speech = True
+        self.last_run = None
         self.activity.clear()
         self._button_document = None
-        self.notify("state", value="idle")
+        self.local_drafts.reset()
         self._drop_drafts()
+        self.notify("state", value="idle")
         return report
 
     def _resolve_unless_stopped(self, target: str, target_code: str) -> str | None:
