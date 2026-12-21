@@ -54,7 +54,7 @@ cat > "$bundle/Contents/Info.plist" <<PLIST
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Freefall listens to what you ask it to do. The audio is transcribed on this Mac and never leaves it.</string>
+    <string>Freefall listens to what you ask it to do. The audio is transcribed on this Mac, and goes to your provider only in a live conversation.</string>
     <key>NSAppleEventsUsageDescription</key>
     <string>Freefall asks your browser to go to the page you name, in the tab that is open.</string>
     <key>NSSpeechRecognitionUsageDescription</key>

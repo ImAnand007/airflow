@@ -46,7 +46,7 @@ CLOUD_GRADIENT = ((0.0, (255, 201, 143)), (0.55, (255, 138, 61)), (1.0, (245, 14
 CLOUD_OVERSAMPLE = 4
 NOTARYTOOL = "/usr/bin/xcrun"
 USAGE_STRINGS = {
-    "NSMicrophoneUsageDescription": "Freefall listens to what you ask it to do. The audio is transcribed on this Mac and never leaves it.",
+    "NSMicrophoneUsageDescription": "Freefall listens to what you ask it to do. The audio is transcribed on this Mac, and goes to your provider only in a live conversation.",
     "NSAppleEventsUsageDescription": "Freefall asks your browser to go to the page you name, in the tab that is open.",
     "NSAccessibilityUsageDescription": "Freefall needs Accessibility to press and type for you on this Mac, only while a command runs.",
     "NSSpeechRecognitionUsageDescription": "Freefall transcribes your voice on this Mac.",

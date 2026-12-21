@@ -70,7 +70,7 @@ INFO = {
     "LSMinimumSystemVersion": "14.0",
     "LSUIElement": True,                       # lives in the menu bar: no Dock icon, no menu of its own
     "NSHighResolutionCapable": True,
-    "NSMicrophoneUsageDescription": "Freefall listens to what you ask it to do. The audio is transcribed on this Mac and never leaves it.",
+    "NSMicrophoneUsageDescription": "Freefall listens to what you ask it to do. The audio is transcribed on this Mac, and goes to your provider only in a live conversation.",
     "NSAppleEventsUsageDescription": "Freefall asks your browser to go to the page you name, in the tab that is open.",
     "NSSpeechRecognitionUsageDescription": "Freefall transcribes your voice on this Mac.",
 }
