@@ -48,7 +48,8 @@ def judge(action: Action, snapshot: Snapshot, element: Element, reader: object,
     """What the rules say of a click (press, open), a secondary click (menu) or a drag on points.
 
     `origin` is the frame the points of the line are counted from: the element a picture shows when
-    the planner was shown one, and the named element itself when it was not.
+    the planner was shown one, and the named element itself when it was not. Either way the point
+    must also fall inside the element the line names, so a picture never sends it to a neighbour.
     """
     if element is None or snapshot.get(action.target) is not element:
         return Judged(failure=ground.explain("no_bounds", lang))
@@ -56,9 +57,9 @@ def judge(action: Action, snapshot: Snapshot, element: Element, reader: object,
     frame = origin if ground.is_frame(origin) else element.frame
     start = ground.relative(frame, action.start)
     end = ground.relative(frame, action.end) if action.end is not None else None
-    missed = start if not start.is_grounded else end
-    if missed is not None and missed.point is None:
-        return Judged(failure=_outside(missed.reason, origin, lang))
+    for place in (start, end):
+        if place is not None and not _on_element(place, element):
+            return Judged(failure=_outside(place, origin, element, lang))
 
     points = [start.point]
     if end is not None and end.point != start.point:
@@ -93,13 +94,22 @@ def judge(action: Action, snapshot: Snapshot, element: Element, reader: object,
     return replace(judged, risk=Risk("send", "", ask=UNSEEN))
 
 
-def _outside(reason: str, origin: list[float] | None, lang: str) -> str:
-    """The sentence for a point that missed, with the picture's size when a picture set the corner."""
-    message = ground.explain(reason, lang)
-    if reason != "outside_the_element" or not ground.is_frame(origin):
-        return message
+def _on_element(place: ground.Grounded, element: Element) -> bool:
+    """Whether a grounded point falls inside the element the line named."""
+    return place.is_grounded and ground.is_frame(element.frame) and ground.inside(element.frame, place.point)
 
-    return f"{message} ({round(origin[2])} x {round(origin[3])})"
+
+def _outside(place: ground.Grounded, origin: list[float] | None, element: Element, lang: str) -> str:
+    """The sentence for a point that missed the named element, with its place in the picture."""
+    if place.reason in ("not_a_number", "no_bounds") or not ground.is_frame(element.frame):
+        return ground.explain(place.reason or "no_bounds", lang)
+    if not ground.is_frame(origin):
+        return ground.explain("outside_the_element", lang)
+
+    left, top = round(element.frame[0] - origin[0]), round(element.frame[1] - origin[1])
+    size = f"{round(element.frame[2])} x {round(element.frame[3])}"
+
+    return f"{ground.explain('outside_the_element', lang)} (element at {left} {top}, {size})"
 
 
 def _hits_surface(reader: object, snapshot: Snapshot, element: Element, found: tuple[Evidence, ...]) -> bool:

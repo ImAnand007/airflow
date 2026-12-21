@@ -343,7 +343,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             conversation.reset()
                     self._tell_picture(snap, picture)
                     rep.pictures += 1
-                self.ex.point_origin = surface.pictured_frame(snap, picture)
                 early_done = early_for(self, EvidenceRequest(rep, snap, picture),
                                        wants_early and not private_round and not budget.long and not blind)
                 wants_early = False
@@ -494,6 +493,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         rep.repeated = action.line()
                         break
                     heard = self._listen(snap)                # what the app says from here on is about this action
+                    self.ex.point_origin = surface.sent_frame(reply.snapshot, picture, getattr(self.brain, "last", None))
                     res = self.ex.run(action, snap, lang)
                     ran += 1
                     is_browser = cloud and self._is_browser((snap.app or {}).get("bundle_id"))
