@@ -176,16 +176,16 @@ def test_a_point_menu_is_noted_when_the_keyboard_element_holds_it(hands):
     assert r.status == DONE and axtree._CONTEXT == {"owner": "list"}
 
 
-def test_a_point_menu_that_cannot_be_read_is_closed_and_points_at_the_menu_bar(hands):
+def test_a_point_menu_that_cannot_be_read_is_still_done(hands):
     nodes = {}
     el = row(nodes)
     reader = FakeReader(nodes)
 
     r = Executor(reader, AllowAll(), input_device=hands).run(parse_line("menu #1 150 10"), snap(el), "es")
 
-    assert r.status == FAILED and "menu bar" in r.detail
+    assert r.status == DONE and r.detail == "no readable menu appeared"
     assert hands.clicks == [(250.0, 110.0, "right")]
-    assert hands.presses == ["escape"]
+    assert hands.presses == []
     assert not axtree._CONTEXT
 
 
