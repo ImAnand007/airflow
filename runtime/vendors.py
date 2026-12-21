@@ -43,7 +43,8 @@ def is_account(value: str) -> bool:
 
 
 def store_key(record: wiretypes.KeySet, send: Callable[[object], object],
-              storer: Callable[[str, str], bool] | None, refresh: Callable[[], wiretypes.Accounts]) -> None:
+              storer: Callable[[str, str], bool] | None, refresh: Callable[[], wiretypes.Accounts],
+              folder: Path | None = None) -> None:
     """Keep one vendor's key; the value is never echoed, logged or reported back."""
     found = registry.vendor_for(record.vendor)
     if found is None or found.key_env is None or not _is_single_line(record.value):
@@ -55,7 +56,7 @@ def store_key(record: wiretypes.KeySet, send: Callable[[object], object],
         send(wiretypes.Error("the key was not stored", False))
         return
 
-    discovery.forget(found.account)
+    discovery.forget(found.account, folder)
     send(wiretypes.AccountsChanged(refresh()))
 
 

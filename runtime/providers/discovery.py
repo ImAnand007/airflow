@@ -58,14 +58,17 @@ def discover(listing: Listing) -> tuple[str, ...]:
     if listing.vendor.is_local:
         return _fetch(listing)
 
+    account = listing.vendor.account
     where = _folder(listing.folder)
     with _LOCK:
-        known = remembered(listing.vendor.account, where)
-        if known:
-            return known
+        entry = _entry_for(account, where)
+        if entry.models and not entry.is_stale:
+            return entry.models
 
-        models = _fetch(listing)
-        _remember(listing.vendor.account, models, where)
+    models = _fetch(listing)
+    with _LOCK:
+        if _entry_for(account, where) is entry:
+            _remember(account, models, where)
 
         return models
 
@@ -96,14 +99,7 @@ def remembered_for_policy(account: str, folder: Path | str | None = None) -> tup
 def forget(account: str, folder: Path | str | None = None) -> None:
     """Invalidate the account's listing so the next request asks the vendor with the current key."""
     with _LOCK:
-        if folder is not None:
-            _mark_stale(account, _folder(folder))
-            return
-
-        folders = {Path(stored) for name, stored in _MEMORY if name == account}
-        folders.add(default_folder())
-        for where in folders:
-            _mark_stale(account, where)
+        _mark_stale(account, _folder(folder))
 
 
 def client_for(vendor: Vendor, factory: Callable[..., httpx.Client] = httpx.Client) -> httpx.Client:
@@ -173,8 +169,8 @@ def _mark_stale(account: str, folder: Path) -> None:
     stored = _MEMORY.get(key)
     if stored is None:
         stored = _read_cache(account, folder)
-    if stored.models:
-        _MEMORY[key] = _CachedListing(stored.models, True)
+
+    _MEMORY[key] = _CachedListing(stored.models, True)
 
     entries = _kept_entries(folder)
     entry = entries.get(account)
