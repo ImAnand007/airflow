@@ -37,6 +37,14 @@ import Testing
     #expect(Design.segmentHeight == 38 && Design.plannerHeight == 74)
 }
 
+@Test func liveSpeechImmediatelyIncludesTheNewestWordsAndCorrections() {
+    let words = (1...80).map(String.init)
+    let phrase = words.joined(separator: " ")
+    #expect(Speech.liveText(phrase) == words.suffix(32).joined(separator: " "))
+    #expect(Speech.liveText(phrase + " corrected words").hasSuffix("80 corrected words"))
+    #expect(Speech.liveText("shorter revision") == "shorter revision")
+}
+
 @Test func partialUpdatesKeepVisibleWordIdentities() {
     let first = SpokenWord.split("open the")
     let next = SpokenWord.split("open the the file")

@@ -11,6 +11,8 @@ final class ScreenLayer {
     private var hosting: NSHostingView<Caption>?
     private var refresh: Task<Void, Never>?
     private var cursorSettings = CursorMotionSettings.standard
+    private let meter = SpeechMeter()
+    private var listening: ListeningFrame?
 
     var coreDirectory: URL? {
         didSet {
@@ -35,14 +37,13 @@ final class ScreenLayer {
     }
 
     private func renderAnnotations(_ layer: LayerModel) {
-        guard !layer.marks.isEmpty || !layer.notes.isEmpty || !canvases.isEmpty ||
-              layer.transcript != nil || layer.answer != nil || captions != nil else { return }
+        guard !layer.marks.isEmpty || !layer.notes.isEmpty || !canvases.isEmpty else { return }
 
         let screens = NSScreen.screens
         let main = NSScreen.main ?? screens.first
         let annotations = Annotation.collect(layer, screens: screens, main: main)
         let cursor = agentCursorTarget(in: layer, screens: screens.map(\.frame))
-        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let reduceMotion = cursor != nil && NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let groups = Dictionary(grouping: annotations) { NSValue(rect: $0.visible) }
         for area in Array(canvases.keys) where groups[area] == nil {
             canvases.removeValue(forKey: area)?.dismiss()
@@ -59,10 +60,20 @@ final class ScreenLayer {
 
     private func renderBubble(_ status: CoreStatus, layer: LayerModel, strings: Strings, session: CoreSession) {
         guard let message = Message.live(status, strings: strings), let screen = NSScreen.main else {
+            listening = nil
             captions?.orderOut(nil)
             captions = nil
             hosting = nil
             return
+        }
+
+        meter.level = layer.level
+        if case .listening(let words) = message {
+            let frame = ListeningFrame(words: words, screen: screen.frame, visible: screen.visibleFrame)
+            guard frame != listening else { return }
+            listening = frame
+        } else {
+            listening = nil
         }
 
         let request = status.pending
@@ -70,7 +81,7 @@ final class ScreenLayer {
             guard let request else { return }
             Task { await session.answer(confirmation: request.id, accept: accept) }
         }
-        bubble.level = layer.level
+        bubble.meter = meter
         bubble.looked = status.looked
         let layout = AnswerLayout(visible: screen.visibleFrame, bottom: screen.frame.minY + Design.bottom)
         if case .answer = message {
@@ -88,9 +99,10 @@ final class ScreenLayer {
         }
         guard let size = hosting?.fittingSize else { return }
         window.ignoresMouseEvents = layer.question == nil && bubble.dismiss == nil
-        window.setFrame(CGRect(x: screen.frame.midX - size.width / 2, y: layout.bottom - AnswerLayout.inset,
-                               width: size.width, height: size.height), display: true)
-        window.orderFrontRegardless()
+        let frame = CGRect(x: screen.frame.midX - size.width / 2, y: layout.bottom - AnswerLayout.inset,
+                           width: size.width, height: size.height)
+        if window.frame != frame { window.setFrame(frame, display: false) }
+        if !window.isVisible { window.orderFrontRegardless() }
         captions = window
     }
 
@@ -106,6 +118,12 @@ final class ScreenLayer {
         panel.backgroundColor = .clear
         return panel
     }
+}
+
+private struct ListeningFrame: Equatable {
+    let words: String
+    let screen: CGRect
+    let visible: CGRect
 }
 
 private struct Caption: View {

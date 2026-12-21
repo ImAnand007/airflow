@@ -1,5 +1,11 @@
 import SwiftUI
 
+@MainActor @Observable package final class SpeechMeter {
+    package var level: Double?
+
+    package init() {}
+}
+
 struct Aura: View {
     @Environment(\.snapshot) private var snapshot
     @Environment(\.accessibilityReduceMotion) private var reduced
@@ -71,7 +77,8 @@ struct SpokenWord: Identifiable, Equatable {
 
 struct Speech: View {
     let text: String
-    let interval: Double
+    let interval: Double?
+    private static let visibleWordCount = 32
     @Environment(\.snapshot) private var snapshot
     @State private var shown = 0
 
@@ -79,19 +86,28 @@ struct Speech: View {
         if snapshot {
             FlowText(text, size: Design.TypeSize.body, weight: .medium, lineHeight: Design.bubbleLineHeight)
                 .accessibilityElement(children: .ignore).accessibilityLabel(text)
+        } else if let interval {
+            animated(interval: interval)
         } else {
-            animated
+            Text(verbatim: Self.liveText(text))
+                .figtree(Design.TypeSize.body, .medium)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private var animated: some View {
-        let words = Array(SpokenWord.split(text).suffix(32))
+    nonisolated static func liveText(_ text: String) -> String {
+        text.split(whereSeparator: \.isWhitespace).suffix(visibleWordCount).joined(separator: " ")
+    }
+
+    private func animated(interval: Double) -> some View {
+        let words = Array(SpokenWord.split(text).suffix(Self.visibleWordCount))
         return WordLines(words: words.map(\.text)) {
             ForEach(words) { word in
                 RisingWord(text: word.text, delay: word.delay(after: shown, interval: interval))
             }
         }.figtree(Design.TypeSize.body, .medium).accessibilityElement(children: .combine)
-            .onChange(of: words.count, initial: true) { _, count in shown = max(shown, count) }
+            .onChange(of: words.last?.id, initial: true) { _, last in shown = max(shown, (last ?? -1) + 1) }
     }
 }
 

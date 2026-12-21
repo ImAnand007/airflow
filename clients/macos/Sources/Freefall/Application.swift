@@ -183,7 +183,7 @@ import SwiftUI
     }
 
     private func observe(_ session: CoreSession) async {
-        let updates = await session.updates()
+        let updates = await session.displayUpdates()
         await session.connect()
         for await status in updates {
             await guide.update(status, session: session)

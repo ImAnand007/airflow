@@ -25,8 +25,19 @@ public actor CoreSession {
 
     /// Replays the latest snapshot before streaming changes.
     public func updates() -> AsyncStream<CoreStatus> {
+        snapshots(buffering: .unbounded)
+    }
+
+    /// Keep only the newest complete snapshot when drawing falls behind the core.
+    package func displayUpdates() -> AsyncStream<CoreStatus> {
+        snapshots(buffering: .bufferingNewest(1))
+    }
+
+    private func snapshots(
+        buffering policy: AsyncStream<CoreStatus>.Continuation.BufferingPolicy
+    ) -> AsyncStream<CoreStatus> {
         let id = UUID()
-        let channel = AsyncStream<CoreStatus>.makeStream()
+        let channel = AsyncStream<CoreStatus>.makeStream(bufferingPolicy: policy)
         channel.continuation.yield(status)
         if ended {
             channel.continuation.finish()

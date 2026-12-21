@@ -8,7 +8,7 @@ package struct Bubble: View {
     var interval: Double?
     private var practice: Bool { interval != nil }
     var compact = false
-    package var level: Double?
+    package var meter: SpeechMeter?
     package var looked: Looked?
     package var dismiss: (() -> Void)?
     package var answerLayout: AnswerLayout?
@@ -37,7 +37,7 @@ package struct Bubble: View {
             .padding(.trailing, trailing + Metrics.border)
             .padding(.vertical, vertical)
             .frame(minWidth: minimum, minHeight: expanded ? nil : Metrics.minHeight)
-            .background { if case .listening = message { Aura(level: level).padding(Metrics.border) } }
+            .background { if case .listening = message { Aura(level: meter?.level).padding(Metrics.border) } }
             .glass(expanded ? Design.panelRadius : Design.pillRadius, pill: true)
     }
 
@@ -68,7 +68,7 @@ package struct Bubble: View {
             Cloud()
             copy(hint, tone: palette.muted)
         case .listening(let words):
-            Speech(text: words, interval: interval ?? Design.wordInterval)
+            Speech(text: words, interval: interval)
         case .thinking(let text):
             Cloud()
             lines(text, tone: palette.muted)
