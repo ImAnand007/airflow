@@ -39,10 +39,8 @@ from .recall.delivery import RecallDelivery, RecallTurn
 from .revision import STALE_READ, SUPERSEDED, Reply, Revision, Ticket, is_same_element, is_stale
 from .rows import is_forward_scroll
 from .session_policy import load_app_notes, load_waits as _waits, log_fields
-from .session_policy import keep_words as keep_words
-from .session_policy import public_action_line as public_action_line
-from .session_policy import recognize_lines as recognize_lines
-from .session_policy import redact_line as redact_line
+from .session_policy import keep_words as keep_words, public_action_line as public_action_line
+from .session_policy import recognize_lines as recognize_lines, redact_line as redact_line
 from .session_policy import should_read_pixels as should_read_pixels
 from .session_policy import takes_conversation as _takes_conversation
 from .session_types import FrontContext as FrontContext, Report
@@ -213,6 +211,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     if "cannot complete" in str((snap.stats.get("window") or {}).get("error") or ""):
                         rep.note = rep.error = "the app in front is not answering"
                         break
+                visual.arm(snap, self.watches)
                 may_show = (window_picture_allowed and takes_picture and pictures is not None
                             and (early and first_picture is not None or pictures.budget.has_room_for(budget.pictures))
                             and pictures.screen.is_enabled())
@@ -526,6 +525,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             cloud=cloud, started=t0))
                         if step.snapshot is not None:
                             snap = step.snapshot
+                            visual.arm(snap, self.watches)
                         replan = replan if step.replan is None else step.replan
                         if step.action is None:
                             break

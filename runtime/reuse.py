@@ -8,6 +8,8 @@ from typing import Protocol
 from runtime import axtree
 from runtime import target as command_target
 from runtime.axtree import Element, Snapshot
+from runtime.desktopstate.guard import REVISION_KEY, record_revision
+from runtime.desktopstate.schema import normalize_window
 
 READ_UNDER = "read under"
 REUSED = "reused"
@@ -91,12 +93,19 @@ def _read_and_keep(reader, reads: Reads, app: dict) -> Snapshot:
     read_at = time.monotonic()
 
     snapshot = axtree.capture(reader, app=app, menus=False)
+    window = normalize_window(snapshot.window)
+    stale = bool(watch.is_structured and watch.structural_changed_since(mark, window))
+    kept = None
 
     # An app that has never said anything may be one that never does: its silence proves nothing.
     if watch.has_reported(mark) and _can_be_kept(snapshot):
         kept = _copy(snapshot)
         kept.stats[READ_UNDER] = conditions
         reads.store(app["pid"], kept, mark, read_at)
+
+    recorded = record_revision(snapshot, watch, is_stale=stale)
+    if kept is not None:
+        kept.stats[REVISION_KEY] = recorded
 
     return snapshot
 
@@ -109,7 +118,8 @@ def _can_be_kept(snapshot: Snapshot) -> bool:
 def _copy(snapshot: Snapshot) -> Snapshot:
     """A read with elements of its own, so that what one holder adds or changes the other never sees."""
     elements = [_copy_element(element) for element in snapshot.elements]
-    stats = {"window": snapshot.stats.get("window"), READ_UNDER: snapshot.stats.get(READ_UNDER)}
+    stats = {"window": snapshot.stats.get("window"), READ_UNDER: snapshot.stats.get(READ_UNDER),
+             REVISION_KEY: snapshot.stats.get(REVISION_KEY)}
     return dataclasses.replace(snapshot, app=dict(snapshot.app), elements=elements,
                                texts=list(snapshot.texts), stats=stats)
 

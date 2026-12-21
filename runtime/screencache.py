@@ -70,7 +70,16 @@ class ScreenCache:
             existing = self._watches.get(pid)
             if existing is not None:
                 self._touch(pid)
-                return existing
+                if existing.alive:
+                    return existing
+                self._stored.pop(pid, None)
+                dead = existing
+            else:
+                dead = None
+
+        if dead is not None:
+            dead.reconnect()
+            return dead
 
         made = Watch(pid, make_observer=self._make_observer, clock=self._clock, state=self._state)
         stopped: list[Watch] = []

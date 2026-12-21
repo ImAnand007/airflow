@@ -149,7 +149,7 @@ def _runner(backend: RealtimeBackend, host: Host, parts: ServiceParts) -> Conver
 
     read_screen = _screen_reader(parts)
     pictures = screen_pictures(host, parts.reader, read_screen)
-    observation = LiveObservation(pictures.screen, parts.stop_flag.is_set)
+    observation = LiveObservation(pictures.screen, parts.stop_flag.is_set, parts.live.session.watches)
     pictures = replace(pictures, on_capture=observation.on_capture)
     judge = ScreenJudge(fresh_read, parts.reader, lambda: _judge(parts))
     tap = SessionTap(backend, parts._emit, parts.default_lang)

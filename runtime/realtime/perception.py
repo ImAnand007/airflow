@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from ..actions import Action
+from ..desktopstate.guard import StructuralGuard, StructuralReads
 from ..perception.capture import Source, read_view, start_watch, view_of
 from ..perception.regions import INDEPENDENT_VERBS, regions_for
 from ..perception.watch import Watch
@@ -13,9 +14,12 @@ from .freshness import is_current_target
 
 
 class LiveObservation:
-    def __init__(self, screen: PictureScreen, stopped: Callable[[], bool]) -> None:
+    def __init__(self, screen: PictureScreen, stopped: Callable[[], bool],
+                 reads: StructuralReads | None = None) -> None:
         self._screen = screen
         self._stopped = stopped
+        self._reads = reads
+        self._structural = StructuralGuard()
         self._bound: Snapshot | None = None
         self._context: PictureContext | None = None
         self._watch: Watch | None = None
@@ -23,6 +27,7 @@ class LiveObservation:
     def clear(self) -> None:
         """Close the active watch and forget every bound baseline."""
         self._close_watch()
+        self._structural.clear()
         self._bound = None
         self._context = None
 
@@ -33,6 +38,7 @@ class LiveObservation:
             return
 
         self._bound = snapshot
+        self._structural.arm(snapshot, self._reads)
         if not self._screen.is_enabled():
             return
 
@@ -61,8 +67,10 @@ class LiveObservation:
         self._watch = start_watch(self._screen, Source(context, view), self._stopped)
 
     def has_changed(self) -> bool:
-        """Whether meaningful pixels changed, the watch was lost, or a stop was raised."""
+        """Whether meaningful pixels or structure changed, the watch was lost, or a stop was raised."""
         if self._is_stopped():
+            return True
+        if not self._structural.is_current():
             return True
 
         watch = self._watch
@@ -77,6 +85,8 @@ class LiveObservation:
             return False
         if _is_independent(action):
             return True
+        if not self._structural.is_current():
+            return False
 
         planned = self._bound
         if planned is not None and not is_current_target(action, planned, fresh):
