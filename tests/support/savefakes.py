@@ -4,9 +4,11 @@ import os
 from collections.abc import Callable
 
 import tests.support.axfakes as F
+from runtime import axtree
 from runtime.actions import parse_line
 from runtime.result import Result
 from runtime.savepanel import SavePanel
+from tests.support.savenodes import Shape, nodes
 
 HOME = os.path.expanduser("~")
 FOLDER = os.path.join(HOME, "Documents")
@@ -14,7 +16,6 @@ DOCUMENT = os.path.join(FOLDER, "nota.txt")
 ORIGINAL = os.path.join(HOME, "viejo.txt")
 APP = {"name": "Notes", "bundle_id": "com.apple.Notes", "pid": 41}
 OPENED = 1000.0
-WRITTEN = 2000.0
 
 
 class Clock:
@@ -51,17 +52,24 @@ class Files:
 class MenuAX(F.CountingAX):
     """A counting backend that also answers the one accessibility action the save flow uses."""
 
-    def __init__(self, nodes: dict, on_press: Callable[[object, str], None] | None = None) -> None:
+    def __init__(self, nodes: dict, on_press: Callable[[object, str], None] | None = None,
+                 on_ask: Callable[[object, tuple], None] | None = None) -> None:
         super().__init__(nodes)
         self.AS = self
         self.last_error = 0
         self.on_press = on_press
+        self.on_ask = on_ask
 
     def AXUIElementPerformAction(self, handle: object, action: str) -> int:
         if self.on_press is not None:
             self.on_press(handle, action)
 
         return 0
+
+    def _ask(self, element: str, names: tuple) -> None:
+        if self.on_ask is not None:
+            self.on_ask(element, names)
+        super()._ask(element, names)
 
 
 class Reader(F.FakeReader):
@@ -74,83 +82,41 @@ class Scene:
 
     def __init__(self, panel=True, closes=True, name_field=True, document=None, extension=None,
                  reject_folder=False, steal_after=None, steal_to="password", stop_after=None,
-                 open_panel=False, replace=False, save_as="option", window=True) -> None:
+                 open_panel=False, replace=False, save_as="option", window=True, modal=False,
+                 document_missing=False, steal_window=False, stop_on=None, rewrite=None) -> None:
         self.panel_appears = panel
         self.panel_closes = closes
         self.name_field = name_field
         self.document = document
         self.extension = extension
+        self.rewrite = rewrite
         self.reject_folder = reject_folder
         self.steal_after = steal_after
         self.steal_to = steal_to
         self.stop_after = stop_after
         self.replace = replace
         self.save_as = save_as
+        self.modal = modal
+        self.steal_window = steal_window
+        self.stop_on = stop_on
         self.stopped = False
         self.panel_open = False
         self.folder_open = False
         self.replace_open = False
+        self.modal_open = False
+        self.modal_default = 0
         self.in_place: list[str] = []
         self.pressed: list[str] = []
         self.element_pressed: list[str] = []
         self.typed: list[str] = []
         self.duplicated = 0
-        self.nodes = self._nodes()
-        if not window:
-            self.nodes["app"]["AXFocusedWindow"] = None
-        self.ax = MenuAX(self.nodes, on_press=self._element_press)
+        self.nodes = nodes(Shape(home=HOME, document=document or "", document_missing=document_missing,
+                                 save_as=save_as, name_field=name_field, window=window))
+        axtree.forget_menus()   # the menus kept for another scene's read share this app and window
+        self.ax = MenuAX(self.nodes, on_press=self._element_press, on_ask=self._asked)
         self.clock = Clock()
         if open_panel:
             self._open_panel()
-
-    def _nodes(self) -> dict:
-        document = self.document or ""
-        file_items = ["save item"]
-        if self.save_as == "option":
-            file_items += ["duplicate item", "save as item"]
-        elif self.save_as == "plain":
-            file_items.append("save as item")
-        return {
-            "app": {"AXFocusedWindow": "window", "AXMenuBar": "menu bar"},
-            "window": {"AXRole": "AXWindow", "AXSubrole": "AXStandardWindow", "AXTitle": "nota",
-                       "AXFrame": [0, 0, 800, 600], "AXChildren": ["editor"], "AXDocument": document},
-            "editor": {"AXRole": "AXTextArea", "AXTitle": "nota", "AXValue": "hola",
-                       "AXFrame": [0, 50, 800, 550]},
-            "panel": {"AXRole": "AXSheet", "AXIdentifier": "save-panel", "AXFrame": [200, 100, 400, 300],
-                      "AXChildren": ["split"]},
-            "split": {"AXRole": "AXSplitGroup", "AXFrame": [200, 100, 400, 300],
-                      "AXChildren": ["name", "where", "save", "cancel"] if self.name_field
-                      else ["where", "save", "cancel"]},
-            "name": {"AXRole": "AXTextField", "AXIdentifier": "saveAsNameTextField", "AXTitle": "Save As",
-                     "AXValue": "", "AXFocused": False, "AXFrame": [220, 120, 200, 22]},
-            "where": {"AXRole": "AXPopUpButton", "AXTitle": "Where", "AXValue": HOME,
-                      "AXFrame": [220, 150, 200, 22]},
-            "save": {"AXRole": "AXButton", "AXSubrole": "AXDefaultButton", "AXTitle": "Save",
-                     "AXFrame": [540, 360, 60, 22]},
-            "cancel": {"AXRole": "AXButton", "AXSubrole": "AXCancelButton", "AXTitle": "Cancel",
-                       "AXFrame": [460, 360, 70, 22]},
-            "folder": {"AXRole": "AXSheet", "AXFrame": [300, 150, 400, 120], "AXChildren": ["path"]},
-            "path": {"AXRole": "AXTextField", "AXTitle": "Go to folder", "AXFocused": False,
-                     "AXFrame": [320, 170, 300, 22]},
-            "replace": {"AXRole": "AXSheet", "AXFrame": [300, 150, 400, 120],
-                        "AXChildren": ["replace cancel", "replace button"]},
-            "replace cancel": {"AXRole": "AXButton", "AXSubrole": "AXCancelButton", "AXTitle": "Cancel",
-                               "AXFrame": [320, 240, 60, 22]},
-            "replace button": {"AXRole": "AXButton", "AXSubrole": "AXDefaultButton", "AXTitle": "Replace",
-                               "AXFrame": [400, 240, 80, 22]},
-            "password": {"AXRole": "AXTextField", "AXSubrole": "AXSecureTextField", "AXTitle": "Password",
-                         "AXFocused": False, "AXFrame": [320, 300, 200, 22]},
-            "menu bar": {"AXRole": "AXMenuBar", "AXChildren": ["file menu"]},
-            "file menu": {"AXRole": "AXMenuBarItem", "AXTitle": "File", "AXChildren": ["file items"]},
-            "file items": {"AXRole": "AXMenu", "AXChildren": file_items},
-            "save item": {"AXRole": "AXMenuItem", "AXTitle": "Save", "AXEnabled": True,
-                          "AXMenuItemCmdChar": "S", "AXMenuItemCmdModifiers": 0},
-            "duplicate item": {"AXRole": "AXMenuItem", "AXTitle": "Duplicate", "AXEnabled": True,
-                               "AXMenuItemCmdChar": "S", "AXMenuItemCmdModifiers": 1},
-            "save as item": {"AXRole": "AXMenuItem", "AXTitle": "Save As", "AXEnabled": True,
-                             "AXMenuItemCmdChar": "S",
-                             "AXMenuItemCmdModifiers": 3 if self.save_as == "option" else 1},
-        }
 
     def stop(self) -> bool:
         return self.stopped
@@ -172,14 +138,26 @@ class Scene:
         self.typed.append(text)
         focused = self._focused_node()
         if focused is not None:
-            value = text + self.extension if focused == "name" and self.extension else text
-            self.nodes[focused]["AXValue"] = value
+            self.nodes[focused]["AXValue"] = self._typed_value(focused, text)
 
         return True
+
+    def _typed_value(self, focused: str, text: str) -> str:
+        """What a field holds after the app typed into it: the app may extend or change the name."""
+        if focused != "name":
+            return text
+        if self.rewrite is not None:
+            return self.rewrite
+
+        return text + self.extension if self.extension else text
 
     def panel(self, files: Files, language: str = "en", stop=None) -> SavePanel:
         return SavePanel(Reader(self.ax), self.press, self.type_text, stop or self.stop,
                          language=language, files=files, sleep=self.clock.sleep, now=self.clock.now)
+
+    def _asked(self, element: str, names: tuple) -> None:
+        if self.stop_on is not None and self.stop_on in names:
+            self.stopped = True
 
     def _element_press(self, handle: object, action: str) -> None:
         if action != "AXPress":
@@ -201,7 +179,6 @@ class Scene:
             return
         self.panel_open = True
         self.nodes["window"]["AXChildren"].append("panel")
-        self._show("panel")
         self._focus("name" if self.name_field else "save")
         if self.stop_after == "panel":
             self.stopped = True
@@ -209,15 +186,21 @@ class Scene:
     def _close_panel(self) -> None:
         self.panel_open = False
         self._drop("panel")
-        self._show("window")
 
     def _open_folder(self) -> None:
         if not self.panel_open or self.folder_open:
             return
+        if self.steal_window:
+            self._steal_window()
+            return
         self.folder_open = True
         self.nodes["panel"]["AXChildren"].append("folder")
-        self._show("folder")
         self._focus("path")
+
+    def _steal_window(self) -> None:
+        """Another window of the app takes the keyboard while the folder step runs."""
+        self._focus("other field")
+        self._show("other window")
 
     def _enter(self) -> None:
         if self.folder_open:
@@ -226,8 +209,14 @@ class Scene:
         if self.replace_open:
             self._close_replace()
             return
+        if self.modal_open:
+            self.modal_default += 1
+            return
         if self.panel_open and self.replace:
             self._show_replace()
+            return
+        if self.panel_open and self.modal:
+            self._show_modal()
             return
         if self.panel_open and self.panel_closes:
             self._close_panel()
@@ -238,7 +227,6 @@ class Scene:
             self.nodes["panel"]["AXChildren"].remove("folder")
         if not self.reject_folder:
             self.nodes["where"]["AXValue"] = self.nodes["path"]["AXValue"]
-        self._show("panel")
         self._settle_after_folder()
 
     def _settle_after_folder(self) -> None:
@@ -253,20 +241,27 @@ class Scene:
         self.panel_open = False
         self._drop("panel")
         self.replace_open = True
+        self.nodes["replace text"]["AXValue"] = f'"{self.nodes["name"]["AXValue"]}" already exists'
         self.nodes["window"]["AXChildren"].append("replace")
-        self._show("replace")
         self._focus("replace button")
 
     def _close_replace(self) -> None:
         self.replace_open = False
         self._drop("replace")
-        self._show("window")
+
+    def _show_modal(self) -> None:
+        self.panel_open = False
+        self._drop("panel")
+        self.modal_open = True
+        self.nodes["window"]["AXChildren"].append("modal")
+        self._focus("modal button")
 
     def _cancel(self) -> None:
         self.panel_open = False
         self.folder_open = False
         self.replace_open = False
-        for node in ("panel", "folder", "replace"):
+        self.modal_open = False
+        for node in ("panel", "folder", "replace", "modal"):
             self._drop(node)
         self._show("window")
 

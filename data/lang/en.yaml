@@ -161,6 +161,8 @@ fast:
     panel_stuck: "the save panel did not close"
     not_written: "the file was not written"
     focus_lost: "the save panel lost the keyboard: nothing was typed"
+    folder_lost: "the save panel is not in the folder asked for: nothing was written"
+    name_changed: "the save panel changed the file name: nothing was written"
   # Labels of controls and menu commands that copy or cut the selection (runtime/copyguard.py).
   clipboard_labels: [copy, "copy text", "copy selection", cut, "cut text"]
   # Labels of controls and menu commands that paste the clipboard (runtime/pastecontrols.py).

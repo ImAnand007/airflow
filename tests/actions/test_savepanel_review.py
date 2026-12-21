@@ -1,15 +1,17 @@
 from __future__ import annotations
 
+import os
 import time
 
 import tests.support.axfakes as F
+from runtime import savechecks
 from runtime.actions import parse_line
 from runtime.executor import Executor
-from runtime.result import FAILED, STOPPED
+from runtime.result import DONE, FAILED, STOPPED
 from runtime.safety import AllowAll
 from runtime.savepanel import LocalFiles, SavePanel, message
 from runtime.snapshot import Element, Snapshot
-from tests.support.savefakes import APP, FOLDER, Files, Reader, Scene, saved
+from tests.support.savefakes import APP, DOCUMENT, FOLDER, ORIGINAL, Files, Reader, Scene, saved
 
 
 def panel(files: Files, language: str = "en") -> SavePanel:
@@ -54,12 +56,97 @@ def test_a_focus_that_is_not_a_field_stops_the_flow_with_nothing_typed():
     assert scene.pressed.count("enter") == 1
 
 
-def test_a_folder_the_panel_does_not_take_is_caught_by_the_file_not_writing():
+def test_a_window_that_takes_the_keyboard_midway_is_never_typed_into():
+    scene = Scene(steal_window=True)
+
+    result = saved(scene, Files(folders={FOLDER}))
+
+    assert result.status == FAILED and result.detail == message("en", "focus_lost")
+    assert scene.typed == []
+    assert scene.nodes["other field"]["AXValue"] == ""
+
+
+def test_a_folder_the_panel_does_not_take_is_caught_before_the_file_is_written():
     scene = Scene(reject_folder=True)
 
     result = saved(scene, Files(folders={FOLDER}))
 
-    assert result.status == FAILED and result.detail == message("en", "not_written")
+    assert result.status == FAILED and result.detail == message("en", "folder_lost")
+    assert scene.pressed.count("enter") == 1
+
+
+def test_a_name_the_panel_rewrites_is_caught_before_the_file_is_written():
+    scene = Scene(rewrite="otra.txt")
+    files = Files(folders={FOLDER}, written={DOCUMENT: 2000.0})
+
+    result = saved(scene, files)
+
+    assert result.status == FAILED and result.detail == message("en", "name_changed")
+    assert scene.pressed.count("enter") == 1
+
+
+def test_a_long_name_the_app_extends_is_still_reported_as_written():
+    name = "n" * 90 + ".txt"
+    written = os.path.join(FOLDER, name + ".rtf")
+    scene = Scene(extension=".rtf")
+    files = Files(folders={FOLDER}, written={written: 2000.0})
+
+    result = saved(scene, files, path=os.path.join("~/Documents", name))
+
+    assert result.status == DONE and result.detail == written
+
+
+def test_a_document_whose_file_the_app_does_not_report_is_saved_as_not_in_place():
+    scene = Scene(document=ORIGINAL, document_missing=True)
+    files = Files(folders={FOLDER}, written={DOCUMENT: 2000.0})
+
+    result = saved(scene, files)
+
+    assert result.status == DONE and result.detail == DOCUMENT
+    assert scene.in_place == [] and scene.element_pressed == ["save as item"]
+
+
+def test_a_file_at_the_path_the_app_extends_is_not_replaced():
+    scene = Scene(extension=".rtf", replace=True)
+    written = DOCUMENT + ".rtf"
+    files = Files(folders={FOLDER}, files={written}, written={written: 2000.0})
+
+    result = saved(scene, files)
+
+    assert result.status == FAILED and result.detail == message("en", "panel_stuck")
+    assert scene.pressed.count("enter") == 2
+
+
+def test_a_dialog_that_does_not_name_the_file_is_never_answered():
+    scene = Scene(modal=True)
+    files = Files(folders={FOLDER}, files={DOCUMENT}, written={DOCUMENT: 2000.0})
+
+    result = saved(scene, files)
+
+    assert result.status == FAILED and result.detail == message("en", "panel_stuck")
+    assert scene.modal_default == 0
+
+
+def test_a_stop_during_the_document_read_presses_no_menu_entry():
+    scene = Scene(document=ORIGINAL, stop_on="AXDocument")
+
+    result = saved(scene, Files(folders={FOLDER}))
+
+    assert result.status == STOPPED and scene.element_pressed == []
+
+
+def test_a_panel_that_hides_the_extension_still_holds_the_name_asked_for():
+    assert savechecks.name_matches("nota", "nota.txt") is True
+    assert savechecks.name_matches("nota.txt", "nota.txt") is True
+    assert savechecks.name_matches("otra.txt", "nota.txt") is False
+
+
+def test_a_panel_that_shows_only_a_folder_name_is_not_judged_by_it():
+    popup = Element(1, "AXPopUpButton", "popup", "Where", value="Documents", handle="where")
+    bar = Element(2, "AXTextField", "textfield", "Path", value="/Users/x/Documents", handle="bar")
+
+    assert savechecks.shows_folder(Snapshot(app=dict(APP), elements=[popup]), FOLDER) is True
+    assert savechecks.shows_folder(Snapshot(app=dict(APP), elements=[bar]), FOLDER) is True
 
 
 def test_a_written_file_is_judged_by_wall_clock_time(tmp_path):

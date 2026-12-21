@@ -22,6 +22,17 @@ def test_a_new_document_is_saved_through_the_panel_to_the_given_path():
     assert scene.pressed == NEW_DOCUMENT_KEYS
 
 
+def test_the_same_app_saves_a_new_document_twice_in_a_row():
+    scene = Scene()
+    files = Files(folders={FOLDER}, written={DOCUMENT: 2000.0})
+
+    first = saved(scene, files)
+    second = saved(scene, files)
+
+    assert first.status == DONE and second.status == DONE
+    assert scene.pressed == NEW_DOCUMENT_KEYS * 2
+
+
 def test_a_document_that_already_has_a_file_is_saved_as_from_the_menu_entry():
     scene = Scene(document=ORIGINAL)
     files = Files(folders={FOLDER}, written={DOCUMENT: 2000.0})
