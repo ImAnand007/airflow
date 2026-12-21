@@ -191,6 +191,14 @@ class MarkerReader:
 
         return read_marker_labels(image)
 
+    def counts(self, identity: Identity, labels: Sequence[Label], crop_attempts: int = 0) -> ModeCounts:
+        """Return the measured OCR work of the calls this reader handled."""
+        call_sizes = self.call_sizes
+        full_reads = sum(1 for size in call_sizes if size == identity.image_size)
+
+        return ModeCounts(len(call_sizes), full_reads, len(call_sizes) - full_reads, crop_attempts,
+                          self.input_pixels, _normalized_labels(labels))
+
 
 class FramePixels:
     def __init__(self, frames: Sequence[Image.Image]) -> None:
@@ -231,11 +239,7 @@ def run_full(frames: Sequence[Image.Image], identity: Identity) -> ModeCounts:
         labels = reader(frame, settings.languages, settings.min_confidence, settings.max_words_per_line,
                         settings.level)
 
-    call_sizes = reader.call_sizes
-    full_reads = sum(1 for size in call_sizes if size == identity.image_size)
-
-    return ModeCounts(len(call_sizes), full_reads, len(call_sizes) - full_reads, 0, reader.input_pixels,
-                      _normalized_labels(labels))
+    return reader.counts(identity, labels)
 
 
 def run_incremental(frames: Sequence[Image.Image], identity: Identity) -> ModeCounts:
@@ -247,11 +251,7 @@ def run_incremental(frames: Sequence[Image.Image], identity: Identity) -> ModeCo
     for _ in frames:
         labels = engine.read(identity, object())
 
-    call_sizes = reader.call_sizes
-    full_reads = sum(1 for size in call_sizes if size == identity.image_size)
-
-    return ModeCounts(len(call_sizes), full_reads, len(call_sizes) - full_reads, len(crop.boxes),
-                      reader.input_pixels, _normalized_labels(labels))
+    return reader.counts(identity, labels, len(crop.boxes))
 
 
 def recognition_identity(scale: int) -> Identity:

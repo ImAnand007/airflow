@@ -92,3 +92,14 @@ of a fixed time, at about 161 ms and no more.
 that both overhead clocks stay under `OVERHEAD_BOUND_MS` (a generous bound, named in `run.py`).
 A change that makes the loop do extra work between the model's first line and the action, or
 between turns, moves those numbers.
+
+## Incremental recognition benchmark
+
+`recognition.py` measures deterministic OCR work of `runtime.incremental.IncrementalOcr`
+against full-frame reads on synthetic marker windows at 1x (320x200) and 2x (640x400). Its five
+variants cover identical frames (no change), localized changes (small padded crop), remote
+changes and crop-seam labels (full-image fallback), and scrolled markers (padded crop). It
+counts OCR calls, full reads, crop reads, crop attempts and input pixels, and checks label
+parity with the full read. Run the offline regression with:
+
+    .venv/bin/python -m pytest -q tests/benchmarks/test_recognition.py

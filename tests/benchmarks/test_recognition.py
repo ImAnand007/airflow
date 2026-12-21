@@ -17,6 +17,7 @@ from benchmark.speed.recognition import (
     NormalizedLabel,
     RecognitionCase,
     RecognitionSummary,
+    build_frames,
     run_benchmark,
 )
 
@@ -38,7 +39,7 @@ def _counts(counts: ModeCounts) -> Counts:
 
 def _assert_labels_match(actual: tuple[NormalizedLabel, ...], expected: tuple[NormalizedLabel, ...]) -> None:
     assert [text for text, _ in actual] == [text for text, _ in expected]
-    for (_, actual_box), (_, expected_box) in zip(actual, expected):
+    for (_, actual_box), (_, expected_box) in zip(actual, expected, strict=True):
         assert actual_box == pytest.approx(expected_box, abs=1e-9)
 
 
@@ -70,12 +71,17 @@ def test_measured_ocr_calls_crop_reads_and_input_pixels_are_reported(
     assert _counts(case.incremental) == incremental
 
 
-def test_benchmark_covers_every_scenario_at_every_scale(summary: RecognitionSummary) -> None:
+def test_benchmark_covers_every_variant_at_every_scale(summary: RecognitionSummary) -> None:
     combinations = {(case.variant, case.scale) for case in summary.cases}
 
     assert combinations == {(variant, scale) for variant in VARIANTS for scale in SCALES}
     for case in summary.cases:
         assert (case.width, case.height) == (BASE_WIDTH * case.scale, BASE_HEIGHT * case.scale)
+
+
+def test_unknown_frame_variant_is_rejected() -> None:
+    with pytest.raises(ValueError, match="unknown recognition variant"):
+        build_frames("unknown", 1)
 
 
 def test_measured_counts_repeat_identically() -> None:
