@@ -117,6 +117,34 @@ def test_a_request_the_rules_named_is_not_a_followup() -> None:
     assert use.active is False
 
 
+def test_a_request_the_rules_named_still_carries_the_memory_to_the_planner() -> None:
+    store = remembered()
+
+    use = store.use("open", screen(), planner=object())
+
+    assert use.active is False and use.should_attach is True
+
+
+def test_a_request_the_rules_named_keeps_no_memory_without_a_planner() -> None:
+    store = remembered()
+
+    use = store.use("open", screen(), planner=None)
+
+    assert use.active is False and use.should_attach is False
+
+
+def test_the_planner_is_told_the_earlier_request_for_a_request_the_rules_named() -> None:
+    store = remembered()
+    use = store.use("open", screen(), planner=object())
+    session = Session()
+
+    with store.attached(session, use):
+        list(session.brain.plan("en", "open notes", None, [], []))
+
+    notes = session.brain.notes[0]
+    assert notes[0].startswith("Earlier in this window") and "open the settings" in notes[0]
+
+
 def test_a_followup_needs_a_planner_to_go_to() -> None:
     store = remembered()
 
