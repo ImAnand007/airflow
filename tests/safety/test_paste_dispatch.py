@@ -143,7 +143,7 @@ def test_a_confirmed_paste_whose_revision_changes_during_bring_forward_is_not_pr
 
 @pytest.mark.parametrize("line", ["paste", "key cmd+v"])
 def test_a_paste_refuses_secure_input_that_switches_on_during_bring_forward(environment, line) -> None:
-    result, executor, confirmer = _run(environment, line, _snapshot(), _secure)
+    result, executor, confirmer = _run(environment, line, _snapshot(_field(focused=True)), _secure)
 
     assert (result.status, result.detail, result.risk) == (REFUSED, SECURE, "credentials")
     assert confirmer.questions == []
@@ -159,7 +159,7 @@ def test_a_credentials_bound_paste_allows_secure_input_that_switches_on_during_b
 
 
 def test_a_paste_refuses_when_secure_input_cannot_be_read_during_bring_forward(environment) -> None:
-    result, executor, _confirmer = _run(environment, "key cmd+v", _snapshot(), _unreadable)
+    result, executor, _confirmer = _run(environment, "key cmd+v", _snapshot(_field(focused=True)), _unreadable)
 
     assert (result.status, result.detail, result.risk) == (REFUSED, SECURE, "credentials")
     assert executor.presses == []
