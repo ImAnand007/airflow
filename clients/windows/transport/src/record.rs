@@ -2,13 +2,11 @@ use std::io::{self, BufRead};
 
 use crate::limits::MAX_RECORD_BYTES;
 
-/// Writes one newline-terminated record to the core's standard input.
 pub trait RecordSink: Send {
     /// Writes the record bytes exactly as given.
     fn write_record(&self, line: &[u8]) -> io::Result<()>;
 }
 
-/// Reads newline-delimited records from the core's standard output.
 pub trait RecordSource: Send {
     /// Returns the next record without its newline, or `None` at end of input.
     fn read_record(&mut self, limit: usize) -> io::Result<Option<Vec<u8>>>;

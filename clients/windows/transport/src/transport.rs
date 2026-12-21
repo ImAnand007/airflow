@@ -2,18 +2,18 @@ use std::io;
 use std::path::Path;
 use std::process::Child;
 use std::sync::Mutex;
-use std::thread;
+use std::thread::{self, JoinHandle};
 use std::time::Instant;
 
 use crate::limits::{MAX_RECORD_BYTES, SHUTDOWN_GRACE, SHUTDOWN_POLL};
 use crate::record::{RecordSink, RecordSource, check_outgoing_record};
 
 type EventCallback = Box<dyn Fn(Vec<u8>) + Send>;
-type ExitCallback = Box<dyn Fn() + Send>;
+type ExitCallback = Box<dyn Fn(io::Result<()>) + Send>;
 
-/// A running core child speaking one JSON object per line over its streams.
 pub struct Transport {
     sink: Mutex<Option<Box<dyn RecordSink>>>,
+    reader: Mutex<Option<JoinHandle<()>>>,
     process: Mutex<Option<Child>>,
     #[cfg(windows)]
     job: Mutex<Option<crate::job::JobHandle>>,
@@ -30,7 +30,7 @@ impl Transport {
     pub fn launch(
         payload: &Path,
         on_event: impl Fn(Vec<u8>) + Send + 'static,
-        on_exit: impl Fn() + Send + 'static,
+        on_exit: impl Fn(io::Result<()>) + Send + 'static,
     ) -> io::Result<Self> {
         let started = crate::spawn::start(payload)?;
 
@@ -45,7 +45,7 @@ impl Transport {
     pub fn launch(
         _payload: &Path,
         _on_event: impl Fn(Vec<u8>) + Send + 'static,
-        _on_exit: impl Fn() + Send + 'static,
+        _on_exit: impl Fn(io::Result<()>) + Send + 'static,
     ) -> io::Result<Self> {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
@@ -58,11 +58,13 @@ impl Transport {
         sink: Box<dyn RecordSink>,
         source: Box<dyn RecordSource>,
         on_event: impl Fn(Vec<u8>) + Send + 'static,
-        on_exit: impl Fn() + Send + 'static,
+        on_exit: impl Fn(io::Result<()>) + Send + 'static,
     ) -> io::Result<Self> {
-        spawn_reader(source, Box::new(on_event), Box::new(on_exit))?;
+        let reader = spawn_reader(source, Box::new(on_event), Box::new(on_exit))?;
+
         Ok(Self {
             sink: Mutex::new(Some(sink)),
+            reader: Mutex::new(Some(reader)),
             process: Mutex::new(None),
             #[cfg(windows)]
             job: Mutex::new(None),
@@ -79,7 +81,7 @@ impl Transport {
         }
     }
 
-    /// Closes the core's input and reaps the child.
+    /// Closes the core's input, reaps the child and joins the reader.
     pub fn shutdown(&self) {
         if let Ok(mut guard) = self.sink.lock() {
             guard.take();
@@ -95,6 +97,12 @@ impl Transport {
         if let Ok(mut guard) = self.job.lock() {
             guard.take();
         }
+
+        if let Ok(mut guard) = self.reader.lock()
+            && let Some(reader) = guard.take()
+        {
+            let _ = reader.join();
+        }
     }
 }
 
@@ -108,16 +116,20 @@ fn spawn_reader(
     mut source: Box<dyn RecordSource>,
     on_event: EventCallback,
     on_exit: ExitCallback,
-) -> io::Result<()> {
+) -> io::Result<JoinHandle<()>> {
     thread::Builder::new()
         .name("freefall-core-output".to_string())
-        .spawn(move || {
-            while let Ok(Some(record)) = source.read_record(MAX_RECORD_BYTES) {
-                on_event(record);
-            }
-            on_exit();
-        })
-        .map(|_| ())
+        .spawn(move || on_exit(read_records(source.as_mut(), &on_event)))
+}
+
+fn read_records(source: &mut dyn RecordSource, on_event: &EventCallback) -> io::Result<()> {
+    loop {
+        match source.read_record(MAX_RECORD_BYTES) {
+            Ok(Some(record)) => on_event(record),
+            Ok(None) => return Ok(()),
+            Err(error) => return Err(error),
+        }
+    }
 }
 
 fn wait_for_exit(child: &mut Child) {

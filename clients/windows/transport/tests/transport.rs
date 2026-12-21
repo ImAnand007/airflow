@@ -88,7 +88,7 @@ fn sink() -> (Box<dyn RecordSink>, Written) {
 }
 
 fn transport_with_sink(sink: Box<dyn RecordSink>) -> Transport {
-    Transport::from_channels(sink, Box::new(FakeSource::quiet()), |_| {}, || {})
+    Transport::from_channels(sink, Box::new(FakeSource::quiet()), |_| {}, |_| {})
         .expect("spawns the reader")
 }
 
@@ -103,7 +103,7 @@ fn delivers_each_record_to_the_callback_in_order() {
         sink,
         Box::new(FakeSource::yielding(&[b"one", b"two"])),
         move |record| collected.lock().unwrap().push(record),
-        move || {
+        move |_outcome| {
             let _ = sender.send(());
         },
     )
@@ -128,7 +128,7 @@ fn calls_exit_once_when_the_source_ends() {
         sink,
         Box::new(FakeSource::yielding(&[b"only"])),
         |_| {},
-        move || {
+        move |_outcome| {
             counted.fetch_add(1, Ordering::SeqCst);
             let _ = sender.send(());
         },
@@ -141,22 +141,65 @@ fn calls_exit_once_when_the_source_ends() {
 }
 
 #[test]
-fn reports_exit_when_the_source_fails() {
-    let (sender, receiver) = channel::<()>();
+fn reports_a_clean_end_when_the_source_ends() {
+    let (sender, receiver) = channel();
+    let (sink, _written) = sink();
+
+    let transport = Transport::from_channels(
+        sink,
+        Box::new(FakeSource::yielding(&[b"only"])),
+        |_| {},
+        move |outcome| {
+            let _ = sender.send(outcome.is_ok());
+        },
+    )
+    .expect("spawns the reader");
+
+    assert!(receiver.recv_timeout(WAIT).expect("the reader ends"));
+    drop(transport);
+}
+
+#[test]
+fn reports_the_read_failure_to_the_exit_callback() {
+    let (sender, receiver) = channel();
     let (sink, _written) = sink();
 
     let transport = Transport::from_channels(
         sink,
         Box::new(FakeSource::failing()),
         |_| {},
-        move || {
+        move |outcome| {
+            let _ = sender.send(outcome.map_err(|error| error.kind()));
+        },
+    )
+    .expect("spawns the reader");
+
+    let outcome = receiver.recv_timeout(WAIT).expect("the reader ends");
+
+    assert_eq!(outcome, Err(io::ErrorKind::InvalidData));
+    drop(transport);
+}
+
+#[test]
+fn shutdown_waits_for_the_reader_to_finish() {
+    let (sender, receiver) = channel();
+    let (sink, _written) = sink();
+
+    let transport = Transport::from_channels(
+        sink,
+        Box::new(FakeSource::yielding(&[b"one"])),
+        |_| {},
+        move |_outcome| {
             let _ = sender.send(());
         },
     )
     .expect("spawns the reader");
 
-    receiver.recv_timeout(WAIT).expect("the reader ends");
-    drop(transport);
+    transport.shutdown();
+
+    receiver
+        .recv_timeout(WAIT)
+        .expect("the reader finished before shutdown returned");
 }
 
 #[test]
