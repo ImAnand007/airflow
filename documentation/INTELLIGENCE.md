@@ -123,11 +123,8 @@ latency break close ties. Try different choices to build history. Pausing usage 
 learning, and clearing recorded metrics deletes these samples without resetting the monthly
 allowance.
 
-Web research that writes to Notes uses the complex route when configured. After two consecutive
-public planning corrections the existing recovery option can switch models once. The rejection
-limit still applies. Freefall checks the inserted body locally before recording success. A title
-alone, a private turn or an unverified write cannot earn credit. When the command stays on a
-complex route, a control disappearing from the next screen no longer forces a model change.
+When the command stays on a complex route, a control disappearing from the next screen no longer
+forces a model change.
 
 ## OpenRouter latency routing
 
