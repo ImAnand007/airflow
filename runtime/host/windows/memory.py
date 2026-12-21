@@ -1,4 +1,18 @@
-def kernel32() -> object:
+from typing import Protocol
+
+
+class MemoryStatusFunction(Protocol):
+    argtypes: list[object]
+    restype: object
+
+    def __call__(self, status: object) -> int: ...
+
+
+class Kernel32Library(Protocol):
+    GlobalMemoryStatusEx: MemoryStatusFunction
+
+
+def kernel32() -> Kernel32Library:
     """The Windows kernel32 library, loaded the first time it is asked for."""
     import ctypes
 
@@ -24,7 +38,7 @@ def _memory_status_type() -> type:
     return MemoryStatus
 
 
-def physical_memory_in_bytes(library: object) -> int | None:
+def physical_memory_in_bytes(library: Kernel32Library) -> int | None:
     """Total physical memory in bytes through `GlobalMemoryStatusEx`, or None when it fails."""
     import ctypes
 
