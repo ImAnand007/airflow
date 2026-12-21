@@ -111,6 +111,42 @@ def keyboard_element(elements: Iterable[View], live_handle: object) -> View | No
     return next((element for element in flagged if is_text_input(element)), None) or next(iter(flagged), None)
 
 
+class FocusAccessibility(Protocol):
+    def app_element(self, pid: int) -> object: ...
+
+    def attr_raw(self, handle: object, name: str) -> object: ...
+
+
+def mark_focused(elements: Iterable[View], accessibility: FocusAccessibility, pid: int) -> None:
+    """Mark the one element the app says has the keyboard: its focused element, or the nearest
+    ancestor of it the read holds. Per-node flags stand only when the app names no focused element,
+    so a row that merely reports AXFocused never passes for the keyboard."""
+    live_handle = _focused_handle(accessibility, pid)
+    if live_handle is None:
+        return
+
+    items = list(elements)
+    by_handle = {element.handle: element for element in items if element.handle is not None}
+    while live_handle is not None and live_handle not in by_handle:
+        live_handle = _parent_handle(accessibility, live_handle)
+    for element in items:
+        element.focused = element is by_handle.get(live_handle)
+
+
+def _focused_handle(accessibility: FocusAccessibility, pid: int) -> object | None:
+    try:
+        return accessibility.attr_raw(accessibility.app_element(pid), "AXFocusedUIElement")
+    except Exception:  # noqa: BLE001  an unreadable focus is not presumed
+        return None
+
+
+def _parent_handle(accessibility: FocusAccessibility, handle: object) -> object | None:
+    try:
+        return accessibility.attr_raw(handle, "AXParent")
+    except Exception:  # noqa: BLE001  a vanished element has no ancestor
+        return None
+
+
 def name_the_fields(fields: Iterable[ControlView]) -> str:
     """A failure detail that names the editable fields by id, so the planner can pick one."""
     choices = ", ".join(f"#{field.id} {field.kind}" for field in fields)
