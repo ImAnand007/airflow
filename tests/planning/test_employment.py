@@ -46,6 +46,7 @@ class QuietSession(Session):
 
 
 class Interrupted:
+    cloud = False
     dry_run = True
     last = None
 
