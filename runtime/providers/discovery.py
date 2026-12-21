@@ -21,6 +21,7 @@ TIMEOUT_IN_SECONDS = 3.0
 CACHE_SECONDS = 24 * 60 * 60
 CACHE_FILE = "models.json"
 
+
 @dataclass(frozen=True)
 class _CachedListing:
     models: tuple[str, ...] = ()
