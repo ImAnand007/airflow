@@ -57,3 +57,14 @@ def test_each_new_step_lets_the_planner_be_told_again_that_the_goal_is_missing()
     session = Replay([[str(number)] for number in range(3, 11)] + [["256"]], ["key left\ndone"] * 9)
 
     assert session.handle(REQUEST, "en", max_rounds=AutomaticTurns(12)).finished
+
+
+def test_a_planner_told_only_the_controls_still_hears_that_the_goal_is_missing() -> None:
+    session = Replay([["64"]], [])
+    session.brain.sees_content = False
+
+    session.handle(REQUEST, "en")
+
+    assert "effect is unverified" in session.brain.histories[1][-1]
+    assert KEEP_ACTING.format(n=2) in session.brain.histories[2]
+    assert "256" not in str(session.brain.histories)

@@ -6,6 +6,7 @@ from collections.abc import Iterable
 from . import longtask, look, puthere
 from .actions import VERBS, Action, ParseError, parse_line
 from .progress import effectmark, tracker
+from .progress.messages import GOAL_PENDING
 from .taskends import KEEP_ACTING, STALE_REPLAN
 
 _SEPARATOR = "   -> "
@@ -13,11 +14,13 @@ READ_HINT = "read   -> the text is in the notes"
 LOOK_HINTS = tuple(
     f"look   -> {text}" for text in (look.ATTACHED, look.NOT_TAKEN, look.TURNED_OFF)
 )
+_UNVERIFIED_EFFECT = "The requested effect is unverified. Inspect the result before declaring success."
+_GOAL_PENDING_START = GOAL_PENDING.partition("{")[0]
 _PROGRESS_HINTS = frozenset((
     tracker.NO_EFFECT,
     tracker.UNKNOWN,
     tracker.REJECTED,
-    "The requested effect is unverified. Inspect the result before declaring success.",
+    _UNVERIFIED_EFFECT,
     "Nothing has been done yet. Run the action the request needs, or answer why it cannot be done.",
     "A new document window appeared.",
     "The window or dialog changed.",
@@ -119,6 +122,8 @@ def _safe_action_line(line: str) -> tuple[str, bool] | None:
 def _classify(line: str) -> tuple[str, bool] | None:
     if line == tracker.COUNTER_CHANGED:
         return tracker.COUNTER_CHANGED, True
+    if line.startswith(_GOAL_PENDING_START):
+        return _UNVERIFIED_EFFECT, True
 
     hint = _safe_hint(line)
     if hint is not None:
