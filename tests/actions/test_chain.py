@@ -16,6 +16,8 @@ from runtime.session import Report
 
 URL = "https://example.com/game"
 DOCUMENT = Binding("window", (1,), "first", URL)
+BROWSER = "/Applications/Safari.app"
+MAIL = "/Applications/Mail.app"
 
 
 def _screen(focus: str = "first") -> Snapshot:
@@ -128,15 +130,30 @@ def test_the_line_after_open_app_is_dropped_when_another_app_is_in_front() -> No
     assert not follows(_screen(), fresh, parse_line('open_app "Notes"'), opened="/Applications/Mail.app")
 
 
-def test_the_line_after_open_url_runs_when_the_browser_redirected_within_the_site() -> None:
-    fresh = Snapshot({"pid": 5, "bundle_id": "com.apple.Safari"},
-                     binding=Binding("tab", url="https://www.example.com/story/"))
-
-    assert follows(_screen(), fresh, parse_line('open_url "https://example.com/story"'))
+def _browser(url: str = URL) -> Snapshot:
+    return Snapshot({"pid": 5, "bundle_id": "com.apple.Safari", "name": "Safari", "path": BROWSER},
+                    binding=Binding("tab", url=url))
 
 
-def test_the_line_after_open_url_is_dropped_when_another_site_is_in_front() -> None:
-    fresh = Snapshot({"pid": 5, "bundle_id": "com.apple.Safari"},
-                     binding=Binding("tab", url="https://elsewhere.test/other"))
+def test_the_line_after_open_url_runs_in_the_browser_that_was_opened() -> None:
+    fresh = _browser("https://www.example.com/story/")
 
-    assert not follows(_screen(), fresh, parse_line('open_url "https://example.com/story"'))
+    assert follows(_screen(), fresh, parse_line('open_url "https://example.com/story"'), opened=BROWSER)
+
+
+def test_the_line_after_open_url_is_dropped_when_another_app_is_in_front() -> None:
+    fresh = Snapshot({"pid": 6, "bundle_id": "com.apple.mail", "name": "Mail", "path": MAIL})
+
+    assert not follows(_screen(), fresh, parse_line('open_url "https://example.com/story"'), opened=BROWSER)
+
+
+@pytest.mark.parametrize("verb", ["tab new", "tab close", "tab next", "tab previous", "back", "forward"])
+def test_the_line_after_a_tab_or_a_page_change_runs_whatever_the_page_shows(verb: str) -> None:
+    assert follows(_browser(), _browser("https://elsewhere.test/other"), parse_line(verb))
+
+
+@pytest.mark.parametrize("verb", ["tab new", "tab close", "tab next", "tab previous", "back", "forward"])
+def test_the_line_after_a_tab_or_a_page_change_is_dropped_when_another_app_is_in_front(verb: str) -> None:
+    other = Snapshot({"pid": 6, "bundle_id": "com.apple.mail", "name": "Mail", "path": MAIL})
+
+    assert not follows(_browser(), other, parse_line(verb))

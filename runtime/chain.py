@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from . import hosts
 from . import target as command_target
 from .actions import Action
 from .liveapps import same_app_path
@@ -15,6 +14,9 @@ if TYPE_CHECKING:
 
 
 STALE_CHAIN = "the destination changed before the next action"
+# The verbs that change the page or the tab in front while the keyboard stays in the browser: a
+# line that names no element id after one of them runs on the same browser, whatever it shows.
+PAGE_CHANGING = ("open_url", "tab", "back", "forward")
 
 
 def repeat_key(action: Action, label: str | None) -> tuple:
@@ -46,12 +48,22 @@ def follows(before: Snapshot, fresh: Snapshot, action: Action, opened: str | Non
     """
     if action.verb == "open_app":
         return _opened_app(fresh, action.text, opened)
-    if action.verb == "open_url":
-        return _opened_page(fresh, action.text)
     if action.verb == "open_path":
         return not _same_app(before, fresh)
+    if action.verb in PAGE_CHANGING:
+        return _on_the_target_app(before, fresh, opened)
 
     return _same_app(before, fresh)
+
+
+def _on_the_target_app(before: Snapshot, fresh: Snapshot, opened: str | None) -> bool:
+    """Whether the fresh screen is the app the action ran in, by the app in front or by what it opened."""
+    if _same_app(before, fresh):
+        return True
+    if not opened or not fresh.app.get("pid"):
+        return False
+
+    return same_app_path(str(fresh.app.get("path") or ""), opened)
 
 
 def _same_app(before: Snapshot, fresh: Snapshot) -> bool:
@@ -74,27 +86,6 @@ def _opened_app(fresh: Snapshot, text: str | None, opened: str | None) -> bool:
         return True
 
     return same_app_path(path, wanted)
-
-
-def _opened_page(fresh: Snapshot, text: str | None) -> bool:
-    if fresh.binding is None:
-        return False
-
-    address = (text or "").strip()
-    if not address:
-        return False
-
-    return fresh.binding.url == address or _same_site(fresh.binding.url, address)
-
-
-def _same_site(reported: str, requested: str) -> bool:
-    try:
-        left = hosts.match_key(hosts.canonical_url_host(reported))
-        right = hosts.match_key(hosts.canonical_url_host(requested))
-    except ValueError:
-        return False
-
-    return left == right or left.endswith("." + right) or right.endswith("." + left)
 
 
 def can_chain_points(before: Snapshot, after: Snapshot, action: Action) -> bool:

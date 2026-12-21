@@ -209,14 +209,37 @@ def test_the_chain_continues_after_a_redirect_on_the_same_site() -> None:
     assert report.finished and session.ex.lines == ['open_url "https://example.com/story"', "paste"]
 
 
-def test_the_chain_stops_when_the_page_lands_on_another_site() -> None:
+def test_the_chain_continues_after_the_page_lands_on_another_site() -> None:
     after = replace(_screen(), binding=Binding("new", page="other", url="https://elsewhere.test/other"))
     session = ChainSession(after)
 
     report = session.handle("edit", "en", first_snap=_screen(),
                             first_plan=parse('open_url "https://example.com/story"\npaste\ndone'))
 
+    assert report.finished and session.ex.lines == ['open_url "https://example.com/story"', "paste"]
+
+
+def test_the_chain_stops_after_a_page_change_when_another_app_is_in_front() -> None:
+    other = Snapshot({"pid": 2, "bundle_id": "test.other", "name": "Other"}, binding=Binding("other"))
+    session = ChainSession(other)
+
+    report = session.handle("edit", "en", first_snap=_screen(),
+                            first_plan=parse('open_url "https://example.com/story"\npaste\ndone'))
+
     assert session.ex.lines == ['open_url "https://example.com/story"'] and report.actions[-1]["status"] == STALE
+
+
+def test_a_reply_that_changes_a_tab_and_a_page_runs_whole() -> None:
+    browser = Snapshot({"pid": 3, "bundle_id": "com.apple.Safari", "name": "Safari", "path": "/Applications/Safari.app"},
+                       binding=Binding("new", page="tab", url="about:blank"))
+    session = ChainSession(browser)
+    session.ex.last_opened = "/Applications/Safari.app"
+
+    report = session.handle("open it in a tab and close it", "en", first_snap=browser,
+                            first_plan=parse('tab new\nopen_url "https://example.com/story"\ntab close\ndone'))
+
+    assert session.ex.lines == ["tab new", 'open_url "https://example.com/story"', "tab close"]
+    assert not report.stopped and all(entry["status"] == "done" for entry in report.actions)
 
 
 @pytest.mark.parametrize("queued", ["wait", 'answer "noted"'])
