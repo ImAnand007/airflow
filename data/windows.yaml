@@ -21,6 +21,7 @@ win32:
       - telegram.exe
       - slack.exe
       - discord.exe
+      - signal.exe
       - ms-teams.exe
       - teams.exe
       - 1password.exe
