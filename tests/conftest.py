@@ -248,3 +248,10 @@ def keyboard_guard(_session_keyboard_guard: _BlockedKeyboard) -> Iterator[_Block
         attempts = _session_keyboard_guard.take_attempts()
         if attempts:
             pytest.fail("unexpected event post attempts: " + "; ".join(attempts))
+
+
+@pytest.fixture(autouse=True)
+def _forgetful_world(monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory) -> None:
+    """No test learns or reads what the person's Mac has learned, unless it turns it on in its own file."""
+    monkeypatch.setenv("FREEFALL_WORLD", "0")
+    monkeypatch.setenv("FREEFALL_WORLD_FILE", str(tmp_path_factory.getbasetemp() / "no-world" / "world.yaml"))

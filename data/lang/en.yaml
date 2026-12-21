@@ -811,6 +811,14 @@ routines:
   missing: "I have no routine called \"{name}\"."
   store_error: "I cannot reach the saved routines right now."
 
+# Learning an app on request (runtime/world/explore.py): the whole sentence that asks for a look at
+# the tabs of the app in front ("learn this app"), fillers around it aside, and what the user is
+# told when it ends.
+world:
+  learn: ["learn this app", "learn this application", "learn how this app works"]
+  learned: "Done, I know this app now."
+  nothing: "This app has no tabs I can go through."
+
 # Explicit user memory commands and replies (runtime/recollection/): remember a named fact, edit it
 # by its key, ask its value, forget a key, or clear all memory. Accents and case do not matter.
 recollection:

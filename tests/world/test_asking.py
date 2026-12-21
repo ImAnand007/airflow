@@ -1,0 +1,185 @@
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pytest
+
+from runtime.actions import parse_line
+from runtime.world.fields import read_action
+from runtime.world.learn import learn
+from runtime.world.match import known
+from runtime.world.schema import Skill, World
+from tests.world.episodes import FINDER, NOTES, REMINDERS, episode, folder, lines, search, step
+
+
+@pytest.mark.parametrize("request_text, value", [
+    ("make a startup folder named art-deco", "art"),          # only part of another word
+    ("make a folder named folder", "folder"),                 # said twice: which one is the name?
+    ("make a tax folder", "Taxes 2026"),                      # composed by the planner
+    ("make a folder named notes: work", "notes: work"),       # a pause inside the value
+    ("make a folder named C", "C++"),
+    ("make a folder named bread milk eggs", "bread milk eggs"),
+    ("make a new folder in Finder please", "New Folder"),      # what it is, not what it is called
+    ("make a folder in Finder please", "folder"),
+])
+def test_a_value_the_user_did_not_plainly_say_leaves_a_skill_without_a_request(request_text: str, value: str) -> None:
+    world, created = learn(World(), folder(value, request_text))
+
+    assert created[0].parameters == ("name",)
+    assert world.requests == ()
+
+
+@pytest.mark.parametrize("request_text", ["play jazz", "open jazz", "again jazz"])
+def test_a_request_that_is_only_a_verb_and_a_value_is_not_stored(request_text: str) -> None:
+    world, _ = learn(World(), episode(request_text, step('type searchfield "Search" "jazz"')))
+
+    assert world.requests == ()
+
+
+@pytest.mark.parametrize("line", ['open_url "github.com"', 'type textfield "Name" "todo.txt"',
+                                  'open_path "~/Downloads"'])
+def test_an_address_a_path_or_a_file_name_does_not_make_a_request(line: str) -> None:
+    value = parse_line(line).text
+
+    world, created = learn(World(), episode(f"show me the place {value} in the window", step(line)))
+
+    assert len(created[0].parameters) == 1
+    assert world.requests == ()
+
+
+def test_a_typed_number_only_takes_numbers() -> None:
+    world, _ = learn(World(), episode("set the timer to 5 minutes", step('type textfield "Minutes" "5"')))
+
+    assert world.requests[0].ask == "set the timer to {number} minutes"
+    assert known(world, "set the timer to 12 minutes", "en")[0].arguments == ("12",)
+    assert known(world, "set the timer to five minutes", "en") is None
+
+
+def test_a_number_after_an_article_is_still_a_value() -> None:
+    world, _ = learn(World(), episode("start a 5 minute timer", step('type textfield "Minutes" "5"')))
+
+    assert known(world, "start a 12 minute timer", "en")[0].arguments == ("12",)
+
+
+def test_accents_and_punctuation_do_not_hide_a_value_that_was_said() -> None:
+    world, _ = learn(World(), folder("Reunión", "¡Creá una carpeta llamada «reunion»!", lang="es"))
+
+    assert world.requests[0].ask == "Creá una carpeta llamada {name}"
+
+
+def test_a_task_across_three_apps_is_three_skills_and_one_request_in_order() -> None:
+    task = episode("make the folder Taxes, a note titled Plan and the reminder Call",
+                   step('open_app "Finder"'), step('type textfield "Name" "Taxes"'),
+                   step('open_app "Notes"', NOTES), step('type textfield "Title" "Plan"', NOTES),
+                   step('open_app "Reminders"', REMINDERS), step('type textfield "Reminder" "Call"', REMINDERS))
+
+    world, created = learn(World(), task)
+
+    assert [skill.app for skill in created] == [FINDER[0], NOTES[0], REMINDERS[0]]
+    assert world.requests[0].ask == "make the folder {name} a note titled {title} and the reminder {reminder}"
+    opening, *runs = world.requests[0].lines
+    assert opening.line() == 'open_app "com.apple.finder"'
+    assert [line.text for line in runs] == [skill.name for skill in created]
+    assert [line.arguments for line in runs] == [("{name}",), ("{title}",), ("{reminder}",)]
+
+
+def test_an_app_that_is_only_opened_stays_in_the_request() -> None:
+    world, created = learn(World(), episode("show my reminders app", step('open_app "Reminders"', REMINDERS)))
+
+    assert created == ()
+    assert lines(world.requests[0].lines) == ['open_app "Reminders"']
+
+
+def test_what_worked_last_replaces_what_the_same_words_did_before() -> None:
+    world, _ = learn(World(), folder("Taxes"))
+
+    world, _ = learn(world, episode("create a folder named Photos", step('press button "New Folder"'),
+                                    step('type textfield "Name" "Photos"')))
+
+    assert len(world.skills) == 2
+    assert [request.wins for request in world.requests] == [1]
+    assert known(world, "create a folder named Work", "en")[0].text == list(world.skills)[1]
+
+
+def test_a_request_that_says_a_password_is_not_stored() -> None:
+    world, _ = learn(World(), episode("open the bank page, my password is hunter2", step('press button "Bank"')))
+
+    assert world.requests == ()
+
+
+@pytest.mark.parametrize("day", ["22", "Tuesday"])
+def test_a_date_the_planner_worked_out_does_not_make_a_request(day: str) -> None:
+    world, created = learn(World(), episode("show my agenda for tomorrow", step(f'press button "{day}"')))
+
+    assert len(created) == 1
+    assert world.requests == ()
+
+
+def test_a_request_in_an_unknown_language_is_not_stored() -> None:
+    world, created = learn(World(), folder("Taxes", lang="xx"))
+
+    assert len(created) == 1
+    assert world.requests == ()
+
+
+@pytest.mark.parametrize("request_text, lang", [
+    ("create a folder named Taxes in Documents", "en"),
+    ("create a folder named Taxes in documents", "en"),
+    ("creá una carpeta llamada Taxes en documentos", "es"),
+    ("create a folder named Taxes for Juan", "en"),
+])
+def test_a_place_or_a_name_that_no_step_used_does_not_make_a_request(request_text: str, lang: str) -> None:
+    world, created = learn(World(), folder("Taxes", request_text, lang))
+
+    assert len(created) == 1
+    assert world.requests == ()
+
+
+@pytest.mark.parametrize("request_text, lang", [
+    ("click that button", "en"), ("close this window now", "en"), ("open the last tab", "en"),
+    ("cerrá esta ventana", "es"), ("abrí la segunda pestaña", "es"),
+])
+def test_a_request_that_points_at_the_screen_of_that_moment_is_not_stored(request_text: str, lang: str) -> None:
+    world, created = learn(World(), episode(request_text, step('press button "Next"'), lang=lang))
+
+    assert len(created) == 1
+    assert world.requests == ()
+
+
+def test_a_card_number_said_in_groups_is_not_stored() -> None:
+    world, _ = learn(World(), episode("open the bank page for card 4111 1111 1111 1111", step('press button "Bank"')))
+
+    assert world.requests == ()
+
+
+def test_a_task_that_opened_its_app_is_known_from_any_app() -> None:
+    world, _ = learn(World(), search("search for cats in the browser", "cats"))
+
+    assert lines(known(world, "search for dogs in the browser", "en", NOTES[0]))[0].startswith("run ")
+
+
+def test_a_task_said_with_its_app_in_front_is_not_known_from_another_app() -> None:
+    world, _ = learn(World(), episode("show the sidebar", step('press button "Sidebar"')))
+
+    assert known(world, "show the sidebar", "en", FINDER[0]) is not None
+    assert known(world, "show the sidebar", "en", NOTES[0]) is None
+
+
+def test_a_request_that_names_its_app_is_known_from_any_app() -> None:
+    world, _ = learn(World(), episode("show the sidebar in Finder", step('press button "Sidebar"')))
+
+    assert known(world, "show the sidebar in Finder", "en", NOTES[0]) is not None
+
+
+def test_saying_it_again_in_front_of_its_app_keeps_the_request_known_everywhere() -> None:
+    task = episode("create a folder named Taxes", step('open_app "Finder"'), *folder("Taxes").steps)
+    world, (skill,) = learn(World(), task)
+    renamed = Skill("create folder", skill.app, tuple(parse_line(line.replace("{name}", "{folder}"))
+                                                      for line in lines(skill.steps)), ("folder",), wins=1)
+    opening = world.requests[0].lines[0]
+    request = replace(world.requests[0], lines=(opening, read_action('run "create folder" "{name}"')))
+    world = replace(world, skills={"create folder": renamed}, requests=(request,))
+
+    world, _ = learn(world, folder("Photos"))
+
+    assert world.requests == (replace(request, wins=2),)

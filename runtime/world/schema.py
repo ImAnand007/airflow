@@ -1,0 +1,74 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+
+from ..actions import Action
+from ..result import Result
+
+
+@dataclass(frozen=True)
+class Skill:
+    name: str
+    app: str                                 # bundle id of the app every step acts in
+    steps: tuple[Action, ...]                # named-control lines; `{parameter}` marks a value the caller gives
+    parameters: tuple[str, ...] = ()
+    does: str = ""
+    expects: tuple[str, ...] = ()            # controls seen once it worked: `button "Done"`, `row "{name}"`
+    wins: int = 0
+    losses: int = 0
+
+    @property
+    def is_trusted(self) -> bool:
+        """Whether its record allows it to run: a skill that fails more than it works is retired."""
+        return self.losses < 2 or self.wins > 2 * self.losses
+
+    def scored(self, worked: bool) -> Skill:
+        """This skill with one more win or loss."""
+        return replace(self, wins=self.wins + worked, losses=self.losses + (not worked))
+
+
+@dataclass(frozen=True)
+class Request:
+    ask: str                                 # the user's words with `{parameter}` where a value was said
+    lang: str
+    lines: tuple[Action, ...]                # the `run` and `open_app` lines that carried it out
+    wins: int = 0
+    losses: int = 0
+
+
+@dataclass(frozen=True)
+class App:
+    bundle: str
+    name: str
+    effects: dict[str, tuple[str, ...]] = field(default_factory=dict)   # action line -> controls it brought up
+    notes: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class World:
+    apps: dict[str, App] = field(default_factory=dict)
+    skills: dict[str, Skill] = field(default_factory=dict)              # by name, unique across apps
+    requests: tuple[Request, ...] = ()
+
+
+@dataclass(frozen=True)
+class Performed:
+    action: Action                           # the line in named form, with its real values
+    app: str                                 # bundle id in front when it ran
+    app_name: str
+    appeared: tuple[str, ...] = ()           # controls on the next read that were not on the one before
+
+
+@dataclass(frozen=True)
+class Episode:
+    request: str
+    lang: str
+    steps: tuple[Performed | None, ...]      # None where a step cannot be found again: nothing is learned across it
+    ran: tuple[Action, ...] = ()             # the `run` lines that were part of it, in order
+
+
+@dataclass(frozen=True)
+class Outcome:
+    result: Result
+    steps: tuple[Performed, ...] = ()
+    is_verified: bool = False                # what the skill expects was seen, and was not there before

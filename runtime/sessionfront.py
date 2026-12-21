@@ -8,10 +8,12 @@ from . import axtree
 from .desktopstate.guard import record_revision
 from .pagenote import CONTROLS_PAGE_NOTE, page_note
 from .progress.traversal import Traversal
+from .session_policy import takes_conversation
 from .session_types import FrontContext
 
 if TYPE_CHECKING:
     from .answerrequest import AnswerRequest
+    from .conversation import Conversation
     from .screencache import ScreenCache, Watch
 
 
@@ -134,6 +136,17 @@ class SessionFront:
         _, rows = self._read(cloud)
 
         return request.field_answer(snapshot, rows) or request.abstention()
+
+    def _conversation(self, cloud: bool) -> Conversation | None:
+        from .fast import config
+        factory = getattr(self.brain, "new_conversation", None)
+        if cloud and callable(factory):
+            return factory()
+        if not cloud or not config().get("planner_conversation", False) or not takes_conversation(self.brain):
+            return None
+        from .conversation import Conversation
+        from .planner import system_prompt
+        return Conversation(system_prompt())
 
     def _read(self, cloud: bool) -> tuple[str, list[str]]:
         """The text of the page or window in front, as a note for the brain. No page text is read

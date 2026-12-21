@@ -931,6 +931,16 @@ routines:
   missing: "No tengo ninguna rutina llamada \"{name}\"."
   store_error: "No puedo acceder a las rutinas guardadas en este momento."
 
+# Learning an app on request (runtime/world/explore.py): the whole sentence that asks for a look at
+# the tabs of the app in front ("aprendé esta app"), fillers around it aside, and what the user is
+# told when it ends. The voseo and the infinitive are both listed; accents do not matter.
+world:
+  learn: ["aprendé esta app", "aprender esta app", "aprendete esta app", "aprenderte esta app",
+          "aprendé esta aplicación", "aprender esta aplicación", "aprendete esta aplicación",
+          "aprendé cómo funciona esta app", "aprender cómo funciona esta app", "learn this app"]
+  learned: "Listo, ya conozco esta app."
+  nothing: "Esta app no tiene pestañas que pueda recorrer."
+
 # Explicit user memory commands and replies (runtime/recollection/): remember a named fact, edit it
 # by its key, ask its value, forget a key, or clear all memory. The voseo and the infinitive are
 # both listed because the speech model writes either one; accents and case do not matter.

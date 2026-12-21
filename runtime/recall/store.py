@@ -69,7 +69,7 @@ def save(facts: list[Fact], path: str | None = None) -> None:
     access.require_trusted()
     target = resolve_target(path)
     text = _serialized(records.encode(_normalized(facts)))
-    _write(target, text)
+    write_private(target, text.encode("utf-8"))
 
 
 def is_safe_target_path(path: str, path_module: _PathModule | None = None) -> bool:
@@ -196,7 +196,8 @@ def refuse_unsafe_file(path: str) -> None:
         raise OSError(UNSAFE_FILE_ERROR)
 
 
-def _read_text(path: str) -> str:
+def read_private(path: str, maximum_bytes: int) -> bytes:
+    """The bytes of an owned regular file, refusing links and anything longer than the limit."""
     try:
         descriptor = os.open(path, _READ_FLAGS)
     except OSError as error:
@@ -207,18 +208,22 @@ def _read_text(path: str) -> str:
         metadata = os.fstat(descriptor)
         if not is_owned_regular(metadata):
             raise OSError(UNSAFE_FILE_ERROR)
-        if metadata.st_size > MAX_FILE_BYTES:
+        if metadata.st_size > maximum_bytes:
             raise OSError(TOO_LARGE_ERROR)
         with os.fdopen(descriptor, "rb") as file:
             descriptor = -1
-            payload = file.read(MAX_FILE_BYTES + 1)
+            payload = file.read(maximum_bytes + 1)
     finally:
         if descriptor >= 0:
             os.close(descriptor)
-    if len(payload) > MAX_FILE_BYTES:
+    if len(payload) > maximum_bytes:
         raise OSError(TOO_LARGE_ERROR)
+    return payload
+
+
+def _read_text(path: str) -> str:
     try:
-        return payload.decode("utf-8")
+        return read_private(path, MAX_FILE_BYTES).decode("utf-8")
     except UnicodeDecodeError as error:
         raise OSError(CORRUPT_FILE_ERROR) from error
 
@@ -243,22 +248,23 @@ def _serialized(payload: dict[str, object]) -> str:
     return text
 
 
-def _write(path: str, text: str) -> None:
+def write_private(path: str, content: bytes) -> None:
+    """Replace a file with this content in one atomic step, readable by its owner only."""
     folder = os.path.dirname(os.path.abspath(path))
     prepare_folder(folder)
     refuse_unsafe_file(path)
     descriptor, temporary = tempfile.mkstemp(dir=folder, prefix=".recall-", suffix=".json")
     try:
-        _fill_temporary(descriptor, temporary, text)
+        _fill_temporary(descriptor, temporary, content)
         os.replace(temporary, path)
     except BaseException:
         _discard(temporary)
         raise
 
 
-def _fill_temporary(descriptor: int, temporary: str, text: str) -> None:
-    with os.fdopen(descriptor, "w", encoding="utf-8") as file:
-        file.write(text)
+def _fill_temporary(descriptor: int, temporary: str, content: bytes) -> None:
+    with os.fdopen(descriptor, "wb") as file:
+        file.write(content)
         file.flush()
         os.fsync(file.fileno())
     os.chmod(temporary, FILE_MODE)

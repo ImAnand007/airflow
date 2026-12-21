@@ -43,10 +43,10 @@ from .session_policy import public_action_line as public_action_line
 from .session_policy import recognize_lines as recognize_lines
 from .session_policy import redact_line as redact_line
 from .session_policy import should_read_pixels as should_read_pixels
-from .session_policy import takes_conversation as _takes_conversation
 from .session_types import FrontContext as FrontContext, Report
 from .sessionfront import SessionFront
 from .taskends import Ending, TaskEnds, drop_chain
+from .world.hooks import LearnedSession, Opening
 
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
 SUPERSEDED_LINE = ("skipped", SUPERSEDED)
@@ -76,7 +76,7 @@ def _elapsed_ms(start: float) -> float:
     return round((time.perf_counter() - start) * 1e3, 1)
 
 
-class Session(SessionFront, JudgedSession, JudgingProgress):
+class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
     recognize: Recognizer = staticmethod(recognize_lines)
     debug_trace: Callable[[str], diagnostics.DebugTrace] = staticmethod(diagnostics.trace_for)
     monotonic = staticmethod(time.monotonic)
@@ -176,7 +176,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         visual = first_observation or VisualTurn(lambda: self.ex.stop.is_set() or self._was_superseded(ticket))
         ocr_cache = self._ocr_cache()
         try:
-            while rounds < budget.rounds or (progress and progress.awaiting_effect):
+            self._open_course(Opening(rep, history, t0, is_allowed=not (is_dry_run or single_action or traversal or look
+                                      or sight or request.field_labels or "press" in forbid)))
+            while not (rep.finished or rep.stopped) and (rounds < budget.rounds or (progress and progress.awaiting_effect)):
                 rounds += 1
                 acted = False
                 round_wait = replanwait.RoundState()
@@ -239,7 +241,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 where = self._where(snap, cloud, front) if takes_notes else ""
                 page_notes = reads.turn_notes(controls=controls)
                 app_given = select.for_app(app_notes, snap)
-                given = ([where] if where else []) + page_notes + app_given
+                given = ([where] if where else []) + page_notes + app_given + self._learned_notes(snap)
                 if cloud and takes_notes:
                     given += planhints.planner_notes(budget, rep, rounds)
                 given += recall.notes(RecallTurn(bundle_id=str((snap.app or {}).get("bundle_id") or ""),
@@ -393,6 +395,10 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         other_side.hold(seconds, time.perf_counter() - t_start)
                         replan = round_wait.idle_wait = True
                         break
+                    if action.finds_itself:
+                        acted = self._follow_learned(action, plan)
+                        replan = acted and (not progress or progress.missed(action))
+                        break
                     if action.verb == "type" and action.text and not cloud:
                         action = replace(action, text=dictated.whole(transcript, action.text, lang))
                     if action.verb == "answer":
@@ -463,6 +469,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     rep.stale_kept += int(checked is not snap)
                     snap = checked
                     res = self.ex.run(action, snap, lang)
+                    self._keep_step(action, snap, res)
                     if pictures is not None and picture is not None and replay_picture is None:
                         clicked = res.status == DONE and not is_dry_run and not res.fallback
                         click = clickmark.for_action(action) if clicked else None
@@ -576,6 +583,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
             record_outcome(progress)
         rep.settle_ms = list(self._settle_seconds)
         rep.picture_ms = roundpicture.timing_ms(pictures)
+        self._close_course()
         close_report(Closing(self.brain, rep, projection, shared, budget, self.ex.stop,
                              self.revision, ticket, self._account, notes), self._write)
         debug.end(diagnostics.outcome_status(rep))
@@ -615,22 +623,13 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
             progress.report.stopped = True
             return False
 
+        self._saw(snapshot)
         return progress.observe(snapshot, picture)
 
     def _tell_picture(self, snap, picture: looking.Picture) -> None:
         """Tell whoever listens that the planner is about to be given a picture of this read."""
         if self.on_picture is not None:
             self.on_picture((snap.app or {}).get("name") or "", looking.is_of_a_surface(snap, picture))
-
-    def _conversation(self, cloud: bool):
-        factory = getattr(self.brain, "new_conversation", None)
-        if cloud and callable(factory):
-            return factory()
-        if not cloud or not fast.config().get("planner_conversation", False) or not _takes_conversation(self.brain):
-            return None
-        from .conversation import Conversation
-        from .planner import system_prompt
-        return Conversation(system_prompt())
 
     def _once_it_answers(self, snap, pressed):
         """The read the next turn is planned on, waiting while a just-pressed control is shown as busy."""

@@ -1,0 +1,131 @@
+from __future__ import annotations
+
+import os
+from collections.abc import Callable
+from contextlib import suppress
+from functools import lru_cache
+
+import yaml
+
+from .. import environment, support
+from ..recall import access
+from ..recall.store import check_folder, read_private, refuse_unsafe_file, resolve_target, write_private
+from ..recall.transaction import exclusive
+from . import codec
+from .limits import MAX_FILE_BYTES
+from .schema import World
+
+FILE_NAME = "world.yaml"
+ASIDE_SUFFIX = ".bad"
+HEADER = """\
+# What Freefall has learned to do on this Mac. You can edit or delete anything here.
+# skills: steps that worked, one action per line. {name} is a value taken from what you say.
+# requests: your words, and the skills that carry them out. apps: what each control brought up.
+# An entry Freefall cannot read is left out, and the file as you wrote it is kept as world.yaml.bad.
+"""
+
+
+def is_enabled() -> bool:
+    """Whether this caller may use the world: never a model or an external tool, else `FREEFALL_WORLD`
+    for one run, else the shipped setting (data/fast.yaml: world.enabled)."""
+    if not access.trusted():
+        return False
+    asked = environment.variable("WORLD")
+    if asked is not None:
+        return asked == "1"
+
+    from ..fast import config
+
+    return bool((config().get("world") or {}).get("enabled", False))
+
+
+def load(path: str | None = None) -> World:
+    """The stored world, empty when the file is missing, corrupt, too large or unsafe (a link, someone else's).
+
+    Raises:
+        PermissionError: The caller is a model or an external tool.
+    """
+    access.require_trusted()
+
+    try:
+        return _read(_target(path))[0]
+    except OSError:                          # nothing is known then, and a command goes on without it
+        return World()
+
+
+def save(world: World, path: str | None = None) -> None:
+    """Replace the stored world."""
+    update(lambda _: world, path)
+
+
+def update(change: Callable[[World], World], path: str | None = None) -> World:
+    """Read, change and write the world under an exclusive lock, and return it as it was stored.
+
+    Args:
+        change: Gives the new world from the stored one.
+        path: The file, when it is not the user's own.
+
+    Raises:
+        OSError: The file is unsafe or another process holds it.
+        PermissionError: The caller is a model or an external tool.
+        ValueError: The new world is too large to store; the file is left as it was.
+    """
+    access.require_trusted()
+    target = _target(path)
+    with exclusive(target):
+        stored, is_whole = _read(target)
+        changed, _ = codec.decode(codec.encode(change(stored)))
+        if changed == stored:
+            return stored
+
+        content = _serialized(changed)
+        if not is_whole:
+            write_private(target + ASIDE_SUFFIX, read_private(target, MAX_FILE_BYTES))
+        write_private(target, content)
+
+    return _parsed(content)[0]               # parsed here, so the next command does not wait for it
+
+
+def clear(path: str | None = None) -> int:
+    """Delete the world and the file kept aside, and say how many apps, skills and requests it held."""
+    access.require_trusted()
+    target = _target(path)
+    with exclusive(target):
+        world = load(target)
+        for name in (target, target + ASIDE_SUFFIX):
+            with suppress(FileNotFoundError):
+                os.unlink(name)
+        _parsed.cache_clear()
+
+    return len(world.apps) + len(world.skills) + len(world.requests)
+
+
+def _target(path: str | None) -> str:
+    return resolve_target(path or environment.variable("WORLD_FILE") or support.user_file(FILE_NAME))
+
+
+def _read(target: str) -> tuple[World, bool]:
+    check_folder(os.path.dirname(os.path.abspath(target)))
+    refuse_unsafe_file(target)
+    try:
+        return _parsed(read_private(target, MAX_FILE_BYTES))
+    except FileNotFoundError:
+        return World(), True
+
+
+@lru_cache(maxsize=1)
+def _parsed(payload: bytes) -> tuple[World, bool]:
+    try:
+        document = yaml.load(payload, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+        return codec.decode({} if document is None else document)
+    except (yaml.YAMLError, ValueError):
+        return World(), False
+
+
+def _serialized(world: World) -> bytes:
+    text = HEADER + yaml.safe_dump(codec.encode(world), allow_unicode=True, sort_keys=False, width=float("inf"))
+    content = text.encode("utf-8")
+    if len(content) > MAX_FILE_BYTES:
+        raise ValueError("the world is too large to store")
+
+    return content

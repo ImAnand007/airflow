@@ -45,11 +45,13 @@ from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
 from .routing import Target, activity_like
 from .sightclaim import Ahead, SightClaim
 from .guide import gate
+from .historyclear import clear_learnt
 from . import addressing, announcing, canvasedit, contextanswer, longtask, orientation
 from . import browserread, localdraft, look, marks, me, negation, outcome, plancontext, proper, recent, surface, surfacewords
 from . import ownplanner, references, screenwords
 from . import routines, statusflags, target as command_target, targetwindow
 from .voice_preparation import VoicePreparation
+from .world import voice as world_voice
 
 _WORDS = re.compile(r"\w+")
 _CATEGORY_BUTTON = "button"
@@ -72,12 +74,6 @@ def _write_decision(note: dict) -> None:
     append_jsonl(decisions_path(), note)
 
 
-def _clear_decisions() -> int:
-    """Remove the decision log; what it held was learnt from past requests."""
-    from .history import clear_decisions
-    return clear_decisions()
-
-
 class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
     def __init__(self, session, executor, router: Router | None = None, log=print, trigger=None, on_event=None, cloud=None,
                  plans=None, decide=None, forget=None, pointer=None, on_top=None, announcer=None,
@@ -91,7 +87,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         self.pointing = Pointing(pointer, self.router, on_top=on_top)
         self.cloud = cloud                    # a Session on the cloud planner: takes what the local brain cannot do
         self.plans = plans                    # runtime.plancache.PlanCache or None: where a request ended last time
-        self._decide, self._forget = decide or _write_decision, forget or _clear_decisions  # a test keeps both off disk
+        self._decide, self._forget = decide or _write_decision, forget or clear_learnt  # a test keeps both off disk
         self.addressing = addressing.Addressing(self._decide, self.log)
         self.deliberate = False               # the user addressed Freefall on purpose (held the key, said the wake phrase)
         self.on_event = on_event              # on_event(kind, data): state, transcript, action, error
@@ -156,7 +152,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
             self.measurement.close()
 
     def clear_history(self) -> int:
-        """Forget the learnt plans, selector state, the last run "again" repeats and the decision log."""
+        """Forget the learnt plans, selector state, the last run "again" repeats, the decision log and the world."""
         from . import environment
         from .plancache import clear_stored_plans
 
@@ -1982,6 +1978,8 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         if not feedback and not local_condition and self._negated(held, rep):
             return rep
         rep.misfires = self._reconcile(steps)
+        if (learnt := world_voice.turn(self, text, lang, rep)) is not None:
+            return learnt
         if (turn := routines.voice.turn(self, text, lang, rep)).report is not None:
             return turn.report
         steps = list(turn.steps) if turn.steps is not None else steps

@@ -34,7 +34,7 @@ def remember(fact: Fact, path: str | None = None) -> None:
     """Store or replace one fact, under an exclusive lock on the recall file."""
     access.require_trusted()
     target = store.resolve_target(path)
-    with _exclusive(target):
+    with exclusive(target):
         facts = store.load(target)
         store.save(operations.remember(facts, fact), target)
 
@@ -43,7 +43,7 @@ def forget(scope: Scope, key: str, path: str | None = None) -> bool:
     """Drop one fact, under an exclusive lock, and say whether there was one."""
     access.require_trusted()
     target = store.resolve_target(path)
-    with _exclusive(target):
+    with exclusive(target):
         facts = store.load(target)
         kept = operations.forget(facts, scope, key)
         if len(kept) == len(facts):
@@ -56,7 +56,7 @@ def clear(scope: Scope | None = None, path: str | None = None) -> bool:
     """Drop every fact, or every fact of one scope, under a lock, and say whether one was dropped."""
     access.require_trusted()
     target = store.resolve_target(path)
-    with _exclusive(target):
+    with exclusive(target):
         facts = store.load(target)
         kept = operations.clear(facts, scope)
         if len(kept) == len(facts):
@@ -66,7 +66,8 @@ def clear(scope: Scope | None = None, path: str | None = None) -> bool:
 
 
 @contextmanager
-def _exclusive(target: str) -> Iterator[None]:
+def exclusive(target: str) -> Iterator[None]:
+    """Hold the lock file beside the target, so one process at a time changes it."""
     folder = os.path.dirname(os.path.abspath(target))
     store.prepare_folder(folder)
     store.refuse_unsafe_file(target)

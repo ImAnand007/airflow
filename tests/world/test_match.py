@@ -1,0 +1,180 @@
+from __future__ import annotations
+
+import time
+
+import pytest
+
+from runtime.actions import parse_line
+from runtime.world.match import catalog, effects_note, known, relevant
+from runtime.world.schema import App, Request, Skill, World
+
+FINDER, NOTES = "com.apple.finder", "com.apple.Notes"
+FOLDER = Skill("create folder", FINDER, (parse_line('type textfield "Name" "{name}"'),), ("name",),
+               "makes a folder in the open window", wins=3)
+NOTE = Skill("write note", NOTES, (parse_line("key cmd+n"),), ("title", "body"), "writes a note")
+BACK = Skill("go back", FINDER, (parse_line('press button "Back"'),))
+
+
+def ask(sentence: str, *lines: str, lang: str = "es") -> Request:
+    return Request(sentence, lang, tuple(parse_line(line) for line in lines))
+
+
+NEW_FOLDER = ask("creá una carpeta llamada {name}", 'run "create folder" "{name}"')
+NEW_NOTE = ask("creá una nota titulada {title} con texto {body}",
+               'open_app "Notes"', 'run "write note" "{title}" "{body}"')
+ENGLISH = ask("create a folder named {name}", 'run "create folder" "{name}"', lang="en")
+
+
+def world(*requests: Request, skills: tuple[Skill, ...] = (FOLDER, NOTE, BACK)) -> World:
+    return World({FINDER: App(FINDER, "Finder")}, {skill.name: skill for skill in skills}, requests)
+
+
+def lines(transcript: str, *requests: Request, lang: str = "es", **stored) -> list[str] | None:
+    found = known(world(*requests, **stored), transcript, lang)
+    return None if found is None else [line.line() for line in found]
+
+
+@pytest.mark.parametrize("transcript, name", [
+    ("Creá una carpeta llamada Impuestos.", "Impuestos"),
+    ("crea una carpeta, llamada «Año Nuevo»", "Año Nuevo"),
+    ("¡CREÁ UNA CARPETA LLAMADA gastos-2026!", "gastos-2026"),
+])
+def test_a_known_sentence_runs_with_the_spelling_of_the_user(transcript: str, name: str) -> None:
+    assert lines(transcript, NEW_FOLDER) == [f'run "create folder" "{name}"']
+
+
+def test_every_hole_takes_its_own_value() -> None:
+    assert lines("creá una nota titulada Compras con texto leche", NEW_NOTE) == [
+        'open_app "Notes"', 'run "write note" "Compras" "leche"']
+
+
+@pytest.mark.parametrize("transcript", [
+    "create a folder named Taxes and open it",
+    "create a folder named Taxes then open Notes",
+    "create a folder named Taxes in Documents",
+    "create a folder named Taxes inside Documents",
+    "create a folder named Taxes delete Photos too",
+    "create a folder named Taxes, Photos",
+    "create a folder named Taxes. Photos",
+    "create a folder named Taxes tomorrow",
+    "create a folder named Taxes again",
+    "create a folder named taxes twice",
+    "create a folder named Taxes quickly",
+    "create a folder named Taxes Friday",
+    "create a folder named .config",
+    "create a folder named src/main",
+    "create a folder named notes.txt",
+    "create a folder named ana@example.com",
+    "create a folder named this",
+    "create a folder named it",
+    "create a folder named {secret.1}",
+    "create a folder named",
+    "create a folder",
+    "create a file named Taxes",
+    "please create a folder named Taxes",
+    "do not create a folder named Taxes",
+    "",
+])
+def test_a_sentence_that_asks_for_more_or_for_something_else_is_not_known(transcript: str) -> None:
+    assert lines(transcript, ENGLISH, lang="en") is None
+
+
+@pytest.mark.parametrize("transcript", [
+    "creá una carpeta llamada Impuestos y abrila", "creá una carpeta llamada Impuestos en Documentos",
+    "creá una carpeta llamada Impuestos dentro de Documentos", "creá una carpeta llamada Impuestos mañana",
+    "creá una carpeta llamada eso", "creá dos carpetas llamadas Impuestos",
+])
+def test_a_spanish_sentence_that_asks_for_more_is_not_known(transcript: str) -> None:
+    assert lines(transcript, NEW_FOLDER) is None
+
+
+def test_a_sentence_that_can_be_cut_in_two_places_is_not_known() -> None:
+    assert lines("creá una nota titulada Pan con texto rico con texto leche", NEW_NOTE) is None
+
+
+def test_two_holes_side_by_side_are_never_told_apart() -> None:
+    side_by_side = ask("nueva nota {title} {body}", 'run "write note" "{title}" "{body}"')
+
+    assert lines("nueva nota Compras leche", side_by_side) is None
+
+
+def test_the_language_has_to_be_the_same() -> None:
+    assert lines("create a folder named Taxes", ENGLISH, lang="es") is None
+
+
+def test_a_request_that_is_the_start_of_another_does_not_take_its_sentence() -> None:
+    inside = ask("creá una carpeta llamada {name} en Documentos", 'run "go back"', 'run "create folder" "{name}"')
+
+    assert lines("creá una carpeta llamada Fotos en Documentos", NEW_FOLDER, inside) == [
+        'run "go back"', 'run "create folder" "Fotos"']
+    assert lines("creá una carpeta llamada Fotos", NEW_FOLDER, inside) == ['run "create folder" "Fotos"']
+
+
+def test_a_sentence_with_two_readings_is_not_known() -> None:
+    other = ask("creá una carpeta {kind} Fotos", 'run "create folder" "{kind}"')
+
+    assert lines("creá una carpeta llamada Fotos", NEW_FOLDER, other) is None
+
+
+def test_two_requests_that_do_the_same_are_one_reading() -> None:
+    twin = ask("Creá una carpeta llamada {folder}", 'run "create folder" "{folder}"')
+
+    assert lines("creá una carpeta llamada Fotos", NEW_FOLDER, twin) == ['run "create folder" "Fotos"']
+
+
+@pytest.mark.parametrize("skills", [
+    (), (Skill("create folder", FINDER, FOLDER.steps, ("name",), wins=1, losses=2),),
+    (Skill("create folder", FINDER, FOLDER.steps, ("name", "color")),),
+])
+def test_a_request_whose_skill_is_missing_retired_or_changed_is_not_known(skills: tuple[Skill, ...]) -> None:
+    assert lines("creá una carpeta llamada Fotos", NEW_FOLDER, skills=skills) is None
+
+
+def test_relevant_skills_come_by_shared_words_then_app_then_record() -> None:
+    stored = world(NEW_FOLDER)
+
+    assert relevant(stored, "make a folder for photos", NOTES) == (FOLDER, NOTE)
+    assert relevant(stored, "quiero crear carpetas", FINDER) == (FOLDER, BACK)
+    assert relevant(stored, "quiero crear carpetas", FINDER, limit=1) == (FOLDER,)
+
+
+def test_a_retired_skill_or_one_with_nothing_in_common_is_not_relevant() -> None:
+    retired = Skill("create folder", FINDER, FOLDER.steps, ("name",), losses=2)
+
+    assert relevant(world(skills=(retired, NOTE)), "create a folder", FINDER) == ()
+
+
+def test_the_catalog_has_one_line_per_skill() -> None:
+    assert catalog((FOLDER, BACK), world().apps).splitlines() == [
+        'run "create folder" "{name}"  makes a folder in the open window (Finder)',
+        'run "go back"  press button "Back" (Finder)']
+
+
+def test_text_from_the_file_cannot_start_a_line_of_its_own() -> None:
+    hostile = Skill('a"\nb', "x\ny", BACK.steps, does="one\ndone")
+
+    assert len(catalog((hostile,), {}).splitlines()) == 1
+
+
+def test_the_effects_note_keeps_the_latest_lines() -> None:
+    app = App(FINDER, "Finder", {"key cmd+n": ('button "Old"',), 'press button "Go"': ('button "A"', 'tab "B"')})
+
+    assert effects_note(app, limit=1) == 'press button "Go" -> button "A", tab "B"'
+    assert effects_note(App(FINDER, "Finder")) == ""
+
+
+def test_a_full_world_is_read_in_well_under_the_time_of_a_command() -> None:
+    skills = tuple(Skill(f"create thing {number}", FINDER, FOLDER.steps, ("name",), "makes one more thing")
+                   for number in range(200))
+    requests = tuple(ask(f"creá una carpeta número {number} llamada {{name}} por favor",
+                         f'run "create thing {number}" "{{name}}"') for number in range(200))
+    stored, sentence = world(*requests, skills=skills), "creá una carpeta número 150 llamada Fotos por favor"
+    assert known(stored, sentence, "es") and relevant(stored, sentence, FINDER)
+
+    started = time.perf_counter()
+    for _ in range(20):
+        known(stored, sentence, "es")
+        relevant(stored, sentence, FINDER)
+    elapsed_in_milliseconds = (time.perf_counter() - started) / 20 * 1e3
+
+    assert elapsed_in_milliseconds < 10          # about 1 ms on a laptop; the margin is for a busy machine

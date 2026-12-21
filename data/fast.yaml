@@ -260,6 +260,13 @@ play_site: "https://www.youtube.com"
 routines:
   voice: false
 
+# What Freefall learns from the tasks it finishes (runtime/world): the steps that worked, kept as
+# world.yaml in the application support folder, so a task done once is not planned again. The file
+# is owner-only and can be read and edited by hand; clearing the history deletes it. FREEFALL_WORLD=1
+# or 0 decides it for one run, and FREEFALL_WORLD_FILE names another file.
+world:
+  enabled: true
+
 # How many screens the cloud planner may go through for one request (a task across apps).
 task_rounds: 16
 # How many lines of one reply may run in a row before the planner is asked again with the lines

@@ -1,0 +1,137 @@
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass
+from functools import cache, lru_cache
+from itertools import pairwise
+
+from ..lang import document, fold
+from ..phrases import PhraseIndex
+from .fields import PLACEHOLDER
+
+NUMBER = "number"                   # a hole with this name takes nothing but a number
+# One more instruction at the end of a sentence ("... in Documents") adds at least two words to the value.
+MAX_VALUE_WORDS = 2
+EMPTY_WORDS = ("articles", "conjunctions", "determiners", "fillers", "months", "reference_joins", "repeat_words",
+               "search_connectors", "search_references", "secret_nonvalues", "secret_value_breaks", "weekdays")
+
+_EDGE = r"""\s.,;:!?¡¿…"'“”‘’«»()\[\]"""
+_WORD = re.compile(rf"[^{_EDGE}](?:\S*[^{_EDGE}])?")
+# An address, a path or a file name does something else than a plain word where the word was learned.
+_SHAPED = re.compile(r"[./:@\\]")
+_NUMERAL = re.compile(r"\d+(?:[.,:]\d+)*")
+_NUMBER_HOLE = re.compile(rf"{NUMBER}(?:_\d+)?")
+
+type Words = tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Word:
+    text: str
+    folded: str
+    start: int
+    end: int
+
+
+@lru_cache(maxsize=16)
+def spoken(text: str) -> tuple[Word, ...]:
+    """The words of a sentence without the punctuation around them, as written and folded."""
+    return tuple(Word(found[0], fold(found[0]), *found.span()) for found in _WORD.finditer(text))
+
+
+@lru_cache(maxsize=1024)
+def template(ask: str) -> tuple[tuple[Words, ...], Words]:
+    """The folded words around the holes of a request, one run more than holes, and the names of the holes."""
+    runs: list[Words] = [()]
+    names: list[str] = []
+    for word in _WORD.findall(ask):
+        hole = PLACEHOLDER.fullmatch(word)
+        if hole is None:
+            runs[-1] += (fold(word),)
+        else:
+            names.append(hole[1])
+            runs.append(())
+
+    return tuple(runs), tuple(names)
+
+
+def is_number(text: str) -> bool:
+    """Whether a value is a number written in digits."""
+    return _NUMERAL.fullmatch(text) is not None
+
+
+def naming_words(words: Words, lang: str) -> Words:
+    """The words that name something: articles, joining words, references and fillers are left out."""
+    empty, kept, place = _empty_words(lang), [], 0
+    while place < len(words):
+        width = empty.width_at(words, place)
+        kept.extend(() if width else (words[place],))
+        place += width or 1
+
+    return tuple(kept)
+
+
+def captured(ask: str, transcript: str, lang: str) -> dict[str, str] | None:
+    """What the sentence says in each hole of a request, or None when it may be asking for anything else.
+
+    Case, accents and the punctuation around words do not count. The values keep the user's spelling.
+    """
+    runs, names = template(ask)
+    said = spoken(transcript)
+    holes = _holes(runs, tuple(word.folded for word in said))
+    if holes is None or "{" in transcript or len(set(names)) < len(names):
+        return None
+
+    values = {name: _value(said[hole], transcript, lang) for name, hole in zip(names, holes, strict=True)}
+    is_misplaced = any(_NUMBER_HOLE.fullmatch(name) and not is_number(value) for name, value in values.items())
+
+    return None if is_misplaced or "" in values.values() else values
+
+
+def places(run: Sequence[str], words: Sequence[str]) -> list[int]:
+    """Where these words are, one after the other."""
+    return [place for place in range(len(words) - len(run) + 1) if words[place:place + len(run)] == run]
+
+
+def _holes(runs: tuple[Words, ...], said: Words) -> list[slice] | None:
+    first, *middle, last = runs if len(runs) > 1 else (*runs, ())
+    end = len(said) - len(last)
+    if said[:len(first)] != first or said[max(end, 0):] != last:
+        return None
+    if len(runs) == 1:
+        return [] if said == first else None
+
+    starts, ends = [len(first)], []
+    for run in middle:
+        found = places(run, said[len(first):end])
+        if len(found) != 1:
+            return None
+        ends.append(len(first) + found[0])
+        starts.append(ends[-1] + len(run))
+
+    return [slice(start, stop) for start, stop in zip(starts, [*ends, end], strict=True)]
+
+
+def _value(words: tuple[Word, ...], transcript: str, lang: str) -> str:
+    folded = tuple(word.folded for word in words)
+    has_pause = any(transcript[left.end:right.start].strip() for left, right in pairwise(words))
+    if has_pause or not 0 < len(words) <= MAX_VALUE_WORDS or naming_words(folded, lang) != folded:
+        return ""
+
+    text = " ".join(word.text for word in words)
+    # "Tax Reports" is one name; in "taxes twice" the second word may say how to do it.
+    is_name = not any(word.text[0].islower() for word in words[1:])
+    is_shaped = _SHAPED.search(text) is not None or transcript[:words[0].start].endswith(".")
+
+    return text if is_name and (is_number(text) or not is_shaped) else ""
+
+
+@cache
+def _empty_words(lang: str) -> PhraseIndex:
+    fast = document(lang)["fast"]
+    listed = [*(phrase for name in EMPTY_WORDS for phrase in fast.get(name) or ()),
+              *(fast.get("deixis") or {}).get("words", ())]
+    phrases = {tuple(word.folded for word in spoken(str(phrase))) for phrase in listed}
+
+    return PhraseIndex(sorted(phrases - {()}, key=len, reverse=True))
