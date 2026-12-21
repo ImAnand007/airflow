@@ -449,17 +449,20 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         break
                     heard = self._listen(snap)                # what the app says from here on is about this action
                     self.ex.point_origin = surface.sent_frame(reply.snapshot, picture, getattr(self.brain, "last", None))
-                    if not visual.is_current(action, snap, self.ex.point_origin):
-                        if self._stop_if_requested(rep) or self._was_superseded(ticket):
-                            rep.stopped = True
-                            break
+                    checked = visual.confirmed(action, snap, self.ex.point_origin, lambda: self._read_front(None))
+                    if self._stop_if_requested(rep) or self._was_superseded(ticket):
+                        rep.stopped = True
+                        break
+                    if checked is None:
                         if pictures is not None:
                             pictures.discard_reuse()
                         rep.stale_dropped += 1
-                        rep.not_run(action.line(), STALE_LINE, _elapsed_ms(t0))
+                        rep.not_run(action.line(), STALE_LINE, _elapsed_ms(t0), visual.reason)
                         history.append(f"{action.line()}   -> {STALE}: {STALE_READ}")
                         replan = not progress or progress.missed(action)
                         break
+                    rep.stale_kept += int(checked is not snap)
+                    snap = checked
                     res = self.ex.run(action, snap, lang)
                     if pictures is not None and picture is not None and replay_picture is None:
                         clicked = res.status == DONE and not is_dry_run and not res.fallback
@@ -524,8 +527,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             ran=ran, chain_limit=chain_limit, result=res, report=rep, history=history,
                             cloud=cloud, started=t0, is_browser=is_browser))
                         if step.snapshot is not None:
+                            visual.after_step(action, snap, step.snapshot)
                             snap = step.snapshot
-                            visual.arm(snap, self.watches)
                         self._settle_seconds.extend((step.spent,) if step.spent else ())
                         replan = replan if step.replan is None else step.replan
                         if step.action is None:

@@ -12,6 +12,8 @@ if TYPE_CHECKING:
     from PIL import Image
 
 MEANINGFUL_CHANGE_LEVELS = 12
+MAX_CARET_WIDTH_POINTS = 3
+MAX_CARET_HEIGHT_POINTS = 40
 
 
 @dataclass(frozen=True)
@@ -74,6 +76,25 @@ class Motion:
     def has_changed(self) -> bool:
         """Whether a meaningful pixel change occurred or the watch was lost."""
         return self._tracked is None or self._has_changed
+
+    def only_caret(self, region: Region) -> bool:
+        """Recognize one narrow vertical change inside a revalidated text editor."""
+        if self._tracked is None or self._difference is None:
+            return False
+        identity = self._tracked.identity
+        box = _mapped_box(region, identity.frame, identity.size)
+        if box is None:
+            return False
+
+        pixels = self._difference.crop(box)
+        bounds = pixels.point(lambda value: 255 if value >= MEANINGFUL_CHANGE_LEVELS else 0).getbbox()
+        if bounds is None:
+            return False
+        width, height = bounds[2] - bounds[0], bounds[3] - bounds[1]
+        scale_x = identity.size[0] / identity.frame[2]
+        scale_y = identity.size[1] / identity.frame[3]
+        return (width <= math.ceil(MAX_CARET_WIDTH_POINTS * scale_x) + 1
+                and height >= 2 * width and height <= math.ceil(MAX_CARET_HEIGHT_POINTS * scale_y) + 1)
 
     def is_lost(self) -> bool:
         """Whether the view identity was lost permanently."""

@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 
-from .result import DONE
+from .result import DONE, STALE
 
 
 @dataclass(frozen=True)
@@ -48,11 +48,13 @@ class Report:
         """Return the action lines that ran and finished."""
         return [a["line"] for a in self.actions if a["status"] == DONE]
 
-    def not_run(self, line: str, reason: tuple[str, str], at_ms: float) -> None:
+    def not_run(self, line: str, reason: tuple[str, str], at_ms: float, stale_reason: str = "generation") -> None:
         """Keep a line that was not run, with the status and the detail that say why."""
         status, detail = reason
         self.actions.append({"line": line, "status": status, "detail": detail, "fallback": None, "risk": None,
                              "ms": 0.0, "t": at_ms})
+        if status == STALE:
+            self.actions[-1]["stale_reason"] = stale_reason
 
     def record_picture_failure(self, code: str) -> None:
         """Keep a short code for a wanted picture that could not be taken, and say so once."""

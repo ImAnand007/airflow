@@ -207,14 +207,14 @@ def _continued(host: ChainHost, state: ChainState, fresh: Snapshot, next_action:
 def _dropped(state: ChainState, next_action: Action, spent: float) -> ChainStep:
     elapsed = round((time.perf_counter() - state.started) * 1e3, 1)
     if next_action.target is None and next_action.target2 is None:
-        state.report.not_run(next_action.line(), (STALE, STALE_CHAIN), elapsed)
+        state.report.not_run(next_action.line(), (STALE, STALE_CHAIN), elapsed, "chain")
         stopped, replan = drop_chain(state.history, next_action, state.cloud)
         state.report.stopped = stopped
 
         return ChainStep(replan=replan, spent=spent)
 
     state.report.stale_dropped += 1
-    state.report.not_run(next_action.line(), STALE_LINE, elapsed)
+    state.report.not_run(next_action.line(), STALE_LINE, elapsed, "chain_target")
     state.history.append(f"{next_action.line()}   -> {STALE}: {STALE_READ}")
 
     return ChainStep(replan=not state.progress or state.progress.missed(next_action), spent=spent)

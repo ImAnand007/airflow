@@ -105,6 +105,32 @@ class Watch:
         with self._state_lock:
             return self._motion.has_changed()
 
+    def only_caret(self, region: Region) -> bool:
+        """Require that all motion inside the editor fits a single caret."""
+        with self._state_lock:
+            return not self._closed and self._motion.only_caret(region)
+
+    def stable_selection(self, region: Region, verify: Callable[[], bool]) -> bool:
+        """Bracket a fresh selection read with two matching samples of the selected row."""
+        if self._has_ended() or not self._capture_lock.acquire(timeout=self._pacing.contention_timeout_in_seconds):
+            return False
+
+        try:
+            if not self._is_running():
+                return False
+            before = self._capture_view()
+            if not self._record(before) or before is None or self._has_ended() or not verify():
+                return False
+
+            after = self._capture_view()
+            if not self._record(after) or self._has_ended():
+                return False
+            selection = Motion(before)
+            selection.observe(after)
+            return selection.is_current((region,))
+        finally:
+            self._capture_lock.release()
+
     def is_lost(self) -> bool:
         """Whether the watch lost its target or ended."""
         with self._state_lock:

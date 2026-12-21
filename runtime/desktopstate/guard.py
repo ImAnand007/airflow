@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 from ..snapshot import Snapshot
+from .enums import RevisionKind
 from .observe import window_key_for
 from .schema import StructuralDelta, StructuralRevision, window_key
 
@@ -148,15 +149,29 @@ class StructuralGuard:
 
     def is_current(self) -> bool:
         """Whether an armed read still has the structural revisions it was captured with."""
+        return not self.rejection()
+
+    def rejection(self) -> str:
+        """Return a content-free reason for declining a read, or an empty string."""
         if self._watch is None:
-            return not self._stale
-        if self._stale or self._token is None or not _is_listening(self._watch):
-            return False
+            return "observer_lost" if self._stale else ""
+        if not _is_listening(self._watch):
+            return "observer_lost"
+        if self._token is None:
+            return "missing_revision"
+        if self._stale:
+            return "changed_during_read"
 
         try:
-            return self._watch.delta_since(self._token).unchanged
+            delta = self._watch.delta_since(self._token)
         except Exception:  # a watcher that cannot be asked is not evidence
-            return False
+            return "observer_lost"
+
+        if delta.unchanged:
+            return ""
+        if delta.changed == (RevisionKind.CONTENT,):
+            return "content"
+        return "structure_" + "_".join(kind.value for kind in delta.changed)
 
     def clear(self) -> None:
         """Forget the armed read."""

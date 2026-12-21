@@ -9,9 +9,11 @@ from ..desktopstate.guard import StructuralGuard, StructuralReads, visual_sink
 from ..frames.schema import Thumbnail
 from ..ground import is_finite, is_frame
 from ..picturebudget import PictureContext, take_context
-from ..snapshot import Snapshot
+from ..safety import is_erase
+from ..snapshot import Element, Snapshot
+from . import targets
 from .regions import INDEPENDENT_VERBS, regions_for
-from .schema import View
+from .schema import Region, View
 
 if TYPE_CHECKING:
     from ..picturescreen import PictureScreen
@@ -27,6 +29,7 @@ class WatchCreator(Protocol):
 class _Bound:
     context: PictureContext
     watch: Watch
+    frame: Region
 
 
 class VisualTurn:
@@ -39,12 +42,20 @@ class VisualTurn:
         self._structural = StructuralGuard()
         self._armed = False
         self._bound: _Bound | None = None
+        self._row: Element | None = None
+        self.reason = ""
 
     def arm(self, snapshot: Snapshot, reads: StructuralReads | None = None) -> None:
         """Capture the structural revisions of a fresh read for this turn."""
+        self._row = None
         if reads is not None:
             self._reads = reads
         self._structural.arm(snapshot, self._reads)
+
+    def after_step(self, action: Action, previous: Snapshot, fresh: Snapshot) -> None:
+        """Keep the intended row for one following command, never across planner turns."""
+        self.arm(fresh)
+        self._row = targets.pressed_row(action, previous)
 
     def begin(self, screen: PictureScreen, snapshot: Snapshot, initial: View | None) -> None:
         """Arm the guard for one visual turn bound to this snapshot and view."""
@@ -58,40 +69,125 @@ class VisualTurn:
             return
 
         watch = self._create_watch(screen, context, initial)
-        self._bound = _Bound(context, watch)
+        self._bound = _Bound(context, watch, initial.frame)
 
     def is_current(self, action: Action, snapshot: Snapshot,
                    origin: list[float] | None = None) -> bool:
         """Return whether the action still matches the evidence bound to the turn."""
+        self.reason = self._rejection(action, snapshot, origin)
+        return not self.reason
+
+    def _rejection(self, action: Action, snapshot: Snapshot, origin: list[float] | None) -> str:
         if not self._armed and not self._structural.is_engaged:
-            return True
+            return ""
         if self._is_stopped():
-            return False
+            return "stopped"
         if not self._armed:
             if action.verb in INDEPENDENT_VERBS:
-                return regions_for(action, snapshot, origin) is not None
-            return self._structural.is_current()
+                return "" if regions_for(action, snapshot, origin) is not None else "geometry"
+            return self._structural.rejection()
 
         regions = regions_for(action, snapshot, origin)
         if regions is None:
-            return False
+            return "geometry"
         if not regions and action.verb in INDEPENDENT_VERBS:
-            return True
-        if not self._structural.is_current():
-            return False
+            return ""
+        rejection = self._structural.rejection()
+        if rejection:
+            return rejection
         bound = self._bound
-        if bound is None or bound.watch.is_lost():
-            return False
+        if bound is None:
+            return "missing_view"
+        if bound.watch.is_lost():
+            return "watch_lost"
         if not self._identity_holds(snapshot, bound):
-            return False
+            return "identity"
         if not bound.watch.is_current(regions):
-            return False
+            return "capture_lost" if bound.watch.is_lost() else "region"
 
-        return self._structural.is_current()
+        return self._structural.rejection()
+
+    def confirmed(self, action: Action, snapshot: Snapshot, origin: list[float] | None,
+                  read: Callable[[], Snapshot]) -> Snapshot | None:
+        """Resolve content noise once locally, without retrying an action or trusting a different target."""
+        row = self._row if is_erase(action) else None
+        if row is not None and not targets.selected_only(row, snapshot):
+            self.reason = "selection"
+            return None
+        if self.is_current(action, snapshot, origin):
+            return snapshot
+        if not self._bound or not self._structural.is_engaged or self._is_stopped() or self._bound.watch.is_lost():
+            return None
+
+        if row is not None and "+" in (action.text or ""):
+            return None
+        if self.reason == "content" and (action.verb != "key" or row is not None):
+            fresh = self._refresh(action, snapshot, read)
+            if fresh is None:
+                return None
+            if self.is_current(action, fresh, origin):
+                return fresh
+            snapshot = fresh
+
+        if self.reason != "region" or not self._structural.is_current():
+            return None
+        if row is not None:
+            return self._confirm_row(action, snapshot, read)
+        if not targets.focused_editor(action, snapshot):
+            return None
+        return self._confirm_editor(action, snapshot, read)
+
+    def _refresh(self, action: Action, snapshot: Snapshot, read: Callable[[], Snapshot]) -> Snapshot | None:
+        try:
+            fresh = read()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            self.reason = "refresh_failed"
+            return None
+
+        bound = self._bound
+        if self._is_stopped() or not bound or not targets.match_destination(action, snapshot, fresh, bound.frame):
+            self.reason = "destination"
+            return None
+        if self._structural.rejection() not in ("", "content"):
+            self.reason = "changed_during_refresh"
+            return None
+        self._structural.arm(fresh, self._reads)
+        if not self._structural.is_engaged or not self._structural.is_current():
+            self.reason = "unstable_refresh"
+            return None
+        return fresh
+
+    def _confirm_editor(self, action: Action, snapshot: Snapshot, read: Callable[[], Snapshot]) -> Snapshot | None:
+        bound = self._bound
+        regions = regions_for(action, snapshot)
+        if not bound or not regions or not bound.watch.only_caret(regions[0]):
+            return None
+        fresh = self._refresh(action, snapshot, read)
+        if not fresh or not self._identity_holds(fresh, bound) or not bound.watch.is_current(()):
+            return None
+        if not bound.watch.only_caret(regions[0]) or not self._structural.is_current() or self._is_stopped():
+            return None
+        return fresh
+
+    def _confirm_row(self, action: Action, snapshot: Snapshot, read: Callable[[], Snapshot]) -> Snapshot | None:
+        row, bound = self._row, self._bound
+        if not row or not bound or not is_frame(row.frame) or regions_for(action, snapshot) != (tuple(row.frame),):
+            return None
+        fresh = None
+
+        def verify() -> bool:
+            nonlocal fresh
+            fresh = self._refresh(action, snapshot, read)
+            return fresh is not None and targets.selected_only(row, fresh) and self._identity_holds(fresh, bound)
+
+        if not bound.watch.stable_selection(tuple(row.frame), verify):
+            return None
+        return fresh if self._structural.is_current() and not self._is_stopped() else None
 
     def close(self) -> None:
         """Disarm the turn and stop its watch; repeated calls do nothing."""
         self._armed = False
+        self._row = None
         self._close_watch()
         self._structural.clear()
 
