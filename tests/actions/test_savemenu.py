@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from runtime.axtree import Element
-from runtime.savemenu import SAVE_AS_SHORTCUT, SAVE_AS_WITH_OPTION_SHORTCUT, SAVE_SHORTCUT, press, save_entry
+from runtime.savemenu import (SAVE_AS_SHORTCUT, SAVE_AS_WITH_OPTION_SHORTCUT, SAVE_SHORTCUT,
+                              derived_save_as_shortcut, press, save_entry)
 
 
 class Actions:
@@ -71,6 +72,41 @@ def test_the_duplicate_shortcut_is_never_chosen_when_the_menu_also_reports_the_o
 def test_no_save_entry_is_found_without_a_save_as_shortcut():
     assert save_entry([menu("File > Save", SAVE_SHORTCUT, handle="save")]) is None
     assert save_entry([menu("Notes > About Notes", "")]) is None
+
+
+def test_a_save_as_hidden_behind_the_option_key_is_the_option_shortcut():
+    elements = [menu("File > Save", SAVE_SHORTCUT, handle="save"),
+                menu("File > Duplicate", SAVE_AS_SHORTCUT, handle="duplicate")]
+
+    assert derived_save_as_shortcut(elements) == SAVE_AS_WITH_OPTION_SHORTCUT
+
+
+def test_a_visible_save_as_item_is_used_before_deriving_the_option_shortcut():
+    elements = [menu("File > Save", SAVE_SHORTCUT, handle="save"),
+                menu("File > Duplicate", SAVE_AS_SHORTCUT, handle="duplicate"),
+                menu("File > Save As", SAVE_AS_WITH_OPTION_SHORTCUT, handle="save as")]
+
+    assert derived_save_as_shortcut(elements) is None
+
+
+def test_no_option_shortcut_is_derived_without_a_duplicate_entry():
+    elements = [menu("File > Save", SAVE_SHORTCUT, handle="save")]
+
+    assert derived_save_as_shortcut(elements) is None
+
+
+def test_a_disabled_duplicate_does_not_derive_the_option_shortcut():
+    elements = [menu("File > Save", SAVE_SHORTCUT, handle="save"),
+                menu("File > Duplicate", SAVE_AS_SHORTCUT, enabled=False, handle="duplicate")]
+
+    assert derived_save_as_shortcut(elements) is None
+
+
+def test_an_unreadable_duplicate_does_not_derive_the_option_shortcut():
+    elements = [menu("File > Save", SAVE_SHORTCUT, handle="save"),
+                menu("File > Duplicate", SAVE_AS_SHORTCUT, handle=None)]
+
+    assert derived_save_as_shortcut(elements) is None
 
 
 def test_an_unreadable_save_as_entry_is_not_chosen():
