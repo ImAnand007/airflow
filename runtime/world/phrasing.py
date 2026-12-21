@@ -10,7 +10,8 @@ from ..lang import available, document, fold
 from ..phrases import PhraseIndex
 from .fields import PLACEHOLDER
 
-NUMBER = "number"                   # a hole with this name takes nothing but a number
+NUMBER = "number"                   # a hole with this name takes nothing but a number, and one with the next, a file
+FILE = "file"
 # One more instruction at the end of a sentence ("... in Documents") adds at least two words to the value.
 MAX_VALUE_WORDS = 2
 EMPTY_WORDS = ("articles", "conjunctions", "determiners", "fillers", "months", "reference_joins", "repeat_words",
@@ -21,7 +22,8 @@ _WORD = re.compile(rf"[^{_EDGE}](?:\S*[^{_EDGE}])?")
 # An address, a path or a file name does something else than a plain word where the word was learned.
 _SHAPED = re.compile(r"[./:@\\]")
 _NUMERAL = re.compile(r"\d+(?:[.,:]\d+)*")
-_NUMBER_HOLE = re.compile(rf"{NUMBER}(?:_\d+)?")
+_FILE_NAME = re.compile(r"[^/:@\\]*\w\.(?=[a-z0-9]*[a-z])[a-z0-9]{2,5}", re.IGNORECASE)
+_SHAPED_HOLE = re.compile(rf"({NUMBER}|{FILE})(?:_\d+)?")
 
 type Words = tuple[str, ...]
 
@@ -56,9 +58,14 @@ def template(ask: str) -> tuple[tuple[Words, ...], Words]:
     return tuple(runs), tuple(names)
 
 
-def is_number(text: str) -> bool:
-    """Whether a value is a number written in digits."""
-    return _NUMERAL.fullmatch(text) is not None
+def shape_of(text: str) -> str | None:
+    """`number` or `file` for a value written as one, "" for plain words, None for an address or a path."""
+    if _NUMERAL.fullmatch(text):
+        return NUMBER
+    if _FILE_NAME.fullmatch(text):
+        return FILE
+
+    return None if _SHAPED.search(text) else ""
 
 
 def naming_words(words: Words, lang: str) -> Words:
@@ -93,9 +100,9 @@ def captured(ask: str, transcript: str, lang: str) -> dict[str, str] | None:
         return None
 
     values = {name: _value(said[hole], transcript, lang) for name, hole in zip(names, holes, strict=True)}
-    is_misplaced = any(_NUMBER_HOLE.fullmatch(name) and not is_number(value) for name, value in values.items())
+    has_all = all(value and _fits(name, value) for name, value in values.items())
 
-    return None if is_misplaced or "" in values.values() else values
+    return values if has_all else None
 
 
 def places(run: Sequence[str], words: Sequence[str]) -> list[int]:
@@ -122,6 +129,12 @@ def _holes(runs: tuple[Words, ...], said: Words) -> list[slice] | None:
     return [slice(start, stop) for start, stop in zip(starts, [*ends, end], strict=True)]
 
 
+def _fits(hole: str, value: str) -> bool:
+    shaped, shape = _SHAPED_HOLE.fullmatch(hole), shape_of(value)
+
+    return shape == shaped[1] if shaped else shape in ("", NUMBER)
+
+
 def _value(words: tuple[Word, ...], transcript: str, lang: str) -> str:
     folded = tuple(word.folded for word in words)
     has_pause = any(transcript[left.end:right.start].strip() for left, right in pairwise(words))
@@ -131,9 +144,9 @@ def _value(words: tuple[Word, ...], transcript: str, lang: str) -> str:
     text = " ".join(word.text for word in words)
     # "Tax Reports" is one name; in "taxes twice" the second word may say how to do it.
     is_name = not any(word.text[0].islower() for word in words[1:])
-    is_shaped = _SHAPED.search(text) is not None or transcript[:words[0].start].endswith(".")
+    is_hidden = transcript[:words[0].start].endswith(".")
 
-    return text if is_name and (is_number(text) or not is_shaped) else ""
+    return text if is_name and not is_hidden else ""
 
 
 @cache

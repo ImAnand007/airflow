@@ -35,11 +35,12 @@ def straightened(steps: Sequence[Performed]) -> tuple[Performed, ...]:
 
 
 def repeats_work(steps: Sequence[Performed]) -> bool:
-    """Whether a control or a key that may commit something was used again after other steps.
+    """Whether a control or a key that may commit something was used again without a new text to commit.
 
     Such a task did something twice, by mistake or for a list of things, so its words do not say how often.
     """
-    return any(_is_commit(step.action) for _, _, step in _returns(steps))
+    return any(_is_commit(step.action) and not _typed(steps[start + 1:end]) - _typed(steps[:start])
+               for start, end, step in _returns(steps))
 
 
 def loses_work(steps: Sequence[Performed], request: str) -> bool:
@@ -54,7 +55,7 @@ def loses_work(steps: Sequence[Performed], request: str) -> bool:
 def is_decided(steps: Sequence[Performed]) -> bool:
     """Whether every repeated step is known to belong there: it had new text to work on or led somewhere else."""
     for start, end, step in _returns(steps):
-        has_text = any(between.action.verb == "type" for between in steps[start + 1:end])
+        has_text = bool(_typed(steps[start + 1:end]))
         leads_elsewhere = set(step.appeared) != set(steps[start].appeared)
         is_switched = bool(step.state) and step.action.kind != "tab"
         if _is_commit(step.action) and (is_switched or not (has_text or leads_elsewhere)):
@@ -87,13 +88,17 @@ def _is_commit(action: Action) -> bool:
     return action.verb in ("press", "open", "menu") and action.kind not in PLACE_KINDS
 
 
+def _typed(steps: Sequence[Performed]) -> set[str | None]:
+    return {step.action.text for step in steps if step.action.verb == "type"}
+
+
 def _is_back_at(earlier: Performed, step: Performed) -> bool:
     return _done(earlier) == _done(step) and bool(step.appeared) and set(earlier.appeared) == set(step.appeared)
 
 
 def _leaves_nothing(between: Sequence[Performed], rest: Sequence[Performed]) -> bool:
     """Whether steps may be left out: they only moved around, or typed what was typed again later."""
-    typed_later = {step.action.text for step in rest if step.action.verb == "type"}
+    typed_later = _typed(rest)
 
     return bool(between) and all(
         step.action.verb in PASSING_VERBS and (not step.state or step.action.kind == "tab")

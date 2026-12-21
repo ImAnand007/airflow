@@ -36,9 +36,8 @@ def test_a_request_that_is_only_a_verb_and_a_value_is_not_stored(request_text: s
     assert world.requests == ()
 
 
-@pytest.mark.parametrize("line", ['open_url "github.com"', 'type textfield "Name" "todo.txt"',
-                                  'open_path "~/Downloads"'])
-def test_an_address_a_path_or_a_file_name_does_not_make_a_request(line: str) -> None:
+@pytest.mark.parametrize("line", ['open_url "https://github.com"', 'open_path "~/Downloads"'])
+def test_an_address_or_a_path_does_not_make_a_request(line: str) -> None:
     value = parse_line(line).text
 
     world, created = learn(World(), episode(f"show me the place {value} in the window", step(line)))
@@ -53,6 +52,17 @@ def test_a_typed_number_only_takes_numbers() -> None:
     assert world.requests[0].ask == "set the timer to {number} minutes"
     assert known(world, "set the timer to 12 minutes", "en", FINDER[0])[0].arguments == ("12",)
     assert known(world, "set the timer to five minutes", "en", FINDER[0]) is None
+
+
+def test_a_file_name_only_takes_file_names() -> None:
+    rename = episode("rename the file alpha.txt in the open folder to beta.txt", step('press cell "alpha.txt"'),
+                     step("key enter"), step('type "beta.txt"'), step("key enter"))
+    world, _ = learn(World(), rename)
+
+    assert world.requests[0].ask == "rename the file {file} in the open folder to {file_2}"
+    assert known(world, "rename the file plan.md in the open folder to Trip Plan.md", "en", FINDER[0])[0].arguments == (
+        "plan.md", "Trip Plan.md")
+    assert known(world, "rename the file plan in the open folder to notes", "en", FINDER[0]) is None
 
 
 def test_a_number_after_an_article_is_still_a_value() -> None:

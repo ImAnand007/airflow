@@ -33,12 +33,20 @@ def test_a_text_that_was_typed_again_is_typed_once() -> None:
     assert kept(NEW, typed("Taxes"), cancel, NEW, typed("Taxes"), OK) == kept(NEW, typed("Taxes"), OK)
 
 
-def test_two_things_made_one_after_the_other_are_both_kept_and_teach_no_request() -> None:
+def test_two_things_made_one_after_the_other_are_both_kept_and_asked_for_again() -> None:
     world, (skill,) = learn(World(), episode("make the folders Taxes and Photos in Finder",
                                              NEW, typed("Taxes"), OK, NEW, typed("Photos"), OK))
 
     assert skill.parameters == ("name", "name_2")
     assert len(skill.steps) == 6
+    assert known(world, "make the folders Bills and Trips in Finder", "en", FINDER[0])[0].arguments == ("Bills", "Trips")
+    assert known(world, "make the folders Bills, Trips and Plans in Finder", "en", FINDER[0]) is None
+
+
+def test_the_same_text_committed_twice_teaches_no_request() -> None:
+    world, _ = learn(World(), episode("make the folder Taxes in Finder", NEW, typed("Taxes"), OK, NEW, typed("Taxes"), OK,
+                                      step('press button "Close"')))
+
     assert world.requests == ()
 
 
