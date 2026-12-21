@@ -39,6 +39,13 @@ def describe(element: Element) -> str:
     return f'{element.kind} "{escape(_name(element))}"'
 
 
+def described(action: Action, snapshot: Snapshot) -> Action:
+    """A line with the kind and name of its control, even when they would not find it again."""
+    element = snapshot.get(action.target) if action.target is not None else None
+
+    return action if element is None else replace(action, kind=element.kind, label=_name(element))
+
+
 def named(action: Action, snapshot: Snapshot) -> Action | None:
     """A line that ran on this read, in the form that finds its control again.
 

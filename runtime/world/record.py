@@ -10,6 +10,7 @@ from ..snapshot import Snapshot
 from . import controls, store
 from .learn import learn
 from .name import name_skills, renamed
+from .parameters import contents
 from .schema import Episode, Outcome, Performed, Skill, World
 
 if TYPE_CHECKING:
@@ -24,7 +25,7 @@ class Trace:
     steps: list[Performed | None] = field(default_factory=list)
     ran: list[Action] = field(default_factory=list)
     scores: dict[str, bool] = field(default_factory=dict)      # skill name -> whether its last run was seen to work
-    private: list[str] = field(default_factory=list)           # text typed by steps that could not be kept
+    private: list[str] = field(default_factory=list)           # what is the user's in steps that could not be kept
     broken: tuple[int, int] | None = None                      # the steps of the last `run`, when its skill was wrong
     items: list[tuple[Performed, ...]] = field(default_factory=list)     # what `again` did over, and each time it did
     values: list[str] = field(default_factory=list)            # the old and new values of those `again` lines
@@ -43,8 +44,8 @@ class Trace:
         app = snapshot.app or {}
         self.steps.append(None if named is None else Performed(
             named, str(app.get("bundle_id") or ""), str(app.get("name") or "")))
-        if named is None and action.text:
-            self.private.append(action.text)
+        if named is None:
+            self.private += [value for value, _ in contents(controls.described(action, snapshot))]
         self.before, self.is_verified = snapshot, False
 
     def saw(self, snapshot: Snapshot) -> None:
