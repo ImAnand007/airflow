@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from ..judge.questions import task_done
 from ..progress.tracker import UNVERIFIED, Progress
-from ..result import DONE, DRY, NOOP
+from ..result import DONE, DRY, NOOP, STALE
 from .core import Judging
 from .evidence import EvidenceRequest, evidence_for
 
@@ -34,8 +34,23 @@ def report_allows_success(report: Report) -> bool:
         return False
     if not report.actions:
         return True
+    if report.actions[-1].get("status") in SUCCESS_STATUSES:
+        return True
 
-    return report.actions[-1].get("status") in SUCCESS_STATUSES
+    return _has_fresh_stale_recovery(report)
+
+
+def _has_fresh_stale_recovery(report: Report) -> bool:
+    """Whether only dropped stale lines followed a success before a fresh replan."""
+    if not report.has_fresh_replan or report.actions[-1].get("status") != STALE:
+        return False
+
+    statuses = [action.get("status") for action in report.actions]
+    successes = [index for index, status in enumerate(statuses) if status in SUCCESS_STATUSES]
+    if not successes:
+        return False
+
+    return all(status == STALE for status in statuses[successes[-1] + 1:])
 
 
 def has_pending_evidence(progress: Progress | None) -> bool:
