@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-from types import SimpleNamespace
-
 from runtime.briefing import TURNS_WITH_MENUS, Briefing, told
 from runtime.progress.messages import NO_EFFECT, TEXT_CHANGED, WINDOW_CHANGED
 from runtime.snapshot import Element, Snapshot
 
-WORKED, FAILED = SimpleNamespace(has_new_effect=True), SimpleNamespace(has_new_effect=False)
+WORKED, FAILED = ["key up", TEXT_CHANGED], ["key up", TEXT_CHANGED, "key up", NO_EFFECT]
 
 
 def _screen(app: str = "com.example.board") -> Snapshot:
@@ -14,14 +12,15 @@ def _screen(app: str = "com.example.board") -> Snapshot:
                                                   Element(2, "AXMenuItem", "menu", "File > New")])
 
 
-def _kinds(briefing: Briefing, progress: SimpleNamespace, app: str = "com.example.board") -> list[str]:
-    return [element.kind for element in briefing.screen(_screen(app), progress).elements]
+def _kinds(briefing: Briefing, history: list[str], app: str = "com.example.board") -> list[str]:
+    return [element.kind for element in briefing.screen(_screen(app), history).elements]
 
 
 def test_the_menu_bar_is_listed_until_the_steps_in_an_app_work() -> None:
     briefing = Briefing()
 
-    listed = [_kinds(briefing, WORKED) for _ in range(TURNS_WITH_MENUS + 2)]
+    listed = [_kinds(briefing, WORKED) for _ in range(TURNS_WITH_MENUS + 1)]
+    listed.append(_kinds(briefing, [*WORKED, "look   -> a picture is attached to this turn"]))
 
     assert listed == [["button", "menu"]] * TURNS_WITH_MENUS + [["button"]] * 2
 
