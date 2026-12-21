@@ -37,7 +37,7 @@ from .scroll import Scroller
 from .scroll_target import compute_scroll_zone
 from .window_action import move_window
 
-AX_CANNOT_COMPLETE, AX_INVALID_ELEMENT = -25204, -25202
+AX_CANNOT_COMPLETE, AX_ATTRIBUTE_UNSUPPORTED, AX_INVALID_ELEMENT = -25204, -25205, -25202
 AX_ACTION_UNSUPPORTED = -25206
 # The player controls a video page answers with its own key, and the Mac's media key each falls
 # back to when no page in front has that control (data/sites.yaml: player_keys).
@@ -1188,10 +1188,10 @@ class Executor(CursorActions):
                 if opened.status == STOPPED:
                     return opened
             return Result(DONE, a.line(), risk=risk.kind if risk else None)
-        if err == AX_CANNOT_COMPLETE:
-            # The app did not answer in time, which is what a press that opens a sheet or starts a
-            # navigation looks like. Pressing again, or clicking, could do it twice.
-            return Result(DONE, a.line(), "sent; the app did not answer in time", risk=risk.kind if risk else None)
+        if err in (AX_CANNOT_COMPLETE, AX_ATTRIBUTE_UNSUPPORTED):
+            # A press that opens a sheet or starts a navigation can miss its answer, and some buttons do
+            # their work and answer an error. Pressing again, or clicking, could do it twice.
+            return Result(DONE, a.line(), "sent; the app did not confirm it", risk=risk.kind if risk else None)
         if err == AX_INVALID_ELEMENT:
             return Result(STALE, a.line(), "the element is gone")
         if self._is_stopped():

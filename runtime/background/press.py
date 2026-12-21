@@ -7,6 +7,7 @@ from .schema import ACCEPTED as ACCEPTED
 from .schema import Delivery, Ports, Request, stopped_delivery
 
 CANNOT_COMPLETE = -25204
+ATTRIBUTE_UNSUPPORTED = -25205           # some buttons answer it after doing their work
 INVALID_ELEMENT = -25202
 ACTION_UNSUPPORTED = -25206
 PRESS_ACTIONS = ("AXPress", "AXShowMenu", "AXPick", "AXConfirm", "AXCancel", "AXIncrement", "AXDecrement")
@@ -38,8 +39,8 @@ class Press:
             return Delivery(self.name, True, ACCEPTED, is_final=True, effect=Effect.UNCERTAIN)
         if error == ACTION_UNSUPPORTED:
             return None
-        if error == CANNOT_COMPLETE:
-            return Delivery(self.name, True, "sent; the app did not answer in time", is_final=True,
+        if error in (CANNOT_COMPLETE, ATTRIBUTE_UNSUPPORTED):
+            return Delivery(self.name, True, "sent; the app did not confirm it", is_final=True,
                             effect=Effect.UNCERTAIN)
         if error == INVALID_ELEMENT:
             return Delivery(self.name, False, TARGET_GONE, is_final=True, target_gone=True,

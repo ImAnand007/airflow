@@ -202,6 +202,20 @@ def test_an_unrelated_unsupported_control_still_clicks_at_a_verified_hit(
     assert input_device.clicks == [(120.0, 110.0)] and executor.presses == []
 
 
+@pytest.mark.parametrize("error", [executor_module.AX_CANNOT_COMPLETE, executor_module.AX_ATTRIBUTE_UNSUPPORTED])
+def test_a_press_that_may_have_worked_is_not_done_again_with_a_click(
+        environment: tuple[ClipboardGuard, dict[str, object]], input_device: RecordingInput, error: int) -> None:
+    target = Element(id=1, role="AXButton", kind="button", label="Archivo", handle="button",
+                     frame=[100.0, 100.0, 40.0, 20.0])
+    nodes = {"button": {"AXRole": "AXButton", "AXTitle": "Archivo", "AXEnabled": True}}
+    executor = FallbackExecutor(FallbackReader(nodes, error=error, hit="button"), input_device=input_device)
+
+    result = executor.run(parse_line("press #1"), snapshot(target), "en")
+
+    assert (result.status, result.detail) == (DONE, "sent; the app did not confirm it")
+    assert input_device.clicks == []
+
+
 @pytest.mark.parametrize("show_menu_error", [0, executor_module.AX_ACTION_UNSUPPORTED])
 def test_a_paste_menu_item_is_not_right_clicked_when_ax_show_menu_is_unavailable(
         environment: tuple[ClipboardGuard, dict[str, object]], input_device: RecordingInput,
