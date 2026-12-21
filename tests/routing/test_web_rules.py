@@ -113,7 +113,7 @@ def snapshot(kind=None, bundle_id="com.apple.Safari"):
 @pytest.fixture
 def pressed(monkeypatch):
     calls = []
-    monkeypatch.setattr(keys, "press", calls.append)
+    monkeypatch.setattr(keys, "press", lambda combo, *args, **kw: calls.append(combo))
     monkeypatch.setattr(apps, "is_browser", lambda path: True)
     return calls
 

@@ -170,6 +170,21 @@ fast:
     menu: "Abriendo el menú de «{label}»"
     select_text: "Seleccionando texto"
     window: "Acomodando la ventana"
+  # Lo que la acción de guardar le dice a la persona cuando no puede guardar el documento
+  # (runtime/savepanel.py).
+  save:
+    no_document: "no hay ningún documento para guardar"
+    dialog_open: "hay un diálogo abierto en esta ventana: hay que responderlo o cerrarlo primero"
+    outside_home: "solo carpetas dentro de tu carpeta personal"
+    no_name: "no se indicó ningún nombre de archivo"
+    no_folder: "la carpeta no existe"
+    file_exists: "el archivo ya existe"
+    no_panel: "no apareció el panel de guardado"
+    no_name_field: "el panel de guardado no tiene un campo de nombre"
+    panel_stuck: "el panel de guardado no se cerró"
+    not_written: "el archivo no se escribió"
+    focus_lost: "el panel de guardado perdió el teclado: no se escribió nada"
+    mismatch: "el panel no muestra la carpeta y el nombre que se pidieron"
   # Labels of controls and menu commands that copy or cut the selection (runtime/copyguard.py).
   clipboard_labels: [copiar, "copiar texto", "copiar selección", cortar, "cortar texto"]
   # Labels of controls and menu commands that paste the clipboard (runtime/pastecontrols.py).
