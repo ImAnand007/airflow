@@ -1624,12 +1624,10 @@ class Executor:
         return Result(DONE, a.line(), "selected in its window")
 
     def _name_editor(self) -> command_target.Target | None:
+        """The pinned target when its app is known to edit a name field in its own window."""
         pinned = command_target.current()
-        if pinned is None:
-            return None
-
         operation = capabilities.BackgroundOperation.EDIT_NAME_FIELD
-        if not capabilities.can_work_in_background(pinned.bundle_id, operation):
+        if pinned is None or not capabilities.can_work_in_background(pinned.bundle_id, operation):
             return None
 
         return pinned
