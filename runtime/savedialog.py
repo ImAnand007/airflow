@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 from . import axtree, savechecks
 from .snapshot import Element, Snapshot
@@ -12,6 +12,18 @@ SHEET_ROLE = "AXSheet"
 BUTTON_ROLE = "AXButton"
 CLOSE_SUBROLES = ("AXCloseButton", "AXCancelButton")
 DIALOG_DEPTH_LIMIT = 8
+NAME_FIELD = "name"
+GO_TO_FOLDER_FIELD = "go_to_folder"
+
+
+def panel_field_identifier(field_name: str) -> str:
+    """The identifier the system's own panel gives the field called `field_name`, or "" when the
+    platform names none: the field is then found by its role in the panel."""
+    try:
+        from . import host
+        return host.current().screen.panel_field_identifier(field_name)
+    except Exception:  # noqa: BLE001  a platform that cannot say names no field
+        return ""
 
 
 def attribute(reader: object, handle: object, name: str) -> object:
@@ -57,14 +69,23 @@ def sits_in(reader: object, handle: object, container: object) -> bool:
     return container is not None and container in ancestors(reader, handle)
 
 
-def name_field(reader: object, snapshot: Snapshot | None, identifier: str) -> Element | None:
+def name_field(reader: object, snapshot: Snapshot | None) -> Element | None:
     """The field a panel names as its own, else the first focused field it holds."""
     fields = savechecks.focused_fields(snapshot)
-    for element in fields:
-        if attribute(reader, element.handle, IDENTIFIER_ATTRIBUTE) == identifier:
-            return element
+    named = _named_field(reader, fields, panel_field_identifier(NAME_FIELD))
+    if named is not None:
+        return named
 
     return fields[0] if fields else None
+
+
+def _named_field(reader: object, fields: Sequence[Element], identifier: str) -> Element | None:
+    """The field of these that carries the identifier, or None when there is none."""
+    if not identifier:
+        return None
+
+    return next((element for element in fields
+                 if attribute(reader, element.handle, IDENTIFIER_ATTRIBUTE) == identifier), None)
 
 
 def focused_field(reader: object, snapshot: Snapshot | None, name_handle: object,
@@ -81,7 +102,13 @@ def focused_field(reader: object, snapshot: Snapshot | None, name_handle: object
 
 
 def folder_field(reader: object, snapshot: Snapshot | None, name_handle: object) -> Element | None:
-    """The text field of a sheet the save panel opened that now holds the keyboard, or None."""
+    """The path field of a sheet the save panel opened: the one the system names as its own, else
+    the focused field of that sheet, or None."""
+    sheet = sheet_around(reader, name_handle)
+    named = _named_field(reader, savechecks.text_fields(snapshot), panel_field_identifier(GO_TO_FOLDER_FIELD))
+    if named is not None and named.handle != name_handle and sits_in(reader, named.handle, sheet):
+        return named
+
     field = focused_field(reader, snapshot, name_handle)
 
     return None if field is None or field.handle == name_handle else field

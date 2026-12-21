@@ -8,11 +8,14 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from . import pointer
+from .apps import MacApps
 from .base import (Apps, Audio, Browser, Clipboard, Guards, Input, Permissions, Pixels,
                    ScreenReader, Secrets, Voice)
 from .clipboard import MacClipboard
 from .levels import UI_LEVEL
 from .speech import MacVoice
+
+PANEL_FIELD_IDENTIFIERS = {"name": "saveAsNameTextField", "go_to_folder": "PathTextField"}
 
 
 class _MacScreenReader:
@@ -97,6 +100,10 @@ class _MacScreenReader:
     def prompt_trust(self) -> bool:
         return self._r().prompt_trust()
 
+    def panel_field_identifier(self, field_name: str) -> str:
+        """The identifier the system's own panel gives one of its fields, or "" when it names none."""
+        return PANEL_FIELD_IDENTIFIERS.get(field_name, "")
+
 
 class _MacInput:
     def __init__(self, keys_backend: Any = None) -> None:
@@ -135,41 +142,6 @@ class _MacInput:
 
     def release_modifiers(self) -> None:
         self._keys().release_modifiers()
-
-
-class _MacApps:
-    """`Apps` over `runtime/apps.py` and the macOS launch services."""
-
-    def index(self) -> dict[str, str]:
-        from ..apps import index
-        return index()
-
-    def resolve(self, name: str, cutoff: float = 0.72, prefix: bool = True) -> tuple[str, str] | None:
-        from ..apps import resolve
-        return resolve(name, cutoff, prefix)
-
-    def launch(self, path: str) -> bool:
-        """`open -a`, the same call `runtime/executor.py` makes to start an app."""
-        try:
-            r = subprocess.run(["/usr/bin/open", "-a", path], capture_output=True, text=True, timeout=30)
-        except (OSError, subprocess.TimeoutExpired):
-            return False
-        return r.returncode == 0
-
-    def is_browser(self, path: str) -> bool:
-        from ..apps import is_browser
-        return is_browser(path)
-
-    def default_browser(self) -> str | None:
-        """The default browser's bundle path, or None when macOS cannot say."""
-        try:
-            from AppKit import NSWorkspace
-            from Foundation import NSURL
-            address = NSURL.URLWithString_("https://example.com")
-            application = NSWorkspace.sharedWorkspace().URLForApplicationToOpenURL_(address)
-            return str(application.path()) if application is not None else None
-        except Exception:  # noqa: BLE001  no browser lookup is never fatal
-            return None
 
 
 class _MacBrowser:
@@ -295,7 +267,7 @@ class MacHost:
     def __init__(self, reader: Any = None):
         self.screen: ScreenReader = _MacScreenReader(reader)
         self.input: Input = _MacInput()
-        self.apps: Apps = _MacApps()
+        self.apps: Apps = MacApps()
         self.browser: Browser = _MacBrowser()
         self.guards: Guards = _MacGuards()
         self.pixels: Pixels = _MacPixels()

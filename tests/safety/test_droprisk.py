@@ -4,7 +4,7 @@ from runtime import lang
 from runtime.actions import Action
 from runtime.axtree import Element, Snapshot
 from runtime.droprisk import offset_matches
-from runtime.finderguard import FinderGuard
+from runtime.fileguard import FileGuard, file_address, stands_for_a_file
 from runtime.safety import classify
 
 
@@ -22,6 +22,34 @@ def test_an_installation_names_both_ends_in_the_confirmation(label: str) -> None
     for pack in lang.all_packs():
         question = pack.question(risk.kind, risk.what)
         assert "Example.app" in question and label in question and question != risk.what
+
+
+class SilentHost:
+    """An accessibility layer that answers no attribute read at all."""
+
+
+class AddressHost:
+    def __init__(self, address: object) -> None:
+        self.address = address
+
+    def attr_raw(self, handle: object, name: str) -> object:
+        return self.address if name == "AXURL" else None
+
+
+def test_an_element_that_carries_a_file_address_stands_for_a_file() -> None:
+    row = Element(1, "AXRow", "row", "nota.txt", handle="row")
+
+    assert file_address(AddressHost("file:///Users/ana/nota.txt"), "row") == "file:///Users/ana/nota.txt"
+    assert stands_for_a_file(AddressHost("file:///Users/ana/nota.txt"), row)
+    assert not stands_for_a_file(AddressHost(None), row)
+
+
+def test_a_host_that_cannot_be_asked_keeps_the_file_kinds_guarded() -> None:
+    row = Element(1, "AXRow", "row", "nota.txt", handle="row")
+    button = Element(2, "AXButton", "button", "OK", handle="ok")
+
+    assert stands_for_a_file(SilentHost(), row)
+    assert not stands_for_a_file(SilentHost(), button)
 
 
 @pytest.mark.parametrize("label,kind", [("Applications", "install"), ("Pay", "pay"), ("Create account", "credentials")])
@@ -87,7 +115,7 @@ def test_a_drop_on_a_directory_alias_of_applications_is_an_install() -> None:
     assert risk is not None and risk.kind == "install"
 
 
-class FinderScreen:
+class HitScreen:
     def __init__(self) -> None:
         self.selected = ["source"]
         self.hits = {35: "source-name", 135: "folder"}
@@ -105,10 +133,10 @@ class FinderScreen:
 
 
 @pytest.mark.parametrize("changed", ["source", "folder", "selection", "zoom", None])
-def test_finder_drag_requires_exact_hits_and_a_single_selected_source(changed: str | None) -> None:
+def test_a_file_drag_requires_exact_hits_and_a_single_selected_source(changed: str | None) -> None:
     source, destination = _window("Applications").elements
     source.handle, destination.handle = "source", "folder"
-    screen = FinderScreen()
+    screen = HitScreen()
     if changed == "selection":
         screen.selected.append("other")
     if changed == "zoom":
@@ -116,7 +144,7 @@ def test_finder_drag_requires_exact_hits_and_a_single_selected_source(changed: s
     if changed in ("source", "folder"):
         screen.hits[35 if changed == "source" else 135] = "replacement"
 
-    assert FinderGuard(screen, 1).matches(source, destination) is (changed is None)
+    assert FileGuard(screen, 1).matches(source, destination) is (changed is None)
 
 
 def test_an_approved_finder_install_dispatches_only_the_requested_drag() -> None:

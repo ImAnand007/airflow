@@ -19,7 +19,7 @@ ACTIONABLE: dict[str, str] = {
     "AXTable": "table", "AXOutline": "outline", "AXList": "list", "AXBrowser": "browser",
     "AXGrid": "grid",
     "AXColumn": "column",
-    # A Finder icon-view item, or any named picture control: the icon carries the item's name.
+    # An icon-view item of a file list, or any named picture control: the icon carries the item's name.
     "AXImage": "icon", "AXIcon": "icon",
 }
 
@@ -37,7 +37,7 @@ _STATE_ROLES = {"AXRadioButton", "AXCheckBox", "AXSwitch", "AXToggle", "AXTab"}
 # Controls whose AXSelected says they are the selection of what holds them.
 SELECTABLE_ROLES = {"AXRow", "AXCell", "AXTab", "AXImage", "AXIcon"}
 # A picture inside a page is that page's content, not one of its controls: it is left out even
-# though a picture of an app's own window (a Finder icon-view item) is read.
+# though a picture of an app's own window (an icon-view item of a file list) is read.
 _PAGE_CONTENT_KINDS = frozenset({"icon"})
 
 _TEXT_VERBS = {"select_text": "select_text", "replace_selection": "type"}

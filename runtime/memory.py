@@ -1,8 +1,8 @@
-"""What this user means by a word: "calendario" -> `open_url "https://calendar.google.com"`.
+"""What this user means by a word: "calendario" -> `open_url "https://example.com/calendar"`.
 
-Someone who lives in Google Calendar says "abrime el calendario" and wants that page, not the
-Mac's Calendar app. This module holds such preferences: one folded name per language mapped to
-one action line, learned by voice ("cuando digo calendario abrí Google Calendar") and kept in a
+Someone who keeps a calendar on a page says "abrime el calendario" and wants that page, not the
+calendar app the Mac ships. This module holds such preferences: one folded name per language mapped
+to one action line, learned by voice ("cuando digo calendario abrí mi calendario") and kept in a
 JSON file on the Mac. Only aliases are stored, no transcripts, no history, so the file holds
 nothing but what the user meant and is safe to keep between sessions.
 

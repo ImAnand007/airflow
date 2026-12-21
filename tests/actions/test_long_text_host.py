@@ -15,7 +15,7 @@ from runtime.binding import Binding
 from runtime.capabilities import BackgroundOperation
 from runtime.executor import DONE, Executor
 from runtime.fast import config
-from runtime.finderguard import FinderGuard
+from runtime.fileguard import FileGuard
 from runtime.safety import AllowAll
 from runtime.target import Target
 
@@ -253,7 +253,7 @@ def test_a_long_valid_address_still_allows_a_picture(monkeypatch: pytest.MonkeyP
 
 
 class DragScreen:
-    """A Finder list whose selected rows the host hands over as its own array."""
+    """A file list whose selected rows the host hands over as its own array."""
 
     def __init__(self, selected: list, wrap: bool) -> None:
         self.selected = HostArray(selected) if wrap else list(selected)
@@ -280,11 +280,11 @@ def _drag_elements() -> tuple[Element, Element]:
 def test_a_single_selected_row_is_read_through_the_host_array(wrap: bool) -> None:
     source, destination = _drag_elements()
 
-    assert FinderGuard(DragScreen(["row"], wrap), 1).matches(source, destination)
+    assert FileGuard(DragScreen(["row"], wrap), 1).matches(source, destination)
 
 
 @pytest.mark.parametrize("wrap", [True, False])
 def test_more_than_one_selected_row_is_refused_whatever_its_type(wrap: bool) -> None:
     source, destination = _drag_elements()
 
-    assert not FinderGuard(DragScreen(["row", "other"], wrap), 1).matches(source, destination)
+    assert not FileGuard(DragScreen(["row", "other"], wrap), 1).matches(source, destination)

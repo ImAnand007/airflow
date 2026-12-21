@@ -53,7 +53,7 @@ def write(host: LiveFieldHost, action: Action, element: Element | None, snapshot
     if not behind and not backgroundedit.can_selection_take_text(_accessibility(host), handle, text):
         return None
 
-    edit = backgroundedit.TextEdit(handle, text, _field_lost(host, handle, snapshot))
+    edit = backgroundedit.TextChange(handle, text, _field_lost(host, handle, snapshot))
     edited = backgroundedit.replace_text(_accessibility(host), edit)
     if host.stop.is_set():
         return Result(STOPPED, action.line())

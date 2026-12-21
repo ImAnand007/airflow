@@ -145,6 +145,10 @@ class _FakeAppCatalog:
         except NotImplementedError:
             return None
 
+    def default_for_path(self, path: str) -> str | None:
+        """Return the folder app of the deterministic inventory."""
+        return self.app_paths.get("finder")
+
     def is_browser(self, app_path: str) -> bool:
         """Return whether the app name is one of the known browsers."""
         bundle_name = app_path.rsplit("/", 1)[-1]

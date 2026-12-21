@@ -15,8 +15,28 @@ from .lang import available, fold
 
 APP_DIRS = ("/Applications", "/System/Applications", "/System/Applications/Utilities",
             "/Applications/Utilities", os.path.expanduser("~/Applications"))
-# Bundles outside those folders that a person would still ask for by name.
-EXTRA_APPS = ("/System/Library/CoreServices/Finder.app",)
+# The folder the system is asked about when its folder app is looked for: any folder would do.
+FOLDER_TO_OPEN = "~"
+
+
+def _system_folder_app() -> list[str]:
+    """The app the system opens a folder with: it is an app although it is not in the app folders."""
+    found = default_for_path(os.path.expanduser(FOLDER_TO_OPEN))
+
+    return [found] if isinstance(found, str) and found and os.path.isdir(found) else []
+
+
+def default_for_path(path: str) -> str | None:
+    """The app the system opens this path with, or None when nothing can say."""
+    catalog = appcatalog.current()
+    if catalog is not None:
+        return catalog.default_for_path(path)
+
+    try:
+        from . import host
+        return host.current().apps.default_for_path(path)
+    except Exception:  # noqa: BLE001  a platform that cannot say names no app
+        return None
 
 
 @lru_cache(maxsize=1)
@@ -34,7 +54,7 @@ def _system_index() -> dict[str, str]:
             found += [os.path.join(d, n) for n in os.listdir(d) if n.endswith(".app")]
         except OSError:
             continue
-    for path in found + [p for p in EXTRA_APPS if os.path.isdir(p)]:
+    for path in found + _system_folder_app():
         n = os.path.basename(path)
         keys = {n[:-4]}
         if fm is not None:

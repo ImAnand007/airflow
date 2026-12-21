@@ -420,7 +420,7 @@ class Router:
 
     @staticmethod
     def _domain_site(p: _Pack, tok: list[str]) -> str | None:
-        """A site URL when the words spell its domain ("youtube punto com" -> youtube)."""
+        """A site URL when the words spell its domain ("example punto com" -> example)."""
         for i in range(len(tok) - 2):
             if tok[i + 1] in p.spoken_dots:
                 url = config()["host_sites"].get(tok[i] + "." + tok[i + 2])
@@ -726,8 +726,8 @@ class Router:
         return READY, f"window {side}"
 
     def resolve(self, words: str, code: str) -> str | None:
-        """The action line for a spoken name ("google calendar", "notas"), ignoring what the user
-        has taught: this is what a taught name is made to point at."""
+        """The action line for a spoken name, ignoring what the user has taught: this is what a
+        taught name is made to point at."""
         p = self.pack(code)
         memory, self._memory = self._memory, None
         try:

@@ -30,7 +30,7 @@ class Accessibility(Protocol):
 
 
 @dataclass(frozen=True)
-class TextEdit:
+class TextChange:
     handle: object
     text: str
     should_stop: Callable[[], bool]
@@ -147,7 +147,7 @@ def _selection(accessibility: Accessibility, handle: object) -> str | None:
     return selected if error == 0 and isinstance(selected, str) else ""
 
 
-def replace_text(accessibility: Accessibility, edit: TextEdit) -> bool | None:
+def replace_text(accessibility: Accessibility, edit: TextChange) -> bool | None:
     """Write once and verify the whole value. None means the element is not an editor to write."""
     if not edit.text or not is_text_editor(accessibility, edit.handle):
         return None
