@@ -1,0 +1,81 @@
+# Windows (win32) overlay for the neutral data in data/fast.yaml and data/safety.yaml. An app
+# identifier is the lowercased basename of the executable, as the Windows host reports it (the
+# same role the macOS bundle id plays). Keys under fast and safety are additive, so the neutral
+# rules stay in force; browser_scripting is not additive and clears the scripting map on Windows.
+win32:
+  fast:
+    browser_bundles:
+      - chrome.exe
+      - msedge.exe
+      - firefox.exe
+      - brave.exe
+      - arc.exe
+      - opera.exe
+      - vivaldi.exe
+    private_bundles:
+      - outlook.exe
+      - olk.exe
+      - hxoutlook.exe
+      - thunderbird.exe
+      - whatsapp.exe
+      - telegram.exe
+      - slack.exe
+      - discord.exe
+      - signal.exe
+      - ms-teams.exe
+      - teams.exe
+      - 1password.exe
+      - bitwarden.exe
+      - keepass.exe
+      - keepassxc.exe
+      - windowsterminal.exe
+      - wt.exe
+      - openconsole.exe
+      - conhost.exe
+      - cmd.exe
+      - powershell.exe
+      - pwsh.exe
+      - alacritty.exe
+      - wezterm-gui.exe
+      - mintty.exe
+      - hyper.exe
+    # Windows exposes no browser scripting API: navigation focuses the address bar instead.
+    browser_scripting: {}
+  safety:
+    terminal_bundles:
+      - windowsterminal.exe
+      - wt.exe
+      - openconsole.exe
+      - conhost.exe
+      - cmd.exe
+      - powershell.exe
+      - pwsh.exe
+      - alacritty.exe
+      - wezterm-gui.exe
+      - mintty.exe
+      - hyper.exe
+    messaging_bundles:
+      - whatsapp.exe
+      - telegram.exe
+      - slack.exe
+      - discord.exe
+      - ms-teams.exe
+      - teams.exe
+      - signal.exe
+    # cmd stays the logical primary accelerator; ctrl is added because a Windows person presses
+    # the literal Control key and the words say so.
+    risky_keys:
+      send:
+        - ctrl+enter
+        - ctrl+return
+        - ctrl+shift+d
+      delete:
+        - ctrl+delete
+        - ctrl+backspace
+        - ctrl+shift+delete
+        - ctrl+shift+backspace
+        - ctrl+alt+delete
+        - ctrl+alt+backspace
+    # UI Automation marks a credential control with its IsPassword property.
+    secure_subroles:
+      - IsPassword

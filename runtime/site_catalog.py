@@ -38,9 +38,12 @@ def config(loader: Callable[[], dict] | None = None) -> dict:
         return active
 
 
-def _read_configuration() -> dict:
+def _read_configuration(platform: str | None = None) -> dict:
+    from .host import platformdata
+
     with open(os.path.join(L.ROOT, "data", "fast.yaml"), encoding="utf-8") as f:
         configuration = yaml.safe_load(f) or {}
+    configuration = platformdata.merge_with_overlay(configuration, "fast", platform)
     _prepare_configuration(configuration)
     return configuration
 
