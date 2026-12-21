@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from runtime import longtask
+from runtime import longtask, loops
 from runtime.actions import parse_line
 from runtime.axtree import Snapshot
 from runtime.executor import DONE, Result
@@ -107,13 +107,13 @@ def test_a_wait_after_a_click_by_sight_still_sees_the_next_turn() -> None:
 
 
 def test_a_step_run_three_times_on_a_screen_that_says_the_same_is_a_loop():
-    assert longtask.is_looping([("press #4", 7)] * 3, "press #4", 7)
-    assert longtask.is_looping([("press #4", 7), ("key tab", 8), ("press #4", 7), ("key tab", 8), ("press #4", 7)], "press #4", 7)
+    assert loops.is_looping([("press #4", 7)] * 3, "press #4", 7)
+    assert loops.is_looping([("press #4", 7), ("key tab", 8), ("press #4", 7), ("key tab", 8), ("press #4", 7)], "press #4", 7)
 
 
 def test_the_same_step_on_a_screen_that_changed_is_the_task_going_on():
-    assert not longtask.is_looping([("press #4", 1), ("press #4", 2), ("press #4", 3)], "press #4", 4)
-    assert not longtask.is_looping([("press #4", 7)] * 3 + [(f"press #{i}", 7) for i in range(10, 20)], "press #4", 7)
+    assert not loops.is_looping([("press #4", 1), ("press #4", 2), ("press #4", 3)], "press #4", 4)
+    assert not loops.is_looping([("press #4", 7)] * 3 + [(f"press #{i}", 7) for i in range(10, 20)], "press #4", 7)
 
 
 def test_a_command_shortcut_run_three_times_in_a_row_on_a_changing_screen_stops() -> None:

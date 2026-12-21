@@ -7,7 +7,8 @@ from typing import TYPE_CHECKING
 from ..actions import Action, TREE_CHANGING
 from ..binding import Binding
 from ..snapshot import Snapshot
-from ..longtask import MAX_REPEATS, MOST_STEPS, is_looping, skips_loop_check
+from ..longtask import MAX_REPEATS, MOST_STEPS
+from ..loops import is_looping, skips_loop_check
 from ..look import Picture, always
 from ..rows import is_forward_scroll
 from . import edits, readouts
