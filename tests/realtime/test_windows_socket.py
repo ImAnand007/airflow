@@ -98,7 +98,7 @@ def test_open_requires_a_secure_wss_url(url: object) -> None:
     with pytest.raises(OSError) as raised:
         windows_socket.open_with_connector(_connector_class(FakeConnection(), calls), url, HEADERS)
 
-    assert str(raised.value) == windows_socket.INSECURE_URL
+    assert str(raised.value) == windows_socket.INSECURE_URL_MESSAGE
     assert calls == []
 
 

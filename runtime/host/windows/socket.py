@@ -24,7 +24,7 @@ from ..websocket import (
 
 OPEN_TIMEOUT_SECONDS = 8.0
 CLOSE_TIMEOUT_SECONDS = 1.0
-INSECURE_URL = "websocket url must use wss"
+INSECURE_URL_MESSAGE = "websocket url must use wss"
 LOGGER_NAME = "freefall.windows.websocket"
 
 
@@ -61,7 +61,7 @@ class Socket:
             raise OSError(operation.error_message)
 
     def receive(self, timeout: float) -> str:
-        """Return one text or strict UTF-8 binary message, keeping a timed-out read pending."""
+        """Return one text or strict UTF-8 binary message, raising TimeoutError on timeout."""
         with self._lock:
             if self._is_closed:
                 raise OSError(CLOSED)
@@ -124,7 +124,7 @@ def _require_secure_url(url: object) -> None:
         is_secure = False
 
     if not is_secure:
-        raise OSError(INSECURE_URL)
+        raise OSError(INSECURE_URL_MESSAGE)
 
 
 def _strict_tls_context() -> ssl.SSLContext:
