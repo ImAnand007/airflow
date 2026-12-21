@@ -127,11 +127,11 @@ def test_a_plain_copy_presses_the_shortcut_and_reports_what_is_now_copied(fake_k
     assert fake_keys.combos == ["cmd+c"]
 
 
-def test_a_copy_that_changes_nothing_says_nothing_was_selected(fake_keys, board, monkeypatch):
+def test_a_copy_that_changes_nothing_fails_and_says_nothing_was_selected(fake_keys, board, monkeypatch):
     monkeypatch.setattr("runtime.executor.CLIPBOARD_WAIT_S", 0.0)
     board.text = "antes"
     r = Executor(FrontReader(), AllowAll()).run(parse_line("copy"), None, "es")
-    assert (r.status, r.detail) == (DONE, clipboard.NOTHING_SELECTED)
+    assert (r.status, r.detail) == (FAILED, clipboard.NOTHING_SELECTED)
     assert fake_keys.combos == ["cmd+c"]
 
 
