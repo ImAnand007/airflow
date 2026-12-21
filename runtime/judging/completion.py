@@ -43,7 +43,7 @@ def has_pending_evidence(progress: Progress | None) -> bool:
     if progress is None:
         return False
 
-    return progress.awaiting_effect or bool(progress._pending_edits)
+    return progress.awaiting_effect or progress.has_pending_edits
 
 
 def should_replan(completion: Completion, judging: Judging | None) -> bool:
