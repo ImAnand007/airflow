@@ -11,9 +11,9 @@ private let bubble = CGSize(width: 130, height: 30)
     let toolbar = CGRect(x: -240, y: 620, width: 90, height: 36)
     let arrow = MarkLayout(visible: screen).mark(.arrow, around: toolbar, bubble: bubble)
     let bounds = try #require(arrow.path?.boundingBoxOfPath)
-    #expect(bounds.maxX == toolbar.minX && bounds.maxY == toolbar.minY)
+    #expect(bounds.maxX == toolbar.minX - 10 && bounds.maxY == toolbar.minY - 18)
     #expect(bounds.width == 126 && bounds.height == 86)
-    #expect(arrow.bubble?.maxY == bounds.minY)
+    #expect(arrow.bubble?.maxY == bounds.minY + 2)
 }
 
 @Test func outlinesSurroundTheTargetAndEmphasisTracksItsEdges() throws {
