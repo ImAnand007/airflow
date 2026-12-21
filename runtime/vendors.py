@@ -59,8 +59,8 @@ def store_key(record: wiretypes.KeySet, send: Callable[[object], object],
     send(wiretypes.AccountsChanged(refresh()))
 
 
-def wrap(send: Callable[[object], object], service: object) -> Callable[[object], object]:
-    """Wrap a key store reply so a successful store retires the running connection first."""
+def invalidate_after_store(send: Callable[[object], object], service: object) -> Callable[[object], object]:
+    """Retire the running connection under its lock before a successful key store reply is sent."""
     def reply(answer: object) -> object:
         connection = getattr(service, "connection", None)
         if connection is not None and isinstance(answer, wiretypes.AccountsChanged):
