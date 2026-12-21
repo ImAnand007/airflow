@@ -5,7 +5,7 @@ import pytest
 from runtime.actions import Action
 from runtime.fast import config
 from runtime.mcp import wire
-from runtime.mcp.facade import ActionResult
+from runtime.mcp.facade import ActionResult, Observation
 from runtime.mcp.tools import build_tools
 from tests.protocol.test_mcp_harness import FakeFacade
 
@@ -21,7 +21,7 @@ class RaisingFacade(FakeFacade):
         super().__init__()
         self.observe_attempts = 0
 
-    def observe(self, include_picture: bool):
+    def observe(self, include_picture: bool) -> Observation:
         self.observe_attempts += 1
         raise RuntimeError("screen read failed")
 
@@ -65,7 +65,9 @@ def test_act_with_observe_after_and_picture_returns_the_image_block() -> None:
 def test_a_failed_batch_never_observes_or_returns_the_screen() -> None:
     facade = FailingFacade()
 
-    result = call_act(facade, {"lines": ["press #1", "key enter"], "observe_after": True, "include_picture": True})
+    arguments = {"lines": ["press #1", "key enter"], "observe_after": True, "include_picture": True}
+
+    result = call_act(facade, arguments)
 
     assert result["isError"] is True
     assert [block["type"] for block in result["content"]] == ["text"]
@@ -77,7 +79,9 @@ def test_a_failed_batch_never_observes_or_returns_the_screen() -> None:
 def test_a_malformed_line_never_observes_or_returns_the_screen() -> None:
     facade = FakeFacade()
 
-    result = call_act(facade, {"lines": ["press #1", "explode"], "observe_after": True, "include_picture": True})
+    arguments = {"lines": ["press #1", "explode"], "observe_after": True, "include_picture": True}
+
+    result = call_act(facade, arguments)
 
     assert result["isError"] is True
     assert [block["type"] for block in result["content"]] == ["text"]
@@ -150,7 +154,8 @@ def test_a_batch_at_the_chain_lines_limit_runs_every_line(monkeypatch: pytest.Mo
 
 
 @pytest.mark.parametrize("limit", [0, -1, "2", True, None])
-def test_an_invalid_chain_lines_setting_fails_before_any_action(monkeypatch: pytest.MonkeyPatch, limit: object) -> None:
+def test_an_invalid_chain_lines_setting_fails_before_any_action(monkeypatch: pytest.MonkeyPatch,
+                                                                 limit: object) -> None:
     monkeypatch.setitem(config(), "chain_lines", limit)
     facade = FakeFacade()
 

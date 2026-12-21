@@ -1,11 +1,13 @@
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from types import SimpleNamespace
 
+from runtime.actions import Action
+from runtime.axtree import Snapshot
 from runtime.mcp.enums import TaskStatus
-from runtime.mcp.facade import Facade, ServiceFacade
+from runtime.mcp.facade import ActionResult, Facade, Observation, ServiceFacade
 from runtime.mcp.tools import build_tools
 from runtime.result import Result
 from tests.protocol.test_mcp_harness import FakeFacade
@@ -25,11 +27,11 @@ class RecordingFacade(FakeFacade):
         finally:
             self.events.append("exit")
 
-    def act(self, action, language: str):
+    def act(self, action: Action, language: str) -> ActionResult:
         self.events.append(f"act {action.line()}")
         return super().act(action, language)
 
-    def observe(self, include_picture: bool):
+    def observe(self, include_picture: bool) -> Observation:
         self.events.append(f"observe {include_picture}")
         return super().observe(include_picture)
 
@@ -49,7 +51,7 @@ class FakeStop:
 
 
 class BlockingExecutor:
-    def __init__(self, on_line=None) -> None:
+    def __init__(self, on_line: Callable[[str], None] | None = None) -> None:
         self.stop = FakeStop()
         self.dry_run = False
         self.ran: list[tuple[str, str]] = []
@@ -57,14 +59,17 @@ class BlockingExecutor:
         self.release = threading.Event()
         self.on_line = on_line
 
-    def run(self, action, snapshot, language: str, wait: bool = True) -> Result:
+    def run(self, action: Action, snapshot: Snapshot, language: str, wait: bool = True) -> Result:
         line = action.line()
         self.ran.append((line, language))
+
         if self.on_line is not None:
             self.on_line(line)
+
         if line == "press #1":
             self.blocked.set()
             assert self.release.wait(3.0)
+
         return Result("done", line, detail="ok")
 
 
@@ -80,7 +85,8 @@ class RecordingReader(F.FakeReader):
 
 
 class FakeLive:
-    def __init__(self, reader: object, events: list[str], on_line=None) -> None:
+    def __init__(self, reader: RecordingReader, events: list[str],
+                 on_line: Callable[[str], None] | None = None) -> None:
         self.ex = BlockingExecutor(on_line)
         self.session = SimpleNamespace(reader=reader)
         self.events = events
@@ -96,7 +102,7 @@ class FakeLive:
     def speech_started(self) -> None:
         pass
 
-    def finish(self, text: str, language: str) -> object:
+    def finish(self, text: str, language: str) -> SimpleNamespace:
         self.finished.append((text, language))
         return SimpleNamespace(answer="ok", error="")
 
