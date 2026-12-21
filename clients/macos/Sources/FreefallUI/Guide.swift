@@ -190,9 +190,13 @@ import Observation
 
     /// Vendors whose model listing the core has not answered yet.
     package private(set) var listingModels: Set<String> = []
+    private var listingRevisions: [String: UInt64] = [:]
 
-    /// Model ids the core reported for one vendor.
-    package func models(for vendor: String) -> [String] { status.modelsByVendor[vendor] ?? [] }
+    /// Model ids the core reported for one vendor, hidden while a fresh listing is pending.
+    package func models(for vendor: String) -> [String] {
+        guard !listingModels.contains(vendor) else { return [] }
+        return status.modelsByVendor[vendor] ?? []
+    }
 
     /// Store one vendor's API key in the core and keep no copy here.
     package func setKey(vendor: String, value: String) async {
@@ -204,6 +208,7 @@ import Observation
         guard let session, !listingModels.contains(vendor) else { return }
 
         listingModels.insert(vendor)
+        listingRevisions[vendor] = status.modelListingRevision(for: vendor)
         await session.listModels(vendor: vendor)
     }
 
@@ -242,17 +247,37 @@ import Observation
 
     /// Send a queued choice once when the core accepts commands.
     public func update(_ status: CoreStatus, session: CoreSession) async {
-        if self.session !== session { checkedPermissions = false }
+        if self.session !== session {
+            checkedPermissions = false
+            clearPendingListings()
+        }
         self.status = status
         self.session = session
         connected = status.isReady
         account = status.settings?.account ?? .auto
-        listingModels.subtract(status.modelsByVendor.keys)
+        finishAnsweredListings(status)
+        if status.issue != nil || (status.state == .stopped && !status.isReady) {
+            clearPendingListings()
+        }
         if status.issue != nil || status.error?.fatal == true { failure = .disconnected }
         await refreshPermissions()
         guard connected, let pending else { return }
         self.pending = nil
         await select(pending)
+    }
+
+    private func finishAnsweredListings(_ status: CoreStatus) {
+        let answered = listingModels.filter { listingRevisions[$0] != status.modelListingRevision(for: $0) }
+
+        for vendor in answered {
+            listingModels.remove(vendor)
+            listingRevisions[vendor] = nil
+        }
+    }
+
+    private func clearPendingListings() {
+        listingModels.removeAll()
+        listingRevisions.removeAll()
     }
 
     /// Wait for native approval so the headless child never caches a first-launch denial.
