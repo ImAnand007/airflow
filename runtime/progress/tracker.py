@@ -17,7 +17,7 @@ from .effectmark import mark_no_effect, unmark_no_effect
 from .fingerprint import screen_fingerprint
 from .goals import Goal, Outcome, is_rejected
 from .identity import Identities, readback_origin
-from .messages import ALREADY_IN_FRONT, CHANGES_SCREEN, COUNTER_CHANGED
+from .messages import ALREADY_IN_FRONT, CHANGES_SCREEN, COUNTER_CHANGED, GOAL_PENDING
 from .messages import NO_EFFECT, REJECTED, STUCK, UNKNOWN, UNOBSERVABLE, UNVERIFIED
 from .screen import Screen
 from .stagnation import calm, is_requested_repeat
@@ -284,6 +284,10 @@ class Progress:
         if not self._feedback and not self.awaiting_effect and not self._pending_edits:
             self.report.finished = True
             return False
+
+        if self.goal is not None and self.goal.target and not self.reached:
+            self.history.append(GOAL_PENDING.format(target=self.goal.target))
+            return True                      # the turns without an action are counted where a round ends
 
         if self._challenged or self._feedback == UNKNOWN:
             self.report.error = UNVERIFIED

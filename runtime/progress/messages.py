@@ -9,5 +9,6 @@ UNKNOWN = "The result is not visible. Do not repeat an action whose effect is un
 REJECTED = "The input was rejected. Check the current screen before trying a different action."
 STUCK = "the task stopped because it repeated actions without progress"
 UNVERIFIED = "the requested result could not be verified"
+GOAL_PENDING = "Not finished: the screen does not show \"{target}\" yet. Send the next action that leads to it."
 UNOBSERVABLE = "the requested goal is not visible on this screen"
 CHANGES_SCREEN = frozenset((*TREE_CHANGING, "type", "focus"))

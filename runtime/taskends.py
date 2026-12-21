@@ -16,6 +16,7 @@ DEFAULT_IDLE_ROUNDS = 3
 STALE_REPLAN = ("The last target changed before dispatch. Nothing ran. Inspect this fresh view and "
                 "choose a verified target or a different route. Stop if the destination is uncertain.")
 IDLE = "no action in {n} rounds"
+KEEP_ACTING = "No action ran in the last {n} turns. Send the next action line now, or answer what blocks it."
 NO_ACTION = "the planner gave no action"
 NO_ACTION_REPLY = "reply   -> no action line: reply only with action lines, one per line, no prose"
 
@@ -83,6 +84,8 @@ class TaskEnds:
                 return True
             ending.report.error = IDLE.format(n=self.idle_rounds)
             return False
+        if self.idle_rounds == idle_rounds_limit() - 1 and ending.is_cloud:
+            ending.history.append(KEEP_ACTING.format(n=self.idle_rounds))
 
         return self._reply_goes_on(ending)
 
