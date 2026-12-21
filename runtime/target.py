@@ -16,7 +16,7 @@ DEFAULT_APP_WAIT_IN_SECONDS = 3.0
 
 @dataclass(frozen=True)
 class Target:
-    """The app one command is working in: its window is resolved again at each read."""
+    """The app one command is working in: the window it was pinned to is kept while it answers."""
 
     pid: int
     bundle_id: str
@@ -31,16 +31,14 @@ class Target:
                 "regular": True, "via": "target"}
 
     def is_alive(self, reader) -> bool:
-        """Whether the app is still the command's target: it answers, and it has a window or was
-        opened without one and is still within the short wait for one to appear."""
-        if app_exited(reader, self.pid):
-            return False
-        if self.window is not None and window_is_live(reader, self.window):
+        """Whether the app is still the command's target: its window answers, another of its
+        windows does, or it was opened without one and is still within the wait for one."""
+        if self.window is None:
+            return _within_grace() and not app_exited(reader, self.pid)
+        if window_is_live(reader, self.window):
             return True
-        window, _ = window_of(reader, self.pid)
-        if window is not None and window_is_live(reader, window):
-            return True
-        return self.window is None and _within_grace()
+        other, _ = window_of(reader, self.pid)
+        return other is not None and window_is_live(reader, other)
 
     def in_front(self, reader) -> bool:
         """Whether its app is the one the system has in front now."""
@@ -48,8 +46,8 @@ class Target:
         return bool(front) and int(front.get("pid") or 0) == self.pid
 
     def with_window(self, reader) -> Target:
-        """This target with its app's current window, for a delivery to its process."""
-        window, number = window_of(reader, self.pid)
+        """This target with the window it has now, for a delivery to its process."""
+        window, number = window_now(reader, self.pid)
         return replace(self, window=window, window_number=number)
 
     def bring_forward(self, reader, timeout: float = 1.0) -> bool:
@@ -151,15 +149,14 @@ def actual_front(reader) -> dict | None:
 
 
 def pinned_front(reader) -> dict | None:
-    """The app a read answers: the pinned one while its app lives, else None."""
+    """The app a read answers: the pinned one while its window lives, else None."""
     pinned = current()
     if pinned is None:
         return None
-    if not pinned.is_alive(reader):
-        mark_closed()
-        return None
-    await_window(reader, pinned)
-    return pinned.application()
+    if pinned.is_alive(reader):
+        return pinned.application()
+    mark_closed()
+    return None
 
 
 def mark_closed() -> None:
@@ -170,44 +167,57 @@ def mark_closed() -> None:
         _CLOSED = True
 
 
-def await_window(reader, pinned: Target) -> object | None:
-    """Wait a short named time, where a read needs it, for a target opened without a window to
-    show one; None when it still has none."""
-    window = refresh_window(reader, pinned.pid)
-    if window is not None:
-        return window
-
-    deadline = pinning.now() + _grace_in_seconds()
-    while pinning.now() < deadline:
-        reader.pump(0.05)
-        window = refresh_window(reader, pinned.pid)
-        if window is not None:
-            return window
-    return None
-
-
 def refresh_window(reader, pid: int) -> object | None:
-    """The app's current window, kept on the target when it is the one: a window that closed while
-    the app has another is simply followed."""
+    """The app's window for a read: the one it was pinned to while that still answers, so a read
+    never asks a busy app for it again; a window that stopped answering is looked up."""
+    pinned = current()
+    if pinned is not None and pinned.pid == int(pid) and pinned.window is not None:
+        if window_is_live(reader, pinned.window):
+            return pinned.window
+
+    return ask_window(reader, pid)
+
+
+def ask_window(reader, pid: int) -> object | None:
+    """The window the app names now, asked of it: the one a verification reads, so a window the app
+    has left ends what the command may still do there."""
     window, number = window_of(reader, pid)
-    global _PINNED, _WINDOWLESS_SINCE
-    with _LOCK:
-        pinned = _PINNED
-        if pinned is None or pinned.pid != int(pid):
-            return window
-        if window is not None:
-            _WINDOWLESS_SINCE = None
-            if pinned.window is not window or pinned.window_number != number:
-                _PINNED = replace(pinned, window=window, window_number=number)
+    _keep_window(pid, window, number)
     return window
 
 
+def _keep_window(pid: int, window, number) -> None:
+    """Keep the window a lookup found on the target, when it is that target's app."""
+    global _PINNED, _WINDOWLESS_SINCE
+    with _LOCK:
+        pinned = _PINNED
+        if pinned is None or pinned.pid != int(pid) or window is None:
+            return
+        _WINDOWLESS_SINCE = None
+        if pinned.window != window or pinned.window_number != number:
+            _PINNED = replace(pinned, window=window, window_number=number)
+
+
+def window_now(reader, pid: int) -> tuple[object | None, int | None]:
+    """The app's window as this read has it and the number the window manager gives it."""
+    window = refresh_window(reader, pid)
+    if window is None:
+        return None, None
+    pinned = current()
+    if pinned is not None and pinned.pid == int(pid) and pinned.window_number is not None:
+        return window, pinned.window_number
+    return window, window_number(reader, window)
+
+
 def window_of(reader, pid: int) -> tuple[object | None, int | None]:
-    """The app's focused window (else its main one, else its first) and the number it is given."""
+    """The window the app works in, asked of it: its focused window, else its main one, which an
+    app that is not active still names, else its first, and the number it is given."""
     ax = backend_of(reader)
     try:
         app = ax.app_element(pid)
-        window = ax.attr_raw(app, "AXFocusedWindow") or ax.attr_raw(app, "AXMainWindow")
+        window = ax.attr_raw(app, "AXFocusedWindow")
+        if window is None:
+            window = ax.attr_raw(app, "AXMainWindow")
         if window is None:
             window = next(iter(ax.attr_raw(app, "AXWindows") or ()), None)
     except Exception:

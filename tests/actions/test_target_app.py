@@ -60,10 +60,23 @@ def test_a_window_that_closed_while_the_app_has_another_is_followed():
     reader.ax.ax.nodes["app41"]["AXMainWindow"] = "other"
     reader.ax.ax.nodes["other"] = {"AXRole": "AXWindow", "AXWindowNumber": 78}
     del reader.ax.ax.nodes["win"]
+    reader.ax.ax.errors["win"] = -25202      # invalid element: the window is gone, which a busy one is not
 
     assert command_target.current().is_alive(reader) is True
     assert command_target.refresh_window(reader, NOTES["pid"]) == "other"
     assert command_target.current().window == "other" and not command_target.window_closed()
+
+
+def test_a_busy_window_the_app_does_not_answer_for_is_not_looked_up_again():
+    reader = wrapped({"app41": {"AXFocusedWindow": "win", "AXMainWindow": "win"},
+                      "win": {"AXRole": "AXWindow", "AXWindowNumber": 77}})
+    pinned(reader)
+    for name in ("AXFocusedWindow", "AXMainWindow"):
+        del reader.ax.ax.nodes["app41"][name]
+    reads = reader.ax.ax.reads
+
+    assert command_target.refresh_window(reader, NOTES["pid"]) == "win"
+    assert reader.ax.ax.reads == reads + 1     # only the window, asking whether it still answers
 
 
 def test_an_app_with_no_window_stays_the_target_without_waiting_for_one():
