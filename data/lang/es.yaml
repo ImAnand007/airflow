@@ -394,10 +394,11 @@ fast:
     setenta: 70
     ochenta: 80
     noventa: 90
-  # Units a number must precede to name an explicit repetition count ("cinco pestañas", "5 veces").
-  repeat_count_units: [pestaña, pestañas, pestana, pestanas, vez, veces, ventana, ventanas,
-                       página, páginas, pagina, paginas, elemento, elementos, archivo, archivos,
-                       documento, documentos, nota, notas, paso, pasos]
+  # Command shortcuts and the counted units that explicitly request repeating them.
+  repeat_count_keys:
+    cmd+n: [pestaña, pestañas, pestana, pestanas, ventana, ventanas, página, páginas, pagina, paginas,
+            archivo, archivos, documento, documentos, nota, notas]
+    cmd+t: [pestaña, pestañas, pestana, pestanas, página, páginas, pagina, paginas]
   search_articles: [el, la, los, las, un, una, mi, mis]
   indefinite_articles: [un, una]
   search_prefixes: ["juego sobre", "juego llamado", "algo sobre", "cómics sobre", "cómics de",

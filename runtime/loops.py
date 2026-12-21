@@ -24,15 +24,21 @@ def _parts(text: str | None) -> list[str]:
     return [part for part in (text or "").lower().replace(" ", "").split("+") if part]
 
 
-def _spelling(text: str | None) -> str:
-    """One combo under one name, whatever order or alias the planner wrote it in."""
+def _canonical_combo(text: str | None) -> str:
     parts = _parts(text)
     if not parts:
         return ""
 
     modifiers = sorted(ALIASES.get(part, part) for part in parts[:-1])
 
-    return "key " + "+".join([*modifiers, parts[-1]])
+    return "+".join([*modifiers, parts[-1]])
+
+
+def _spelling(text: str | None) -> str:
+    """One combo under one name, whatever order or alias the planner wrote it in."""
+    combo = _canonical_combo(text)
+
+    return f"key {combo}" if combo else ""
 
 
 def skips_loop_check(verb: str, text: str | None) -> bool:
@@ -54,9 +60,23 @@ def _count_number(token: str, words: dict[str, int]) -> int | None:
     return words.get(token)
 
 
-def _asked_repetitions(request: Report | None) -> int:
-    """How many repetitions the request explicitly named before a unit, 0 when it named none."""
-    if request is None:
+def _mapped_units(fast: dict[str, object], combo: str) -> frozenset[str]:
+    mapping = fast.get("repeat_count_keys")
+    if not isinstance(mapping, dict):
+        return frozenset()
+
+    for name, units in mapping.items():
+        if _canonical_combo(str(name)) == combo and isinstance(units, list):
+            return frozenset(fold(str(unit)) for unit in units)
+
+    return frozenset()
+
+
+def requested_key_repetitions(action: Action | None, request: Report | None) -> int:
+    """How many repetitions the request named for this exact command shortcut, or 0."""
+    if action is None or action.verb != "key" or request is None:
+        return 0
+    if parse_goal(request.transcript, request.lang) is not None:
         return 0
 
     try:
@@ -64,11 +84,11 @@ def _asked_repetitions(request: Report | None) -> int:
     except (KeyError, OSError, ValueError):
         return 0
 
-    words = fast.get("identifier_numbers") or {}
-    units = {fold(str(unit)) for unit in fast.get("repeat_count_units") or ()}
+    units = _mapped_units(fast, _canonical_combo(action.text))
     if not units:
         return 0
 
+    words = fast.get("identifier_numbers") or {}
     tokens = WORDS.findall(fold(request.transcript))
     counts = [number for token, following in zip(tokens, tokens[1:])
               if following in units and (number := _count_number(token, words)) is not None]
@@ -87,16 +107,17 @@ def _warned_at(history: Sequence[str], shown: str) -> int:
 
 def _named_count_ended(ran: Sequence[tuple[str | int, int]], line: str | int,
                        action: Action | None, request: Report | None) -> bool | None:
-    if action is None or action.verb != "key" or request is None:
-        return None
-    if parse_goal(request.transcript, request.lang) is not None:
-        return None
-
-    asked = _asked_repetitions(request)
-    if not asked:
+    asked = requested_key_repetitions(action, request)
+    if asked <= 0:
         return None
 
-    return _repeats(ran, line) >= asked
+    repeats = _repeats(ran, line)
+    if repeats >= asked:
+        return True
+    if sum(1 for step, _ in ran if step == line) >= asked:
+        return None
+
+    return False
 
 
 def is_looping(ran: Sequence[tuple[str | int, int]], line: str | int, screen: int,
@@ -106,7 +127,7 @@ def is_looping(ran: Sequence[tuple[str | int, int]], line: str | int, screen: in
 
     It ran it three times of its last ten steps on a screen that said the same as this one, or it
     ran one command shortcut three times in a row again after a warning, on a screen that kept
-    changing. An explicitly requested key repeat is allowed up to its named count and stops on
+    changing. An explicitly matched key repeat is allowed up to its named count and stops on
     the next one. A named repeating goal keeps its own completion check.
     """
     if (count_ended := _named_count_ended(ran, line, action, request)) is not None:

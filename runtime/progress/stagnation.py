@@ -4,16 +4,15 @@ import re
 from dataclasses import replace
 
 from ..actions import Action
-from ..loops import _asked_repetitions
+from ..loops import requested_key_repetitions
 from ..longtask import MAX_REPEATS
 from ..session_types import Report
 from ..snapshot import Element, Snapshot
 from ..widget import is_stateful
-from .goals import parse_goal
 
 TIME_TOKEN = "<time>"
 TIME_PATTERN = re.compile(
-    r"(?<!\d)\d{1,2}:\d{2}:\d{2}(?:[.,]\d+)?(?:\s*[ap]\.?m\.?)?(?!\d)",
+    r"(?<![\d:])(?:0[1-9]|1\d|2[0-3]):[0-5]\d:[0-5]\d(?:[.,]\d+)?(?:\s*[ap]\.?m\.?)?(?![\d:])",
     re.IGNORECASE,
 )
 EDITABLE_KINDS = frozenset({"textfield", "textarea", "searchfield", "combobox", "datefield"})
@@ -46,16 +45,16 @@ def is_requested_repeat(attempts: list[tuple[int, int]], action: Action, report:
     """Whether a repeated key is still inside an explicitly requested repetition count."""
     if action.verb != "key" or not attempts:
         return False
-    if parse_goal(report.transcript, report.lang) is not None:
-        return False
 
-    asked = _asked_repetitions(report)
+    asked = requested_key_repetitions(action, report)
     if asked <= 0:
         return False
 
     operation = attempts[-1][0]
     recent = attempts[-MAX_REPEATS:]
     if any(prior != operation for prior, _ in recent):
+        return False
+    if sum(1 for prior, _ in attempts if prior == operation) > asked:
         return False
 
     return _trailing_repeats(attempts, operation) <= asked
