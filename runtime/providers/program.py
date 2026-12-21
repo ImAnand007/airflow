@@ -107,6 +107,7 @@ class ProgramBrain:
         self._pool = pool
         self._message = message
         self.last = Call()
+        self.origin: Snapshot | None = None
 
     def plan(self, lang: str, transcript: str, snap: Snapshot | None, history: list[str],
              notes: list[str] | None = None) -> Iterator[Action]:
@@ -114,7 +115,8 @@ class ProgramBrain:
         call = self.last = Call(provider=self.name, model=self.model)
         system = system_prompt()
         request = user_message(lang, transcript, snap, history, private=self.cloud and not self.sees_content,
-                               notes=notes, values=True, vault=getattr(self, "vault", None), cloud=self.cloud)
+                               notes=notes, values=True, vault=getattr(self, "vault", None), cloud=self.cloud,
+                               origin=self.origin)
         started = time.perf_counter()
         lines = LineStream()
         parser = self._parser(call)
