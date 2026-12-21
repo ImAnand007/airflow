@@ -13,7 +13,16 @@ class Result:
     ms: float = 0.0
     label: str = ""
     app: str = ""
+    target_app: str = ""     # the app this action worked in, for the line that follows it
+    new_tab: bool = False    # open_url only: a new tab was created and read back
 
     @property
     def ok(self) -> bool:
         return self.status in (DONE, DRY, NOOP)
+
+
+def plain_open_detail(opens_in_new_tab: bool, stderr: str) -> tuple[str, str]:
+    """The detail and fallback for a generic URL open: a new-tab request is never claimed."""
+    claim = "opened" if opens_in_new_tab else "new tab"
+
+    return (stderr.strip() or claim), claim

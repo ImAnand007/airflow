@@ -157,3 +157,23 @@ def test_the_line_after_a_tab_or_a_page_change_is_dropped_when_another_app_is_in
     other = Snapshot({"pid": 6, "bundle_id": "com.apple.mail", "name": "Mail", "path": MAIL})
 
     assert not follows(_browser(), other, parse_line(verb))
+
+
+@pytest.mark.parametrize("verb", ["tab new", "tab close", "tab next", "tab previous", "back", "forward"])
+def test_a_recorded_opened_app_never_authorizes_a_tab_line_in_another_app(verb: str) -> None:
+    other = Snapshot({"pid": 6, "bundle_id": "com.apple.mail", "name": "Mail", "path": MAIL})
+
+    assert not follows(_browser(), other, parse_line(verb), opened=MAIL)
+
+
+def test_the_line_after_open_url_is_dropped_when_the_page_is_on_another_site() -> None:
+    fresh = _browser("https://elsewhere.test/other")
+
+    assert not follows(_browser(), fresh, parse_line('open_url "https://example.com/story"'), opened=BROWSER)
+
+
+def test_the_line_after_open_url_runs_when_the_action_read_back_a_new_tab() -> None:
+    fresh = _browser("about:blank")
+
+    assert follows(_browser(), fresh, parse_line('open_url "https://example.com/story" tab'),
+                   opened=BROWSER, new_tab=True)
