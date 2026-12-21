@@ -137,3 +137,13 @@ def test_mac_does_not_enable_cloud_just_because_a_key_exists(tmp_path):
     assert cloud.allowed(environment, path, key_stored=lambda: False)
     cloud.choose_account("none", path, enabled=False)
     assert not cloud.allowed(environment, path, key_stored=lambda: True)
+
+
+def test_an_explicit_local_model_keeps_its_case_and_tags_from_settings_and_environment(tmp_path):
+    account = "ollama:Qwen3:30B-Instruct"
+    path = _file(tmp_path)
+    cloud.choose_account(account, path)
+
+    assert cloud.planner_name(environ={}, path=path) == account
+    assert cloud.allowed(environ={}, path=path, key_stored=lambda: False) is True
+    assert cloud.planner_name(environ={"FREEFALL_PLANNER": account}, path=path) == account

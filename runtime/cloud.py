@@ -39,12 +39,13 @@ def _settings_path() -> str:
 
 def _account(value: str) -> str:
     normalized = value.strip()
-    if ":" in normalized:
-        return normalized                     # a vendor:model spec keeps the model's own case
+    vendor, separator, model = normalized.partition(":")
+    lowered = vendor.lower()
+    named = ALIASES.get(lowered, lowered)
+    if not separator:
+        return named
 
-    lowered = normalized.lower()
-
-    return ALIASES.get(lowered, lowered)
+    return f"{named}:{model}"
 
 
 def is_known_account(account: str) -> bool:
@@ -147,7 +148,7 @@ def planner_name(environ=None, path: str | None = None) -> str:
     in the settings, else the older `planner` key; the old names are read as aliases (openrouter is
     key, codex is chatgpt)."""
     env = os.environ if environ is None else environ
-    said = (environment.variable("PLANNER", env) or "").strip().lower()
+    said = (environment.variable("PLANNER", env) or "").strip()
     if said:
         return _account(said)
     try:

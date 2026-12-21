@@ -7,6 +7,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from runtime import vendors, wiretypes
 from runtime.providers import discovery, messages, registry
 from runtime.providers.custom import CustomEndpoint
 
@@ -131,3 +132,89 @@ def test_the_custom_vendor_lists_models_at_the_endpoint_from_the_settings(tmp_pa
     discovery.discover(listing)
 
     assert client.calls[0][0] == "https://compatible.example/v1/models"
+
+
+LOCAL_ACCOUNTS = ("local", "ollama", "lmstudio", "vllm")
+
+
+@pytest.mark.parametrize("account", LOCAL_ACCOUNTS)
+def test_every_local_server_lists_fresh_models_on_each_request(tmp_path: Path, account: str) -> None:
+    first = FakeClient({"data": [{"id": "first-model"}]})
+    second = FakeClient({"data": [{"id": "second-model"}]})
+
+    assert discovery.discover(listing_for(account, first, tmp_path)) == ("first-model",)
+    assert discovery.discover(listing_for(account, second, tmp_path)) == ("second-model",)
+    assert len(first.calls) == len(second.calls) == 1
+    assert discovery.remembered(account, tmp_path) == ()
+    assert not (tmp_path / discovery.CACHE_FILE).exists()
+
+
+@pytest.mark.parametrize("account", LOCAL_ACCOUNTS)
+def test_a_stale_local_cache_file_is_never_used(tmp_path: Path, account: str) -> None:
+    write_cache(tmp_path, account, ["stale-model"], time.time())
+    client = FakeClient({"data": [{"id": "fresh-model"}]})
+
+    assert discovery.discover(listing_for(account, client, tmp_path)) == ("fresh-model",)
+    assert discovery.remembered(account, tmp_path) == ()
+    assert len(client.calls) == 1
+
+
+def test_a_local_listing_ignores_a_supplied_key(tmp_path: Path) -> None:
+    client = FakeClient()
+
+    discovery.discover(listing_for("ollama", client, tmp_path, api_key="secret-key"))
+
+    assert client.calls[0][1] == {}
+
+
+def test_local_listing_client_ignores_environment_proxies() -> None:
+    created: list[dict[str, object]] = []
+
+    def factory(**options: object) -> object:
+        created.append(options)
+        return object()
+
+    discovery.client_for(registry.vendor_for("ollama"), factory)
+
+    assert created[0]["trust_env"] is False
+
+
+def test_cloud_listing_client_keeps_environment_proxies() -> None:
+    created: list[dict[str, object]] = []
+
+    def factory(**options: object) -> object:
+        created.append(options)
+        return object()
+
+    discovery.client_for(registry.vendor_for("groq"), factory)
+
+    assert "trust_env" not in created[0]
+
+
+def test_storing_a_new_remote_key_forgets_the_cached_listing(tmp_path: Path) -> None:
+    first = FakeClient({"data": [{"id": "old-model"}]})
+    discovery.discover(listing_for("groq", first, tmp_path, api_key="first-key"))
+    assert discovery.remembered("groq", tmp_path) == ("old-model",)
+
+    sent: list[object] = []
+    vendors.store_key(wiretypes.KeySet("groq", "second-key"), sent.append,
+                      lambda variable, value: True, lambda: wiretypes.Accounts(False, False, False))
+
+    assert discovery.remembered("groq", tmp_path) == ()
+    second = FakeClient({"data": [{"id": "new-model"}]})
+    assert discovery.discover(listing_for("groq", second, tmp_path, api_key="second-key")) == ("new-model",)
+    assert second.calls[0][1] == {"Authorization": "Bearer second-key"}
+    assert discovery.remembered("groq", tmp_path) == ("new-model",)
+
+
+def test_a_cloud_listing_is_fetched_again_when_the_key_changes(tmp_path: Path) -> None:
+    first = FakeClient({"data": [{"id": "old-model"}]})
+    discovery.discover(listing_for("groq", first, tmp_path, api_key="first-key"))
+
+    second = FakeClient({"data": [{"id": "new-model"}]})
+    assert discovery.discover(listing_for("groq", second, tmp_path, api_key="second-key")) == ("new-model",)
+    assert second.calls[0][1] == {"Authorization": "Bearer second-key"}
+
+    third = FakeClient({"data": [{"id": "unused-model"}]})
+    assert discovery.discover(listing_for("groq", third, tmp_path, api_key="second-key")) == ("new-model",)
+    assert third.calls == []

@@ -5,7 +5,7 @@ from pathlib import Path
 from threading import RLock
 from typing import TYPE_CHECKING
 
-from .. import cloud, providers, support
+from .. import cloud, providers, support, vendors
 from ..measurement import Measurement
 from ..metrics import Store
 from ..plancache import PlanCache, configured_path
@@ -78,6 +78,7 @@ class Connection:
         self.allowance = Allowance(folder / "usage.sqlite3")
         self._generation = 0
         self._loaded = -1
+        self._seen_key_revision = vendors.key_revision()
         self.lock = RLock()
         self.plans_path = configured_path()
         self.live.plans_path = self.plans_path
@@ -89,7 +90,16 @@ class Connection:
     def refresh(self) -> None:
         """Attach the selected account before the next command takes its first snapshot."""
         with self.lock:
+            self._notice_stored_key()
             self._refresh()
+
+    def _notice_stored_key(self) -> None:
+        current = vendors.key_revision()
+        if current == self._seen_key_revision:
+            return
+
+        self._seen_key_revision = current
+        self._generation += 1
 
     def _refresh(self) -> None:
         generation = self._generation
@@ -105,10 +115,8 @@ class Connection:
             self.warn("Cloud planner unavailable. Check Intelligence settings.")
 
     def _connect(self, generation: int) -> None:
-        policy = read_policy(self.policy_path)
         account = cloud.planner_name()
-        if policy.gemini_live and account != "gemini":
-            raise BrainError("Gemini Live requires the Gemini account")
+        policy = read_policy(self.policy_path, account=account)
         primary = _build(account, preferred(self.allowance.path, account, policy), policy.latency_routing,
                          self.choose, folder=self.folder)
         fallback = policy.backup(account)

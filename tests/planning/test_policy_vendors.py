@@ -83,3 +83,22 @@ def test_known_models_lists_the_menu_then_the_discovered_ids(tmp_path: Path) -> 
 
     assert known[:len(policy.MODELS["gemini"])] == policy.MODELS["gemini"]
     assert known[-1] == "gemini-new"
+
+
+def test_a_stale_policy_for_another_primary_is_ignored_for_an_explicit_account(tmp_path: Path) -> None:
+    stale = Policy(primary="key", fallback="gemini", complex_model=policy.ROUTING_MODELS[0],
+                   visual_model=policy.VISUAL_MODELS[0], recovery_model=policy.ROUTING_MODELS[0],
+                   reasoning=True, adaptive=True, latency_routing=True, limit_cents=100)
+    path = write_policy(tmp_path, stale)
+
+    assert policy.read_policy(path, account="ollama:Qwen3:30B-Instruct") == Policy()
+
+
+def test_a_stale_policy_whose_old_model_is_no_longer_known_does_not_block_an_explicit_account(
+    tmp_path: Path,
+) -> None:
+    path = write_policy(tmp_path, Policy(primary="groq", model="model-from-yesterday"))
+
+    with pytest.raises(ValueError):
+        policy.read_policy(path)
+    assert policy.read_policy(path, account="ollama:Qwen3:30B-Instruct") == Policy()
