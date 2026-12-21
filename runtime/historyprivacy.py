@@ -5,7 +5,7 @@ from collections.abc import Iterable
 
 from . import longtask, look, puthere
 from .actions import VERBS, Action, ParseError, parse_line
-from .progress import tracker
+from .progress import effectmark, tracker
 
 _SEPARATOR = "   -> "
 READ_HINT = "read   -> the text is in the notes"
@@ -110,9 +110,9 @@ def _safe_action_line(line: str) -> tuple[str, bool] | None:
     if has_hint and action.verb in _HINT_ONLY_VERBS:
         return None
 
-    marked = line == prefix + tracker.NO_EFFECT_MARK
+    marked = line == prefix + effectmark.NO_EFFECT_MARK
 
-    return _safe_action(action) + (tracker.NO_EFFECT_MARK if marked else ""), False
+    return _safe_action(action) + (effectmark.NO_EFFECT_MARK if marked else ""), False
 
 
 def _classify(line: str) -> tuple[str, bool] | None:
