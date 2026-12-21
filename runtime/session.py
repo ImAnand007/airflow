@@ -566,7 +566,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         if nxt.target is None and nxt.target2 is None:
                             fresh = self._settled(snap, heard, settling.effect_was_read_back(res.detail))
                             self.generation += 1
-                            keeps = follows(snap, fresh, action)
+                            keeps = follows(snap, fresh, action, opened=getattr(self.ex, "last_opened", None))
                         else:
                             self.reader.pump(self.chain_settle_s)
                             fresh = self._once_it_answers(self._read_front(None), pressed)

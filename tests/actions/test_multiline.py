@@ -172,16 +172,18 @@ def test_a_line_without_an_element_is_dropped_when_another_app_is_in_front() -> 
     assert f"paste   -> {STALE}: {STALE_CHAIN}" in session.brain.turns[0]
 
 
-@pytest.mark.parametrize("name", ["Notes", "Other"])
-def test_opening_an_app_only_allows_input_in_the_requested_app(name: str) -> None:
-    after = Snapshot({"pid": 2, "name": name, "bundle_id": f"test.{name}"}, binding=Binding("new"))
+@pytest.mark.parametrize("path, kept", [("/Applications/Notes.app", True), ("/Applications/Other.app", False)])
+def test_opening_an_app_only_allows_input_in_the_opened_app(path: str, kept: bool) -> None:
+    after = Snapshot({"pid": 2, "name": "Notas", "bundle_id": "com.apple.Notes", "path": path},
+                     binding=Binding("new"))
     session = ChainSession(after)
+    session.ex.last_opened = "/Applications/Notes.app"
     launch = 'open_app "Notes"'
 
     report = session.handle("edit", "en", first_snap=_screen(), first_plan=parse(f"{launch}\nkey cmd+n\ndone"))
 
-    assert session.ex.lines == ([launch, "key cmd+n"] if name == "Notes" else [launch])
-    assert report.actions[-1]["status"] == ("done" if name == "Notes" else STALE) and not report.stopped
+    assert session.ex.lines == ([launch, "key cmd+n"] if kept else [launch])
+    assert report.actions[-1]["status"] == ("done" if kept else STALE) and not report.stopped
 
 
 @pytest.mark.parametrize("step, binding", [
@@ -195,6 +197,26 @@ def test_the_chain_continues_at_the_planned_destination(step: str, binding: Bind
 
     assert report.finished
     assert session.ex.lines == [step, "paste"]
+
+
+def test_the_chain_continues_after_a_redirect_on_the_same_site() -> None:
+    after = replace(_screen(), binding=Binding("new", page="story", url="https://www.example.com/story/"))
+    session = ChainSession(after)
+
+    report = session.handle("edit", "en", first_snap=_screen(),
+                            first_plan=parse('open_url "https://example.com/story"\npaste\ndone'))
+
+    assert report.finished and session.ex.lines == ['open_url "https://example.com/story"', "paste"]
+
+
+def test_the_chain_stops_when_the_page_lands_on_another_site() -> None:
+    after = replace(_screen(), binding=Binding("new", page="other", url="https://elsewhere.test/other"))
+    session = ChainSession(after)
+
+    report = session.handle("edit", "en", first_snap=_screen(),
+                            first_plan=parse('open_url "https://example.com/story"\npaste\ndone'))
+
+    assert session.ex.lines == ['open_url "https://example.com/story"'] and report.actions[-1]["status"] == STALE
 
 
 @pytest.mark.parametrize("queued", ["wait", 'answer "noted"'])

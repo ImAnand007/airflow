@@ -6,7 +6,7 @@ from runtime.actions import parse_line
 from runtime.activity import Activity, Page
 from runtime.axtree import Element, Snapshot
 from runtime.binding import Binding
-from runtime.chain import can_chain_points, repeat_key
+from runtime.chain import can_chain_points, follows, repeat_key
 from runtime.lang import fold
 from runtime.longtask import MAX_REPEATS
 from runtime.progress.tracker import STUCK, Progress
@@ -112,3 +112,31 @@ def test_the_same_stroke_with_no_effect_is_still_a_cycle() -> None:
         alive = progress.observe(snapshot)
 
     assert not alive and report.repeated == "drag #1 10 10 30 30" and report.error == STUCK
+
+
+def test_the_line_after_open_app_runs_by_bundle_path_not_by_display_name() -> None:
+    fresh = Snapshot({"pid": 5, "name": "Notas", "bundle_id": "com.apple.Notes",
+                      "path": "/System/Applications/Notes.app"})
+
+    assert follows(_screen(), fresh, parse_line('open_app "Notes"'), opened="/System/Applications/Notes.app")
+
+
+def test_the_line_after_open_app_is_dropped_when_another_app_is_in_front() -> None:
+    fresh = Snapshot({"pid": 5, "name": "Notas", "bundle_id": "com.apple.Notes",
+                      "path": "/System/Applications/Notes.app"})
+
+    assert not follows(_screen(), fresh, parse_line('open_app "Notes"'), opened="/Applications/Mail.app")
+
+
+def test_the_line_after_open_url_runs_when_the_browser_redirected_within_the_site() -> None:
+    fresh = Snapshot({"pid": 5, "bundle_id": "com.apple.Safari"},
+                     binding=Binding("tab", url="https://www.example.com/story/"))
+
+    assert follows(_screen(), fresh, parse_line('open_url "https://example.com/story"'))
+
+
+def test_the_line_after_open_url_is_dropped_when_another_site_is_in_front() -> None:
+    fresh = Snapshot({"pid": 5, "bundle_id": "com.apple.Safari"},
+                     binding=Binding("tab", url="https://elsewhere.test/other"))
+
+    assert not follows(_screen(), fresh, parse_line('open_url "https://example.com/story"'))
