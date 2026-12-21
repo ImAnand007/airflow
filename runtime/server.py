@@ -397,9 +397,9 @@ class Server:
     def _flush_warnings(self) -> None:
         with self._warnings_lock:
             warnings = list(getattr(self._service, "warnings", []))
-            while self._warned < len(warnings):
-                self._send(wire.Warning(warnings[self._warned]))
-                self._warned += 1
+            for message in filter(conversationstatus.is_generic_warning, warnings[self._warned:]):
+                self._send(wire.Warning(message))
+            self._warned = len(warnings)
 
     def _shutdown(self) -> None:
         self._state_events.suppress()
