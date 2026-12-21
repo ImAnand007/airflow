@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Glyph: View {
-    case microphone, pointer, check, stop, failure, password, privacy, chevron
+    case microphone, pointer, check, stop, failure, password, chevron
 
     var body: some View {
         let side = self == .chevron ? 12 : Design.iconSize
@@ -40,12 +40,6 @@ enum Glyph: View {
             path.addArc(
                 center: .init(x: 12, y: 11), radius: 7, startAngle: .degrees(180), endAngle: .zero, clockwise: true)
             path.addLines([.init(x: 12, y: 18), .init(x: 12, y: 21)])
-        case .privacy:
-            path.addLines([.init(x: 12, y: 3), .init(x: 19, y: 6), .init(x: 19, y: 11.5)])
-            path.addCurve(to: .init(x: 12, y: 21), control1: .init(x: 19, y: 16), control2: .init(x: 16, y: 19.1))
-            path.addCurve(to: .init(x: 5, y: 11.5), control1: .init(x: 8, y: 19.1), control2: .init(x: 5, y: 16))
-            path.addLine(to: .init(x: 5, y: 6))
-            path.closeSubpath()
         }
         return path
     }

@@ -126,12 +126,6 @@ public struct Settings: Codable, Equatable, Sendable {
     public let showTargets: Bool
     /// Give the planner a picture when the names of controls are not enough.
     public let look: Bool
-    /// The person's own apps that never reach the cloud.
-    public let privateApps: [String]
-    /// The person's own sites that never reach the cloud.
-    public let privateSites: [String]
-    /// Let the cloud planner process browser commands when the page address is unreadable.
-    public let browserCommands: Bool
     /// Whether requests run at once or wait for approval.
     public let mode: Mode
     /// Whether the agent speaks its replies.
@@ -144,7 +138,7 @@ public struct Settings: Codable, Equatable, Sendable {
     public let judge: Bool
     /// Model that checks results, or empty for the planner's own.
     public let judgeModel: String
-    /// Whether private apps and sites stay off every model.
+    /// Whether the sensitive content and pixel text checks are on.
     public let lookStrict: Bool
     /// Whether idle local models give their memory back.
     public let idleRelease: Bool
@@ -155,8 +149,6 @@ public struct Settings: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case language, activation, cloud, account, background, holdKey = "hold_key"
         case showTargets = "show_targets", look
-        case privateApps = "private_apps", privateSites = "private_sites"
-        case browserCommands = "browser_commands"
         case mode, speakReplies = "speak_replies", conversation, lookAlways = "look_always"
         case judge, judgeModel = "judge_model", lookStrict = "look_strict"
         case idleRelease = "idle_release", metrics
@@ -175,9 +167,6 @@ public struct Settings: Codable, Equatable, Sendable {
         background = try fields.decodeIfPresent(Bool.self, forKey: .background) ?? true
         showTargets = try fields.decodeIfPresent(Bool.self, forKey: .showTargets) ?? true
         look = try fields.decodeIfPresent(Bool.self, forKey: .look) ?? true
-        privateApps = try fields.decodeIfPresent([String].self, forKey: .privateApps) ?? []
-        privateSites = try fields.decodeIfPresent([String].self, forKey: .privateSites) ?? []
-        browserCommands = try fields.decodeIfPresent(Bool.self, forKey: .browserCommands) ?? false
         mode = try fields.decodeIfPresent(Mode.self, forKey: .mode) ?? .act
         speakReplies = try fields.decodeIfPresent(Bool.self, forKey: .speakReplies) ?? true
         conversation = try fields.decodeIfPresent(Conversation.self, forKey: .conversation) ?? .off
@@ -202,9 +191,6 @@ public struct Settings: Codable, Equatable, Sendable {
         try fields.encode(background, forKey: .background)
         try fields.encode(showTargets, forKey: .showTargets)
         try fields.encode(look, forKey: .look)
-        try fields.encode(privateApps, forKey: .privateApps)
-        try fields.encode(privateSites, forKey: .privateSites)
-        try fields.encode(browserCommands, forKey: .browserCommands)
         if presentFields.contains(.mode) { try fields.encode(mode, forKey: .mode) }
         if presentFields.contains(.speakReplies) { try fields.encode(speakReplies, forKey: .speakReplies) }
         if presentFields.contains(.conversation) { try fields.encode(conversation, forKey: .conversation) }
@@ -235,8 +221,6 @@ public struct Changes: Codable, Equatable, Sendable {
     public var showTargets: Bool?
     /// Picture the surface or window for the planner when it has to.
     public var look: Bool?
-    /// Let the cloud planner process browser commands when the page address is unreadable.
-    public var browserCommands: Bool?
     /// Act at once or wait for approval.
     public var mode: Mode?
     /// Speak the replies.
@@ -249,7 +233,7 @@ public struct Changes: Codable, Equatable, Sendable {
     public var judge: Bool?
     /// Model that checks results, or empty for the planner's own.
     public var judgeModel: String?
-    /// Keep private apps and sites off every model.
+    /// Keep the sensitive content and pixel text checks on.
     public var lookStrict: Bool?
     /// Let idle local models give their memory back.
     public var idleRelease: Bool?
@@ -260,7 +244,6 @@ public struct Changes: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case language, activation, cloud, account, background, holdKey = "hold_key"
         case showTargets = "show_targets", look
-        case browserCommands = "browser_commands"
         case mode, speakReplies = "speak_replies", conversation, lookAlways = "look_always"
         case judge, judgeModel = "judge_model", lookStrict = "look_strict"
         case idleRelease = "idle_release", metrics

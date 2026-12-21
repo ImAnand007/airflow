@@ -35,15 +35,6 @@ import Testing
     #expect(!spanish.localizedCaseInsensitiveContains("ninguna"))
 }
 
-@Test func privacySettingsNameWhatStaysLocalInsteadOfEverything() {
-    let pair = Copy.privacyHint.translations
-
-    #expect(!pair.en.localizedCaseInsensitiveContains("never leaves"))
-    #expect(!pair.es.localizedCaseInsensitiveContains("nunca sale"))
-    #expect(pair.en.localizedCaseInsensitiveContains("private"))
-    #expect(pair.es.localizedCaseInsensitiveContains("privad"))
-}
-
 @Test func apiKeyOptionDescribesItsStorageWithoutASpeedSuperlative() {
     let pair = Copy.keyHint.translations
 
@@ -67,36 +58,11 @@ import Testing
     #expect(pair.es.localizedCaseInsensitiveContains("audio"))
 }
 
-@Test func privatePlaceHintNamesContentAsWhatStaysLocal() {
-    let pair = Copy.privateHint.translations
-
-    #expect(!pair.en.localizedCaseInsensitiveContains("never reach"))
-    #expect(!pair.es.localizedCaseInsensitiveContains("nunca van"))
-    #expect(pair.en.localizedCaseInsensitiveContains("content"))
-    #expect(pair.es.localizedCaseInsensitiveContains("contenido"))
-}
-
-@Test func plannerConsentLimitsThePrivateAppGuaranteeToContent() {
+@Test func plannerConsentNamesAudioAsWhatStaysLocal() {
     let strings = Strings(language: "en")
     let spanish = Strings(language: "es-AR")
 
-    #expect(strings.intelligence(.consent).contains("private app content"))
-    #expect(spanish.intelligence(.consent).contains("contenido de las apps privadas"))
-}
-
-@Test func browserCommandsCopyNamesCloudProcessingAndHiddenPages() {
-    let pair = Copy.browserCommandsHint.translations
-
-    #expect(pair.en.localizedCaseInsensitiveContains("browser address"))
-    #expect(pair.en.localizedCaseInsensitiveContains("cloud"))
-    #expect(pair.en.localizedCaseInsensitiveContains("process the command"))
-    #expect(pair.en.localizedCaseInsensitiveContains("hidden"))
-    #expect(pair.en.localizedCaseInsensitiveContains("blocked sites stay blocked"))
-    #expect(!pair.en.localizedCaseInsensitiveContains("bypass"))
-    #expect(pair.es.localizedCaseInsensitiveContains("dirección del navegador"))
-    #expect(pair.es.localizedCaseInsensitiveContains("nube"))
-    #expect(pair.es.localizedCaseInsensitiveContains("procese la orden"))
-    #expect(pair.es.localizedCaseInsensitiveContains("oculta"))
-    #expect(pair.es.localizedCaseInsensitiveContains("bloqueados siguen bloqueados"))
-    #expect(!pair.es.localizedCaseInsensitiveContains("evad"))
+    #expect(strings.intelligence(.consent).localizedCaseInsensitiveContains("audio"))
+    #expect(spanish.intelligence(.consent).localizedCaseInsensitiveContains("audio"))
+    #expect(!strings.intelligence(.consent).localizedCaseInsensitiveContains("private"))
 }

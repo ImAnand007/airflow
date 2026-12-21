@@ -44,7 +44,7 @@ import SwiftUI
 
     static func sample() throws -> Guide {
         let guide = Guide(setup: Setup(source: .development, root: directory), strings: strings)
-        let ready = #"{"v":1,"type":"ready","core_version":"1","settings":{"language":"es","activation":"hold","hold_key":"right_option","cloud":"auto","account":"claude","background":false,"show_targets":true,"look":false,"private_apps":["com.tinyspeck.slackmacgap"],"private_sites":["example.com"]},"languages":["es","en"],"accounts":{"claude":true,"chatgpt":false,"key":false}}"#
+        let ready = #"{"v":1,"type":"ready","core_version":"1","settings":{"language":"es","activation":"hold","hold_key":"right_option","cloud":"auto","account":"claude","background":false,"show_targets":true,"look":false},"languages":["es","en"],"accounts":{"claude":true,"chatgpt":false,"key":false}}"#
         guide.status.apply(try decode(ready))
         guide.status.apply(.state(.idle))
         guide.microphone = true

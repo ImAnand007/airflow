@@ -33,9 +33,6 @@ struct BehaviorContent: View {
                                            "Trabajo en mi ventana mientras usás otra. Tu puntero no se mueve.")
         static let showTargetsHint = Phrase("An orange border on the control, before I act.",
                                             "Un borde naranja sobre el control, antes de actuar.")
-        static let browserCommandsHint = Phrase(
-            "I let the planner browse when I cannot read the page address.",
-            "Dejo que el planificador navegue cuando no puedo leer la dirección de la página.")
         static let replies = Phrase("Replies", "Respuestas")
         static let speakRepliesHint = Phrase("I read them out loud, with this Mac's voice. Escape twice silences me.",
                                              "Las leo en voz alta, con la voz de esta Mac. Escape dos veces me calla.")
@@ -66,11 +63,8 @@ struct BehaviorContent: View {
                 SettingsRow(strings.copy(.background), hint: strings(Text.backgroundHint)) {
                     flip(values.background, label: strings.copy(.background), field: \.background)
                 }
-                SettingsRow(strings.copy(.showTargets), hint: strings(Text.showTargetsHint)) {
+                SettingsRow(strings.copy(.showTargets), hint: strings(Text.showTargetsHint), last: true) {
                     flip(values.showTargets, label: strings.copy(.showTargets), field: \.showTargets)
-                }
-                SettingsRow(strings.copy(.browserCommands), hint: strings(Text.browserCommandsHint), last: true) {
-                    flip(values.browserCommands, label: strings.copy(.browserCommands), field: \.browserCommands)
                 }
             }
         }

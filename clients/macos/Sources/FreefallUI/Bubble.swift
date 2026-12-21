@@ -48,7 +48,7 @@ package struct Bubble: View {
 
     private var expanded: Bool {
         switch message {
-        case .failure, .answer, .privacy: true
+        case .failure, .answer: true
         default: false
         }
     }
@@ -113,9 +113,6 @@ package struct Bubble: View {
         case .password(let text):
             Glyph.password.foregroundStyle(palette.muted)
             copy(text)
-        case .privacy(let text):
-            Glyph.privacy.foregroundStyle(palette.muted)
-            copy(text).frame(maxWidth: .infinity, alignment: .leading)
         case .question:
             EmptyView()
         }

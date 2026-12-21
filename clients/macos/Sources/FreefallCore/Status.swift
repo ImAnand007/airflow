@@ -12,8 +12,6 @@ public struct CoreStatus: Sendable, Equatable {
     public private(set) var isReady = false
     /// Activity, initially waiting for startup.
     public private(set) var state: CoreState = .loading
-    /// Whether the front place is on the never-to-the-cloud list.
-    public private(set) var isPrivate = false
     /// Whether a judge request for the current task is in flight.
     package private(set) var isChecking = false
     /// Whether the current command runs under guide behaviour, whatever the saved mode.
@@ -86,7 +84,6 @@ public struct CoreStatus: Sendable, Equatable {
             dismiss()
         case .accounts(let accounts): capabilities?.accounts = accounts
         case .state(let activity):
-            isPrivate = activity.isPrivate ?? false
             isChecking = activity.checking ?? false
             isGuiding = activity.guiding ?? false
             backgroundApp = activity.background?.app

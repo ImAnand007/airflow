@@ -212,17 +212,6 @@ import Observation
         listingModels.contains(vendor)
     }
 
-    /// Keep one app or site off the cloud.
-    public func addPrivate(_ kind: PrivacyKind, _ value: String) async {
-        guard let session, !value.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        await session.addPrivate(PrivacyEntry(kind: kind, value: value))
-    }
-
-    /// Drop one of the person's own apps or sites.
-    public func removePrivate(_ kind: PrivacyKind, _ value: String) async {
-        await session?.removePrivate(PrivacyEntry(kind: kind, value: value))
-    }
-
     /// Forget what was learnt from past requests.
     public func clearHistory() async {
         guard let session, status.historyClear != .clearing else { return }
