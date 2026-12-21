@@ -77,40 +77,50 @@ def test_navigate_current_tab_escapes_application_names_in_scripts(
     assert runner.calls[0][0].startswith(f"tell application {literal}\n")
 
 
-def test_navigate_new_tab_keeps_the_chromium_script_unchanged() -> None:
-    runner = FakeRunner(stdout="ok\n")
+def test_navigate_new_tab_activates_the_chromium_tab_and_reads_its_address_back() -> None:
+    runner = FakeRunner(stdout=f"{URL}\n")
 
-    assert navigate_new_tab(CHROME, URL, "chromium", run=runner) == "new tab"
+    assert navigate_new_tab(CHROME, URL, "chromium", run=runner) == URL
 
     assert runner.calls == [(
-        'tell application "Google Chrome"\n if (count of windows) = 0 then\n  make new window\n end if\n'
+        'tell application "Google Chrome"\n if (count of windows) = 0 then\n make new window\n end if\n'
         ' set front_window to front window\n set before_count to count of tabs of front_window\n'
         f' tell front_window to make new tab with properties {{URL:"{URL}"}}\n'
-        ' set after_count to count of tabs of front_window\n activate\n'
-        ' if after_count > before_count then return "ok"\n return "no"\nend tell',
+        ' set active tab index of front_window to (count of tabs of front_window)\n'
+        ' if (count of tabs of front_window) <= before_count then return ""\n'
+        ' activate\n repeat 30 times\n  set front_address to URL of active tab of front_window\n'
+        '  if front_address is not "" then return front_address\n  delay 0.1\n end repeat\n return ""\nend tell',
         CURRENT_TAB_TIMEOUT_IN_SECONDS,
     )]
 
 
-def test_navigate_new_tab_keeps_the_safari_script_unchanged() -> None:
-    runner = FakeRunner(stdout="ok\n")
+def test_navigate_new_tab_activates_the_safari_tab_and_reads_its_address_back() -> None:
+    runner = FakeRunner(stdout=f"{URL}\n")
 
-    assert navigate_new_tab("/Applications/Safari.app", URL, "safari", run=runner) == "new tab"
+    assert navigate_new_tab("/Applications/Safari.app", URL, "safari", run=runner) == URL
 
     assert runner.calls == [(
         'tell application "Safari"\n if (count of windows) = 0 then\n'
-        f'  make new document with properties {{URL:"{URL}"}}\n  activate\n  return "ok"\n'
+        f'  make new document with properties {{URL:"{URL}"}}\n'
+        ' else\n  set before_count to count of tabs of front window\n'
+        f'  tell front window to set current tab to (make new tab with properties {{URL:"{URL}"}})\n'
+        '  if (count of tabs of front window) <= before_count then return ""\n'
         ' end if\n set front_window to front window\n'
-        ' set before_count to count of tabs of front_window\n'
-        f' tell front_window to set current tab to (make new tab with properties {{URL:"{URL}"}})\n'
-        ' set after_count to count of tabs of front_window\n activate\n'
-        ' if after_count > before_count then return "ok"\n return "no"\nend tell',
+        ' activate\n repeat 30 times\n  set front_address to URL of current tab of front_window\n'
+        '  if front_address is not "" then return front_address\n  delay 0.1\n end repeat\n return ""\nend tell',
         CURRENT_TAB_TIMEOUT_IN_SECONDS,
     )]
 
 
+def test_navigate_new_tab_returns_the_address_the_front_tab_shows() -> None:
+    runner = FakeRunner(stdout="about:blank\n")
+
+    assert navigate_new_tab(CHROME, URL, "chromium", run=runner) == "about:blank"
+
+
 def test_navigate_new_tab_returns_none_when_no_new_tab_was_read_back() -> None:
-    assert navigate_new_tab(CHROME, URL, "chromium", run=FakeRunner(stdout="no\n")) is None
+    assert navigate_new_tab(CHROME, URL, "chromium", run=FakeRunner(stdout="")) is None
+    assert navigate_new_tab(CHROME, URL, "chromium", run=FakeRunner(stdout="\n")) is None
     assert navigate_new_tab(CHROME, URL, "chromium", run=FakeRunner(returncode=1)) is None
     assert navigate_new_tab(CHROME, URL, "chromium", run=FakeRunner(missing=True)) is None
 

@@ -9,7 +9,7 @@ from dataclasses import replace
 
 from vendor.opendive.mac import tree as T
 
-from . import apps, backgroundedit, capabilities, clipboard, controlaction, copydispatch, copyguard, savepanel
+from . import apps, backgroundedit, capabilities, chain, clipboard, controlaction, copydispatch, copyguard, savepanel
 from . import clipboard_shortcuts, environment, handback, host, keys, liveapps
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
@@ -824,9 +824,11 @@ class Executor:
                 if how:
                     self.last_opened = browser
                     command_target.move(self.reader, browser)
-                    return Result(DONE, a.line(), how, new_tab=how == "new tab")
-        if self.stop.is_set():
-            return Result(STOPPED, a.line())
+                    if a.opens_in_new_tab and not chain.is_same_site(how, url):
+                        return Result(FAILED, a.line(), f"the front tab shows {how}")
+
+                    return Result(DONE, a.line(), "new tab, in front" if a.opens_in_new_tab else how,
+                                  new_tab=a.opens_in_new_tab)
         if background:
             return self._open_page_without_the_front(a, browser, url)
         argv = ["/usr/bin/open", "-a", browser, url] if browser else ["/usr/bin/open", url]
@@ -837,8 +839,6 @@ class Executor:
         target_app = browser or str((command_target.actual_front(self.reader) or {}).get("path") or "")
         if target_app:
             command_target.move(self.reader, target_app)
-        # The browser did not take the address in its open tab (no scripting for it, or the user
-        # has not allowed this app to control it): it is said, never hidden.
         detail, claim = plain_open_detail(a.opens_in_new_tab, (r.stderr or ""))
         return Result(DONE if r.returncode == 0 else FAILED, a.line(), detail, fallback=claim)
 
@@ -871,7 +871,7 @@ class Executor:
         return Result(DONE if r.returncode == 0 else FAILED, action.line(), detail)
 
     def _navigate(self, browser_path: str, url: str, in_new_tab: bool = False) -> str | None:
-        """Ask the browser to load `url` in its current tab, or in a new one. None when it could not."""
+        """Ask the browser for `url`: the tab in front, or a new tab whose address it reads back."""
         kind = _browser_scripting_kind(browser_path)
         if kind is None:
             return None
