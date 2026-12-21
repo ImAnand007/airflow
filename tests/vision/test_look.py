@@ -12,8 +12,9 @@ from runtime.axtree import Element, Snapshot
 from runtime.binding import Binding
 from runtime.executor import DONE, FAILED, REFUSED, Executor, Result
 from runtime.fast import config
+from runtime.incremental.adapter import NativeOcrCache
 from runtime.planner import Call
-from runtime.safety import AllowAll, DenyAll, StopFlag
+from runtime.safety import AllowAll, DenyAll, StopFlag, classify
 from runtime.session import Session
 from tests.support.vision_capture import BOARD, PictureReader, WindowPixels, picture_request, render
 
@@ -271,7 +272,7 @@ class Hands:
 
     def __init__(self, pixels: WindowPixels) -> None:
         self.pixels = pixels
-        self.stop, self.ran = StopFlag(), []
+        self.stop, self.ran, self.reads = StopFlag(), [], []
 
     def run(self, action: Action, snap: Snapshot, lang: str) -> Result:
         """Make the point action visible on the next verification read."""
@@ -286,17 +287,22 @@ class Hands:
         return Result(DONE, action.line())
 
 
+class SilentSession(Session):
+    def _augment_vision(self, snapshot: Snapshot, incremental: NativeOcrCache) -> int:
+        self.ex.reads.append(snapshot)
+        return 0
+
+
 def session_on(monkeypatch: pytest.MonkeyPatch, screen: Callable[[], Snapshot],
                replies: list[str]) -> tuple[Session, Planner]:
     """Give the session and its verification reads the same synthetic window."""
     monkeypatch.setattr(S, "watches", lambda: None)
     monkeypatch.setattr(Session, "_write", lambda self, rep: None)
-    monkeypatch.setattr(S.vision, "augment", lambda snap, reader: 0)
     snapshot = screen()
     reader = PictureReader(snapshot)
     planner = Planner(replies)
     pixels = pixels_for(snapshot)
-    session = Session(planner, Hands(pixels), reader, log=lambda *_: None)
+    session = SilentSession(planner, Hands(pixels), reader, log=lambda *_: None)
     session.picture_request = picture_request(reader, pixels, look.is_enabled)
     return session, planner
 
@@ -357,24 +363,19 @@ def test_without_sight_asked_the_planner_keeps_its_own_instructions_and_the_whol
 
 def test_a_planner_that_is_shown_the_window_is_not_also_given_the_words_read_from_it(monkeypatch, seeing):
     session, planner = session_on(monkeypatch, bare_window, ["press #2 400 300\ndone"])
-    read = []
-    monkeypatch.setattr(S.vision, "augment", lambda snap, reader: read.append(snap) or 0)
 
     session.handle("open settings", "en")
 
-    assert read == [] and planner.turns[0]["picture"] is not None
+    assert session.ex.reads == [] and planner.turns[0]["picture"] is not None
 
 
 def test_with_looking_off_the_words_of_a_bare_window_are_still_read(monkeypatch):
     monkeypatch.setenv("FREEFALL_LOOK", "0")
     session, planner = session_on(monkeypatch, bare_window, ["done"])
-    read = []
-    monkeypatch.setattr(S.vision, "augment", lambda snap, reader: read.append(snap) or 0)
-    monkeypatch.setattr(S.vision, "needed", lambda snap: True)
 
     session.handle("open settings", "en")
 
-    assert len(read) == 1
+    assert len(session.ex.reads) == 1
 
 
 def test_a_planner_told_only_the_names_of_controls_is_shown_no_picture(monkeypatch, seeing):
@@ -457,7 +458,6 @@ def test_nothing_is_told_when_the_picture_could_not_be_taken(monkeypatch, seeing
 
 
 def test_a_double_click_on_a_named_control_is_judged_like_a_press():
-    from runtime.safety import classify
     page = Snapshot(app={"name": "Mail", "bundle_id": "com.example.mail", "pid": 4}, window="New message", elements=[
         Element(1, "AXButton", "button", "Send", frame=[10.0, 10.0, 60.0, 30.0], handle="s"),
         Element(2, "AXRow", "row", "report.pdf", frame=[10.0, 60.0, 300.0, 20.0], handle="r")])
