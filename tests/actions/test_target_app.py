@@ -69,16 +69,54 @@ def test_a_window_that_closed_while_the_app_has_another_is_followed():
     assert command_target.current().window == "other" and not command_target.window_closed()
 
 
-def test_a_busy_window_the_app_does_not_answer_for_is_not_looked_up_again():
+def test_a_window_the_app_does_not_name_now_is_the_remembered_one():
     reader = wrapped({"app41": {"AXFocusedWindow": "win", "AXMainWindow": "win"},
                       "win": {"AXRole": "AXWindow", "AXWindowNumber": 77}})
     pinned(reader)
     for name in ("AXFocusedWindow", "AXMainWindow"):
         del reader.ax.ax.nodes["app41"][name]
-    reads = reader.ax.ax.reads
 
     assert targetwindow.refresh_window(reader, NOTES["pid"]) == "win"
-    assert reader.ax.ax.reads == reads + 1     # only the window, asking whether it still answers
+
+
+def test_the_read_follows_the_window_the_app_focuses_now():
+    reader = wrapped({"app41": {"AXFocusedWindow": "win", "AXMainWindow": "win"},
+                      "win": {"AXRole": "AXWindow", "AXWindowNumber": 77},
+                      "other": {"AXRole": "AXWindow", "AXWindowNumber": 78}})
+    pinned(reader)
+    backend = reader.ax
+
+    assert backend.attr_raw(backend.app_element(NOTES["pid"]), "AXFocusedWindow") == "win"
+
+    reader.ax.ax.nodes["app41"]["AXFocusedWindow"] = "other"
+    reader.ax.ax.nodes["app41"]["AXMainWindow"] = "other"
+
+    assert backend.attr_raw(backend.app_element(NOTES["pid"]), "AXFocusedWindow") == "other"
+    assert command_target.current().window == "other" and command_target.current().window_number == 78
+
+
+def test_the_picture_identity_follows_the_window_the_app_focuses_now():
+    reader = wrapped({"app41": {"AXFocusedWindow": "win", "AXMainWindow": "win"},
+                      "win": {"AXRole": "AXWindow", "AXWindowNumber": 77},
+                      "other": {"AXRole": "AXWindow", "AXWindowNumber": 78}})
+    pinned(reader)
+
+    reader.ax.ax.nodes["app41"]["AXFocusedWindow"] = "other"
+    reader.ax.ax.nodes["app41"]["AXMainWindow"] = "other"
+
+    window, number = targetwindow.window_now(reader, NOTES["pid"])
+
+    assert window == "other" and number == 78
+
+
+def test_a_sheet_the_app_focuses_resolves_to_its_window():
+    reader = wrapped({"app41": {"AXFocusedWindow": "sheet"},
+                      "sheet": {"AXRole": "AXSheet", "AXParent": "win"},
+                      "win": {"AXRole": "AXWindow", "AXWindowNumber": 77}})
+
+    window, number = targetwindow.window_of(reader, NOTES["pid"])
+
+    assert window == "win" and number == 77
 
 
 def test_an_app_with_no_window_stays_the_target_without_waiting_for_one():

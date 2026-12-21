@@ -4,34 +4,51 @@ from .liveapps import backend_of, number_by_place, window_is_live
 
 
 def window_of(reader, pid: int) -> tuple[object | None, int | None]:
-    """The window the app works in, asked of it: the one the reader would read, which skips a
-    browser's transient bubble, else its main one, which an app that is not active still names,
-    else its first, and the number it is given."""
-    ax = backend_of(reader)
-    try:
-        app = ax.app_element(pid)
-        window = window_to_read(reader, app, ax.attr_raw(app, "AXFocusedWindow"))
-        if window is None:
-            window = ax.attr_raw(app, "AXMainWindow")
-        if window is None:
-            window = next(iter(ax.attr_raw(app, "AXWindows") or ()), None)
-    except Exception:
-        return None, None
-
+    """The window the app works in, asked of it: the one it names now, else its first, and the
+    number it is given."""
+    window = _named_window(reader, pid)
+    if window is None:
+        window = _first_window(reader, pid)
     if window is None:
         return None, None
 
     return window, window_number(reader, window)
 
 
+def _named_window(reader, pid: int) -> object | None:
+    """The window the app itself names now: its focused one, a sheet's parent when a sheet is
+    focused, else its main one."""
+    ax = backend_of(reader)
+    try:
+        app = ax.app_element(pid)
+        window = window_to_read(reader, app, ax.attr_raw(app, "AXFocusedWindow"))
+        if window is None:
+            window = ax.attr_raw(app, "AXMainWindow")
+    except Exception:  # noqa: BLE001  an app that cannot be asked names no window
+        return None
+    return window
+
+
+def _first_window(reader, pid: int) -> object | None:
+    """The first window the app lists, for an app that names no focused and no main one."""
+    ax = backend_of(reader)
+    try:
+        return next(iter(ax.attr_raw(ax.app_element(pid), "AXWindows") or ()), None)
+    except Exception:  # noqa: BLE001  an app that cannot be asked names no window
+        return None
+
+
 def window_to_read(reader, app, focused) -> object | None:
-    """The window to read for an app: the focused one, unless it is a browser's transient bubble (a
-    window of unknown kind), in which case the browser's own main window."""
+    """The window to read for an app: the focused one, unless it is a sheet (its parent window is
+    read, with the sheet as the dialog) or a browser's transient bubble (the browser's main window)."""
     if focused is None:
         return None
     ax = backend_of(reader)
     try:
-        if ax.attr(focused, "AXSubrole") != "AXUnknown" or not _app_is_browser(reader, ax.pid_of(app)):
+        raw = ax.attrs(focused, ("AXRole", "AXSubrole")) or {}
+        if raw.get("AXRole") == "AXSheet":
+            return ax.attr_raw(focused, "AXParent") or focused
+        if raw.get("AXSubrole") != "AXUnknown" or not _app_is_browser(reader, ax.pid_of(app)):
             return focused
         main = ax.attr_raw(app, "AXMainWindow")
         if main is not None and ax.attr(main, "AXSubrole") == "AXStandardWindow":
@@ -80,16 +97,21 @@ def ask_window(reader, pid: int) -> object | None:
 
 
 def refresh_window(reader, pid: int) -> object | None:
-    """The app's window for a read: the one it was pinned to while that still answers, so a read
-    never asks a busy app for it again; a window that stopped answering is looked up."""
+    """The window the app reports as focused now, for a read: the one it names now, else the window
+    remembered at binding time, so a read follows the app's own window and never a stale one."""
     from . import target
 
-    pinned = target.current()
-    if pinned is not None and pinned.pid == int(pid) and pinned.window is not None:
-        if window_is_live(reader, pinned.window):
-            return pinned.window
+    window = _named_window(reader, pid)
+    if window is not None:
+        target.keep_window(pid, window, window_number(reader, window))
+        return window
 
-    return ask_window(reader, pid)
+    pinned = target.current()
+    if pinned is None or pinned.pid != int(pid) or pinned.window is None:
+        return None
+    if window_is_live(reader, pinned.window):
+        return pinned.window
+    return None
 
 
 def window_now(reader, pid: int) -> tuple[object | None, int | None]:
