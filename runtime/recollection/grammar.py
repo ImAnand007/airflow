@@ -3,6 +3,7 @@ from __future__ import annotations
 from .commands import parse_tokens
 from .pack import Pack, load_pack
 from .schema import Command
+from .value import Utterance, has_sentence_break, read
 from .words import Phrase, has_break, has_quotes, is_partial_of, occurs_in
 from .words import starts_with, strip_leading, words
 
@@ -12,6 +13,13 @@ def _safe_pack(language: str) -> Pack | None:
         return load_pack(language)
     except ValueError:
         return None
+
+
+def _without_fillers(text: str, pack: Pack) -> Utterance:
+    utterance = read(text)
+    remaining = strip_leading(utterance.words, pack.fillers)
+
+    return utterance.drop(len(utterance.tokens) - len(remaining))
 
 
 def parse(text: str, language: str) -> Command | None:
@@ -27,16 +35,17 @@ def parse(text: str, language: str) -> Command | None:
     pack = _safe_pack(language)
     if pack is None or not isinstance(text, str):
         return None
-    if has_quotes(text) or has_break(text):
+    if has_quotes(text) or has_break(text) or has_sentence_break(text):
         return None
 
-    tokens = strip_leading(words(text), pack.fillers)
+    utterance = _without_fillers(text, pack)
+    tokens = utterance.words
     if not tokens or any(token in pack.negations for token in tokens):
         return None
     if any(occurs_in(tokens, phrase) for phrase in pack.exclusions):
         return None
 
-    return parse_tokens(tokens, pack)
+    return parse_tokens(utterance, pack)
 
 
 def _without_negation_prefix(tokens: Phrase, pack: Pack) -> Phrase:
