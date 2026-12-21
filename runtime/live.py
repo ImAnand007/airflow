@@ -1423,7 +1423,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         """Do again what this same request came to the last time it was asked in this place and
         app (runtime/plancache.py). True when it was done; a plan that is stale, belongs to another
         app or no longer works is forgotten and the request goes the usual way."""
-        if self.plans is None or self.ex.dry_run or self._private_front() or step.is_private:
+        if self.plans is None or self.ex.dry_run or self._private_front() or step.is_private or has_marker(step.text):
             return False
         place, _ = self._place()
         plan = self.plans.lookup(step.text, place, lang, self._bundle())
@@ -1528,7 +1528,8 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
                 self.answers.append(r.answer)
                 self.notify("answer", text=r.answer, lang=lang)
             return self._merged(local, r, t0)
-        learning = learn and self.plans is not None and not self.ex.dry_run and not local.executed
+        learning = (learn and self.plans is not None and not self.ex.dry_run
+                    and not local.executed and not has_marker(step.text))
         place, start_url = self._place() if learning else ("", None)
         app = self._bundle() if learning else ""
         turns = int(config().get("task_rounds", 16))
@@ -2117,6 +2118,10 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         first = first_effective_start(rep.actions)
         if first is not None:
             rep.ms_first_action = first
+        if has_marker(text) or any(has_marker(step.text) for step in steps):
+            self.recent.clear()
+            self._routines = routines.voice.Routines()
+            return self._finish_memory_turn(rep)
         # A verified traversal cannot be replayed as a fixed number of scrolls.
         self._remember_run(rep, complete and not any(step.intent == "goal" for step in steps))
         routines.voice.remember(self, rep, text, lang)

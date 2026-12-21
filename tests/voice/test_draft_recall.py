@@ -99,6 +99,9 @@ def test_final_saved_fact_marker_bypasses_the_speculative_cloud_draft(tmp_path, 
         assert VALUE not in notes[0]
         assert any(VALUE in note and f"<{FENCE_TAG}>" in note for note in notes[1:])
         assert lc.draft_used is False
+        assert lc.last_run is None
+        assert lc.recent.use("none", lc.pre_snap, planner=brain).should_attach is False
+        assert lc._routines.finished is None
     finally:
         lc.close()
 

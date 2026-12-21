@@ -118,10 +118,6 @@ def test_a_replanned_draft_task_never_delivers_the_recall_note_on_later_rounds(t
     assert all(VALUE not in message["content"] for sent in brain.sent for message in sent)
 
 
-@pytest.mark.xfail(
-    reason="recent notes to untrusted planners keep quoted actions from a prior recall turn",
-    strict=True,
-)
 def test_an_untrusted_follow_up_does_not_receive_a_prior_fact_value_through_recent_notes(
     tmp_path, monkeypatch,
 ) -> None:
