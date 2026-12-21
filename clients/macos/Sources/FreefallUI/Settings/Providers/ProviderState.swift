@@ -1,6 +1,6 @@
 /// The state one provider tile shows, drawn as the design's pill.
-enum ProviderState {
-    case inUse, connected, keyStored, detected, noKey, signIn, notOpen, configure
+enum ProviderState: Equatable {
+    case inUse, connected, keyStored, chooseModel, noKey, signIn, notOpen, configure
 
     /// The design's wording for the state.
     func text(_ strings: Strings) -> String {
@@ -8,7 +8,7 @@ enum ProviderState {
         case .inUse: strings(Words.inUse)
         case .connected: strings.intelligence(.connected)
         case .keyStored: strings.intelligence(.vendorReady)
-        case .detected: strings(Words.detected)
+        case .chooseModel: strings(Words.chooseModel)
         case .noKey: strings.intelligence(.vendorUnusable)
         case .signIn: strings.intelligence(.signedOut)
         case .notOpen: strings(Words.notOpen)
@@ -20,15 +20,15 @@ enum ProviderState {
     var tone: StatusPill.Tone {
         switch self {
         case .inUse: .accent
-        case .connected, .keyStored, .detected: .good
-        case .noKey, .signIn, .notOpen, .configure: .neutral
+        case .connected, .keyStored: .good
+        case .chooseModel, .noKey, .signIn, .notOpen, .configure: .neutral
         }
     }
 }
 
 private enum Words {
     static let inUse = Phrase("In use", "En uso")
-    static let detected = Phrase("Detected", "Detectado")
+    static let chooseModel = Phrase("Choose model", "Elegir modelo")
     static let notOpen = Phrase("Not running", "No está abierto")
     static let configure = Phrase("Set up", "Configurar")
 }
