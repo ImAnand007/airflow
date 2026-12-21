@@ -4,9 +4,12 @@ import pytest
 
 from runtime.actions import Action
 from runtime.revision import Revision
+from runtime.session_types import Report
 from runtime.snapshot import Element, Snapshot
 from runtime.world import store
+from runtime.world.hooks import Opening
 from runtime.world.schema import App, World
+from tests.support.axfakes import CountingAX
 
 from .desk import LEARNING, NAMING, NOTES, Desk, DeskSession, Planner, ask, learned
 
@@ -206,3 +209,13 @@ def test_a_command_of_an_app_that_is_not_open_yet_is_in_the_first_plan() -> None
 
     assert any('press menu "File > New Folder" (cmd+n, Notes)' in note for note in planner.requests[0][1])
     assert desk.ran == ['open_app "Notes"', "press #1000"]
+
+
+def test_a_learned_line_scrolls_the_list_of_the_app_in_front() -> None:
+    desk = Desk()
+    desk.ax = CountingAX({"row": {"AXParent": "list"}, "list": {"AXRole": "AXScrollArea"}})
+    session = DeskSession(desk, Planner([]))
+
+    session._open_course(Opening(Report("en", "open it"), [], 0.0, lambda: False, lambda action: True))
+
+    assert [area.handle for area in session.course.performer.areas_around(["row"])] == ["list"]

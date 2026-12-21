@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Protocol
 
@@ -14,6 +14,7 @@ from . import limits
 from .controls import holds, is_flip, is_shown, resolve
 from .program import Expected, Halted, Program, program_of
 from .schema import Outcome, Performed, World
+from .seek import Search, may_be_out_of_view
 from .sight import Sight, is_whole
 
 ALREADY_SO = Result(DONE, "", effect=Effect.VERIFIED)      # a step whose control has the wanted state: nothing is sent
@@ -21,6 +22,10 @@ ALREADY_SO = Result(DONE, "", effect=Effect.VERIFIED)      # a step whose contro
 
 class Runner(Protocol):
     def run(self, action: Action, snap: Snapshot | None, lang_code: str) -> Result: ...
+
+
+class Area(Protocol):
+    def turn(self, direction: str) -> bool: ...
 
 
 @dataclass(frozen=True)
@@ -31,6 +36,7 @@ class Performer:
     clock: Callable[[], float]
     stopped: Callable[[], bool]
     is_allowed: Callable[[Action], bool] = lambda action: True
+    areas_around: Callable[[Sequence[object]], Sequence[Area]] = lambda handles: ()     # what scrolls these elements
 
     def perform(self, action: Action, world: World, lang: str) -> Outcome:
         """Carry out a line that finds its own controls, each step on a fresh read of the right app.
@@ -133,12 +139,16 @@ class _Attempt(Sight):
 
     def _take(self, step: Action, patience: limits.Patience) -> None:
         """Run one step as soon as the screen allows it."""
-        started = self.performer.clock()
+        started, has_searched = self.performer.clock(), False
         result = self._try(step)
         while result is None or (result.status == STALE and not result.risk):      # stale: nothing was sent
-            if self.has_waited(started, patience):
+            if not has_searched and self._is_further_on(step, started):
+                has_searched = True
+                Search(self, step, self.lang).run()
+            elif self.has_waited(started, patience):
                 raise self._miss(step, result)
-            self.look_again()
+            else:
+                self.look_again()
             result = self._try(step)
 
         _require_success(result)
@@ -173,6 +183,12 @@ class _Attempt(Sight):
         is_own_key = not self.program.app and step.verb == "key" and not step.kind
 
         return step if is_own_key else resolve(step, self.screen)
+
+    def _is_further_on(self, step: Action, started: float) -> bool:
+        """Whether to scroll for a control: its app is read, still and uncovered, and shows only a part of a list."""
+        has_held = self.performer.clock() - started >= limits.STILL_AFTER_SECONDS
+
+        return has_held and self._is_plain_screen() and may_be_out_of_view(step, self.screen)
 
     def _miss(self, step: Action, result: Result | None) -> Halted:
         """Why a step ran out of time, and whether the skill names a control its app does not have."""

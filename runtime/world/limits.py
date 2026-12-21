@@ -11,6 +11,7 @@ MAX_COMMANDS_PER_APP = 120
 MAX_CONTROLS = 12                 # controls listed for one effect, or expected by one skill
 MAX_TEXT_CHARACTERS = 200         # a name, a description or a request
 MAX_FILE_BYTES = 8_000_000
+MAX_PAGES_SOUGHT = 6              # turned to find one row or link that is out of view
 MAX_LINE_CHARACTERS = 80          # of each line that ran, in the account a failure gives
 
 

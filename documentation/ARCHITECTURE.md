@@ -526,7 +526,10 @@ README carries the measured table and its conditions.
   round and `privacy.py` what must not be written. `name.py` asks the planner in use for a
   readable name in the background. `match.py` finds the skills for a request and `perform.py` runs
   them: each step waits for its control on a fresh read (`controls.py`, by kind and label), stops at
-  the first difference and hands the rest back to the planner. The state of a switch or a checkbox is
+  the first difference and hands the rest back to the planner. A row, a cell, a link or a tab that is
+  missing from a whole and still screen is looked for once by turning a few pages (`seek.py`): a list
+  moves by the accessibility action of its scroll area (`runtime/scrollarea.py`), and a page by the
+  executor's own scroll, because browsers offer no such action. The state of a switch or a checkbox is
   part of what a skill expects, so one that is already on is not pressed again. A local planner first chooses among
   the skills alone, without reading the screen, because its prompt is the slow part. `store.py` and
   `codec.py` keep `world.yaml`. "Learn this app" (`voice.py`, `explore.py`) visits the tabs of the

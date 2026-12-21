@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from .. import preferences
 from ..guide.gate import GUIDE_MODE
 from ..result import FAILED
+from ..scrollarea import areas_around
 from . import store
 from .course import Course, in_background
 from .perform import Performer
@@ -48,7 +49,8 @@ class LearnedSession:
             return
 
         performer = Performer(self.ex, lambda: self._read_front(None), lambda seconds: self.reader.pump(seconds),
-                              self.monotonic, opening.is_over, opening.may_run)
+                              self.monotonic, opening.is_over, opening.may_run,
+                              lambda handles: areas_around(self.reader.ax, handles))
         try:
             world = store.load() if store.is_enabled() else World()
         except (OSError, ValueError):        # a file that is not safe to read is no reason to fail the command

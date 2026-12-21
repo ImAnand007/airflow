@@ -12,7 +12,7 @@ from runtime.world.schema import App, Outcome, Skill, World
 FINDER, NOTES = "com.apple.finder", "com.apple.Notes"
 APPS = {FINDER: App(FINDER, "Finder"), NOTES: App(NOTES, "Notes")}
 ROLES = {"button": "AXButton", "textfield": "AXTextField", "textarea": "AXTextArea", "row": "AXRow",
-         "menu": "AXMenuItem", "checkbox": "AXCheckBox", "tab": "AXTab", "radio": "AXRadioButton"}
+         "menu": "AXMenuItem", "checkbox": "AXCheckBox", "tab": "AXTab", "radio": "AXRadioButton", "link": "AXLink"}
 
 
 def control(described: str, **state) -> Element:
