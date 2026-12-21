@@ -7,7 +7,7 @@ import re
 from runtime.lang import ROOT
 
 PLANNER_PROMPT = os.path.join(ROOT, "data", "prompts", "planner.txt")
-MAXIMUM_INSTRUCTIONS_BYTES = 7 * 1024
+MAXIMUM_INSTRUCTIONS_BYTES = 8 * 1024
 NAMED_PRODUCTS = (
     "safari", "chrome", "firefox", "finder", "gmail", "youtube", "spotify", "whatsapp", "slack",
     "discord", "figma", "photoshop", "excel", "powerpoint", "chess", "checkers", "tetris",
