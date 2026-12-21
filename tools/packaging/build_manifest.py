@@ -135,12 +135,12 @@ def find_archive(folder: str, slug: str) -> str | None:
     return found[0]
 
 
-def pack_models(models_folder: str, folder: str) -> list[str]:
-    """Archive every model folder under `models_folder` into the release folder, content named."""
+def pack_models(models_folder: str, folder: str, slugs: Sequence[str]) -> list[str]:
+    """Archive the named model folders under `models_folder` into the release folder, content named."""
     written: list[str] = []
     if not os.path.isdir(models_folder):
         return written
-    for slug in sorted(os.listdir(models_folder)):
+    for slug in sorted(slugs):
         source = os.path.join(models_folder, slug)
         if not os.path.isdir(source):
             continue
@@ -243,7 +243,7 @@ def main(argv: Sequence[str] | None = None, root: str = ROOT) -> int:
                                      description="Write manifest.json for a release folder.")
     parser.add_argument("--folder", required=True, help="release folder holding the archives")
     parser.add_argument("--release", default=release_version())
-    parser.add_argument("--models", default=None, help="folder of model folders to archive first")
+    parser.add_argument("--models", default=None, help="folder whose release models are archived first")
     parser.add_argument("--local-models", action="store_true",
                         help="list local model archives instead of published model addresses")
     parser.add_argument("--out", default=None, help="manifest path (default: <folder>/manifest.json)")
@@ -256,7 +256,8 @@ def main(argv: Sequence[str] | None = None, root: str = ROOT) -> int:
 
     try:
         if arguments.models:
-            for archive in pack_models(os.path.abspath(arguments.models), folder):
+            slugs = [model.slug for model in catalogue(root)]
+            for archive in pack_models(os.path.abspath(arguments.models), folder, slugs):
                 print(f"packed   {archive}")
         document = build_manifest(root, folder, arguments.release, local_models=arguments.local_models)
     except FileNotFoundError as error:

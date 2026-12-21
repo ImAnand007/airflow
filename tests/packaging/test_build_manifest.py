@@ -148,7 +148,7 @@ def test_packing_a_model_names_its_archive_after_its_content(release, tmp_path):
     write(models / "selector" / "weights.bin", "weights")
     write(models / "selector" / "config.json", "{}")
 
-    written = build_manifest.pack_models(str(models), str(release["folder"]))
+    written = build_manifest.pack_models(str(models), str(release["folder"]), ["selector"])
 
     name = os.path.basename(written[0])
     checksum, _size = digest_and_size(written[0])

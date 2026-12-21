@@ -51,7 +51,7 @@ def test_packing_keeps_an_older_archive_for_the_same_model(tmp_path: Path) -> No
     release.mkdir()
     stale = write(release / "selector-aaaaaaaa.tar.xz", b"stale archive")
 
-    written = build_manifest.pack_models(str(models), str(release))
+    written = build_manifest.pack_models(str(models), str(release), ["selector"])
 
     assert len(written) == 1 and written[0] != str(stale)
     assert stale.read_bytes() == b"stale archive"

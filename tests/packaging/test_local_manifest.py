@@ -133,6 +133,25 @@ def test_local_models_packs_model_folders_and_lists_relative_urls(
     validate_payload(release["folder"], RELEASE)
 
 
+def test_a_model_folder_the_release_does_not_list_is_not_archived(
+    release: dict[str, Path], tmp_path: Path,
+) -> None:
+    for name in MODEL_ARCHIVES.values():
+        (release["folder"] / name).unlink()
+    models_folder = tmp_path / "models"
+    for slug in ("selector", "prefilter", "stt", "an-experiment"):
+        write_model_folder(models_folder, slug)
+
+    code = build_manifest.main(
+        ["--folder", str(release["folder"]), "--release", RELEASE,
+         "--models", str(models_folder), "--local-models"],
+        root=str(release["root"]),
+    )
+
+    assert code == 0
+    assert not list(release["folder"].glob("*an-experiment*"))
+
+
 def test_local_models_fails_when_a_required_archive_is_missing(
     release: dict[str, Path], capsys: pytest.CaptureFixture[str],
 ) -> None:
