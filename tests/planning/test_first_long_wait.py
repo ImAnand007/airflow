@@ -213,6 +213,6 @@ def test_a_private_screen_change_ends_the_local_wait_without_sharing_it() -> Non
     session.handle("play a game", "en", max_rounds=AutomaticTurns(3))
 
     assert session.reads[:3] == [1, 1, 1]
-    assert len(planner.turns) == 2
+    assert len(planner.turns) == 3
     assert sum(session.reader.pumped) <= 0.75
-    assert planner.snapshots == [((), ()), ((), ())]
+    assert planner.snapshots == [((), ()), ((), ()), ((), ())]

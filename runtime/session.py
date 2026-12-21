@@ -50,7 +50,7 @@ SUPERSEDED_LINE = ("skipped", SUPERSEDED)
 STALE_LINE = (STALE, STALE_READ)
 ANSWER_SIGHT_HINT = "Read the screen or look at it before answering from it."
 UNMASKED_SECRET_ERROR = "the request carried an unmasked secret"
-DETAIL_CHARS = 120
+DETAIL_CHARS = 80            # how much of an action's detail the planner history keeps (a copy's first words)
 
 
 def _waits() -> dict:
@@ -534,7 +534,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         break
                     copy_line = f"{res.action}   -> {res.status}" if action.verb == "copy" and not cloud else ""
                     shown = not cloud or getattr(self.brain, "sees_content", True)       # a file's name is content
-                    effect = res.detail[:DETAIL_CHARS] if action.verb != "copy" and res.detail and shown else ""
+                    effect = res.detail[:DETAIL_CHARS] if res.detail and shown and not copy_line else ""
                     entry = copy_line or res.action + (f"   -> {effect}" if effect else "")
                     completed = action.verb if res.status == DONE and not self.ex.dry_run else None
                     projection.append_result(entry, completed)
@@ -566,7 +566,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         if nxt.target is None and nxt.target2 is None:
                             fresh = self._settled(snap, heard, settling.effect_was_read_back(res.detail))
                             self.generation += 1
-                            keeps = follows(snap, fresh, action)
+                            keeps = follows(snap, fresh, action, opened=getattr(self.ex, "last_opened", None))
                         else:
                             self.reader.pump(self.chain_settle_s)
                             fresh = self._once_it_answers(self._read_front(None), pressed)

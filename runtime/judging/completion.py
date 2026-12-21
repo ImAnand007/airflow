@@ -9,6 +9,7 @@ from .evidence import EvidenceRequest, evidence_for
 
 NOT_DONE = "The check could not see the request completed. Look once more and reply done again if it is complete."
 NOTHING_DONE = "nothing was done: the planner declared the request finished before any action"
+ACT_FIRST = "Nothing has been done yet. Run the action the request needs, or answer why it cannot be done."
 
 
 @dataclass(frozen=True)
@@ -23,8 +24,12 @@ def should_replan(completion: Completion, judging: Judging | None) -> bool:
     """Whether a declared done needs another turn, asking the judge when no goal can verify it."""
     progress = completion.progress
     if completion.is_automatic and progress is not None and progress.gave_up():
-        progress.report.error = NOTHING_DONE
-        return False
+        if progress.asked_to_act:
+            progress.report.error = NOTHING_DONE
+            return False
+        progress.asked_to_act = True
+        progress.history.append(ACT_FIRST)
+        return True
     if progress is None:
         completion.evidence.report.finished = True
         return False

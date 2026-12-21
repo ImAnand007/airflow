@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from . import hosts
 from . import target as command_target
 from .actions import Action
+from .liveapps import same_app_path
 from .revision import is_same_one
 from .snapshot import Element, Snapshot
 from .surface import SURFACE_KIND
@@ -30,10 +32,20 @@ def ends_for_closed_window(report: Report) -> bool:
     return True
 
 
-def follows(before: Snapshot, fresh: Snapshot, action: Action) -> bool:
-    """Whether a line that names no element id may run on this fresh read after `action`."""
+def follows(before: Snapshot, fresh: Snapshot, action: Action, opened: str | None = None) -> bool:
+    """Whether a line that names no element id may run on this fresh read after `action`.
+
+    Args:
+        before: The screen the line was planned on.
+        fresh: The screen read after `action` ran.
+        action: The line that ran.
+        opened: The bundle path the executor opened for `action`, when it opened one.
+
+    Returns:
+        True when the fresh screen is still the place `action` was meant to reach.
+    """
     if action.verb == "open_app":
-        return _opened_app(fresh, action.text)
+        return _opened_app(fresh, action.text, opened)
     if action.verb == "open_url":
         return _opened_page(fresh, action.text)
     if action.verb == "open_path":
@@ -49,23 +61,40 @@ def _same_app(before: Snapshot, fresh: Snapshot) -> bool:
     return (before.app.get("pid"), before.app.get("bundle_id")) == (fresh.app.get("pid"), fresh.app.get("bundle_id"))
 
 
-def _opened_app(fresh: Snapshot, text: str | None) -> bool:
+def _opened_app(fresh: Snapshot, text: str | None, opened: str | None) -> bool:
     if not fresh.app.get("pid"):
         return False
 
+    path = str(fresh.app.get("path") or "")
+    if opened:
+        return same_app_path(path, opened)
+
     wanted = (text or "").strip()
-    if not wanted:
-        return False
-    if wanted.startswith("/"):
-        return wanted == fresh.app.get("path")
+    if not wanted.startswith("/"):
+        return True
 
-    name = wanted.casefold()
-
-    return name in {str(fresh.app.get(key, "")).casefold() for key in ("name", "bundle_id")}
+    return same_app_path(path, wanted)
 
 
 def _opened_page(fresh: Snapshot, text: str | None) -> bool:
-    return fresh.binding is not None and fresh.binding.url == text
+    if fresh.binding is None:
+        return False
+
+    address = (text or "").strip()
+    if not address:
+        return False
+
+    return fresh.binding.url == address or _same_site(fresh.binding.url, address)
+
+
+def _same_site(reported: str, requested: str) -> bool:
+    try:
+        left = hosts.match_key(hosts.canonical_url_host(reported))
+        right = hosts.match_key(hosts.canonical_url_host(requested))
+    except ValueError:
+        return False
+
+    return left == right or left.endswith("." + right) or right.endswith("." + left)
 
 
 def can_chain_points(before: Snapshot, after: Snapshot, action: Action) -> bool:

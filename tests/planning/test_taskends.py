@@ -6,7 +6,7 @@ from runtime.actions import parse_line
 from runtime.chain import STALE_CHAIN
 from runtime.executor import STALE
 from runtime.fast import config
-from runtime.judging.completion import NOTHING_DONE
+from runtime.judging.completion import ACT_FIRST, NOTHING_DONE
 from runtime.longtask import AutomaticTurns
 from runtime.replanwait import RoundState
 from runtime.session_types import Report
@@ -158,14 +158,24 @@ def test_rounds_that_only_read_end_the_task() -> None:
     assert report.error == IDLE.format(n=idle_rounds_limit())
 
 
-def test_a_long_task_that_declares_done_before_acting_ends_with_an_error() -> None:
+def test_a_long_task_that_declares_done_before_acting_gets_one_corrective_round() -> None:
     planner = Planner(["done"])
     session = BoardSession(planner, rounds=3)
 
     report = session.handle("play a game", "en", max_rounds=AutomaticTurns(3))
 
     assert report.error == NOTHING_DONE and not report.finished
-    assert len(planner.turns) == 1
+    assert len(planner.turns) == 2
+    assert ACT_FIRST in planner.turns[1]["history"]
+
+
+def test_a_long_task_that_acts_after_the_corrective_round_finishes() -> None:
+    planner = Planner(["done", "press #1\ndone"])
+    session = BoardSession(planner, rounds=3)
+
+    report = session.handle("play a game", "en", max_rounds=AutomaticTurns(3))
+
+    assert report.finished and session.ex.ran == ["press #1"] and not report.error
 
 
 def test_a_long_task_may_tell_the_user_there_is_nothing_to_do() -> None:
