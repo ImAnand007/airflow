@@ -37,9 +37,8 @@ def _retain(read: PageRead) -> PageRead:
     text = read.text[:limits.LATEST_READ_CHARS]
     if len(untrusted_text(text)) > limits.LATEST_ESCAPED_CHARS:
         text = _fit_escaped(text, limits.LATEST_ESCAPED_CHARS)
-    note = "" if text else read.note[:limits.OLDER_READ_CHARS]
 
-    return PageRead(source=source, text=text, note=note)
+    return PageRead(source=source, text=text, note="")
 
 
 def _clip_older(text: str) -> str:
@@ -57,7 +56,7 @@ def _clip_older(text: str) -> str:
 
 
 def _render(read: PageRead) -> str:
-    return page_note(read.source, read.text or read.note)
+    return page_note(read.source, read.text)
 
 
 class Notebook:
