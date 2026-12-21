@@ -70,3 +70,35 @@ def test_a_windows_frame_is_read_through_the_reader_not_the_platform():
                 return {"AXPosition": [10.0, 40.0], "AXSize": [800.0, 600.0]}
 
     assert target.frame_of(Reader(), "win") == [10.0, 40.0, 800.0, 600.0]
+
+
+def test_a_window_number_the_host_resolves_exactly_wins_over_what_the_app_reports():
+    from runtime import target
+
+    class Reader:
+        class ax:
+            @staticmethod
+            def attr(window, name):
+                return 99
+
+            @staticmethod
+            def window_id(window):
+                return 31
+
+    assert target.window_number(Reader(), "win") == 31
+
+
+def test_a_window_number_the_app_reports_is_used_when_the_host_cannot_resolve_it():
+    from runtime import target
+
+    class Reader:
+        class ax:
+            @staticmethod
+            def attr(window, name):
+                return 99
+
+            @staticmethod
+            def window_id(window):
+                return None
+
+    assert target.window_number(Reader(), "win") == 99
