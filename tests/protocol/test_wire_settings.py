@@ -53,6 +53,23 @@ def test_a_settings_record_without_the_new_fields_reads_the_defaults():
 
     assert (settings.mode, settings.speak_replies, settings.conversation, settings.look_always) == (
         "act", True, "off", True)
+    assert settings.conversation_failed is None
+
+
+def test_the_transient_conversation_failure_flag_round_trips_through_a_settings_record():
+    record = wire.decode('{"v":1,"type":"settings","settings":{"language":"auto","activation":"hold",'
+                         '"hold_key":"right_option","cloud":"auto","account":"auto",'
+                         '"conversation":"gemini","conversation_failed":true}}')
+
+    assert record.settings.conversation == "gemini"
+    assert record.settings.conversation_failed is True
+    assert wire.decode(wire.encode(record)) == record
+
+
+def test_the_transient_conversation_failure_flag_is_omitted_when_unset():
+    record = wire.SettingsChanged(wire.Settings(conversation="gemini"))
+
+    assert "conversation_failed" not in json.loads(wire.encode(record))["settings"]
 
 
 def test_an_account_accepts_a_vendor_name_and_a_vendor_model_spec():
@@ -128,6 +145,22 @@ def test_the_store_reports_the_new_settings(settings_path):
     assert answer.mode == "guide" and answer.speak_replies is False
     assert answer.conversation == "gemini" and answer.look_always is False
     assert server.SettingsStore().read().conversation == "gemini"
+
+
+def test_a_conversation_failure_keeps_the_saved_preference_and_flags_output(settings_path):
+    preferences.save(preferences.Preferences(conversation="gemini"), str(settings_path))
+    store = server.SettingsStore()
+    output = io.StringIO()
+    instance = server.Server(lambda **options: None, [], output, settings=store)
+
+    instance._on_event("conversation_failed", {"conversation": "gemini", "message": "unavailable"})
+
+    records = [wire.decode(line) for line in output.getvalue().splitlines()]
+    assert server.SettingsStore().read().conversation == "gemini"
+    assert preferences.load(str(settings_path)).conversation == "gemini"
+    assert isinstance(records[1], wire.SettingsChanged)
+    assert records[1].settings.conversation == "gemini"
+    assert records[1].settings.conversation_failed is True
 
 
 class _FakeStore:

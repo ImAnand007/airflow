@@ -114,7 +114,7 @@ def test_activation_changes_restart_the_listening_service(changes: dict[str, str
     assert service.restarts == 1
 
 
-def test_a_conversation_start_failure_warns_and_turns_the_saved_choice_off() -> None:
+def test_a_conversation_start_failure_warns_and_keeps_the_saved_choice() -> None:
     output = io.StringIO()
     settings = FakeSettings(wire.Settings(conversation="gemini"))
     server = Server(lambda **kwargs: None, [], output, settings=settings)
@@ -122,9 +122,11 @@ def test_a_conversation_start_failure_warns_and_turns_the_saved_choice_off() -> 
     server._on_event("conversation_failed", {"conversation": "gemini", "message": "unavailable"})
 
     records = [json.loads(line) for line in output.getvalue().splitlines()]
-    assert settings.read().conversation == "off"
+    assert settings.read().conversation == "gemini"
     assert [record["type"] for record in records] == ["warning", "settings"]
     assert records[0]["message"] == "unavailable"
+    assert records[1]["settings"]["conversation"] == "gemini"
+    assert records[1]["settings"]["conversation_failed"] is True
 
 
 def test_an_old_conversation_failure_does_not_disable_a_new_selection() -> None:
@@ -134,7 +136,9 @@ def test_an_old_conversation_failure_does_not_disable_a_new_selection() -> None:
 
     server._on_event("conversation_failed", {"conversation": "gemini", "message": "unavailable"})
 
+    records = [json.loads(line) for line in output.getvalue().splitlines()]
     assert settings.read().conversation == "openai"
+    assert [record["type"] for record in records] == ["warning"]
 
 
 def test_a_conversation_warning_is_not_repeated_on_the_next_start() -> None:
@@ -149,6 +153,7 @@ def test_a_conversation_warning_is_not_repeated_on_the_next_start() -> None:
 
     records = [json.loads(line) for line in output.getvalue().splitlines()]
     assert [record["type"] for record in records] == ["warning", "settings"]
+    assert records[1]["settings"]["conversation_failed"] is True
 
 
 def test_a_language_change_restarts_an_injected_listening_service() -> None:

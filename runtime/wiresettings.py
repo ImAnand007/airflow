@@ -22,6 +22,7 @@ class Settings:
     look_strict: bool = False
     idle_release: bool = True
     metrics: bool = True
+    conversation_failed: bool | None = None
 
 
 @dataclass(frozen=True)

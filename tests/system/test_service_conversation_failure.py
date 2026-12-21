@@ -36,6 +36,23 @@ class RefusedMicrophone(RefusedConversation):
         return FailedRunner()
 
 
+class StartedRunner:
+    def __init__(self) -> None:
+        self._backend = SimpleNamespace(send_audio=lambda audio: None)
+        self.reason = Reason.STOPPED
+
+    def start(self) -> None:
+        pass
+
+    def wait(self) -> None:
+        pass
+
+
+class StartedConversation(RefusedConversation):
+    def _conversation(self) -> StartedRunner:
+        return StartedRunner()
+
+
 def test_a_refused_conversation_is_reported_before_falling_back(tmp_path: Path) -> None:
     events: list[tuple[str, dict]] = []
     preferences.save(preferences.Preferences(conversation="gemini"), str(tmp_path / "settings.json"))
@@ -60,3 +77,16 @@ def test_a_microphone_failure_disables_the_failed_conversation(tmp_path: Path) -
         preferences.reset()
 
     assert ("conversation_failed", {"conversation": "openai", "message": ENDED_MESSAGES[Reason.MICROPHONE]}) in events
+
+
+def test_a_started_conversation_reports_that_it_started(tmp_path: Path) -> None:
+    events: list[tuple[str, dict]] = []
+    preferences.save(preferences.Preferences(conversation="gemini"), str(tmp_path / "settings.json"))
+    service = StartedConversation(overlay=False, on_event=lambda kind, data: events.append((kind, data)))
+
+    try:
+        service._listen(None, False)
+    finally:
+        preferences.reset()
+
+    assert ("conversation_started", {"conversation": "gemini"}) in events

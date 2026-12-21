@@ -44,6 +44,7 @@ def run_conversation(service: Service) -> bool:
     runner._backend.send_audio = send_if_listening
     service._emit("state", {"value": "listening"})
     runner.start()
+    service._emit("conversation_started", {"conversation": selected})
     runner.wait()
     if runner.reason not in (Reason.MICROPHONE, Reason.FAILED) or service.is_set():
         return True
