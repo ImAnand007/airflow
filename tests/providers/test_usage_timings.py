@@ -158,7 +158,7 @@ def test_usage_log_holds_metadata_without_payload_or_endpoint(tmp_path: Path) ->
 
     assert set(row) == {"t", "lang", "provider", "model", "routing", "picture", "cloud", "prompt_tokens",
                         "cached_tokens", "completion_tokens", "cost_usd", "ms_first_token", "ms_first_line",
-                        "ms_total"}
+                        "ms_total", "elements_sent", "elements_dropped", "picture_omitted", "cut", "tier"}
     assert row["routing"] == "nitro" and row["picture"] is True
     for secret in (PICTURE, "custom.example", "private/v1", "run the private command", "private instructions"):
         assert secret not in text

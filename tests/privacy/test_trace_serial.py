@@ -176,4 +176,9 @@ def test_usage_row_keeps_the_metadata_interface() -> None:
         "ms_first_token",
         "ms_first_line",
         "ms_total",
+        "elements_sent",
+        "elements_dropped",
+        "picture_omitted",
+        "cut",
+        "tier",
     }
