@@ -16,6 +16,8 @@ WORDS_REACH_IN_POINTS = (120.0, 42.0)
 WORDS_NEAR_IN_POINTS = 14.0
 WORDS_RECOGNITION_LEVEL = "accurate"
 
+NAMING_ATTRIBUTES = ("AXTitle", "AXDescription", "AXHelp")
+
 
 _warming = False
 
@@ -56,10 +58,17 @@ def name_at(reader, pid: int, x: float, y: float) -> str:
         element = element_at(reader, pid, x, y)
         if element is None:
             return ""
-        raw = reader.ax.attrs(element, ["AXRole", "AXTitle", "AXDescription", "AXHelp"]) or {}
+        raw = reader.ax.attrs(element, ["AXRole", *NAMING_ATTRIBUTES]) or {}
     except Exception:  # noqa: BLE001
         return ""
-    return " | ".join(text for text in (str(raw.get(key) or "").strip() for key in ("AXTitle", "AXDescription", "AXHelp")) if text)
+    return name_from(raw)
+
+
+def name_from(attributes: dict) -> str:
+    """The name accessibility gives an element through its attributes, "" when it has none."""
+    names = (str(attributes.get(key) or "").strip() for key in NAMING_ATTRIBUTES)
+
+    return " | ".join(text for text in names if text)
 
 
 def element_at(reader, pid: int, x: float, y: float) -> object | None:
