@@ -6,7 +6,7 @@ import time
 
 from . import capacity, pointermodel
 from . import (ground, lang as L, localcapture, localocr, nameless as nameless_lookup, ocrprivacy,
-               pointerimage)
+               pointerimage, surface)
 from .localocr import elements_from_text as elements_from_text
 from .snapshot import Element, Snapshot
 from .coordinates import DEFAULT_GRID as DEFAULT_GRID, parse_point
@@ -50,7 +50,9 @@ def _visible_label(element: Element) -> bool:
 
 def needed(snap: Snapshot) -> bool:
     """A window with almost nothing to choose from in its accessibility tree."""
-    named = [e for e in snap.elements if e.enabled and _visible_label(e)]
+    named = [e for e in snap.elements if e.enabled and _visible_label(e) and e.kind != surface.SURFACE_KIND]
+    if surface.is_web_document(snap):
+        named = [e for e in named if surface.is_page_content(e)]
     return len(named) < settings()["min_elements"]
 
 
