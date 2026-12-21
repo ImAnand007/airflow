@@ -1,7 +1,7 @@
 """The Windows torch loader reads an MLX affine quantized safetensors file.
 
 The tests build the packed tensors from known values, so they run wherever torch is installed
-and never load a model.
+and never load a model. Where torch is absent the whole module is skipped.
 """
 from __future__ import annotations
 
@@ -13,8 +13,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-import torch
-from safetensors.torch import save_file
+
+torch = pytest.importorskip("torch")
+save_file = pytest.importorskip("safetensors.torch").save_file
 
 from runtime import weights
 
