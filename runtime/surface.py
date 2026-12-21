@@ -15,10 +15,9 @@ if TYPE_CHECKING:
 SURFACE_KIND = "canvas"
 SURFACE_ROLES = ("AXImage",)
 # Content laid over a surface does not block a drag across it when it is a plain container or
-# static content with no name and no press-like action: a group, a text or a picture.
+# static content with no name: a group, a text or a picture. A browser advertises a press on every
+# node of a page, so what the node offers says nothing here and the layer is told by its geometry.
 PASSIVE_ROLES = ("AXGroup", "AXStaticText", "AXImage")
-PRESS_LIKE_ACTIONS = frozenset({"AXPress", "AXConfirm", "AXOpen", "AXPick", "AXShowMenu",
-                                "AXIncrement", "AXDecrement"})
 # What a page is inside: a picture is a surface only when it is drawn on a page and not on a window.
 WEB_AREA_ROLE = "AXWebArea"
 # Smaller than this it is a picture on a page, not something to draw on.
@@ -34,12 +33,9 @@ def is_surface(node: dict, label: str) -> bool:
     return bool(frame) and frame[2] >= MINIMUM_WIDTH_IN_POINTS and frame[3] >= MINIMUM_HEIGHT_IN_POINTS
 
 
-def is_passive(role: object, actions: frozenset[str], name: str) -> bool:
+def is_passive(role: object, name: str) -> bool:
     """Whether what a point hits is plain content laid over a surface and not a control on it."""
-    if not isinstance(role, str) or role not in PASSIVE_ROLES or name:
-        return False
-
-    return not actions & PRESS_LIKE_ACTIONS
+    return isinstance(role, str) and role in PASSIVE_ROLES and not name
 
 
 # A surface is what the page is, not something on it: it takes at least this share of the page.

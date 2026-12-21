@@ -9,7 +9,6 @@ from runtime.snapshot import Element, Snapshot
 FRAME = [0.0, 0.0, 800.0, 600.0]
 DRAG = "drag #1 100 100 200 200"
 SURFACE_HANDLE = "surface"
-CANNOT_COMPLETE = -25204
 
 
 class HostArray:
@@ -43,8 +42,9 @@ class Handle:
 
 
 class PassiveReader:
-    """A reader whose hit test answers with one handle, and whose tree and actions read as a host
-    hands them over: the frame decoded, the parent a handle, the actions a host array."""
+    """A reader whose hit test answers with one handle, and whose tree reads as a host hands it
+    over: the frame decoded, the parent a handle, the children a host array. The action seam is
+    present and counts its reads, so a test can show that nothing judges a layer by its actions."""
 
     def __init__(self, hit: Handle | None, nodes: dict[str, dict],
                  actions: dict[str, list] | None = None) -> None:
@@ -53,6 +53,7 @@ class PassiveReader:
         self.hit = hit
         self.nodes = nodes
         self.actions = actions
+        self.action_reads = 0
 
     def element_at(self, pid: int, x: float, y: float) -> Handle | None:
         return self.hit
@@ -76,17 +77,8 @@ class PassiveReader:
         return values
 
     def AXUIElementCopyActionNames(self, handle: object, output: None) -> tuple[int, object]:
-        if self.actions is None:
-            raise RuntimeError("the actions could not be read")
-
-        return 0, HostArray(self.actions.get(handle.name, []))
-
-
-class FailingReader(PassiveReader):
-    """A reader whose accessibility service answers the actions of an element with an error."""
-
-    def AXUIElementCopyActionNames(self, handle: object, output: None) -> tuple[int, object]:
-        return CANNOT_COMPLETE, HostArray([])
+        self.action_reads += 1
+        return 0, HostArray((self.actions or {}).get(handle.name, []))
 
 
 def _surface() -> Element:
@@ -98,7 +90,7 @@ def _blank() -> Snapshot:
 
 
 def _tree(node: dict, parent: str) -> dict[str, dict]:
-    """The surface under its page and a hint element a page drew over it as a cousin under `parent`."""
+    """The surface under its page and content a page drew over it as a cousin under `parent`."""
     nodes = {
         SURFACE_HANDLE: {"AXRole": "AXImage", "AXFrame": list(FRAME), "AXParent": "inner"},
         "inner": {"AXRole": "AXGroup", "AXParent": "group"},
@@ -129,84 +121,75 @@ def _is_refused(judged: pointrules.Judged) -> bool:
     return not judged.failure and judged.risk is not None and judged.risk.ask == pointrules.UNSEEN
 
 
-def test_a_passive_group_laid_over_the_surface_is_the_surface() -> None:
-    reader = PassiveReader(Handle("hint"), _tree({"AXRole": "AXGroup"}, "group"), actions={"hint": []})
+def test_a_full_cover_nameless_group_is_the_surface() -> None:
+    reader = PassiveReader(Handle("hint"), _tree({"AXRole": "AXGroup"}, "group"))
 
     assert _is_accepted(_judge(reader))
 
 
-def test_a_passive_text_laid_over_the_surface_is_the_surface() -> None:
-    reader = PassiveReader(Handle("hint"), _tree({"AXRole": "AXStaticText"}, "group"), actions={"hint": []})
+def test_a_full_cover_nameless_text_is_the_surface() -> None:
+    reader = PassiveReader(Handle("hint"), _tree({"AXRole": "AXStaticText"}, "group"))
 
     assert _is_accepted(_judge(reader))
 
 
-def test_a_passive_picture_laid_over_the_surface_is_the_surface() -> None:
-    reader = PassiveReader(Handle("hint"), _tree({"AXRole": "AXImage"}, "group"), actions={"hint": []})
+def test_a_full_cover_nameless_picture_is_the_surface() -> None:
+    reader = PassiveReader(Handle("hint"), _tree({"AXRole": "AXImage"}, "group"))
 
     assert _is_accepted(_judge(reader))
 
 
-def test_a_group_offering_a_press_over_the_surface_is_not_the_surface() -> None:
-    reader = PassiveReader(Handle("hint"), _tree({"AXRole": "AXGroup"}, "group"), actions={"hint": ["AXPress"]})
+def test_a_full_cover_group_that_advertises_a_press_is_still_the_surface() -> None:
+    reader = PassiveReader(Handle("hint"), _tree({"AXRole": "AXGroup"}, "group"),
+                           actions={"hint": ["AXPress", "AXShowMenu"]})
+
+    assert _is_accepted(_judge(reader))
+    assert reader.action_reads == 0
+
+
+def test_a_nameless_group_smaller_than_the_surface_is_not_the_surface() -> None:
+    nodes = _tree({"AXRole": "AXGroup"}, "group")
+    nodes["hint"]["AXFrame"] = [0.0, 0.0, 400.0, 300.0]
+    reader = PassiveReader(Handle("hint"), nodes)
 
     assert _is_refused(_judge(reader))
 
 
-def test_a_named_group_over_the_surface_is_not_the_surface() -> None:
-    named = {"AXRole": "AXGroup", "AXTitle": "Delete"}
-    reader = PassiveReader(Handle("hint"), _tree(named, "group"), actions={"hint": []})
+def test_a_named_full_cover_group_is_not_the_surface() -> None:
+    named = {"AXRole": "AXGroup", "AXTitle": "Toolbar"}
+    reader = PassiveReader(Handle("hint"), _tree(named, "group"))
 
     assert _is_refused(_judge(reader))
 
 
-def test_a_control_role_over_the_surface_is_not_the_surface() -> None:
-    reader = PassiveReader(Handle("hint"), _tree({"AXRole": "AXButton"}, "group"), actions={"hint": []})
+def test_a_button_over_the_surface_is_not_the_surface() -> None:
+    reader = PassiveReader(Handle("hint"), _tree({"AXRole": "AXButton"}, "group"))
 
     assert _is_refused(_judge(reader))
 
 
-def test_a_passive_group_with_no_ancestor_in_common_is_not_the_surface() -> None:
+def test_a_full_cover_layer_with_no_ancestor_in_common_is_not_the_surface() -> None:
     nodes = _tree({"AXRole": "AXGroup"}, "u1")
     nodes.update(_corridor(8))
-    reader = PassiveReader(Handle("hint"), nodes, actions={"hint": []})
+    reader = PassiveReader(Handle("hint"), nodes)
 
     assert _is_refused(_judge(reader))
 
 
-def test_a_passive_group_whose_actions_cannot_be_read_is_not_the_surface() -> None:
-    reader = PassiveReader(Handle("hint"), _tree({"AXRole": "AXGroup"}, "group"), actions=None)
-
-    assert _is_refused(_judge(reader))
-
-
-def test_a_passive_group_in_a_reader_with_no_action_seam_is_not_the_surface() -> None:
-    reader = PassiveReader(Handle("hint"), _tree({"AXRole": "AXGroup"}, "group"))
-    reader.AS = None
-
-    assert _is_refused(_judge(reader))
-
-
-def test_a_passive_group_whose_actions_answer_with_an_error_is_not_the_surface() -> None:
-    reader = FailingReader(Handle("hint"), _tree({"AXRole": "AXGroup"}, "group"))
-
-    assert _is_refused(_judge(reader))
-
-
-def test_a_passive_group_that_does_not_hold_the_point_is_not_the_surface() -> None:
+def test_a_layer_that_does_not_hold_the_point_is_not_the_surface() -> None:
     nodes = _tree({"AXRole": "AXGroup"}, "group")
     nodes["hint"]["AXFrame"] = [400.0, 400.0, 200.0, 200.0]
-    reader = PassiveReader(Handle("hint"), nodes, actions={"hint": []})
+    reader = PassiveReader(Handle("hint"), nodes)
 
     assert _is_refused(_judge(reader))
 
 
-def test_only_a_nameless_plain_role_with_no_press_like_action_is_passive() -> None:
-    assert surface.is_passive("AXGroup", frozenset(), "")
-    assert surface.is_passive("AXStaticText", frozenset(), "")
-    assert not surface.is_passive("AXGroup", frozenset({"AXPress"}), "")
-    assert not surface.is_passive("AXButton", frozenset(), "")
-    assert not surface.is_passive("AXGroup", frozenset(), "Delete")
+def test_only_a_nameless_plain_role_is_passive() -> None:
+    assert surface.is_passive("AXGroup", "")
+    assert surface.is_passive("AXStaticText", "")
+    assert surface.is_passive("AXImage", "")
+    assert not surface.is_passive("AXButton", "")
+    assert not surface.is_passive("AXGroup", "Delete")
 
 
 def test_shares_ancestor_walks_both_branches_to_a_common_parent_within_the_limit() -> None:

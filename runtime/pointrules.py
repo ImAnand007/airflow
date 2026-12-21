@@ -155,41 +155,19 @@ def _stacked_surface(bridge: object, element: Element, point: tuple[float, float
 
 def _passive_over_surface(bridge: object, hit: object, element: Element, point: tuple[float, float],
                           raw: dict) -> bool:
-    """Whether the hit is content a page laid over the surface and not a control on it: a nameless
-    group, text or picture with no press-like action, under an ancestor it shares with the surface."""
+    """Whether the hit is a layer of the surface and not a control on it: a nameless plain container
+    or static content that covers the surface, under an ancestor it shares with the surface."""
     frame = raw.get("AXFrame")
     if not ground.is_frame(frame) or not ground.inside(frame, point):
         return False
     if not ground.is_frame(element.frame) or not ground.inside(element.frame, point):
         return False
-
-    actions = _actions_of(bridge, hit)
-    if actions is None:
+    if not surface.is_passive(raw.get("AXRole"), pointwords.name_from(raw)):
         return False
-    if not surface.is_passive(raw.get("AXRole"), actions, pointwords.name_from(raw)):
+    if not surface.covers(frame, element.frame):
         return False
 
     return surface.shares_ancestor(hit, element.handle, _parent_of(bridge))
-
-
-def _actions_of(bridge: object, hit: object) -> frozenset[str] | None:
-    """The actions a live element advertises, None when they cannot be read."""
-    copy_names = getattr(getattr(bridge, "AS", None), "AXUIElementCopyActionNames", None)
-    if hit is None or not callable(copy_names):
-        return None
-
-    try:
-        outcome = copy_names(hit, None)
-    except (AttributeError, TypeError, ValueError, OSError, RuntimeError):
-        return None
-    if not isinstance(outcome, tuple) or len(outcome) < 2 or outcome[0] != 0:
-        return None
-
-    names = outcome[1]
-    if names is None or isinstance(names, (str, bytes, dict)):
-        return None
-
-    return frozenset(str(name) for name in names)
 
 
 def _inside_a_page(bridge: object, handle: object) -> bool:
