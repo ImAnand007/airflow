@@ -6,16 +6,12 @@ from runtime.actions import Action, parse
 from runtime.axtree import Element, Snapshot
 from runtime.executor import DONE, Result
 from runtime.planner import Call
-from runtime.replanwait import RoundState
 from runtime.safety import StopFlag
 from runtime.session import Session
 
 APP = {"name": "X", "bundle_id": "x", "pid": 7}
-NOTES_APP = {"name": "Notes", "bundle_id": "com.apple.Notes", "pid": 4}
 BROWSER_APP = {"name": "Chrome", "bundle_id": "com.google.Chrome", "pid": 8}
 PAGE_URL = "https://example.com/bread"
-RESEARCH_REQUEST = "search the web for bread instructions and write them in this note in Apple Notes"
-NOTE_TEXT = "Bread instructions and detailed recipe steps for baking at home. Source: https://example.com/bread"
 
 
 class Brain:
@@ -34,21 +30,20 @@ class Brain:
 class Hands:
     dry_run = False
 
-    def __init__(self, reader: "Reader | None" = None) -> None:
-        self.stop, self.ran, self.labels, self.reader = StopFlag(), [], [], reader
+    def __init__(self) -> None:
+        self.stop, self.ran, self.labels = StopFlag(), [], []
 
     def run(self, action: Action, snap: Snapshot, lang: str, wait: bool = True) -> Result:
         self.ran.append(action.line())
         target = snap.get(action.target) if action.target is not None else None
         self.labels.append(target.label if target is not None else "")
-        if self.reader is not None and action.verb == "type" and action.text:
-            self.reader.editor_text += action.text
+
         return Result(DONE, action.line())
 
 
 class Reader:
     def __init__(self) -> None:
-        self.pumps, self.front_app, self.editor_text, self.ax = [], APP, "", self
+        self.pumps, self.front_app, self.ax = [], APP, self
         self.seconds = 0.0
 
     def pump(self, seconds: float) -> None:
@@ -57,11 +52,6 @@ class Reader:
 
     def front(self) -> dict:
         return self.front_app
-
-    def attr_raw(self, handle: str, name: str) -> object:
-        assert handle == "editor"
-        return {"AXValue": self.editor_text, "AXSelectedText": "",
-                "AXSelectedTextRange": (len(self.editor_text), 0)}[name]
 
 
 class Watch:
@@ -93,11 +83,6 @@ class Watches:
 def snapshot(app: dict = APP, labels: tuple[str, ...] = ("Ok",)) -> Snapshot:
     elements = [Element(i + 1, "AXButton", "button", label, handle=f"h{i}") for i, label in enumerate(labels)]
     return Snapshot(app=dict(app), window="Window", elements=elements)
-
-
-def notes_snapshot() -> Snapshot:
-    return Snapshot(app=dict(NOTES_APP), window="Notes",
-                    elements=[Element(1, "AXTextArea", "textarea", "Note", focused=True, handle="editor")])
 
 
 class ReplanSession(Session):
@@ -160,13 +145,6 @@ def test_a_cloud_look_round_skips_the_settle_pump():
     session, brain, _, reader, report = run_session(["look", "done"])
     assert report.finished and reader.pumps == []
     assert session.snapshot_reads == 2 and len(brain.snaps) == 2
-
-
-def test_a_rejected_research_correction_skips_the_settle_pump():
-    reader, brain = Reader(), Brain(['answer "no"', 'answer "no"'])
-    session = ReplanSession(brain, Hands(), reader, max_rounds=2)
-    report = session.handle(RESEARCH_REQUEST, "en")
-    assert report.error and len(brain.snaps) == 2 and reader.pumps == []
 
 
 def test_a_skipped_settle_still_reads_the_next_snapshot_fresh():
@@ -240,29 +218,6 @@ def test_a_browser_change_settles_by_reading_the_screen_even_when_the_watch_is_q
     _, _, _, reader, report = run_session(
         ["press #1", "done"], watch=watch, app=BROWSER_APP, url=PAGE_URL)
     assert report.finished and 0 < sum(reader.pumps) <= 0.35 and watch.asked == []
-
-
-def test_a_research_note_type_that_needs_proof_keeps_the_fixed_wait():
-    reader = Reader()
-    reader.front_app = BROWSER_APP
-    hands = Hands(reader)
-    brain = Brain(["read", 'open_app "Notes"', f'type "{NOTE_TEXT}"'])
-    browser = snapshot(BROWSER_APP, ("Bread instructions",))
-    notes = notes_snapshot()
-    session = ReplanSession(brain, hands, reader, watch=Watch("quiet"), app=BROWSER_APP, url=PAGE_URL,
-                          snapshots=[browser, notes, notes, notes])
-    report = session.handle(RESEARCH_REQUEST, "en")
-    assert report.finished and hands.ran == ['open_app "Notes"', f'type "{NOTE_TEXT}"']
-    assert reader.pumps == [pytest.approx(0.35), pytest.approx(0.35)]
-
-
-def test_proof_typing_and_navigation_are_not_watch_shortcuts():
-    watched = (Watch("quiet"), 11)
-    proof_type, navigation = RoundState(), RoundState()
-    proof_type.record_action(Action("type", text=NOTE_TEXT), watched, is_browser=False, requires_proof=True)
-    navigation.record_action(Action("open_url", text=PAGE_URL), watched, is_browser=False,
-                             requires_proof=False)
-    assert not proof_type.can_wait_for_quiet and not navigation.can_wait_for_quiet
 
 
 def test_a_local_round_settles_by_reading_the_screen():

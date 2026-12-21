@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from .. import longtask, look, researchnote
+from .. import longtask, look
 from ..fast import Router
 from ..lang import all_packs, fold
 from ..progress.goals import parse_goal
@@ -43,10 +43,8 @@ def _markers() -> tuple[str, ...]:
 
 
 def is_complex(request: Request) -> bool:
-    """Recognize research, task language and difficult controls without executing local rules."""
+    """Recognize task language and difficult controls without executing local rules."""
     language = request.language
-    if researchnote.matches_request(request.transcript, language):
-        return True
 
     if parse_goal(request.transcript, language) is not None:
         return True
