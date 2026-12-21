@@ -14,6 +14,7 @@ from .deixis.lines import lines_for
 from .deixis.schema import Pointed
 from .fast import BRAIN, READY, Router, Step, config
 from .grounding import MAXIMUM_LABELS, MAXIMUM_LENGTH, MINIMUM_LEAD, local_encoder, words
+from .incremental.diff import is_inside
 from .live_types import LiveReport
 from .name_recovery import recover
 from .plancontext import snapshot_is_current
@@ -37,6 +38,13 @@ def _candidate(item: Element) -> bool:
 def _named(text: str, label: str) -> bool:
     name = words(label)
     return bool(name) and f" {name} " in f" {words(text)} "
+
+
+def _holds(control: Element, part: Element) -> bool:
+    """Whether a named control is only a part of another one: the cell a row takes its name from."""
+    is_drawn_inside = bool(control.frame and part.frame) and is_inside(part.frame, control.frame)
+
+    return is_drawn_inside and _named(control.label, part.label)
 
 
 def _proposal(action: Action) -> str:
@@ -220,6 +228,8 @@ class IntentReview:
             return False
 
         best = max(range(len(items)), key=scores.__getitem__)
+        if _holds(items[0], items[best]):
+            return False
         return (scores[best] >= MINIMUM_CONFLICT and scores[best] - selected >= MINIMUM_LEAD
                 and _named(self.text, items[best].label) and not self.steps[0].ordinal)
 

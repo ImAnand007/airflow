@@ -7,9 +7,9 @@ from __future__ import annotations
 
 from runtime.actions import Action
 from runtime.binding import Binding
-from runtime.fast import READY, Router, Step
+from runtime.fast import BRAIN, READY, Router, Step
 from runtime.intent_review import IntentReview
-from runtime.snapshot import Snapshot
+from runtime.snapshot import Element, Snapshot
 
 FIRST = 'open_url "https://search.example/?q=thing"'
 SECOND = 'open_url "https://example.com"'
@@ -62,3 +62,28 @@ def test_a_line_the_rules_issued_is_not_vetoed_by_the_review() -> None:
     review.prepare(steps, router())
 
     assert review.allows(Action("open_url", text="https://example.com"), None) is True
+
+
+class NamingBrain(Brain):
+    def similarities(self, text: str, labels: list[str]) -> list[float]:
+        return [0.9 if label == "alpha.txt" else 0.4 for label in labels]
+
+
+def _allows_pressing_the_row(cell_frame: list[float]) -> bool:
+    row = Element(1, "AXRow", "row", "alpha.txt | 7 bytes | Text", handle="row", frame=[0, 40, 400, 20])
+    cell = Element(2, "AXCell", "cell", "alpha.txt", handle="cell", frame=cell_frame)
+    listed = Snapshot(app={"pid": 7, "name": "Files"}, window="Files", elements=[row, cell],
+                      binding=Binding(window="a window"))
+    review = IntentReview(lambda: listed)
+    review.begin(NamingBrain(), Reader(), "rename the file alpha.txt", "en")
+    review.prepare([Step(0, "press", BRAIN, None, "rename the file alpha.txt")], router())
+
+    return review.allows(Action("press", target=1), listed)
+
+
+def test_a_row_is_the_same_control_as_the_cell_that_names_it() -> None:
+    assert _allows_pressing_the_row([0, 40, 100, 20])
+
+
+def test_a_row_is_vetoed_when_the_named_control_is_somewhere_else() -> None:
+    assert not _allows_pressing_the_row([0, 80, 100, 20])
