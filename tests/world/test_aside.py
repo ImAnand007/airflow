@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from runtime.actions import Action
@@ -49,3 +51,15 @@ def test_a_window_that_was_in_the_way_is_not_part_of_the_skill_and_the_request_w
 
     assert lines(skill.steps) == ["key cmd+n", 'type textfield "Title" "{title}"']
     assert world.requests == ()
+
+
+def test_a_window_in_the_way_does_not_lose_the_request_that_was_learned_without_it() -> None:
+    known, (skill,) = learn(World(), episode("make a note named Milk", step("key cmd+n", NOTES),
+                                             step('type textfield "Title" "Milk"', NOTES)))
+    closing = replace(step('press button "Cancel"', NOTES), is_aside=True)
+    task = episode("make a note named Trips", closing, step("key cmd+n", NOTES), SAVE,
+                   ran=(f'run "{skill.name}" "Trips"',))
+
+    world, created = learn(known, task)
+
+    assert created == () and world.requests == known.requests != ()

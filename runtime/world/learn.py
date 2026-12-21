@@ -47,7 +47,8 @@ def learn(world: World, episode: Episode) -> tuple[World, tuple[Skill, ...]]:
     owned = [value for step in steps for value, _ in contents(step.action, said)]
     values = _Values(said, frozenset([*episode.private, *episode.values, *owned]))
     skills, task = _mended(world, episode, values)
-    lines = [_line_for(part, skills, values) for part in split(task, skills)]
+    own = tuple(step for step in task.steps if step is None or not step.is_aside)
+    lines = [_line_for(part, skills, values) for part in split(replace(task, steps=own), skills)]
 
     is_unclear = repeats_work(steps) or loses_work(steps, episode.request)
     request = None if is_unclear else template_of(episode, lines, skills)
