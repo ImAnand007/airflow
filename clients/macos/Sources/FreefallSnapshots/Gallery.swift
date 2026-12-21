@@ -22,6 +22,7 @@ import SwiftUI
         try bubbles()
         try welcome()
         try panels()
+        try onscreen()
         try settings()
     }
 
