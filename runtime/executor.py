@@ -18,7 +18,7 @@ from .actions import Action
 from .axtree import Element, Snapshot, safety_rules
 from . import canvasedit, drawing, pointwords
 from .consent import focus_matches, selection_matches
-from .controls import reports_enabled
+from .controls import CHOICE_ROLES, reports_enabled
 from .droprisk import grip, offset_matches
 from .finderguard import FinderGuard, FinderScreen
 from .host import input_mode
@@ -79,6 +79,7 @@ _ELEMENT_VERBS = ("press", "type", "paste", "focus", "open", "menu", "select_tex
 MENU_WAIT_S = 0.8
 MENU_POLL_S = 0.05
 MENU_ANCESTORS = 6          # how far up from the element the open menu is looked for
+MENU_NONE_AT_POINT = "no readable menu appeared at that point; the same items may be in the menu bar"
 WINDOW_ANCESTORS = 16       # how far up from an element its enclosing window is looked for
 # How long words that were just typed are given to show up in the text they were typed into.
 TEXT_ARRIVES_S = 0.8
@@ -1210,6 +1211,8 @@ class Executor:
         err = AS.AXUIElementPerformAction(el.handle, "AXPress")
         err = err[0] if isinstance(err, tuple) else err
         if err == 0:
+            if el.role in CHOICE_ROLES:
+                self._read_open_menu(a, self._ancestors(el.handle), snap, risk, None)
             return Result(DONE, a.line(), risk=risk.kind if risk else None)
         if err == AX_CANNOT_COMPLETE:
             # The app did not answer in time, which is what a press that opens a sheet or starts a
@@ -1738,7 +1741,7 @@ class Executor:
             clicked = self._do_point(a, el, snap, risk)
             if clicked.status != DONE:
                 return clicked
-            return self._read_open_menu(a, chain, snap, risk, "pixel")
+            return self._read_open_menu(a, chain, snap, risk, "pixel", surface.point_inside(el.frame, a.start))
         if el.seen or el.handle is None:
             return Result(FAILED, a.line(), "an element read from the pixels has no menu that can be read")
         if not self._point_at(el, snap):
@@ -1790,11 +1793,11 @@ class Executor:
             fallback = "pixel"
         return self._read_open_menu(a, chain, snap, risk, fallback)
 
-    def _read_open_menu(self, a, handles, snap, risk, fallback) -> Result:
+    def _read_open_menu(self, a, handles, snap, risk, fallback, point=None) -> Result:
         """Find the menu the app is showing and note it: both forms of `menu` end here."""
         from . import menus
         pid = (snap.app or {}).get("pid") if snap is not None else None
-        owner = menus.note_open_menu(self.reader, handles, pid, MENU_WAIT_S, MENU_POLL_S, self.stop.is_set)
+        owner = menus.note_open_menu(self.reader, handles, pid, MENU_WAIT_S, MENU_POLL_S, self.stop.is_set, point)
         if owner is None:
             if self.stop.is_set():
                 return Result(STOPPED, a.line())
@@ -1804,7 +1807,7 @@ class Executor:
                     self._press("escape")
                 except keys.KeyError_:
                     pass
-            return Result(FAILED, a.line(), "no menu that can be read appeared; its items are also in the menu bar")
+            return Result(FAILED, a.line(), MENU_NONE_AT_POINT)
         return Result(DONE, a.line(), "its menu is open", fallback=fallback, risk=risk.kind if risk else None)
 
     # ---- selecting words inside a text ------------------------------------------------------

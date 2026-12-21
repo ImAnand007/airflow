@@ -5,13 +5,17 @@ from collections.abc import Callable
 
 from .axtree import note_context_menu, open_menu
 
+MENU_ANCESTORS = 6      # how far up from an element the menu's holder is looked for
 
-def note_open_menu(reader: object, handles: list[object], pid: int | None,
-                   wait_s: float, poll_s: float, should_stop: Callable[[], bool]) -> object | None:
+
+def note_open_menu(reader: object, handles: list[object], pid: int | None, wait_s: float,
+                   poll_s: float, should_stop: Callable[[], bool],
+                   point: tuple[float, float] | None = None) -> object | None:
     """Find the menu the app is showing and note it, so the next read lists its items.
 
-    The menu a secondary click shows is not always a child of the element it was asked of, so the
-    app's focused element and the app itself are tried as well.
+    The menu a secondary click shows hangs from wherever the app puts it, so the element, its
+    holders, the keyboard's element and its holders, the target window, the app and a hit test at
+    the click point are all tried.
 
     Args:
         reader: The host reader whose accessibility tree is read.
@@ -20,6 +24,7 @@ def note_open_menu(reader: object, handles: list[object], pid: int | None,
         wait_s: How long to wait for the menu to appear.
         poll_s: How long between reads while waiting.
         should_stop: Whether the user cancelled.
+        point: Where the click was made, for a hit test, or None.
 
     Returns:
         The element the open menu hangs from, or None when none can be read.
@@ -27,7 +32,7 @@ def note_open_menu(reader: object, handles: list[object], pid: int | None,
     candidates = _menu_candidates(reader, handles, pid)
     deadline = time.monotonic() + wait_s
     while True:
-        for handle in candidates:
+        for handle in _hit_candidates(reader, pid, point) + candidates:
             if _holds_open_menu(reader, handle):
                 note_context_menu(handle)
                 return handle
@@ -37,15 +42,54 @@ def note_open_menu(reader: object, handles: list[object], pid: int | None,
 
 
 def _menu_candidates(reader: object, handles: list[object], pid: int | None) -> list[object]:
-    """Where the app may hang the menu it just showed: the element, the keyboard's element, the app."""
+    """Where the app may hang the menu it just showed: the element and its holders, the keyboard's
+    element and its holders, the target window and the app."""
     candidates = [handle for handle in handles if handle is not None]
     if not pid:
         return candidates
 
     app = reader.ax.app_element(int(pid))
-    candidates += [reader.ax.attr_raw(app, "AXFocusedUIElement"), app]
+    focused = reader.ax.attr_raw(app, "AXFocusedUIElement")
+    candidates += [focused, app, _window(reader, app)]
+    candidates += _holders(reader, focused)
 
-    return [handle for handle in candidates if handle is not None]
+    return _present(candidates)
+
+
+def _window(reader: object, app: object) -> object | None:
+    window = reader.ax.attr_raw(app, "AXFocusedWindow")
+    if window is not None:
+        return window
+    windows = reader.ax.attr_raw(app, "AXWindows") or ()
+    return next(iter(windows), None)
+
+
+def _hit_candidates(reader: object, pid: int | None, point: tuple[float, float] | None) -> list[object]:
+    """What accessibility finds at the click point and what holds it, nearest first."""
+    if point is None or not pid:
+        return []
+    from . import pointwords
+    try:
+        hit = pointwords.element_at(reader, int(pid), point[0], point[1])
+    except Exception:  # noqa: BLE001  a hit test that fails finds nothing
+        return []
+    return _present(_holders(reader, hit))
+
+
+def _holders(reader: object, handle: object) -> list[object]:
+    """The element and the elements it is inside, nearest first, up to MENU_ANCESTORS."""
+    out, current = [], handle
+    while current is not None and len(out) <= MENU_ANCESTORS:
+        out.append(current)
+        try:
+            current = reader.ax.attr_raw(current, "AXParent")
+        except Exception:  # noqa: BLE001  an element gone with its app ends the walk
+            break
+    return out
+
+
+def _present(handles: list[object]) -> list[object]:
+    return [handle for handle in handles if handle is not None]
 
 
 def _holds_open_menu(reader: object, handle: object) -> bool:

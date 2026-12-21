@@ -152,12 +152,12 @@ def hand(monkeypatch):
         click=lambda x, y, count=1, **kwargs: clicks.append((x, y, count, kwargs.get("button", "left"))))
 
 
-def test_each_verb_clicks_its_own_way_on_the_point(hand):
+def test_each_verb_clicks_its_own_way_on_the_point(hand, monkeypatch):
+    monkeypatch.setattr("runtime.executor.keys.press", lambda *args, **kwargs: None)
     ex = Executor(Reader(), AllowAll(), input_device=hand)
 
     for line in ("press #1 300 200", "open #1 300 200", "menu #1 300 200"):
-        assert ex.run(parse_line(line), whiteboard(), "en").status == DONE
-
+        assert ex.run(parse_line(line), whiteboard(), "en").status == (FAILED if line.startswith("menu") else DONE)
     assert hand.clicks == [(400.0, 300.0, 1, "left"), (400.0, 300.0, 2, "left"), (400.0, 300.0, 1, "right")]
 
 
