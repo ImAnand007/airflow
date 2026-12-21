@@ -14,8 +14,6 @@ from .clean import field_line, words
 
 DATA_PATH = Path(ROOT, "data", "recall.yaml")
 _WORD = re.compile(r"[^\W_]+")
-_CLAUSE_BREAKS = ".,;:!?¡¿()[]\n"
-_CLAUSE_WORDS = frozenset({"and", "but", "or", "then", "y", "e", "o", "pero", "sino"})
 _QUOTE_OPENERS = {'"': '"', "'": "'", "“": "”", "«": "»", "‹": "›", "‘": "'", "‚": "'", "„": "“"}
 _QUOTE_DELIMITERS = frozenset('"\'“”«»‹›‘’‚„')
 
@@ -24,6 +22,7 @@ _QUOTE_DELIMITERS = frozenset('"\'“”«»‹›‘’‚„')
 class Marker:
     before: tuple[str, ...]
     after: tuple[str, ...]
+    is_generic: bool = False
 
 
 @dataclass(frozen=True)
@@ -33,6 +32,7 @@ class Reference:
     markers: tuple[Marker, ...]
     lead: str
     negations: tuple[tuple[str, ...], ...] = ()
+    intents: tuple[tuple[str, ...], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -105,18 +105,23 @@ class _Scan:
                 return True
         return inside_at_start or bool(active)
 
-    def is_negated(self, negations: tuple[tuple[str, ...], ...], span: _Span) -> bool:
-        prefix = self.terms[self.clause_start(span.start):span.start]
-        return any(_contains(prefix, phrase) for phrase in negations)
+    def has_phrase(self, phrases: Iterable[tuple[str, ...]]) -> bool:
+        return any(_contains(self.terms, phrase) for phrase in phrases)
 
-    def clause_start(self, index: int) -> int:
-        for position in range(index - 1, -1, -1):
-            gap = self.text[self.tokens[position].end:self.tokens[position + 1].start]
-            if any(character in _CLAUSE_BREAKS for character in gap):
-                return position + 1
-            if self.tokens[position].text in _CLAUSE_WORDS:
-                return position + 1
-        return 0
+    def has_intent(self, intents: tuple[tuple[str, ...], ...], span: _Span) -> bool:
+        return any(_contains(self.terms[:span.start], phrase) for phrase in intents)
+
+    def has_memory_mention(self, reference: Reference) -> bool:
+        for marker in reference.markers:
+            if not marker.is_generic and self.has_phrase((marker.before or marker.after,)):
+                return True
+        return False
+
+    def allows_generic(self, reference: Reference, span: _Span) -> bool:
+        return self.has_intent(reference.intents, span) or self.has_memory_mention(reference)
+
+    def is_negated(self, negations: tuple[tuple[str, ...], ...]) -> bool:
+        return self.has_phrase(negations)
 
 
 def has_marker(command: str) -> bool:
@@ -124,11 +129,15 @@ def has_marker(command: str) -> bool:
     scan = _scan(command)
     if not scan.tokens:
         return False
-    return any(
-        scan.can_attach(marker)
-        for reference in load_references()
-        for marker in reference.markers
-    )
+    for reference in load_references():
+        for marker in reference.markers:
+            if not scan.can_attach(marker):
+                continue
+            if not marker.is_generic or scan.has_phrase(reference.intents):
+                return True
+            if scan.has_memory_mention(reference):
+                return True
+    return False
 
 
 def attached_references(command: str, keys: Iterable[str]) -> tuple[Attachment, ...]:
@@ -159,7 +168,11 @@ def _attachments_for_reference(
     for marker, (key, phrase) in product(reference.markers, phrases):
         for start in _phrase_starts(scan.terms, phrase):
             span = _Span(start, start + len(phrase))
-            if scan.is_attached(marker, span) and _is_unquoted_unnegated(scan, reference, span):
+            if not scan.is_attached(marker, span):
+                continue
+            if marker.is_generic and not scan.allows_generic(reference, span):
+                continue
+            if _is_unquoted_unnegated(scan, reference, span):
                 found.append((key, span))
     return found
 
@@ -167,7 +180,7 @@ def _attachments_for_reference(
 def _is_unquoted_unnegated(scan: _Scan, reference: Reference, span: _Span) -> bool:
     if scan.is_quoted(span):
         return False
-    return not scan.is_negated(reference.negations, span)
+    return not scan.is_negated(reference.negations)
 
 
 @cache
@@ -188,7 +201,8 @@ def _parse_language(raw: object) -> Reference:
         raise ValueError("each recall language needs a lead sentence")
     markers = _markers(raw.get("markers"))
     negations = _text_phrases(raw.get("negations"), "negation")
-    return Reference(markers=markers, lead=lead, negations=negations)
+    intents = _text_phrases(raw.get("intents"), "intent")
+    return Reference(markers=markers, lead=lead, negations=negations, intents=intents)
 
 
 def _markers(raw: object) -> tuple[Marker, ...]:
@@ -202,13 +216,16 @@ def _markers(raw: object) -> tuple[Marker, ...]:
 def _marker(raw: object) -> Marker:
     if not isinstance(raw, dict):
         raise ValueError("each recall marker must be a mapping with before or after")
-    if set(raw) - {"before", "after"}:
-        raise ValueError("recall markers only allow before and after words")
+    if set(raw) - {"before", "after", "generic"}:
+        raise ValueError("recall markers only allow before, after and generic keys")
     before = _marker_words(raw["before"]) if "before" in raw else ()
     after = _marker_words(raw["after"]) if "after" in raw else ()
     if not before and not after:
         raise ValueError("each recall marker needs before or after words")
-    return Marker(before=before, after=after)
+    generic = raw.get("generic", False)
+    if not isinstance(generic, bool):
+        raise ValueError("recall marker generic must be true or false")
+    return Marker(before=before, after=after, is_generic=generic)
 
 
 def _marker_words(raw: object) -> tuple[str, ...]:
