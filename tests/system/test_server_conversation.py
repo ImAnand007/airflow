@@ -13,6 +13,7 @@ import threading
 import pytest
 
 from runtime import wire
+from runtime.realtime import codes
 from runtime.server import Server
 from tests.support.server_fakes import FakeService, FakeSettings, factory_for
 from tests.support.server_harness import Harness
@@ -169,3 +170,24 @@ def test_a_language_change_restarts_an_injected_listening_service() -> None:
     assert settings.read().language == "en"
     assert service.restarts == 1
     assert json.loads(output.getvalue())["type"] == "settings"
+
+
+def test_a_generic_warning_flushes_before_the_live_failure_code() -> None:
+    output = io.StringIO()
+    settings = FakeSettings(wire.Settings(conversation="gemini"))
+    server = Server(lambda **kwargs: None, [], output, settings=settings)
+    service = FakeService()
+    service.warnings.extend(["the trained selector is not installed", codes.LIVE_AUTH])
+    server._service = service
+
+    server._on_event("conversation_failed", {"conversation": "gemini", "message": codes.LIVE_AUTH})
+    server._on_event("warning", {"message": "the trained selector is not installed"})
+
+    records = [json.loads(line) for line in output.getvalue().splitlines()]
+    assert [record["type"] for record in records] == ["warning", "warning", "settings"]
+    assert [record["message"] for record in records[:2]] == [
+        "the trained selector is not installed",
+        codes.LIVE_AUTH,
+    ]
+    assert records[2]["settings"]["conversation_failed"] is True
+    assert settings.read().conversation == "gemini"
