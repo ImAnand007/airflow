@@ -19,7 +19,7 @@ from .answerrequest import AnswerRequest
 from .chain import ends_for_closed_window, repeat_key
 from .closing import Closing, close_report, nothing_came
 from .escalation import Escalation, can_escalate
-from .fast import config
+from . import fast
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
 from .incremental.adapter import NativeOcrCache
 from .intelligence.catalog import FAST, THINKING
@@ -156,7 +156,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
             self.brain.tier = THINKING if automatic else FAST
         budget = self._budget((max_rounds.initial if automatic else max_rounds) if max_rounds is not None else self.max_rounds)
         budget.automatic = automatic
-        chain_limit = int(config()["chain_lines"])
+        chain_limit = int(fast.config()["chain_lines"])
         pictures = self.picture_request
         replay_picture = None
         if window_picture_allowed and takes_picture and pictures is None:
@@ -621,7 +621,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         factory = getattr(self.brain, "new_conversation", None)
         if cloud and callable(factory):
             return factory()
-        if not cloud or not config().get("planner_conversation", False) or not _takes_conversation(self.brain):
+        if not cloud or not fast.config().get("planner_conversation", False) or not _takes_conversation(self.brain):
             return None
         from .conversation import Conversation
         from .planner import system_prompt
@@ -631,7 +631,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         """The read the next turn is planned on, waiting while a just-pressed control is shown as busy."""
         if pressed is None or getattr(self.ex, "dry_run", False):
             return snap
-        deadline = self.monotonic() + float(config().get("busy_wait_s", 3.0))
+        deadline = self.monotonic() + float(fast.config().get("busy_wait_s", 3.0))
         while self.monotonic() < deadline and not self.ex.stop.is_set():
             there = next((e for e in snap.elements if e.handle is not None and e.handle == pressed), None)
             if there is None or there.enabled:
