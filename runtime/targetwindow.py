@@ -213,6 +213,8 @@ def window_gone_stop(reader: WindowReader, is_app_key: bool) -> str | None:
     if is_app_key and _reaches_its_app(reader, gone):
         return None
     if pinned is not None:
+        if target.shows_another_window(reader, pinned):
+            return None
         target.mark_closed()
     return target.WINDOW_CLOSED
 

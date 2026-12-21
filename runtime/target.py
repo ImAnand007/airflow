@@ -177,10 +177,21 @@ def pinned_front(reader) -> dict | None:
     pinned = current()
     if pinned is None:
         return None
-    if pinned.is_alive(reader):
+    if pinned.is_alive(reader) or shows_another_window(reader, pinned):
         return pinned.application()
     mark_closed()
     return None
+
+
+def shows_another_window(reader, pinned: Target) -> bool:
+    """Whether an app whose window just closed puts up its next one in time: a chooser that opens a document."""
+    deadline = pinning.now() + _grace_in_seconds()
+    while pinning.now() < deadline and not app_exited(reader, pinned.pid):
+        reader.pump(0.05)
+        if pinned.is_alive(reader):
+            return True
+
+    return False
 
 
 def mark_closed() -> None:
