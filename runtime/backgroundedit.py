@@ -59,13 +59,33 @@ def is_text_editor(accessibility: Accessibility, handle: object) -> bool:
     return isinstance(accessibility.attr(handle, "AXValue"), str)
 
 
-def selection_covers_whole(accessibility: Accessibility, handle: object) -> bool:
-    """Whether the field's own selection is its whole value: an editor ready to be replaced."""
+def selection_takes_text(accessibility: Accessibility, handle: object, text: str) -> bool:
+    """Whether the field's own selection stands for the whole value the typed text brings: it is
+    the whole value, or a pre-selected part whose unselected tail the text already carries."""
     value = attribute_text(accessibility, handle, "AXValue")
     if not value:
         return False
 
-    return attribute_text(accessibility, handle, "AXSelectedText") == value
+    selected = attribute_text(accessibility, handle, "AXSelectedText")
+    if not selected:
+        return False
+
+    return selected == value or carries_unselected_tail(value, selected, text)
+
+
+def carries_unselected_tail(value: str, selected: str, text: str) -> bool:
+    """Whether typed text already ends with what follows a selection that starts the value.
+
+    An app that pre-selects the start of a value leaves the rest outside the selection. Typing the
+    full new value there would keep that rest as a tail; when the text carries it, the person means
+    the whole value. A selection anywhere else stands for its own part.
+    """
+    if not value.startswith(selected):
+        return False
+
+    tail = value[len(selected):]
+
+    return bool(tail) and text.endswith(tail)
 
 
 def attribute_text(accessibility: Accessibility, handle: object, name: str = "AXValue") -> str | None:
@@ -127,7 +147,8 @@ def replace_text(accessibility: Accessibility, edit: TextEdit) -> bool | None:
     if selected is not None and (not selected or selected not in before):
         return False
 
-    attribute = "AXValue" if selected is None else "AXSelectedText"
+    replaces_whole = selected is None or carries_unselected_tail(before, selected, edit.text)
+    attribute = "AXValue" if replaces_whole else "AXSelectedText"
     if edit.should_stop() or accessibility.set_attr(edit.handle, attribute, edit.text) != 0:
         return False
 
@@ -135,10 +156,8 @@ def replace_text(accessibility: Accessibility, edit: TextEdit) -> bool | None:
     if edit.should_stop():
         return False
 
-    if selected is None:
-        verified = after == edit.text
-    else:
-        verified = any(before[:index] + edit.text + before[index + len(selected):] == after
-                       for index in range(len(before)) if before.startswith(selected, index))
+    if replaces_whole:
+        return after == edit.text
 
-    return verified
+    return any(before[:index] + edit.text + before[index + len(selected):] == after
+               for index in range(len(before)) if before.startswith(selected, index))
