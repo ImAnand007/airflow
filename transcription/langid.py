@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass
 from functools import cache
 
+from runtime.host.locale import SystemLanguages, system_language_tags
 from runtime.lang import available, document, fold, risk_words
 from runtime.negation import language_terms
 from runtime.phrases import PhraseIndex
@@ -50,17 +51,18 @@ def _index(code: str) -> _WordIndex:
                       commands, openings)
 
 
-def preferred(candidates: list[str]) -> str:
+def preferred(candidates: list[str], languages: SystemLanguages | None = None) -> str:
     """The first of the user's system languages that has a pack (a Spanish-speaking user's short
-    command is far more likely Spanish than whatever sorts first)."""
-    try:
-        from Foundation import NSLocale
-        for tag in NSLocale.preferredLanguages():
-            code = str(tag).split("-")[0].lower()
-            if code in candidates:
-                return code
-    except Exception:
-        pass
+    command is far more likely Spanish than whatever sorts first).
+
+    Args:
+        candidates: The installed language codes to choose from.
+        languages: Reads the system languages, injected in tests; the platform source when omitted.
+    """
+    for tag in (languages or system_language_tags)():
+        code = str(tag).split("-")[0].lower()
+        if code in candidates:
+            return code
     return candidates[0]
 
 
