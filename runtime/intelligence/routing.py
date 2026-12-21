@@ -9,6 +9,7 @@ from .. import longtask, look
 from ..fast import Router
 from ..lang import all_packs, fold
 from ..progress.goals import parse_goal
+from ..routing import activity_like
 from . import outcomes
 from .catalog import FAST, THINKING
 from .native import native_model
@@ -83,32 +84,35 @@ class Routing:
             if recovery_route is not None:
                 return self._clear_complex_route(request, recovery_route)
 
-        if request.picture:
-            return self._clear_complex_route(request, self._picture_route(tier))
+        activity = self._is_activity(request)
 
-        if self._should_keep_complex_route(request, tier):
-            route = self._select("complex", self.policy.complex_model or self.own_model(tier), tier)
+        if request.picture:
+            return self._clear_complex_route(request, self._picture_route(tier, activity))
+
+        if self._should_keep_complex_route(request, tier, activity):
+            route = self._select("complex", self.policy.complex_model or self.own_model(tier, activity),
+                                 tier, reasoning=activity)
             self._remember_complex_route(request, route)
             return route
 
-        return self._clear_complex_route(request, self._plain_route(tier))
+        return self._clear_complex_route(request, self._plain_route(tier, activity))
 
     def _pinned_route(self, tier: str) -> Route:
         """A model the user pinned wins every route, profile and picture alike."""
         return Route("", self.primary, reasoning=self.policy.reasoning, tier=tier)
 
-    def _plain_route(self, tier: str) -> Route:
+    def _plain_route(self, tier: str, activity: bool) -> Route:
         """Pick the model this account's profile and tier call for."""
-        return Route("", self.own_model(tier), reasoning=self.policy.reasoning, tier=tier)
+        return Route("", self.own_model(tier, activity), reasoning=self.policy.reasoning or activity, tier=tier)
 
-    def _picture_route(self, tier: str) -> Route:
+    def _picture_route(self, tier: str, activity: bool) -> Route:
         """Prefer the picture model the user chose, then the look model, then this tier's own."""
         if self.policy.visual_model:
-            return self._select("visual", self.policy.visual_model, tier)
-        own = self.own_model(tier)
+            return self._select("visual", self.policy.visual_model, tier, reasoning=activity)
+        own = self.own_model(tier, activity)
         if look.model():
-            return Route("", own, reasoning=self.policy.reasoning, tier=tier)
-        return self._select("visual", own, tier)
+            return Route("", own, reasoning=self.policy.reasoning or activity, tier=tier)
+        return self._select("visual", own, tier, reasoning=activity)
 
     def _recovery_route(self, request: Request, recovery: str, tier: str) -> Route | None:
         """The stuck-task upgrade: a model that sees the turn and is no weaker than this one, or
@@ -125,12 +129,21 @@ class Routing:
 
         return self._select("recovery", model, tier, reasoning=True)
 
-    def own_model(self, tier: str) -> str:
+    def _is_activity(self, request: Request) -> bool:
+        """Whether the request names an open-ended activity the rules route as a long task
+        (runtime/routing.py: activity_like)."""
+        return activity_like(request.transcript, request.language)
+
+    def own_model(self, tier: str, activity: bool = False) -> str:
         """The model of this tier when the user left the choice automatic: a task keeps its own
-        model on every route, with or without a picture."""
+        model on every route, with or without a picture. An open-ended activity takes the account's
+        balanced recommendation, the model the stuck-task rescue uses, from its first round; the
+        precise priority is a stronger model of its own and keeps it."""
         account = self._account()
         if self.policy.profile == "precise":
             model = recommended(account, "precise") or self.primary
+        elif activity:
+            model = recommended(account, "balanced") or self.primary
         else:
             model = tier_model(account, tier) or self.primary
         return native_model(account, model)
@@ -139,13 +152,15 @@ class Routing:
         """The account that is actually connected, over the one saved in the policy."""
         return self.account or self.policy.primary
 
-    def _should_keep_complex_route(self, request: Request, tier: str) -> bool:
+    def _should_keep_complex_route(self, request: Request, tier: str, activity: bool) -> bool:
         if not (self.policy.complex_model or self.policy.reasoning or self.policy.adaptive):
             return False
         if self.policy.complex_model and tier == THINKING:
             return True
         if request.conversation is not None and request.conversation.uses_complex_route:
             return True
+        if activity:
+            return False
         return is_complex(request)
 
     def _remember_complex_route(self, request: Request, route: Route) -> None:

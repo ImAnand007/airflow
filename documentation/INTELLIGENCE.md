@@ -78,19 +78,26 @@ only when it reads pictures; a retry that would expose additional window content
 ## Route by kind and account
 
 Every account with recommendations in `data/model_menu.json` plans a task and a command on its fast
-recommendation, whatever the vendor, and a turn with a picture keeps its tier too. A task never
-switches to a slower model by itself: the account's balanced recommendation is the stuck-task
-recovery only. A connected account is used even when no primary was saved, so the tier follows the
-account that is actually planning. An explicit choice wins in a fixed order: a pinned model first,
-then a stuck-task recovery, then the picture model, then the complex route, and otherwise the
-tier's own. The tier travels with each request, so a draft made while the user is still speaking
-keeps its own kind. Claude's short catalog names (`haiku`, `sonnet`, `opus`) are resolved to real
-model ids through `data/model_names.yaml`.
+recommendation, whatever the vendor, and a turn with a picture keeps its tier too. A request that
+names an open-ended activity (`runtime/routing.py: activity_like`, the same classification that
+makes it a long task) is the one exception: it plans on the account's balanced recommendation with
+low reasoning from its first round, the route the stuck-task rescue uses, without spending the
+rescue's bounded rounds. Every other task never switches to a slower model by itself: the account's
+balanced recommendation is the stuck-task recovery only. A connected account is used even when no
+primary was saved, so the tier follows the account that is actually planning. An explicit choice
+wins in a fixed order: a pinned model first, then a stuck-task recovery, then the picture model,
+then the complex route, and otherwise the request's own. An activity's own model is the account's
+balanced one and it does not take the complex route unless a complex model is pinned for the task
+tier; a pinned model, a chosen picture model and the precise priority still win for it. The tier
+travels with each request, so a draft made while the user is still speaking keeps its own kind.
+Claude's short catalog names (`haiku`, `sonnet`, `opus`) are resolved to real model ids through
+`data/model_names.yaml`.
 
-The tier chooses the model only: a task round is not asked to think. Reasoning is requested only
-when the advanced option below asks for it, or on a recovery round. A measured task round on a
-thinking model spent 400 to 1150 reasoning tokens and 4 to 13 seconds to produce one action line;
-the same model answers in about a second without reasoning.
+The tier chooses the model only: a task round is not asked to think, except an activity, which asks
+for low reasoning from its first round. Reasoning is requested otherwise only when the advanced
+option below asks for it, or on a recovery round. A measured task round on a thinking model spent
+400 to 1150 reasoning tokens and 4 to 13 seconds to produce one action line; the same model answers
+in about a second without reasoning.
 
 **Fast** and **Precise** pick the catalog recommendation of that name for a command; a task uses the
 fast one unless the priority is **Precise**, which uses the precise one for tasks too.
