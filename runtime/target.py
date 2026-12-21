@@ -99,11 +99,12 @@ def closed_app() -> Target | None:
         return _CLOSED_APP
 
 
-def forget_closed() -> None:
-    """The command's window is gone but its app still takes the command's keys: drop the stop."""
-    global _CLOSED, _CLOSED_APP
+def keep_app_as_target() -> None:
+    """The command's window is gone but its app still takes the command's keys: make it the target
+    again, so what follows stays addressed to that app and a new window it opens is followed."""
+    global _PINNED, _CLOSED, _CLOSED_APP
     with _LOCK:
-        _CLOSED, _CLOSED_APP = False, None
+        _PINNED, _CLOSED, _CLOSED_APP = _PINNED or _CLOSED_APP, False, None
 
 
 def clear() -> None:
@@ -179,7 +180,7 @@ def mark_closed() -> None:
     """Unpin a target whose window is gone, remembering why the command has to stop."""
     global _PINNED, _READER, _CLOSED, _CLOSED_APP
     with _LOCK:
-        _CLOSED_APP, _PINNED, _READER = _PINNED, None, None
+        _CLOSED_APP, _PINNED, _READER = _PINNED or _CLOSED_APP, None, None
         _CLOSED = True
 
 
