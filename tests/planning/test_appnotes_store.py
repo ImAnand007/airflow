@@ -20,6 +20,12 @@ def test_an_identical_note_is_kept_once():
     assert collect.add(collect.add([], note), note) == [note]
 
 
+def test_a_note_said_again_becomes_the_last_one():
+    first, second = AppNote("com.apple.mail", "Mail", "use dark mode"), AppNote("com.apple.mail", "Mail", "never use it")
+
+    assert collect.add([first, second], first) == [second, first]
+
+
 def test_an_app_holds_at_most_five_notes():
     notes = []
     for index in range(MAX_NOTES_PER_APP):

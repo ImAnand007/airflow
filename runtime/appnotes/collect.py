@@ -14,17 +14,16 @@ class NotesFull(ValueError):
 def add(notes: list[AppNote], note: AppNote) -> list[AppNote]:
     """The notes with `note` kept, cleaned and within the limits.
 
-    An empty app or text is refused, an identical note is kept once, and an app already at the
+    An empty app or text is refused, a note said again becomes the last one, and an app already at the
     note limit or the file already at the app limit raises NotesFull.
     """
     candidate = _prepared(note)
-    if candidate in notes:
-        return list(notes)
-    if _count_for_app(notes, candidate) >= MAX_NOTES_PER_APP:
+    others = [item for item in notes if item != candidate]
+    if _count_for_app(others, candidate) >= MAX_NOTES_PER_APP:
         raise NotesFull(f"an app holds at most {MAX_NOTES_PER_APP} notes")
-    if _count_apps(notes) >= MAX_APPS and not _has_app(notes, candidate):
+    if _count_apps(others) >= MAX_APPS and not _has_app(others, candidate):
         raise NotesFull(f"there are at most {MAX_APPS} apps with notes")
-    return [*notes, candidate]
+    return [*others, candidate]
 
 
 def remove(notes: list[AppNote], app: str) -> list[AppNote]:
