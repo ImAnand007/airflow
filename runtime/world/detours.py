@@ -20,6 +20,8 @@ def straightened(steps: Sequence[Performed]) -> tuple[Performed, ...]:
     kept: list[Performed] = []
     for place, step in enumerate(steps):
         is_last = place == len(steps) - 1
+        if step.is_aside:
+            continue
         if step.action.verb == "scroll" and not step.appeared and not is_last:
             continue
 
@@ -39,7 +41,8 @@ def repeats_work(steps: Sequence[Performed]) -> bool:
 
     Such a task did something twice, by mistake or for a list of things, so its words do not say how often.
     """
-    return any(_is_commit(step.action) and not _typed(steps[start + 1:end]) - _typed(steps[:start])
+    return any(_is_commit(step.action) and (not _typed(steps[start + 1:end]) - _typed(steps[:start])
+                                            or _is_redone(steps, start, end))
                for start, end, step in _returns(steps))
 
 
@@ -57,6 +60,8 @@ def is_decided(steps: Sequence[Performed]) -> bool:
     for start, end, step in _returns(steps):
         has_text = bool(_typed(steps[start + 1:end]))
         leads_elsewhere = set(step.appeared) != set(steps[start].appeared)
+        if _is_commit(step.action) and _is_redone(steps, start, end):
+            return False
         is_switched = bool(step.state) and step.action.kind != "tab"
         if _is_commit(step.action) and (is_switched or not (has_text or leads_elsewhere)):
             return False
@@ -75,6 +80,13 @@ def _returns(steps: Sequence[Performed]) -> list[tuple[int, int, Performed]]:
             found.append((earlier, place, step))
 
     return found
+
+
+def _is_redone(steps: Sequence[Performed], start: int, end: int) -> bool:
+    """Whether all that was typed between two uses of a control was also typed before or after them."""
+    between = _typed(steps[start + 1:end])
+
+    return bool(between) and between <= _typed(steps[:start]) | _typed(steps[end + 1:])
 
 
 def _done(step: Performed) -> tuple[str, str]:

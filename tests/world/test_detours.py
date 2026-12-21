@@ -50,6 +50,15 @@ def test_the_same_text_committed_twice_teaches_no_request() -> None:
     assert world.requests == ()
 
 
+def test_what_was_done_over_with_the_same_text_teaches_no_skill() -> None:
+    save, new = step("key cmd+s", NOTES), step("key cmd+n", NOTES, 'button "Bold"')
+    body = step('type textarea "Body" "buy bread"', NOTES)
+
+    _, created = learn(World(), episode("", body, save, new, body, step("key cmd+s", NOTES, 'button "Cancel"')))
+
+    assert created == ()
+
+
 def test_a_tab_opened_again_is_a_way_round_and_the_request_is_kept() -> None:
     general, advanced = (step(f'press tab "{name}"', PLAYER, f'button "{name} help"', state="on")
                          for name in ("General", "Advanced"))

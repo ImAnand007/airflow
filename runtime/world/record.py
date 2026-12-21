@@ -49,7 +49,8 @@ class Trace:
         before, self.before = self.before, None
         last = self.steps[-1] if self.steps else None
         if before is not None and last is not None:
-            self.steps[-1] = controls.witnessed(last, before, snapshot)
+            seen = controls.witnessed(last, before, snapshot)
+            self.steps[-1] = replace(seen, is_aside=self._is_aside(seen, before, snapshot))
 
     def performed(self, line: Action, outcome: Outcome) -> None:
         """Keep what a learned line did, and whether it was seen to work."""
@@ -63,6 +64,16 @@ class Trace:
         self.broken = (start, len(self.steps)) if outcome.is_at_fault else None
         if outcome.is_verified or outcome.is_at_fault:
             self.scores[line.text or ""] = outcome.is_verified
+
+    def _is_aside(self, step: Performed, before: Snapshot, after: Snapshot) -> bool:
+        """Whether the last step only closed a dialog or a chooser that was in the app when the task got there."""
+        is_answer = step.action.verb == "press" and step.action.kind == "button"
+        is_first = not any(earlier is None or earlier.app == step.app and earlier.action.verb != "open_app"
+                           for earlier in self.steps[:-1])
+
+        is_closed = after.is_windowless or bool(before.dialog) and not after.dialog
+
+        return is_answer and is_first and is_closed and not step.appeared
 
     def changed(self, before: World, after: World) -> World:
         """Note what learning from this task changes, so that a correction can take it back."""
