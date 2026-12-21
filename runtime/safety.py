@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from dataclasses import replace
 from functools import cache
 from typing import Literal
@@ -209,10 +210,20 @@ def _typing(action: Action, target: Element | None, snapshot: Snapshot | None) -
     return None
 
 
+def _overwrite(action: Action) -> Risk | None:
+    path = os.path.realpath(os.path.expanduser((action.text or "").strip()))
+    if not os.path.exists(path):
+        return None
+
+    return Risk("overwrite", path)
+
+
 def _classify(action: Action, snapshot: Snapshot | None) -> Risk | None:
     target = snapshot.get(action.target) if snapshot and action.target is not None else None
     if action.verb == "confirm":
         return Risk("model", action.text or "")
+    if action.verb == "save":
+        return _overwrite(action)
     if action.verb == "key":
         return _key(action.text or "", snapshot)
     if action.verb in ("type", "paste"):
