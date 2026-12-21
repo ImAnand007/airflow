@@ -43,7 +43,7 @@ from .session_policy import should_read_pixels as should_read_pixels
 from .session_policy import takes_conversation as _takes_conversation
 from .session_types import FrontContext as FrontContext, Report
 from .sessionfront import SessionFront
-from .taskends import Ending, TaskEnds, drop_chain
+from .taskends import Closing, Ending, TaskEnds, closing_answer, drop_chain
 
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
 SUPERSEDED_LINE = ("skipped", SUPERSEDED)
@@ -156,6 +156,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         previous_was_private = False
         asked_to_look = cannot_see = by_sight = asked_to_see = False
         pressed = None                     # the control the last step pressed: a read waits while it is shown as busy
+        snap = None                        # the last screen read: the closing answer is asked on it
         automatic = isinstance(max_rounds, longtask.AutomaticTurns)
         if hasattr(self.brain, "tier"):
             self.brain.tier = THINKING if automatic else FAST
@@ -170,7 +171,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 replay_picture = self._take_picture
             screen = PictureScreen(self.reader, self._picture_enabled if replay_picture else looking.is_enabled)
             pictures = looking.PictureRequest(screen, PictureBudget(budget.pictures))
-        other_side = otherside.OtherSide(self.reader, self.ex.stop.is_set, budget, pictures)
+        other_side = otherside.OtherSide(self.reader, self.ex.stop.is_set, budget, pictures, self._window_only)
         progress = None
         if traversal:
             progress = Progress(rep, history, traversal.goal)
@@ -431,8 +432,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             other_side.began(progress, picture)
                             budget.advance(rounds + 1, progress.has_new_effect and (not private_round or budget.long))
                         longtask.waited(history, budget.waits)
-                        other_side.pause((budget.poll_wait(otherside.SLICE_SECONDS) or 0.0) if budget.is_waiting_for_other_side() else seconds,
-                                         time.perf_counter() - t_start)
+                        other_side.hold(seconds, time.perf_counter() - t_start)
                         replan = round_wait.idle_wait = True
                         break
                     if action.verb == "wait":                 # the selector thinks the command is unfinished
@@ -637,6 +637,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
             record_outcome(progress)
         rep.settle_ms = list(self._settle_seconds)
         rep.picture_ms = roundpicture.timing_ms(pictures)
+        closing_answer(Closing(self.brain, rep, history, snap, budget))
         self._write(rep)
         return rep
 

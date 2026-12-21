@@ -37,7 +37,7 @@ def test_done_cannot_finish_a_long_task_on_an_unchanged_board() -> None:
     report = session.handle("play a game", "en")
 
     assert not report.finished and report.error and report.no_effect_steps == 1
-    assert len(session.brain.turns) == 3
+    assert len(session.brain.turns) == 4
 
 
 def test_the_local_selector_cannot_make_a_request_long() -> None:
@@ -114,6 +114,34 @@ def test_a_step_run_three_times_on_a_screen_that_says_the_same_is_a_loop():
 def test_the_same_step_on_a_screen_that_changed_is_the_task_going_on():
     assert not longtask.is_looping([("press #4", 1), ("press #4", 2), ("press #4", 3)], "press #4", 4)
     assert not longtask.is_looping([("press #4", 7)] * 3 + [(f"press #{i}", 7) for i in range(10, 20)], "press #4", 7)
+
+
+def test_a_command_shortcut_run_three_times_in_a_row_on_a_changing_screen_stops() -> None:
+    planner = Planner(["long\nkey cmd+n"] + ["key cmd+n"] * 8)
+    session = BoardSession(planner)
+
+    report = session.handle("open a new document", "en")
+
+    assert session.ex.ran == ["key cmd+n"] * 4
+    assert report.repeated == "key cmd+n" and report.error == STUCK
+    assert any("same command shortcut ran 3 times" in line for line in planner.turns[-1]["history"])
+
+
+def test_a_button_pressed_again_and_again_on_a_changing_screen_is_not_a_loop() -> None:
+    planner = Planner(["long\npress #1"] + ["press #1"] * 5 + ["done"])
+    session = BoardSession(planner)
+
+    report = session.handle("Orion", "en")
+
+    assert report.finished and session.ex.ran == ["press #1"] * 6
+
+
+def test_a_long_task_never_gets_more_rounds_than_its_time_ceiling_holds() -> None:
+    budget = longtask.Budget(4, 16, limits={"rounds": 300, "longest_s": 120.0})
+
+    budget.lengthen()
+
+    assert budget.rounds == 120
 
 
 def test_what_the_screen_says_changes_with_a_text_or_a_name_and_not_with_a_frame():

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import inspect
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -8,13 +9,18 @@ from .chain import STALE_CHAIN
 from .executor import DONE, STALE
 
 if TYPE_CHECKING:
+    from .longtask import Budget
     from .replanwait import RoundState
     from .session_types import Report
+    from .snapshot import Snapshot
 
 DEFAULT_IDLE_ROUNDS = 3
 IDLE = "no action in {n} rounds"
 NO_ACTION = "the planner gave no action"
 NO_ACTION_REPLY = "reply   -> no action line: reply only with action lines, one per line, no prose"
+CLOSE = ("The task has ended. Reply with one answer line only: what was done and what was not, in the "
+         "user's language. No other line is accepted.")
+DEFAULT_UNFINISHED = "I could not finish the task."
 
 
 def idle_rounds_limit() -> int:
@@ -101,7 +107,56 @@ def _last_line_ran(report: Report) -> bool:
 
 
 def _is_idle(ending: Ending) -> bool:
-    if ending.ran_an_action or ending.round_wait.idle_wait:
-        return False
+    """A round with no action on the Mac and no local wait: no directive of its own is progress."""
+    return not (ending.ran_an_action or ending.round_wait.idle_wait)
 
-    return ending.round_wait.read_only_replan or not ending.had_a_line
+
+@dataclass(frozen=True)
+class Closing:
+    brain: object
+    report: Report
+    history: list[str]
+    snapshot: Snapshot | None
+    budget: Budget
+
+
+def closing_answer(closing: Closing) -> None:
+    """Give the user the planner's own closing words when a task ended with an error and no answer."""
+    report, budget = closing.report, closing.budget
+    if not report.error or report.answer or report.stopped or report.refused:
+        return
+    if not (budget.long or budget.automatic) or not getattr(closing.brain, "cloud", False):
+        return
+    if budget.is_spent(report.ms_total / 1000, report.cost_usd):
+        return
+
+    report.answer = _planned_answer(closing) or unfinished_reason(report.lang)
+
+
+def _planned_answer(closing: Closing) -> str:
+    """One answer line the planner writes to close the task, or "" when it gives none or fails."""
+    from .planner import BrainError
+    brain, report = closing.brain, closing.report
+    extra = {"notes": []} if "notes" in inspect.signature(brain.plan).parameters else {}
+    try:
+        lines = brain.plan(report.lang, report.transcript, closing.snapshot,
+                           [*closing.history, CLOSE], **extra)
+        answers = [action.text.strip() for action in lines if action.verb == "answer" and action.text]
+    except (BrainError, OSError, RuntimeError, ValueError):
+        return ""
+
+    call = getattr(brain, "last", None)
+    report.cost_usd = round(report.cost_usd + float(getattr(call, "cost_usd", 0.0) or 0.0), 6)
+
+    return " ".join(answers)
+
+
+def unfinished_reason(lang: str) -> str:
+    """The localized reason a task could not be finished, from the language pack."""
+    from .lang import document
+    try:
+        answers = document(lang).get("answers") or {}
+    except (KeyError, OSError, ValueError):
+        return DEFAULT_UNFINISHED
+
+    return str(answers.get("unfinished") or DEFAULT_UNFINISHED)

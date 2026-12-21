@@ -715,6 +715,7 @@ langid_words: ["the", "a", "an", "of", "to", "and", "in", "on", "for", "with", "
 readout_question: "Which value should change, and what should it reach?"
 answers:
   no_evidence: "the screen does not show what was claimed: it may need to be read or looked at first"
+  unfinished: "I could not finish the task."
 # Voice activation phrases: the phrase the user opens a command with. The recogniser spellings
 # of "hey che" are included because that word is not in its dictionary. The free fall spelling
 # covers spaced transcripts of the branded phrase; the bare product name never wakes it.

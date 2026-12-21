@@ -54,7 +54,7 @@ def test_an_explicit_goal_keeps_its_own_progress_checks() -> None:
     session = ReadoutSession(Planner(["press #1"] * 20 + ["done"]))
     report = session.handle("press until the counter reaches 20", "en", max_rounds=AutomaticTurns(16))
 
-    assert not report.finished and not report.answer
+    assert not report.finished and report.error
     assert len(session.ex.ran) == 3
 
 
