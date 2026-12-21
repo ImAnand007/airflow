@@ -51,11 +51,12 @@ def for_action(action: Action) -> PointClick | None:
     return PointClick(action.verb, (float(action.start[0]), float(action.start[1])))
 
 
-def for_picture(snapshot: Snapshot, picture: Picture, click: PointClick | None) -> ClickMark | None:
+def for_picture(snapshot: Snapshot | None, picture: Picture | None, click: PointClick | None) -> ClickMark | None:
     """Bind a click made on a picture to its exact view and window-relative point."""
     from .picturebudget import take_context
 
-    if click is None or click.verb not in POINT_VERBS or picture.geometry is None:
+    if (click is None or snapshot is None or click.verb not in POINT_VERBS
+            or picture is None or picture.geometry is None):
         return None
 
     context = take_context(snapshot)
