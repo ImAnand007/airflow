@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from . import capacity
 from .coordinates import DEFAULT_GRID, _is_number
+from .host.windows.device import CPU, select_device, select_dtype
 
 POINTER_MODULES = ("torch", "transformers", "torchvision")
 # A pointer model with no entry in the `pointers` map of data/fast.yaml is asked the way Holo is.
@@ -72,25 +73,36 @@ def pointer_on_this_mac(name: str, load: Callable[[str], dict[str, object]]) -> 
 def torch_placement(torch_module: object) -> tuple[str, object]:
     """The device and the floating point type the pointer model runs on for this machine.
 
-    Windows asks its device selector (CUDA when torch reports a usable one, else the processor);
-    macOS keeps its graphics processor when it has one.
-
     Args:
         torch_module: the imported torch module.
 
     Returns:
         The device name and the dtype to load the model with.
     """
-    if sys.platform == "win32":
-        from .host.windows.device import select_device, select_dtype
-        device = select_device(torch_module)
+    device = select_device(torch_module)
 
-        return device, select_dtype(torch_module, device)
+    return device, select_dtype(torch_module, device)
 
-    if torch_module.backends.mps.is_available():
-        return "mps", torch_module.float16
 
-    return "cpu", torch_module.float32
+def place_on_device(torch_module: object, model: object, device: str) -> str:
+    """Move `model` onto `device`, keeping it on the processor when torch cannot allocate there.
+
+    Args:
+        torch_module: the imported torch module.
+        model: the loaded model, on the processor.
+        device: the device the model was asked for.
+
+    Returns:
+        The device the model ended up on.
+    """
+    try:
+        model.to(device)
+    except RuntimeError:
+        model.to(CPU, dtype=select_dtype(torch_module, CPU))
+
+        return CPU
+
+    return device
 
 
 def load_pointer(name: str) -> dict[str, object]:

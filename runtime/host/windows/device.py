@@ -1,15 +1,23 @@
 from __future__ import annotations
 
-CUDA = "cuda"
+AUTO = "auto"
 CPU = "cpu"
+CUDA = "cuda"
+MPS = "mps"
+
+
+def _is_usable(backend: object) -> bool:
+    is_available = getattr(backend, "is_available", None)
+
+    return callable(is_available) and bool(is_available())
 
 
 def has_cuda(torch_module: object) -> bool:
     """Whether torch reports a CUDA device it can run on.
 
     Only availability is asked. Memory is never inspected, reserved or assumed, so a graphics
-    device that is reported but cannot allocate still falls back to the processor instead of
-    failing later.
+    device that is reported but cannot allocate falls back to the processor when the model is
+    placed on it.
 
     Args:
         torch_module: the imported torch module.
@@ -17,47 +25,71 @@ def has_cuda(torch_module: object) -> bool:
     Returns:
         True when torch reports a usable CUDA device.
     """
-    cuda = getattr(torch_module, "cuda", None)
-    is_available = getattr(cuda, "is_available", None)
-    if not callable(is_available):
-        return False
-
-    try:
-        return bool(is_available())
-    except Exception:  # noqa: BLE001  a broken CUDA build falls back, never stops the model
-        return False
+    return _is_usable(getattr(torch_module, "cuda", None))
 
 
-def select_device(torch_module: object, requested: str = "auto") -> str:
-    """The torch device an optional model runs on: CUDA when usable and allowed, else the processor.
+def has_mps(torch_module: object) -> bool:
+    """Whether torch reports a Metal device it can run on.
 
     Args:
         torch_module: the imported torch module.
-        requested: "auto" or "cuda" to allow the graphics device, "cpu" to stay on the processor.
 
     Returns:
-        "cuda" or "cpu"; anything unrecognised stays on the processor.
+        True when torch reports a usable Metal device.
+    """
+    backends = getattr(torch_module, "backends", None)
+
+    return _is_usable(getattr(backends, "mps", None))
+
+
+def select_device(torch_module: object, requested: str = AUTO) -> str:
+    """The torch device an optional model runs on: the requested one when torch can run there,
+    the processor otherwise.
+
+    Args:
+        torch_module: the imported torch module.
+        requested: "auto" for the fastest usable device, "cuda" or "mps" to ask for that device,
+            "cpu" to stay on the processor.
+
+    Returns:
+        "cuda", "mps" or "cpu"; anything unrecognised stays on the processor.
     """
     if requested == CPU:
         return CPU
 
-    if requested in ("auto", CUDA) and has_cuda(torch_module):
+    if requested == CUDA:
+        return CUDA if has_cuda(torch_module) else CPU
+
+    if requested == MPS:
+        return MPS if has_mps(torch_module) else CPU
+
+    if requested == AUTO:
+        return _fastest_device(torch_module)
+
+    return CPU
+
+
+def _fastest_device(torch_module: object) -> str:
+    if has_mps(torch_module):
+        return MPS
+
+    if has_cuda(torch_module):
         return CUDA
 
     return CPU
 
 
 def select_dtype(torch_module: object, device: str) -> object:
-    """Half precision on the graphics device, full precision on the processor.
+    """Half precision on a graphics device, full precision on the processor.
 
     Args:
         torch_module: the imported torch module.
-        device: "cuda" or "cpu".
+        device: "cuda", "mps" or "cpu".
 
     Returns:
-        torch.float16 for CUDA, torch.float32 otherwise.
+        torch.float16 for a graphics device, torch.float32 for the processor.
     """
-    if device == CUDA:
-        return torch_module.float16
+    if device == CPU:
+        return torch_module.float32
 
-    return torch_module.float32
+    return torch_module.float16
