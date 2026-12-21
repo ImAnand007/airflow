@@ -44,6 +44,11 @@ a relaunch (`runtime/judging/desk.py`).
 - `judge.timeout_ms` (1500) bounds one question; past it the local judge answers.
 - `judge.done_timeout_ms` (4000) is the longer limit for the completion check.
 - `judge.done_threshold` (0.7): at or above it a declared `done` is accepted.
+- `judge.not_done_threshold` (0.3): at or below it the judge is sure the request is not finished
+  and sends the `done` back once; between the two thresholds the planner's `done` is accepted. A
+  `done` the planner repeats after that one objection, with no new action in between, finishes the
+  request: the judge advises and never holds a task (`runtime/judging/completion.py`). The report
+  counts `judge_objections` and `judge_overruled`.
 - `judge.early_done_threshold` (0.9): at or above it the task is taken as finished while the
   planner works on the next round.
 - `judge.replan_threshold` (0.6): at or above it an unexpected change asks for a new plan.
