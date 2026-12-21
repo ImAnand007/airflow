@@ -331,8 +331,8 @@ class Service:
                 automatic = self.brain_name in (None, "auto") and not environment.variable("BRAIN")
                 if not self.dry_run:
                     self.connection = configure(self.live, automatic and self._selector_is_trained(), self.warnings.append)
-                    planner = getattr(getattr(self.live, "cloud", None), "brain", None)
-                    self.live.addressing.set_judge(addressing.build(planner), addressing.limits())
+                    self.live.addressing.set_judge(
+                        addressing.connected_judge(self.connection) if self.connection else None, addressing.limits())
                 from transcription import second as second_hearing
                 self.second = second_hearing.from_config(self.live.router.understood, language=self.lang)
                 self.default_lang = lang.available()[0] if self.lang == "auto" else self.lang
