@@ -94,6 +94,16 @@ def test_a_reply_cut_before_any_line_is_retried_once_with_more_room() -> None:
     assert endpoint.bodies[1]["messages"] == endpoint.bodies[0]["messages"]
 
 
+def test_a_refusal_that_arrives_as_a_stream_is_read_before_the_retry() -> None:
+    refusal = iter([json.dumps({"error": {"message": "reasoning cannot be disabled"}}).encode()])
+    endpoint = FakeEndpoint([httpx.Response(400, content=refusal), httpx.Response(200, text=STREAM)])
+    brain = a_brain(endpoint, MODEL)
+
+    lines = [action.line() for action in brain.plan("en", "press ok", None, [])]
+
+    assert lines == ["done"]
+
+
 def test_a_reply_cut_again_after_the_retry_is_an_error_and_not_an_empty_plan() -> None:
     endpoint = FakeEndpoint([httpx.Response(200, text=CUT_BEFORE_A_LINE)] * 2)
     brain = a_brain(endpoint, MODEL)

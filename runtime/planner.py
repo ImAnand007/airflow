@@ -256,6 +256,7 @@ class ChatBrain:
         try:
             with self.http.stream("POST", self.base_url + "/chat/completions", json=body, headers=headers) as response:
                 if response.status_code != 200:
+                    response.read()          # the retry reads its reason once the stream is closed
                     raise retrying.Refused(response, body)
                 if attempt.dropped_picture:
                     model_options.remember_text_only(self.provider, call.model)
