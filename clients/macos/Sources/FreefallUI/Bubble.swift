@@ -37,7 +37,7 @@ package struct Bubble: View {
             .padding(.trailing, trailing + Metrics.border)
             .padding(.vertical, vertical)
             .frame(minWidth: minimum, minHeight: expanded ? nil : Metrics.minHeight)
-            .background { if case .listening = message { Aura(level: level) } }
+            .background { if case .listening = message { Aura(level: level).padding(Metrics.border) } }
             .glass(expanded ? Design.panelRadius : Design.pillRadius, pill: true)
     }
 
