@@ -197,20 +197,12 @@ def _try_lock(descriptor: int) -> bool:
 
 def _release(descriptor: int, lock_path: str) -> None:
     if os.name == "nt":
-        _close_and_remove_lock(descriptor, lock_path)
+        _unlock_and_close(descriptor)
         return
     try:
         _remove_lock(lock_path, _file_identity(descriptor))
     finally:
         _unlock_and_close(descriptor)
-
-
-def _close_and_remove_lock(descriptor: int, lock_path: str) -> None:
-    try:
-        identity = _file_identity(descriptor)
-    finally:
-        _unlock_and_close(descriptor)
-    _remove_lock(lock_path, identity)
 
 
 def _remove_lock(lock_path: str, identity: tuple[int, int]) -> None:

@@ -6,6 +6,7 @@ import os
 import stat
 import sys
 import tempfile
+from typing import Protocol
 
 from .. import environment, support
 from ..privatelog import is_owned_regular
@@ -28,6 +29,19 @@ _READ_FLAGS = (
     | getattr(os, "O_CLOEXEC", 0)
     | getattr(os, "O_BINARY", 0)
 )
+
+
+class _PathModule(Protocol):
+    sep: str
+    altsep: str | None
+
+    def basename(self, path: str) -> str: ...
+
+    def splitdrive(self, path: str) -> tuple[str, str]: ...
+
+    def isabs(self, path: str) -> bool: ...
+
+    def join(self, path: str, *parts: str) -> str: ...
 
 
 def default_path() -> str:
@@ -57,12 +71,18 @@ def save(facts: list[Fact], path: str | None = None) -> None:
     _write(target, text)
 
 
-def is_safe_target_path(path: str) -> bool:
+def is_safe_target_path(path: str, path_module: _PathModule | None = None) -> bool:
     """Whether a path names a file without parent segments or unsafe basenames."""
-    name = os.path.basename(path)
+    module = path_module or os.path
+    name = module.basename(path)
     if not name or name in (".", ".."):
         return False
-    return ".." not in _split_segments(path)
+
+    drive, tail = module.splitdrive(path)
+    if drive and not module.isabs(path):
+        return False
+
+    return ".." not in _split_segments(tail, module)
 
 
 def validate_folder_path(folder: str) -> None:
@@ -73,22 +93,24 @@ def validate_folder_path(folder: str) -> None:
         _validate_ancestor(prefix)
 
 
-def _split_segments(path: str) -> list[str]:
+def _split_segments(path: str, path_module: _PathModule | None = None) -> list[str]:
+    module = path_module or os.path
     normalized = path
-    if os.altsep:
-        normalized = normalized.replace(os.altsep, os.sep)
-    return normalized.split(os.sep)
+    if module.altsep:
+        normalized = normalized.replace(module.altsep, module.sep)
+    return normalized.split(module.sep)
 
 
-def _path_prefixes(path: str) -> list[str]:
-    drive, tail = os.path.splitdrive(path)
-    separators = _split_segments(tail)
+def _path_prefixes(path: str, path_module: _PathModule | None = None) -> list[str]:
+    module = path_module or os.path
+    drive, tail = module.splitdrive(path)
+    separators = _split_segments(tail, module)
     prefixes: list[str] = []
-    current = drive + os.sep
+    current = drive + module.sep
     for part in separators:
         if not part:
             continue
-        current = os.path.join(current, part)
+        current = module.join(current, part)
         prefixes.append(current)
     return prefixes
 
