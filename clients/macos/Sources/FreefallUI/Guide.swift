@@ -167,7 +167,7 @@ import Observation
         Task { await session?.say(text) }
     }
     public var failure: Strings.Label?
-    private var session: CoreSession?
+    package private(set) var session: CoreSession?
     private var pending: Changes?
     private var account: Account = .auto
     private var connected = false
@@ -190,67 +190,11 @@ import Observation
         await session.set(changes)
     }
 
-    private var usabilityOverrides: [String: Bool] = [:]
-
-    /// Every planner vendor the core reports, with explicit local key changes applied.
-    package var vendors: [Vendor] {
-        let reported = status.capabilities?.accounts.vendors ?? []
-        guard !usabilityOverrides.isEmpty else { return reported }
-
-        return reported.map { vendor in
-            let account = VendorRegistry.vendor(named: vendor.name)?.account ?? vendor.name
-            guard let usability = usabilityOverrides[account] else { return vendor }
-            return vendor.withUsability(usability)
-        }
-    }
-
-    /// Applies an explicit key save or disconnect until the core sends new accounts.
-    package func setVendorUsability(_ isUsable: Bool, for account: Account) {
-        guard account.requiresKey else { return }
-        usabilityOverrides[account.rawValue] = isUsable
-    }
-
-    /// Drops one explicit key override so the core's accounts answer stands again.
-    package func clearVendorUsability(for account: Account) {
-        usabilityOverrides[account.rawValue] = nil
-    }
-
+    /// Explicit key usages reported locally until the core sends new accounts.
+    package var usabilityOverrides: [String: Bool] = [:]
     /// Vendors whose model listing the core has not answered yet.
-    package private(set) var listingModels: Set<String> = []
-    private var listingRevisions: [String: UInt64] = [:]
-
-    private var isCoreDisconnected: Bool {
-        status.issue != nil || (status.state == .stopped && !status.isReady)
-    }
-
-    /// Model ids the core reported for one vendor, hidden while a fresh listing is pending.
-    package func models(for vendor: String) -> [String] {
-        guard !listingModels.contains(vendor), !isCoreDisconnected else { return [] }
-        return status.modelsByVendor[vendor] ?? []
-    }
-
-    /// Store one vendor's API key in the core and keep no copy here.
-    package func setKey(vendor: String, value: String) async {
-        await session?.setKey(vendor: vendor, value: value)
-    }
-
-    /// Ask the core which models a vendor offers, once per selection while the answer is pending.
-    package func listModels(vendor: String) async {
-        guard let session, !listingModels.contains(vendor), !isCoreDisconnected else { return }
-
-        listingModels.insert(vendor)
-        listingRevisions[vendor] = status.modelListingRevision(for: vendor)
-        guard await session.listModels(vendor: vendor) else {
-            listingModels.remove(vendor)
-            listingRevisions[vendor] = nil
-            return
-        }
-    }
-
-    /// Whether the core has yet to answer a model listing for the vendor.
-    package func isListingModels(_ vendor: String) -> Bool {
-        listingModels.contains(vendor)
-    }
+    package var listingModels: Set<String> = []
+    package var listingRevisions: [String: UInt64] = [:]
 
     /// Forget what was learnt from past requests.
     public func clearHistory() async {
@@ -304,20 +248,6 @@ import Observation
         guard connected, let pending else { return }
         self.pending = nil
         await select(pending)
-    }
-
-    private func finishAnsweredListings(_ status: CoreStatus) {
-        let answered = listingModels.filter { listingRevisions[$0] != status.modelListingRevision(for: $0) }
-
-        for vendor in answered {
-            listingModels.remove(vendor)
-            listingRevisions[vendor] = nil
-        }
-    }
-
-    private func clearPendingListings() {
-        listingModels.removeAll()
-        listingRevisions.removeAll()
     }
 
     /// Wait for native approval so the headless child never caches a first-launch denial.
