@@ -137,6 +137,13 @@ def test_escape_cancels_only_the_pinned_editor(pinned: FakeReader) -> None:
     assert pinned.ax.AS.performed == [(FIELD, "AXCancel")]
 
 
+def test_escape_is_sent_as_a_key_when_the_pinned_app_names_no_focused_control(pinned: FakeReader, sent) -> None:
+    result = Quiet(pinned, AllowAll()).run(parse_line("key escape"), page(), "en")
+
+    assert result.status == DONE and sent == [("press", "escape")]
+    assert pinned.ax.AS.performed == []
+
+
 def test_an_unapproved_password_is_not_written_or_typed(pinned: FakeReader) -> None:
     a_name_field(pinned)
 

@@ -1675,6 +1675,8 @@ class Executor:
         edited = backgroundedit.replace_name(self.reader.ax, edit)
         if self.stop.is_set():
             return Result(STOPPED, a.line())
+        if not edited and not command_target.is_target_behind(self.reader):
+            return None
         if edited is None:
             return Result(FAILED, a.line(), "the field cannot be named in its window")
         if not edited:
@@ -1682,7 +1684,8 @@ class Executor:
 
         return Result(DONE, a.line(), "named in its window")
 
-    def _confirm_in_its_window(self, a: Action) -> Result | None:
+    def _confirm_in_its_window(self, a: Action, el: Element | None, snap: Snapshot | None) -> Result | None:
+        """Confirm the name editor the command verified, when it is still the field the app focuses."""
         combo = (a.text or "").replace(" ", "").lower()
         if combo not in ("enter", "return", "escape", "esc"):
             return None
@@ -1691,9 +1694,10 @@ class Executor:
         if pinned is None:
             return None
 
+        expected = el.handle if el is not None else self._expected_editor(snap)
         field = self._focused_in_target()
-        if self._lost_editor(pinned, field):
-            return Result(FAILED, a.line(), "the field is not focused in its window")
+        if self._lost_editor(pinned, field) or expected != field:
+            return None
         if self._secure() or not backgroundedit.is_name_field(self.reader.ax, field):
             return None
 
@@ -1932,7 +1936,7 @@ class Executor:
         if snap is not None and getattr(snap, "dialog", "") and combo in (axtree_rules().get("not_while_dialog") or []):
             # Saving again while the save dialog is open left TextEdit waiting for itself, for ever.
             return Result(FAILED, a.line(), "a dialog is open in this window: it has to be answered or closed first")
-        confirmed = self._confirm_in_its_window(a)
+        confirmed = self._confirm_in_its_window(a, el, snap)
         if confirmed is not None:
             return confirmed
         if (delivered := self._deliver_in_target(a.line(), key_request(self.reader, a.text or ""))) is not None:

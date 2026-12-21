@@ -1,10 +1,10 @@
-"""Typing the name an app edits in place while that app is in front, not only while it is behind."""
 from __future__ import annotations
 
 import pytest
 
 from runtime import target as command_target
 from runtime.actions import parse_line
+from runtime.axtree import Element, Snapshot
 from runtime.executor import DONE, FAILED
 from runtime.safety import AllowAll
 
@@ -69,3 +69,26 @@ def test_a_name_field_in_another_window_is_never_written_while_the_app_is_in_fro
 
     assert result.status == FAILED and in_front.sent == []
     assert not [change for change in in_front.ax.sets if change[1] in ("AXValue", "AXSelectedText")]
+
+
+def test_a_name_field_in_front_that_takes_no_commit_is_typed_as_a_key(in_front: FakeReader) -> None:
+    a_name_field(in_front, actions=())
+
+    result = Quiet(in_front, AllowAll()).run(parse_line(f'type "{NAME}"'), page(), "es")
+
+    assert result.status == DONE and in_front.sent == [("type", NAME)]
+    assert not [change for change in in_front.ax.sets if change[1] in ("AXValue", "AXSelectedText")]
+
+
+def test_a_return_never_confirms_a_field_the_command_did_not_verify(in_front: FakeReader) -> None:
+    a_name_field(in_front, handle="first")
+    in_front.ax.nodes[f"app{FINDER['pid']}"]["AXFocusedUIElement"] = "second"
+    in_front.ax.nodes["second"] = {"AXRole": "AXTextField", "AXValue": "otra", "AXWindow": "win", "AXParent": "cell"}
+    in_front.ax.AS.actions["second"] = ["AXConfirm"]
+    verified = Element(id=1, role="AXTextField", kind="textfield", label="Nombre", handle="first", focused=True)
+    executor = Quiet(in_front, AllowAll())
+
+    confirmed = executor._confirm_in_its_window(parse_line("key return"), None,
+                                                Snapshot(app=dict(FINDER), elements=[verified]))
+
+    assert confirmed is None and in_front.ax.AS.performed == []
