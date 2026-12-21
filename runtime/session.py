@@ -8,10 +8,9 @@ from dataclasses import replace
 
 from . import axtree, chainfollow, clickmark, dictated, historyprivacy, longtask, look as looking, me
 from . import planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
-from . import callrecord, environment, fast, otherside
+from . import callrecord, diagnostics, environment, fast, otherside
 from .appnotes import select
 from .perception.turn import VisualTurn
-
 from . import target as command_target
 from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES, append_jsonl as append_jsonl
 from .actions import Action, TREE_CHANGING
@@ -74,12 +73,12 @@ def watches() -> object | None:
 
 
 def _elapsed_ms(start: float) -> float:
-    """Return elapsed milliseconds."""
     return round((time.perf_counter() - start) * 1e3, 1)
 
 
 class Session(SessionFront, JudgedSession, JudgingProgress):
     recognize: Recognizer = staticmethod(recognize_lines)
+    debug_trace: Callable[[str], diagnostics.DebugTrace] = staticmethod(diagnostics.trace_for)
     monotonic = staticmethod(time.monotonic)
     screen_available: Callable[[], bool] = staticmethod(vision.available)
     chain_settle_s = 0.08    # what an action is given to start showing its effect
@@ -114,6 +113,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
             raise ValueError("local traversal requires a fresh local session")
         rep = Report(lang=lang, transcript=transcript)
         self._settle_seconds = []
+        debug = self.debug_trace(LOG)
         is_dry_run = bool(getattr(self.ex, "dry_run", False))
         if cloud:
             try:
@@ -125,6 +125,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 rep.note = rep.error = UNMASKED_SECRET_ERROR
                 rep.ms_total = _elapsed_ms(t_start)
                 self._write(rep)
+                debug.end(diagnostics.outcome_status(rep))
                 return rep
         single_action = bool(getattr(self.brain, "single_action", False))
         if single_action:
@@ -202,7 +203,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 if ends_for_closed_window(rep):
                     break                            # what was read is the user's app, never the planner's to see
                 if "cannot complete" in str((snap.stats.get("window") or {}).get("error") or ""):
-                    # Retry a busy window once instead of consuming the whole task budget.
                     self.reader.pump(0.6)
                     snap = self._read_front(traversal)
                     first_picture = None
@@ -220,8 +220,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     rep.error = UNVERIFIED
                     break
                 if not traversal and not shown_instead and should_read_pixels(snap, look, is_dry_run):
-                    # A planner that is about to be shown the window needs no list of the words in it:
-                    # reading them took 294 ms for a whole window, and the picture says more.
                     self._augment_vision(snap, ocr_cache)
                 else:
                     ocr_cache.clear()
@@ -244,11 +242,10 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 given = ([where] if where else []) + page_notes + app_given
                 if cloud and takes_notes:
                     given += planhints.planner_notes(budget, rep, rounds)
-                given += recall.notes(RecallTurn(
-                    bundle_id=str((snap.app or {}).get("bundle_id") or ""),
+                given += recall.notes(RecallTurn(bundle_id=str((snap.app or {}).get("bundle_id") or ""),
                     is_guided=bool(getattr(self.ex, "active", False)), is_dry_run=is_dry_run,
-                    sees_content=sees, is_cloud=cloud, is_draft=is_draft,
-                    accepts_notes=takes_notes, conversation=conversation))
+                    sees_content=sees, is_cloud=cloud, is_draft=is_draft, accepts_notes=takes_notes,
+                    conversation=conversation))
                 wants_picture = (may_show and pending_plan is None and bool(snap.elements)
                                  and (looking.always() or asked_to_look or by_sight or looking.is_needed(snap)))
                 heard_front = None if budget.is_waiting_for_other_side() else self._listen(None, front=True)
@@ -256,7 +253,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                                            and replay_picture is None and first_picture is None)
                 picture = None
                 if wants_picture:
-                    # With look.always every turn sees; otherwise a surface, no names, `look` or a click.
                     if replay_picture is not None:
                         picture = replay_picture(snap) if pictures.budget.count() else None
                     else:
@@ -277,8 +273,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 if progress and (automatic or budget.long):
                     budget.advance(rounds, progress.has_new_effect, elapsed=elapsed, actions=len(rep.actions))
                     if automatic and picture is None and replan_wait.confirm(
-                        self.reader, progress, snap, self.chain_confirm_s, self.ex.stop.is_set, budget,
-                    ):
+                        self.reader, progress, snap, self.chain_confirm_s, self.ex.stop.is_set, budget):
                         rounds -= 1
                         continue
                     if automatic and budget.can_recheck(rounds) and progress.needs_final_scroll:
@@ -328,6 +323,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     planner_picture = pictures.for_planner(snap, picture)
                     if isinstance(pictures.screen, PictureScreen):
                         visual.begin(pictures.screen, snap, picture.observation)
+                debug.plan(rounds, planning=not drafted and traversal is None)
                 plan, pending_plan = plandispatch.open_plan(plandispatch.PlanCall(
                     planner=self.brain, lang=lang, transcript=transcript, snapshot=snap,
                     told=told, given=given, picture=planner_picture, short_prompt=short_prompt,
@@ -430,6 +426,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         if revived is None:
                             rep.stale_dropped += 1
                             rep.not_run(action.line(), STALE_LINE, _elapsed_ms(t0))
+                            debug.rejected(action.verb, STALE, "generation")
                             history.append(f"{action.line()}   -> {STALE}: {STALE_READ}")
                             replan = not progress or progress.missed(action)
                             break
@@ -449,6 +446,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     self.ex.point_origin = surface.sent_frame(reply.snapshot, picture, getattr(self.brain, "last", None))
                     chained_key = action.verb == "key" and snap is not reply.snapshot
                     read = self._window_only if chained_key else (lambda: self._read_front(None))
+                    debug.dispatch(action.verb)
                     checked = visual.confirmed(action, snap, self.ex.point_origin, read)
                     if self._stop_if_requested(rep) or self._was_superseded(ticket):
                         rep.stopped = True
@@ -458,6 +456,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             pictures.discard_reuse()
                         rep.stale_dropped += 1
                         rep.not_run(action.line(), STALE_LINE, _elapsed_ms(t0), visual.reason)
+                        debug.result(action.verb, STALE, visual.reason)
                         history.append(f"{action.line()}   -> {STALE}: {STALE_READ}")
                         replan = not progress or progress.missed(action)
                         break
@@ -477,6 +476,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                                              snapshot=snap if direct else None,
                                              read_back=settling.verified_success(res))
                     now = time.perf_counter()
+                    debug.result(action.verb, res.status)
                     touched = snap.get(action.target) if action.target is not None and snap is not None else None
                     rep.actions.append({"line": res.action, "status": res.status, "detail": res.detail,
                                         "kind": touched.kind if touched is not None else "", "verb": action.verb,
@@ -526,6 +526,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             pictures=pictures, snapshot=snap, reply=reply, heard=heard, pressed=pressed,
                             ran=ran, chain_limit=chain_limit, result=res, report=rep, history=history,
                             cloud=cloud, started=t0, is_browser=is_browser))
+                        diagnostics.record_chain_rejection(debug, rep)
                         if step.snapshot is not None:
                             visual.after_step(action, snap, step.snapshot)
                             snap = step.snapshot
@@ -577,6 +578,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         rep.picture_ms = roundpicture.timing_ms(pictures)
         close_report(Closing(self.brain, rep, projection, shared, budget, self.ex.stop,
                              self.revision, ticket, self._account, notes), self._write)
+        debug.end(diagnostics.outcome_status(rep))
         return rep
 
     def _stop_if_requested(self, report: Report) -> bool:
@@ -594,7 +596,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         return looking.is_enabled()
 
     def _ocr_cache(self) -> NativeOcrCache:
-        """Build the incremental OCR cache for one task."""
         return NativeOcrCache()
 
     def _augment_vision(self, snapshot: axtree.Snapshot, incremental: NativeOcrCache) -> int:
@@ -622,7 +623,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
             self.on_picture((snap.app or {}).get("name") or "", looking.is_of_a_surface(snap, picture))
 
     def _conversation(self, cloud: bool):
-        """Create the optional task-scoped exchange."""
         factory = getattr(self.brain, "new_conversation", None)
         if cloud and callable(factory):
             return factory()
