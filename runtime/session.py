@@ -151,11 +151,10 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         sees = bool(getattr(self.brain, "sees_content", True))     # told only the names of controls: it is shown no window either
         controls = cloud and not sees
         projection = historyprivacy.PlannerHistory(history, controls=controls)
-        private_history_before, private_round = 0, False
-        previous_was_private = False
+        private_history_before, private_round, previous_was_private = 0, False, False
         asked_to_look = cannot_see = by_sight = asked_to_see = False
         pressed = None                     # the control the last step pressed: a read waits while it is shown as busy
-        shared = None                      # the screen the last planned turn was given: the closing answer is asked on it
+        shared = None                      # the screen the last planning turn got: the closing answer asks on it
         automatic = isinstance(max_rounds, longtask.AutomaticTurns)
         if hasattr(self.brain, "tier"):
             self.brain.tier = THINKING if automatic else FAST
@@ -273,7 +272,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 where = self._where(snap, cloud, front) if takes_notes and not blind else ""
                 if is_private_front:
                     # A task in the person's own place: the planner is told so and given nothing of it.
-                    snap = axtree.Snapshot(app={"name": (snap.app or {}).get("name", ""), "bundle_id": (snap.app or {}).get("bundle_id", "")})
+                    snap = axtree.Snapshot(app={"name": (snap.app or {}).get("name", ""),
+                                                "bundle_id": (snap.app or {}).get("bundle_id", "")})
                 page_notes = [] if private_round else notes
                 app_given = [] if private_round else select.for_app(app_notes, snap)
                 given = ([where] if where else []) + page_notes + app_given
