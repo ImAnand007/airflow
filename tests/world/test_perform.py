@@ -123,6 +123,17 @@ def test_text_waits_for_the_new_note_instead_of_landing_in_the_old_one():
     assert mac.ran_at[1] >= 0.3
 
 
+@pytest.mark.parametrize("name", ["row", "list"])
+def test_text_waits_for_what_a_step_brings_up_whatever_the_skill_calls_its_parameter(name):
+    mac = Mac(screen(field('textarea "Note"'), 'row "Lists"'))
+    mac.on('press row "Lists"', (2.0, screen(field('textarea "Note"'), 'row "Lists"', 'button "Clear"')))
+    write = skill(f'press row "{{{name}}}"', 'type "{text}"', parameters=(name, "text"))
+
+    perform(mac, 'run "new" "Lists" "Milk"', write, effects={'press row "{row}"': ('button "Clear"',)})
+
+    assert mac.ran == ['press row "Lists"', 'type "Milk"'] and mac.ran_at[1] >= 2.0
+
+
 def test_a_step_the_executor_checked_itself_does_not_wait_for_the_screen_to_settle():
     line = 'type textfield "Name" "Ana"'
     mac = Mac(screen(field('textfield "Name"'), 'button "Save"'))

@@ -66,6 +66,11 @@ def generalized(action: Action, names: Mapping[str, str]) -> Action:
     return replace(action, label=label, text=placeholder(names[action.text]) if has_content else action.text, raw="")
 
 
+def as_effect(action: Action) -> Action:
+    """The line under which an app keeps what this one brings up, whatever a skill calls its parameters."""
+    return generalized(action, named_values([action]))
+
+
 def arguments_for(skill: Skill, actions: Sequence[Action | None]) -> tuple[str, ...] | None:
     """The values with which a skill is exactly these lines, or None when it is not."""
     if len(actions) != len(skill.steps) or None in actions:

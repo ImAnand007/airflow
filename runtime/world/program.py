@@ -9,6 +9,7 @@ from ..snapshot import Snapshot
 from .controls import holds, is_shown, sets_state
 from .fields import fill, split_state
 from .limits import MAX_LINE_CHARACTERS
+from .parameters import as_effect
 from .schema import App, Performed, Skill, World
 
 
@@ -116,7 +117,11 @@ def _with_values(skill: Skill, app: App, values: dict[str, str]) -> Program:
 
     return Program(steps, skill.app, app.name, frozenset(_expected(entry, values) for entry in skill.expects),
                    given=frozenset(step for step, written in pairs if step.label != written.label),
-                   effects={step: tuple(map(_control, app.effects.get(written.line(), ()))) for step, written in pairs})
+                   effects={step: tuple(map(_control, _brought_up(written, app))) for step, written in pairs})
+
+
+def _brought_up(written: Action, app: App) -> tuple[str, ...]:
+    return app.effects.get(written.line()) or app.effects.get(as_effect(written).line(), ())
 
 
 def _expected(entry: str, values: dict[str, str]) -> Expected:

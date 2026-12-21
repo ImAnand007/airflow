@@ -12,7 +12,9 @@ from .controls import foreseen_risk
 from .detours import is_decided, loses_work, repeats_work, straightened
 from .evidence import expected, is_opposite, narrowed
 from .limits import MAX_STEPS
-from .parameters import arguments_for, contents, generalized, is_named_by_content, named_values, names_in, unused
+from .parameters import (
+    arguments_for, as_effect, contents, generalized, is_named_by_content, named_values, names_in, unused,
+)
 from .parts import Part, split
 from .privacy import mentions
 from .repair import repaired
@@ -167,7 +169,7 @@ def _with_effects(apps: Mapping[str, App], steps: Iterable[Performed], values: _
         effects, controls = dict(app.effects), expected([replace(step, state="")], {}, values.private)
         is_of_the_app = step.action.verb != "open_app" and step.action.label not in values.said
         if controls and is_of_the_app and not is_browser_bundle(step.app):
-            line = generalized(step.action, named_values([step.action])).line()
+            line = as_effect(step.action).line()
             effects.pop(line, None)
             effects[line] = controls
         known[step.app] = replace(app, name=step.app_name or app.name, effects=effects)
