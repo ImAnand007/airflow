@@ -1,5 +1,6 @@
 """The planner is told to finish the writing before it answers, to stop after it opens a menu so
-the items can be read, and to change route rather than repeat a line that failed twice."""
+the items can be read, to change route rather than repeat a line that failed twice, and to take the
+words itself when a bare copy took nothing."""
 from __future__ import annotations
 
 import os
@@ -12,6 +13,14 @@ PLANNER_PROMPT = os.path.join(ROOT, "data", "prompts", "planner.txt")
 def _text() -> str:
     with open(PLANNER_PROMPT, encoding="utf-8") as stream:
         return stream.read()
+
+
+def test_a_bare_copy_that_took_nothing_is_retried_with_the_words_written_out() -> None:
+    text = _text()
+
+    assert "A copy that failed took nothing" in text
+    assert 'take the words with copy "the words as they are on screen"' in text
+    assert "before going to the destination" in text
 
 
 def test_an_answer_does_not_finish_a_request_that_also_asks_to_write() -> None:

@@ -128,6 +128,16 @@ def test_the_prompt_moves_something_by_drag_or_two_presses_and_never_repeats_the
     assert "never repeat the pair a third time" in text
 
 
+def test_the_prompt_picks_a_drawing_tool_before_a_stroke_on_a_canvas():
+    from runtime.prompt import system_prompt
+
+    text = system_prompt()
+
+    assert "To draw or write on a canvas" in text
+    assert "press the drawing tool the read or the picture shows" in text
+    assert "a drag with no drawing tool chosen may only select, pan or move" in text
+
+
 def test_the_prompt_returns_to_the_origin_as_the_next_line_once_it_has_what_it_came_for():
     from runtime.prompt import system_prompt
 
