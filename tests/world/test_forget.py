@@ -3,13 +3,17 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from dataclasses import replace
 
-from runtime.actions import Action
+from runtime.actions import Action, parse_line
+from runtime.snapshot import Snapshot
 from runtime.world import store
 from runtime.world.course import Course
+from runtime.world.schema import App, Skill, World
+from tests.world.desk import NOTES
 from tests.world.test_session import LEARNING, NAMING, Desk, DeskSession, Planner, ask, learned
 from tests.world.test_session import world_file as world_file
 
 FOLDER = "create folder"
+APPS = {NOTES["bundle_id"]: App(NOTES["bundle_id"], NOTES["name"])}
 
 
 def told(request: str, replies: list[str], defer: Callable[[Callable[[], None]], None] | None = None,
@@ -140,3 +144,22 @@ def test_a_forgotten_request_is_planned_again() -> None:
 
     assert report.finished and planner.requests and desk.rows == ["Trips"]
     assert FOLDER in store.load().skills
+
+
+class CoveredDesk(Desk):
+    """Notes shows a dialog that was open before the command."""
+
+    def screen(self) -> Snapshot:
+        shown = super().screen()
+
+        return replace(shown, dialog="dialog") if self.app is NOTES else shown
+
+
+def test_a_skill_that_did_nothing_because_a_dialog_was_open_is_not_to_blame() -> None:
+    store.save(World(APPS, {FOLDER: Skill(FOLDER, NOTES["bundle_id"], (parse_line("key cmd+n"),), wins=1)}))
+    (course,) = told("a Notes folder", [f'run "{FOLDER}"', "press #1", "done"], desk=CoveredDesk())
+    assert course.trace.ran and course.report.finished
+
+    course.forget()
+
+    assert record() == (1, 0)

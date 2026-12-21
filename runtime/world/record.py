@@ -24,6 +24,7 @@ CHANGES_NOTHING = frozenset(("answer", "confirm", "done", "draw", "erase", "long
 class Trace:
     steps: list[Performed | None] = field(default_factory=list)
     ran: list[Action] = field(default_factory=list)
+    used: set[str] = field(default_factory=set)                # names of the skills that did something or were wrong
     scores: dict[str, bool] = field(default_factory=dict)      # skill name -> whether its last run was seen to work
     private: list[str] = field(default_factory=list)           # what is the user's in steps that could not be kept
     broken: tuple[int, int] | None = None                      # the steps of the last `run`, when its skill was wrong
@@ -65,6 +66,8 @@ class Trace:
             return
 
         self.ran.append(line)
+        if outcome.steps or outcome.is_at_fault:
+            self.used.add(line.text or "")
         self.broken = (start, len(self.steps)) if outcome.is_at_fault else None
         if outcome.is_verified or outcome.is_at_fault:
             self.scores[line.text or ""] = outcome.is_verified

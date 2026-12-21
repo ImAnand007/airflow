@@ -19,8 +19,7 @@ def forget(report: Report, trace: Trace) -> None:
 
 
 def _without(world: World, report: Report, trace: Trace) -> World:
-    ran = {line.text or "" for line in trace.ran}
-    older = {name: skill for name, skill in world.skills.items() if name in ran} | trace.older
+    older = {name: skill for name, skill in world.skills.items() if name in trace.used} | trace.older
     skills = {name: older[name].scored(False) if name in older else skill
               for name, skill in world.skills.items() if name not in trace.taught}
     used = trace.taught | older.keys()
