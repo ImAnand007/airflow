@@ -97,11 +97,11 @@ class Routing:
 
     def _pinned_route(self, tier: str) -> Route:
         """A model the user pinned wins every route, profile and picture alike."""
-        return Route("", self.primary, reasoning=tier == THINKING, tier=tier)
+        return Route("", self.primary, reasoning=self.policy.reasoning, tier=tier)
 
     def _plain_route(self, tier: str) -> Route:
         """Pick the model this account's profile and tier call for."""
-        return Route("", self.own_model(tier), reasoning=tier == THINKING, tier=tier)
+        return Route("", self.own_model(tier), reasoning=self.policy.reasoning, tier=tier)
 
     def _picture_route(self, tier: str) -> Route:
         """Prefer the picture model the user chose, then the look model, then this tier's own."""
@@ -109,17 +109,23 @@ class Routing:
             return self._select("visual", self.policy.visual_model, tier)
         own = self.own_model(tier)
         if look.model():
-            return Route("", own, reasoning=tier == THINKING, tier=tier)
+            return Route("", own, reasoning=self.policy.reasoning, tier=tier)
         return self._select("visual", own, tier)
 
     def _recovery_route(self, request: Request, recovery: str, tier: str) -> Route | None:
-        """The stuck-task upgrade, only to a model that sees the turn and is no weaker than this one."""
+        """The stuck-task upgrade: a model that sees the turn and is no weaker than this one, or
+        this one asked to think when its turns were not thinking."""
         model = self.policy.recovery_model or recovery
+        own = self.own_model(tier)
         if request.picture and not supports_picture(self._account(), model):
             return None
-        if strength(self._account(), model) < strength(self._account(), self.own_model(tier)):
-            return None
-        return self._select("recovery", model, tier)
+
+        if strength(self._account(), model) < strength(self._account(), own):
+            if self.policy.reasoning:
+                return None
+            model = own
+
+        return self._select("recovery", model, tier, reasoning=True)
 
     def own_model(self, tier: str) -> str:
         """The model of this tier when the user left the choice automatic: a task keeps its own
@@ -156,7 +162,7 @@ class Routing:
             request.conversation.keep_complex_route(False)
         return route
 
-    def _select(self, category: str, default: str, tier: str = FAST) -> Route:
+    def _select(self, category: str, default: str, tier: str = FAST, reasoning: bool = False) -> Route:
         model = default
         if self.policy.adaptive and tier != THINKING:
             allowed = VISUAL_MODELS if category == "visual" else ROUTING_MODELS
@@ -164,4 +170,4 @@ class Routing:
             if len(candidates) > 1:
                 model = outcomes.preferred(self.path, category, candidates)
 
-        return Route(category, model, self.policy.reasoning or tier == THINKING, tier)
+        return Route(category, model, self.policy.reasoning or reasoning, tier)

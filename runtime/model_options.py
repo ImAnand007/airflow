@@ -68,7 +68,8 @@ class ReasoningMemory:
 REASONING_MEMORY = ReasoningMemory()
 DISABLED_REASONING = {"enabled": False}
 # Reasoning is counted against the reply's limit: measured, a four character reply cost 288 tokens with low
-# effort, and turns with a picture ended at the limit with no line. The room is for the thought, not the reply.
+# effort, and a turn with a picture and reasoning ended at the limit with no line. Only a turn the policy or
+# a stuck-task recovery asks to think gets this room; every other turn keeps its own smaller limit.
 MAX_TOKENS_WITH_REASONING = 4096
 
 

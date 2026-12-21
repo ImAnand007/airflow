@@ -24,11 +24,11 @@ def test_a_command_takes_the_accounts_fast_recommendation(tmp_path: Path) -> Non
     assert not route.reasoning
 
 
-def test_a_task_takes_the_accounts_balanced_recommendation_at_low_effort(tmp_path: Path) -> None:
+def test_a_task_takes_the_accounts_balanced_recommendation_without_reasoning(tmp_path: Path) -> None:
     route = routing(tmp_path, Policy(primary="key")).choose(REQUEST, None, THINKING)
 
     assert route.tier == THINKING and route.model == tier_model("key", THINKING)
-    assert route.reasoning
+    assert not route.reasoning
 
 
 def test_an_explicit_model_wins_for_both_tiers(tmp_path: Path) -> None:
@@ -38,7 +38,7 @@ def test_an_explicit_model_wins_for_both_tiers(tmp_path: Path) -> None:
     for tier in (FAST, THINKING):
         route = routing.choose(REQUEST, None, tier)
         assert route.model == pinned and route.tier == tier
-        assert route.reasoning == (tier == THINKING)
+        assert not route.reasoning
 
 
 def test_a_priority_command_keeps_its_model_while_a_task_upgrades(tmp_path: Path) -> None:
@@ -48,7 +48,14 @@ def test_a_priority_command_keeps_its_model_while_a_task_upgrades(tmp_path: Path
     task = routing.choose(REQUEST, None, THINKING)
 
     assert command.model == MODELS["key"][0] and not command.reasoning
-    assert task.model == tier_model("key", THINKING) and task.reasoning
+    assert task.model == tier_model("key", THINKING) and not task.reasoning
+
+
+def test_a_policy_that_asks_for_reasoning_gets_it_on_every_route(tmp_path: Path) -> None:
+    policy = Policy(primary="key", reasoning=True)
+
+    assert routing(tmp_path, policy).choose(REQUEST, None, FAST).reasoning
+    assert routing(tmp_path, policy).choose(REQUEST, None, THINKING).reasoning
 
 
 def test_a_visual_route_still_reports_the_run_tier(tmp_path: Path) -> None:
@@ -90,13 +97,30 @@ def test_an_unknown_tier_has_no_catalog_model() -> None:
     assert tier_model("key", "other") is None
 
 
-def test_a_recovery_model_weaker_than_the_tier_is_not_used(tmp_path: Path) -> None:
+def test_a_recovery_model_weaker_than_the_tier_keeps_the_tier_model_thinking(tmp_path: Path) -> None:
     policy = Policy(primary="key", recovery_model=MODELS["key"][0])
 
     route = routing(tmp_path, policy).choose(REQUEST, ESCALATION_MODEL, THINKING)
 
-    assert route.category != "recovery"
-    assert route.model == tier_model("key", THINKING)
+    assert route.category == "recovery" and route.model == tier_model("key", THINKING)
+    assert route.reasoning
+
+
+def test_a_recovery_round_on_the_same_model_asks_it_to_think(tmp_path: Path) -> None:
+    policy = Policy(primary="key", recovery_model=tier_model("key", THINKING))
+
+    route = routing(tmp_path, policy).choose(REQUEST, ESCALATION_MODEL, THINKING)
+
+    assert route.category == "recovery" and route.model == tier_model("key", THINKING)
+    assert route.reasoning
+
+
+def test_a_recovery_model_the_policy_already_thinks_on_is_not_used_when_weaker(tmp_path: Path) -> None:
+    policy = Policy(primary="key", recovery_model=MODELS["key"][0], reasoning=True)
+
+    route = routing(tmp_path, policy).choose(REQUEST, ESCALATION_MODEL, THINKING)
+
+    assert route.category != "recovery" and route.model == tier_model("key", THINKING)
 
 
 def test_a_text_only_recovery_model_is_not_sent_a_picture(tmp_path: Path) -> None:

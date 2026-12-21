@@ -33,15 +33,18 @@ class Escalatable(Protocol):
 def can_escalate(brain: Escalatable) -> bool:
     """Whether this planner may be moved to the escalation model once.
 
-    Only the consented OpenRouter planner, never one that already runs the stronger model or a
-    model the owner chose, and only when the upgrade target is no weaker than the model in use.
-    A local or custom planner keeps what it was given; every value is checked against the shipped
-    configuration.
+    Only the consented OpenRouter planner, never one the owner chose, and only when the upgrade
+    changes something: a stronger model, or the same model asked to think when its turns were
+    not reasoning. A local or custom planner keeps what it was given; every value is checked
+    against the shipped configuration.
     """
     if not getattr(brain, "cloud", False) or getattr(brain, "provider", "") != CLOUD_PROVIDER:
         return False
     if not (callable(getattr(brain, "escalate", None)) and callable(getattr(brain, "restore", None))):
         return False
+    if not getattr(brain, "reasoning", True):
+        return True
+
     model = getattr(brain, "recovery_base", getattr(brain, "model", ""))
     if ESCALATION_MODEL == DEFAULT_MODEL or model == ESCALATION_MODEL:
         return False
