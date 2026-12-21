@@ -5,7 +5,7 @@ import os
 import pytest
 
 from runtime import preferences
-from runtime.executor import DONE
+from runtime.executor import DONE, FAILED
 from runtime.fast import READY
 from runtime.live import LiveCommand
 from runtime.recall import store, transaction

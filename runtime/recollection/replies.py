@@ -1,32 +1,25 @@
 from __future__ import annotations
 
+from dataclasses import fields
+
 from .enums import CommandKind
 from .pack import Replies, load_pack
 from .schema import Command
 
+_REPLY_FIELDS = frozenset(field.name for field in fields(Replies))
+_COMMAND_REPLIES = {
+    CommandKind.REMEMBER: "remembered",
+    CommandKind.EDIT: "updated",
+    CommandKind.FORGET: "forgotten",
+    CommandKind.CLEAR: "cleared",
+}
+
 
 def _template(replies: Replies, name: str) -> str:
-    match name:
-        case "remembered":
-            return replies.remembered
-        case "updated":
-            return replies.updated
-        case "value":
-            return replies.value
-        case "missing":
-            return replies.missing
-        case "forgotten":
-            return replies.forgotten
-        case "cleared":
-            return replies.cleared
-        case "invalid":
-            return replies.invalid
-        case "refused":
-            return replies.refused
-        case "unavailable":
-            return replies.unavailable
-        case _:
-            return ""
+    if name not in _REPLY_FIELDS:
+        return ""
+
+    return getattr(replies, name, "")
 
 
 def message(language: str, name: str, *, key: str = "", value: str = "") -> str:
@@ -39,7 +32,7 @@ def message(language: str, name: str, *, key: str = "", value: str = "") -> str:
         value: The folded value the command carries.
 
     Returns:
-        The sentence, or "" when the language has no such reply.
+        The sentence, or "" when the language or reply name has no sentence.
     """
     try:
         pack = load_pack(language)
@@ -56,17 +49,10 @@ def message(language: str, name: str, *, key: str = "", value: str = "") -> str:
 
 
 def _reply_name(command: Command, known_value: str | None) -> str:
-    match command.kind:
-        case CommandKind.REMEMBER:
-            return "remembered"
-        case CommandKind.EDIT:
-            return "updated"
-        case CommandKind.ASK:
-            return "missing" if known_value is None else "value"
-        case CommandKind.FORGET:
-            return "forgotten"
-        case CommandKind.CLEAR:
-            return "cleared"
+    if command.kind is CommandKind.ASK:
+        return "missing" if known_value is None else "value"
+
+    return _COMMAND_REPLIES.get(command.kind, "")
 
 
 def reply(command: Command, language: str, known_value: str | None = None) -> str:
@@ -81,9 +67,6 @@ def reply(command: Command, language: str, known_value: str | None = None) -> st
         The sentence to speak or show.
     """
     name = _reply_name(command, known_value)
-    if command.kind is CommandKind.ASK:
-        value = known_value or ""
-    else:
-        value = command.value
+    value = (known_value or "") if command.kind is CommandKind.ASK else command.value
 
     return message(language, name, key=command.key, value=value)
