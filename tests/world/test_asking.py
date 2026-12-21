@@ -260,3 +260,19 @@ def test_the_shorter_way_that_worked_wins_over_a_longer_one() -> None:
                                     step('press button "Silence"', PLAYER)))
 
     assert [line.text for line in world.requests[0].lines] == [short.name]
+
+
+@pytest.mark.parametrize("lang, learned_from, asked, section", [
+    ("es", "abrí Finder y andá a la sección de Sonido", "Abrí Finder y andá a la sección de pantalla.", "pantalla"),
+    ("es", "abrí Finder y andá a la sección de Sonido", "abrí Finder y andá a la sección de Hora Local", "Hora Local"),
+    ("en", "open Finder and go to the Sonido section", "Open Finder and go to the Displays section.", "Displays"),
+])
+def test_going_to_one_section_of_an_app_teaches_how_to_go_to_another(lang: str, learned_from: str, asked: str,
+                                                                     section: str) -> None:
+    row = 'press row "Sonido"'
+    task = episode(learned_from, step('open_app "Finder"'), step(row), step(row, FINDER, 'button "Balance"'), lang=lang)
+
+    world, (skill,) = learn(World(), task)
+
+    assert lines(skill.steps) == ['press row "{row}"']
+    assert [line.arguments for line in known(world, asked, lang, NOTES[0])] == [(section,)]
