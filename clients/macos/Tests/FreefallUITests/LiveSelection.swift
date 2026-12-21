@@ -99,7 +99,9 @@ private func settingsStatus(
 
     #expect(LiveWarnings.inlineReason(for: "live.connection", strings: english)
         == english.liveWarning(for: "live.connection"))
-    for warning in [legacy, unrelated, nil] as [String?] {
+    #expect(LiveWarnings.inlineReason(for: legacy, strings: english)
+        == english.liveWarning(for: "live.session"))
+    for warning in [unrelated, nil] as [String?] {
         let en = LiveWarnings.inlineReason(for: warning, strings: english)
         let es = LiveWarnings.inlineReason(for: warning, strings: spanish)
         #expect(en == LiveWarnings.genericFailure(english))
@@ -176,18 +178,68 @@ private func settingsStatus(
     let plan = await retryLiveConversation(guide)
     #expect(plan?.conversation == .gemini)
     #expect(plan?.dismissWarning == true)
+    #expect(await session.status.warning == nil)
     let sent = try await pipe.sent.compactMap { try ClientMessage.decode(line: $0) }
     #expect(sent.contains(.settingsSet(Changes(\.conversation, Conversation.gemini))))
 
-    for _ in 0..<20 {
-        if await session.status.warning == nil { break }
-        await Task.yield()
-    }
-    #expect(await session.status.warning == nil)
     #expect(guide.status.settings?.conversationFailed == true)
     #expect(!guide.isConversing)
     #expect(readySnapshot.settings?.conversationFailed == true)
     await pipe.close()
+}
+
+@Test @MainActor func liveSelectionDismissesWarningBeforeChangingConversation() async throws {
+    let strings = Strings(language: "en")
+    let setup = Setup(source: .development, root: URL(filePath: "/unused"))
+    let pipe = MemoryTransport()
+    let session = CoreSession(transport: pipe)
+    await session.connect()
+    var updates = await session.updates().makeAsyncIterator()
+    _ = await updates.next()
+
+    let ready = try readyStatus(conversation: "off", gemini: true)
+    pipe.receive(try encode(CoreMessage.ready(try #require(ready.capabilities))))
+    _ = await updates.next()
+    pipe.receive(try encode(CoreMessage.warning("live.connection")))
+    let warned = try #require(await updates.next())
+    let guide = Guide(setup: setup, strings: strings)
+    await guide.update(warned, session: session)
+
+    let decision = await chooseLiveConversation(guide, .gemini)
+
+    #expect(decision == .select(.gemini))
+    #expect(await session.status.warning == nil)
+    let sent = try await pipe.sent.compactMap { try ClientMessage.decode(line: $0) }
+    #expect(sent.last == .settingsSet(Changes(\.conversation, Conversation.gemini)))
+    await pipe.close()
+}
+
+@Test @MainActor func liveSelectionLocalizesPostOpenErrors() async throws {
+    let english = Strings(language: "en")
+    let spanish = Strings(language: "es-AR")
+    let messages = [
+        "the live conversation failed and was stopped",
+        "the microphone stopped delivering audio. Check the input device and start listening again",
+    ]
+
+    for message in messages {
+        let en = english.liveWarning(for: message)
+        let es = spanish.liveWarning(for: message)
+        #expect(en != message)
+        #expect(es != message)
+        #expect(en != es)
+        #expect(LiveWarnings.inlineReason(for: message, strings: english) == en)
+        #expect(LiveWarnings.inlineReason(for: message, strings: spanish) == es)
+        #expect(english.liveWarning(for: message) == LiveWarnings.inlineReason(for: message, strings: english))
+
+        var status = CoreStatus()
+        status.apply(.warning(message))
+        let guide = Guide(setup: Setup(source: .development, root: URL(filePath: "/unused")),
+                          strings: english)
+        let session = CoreSession(transport: MemoryTransport())
+        await guide.update(status, session: session)
+        #expect(guide.warning == en)
+    }
 }
 
 @Test func liveRetryLeavesUnrelatedWarningsUntouched() throws {

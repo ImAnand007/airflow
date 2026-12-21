@@ -34,6 +34,11 @@ public struct Vendor: Codable, Equatable, Sendable, Identifiable {
 
     /// Vendor name, used to identify the row.
     public var id: String { name }
+
+    /// Returns the same vendor with a different usability.
+    public func withUsability(_ isUsable: Bool) -> Vendor {
+        Vendor(name: name, keyEnv: keyEnv, local: local, usable: isUsable)
+    }
 }
 
 /// Local account availability.

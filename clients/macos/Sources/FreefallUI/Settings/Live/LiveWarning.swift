@@ -52,14 +52,18 @@ enum LiveWarningCode: String, CaseIterable, Sendable {
 }
 
 enum LiveWarnings {
-    private static let legacyMessages: Set<String> = [
-        "the live conversation needs an API key in the keychain: it was not started",
-        "the microphone is not allowed: the live conversation was not started",
-        "the microphone could not be opened: the live conversation was not started",
-        "the live conversation could not be opened: it was not started",
-        "the live conversation failed and was stopped",
-        "the microphone stopped delivering audio. Check the input device and start listening again",
+    private static let legacyCodes: [String: LiveWarningCode] = [
+        "the live conversation needs an API key in the keychain: it was not started": .key,
+        "the microphone is not allowed: the live conversation was not started": .permission,
+        "the microphone could not be opened: the live conversation was not started": .device,
+        "the live conversation could not be opened: it was not started": .connection,
+        "the live conversation failed and was stopped": .session,
+        "the microphone stopped delivering audio. Check the input device and start listening again": .device,
     ]
+
+    static func code(for warning: String) -> LiveWarningCode? {
+        LiveWarningCode(rawValue: warning) ?? legacyCodes[warning]
+    }
 
     static func genericFailure(_ strings: Strings) -> String {
         strings(Phrase("The live conversation could not start. Retry, choose Off, or check Providers.",
@@ -67,7 +71,7 @@ enum LiveWarnings {
     }
 
     static func inlineReason(for warning: String?, strings: Strings) -> String {
-        guard let warning, let code = LiveWarningCode(rawValue: warning) else {
+        guard let warning, let code = code(for: warning) else {
             return genericFailure(strings)
         }
 
@@ -75,14 +79,13 @@ enum LiveWarnings {
     }
 
     static func isLiveWarning(_ warning: String) -> Bool {
-        if LiveWarningCode(rawValue: warning) != nil { return true }
+        if code(for: warning) != nil { return true }
 
-        return legacyMessages.contains(warning)
-            || warning.localizedCaseInsensitiveContains("live conversation")
+        return warning.localizedCaseInsensitiveContains("live conversation")
     }
 
     static func offersProviders(for warning: String?) -> Bool {
-        guard let warning, let code = LiveWarningCode(rawValue: warning) else { return true }
+        guard let warning, let code = code(for: warning) else { return true }
 
         return code.offersProviders
     }
@@ -90,7 +93,7 @@ enum LiveWarnings {
 
 extension Strings {
     func liveWarning(for warning: String) -> String {
-        guard let code = LiveWarningCode(rawValue: warning) else { return warning }
+        guard let code = LiveWarnings.code(for: warning) else { return warning }
 
         return self(code.phrase)
     }
