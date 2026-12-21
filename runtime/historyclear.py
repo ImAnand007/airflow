@@ -16,8 +16,9 @@ def handle_history_clear(live: object, send: Callable[[object], object], *, is_b
         return
 
     try:
-        entries = _clear_live_history(live)
-        send(wire.HistoryCleared(entries))
+        send(wire.HistoryCleared(_clear_live_history(live)))
+    except OSError as error:                 # a file that is not safe to touch, or held by another process
+        send(wire.Error(str(error), False))
     finally:
         lease.release()
 

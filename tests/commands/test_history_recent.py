@@ -34,3 +34,21 @@ def test_clearing_history_forgets_the_recent_exchange() -> None:
     use = live.recent.use("none", screen(), planner=object())
     assert use.active is False
     assert sent == [wire.HistoryCleared(2)]
+
+
+def test_history_that_cannot_be_cleared_is_reported_and_the_command_released() -> None:
+    live = LiveWithRecent()
+    sent: list[object] = []
+
+    def refuse() -> int:
+        raise OSError("unsafe recall file")
+
+    live.clear_history = refuse
+    handle_history_clear(live, sent.append)
+
+    assert sent == [wire.Error("unsafe recall file", False)]
+
+    live.clear_history = lambda: 2
+    handle_history_clear(live, sent.append)
+
+    assert sent[-1] == wire.HistoryCleared(2)
