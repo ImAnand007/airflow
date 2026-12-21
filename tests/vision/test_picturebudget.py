@@ -218,6 +218,7 @@ class Command(LiveCommand):
         self.session = PlanningSession()
         self.ex = self.cloud.ex
         self.on_event = None
+        self.courses = []
         self._start_pictures()
         self.picture_request.screen = screen
         self.pre_snap = _snapshot()

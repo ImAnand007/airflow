@@ -522,7 +522,10 @@ README carries the measured table and its conditions.
   part of what a skill expects, so one that is already on is not pressed again. A local planner first chooses among
   the skills alone, without reading the screen, because its prompt is the slow part. `store.py` and
   `codec.py` keep `world.yaml`. "Learn this app" (`voice.py`, `explore.py`) visits the tabs of the
-  app in front and records what each one shows; nothing explores on its own.
+  app in front and records what each one shows; nothing explores on its own. "That was wrong"
+  (`forget.py`, from `runtime/livememory.py: _forget_last`) takes back what the last command taught,
+  also when its learning is not written yet, and drops the request that ran for it; a skill that was
+  known before gets a loss instead.
 - `runtime/loops.py` and `runtime/progress/` guard repeated steps: a line run three times in the
   last ten steps on the same screen is a loop, and a command shortcut (with Cmd/Ctrl) repeated
   three times on a changing screen is warned once and stops after three more repeats. Scrolling and

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from contextlib import suppress
 from dataclasses import dataclass, field
 from itertools import chain
 from threading import Thread
@@ -9,6 +10,7 @@ from typing import TYPE_CHECKING
 from ..actions import Action
 from ..result import DONE, STOPPED, Result
 from . import match
+from .forget import forget
 from .name import choose
 from .perform import Performer
 from .record import Trace, keep
@@ -96,6 +98,11 @@ class Course:
             return
 
         self.defer(self._keep)
+
+    def forget(self) -> None:
+        """Take back what this task taught or ran, because the user said that it was wrong."""
+        with suppress(OSError, ValueError):  # an unsafe or full file is left as it is, as when learning
+            forget(self.report, self.trace)
 
     def _keep(self) -> None:
         try:

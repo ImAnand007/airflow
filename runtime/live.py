@@ -159,7 +159,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         self._release_review()
         self.activity.clear()
         self._button_document = None
-        self._last_player_size = None
+        self._last_player_size, self.last_courses = None, ()
         self._preparation.invalidate()
         brain = getattr(self.session, "brain", None)
         if hasattr(brain, "clear_history"):
@@ -252,6 +252,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
             brain = getattr(self.session, "brain", None)
             if hasattr(brain, "measurement"):
                 brain.measurement = self.measurement
+        self.courses = []
         self._start_pictures()
         self.hearing_question = ""
         self._heard_request = self._final_request = False
@@ -300,7 +301,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         self._reset_sight()
         for session in (self.session, self.cloud):
             if session is not None:
-                session.picture_request = self.picture_request
+                session.picture_request, session.courses = self.picture_request, self.courses
 
     def _close_sight(self) -> None:
         """Close the current sight state so nothing more is claimed or delivered."""
@@ -1550,8 +1551,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
             if self.ex.stop.is_set() or self.halted:
                 break
             if line == "@forget":                     # "that was wrong": what was last remembered or gone to from memory is dropped
-                if self.plans is not None:
-                    self.plans.forget_last()
+                self._forget_last()
                 continue
             action = parse_line(line)
             if action.verb == "answer":               # what the user is told (a sum worked out here)
@@ -1924,6 +1924,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         try:
             report = self._finish(text, lang, t_end)
             self.review.complete(report, self.router, self.ex.stop.is_set())
+            self._note_courses(report)
             report.error = _safe_error_message(report.error)
             if self.measurement is not None and text.strip() and not self._memory_turn:
                 self.measurement.finish(report, self.ex.stop.is_set())

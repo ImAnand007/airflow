@@ -34,6 +34,7 @@ class LearnedSession:
     ex: Executor
     reader: object
     course: Course | None = None
+    courses: list[Course] | None = None      # those of the user's command, kept by whoever can be told it was wrong
     monotonic: Callable[[], float]
     learn_later: Callable[[Callable[[], None]], None] = staticmethod(in_background)
 
@@ -82,6 +83,8 @@ class LearnedSession:
             in_menus = course.trace.steps[-1] is not None and course.trace.steps[-1].action.kind == "menu"
             course.saw(self._read_front(None) if in_menus else self._window_only())
         course.finish()
+        if self.courses is not None:
+            self.courses.append(course)
 
     def _is_guiding(self) -> bool:
         return getattr(self.ex, "active", False) or preferences.mode() == GUIDE_MODE

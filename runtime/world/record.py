@@ -26,6 +26,9 @@ class Trace:
     private: list[str] = field(default_factory=list)           # text typed by steps that could not be kept
     is_verified: bool = False                                  # everything performed so far was seen to work
     before: Snapshot | None = None                             # the screen the last step ran on, until its effect is read
+    taught: set[str] = field(default_factory=set)              # names of the skills that were learned from it
+    older: dict[str, Skill] = field(default_factory=dict)      # the other skills it changed, as they were before
+    is_wrong: bool = False                                     # the user said so: nothing is learned from it
 
     def step(self, action: Action, snapshot: Snapshot, result: Result) -> None:
         """Keep one step a planner took, or a gap when its control cannot be found again."""
@@ -59,6 +62,13 @@ class Trace:
         if outcome.is_verified or outcome.is_at_fault:
             self.scores[line.text or ""] = outcome.is_verified
 
+    def changed(self, before: World, after: World) -> World:
+        """Note what learning from this task changes, so that a correction can take it back."""
+        self.taught |= after.skills.keys() - before.skills.keys()
+        self.older |= {name: skill for name, skill in before.skills.items() if after.skills.get(name, skill) != skill}
+
+        return after
+
 
 def keep(report: Report, trace: Trace, brain: Brain, is_whole: bool) -> None:
     """Score the skills that ran and, after a task that ended well, learn what it did.
@@ -69,17 +79,21 @@ def keep(report: Report, trace: Trace, brain: Brain, is_whole: bool) -> None:
 
     def change(world: World) -> World:
         nonlocal learned
-        world = _scored(world, trace)
+        if trace.is_wrong:
+            return world
+
+        known, world = world, _scored(world, trace)
         if _ended_well(report):
             request = report.transcript if is_whole and not report.answer else ""
             world, learned = learn(world, Episode(request, report.lang, tuple(trace.steps), tuple(trace.ran),
                                                   tuple(trace.private)))
-        return world
+
+        return trace.changed(known, world)
 
     world = store.update(change)
     if learned:
         names = name_skills(brain, _template(world, learned), report.lang, learned)
-        store.update(lambda current: renamed(current, names))
+        store.update(lambda current: trace.changed(current, renamed(current, names)))
 
 
 def _template(world: World, learned: tuple[Skill, ...]) -> str:

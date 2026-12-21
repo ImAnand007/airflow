@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 import time
 from functools import lru_cache
+from typing import TYPE_CHECKING
 
 from . import memory, recollection
 from .executor import DONE
@@ -14,6 +15,9 @@ from .recall import access
 from .recollection import handler as recollection_handler
 from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .session import public_action_line
+
+if TYPE_CHECKING:
+    from .world.course import Course
 
 _ALIAS_PLACEHOLDER = re.compile(r"(\{(?:name|target)\})")
 _ALIAS_WORD = re.compile(r"\w+")
@@ -91,6 +95,9 @@ def _can_be_alias(words: tuple[str, ...], pattern: tuple[str | None, ...]) -> bo
 
 
 class LiveMemory:
+    courses: list[Course]                    # what this command learned or ran, of either planner
+    last_courses: list[Course] | tuple[()] = ()
+
     def _is_memory_speech(self, text: str, language_code: str) -> bool:
         """Whether the words are or may still become a local memory command."""
         if recollection.is_prefix(text, language_code):
@@ -177,6 +184,19 @@ class LiveMemory:
 
         self.last_run = _Run(collected.lines, time.monotonic(), collected.has_ids, collected.is_clean,
                              self.sent_bundle_id or "")
+
+    def _note_courses(self, report: LiveReport) -> None:
+        """Make this the command that "that was wrong" is about, unless it ended with nothing done or said (overheard)."""
+        if self.courses or report.actions or report.answer or report.error:
+            self.last_courses = self.courses
+
+    def _forget_last(self) -> None:
+        """Drop the plan used last and what the last command taught or ran."""
+        if self.plans is not None:
+            self.plans.forget_last()
+        courses, self.last_courses = self.last_courses, ()
+        for course in reversed(courses):
+            course.forget()
 
     def _front_bundle_id(self) -> str:
         """The bundle id of the app in front, or "" when it cannot be read."""
