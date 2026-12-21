@@ -14,6 +14,7 @@ CLOSE_SUBROLES = ("AXCloseButton", "AXCancelButton")
 DIALOG_DEPTH_LIMIT = 8
 NAME_FIELD = "name"
 GO_TO_FOLDER_FIELD = "go_to_folder"
+CHOOSER = "chooser"
 
 
 def panel_field_identifier(field_name: str) -> str:
@@ -83,6 +84,14 @@ def is_save_panel(reader: object, snapshot: Snapshot) -> bool:
     """Whether the dialog of a read is the system's own panel to save a file."""
     return bool(snapshot.dialog) and _named_field(
         reader, savechecks.focused_fields(snapshot), panel_field_identifier(NAME_FIELD)) is not None
+
+
+def is_file_chooser(reader: object, snapshot: Snapshot) -> bool:
+    """Whether the window of a read is the system's own panel to choose a file to open."""
+    identifier = panel_field_identifier(CHOOSER)
+    window = snapshot.binding.window if snapshot.binding is not None else None
+
+    return bool(identifier and snapshot.dialog) and attribute(reader, window, IDENTIFIER_ATTRIBUTE) == identifier
 
 
 def _named_field(reader: object, fields: Sequence[Element], identifier: str) -> Element | None:

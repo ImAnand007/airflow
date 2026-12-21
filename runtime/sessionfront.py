@@ -109,6 +109,8 @@ class SessionFront:
             said += "\nThis app is in front with no window open: open one with key cmd+n or with an item of its menus, in the list."
         if snap.dialog:
             said += "\nA dialog is open in this window and waits for an answer: work in it (its fields and buttons are in the list) or close it with key escape."
+        if savedialog.is_file_chooser(self.reader, snap):
+            said += "\nThis dialog only chooses a file to open: for a new document send key cmd+n from here, without closing it first."
         if savedialog.is_save_panel(self.reader, snap):
             said += "\nThis dialog saves the document: answer it with one save \"folder/name\" line, which fills it and says which file was written."
         if getattr(snap, "context_menu", False):

@@ -9,6 +9,7 @@ import pytest
 import tests.support.axfakes as F
 from runtime import savechecks, savedialog
 from runtime.actions import parse_line
+from runtime.binding import Binding
 from runtime.executor import Executor
 from runtime.result import DONE, FAILED, STOPPED
 from runtime.safety import AllowAll
@@ -225,3 +226,13 @@ def test_only_the_panel_that_saves_a_file_is_told_as_one(identifier: str, dialog
     field = Element(1, "AXTextField", "textfield", "", focused=True, handle="field")
 
     assert savedialog.is_save_panel(reader, Snapshot(app=dict(APP), dialog=dialog, elements=[field])) is is_panel
+
+
+@pytest.mark.parametrize(("identifier", "dialog", "is_chooser"), [
+    ("open-panel", "dialog", True), ("save-panel", "dialog", False), ("open-panel", "", False),
+])
+def test_only_the_panel_that_opens_a_file_is_told_as_a_chooser(identifier: str, dialog: str, is_chooser: bool):
+    reader = SimpleNamespace(ax=SimpleNamespace(attr=lambda handle, name: identifier))
+    snapshot = Snapshot(app=dict(APP), dialog=dialog, binding=Binding("panel"))
+
+    assert savedialog.is_file_chooser(reader, snapshot) is is_chooser

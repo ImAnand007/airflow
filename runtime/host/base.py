@@ -75,7 +75,7 @@ class ScreenReader(Protocol):
 
     def panel_field_identifier(self, field_name: str) -> str:
         """The identifier the system's own save or open panel gives one of its fields ("name",
-        "go_to_folder"), or an empty string when it names none: the caller then finds the field
+        "go_to_folder") or, for "chooser", the panel to open a file itself, or an empty string when it names none: the caller then finds the field
         by its role in the panel."""
 
 

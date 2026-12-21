@@ -15,7 +15,7 @@ from .clipboard import MacClipboard
 from .levels import UI_LEVEL
 from .speech import MacVoice
 
-PANEL_FIELD_IDENTIFIERS = {"name": "saveAsNameTextField", "go_to_folder": "PathTextField"}
+PANEL_FIELD_IDENTIFIERS = {"name": "saveAsNameTextField", "go_to_folder": "PathTextField", "chooser": "open-panel"}
 
 
 class _MacScreenReader:

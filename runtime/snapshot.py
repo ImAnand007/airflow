@@ -10,6 +10,7 @@ from .widget import is_pick_only
 
 # How much of what a control holds the planner is shown: enough to tell one value from another.
 VALUE_LIMIT = 80
+NO_WINDOW = "no window"                      # how the reader begins the error of an app with none
 
 
 def _build_escape_table() -> dict[int, str]:
@@ -33,7 +34,6 @@ def quote_field(text: str, limit: int | None = None) -> str:
         s = s[:limit]
     return s.translate(_ESCAPE_TABLE)
 
-NO_WINDOW = "no window"                      # how the reader begins the error of an app with none
 
 @dataclass
 class Element:
