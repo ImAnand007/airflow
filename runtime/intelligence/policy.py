@@ -117,13 +117,12 @@ class Policy:
         return None
 
 
-def read_policy(path: Path, folder: Path | str | None = None, account: str | None = None) -> Policy:
+def read_policy(path: Path, folder: Path | str | None = None) -> Policy:
     """Refuse corrupt preferences instead of discarding the user's spending limit.
 
     Args:
         path: The saved intelligence preferences.
         folder: Where the discovered model lists are cached; the policy's own folder when None.
-        account: The account about to run; a policy saved for another primary is ignored.
 
     Raises:
         ValueError: When a field, an account or a model is not one this project knows.
@@ -133,13 +132,7 @@ def read_policy(path: Path, folder: Path | str | None = None, account: str | Non
     except FileNotFoundError:
         return Policy()
 
-    if not isinstance(settings, dict):
-        raise ValueError("invalid intelligence preferences")
-
-    if account is not None and settings.get("primary") != account:
-        return Policy()
-
-    if not _REQUIRED <= settings.keys() <= Policy.__annotations__.keys():
+    if not isinstance(settings, dict) or not _REQUIRED <= settings.keys() <= Policy.__annotations__.keys():
         raise ValueError("invalid intelligence preferences")
 
     policy = Policy(**settings)
@@ -156,6 +149,15 @@ def read_policy(path: Path, folder: Path | str | None = None, account: str | Non
 
     _validate_routes(policy)
     return policy
+
+
+def effective_policy(saved: Policy, account: str) -> Policy:
+    """Apply a validated policy to the account about to run, keeping its budget limits."""
+    if saved.primary == account:
+        return saved
+
+    return Policy(primary=account, profile=saved.profile, limit_cents=saved.limit_cents,
+                  alert_percent=saved.alert_percent)
 
 
 def _validate_routes(policy: Policy) -> None:

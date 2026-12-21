@@ -147,3 +147,13 @@ def test_an_explicit_local_model_keeps_its_case_and_tags_from_settings_and_envir
     assert cloud.planner_name(environ={}, path=path) == account
     assert cloud.allowed(environ={}, path=path, key_stored=lambda: False) is True
     assert cloud.planner_name(environ={"FREEFALL_PLANNER": account}, path=path) == account
+
+
+def test_an_explicit_openrouter_model_keeps_its_vendor_tag_and_case(tmp_path):
+    account = "openrouter:openai/GPT-Case-Model"
+    path = _file(tmp_path)
+    cloud.choose_account(account, path)
+
+    assert cloud.planner_name(environ={}, path=path) == account
+    assert cloud.allowed(environ={}, path=path, key_stored=lambda: False) is True
+    assert cloud.planner_name(environ={"FREEFALL_PLANNER": account}, path=path) == account

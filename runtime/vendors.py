@@ -10,7 +10,6 @@ from .providers import discovery
 from .providers import registry
 
 DISCOVERY_FAILURES = (ValueError, httpx.HTTPError)
-_KEY_REVISION = 0
 
 
 def names() -> tuple[str, ...]:
@@ -46,26 +45,30 @@ def is_account(value: str) -> bool:
 def store_key(record: wiretypes.KeySet, send: Callable[[object], object],
               storer: Callable[[str, str], bool] | None, refresh: Callable[[], wiretypes.Accounts]) -> None:
     """Keep one vendor's key; the value is never echoed, logged or reported back."""
-    global _KEY_REVISION
     found = registry.vendor_for(record.vendor)
-    variable = found.key_env if found is not None else None
-    if variable is None or not _is_single_line(record.value):
+    if found is None or found.key_env is None or not _is_single_line(record.value):
         send(wiretypes.Error("the key was not stored", False))
         return
 
     put = storer if storer is not None else _store_in_keychain
-    if not put(variable, record.value):
+    if not put(found.key_env, record.value):
         send(wiretypes.Error("the key was not stored", False))
         return
 
     discovery.forget(found.account)
-    _KEY_REVISION += 1
     send(wiretypes.AccountsChanged(refresh()))
 
 
-def key_revision() -> int:
-    """How many vendor keys this process has stored, so a live connection can rebuild."""
-    return _KEY_REVISION
+def wrap(send: Callable[[object], object], service: object) -> Callable[[object], object]:
+    """Wrap a key store reply so a successful store retires the running connection first."""
+    def reply(answer: object) -> object:
+        connection = getattr(service, "connection", None)
+        if connection is not None and isinstance(answer, wiretypes.AccountsChanged):
+            with connection.lock:
+                connection.invalidate()
+        return send(answer)
+
+    return reply
 
 
 def list_models(record: wiretypes.ModelsList, send: Callable[[object], object],

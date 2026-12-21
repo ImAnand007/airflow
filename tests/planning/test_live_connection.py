@@ -262,7 +262,7 @@ def test_gemini_live_rejects_an_incompatible_primary(
     assert warnings == [UNAVAILABLE]
 
 
-def test_storing_a_key_rebuilds_the_connection_on_the_next_refresh(
+def test_storing_a_key_invalidates_and_rebuilds_the_connection_on_the_next_refresh(
     policy_path: Path, tmp_path: Path,
 ) -> None:
     live = FakeLive()
@@ -272,9 +272,10 @@ def test_storing_a_key_rebuilds_the_connection_on_the_next_refresh(
     connection.refresh()
     first_session = live.cloud
     first_dispatch = first_session.brain
+    service = SimpleNamespace(connection=connection)
 
     sent: list[object] = []
-    vendors.store_key(wiretypes.KeySet("groq", "new-key"), sent.append,
+    vendors.store_key(wiretypes.KeySet("groq", "new-key"), vendors.wrap(sent.append, service),
                       lambda variable, value: True,
                       lambda: wiretypes.Accounts(False, False, False))
     connection.refresh()

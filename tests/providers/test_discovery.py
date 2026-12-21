@@ -207,14 +207,24 @@ def test_storing_a_new_remote_key_forgets_the_cached_listing(tmp_path: Path) -> 
     assert discovery.remembered("groq", tmp_path) == ("new-model",)
 
 
-def test_a_cloud_listing_is_fetched_again_when_the_key_changes(tmp_path: Path) -> None:
-    first = FakeClient({"data": [{"id": "old-model"}]})
-    discovery.discover(listing_for("groq", first, tmp_path, api_key="first-key"))
+def test_a_cloud_cache_entry_never_stores_a_key_or_a_fingerprint_of_it(tmp_path: Path) -> None:
+    client = FakeClient({"data": [{"id": "old-model"}]})
+    discovery.discover(listing_for("groq", client, tmp_path, api_key="first-secret-key"))
+    cached = json.loads((tmp_path / discovery.CACHE_FILE).read_text(encoding="utf-8"))
 
-    second = FakeClient({"data": [{"id": "new-model"}]})
-    assert discovery.discover(listing_for("groq", second, tmp_path, api_key="second-key")) == ("new-model",)
-    assert second.calls[0][1] == {"Authorization": "Bearer second-key"}
+    assert set(cached["groq"]) == {"at", "models"}
+    assert "first-secret-key" not in (tmp_path / discovery.CACHE_FILE).read_text(encoding="utf-8")
+    assert discovery.discover(listing_for("groq", FakeClient(), tmp_path, api_key="second-secret")) == (
+        "old-model",
+    )
 
-    third = FakeClient({"data": [{"id": "unused-model"}]})
-    assert discovery.discover(listing_for("groq", third, tmp_path, api_key="second-key")) == ("new-model",)
-    assert third.calls == []
+
+def test_a_legacy_cache_key_fingerprint_is_removed_when_the_cache_is_rewritten(tmp_path: Path) -> None:
+    entry = {"at": time.time(), "key": "legacy-hash", "models": ["old-model"]}
+    (tmp_path / discovery.CACHE_FILE).write_text(json.dumps({"groq": entry}), encoding="utf-8")
+    discovery.discover(listing_for("gemini", FakeClient({"data": [{"id": "gemini-model"}]}), tmp_path,
+                                   api_key="fake"))
+
+    cached = json.loads((tmp_path / discovery.CACHE_FILE).read_text(encoding="utf-8"))
+    assert set(cached["groq"]) == {"at", "models"}
+    assert "legacy-hash" not in (tmp_path / discovery.CACHE_FILE).read_text(encoding="utf-8")

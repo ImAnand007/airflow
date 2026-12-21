@@ -39,13 +39,12 @@ def _settings_path() -> str:
 
 def _account(value: str) -> str:
     normalized = value.strip()
-    vendor, separator, model = normalized.partition(":")
-    lowered = vendor.lower()
-    named = ALIASES.get(lowered, lowered)
-    if not separator:
-        return named
+    if ":" in normalized:
+        return normalized
 
-    return f"{named}:{model}"
+    lowered = normalized.lower()
+
+    return ALIASES.get(lowered, lowered)
 
 
 def is_known_account(account: str) -> bool:

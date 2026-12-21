@@ -1,21 +1,23 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from threading import RLock
 from typing import TYPE_CHECKING
 
-from .. import cloud, providers, support, vendors
+from .. import cloud, providers, support
 from ..measurement import Measurement
 from ..metrics import Store
 from ..plancache import PlanCache, configured_path
 from ..planner import BrainError, ChatBrain
+from ..providers import spec
 from ..providers.base import Brain, Provider
 from ..providers.program import ProgramProvider
 from ..session import Session
 from .budget import Allowance
 from .dispatch import Controls, Dispatch, VisualDispatch
-from .policy import known_models, read_policy
+from .policy import effective_policy, known_models, read_policy
 from .ranking import preferred
 from .request import takes_picture
 
@@ -60,6 +62,15 @@ def _selected_model(account: str, selected: str | None, folder: Path | None = No
     return selected
 
 
+def _explicit_model(account: str) -> str | None:
+    try:
+        parsed = spec.parse(account)
+    except ValueError:
+        return None
+
+    return parsed.model
+
+
 def _build_live_planner(primary: ChatBrain, controls: Controls) -> Brain:
     from .live import LivePlanner
     return LivePlanner(primary, controls)
@@ -78,7 +89,6 @@ class Connection:
         self.allowance = Allowance(folder / "usage.sqlite3")
         self._generation = 0
         self._loaded = -1
-        self._seen_key_revision = vendors.key_revision()
         self.lock = RLock()
         self.plans_path = configured_path()
         self.live.plans_path = self.plans_path
@@ -90,16 +100,7 @@ class Connection:
     def refresh(self) -> None:
         """Attach the selected account before the next command takes its first snapshot."""
         with self.lock:
-            self._notice_stored_key()
             self._refresh()
-
-    def _notice_stored_key(self) -> None:
-        current = vendors.key_revision()
-        if current == self._seen_key_revision:
-            return
-
-        self._seen_key_revision = current
-        self._generation += 1
 
     def _refresh(self) -> None:
         generation = self._generation
@@ -116,7 +117,10 @@ class Connection:
 
     def _connect(self, generation: int) -> None:
         account = cloud.planner_name()
-        policy = read_policy(self.policy_path, account=account)
+        policy = effective_policy(read_policy(self.policy_path), account)
+        explicit = _explicit_model(account)
+        if explicit is not None:
+            policy = replace(policy, model=explicit)
         primary = _build(account, preferred(self.allowance.path, account, policy), policy.latency_routing,
                          self.choose, folder=self.folder)
         fallback = policy.backup(account)

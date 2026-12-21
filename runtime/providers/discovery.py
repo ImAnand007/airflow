@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import time
@@ -21,7 +20,7 @@ TIMEOUT_IN_SECONDS = 3.0
 CACHE_SECONDS = 24 * 60 * 60
 CACHE_FILE = "models.json"
 
-_MEMORY: dict[tuple[str, str], tuple[tuple[str, ...], str | None]] = {}
+_MEMORY: dict[tuple[str, str], tuple[str, ...]] = {}
 _STALE: set[tuple[str, str]] = set()
 
 
@@ -51,15 +50,14 @@ def discover(listing: Listing) -> tuple[str, ...]:
     if listing.vendor.is_local:
         return _fetch(listing)
 
-    fingerprint = _fingerprint(_listing_key(listing))
     where = _folder(listing.folder)
     if (listing.vendor.account, str(where)) not in _STALE:
-        known = _remembered_listing(listing, fingerprint)
+        known = remembered(listing.vendor.account, where)
         if known:
             return known
 
     models = _fetch(listing)
-    _remember(listing.vendor.account, models, where, fingerprint)
+    _remember(listing.vendor.account, models, where)
 
     return models
 
@@ -70,7 +68,7 @@ def remembered(account: str, folder: Path | str | None = None) -> tuple[str, ...
     if (account, str(where)) in _STALE or _is_local_account(account):
         return ()
 
-    return _entry_for(account, where)[0]
+    return _entry_for(account, where)
 
 
 def forget(account: str) -> None:
@@ -119,7 +117,7 @@ def _headers(listing: Listing) -> dict[str, str]:
     if listing.vendor.is_local:
         return {}
 
-    key = _listing_key(listing)
+    key = listing.api_key if listing.api_key is not None else _stored_key(listing.vendor)
     if not key:
         return {}
 
@@ -129,13 +127,6 @@ def _headers(listing: Listing) -> dict[str, str]:
     return {"Authorization": f"Bearer {key}"}
 
 
-def _listing_key(listing: Listing) -> str | None:
-    if listing.api_key is not None:
-        return listing.api_key
-
-    return _stored_key(listing.vendor)
-
-
 def _stored_key(vendor: Vendor) -> str | None:
     if vendor.key_env is None:
         return None
@@ -143,25 +134,10 @@ def _stored_key(vendor: Vendor) -> str | None:
     return secrets.get(vendor.key_env)
 
 
-def _fingerprint(key: str | None) -> str | None:
-    if not key:
-        return None
-
-    return hashlib.sha256(key.encode("utf-8")).hexdigest()
-
-
-def _remembered_listing(listing: Listing, fingerprint: str | None) -> tuple[str, ...]:
-    models, saved = _entry_for(listing.vendor.account, _folder(listing.folder))
-    if saved != fingerprint:
-        return ()
-
-    return models
-
-
-def _entry_for(account: str, folder: Path) -> tuple[tuple[str, ...], str | None]:
+def _entry_for(account: str, folder: Path) -> tuple[str, ...]:
     key = (account, str(folder))
     if key not in _MEMORY:
-        _MEMORY[key] = _read_entry(account, folder)
+        _MEMORY[key] = _read_cache(account, folder)
 
     return _MEMORY[key]
 
@@ -178,18 +154,16 @@ def _parse(payload: object) -> tuple[str, ...]:
     return tuple(dict.fromkeys(models))
 
 
-def _read_entry(account: str, folder: Path) -> tuple[tuple[str, ...], str | None]:
+def _read_cache(account: str, folder: Path) -> tuple[str, ...]:
     entry = _read_entries(folder).get(account)
     if not isinstance(entry, dict):
-        return ((), None)
+        return ()
 
-    listed_at, models, fingerprint = entry.get("at"), entry.get("models"), entry.get("key")
+    listed_at, models = entry.get("at"), entry.get("models")
     if not _is_fresh(listed_at) or not isinstance(models, list):
-        return ((), None)
+        return ()
 
-    valid = tuple(model for model in models if is_valid_model_id(model))
-
-    return valid, fingerprint if isinstance(fingerprint, str) else None
+    return tuple(model for model in models if is_valid_model_id(model))
 
 
 def _read_entries(folder: Path) -> dict[str, object]:
@@ -209,14 +183,15 @@ def _is_fresh(listed_at: object) -> bool:
     return 0 <= time.time() - listed_at <= CACHE_SECONDS
 
 
-def _remember(account: str, models: tuple[str, ...], folder: Path | str | None,
-              fingerprint: str | None) -> None:
+def _remember(account: str, models: tuple[str, ...], folder: Path | str | None) -> None:
     """Keep the listing for a day; a folder that cannot be written only costs a new request."""
     where = _folder(folder)
-    entries = {name: entry for name, entry in _read_entries(where).items()
-               if isinstance(entry, dict) and _is_fresh(entry.get("at"))}
-    entries[account] = {"at": time.time(), "key": fingerprint, "models": list(models)}
-    _MEMORY[(account, str(where))] = (models, fingerprint)
+    entries = {name: {"at": entry["at"], "models": list(entry["models"])}
+               for name, entry in _read_entries(where).items()
+               if isinstance(entry, dict) and _is_fresh(entry.get("at"))
+               and isinstance(entry.get("models"), list)}
+    entries[account] = {"at": time.time(), "models": list(models)}
+    _MEMORY[(account, str(where))] = models
     _STALE.discard((account, str(where)))
     try:
         where.mkdir(parents=True, exist_ok=True)
