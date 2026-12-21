@@ -2054,7 +2054,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         self._followed_task = False
         self._fire(steps, lang, True, final=True)
         outcome.continue_as_task(self, text, lang)
-        complete = all(s.index in self.fired for s in steps)   # every clause of the request was reached
+        complete = all(s.index in self.fired for s in steps) and not _first_failed_result(self.results)
         task_run = any(step.intent == "task" for step in steps) or self._followed_task
         for line, status, detail, risk, t0, t1 in self.results:
             rep.actions.append({"line": line, "status": status, "detail": detail, "risk": risk, "source": "fast",
