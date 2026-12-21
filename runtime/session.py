@@ -344,7 +344,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             conversation.reset()
                     self._tell_picture(snap, picture)
                     rep.pictures += 1
-                early_done = early_for(self, EvidenceRequest(rep, snap, picture),
+                early_done = early_for(self, Completion(progress, EvidenceRequest(rep, snap, picture)),
                                        wants_early and not private_round and not budget.long and not blind)
                 wants_early = False
                 if asked_to_look:
@@ -396,6 +396,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         rep.finished = True
                         break
                     if action.verb == "done":
+                        if progress is None and not cloud:
+                            rep.finished = True
+                            break
                         replan = self.judging.complete(Completion(
                             progress, EvidenceRequest(rep, snap, picture), private_round, automatic))
                         break
