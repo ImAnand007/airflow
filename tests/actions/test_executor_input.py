@@ -8,7 +8,7 @@ from runtime import host, pointwords, preferences
 from runtime import target as command_target
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
-from runtime.executor import DONE, FAILED, STOPPED, Executor
+from runtime.executor import DONE, STOPPED, Executor
 from runtime.host.base import DEFAULT_CLICK_SETTLE_SECONDS
 from runtime.safety import AllowAll
 
@@ -160,14 +160,13 @@ def test_a_point_click_uses_the_injected_input_with_its_exact_coordinates() -> N
     assert recording.clicks == [(400.0, 300.0, 1, "left", 0.0, executor.stop.is_set)]
 
 
-def test_a_secondary_point_click_uses_the_right_button(monkeypatch) -> None:
-    monkeypatch.setattr("runtime.keys.press", lambda combo, should_stop=None: True)
+def test_a_secondary_point_click_uses_the_right_button() -> None:
     recording = RecordingInput()
     executor = Executor(reader_for(button()), AllowAll(), read_point=empty_point, input_device=recording)
 
     result = executor.run(parse_line("menu #1 300 200"), snapshot(button()), "en")
 
-    assert result.status == FAILED and "menu bar" in result.detail      # this fake shows no menu to read
+    assert result.status == DONE and result.detail == "no readable menu appeared"
     assert recording.clicks == [(400.0, 300.0, 1, "right", 0.0, executor.stop.is_set)]
 
 

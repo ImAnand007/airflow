@@ -1803,6 +1803,9 @@ class Executor:
         if owner is None:
             if self.stop.is_set():
                 return Result(STOPPED, a.line())
+            if a.start is not None:
+                # The secondary click at the point is the action: a menu it does not show is not a failure.
+                return Result(DONE, a.line(), "no readable menu appeared", fallback=fallback, risk=risk.kind if risk else None)
             if fallback:
                 # Something open that cannot be read is closed, so the next action does not land in it.
                 try:

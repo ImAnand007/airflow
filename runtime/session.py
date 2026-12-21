@@ -42,7 +42,7 @@ from .session_policy import should_read_pixels as should_read_pixels
 from .session_policy import takes_conversation as _takes_conversation
 from .session_types import FrontContext as FrontContext, Report
 from .sessionfront import SessionFront
-from .taskends import Closing, Ending, TaskEnds, closing_answer, drop_chain
+from .taskends import Closing, Ending, TaskEnds, close_report, drop_chain
 
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
 SUPERSEDED_LINE = ("skipped", SUPERSEDED)
@@ -638,8 +638,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
             record_outcome(progress)
         rep.settle_ms = list(self._settle_seconds)
         rep.picture_ms = roundpicture.timing_ms(pictures)
-        closing_answer(Closing(self.brain, rep, history, snap, budget))
-        self._write(rep)
+        close_report(Closing(self.brain, rep, history, snap, budget), self._write)
         return rep
 
     def _picture_enabled(self) -> bool:
