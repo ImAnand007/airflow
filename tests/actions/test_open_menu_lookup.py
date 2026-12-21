@@ -39,6 +39,20 @@ class LateAppReader(FakeReader):
         self.ax = LateApp(nodes, on_second_look)
 
 
+class ClickOpensTheMenu(Hands):
+    """The pointer: the click puts a menu on the screen, under the point where it was made."""
+
+    def __init__(self, on_click) -> None:
+        super().__init__()
+        self.on_click = on_click
+
+    def click(self, x, y, count=1, should_stop=None, button="left", settle_s=0.04) -> bool:
+        clicked = super().click(x, y, count=count, should_stop=should_stop, button=button, settle_s=settle_s)
+        self.on_click()
+
+        return clicked
+
+
 @pytest.fixture(autouse=True)
 def clean_context_menu():
     axtree.forget_context_menu()
@@ -127,6 +141,26 @@ def test_a_menu_the_app_hangs_from_a_late_holder_is_still_found():
     r = Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("menu #1 150 10"), snap(row()), "es")
 
     assert r.status == DONE and axtree.context_menu_owners() == ["row", "box"]
+
+
+def test_a_menu_only_the_hit_test_finds_is_read_after_a_verified_click():
+    nodes = {"b": {"AXRole": "AXButton", "AXTitle": "Archivo", "actions": ()},
+             "app7": {"AXRole": "AXApplication"}}
+    reader = FakeReader(nodes)
+    reader.ax.hit = "b"
+
+    def opens_the_menu() -> None:
+        menu_under(nodes, "popup", ["Cortar"])
+        reader.ax.hit = "popup"
+
+    el = Element(id=1, role="AXButton", kind="button", label="Archivo",
+                 frame=[100.0, 100.0, 40.0, 20.0], handle="b")
+
+    r = Executor(reader, AllowAll(), input_device=ClickOpensTheMenu(opens_the_menu)).run(
+        parse_line("menu #1"), snap(el), "es")
+
+    assert r.status == DONE and axtree.context_menu_owners() == ["b", "popup"]
+    assert [path[0] for path, *_ in axtree._context_items(reader)] == ["Cortar"]
 
 
 def test_a_menu_that_lists_nothing_yet_is_looked_at_until_it_does():

@@ -1760,7 +1760,7 @@ class Executor:
         if self.stop.is_set():
             return Result(STOPPED, a.line())
         AS = self.reader.ax.AS
-        asked, fallback = None, None
+        asked = None
         if "AXShowMenu" in self._actions(el.handle):
             asked = el.handle
         elif el.role in ("AXRow", "AXCell") and not el.in_web and len(chain) > 1:
@@ -1793,8 +1793,8 @@ class Executor:
                 return Result(STOPPED, a.line())
             if not self._click(x, y, button="right"):
                 return Result(STOPPED, a.line())
-            fallback = "pixel"
-        return self._read_open_menu(a, chain, snap, risk, fallback)
+            return self._read_open_menu(a, chain, snap, risk, "pixel", (x, y))
+        return self._read_open_menu(a, chain, snap, risk, None)
 
     def _read_open_menu(self, a, handles, snap, risk, fallback, point=None) -> Result:
         """Find the menu the app is showing and note it: both forms of `menu` end here."""
