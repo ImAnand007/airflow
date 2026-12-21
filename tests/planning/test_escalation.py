@@ -185,11 +185,25 @@ def test_a_rescue_round_that_changed_the_screen_hands_the_task_back_once():
     assert escalation.advance(progress)
     progress.saw_effect = True                  # a change seen earlier, a later no-op overwrote it
 
-    assert not escalation.advance(progress)
-    assert brain.escalated is None              # the task goes on with its own model
+    assert escalation.advance(progress)         # the round goes on, on the task's own model
+    assert brain.escalated is None
 
     progress.ineffective_run = 2
     assert not escalation.advance(progress)     # the rescue is never entered again
+
+
+def test_a_handback_clears_only_the_loop_it_broke_out_of():
+    brain = Planner([])
+    escalation = Escalation(brain, rounds=3)
+    looped = Report(lang="en", transcript="try", error=STUCK, repeated="press #1")
+    progress = FakeProgress(looped, 2)
+
+    assert escalation.advance(progress)
+    progress.saw_effect = True
+
+    assert escalation.advance(progress)
+    assert not looped.error and not looped.repeated
+    assert brain.escalated is None
 
 
 def test_the_upgrade_clears_only_the_loop_it_broke_out_of():

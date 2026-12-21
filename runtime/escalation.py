@@ -9,6 +9,7 @@ from .progress.tracker import STUCK
 
 if TYPE_CHECKING:
     from .progress.tracker import Progress
+    from .session_types import Report
 
 CLOUD_PROVIDER = "openrouter"
 CLOUD_ACCOUNT = "key"
@@ -84,9 +85,18 @@ class Escalation:
         """Decide the rescue for this round: enter it, keep it going, hand the task back or give up.
 
         Returns:
-            True when the rescue plans this round, False when the task goes on with its own model
-            or ends as stuck because the rescue ran its rounds without an effect.
+            True when the round goes on, whether the rescue plans it or a rescue round that
+            changed the screen handed the task back to its own model; False when the task ends
+            here, as stuck or for a reason it already carries.
         """
+        report = progress.report
+        if report.finished or report.stopped or report.refused:
+            return False
+        if report.error and report.error != STUCK:
+            return False
+        if self.is_active and progress.saw_effect:
+            self._hand_back(progress)
+            return True
         if not self._may_take_over(progress):
             return False
 
@@ -107,16 +117,8 @@ class Escalation:
         return self.rounds_run < self.round_limit
 
     def _may_take_over(self, progress: Progress) -> bool:
-        report = progress.report
-        if report.finished or report.stopped or report.refused:
-            return False
-        if report.error and report.error != STUCK:
-            return False
         if not self.is_active:
             return not self.has_run and self._is_needed(progress)
-        if progress.saw_effect:
-            self._hand_back()
-            return False
         if self.rounds_run >= self.round_limit:
             self._give_up(progress)
             return False
@@ -134,16 +136,21 @@ class Escalation:
         if not self.is_active:
             self.is_active, self.has_run = True, True
             self.brain.escalate(ESCALATION_MODEL)
-        report = progress.report
+        self._clear_loop(progress.report)
+        progress.forget()
+
+    @staticmethod
+    def _clear_loop(report: Report) -> None:
+        """Drop the loop this round broke out of, never another failure."""
         if report.error == STUCK:
             report.error = ""
             report.repeated = ""
-        progress.forget()
 
-    def _hand_back(self) -> None:
+    def _hand_back(self, progress: Progress) -> None:
         """A round of the rescue changed the screen: the task goes on with its own model."""
         self.is_active = False
         self.brain.restore()
+        self._clear_loop(progress.report)
 
     @staticmethod
     def _give_up(progress: Progress) -> None:

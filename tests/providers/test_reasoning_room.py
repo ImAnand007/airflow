@@ -21,6 +21,8 @@ CUT_WITH_A_PARTIAL_LINE = ('data: {"choices":[{"delta":{"content":"press #1"}}]}
                            'data: [DONE]\n\n')
 FILTERED_BEFORE_A_LINE = ('data: {"choices":[{"delta":{"content":""},"finish_reason":"content_filter"}]}\n\n'
                           'data: [DONE]\n\n')
+FAILED_BEFORE_A_LINE = ('data: {"choices":[{"delta":{"content":""},"finish_reason":"error"}]}\n\n'
+                        'data: [DONE]\n\n')
 CLOSED_WITHOUT_A_MARKER = 'data: {"choices":[{"delta":{"content":""}}]}\n\n'
 CUT_WITH_USAGE = ('data: {"choices":[{"delta":{"content":""}}],"usage":'
                   '{"prompt_tokens":10,"completion_tokens":1,"cost":0.01}}\n\n'
@@ -121,7 +123,7 @@ def test_a_reply_cut_after_a_whole_line_keeps_the_lines_it_gave() -> None:
     assert lines == ["press #1"] and brain.last.cut
 
 
-@pytest.mark.parametrize("text", [FILTERED_BEFORE_A_LINE, CLOSED_WITHOUT_A_MARKER])
+@pytest.mark.parametrize("text", [FILTERED_BEFORE_A_LINE, FAILED_BEFORE_A_LINE, CLOSED_WITHOUT_A_MARKER])
 def test_a_reply_the_model_did_not_finish_running_out_of_room_is_not_retried(text: str) -> None:
     endpoint = FakeEndpoint([httpx.Response(200, text=text), httpx.Response(200, text=STREAM)])
     brain = a_brain(endpoint, MODEL)
