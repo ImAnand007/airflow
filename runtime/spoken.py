@@ -106,6 +106,33 @@ class Phrases:
         return bool(rest) and (rest[0] in self.button or rest[-1] in self.button)
 
 
+@dataclass(frozen=True)
+class RoutingWords:
+    """The routing words of one language, validated as they leave the file."""
+    polite: tuple[tuple[str, ...], ...]
+    press: tuple[tuple[str, ...], ...]
+    press_with_button: tuple[tuple[str, ...], ...]
+    button: frozenset[str]
+    close: frozenset[str]
+    close_labels: frozenset[str]
+    play: frozenset[str]
+    play_labels: frozenset[str]
+    same: frozenset[str]
+    fullscreen: frozenset[str]
+    interactive: re.Pattern[str]
+
+
+@dataclass(frozen=True)
+class ActivityWords:
+    """The activity words of one language, validated as they leave the file."""
+    words: PhraseIndex
+    verbs: PhraseIndex
+    nouns: PhraseIndex
+    lookups: frozenset[str]
+    puts: frozenset[str]
+    references: frozenset[str]
+
+
 def _words(section: object, key: str) -> frozenset[str]:
     if not isinstance(section, dict):
         raise ValueError("a routing pack must contain word lists")
@@ -120,12 +147,53 @@ def _phrases(section: object, key: str) -> tuple[tuple[str, ...], ...]:
     return tuple(sorted(phrases, key=len, reverse=True))
 
 
-@lru_cache(maxsize=1)
-def _packs() -> dict[str, dict]:
-    with (Path(ROOT) / "data" / "routing.yaml").open(encoding="utf-8") as stream:
-        bundled = yaml.safe_load(stream)
+def _pattern(section: object, key: str) -> re.Pattern[str]:
+    if not isinstance(section, dict) or not isinstance(section.get(key, "(?!)"), str):
+        raise ValueError(f"invalid routing pattern for {key}")
+    return re.compile(section.get(key, "(?!)"))
 
-    return {code: bundled.get(code) or document(code).get("routing", {}) for code in available()}
+
+@lru_cache(maxsize=1)
+def _bundled() -> dict:
+    """Read the routing words the two full languages keep in their own data file, once."""
+    with (Path(ROOT) / "data" / "routing.yaml").open(encoding="utf-8") as stream:
+        return _section(yaml.safe_load(stream))
+
+
+@lru_cache(maxsize=None)
+def _routing_words(code: str) -> RoutingWords:
+    """The routing words of one language, read and validated at this boundary alone."""
+    raw = _section(_bundled().get(code)) or _section(document(code).get("routing"))
+
+    return RoutingWords(
+        _phrases(raw, "polite"),
+        _phrases(raw, "press"),
+        _phrases(raw, "press_with_button"),
+        _words(raw, "button"),
+        _words(raw, "close"),
+        _words(raw, "close_labels"),
+        _words(raw, "play"),
+        _words(raw, "play_labels"),
+        _words(raw, "same"),
+        _words(raw, "fullscreen"),
+        _pattern(raw, "interactive"),
+    )
+
+
+@lru_cache(maxsize=None)
+def _activity_words(code: str) -> ActivityWords:
+    """The activity words of one language, read and validated at this boundary alone."""
+    activity = _section(document(code).get("activity"))
+    references = _section(_section(document(code).get("fast")).get("deixis"))
+
+    return ActivityWords(
+        _activity_index(activity),
+        _activity_index(activity, "verbs"),
+        _activity_index(activity, "nouns"),
+        _folded_words(activity, "lookups"),
+        _folded_words(activity, "puts"),
+        _folded_words(references, "words", "carried"),
+    )
 
 
 def _section(value: object) -> dict:
@@ -152,31 +220,29 @@ def _folded_words(section: dict, *keys: str) -> frozenset[str]:
 @lru_cache(maxsize=None)
 def phrases(code: str) -> Phrases:
     """Load spoken phrases in one language and visible labels in all UI languages."""
-    packs = _packs()
-    pack = packs.get(code, {})
-    close_labels = frozenset.union(*(_words(other, "close_labels") for other in packs.values()))
-    play_labels = frozenset.union(*(_words(other, "play_labels") for other in packs.values()))
-    activity = _section(document(code).get("activity"))
-    references = _section(_section(document(code).get("fast")).get("deixis"))
+    words = _routing_words(code)
+    activity = _activity_words(code)
+    close_labels = frozenset.union(*(_routing_words(other).close_labels for other in available()))
+    play_labels = frozenset.union(*(_routing_words(other).play_labels for other in available()))
 
     return Phrases(
-        _phrases(pack, "polite"),
-        _phrases(pack, "press"),
-        _phrases(pack, "press_with_button"),
-        _words(pack, "button"),
-        _words(pack, "close"),
+        words.polite,
+        words.press,
+        words.press_with_button,
+        words.button,
+        words.close,
         close_labels,
-        _words(pack, "play"),
+        words.play,
         play_labels,
-        _words(pack, "same"),
-        _words(pack, "fullscreen"),
-        re.compile(pack.get("interactive", "(?!)")),
-        _activity_index(activity),
-        _activity_index(activity, "verbs"),
-        _activity_index(activity, "nouns"),
-        _folded_words(activity, "lookups"),
-        _folded_words(activity, "puts"),
-        _folded_words(references, "words", "carried"),
+        words.same,
+        words.fullscreen,
+        words.interactive,
+        activity.words,
+        activity.verbs,
+        activity.nouns,
+        activity.lookups,
+        activity.puts,
+        activity.references,
     )
 
 
