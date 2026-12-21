@@ -157,7 +157,7 @@ def phrases(code: str) -> Phrases:
     close_labels = frozenset.union(*(_words(other, "close_labels") for other in packs.values()))
     play_labels = frozenset.union(*(_words(other, "play_labels") for other in packs.values()))
     activity = _section(document(code).get("activity"))
-    references = _section(document(code).get("deixis"))
+    references = _section(_section(document(code).get("fast")).get("deixis"))
 
     return Phrases(
         _phrases(pack, "polite"),
