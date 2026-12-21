@@ -56,7 +56,6 @@ def test_field_values_must_not_leak_through_the_window_title(live: Commands) -> 
 
 
 @pytest.mark.parametrize("fields", [
-    {"app": {"name": "Mail", "bundle_id": "com.apple.mail"}},
     {"dialog": "sheet"}, {"scope": "popup"}, {"stats": {"error": "no window"}},
     {"elements": [Element(1, "AXTextField", "securefield", "Secret", secure=True)]},
     {"app": {"name": "Terminal", "bundle_id": "com.apple.Terminal"}},

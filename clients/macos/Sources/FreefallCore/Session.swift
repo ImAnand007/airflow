@@ -63,10 +63,6 @@ public actor CoreSession {
     public func listModels(vendor: String) async {
         await send(.modelsList(ModelsList(vendor: vendor)))
     }
-    /// Keep one app or site off the cloud.
-    public func addPrivate(_ entry: PrivacyEntry) async { await send(.privacyAdd(entry)) }
-    /// Drop one of the person's own entries.
-    public func removePrivate(_ entry: PrivacyEntry) async { await send(.privacyRemove(entry)) }
     /// Forget what was learnt from past requests.
     @discardableResult
     public func clearHistory() async -> Bool {

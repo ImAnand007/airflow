@@ -39,8 +39,8 @@ Looking at the screen is on and takes a picture on every turn (`data/fast.yaml: 
 `look.always`). A cloud planner that accepts a picture receives the front window's pixels for each
 turn of a task, not only a turn that cannot be resolved from control names. The picture is
 unredacted: it is the whole window, or the page's drawing surface, one pixel per point, with
-rulers. With `look.strict` off, the private app and site check, the sensitive content check and
-the on-picture text check do not block a capture, so a private app or site, a protected field or a
+rulers. With `look.strict` off, the sensitive content check and
+the on-picture text check do not block a capture, so a protected field or a
 sensitive reading can be pictured and sent. The exact process, window and document are still
 verified before capture and before each single-use send. `look.strict: true` restores the previous
 gates. Cloud planning is still a separate consent, and the person can turn looking off in

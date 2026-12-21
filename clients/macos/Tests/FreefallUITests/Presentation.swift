@@ -204,19 +204,6 @@ func thePanelListsOnlyThePermissionsTheGuideCanAskFor(
     #expect(layout.bottom + layout.textHeight + 2 * Design.Space.group + AnswerLayout.inset <= visible.maxY)
 }
 
-@Test func aPrivatePageSaysSoInsteadOfTheWords() throws {
-    let status = try snapshot([
-        #""type":"state","value":"listening","private":true"#,
-        #""type":"transcript","text":"entrá al banco","lang":"es","final":false"#,
-    ])
-    let strings = Strings(language: "es")
-    guard let message = Message.live(status, strings: strings) else {
-        Issue.record("no bubble")
-        return
-    }
-    #expect(message == .privacy(strings.copy(.privatePage)))
-}
-
 @Test func theBubbleFollowsWorkInAnotherWindowAndItsPlaceInThePlan() throws {
     let status = try snapshot([
         #""type":"state","value":"acting","background":{"app":"Google Chrome"}"#,

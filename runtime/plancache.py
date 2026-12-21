@@ -23,7 +23,7 @@ from urllib.parse import urlsplit
 from . import environment, support
 from . import lang as L
 from .actions import Action, ParseError, parse_line
-from .plan_urls import clean_url, is_private_place, is_private_url, is_replayable_url
+from .plan_urls import clean_url, is_replayable_url
 
 FILE_NAME = "plans.json"
 VERSION = 2
@@ -387,7 +387,7 @@ class PlanCache:
         """The Plan for what the actions did, or None when they are not worth remembering."""
         request, place, today = normalise(request, lang), _place(place), self._today()
         app = _place(app)
-        if not request or is_private_place(place, app) or is_private_url(start_url) or is_private_url(end_url):
+        if not request:
             return None
         if any(action.verb == "open_url" and _clean_url(action.text or "") is None for action in parsed):
             return None
@@ -411,7 +411,7 @@ class PlanCache:
         """Whether a stored plan still describes the request, place, app and page it was learnt for."""
         if not plan.request:
             return False
-        if self._is_expired(plan) or not _place(plan.place) or is_private_place(plan.place, plan.app):
+        if self._is_expired(plan) or not _place(plan.place):
             return False
         if plan.kind == "url":
             return (_clean_url(plan.url) == plan.url

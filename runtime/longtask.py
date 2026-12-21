@@ -63,7 +63,6 @@ class Budget:
     most_usd: float = field(init=False)
     wait_remaining_s: float = field(default=0.0, init=False)
     wait_deadline_s: float = field(default=0.0, init=False)
-    private_wait_signature: int | None = field(default=None, init=False, repr=False)
     planner_turn: int = field(default=0, init=False)
     ceiling_turn: int = field(default=-1, init=False)
     last_wait_turn: int = field(default=-1, init=False)
@@ -220,19 +219,6 @@ class Budget:
             return self.poll_wait(slice_seconds)
 
         return self.wait()
-
-    def private_screen(self, snapshot: Snapshot) -> int:
-        """Detect private changes locally without adding their contents to planner history."""
-        current = signature(snapshot)
-        if self.is_waiting_for_other_side() and self.private_wait_signature not in (None, current):
-            self.wait_saw_change = True
-            self.wait_remaining_s = 0.0
-
-        return current
-
-    def remember_private_wait(self, previous: int | None, read: Callable[[object], Snapshot], acted: bool) -> None:
-        """Bind a private wait to the latest local screen."""
-        self.private_wait_signature = signature(read(None)) if previous is not None and acted else previous
 
     def _long_wait_seconds(self) -> float:
         """Calculate the configured backoff for a long-task wait.

@@ -6,9 +6,6 @@ given (looking is on by default), and the opt-in live conversation, which stream
 provider. This page states what can leave the Mac, when, and how to turn it off. If the code and
 this page disagree, the code wins and an issue should be opened.
 
-If the browser address is unavailable, [Browser commands](BROWSER.md) lets you opt into
-sending a final request without sharing the page. The setting is off by default.
-
 ## What stays on the Mac
 
 - Microphone audio is transcribed locally and is not sent to a planner. Window pixels stay local
@@ -25,14 +22,6 @@ sending a final request without sharing the page. The setting is off by default.
   (anything else fails), and saving over an existing file is classified locally as an overwrite
   before the app's own panel is answered. The path is named by the request, so it is the planner
   that chose it; the file's contents leave only if a later request reads them.
-- Private apps and sites: banks, government and tax sites, mail, messaging, password managers and
-  terminals (`private: true` in `data/sites.yaml`; `private_host_suffixes` and `private_bundles`
-  in `data/fast.yaml`), plus any app or site added in settings (`private_apps` and `private_sites`,
-  matched by bundle id or host suffix). Their content stays local even when the cloud planner is
-  enabled; the turn-based planner receives at most the app name and a notice that the place is
-  private, and is given no picture of it. (The opt-in live conversation is a separate path; see "A
-  live conversation".) The local selector still works there, and when it cannot finish the agent
-  says so and does nothing.
 - With `--brain mlx` or `--brain local`, planner requests stay local. `--brain local` talks only
   to a local llama.cpp server on `127.0.0.1`.
 
@@ -107,14 +96,14 @@ microphone has its own 250-chunk capture queue. If that queue fills, the stream 
 [Gemini Live text planning](LIVE_PLANNING.md) requires a separate opt-in. Freefall sends permitted
 text over an encrypted WebSocket to the Gemini Live Interactions API. A request to use a tool can
 propose one action. The next permitted observation goes back over the same connection. The
-connection closes when the command ends or crosses a privacy boundary. This option sends no
+connection closes when the command ends. This option sends no
 recordings, camera frames or screenshots, even when image sharing is enabled elsewhere.
 
 **A live conversation** (`conversation`: `gemini` or `openai`) is a separate opt-in session. While
 it is on, Freefall streams the microphone audio to that provider (Gemini Live or the OpenAI
 Realtime API) and follows the turn as it happens. While its `look_always` setting is on (the
-default) it sends the provider pictures of the front window, governed by `look.strict`: while
-`strict` is off it pictures a private app or site too. It also sends the short answers its tools
+default) it sends the provider pictures of the front window, governed by `look.strict` (the
+sensitive-content and pixel checks). It also sends the short answers its tools
 return about the screen (a found reference, or a yes or no). A long task it delegates is handed to
 the consented cloud planner on a worker thread, with that planner's own request and its own egress
 rules, while the conversation keeps talking. The provider's spoken reply plays on
@@ -135,23 +124,14 @@ not using the command later does not retract what was sent (see "Looking at the 
 **Always, with either value:**
 
 - the command transcript and its language;
-- the front app's name and, for a non-private page, its address;
+- the front app's name and, for a page, its address;
 - on a **long task** only, when the action history exceeds 80 lines the planner is shown the first
   6 and last 74 lines of an 80-line window, with a marker saying how many earlier actions are not
   shown; requests that are not long tasks send their full action history (reduced as described
-  under each `cloud_sees` value);
-- for a **private** page or app (banks, government and tax sites, mail, messages, password managers,
-  terminals: `private: true` in `data/sites.yaml`, `private_host_suffixes` and `private_bundles` in
-  `data/fast.yaml`, plus apps and sites added in settings): **no content of that place**. The
-  planner receives at most the app's name and a notice that the place is private. Its window title,
-  address, elements, visible text and notes stay on the Mac, and `read` returns no page text there.
-  While that place is in front, prior action lines are dropped and only exact runtime hints (such
-  as a wait or read notice) remain; those leading lines stay hidden if the task later leaves the
-  private place. The local selector can still work there; when it cannot finish, the agent says so
-  and does nothing.
+  under each `cloud_sees` value).
 
-**`cloud_sees: content` (the default).** For a place that is not private the planner is shown what
-a person looking at the window would need in order to act in it:
+**`cloud_sees: content` (the default).** The planner is shown what a person looking at the window
+would need in order to act in it:
 
 - what was already executed for that command, as action lines with their outcomes and arguments
   (typed text, opened paths and URLs, questions) as the runtime built them. Planner requests do not
@@ -173,12 +153,11 @@ a person looking at the window would need in order to act in it:
 
 This is what makes "go to my profile", "copy the first paragraph into a document" or a question
 about a page possible: a planner that cannot see the names on the screen cannot do them. It also
-means that on a non-private site or app, what is on that screen is sent to the planner's provider
-while a request is being worked on. Card-like numbers and sensitive phrases are not removed from
-this text; they block local OCR, and they block a picture only while `look.strict` is true. Add apps
-and sites that should never be shown to the private lists above.
+means that what is on that screen is sent to the planner's provider while a request is being worked
+on. Card-like numbers and sensitive phrases are not removed from this text; they block local OCR, and
+they block a picture only while `look.strict` is true.
 
-**`cloud_sees: controls`.** The element list goes in its private serialization
+**`cloud_sees: controls`.** The element list goes in its controls-only serialization
 (`Snapshot.serialize(private=True)`): ids, kinds, shortcut, focused, checked and disabled flags;
 safe control labels such as text fields and check boxes; and menu-bar items that have a shortcut.
 Content-bearing labels (links, buttons, rows, cells, icons, columns, tables, outlines, lists,
@@ -213,18 +192,16 @@ verified, and a picture is checked again against a fresh read before it is sent.
 While `look.strict` is false as shipped, the capture-level privacy gates are suspended: a read that
 holds protected fields, card-like numbers or sensitive phrases no longer blocks the capture, and the
 pixels are not read to look for sensitive words before sending. So an unredacted picture of such a
-window can leave, and a window whose read was cut short is still pictured. A private app or site is
-still withheld whole by the turn-based planner: it
-receives no text and no picture of that place. Setting `look.strict: true` restores the private,
-sensitive-content and pixel checks. A click or drag on a picture point has no control name to judge
-by, so the safety rules judge the words read on this Mac at that point (for a drag, at the
-destination). Direct mode rejects unreadable points. The executor refuses ambiguous and
+window can leave, and a window whose read was cut short is still pictured. Setting `look.strict: true`
+restores the sensitive-content and pixel checks. A click or drag on a picture point has no control
+name to judge by, so the safety rules judge the words read on this Mac at that point (for a drag, at
+the destination). Direct mode rejects unreadable points. The executor refuses ambiguous and
 out-of-window points and rechecks the destination before acting.
 
 **While you are still speaking.** A sight draft (`draft.sight`, on in `data/fast.yaml`) can send
 one such picture and the current partial transcript while you are still speaking, before the final
 command is known. It requires cloud planning enabled by consent, looking on, `cloud_sees: content`,
-a non-private front, a vision-capable API or gateway planner, and an unchanged picture from the
+a vision-capable API or gateway planner, and an unchanged picture from the
 shared allowance; subscription CLI planners remain text-only, and no sight draft is made for a
 request that is a task or an activity. The picture is sent unredacted. A
 draft request is an ordinary outbound request: cancelling, replacing or not using the command later
@@ -233,10 +210,9 @@ masking is phrase-based, so it cannot cover a value spoken before you identify i
 in the partial transcript.
 
 **Never sent, with either value:** microphone audio (the turn-based planner; a live conversation
-does send audio to its provider and says so above), the value of a secure field, passwords said
-aloud that phrase-based masking recognizes (masked as placeholders; see below), and the text of a
-private place. A turn-based planner is given no picture of a private place. Screen pixels leave as
-the pictures described under "Looking at the screen" (including during a sight draft while you are
+does send audio to its provider and says so above), the value of a secure field, and passwords said
+aloud that phrase-based masking recognizes (masked as placeholders; see below). Screen pixels leave
+as the pictures described under "Looking at the screen" (including during a sight draft while you are
 still speaking) and, in a live conversation, to that provider. Risk classification and every
 execution stay local. Planner usage records hold timings, tokens, model/provider and cost, never
 payloads: the app records usage in `usage.sqlite3`, and direct HTTP planner runs append
@@ -263,8 +239,7 @@ payloads: the app records usage in `usage.sqlite3`, and direct HTTP planner runs
   characters (or a recognized spoken password from the same request) that the page shows leaves
   as its placeholder, not as the value; matching ignores case for email and username. Values
   shorter than four characters are not hidden, and a page that shows something of yours that is
-  not in `me.yaml` is still page text and is sent as such; that is why banks, mail and other private
-  places are excluded whole.
+  not in `me.yaml` is still page text and is sent as such.
 
 ## Logs and local data
 
@@ -286,7 +261,7 @@ transcripts, generated text, action details, target labels or quoted action argu
   quoted text is masked: action verbs, element ids, app names and unquoted arguments such as `key`
   combinations stay. This applies before anything is written or sent to the log callback.
 - `logs/decisions.jsonl` keeps one decision per clause: intent, word count, confidence, route,
-  private flag, front bundle id and only `verb:status` entries. It does not keep labels or words.
+  front bundle id and only `verb:status` entries. It does not keep labels or words.
 - `logs/usage.jsonl` is written by direct HTTP planner runs and keeps provider/model/language,
   timings, tokens and cost; no prompts or output. It is written only while usage recording is on,
   and clearing recorded metrics removes it and its rotations. The app records its own metadata in
@@ -314,8 +289,8 @@ and `models/`. Local stores that hold anything derived from requests are:
   dates; no transcripts.
 - `plans.json` (`runtime/plancache.py`): up to 300 successful fixed plans for 30 days, with
   normalized request, place, language, app id, URL and replayable action lines. Plans that type,
-  paste, copy, name an element or point, drag or fail, requests with `@` or six or more
-  consecutive digits, and private places are never kept.
+  paste, copy, name an element or point, drag or fail, and requests with `@` or six or more
+  consecutive digits are never kept.
 - `usage.sqlite3` (`runtime/metrics/`): event kind, provider and model, timestamps, counts
   (including actions and pictures sent), durations, token counts, outcomes, costs and route
   outcomes; it excludes audio, transcripts, window content, image content and credentials. Usage

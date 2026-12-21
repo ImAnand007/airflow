@@ -57,7 +57,7 @@ def needed(snap: Snapshot) -> bool:
 def augment(snap: Snapshot, grab=_DEFAULT_GRAB, read=read_text, allowed=available, reader=None,
             scaler: localocr.Scaler | None = None) -> int:
     """Add what can be read in the front window to the snapshot. Returns how many elements were
-    added (0 when the screen may not be looked at, the window is private or sensitive, or there
+    added (0 when the screen may not be looked at, the window is sensitive, or there
     is no window)."""
     pid = localcapture.snapshot_pid(snap)
     if not pid or snap.stats.get("vision") is not None or not allowed():

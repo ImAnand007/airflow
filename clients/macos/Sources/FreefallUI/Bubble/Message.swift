@@ -10,7 +10,6 @@ package enum Message: Equatable {
     case failure(String)
     case stopped(String)
     case password(String)
-    case privacy(String)
     case background(String, String)
     case looking(String)
     case checking(String)

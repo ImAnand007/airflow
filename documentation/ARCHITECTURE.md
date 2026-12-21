@@ -196,8 +196,8 @@ when both site entries have the same address.
   window, document binding and content hash), rejects missing or inconsistent identity, and
   enforces the shared `PictureBudget`. The allowance is one picture per turn: it is at least
   `long_task.pictures` (16) and grows with the round budget of a long task
-  (`runtime/longtask.py: Budget`). While `look.strict` is on, a private app or site and sensitive
-  content reject the context; while it is off they do not, and `still_matches` compares only the
+  (`runtime/longtask.py: Budget`). While `look.strict` is on, sensitive content rejects the context;
+  while it is off it does not, and `still_matches` compares only the
   process, window and document. `recheck_before_sending` reapplies the checks on a fresh read.
 - `runtime/picturescreen.py` gates a captured frame. `PictureScreen.capture` resolves the exact
   foreground app, accessibility binding, window number and frame through `host.Pixels`, captures
@@ -253,7 +253,7 @@ counted with its reason (`judge_fallbacks`). `factory.py` builds the judge from 
 routed planner on the account's fast model: a planner that sees content is asked with its own
 endpoint, `judge.model` may name another model on that endpoint or another vendor as
 `vendor:model`, the request follows the planner's own option rules (temperature, reasoning and
-reply budget), and a private or local planner stays entirely local. `settings.py` validates the
+reply budget), and a planner that sees only controls or a local planner stays entirely local. `settings.py` validates the
 `judge` block of `data/fast.yaml` (enabled, `timeout_ms` per question, the done, early-done,
 addressed and outcome thresholds, the model), and a change of the saved settings rebuilds the judge
 without a relaunch (`desk.py`).
@@ -454,7 +454,7 @@ README carries the measured table and its conditions.
   the person said or saw.
 - `runtime/recent.py` keeps the last requests in the same window in memory, bounded to four
   exchanges for three minutes, and gives them as a note only to a follow-up whose words the rules
-  do not resolve (`data/prompts/recent.txt`); a private or changed place clears them.
+  do not resolve (`data/prompts/recent.txt`); a changed place clears them.
 - `runtime/pointfresh.py` keeps a point line planned on a picture across a re-read when the pictured
   region around its points did not change.
 - `runtime/savepanel.py` saves the document in front through the app's own save-as panel: it goes to
@@ -467,10 +467,10 @@ README carries the measured table and its conditions.
 - `runtime/menus.py` finds and notes the menu a secondary click opens, so the next read lists its
   items, trying the element, its holder and the app.
 - `runtime/snapshot.py` defines the portable `Snapshot` and `Element` schema, `quote_field` and the
-  escaped text/private forms; `runtime/axtree.py` re-exports them and owns the Mac-only AX read.
+  escaped text and controls-only forms; `runtime/axtree.py` re-exports them and owns the Mac-only AX read.
 - `runtime/site_catalog.py` and `runtime/site_urls.py` own site data and URL building: the
   catalogue loads `data/fast.yaml` and `data/sites.yaml` once into folded site names, search and
-  player tables, private host and bundle indexes, browser apps, host-to-site map and search roots;
+  player tables, browser apps, host-to-site map and search roots;
   `site_urls` derives site search, people, handle, sort, fact and player key helpers from those
   tables. `runtime/fast.py` re-exports both.
 - `runtime/searchgrammar.py` is pure: it takes a language `_Pack`, folded and raw tokens and
@@ -529,7 +529,7 @@ planned again with the lines that ran.
 including handles and changed control states. A coordinate action needs fresh planning after
 a screen revision.
 
-In `cloud_sees: content` (the default), a non-private request carries the transcript, app and
+In `cloud_sees: content` (the default), a request carries the transcript, app and
 address, window title, elements, visible text, non-secret field values and prior action lines with
 their outcomes and a bounded detail of what each did (a successful `copy` carries the first words of
 what it took, cut and masked like a failure's); on long tasks above 80 lines, history is
@@ -538,8 +538,7 @@ bounded to the first 6 and last 74 lines with a marker for omitted actions. In
 menu items with a shortcut, `read` returns no page text and no picture is sent; prior action
 history is reduced by `runtime/historyprivacy.py` to action verbs with element ids (both ids for a
 drag) and exact runtime hints, dropping arguments, outcomes, drag effects and malformed or
-unrecognized lines, so a copy is reported only as `copy`. Private apps and sites withhold their content, and leading action lines from
-before or during them stay hidden (`runtime/privacy.py`, `runtime/session.py`).
+unrecognized lines, so a copy is reported only as `copy`.
 
 Spoken passwords are masked to `{secret.N}` before any rule, model, report or log sees them
 (`runtime/me.py`, `runtime/live.py`, `runtime/service.py`) and are typed only into password fields. Values from `me.yaml` of four or more characters and spoken passwords
@@ -566,15 +565,13 @@ its own saved `look_always` choice and the frame policy for the pictures it send
 (`runtime/realtime/pictures.py`, `runtime/frames/`).
 
 This is what leaves the Mac now, by the owner's decision for this phase. With
-`look.strict: false`, the capture gate does not refuse a private app or site, a read with sensitive
+`look.strict: false`, the capture gate does not refuse a read with sensitive
 content (credential-labelled controls, card-like numbers, sensitive phrases) or pixels that read
 as sensitive, and the pixel text check is skipped. A picture of the window in front, including
-text visible only in its pixels and whatever a private place shows, can leave the Mac: the live
+text visible only in its pixels, can leave the Mac: the live
 conversation pictures whatever window is in front as it changes, and any caller of the capture
-gate gets the same (`freefall_observe` with `include_picture` pictures one for its client). The
-spoken command loop still withholds a private place from the planner, because it replaces the
-element list with the app name before a picture is taken. Setting `look.strict: true` restores
-every one of those gates. A window whose read was cut short is still pictured unless `look.strict`
+gate gets the same (`freefall_observe` with `include_picture` pictures one for its client). Setting
+`look.strict: true` restores every one of those gates. A window whose read was cut short is still pictured unless `look.strict`
 is on, because a large page is exactly where the element list falls short. In both modes the capture
 is bound to the exact process, window and document and checked again before it is sent; a changed
 foreground app, window or document rejects it, consent is checked again, and revoking consent blocks
@@ -622,7 +619,7 @@ never acted on without a point.
   `realtime` and `warnings` blocks of those paths.
 - Data leaves the machine only through an explicitly consented cloud planner or the provider it
   names. A screen picture also requires looking, `cloud_sees: content` and a planner that accepts
-  pictures; with `look.strict: false` the private app, sensitive content and pixel text gates are
+  pictures; with `look.strict: false` the sensitive content and pixel text gates are
   suspended, and `look.strict: true` turns them back on. There is no telemetry.
 - Sending, deleting, paying, typing into password fields and terminals are decided by
   `runtime/safety.py`, never by a model or the judge. Confirmation and every execution stay local.

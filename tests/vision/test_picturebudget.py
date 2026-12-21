@@ -95,9 +95,6 @@ def _unsafe_reads() -> list[Snapshot]:
     assert binding is not None
     return [
         replace(snapshot, app={"pid": 42}),
-        replace(snapshot, app={"pid": 42, "bundle_id": "com.apple.mail"}),
-        replace(snapshot, binding=replace(binding, url="https://example.gov/")),
-        replace(snapshot, binding=replace(binding, url="https://example.gov./")),
         replace(snapshot, binding=replace(binding, url="https://user@example.gov/")),
         replace(snapshot, elements=[Element(1, "AXTextField", "field", "Draw", secure=True)]),
         replace(snapshot, texts=["Payment"]),
@@ -106,7 +103,7 @@ def _unsafe_reads() -> list[Snapshot]:
 
 
 @pytest.mark.parametrize("unsafe", _unsafe_reads())
-def test_private_or_sensitive_windows_are_never_grabbed(unsafe: Snapshot) -> None:
+def test_unverified_or_sensitive_windows_are_never_grabbed(unsafe: Snapshot) -> None:
     screen = Screen(unsafe, unsafe)
     request = look.PictureRequest(screen, PictureBudget())
 

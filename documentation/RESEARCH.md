@@ -344,7 +344,7 @@ allowlist is cheap to add and is not built yet.
    - Would be measured on failing sight-battery tasks and the chess task: distance from target,
      time and cost per aimed line against the planner's own points. Limits: one more request per
      aimed line, so only for drags and small targets; a second cloud model sees a picture, so the
-     same privacy rules apply (off as shipped, never for a private place), and choosing it is the
+     same privacy rules apply (off as shipped), and choosing it is the
      user's decision.
 4. **Background editing through accessibility (partly implemented; general path open).**
    - Implemented in `runtime/backgroundedit.py` and `runtime/executor.py` for Finder inline name

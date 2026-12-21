@@ -44,11 +44,11 @@ class Stopping(Closed):
 
 
 def closing(brain: Closed, report: Report | None = None, projection: PlannerHistory | None = None,
-            is_private: bool = False, snapshot: Snapshot | None = None, budget: Budget | None = None,
+            snapshot: Snapshot | None = None, budget: Budget | None = None,
             stop: StopFlag | None = None, revision: Revision | None = None, ticket: object = None,
-            account=None, private_history_before: int = 0, notes: list[str] | None = None) -> Closing:
+            account=None, notes: list[str] | None = None) -> Closing:
     return Closing(brain=brain, report=report or Report(lang="en", transcript="do it", error="boom"),
-                   projection=projection or PlannerHistory([], controls=False), is_private=is_private,
+                   projection=projection or PlannerHistory([], controls=False),
                    snapshot=snapshot, budget=budget or Budget(4, 4, long=True), stop=stop or StopFlag(),
                    revision=revision, ticket=ticket, account=account or (lambda report: None),
-                   private_history_before=private_history_before, notes=notes or [])
+                   notes=notes or [])

@@ -25,14 +25,11 @@ from .progress.goals import parse_goal
 from .site_catalog import (
     _is_search_root as _is_search_root,
     config as config,
-    is_private as is_private,
-    is_private_host as is_private_host,
 )
 from .site_urls import (
     _DOMAIN as _DOMAIN,
     _SITES as _SITES,
     _TLDS as _TLDS,
-    _is_private_search_url as _is_private_search_url,
     _site_address as _site_address,
     player_key as player_key,
     site_fact as site_fact,
@@ -74,7 +71,6 @@ class Step:
     recipe: tuple = ()     # a known task: its action lines, run in order with nothing to decide
     repeat: bool = False   # said with "until I tell you to stop": the line runs again and again (runtime/repetition.py)
     control: routing.Request | None = None
-    is_private: bool = False  # a search or play target kept off the web: never sent to the cloud planner
     reference: references.Reference | None = None
 
 
@@ -431,13 +427,13 @@ class Router:
     @staticmethod
     def _site_named(folded: list[str]) -> tuple[int, int, str] | None:
         """(start, length, url) for the longest known site named in these words, when we know
-        how to search it or it belongs to the person; None otherwise."""
+        how to search it; None otherwise."""
         best: tuple[int, int, str] | None = None
         for name, url in config()["sites"].items():
             parts = name.split()
             n = len(parts)
             for i in range(len(folded) - n + 1):
-                if folded[i:i + n] == parts and (site_search_url(url, "q") or _is_private_search_url(url)):
+                if folded[i:i + n] == parts and site_search_url(url, "q"):
                     if best is None or n > best[1]:
                         best = (i, n, url)
                     break
@@ -468,17 +464,6 @@ class Router:
             query, _ = playback.query(p, query_words, True, literal=bool(quoted.find_spans(query_text)))
             if not query:
                 continue
-            if _is_private_search_url(site[2]):
-                return query, site[2]
-            query_tokens, query_quoted = playback.site_tokens(query_text)
-            _, verb_length = Router._verb(p, [L.fold(token) for token in query_tokens], 0)
-            if verb_length:
-                query_tokens = query_tokens[verb_length:]
-                query_quoted = {index - verb_length for index in query_quoted if index >= verb_length}
-            context = playback.PlaybackContext(p, _SITES)
-            query_site, _ = playback.split_named_site(context, query_tokens, query_quoted)
-            if _is_private_search_url(query_site):
-                return query, query_site
             if quoted.has_quotation(before):
                 continue
             return query, site[2]
@@ -599,8 +584,7 @@ class Router:
         if found is None and self._any_site(site_words):
             return None                # a site is named without a joining particle: the page in front is not it
         url = found[2] if found else site
-        from . import privacy
-        if not url or privacy.is_private(url, None):
+        if not url:
             return None
         if not self._has_people_evidence(p, raws, after, intent, found, personal):
             return None
@@ -960,13 +944,11 @@ class Router:
             if lines:
                 return [Step(0, "recipe", READY, None, text, recipe=lines)]
         if reference := references.detect(p, cl, text):
-            return [Step(0, "reference", BRAIN if final else WAIT, None, text, is_private=True, reference=reference)]
+            return [Step(0, "reference", BRAIN if final else WAIT, None, text, reference=reference)]
         if final:
             trailing = self._trailing_search(p, text)
             if trailing is not None:
                 query, url = trailing
-                if _is_private_search_url(url):
-                    return [Step(0, "search", BRAIN, None, text, is_private=True)]
                 line = site_search_url(url, query)
                 if line:
                     return [Step(0, "search", READY, f'open_url "{line}"', text)]
@@ -982,7 +964,6 @@ class Router:
             last = i == len(cl) - 1
             closed = final or not last
             said = " ".join(raw)
-            private_intent = False
             prefix = self._leading_site(p, tok, 0, min(vlen, len(tok))) if vlen else None
             leading_site = prefix[1] if prefix and prefix[0] < vlen else None
             if (intent == "other" and playback.matches_media_verb(p, tok[:vlen])
@@ -1033,15 +1014,8 @@ class Router:
                 destination = leading_site or (config().get("play_site") if video else site)
                 here = site_search_url(destination, q) if q else None
                 named = playback.named_site_search(context, after) if q else None
-                after_tokens, after_quoted = playback.site_tokens(after) if q else ([], set())
-                named_url, _ = (
-                    playback.split_named_site(context, after_tokens, after_quoted) if q else (None, []))
-                private_search = (_is_private_search_url(named_url) or _is_private_search_url(leading_site)
-                                  or (not named_url and not leading_site and _is_private_search_url(site)))
                 if not (closed and q):
                     status, line = (BRAIN if closed else WAIT), None
-                elif private_search:
-                    status, line = BRAIN, None
                 elif named is not None:                       # a site named in the clause wins over the one in front
                     status, line = READY, f'open_url "{named}"'
                 elif here:                                    # search inside the site that is open
@@ -1052,8 +1026,6 @@ class Router:
                     status, line = BRAIN, None
                 else:
                     status, line = READY, 'open_url "' + config()["search_url"].format(q=urllib.parse.quote_plus(q)) + '"'
-                if status == BRAIN:
-                    private_intent = private_search
             elif intent == "play":
                 after_tokens, after_quoted = playback.site_tokens(after)
                 named_url, words = playback.split_named_site(context, after_tokens, after_quoted)
@@ -1068,23 +1040,14 @@ class Router:
                 elif q and leading_site:
                     there = site_search_url(leading_site, q)
                 elif q and site:
-                    there = site_search_url(site, q) or (None if _is_private_search_url(site)
-                                                        else site_search_url(config().get("play_site"), q))
+                    there = site_search_url(site, q) or site_search_url(config().get("play_site"), q)
                 elif q and not (opened and not site):
                     there = site_search_url(config().get("play_site"), q)
-                private_play = (_is_private_search_url(named_url) or _is_private_search_url(leading_site)
-                                or (not named_url and not leading_site
-                                    and (_is_private_search_url(site)
-                                         or _is_private_search_url(config().get("play_site")))))
                 if not q or (rest and (rest[0] in p.ordinals or rest[0] in p.play_controls)):
                     # "play", "play the first one", "play the next song": the player on screen decides
                     status, line = (BRAIN if closed else WAIT), None
-                    private_intent = private_play and closed
                 elif not closed:
                     status, line = WAIT, None
-                elif private_play:
-                    status, line = BRAIN, None
-                    private_intent = True
                 elif tuple(rest) in p.play_generic and not named_url and not leading_site and not site:
                     path = self._apps_index().get(" ".join(rest))
                     status, line = (READY, _app_line(path)) if path else (BRAIN, None)
@@ -1095,7 +1058,6 @@ class Router:
                     status, line, follow = READY, f'open_url "{there}"', 1
                 else:
                     status, line = BRAIN, None
-                    private_intent = private_play
             elif intent == "scroll":
                 status, line = self._scroll_step(p, tok[vlen:], closed)
             elif intent == "window":
@@ -1130,6 +1092,5 @@ class Router:
                 opened = True
             step_intent = "none" if intent == "want" and status != READY else ("open" if intent == "want" else intent)
             steps.append(Step(i, step_intent, status, line, said, ordinal,
-                              remembered if status == READY else "", follow if status == READY else 0,
-                              is_private=private_intent))
+                              remembered if status == READY else "", follow if status == READY else 0))
         return steps

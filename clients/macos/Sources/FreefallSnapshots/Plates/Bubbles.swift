@@ -17,7 +17,6 @@ extension Gallery {
             ("error", .failure("No encontré el botón «Exportar» en esta ventana.")),
             ("stopped", .stopped("Frenado")),
             ("password", .password("entrá con la clave •••")),
-            ("private", .privacy("Esta página es privada. La resuelvo solo acá.")),
             ("background", .background("Sigue en Chrome", "4 de 6")),
             ("looking", .looking("Viendo Ajedrez")),
             ("checking", .checking("Comprobando el resultado…")),

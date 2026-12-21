@@ -31,14 +31,12 @@ class Closing:
     brain: Brain
     report: Report
     projection: PlannerHistory
-    is_private: bool
     snapshot: Snapshot | None
     budget: Budget
     stop: StopFlag
     revision: Revision | None
     ticket: Ticket | None
     account: Callable[[Report], None]
-    private_history_before: int = 0
     notes: list[str] = field(default_factory=list)
 
 
@@ -187,18 +185,17 @@ def _planned_answer(closing: Closing) -> str:
 
 
 def _shown(closing: Closing) -> list[str]:
-    """The history as the last planning turn saw it: the same projection and the same privacy mode."""
+    """The history as the last planning turn saw it, with the same projection and windowing."""
     windowed = closing.budget.long or closing.budget.automatic
 
-    return closing.projection.view(private=closing.is_private, hidden_before=closing.private_history_before,
-                                   windowed=windowed)
+    return closing.projection.view(windowed=windowed)
 
 
 def _notes_of(closing: Closing) -> dict[str, list]:
     if "notes" not in inspect.signature(closing.brain.plan).parameters:
         return {}
 
-    return {"notes": [] if closing.is_private else closing.notes}
+    return {"notes": closing.notes}
 
 
 def _count_call(closing: Closing, before: Call | None) -> None:

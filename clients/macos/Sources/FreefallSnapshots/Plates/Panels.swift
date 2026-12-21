@@ -96,9 +96,9 @@ extension Gallery {
         """
         {"v":1,"type":"ready","core_version":"1","settings":{"language":"auto","activation":"hold",\
         "hold_key":"right_option","cloud":"auto","account":"key:deepseek/deepseek-v4.1-flash-1214",\
-        "background":true,"show_targets":true,"look":true,"browser_commands":false,"mode":"\(mode)",\
-        "speak_replies":true,"conversation":"\(conversation)","look_always":true,"private_apps":[],\
-        "private_sites":[]},"languages":["es","en"],"accounts":{"claude":true,"chatgpt":false,"key":true}}
+        "background":true,"show_targets":true,"look":true,"mode":"\(mode)",\
+        "speak_replies":true,"conversation":"\(conversation)","look_always":true},\
+        "languages":["es","en"],"accounts":{"claude":true,"chatgpt":false,"key":true}}
         """
     }
 

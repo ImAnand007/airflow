@@ -44,10 +44,6 @@ class SiteCatalogue(Protocol):
         """Whether this root site has its own search results page."""
         ...
 
-    def is_private(self, url: str) -> bool:
-        """Whether this site belongs to the person and must stay local."""
-        ...
-
     def search_url(self, url: str | None, query: str) -> str | None:
         """The search-results URL of the site that `url` belongs to."""
         ...

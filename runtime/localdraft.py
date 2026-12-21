@@ -144,8 +144,6 @@ class Host(Protocol):
 
     def _draft_settings(self) -> dict: ...
 
-    def _private_front(self) -> bool: ...
-
     def _point_shape(self, step: Step, language: str) -> str | None: ...
 
     def _only_by_sight(self, step: Step, snapshot: Snapshot | None) -> bool: ...
@@ -200,7 +198,7 @@ class LocalDrafts:
 
     def _resolve(self, step: Step, language: str, key: str, generation: int) -> None:
         """Keep the selector's answer when the clause is still the one wanted: a question left
-        behind by an utterance that was reset, a stop or a place gone private is dropped."""
+        behind by an utterance that was reset or a stop is dropped."""
         try:
             self._ask_and_keep(step, language, key, generation)
         finally:
@@ -237,17 +235,16 @@ class LocalDrafts:
             return generation == self._generation
 
     def _still_wanted(self) -> bool:
-        """Whether a question asked while speaking is still the one wanted: not stopped and not on
-        a place that has just become the person's own."""
+        """Whether a question asked while speaking is still the one wanted: not stopped."""
         host = self._host
-        return not host.ex.stop.is_set() and not host._private_front()
+        return not host.ex.stop.is_set()
 
     def usable(self, step: Step, language: str) -> LocalDraft | None:
         """The answer kept for this clause, when it is asked about with the very words and the
-        language the selector was asked with, the request is not stopped or on a private place,
+        language the selector was asked with, the request is not stopped,
         and the read is still the screen in front."""
         host = self._host
-        if host.refused or host.halted or host.ex.stop.is_set() or host._private_front():
+        if host.refused or host.halted or host.ex.stop.is_set():
             return None
         if not host._pre_read_stands():
             return None
@@ -261,8 +258,8 @@ class LocalDrafts:
 
     def _clause(self, partial: PartialTranscript) -> Step | None:
         """The last clause, when this partial asks the local selector about it, or None. Only the
-        last clause; only when the rules leave it to the selector, it is not part of a task, a clause
-        that can only be seen nor a private place; and only when two fresh decodes agree on it."""
+        last clause; only when the rules leave it to the selector, it is not part of a task, and a
+        clause that can only be seen; and only when two fresh decodes agree on it."""
         host = self._host
         if not partial.fresh or not partial.steps:
             return None
@@ -274,8 +271,6 @@ class LocalDrafts:
             return None
         if not host.trigger.act_now(partial.text, partial.language):
             return None
-        if host._private_front():
-            return None                       # a place that is the person's own is never asked about speculatively
         if host._point_shape(step, partial.language) is not None:
             return None
         if host.cloud is not None and (host.router.task_like(step.text, partial.language)

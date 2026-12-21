@@ -22,10 +22,9 @@ CONVERSATION_VALUES = ("off", "gemini", "openai")
 OVERLAY_OPS = ("ring", "draw", "note", "clear")
 DRAW_SHAPES = ("circle", "box", "underline", "highlight", "arrow", "text")
 SETTINGS_FIELDS = ("language", "activation", "hold_key", "cloud", "account",
-                   "background", "show_targets", "look", "browser_commands",
+                   "background", "show_targets", "look",
                    "mode", "speak_replies", "conversation", "look_always",
                    "judge", "judge_model", "look_strict", "idle_release", "metrics")
-PRIVACY_KINDS = ("app", "site")
 
 
 class WireError(ValueError):
@@ -119,18 +118,6 @@ class Quit:
 
 
 @dataclass(frozen=True)
-class PrivacyAdd:
-    kind: str
-    value: str
-
-
-@dataclass(frozen=True)
-class PrivacyRemove:
-    kind: str
-    value: str
-
-
-@dataclass(frozen=True)
 class HistoryClear:
     pass
 
@@ -156,7 +143,6 @@ class Background:
 @dataclass(frozen=True)
 class State:
     value: str
-    private: bool | None = None
     background: Background | None = None
     checking: bool | None = None
     guiding: bool | None = None

@@ -83,14 +83,6 @@ def public_snapshot() -> Snapshot:
     )
 
 
-def private_snapshot() -> Snapshot:
-    return Snapshot(
-        app={"name": "Mail", "bundle_id": "com.apple.mail", "pid": 2},
-        elements=[Element(1, "AXButton", "button", "Delete account", handle="h")],
-        texts=["Secret subject"],
-    )
-
-
 def make_session(replies: list[str], screens: list[Snapshot], *, cloud: bool = True,
                  sees_content: bool = False, executor: RecordingExecutor | None = None
                  ) -> tuple[ScopeSession, RecordingPlanner, RecordingExecutor]:
@@ -204,17 +196,6 @@ def test_local_and_full_cloud_keep_raw_history(cloud: bool, sees_content: bool) 
     assert planner.histories[0] == history
 
 
-def test_local_planner_keeps_raw_history_on_a_private_front() -> None:
-    history = ['type #1 "secret text"', "not an action"]
-    session, planner, _ = make_session(
-        ["done"], [private_snapshot()], cloud=False, sees_content=False,
-    )
-
-    session.handle("check it", "en", history=history)
-
-    assert planner.histories[0] == history
-
-
 def test_a_repeated_no_target_action_stays_suppressed_with_raw_local_history() -> None:
     session, planner, hands = make_session(
         ['open_app "Notes"', "done"], [public_snapshot()], cloud=False, sees_content=False,
@@ -227,44 +208,11 @@ def test_a_repeated_no_target_action_stays_suppressed_with_raw_local_history() -
     assert planner.histories[0] == ['open_app "Notes"']
 
 
-def test_private_front_suppresses_its_action_data_on_the_next_round() -> None:
-    session, planner, _ = make_session(
-        ['open_app "Notes"', "done"], [private_snapshot(), public_snapshot()],
-    )
-
-    session.handle("check it", "en", history=['press #1 "secret"'], max_rounds=2)
-
-    assert planner.histories == [[], []]
-
-
-@pytest.mark.parametrize("sees_content", [False, True])
-def test_private_front_suppresses_the_action_that_led_into_it(sees_content: bool) -> None:
-    screens = [public_snapshot(), private_snapshot(), public_snapshot()]
-    session, planner, _ = make_session(
-        ["key cmd+l", 'open_app "Notes"', "done"], screens, sees_content=sees_content,
-    )
-
-    session.handle("check it", "en", max_rounds=3)
-
-    assert planner.histories == [[], [], []]
-
-
-def test_full_cloud_keeps_only_hints_from_private_and_shows_later_public_actions() -> None:
-    screens = [private_snapshot(), public_snapshot(), public_snapshot()]
-    session, planner, _ = make_session(
-        ['open_app "Notes"', "key cmd+l", "done"], screens, cloud=True, sees_content=True,
-    )
-
-    session.handle("check it", "en", history=[tracker.NO_EFFECT, 'press #1 "secret"'], max_rounds=3)
-
-    assert planner.histories == [[tracker.NO_EFFECT], [tracker.NO_EFFECT], [tracker.NO_EFFECT, "key cmd+l"]]
-
-
 def test_hidden_payloads_are_not_retained_in_any_cache() -> None:
     payload = "hidden-secret-token-12345"
     historyprivacy.safe_controls_line(f'type #1 "{payload}"')
     historyprivacy.redact_history([f'open_url "https://example.test/{payload}"', payload])
-    historyprivacy.planner_history([f'press #1 "{payload}"'], controls=False, private=True)
+    historyprivacy.planner_history([f'press #1 "{payload}"'], controls=False)
 
     for name, value in vars(historyprivacy).items():
         assert not hasattr(value, "cache_info") and not hasattr(value, "cache_clear"), name

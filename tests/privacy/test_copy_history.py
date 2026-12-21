@@ -83,12 +83,8 @@ class ControlsPlanner(CloudPlanner):
 
 
 class CloudSession(RecordedSession):
-    def __init__(self, planner: RecordingPlanner, executor: ScriptedExecutor, *, private: bool = False) -> None:
-        super().__init__(planner, executor)
-        self._private = private
-
-    def _front_context(self, bundle_id: str | None, cloud: bool) -> FrontContext:
-        return FrontContext(None, self._private)
+    def _front_context(self) -> FrontContext:
+        return FrontContext(None)
 
 
 def test_local_copy_history_omits_the_clipboard_excerpt_and_keeps_the_outcome() -> None:
@@ -145,13 +141,3 @@ def test_a_planner_that_does_not_see_content_is_told_only_that_something_was_cop
     session.handle("copy it", "en")
 
     assert planner.histories[1] == ["copy"]
-
-
-def test_a_copy_in_a_private_place_is_not_shown_to_the_planner() -> None:
-    excerpt = '30 characters on the clipboard: "the private words"'
-    planner = CloudPlanner(["copy", "done"])
-    session = CloudSession(planner, ScriptedExecutor(Result(DONE, "copy", excerpt)), private=True)
-
-    session.handle("copy it", "en")
-
-    assert all("private words" not in line for history in planner.histories for line in history)

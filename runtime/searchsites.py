@@ -71,7 +71,7 @@ def _site_at_start(
     start: int,
     quoted_indices: set[int],
 ) -> tuple[int, str, int, int] | None:
-    """The longest known searchable or private site with a joining particle at this start."""
+    """The longest known searchable site with a joining particle at this start."""
     from .playback import starts
 
     pack = context.pack
@@ -79,7 +79,7 @@ def _site_at_start(
     for length in range(min(4, len(folded) - start), 0, -1):
         name = " ".join(folded[start:start + length])
         url = sites.get(name)
-        if url is None or not (context.catalogue.is_search_root(url) or context.catalogue.is_private(url)):
+        if url is None or not context.catalogue.is_search_root(url):
             continue
         if not quoted_indices.isdisjoint(range(start, start + length)):
             continue
@@ -92,7 +92,7 @@ def _site_at_start(
             continue
         in_video_frame = bool(before) and _is_video_frame(pack, folded[:start])
         is_at_edge = start - before == 0 or (end == len(folded) and before)
-        if context.catalogue.is_private(url) or is_at_edge or in_video_frame:
+        if is_at_edge or in_video_frame:
             return end, url, before, after
 
     return None
@@ -120,9 +120,8 @@ def split_named_site(
     start = 0
     for index in range(len(folded) - 1, -1, -1):
         candidate = _site_at_start(context, folded, index, quoted_indices)
-        if candidate is not None and (hit is None or context.catalogue.is_private(candidate[1])):
+        if candidate is not None:
             hit, start = candidate, index
-        if hit is not None and context.catalogue.is_private(hit[1]):
             break
     if hit is None:
         return None, tokens

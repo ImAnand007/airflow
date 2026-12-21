@@ -218,20 +218,18 @@ def test_a_model_point_cannot_take_an_element_id_already_bound_in_the_snapshot(m
     assert executor.ran == [] and snapshot.get(99) is existing and report.actions == []
 
 
-def test_a_model_point_is_not_looked_up_in_scope_or_in_private_places(monkeypatch):
-    private = base_snapshot([], app={"name": "Mail", "bundle_id": "com.apple.mail", "pid": 1})
+def test_a_model_point_is_not_looked_up_in_a_scoped_or_secret_place(monkeypatch):
     scoped = base_snapshot(scope="sheet")
     secret = base_snapshot([Element(1, "AXTextField", "securefield", "Password", frame=[0.0, 0.0, 10.0, 10.0],
                                     secure=True)])
 
-    for snapshot, step_kwargs in ((scoped, {}), (secret, {}), (base_snapshot(), {"is_private": True}),
-                                  (private, {})):
+    for snapshot in (scoped, secret):
         calls = capture_and_point(monkeypatch, snapshot, icon_element())
         executor = RecordingExecutor()
         live = make_live(executor)
         report = make_report()
 
-        live._point(Step(0, "other", BRAIN, None, "add the cheapest to the cart", **step_kwargs),
+        live._point(Step(0, "other", BRAIN, None, "add the cheapest to the cart"),
                     report, "en", 0.0)
 
         assert calls == [] and executor.ran == [] and report.actions == []

@@ -16,9 +16,6 @@ available of a stored key, claude, chatgpt), any vendor of data/providers.yaml (
 "groq", "ollama", ...), a vendor with its model ("groq:some-model"), "claude", "chatgpt" or "none".
 The old `planner` setting and `FREEFALL_PLANNER` still work as aliases (openrouter is key, codex is
 chatgpt).
-
-Even when the answer is yes, places that are the person's own (banks, tax sites, mail, messages,
-password managers, terminals) are never shown to the cloud (data/fast.yaml, data/sites.yaml).
 """
 from __future__ import annotations
 

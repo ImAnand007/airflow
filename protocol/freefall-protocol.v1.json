@@ -15,7 +15,6 @@
         "background": {"type": "boolean", "default": true},
         "show_targets": {"type": "boolean"},
         "look": {"type": "boolean", "default": true},
-        "browser_commands": {"type": "boolean"},
         "mode": {"enum": ["act", "guide"], "default": "act"},
         "speak_replies": {"type": "boolean", "default": true},
         "conversation": {"enum": ["off", "gemini", "openai"], "default": "off"},
@@ -24,9 +23,7 @@
         "judge_model": {"type": "string", "default": ""},
         "look_strict": {"type": "boolean", "default": false},
         "idle_release": {"type": "boolean", "default": true},
-        "metrics": {"type": "boolean", "default": true},
-        "private_apps": {"type": "array", "items": {"type": "string"}},
-        "private_sites": {"type": "array", "items": {"type": "string"}}
+        "metrics": {"type": "boolean", "default": true}
       },
       "required": ["language", "activation", "hold_key", "cloud", "account"]
     },
@@ -63,7 +60,6 @@
         "background": {"type": "boolean"},
         "show_targets": {"type": "boolean"},
         "look": {"type": "boolean"},
-        "browser_commands": {"type": "boolean"},
         "mode": {"enum": ["act", "guide"]},
         "speak_replies": {"type": "boolean"},
         "conversation": {"enum": ["off", "gemini", "openai"]},
@@ -138,26 +134,6 @@
       "required": ["v", "type", "id", "accept"]
     },
     "permissions_check": {"type": "object", "properties": {"v": {"const": 1}, "type": {"const": "permissions_check"}}, "required": ["v", "type"]},
-    "privacy_add": {
-      "type": "object",
-      "properties": {
-        "v": {"const": 1},
-        "type": {"const": "privacy_add"},
-        "kind": {"enum": ["app", "site"]},
-        "value": {"type": "string"}
-      },
-      "required": ["v", "type", "kind", "value"]
-    },
-    "privacy_remove": {
-      "type": "object",
-      "properties": {
-        "v": {"const": 1},
-        "type": {"const": "privacy_remove"},
-        "kind": {"enum": ["app", "site"]},
-        "value": {"type": "string"}
-      },
-      "required": ["v", "type", "kind", "value"]
-    },
     "history_clear": {"type": "object", "properties": {"v": {"const": 1}, "type": {"const": "history_clear"}}, "required": ["v", "type"]},
     "profile_reload": {"type": "object", "properties": {"v": {"const": 1}, "type": {"const": "profile_reload"}}, "required": ["v", "type"]},
     "quit": {"type": "object", "properties": {"v": {"const": 1}, "type": {"const": "quit"}}, "required": ["v", "type"]},
@@ -180,7 +156,6 @@
         "v": {"const": 1},
         "type": {"const": "state"},
         "value": {"enum": ["loading", "idle", "listening", "thinking", "acting", "stopped"]},
-        "private": {"type": "boolean"},
         "checking": {"type": "boolean"},
         "guiding": {"type": "boolean"},
         "background": {

@@ -216,10 +216,10 @@ labels and added elements. These are run counts, not label scores: `matched`, `m
 and `wrong_position` count labels across frames, so missing expected labels does not mean the reader
 returned nothing. The counters are not privacy results; only the separate synthetic
 `privacy_checked` and `privacy_suppressed` probes cover privacy paths. In every mode
-`privacy_checked` and `privacy_suppressed` should both be 4: denied
-looking, a private Mail bundle, a password window title and a synthetic sensitive OCR label each
+`privacy_checked` and `privacy_suppressed` should both be 3: denied
+looking, a password window title and a synthetic sensitive OCR label each
 add no elements (only the sensitive-reading case grabs and reads once before suppression). These
-are synthetic controls, not live permissions or private apps. Compare only on the same Mac, OS,
+are synthetic controls, not live permissions. Compare only on the same Mac, OS,
 libraries, flags and run count; results do not cover real windows, occlusion, animation, changing
 content, capture cost, planning, action success or end-to-end latency.
 

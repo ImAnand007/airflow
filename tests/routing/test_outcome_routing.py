@@ -14,7 +14,7 @@ from runtime.judging.core import Judging
 from runtime.judging.desk import Desk
 from runtime.live import LiveCommand
 from runtime.longtask import AutomaticTurns
-from tests.support.live_fakes import FakeExecutor, FakeReader, FakeRouter, FakeSession, screen as screen
+from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession, screen as screen
 
 SEARCH = "find something for the purpose at hand"
 LINE = 'open_url "https://search.example/?q=thing"'
@@ -75,15 +75,8 @@ class RecordingCloud(JudgeCloud):
         return super().handle(*args, **kwargs)
 
 
-class PrivateReader(FakeReader):
-    def front(self) -> dict:
-        return {"name": "Mail", "path": "/Applications/Mail.app", "bundle_id": "com.apple.mail"}
-
-
-def _live(cloud, reader=None, table=TABLE) -> tuple[LiveCommand, FakeExecutor, FakeSession, list]:
+def _live(cloud, table=TABLE) -> tuple[LiveCommand, FakeExecutor, FakeSession, list]:
     local, executor, notes = FakeSession(), FakeExecutor(), []
-    if reader is not None:
-        local.reader = reader
     live = LiveCommand(local, executor, router=FakeRouter(table), log=lambda *_: None, cloud=cloud,
                        decide=notes.append)
 
@@ -158,20 +151,6 @@ def test_without_a_cloud_planner_the_judge_is_not_asked(screen) -> None:
     assert executor.ran == [LINE]
     assert judge.asked == []
     assert notes == []
-
-
-def test_on_a_private_place_the_judge_is_not_asked(screen) -> None:
-    judge = Judge(0.9)
-    cloud = RecordingCloud(judge)
-    live, executor, local, notes = _live(cloud, reader=PrivateReader())
-    try:
-        live.finish(SEARCH, "en")
-    finally:
-        live.close()
-
-    assert executor.ran == [LINE]
-    assert judge.asked == []
-    assert cloud.calls == []
 
 
 def test_a_request_whose_last_line_opens_results_continues_as_a_task(screen) -> None:

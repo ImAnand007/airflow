@@ -4,7 +4,6 @@ import pytest
 
 from runtime import vision
 from runtime.axtree import Element, Snapshot
-from runtime.binding import Binding
 
 FRAME = [100.0, 200.0, 1000.0, 800.0]
 BOX = [0.1, 0.1, 0.4, 0.05]
@@ -95,33 +94,6 @@ def test_a_short_sensitive_word_split_over_lines_is_rejected() -> None:
     added = augment(snapshot, [("CV", BOX), ("V", BOX)])
 
     assert added == 0
-
-
-@pytest.mark.parametrize(
-    "app,binding",
-    [
-        ({"pid": 7, "bundle_id": "com.apple.mail", "name": "Mail"}, None),
-        ({"pid": 7, "bundle_id": "com.apple.Safari", "name": "Safari"},
-         Binding("window", (), "page", "https://mail.google.com/mail/u/0/")),
-    ],
-)
-def test_private_apps_and_sites_are_not_read_or_attached(app: dict, binding: Binding | None) -> None:
-    snapshot = snap(binding=binding)
-    snapshot.app = app
-    calls = {"grabs": 0, "reads": 0}
-
-    def counting_grab(pid: int) -> tuple[object, list[float]]:
-        calls["grabs"] += 1
-        return grab(pid)
-
-    def counting_read(image: object, *args) -> list[tuple[str, list[float]]]:
-        calls["reads"] += 1
-        return [("Private content", BOX)]
-
-    added = vision.augment(snapshot, grab=counting_grab, read=counting_read, allowed=lambda: True)
-
-    assert added == 0 and calls == {"grabs": 0, "reads": 0}
-    assert snapshot.elements[0].label == "Save" and not any(element.seen for element in snapshot.elements)
 
 
 def test_a_snapshot_with_sensitive_content_is_not_augmented() -> None:

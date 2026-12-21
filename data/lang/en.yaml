@@ -756,7 +756,7 @@ realtime:
     refused: "an action was refused"
     incomplete: "the planner did not complete the task"
     busy: "a task is running; stop it or wait"
-    needs_planner: "this goal needs a planner and a readable, non-private page"
+    needs_planner: "this goal needs a planner"
   roles:
     button: [button]
     link: [link, hyperlink]

@@ -184,7 +184,7 @@ def confirmed(router: Router, comparison: Comparison, evidence: tuple[str, str])
         return ""
 
     parsed = router.parse(command, code, final=True)
-    if len(parsed) != 1 or parsed[0].is_private or parsed[0].remembered or parsed[0].intent != "open":
+    if len(parsed) != 1 or parsed[0].remembered or parsed[0].intent != "open":
         return ""
     line = parsed[0].line or ""
     return command if line.startswith("open_app ") and line == router.resolve(name, code) else ""

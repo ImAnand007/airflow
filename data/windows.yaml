@@ -12,33 +12,6 @@ win32:
       - arc.exe
       - opera.exe
       - vivaldi.exe
-    private_bundles:
-      - outlook.exe
-      - olk.exe
-      - hxoutlook.exe
-      - thunderbird.exe
-      - whatsapp.exe
-      - telegram.exe
-      - slack.exe
-      - discord.exe
-      - signal.exe
-      - ms-teams.exe
-      - teams.exe
-      - 1password.exe
-      - bitwarden.exe
-      - keepass.exe
-      - keepassxc.exe
-      - windowsterminal.exe
-      - wt.exe
-      - openconsole.exe
-      - conhost.exe
-      - cmd.exe
-      - powershell.exe
-      - pwsh.exe
-      - alacritty.exe
-      - wezterm-gui.exe
-      - mintty.exe
-      - hyper.exe
     # Windows exposes no browser scripting API: navigation focuses the address bar instead.
     browser_scripting: {}
   safety:

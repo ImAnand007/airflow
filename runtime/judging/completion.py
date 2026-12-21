@@ -16,7 +16,6 @@ ACT_FIRST = "Nothing has been done yet. Run the action the request needs, or ans
 class Completion:
     progress: Progress | None
     evidence: EvidenceRequest
-    is_private: bool = False
     is_automatic: bool = False
 
 
@@ -33,7 +32,7 @@ def should_replan(completion: Completion, judging: Judging | None) -> bool:
     if progress is None:
         completion.evidence.report.finished = True
         return False
-    if progress.goal is not None or judging is None or completion.is_private:
+    if progress.goal is not None or judging is None:
         return progress.request_finish()
     if progress.judge_objection_standing:
         judging.record_overrule()

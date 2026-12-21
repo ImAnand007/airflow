@@ -145,28 +145,23 @@ def planner_history(
     history: Iterable[str],
     *,
     controls: bool,
-    hidden_before: int = 0,
-    private: bool = False,
 ) -> list[str]:
     """Build the planner-facing copy of a raw local history without rewriting the local list.
 
     Args:
         history: Raw local history, kept intact for local loop prevention.
         controls: Whether the cloud planner sees only control names and ids.
-        hidden_before: Leading raw lines hidden forever after a private front.
-        private: Whether this turn is on a private front, hiding every leading action line.
 
     Returns:
         A new list holding only the lines this planner may see.
     """
-    return PlannerHistory(list(history), controls=controls).view(hidden_before=hidden_before, private=private)
+    return PlannerHistory(list(history), controls=controls).view()
 
 
 class PlannerHistory:
     def __init__(self, history: list[str], *, controls: bool) -> None:
         self._history = history
         self._controls = controls
-        self._hidden_before = 0
         self._processed = 0
         self._visible: list[str] = []
         self._completed: dict[int, str] = {}
@@ -179,26 +174,18 @@ class PlannerHistory:
 
         self._history.append(line)
 
-    def view(self, *, private: bool = False, hidden_before: int = 0, windowed: bool = False) -> list[str]:
+    def view(self, *, windowed: bool = False) -> list[str]:
         """Show only allowed lines, optionally summarizing the omitted executor records."""
-        visible = self._extend(private, hidden_before)
+        visible = self._extend()
         return longtask.shown(visible, completed=self._visible_verbs) if windowed else visible
 
-    def _extend(self, private: bool, hidden_before: int) -> list[str]:
+    def _extend(self) -> list[str]:
         """Project an append-only session log. Only the final wait can be replaced."""
         size = len(self._history)
-        boundary = size if private else min(hidden_before, size)
-        if boundary > self._hidden_before:
-            self._hidden_before = boundary
-            self._processed = 0
-            self._visible.clear()
-            self._visible_verbs.clear()
-            self._completed = {key: verb for key, verb in self._completed.items() if key >= boundary}
-
         while self._processed < size:
             index = self._processed
             line = self._history[index]
-            projected = self._project(index, line)
+            projected = self._project(line)
             if index == size - 1 and longtask.is_wait(line):
                 return [*self._visible, projected] if projected is not None else self._visible.copy()
 
@@ -211,10 +198,8 @@ class PlannerHistory:
 
         return self._visible.copy()
 
-    def _project(self, index: int, line: str) -> str | None:
+    def _project(self, line: str) -> str | None:
         if not isinstance(line, str):
             return None
-        if index < self._hidden_before:
-            return _safe_hint(line)
 
         return safe_controls_line(line) if self._controls else line

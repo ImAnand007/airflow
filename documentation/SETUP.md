@@ -363,22 +363,18 @@ change to conversation, activation, hold key or language restarts the listener a
 that decides whether always-listening speech was addressed (`runtime/addressing.py:
 ConnectedJudge`).
 
-When cloud planning is enabled, non-private requests can include the transcript, app and window
+When cloud planning is enabled, requests can include the transcript, app and window
 metadata, control labels, visible text, non-secure field values and prior action lines. For long
 tasks only, action history above 80 lines is bounded to an 80-line window (the first 6 and last 74
-lines, with a marker for omitted actions); other requests send their full history. Private apps and
-sites (banks, government and tax sites, mail, messaging, password managers, terminals) keep their
-text and element list local; the planner receives at most the app name and a notice that the place
-is private. Looking is on by default (`FREEFALL_LOOK=0` turns it off for one run): when it is on,
+lines, with a marker for omitted actions); other requests send their full history. Looking is on by
+default (`FREEFALL_LOOK=0` turns it off for one run): when it is on,
 every turn of a cloud planner that accepts a picture carries one picture of the window in front and
 `cloud_sees` is `content`. The live conversation follows the saved `look_always` choice and sends
 the window as it changes. A vendor marked
 `vision: unknown` is sent the picture once and remembered as text-only for the session if it
-rejects it. With `look.strict: false` (the shipped setting) the private app and site check, the
+rejects it. With `look.strict: false` (the shipped setting) the
 sensitive content check and the pixel text check do not block that picture, so text visible only
-in the pixels and whatever a private place shows can leave the Mac: the live conversation pictures
-whatever window is in front as it changes. The spoken command loop still withholds a private place
-from the planner, but other callers of the capture gate do not withhold it. Setting
+in the pixels can leave the Mac. Setting
 `look.strict: true` in `data/fast.yaml` restores those gates. Subscription programs (`claude` and `chatgpt`) are
 text-only, and a local planner never receives a picture. The exact window, process and document
 are verified before a capture and again before it is sent. Execution and risk classification stay

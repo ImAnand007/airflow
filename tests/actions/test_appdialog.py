@@ -69,19 +69,6 @@ def test_a_dialog_that_holds_no_field_is_named_even_when_its_control_has_the_key
     assert "not an editable text field" not in result.detail
 
 
-def test_a_private_dialog_is_named_without_copying_its_own_text():
-    private_app = {"name": "Mail", "bundle_id": "com.apple.Mail", "pid": 99, "path": "/System/Applications/Mail.app"}
-    reader = wrapped(front=private_app, running=[private_app])
-    keys = Quiet(reader)
-    dialog = Snapshot(app=dict(private_app), window="Borrador sin guardar", dialog="dialog",
-                      texts=["Asunto del mensaje"], elements=[button()])
-
-    result = keys.run(parse_line('type "hola"'), dialog, "en")
-
-    assert result.status == FAILED and "dialog" in result.detail
-    assert "Borrador sin guardar" not in result.detail and "Asunto del mensaje" not in result.detail
-
-
 def test_a_dialog_that_holds_an_editable_field_still_takes_the_text():
     nodes = {"app71": {}, "f": {"AXRole": "AXTextField", "AXTitle": "Nombre", "AXEnabled": True}}
     reader = wrapped(nodes, front=APP, running=[APP])

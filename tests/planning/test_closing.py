@@ -6,7 +6,7 @@ from runtime.historyprivacy import PlannerHistory
 from runtime.longtask import AutomaticTurns, Budget
 from runtime.planner import BrainError, Call
 from runtime.revision import Revision
-from runtime.session_types import FrontContext, Report
+from runtime.session_types import Report
 from runtime.safety import StopFlag
 from tests.support.closing_fakes import Closed, closing
 from tests.support.longtask_fakes import BoardSession, BusyReader, Hands, Planner
@@ -71,19 +71,6 @@ def test_the_closing_request_is_asked_with_the_projected_history() -> None:
 
     history = brain.turns[0]["history"]
     assert "type #4" in history and not any("secret words" in line for line in history)
-
-
-def test_the_closing_view_keeps_what_a_private_turn_withheld() -> None:
-    history = ["press #1"]
-    projection = PlannerHistory(history, controls=False)
-    projection.append_result('type #3 "the secret words"', None)
-    projection.view(private=True)
-    projection.append_result("press #2", None)
-    brain = Closed()
-
-    closing_answer(closing(brain, projection=projection))
-
-    assert brain.turns[0]["history"] == ["press #2"]
 
 
 def test_the_closing_instruction_is_part_of_the_command_and_not_of_the_history() -> None:
@@ -219,24 +206,6 @@ def test_a_controls_only_closing_request_is_told_no_results() -> None:
 
     assert report.answer == "closed."
     assert all("secret.txt" not in line for line in planner.turns[-1]["history"])
-
-
-class PrivateSession(BoardSession):
-    def _front_context(self, bundle_id: str | None, cloud: bool) -> FrontContext:
-        return FrontContext(None, True)
-
-
-def test_a_private_window_closes_without_its_screen_or_its_withheld_lines() -> None:
-    planner = Planner(["long\npress #1"] + ["press #1"] * 2 + ['answer "closed."'])
-    session = PrivateSession(planner)
-    session.advancing = False
-
-    report = session.handle("play a game", "en")
-
-    closed = planner.turns[-1]
-    assert report.answer == "closed."
-    assert closed["snap"].elements == [] and closed["snap"].texts == []
-    assert all("press #1" not in line for line in closed["history"])
 
 
 class BusySession(BoardSession):

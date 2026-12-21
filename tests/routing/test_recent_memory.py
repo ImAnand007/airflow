@@ -162,24 +162,6 @@ def test_a_followup_of_a_task_keeps_the_task_nature() -> None:
     assert use.active is True and use.is_task is True
 
 
-def test_nothing_is_kept_for_a_private_place() -> None:
-    store = remembered()
-    store.record(screen(bundle="com.apple.mail"), recent.Exchange.of("read my mail", Report(("press #1",)), False))
-
-    use = store.use("none", screen(), planner=object())
-
-    assert use.active is False
-
-
-def test_a_browser_page_without_a_readable_address_keeps_nothing() -> None:
-    store = recent.Recent(clock=lambda: 0.0)
-    store.record(screen(bundle="com.apple.Safari"), recent.Exchange.of("search", Report(("press #1",)), False))
-
-    use = store.use("none", screen(bundle="com.apple.Safari"), planner=object())
-
-    assert use.active is False
-
-
 def test_the_planner_is_given_the_kept_requests_as_a_note() -> None:
     store = remembered()
     use = store.use("none", screen(), planner=object())

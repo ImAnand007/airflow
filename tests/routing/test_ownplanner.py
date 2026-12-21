@@ -12,7 +12,6 @@ from runtime.routing import activity_message
 class Step:
     intent: str
     text: str
-    is_private: bool = False
 
 
 @dataclass
@@ -45,12 +44,8 @@ class Holding:
 class Live:
     session: Session
     ex: Executor = field(default_factory=Executor)
-    private: bool = False
     long_running: Holding = field(default_factory=Holding)
     brain_reports: list[object] = field(default_factory=list)
-
-    def _private_front(self) -> bool:
-        return self.private
 
 
 def test_a_task_runs_on_the_sessions_own_cloud_planner_with_automatic_turns() -> None:
@@ -73,15 +68,11 @@ def test_an_activity_without_any_cloud_planner_says_it_needs_one() -> None:
     assert not live.session.calls
 
 
-def test_a_private_or_dry_run_task_is_never_sent_to_the_planner() -> None:
-    private = Live(Session(Brain(cloud=True)), private=True)
+def test_a_dry_run_task_is_never_sent_to_the_planner() -> None:
     dry = Live(Session(Brain(cloud=True)), ex=Executor(dry_run=True))
-    marked = Live(Session(Brain(cloud=True)))
 
-    assert ownplanner.run_or_refuse(private, Step("task", "organize these files"), "en", 1.0, [])
     assert ownplanner.run_or_refuse(dry, Step("task", "organize these files"), "en", 1.0, [])
-    assert ownplanner.run_or_refuse(marked, Step("task", "organize these files", is_private=True), "en", 1.0, [])
-    assert not private.session.calls and not dry.session.calls and not marked.session.calls
+    assert not dry.session.calls
 
 
 def test_a_goal_that_is_not_a_task_keeps_the_plain_reason() -> None:
