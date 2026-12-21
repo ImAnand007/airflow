@@ -4,7 +4,7 @@ import math
 import re
 from itertools import combinations
 
-from runtime.actions import VERBS
+from runtime.actions import DIRECTIONS, VERBS
 from runtime.result import DONE, DRY, FAILED, NOOP, REFUSED, STALE, STOPPED
 
 MAX_TIME_SECONDS = 1e12
@@ -19,6 +19,7 @@ MAX_STEP_CHARS = 128
 RESULT_STATUSES = frozenset({DONE, FAILED, STALE, REFUSED, STOPPED, DRY, NOOP, "skipped"})
 ACTION_STATUSES = RESULT_STATUSES | frozenset({"unknown"})
 VERB_CODES = frozenset(VERBS)
+DIRECTION_CODES = frozenset(DIRECTIONS)
 KEY_CODES = frozenset({"enter", "delete"})
 ACTION_KINDS = frozenset({
     "button", "link", "textfield", "textarea", "searchfield", "checkbox", "radio", "popup",
@@ -190,6 +191,15 @@ def _allowed_key(line: object, verb: str) -> str | None:
     return parts[1] if parts[1] in KEY_CODES else None
 
 
+def _allowed_direction(line: object, verb: str) -> str | None:
+    if verb != "scroll" or not isinstance(line, str) or len(line) > MAX_LINE_CHARS:
+        return None
+    parts = line.split(" ")
+    if len(parts) != 2 or parts[0] != "scroll":
+        return None
+    return parts[1] if parts[1] in DIRECTION_CODES else None
+
+
 def project_action(entry: object) -> dict[str, object] | None:
     """Project one action entry into allowlisted codes and bounded numbers."""
     if not isinstance(entry, dict):
@@ -203,6 +213,9 @@ def project_action(entry: object) -> dict[str, object] | None:
         key = _allowed_key(line, verb)
         if key is not None:
             result["key"] = key
+        direction = _allowed_direction(line, verb)
+        if direction is not None:
+            result["direction"] = direction
     kind = allowed_code(entry.get("kind"), ACTION_KINDS)
     if kind is not None:
         result["kind"] = kind
