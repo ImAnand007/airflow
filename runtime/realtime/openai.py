@@ -69,8 +69,10 @@ class OpenAIRealtime:
         self._socket: Socket | None = None
         self._is_closed = False
         self._is_turn_open = False
-        self._should_create_response = False
         self._is_turn_cancelled = False
+        self._is_response_requested = False
+        self._is_local_request_active = False
+        self._is_server_response_active = False
         self.input_rate = configuration.input_rate
         self.output_rate = configuration.output_rate
 
@@ -119,7 +121,6 @@ class OpenAIRealtime:
             return
 
         self._is_turn_open = True
-        self._should_create_response = False
         self._is_turn_cancelled = False
 
     def flush_turn(self) -> None:
@@ -127,12 +128,13 @@ class OpenAIRealtime:
         if not self._is_turn_open:
             return
 
-        should_create_response = self._should_create_response and not self._is_turn_cancelled
-        self._clear_turn()
-        if not should_create_response or self._is_closed:
+        self._is_turn_open = False
+        if self._is_turn_cancelled:
+            self._is_turn_cancelled = False
+            self._is_response_requested = False
             return
 
-        self._send(openaiwire.client_event(openaiwire.RESPONSE_CREATE))
+        self._flush_response_request()
 
     def answer_tool(self, call_id: str, result: str) -> None:
         """Return a tool result and let the model continue."""
@@ -148,10 +150,8 @@ class OpenAIRealtime:
         if self._socket is None or self._is_closed:
             return
 
-        if self._is_turn_open:
-            self._is_turn_cancelled = True
-            self._should_create_response = False
-
+        self._is_turn_cancelled = True
+        self._is_response_requested = False
         self._send(openaiwire.client_event(openaiwire.RESPONSE_CANCEL))
 
     def poll(self, timeout_in_seconds: float) -> list[RealtimeEvent]:
@@ -160,7 +160,12 @@ class OpenAIRealtime:
         if socket is None or self._is_closed:
             return []
 
-        return self._collect(socket, timeout_in_seconds)
+        events = self._collect(socket, timeout_in_seconds)
+        try:
+            self._flush_response_request()
+        except RealtimeError:
+            events.append(RealtimeEvent(EventKind.CLOSED))
+        return events
 
     def close(self) -> None:
         """Close the session. Never raises."""
@@ -171,7 +176,11 @@ class OpenAIRealtime:
 
     def _shutdown(self) -> None:
         self._is_closed = True
-        self._clear_turn()
+        self._is_turn_open = False
+        self._is_turn_cancelled = False
+        self._is_response_requested = False
+        self._is_local_request_active = False
+        self._is_server_response_active = False
         socket, self._socket = self._socket, None
 
         if socket is None:
@@ -180,25 +189,35 @@ class OpenAIRealtime:
         with suppress(Exception):  # the session must close even when the socket fails
             socket.close()
 
-    def _clear_turn(self) -> None:
-        self._is_turn_open = False
-        self._should_create_response = False
-        self._is_turn_cancelled = False
-
     def _send_user_content(self, content_type: str, content: Mapping[str, object]) -> None:
-        content_item = openaiwire.client_event(content_type, **content)
-        item = openaiwire.client_event(openaiwire.MESSAGE_ITEM, role=openaiwire.USER_ROLE,
-                                       content=content_item)
-        self._send_item_and_response(item)
+        if not self._is_turn_open:
+            self._is_turn_cancelled = False
+
+        self._send_item_and_response(openaiwire.user_message_item(content_type, content))
 
     def _send_item_and_response(self, item: Mapping[str, object]) -> None:
         self._send(openaiwire.client_event(openaiwire.CONVERSATION_ITEM_CREATE, item=item))
         if self._is_turn_open:
             if not self._is_turn_cancelled:
-                self._should_create_response = True
+                self._is_response_requested = True
             return
 
+        if self._is_turn_cancelled:
+            return
+
+        self._is_response_requested = True
+        self._flush_response_request()
+
+    def _flush_response_request(self) -> None:
+        if not self._is_response_requested or self._is_turn_open:
+            return
+
+        if self._is_local_request_active or self._is_server_response_active:
+            return
+
+        self._is_response_requested = False
         self._send(openaiwire.client_event(openaiwire.RESPONSE_CREATE))
+        self._is_local_request_active = True
 
     def _require_openable(self) -> None:
         if not self._model:
@@ -255,7 +274,15 @@ class OpenAIRealtime:
                 break
 
             received += 1
-            events.extend(openaiwire.translate(raw))
+            decoded = openaiwire.decode(raw)
+            was_active = self._is_local_request_active or self._is_server_response_active
+            if decoded.is_response_created or decoded.is_response_done:
+                self._is_local_request_active = False
+                self._is_server_response_active = decoded.is_response_created
+                if decoded.is_response_created and not self._is_turn_open and not was_active:
+                    self._is_turn_cancelled = False
+
+            events.extend(decoded.events)
             remaining = 0.0
 
         return events

@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import json
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 
 from .enums import EventKind
 from .schema import RealtimeEvent
@@ -12,6 +13,8 @@ INPUT_AUDIO_APPEND = "input_audio_buffer.append"
 CONVERSATION_ITEM_CREATE = "conversation.item.create"
 RESPONSE_CREATE = "response.create"
 RESPONSE_CANCEL = "response.cancel"
+RESPONSE_CREATED = "response.created"
+RESPONSE_DONE = "response.done"
 
 SPEECH_STARTED = ("input_audio_buffer.speech_started",)
 HEARD = ("conversation.item.input_audio_transcription.completed",)
@@ -23,7 +26,7 @@ TRANSCRIPT = (
     "response.output_audio_transcript.done",
 )
 TOOL_CALL = ("response.function_call_arguments.done",)
-TURN_DONE = ("response.done",)
+TURN_DONE = (RESPONSE_DONE,)
 FAILED = ("error",)
 
 EVENT_TYPE_KEY = "type"
@@ -37,6 +40,7 @@ CALL_ID_KEY = "call_id"
 NAME_KEY = "name"
 ARGUMENTS_KEY = "arguments"
 ERROR_KEY = "error"
+CODE_KEY = "code"
 MESSAGE_KEY = "message"
 INSTRUCTIONS_KEY = "instructions"
 TOOLS_KEY = "tools"
@@ -63,7 +67,16 @@ SERVER_VAD = "server_vad"
 MALFORMED_EVENT_MESSAGE = "openai realtime: malformed event"
 MALFORMED_CALL_MESSAGE = "openai realtime: malformed tool call"
 SERVER_ERROR_MESSAGE = "openai realtime: the server reported an error"
+NO_ACTIVE_CANCEL_CODE = "response_cancel_not_active"
+NO_ACTIVE_CANCEL_PHRASE = "no active response found"
 MAXIMUM_ERROR_LENGTH = 400
+
+
+@dataclass(frozen=True)
+class Decoded:
+    events: tuple[RealtimeEvent, ...]
+    is_response_created: bool = False
+    is_response_done: bool = False
 
 
 def client_event(event_type: str, **fields: object) -> dict[str, object]:
@@ -71,22 +84,36 @@ def client_event(event_type: str, **fields: object) -> dict[str, object]:
     return {EVENT_TYPE_KEY: event_type, **fields}
 
 
-def translate(raw: object) -> list[RealtimeEvent]:
-    """Turn one received message into events, ignoring names the backend does not know."""
+def user_message_item(content_type: str, content: Mapping[str, object]) -> dict[str, object]:
+    """Build a user message item whose content is an array of parts."""
+    part = client_event(content_type, **content)
+    return client_event(MESSAGE_ITEM, role=USER_ROLE, content=[part])
+
+
+def decode(raw: object) -> Decoded:
+    """Parse one received message into events and response lifecycle markers."""
     event = _parse_mapping(raw)
     if event is None:
-        return [RealtimeEvent(EventKind.FAILED, text=MALFORMED_EVENT_MESSAGE)]
+        return Decoded((RealtimeEvent(EventKind.FAILED, text=MALFORMED_EVENT_MESSAGE),))
 
     name = event.get(EVENT_TYPE_KEY)
     if not isinstance(name, str):
-        return []
+        return Decoded(())
 
+    is_created = name == RESPONSE_CREATED
+    is_done = name == RESPONSE_DONE
     for aliases, translator in _TRANSLATORS:
         if name in aliases:
             translated = translator(event)
-            return [] if translated is None else [translated]
+            events = () if translated is None else (translated,)
+            return Decoded(events, is_created, is_done)
 
-    return []
+    return Decoded((), is_created, is_done)
+
+
+def translate(raw: object) -> list[RealtimeEvent]:
+    """Turn one received message into events, ignoring names the backend does not know."""
+    return list(decode(raw).events)
 
 
 def _parse_mapping(raw: object) -> Mapping[str, object] | None:
@@ -151,7 +178,23 @@ def _turn_done(event: Mapping[str, object]) -> RealtimeEvent | None:
 
 
 def _failed(event: Mapping[str, object]) -> RealtimeEvent | None:
+    if _is_no_active_cancel(event.get(ERROR_KEY)):
+        return None
+
     return RealtimeEvent(EventKind.FAILED, text=_error_text(event))
+
+
+def _is_no_active_cancel(error: object) -> bool:
+    if isinstance(error, Mapping):
+        if error.get(CODE_KEY) == NO_ACTIVE_CANCEL_CODE:
+            return True
+        return _mentions_no_active_cancel(error.get(MESSAGE_KEY))
+
+    return _mentions_no_active_cancel(error)
+
+
+def _mentions_no_active_cancel(message: object) -> bool:
+    return isinstance(message, str) and NO_ACTIVE_CANCEL_PHRASE in message.lower()
 
 
 def _error_text(event: Mapping[str, object]) -> str:
