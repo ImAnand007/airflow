@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::Mutex;
 
+use crate::environment::scrub_environment;
 use crate::job::JobHandle;
 use crate::record::{RecordSink, RecordSource, read_bounded_line};
 
@@ -13,20 +14,12 @@ const CORE_DIRECTORY: &str = "core";
 const SERVER_MODULE: &str = "runtime/server.py";
 const SERVER_PACKAGE: &str = "runtime/server/__main__.py";
 const ARGUMENTS: [&str; 8] = ["-B", "-s", "-E", "-X", "utf8", "-u", "-m", "runtime.server"];
-const STRIPPED_VARIABLES: [&str; 5] = [
-    "PYTHONPATH",
-    "PYTHONHOME",
-    "PYTHONSTARTUP",
-    "PYTHONEXECUTABLE",
-    "PYTHONUSERBASE",
-];
 
-// The child inside a job that kills it if this process exits first.
 pub(crate) struct Started {
     pub(crate) sink: Box<dyn RecordSink>,
     pub(crate) source: Box<dyn RecordSource>,
     pub(crate) process: Child,
-    pub(crate) job: Option<JobHandle>,
+    pub(crate) job: JobHandle,
 }
 
 /// Starts the payload's interpreter as the core child.
@@ -42,19 +35,36 @@ pub(crate) fn start(payload: &Path) -> io::Result<Started> {
     let core = require_server(&payload.join(CORE_DIRECTORY))?;
     let mut child = build_command(&interpreter, &core).spawn()?;
 
+    match prepare(&mut child) {
+        Ok((sink, source, job)) => Ok(Started {
+            sink,
+            source,
+            process: child,
+            job,
+        }),
+        Err(error) => {
+            terminate(&mut child);
+            Err(error)
+        }
+    }
+}
+
+fn prepare(
+    child: &mut Child,
+) -> io::Result<(Box<dyn RecordSink>, Box<dyn RecordSource>, JobHandle)> {
     let writer = take_pipe(child.stdin.take())?;
     let reader = take_pipe(child.stdout.take())?;
-    let job = JobHandle::adopt(&child);
-    Ok(Started {
-        sink: Box::new(PipeSink {
+    let job = JobHandle::adopt(child)?;
+
+    Ok((
+        Box::new(PipeSink {
             writer: Mutex::new(writer),
         }),
-        source: Box::new(PipeSource {
+        Box::new(PipeSource {
             reader: BufReader::new(reader),
         }),
-        process: child,
         job,
-    })
+    ))
 }
 
 fn build_command(interpreter: &Path, core: &Path) -> Command {
@@ -63,12 +73,15 @@ fn build_command(interpreter: &Path, core: &Path) -> Command {
     command.current_dir(core);
     command.stdin(Stdio::piped());
     command.stdout(Stdio::piped());
-    command.stderr(Stdio::null());
-    for name in STRIPPED_VARIABLES {
-        command.env_remove(name);
-    }
+    command.stderr(Stdio::inherit());
+    scrub_environment(&mut command);
     command.creation_flags(CREATE_NO_WINDOW);
     command
+}
+
+fn terminate(child: &mut Child) {
+    let _ = child.kill();
+    let _ = child.wait();
 }
 
 fn require_file(path: &Path, reason: &str) -> io::Result<PathBuf> {

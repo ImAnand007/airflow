@@ -1,4 +1,5 @@
 use std::ffi::c_void;
+use std::io;
 use std::mem::{size_of, zeroed};
 use std::os::windows::io::{AsRawHandle, RawHandle};
 use std::process::Child;
@@ -48,20 +49,19 @@ unsafe extern "system" {
     fn CloseHandle(handle: *mut c_void) -> i32;
 }
 
-/// A job that kills its processes once this process' last handle closes.
 pub(crate) struct JobHandle {
     handle: RawHandle,
 }
 
-unsafe impl Send for JobHandle {}
+unsafe impl Send for JobHandle {} // the owned handle is closed exactly once, so moving it is sound
 
 impl JobHandle {
-    /// Puts `child` inside a new job that dies with this process, or `None`.
-    pub(crate) fn adopt(child: &Child) -> Option<Self> {
+    /// Puts `child` inside a new job that dies with this process.
+    pub(crate) fn adopt(child: &Child) -> io::Result<Self> {
         unsafe {
             let job = CreateJobObjectW(ptr::null_mut(), ptr::null());
             if job.is_null() {
-                return None;
+                return Err(job_failed("the job object could not be created"));
             }
 
             let mut information: ExtendedLimitInformation = zeroed();
@@ -75,15 +75,15 @@ impl JobHandle {
             );
             if configured == 0 {
                 CloseHandle(job);
-                return None;
+                return Err(job_failed("the job object could not be limited"));
             }
 
             if AssignProcessToJobObject(job, child.as_raw_handle()) == 0 {
                 CloseHandle(job);
-                return None;
+                return Err(job_failed("the core could not join the job object"));
             }
 
-            Some(Self { handle: job })
+            Ok(Self { handle: job })
         }
     }
 }
@@ -94,4 +94,8 @@ impl Drop for JobHandle {
             CloseHandle(self.handle);
         }
     }
+}
+
+fn job_failed(reason: &str) -> io::Error {
+    io::Error::other(reason)
 }

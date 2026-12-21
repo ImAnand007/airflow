@@ -36,7 +36,7 @@ impl Transport {
 
         let transport = Self::from_channels(started.sink, started.source, on_event, on_exit)?;
         *transport.process.lock().map_err(|_| closed())? = Some(started.process);
-        *transport.job.lock().map_err(|_| closed())? = started.job;
+        *transport.job.lock().map_err(|_| closed())? = Some(started.job);
         Ok(transport)
     }
 
