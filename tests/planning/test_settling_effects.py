@@ -8,10 +8,10 @@ from runtime import settling
 from runtime.actions import Action
 from runtime.effects import Effect
 from runtime.executor import DONE, FAILED, Result
-from runtime.replanwait import RoundState, is_same_app_change
+from runtime.replanwait import ReplanWait, RoundState, is_same_app_change
 from runtime.safety import StopFlag
 from runtime.snapshot import Element, Snapshot
-from tests.planning.test_cloud_replan_wait import snapshot
+from tests.support.settling import Reader, Watch, snapshot
 
 WAITS = settling.Waits(poll_s=0.01, quiet_s=0.02, watch_quiet_s=0.08, first_s=0.3, maximum_s=0.2)
 
@@ -198,3 +198,25 @@ def test_navigation_browser_modal_and_switching_shortcuts_stay_conservative(case
 
     assert not state.read_back and not state.can_wait_for_quiet
     assert not is_same_app_change(action, current, is_browser=browser)
+
+
+@pytest.mark.parametrize("key", ["shift+cmd+tab", "shift+command+tab", "tab+cmd+shift"])
+def test_an_app_switch_shortcut_is_recognised_in_any_modifier_order(key: str) -> None:
+    assert not is_same_app_change(Action("key", text=key))
+
+
+def test_a_reordered_non_switching_shortcut_stays_a_same_app_change() -> None:
+    assert is_same_app_change(Action("key", text="shift+cmd+n"))
+
+
+@pytest.mark.parametrize("case", ["failed", "risky", "fallback"])
+def test_a_non_direct_action_without_a_snapshot_never_ends_on_the_watch(case: str) -> None:
+    reader, state, watch = Reader(), RoundState(), Watch("quiet")
+    state.record_action(Action("press", target=1), (watch, 11), is_browser=False,
+                        snapshot=None, read_back=False)
+
+    spent = ReplanWait(0.35, {}, clock=lambda: reader.seconds).finish_round(
+        reader, state, cloud=True, stopped=lambda: False)
+
+    assert not state.can_wait_for_quiet and watch.asked == []
+    assert reader.pumps == [0.35] and spent == pytest.approx(0.35)

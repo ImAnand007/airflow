@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import inspect
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Protocol
@@ -23,6 +25,22 @@ class Watch(Protocol):
 
     def settle(self, mark: int, *, first_s: float, quiet_s: float, timeout_s: float,
                sleep: Callable[[float], None]) -> str: ...
+
+
+class StoppableWatch(Watch, Protocol):
+    def settle(self, mark: int, *, first_s: float, quiet_s: float, timeout_s: float,
+               sleep: Callable[[float], None],
+               stopped: Callable[[], bool] | None = None) -> str: ...
+
+
+def _accepts_stop(watch: Watch) -> bool:
+    try:
+        parameters = inspect.signature(watch.settle).parameters.values()
+    except (AttributeError, TypeError, ValueError):
+        return False
+
+    return any(parameter.name == "stopped" or parameter.kind is inspect.Parameter.VAR_KEYWORD
+               for parameter in parameters)
 
 
 @dataclass(frozen=True)
@@ -98,38 +116,44 @@ def _never_stopped() -> bool:
 
 
 def _watch_wait(watch: Watch, mark: int, *, first_s: float, quiet_s: float, timeout_s: float,
-                pump: Callable[[float], None], stopped: Callable[[], bool]) -> tuple[str, float]:
+                pump: Callable[[float], None], stopped: Callable[[], bool],
+                clock: Callable[[], float]) -> tuple[str, float]:
     if stopped():
         return "", 0.0
 
-    spent = 0.0
+    started = clock()
 
     def sleep(seconds: float) -> None:
-        nonlocal spent
         if stopped():
             raise _StopListening
         if seconds > 0:
-            spent += seconds
             pump(seconds)
+        if stopped():
+            raise _StopListening
 
     try:
-        said = watch.settle(mark, first_s=first_s, quiet_s=quiet_s, timeout_s=timeout_s, sleep=sleep)
+        if _accepts_stop(watch):
+            said = watch.settle(mark, first_s=first_s, quiet_s=quiet_s, timeout_s=timeout_s,
+                                sleep=sleep, stopped=stopped)
+        else:
+            said = watch.settle(mark, first_s=first_s, quiet_s=quiet_s, timeout_s=timeout_s, sleep=sleep)
     except _StopListening:
-        return "", spent
+        return "", max(0.0, clock() - started)
     except Exception:  # noqa: BLE001  listening is a way to wait less, never a reason to fail
-        return "", spent
+        return "", max(0.0, clock() - started)
 
-    return ("" if stopped() else str(said)), spent
+    return ("" if stopped() else str(said)), max(0.0, clock() - started)
 
 
 def wait_for_quiet(heard: tuple[Watch, int], waits: Waits, pump: Callable[[float], None],
-                   stopped: Callable[[], bool] | None = None) -> tuple[str, float]:
+                   stopped: Callable[[], bool] | None = None,
+                   clock: Callable[[], float] = time.monotonic) -> tuple[str, float]:
     """Let the app report its change and then go quiet, and say how long that took."""
     watch, mark = heard
 
     return _watch_wait(watch, mark, first_s=min(waits.first_s, waits.maximum_s),
                        quiet_s=waits.watch_quiet_s, timeout_s=waits.maximum_s,
-                       pump=pump, stopped=stopped or _never_stopped)
+                       pump=pump, stopped=stopped or _never_stopped, clock=clock)
 
 
 @dataclass(frozen=True)
@@ -167,7 +191,7 @@ class Settle:
     def _with_watch(self, before: Snapshot, heard: tuple[Watch, int]) -> Snapshot:
         said, _ = _watch_wait(heard[0], heard[1], first_s=self.waits.first_s,
                               quiet_s=self.waits.watch_quiet_s, timeout_s=WATCH_TIMEOUT_IN_SECONDS,
-                              pump=self.pump, stopped=self.stopped)
+                              pump=self.pump, stopped=self.stopped, clock=self.clock)
         if self.stopped():
             return before
         if said == "quiet":
@@ -192,12 +216,17 @@ class Settle:
         first = [fresh]
 
         def sample() -> Snapshot:
+            if self.stopped():
+                raise _StopListening
+
             return first.pop() if first else self.read_window()
 
         def sleep(seconds: float) -> None:
             if self.stopped():
                 raise _StopListening
             self.pump(seconds)
+            if self.stopped():
+                raise _StopListening
 
         try:
             waited = ready.wait_stable(sample, timeout_s=WATCH_TIMEOUT_IN_SECONDS,

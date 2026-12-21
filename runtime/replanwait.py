@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Protocol
 
 from . import settling
 from .actions import Action
+from .clipboard_shortcuts import normalized_keys
 from .controlwait import ControlReader, Selection, selection
 from .longtask import signature
 from .screencache import QUIET, SLEEP_STEP_S
@@ -24,9 +25,8 @@ def _never_stopped() -> bool:
 NAVIGATION_VERBS = frozenset((
     "open_app", "open_url", "open_path", "back", "forward", "tab", "open", "menu", "window",
 ))
-APP_SWITCH_KEYS = frozenset((
-    "cmd+tab", "command+tab", "cmd+shift+tab", "command+shift+tab", "cmd+`", "command+`",
-    "cmd+space", "command+space", "cmd+h", "command+h", "cmd+q", "command+q", "cmd+m", "command+m",
+APP_SWITCH_KEYS = frozenset(normalized_keys(key) for key in (
+    "cmd+tab", "cmd+shift+tab", "cmd+`", "cmd+space", "cmd+h", "cmd+q", "cmd+m",
 ))
 
 
@@ -57,9 +57,7 @@ def is_same_app_change(action: Action, snapshot: Snapshot | None = None, *,
     if action.verb != "key":
         return True
 
-    combo = (action.text or "").strip().lower().replace(" ", "")
-
-    return combo not in APP_SWITCH_KEYS
+    return normalized_keys(action.text or "") not in APP_SWITCH_KEYS
 
 
 @dataclass
@@ -79,13 +77,13 @@ class RoundState:
         """Record a host action and whether its app watch may end the settle wait early."""
         self.selection = None
         first_action = not self.host_action_ran
-        if first_action and watch is None and not is_browser and snapshot:
+        safe = snapshot is not None and is_same_app_change(action, snapshot, is_browser=is_browser)
+        verified = read_back and safe
+        if first_action and watch is None and not is_browser and snapshot and not verified:
             self.selection = selection(action, snapshot)
 
         self.host_action_ran = True
         self.quiet_watch = watch
-        safe = is_same_app_change(action, snapshot, is_browser=is_browser)
-        verified = read_back and safe and snapshot is not None
         self.read_back = verified if first_action else self.read_back and verified
         self.signature_before = signature(snapshot) if snapshot is not None else None
         eligible = watch is not None and safe
@@ -142,12 +140,11 @@ class ReplanWait:
             self.unsettled_effect = False
             return spent
 
-        if state.selection and stopped is not None:
+        if state.selection and stopped is not None and not state.read_back:
             started = self.clock()
-            timed = _MeasuredReader(reader)
-            state.selection.wait(timed, self.settle_s, self.quiet_s, stopped)
+            state.selection.wait(reader, self.settle_s, self.quiet_s, stopped)
             self.unsettled_effect = True
-            return max(timed.spent, max(0.0, self.clock() - started))
+            return max(0.0, self.clock() - started)
 
         if state.host_action_ran:
             settled, spent = self._settle_action(reader, state, read_window, stopped or _never_stopped)
@@ -178,7 +175,7 @@ class ReplanWait:
 
         spent = 0.0
         if state.can_wait_for_quiet and state.quiet_watch is not None:
-            said, spent = settling.wait_for_quiet(state.quiet_watch, self.waits, reader.pump, stopped)
+            said, spent = settling.wait_for_quiet(state.quiet_watch, self.waits, reader.pump, stopped, self.clock)
             if said == QUIET and not stopped():
                 return True, spent
             if stopped():
@@ -203,20 +200,6 @@ class ReplanWait:
                                                 clock=self.clock, pump=reader.pump, stopped=stopped)
 
         return spent
-
-
-class _MeasuredReader:
-    def __init__(self, reader: ControlReader) -> None:
-        self.ax = reader.ax
-        self._reader = reader
-        self.spent = 0.0
-
-    def front(self) -> dict | None:
-        return self._reader.front()
-
-    def pump(self, seconds: float) -> None:
-        self.spent += max(0.0, seconds)
-        self._reader.pump(seconds)
 
 
 def _notification(progress: Progress, snapshot: Snapshot) -> tuple[Notification, int] | None:

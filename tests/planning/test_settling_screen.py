@@ -6,7 +6,8 @@ import pytest
 
 from runtime import settling
 from runtime.longtask import signature
-from runtime.snapshot import Snapshot
+from runtime.snapshot import Element, Snapshot
+from tests.support.settling import StoppableWatch
 
 WAITS = settling.Waits(poll_s=0.01, quiet_s=0.02, watch_quiet_s=0.08, first_s=0.3, maximum_s=0.2)
 
@@ -106,3 +107,40 @@ def test_a_quiet_app_watch_is_one_read_and_no_pause() -> None:
     fresh, spent = settle_helper.before_next(screen("a"), (Quiet(), 7), read_back=False)
 
     assert signature(fresh) == signature(screen("b")) and spent == 0.0 and clock.seconds == 0.0
+
+
+class PollingWatch:
+    alive = True
+
+    def settle(self, mark, *, first_s, quiet_s, timeout_s, sleep):
+        return "silent"
+
+
+def test_a_stop_during_a_confirmation_poll_prevents_another_read() -> None:
+    clock, stopped, reads = Clock(), {"now": False}, []
+
+    def pump(seconds: float) -> None:
+        clock.pump(seconds)
+        stopped["now"] = True
+
+    def read() -> Snapshot:
+        reads.append(Snapshot(app={"bundle_id": "test", "pid": 1}, window="w", texts=["changed"],
+                              elements=[Element(1, "AXButton", "button", "changed", handle="changed")]))
+        return reads[-1]
+
+    settle_helper = settling.Settle(WAITS, read, pump, lambda: stopped["now"], clock.now, 0.08, 0.15, 0.08)
+    fresh, spent = settle_helper.before_next(screen("original"), (PollingWatch(), 7), read_back=False)
+
+    assert fresh.texts == ["changed"] and len(reads) == 1
+    assert spent == pytest.approx(0.08)
+
+
+def test_a_watch_that_accepts_a_stop_is_given_the_stop_check() -> None:
+    clock, watch = Clock(), StoppableWatch("quiet", sleeps=(0.02,))
+    stopped = lambda: False
+    settle_helper = settling.Settle(WAITS, lambda: screen("changed"), clock.pump, stopped, clock.now, 0.08, 0.15, 0.08)
+
+    fresh, spent = settle_helper.before_next(screen("original"), (watch, 7), read_back=False)
+
+    assert fresh.texts == ["changed"] and spent == pytest.approx(0.02)
+    assert watch.stop_arguments == [stopped]

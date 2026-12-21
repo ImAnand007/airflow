@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -18,6 +18,7 @@ from .result import Result
 from .replanwait import is_same_app_change
 from .revision import STALE_READ, Reply, is_same_element
 from .safety import StopFlag
+from .screencache import QUIET
 from .session_types import Report
 from .taskends import drop_chain
 
@@ -38,6 +39,7 @@ class ChainHost(Protocol):
     ex: ChainExecutor
     chain_settle_s: float
     generation: int
+    monotonic: Callable[[], float]
 
     def _settled(self, snap: Snapshot, heard: object, read_back: bool = False) -> Snapshot: ...
 
@@ -113,19 +115,53 @@ def _read_after_action(host: ChainHost, state: ChainState, next_action: Action) 
         return state.snapshot, 0.0
 
     if next_action.target is None and next_action.target2 is None:
-        fresh = host._settled(state.snapshot, state.heard, _verified_interval(state))
+        heard = state.heard if _safe_for_watch(state) else None
+        fresh = host._settled(state.snapshot, heard, _verified_interval(state))
         spent = 0.0
     else:
-        spent = 0.0 if _verified_interval(state) else host.chain_settle_s
-        if spent:
-            host.reader.pump(spent)
-        if host.ex.stop.is_set():
-            host.generation += 1
-            return state.snapshot, spent
-        fresh = host._once_it_answers(host._read_front(None), state.pressed)
+        started = host.monotonic()
+        fresh = _targeted_fresh(host, state)
+        spent = max(0.0, host.monotonic() - started)
     host.generation += 1
 
     return fresh, spent
+
+
+def _targeted_fresh(host: ChainHost, state: ChainState) -> Snapshot:
+    if _verified_interval(state):
+        return host._once_it_answers(host._read_front(None), state.pressed)
+
+    maximum_s = max(0.0, host.chain_settle_s)
+    deadline = host.monotonic() + maximum_s
+    quiet = _awaits_targeted_change(host, state, maximum_s)
+    if host.ex.stop.is_set():
+        return state.snapshot
+    remaining = max(0.0, deadline - host.monotonic())
+    if not quiet and remaining > 0:
+        host.reader.pump(remaining)
+    if host.ex.stop.is_set():
+        return state.snapshot
+
+    return host._once_it_answers(host._read_front(None), state.pressed)
+
+
+def _awaits_targeted_change(host: ChainHost, state: ChainState, maximum_s: float) -> bool:
+    heard = state.heard
+    if maximum_s <= 0 or not _safe_for_watch(state) or not _is_heard(heard):
+        return False
+    waits = settling.waits_for({}, maximum_s)
+    said, _ = settling.wait_for_quiet(heard, waits, host.reader.pump, host.ex.stop.is_set, host.monotonic)
+
+    return said == QUIET
+
+
+def _is_heard(heard: object) -> bool:
+    return (isinstance(heard, tuple) and len(heard) == 2
+            and callable(getattr(heard[0], "settle", None)))
+
+
+def _safe_for_watch(state: ChainState) -> bool:
+    return is_same_app_change(state.action, state.snapshot, is_browser=state.is_browser)
 
 
 def _verified_interval(state: ChainState) -> bool:
@@ -134,7 +170,7 @@ def _verified_interval(state: ChainState) -> bool:
     if not settling.verified_success(state.result):
         return False
 
-    return is_same_app_change(state.action, state.snapshot, is_browser=state.is_browser)
+    return _safe_for_watch(state)
 
 
 def _kept_action(state: ChainState, fresh: Snapshot, next_action: Action) -> tuple[Action, bool]:

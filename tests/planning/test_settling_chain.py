@@ -7,7 +7,7 @@ from runtime.effects import Effect
 from runtime.executor import DONE, Result
 from runtime.safety import StopFlag
 from runtime.snapshot import Snapshot
-from tests.planning.test_cloud_replan_wait import Brain, Reader, ReplanSession, Watch, snapshot
+from tests.support.settling import APP, BROWSER_APP, PAGE_URL, Brain, Reader, ReplanSession, Watch, snapshot
 
 
 class TypedHands:
@@ -40,12 +40,13 @@ class EventReader(Reader):
 
 
 def run_chain(reply: str, results: list[Result], snapshots: list[Snapshot], *,
-              watch: Watch | None = None) -> tuple[ReplanSession, TypedHands, EventReader,
-                                                   list[tuple[str, str]], object]:
+              watch: Watch | None = None, app: dict = APP, url: str | None = None
+              ) -> tuple[ReplanSession, TypedHands, EventReader, list[tuple[str, str]], object]:
     events: list[tuple[str, str]] = []
     reader = EventReader(events)
     hands = TypedHands(results, events)
-    session = ReplanSession(Brain([reply, "done"]), hands, reader, watch=watch, snapshots=snapshots)
+    session = ReplanSession(Brain([reply, "done"]), hands, reader, watch=watch, snapshots=snapshots,
+                            app=app, url=url)
     report = session.handle("do the thing", "en")
 
     return session, hands, reader, events, report
@@ -129,3 +130,59 @@ def test_a_watch_round_reports_the_time_it_really_waited() -> None:
     _, _, reader, _, report = run_chain("press #1", results, [snapshot()], watch=watch)
 
     assert report.settle_ms == [pytest.approx(sum(reader.pumps))]
+
+
+@pytest.mark.parametrize("case", ["navigation", "browser", "modal"])
+def test_an_element_free_chain_never_uses_the_old_watch_for_an_unsafe_action(case: str) -> None:
+    watch = Watch("quiet")
+    first = snapshot(labels=("Ok",))
+    reply, app, url = 'open_app "Notes"\nkey cmd+s\ndone', APP, None
+    if case == "browser":
+        first, reply, app, url = snapshot(BROWSER_APP, ("Ok",)), "press #1\nkey cmd+s\ndone", BROWSER_APP, PAGE_URL
+    elif case == "modal":
+        first.dialog, reply = "sheet", "press #1\nkey cmd+s\ndone"
+    results = [Result(DONE, "first"), Result(DONE, "second")]
+    _, hands, reader, _, _ = run_chain(reply, results, [first], watch=watch, app=app, url=url)
+
+    assert hands.ran and watch.asked == [] and reader.pumps[:2] == [0.01, 0.01]
+
+
+def test_a_verified_targeted_chain_line_reports_its_busy_control_wait() -> None:
+    first = snapshot(labels=("Save", "Delete"))
+    busy = snapshot(labels=("Save", "Delete"))
+    busy.elements[0].enabled = False
+    ready = snapshot(labels=("Save", "Delete"))
+    results = [Result(DONE, "press #1", effect=Effect.VERIFIED),
+               Result(DONE, "press #2", effect=Effect.VERIFIED)]
+    _, hands, reader, _, report = run_chain(
+        "press #1\npress #2\ndone", results, [first, busy, ready])
+
+    assert hands.ran == ["press #1", "press #2"] and reader.pumps[0] == pytest.approx(0.25)
+    assert report.settle_ms[0] == pytest.approx(0.25)
+
+
+def test_an_unverified_targeted_chain_line_uses_a_quiet_watch_inside_the_chain_budget() -> None:
+    first = snapshot(labels=("Save", "Delete"))
+    second = snapshot(labels=("Save", "Delete"))
+    results = [Result(DONE, "press #1"), Result(DONE, "press #2")]
+    watch = Watch("quiet", sleeps=(0.03,))
+    _, hands, reader, _, report = run_chain(
+        "press #1\npress #2\ndone", results, [first, second, second, second], watch=watch)
+
+    assert hands.ran == ["press #1", "press #2"]
+    assert watch.asked == [(11, 0.08, 0.08, 0.08)]
+    assert reader.pumps[0] == pytest.approx(0.03)
+    assert report.settle_ms == [pytest.approx(0.03)]
+
+
+def test_an_unverified_targeted_chain_line_falls_back_when_the_watch_is_silent() -> None:
+    first = snapshot(labels=("Save", "Delete"))
+    second = snapshot(labels=("Save", "Delete"))
+    results = [Result(DONE, "press #1"), Result(DONE, "press #2")]
+    watch = Watch("silent")
+    _, hands, reader, _, report = run_chain(
+        "press #1\npress #2\ndone", results, [first, second, second, second], watch=watch)
+
+    assert hands.ran == ["press #1", "press #2"] and watch.asked
+    assert reader.pumps[0] == pytest.approx(0.08)
+    assert report.settle_ms == [pytest.approx(0.08)]
