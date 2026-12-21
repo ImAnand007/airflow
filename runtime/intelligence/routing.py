@@ -11,11 +11,12 @@ from ..lang import all_packs, fold
 from ..progress.goals import parse_goal
 from . import outcomes
 from .catalog import FAST, THINKING
-from .policy import ROUTING_MODELS, VISUAL_MODELS, Policy, tier_model
+from .native import native_model
+from .policy import (ROUTING_MODELS, VISUAL_MODELS, Policy, recommended, strength, supports_picture,
+                     tier_model)
 from .request import Request
 
 _HARD_CONTROLS = frozenset({"slider", "stepper", "popup", "combobox", "menubutton", "tab", "cell", "textarea"})
-_PRIMARY_MODELS = ROUTING_MODELS[:2]
 _LENGTHENED_MARK = longtask.LENGTHENED.partition("{")[0]
 
 
@@ -72,54 +73,73 @@ class Routing:
     policy: Policy
     path: Path
     primary: str
+    account: str | None = None
 
     def choose(self, request: Request, recovery: str | None, tier: str = FAST) -> Route:
         """Respect manual choices and keep picture authorization separate from model routing."""
-        if not self._is_automatic() or self.primary not in _PRIMARY_MODELS:
-            return self._clear_complex_route(request, self._plain_route(tier))
-
-        if request.picture:
-            if not self.policy.visual_model and look.model():
-                return self._clear_complex_route(
-                    request, Route("", self._own_model(tier), reasoning=tier == THINKING, tier=tier))
-            return self._clear_complex_route(
-                request, self._select("visual", self.policy.visual_model or self._own_model(tier), tier))
+        if self.policy.model:
+            return self._clear_complex_route(request, self._pinned_route(tier))
 
         if recovery and self.policy.allow_recovery:
-            return self._clear_complex_route(
-                request, self._select("recovery", self.policy.recovery_model or recovery, tier))
+            recovery_route = self._recovery_route(request, recovery, tier)
+            if recovery_route is not None:
+                return self._clear_complex_route(request, recovery_route)
 
-        if self._should_keep_complex_route(request):
-            route = self._select("complex", self.policy.complex_model or self._own_model(tier), tier)
+        if request.picture:
+            return self._clear_complex_route(request, self._picture_route(tier))
+
+        if self._should_keep_complex_route(request, tier):
+            route = self._select("complex", self.policy.complex_model or self.own_model(tier), tier)
             self._remember_complex_route(request, route)
             return route
 
         return self._clear_complex_route(request, self._plain_route(tier))
 
-    def _plain_route(self, tier: str) -> Route:
-        """Pick the account's model for this tier unless the user pinned one or chose a priority."""
-        wanted = tier == THINKING or self.policy.profile == "balanced"
-        if not self.policy.model and wanted:
-            model = tier_model(self.policy.primary, tier)
-            if model:
-                return Route("", model, reasoning=tier == THINKING, tier=tier)
-
+    def _pinned_route(self, tier: str) -> Route:
+        """A model the user pinned wins every route, profile and picture alike."""
         return Route("", self.primary, reasoning=tier == THINKING, tier=tier)
 
-    def _own_model(self, tier: str) -> str:
+    def _plain_route(self, tier: str) -> Route:
+        """Pick the model this account's profile and tier call for."""
+        return Route("", self.own_model(tier), reasoning=tier == THINKING, tier=tier)
+
+    def _picture_route(self, tier: str) -> Route:
+        """Prefer the picture model the user chose, then the look model, then this tier's own."""
+        if self.policy.visual_model:
+            return self._select("visual", self.policy.visual_model, tier)
+        own = self.own_model(tier)
+        if look.model():
+            return Route("", own, reasoning=tier == THINKING, tier=tier)
+        return self._select("visual", own, tier)
+
+    def _recovery_route(self, request: Request, recovery: str, tier: str) -> Route | None:
+        """The stuck-task upgrade, only to a model that sees the turn and is no weaker than this one."""
+        model = self.policy.recovery_model or recovery
+        if request.picture and not supports_picture(self._account(), model):
+            return None
+        if strength(self._account(), model) < strength(self._account(), self.own_model(tier)):
+            return None
+        return self._select("recovery", model, tier)
+
+    def own_model(self, tier: str) -> str:
         """The model of this tier when the user left the choice automatic: a task keeps its own
         model on every route, with or without a picture."""
-        if tier != THINKING:
-            return self.primary
+        account = self._account()
+        if self.policy.profile == "precise":
+            model = recommended(account, "precise") or self.primary
+        else:
+            model = tier_model(account, tier) or self.primary
+        return native_model(account, model)
 
-        return tier_model(self.policy.primary, tier) or self.primary
+    def _account(self) -> str:
+        """The account that is actually connected, over the one saved in the policy."""
+        return self.account or self.policy.primary
 
-    def _is_automatic(self) -> bool:
-        return self.policy.primary == "key" and not self.policy.model and self.policy.profile == "balanced"
-
-    def _should_keep_complex_route(self, request: Request) -> bool:
+    def _should_keep_complex_route(self, request: Request, tier: str) -> bool:
         if not (self.policy.complex_model or self.policy.reasoning or self.policy.adaptive):
             return False
+        if self.policy.complex_model and tier == THINKING:
+            return True
         if request.conversation is not None and request.conversation.uses_complex_route:
             return True
         return is_complex(request)

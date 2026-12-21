@@ -12,6 +12,9 @@ FAST = "fast"
 THINKING = "thinking"
 # A task acts live: it takes the model that balances thought with speed, and the precise one stays the user's choice.
 TIER_RECOMMENDATIONS = {FAST: "fast", THINKING: "balanced"}
+# How much capability a catalog recommendation stands for, so a recovery model is never a downgrade.
+RECOMMENDATION_STRENGTH = {"fast": 0, "": 1, "balanced": 2, "precise": 3}
+UNRANKED_STRENGTH = 1
 _ENTRY_FIELDS = frozenset({"id", "name", "recommendation", "vision"})
 _ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]*\Z")
 _UNSAFE_NAME_CHARACTERS = frozenset('<>"\'`$\\|;&{}[]*?!=')
@@ -54,7 +57,41 @@ def model_for_tier(catalog: dict[str, tuple[ModelOption, ...]], account: str, ti
     if recommendation is None:
         return None
 
-    return next((option.id for option in catalog.get(account, ()) if option.recommendation == recommendation), None)
+    return recommended_model(catalog, account, recommendation)
+
+
+def recommended_model(catalog: dict[str, tuple[ModelOption, ...]], account: str,
+                      recommendation: str) -> str | None:
+    """The account's model carrying a recommendation label, or None when it has none.
+
+    Args:
+        catalog: Options per account, as returned by read_catalog.
+        account: Account whose catalog is searched.
+        recommendation: One of RECOMMENDATIONS, for example "precise".
+
+    Returns:
+        The first model id carrying the label, or None when the account or label has none.
+    """
+    return next((option.id for option in catalog.get(account, ())
+                 if option.recommendation == recommendation), None)
+
+
+def model_strength(catalog: dict[str, tuple[ModelOption, ...]], account: str, model: str) -> int:
+    """How strong the catalog says a model is, neutral when the account or model is unlisted.
+
+    Args:
+        catalog: Options per account, as returned by read_catalog.
+        account: Account whose catalog is searched.
+        model: Model id to rank.
+
+    Returns:
+        The recommendation's strength, or UNRANKED_STRENGTH for a model the catalog does not list.
+    """
+    option = next((option for option in catalog.get(account, ()) if option.id == model), None)
+    if option is None:
+        return UNRANKED_STRENGTH
+
+    return RECOMMENDATION_STRENGTH[option.recommendation]
 
 
 def _reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:

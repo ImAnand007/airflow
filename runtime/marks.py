@@ -282,13 +282,18 @@ class PointingBrain:
     def __getattr__(self, name: str) -> object:
         return getattr(self._brain, name)
 
+    def __setattr__(self, name: str, value: object) -> None:
+        if name in ("_brain", "_shape", "_accepted", "_accepts_extra"):
+            object.__setattr__(self, name, value)
+            return
+        setattr(self._brain, name, value)
+
     def plan(self, lang: str, transcript: str, snap: Snapshot | None, history: list[str],
-             notes: list[str] | None = None, conversation: object | None = None) -> Iterator[Action]:
+             notes: list[str] | None = None, conversation: object | None = None,
+             tier: str | None = None) -> Iterator[Action]:
         """The brain's plan, with every action it may not take for this request taken out."""
-        extra: dict = {}
-        if self._accepts_extra or "notes" in self._accepted:
-            extra["notes"] = notes
-        if conversation is not None and (self._accepts_extra or "conversation" in self._accepted):
-            extra["conversation"] = conversation
+        extra: dict = {name: value for name, value in
+                       (("notes", notes), ("conversation", conversation), ("tier", tier))
+                       if value is not None and (self._accepts_extra or name in self._accepted)}
         for action in self._brain.plan(lang, transcript, snap, history, **extra):
             yield from pointing_actions(action, snap, self._shape)

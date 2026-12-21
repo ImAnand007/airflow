@@ -142,7 +142,6 @@ def test_a_recovery_turn_does_not_keep_the_complex_route(tmp_path: Path) -> None
 
 @pytest.mark.parametrize("changed_policy", [
     replace(SAME_MODEL_POLICY, model=DEFAULT_MODEL),
-    replace(SAME_MODEL_POLICY, profile="fast"),
     replace(SAME_MODEL_POLICY, complex_model="", reasoning=False),
 ])
 def test_a_manual_or_non_eligible_turn_does_not_keep_the_complex_route(
@@ -162,3 +161,19 @@ def test_a_manual_or_non_eligible_turn_does_not_keep_the_complex_route(
     assert first["reasoning"] == COMPLEX_REASONING
     assert changed["reasoning"] == ordinary["reasoning"] == PLAIN_REASONING
     assert models(gateway) == [DEFAULT_MODEL, DEFAULT_MODEL, DEFAULT_MODEL]
+
+
+def test_a_priority_profile_still_keeps_the_complex_route(tmp_path: Path) -> None:
+    gateway = Gateway(tmp_path / "usage", SAME_MODEL_POLICY)
+    conversation = Conversation("system")
+    try:
+        first = send(gateway, conversation, "press Red", HARD)
+        gateway.dispatch.controls = replace(
+            gateway.dispatch.controls, policy=replace(SAME_MODEL_POLICY, profile="fast")
+        )
+        changed = send(gateway, conversation, "press Blue", PLAIN)
+    finally:
+        gateway.close()
+
+    assert first["reasoning"] == changed["reasoning"] == COMPLEX_REASONING
+    assert models(gateway) == [DEFAULT_MODEL, DEFAULT_MODEL]

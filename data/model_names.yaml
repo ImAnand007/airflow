@@ -1,0 +1,6 @@
+# Native-wire model names. A catalog model id that is a short name for a planner's own wire is
+# resolved through this table to the real model id that wire is told.
+claude:
+  haiku: claude-haiku-5-5
+  sonnet: claude-sonnet-5-5
+  opus: claude-opus-5-5

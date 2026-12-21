@@ -66,9 +66,20 @@ Local estimates use the date of the call. The published rates for
 January 1, 2027.
 
 An optional backup account can send a request once when the primary returns a quota or rate limit
-error before any action has run. Freefall skips this retry for pictures, custom system
-instructions, and ongoing conversations, and refuses a retry that would expose additional window
-content.
+error before any action has run. The backup is given a fresh exchange, and the picture only when it
+reads pictures; a retry that would expose additional window content is still refused.
+
+## Route by kind and account
+
+Every account with recommendations in `data/model_menu.json` plans a task on its balanced
+recommendation and a command on its fast one, whatever the vendor. A model the user pinned wins
+every route. A connected account is used even when no primary was saved, so the tier follows the
+account that is actually planning. The tier travels with each request, so a draft made while the
+user is still speaking keeps its own kind. Claude's short catalog names (`haiku`, `sonnet`, `opus`)
+are resolved to real model ids through `data/model_names.yaml`.
+
+**Fast** and **Precise** pick the catalog recommendation of that name for a command; a task uses the
+balanced recommendation unless the priority is **Precise**, which uses the precise one for tasks too.
 
 ## Route difficult OpenRouter tasks
 
@@ -81,9 +92,9 @@ these options starts a remote planner.
 
 | Option | When it applies |
 | --- | --- |
-| Complex tasks | A task phrase, multiple clauses, a difficult control named in the request or on screen, or a goal phrase, in Spanish or English. |
+| Complex tasks | A task phrase, multiple clauses, a difficult control named in the request or on screen, or a goal phrase, in Spanish or English. A task with a chosen complex model uses it even when the request is not complex. |
 | Authorized images | Only a turn that already has permission to send an image. Selecting a model never enables images. |
-| Switch when stuck | Once per task after two ineffective steps or a detected loop. Recovery applies to text turns. |
+| Switch when stuck | Once per task after two ineffective steps or a detected loop. Recovery applies to every turn, including one with a picture, and only to a model that reads pictures and is no weaker than the one in use. |
 | Low reasoning effort | Requests low effort on these routes. Support and charges depend on the provider. |
 | Learn from verified results | Compares the role's model with the default DeepSeek V4.1 Flash route using local metrics. |
 

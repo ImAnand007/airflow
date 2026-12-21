@@ -145,6 +145,12 @@ class _NoteBrain:
     def __getattr__(self, name: str) -> object:
         return getattr(self._brain, name)
 
+    def __setattr__(self, name: str, value: object) -> None:
+        if name in ("_brain", "_note", "plan"):
+            object.__setattr__(self, name, value)
+            return
+        setattr(self._brain, name, value)
+
 
 def _forwarding_plan(brain: object, note: str) -> Callable[..., Iterator[Action]]:
     """The brain's own plan signature, with this note added to the notes it is given."""

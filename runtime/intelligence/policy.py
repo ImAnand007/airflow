@@ -5,7 +5,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..providers import discovery, registry
-from .catalog import MENU_ACCOUNTS, model_for_tier, read_catalog
+from .catalog import MENU_ACCOUNTS, model_for_tier, model_strength as _model_strength, read_catalog
+from .catalog import recommended_model as _recommended_model
 
 API_ACCOUNTS = ("key", "gemini", "vercel")
 ACCOUNTS = tuple(dict.fromkeys((*MENU_ACCOUNTS, *registry.accounts())))
@@ -38,6 +39,25 @@ def known_models(account: str, folder: Path | str | None = None) -> tuple[str, .
 def tier_model(account: str, tier: str) -> str | None:
     """The catalog's recommended model for one tier of this account, or None when it has none."""
     return model_for_tier(_CATALOG, account, tier)
+
+
+def account_for(provider: str) -> str:
+    """The catalog account a planner provider plans for: its vendor's account, else its own name."""
+    vendor = registry.vendor_for(provider)
+    if vendor is not None:
+        return vendor.account
+
+    return provider
+
+
+def recommended(account: str, recommendation: str) -> str | None:
+    """The catalog's model carrying a recommendation label for this account, or None."""
+    return _recommended_model(_CATALOG, account, recommendation)
+
+
+def strength(account: str, model: str) -> int:
+    """How strong the catalog says a model is, neutral when the account or model is unlisted."""
+    return _model_strength(_CATALOG, account, model)
 
 
 def supports_picture(account: str, model: str) -> bool:
@@ -90,12 +110,9 @@ class Policy:
         if account not in API_ACCOUNTS:
             return None
 
-        if self.profile == "precise":
-            preferred = FLASH if account == "gemini" else "google/" + FLASH
-            return preferred if preferred in supported else None
-
-        if self.profile == "fast":
-            return supported[0]
+        if self.profile in ("precise", "fast"):
+            model = recommended(account, self.profile)
+            return model if model in supported else None
 
         return None
 

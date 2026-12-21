@@ -177,6 +177,19 @@ def test_the_planner_brain_is_restored_after_the_followup() -> None:
     assert session.brain is original
 
 
+def test_a_followup_forwards_attribute_writes_to_the_brain_it_wraps() -> None:
+    store = remembered()
+    use = store.use("none", screen(), planner=object())
+    session = Session()
+    original = session.brain
+
+    with store.attached(session, use):
+        session.brain.tier = "thinking"
+        session.brain.vault = "the vault"
+
+    assert original.tier == "thinking" and original.vault == "the vault"
+
+
 def test_a_controls_only_planner_is_told_the_actions_without_their_arguments() -> None:
     store = recent.Recent(clock=lambda: 0.0)
     store.record(screen(), recent.Exchange.of("log in", Report(('type #7 "hunter2"',)), False))

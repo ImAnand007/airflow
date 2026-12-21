@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from copy import copy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from .. import model_options
@@ -15,7 +15,7 @@ from ..revision import Revision, Ticket
 from .budget import Allowance
 from .catalog import FAST, THINKING
 from .feedback import ResearchResult, research_outcome, verified_outcome
-from .policy import ROUTING_MODELS, Policy
+from .policy import Policy, account_for
 from .request import Request, event_for
 from .routing import Routing, is_lengthened
 
@@ -53,9 +53,10 @@ class Dispatch:
             self.primary.warm()
 
     def plan(self, lang: str, transcript: str, snap: Snapshot | None, history: list[str],
-             notes: list[str] | None = None) -> Iterator[Action]:
+             notes: list[str] | None = None, tier: str | None = None) -> Iterator[Action]:
         """Expose text-only capabilities for subscription programs."""
-        yield from self._run(Request(lang, transcript, snap, history, notes))
+        request = Request(lang, transcript, snap, history, notes, tier=self._request_tier(tier))
+        return self._run(request)
 
     def _run(self, request: Request) -> Iterator[Action]:
         revision = self.controls.revision
@@ -67,9 +68,7 @@ class Dispatch:
                 yield action
             return
         except BrainError as error:
-            unsupported_inputs = request.picture is not None or request.system is not None
-            if (yielded or error.status_code not in (402, 429) or not self.controls.backup
-                    or request.conversation or unsupported_inputs):
+            if yielded or error.status_code not in (402, 429) or not self.controls.backup:
                 raise
 
         if not self.controls.current() or (ticket and not revision.is_current(ticket)):
@@ -77,10 +76,28 @@ class Dispatch:
         backup = self.controls.backup()
         if not self.sees_content and backup.sees_content:
             raise BrainError("The backup would receive additional window content")
-        yield from self._attempt(backup, request, ticket)
+        yield from self._attempt(backup, self._for_backup(request, backup), ticket)
+
+    def _for_backup(self, request: Request, backup: Brain) -> Request:
+        """Give the backup the inputs it accepts: a fresh exchange and only the picture it can read."""
+        if not isinstance(backup, ChatBrain):
+            return replace(request, conversation=None, picture=None, system=None)
+        picture = request.picture if self._reads_pictures(request, backup) else None
+        return replace(request, conversation=self._fresh_conversation(request), picture=picture)
+
+    @staticmethod
+    def _reads_pictures(request: Request, backup: ChatBrain) -> bool:
+        return request.picture is not None and model_options.supports_picture(backup.provider, backup.model)
+
+    @staticmethod
+    def _fresh_conversation(request: Request) -> Conversation | None:
+        if request.conversation is not None:
+            request.conversation.reset()
+        return request.conversation
 
     def _route(self, brain: ChatBrain, request: Request) -> None:
-        routing = Routing(self.controls.policy, self.controls.allowance.path, brain.model)
+        account = account_for(brain.provider)
+        routing = Routing(self.controls.policy, self.controls.allowance.path, brain.model, account)
         route = routing.choose(request, brain.escalated, self._tier(request))
         brain.route = route.category or route.tier
         if route.category or route.model != brain.model:
@@ -92,10 +109,15 @@ class Dispatch:
 
     def _tier(self, request: Request) -> str:
         """A task thinks; a command is fast until its own planner calls the request long."""
-        if self.tier == THINKING or is_lengthened(request.history):
+        tier = request.tier if request.tier is not None else self.tier
+        if tier == THINKING or is_lengthened(request.history):
             return THINKING
 
         return FAST
+
+    def _request_tier(self, tier: str | None) -> str | None:
+        """The tier travels with the request; the shared attribute is only the default."""
+        return self.tier if tier is None else tier
 
     def _attempt(self, provider: Brain, request: Request, ticket: Ticket | None) -> Iterator[Action]:
         self._check_current(ticket)
@@ -105,7 +127,7 @@ class Dispatch:
         has_guard = hasattr(brain, "guard")
         if isinstance(brain, ChatBrain):
             brain.log_usage = False
-            if provider is self.primary and brain.provider == "openrouter":
+            if provider is self.primary:
                 self._route(brain, request)
             if request.picture:
                 brain.selected_model = model_options.picture_model(brain.provider, brain.selected_model, brain.model)
@@ -179,11 +201,11 @@ class VisualDispatch(Dispatch):
 
     @property
     def recovery_base(self) -> str:
-        """Treat both automatic Flash provider orderings as the same planner."""
-        if self.controls.policy.primary == "key" and self.model in ROUTING_MODELS[:2]:
-            return ROUTING_MODELS[0]
+        """The model this planner is actually using for the current request, not the configured one."""
+        routing = Routing(self.controls.policy, self.controls.allowance.path, self.primary.model,
+                          account_for(self.primary.provider))
 
-        return self.model
+        return routing.own_model(self.tier or FAST)
 
     def record_outcome(self, progress: Progress) -> None:
         """Exclude cancelled requests and unverified planner claims from learning."""
@@ -213,6 +235,9 @@ class VisualDispatch(Dispatch):
 
     def plan(self, lang: str, transcript: str, snap: Snapshot | None, history: list[str],
              notes: list[str] | None = None, conversation: Conversation | None = None,
-             picture: str | None = None, system: str | None = None) -> Iterator[Action]:
+             picture: str | None = None, system: str | None = None,
+             tier: str | None = None) -> Iterator[Action]:
         """Advertise image and conversation support only when the primary accepts them."""
-        yield from self._run(Request(lang, transcript, snap, history, notes, conversation, picture, system))
+        request = Request(lang, transcript, snap, history, notes, conversation, picture, system,
+                          self._request_tier(tier))
+        return self._run(request)

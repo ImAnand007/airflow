@@ -11,6 +11,7 @@ from runtime.axtree import Element, Snapshot
 from runtime.conversation import Conversation
 from runtime.escalation import DEFAULT_MODEL, ESCALATION_MODEL, can_escalate
 from runtime.intelligence.budget import Allowance
+from runtime.intelligence.catalog import FAST, THINKING
 from runtime.intelligence.dispatch import Controls, VisualDispatch
 from runtime.intelligence.outcomes import Outcome, record
 from runtime.intelligence.policy import Policy, read_policy
@@ -134,8 +135,17 @@ def test_recovery_starts_a_new_exchange_and_does_not_leak_to_the_next_task(tmp_p
     assert REQUEST.transcript not in str(bodies[1]["messages"])
 
 
-def test_picture_does_not_follow_text_escalation(tmp_path: Path) -> None:
+def test_a_picture_turn_follows_escalation_to_a_model_that_reads_pictures(tmp_path: Path) -> None:
     gateway = Gateway(tmp_path / "usage", replace(POLICY, recovery_model=TERRA))
+    gateway.dispatch.escalate(ESCALATION_MODEL)
+    list(gateway.dispatch.plan("en", "draw", None, [], picture="fake"))
+    gateway.close()
+
+    assert json.loads(gateway.requests[0].content)["model"] == TERRA
+
+
+def test_a_picture_turn_keeps_its_model_when_the_recovery_model_is_text_only(tmp_path: Path) -> None:
+    gateway = Gateway(tmp_path / "usage", replace(POLICY, recovery_model="deepseek/deepseek-v4-pro"))
     gateway.dispatch.escalate(ESCALATION_MODEL)
     list(gateway.dispatch.plan("en", "draw", None, [], picture="fake"))
     gateway.close()
@@ -167,6 +177,22 @@ def test_a_text_only_pin_never_receives_or_redirects_an_image(tmp_path: Path) ->
 def test_automatic_flash_without_the_speed_suffix_can_still_recover(tmp_path: Path) -> None:
     gateway = Gateway(tmp_path / "usage", POLICY)
     gateway.dispatch.primary.model = DEFAULT_MODEL.removesuffix(":nitro")
+
+    assert can_escalate(gateway.dispatch)
+    gateway.close()
+
+
+def test_escalation_is_refused_when_the_upgrade_is_weaker_than_the_model_in_use(tmp_path: Path) -> None:
+    gateway = Gateway(tmp_path / "usage", POLICY)
+    gateway.dispatch.tier = THINKING
+
+    assert not can_escalate(gateway.dispatch)
+    gateway.close()
+
+
+def test_escalation_is_allowed_for_a_command_on_the_default_model(tmp_path: Path) -> None:
+    gateway = Gateway(tmp_path / "usage", POLICY)
+    gateway.dispatch.tier = FAST
 
     assert can_escalate(gateway.dispatch)
     gateway.close()
