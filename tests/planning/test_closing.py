@@ -155,7 +155,7 @@ def test_a_task_out_of_budget_is_not_asked_for_a_closing_answer() -> None:
     assert brain.turns == [] and report.answer == DEFAULT_UNFINISHED
 
 
-def test_a_task_that_used_its_turns_is_not_asked_for_a_closing_answer() -> None:
+def test_a_task_that_used_all_its_turns_is_still_asked_for_a_closing_answer() -> None:
     brain = Closed()
     report = Report(lang="en", transcript="do it", error="boom")
     budget = Budget(2, 2, long=True)
@@ -163,7 +163,17 @@ def test_a_task_that_used_its_turns_is_not_asked_for_a_closing_answer() -> None:
 
     closing_answer(closing(brain, report, budget=budget))
 
-    assert brain.turns == [] and report.answer == DEFAULT_UNFINISHED
+    assert len(brain.turns) == 1 and report.answer == "closed."
+
+
+def test_a_task_that_uses_all_its_rounds_gets_the_planners_closing_answer() -> None:
+    planner = Planner(["press #1", "press #1", "press #1", 'answer "I pressed three controls."'])
+    session = BoardSession(planner)
+    session.advancing = False
+
+    report = session.handle("play a game", "en", max_rounds=AutomaticTurns(3))
+
+    assert report.error and report.answer == "I pressed three controls."
 
 
 def test_a_closing_call_is_recorded_in_the_report_like_any_other_planner_call() -> None:

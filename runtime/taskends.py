@@ -153,10 +153,12 @@ def closing_answer(closing: Closing) -> None:
 
 
 def _may_ask(closing: Closing) -> bool:
-    """Whether one more planner turn is allowed: live task, current words, a turn left."""
+    """Whether the closing request is allowed: a live task, current words, inside its own limits.
+
+    The closing request is one call after the last round, not a planning round, so the round
+    budget never bounds it; its named time and cost limits still do.
+    """
     if closing.stop.is_set() or _is_superseded(closing):
-        return False
-    if closing.budget.planner_turn >= closing.budget.rounds:
         return False
 
     return not closing.budget.is_spent(closing.report.ms_total / 1000, closing.report.cost_usd)
