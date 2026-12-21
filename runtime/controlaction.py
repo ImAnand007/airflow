@@ -179,21 +179,24 @@ def named_live_element(accessibility: Accessibility, handle: object | None,
                    enabled=controls.reports_enabled(raw.get("AXEnabled")))
 
 
-def mark_focused(elements: Iterable[View], accessibility: FocusAccessibility, pid: int) -> None:
+def mark_focused(elements: Iterable[View], accessibility: FocusAccessibility, pid: int) -> object | None:
     """Mark the one element the app says has the keyboard: its focused element, or the nearest
     ancestor of it the read holds. Per-node flags stand only when the app names no focused element,
-    so a row that merely reports AXFocused never passes for the keyboard."""
+    so a row that merely reports AXFocused never passes for the keyboard. Returns the app's focused
+    element when the read does not hold it."""
     from .livecontrol import focused_element
 
     live_handle = focused_element(accessibility, pid)
     if live_handle is None:
-        return
+        return None
 
     items = list(elements)
     by_handle = {element.handle: element for element in items if element.handle is not None}
     held = _nearest_held_ancestor(accessibility, live_handle, by_handle)
     for element in items:
         element.focused = element is by_handle.get(held)
+
+    return None if live_handle in by_handle else live_handle
 
 
 def _nearest_held_ancestor(accessibility: FocusAccessibility, handle: object,

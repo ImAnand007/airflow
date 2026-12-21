@@ -127,3 +127,29 @@ def test_a_parent_chain_that_loops_is_walked_only_a_bounded_number_of_times():
 
     assert focused_elements(snap) == []
     assert backend.parent_reads <= controlaction.FOCUS_ANCESTOR_LIMIT
+
+
+def capture_with_editor(node: dict):
+    backend = tree(Handle("editor"))
+    backend.nodes[Handle("editor")] = node
+
+    return read(backend)
+
+
+def test_a_field_with_the_keyboard_that_the_window_does_not_list_is_read_too():
+    snapshot = capture_with_editor({"AXRole": "AXTextField", "AXValue": "alpha", "AXFrame": [5, 5, 80, 18]})
+    focused = [element for element in snapshot.elements if element.focused]
+
+    assert [(element.kind, element.value, element.frame) for element in focused] == [("textfield", "alpha", [5, 5, 80, 18])]
+    assert [element.id for element in snapshot.elements] == list(range(1, len(snapshot.elements) + 1))
+
+
+def test_the_contents_of_an_unlisted_secure_field_are_never_read():
+    node = {"AXRole": "AXTextField", "AXSubrole": "AXSecureTextField", "AXValue": "hunter2"}
+    focused = next(element for element in capture_with_editor(node).elements if element.focused)
+
+    assert focused.secure and focused.kind == "securefield" and focused.value == ""
+
+
+def test_an_unlisted_control_that_takes_no_text_is_left_out():
+    assert not [element for element in capture_with_editor({"AXRole": "AXGroup"}).elements if element.focused]

@@ -7,14 +7,14 @@ from dataclasses import dataclass, field
 from vendor.opendive.mac import tree as T
 from vendor.opendive.mac.walk import Limits
 
-from . import ax_labels, controlaction, scope, surface
+from . import ax_labels, controlaction, keyboardfield, scope, surface
 from . import target as command_target, targetwindow
 from . import widgetstate
 from .ax_labels import label as _label, plain as plain, shortcut as _shortcut, with_regions as _with_regions
 from .binding import Binding
 from .controls import (ACTIONABLE as ACTIONABLE, SELECTABLE_ROLES, TEXT_ROLES, has_value, is_on,
                        kind_for, number_text, reports_enabled, reports_selected, short_kind as short_kind)
-from .snapshot import Element as Element, Snapshot as Snapshot, quote_field as quote_field
+from .snapshot import Element as Element, Snapshot as Snapshot, VALUE_LIMIT as VALUE_LIMIT, quote_field as quote_field
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -216,7 +216,8 @@ def capture(reader, app: dict | None = None, menus: bool = True, max_nodes: int 
     nodes = WINDOW_UNDER_A_MENU_NODES if context else max_nodes
     info, wstats = reader.window(app["pid"], Limits(max_nodes=nodes, budget_s=budget_s))
     window = _window_read(info.get("tree") or {}, max_offscreen, document)
-    controlaction.mark_focused(window.elements, reader.ax, int(app["pid"]))
+    missed = controlaction.mark_focused(window.elements, reader.ax, int(app["pid"]))
+    window.elements += keyboardfield.unlisted(reader.ax, missed, window.elements, secure_roles())
     elements = window.elements + _context_elements(context, len(window.elements) + 1)
 
     mstats = {}
@@ -301,8 +302,6 @@ def _note_page_and_dialog(read: _WindowRead, node: dict) -> None:
 # carry no label of their own: an icon-view item of a file list and a table's column header included.
 _NAMED_BY_CONTENT = ("AXRow", "AXCell", "AXButton", "AXLink", "AXRadioButton", "AXCheckBox",
                      "AXImage", "AXIcon", "AXColumn")
-# How much of what a control holds the planner is shown: enough to tell one value from another.
-VALUE_LIMIT = 80
 
 
 def _record_single_cell(row: dict, label: str, row_labels: dict[int, str]) -> None:

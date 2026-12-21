@@ -8,6 +8,9 @@ from .binding import Binding
 from .controls import STATE_WORDS, TEXT_ROLES
 from .widget import is_pick_only
 
+# How much of what a control holds the planner is shown: enough to tell one value from another.
+VALUE_LIMIT = 80
+
 
 def _build_escape_table() -> dict[int, str]:
     table = {0x5C: "\\\\", 0x22: '\\"', 0x0A: "\\n", 0x0D: "\\r", 0x09: "\\t"}
