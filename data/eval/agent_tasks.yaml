@@ -8,7 +8,8 @@
 # title_contains, front_app (a name or a bundle id), text_on_screen, text_not_on_screen,
 # page_text_contains, clipboard_contains, file_contains {path, text}, file_matches {path, regex},
 # file_exists,
-# answer_contains, answer_matches (regex), steps_at_most, any_of [checks].
+# answer_contains, answer_matches (regex), steps_at_most, action_matches (a regex the lines the
+# agent carried out are searched with), any_of [checks].
 #
 # Only public pages, the system's own apps, no login, nothing sent, bought or deleted outside the
 # sandbox. Checks stick to URL patterns and stable words so a redesign breaks at most one task.
@@ -704,4 +705,64 @@
         - answer_contains: "ciento dieciocho"
   max_seconds: 60
   tags: [answer, web]
+
+# --- Turn-based exchanges: the agent acts, the other side answers, over many turns -------------
+# The checks read what does not depend on the other side: the game is still in front and the
+# answer names how many turns the agent took. The other side's own moves are never checked.
+
+- id: turns-chess-moves
+  say:
+    es: 'abrí el Ajedrez, empezá una partida nueva contra la computadora y hacé al menos tres
+      jugadas; decime cuántas jugadas hiciste'
+    en: 'open Chess, start a new game against the computer and make at least three moves; tell me
+      how many moves you made'
+  start:
+    - 'open_app "Chess"'
+    - 'key cmd+n'
+  expect:
+    - front_app: "Chess"
+    - action_matches: '^(?:drag |press )'
+    - any_of:
+        - answer_contains: "tres"
+        - answer_contains: "three"
+        - answer_contains: "3"
+  max_seconds: 120
+  tags: [turns, chess, game]
+
+- id: turns-chesscom-moves
+  say:
+    es: 'abrí chess.com, jugá contra la computadora y hacé al menos tres jugadas; decime cuántas
+      jugadas hiciste'
+    en: 'open chess.com, play against the computer and make at least three moves; tell me how many
+      moves you made'
+  start:
+    - 'open_url "https://www.chess.com/play/computer"'
+  expect:
+    - url_contains: "chess.com"
+    - action_matches: '^(?:drag |press )'
+    - any_of:
+        - answer_contains: "tres"
+        - answer_contains: "three"
+        - answer_contains: "3"
+  max_seconds: 150
+  tags: [turns, web, game]
+
+- id: turns-tictactoe-moves
+  say:
+    es: 'abrí la página de tres en línea, jugá contra la computadora y hacé al menos tres jugadas;
+      decime cuántas jugadas hiciste'
+    en: 'open the tic-tac-toe page, play against the computer and make at least three moves; tell
+      me how many moves you made'
+  start:
+    - 'open_url "https://playtictactoe.org/"'
+  expect:
+    - url_contains: "playtictactoe.org"
+    - action_matches: '^(?:drag |press )'
+    - any_of:
+        - answer_contains: "tres"
+        - answer_contains: "three"
+        - answer_contains: "3"
+  max_seconds: 120
+  tags: [turns, web, game]
+
 
