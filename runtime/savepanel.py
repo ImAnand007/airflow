@@ -6,14 +6,12 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from . import axtree, lang
+from . import axtree, lang, savemenu
 from .actions import Action
 from .result import DONE, FAILED, Result, STOPPED
+from .savefiles import FileStore as FileStore, LocalFiles as LocalFiles
 from .snapshot import Element, Snapshot
 
-# Save As, or the duplicate the platform offers: never the plain Save, which writes the open
-# document in place and leaves the person's original file changed.
-SAVE_AS_SHORTCUT = "cmd+shift+s"
 GO_TO_FOLDER_SHORTCUT = "cmd+shift+g"
 CONFIRM_KEY = "enter"
 SELECT_ALL_KEY = "cmd+a"
@@ -25,36 +23,12 @@ FALLBACK_LANGUAGE = "en"
 HOME = "~"
 
 
-class FileStore(Protocol):
-    def is_folder(self, path: str) -> bool: ...
-
-    def exists(self, path: str) -> bool: ...
-
-    def written_since(self, path: str, started: float) -> bool: ...
-
-
-class LocalFiles:
-    def is_folder(self, path: str) -> bool:
-        """Whether a folder is there."""
-        return os.path.isdir(path)
-
-    def exists(self, path: str) -> bool:
-        """Whether a file is there."""
-        return os.path.exists(path)
-
-    def written_since(self, path: str, started: float) -> bool:
-        """Whether a file is there and was last written at or after the wall-clock `started`."""
-        try:
-            return os.path.getmtime(path) >= started
-        except OSError:
-            return False
-
-
 @dataclass(frozen=True)
 class SaveTarget:
     path: str
     folder: str
     name: str
+    exists: bool = False
 
 
 def message(language: str, name: str) -> str:
@@ -103,16 +77,14 @@ class SavePanel:
         target = self._target(action)
         if isinstance(target, Result):
             return target
-        if snapshot is not None and (snapshot.dialog or not snapshot.elements):
-            return self._fail(action, "dialog_open" if snapshot.dialog else "no_document")
+        if snapshot is not None and not snapshot.elements:
+            return self._fail(action, "no_document")
         if snapshot is not None and snapshot.window:
             self._window = ((snapshot.app or {}).get("pid"), snapshot.window)
         started = self.now()
-        if self.should_stop() or not self.press(SAVE_AS_SHORTCUT):
-            return self._fail(action, "no_panel")
-        panel = self._wait_until(self._panel_appeared)
-        if panel is None:
-            return self._fail(action, "no_panel")
+        panel = self._panel(action, snapshot)
+        if isinstance(panel, Result):
+            return panel
         field = self._in_field(panel)
         if field is None:
             return self._fail(action, "no_name_field")
@@ -122,6 +94,33 @@ class SavePanel:
                 return self._fail(action, reason)
 
         return self._confirm(action, field, target, started)
+
+    def _panel(self, action: Action, snapshot: Snapshot | None) -> Snapshot | Result:
+        """The panel to fill: the one already open in the target window, or the one the save opens."""
+        if snapshot is not None and snapshot.dialog:
+            if self._in_field(snapshot) is not None:
+                return snapshot
+            return self._fail(action, "dialog_open")
+        if self.should_stop() or not self.press(savemenu.SAVE_AS_SHORTCUT):
+            return self._fail(action, "no_panel")
+        panel = self._wait_until(self._panel_appeared)
+        if panel is not None:
+            return panel
+
+        return self._open_by_menu(action, snapshot)
+
+    def _open_by_menu(self, action: Action, snapshot: Snapshot | None) -> Snapshot | Result:
+        """The panel the app's own save menu entry opens, when the shortcut did not open one."""
+        entry = savemenu.save_entry(snapshot.elements if snapshot is not None else ())
+        if entry is None:
+            return self._fail(action, "no_panel")
+        if not savemenu.press(self.reader.ax, entry.handle):
+            return self._fail(action, "no_panel_menu")
+        panel = self._wait_until(self._panel_appeared)
+        if panel is None:
+            return self._fail(action, "no_panel_menu")
+
+        return panel
 
     def _target(self, action: Action) -> SaveTarget | Result:
         raw = (action.text or "").strip()
@@ -136,10 +135,8 @@ class SavePanel:
             return self._fail(action, "no_name")
         if not self.files.is_folder(folder):
             return self._fail(action, "no_folder")
-        if self.files.exists(path):
-            return self._fail(action, "file_exists")
 
-        return SaveTarget(path, folder, name)
+        return SaveTarget(path, folder, name, exists=self.files.exists(path))
 
     def _go_to_folder(self, field: Element, folder: str) -> str | None:
         reason = self._key(GO_TO_FOLDER_SHORTCUT)
@@ -178,26 +175,31 @@ class SavePanel:
         reason = self._key(CONFIRM_KEY, field.handle)
         if reason is not None:
             return self._fail(action, reason)
-        if self._wait_until(lambda snapshot: not snapshot.dialog) is None:
-            detail = "file_exists" if self.files.exists(target.path) else "panel_stuck"
-            return self._fail(action, detail)
+        replaced = self._wait_until(self._panel_closed) is None
+        if replaced and not self._answer_replace(target):
+            return self._fail(action, "panel_stuck")
+        if replaced and self._wait_until(self._panel_closed) is None:
+            return self._fail(action, "panel_stuck")
         if not self.files.written_since(target.path, started):
             return self._fail(action, "not_written")
 
-        return Result(DONE, action.line(), target.path)
+        return Result(DONE, action.line(), f"replaced {target.path}" if replaced else target.path)
+
+    def _answer_replace(self, target: SaveTarget) -> bool:
+        """Answer the panel's replace prompt with its default button, for the path the request named."""
+        if self.should_stop() or not self.files.exists(target.path):
+            return False
+
+        return self.press(CONFIRM_KEY)
 
     def _key(self, combo: str, handle: object = None) -> str | None:
-        if self._focused_field(handle) is None:
-            return "focus_lost"
-        if not self.press(combo):
+        if self._focused_field(handle) is None or not self.press(combo):
             return "focus_lost"
 
         return None
 
     def _type(self, text: str, handle: object = None) -> str | None:
-        if self._focused_field(handle) is None:
-            return "focus_lost"
-        if not self.type_text(text):
+        if self._focused_field(handle) is None or not self.type_text(text):
             return "focus_lost"
 
         return None
@@ -262,6 +264,10 @@ class SavePanel:
             self.sleep(POLL_IN_SECONDS)
 
         return None
+
+    @staticmethod
+    def _panel_closed(snapshot: Snapshot) -> bool:
+        return not snapshot.dialog
 
     @staticmethod
     def _shows_folder(snapshot: Snapshot, folder: str) -> bool:
