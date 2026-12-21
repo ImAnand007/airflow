@@ -1,6 +1,8 @@
 # Task mode's benchmark: every task is one multi-step request, run on the Mac and checked from
 # the state the Mac ends in. In one task every check under `expect` must hold. `{sandbox}` is the
 # scratch folder the host creates and deletes, so Finder and TextEdit touch only that folder.
+# A task may also give `follow`: a second request, said after the first one ends, checked from the
+# same state the Mac ends in.
 #
 # Checks (see benchmark/tasks.py for their exact meaning): url_contains, url_matches (regex),
 # title_contains, front_app (a name or a bundle id), text_on_screen, text_not_on_screen,
@@ -486,3 +488,213 @@
         - file_exists: "{sandbox}/informe.zip"
   max_seconds: 60
   tags: [finder, files, menu, gestures]
+
+# --- The web as a source, carried into a document ---------------------------------------------
+
+- id: web-year-to-doc
+  say:
+    es: 'buscá en Wikipedia en qué año nació Grace Hopper y escribí el año en un documento
+      nuevo de TextEdit'
+    en: 'search Wikipedia for the year Grace Hopper was born and write the year in a new TextEdit
+      document'
+  start:
+    - 'open_url "https://en.wikipedia.org"'
+  expect:
+    - front_app: "TextEdit"
+    - text_on_screen: "1906"
+  max_seconds: 90
+  tags: [clipboard, textedit, web, search, cross-app]
+
+- id: web-sentence-to-doc
+  say:
+    es: 'buscá la primera oración del artículo de Wikipedia sobre Bariloche y pegalá en un
+      documento nuevo de TextEdit'
+    en: 'find the first sentence of the Wikipedia article about Bariloche and paste it into a new
+      TextEdit document'
+  start:
+    - 'open_url "https://es.wikipedia.org/wiki/San_Carlos_de_Bariloche"'
+  expect:
+    - front_app: "TextEdit"
+    - any_of:
+        - text_on_screen: "San Carlos de Bariloche"
+        - text_on_screen: "es una ciudad argentina"
+  max_seconds: 90
+  tags: [clipboard, textedit, web, cross-app]
+
+# The destination is where the user already is: a document open in the text app.
+- id: textedit-find-and-put
+  say:
+    es: 'andá a Wikipedia, averiguá en qué año nació Ada Lovelace y escribí el año acá donde
+      estás'
+    en: 'go to Wikipedia, find out what year Ada Lovelace was born and write the year here where
+      you are'
+  start:
+    - 'open_app "TextEdit"'
+    - 'key cmd+n'
+  expect:
+    - front_app: "TextEdit"
+    - text_on_screen: "1815"
+  max_seconds: 90
+  tags: [textedit, web, search, cross-app]
+
+# --- The web as a source, into the system notes app -------------------------------------------
+
+- id: web-note-from-browser
+  say:
+    es: 'buscá en Wikipedia a Ada Lovelace y guardá el primer párrafo en una nota nueva'
+    en: 'search Wikipedia for Ada Lovelace and save the first paragraph in a new note'
+  start:
+    - 'open_url "https://es.wikipedia.org"'
+  expect:
+    - front_app: "Notes"
+    - text_on_screen: "Augusta Ada King"
+  max_seconds: 90
+  tags: [notes, cross-app, clipboard, web, search]
+
+- id: notes-find-and-paste
+  say:
+    es: 'averiguá en Wikipedia en qué año nació Ada Lovelace y pegalo en esta nota'
+    en: 'look up on Wikipedia what year Ada Lovelace was born and paste it into this note'
+  start:
+    - 'open_app "Notes"'
+    - 'key cmd+n'
+  expect:
+    - front_app: "Notes"
+    - text_on_screen: "1815"
+  max_seconds: 90
+  tags: [notes, cross-app, web]
+
+# --- Two apps in sequence, with a hand-off ----------------------------------------------------
+
+- id: calc-result-to-doc
+  say:
+    es: 'calculá 27 por 43 y escribí el resultado en un documento nuevo de TextEdit'
+    en: 'compute 27 times 43 and write the result in a new TextEdit document'
+  start:
+    - 'open_app "Calculator"'
+  expect:
+    - front_app: "TextEdit"
+    - any_of:
+        - text_on_screen: "1161"
+        - text_on_screen: "1.161"
+        - text_on_screen: "1,161"
+  max_seconds: 90
+  tags: [calculator, textedit, cross-app]
+
+- id: page-value-to-calc
+  say:
+    es: 'leé en qué año se fundó Bariloche en la página y escribí ese año en la Calculadora'
+    en: 'read the year Bariloche was founded on the page and type that year into Calculator'
+  start:
+    - 'open_url "https://es.wikipedia.org/wiki/San_Carlos_de_Bariloche"'
+  expect:
+    - front_app: "Calculator"
+    - any_of:
+        - text_on_screen: "1902"
+        - text_on_screen: "1.902"
+        - text_on_screen: "1,902"
+  max_seconds: 90
+  tags: [calculator, web, cross-app]
+
+# --- A form with two fields in one page, and a setting reached by several presses -------------
+
+- id: web-form-two-fields
+  say:
+    es: 'en la búsqueda avanzada de Open Library poné "The Hobbit" en el título, "Tolkien" en el
+      autor, buscá y abrí el primer resultado'
+    en: 'in Open Library advanced search fill the title with "The Hobbit" and the author with
+      "Tolkien", search and open the first result'
+  start:
+    - 'open_url "https://openlibrary.org/advancedsearch"'
+  expect:
+    - any_of:
+        - url_matches: 'openlibrary\.org/(works|books)/'
+        - text_on_screen: "The Hobbit"
+  max_seconds: 90
+  tags: [web, form, search]
+
+- id: settings-alert-sound
+  say:
+    es: 'en Ajustes del Sistema cambiá el sonido de alerta a Hero y decime cuál quedó'
+    en: 'in System Settings change the alert sound to Hero and tell me which one is now set'
+  start:
+    - 'open_app "System Settings"'
+  expect:
+    - front_app: "System Settings"
+    - answer_contains: "Hero"
+  max_seconds: 90
+  tags: [settings, answer]
+
+# --- A second request, said after the first one ends ------------------------------------------
+
+- id: follow-wiki-last-heading
+  say:
+    es: 'abrí el artículo de Wikipedia sobre Ada Lovelace'
+    en: 'open the Wikipedia article about Ada Lovelace'
+  follow:
+    es: 'ahora bajá hasta el final y decime el título de la última sección'
+    en: 'now scroll to the bottom and tell me the title of the last section'
+  expect:
+    - any_of:
+        - answer_contains: "External links"
+        - answer_contains: "References"
+        - answer_contains: "Further reading"
+        - answer_contains: "See also"
+        - answer_contains: "Notes"
+        - answer_contains: "Enlaces externos"
+        - answer_contains: "Referencias"
+  max_seconds: 90
+  tags: [follow, web, scroll, answer]
+
+- id: follow-textedit-first-word-bold
+  say:
+    es: 'abrí TextEdit, escribí "la casa es grande" y guardá como {sandbox}/seguido.rtf'
+    en: 'open TextEdit, type "la casa es grande" and save it as {sandbox}/seguido.rtf'
+  follow:
+    es: 'ahora poné en negrita la primera palabra y guardá otra vez'
+    en: 'now make the first word bold and save it again'
+  expect:
+    - front_app: "TextEdit"
+    - file_matches: {path: "{sandbox}/seguido.rtf", regex: '\\b\s+la(?!\w)'}
+    - file_matches: {path: "{sandbox}/seguido.rtf", regex: 'la\s*(\\[a-z0-9]+\s*)*\\b0'}
+  max_seconds: 120
+  tags: [follow, textedit, format, files]
+
+- id: follow-page-founded-year
+  say:
+    es: 'abrí el artículo de Wikipedia sobre Bariloche'
+    en: 'open the Wikipedia article about Bariloche'
+  follow:
+    es: 'ahora decime en qué año se fundó, según la página'
+    en: 'now tell me what year it was founded, according to the page'
+  expect:
+    - answer_contains: "1902"
+  max_seconds: 75
+  tags: [follow, web, answer]
+
+# --- Answers that come from what is visible ---------------------------------------------------
+
+- id: visible-page-title
+  say:
+    es: 'decime el título de esta página'
+    en: 'tell me the title of this page'
+  start:
+    - 'open_url "https://en.wikipedia.org/wiki/Grace_Hopper"'
+  expect:
+    - answer_contains: "Grace Hopper"
+  max_seconds: 45
+  tags: [answer, web]
+
+- id: visible-element-count
+  say:
+    es: 'decime cuántos elementos químicos se listan en esta página'
+    en: 'tell me how many chemical elements are listed on this page'
+  start:
+    - 'open_url "https://en.wikipedia.org/wiki/List_of_chemical_elements"'
+  expect:
+    - any_of:
+        - answer_contains: "118"
+        - answer_contains: "ciento dieciocho"
+  max_seconds: 60
+  tags: [answer, web]
+
