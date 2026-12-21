@@ -1,24 +1,30 @@
 from __future__ import annotations
 
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from ..live_types import LiveReport, _ActionResult
+from ..snapshot import Snapshot
+
+if TYPE_CHECKING:
+    from ..executor import Executor
+    from ..session import Session
+    from .voice import Routines
 
 
 class RoutineCommand(Protocol):
     """What the routines layer needs from a live command, with nothing private reached into."""
 
-    ex: object
+    ex: Executor
     results: list[_ActionResult]
     refused: bool
     halted: str | None
     risky: bool
     t_ref: float | None
-    sent_bundle_id: str
+    sent_bundle_id: str | None
     site: str | None
-    session: object
-    pre_snap: object | None
-    _routines: object | None
+    session: Session
+    pre_snap: Snapshot | None
+    _routines: Routines | None
 
     def _local_answer(self, report: LiveReport, answer: str) -> LiveReport: ...
 

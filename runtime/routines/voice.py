@@ -12,7 +12,7 @@ from ..lang import document
 from ..live_results import _safe_error_message
 from ..live_types import LiveReport, _ActionResult
 from ..snapshot import Snapshot
-from . import record, replay, request
+from . import place, record, replay, request
 from .collaborator import RoutineCommand
 from .store import RoutineStore
 
@@ -27,14 +27,11 @@ class Turn:
 
 class Routines:
     def __init__(self) -> None:
-        self._store: RoutineStore | None = None
         self.finished: record.Finished | None = None
 
     def store(self) -> RoutineStore:
-        """The saved routines, read once for this command."""
-        if self._store is None:
-            self._store = RoutineStore()
-        return self._store
+        """Read the current saved routines."""
+        return RoutineStore()
 
 
 def _state(command: RoutineCommand) -> Routines:
@@ -64,6 +61,8 @@ def turn(command: RoutineCommand, text: str, lang: str, rep: LiveReport) -> Turn
         return Turn()
 
     command._drain()
+    if command.halted or command.ex.stop.is_set():
+        return Turn(report=command._local_answer(rep, ""))
     state = _state(command)
     if save_name is not None:
         return _save(command, state, save_name, lang, rep)
@@ -81,13 +80,9 @@ def remember(command: RoutineCommand, rep: LiveReport, text: str, lang: str) -> 
     )
     app = getattr(command, "sent_bundle_id", "") or ""
     place = getattr(command, "site", None) or app
-    pre_snap = getattr(command, "pre_snap", None)
-    if pre_snap is None:
-        pre_snap = _snapshot(command)
-    elements = tuple(getattr(pre_snap, "elements", ()) or ()) if pre_snap is not None else ()
     _state(command).finished = record.Finished(
         request=text, lang=lang, app=app,
-        place=place, actions=actions, elements=elements,
+        place=place, actions=actions, elements=(),
         refused=bool(rep.refused),
     )
 
@@ -100,6 +95,9 @@ def message(lang: str, key: str, name: str | None = None) -> str:
 
 
 def _save(command: RoutineCommand, state: Routines, name: str, lang: str, rep: LiveReport) -> Turn:
+    if command.ex.stop.is_set() or command.halted:
+        return Turn(report=command._local_answer(rep, ""))
+
     finished = state.finished
     if finished is None or not any(action.status == record.DONE for action in finished.actions):
         return Turn(report=command._local_answer(rep, message(lang, "nothing")))
@@ -134,9 +132,6 @@ def _run(command: RoutineCommand, state: Routines, name: str, text: str, lang: s
     if routine is None:
         return Turn(report=command._local_answer(rep, message(lang, "missing", name)))
 
-    if not command._same_front_app(routine.app):
-        return Turn()
-
     steps = _replay_stepwise(command, routine, text, lang)
 
     if steps is not None and steps.handed_back and not command.halted and not command.ex.stop.is_set():
@@ -151,15 +146,21 @@ def _replay_stepwise(command: RoutineCommand, routine: record.Routine,
     """Replay a routine one step at a time, each against a fresh snapshot."""
     request_text = routine.name
     completed_lines: list[str] = []
+    binding = None
+    process = None
     for index, step in enumerate(routine.steps):
         if command.ex.stop.is_set() or command.halted:
             return None
 
         snapshot = _snapshot(command)
-        if snapshot is None:
-            return None
+        if snapshot is None or not command._same_front_app(routine.app) or not place.matches(routine, snapshot):
+            return replay.Replay(tuple(completed_lines), index, True)
+        if index == 0:
+            binding, process = snapshot.binding, snapshot.app.get("pid")
+        elif snapshot.binding != binding or snapshot.app.get("pid") != process:
+            return replay.Replay(tuple(completed_lines), index, True)
 
-        replayed = replay.replay_one(routine, snapshot, step, index, request_text, completed_lines)
+        replayed = replay.replay_one(step, snapshot, request_text)
 
         if replayed is None:
             return replay.Replay(tuple(completed_lines), index, True)
@@ -208,7 +209,8 @@ def _unresolved_description(routine: record.Routine, completed: int) -> str:
         return routine.name
     failed = steps[completed]
     remaining = steps[completed + 1:]
-    parts: list[str] = [f"Step '{failed.describe()}' did not match the screen."]
+    parts: list[str] = [f"Routine '{routine.name}': step '{failed.describe()}' did not match the screen.",
+                        "The original request was not stored."]
     if remaining:
         names = " → ".join(step.describe() for step in remaining)
         parts.append(f"Remaining: {names}.")

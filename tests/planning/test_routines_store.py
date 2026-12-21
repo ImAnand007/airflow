@@ -86,6 +86,17 @@ def test_a_malformed_entry_is_skipped_not_fatal(tmp_path):
     assert [routine.name for routine in items] == ["uno"]
 
 
+def test_a_malformed_step_is_not_skipped_ahead_to_a_later_action(tmp_path):
+    path = tmp_path / "routines.json"
+    path.write_text(json.dumps({"version": store.VERSION, "routines": [
+        {"name": "one", "steps": [None, {"verb": "key", "text": "enter"}]},
+    ]}), encoding="utf-8")
+
+    routine = store.RoutineStore(str(path)).get("one")
+
+    assert routine is not None and routine.steps[0] == RoutineStep("planner")
+
+
 def test_the_path_is_the_argument_then_the_environment(tmp_path, monkeypatch):
     monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "env.json"))
 

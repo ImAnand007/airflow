@@ -94,3 +94,9 @@ def test_key_and_opening_steps_carry_their_value():
     result = replay.replay(routine(*steps), screen([SAVE]))
 
     assert result.lines == ("key cmd+l", 'open_app "Notes"') and result.handed_back is False
+
+
+def test_a_malformed_saved_action_hands_back_without_executing_it():
+    result = replay.replay(routine(RoutineStep("key", text='cmd+"broken')), screen([SAVE]))
+
+    assert result.lines == () and result.handed_back

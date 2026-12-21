@@ -2064,13 +2064,13 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         )
         if not feedback and not local_condition and self._negated(held, rep):
             return rep
+        rep.misfires = self._reconcile(steps)
         if (turn := routines.voice.turn(self, text, lang, rep)).report is not None:
             return turn.report
         steps = list(turn.steps) if turn.steps is not None else steps
         if len(steps) != 1 or not steps[0].control or steps[0].control.target is not Target.PREVIOUS:
             self.activity.clear()
             self._button_document = None
-        rep.misfires = self._reconcile(steps)
         self._supersede_draft(text)
         inferred = (not self.halted and not self.fired and len(steps) == 1 and steps[0].status == BRAIN
                     and steps[0].intent in ("none", "ask") and self._point_shape(steps[0], lang) is None
