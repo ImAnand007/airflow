@@ -29,10 +29,7 @@ class JudgedSession:
         """This session's one judge desk, built from its planner on first use."""
         if self._judging is None:
             self._judging = Desk(self.brain)
-
-        judge = self._judging.judge()
-        if judge is not None:
-            judge.on_checking = self._tell_checking
+        self._judging.on_checking = self._tell_checking
 
         return self._judging
 

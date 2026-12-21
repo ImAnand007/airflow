@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 
 from runtime import longtask, ownplanner
+from runtime.fast import BRAIN, READY, Step as FastStep
 from runtime.routing import activity_message
 
 
@@ -87,3 +88,43 @@ def test_a_goal_that_is_not_a_task_keeps_the_plain_reason() -> None:
     live = Live(Session(Brain(cloud=True)))
 
     assert ownplanner.run_or_refuse(live, Step("goal", "scroll to the end"), "en", 1.0, []) == ownplanner.NEEDS_PLANNER
+
+
+def test_the_clauses_left_after_one_ran_become_one_task() -> None:
+    steps = [FastStep(0, "other", BRAIN, None, "do the first thing"),
+             FastStep(1, "other", BRAIN, None, "do the second thing")]
+
+    planned = ownplanner.as_one_task(steps, {0: "@brain"}, "do the first thing and then the second")
+
+    assert [step.intent for step in planned] == ["task"]
+    assert planned[0].index == 1
+    assert planned[0].text == "do the first thing and then the second"
+
+
+def test_the_ready_clauses_before_the_task_stay_ready() -> None:
+    steps = [FastStep(0, "open", READY, 'open_app "Chess"', "open Chess"),
+             FastStep(1, "other", BRAIN, None, "do the first thing"),
+             FastStep(2, "other", BRAIN, None, "do the second thing")]
+
+    planned = ownplanner.as_one_task(steps, {1: "@brain"}, "open Chess and do the two things")
+
+    assert [step.intent for step in planned] == ["open", "task"]
+    assert planned[0].line == 'open_app "Chess"' and planned[1].index == 2
+
+
+def test_without_a_fired_clause_the_open_clause_names_the_task() -> None:
+    steps = [FastStep(0, "open", READY, 'open_app "Chess"', "open Chess"),
+             FastStep(1, "task", BRAIN, None, "play a game")]
+
+    planned = ownplanner.as_one_task(steps, {}, "open Chess and play a game")
+
+    assert [step.intent for step in planned] == ["open", "task"]
+    assert planned[1].index == 1 and planned[1].text == "play a game"
+
+
+def test_a_task_whose_open_clauses_all_ran_is_left_as_it_was() -> None:
+    steps = [FastStep(0, "other", BRAIN, None, "do the first thing")]
+
+    planned = ownplanner.as_one_task(steps, {0: "@brain"}, "do the first thing")
+
+    assert planned is steps

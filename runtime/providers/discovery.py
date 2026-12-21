@@ -11,12 +11,12 @@ import httpx
 from .. import secrets, support
 from ..intelligence.catalog import is_valid_model_id
 from .custom import CustomEndpoint, read_custom_endpoint
+from .messages import ANTHROPIC_VERSION
 from .schema import Vendor
 
 TIMEOUT_IN_SECONDS = 3.0
 CACHE_SECONDS = 24 * 60 * 60
 CACHE_FILE = "models.json"
-ANTHROPIC_VERSION = "2023-06-01"
 
 _MEMORY: dict[tuple[str, str], tuple[str, ...]] = {}
 

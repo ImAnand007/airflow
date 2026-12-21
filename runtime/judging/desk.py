@@ -24,7 +24,21 @@ class Desk:
         self._counters = judging.counters if judging is not None else Counters()
         self._judging = judging
         self._built_from = self._read_settings() if judging is not None else None
+        self._on_checking: Callable[[bool], None] | None = None
         self._lock = Lock()
+
+    @property
+    def on_checking(self) -> Callable[[bool], None] | None:
+        """The listener told while a judge request is in flight."""
+        return self._on_checking
+
+    @on_checking.setter
+    def on_checking(self, callback: Callable[[bool], None] | None) -> None:
+        """Keep the listener and give it to the judge in use and to every judge built later."""
+        with self._lock:
+            self._on_checking = callback
+            if self._judging is not None:
+                self._judging.on_checking = callback
 
     def judge(self) -> Judging | None:
         """The judge for the current settings, rebuilt when the person turns it on, off or changes model."""
@@ -53,12 +67,10 @@ class Desk:
 
     def _replace(self, settings: JudgeSettings) -> None:
         """Build the judge for the new settings and let it report into the session's counters."""
-        previous = self._judging
         judging = build(self._planner, settings)
         if judging is not None:
             judging.use_counters(self._counters)
-            if previous is not None:
-                judging.on_checking = previous.on_checking
+            judging.on_checking = self._on_checking
 
         self._judging = judging
         self._built_from = settings

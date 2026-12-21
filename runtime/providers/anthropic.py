@@ -18,7 +18,7 @@ from ..interruption import guarded_lines
 from ..planner import Call, element_counts, pictured_frame, system_prompt, user_message
 from ..usage import ClaudeUsage
 from ..usage_log import USAGE_LOG, usage_row, write_usage
-from .messages import message_events
+from .messages import ANTHROPIC_VERSION, message_events
 
 if TYPE_CHECKING:
     from ..axtree import Snapshot
@@ -33,7 +33,6 @@ UNFINISHED_LINE = "unfinished line not run"
 DEFAULT_MODEL = "claude-opus-5-5"
 DEFAULT_MAX_TOKENS = 8000
 DEFAULT_EFFORT = "low"
-DEFAULT_API_VERSION = "2026-10-21"
 DEFAULT_BASE_URL = "https://api.anthropic.com"
 DEFAULT_TIMEOUT_IN_SECONDS = 30.0
 DEFAULT_FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -80,7 +79,7 @@ def _body(call: Call, system: str, messages: list[dict]) -> dict[str, object]:
 
 
 def _headers(api_key: str) -> dict[str, str]:
-    headers = {"x-api-key": api_key, "anthropic-version": str(_setting("api_version", DEFAULT_API_VERSION)),
+    headers = {"x-api-key": api_key, "anthropic-version": str(_setting("api_version", ANTHROPIC_VERSION)),
                "content-type": "application/json"}
     if _fallback_enabled():
         headers["anthropic-beta"] = str(_setting("fallback_beta", DEFAULT_FALLBACK_BETA))

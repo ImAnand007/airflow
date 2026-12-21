@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
@@ -11,6 +12,7 @@ import pytest
 from runtime.intelligence.connection import Connection, _build
 from runtime.intelligence.policy import MODELS, Policy
 from runtime.planner import BrainError, system_prompt, user_message
+from runtime.providers import discovery
 from runtime.providers.catalogue import settings_for
 from runtime.providers.chatgpt import STRICT_FLAGS as CODEX_FLAGS, ChatGptProvider
 from runtime.providers.claude import STRICT_FLAGS as CLAUDE_FLAGS, ClaudeProvider
@@ -104,6 +106,31 @@ def test_automatic_selection_keeps_each_subscription_default(tmp_path: Path) -> 
                  for account in ("claude", "chatgpt")}
     assert _build("claude", None, choose=providers.get).model == DEFAULT_CLAUDE
     assert _build("chatgpt", None, choose=providers.get).model == DEFAULT_CHATGPT
+
+
+class NativeBrain:
+    cloud = True
+    sees_content = True
+
+    def __init__(self, model: str) -> None:
+        self.model = model
+
+
+def remember_models(folder: Path, account: str, models: list[str]) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / discovery.CACHE_FILE).write_text(
+        json.dumps({account: {"at": time.time(), "models": models}}), encoding="utf-8")
+
+
+def test_a_selected_model_reaches_a_brain_that_accepts_one(tmp_path: Path) -> None:
+    model = "claude-native-1"
+    remember_models(tmp_path, "anthropic", [model])
+    brain = NativeBrain("default")
+    provider = SimpleNamespace(name="anthropic", brain=lambda: brain)
+
+    built = _build("anthropic", model, choose=lambda account: provider, folder=tmp_path)
+
+    assert built is brain and built.model == model
 
 
 def test_selected_claude_provider_does_not_reuse_the_waiting_default_process(tmp_path: Path) -> None:

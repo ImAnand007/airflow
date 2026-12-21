@@ -7,7 +7,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from runtime.providers import discovery, registry
+from runtime.providers import discovery, messages, registry
 from runtime.providers.custom import CustomEndpoint
 
 MODELS = {"data": [{"id": "first-model"}, {"id": "second/model"}, {"id": "bad model"}, {"name": "no id"}]}
@@ -104,6 +104,15 @@ def test_the_native_wire_uses_its_own_key_header(tmp_path: Path) -> None:
 
     _, headers, _ = client.calls[0]
     assert headers == {"x-api-key": "fake", "anthropic-version": discovery.ANTHROPIC_VERSION}
+
+
+def test_the_native_listing_speaks_the_messages_wire_version(tmp_path: Path) -> None:
+    client = FakeClient()
+
+    discovery.discover(listing_for("anthropic", client, tmp_path, api_key="fake"))
+
+    _, headers, _ = client.calls[0]
+    assert headers["anthropic-version"] == messages.ANTHROPIC_VERSION
 
 
 def test_a_local_server_is_listed_without_a_key_or_a_keychain_read(tmp_path: Path) -> None:

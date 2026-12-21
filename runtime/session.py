@@ -361,7 +361,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     rep.record_picture_failure(looking.NOT_SENT)
                 if picture is not None:
                     if self.ex.stop.is_set() or ticket is not None and not self.revision.is_current(ticket):
-                        rep.note = looking.NOT_TAKEN
+                        rep.note, rep.stopped = looking.NOT_TAKEN, True
                         break
                     if (sight and "system" in inspect.signature(self.brain.plan).parameters
                             and research is None):
