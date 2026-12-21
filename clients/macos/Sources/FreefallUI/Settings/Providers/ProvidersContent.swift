@@ -5,7 +5,6 @@ import SwiftUI
 struct ProvidersContent: View {
     let guide: Guide
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.snapshot) private var snapshot
     @State private var connections = AccountConnections(validatesOnSave: true)
     @State private var states: [String: ConnectionState] = [:]
     @State private var presentation: Presentation?
@@ -85,7 +84,7 @@ struct ProvidersContent: View {
     }
 
     private func connectionState(_ account: Account) -> ConnectionState? {
-        if snapshot { return ProviderSamples.connections[account.rawValue] }
+        if hasSample { return ProviderSamples.connections[account.rawValue] }
         return states[account.rawValue]
     }
 
@@ -127,11 +126,13 @@ struct ProvidersContent: View {
     }
 
     private func load() {
-        guard !snapshot else { return }
+        guard !hasSample else { return }
         for account in Account.subscriptions {
             states[account.rawValue] = connections.summary(account.rawValue)
         }
     }
+
+    private var hasSample: Bool { !ProviderSamples.connections.isEmpty }
 
     private func isConnected(_ state: ConnectionState?) -> Bool {
         state == .connected || state == .quota
