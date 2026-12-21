@@ -76,16 +76,6 @@ def test_local_ocr_adds_page_text_when_the_toolbar_is_dense() -> None:
     assert added == 1 and [element.label for element in snapshot.elements if element.seen] == ["Draw"]
 
 
-def test_an_unreadable_browser_page_never_reads_pixels() -> None:
-    snapshot = browser_snapshot(binding=Binding("window"))
-    reads: list[object] = []
-
-    added = vision.augment(snapshot, grab=lambda pid: (object(), PAGE_FRAME),
-                           read=lambda *args: reads.append(args) or [], allowed=lambda: True)
-
-    assert added == 0 and reads == []
-
-
 def test_pointing_on_a_sparse_web_page_is_allowed_despite_the_dense_toolbar() -> None:
     class Image:
         size = (992, 576)

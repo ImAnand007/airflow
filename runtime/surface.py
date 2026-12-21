@@ -35,7 +35,7 @@ def is_web_document(snapshot: Snapshot) -> bool:
     if any(element.in_web for element in snapshot.elements):
         return True
 
-    from .draftprivacy import is_browser_bundle
+    from .browserread import is_browser_bundle
 
     return is_browser_bundle((snapshot.app or {}).get("bundle_id"))
 
