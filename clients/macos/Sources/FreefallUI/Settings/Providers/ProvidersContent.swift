@@ -163,12 +163,21 @@ struct ProvidersContent: View {
                         state: states[account.rawValue] ?? connections.summary(account.rawValue),
                         cancel: {
             let summary = connections.summary(account.rawValue)
+            let previous = states[account.rawValue]
             states[account.rawValue] = summary
+            if ProviderDecision.didSavedStateChange(from: previous, to: summary) {
+                updateKeyUsability(account, state: summary)
+            }
             presentation = nil
         }, complete: { state, use in
             states[account.rawValue] = state
             updateKeyUsability(account, state: state)
-            if use { select(account) } else if isSelected(account) { deselect() }
+            if use {
+                select(account)
+            } else {
+                guide.setVendorUsability(false, for: account)
+                removeDisconnectedAccount(account)
+            }
             presentation = nil
         })
     }
@@ -207,7 +216,16 @@ struct ProvidersContent: View {
             }
             states[account.rawValue] = connections.summary(account.rawValue)
             guide.setVendorUsability(false, for: account)
-            if isSelected(account) { deselect() }
+            removeDisconnectedAccount(account)
+        }
+    }
+
+    private func removeDisconnectedAccount(_ account: Account) {
+        let route = ProviderDisconnect.route(account: account, selectedPlanner: guide.selectedPlanner,
+                                             policyAt: IntelligencePolicy.location)
+        failure = route.failure
+        Task {
+            for changes in route.changes { await guide.select(changes) }
         }
     }
 
@@ -215,12 +233,6 @@ struct ProvidersContent: View {
         modelMemory.remember(account)
         var changes = Changes(\.account, account)
         changes.cloud = .auto
-        Task { await guide.select(changes) }
-    }
-
-    private func deselect() {
-        var changes = Changes(\.account, Account.none)
-        changes.cloud = .off
         Task { await guide.select(changes) }
     }
 
@@ -236,31 +248,6 @@ struct ProvidersContent: View {
     }
 
     private var hasSample: Bool { !ProviderSamples.connections.isEmpty }
-
-    private func isSelected(_ account: Account) -> Bool {
-        ProviderDecision.isActive(account, selectedPlanner: guide.selectedPlanner)
-    }
-}
-
-enum ProviderDisconnectFailure: Equatable {
-    case keychain, failed
-
-    init(_ error: Error) {
-        let isKeychain = (error as? ConnectionError) == .keychainFailure
-        self = isKeychain ? .keychain : .failed
-    }
-
-    /// The localized notice shown when a disconnect fails.
-    func text(_ strings: Strings) -> String {
-        switch self {
-        case .keychain:
-            strings(Phrase("Couldn’t remove this key from Keychain. Try again.",
-                           "No se pudo quitar esta clave del llavero. Volvé a intentar."))
-        case .failed:
-            strings(Phrase("Couldn’t disconnect from the provider. Try again.",
-                           "No se pudo desconectar del proveedor. Volvé a intentar."))
-        }
-    }
 }
 
 private enum Presentation: Identifiable {
