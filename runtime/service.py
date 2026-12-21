@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from . import environment
 from .audio import MicrophoneUnavailable
+from .conversationrun import run_conversation
 from .listener_health import (
     ACTIVATION_ERROR_MESSAGE, MICROPHONE_ERROR_MESSAGE, ActivationUnavailable,
     activation_lost, refuse_activation, refuse_microphone, stop_activation)
@@ -416,25 +417,8 @@ class Service:
         self.build()
         if self.is_set() or self._closed:
             return
-        if self._built and not once and source is None:
-            runner = self._conversation()
-            if runner is not None:
-                if self.is_set():
-                    runner._backend.ended(None)
-                    return
-                runner._stop = self
-                send_audio = runner._backend.send_audio
-
-                def send_if_listening(audio: bytes) -> None:
-                    with self._lock:
-                        if not self.is_set():
-                            send_audio(audio)
-
-                runner._backend.send_audio = send_if_listening
-                self._emit("state", {"value": "listening"})
-                runner.start()
-                runner.wait()
-                return
+        if self._built and not once and source is None and run_conversation(self):
+            return
 
         activation = None
         try:

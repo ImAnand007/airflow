@@ -6,11 +6,14 @@ the same backend again changes nothing (AGENTS.md rules 1 and 2).
 """
 from __future__ import annotations
 
+import io
+import json
 import threading
 
 import pytest
 
 from runtime import wire
+from runtime.server import Server
 from tests.support.server_fakes import FakeService, FakeSettings, factory_for
 from tests.support.server_harness import Harness
 
@@ -109,3 +112,41 @@ def test_activation_changes_restart_the_listening_service(changes: dict[str, str
         harness.records.wait_for(lambda record: isinstance(record, wire.SettingsChanged))
 
     assert service.restarts == 1
+
+
+def test_a_conversation_start_failure_warns_and_turns_the_saved_choice_off() -> None:
+    output = io.StringIO()
+    settings = FakeSettings(wire.Settings(conversation="gemini"))
+    server = Server(lambda **kwargs: None, [], output, settings=settings)
+
+    server._on_event("conversation_failed", {"conversation": "gemini", "message": "unavailable"})
+
+    records = [json.loads(line) for line in output.getvalue().splitlines()]
+    assert settings.read().conversation == "off"
+    assert [record["type"] for record in records] == ["warning", "settings"]
+    assert records[0]["message"] == "unavailable"
+
+
+def test_an_old_conversation_failure_does_not_disable_a_new_selection() -> None:
+    output = io.StringIO()
+    settings = FakeSettings(wire.Settings(conversation="openai"))
+    server = Server(lambda **kwargs: None, [], output, settings=settings)
+
+    server._on_event("conversation_failed", {"conversation": "gemini", "message": "unavailable"})
+
+    assert settings.read().conversation == "openai"
+
+
+def test_a_conversation_warning_is_not_repeated_on_the_next_start() -> None:
+    output = io.StringIO()
+    settings = FakeSettings(wire.Settings(conversation="gemini"))
+    server = Server(lambda **kwargs: None, [], output, settings=settings)
+    server._service = FakeService()
+    server._service.warnings.append("unavailable")
+
+    server._on_event("conversation_failed", {"conversation": "gemini", "message": "unavailable"})
+    server._flush_warnings()
+
+    records = [json.loads(line) for line in output.getvalue().splitlines()]
+    assert [record["type"] for record in records] == ["warning", "settings"]
+

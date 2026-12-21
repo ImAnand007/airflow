@@ -99,8 +99,11 @@ class DelayedConversationService(ConversationService):
         super().__init__()
         self.microphone = DelayedMicrophone()
         self.backend = FakeBackend()
+        self.allow_replacement = threading.Event()
 
     def _conversation(self) -> ConversationRunner:
+        if self.agents:
+            self.allow_replacement.wait(5)
         agent = Agent(self.stop_flag)
         agent.resume.set()
         self.agents.append(agent)
@@ -190,6 +193,7 @@ def test_retirement_does_not_send_a_chunk_read_after_the_setting_changes() -> No
         assert service.backend.audio == []
     finally:
         service.microphone.resume.set()
+        service.allow_replacement.set()
         service.stop()
 
 
