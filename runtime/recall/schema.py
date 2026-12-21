@@ -18,7 +18,7 @@ class Scope:
 
     def __post_init__(self) -> None:
         if self.kind is ScopeKind.GLOBAL:
-            if self.app:
+            if not isinstance(self.app, str) or self.app:
                 raise ValueError("a global scope has no app")
             return
         if self.kind is not ScopeKind.APP:

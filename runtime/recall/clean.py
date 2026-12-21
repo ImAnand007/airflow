@@ -22,8 +22,9 @@ def field_line(text: str) -> str:
     if not isinstance(text, str):
         raise ValueError("recall text must be a string")
     cleaned = _plain_text(text.replace("\r\n", "\n").replace("\r", "\n"))
-    lines = (_strip_markers(line) for line in cleaned.splitlines())
-    return _SPACES.sub(" ", " ".join(line for line in lines if line)).strip()
+    lines = (_strip_all_markers(line) for line in cleaned.splitlines())
+    joined = _SPACES.sub(" ", " ".join(line for line in lines if line)).strip()
+    return _strip_all_markers(joined)
 
 
 def words(text: str) -> tuple[str, ...]:
@@ -52,6 +53,14 @@ def _plain_text(text: str) -> str:
         else:
             characters.append(character)
     return "".join(characters)
+
+
+def _strip_all_markers(line: str) -> str:
+    stripped = _strip_markers(line)
+    while stripped != line:
+        line = stripped
+        stripped = _strip_markers(line)
+    return stripped
 
 
 def _strip_markers(line: str) -> str:
