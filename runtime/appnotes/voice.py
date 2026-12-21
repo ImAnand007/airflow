@@ -33,12 +33,12 @@ def respond(command: LiveCommand, text: str, lang: str) -> str | None:
     if not can_change or not note.app_name or (rule and rule.is_risky):
         return _reply("refused", note, lang)
 
-    return _changed(note, lang)
+    return _changed(note, text, lang)
 
 
-def _changed(note: AppNote, lang: str) -> str:
+def _changed(note: AppNote, text: str, lang: str) -> str | None:
     try:
-        return _keep(note, lang) if note.text else _forget(note, lang)
+        return _keep(note, lang) if note.text else _forget(note, text, lang)
     except collect.NotesFull:
         return _reply("full", note, lang)
     except ValueError:
@@ -55,11 +55,11 @@ def _keep(note: AppNote, lang: str) -> str:
     return _reply("kept", note, lang)
 
 
-def _forget(front: AppNote, lang: str) -> str:
+def _forget(front: AppNote, text: str, lang: str) -> str | None:
     notes = store.load()
     last = collect.last(notes, front)
     if last is None:
-        return _reply("nothing", front, lang)
+        return None if spoken.removes(text, lang) else _reply("nothing", front, lang)
 
     store.save([note for note in notes if note is not last])
     _unlearn(front.bundle_id)

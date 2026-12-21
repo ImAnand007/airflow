@@ -842,8 +842,9 @@ rules:
   titled: *verbs
   forbidding: [delete, remove, erase, discard, send, post, publish, submit, share, reply, buy, purchase, pay,
                subscribe, install, touch]
-  forget: ["forget that rule", "forget this rule", "forget the rule", "forget the last rule", "delete that rule",
-           "remove that rule", "drop that rule", "undo that rule"]
+  forget: ["forget that rule", "forget this rule", "forget the rule", "forget the last rule"]
+  # With no rule kept in the app, these are about a rule on the screen.
+  remove: ["delete that rule", "remove that rule", "drop that rule", "undo that rule"]
   replies:
     kept: "Okay, from now on in {app}: \"{rule}\". To take it back, say \"forget that rule\"."
     forgotten: "Okay, I forgot this rule of {app}: \"{rule}\"."

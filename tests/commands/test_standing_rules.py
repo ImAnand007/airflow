@@ -97,6 +97,15 @@ def test_forgetting_with_no_rule_in_the_app_says_so(live) -> None:
     assert report.answer == "I have no rules for Editor." and store.load() == [OTHER]
 
 
+@pytest.mark.parametrize(("text", "lang"), [("borrá esa regla", "es"), ("undo that rule", "en")])
+def test_taking_a_rule_out_with_none_kept_is_about_the_one_on_the_screen(live, text: str, lang: str) -> None:
+    store.save([OTHER])
+
+    report = live.finish(text, lang)
+
+    assert not report.answer.startswith(("No tengo reglas", "I have no rules")) and store.load() == [OTHER]
+
+
 @pytest.mark.parametrize(("text", "lang"), [
     ("siempre guardalo y mandalo a Juan", "es"),
     ("siempre guardalo con la contraseña rosebud", "es"),

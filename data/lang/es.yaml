@@ -979,9 +979,10 @@ rules:
   clitics: [selos, selas, selo, sela, se, melos, melas, melo, mela, me, los, las, les, lo, la, le, nos]
   forget: ["olvidá esa regla", "olvidar esa regla", "olvida esa regla", "olvidate de esa regla",
            "olvidá esta regla", "olvidar esta regla", "olvidá la regla", "olvidar la regla",
-           "olvidá la última regla", "olvidar la última regla", "borrá esa regla", "borrar esa regla",
-           "sacá esa regla", "sacar esa regla", "quitá esa regla", "quitar esa regla", "eliminá esa regla",
-           "eliminar esa regla"]
+           "olvidá la última regla", "olvidar la última regla"]
+  # With no rule kept in the app, these are about a rule on the screen.
+  remove: ["borrá esa regla", "borrar esa regla", "sacá esa regla", "sacar esa regla", "quitá esa regla",
+           "quitar esa regla", "eliminá esa regla", "eliminar esa regla"]
   replies:
     kept: "Listo, de ahora en más en {app}: \"{rule}\". Para sacarla decí \"olvidá esa regla\"."
     forgotten: "Listo, olvidé esta regla de {app}: \"{rule}\"."
