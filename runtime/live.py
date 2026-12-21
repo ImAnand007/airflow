@@ -49,7 +49,6 @@ from . import ownplanner, references, researchnote, screenwords
 from . import pinning, routines, statusflags, target as command_target
 from .voice_preparation import VoicePreparation
 
-
 _WORDS = re.compile(r"\w+")
 _CATEGORY_BUTTON = "button"
 _PLAYER_SIZE_LINES = ("key player.fullscreen", "key player.windowed")
@@ -234,6 +233,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         self._change_context()
         self._drain()                         # every action of the previous command has finished
         self._release()
+        self.guide.set("", "", self.cloud)
         self.drafter.drop()
         self.revision.change()                # nothing of the previous command runs from here on
         if self.refresh_planner is not None:
