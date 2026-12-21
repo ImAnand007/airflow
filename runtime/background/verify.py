@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
 from ..backgroundedit import attribute_text as field_text
-from .schema import Accessibility, Ports
+from ..effects import Effect, TextState
+from .schema import ACCEPTED, Accessibility, Delivery, Ports, stopped_delivery
+from .text import read_text_state
 
 DEFAULT_TIMEOUT_IN_SECONDS = 1.0
 POLL_INTERVAL_IN_SECONDS = 0.02
@@ -93,33 +95,50 @@ def until(ports: Ports, predicate, timeout_in_seconds: float = DEFAULT_TIMEOUT_I
     return not ports.should_stop() and predicate()
 
 
+@dataclass(frozen=True)
+class TextReadBack:
+    accessibility: Accessibility
+    handle: object
+    classify: Callable[[TextState], Effect]
+
+    def current_effect(self) -> Effect:
+        """Classify the effect of a text write from one state read."""
+        return self.classify(read_text_state(self.accessibility, self.handle))
+
+
+def deliver_text(ports: Ports, read_back: TextReadBack, via: str) -> Delivery:
+    """Wait for a text write to show and return the delivery with its effect read back."""
+    if until(ports, lambda: read_back.current_effect() is Effect.VERIFIED):
+        return Delivery(via, True, effect=Effect.VERIFIED)
+    if ports.should_stop():
+        return stopped_delivery(via)
+    effect = read_back.current_effect()
+    if effect is Effect.VERIFIED:
+        return Delivery(via, True, effect=Effect.VERIFIED)
+
+    if effect is Effect.PARTIAL:
+        return Delivery(via, False, "partial text insertion", is_final=True, effect=effect)
+    return Delivery(via, True, ACCEPTED, is_final=True, effect=effect)
+
+
 def holds_text(accessibility: Accessibility, handle: object) -> bool:
     """Whether the control reports a text value it can take a new one into."""
-    return field_text(accessibility, handle) is not None
-
-
-def contains_text(accessibility: Accessibility, handle: object, text: str) -> bool:
-    """Whether the field's value or its selection now holds the inserted text."""
-    value = field_text(accessibility, handle)
-    if value is not None and text in value:
-        return True
-
-    selected = field_text(accessibility, handle, "AXSelectedText")
-    return selected is not None and text in selected
-
-
-def value_is(accessibility: Accessibility, handle: object, text: str) -> bool:
-    """Whether the field's whole value became exactly `text`."""
-    return field_text(accessibility, handle) == text
+    try:
+        return field_text(accessibility, handle) is not None
+    except Exception:  # A value read that fails is not text a write can trust.
+        return False
 
 
 def selection_covers_whole(accessibility: Accessibility, handle: object) -> bool:
     """Whether the selection is the field's entire value, an empty field counting as covered."""
-    value = field_text(accessibility, handle)
-    if value is None:
+    try:
+        value = field_text(accessibility, handle)
+        if value is None:
+            return False
+        selected = field_text(accessibility, handle, "AXSelectedText")
+    except Exception:  # A control whose text cannot be read is not proved to be selected whole.
         return False
 
-    selected = field_text(accessibility, handle, "AXSelectedText")
     return selected is not None and selected == value
 
 

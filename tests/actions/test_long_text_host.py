@@ -11,6 +11,7 @@ from runtime import picturebudget
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
 from runtime.background import Delivery, Ports, Request, deliver, verify
+from runtime.background.text import read_text_state
 from runtime.binding import Binding
 from runtime.capabilities import BackgroundOperation
 from runtime.executor import DONE, Executor
@@ -91,12 +92,11 @@ def test_an_insert_is_verified_in_a_field_that_already_holds_more_than_two_hundr
     assert nodes["f"]["AXValue"] == "a" * 250 + "mundo"
 
 
-def test_a_whole_value_longer_than_the_cut_is_compared_whole():
+def test_a_whole_value_longer_than_the_cut_is_read_whole():
     value = "c" * 250
     ax = HostAX({"f": {"AXValue": value}})
 
-    assert verify.value_is(ax, "f", value)
-    assert not verify.value_is(ax, "f", "c" * 249)
+    assert read_text_state(ax, "f").value == value
     assert verify.holds_text(ax, "f")
 
 
@@ -109,13 +109,14 @@ def test_a_selection_longer_than_the_cut_is_compared_whole():
     assert not verify.selection_covers_whole(partial, "f")
 
 
-def test_contains_text_looks_past_the_cut_of_the_value_and_of_the_selection():
+def test_the_text_state_looks_past_the_cut_of_the_value_and_of_the_selection():
     value = "e" * 260 + " needle"
-    ax = HostAX({"f": {"AXValue": value}})
+    selected = "s" * 260 + " selection"
+    ax = HostAX({"f": {"AXValue": value, "AXSelectedText": selected}})
 
-    assert verify.contains_text(ax, "f", "needle")
-    assert not verify.contains_text(ax, "f", "missing")
-    assert not verify.contains_text(HostAX({"f": {"AXValue": "short"}}), "f", "missing")
+    state = read_text_state(ax, "f")
+
+    assert state.value == value and state.selected == selected
 
 
 @pytest.fixture

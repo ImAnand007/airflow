@@ -3,8 +3,8 @@ from __future__ import annotations
 from .. import capabilities
 from .. import target as command_target
 from .. import targetwindow
+from ..effects import Effect
 from ..result import DONE, FAILED, STOPPED, Result
-from ..settling import READ_BACK_MARK
 from . import refusals
 from .keys import PidEvents
 from .press import Press
@@ -88,7 +88,8 @@ def deliver(request: Request, ports: Ports) -> Delivery:
     if refusal is not None:
         return refusal
 
-    last = Delivery(via="none", ok=False, detail="no strategy applies to this operation")
+    last = Delivery(via="none", ok=False, detail="no strategy applies to this operation",
+                    effect=Effect.REJECTED)
     for strategy in STRATEGIES.get(request.operation, ()):
         if capabilities.was_unverified(request.bundle_id, request.operation, strategy.name):
             continue
@@ -119,17 +120,20 @@ def deliver(request: Request, ports: Ports) -> Delivery:
 
 def as_result(delivery: Delivery, line: str) -> Result | None:
     """The result for a delivery, or None when nothing worked so the caller falls back."""
+    effect = delivery.effect
     if delivery.is_stopped:
-        return Result(STOPPED, line, delivery.detail)
+        return Result(STOPPED, line, delivery.detail, effect=Effect.STOPPED)
     if delivery.is_final:
-        return Result(DONE if delivery.ok else FAILED, line, delivery.detail)
+        return Result(DONE if delivery.ok else FAILED, line, delivery.detail, effect=effect)
 
     if delivery.ok and delivery.detail:
-        return Result(DONE, line, f"via {delivery.via}")
+        return Result(DONE, line, f"via {delivery.via}", effect=effect)
+    if delivery.ok and delivery.verified:
+        return Result(DONE, line, f"via {delivery.via} (read back)", effect=effect)
     if delivery.ok:
-        return Result(DONE, line, f"via {delivery.via} ({READ_BACK_MARK})")
+        return Result(DONE, line, f"via {delivery.via}", effect=effect)
     if delivery.via == "refused":
-        return Result(FAILED, line, delivery.detail)
+        return Result(FAILED, line, delivery.detail, effect=effect)
 
     return None
 

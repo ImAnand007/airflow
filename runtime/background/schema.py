@@ -6,7 +6,11 @@ from typing import Protocol
 
 from ..backgroundedit import Accessibility as Accessibility
 from ..capabilities import BackgroundOperation
+from ..effects import Effect
 from ..target import Target
+
+
+ACCEPTED = "accepted by the app; no change was read back"
 
 
 class Events(Protocol):
@@ -74,11 +78,33 @@ class Delivery:
     is_final: bool = False
     target_gone: bool = False
     is_stopped: bool = False
+    effect: Effect | None = None
+
+    def __post_init__(self) -> None:
+        if self.effect is None:
+            object.__setattr__(self, "effect", inferred_effect(self))
+
+    @property
+    def verified(self) -> bool:
+        """Whether the delivery's effect was positively verified."""
+        return self.effect is Effect.VERIFIED
+
+
+def inferred_effect(delivery: Delivery) -> Effect:
+    """The effect implied by the delivery fields when a producer set no explicit effect."""
+    if delivery.is_stopped:
+        return Effect.STOPPED
+    if not delivery.ok:
+        return Effect.REJECTED
+    if delivery.detail:
+        return Effect.UNCERTAIN
+
+    return Effect.VERIFIED
 
 
 def stopped_delivery(via: str, detail: str = STOPPED_DETAIL) -> Delivery:
     """The delivery for a strategy interrupted by the user's stop."""
-    return Delivery(via, False, detail, is_final=True, is_stopped=True)
+    return Delivery(via, False, detail, is_final=True, is_stopped=True, effect=Effect.STOPPED)
 
 
 @dataclass(frozen=True)

@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from ..effects import Effect
 from ..scroll import WHEEL_STEP_PX, direction_delta
 from . import verify
-from .schema import Delivery, Ports, Request, stopped_delivery
+from .schema import Accessibility, Delivery, Ports, Request, stopped_delivery
 
 SCROLL_TO_VISIBLE = "AXScrollToVisible"
 PLACE_ATTRIBUTES = ("AXPosition", "AXSize")
@@ -32,15 +33,21 @@ class Scroll:
 
         accessibility = ports.accessibility
         before = _place(accessibility, handle)
+        if ports.should_stop():
+            return stopped_delivery(self.name)
         error = _perform(accessibility, handle)
         if error != 0:
             return None
-        if not verify.until(ports, lambda: _place(accessibility, handle) != before):
+        if before is None:
+            return Delivery(self.name, False, SCROLL_UNCONFIRMED, is_final=True, effect=Effect.UNCERTAIN)
+        if not verify.until(ports, lambda: _moved(accessibility, handle, before)):
             if ports.should_stop():
                 return stopped_delivery(self.name)
-            return Delivery(self.name, False, "the element did not move into view")
+            if _place(accessibility, handle) is None:
+                return Delivery(self.name, False, SCROLL_UNCONFIRMED, is_final=True, effect=Effect.UNCERTAIN)
+            return Delivery(self.name, False, "the element did not move into view", effect=Effect.UNCHANGED)
 
-        return Delivery(self.name, True, "scrolled into view")
+        return Delivery(self.name, True, "scrolled into view", effect=Effect.VERIFIED)
 
 
 class Paging:
@@ -56,9 +63,9 @@ class Paging:
         if ports.should_stop():
             return stopped_delivery(self.name)
         if not before.is_readable:
-            return Delivery(self.name, False, SCROLL_UNCONFIRMED, is_final=True)
+            return Delivery(self.name, False, SCROLL_UNCONFIRMED, is_final=True, effect=Effect.UNCERTAIN)
         if not ports.events.press(combo, request.pid):
-            return Delivery(self.name, False, KEYS_NOT_SENT, is_final=True)
+            return Delivery(self.name, False, KEYS_NOT_SENT, is_final=True, effect=Effect.REJECTED)
         if ports.should_stop():
             return stopped_delivery(self.name, SCROLL_UNCONFIRMED)
 
@@ -75,10 +82,10 @@ def deliver_wheel(request: Request, ports: Ports) -> Delivery | None:
     if ports.should_stop():
         return stopped_delivery(WHEEL)
     if not before.is_readable:
-        return Delivery(WHEEL, False, SCROLL_UNCONFIRMED, is_final=True)
+        return Delivery(WHEEL, False, SCROLL_UNCONFIRMED, is_final=True, effect=Effect.UNCERTAIN)
     delta = direction_delta(request.direction, events.screen_height())
     if not events.wheel(delta, request.pid):
-        return Delivery(WHEEL, False, WHEEL_NOT_SENT, is_final=True)
+        return Delivery(WHEEL, False, WHEEL_NOT_SENT, is_final=True, effect=Effect.REJECTED)
     if ports.should_stop():
         return stopped_delivery(WHEEL, SCROLL_UNCONFIRMED)
 
@@ -114,19 +121,20 @@ def _page_delivery(via: str, request: Request, ports: Ports, before: verify.Page
     sides of it is never believed: it fails, and the failure is the whole answer for the scroll.
     """
     if before is None or not before.is_readable:
-        return Delivery(via, False, SCROLL_UNCONFIRMED, is_final=True)
+        return Delivery(via, False, SCROLL_UNCONFIRMED, is_final=True, effect=Effect.UNCERTAIN)
 
     after = _settled_page(ports, request, before)
     if ports.should_stop():
         return stopped_delivery(via, SCROLL_UNCONFIRMED)
     if after is None or not after.is_readable:
-        return Delivery(via, False, SCROLL_UNCONFIRMED, is_final=True)
+        return Delivery(via, False, SCROLL_UNCONFIRMED, is_final=True, effect=Effect.UNCERTAIN)
     if verify.page_moved(before, after):
-        return Delivery(via, True)
+        return Delivery(via, True, effect=Effect.VERIFIED)
     if before.position is not None and verify.at_edge(before.position, request.direction):
-        return Delivery(via, True, f"already at the {EDGE_NAMES[request.direction]}", is_final=True)
+        return Delivery(via, True, f"already at the {EDGE_NAMES[request.direction]}", is_final=True,
+                        effect=Effect.UNCHANGED)
 
-    return Delivery(via, False, PAGE_DID_NOT_MOVE, is_final=True)
+    return Delivery(via, False, PAGE_DID_NOT_MOVE, is_final=True, effect=Effect.UNCHANGED)
 
 
 def _settled_page(ports: Ports, request: Request, before: verify.Page) -> verify.Page | None:
@@ -139,13 +147,24 @@ def _settled_page(ports: Ports, request: Request, before: verify.Page) -> verify
     return verify.page_position(ports.accessibility, window)
 
 
-def _place(accessibility, handle) -> tuple:
-    attributes = accessibility.attrs(handle, PLACE_ATTRIBUTES) or {}
+def _moved(accessibility: Accessibility, handle: object, before: tuple) -> bool:
+    after = _place(accessibility, handle)
+
+    return after is not None and after != before
+
+
+def _place(accessibility: Accessibility, handle: object) -> tuple[tuple[str, str], ...] | None:
+    try:
+        attributes = accessibility.attrs(handle, PLACE_ATTRIBUTES) or {}
+    except Exception:  # A place that cannot be read is not one a scroll can be verified from.
+        return None
+    if any(attributes.get(name) is None for name in PLACE_ATTRIBUTES):
+        return None
 
     return tuple((name, str(attributes.get(name))) for name in PLACE_ATTRIBUTES)
 
 
-def _perform(accessibility, handle) -> int:
+def _perform(accessibility: Accessibility, handle: object) -> int:
     try:
         answer = accessibility.AS.AXUIElementPerformAction(handle, SCROLL_TO_VISIBLE)
     except Exception:  # An app that refuses the action leaves the page for the wheel strategy.

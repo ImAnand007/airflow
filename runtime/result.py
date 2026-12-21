@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from .effects import Effect
+
 DONE, FAILED, STALE, REFUSED, STOPPED, DRY, NOOP = "done", "failed", "stale", "refused", "stopped", "dry_run", "noop"
 
 
@@ -15,10 +17,16 @@ class Result:
     app: str = ""
     target_app: str = ""     # the app this action worked in, for the line that follows it
     new_tab: bool = False    # open_url only: a new tab was created and read back
+    effect: Effect | None = None
 
     @property
     def ok(self) -> bool:
         return self.status in (DONE, DRY, NOOP)
+
+    @property
+    def verified(self) -> bool:
+        """Whether the action's effect was positively verified."""
+        return self.effect is Effect.VERIFIED
 
 
 def plain_open_detail(opens_in_new_tab: bool, stderr: str) -> tuple[str, str]:
