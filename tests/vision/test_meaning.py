@@ -147,3 +147,11 @@ def test_a_read_that_fails_ends_it() -> None:
         raise OSError("the app went away")
 
     assert Recheck(Guard([]), None, broken, lambda: False).settled(PRESS, screen()) is None
+
+
+def test_a_key_still_reaches_an_app_left_without_a_window_until_it_shows_one() -> None:
+    empty = {"elements": [], "binding": None, "stats": {"window": {"error": "no window: cannot complete"}}}
+
+    assert settled(NEW_FOLDER, [screen(**empty), screen(**empty)], before=screen(**empty), last_verb="press") is not None
+    assert settled(NEW_FOLDER, [screen()], before=screen(**empty), last_verb="press") is None
+    assert settled(TYPE, [screen(**empty)], before=screen(**empty), last_verb="press") is None

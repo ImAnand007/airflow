@@ -62,6 +62,8 @@ def located(action: Action, before: Snapshot, after: Snapshot) -> Action:
 def _still_applies(action: Action, before: Snapshot, after: Snapshot, last_verb: str) -> bool:
     if not _is_plain(action, before) or not _is_plain(located(action, before, after), after) or not _has_app(before, after):
         return False
+    if action.target is None and before.is_windowless:
+        return action.verb == "key" and after.is_windowless
     if action.target is None and last_verb:
         return _is_same_field(before, after) if last_verb == "type" or _presses_enter(action) else True
 
@@ -88,7 +90,9 @@ def _presses_enter(action: Action) -> bool:
 
 def _failed(snapshot: Snapshot) -> bool:
     window = snapshot.stats.get("window")
-    return bool(snapshot.stats.get("error") or (isinstance(window, dict) and window.get("error")))
+    has_error = isinstance(window, dict) and bool(window.get("error")) and not snapshot.is_windowless
+
+    return bool(snapshot.stats.get("error")) or has_error
 
 
 def _has_app(before: Snapshot, after: Snapshot) -> bool:

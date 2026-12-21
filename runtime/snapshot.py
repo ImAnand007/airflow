@@ -33,6 +33,7 @@ def quote_field(text: str, limit: int | None = None) -> str:
         s = s[:limit]
     return s.translate(_ESCAPE_TABLE)
 
+NO_WINDOW = "no window"                      # how the reader begins the error of an app with none
 
 @dataclass
 class Element:
@@ -220,6 +221,11 @@ class Snapshot:
     scope: str = ""                            # what alone was read because it is on top: "sheet" or "context menu"
     binding: Binding | None = field(default=None, repr=False)
     excluded_texts: frozenset[int] = field(default_factory=frozenset, repr=False)
+
+    @property
+    def is_windowless(self) -> bool:
+        """Whether the app answered that it has no window; its menus and its keys still work."""
+        return str((self.stats.get("window") or {}).get("error") or "").startswith(NO_WINDOW)
 
     def document_texts(self) -> list[str]:
         """Exclude captions and navigation from evidence of document content."""

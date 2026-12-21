@@ -105,6 +105,8 @@ class SessionFront:
             order = ""
         if order:
             said += f"\nOn this system a date is typed into a date field as digits in this order: {order} (never a month's name)."
+        if snap.is_windowless:
+            said += "\nThis app is in front with no window open: open one with key cmd+n or with an item of its menus, in the list."
         if snap.dialog:
             said += "\nA dialog is open in this window and waits for an answer: work in it (its fields and buttons are in the list) or close it with key escape."
         if savedialog.is_save_panel(self.reader, snap):
