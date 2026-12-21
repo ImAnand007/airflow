@@ -82,6 +82,8 @@ MENU_ANCESTORS = 6          # how far up from the element the open menu is looke
 WINDOW_ANCESTORS = 16       # how far up from an element its enclosing window is looked for
 # How long words that were just typed are given to show up in the text they were typed into.
 TEXT_ARRIVES_S = 0.8
+# Seconds an opened app is given to reach the front, to be running behind, and to finish loading.
+FRONT_WAIT_S, APP_WAIT_S, LOAD_WAIT_S = 8.0, 3.0, 3.0
 
 # A plain `copy` is an asynchronous request to the app: the pasteboard changes a moment later.
 CLIPBOARD_WAIT_S = 0.3
@@ -226,11 +228,12 @@ class Executor:
         return bool((el is not None and el.secure) or self._secure())
 
     def _key_process(self) -> int | None:
-        """The process keys go to: the pinned target, or None for whatever has the keyboard."""
-        pinned = command_target.current()
-        if pinned is None or not command_target.is_enabled():
+        """The process keys go to: the target's when its app is behind another one, else None for
+        the session stream, which is whatever has the keyboard."""
+        if not command_target.is_target_behind(self.reader):
             return None
-        return pinned.pid
+        pinned = command_target.current()
+        return None if pinned is None else pinned.pid
 
     def _press(self, combo: str) -> bool:
         pid = self._key_process()
@@ -737,11 +740,9 @@ class Executor:
         if found is None:
             return Result(FAILED, a.line(), f"no installed app matches {a.text!r}")
         path, how = found
-        if self.stop.is_set():
-            return Result(STOPPED, a.line())
         background = self._opens_in_background()
         pinned = command_target.current()
-        if background and pinned is not None and pinned.path == path and pinned.is_alive(self.reader):
+        if background and pinned is not None and liveapps.same_app_path(pinned.path, path) and pinned.is_alive(self.reader):
             # The app this command works in, already open with its window, behind the user's:
             # there is nothing to open, and asking the system again can bring it forward.
             self.last_opened = path
@@ -754,38 +755,23 @@ class Executor:
         if apps.is_browser(path):
             self.browser = path
         self.last_opened = path
-        if background:
-            if not getattr(self._ctx, "wait", True):
-                return Result(DONE, a.line(), f"{name} ({how})")
-            if self._wait_window(path, 8.0):                # in the background, with a window
-                return Result(DONE, a.line(), f"{name} ({how})")
-            return Result(FAILED, a.line(), f"{name} did not show a window")
         if not getattr(self._ctx, "wait", True):
+            return Result(DONE, a.line(), f"{name} ({how})")   # the main thread waits and moves the target
+        if background:
+            deadline = time.monotonic() + APP_WAIT_S
+            while not self.stop.is_set() and time.monotonic() < deadline and command_target.move(self.reader, path) is None:
+                self.reader.pump(0.05)
             return Result(DONE, a.line(), f"{name} ({how})")
-        if self.wait_front(path, 8.0):                      # in front, with a window
+        if self.wait_front(path, FRONT_WAIT_S):
             self.reader.pump(0.25)
             return Result(DONE, a.line(), f"{name} ({how})")
         if self.stop.is_set():
             return Result(STOPPED, a.line())
         return Result(FAILED, a.line(), f"{name} did not come to the front")   # timeout, not cancellation
 
-    def _wait_window(self, path: str, timeout: float = 8.0) -> bool:
-        """Wait for an app opened in the background to show a window, without bringing it front."""
-        deadline = time.monotonic() + timeout
-        while not self.stop.is_set() and time.monotonic() < deadline:
-            record = command_target.running_app(self.reader, path)
-            if record and record.get("pid"):
-                window, _ = command_target.window_of(self.reader, int(record["pid"]))
-                if window is not None:
-                    return True
-            self.reader.pump(0.05)
-        return False
-
     def _bring_front(self, path: str) -> None:
-        """Ask again for an app to come to the front. macOS lets the app that is active decide
-        whether a launch may take the screen from it, and sometimes it does not (measured: three
-        of fifty launches stayed behind the terminal or the browser). An accessibility client
-        may set the front app itself."""
+        """Ask again for an app to come to the front: macOS lets the app that is active decide
+        whether a launch may take the screen from it, and an accessibility client may set it."""
         record = command_target.running_app(self.reader, path)
         if not record or not record.get("pid"):
             return
@@ -800,24 +786,29 @@ class Executor:
             pass
 
     def wait_front(self, path: str, timeout: float = 4.0) -> bool:
-        """Block (main thread) until the app at `path` is the front app."""
+        """Block (main thread) until the app at `path` is the front app, by bundle path, and make it
+        the command's target. An app already in front returns at once."""
         pinned = command_target.current()
         if pinned is not None and liveapps.same_app_path(pinned.path, path):
             # It is the command's target and it was deliberately opened without taking the screen:
             # what is waited for is its window, not the keyboard.
             return pinned.is_alive(self.reader)
-        name = path.rsplit("/", 1)[-1][:-4]
         start = time.monotonic()
         nudges = [0.7, 2.5, 5.0]                           # when to ask again, if it is still behind
-        while time.monotonic() - start < timeout and not self.stop.is_set():
-            f = self.reader.front()
-            if f and (f.get("path") == path or f.get("name") == name):
-                return True
+        while not self._front_app(path) and time.monotonic() - start < timeout and not self.stop.is_set():
             if nudges and time.monotonic() - start >= nudges[0]:
                 nudges.pop(0)
                 self._bring_front(path)
             self.reader.pump(0.04)
-        return False
+        return self._front_app(path)
+
+    def _front_app(self, path: str) -> bool:
+        """Whether the app at `path` is in front now, which makes it the command's target."""
+        front = command_target.actual_front(self.reader)
+        if not front or not liveapps.same_app_path(str(front.get("path") or ""), path):
+            return False
+        command_target.move(self.reader, path)
+        return True
 
     def _do_open_url(self, a, el, snap, risk) -> Result:
         """Go to a page in the browser, in the tab that is already open. A new window is made
@@ -842,6 +833,7 @@ class Executor:
                 how = self._navigate(browser, url)
                 if how:
                     self.last_opened = browser
+                    command_target.move(self.reader, browser)
                     return Result(DONE, a.line(), how)
         if self.stop.is_set():
             return Result(STOPPED, a.line())
@@ -852,8 +844,11 @@ class Executor:
             return Result(STOPPED, a.line())
         r = subprocess.run(argv, capture_output=True, text=True, timeout=30)
         self.last_opened = browser or self.last_opened
-        # The browser did not take the address in its open tab (no scripting for it, or the
-        # user has not allowed this app to control it): it is said, never hidden.
+        target_app = browser or str((command_target.actual_front(self.reader) or {}).get("path") or "")
+        if target_app:
+            command_target.move(self.reader, target_app)
+        # The browser did not take the address in its open tab (no scripting for it, or the user
+        # has not allowed this app to control it): it is said, never hidden.
         return Result(DONE if r.returncode == 0 else FAILED, a.line(), (r.stderr or "").strip() or "new tab", fallback="new tab")
 
     def _target_is_browser(self, browser_path: str) -> bool:
@@ -911,7 +906,7 @@ class Executor:
 
         if command_target.window_closed():
             return Result(FAILED, action.line(), command_target.WINDOW_CLOSED)
-        if pinned is not command_target.current():
+        if not command_target.is_current(pinned):
             return failure
         if not pinned.is_alive(self.reader):
             command_target.mark_closed()
@@ -921,19 +916,17 @@ class Executor:
 
         return Result(DONE, action.line(), navigation) if navigation else failure
 
-    def _wait_for_background_load(self, pinned: command_target.Target, timeout_in_seconds: float = 3.0) -> None:
+    def _wait_for_background_load(self, pinned: command_target.Target) -> None:
         """Wait through Chromium redirects, but give the front back as soon as it is taken."""
         if self._scripting_kind(pinned.path) != "chromium":
             return
 
-        deadline = time.monotonic() + timeout_in_seconds
+        deadline = time.monotonic() + LOAD_WAIT_S
         while time.monotonic() < deadline and not self.stop.is_set():
             self.reader.pump(0.15)
-            if self.stop.is_set() or pinned is not command_target.current() or not pinned.is_alive(self.reader):
+            if self.stop.is_set() or not command_target.is_current(pinned) or not pinned.is_alive(self.reader):
                 break
             if handback.target_in_front(self.reader, pinned.pid):
-                break
-            if command_target.real_focused_window(self.reader, pinned.pid) != pinned.window:
                 break
             if not self._chromium_loading(pinned):
                 break
@@ -954,17 +947,19 @@ class Executor:
         browser's windows are in the same place. When that does not name one window, nothing is
         loaded: another window could be the person's."""
         kind = self._scripting_kind(pinned.path)
-        frame = vision.window_numbered(pinned.window_number) if pinned.window_number is not None else None
-        if not frame:
-            frame = command_target.frame_of(self.reader, pinned.window)   # most apps give their windows no number
+        window = command_target.refresh_window(self.reader, pinned.pid)
+        number = command_target.window_number(self.reader, window) if window is not None else None
+        frame = vision.window_numbered(number) if number is not None else None
+        if not frame and window is not None:
+            frame = liveapps.frame_of(self.reader, window)   # most apps give their windows no number
         if kind is None or not frame:
             return None
         try:
-            title = str(self.reader.ax.attr_raw(pinned.window, "AXTitle") or "")
+            title = str(self.reader.ax.attr_raw(window, "AXTitle") or "")
         except Exception:  # noqa: BLE001
             title = ""
         script = window_script(pinned.path.rsplit("/", 1)[-1][:-4], kind, frame, title, url)
-        if pinned is not command_target.current() or not pinned.is_alive(self.reader):
+        if not command_target.is_current(pinned) or not pinned.is_alive(self.reader):
             return None
         if self.stop.is_set() or not command_target.is_in_background():
             return None
@@ -992,7 +987,7 @@ class Executor:
             time.sleep(0.4)
 
     def _do_open_path(self, a, el, snap, risk) -> Result:
-        """Show a folder in Finder. Folders only: opening a file could run it."""
+        """Show a folder in the file browser. Folders only: opening a file could run it."""
         import os
         if self.stop.is_set():
             return Result(STOPPED, a.line())
@@ -1007,7 +1002,13 @@ class Executor:
         background = self._opens_in_background()
         argv = ["/usr/bin/open", "-g", path] if background else ["/usr/bin/open", path]
         r = subprocess.run(argv, capture_output=True, text=True, timeout=30)
-        return Result(DONE if r.returncode == 0 else FAILED, a.line(), (r.stderr or "").strip())
+        if r.returncode != 0:
+            return Result(FAILED, a.line(), (r.stderr or "").strip())
+        folder_app = apps.resolve("Finder")
+        if folder_app is not None:
+            self.last_opened = folder_app[0]
+            command_target.move(self.reader, folder_app[0])
+        return Result(DONE, a.line())
 
     def _window_frame(self, snap) -> list | None:
         """[x, y, w, h] of the front window of the snapshot's app, or None when it cannot be known."""
@@ -1572,13 +1573,16 @@ class Executor:
         """The element that has the keyboard in the window a command is pinned to, None when the
         keyboard is elsewhere (another window of the same app, or another app)."""
         pinned = command_target.current()
-        if pinned is None or pinned.window is None:
+        if pinned is None:
+            return None
+        window = command_target.refresh_window(self.reader, pinned.pid)
+        if window is None:
             return None
         try:
             focus = self.reader.ax.attr_raw(self.reader.ax.app_element(pinned.pid), "AXFocusedUIElement")
         except Exception:  # noqa: BLE001
             return None
-        if focus is None or not self._belongs_to_window(focus, pinned.window):
+        if focus is None or not self._belongs_to_window(focus, window):
             return None
         return focus
 
@@ -1628,15 +1632,14 @@ class Executor:
         return pinned
 
     def _lost_editor(self, pinned: command_target.Target, field: object) -> bool:
-        if pinned is not command_target.current() or not pinned.is_alive(self.reader):
+        if not command_target.is_current(pinned) or not pinned.is_alive(self.reader):
             return True
 
         front = command_target.actual_front(self.reader)
         if not front or not front.get("pid") or int(front["pid"]) == pinned.pid:
             return True
 
-        return (command_target.real_focused_window(self.reader, pinned.pid) != pinned.window
-                or field is None or self._focused_in_target() != field or self.stop.is_set())
+        return field is None or self._focused_in_target() != field or self.stop.is_set()
 
     def _expected_editor(self, snap: Snapshot | None) -> object | None:
         """Bind a targetless edit before a prompt or handoff can change focus."""
@@ -2076,9 +2079,6 @@ class Executor:
             return
         self._pointer_input().glide_to(zone[0] + zone[2] / 2, zone[1] + zone[3] / 2, 120,
                                        should_stop=self.stop.is_set)
-
-    def _do_confirm(self, a, el, snap, risk) -> Result:      # reached only without a risk (never)
-        return Result(NOOP, a.line())
 
     def _select_row(self, el) -> bool:
         """Make this row the selection of its list, and the only one: what was selected before is

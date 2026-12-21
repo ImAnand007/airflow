@@ -665,7 +665,6 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
                     self.notify("action", line=shown, status=res.status,
                                 description=line_description(line, lang, res.label), app=res.app or None)
                     self.log(f"  {res.status:8s} {shown}   [fast]")
-                    self._pin_opened(line, res)
                 except Exception as e:  # noqa: BLE001
                     results.append(_ActionResult(line, "failed", f"{type(e).__name__}: {e}", None, t0,
                                                  time.perf_counter()))
@@ -1636,7 +1635,6 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
                 continue
             position += 1
             res = self.ex.run(action, snap, lang)
-            self._pin_opened(line, res)
             rep.actions.append({"line": res.action, "status": res.status, "detail": "recipe", "fallback": res.fallback,
                                 "risk": res.risk, "ms": res.ms, "t": round((time.perf_counter() - t0) * 1e3 - res.ms, 1)})
             self.notify("action", line=line.split(" ")[0], status=res.status,

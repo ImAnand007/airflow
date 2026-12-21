@@ -15,8 +15,8 @@ def background_off(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def instant_pin_wait():
-    """The real wait for an opened app is `background.pin_wait_s` (8 seconds); a clock that has
-    already passed it keeps a test off the wall clock."""
+    """The real wait for a target's window is `background.window_grace_s`; a clock that has already
+    passed it keeps a test off the wall clock."""
     from runtime import pinning
     ticks = itertools.count()
     pinning.use_clock(lambda: float(next(ticks)) * 100.0)

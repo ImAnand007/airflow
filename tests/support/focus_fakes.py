@@ -93,6 +93,7 @@ class FakeReader:
 class Hands:
     def __init__(self) -> None:
         self.clicks = []
+        self.glides = []
         self.moves = []
         self.position = (300.0, 200.0)
         self.idle_in_seconds = 60.0
@@ -107,6 +108,11 @@ class Hands:
     def move_pointer(self, x, y) -> None:
         self.moves.append((x, y))
         self.position = (x, y)
+
+    def glide_to(self, x: float, y: float, ms: int = 180, should_stop=None) -> bool:
+        self.glides.append((x, y))
+        self.position = (x, y)
+        return True
 
     def click(self, x: float, y: float) -> bool:
         self.clicks.append((x, y))
@@ -125,7 +131,7 @@ class Quiet(Executor):
         self._background_pointer.click(x, y)
 
     def __init__(self, reader: FakeReader, hands: Hands) -> None:
-        super().__init__(reader, AllowAll(), dry_run=True)
+        super().__init__(reader, AllowAll(), dry_run=True, input_device=hands)
         self.dry_run = False
         self._background_pointer = hands
         self.sent = []
