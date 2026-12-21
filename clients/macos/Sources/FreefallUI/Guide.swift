@@ -39,9 +39,9 @@ import Observation
     /// Whether requests run at once or wait for approval.
     package var mode: Mode { status.settings?.mode ?? .act }
     /// Whether a live spoken conversation is on.
-    package var isConversing: Bool { (status.settings?.conversation ?? .off) != .off }
+    package var isConversing: Bool { status.settings?.isConversationActive ?? false }
     /// Recoverable notice from the core, shown until it is dismissed.
-    package var warning: String? { status.warning }
+    package var warning: String? { status.warning.map { strings.liveWarning(for: $0) } }
     package var granted: Bool {
         isPermissionGranted(.microphone) && isPermissionGranted(.accessibility)
             && isPermissionGranted(.inputMonitoring)
