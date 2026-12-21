@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Protocol
 
@@ -12,12 +12,13 @@ from ..safety import classify
 from ..snapshot import Snapshot
 from . import limits
 from .controls import holds, is_flip, is_shown, resolve
-from .program import Expected, Halted, Program, program_of
-from .schema import Outcome, Performed, World
+from .program import Expected, Halted, Program, is_foreseen, program_of
+from .schema import App, Outcome, Performed, World
 from .seek import Search, may_be_out_of_view
 from .sight import Sight, is_whole
 
 ALREADY_SO = Result(DONE, "", effect=Effect.VERIFIED)      # a step whose control has the wanted state: nothing is sent
+ANOTHER_APP = "another app is in front"
 
 
 class Runner(Protocol):
@@ -50,7 +51,7 @@ class Performer:
             The result of the whole line, the steps that ran, whether its effect was seen and whether a
             failure is the skill's own.
         """
-        started, attempt = self.clock(), _Attempt(self, lang=lang)
+        started, attempt = self.clock(), _Attempt(self, lang=lang, apps=world.apps)
         is_verified = is_at_fault = False
         try:
             is_verified = attempt.carry_out(program_of(action, world))
@@ -67,37 +68,57 @@ class Performer:
 @dataclass
 class _Attempt(Sight):
     lang: str = ""
+    apps: Mapping[str, App] = field(default_factory=dict)
     program: Program = Program()
     app: str = ""                                    # bundle id of the app that has to be in front
     result: Result = field(default_factory=lambda: Result(FAILED, ""))
     start: Snapshot | None = None                    # the screen the first step ran on
+    has_opened: bool = False                         # the app was not in front and had to be opened
 
     def carry_out(self, program: Program) -> bool:
         """Run every step in order, and say whether their effect was seen."""
         self.program = program
-        patience = self._reach_the_app()
+        self._reach_the_app()
         for step in program.steps:
             self._see_the_last_step(step)
-            self._take(step, patience)
-            patience = limits.STEP
+            self._take(step)
 
         return self._is_confirmed()
 
-    def _reach_the_app(self) -> limits.Patience:
-        """Bring the skill's app to the front, and say how long its first step may wait."""
+    def _reach_the_app(self) -> None:
+        """Bring the skill's app to the front."""
         self.look()
         self.app = self.program.app or self.front
         if self.front == self.app:
             self._require_permission(self.program.steps)
-            return limits.FIRST_STEP if self.program.app else limits.STEP
+            return
         if not self.program.app_name:
             raise Halted("the name of its app is not known")
 
         opening = Action("open_app", text=self.program.app_name)
         self._require_permission((opening, *self.program.steps))
         _require_success(self.performer.executor.run(opening, None, self.lang))
+        self._await_the_app()
+        self.has_opened, self.has_moved = True, False
+
+    def _await_the_app(self) -> None:
+        started = self.performer.clock()
         self.look()
-        return limits.STEP
+        while self.front != self.app:
+            if self.has_waited(started, limits.STEP):
+                raise Halted(ANOTHER_APP)
+            self.look_again()
+
+    def _patience(self, step: Action) -> limits.Patience:
+        """How long a step may wait: a first one whose control is not coming has to be a cheap miss."""
+        if self.steps:
+            return limits.STEP
+        if self.has_opened:
+            is_loading = self.has_moved or not is_whole(self.screen)
+            return limits.STEP if is_loading else limits.FIRST_STEP
+        is_guess = bool(step.kind) and not is_foreseen(step, self.apps.get(self.app))
+
+        return limits.FIRST_STEP if self.program.app or is_guess else limits.STEP
 
     def _require_permission(self, lines: tuple[Action, ...]) -> None:
         if not all(map(self.performer.is_allowed, lines)):
@@ -137,7 +158,7 @@ class _Attempt(Sight):
         if has_goal or not step.kind:
             raise Halted("the last step has not shown its effect", is_at_fault=has_goal and self._is_plain_screen())
 
-    def _take(self, step: Action, patience: limits.Patience) -> None:
+    def _take(self, step: Action) -> None:
         """Run one step as soon as the screen allows it."""
         started, has_searched = self.performer.clock(), False
         result = self._try(step)
@@ -145,7 +166,7 @@ class _Attempt(Sight):
             if not has_searched and self._is_further_on(step, started):
                 has_searched = True
                 Search(self, step, self.lang).run()
-            elif self.has_waited(started, patience):
+            elif self.has_waited(started, self._patience(step)):
                 raise self._miss(step, result)
             else:
                 self.look_again()
@@ -271,7 +292,7 @@ class _Attempt(Sight):
     def _obstacle(self, step: Action) -> str:
         """Why a step could not run on the last read, without quoting what was on the screen."""
         if self.front != self.app:
-            return "another app is in front"
+            return ANOTHER_APP
         over = f"; a {self.screen.dialog} is open" if self.screen.dialog else ""
         if not step.kind:
             return f"no editable field has the keyboard{over}"

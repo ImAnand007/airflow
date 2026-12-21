@@ -111,6 +111,13 @@ def program_of(action: Action, world: World) -> Program:
     return _with_values(skill, app, dict(zip(skill.parameters, action.arguments, strict=True)))
 
 
+def is_foreseen(step: Action, app: App | None) -> bool:
+    """Whether some line is known to have brought up the control of this step in its app."""
+    controls = (control for brought_up in app.effects.values() for control in brought_up) if app else ()
+
+    return any(_is_same_control(_control(control), step) for control in controls)
+
+
 def _with_values(skill: Skill, app: App, values: dict[str, str]) -> Program:
     steps = tuple(fill(step, values) for step in skill.steps)
     pairs = list(zip(steps, skill.steps, strict=True))

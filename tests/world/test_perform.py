@@ -2,6 +2,7 @@ import pytest
 
 from runtime.effects import Effect
 from runtime.result import DONE, FAILED, REFUSED, STALE, STOPPED, Result
+from runtime.snapshot import Snapshot
 
 from .mac import FINDER, NOTES, Mac, control, field, perform, run_new, screen, skill
 
@@ -215,15 +216,50 @@ def test_without_expectations_only_the_executor_can_verify():
         assert run_new(mac, 'press button "New"').is_verified is (effect is Effect.VERIFIED)
 
 
-def test_a_planner_line_waits_for_its_control_and_ends_when_its_effect_shows():
+def test_a_line_whose_control_is_known_to_come_up_waits_for_it_and_ends_when_its_effect_shows():
     mac = Mac(screen('button "Other"'))
     mac.coming = [(2.0, screen('button "New"'))]
     mac.on('press button "New"', (0.3, screen('textfield "Name"')))
 
-    outcome = perform(mac, 'press button "New"')
+    outcome = perform(mac, 'press button "New"', effects={'press tab "Files"': ('button "New"',)})
 
     assert outcome.steps[0].appeared == ('textfield "Name"',)
     assert 2.3 <= mac.now < 2.6
+
+
+@pytest.mark.parametrize("effects", [{}, {'press tab "Files"': ('button "Create"',)}])
+def test_a_control_that_a_planner_only_guessed_is_a_quick_miss(effects):
+    mac = Mac(screen('button "Other"'))
+
+    outcome = perform(mac, 'press button "New"', effects=effects)
+
+    assert (outcome.result.status, mac.ran) == (FAILED, [])
+    assert mac.now < 1.2
+
+
+def opened(*screens: tuple[float, Snapshot]) -> Mac:
+    mac = Mac(screen(app=NOTES))
+    mac.on('open_app "Finder"', *screens)
+    return mac
+
+
+def test_a_first_control_missing_from_an_opened_app_that_is_ready_is_a_quick_miss_of_the_skill():
+    mac = opened((0.2, screen('button "Other"')))
+
+    outcome = run_new(mac, 'press button "New"')
+
+    assert (outcome.result.status, mac.ran, outcome.is_at_fault) == (FAILED, ['open_app "Finder"'], True)
+    assert mac.now < 1.4
+
+
+@pytest.mark.parametrize("first", [(screen(),), (screen('button "Other"'), screen('button "Loading"'))],
+                         ids=["still empty", "still changing"])
+def test_an_opened_app_that_is_still_loading_has_the_time_of_any_step(first):
+    mac = opened(*((0.2 + 0.3 * place, shown) for place, shown in enumerate(first)), (2.6, screen('button "New"')))
+
+    run_new(mac, 'press button "New"')
+
+    assert mac.ran == ['open_app "Finder"', 'press button "New"']
 
 
 def test_a_line_that_opens_an_app_belongs_to_the_app_it_opened():

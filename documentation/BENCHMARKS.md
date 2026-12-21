@@ -202,8 +202,8 @@ an app 150 ms to show a press, on a clock that only simulated waits move. The nu
 every run and say nothing about a real model.
 
 The exit code is 1 when learning made a task worse: not done, more planner turns, or slower. The
-first run after a change may be slower by one wait for a control that is gone (3 s), because the
-skill looks for it before the planner takes over. That loss shows as a negative `saved`.
+first run after a change may be slower by one wait for a control that is gone, because the skill looks
+for it before the planner takes over: 1 s for its first control on a screen that is ready, 3 s for a later one. That loss shows as a negative `saved`.
 `tests/benchmarks/test_learning.py` runs it in under a second.
 
 ## Offline context and recognition measurements

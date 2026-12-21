@@ -22,7 +22,7 @@ class Patience:
 
 
 STEP = Patience(3.0, 10.0)
-FIRST_STEP = Patience(1.0, 3.0)        # for a skill whose app was already in front: a miss has to be cheap
+FIRST_STEP = Patience(1.0, 3.0)        # for a control that may never come on a screen that is ready: a cheap miss
 EVIDENCE = Patience(2.0, 10.0)
 HINT = Patience(2.0, 2.0)              # for a control that may be missing after a run that worked
 POLL_SECONDS = 0.05
