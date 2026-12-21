@@ -67,3 +67,21 @@ def test_brain_without_context_is_not_given_extra_keywords() -> None:
     list(PointingBrain(brain, "highlight").plan("en", "where is it", None, []))
 
     assert brain.langs == ["en"]
+
+
+def test_a_pointing_brain_forwards_attribute_writes_to_the_brain_it_wraps() -> None:
+    brain = NamedBrain()
+
+    pointing = PointingBrain(brain, "highlight")
+    pointing.tier = "thinking"
+    pointing.vault = "the vault"
+
+    assert brain.tier == "thinking" and brain.vault == "the vault"
+
+
+def test_a_pointing_brain_forwards_the_tier_it_is_given() -> None:
+    brain = KeywordBrain()
+
+    list(PointingBrain(brain, "highlight").plan("en", "where is it", None, [], tier="thinking"))
+
+    assert brain.calls == [{"tier": "thinking"}]
