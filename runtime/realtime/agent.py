@@ -6,11 +6,10 @@ from dataclasses import dataclass
 from ..actions import Action, ParseError
 from ..judge.enums import QuestionKind
 from ..judge.schema import Evidence, Judge, Question
-from ..result import Result
+from ..result import FAILED, Result
 from ..snapshot import Projection, Snapshot
 from ..stopflag import StopFlag
 from . import lines, settings
-from .arguments import lines_of
 from .bargein import BargeIn, is_stop_phrase
 from .batches import BatchGuards, LineBatch
 from .enums import EventKind
@@ -32,7 +31,7 @@ class LiveDeps:
     run: Callable[[Action], Result]
     judge: Judge
     show: Callable[[str], None]
-    mark: Callable[[Sequence[str]], None]
+    mark: Callable[[Sequence[str]], Result | None]
     task: TaskRunner
     is_guided: Callable[[], bool]
     audio_out: AudioOut
@@ -113,10 +112,12 @@ class LiveAgent:
             self.failures.append(str(error))
             raise
 
-    def _perform_mark(self, raw: str, _action: Action) -> None:
-        """Show one mark line and expire the current screen references."""
+    def _perform_mark(self, raw: str, action: Action) -> Result | None:
+        """Show one annotation line and expire the current screen references."""
+        if not lines.is_annotation(action):
+            return Result(FAILED, action.line(), f"{action.verb} is not an annotation line")
         try:
-            self._deps.mark([raw])
+            return self._deps.mark([raw])
         finally:
             self._after_action()
 
@@ -225,9 +226,9 @@ class LiveAgent:
 
 
 def _act(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
-    raw_lines = lines_of(arguments.get("lines"))
+    raw_lines = lines.requested_lines(arguments)
     if not raw_lines:
-        return settings.result("done")
+        return settings.result("done" if raw_lines is not None else "failed")
 
     guards = BatchGuards(is_stopped=agent.is_stopped, is_guided=agent._deps.is_guided)
     outcome = LineBatch(agent._parse, lambda _raw, action: agent.run(action), guards).run(raw_lines)
@@ -265,11 +266,10 @@ def _say(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
 
 
 def _mark(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
-    raw_lines = lines_of(arguments.get("lines"))
     guards = BatchGuards(is_stopped=agent.is_stopped, is_guided=agent._deps.is_guided)
     batch = LineBatch(lambda raw: agent._parse(raw, lambda token: None), agent._perform_mark, guards)
 
-    return batch.run(raw_lines).result
+    return batch.run(lines.requested_lines(arguments)).result
 
 
 def _task(agent: LiveAgent, arguments: Mapping[str, object]) -> str:

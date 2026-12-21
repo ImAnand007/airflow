@@ -5,9 +5,9 @@ from dataclasses import dataclass
 
 from ..actions import Action, ParseError
 from ..guide import policy
-from ..result import Result
+from ..result import FAILED, Result
 from . import settings
-from .lines import ReferenceError, within_limit
+from .lines import ReferenceError, is_annotation, line_limit, within_limit
 
 Parse = Callable[[str], Action | None]
 Perform = Callable[[str, Action], Result | None]
@@ -31,8 +31,11 @@ class LineBatch:
         self._perform = perform
         self._guards = guards
 
-    def run(self, raw_lines: Sequence[str]) -> BatchOutcome:
-        """Run at most the shared chain limit, never past an error, stop or guide change."""
+    def run(self, raw_lines: Sequence[str] | None) -> BatchOutcome:
+        """Run at most the chain limit, never past an error, stop or guide change."""
+        if raw_lines is None or len(raw_lines) > line_limit():
+            return BatchOutcome(settings.result("failed"), 0)
+
         guided = self._guards.is_guided()
         executed = 0
 
@@ -90,3 +93,27 @@ class LineBatch:
             return None
 
         return f"{settings.result('failed')}: {decision.reason}"
+
+
+def run_mark(raw_lines: Sequence[str], parse: Parse, run: Callable[[Action], Result]) -> Result | None:
+    """Run annotation lines in order, returning the first failure or None."""
+    if len(raw_lines) > line_limit():
+        return Result(FAILED, "", "too many action lines")
+
+    for raw in raw_lines:
+        try:
+            action = parse(raw)
+        except (ReferenceError, ParseError) as error:
+            return Result(FAILED, raw, str(error))
+
+        if action is None:
+            continue
+
+        if not is_annotation(action):
+            return Result(FAILED, action.line(), f"{action.verb} is not an annotation line")
+
+        result = run(action)
+        if not result.ok:
+            return result
+
+    return None

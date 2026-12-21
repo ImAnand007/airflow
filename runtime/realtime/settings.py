@@ -35,7 +35,7 @@ def _limit(name: str, fallback: float) -> float:
 
 
 def maximum_lines_per_call() -> int:
-    """How many action lines one act call may run."""
+    """How many action lines one act or mark call may run."""
     return int(_limit("maximum_lines_per_call", DEFAULT_MAXIMUM_LINES_PER_CALL))
 
 

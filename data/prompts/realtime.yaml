@@ -61,14 +61,15 @@ tools:
       required: [text]
   mark:
     description: >-
-      Draw on the overlay without acting on the Mac. Each line is a draw or note action line.
+      Draw on the overlay without acting on the Mac. Each line is a draw, note or erase annotation
+      line. A batch that is too long or contains any other line fails.
     parameters:
       type: object
       properties:
         lines:
           type: array
           items: {type: string}
-          description: The draw or note lines to show.
+          description: The draw, note or erase lines to show.
       required: [lines]
   task:
     description: >-

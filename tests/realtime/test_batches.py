@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import replace
 
-from runtime.fast import config
+from runtime.realtime import lines
 from runtime.realtime.agent import LiveAgent
 from runtime.realtime.enums import EventKind
 from runtime.realtime.schema import RealtimeEvent
@@ -120,14 +120,14 @@ def test_mark_stops_at_an_invalid_line() -> None:
     assert scene.backend.answers == [("c1", "failed")]
 
 
-def test_mark_uses_the_shared_chain_lines_cap() -> None:
-    limit = int(config()["chain_lines"])
-    scene = Scene([tool_call("mark", {"lines": ["draw circle #4"] * (limit + 2)})])
+def test_mark_rejects_an_oversized_batch() -> None:
+    limit = lines.line_limit()
+    scene = Scene([tool_call("mark", {"lines": ["draw circle #4"] * (limit + 1)})])
 
     scene.agent().step(0.0)
 
-    assert len([line for call in scene.marked for line in call]) == limit
-    assert scene.backend.answers == [("c1", "done")]
+    assert scene.marked == []
+    assert scene.backend.answers == [("c1", "failed")]
 
 
 def test_mark_invalidates_a_previous_reference() -> None:

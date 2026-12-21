@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 import numpy as np
 
-from ..actions import Action, ParseError
+from ..actions import Action
 from ..audio import MicrophoneUnavailable
 from ..audio import SR as MICROPHONE_RATE
 from ..host.schema import Host
@@ -17,8 +17,8 @@ from ..snapshot import Snapshot
 from ..stopflag import StopFlag
 from . import lines, tools
 from .agent import LiveAgent, LiveDeps
+from .batches import run_mark
 from .judge import ScreenJudge
-from .lines import ReferenceError
 from .messages import task_message
 from .pictures import screen_pictures
 from .resolver import Resolver
@@ -234,26 +234,22 @@ def _run(parts: ServiceParts, read_screen: Callable[[], Snapshot]) -> Callable[[
     return run
 
 
-def _mark(parts: ServiceParts, read_screen: Callable[[], Snapshot]) -> Callable[[Sequence[str]], None]:
+def _mark(parts: ServiceParts, read_screen: Callable[[], Snapshot]) -> Callable[[Sequence[str]], Result | None]:
     executor = _executor(parts)
     resolver = Resolver()
 
-    def mark(raw_lines: Sequence[str]) -> None:
+    def mark(raw_lines: Sequence[str]) -> Result | None:
         _adopt_saved_mode(parts)
         snapshot = read_screen()
-        for raw in lines.within_limit(raw_lines):
-            action = _parse(raw, resolver, snapshot)
-            if action is not None:
-                executor.run(action, snapshot, parts.default_lang)
+
+        return run_mark(raw_lines, lambda raw: _parse(raw, resolver, snapshot),
+                        lambda action: executor.run(action, snapshot, parts.default_lang))
 
     return mark
 
 
 def _parse(raw: str, resolver: Resolver, snapshot: Snapshot) -> Action | None:
-    try:
-        return lines.parse(raw, lambda description: resolver.find(description, snapshot), lambda token: None)
-    except (ReferenceError, ParseError):
-        return None
+    return lines.parse(raw, lambda description: resolver.find(description, snapshot), lambda token: None)
 
 
 def _executor(parts: ServiceParts) -> Executor:
