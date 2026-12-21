@@ -1,0 +1,133 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from ..executor import DONE, FAILED
+from ..recall import operations, store, transaction
+from ..recall.access import trusted
+from ..recall.schema import fact_for, global_scope
+from . import grammar, message, reply
+from .enums import CommandKind
+from .pack import load_pack
+from .schema import Command
+from .words import words
+
+DRY_RUN = "dry_run"
+
+
+@dataclass(frozen=True)
+class MemoryConditions:
+    is_dry_run: bool = False
+    is_guide: bool = False
+    is_stopped: bool = False
+
+
+@dataclass(frozen=True)
+class MemoryOutcome:
+    handled: bool = False
+    answer: str = ""
+    action_line: str = ""
+    status: str = ""
+    changed: bool = False
+
+
+def handle(text: str, language: str, conditions: MemoryConditions, *, path: str | None = None,
+           is_trusted: Callable[[], bool] | None = None) -> MemoryOutcome:
+    """Run one explicit recollection utterance against the global facts, without a planner."""
+    command = grammar.parse(text, language)
+    if command is None:
+        if not grammar.is_prefix(text, language):
+            return MemoryOutcome()
+        if conditions.is_stopped:
+            return MemoryOutcome(handled=True)
+        name = "refused" if _is_negated(text, language) else "invalid"
+        return _answer(language, name)
+    if conditions.is_stopped:
+        return MemoryOutcome(handled=True)
+    if not _is_trusted(is_trusted):
+        return _answer(language, "refused")
+    return _dispatch(command, language, conditions, path)
+
+
+def _dispatch(command: Command, language: str, conditions: MemoryConditions, path: str | None) -> MemoryOutcome:
+    if command.kind is CommandKind.ASK:
+        return _ask(command, language, path)
+    if conditions.is_guide:
+        return _answer(language, "refused")
+    if conditions.is_dry_run:
+        return MemoryOutcome(handled=True, answer=reply(command, language),
+                             action_line=_action_line(command), status=DRY_RUN)
+
+    return _mutate(command, language, path)
+
+
+def _ask(command: Command, language: str, path: str | None) -> MemoryOutcome:
+    try:
+        stored = operations.retrieve(store.load(path), global_scope(), command.key)
+    except OSError:
+        return _answer(language, "unavailable")
+
+    known = stored.value if stored is not None else None
+    return MemoryOutcome(handled=True, answer=reply(command, language, known))
+
+
+def _mutate(command: Command, language: str, path: str | None) -> MemoryOutcome:
+    line = _action_line(command)
+    try:
+        _apply(command, path)
+    except ValueError:
+        return _answer(language, "invalid")
+    except OSError:
+        return MemoryOutcome(handled=True, answer=message(language, "unavailable"),
+                             action_line=line, status=FAILED)
+
+    return MemoryOutcome(handled=True, answer=reply(command, language),
+                         action_line=line, status=DONE, changed=True)
+
+
+def _apply(command: Command, path: str | None) -> None:
+    if command.kind is CommandKind.FORGET:
+        transaction.forget(global_scope(), command.key, path)
+        return
+    if command.kind is CommandKind.CLEAR:
+        transaction.clear(global_scope(), path)
+        return
+    fact = fact_for(global_scope(), command.key, command.value)
+    transaction.remember(fact, path)
+
+
+def _action_line(command: Command) -> str:
+    match command.kind:
+        case CommandKind.REMEMBER:
+            return f'remember "{command.key}"'
+        case CommandKind.EDIT:
+            return f'update "{command.key}"'
+        case CommandKind.FORGET:
+            return f'forget "{command.key}"'
+        case CommandKind.CLEAR:
+            return "clear memory"
+        case CommandKind.ASK:
+            return f'ask "{command.key}"'
+
+
+def _is_negated(text: str, language: str) -> bool:
+    try:
+        pack = load_pack(language)
+    except ValueError:
+        return False
+    if pack is None:
+        return False
+    return any(token in pack.negations for token in words(text))
+
+
+def _is_trusted(check: Callable[[], bool] | None) -> bool:
+    checker = trusted if check is None else check
+    try:
+        return bool(checker())
+    except Exception:  # noqa: BLE001  a trust check that fails cannot authorize a memory change
+        return False
+
+
+def _answer(language: str, name: str) -> MemoryOutcome:
+    return MemoryOutcome(handled=True, answer=message(language, name))

@@ -2,16 +2,45 @@ from __future__ import annotations
 
 import time
 
-from . import memory
+from . import memory, recollection
 from .executor import DONE
 from .fast import READY, Step
 from .live_results import REPEAT_MAX_AGE_S, _is_repeatable
 from .live_types import LiveReport, _Run
+from .recollection import handler as recollection_handler
 from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .session import public_action_line
 
 
 class LiveMemory:
+    def _recollection(self, text: str, language_code: str, report: LiveReport, *, after_alias: bool = False) -> bool:
+        """Run an explicit memory command locally, except a legacy alias teach that resolves first."""
+        command = recollection.parse(text, language_code)
+        is_alias_candidate = command is not None and command.kind is recollection.CommandKind.REMEMBER
+        if is_alias_candidate != after_alias:
+            return False
+        conditions = recollection_handler.MemoryConditions(
+            is_dry_run=self.ex.dry_run, is_guide=self.guide.is_active(), is_stopped=self.ex.stop.is_set())
+        outcome = recollection_handler.handle(text, language_code, conditions)
+        if not outcome.handled:
+            return False
+        self._memory_turn = True
+        self.last_run = None
+        self._report_recollection(outcome, language_code, report)
+        return True
+
+    def _report_recollection(self, outcome: recollection_handler.MemoryOutcome, language_code: str,
+                             report: LiveReport) -> None:
+        report.finished = True
+        if outcome.action_line:
+            report.actions.append({"line": outcome.action_line, "status": outcome.status, "detail": "memory",
+                                   "source": "memory", "t": 0.0, "t_done": 0.0})
+            self.notify("action", line=public_action_line(outcome.action_line), status=outcome.status)
+        if outcome.answer:
+            report.answer = outcome.answer
+            self.answers.append(outcome.answer)
+            self.notify("answer", text=outcome.answer, lang=language_code)
+
     def _repeat(self, text: str, language_code: str) -> list[Step] | None:
         """Only replay clean, recent actions in the same app."""
         recognizes = getattr(self.router, "is_repeat", None)
@@ -114,6 +143,14 @@ class LiveMemory:
         report.finished = True
         self.notify("action", line=public_action_line(line), status=status)
         return True
+
+    def _finish_memory_turn(self, report: LiveReport) -> LiveReport:
+        """Close a recollection turn without activity, buttons, drafts or usage state."""
+        self.activity.clear()
+        self._button_document = None
+        self.notify("state", value="idle")
+        self._drop_drafts()
+        return report
 
     def _resolve_unless_stopped(self, target: str, target_code: str) -> str | None:
         """Resolve a taught name only if the request has not been stopped."""
