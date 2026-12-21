@@ -13,7 +13,7 @@ from . import apps, backgroundedit, capabilities, clipboard, controlaction, copy
 from . import clipboard_shortcuts, environment, handback, host, keys, liveapps
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
-from . import target as command_target, vision
+from . import target as command_target, targetwindow, vision
 from .actions import Action
 from .axtree import Element, Snapshot, safety_rules
 from . import canvasedit, drawing, pointwords
@@ -947,8 +947,8 @@ class Executor:
         browser's windows are in the same place. When that does not name one window, nothing is
         loaded: another window could be the person's."""
         kind = self._scripting_kind(pinned.path)
-        window = command_target.refresh_window(self.reader, pinned.pid)
-        number = command_target.window_number(self.reader, window) if window is not None else None
+        window = targetwindow.refresh_window(self.reader, pinned.pid)
+        number = targetwindow.window_number(self.reader, window) if window is not None else None
         frame = vision.window_numbered(number) if number is not None else None
         if not frame and window is not None:
             frame = liveapps.frame_of(self.reader, window)   # most apps give their windows no number
@@ -1575,7 +1575,7 @@ class Executor:
         pinned = command_target.current()
         if pinned is None:
             return None
-        window = command_target.ask_window(self.reader, pinned.pid)
+        window = targetwindow.ask_window(self.reader, pinned.pid)
         if window is None:
             return None
         try:

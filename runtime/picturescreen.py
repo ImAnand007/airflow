@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
-from . import axtree, host, ocrprivacy, target
+from . import axtree, host, ocrprivacy, target, targetwindow
 from .axtree import Snapshot
 from .binding import Accessibility
 from .picturebudget import PictureContext, strict
@@ -96,11 +96,11 @@ class PictureScreen:
 
         pinned = target.current()
         if pinned is not None and pinned.pid == pid:
-            window, number = target.window_now(self.reader, pid)
+            window, number = targetwindow.window_now(self.reader, pid)
             if window is None or window != binding.window:
                 return None
         else:
-            number = target.window_number(self.reader, binding.window)
+            number = targetwindow.window_number(self.reader, binding.window)
 
         selected = pixels.window_of(pid)
         if not number or not selected or selected[0] != number:

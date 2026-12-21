@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from .. import capabilities
 from .. import target as command_target
+from .. import targetwindow
 from ..result import DONE, FAILED, Result
 from ..settling import READ_BACK_MARK
 from . import refusals
@@ -34,7 +35,7 @@ def target_of(reader: Reader) -> command_target.Target | None:
         return None
 
     pid = int(front["pid"])
-    window, number = command_target.window_of(reader, pid)
+    window, number = targetwindow.window_of(reader, pid)
     return command_target.Target(pid=pid, bundle_id=str(front.get("bundle_id") or ""),
                                  path=str(front.get("path") or ""), name=str(front.get("name") or ""),
                                  window=window, window_number=number)

@@ -1,7 +1,7 @@
 import pytest
 from PIL import Image
 
-from runtime import axtree, localdraft, look, target
+from runtime import axtree, localdraft, look, target, targetwindow
 from runtime.axtree import Element, Snapshot
 from runtime.binding import Binding
 from runtime.live import LiveCommand
@@ -27,7 +27,7 @@ def arm_pre_read(command: LiveCommand, snapshot: Snapshot, reader, watch) -> Non
     """Make the snapshot the read taken when speech began, with its app watch and focused window."""
     heard = (watch, READ_MARK)
     actions_before = axtree.actions_count()
-    window = target.window_of(reader, int(snapshot.app["pid"]))
+    window = targetwindow.window_of(reader, int(snapshot.app["pid"]))
     command.session.reader = reader
     command.pre_snap = snapshot
     command.pre_heard = (heard, actions_before)
