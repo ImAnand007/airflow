@@ -59,7 +59,7 @@ def judge(action: Action, snapshot: Snapshot, element: Element, reader: object,
     end = ground.relative(frame, action.end) if action.end is not None else None
     for place in (start, end):
         if place is not None and not _on_element(place, element):
-            return Judged(failure=_outside(place, frame, element, lang))
+            return Judged(failure=_outside(place, origin, element, lang))
 
     points = [start.point]
     if end is not None and end.point != start.point:
@@ -99,14 +99,14 @@ def _on_element(place: ground.Grounded, element: Element) -> bool:
     return place.is_grounded and ground.is_frame(element.frame) and ground.inside(element.frame, place.point)
 
 
-def _outside(place: ground.Grounded, frame: list[float], element: Element, lang: str) -> str:
+def _outside(place: ground.Grounded, origin: list[float] | None, element: Element, lang: str) -> str:
     """The sentence for a point that missed the named element, with its place in the picture."""
     if place.reason in ("not_a_number", "no_bounds") or not ground.is_frame(element.frame):
         return ground.explain(place.reason or "no_bounds", lang)
-    if not ground.is_frame(frame) or list(frame) == element.frame:
+    if not ground.is_frame(origin):
         return ground.explain("outside_the_element", lang)
 
-    left, top = round(element.frame[0] - frame[0]), round(element.frame[1] - frame[1])
+    left, top = round(element.frame[0] - origin[0]), round(element.frame[1] - origin[1])
     size = f"{round(element.frame[2])} x {round(element.frame[3])}"
 
     return f"{ground.explain('outside_the_element', lang)} (element at {left} {top}, {size})"

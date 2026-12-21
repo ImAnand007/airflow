@@ -64,6 +64,15 @@ def test_a_point_past_the_picture_edge_is_refused_with_the_elements_place() -> N
     assert judged.failure and "600 x 400" in judged.failure and "90 80" in judged.failure
 
 
+def test_a_picture_of_the_element_itself_still_names_its_place_in_the_detail() -> None:
+    snap = screen(canvas(1))
+
+    judged = pointrules.judge(parse_line("press #1 900 200"), snap, snap.get(1), None,
+                              read=lambda *_: pointwords.Under(), origin=list(CANVAS_FRAME))
+
+    assert judged.failure and "0 0" in judged.failure and "600 x 400" in judged.failure
+
+
 def test_the_executor_clicks_from_the_picture_corner_when_one_was_shown() -> None:
     hand = Hand()
     executor = Executor(Reader(), AllowAll(), input_device=hand, read_point=lambda *_: pointwords.Under())
