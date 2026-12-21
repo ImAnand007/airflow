@@ -14,7 +14,7 @@ from tests.support.vision_capture import PictureReader, picture_request
 from tests.vision.test_look import Hands, Planner, named_window, pixels_for
 from tests.vision.test_visual_dispatch import LocalSession
 
-TYPE = 'type #2 " sample"'
+TYPE = 'type #2 "Heading"'
 
 
 class EditorReader(PictureReader):
@@ -41,7 +41,7 @@ class EditorReader(PictureReader):
 
 
 class Scenario:
-    def __init__(self, value: str = "draft") -> None:
+    def __init__(self, value: str = "Sample body") -> None:
         self.window = named_window()
         self.row = Element(1, "AXRow", "row", "Draft", handle="row", frame=[10, 80, 150, 60])
         self.editor = Element(2, "AXTextArea", "textarea", "Body", handle="editor",
@@ -51,7 +51,8 @@ class Scenario:
         self.streams = Streams()
         self.reader = EditorReader(self.window)
         self.ran: list[str] = []
-        self.type_result: Callable[[str], str] = lambda text: self.editor.value + text
+        self.type_result: Callable[[str], str] = lambda text: text + self.editor.value
+        self.paint_after_type = True
         self.hook_after_type = False
         self.hook_skip = 1
         self.hook: Callable[[], None] | None = None
@@ -64,7 +65,8 @@ class Scenario:
                 result = super().run(action, snap, lang)
                 if action.verb == "type" and action.target == 2:
                     scenario.editor.value = scenario.type_result(action.text or "")
-                    scenario.pixels.image.paste("gray", (500, 200, 1100, 800))
+                    if scenario.paint_after_type:
+                        scenario.pixels.image.paste("gray", (500, 200, 1100, 800))
                     if scenario.hook_after_type and scenario.hook is not None:
                         scenario.reader.arm_hook(scenario.hook, scenario.hook_skip)
                 return result
@@ -130,3 +132,16 @@ def test_follow_up_rejects_a_structural_change_after_the_verified_edit() -> None
 
     assert scenario.ran == [TYPE]
     assert report.stale_dropped == 1
+
+
+def test_same_field_changed_readback_fails_query_changed_even_with_unchanged_pixels() -> None:
+    scenario = Scenario()
+    scenario.paint_after_type = False
+    scenario.hook_after_type = True
+    scenario.hook_skip = 1
+    scenario.hook = lambda: setattr(scenario.editor, "value", "Other text")
+    report = scenario.run(f"{TYPE}\nkey enter")
+
+    assert scenario.ran == [TYPE]
+    assert report.stale_dropped == 1
+    assert report.actions[-1]["stale_reason"] == "query_changed"

@@ -81,9 +81,7 @@ def _same_context(original: Snapshot, fresh: Snapshot) -> bool:
 
 
 def focused_editor(action: Action, snapshot: Snapshot) -> bool:
-    """Allow caret and follow-up rechecks only on the expected native editor."""
-    if editor.follow_up(action, snapshot) is not None:
-        return True
+    """Allow caret recognition only on a single explicitly named native editor."""
     if action.verb != "type" or action.target is None or action.start is not None:
         return False
     element = snapshot.get(action.target)

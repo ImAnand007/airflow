@@ -29,7 +29,7 @@ def is_native_textarea(element: Element) -> bool:
     """Whether the element is a readable, editable native textarea with a live handle."""
     if element.kind != "textarea" or element.role != "AXTextArea":
         return False
-    if element.in_web or element.seen or element.secure or element.offscreen:
+    if element.in_web or element.seen or element.secure or element.offscreen or element.has_lossy_value:
         return False
     if not element.enabled or element.handle is None or not is_frame(element.frame):
         return False
@@ -113,7 +113,7 @@ def matches(action: Action, original: Snapshot, fresh: Snapshot) -> bool | None:
     if element is None:
         return None
     current = focused_textarea(fresh)
-    if current is None or not _same_identity(original, fresh, element, current):
+    if current is None or not _has_same_window(original, fresh) or not _is_same_editor(element, current):
         return False
     if element.value != current.value:
         return False
@@ -130,7 +130,7 @@ def edit_matches(action: Action, previous: Snapshot, fresh: Snapshot) -> bool | 
     if isinstance(action.target, bool) or not isinstance(action.target, int) or action.target < 0:
         return None
     target = previous.get(action.target)
-    if target is None or target.kind != "textarea":
+    if target is None or not is_native_textarea(target):
         return None
     element = focused_textarea(previous)
     if element is None or target != element:
@@ -140,19 +140,21 @@ def edit_matches(action: Action, previous: Snapshot, fresh: Snapshot) -> bool | 
     current = focused_textarea(fresh)
     if current is None or fresh.get(action.target) != current:
         return False
-    if not _same_identity(previous, fresh, element, current):
+    if not _has_same_window(previous, fresh) or not _is_same_editor(element, current):
         return False
     if classify(action, previous) != classify(action, fresh):
         return False
     if not isinstance(element.value, str) or not isinstance(current.value, str):
         return False
 
-    return _inserts_exactly(element.value, current.value, action.text)
+    return _is_start_insertion(element.value, current.value, action.text)
 
 
-def _same_identity(original: Snapshot, fresh: Snapshot, element: Element, current: Element) -> bool:
-    if not is_same_window(original, fresh) or original.window != fresh.window:
-        return False
+def _has_same_window(original: Snapshot, fresh: Snapshot) -> bool:
+    return is_same_window(original, fresh) and original.window == fresh.window
+
+
+def _is_same_editor(element: Element, current: Element) -> bool:
     if not is_same_one(element, current):
         return False
     if element.frame != current.frame or not is_frame(element.frame) or not is_frame(current.frame):
@@ -163,14 +165,5 @@ def _same_identity(original: Snapshot, fresh: Snapshot, element: Element, curren
     return element.focused and current.focused
 
 
-def _inserts_exactly(previous: str, current: str, inserted: str) -> bool:
-    if len(current) != len(previous) + len(inserted):
-        return False
-    end_of_prefix = len(previous) + 1
-
-    return any(
-        current[:start] == previous[:start]
-        and current[start:start + len(inserted)] == inserted
-        and current[start + len(inserted):] == previous[start:]
-        for start in range(end_of_prefix)
-    )
+def _is_start_insertion(previous: str, current: str, inserted: str) -> bool:
+    return bool(inserted) and current == inserted + previous

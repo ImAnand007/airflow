@@ -6,7 +6,9 @@ import pytest
 
 from runtime.actions import Action
 from runtime.binding import Binding
-from tests.vision.test_editor_recheck_turn import (
+from runtime.perception import editor as editor_module
+from runtime.perception.turn import VisualTurn
+from tests.support.editor import (
     APP,
     ENTER,
     FOCUS,
@@ -16,21 +18,31 @@ from tests.vision.test_editor_recheck_turn import (
     Scenario,
     confirm,
     editor,
+    row,
     typed,
 )
 
 MESSAGING = {"name": "Messages", "bundle_id": "com.apple.MobileSMS", "pid": 3}
+BROWSER = {"name": "Chrome", "bundle_id": "com.google.Chrome", "pid": 3}
+WEB_BINDING = Binding("notes", (), "page", "https://example.org/")
+
+
+def test_enter_recovery_excludes_messaging_send_risk() -> None:
+    scenario = Scenario(app=MESSAGING)
+    after = typed(scenario)
+    fresh = scenario.snapshot(editor_element=replace(scenario.editor, value="HeadingSample body"))
+
+    assert confirm(scenario, ENTER, after, fresh) is None
+    assert scenario.watch.stable_regions == []
 
 
 def test_enter_rejects_a_changed_risk_after_the_edit_readback() -> None:
     scenario = Scenario(app=MESSAGING)
-    after = typed(scenario, value="draft sample")
-    fresh = scenario.snapshot(editor_element=replace(scenario.editor, value="draft sample"),
+    after = typed(scenario)
+    fresh = scenario.snapshot(editor_element=replace(scenario.editor, value="HeadingSample body"),
                               app={**MESSAGING, "name": "Other"})
 
-    confirmed = confirm(scenario, ENTER, after, fresh)
-
-    assert confirmed is None
+    assert confirm(scenario, ENTER, after, fresh) is None
 
 
 @pytest.mark.parametrize("action", [ENTER, SELECT_ALL, FOCUS])
@@ -40,7 +52,7 @@ def test_enter_rejects_a_changed_risk_after_the_edit_readback() -> None:
 def test_follow_ups_reject_a_fresh_read_that_changes_the_editor_or_identity(action: Action, change: str) -> None:
     scenario = Scenario()
     after = typed(scenario)
-    changed = replace(scenario.editor, value="draft sample")
+    changed = replace(scenario.editor, value="HeadingSample body")
     app = None
     overrides: dict[str, object] = {}
     if change == "value":
@@ -74,7 +86,7 @@ def test_follow_ups_reject_a_fresh_modal_or_truncated_editor(action: Action, cha
     scenario = Scenario()
     after = typed(scenario)
     overrides: dict[str, object] = {}
-    changed = replace(scenario.editor, value="draft sample")
+    changed = replace(scenario.editor, value="HeadingSample body")
     if change == "dialog":
         overrides["dialog"] = "sheet"
     if change == "menu":
@@ -91,6 +103,7 @@ def test_follow_ups_reject_a_fresh_modal_or_truncated_editor(action: Action, cha
 @pytest.mark.parametrize("attribute", [
     {"kind": "textfield", "role": "AXTextField"},
     {"secure": True},
+    {"has_lossy_value": True},
     {"handle": None},
     {"frame": None},
     {"frame": [10.0, 10.0, 0.0, 10.0]},
@@ -123,8 +136,76 @@ def test_follow_ups_only_allow_a_readable_native_textarea(attribute: dict, actio
 def test_other_keys_and_targets_never_use_the_native_editor_recheck(action: Action) -> None:
     scenario = Scenario()
     after = typed(scenario)
-    fresh = scenario.snapshot(editor_element=replace(scenario.editor, value="draft sample"))
+    fresh = scenario.snapshot(editor_element=replace(scenario.editor, value="HeadingSample body"))
     scenario.watch.changed_regions.update({REGION, (0.0, 0.0, 5.0, 5.0)})
 
     assert confirm(scenario, action, after, fresh) is None
     assert scenario.watch.stable_regions == []
+
+
+def test_native_edit_matches_ignores_an_unrelated_web_textarea() -> None:
+    scenario = Scenario(element=editor(in_web=True, value="draft"))
+    action = Action("type", target=2, text=" sample")
+    after = scenario.snapshot(editor_element=replace(scenario.editor, value="draft sample"))
+
+    assert editor_module.edit_matches(action, scenario.before, after) is None
+
+
+def test_enter_after_typing_in_a_web_textarea_keeps_the_current_screen_path() -> None:
+    scenario = Scenario(app=BROWSER, element=editor(in_web=True, value="draft"), binding=WEB_BINDING)
+    action = Action("type", target=2, text=" sample")
+    after = scenario.snapshot(editor_element=replace(scenario.editor, value="draft sample"))
+    scenario.turn.after_step(action, scenario.before, after)
+
+    assert scenario.turn.confirmed(ENTER, after, None, lambda: after) is after
+
+
+def test_enter_after_typing_in_a_web_textarea_keeps_the_unarmed_path() -> None:
+    scenario = Scenario(element=editor(in_web=True, value="draft"))
+    turn = VisualTurn(lambda: False)
+    action = Action("type", target=2, text=" sample")
+    after = scenario.snapshot(editor_element=replace(scenario.editor, value="draft sample"))
+    turn.after_step(action, scenario.before, after)
+
+    assert turn.confirmed(ENTER, after, None, lambda: after) is after
+
+
+@pytest.mark.parametrize("action", [SELECT_ALL, FOCUS])
+def test_select_and_focus_do_not_use_caret_recovery_without_a_verified_edit(action: Action) -> None:
+    scenario = Scenario()
+    scenario.watch.only_caret_result = True
+    after = scenario.snapshot(editor_element=replace(scenario.editor, value="Sample body"))
+    scenario.turn.after_step(TYPE, scenario.before, after)
+    fresh = scenario.snapshot(editor_element=replace(scenario.editor, value="Sample body"))
+
+    assert confirm(scenario, action, after, fresh) is None
+    assert scenario.watch.caret_regions == []
+
+
+@pytest.mark.parametrize("action", [ENTER, SELECT_ALL, Action("focus", target=3)])
+def test_failed_native_edit_blocks_caret_recovery_in_a_different_editor(action: Action) -> None:
+    scenario = Scenario()
+    first = replace(scenario.editor, value="HeadingSample body", focused=False)
+    second = editor(id=3, label="Other", handle="other", focused=True, value="Other text")
+    after = scenario.snapshot(elements=[row(), first, second])
+    scenario.turn.after_step(TYPE, scenario.before, after)
+    scenario.watch.only_caret_result = True
+    fresh = scenario.snapshot(elements=[row(), first, second])
+
+    assert confirm(scenario, action, after, fresh) is None
+    assert scenario.watch.stable_regions == []
+    assert scenario.watch.caret_regions == []
+
+
+@pytest.mark.parametrize("action", [SELECT_ALL, Action("focus", target=3)])
+def test_failed_native_edit_blocks_current_select_and_focus_in_a_different_editor(action: Action) -> None:
+    scenario = Scenario()
+    first = replace(scenario.editor, value="HeadingSample body", focused=False)
+    second = editor(id=3, label="Other", handle="other", focused=True, value="Other text")
+    after = scenario.snapshot(elements=[row(), first, second])
+    scenario.turn.after_step(TYPE, scenario.before, after)
+    fresh = scenario.snapshot(elements=[row(), first, second])
+
+    assert scenario.turn.confirmed(action, after, None, lambda: fresh) is None
+    assert scenario.turn.reason == "query_changed"
+    assert scenario.watch.caret_regions == []

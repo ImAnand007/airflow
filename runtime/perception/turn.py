@@ -9,7 +9,7 @@ from ..desktopstate.guard import StructuralGuard, StructuralReads, visual_sink
 from ..frames.schema import Thumbnail
 from ..ground import is_finite, is_frame
 from ..picturebudget import PictureContext, take_context
-from ..safety import is_erase
+from ..safety import classify, is_erase
 from ..snapshot import Element, Snapshot
 from . import editor, submit, targets
 from .regions import INDEPENDENT_VERBS, regions_for
@@ -116,7 +116,7 @@ class VisualTurn:
                   read: Callable[[], Snapshot]) -> Snapshot | None:
         """Resolve content noise once locally, without retrying an action or trusting a different target."""
         enter = submit.is_enter(action)
-        if enter and self._edit_matches is False:
+        if self._edit_matches is False and (enter or editor.names_textarea(action, snapshot)):
             self.reason = "query_changed"
             return None
         row = self._row if is_erase(action) else None
@@ -192,16 +192,14 @@ class VisualTurn:
         region = editor.region_of(target) if target is not None else None
         if not target or not bound or region is None or self.reason not in ("content", "region"):
             return None
-        if regions_for(action, snapshot) != (region,):
+        if self._edit_matches is not True or regions_for(action, snapshot) != (region,):
             return None
         if submit.is_enter(action):
-            if self._edit_matches is not True:
+            if classify(action, snapshot) is not None:
                 return None
             return self._confirm_change(action, snapshot, read)
         if self.reason == "region" and bound.watch.only_caret(region):
             return self._confirm_editor(action, snapshot, read)
-        if self._edit_matches is not True:
-            return None
 
         return self._confirm_change(action, snapshot, read)
 
