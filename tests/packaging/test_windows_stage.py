@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from tools.packaging.windows import core, stage, verify
+from tools.packaging import build_core
+from tools.packaging.windows import stage, verify
 
 
 def write(path, text):
@@ -20,8 +21,6 @@ def symlink(target, link):
 
 
 class FakeRun:
-    """A process launcher that answers the staging and verification commands."""
-
     def __init__(self, ready=True, handshake="1\n", imports=(), export="numpy==1\n",
                  export_code=0, install_code=0):
         self.calls, self.requirements = [], None
@@ -50,7 +49,7 @@ class FakeRun:
 @pytest.fixture
 def checkout(tmp_path):
     root = tmp_path / "checkout"
-    for name in core.CODE_FOLDERS:
+    for name in build_core.CODE:
         write(root / name / "__init__.py", "x")
         write(root / name / "compiled.pyc", "x")
     write(root / "runtime" / "server.py", "x")
