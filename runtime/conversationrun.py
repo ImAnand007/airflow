@@ -29,14 +29,18 @@ def run_conversation(service: Service) -> bool:
         agent.retiring = runner.retiring
     holds_barge_in = getattr(agent, "is_holding_barge_in_stop", None)
 
+    def can_stream() -> bool:
+        if _is_service_stopping(service):
+            return False
+        return not service.is_set() or (callable(holds_barge_in) and holds_barge_in())
+
     def send_if_listening(audio: bytes) -> None:
         with service._lock:
-            if _is_service_stopping(service):
-                return
-            if service.is_set() and not (callable(holds_barge_in) and holds_barge_in()):
-                return
-            send_audio(audio)
+            if can_stream():
+                send_audio(audio)
 
+    if hasattr(runner._backend, "can_stream"):
+        runner._backend.can_stream = can_stream
     runner._backend.send_audio = send_if_listening
     service._emit("state", {"value": "listening"})
     runner.start()
