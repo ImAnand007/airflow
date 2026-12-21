@@ -16,7 +16,7 @@ enum ProviderDirectory {
     /// The account whose logo a vendor shows, or nil when it has none.
     static func logoAccount(of vendor: Vendor) -> Account? {
         let account = account(of: vendor)
-        return account.logoName == nil ? nil : account
+        return account.logoName == nil && !account.isCompatibleProvider ? nil : account
     }
 
     /// The registry account of a name or a vendor:model spec.
