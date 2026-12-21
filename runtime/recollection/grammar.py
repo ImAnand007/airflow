@@ -22,6 +22,10 @@ def _without_fillers(text: str, pack: Pack) -> Utterance:
     return utterance.drop(len(utterance.tokens) - len(remaining))
 
 
+def _occurs_in_any(tokens: Phrase, phrases: tuple[Phrase, ...]) -> bool:
+    return any(occurs_in(tokens, phrase) for phrase in phrases)
+
+
 def parse(text: str, language: str) -> Command | None:
     """A recollection command from one whole utterance, or None when it is not one.
 
@@ -42,7 +46,7 @@ def parse(text: str, language: str) -> Command | None:
     tokens = utterance.words
     if not tokens or any(token in pack.negations for token in tokens):
         return None
-    if any(occurs_in(tokens, phrase) for phrase in pack.exclusions):
+    if _occurs_in_any(tokens, pack.exclusions) or _occurs_in_any(tokens, pack.clause_joiners):
         return None
 
     return parse_tokens(utterance, pack)
@@ -81,7 +85,7 @@ def is_prefix(text: str, language: str) -> bool:
         return False
 
     tokens = strip_leading(words(text), pack.fillers)
-    if not tokens or any(occurs_in(tokens, phrase) for phrase in pack.exclusions):
+    if not tokens or _occurs_in_any(tokens, pack.exclusions):
         return False
 
     candidates = (tokens, _without_negation_prefix(tokens, pack))

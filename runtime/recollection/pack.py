@@ -28,6 +28,7 @@ class Pack:
     negation_leads: frozenset[str]
     markers: tuple[Phrase, ...]
     exclusions: tuple[Phrase, ...]
+    clause_joiners: tuple[Phrase, ...]
     fillers: tuple[Phrase, ...]
     remember_openers: tuple[Phrase, ...]
     remember_joiners: tuple[Phrase, ...]
@@ -56,12 +57,16 @@ def _string_phrases(raw: object, name: str) -> tuple[Phrase, ...]:
     return tuple(sorted((phrase for phrase in found if phrase), key=len, reverse=True))
 
 
-def _required_phrases(block: dict[str, object], section: str, name: str) -> tuple[Phrase, ...]:
-    found = _string_phrases(_mapping(block, section).get(name), f"{section}.{name}")
+def _nonempty_phrases(raw: object, name: str) -> tuple[Phrase, ...]:
+    found = _string_phrases(raw, name)
     if not found:
-        raise ValueError(f"recollection {section}.{name} cannot be empty")
+        raise ValueError(f"recollection {name} cannot be empty")
 
     return found
+
+
+def _required_phrases(block: dict[str, object], section: str, name: str) -> tuple[Phrase, ...]:
+    return _nonempty_phrases(_mapping(block, section).get(name), f"{section}.{name}")
 
 
 def _single_words(raw: object, name: str) -> frozenset[str]:
@@ -73,11 +78,7 @@ def _single_words(raw: object, name: str) -> frozenset[str]:
 
 
 def _required_list(block: dict[str, object], name: str) -> tuple[Phrase, ...]:
-    found = _string_phrases(block.get(name), name)
-    if not found:
-        raise ValueError(f"recollection {name} cannot be empty")
-
-    return found
+    return _nonempty_phrases(block.get(name), name)
 
 
 def _fillers(pack: dict[str, object]) -> tuple[Phrase, ...]:
@@ -123,6 +124,7 @@ def _build(block: dict[str, object], pack: dict[str, object]) -> Pack:
         negation_leads=_single_words(block.get("negation_leads"), "negation_leads"),
         markers=_required_list(block, "markers"),
         exclusions=_required_list(block, "exclusions"),
+        clause_joiners=_required_list(block, "clause_joiners"),
         fillers=_fillers(pack),
         remember_openers=_required_phrases(block, "remember", "openers"),
         remember_joiners=_required_phrases(block, "remember", "joiners"),
