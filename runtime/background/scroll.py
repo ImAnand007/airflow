@@ -85,14 +85,19 @@ def deliver_wheel(request: Request, ports: Ports) -> Delivery | None:
     return _page_delivery(WHEEL, request, ports, before)
 
 
-def wheel_in_steps(post: Callable[[float], None], dy: float) -> None:
+def wheel_in_steps(post: Callable[[float], None], dy: float,
+                   should_stop: Callable[[], bool] | None = None) -> bool:
     """Turn the wheel as the small steps a long turn is clamped to, one call per step."""
     remaining = int(round(abs(dy)))
     sign = 1 if dy >= 0 else -1
     while remaining > 0:
+        if should_stop is not None and should_stop():
+            return False
         step = min(remaining, WHEEL_STEP_PX)
         post(sign * step)
         remaining -= step
+
+    return True
 
 
 def _page_before(request: Request, ports: Ports) -> verify.Page:
