@@ -218,11 +218,17 @@ def window_of(reader, pid: int) -> tuple[object | None, int | None]:
 
 
 def window_number(reader, window) -> int | None:
-    """The number the window manager uses for a window: the one the app reports, else the one of
-    the only window of its process that is in the same place (most apps report none)."""
+    """The number the window manager uses for a window: the one the host resolves exactly, else the
+    one the app reports, else the one of its process's window in that place."""
+    from .host import windowid
+
+    ax = backend_of(reader)
+    exact = windowid.window_id(ax, window)
+    if exact is not None:
+        return exact
+
     try:
-        number = backend_of(reader).attr(window, "AXWindowNumber")
-        return int(number)
+        return int(ax.attr(window, "AXWindowNumber"))
     except (AttributeError, TypeError, ValueError):
         return number_by_place(reader, window)
 

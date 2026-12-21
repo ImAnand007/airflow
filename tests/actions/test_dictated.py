@@ -43,9 +43,11 @@ def test_a_window_with_no_number_of_its_own_is_numbered_by_its_place_when_only_o
                 "kCGWindowBounds": {"X": x, "Y": y, "Width": w, "Height": h}}
 
     here = [window(5, 9, 0, 33, 1200, 800), window(6, 9, 100, 100, 600, 400), window(7, 4, 0, 33, 1200, 800), window(8, 9, 0, 33, 1200, 800, layer=3)]
+    tied = here + [window(11, 9, 0, 33, 1200, 800)]
 
     assert target.the_one_at((0, 33, 1200, 800), 9, here) == 5
-    assert target.the_one_at((0, 33, 1200, 800), 9, here + [window(11, 9, 0, 33, 1200, 800)]) is None
+    assert target.the_one_at((0, 33, 1200, 800), 9, tied) is None
+    assert target.the_one_at((0, 33, 1200, 800), 9, tied, True) == 5
     assert target.the_one_at((1, 1, 1, 1), 9, here) is None
 
     class Reader:
@@ -68,3 +70,35 @@ def test_a_windows_frame_is_read_through_the_reader_not_the_platform():
                 return {"AXPosition": [10.0, 40.0], "AXSize": [800.0, 600.0]}
 
     assert target.frame_of(Reader(), "win") == [10.0, 40.0, 800.0, 600.0]
+
+
+def test_a_window_number_the_host_resolves_exactly_wins_over_what_the_app_reports():
+    from runtime import target
+
+    class Reader:
+        class ax:
+            @staticmethod
+            def attr(window, name):
+                return 99
+
+            @staticmethod
+            def window_id(window):
+                return 31
+
+    assert target.window_number(Reader(), "win") == 31
+
+
+def test_a_window_number_the_app_reports_is_used_when_the_host_cannot_resolve_it():
+    from runtime import target
+
+    class Reader:
+        class ax:
+            @staticmethod
+            def attr(window, name):
+                return 99
+
+            @staticmethod
+            def window_id(window):
+                return None
+
+    assert target.window_number(Reader(), "win") == 99

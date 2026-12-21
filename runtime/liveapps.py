@@ -28,11 +28,13 @@ def running_app(reader, path: str) -> dict | None:
     return _running_app_in_the_list(reader, path)
 
 
-def window_infos() -> list:
-    """Every window the window manager knows, as Quartz gives them: the one place the platform's
-    window list is asked directly."""
+def window_infos(on_screen: bool = False) -> list:
+    """Every window the window manager knows, as Quartz gives them, front to back: the ones on
+    screen now when asked, else every window it keeps. The one place the platform's window list
+    is asked directly."""
     import Quartz
-    return list(Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionAll, Quartz.kCGNullWindowID) or [])
+    option = Quartz.kCGWindowListOptionOnScreenOnly if on_screen else Quartz.kCGWindowListOptionAll
+    return list(Quartz.CGWindowListCopyWindowInfo(option, Quartz.kCGNullWindowID) or [])
 
 
 def backend_of(reader):
@@ -76,21 +78,44 @@ def frame_of(reader, window) -> list[float] | None:
 
 def number_by_place(reader, window) -> int | None:
     """The window manager's number of an accessibility window, found by its process and its frame
-    among the windows on the screen; None when it cannot be asked or the place names no single one."""
+    among the windows on the screen; None when it cannot be asked, or the place names several and
+    this window is not the app's focused or main one."""
     ax = backend_of(reader)
     try:
         pid = ax.pid_of(window)
         frame = frame_of(reader, window)
         if pid is None or frame is None:
             return None
-        infos = window_infos()
+        infos = _on_screen_windows(reader)
+        focused = _is_focused_or_main(ax, int(pid), window)
     except Exception:  # noqa: BLE001  a window that is not the system's (a test's, a dead one) has no number
         return None
-    return the_one_at((round(frame[0]), round(frame[1]), round(frame[2]), round(frame[3])), int(pid), infos)
+    return the_one_at((round(frame[0]), round(frame[1]), round(frame[2]), round(frame[3])), int(pid), infos, focused)
 
 
-def the_one_at(frame: tuple, pid: int, infos) -> int | None:
-    """Of the system's windows, the number of the only normal one of `pid` whose bounds are `frame`."""
+def _on_screen_windows(reader) -> list:
+    """The windows on the screen now, front to back: the reader's own list when it gives one (a
+    fake, or another platform), else the platform's."""
+    ask = getattr(reader, "window_infos", None)
+    if callable(ask):
+        return list(ask())
+    return window_infos(on_screen=True)
+
+
+def _is_focused_or_main(ax, pid: int, window) -> bool:
+    """Whether this window is the one the app calls focused or main: only then is the frontmost of
+    several windows in the same place known to be it."""
+    try:
+        app = ax.app_element(pid)
+        return window in (ax.attr_raw(app, "AXFocusedWindow"), ax.attr_raw(app, "AXMainWindow"))
+    except Exception:  # noqa: BLE001  an app that cannot be asked names no focused window
+        return False
+
+
+def the_one_at(frame: tuple, pid: int, infos, is_focused_or_main: bool = False) -> int | None:
+    """Of the system's windows, the number of the only normal one of `pid` whose bounds are
+    `frame`; when several share it, the frontmost only if this window is the app's focused or main
+    one, else None."""
     found = []
     for info in infos:
         if info.get("kCGWindowOwnerPID") != pid or info.get("kCGWindowLayer") != 0:
@@ -98,7 +123,11 @@ def the_one_at(frame: tuple, pid: int, infos) -> int | None:
         b = info.get("kCGWindowBounds") or {}
         if (round(b.get("X", 0)), round(b.get("Y", 0)), round(b.get("Width", 0)), round(b.get("Height", 0))) == frame:
             found.append(int(info.get("kCGWindowNumber")))
-    return found[0] if len(found) == 1 else None
+    if not found:
+        return None
+    if len(found) == 1 or is_focused_or_main:
+        return found[0]
+    return None
 
 
 def _running_app_by_owner_pid(reader, path: str) -> dict | None:
