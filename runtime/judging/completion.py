@@ -38,8 +38,12 @@ def report_allows_success(report: Report) -> bool:
     return report.actions[-1].get("status") in SUCCESS_STATUSES
 
 
-def _has_completed_action(report: Report) -> bool:
-    return any(action.get("status") in SUCCESS_STATUSES for action in report.actions)
+def has_pending_evidence(progress: Progress | None) -> bool:
+    """Whether a local effect or edit still needs verification."""
+    if progress is None:
+        return False
+
+    return progress.awaiting_effect or bool(progress._pending_edits)
 
 
 def should_replan(completion: Completion, judging: Judging | None) -> bool:
@@ -48,7 +52,7 @@ def should_replan(completion: Completion, judging: Judging | None) -> bool:
     report = completion.evidence.report
     if report.stopped or report.refused or report.error or report.finished:
         return False
-    if not report_allows_success(report) and not _has_completed_action(report):
+    if not report_allows_success(report):
         report.error = UNVERIFIED
         return False
     if completion.is_automatic and progress is not None and progress.gave_up():
@@ -85,7 +89,7 @@ def should_replan(completion: Completion, judging: Judging | None) -> bool:
 
 def _accept_done(progress: Progress) -> bool:
     """Accept a declared done unless a local effect still needs verification."""
-    if progress.awaiting_effect or progress._pending_edits:
+    if has_pending_evidence(progress):
         return progress.request_finish()
     progress.report.finished = True
 

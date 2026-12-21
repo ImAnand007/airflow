@@ -71,6 +71,18 @@ def test_a_done_with_no_progress_cannot_finish_after_an_action_that_did_not_run(
     assert report.error == ("" if status == "refused" else UNVERIFIED)
 
 
+@pytest.mark.parametrize("status", ["failed", "stale", "skipped"])
+def test_a_done_after_a_success_and_a_failed_last_action_is_not_success(status: str) -> None:
+    report = Report(lang="en", transcript="do it")
+    report.actions.append({"line": "press #1", "status": "done", "detail": "", "ms": 0.0, "t": 0.0})
+    report.actions.append({"line": "press #2", "status": status, "detail": "", "ms": 0.0, "t": 0.0})
+    completion = Completion(None, EvidenceRequest(report))
+
+    assert not should_replan(completion, None)
+    assert not report.finished
+    assert report.error == UNVERIFIED
+
+
 @pytest.mark.parametrize("backend", ["fake", "local"])
 def test_a_declared_done_after_a_failed_action_is_not_success(backend: str) -> None:
     report = Report(lang="en", transcript="do it")

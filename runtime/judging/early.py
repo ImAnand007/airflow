@@ -6,7 +6,8 @@ from typing import TYPE_CHECKING
 from ..actions import ParseError, parse_line
 from ..judge.questions import task_done
 from ..progress import edits
-from .completion import report_allows_success
+from ..progress.tracker import Progress
+from .completion import has_pending_evidence, report_allows_success
 from .core import Judging
 from .evidence import EvidenceRequest, evidence_for
 
@@ -15,10 +16,12 @@ if TYPE_CHECKING:
 
 
 class EarlyDone:
-    def __init__(self, judging: Judging, evidence: EvidenceRequest) -> None:
+    def __init__(self, judging: Judging, evidence: EvidenceRequest,
+                 progress: Progress | None = None) -> None:
         """Ask whether the task is finished while the planner works on the next round."""
         self._judging = judging
         self._evidence = evidence
+        self._progress = progress
         self._finished = Event()
         self._thread = Thread(target=self._ask, name="early-done", daemon=True)
 
@@ -36,10 +39,12 @@ class EarlyDone:
     def is_finished(self) -> bool:
         """Whether the judge has answered, in time, that the task is finished."""
         report = self._evidence.report
-        if not report_allows_success(report):
+        if not report_allows_success(report) or not self._finished.is_set():
             return False
+        if self._progress is not None:
+            return not has_pending_evidence(self._progress)
 
-        return self._finished.is_set() and not _awaits_readback(report)
+        return not _awaits_readback(report)
 
 
 def _awaits_readback(report: Report) -> bool:
@@ -65,9 +70,10 @@ def _awaits_readback(report: Report) -> bool:
     return action.verb == "drag"
 
 
-def start_early(judging: Judging | None, evidence: EvidenceRequest) -> EarlyDone | None:
+def start_early(judging: Judging | None, evidence: EvidenceRequest,
+                progress: Progress | None = None) -> EarlyDone | None:
     """Start the early completion question when a model judge exists."""
     if judging is None:
         return None
 
-    return EarlyDone(judging, evidence).start()
+    return EarlyDone(judging, evidence, progress).start()
