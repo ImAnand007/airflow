@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import base64
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
-from . import picturepreview, pixels, rulers
+from . import clickmark, picturepreview, pixels, rulers
 from .frames.encode import encode_jpeg
 from .snapshot import Element
 
@@ -23,14 +23,20 @@ class Picture:
     height: int
     ms: float
     preview: picturepreview.Preview | None = field(default=None, repr=False, compare=False)
+    geometry: clickmark.PictureGeometry | None = field(default=None, repr=False, compare=False)
+    is_click_marked: bool = field(default=False, repr=False, compare=False)
 
     def note(self) -> str:
         """What the planner is told about the picture it is given."""
-        return (f"The attached picture shows element #{self.element_id} as it is now, {self.width} points wide and "
+        base = (f"The attached picture shows element #{self.element_id} as it is now, {self.width} points wide and "
                 f"{self.height} high. The red numbers on its top and left edges count points from its top-left corner, "
                 f"and a faint line crosses it every 50 points: "
                 f"read a place off them and act on it with press #{self.element_id} x y, open #{self.element_id} x y, "
                 f"menu #{self.element_id} x y or drag #{self.element_id} x1 y1 x2 y2.")
+        if self.is_click_marked:
+            return f"{base} {clickmark.CLICK_HINT}"
+
+        return base
 
 
 def marked(part: Image.Image) -> Image.Image:
@@ -42,7 +48,44 @@ def marked(part: Image.Image) -> Image.Image:
 def render_picture(whole: object, window_frame: list[float], shown: Element, started: float) -> Picture:
     """Render and encode the part of a capture that shows an element."""
     part = marked(part_of_image(whole, window_frame, shown))
-    return _encode_picture(part, shown, started)
+    geometry = clickmark.geometry_of(shown.frame, window_frame, capture_scale(whole, window_frame))
+    return _encode_picture(part, shown, started, geometry)
+
+
+def marked_copy(picture: Picture, spot: tuple[int, int]) -> Picture:
+    """Encode a planner copy with a ring at a point, leaving the local original unmarked."""
+    image = _decode_picture(picture)
+    if image is None:
+        return picture
+
+    clickmark.draw_ring(image, spot)
+    data_url = encode_jpeg_data_url(image)
+    preview = replace(picture.preview, source=data_url) if picture.preview is not None else None
+
+    return Picture(data_url, picture.element_id, picture.width, picture.height, picture.ms, preview,
+                   picture.geometry, True)
+
+
+def _decode_picture(picture: Picture) -> Image.Image | None:
+    from io import BytesIO
+
+    from PIL import Image
+
+    try:
+        encoded = base64.b64decode(picture.data_url.partition(",")[2], validate=True)
+        with Image.open(BytesIO(encoded)) as image:
+            return image.convert("RGB")
+    except (OSError, ValueError):
+        return None
+
+
+def capture_scale(whole: object, window_frame: list[float]) -> float | None:
+    """The capture's pixels per point when its width is known, else None."""
+    width = getattr(whole, "width", None)
+    if not isinstance(width, (int, float)) or width <= 0 or len(window_frame) < 3 or window_frame[2] <= 0:
+        return None
+
+    return width / window_frame[2]
 
 
 def part_of_image(whole: object, window_frame: list[float], shown: Element) -> Image.Image:
@@ -77,8 +120,9 @@ def encode_jpeg_data_url(part: Image.Image) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(encode_jpeg(part, JPEG_QUALITY)).decode()
 
 
-def _encode_picture(part: Image.Image, shown: Element, started: float) -> Picture:
+def _encode_picture(part: Image.Image, shown: Element, started: float,
+                    geometry: clickmark.PictureGeometry | None = None) -> Picture:
     data_url = encode_jpeg_data_url(part)
     preview = picturepreview.prepare(part, data_url)
     elapsed = round((time.perf_counter() - started) * 1e3, 1)
-    return Picture(data_url, shown.id, part.width, part.height, elapsed, preview)
+    return Picture(data_url, shown.id, part.width, part.height, elapsed, preview, geometry)

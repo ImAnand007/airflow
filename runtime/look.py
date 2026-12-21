@@ -7,17 +7,14 @@ from dataclasses import dataclass
 from threading import Lock
 from weakref import ReferenceType, ref
 
-from . import environment, pipeline
-from . import surface, vision
+from . import clickmark, environment, pipeline, surface, vision
 from .axtree import Element, Snapshot
 from .lookidentity import (BUDGET_SPENT, IDENTITY_CHANGED, NOT_CAPTURED, NOT_PERMITTED, WINDOW_ROLE, Gate,
                            Phases, TakeTiming, _render, _shown, holds)
 from .picturebudget import (PictureBudget, PictureContext, always as always, capture_context,
                             is_enabled as is_enabled, still_matches, take_context)
-from .pictureencoding import JPEG_QUALITY as JPEG_QUALITY
-from .pictureencoding import Picture as Picture
-from .pictureencoding import marked as marked
-from .pictureencoding import render_picture as _picture
+from .pictureencoding import (JPEG_QUALITY as JPEG_QUALITY, Picture as Picture, marked as marked,
+                              marked_copy as _marked_copy, render_picture as _picture)
 from .picturescreen import CapturedScreen, Screen
 
 # A picture of the window in front goes with every turn of a picture-capable planner; its names
@@ -108,6 +105,7 @@ class PictureRequest:
         self._pending: dict[int, _Pending] = {}
         self._cached: _Cached | None = None
         self._mark: int | None = None
+        self._click: clickmark.ClickMark | None = None
         self._lock = Lock()
         self._closed = False
         self._phases = Phases()
@@ -119,7 +117,30 @@ class PictureRequest:
         with self._lock:
             self._closed = True
             self._pending.clear()
-            self._cached = None
+            self._cached = self._click = None
+
+    def remember_click(self, snapshot: Snapshot, picture: Picture,
+                       click: clickmark.PointClick | None) -> bool:
+        """Remember the latest successful point click to mark on the next planner picture, or clear it."""
+        mark = clickmark.for_picture(snapshot, picture, click)
+        with self._lock:
+            self._click = mark
+
+        return mark is not None
+
+    def for_planner(self, snapshot: Snapshot, picture: Picture) -> Picture:
+        """Return the planner copy of a picture, consuming a pending click mark on that copy only."""
+        with self._lock:
+            click, self._click = self._click, None
+        if click is None or not clickmark.identity_matches(click, take_context(snapshot)):
+            return picture
+
+        geometry = picture.geometry
+        spot = clickmark.mark_spot(click, geometry, (picture.width, picture.height)) if geometry is not None else None
+        if spot is None:
+            return picture
+
+        return _marked_copy(picture, spot)
 
     def take_reusing(self, snapshot: Snapshot, heard: tuple | None = None) -> Picture | None:
         """Take a picture for this round, or the last one when the app has reported no change."""
