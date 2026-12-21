@@ -4,7 +4,7 @@ from __future__ import annotations
 import subprocess
 import threading
 import time
-from contextlib import ExitStack, nullcontext
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import replace
 
 from vendor.opendive.mac import tree as T
@@ -23,6 +23,7 @@ from .controls import CHOICE_ROLES, reports_enabled, reports_focused
 from .droprisk import grip, offset_matches
 from .focus import integration as focus_integration
 from .focus.schema import FocusDependencies
+from .focus.timer import ThreadingScheduler
 from .host import input_mode
 from .host.base import DEFAULT_CLICK_SETTLE_SECONDS
 from .host.window_script import browser_scripting_kind as _browser_scripting_kind
@@ -165,8 +166,6 @@ class Executor:
         self._ctx.handback = None
         self._ctx.paste_confirmation = None
         self._ctx.drawing_edit = drawing_edit
-        previous_focus = getattr(self._ctx, "focus_stack", None)
-        self._ctx.focus_stack = ExitStack()
         acting_token = input_mode.acting_on(self._acted_on(snap))
         t0 = time.perf_counter()
         try:
@@ -177,11 +176,7 @@ class Executor:
             try:
                 self._give_front_back()
             finally:
-                try:
-                    self._ctx.focus_stack.close()
-                finally:
-                    self._ctx.focus_stack = previous_focus
-                    input_mode.restore(acting_token)
+                input_mode.restore(acting_token)
         if snap is not None and action.target is not None:
             element = snap.get(action.target)
             if element is not None:
@@ -200,7 +195,7 @@ class Executor:
 
     def _ask(self, risk: Risk, lang_code: str) -> bool:
         """Apply the current policy and pause takeover only for a prompt."""
-        if self.stop.is_set():
+        if self._is_stopped():
             return False
 
         if self.confirmer == "direct":
@@ -209,7 +204,7 @@ class Executor:
         question = risk_question(risk, lang_code)
         pause = getattr(self.takeover, "paused", None)
         with pause() if pause is not None else nullcontext():
-            if self.stop.is_set():
+            if self._is_stopped():
                 return False
             return self.confirmer.ask(question, risk, lang_code)
 
@@ -240,14 +235,14 @@ class Executor:
     def _press(self, combo: str) -> bool:
         pid = self._key_process()
         if pid is None:
-            return keys.press(combo, should_stop=self.stop.is_set)
-        return keys.press(combo, should_stop=self.stop.is_set, pid=pid)
+            return keys.press(combo, should_stop=self._is_stopped)
+        return keys.press(combo, should_stop=self._is_stopped, pid=pid)
 
     def _type_text(self, text: str) -> bool:
         pid = self._key_process()
         if pid is None:
-            return keys.type_text(text, chunk=self._typing_chunk(), should_stop=self.stop.is_set)
-        return keys.type_text(text, chunk=self._typing_chunk(), should_stop=self.stop.is_set, pid=pid)
+            return keys.type_text(text, chunk=self._typing_chunk(), should_stop=self._is_stopped)
+        return keys.type_text(text, chunk=self._typing_chunk(), should_stop=self._is_stopped, pid=pid)
 
     def _opens_in_background(self) -> bool:
         """Whether what is opened must not take the screen from the app the user is in."""
@@ -257,20 +252,24 @@ class Executor:
         """None when the pointer may act, or the result to give back when it may not."""
         return focus_integration.allow_pointer(self, line)
 
-    def _focus_dependencies(self) -> FocusDependencies:
+    def focus_dependencies(self) -> FocusDependencies:
         """The production dependencies for a batch focus lease."""
-        return focus_integration.production_dependencies(self)
-
+        return FocusDependencies(reader=self.reader, pointer=self._background_pointer, clock=time.monotonic,
+                                 scheduler=ThreadingScheduler(), should_stop=self.stop.is_set,
+                                 is_input_uncertain=lambda: focus_integration.input_is_uncertain(self))
+    def focus_acting(self) -> AbstractContextManager[object]:
+        return self.takeover.acting() if self.takeover is not None else nullcontext()
+    def focus_set_handback(self, taken: handback.Handback | None) -> None:
+        self._ctx.handback = taken
+    def focus_mark_brought_forward(self) -> None:
+        self._ctx.brought_forward = True
+    def _is_stopped(self) -> bool:
+        return self.stop.is_set() or focus_integration.action_stopped()
     def _hardware_input_allowed(self, line: str) -> Result | None:
         """None when keys may be posted, or the result when hardware input needs the target in front."""
         if not keys.is_hardware_app() or not command_target.is_target_behind(self.reader):
             return None
         return self._pointer_allowed(line)
-
-    def _front_is_the_target_app(self) -> bool:
-        """Whether the target app is already in front in another window, which cannot be given back."""
-        pinned = command_target.current()
-        return pinned is not None and pinned.in_front(self.reader)
 
     _background_pointer: handback.Pointer = keys
     pid_events: Events | None = None            # the pid-routed events bridge; tests put a fake here
@@ -278,14 +277,14 @@ class Executor:
     def _deliver_in_target(self, line: str, request: Request | None) -> Result | None:
         if request is None or self.pid_events is None or not command_target.is_target_behind(self.reader):
             return None
-        return as_result(deliver(request, Ports(self.reader.ax, self.reader, self.pid_events, self.stop.is_set)), line)
+        return as_result(deliver(request, Ports(self.reader.ax, self.reader, self.pid_events, self._is_stopped)), line)
 
     def _give_front_back(self) -> None:
         """After an action that brought the target forward, whatever its outcome: the user's app
         gets the front back and the pointer goes back where the user left it."""
         taken = getattr(self._ctx, "handback", None)
         self._ctx.handback = None
-        if taken is not None and not self.stop.is_set():
+        if taken is not None and not self._is_stopped():
             handback.give_back(self.reader, taken, self._background_pointer)
 
     # ---------------------------------------------------------------- internals
@@ -300,7 +299,7 @@ class Executor:
         if refused is not None:
             return refused
         self.consent.clear()                         # no answer survives into another action
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, line)
         stop = targetwindow.window_gone_stop(self.reader, self._app_key(a))
         if stop is not None:
@@ -308,7 +307,7 @@ class Executor:
         if self.review is not None and a.verb not in ("read", "look", "done", "wait", "answer", "confirm"):
             if not self.review.allows(a, snap):
                 return Result(FAILED, line, "the proposed action does not match the request or current screen")
-            if self.stop.is_set():
+            if self._is_stopped():
                 return Result(STOPPED, line)
         if not self.dry_run and snap is not None and snap.binding and not self._front_reaches(a, snap):
             return Result(STALE, line, "the window or tab changed since the screen was read")
@@ -383,7 +382,7 @@ class Executor:
                 self.consent.clear()
                 return Result(REFUSED, line, "not confirmed", risk=risk.kind)
             self.consent.grant(fingerprint, risk.kind)
-            if self.stop.is_set():
+            if self._is_stopped():
                 self.consent.clear()
                 return Result(STOPPED, line)
             if not self._front_same(snap):
@@ -399,7 +398,7 @@ class Executor:
             if is_paste_action:
                 self._ctx.paste_confirmation = pasteguard.PasteConfirmation(
                     revision, has_credentials_confirmation=risk.kind == "credentials")
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, line)
 
         if a.verb in ("done", "wait"):
@@ -441,14 +440,16 @@ class Executor:
                     return Result(STALE, line, reason)
                 if risk and pasteguard.fingerprint(a, judged, risk, revision) != fingerprint:
                     return Result(STALE, line, "the action changed before dispatch")
-                if self.stop.is_set():
+                if self._is_stopped():
                     return Result(STOPPED, line)
 
                 refused = pasteguard.dispatch_preflight(self, pasteguard.PasteRequest(a, el, destination, risk))
                 if refused is not None:
                     return refused
-                refused = focus_integration.lock_dispatch(self, a, line)
-                return refused if refused is not None else getattr(self, "_do_" + a.verb)(a, el, destination, risk)
+                with focus_integration.dispatch(self, a, line) as refused:
+                    if refused is not None:
+                        return refused
+                    return getattr(self, "_do_" + a.verb)(a, el, destination, risk)
         except Exception as e:  # noqa: BLE001  one failing action must not kill the session
             return Result(FAILED, line, f"{type(e).__name__}: {e}")
 
@@ -521,7 +522,7 @@ class Executor:
         if not targets:
             return None
 
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, line)
         if not self._front_same(snapshot):
             return Result(STALE, line, "the destination changed before dispatch")
@@ -529,7 +530,7 @@ class Executor:
         pid = (snapshot.app or {}).get("pid") if snapshot is not None else None
         reason = seencheck.verify_targets(targets, self.reader, pid, self.read_point)
 
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, line)
         if not self._front_same(snapshot):
             return Result(STALE, line, "the destination changed before dispatch")
@@ -540,7 +541,7 @@ class Executor:
 
     def _verify_dispatch(self, action: Action, snapshot: Snapshot | None, risk: Risk | None) -> Result | None:
         line = action.line()
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, line)
         if not self._front_reaches(action, snapshot):
             return Result(STALE, line, "the destination changed before dispatch")
@@ -653,7 +654,7 @@ class Executor:
 
     def _verify_target(self, el, snap, line: str, require_focus: bool = False) -> Result | None:
         """Recheck identity, front app, enabled state, focus and secure status before input."""
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, line)
         if not self._front_same(snap):
             return Result(STALE, line, "the front app changed since the screen was read")
@@ -678,7 +679,7 @@ class Executor:
     def _verify_active_focus(self, snap: Snapshot | None, line: str, check_focus: bool = True,
                              action: Action | None = None) -> Result | None:
         """Check a targetless action's focused control, unless a key only dismisses or moves."""
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, line)
         if snap is None:
             return None
@@ -728,7 +729,7 @@ class Executor:
         return el.handle is not None and hit == el.handle
 
     def _do_open_app(self, a, el, snap, risk) -> Result:
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         found = apps.resolve(a.text)
         if found is None:
@@ -742,7 +743,7 @@ class Executor:
             self.last_opened = path
             return Result(DONE, a.line(), f"{path.rsplit('/', 1)[-1][:-4]} (already open)")
         argv = ["/usr/bin/open", "-g", "-a", path] if background else ["/usr/bin/open", "-a", path]
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         r = subprocess.run(argv, capture_output=True, text=True, timeout=30)
         if r.returncode != 0:
@@ -754,14 +755,14 @@ class Executor:
         if not getattr(self._ctx, "wait", True):
             return Result(DONE, a.line(), f"{name} ({how})")   # the main thread waits and moves the target
         if background:
-            moved = command_target.move_within(self.reader, path, self.stop.is_set)
+            moved = command_target.move_within(self.reader, path, self._is_stopped)
             if moved is None:
-                return Result(STOPPED if self.stop.is_set() else FAILED, a.line(), f"{name} did not appear")
+                return Result(STOPPED if self._is_stopped() else FAILED, a.line(), f"{name} did not appear")
             return Result(DONE, a.line(), f"{name} ({how})")
         if self.wait_front(path, FRONT_WAIT_S):
             self.reader.pump(0.25)
             return Result(DONE, a.line(), f"{name} ({how})")
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         return Result(FAILED, a.line(), f"{name} did not come to the front")   # timeout, not cancellation
 
@@ -790,7 +791,7 @@ class Executor:
             return pinned.is_alive(self.reader)
         start = time.monotonic()
         nudges = [0.7, 2.5, 5.0]                           # when to ask again, if it is still behind
-        while not self._front_app(path) and time.monotonic() - start < timeout and not self.stop.is_set():
+        while not self._front_app(path) and time.monotonic() - start < timeout and not self._is_stopped():
             if nudges and time.monotonic() - start >= nudges[0]:
                 nudges.pop(0)
                 self._bring_front(path)
@@ -810,7 +811,7 @@ class Executor:
         url = (a.text or "").strip()
         if not url.lower().startswith(("https://", "http://")):
             return Result(FAILED, a.line(), "only http(s) URLs are opened")
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         from .fast import default_browser
         browser = self.browser or default_browser()
@@ -819,7 +820,7 @@ class Executor:
             self.browser = browser
             if browser == self.last_opened:                      # this command just launched it
                 self._wait_launched(browser)
-                if self.stop.is_set():
+                if self._is_stopped():
                     return Result(STOPPED, a.line())
             load_behind = background and not a.opens_in_new_tab
             if load_behind and self._target_is_browser(browser) and self._window_navigation_supported():
@@ -837,7 +838,7 @@ class Executor:
         if background:
             return self._open_page_without_the_front(a, browser, url)
         argv = ["/usr/bin/open", "-a", browser, url] if browser else ["/usr/bin/open", url]
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         r = subprocess.run(argv, capture_output=True, text=True, timeout=30)
         self.last_opened = browser or self.last_opened
@@ -864,7 +865,7 @@ class Executor:
     def _open_page_without_the_front(self, action: Action, browser: str, url: str) -> Result:
         """Open a page in a new tab without taking the screen from the app the user is in."""
         argv = ["/usr/bin/open", "-g", "-a", browser, url] if browser else ["/usr/bin/open", "-g", url]
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, action.line())
 
         r = subprocess.run(argv, capture_output=True, text=True, timeout=30)
@@ -891,15 +892,15 @@ class Executor:
             return failure
 
         taken = handback.remember(self.reader, pinned.pid, self._background_pointer)
-        if taken is None or self.stop.is_set():
+        if taken is None or self._is_stopped():
             return failure
 
         navigation = self._navigate_in_window(pinned, url) if pinned.is_alive(self.reader) else None
-        if navigation and not self.stop.is_set() and pinned.is_alive(self.reader):
+        if navigation and not self._is_stopped() and pinned.is_alive(self.reader):
             self.last_opened = browser
             self._wait_for_background_load(pinned)
 
-        if handback.browser_came_forward(self.reader, taken, self.stop.is_set):
+        if handback.browser_came_forward(self.reader, taken, self._is_stopped):
             self._ctx.handback, self._ctx.brought_forward = taken, True
 
         if command_target.window_closed():
@@ -909,7 +910,7 @@ class Executor:
         if not pinned.is_alive(self.reader):
             command_target.mark_closed()
             return Result(FAILED, action.line(), command_target.WINDOW_CLOSED)
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, action.line())
 
         return Result(DONE, action.line(), navigation) if navigation else failure
@@ -920,9 +921,9 @@ class Executor:
             return
 
         deadline = time.monotonic() + LOAD_WAIT_S
-        while time.monotonic() < deadline and not self.stop.is_set():
+        while time.monotonic() < deadline and not self._is_stopped():
             self.reader.pump(0.15)
-            if self.stop.is_set() or not command_target.is_current(pinned) or not pinned.is_alive(self.reader):
+            if self._is_stopped() or not command_target.is_current(pinned) or not pinned.is_alive(self.reader):
                 break
             if handback.target_in_front(self.reader, pinned.pid):
                 break
@@ -959,7 +960,7 @@ class Executor:
         script = window_script(pinned.path.rsplit("/", 1)[-1][:-4], kind, frame, title, url)
         if not command_target.is_current(pinned) or not pinned.is_alive(self.reader):
             return None
-        if self.stop.is_set() or not command_target.is_in_background():
+        if self._is_stopped() or not command_target.is_in_background():
             return None
 
         return "same tab" if run_window_script(script) else None
@@ -975,7 +976,7 @@ class Executor:
             return
         deadline = time.monotonic() + timeout
         waited = False
-        while time.monotonic() < deadline and not self.stop.is_set():
+        while time.monotonic() < deadline and not self._is_stopped():
             running = NSRunningApplication.runningApplicationsWithBundleIdentifier_(bid)
             if len(running) and all(r.isFinishedLaunching() for r in running):
                 break
@@ -987,7 +988,7 @@ class Executor:
     def _do_open_path(self, a, el, snap, risk) -> Result:
         """Show a folder in the file browser. Folders only: opening a file could run it."""
         import os
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         path = os.path.realpath(os.path.expanduser((a.text or "").strip()))
         home = os.path.realpath(os.path.expanduser("~"))
@@ -995,7 +996,7 @@ class Executor:
             return Result(FAILED, a.line(), "not a folder")
         if not (path == home or path.startswith(home + os.sep) or path == "/Applications"):
             return Result(FAILED, a.line(), "only folders in the home folder, or /Applications")
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         background = self._opens_in_background()
         argv = ["/usr/bin/open", "-g", path] if background else ["/usr/bin/open", path]
@@ -1041,8 +1042,8 @@ class Executor:
             return
         if self.scroller is None:
             self.scroller = Scroller()
-        if not self.scroller.reveal(self.reader.ax, el.handle, should_stop=self.stop.is_set):
-            if self.stop.is_set():
+        if not self.scroller.reveal(self.reader.ax, el.handle, should_stop=self._is_stopped):
+            if self._is_stopped():
                 return
             el.frame = None                               # not shown: press it through accessibility, without pointing
             return
@@ -1057,7 +1058,7 @@ class Executor:
         False when cancellation won before or during the glide: the caller must not act.
         """
         self._reveal(el, snap)
-        if self.stop.is_set():
+        if self._is_stopped():
             return False
         from . import privacy
         if not privacy.targets_shown():
@@ -1070,15 +1071,15 @@ class Executor:
         if not cfg.get("animate", True) or environment.variable("POINTER") == "0":
             if self.overlay is not None and el.frame:
                 self.overlay.ring(list(el.frame), el.label[:40])
-            return not self.stop.is_set()
+            return not self._is_stopped()
         f = el.frame
         if f and f[2] > 0 and f[3] > 0:
             if self.overlay is not None:
                 self.overlay.ring(list(f), el.label[:40])
             done = self._pointer_input().glide_to(f[0] + f[2] / 2, f[1] + f[3] / 2, int(cfg.get("ms", 180)),
-                                                  should_stop=self.stop.is_set)
-            return bool(done) and not self.stop.is_set()
-        return not self.stop.is_set()
+                                                  should_stop=self._is_stopped)
+            return bool(done) and not self._is_stopped()
+        return not self._is_stopped()
 
     def _do_copy_page(self, a, el, snap, risk) -> Result:
         """The whole text of the page or document in front, onto the clipboard: read on this Mac
@@ -1102,11 +1103,11 @@ class Executor:
         allowed = self._pointer_allowed(a.line())
         if allowed is not None:
             return allowed
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         if not self._front_same(snap):
             return Result(STALE, a.line(), "the window or tab changed before the click")
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         # No glide and no pause after: the click takes the pointer there and what follows reads the screen.
         clicked = self._click(x, y, count=2 if a.verb == "open" else 1, button="right" if a.verb == "menu" else "left", settle_s=0.0)
@@ -1123,24 +1124,24 @@ class Executor:
         if (copydispatch.is_explicit_copy(a, el, snap) or el.kind not in ("row", "cell")
                 or el.in_web or not (el.frame and el.frame[2] > 0 and el.frame[3] > 0)):
             return self._do_press(a, el, snap, risk)
-        if not self._point_at(el, snap) or self.stop.is_set():
+        if not self._point_at(el, snap) or self._is_stopped():
             return Result(STOPPED, a.line())
         allowed = self._pointer_allowed(a.line())
         if allowed is not None:
             return allowed
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         changed = self._verify_target(el, snap, a.line()) or pasteguard.dispatch_refused(self, a, risk, el, snap)
         if changed is not None:
             return changed
         if risk is not None and not self._same_selection(snap):
             return Result(STALE, a.line(), "the selection changed before the open")
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         changed = self._seen_dispatch_changed(a, snap, a.line())
         if changed is not None:
             return changed
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         if not self._click(*self._grip(el), count=2):
             return Result(STOPPED, a.line())
@@ -1158,21 +1159,21 @@ class Executor:
             return delivered
         if not self._point_at(el, snap):                # stopped before or while the pointer was on its way
             return Result(STOPPED, a.line())
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         refused = self._copy_refused(a, el, snap)
         if refused is not None:
             return refused
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         changed = self._verify_target(el, snap, a.line()) or pasteguard.dispatch_refused(self, a, risk, el, snap)
         if changed is not None:
             return changed
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         if risk is not None and not self._same_selection(snap):
             return Result(STALE, a.line(), "the selection changed before the press")
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         if not el.seen and el.role in ("AXRow", "AXCell") and not el.in_web and not is_copy_action:
             # A row of a native list: pressing it selects it (in Finder, AXPress would open the
@@ -1184,7 +1185,7 @@ class Executor:
                 return Result(FAILED, a.line(), "the paste control read from the pixels has no accessibility handle")
             if is_copy_action:
                 return Result(FAILED, a.line(), copydispatch.SEEN_COPY_REFUSAL)
-            if self.stop.is_set():
+            if self._is_stopped():
                 return Result(STOPPED, a.line())
             allowed = self._pointer_allowed(a.line())
             if allowed is not None:
@@ -1192,17 +1193,17 @@ class Executor:
             changed = self._seen_dispatch_changed(a, snap, a.line())
             if changed is not None:
                 return changed
-            if self.stop.is_set():
+            if self._is_stopped():
                 return Result(STOPPED, a.line())
             if not self._click(el.frame[0] + el.frame[2] / 2, el.frame[1] + el.frame[3] / 2):
                 return Result(STOPPED, a.line())
             return Result(DONE, a.line(), "seen on the screen", fallback="pixel", risk=risk.kind if risk else None)
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         refused = self._copy_refused(a, el, snap)
         if refused is not None:
             return refused
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         AS = self.reader.ax.AS
         err = AS.AXUIElementPerformAction(el.handle, "AXPress")
@@ -1219,7 +1220,7 @@ class Executor:
             return Result(DONE, a.line(), "sent; the app did not answer in time", risk=risk.kind if risk else None)
         if err == AX_INVALID_ELEMENT:
             return Result(STALE, a.line(), "the element is gone")
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         if (err == AX_ACTION_UNSUPPORTED and el.role in ("AXRow", "AXCell")
                 and not is_paste_action and not is_copy_action):
@@ -1235,21 +1236,21 @@ class Executor:
             if changed is not None:
                 return changed
             if self._hit_verifies(el, x, y, snap):
-                if self.stop.is_set():
+                if self._is_stopped():
                     return Result(STOPPED, a.line())
-                if self._click_verified(x, y) is False or self.stop.is_set():
+                if self._click_verified(x, y) is False or self._is_stopped():
                     return Result(STOPPED, a.line())
                 return Result(DONE, a.line(), "unsupported AX action; verified at its place", fallback="pixel")
         return Result(FAILED, a.line(), f"AXPress failed ({err}); the element was not touched at a guess")
 
     def _click(self, x: float, y: float, count: int = 1, button: str = "left",
                settle_s: float = DEFAULT_CLICK_SETTLE_SECONDS) -> bool:
-        if self.stop.is_set() or command_target.is_target_behind(self.reader):
+        if self._is_stopped() or command_target.is_target_behind(self.reader):
             return False
 
         clicked = self._pointer_input().click(
             x, y, count=count, should_stop=self.stop.is_set, button=button, settle_s=settle_s)
-        return clicked is not False and not self.stop.is_set()
+        return clicked is not False and not self._is_stopped()
 
     def _click_verified(self, x: float, y: float) -> bool:
         return self._click(x, y)
@@ -1268,22 +1269,22 @@ class Executor:
             refused = self._refuse_text_control(el, a.line())
             if refused is not None:
                 return fallback, refused
-        if self.stop.is_set():
+        if self._is_stopped():
             return fallback, Result(STOPPED, a.line())
         live = self._live_focused_handle(snap)
         ok = el.handle is not None and (el.handle == live or self.reader.ax.set_attr(el.handle, "AXFocused", True) == 0)
         if not ok and el.frame and el.frame[2] > 0:
-            if self.stop.is_set():
+            if self._is_stopped():
                 return fallback, Result(STOPPED, a.line())
             allowed = self._pointer_allowed(a.line())
             if allowed is not None:
                 return fallback, allowed
-            if self.stop.is_set():
+            if self._is_stopped():
                 return fallback, Result(STOPPED, a.line())
             changed = self._seen_dispatch_changed(a, snap, a.line())
             if changed is not None:
                 return fallback, changed
-            if self.stop.is_set():
+            if self._is_stopped():
                 return fallback, Result(STOPPED, a.line())
             if not self._click(el.frame[0] + el.frame[2] / 2, el.frame[1] + el.frame[3] / 2):
                 return fallback, Result(STOPPED, a.line())
@@ -1292,11 +1293,11 @@ class Executor:
             changed = self._seen_dispatch_changed(a, snap, a.line())
             if changed is not None:
                 return fallback, changed
-            if self.stop.is_set():
+            if self._is_stopped():
                 return fallback, Result(STOPPED, a.line())
             return fallback, Result(FAILED, a.line(), "could not focus the element")
         time.sleep(0.08)
-        if self.stop.is_set():
+        if self._is_stopped():
             return fallback, Result(STOPPED, a.line())
         changed = self._verify_target(el, snap, a.line(), require_focus=True)
         if changed is not None:
@@ -1322,7 +1323,7 @@ class Executor:
                 self.consent.clear()
                 return fallback, Result(REFUSED, a.line(), "not confirmed", risk="credentials")
             self.consent.grant(fingerprint, effective.kind)
-            if self.stop.is_set():
+            if self._is_stopped():
                 self.consent.clear()
                 return fallback, Result(STOPPED, a.line())
             if not pasteguard.revision_is_current(revision):
@@ -1345,7 +1346,7 @@ class Executor:
             fallback, refused = self._focus(a, el, snap, risk)
             if refused is not None:
                 return refused
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         allowed = self._hardware_input_allowed(a.line())
         if allowed is not None:
@@ -1373,9 +1374,9 @@ class Executor:
                 self.consent.clear()
                 return Result(REFUSED, a.line(), "not confirmed", risk="credentials")
             self.consent.grant(fingerprint, effective.kind)
-            if self.stop.is_set() or not self.consent.consume(action_fingerprint(a, snap, effective), effective.kind):
+            if self._is_stopped() or not self.consent.consume(action_fingerprint(a, snap, effective), effective.kind):
                 self.consent.clear()
-                return Result(STOPPED if self.stop.is_set() else STALE, a.line())
+                return Result(STOPPED if self._is_stopped() else STALE, a.line())
         changed = self._verify_input(el, snap, a.line())
         if changed is not None:
             return changed
@@ -1421,7 +1422,7 @@ class Executor:
         combo = self._combo(a)
         if combo is None:
             return Result(FAILED, a.line(), f"no shortcut for {a.verb!r}")
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         allowed = self._hardware_input_allowed(a.line())
         if allowed is not None:
@@ -1442,7 +1443,7 @@ class Executor:
         """Put text on the clipboard: #N's label, a quoted text, or, for plain `copy`, what the app
         copies with the shortcut. A bare copy is read back: an unchanged clipboard fails, so the
         brain knows nothing was taken and can replan."""
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         if a.text is not None:
             return self._put(a.line(), a.text)
@@ -1457,7 +1458,8 @@ class Executor:
             # one action (or nothing is done), the rule the pointer actions follow.
             field = self._focused_in_target()
             if field is None:
-                if self._front_is_the_target_app():
+                pinned = command_target.current()
+                if pinned is not None and pinned.in_front(self.reader):
                     return Result(FAILED, a.line(), "this needs the window in front")
                 allowed = self._pointer_allowed(a.line())
                 if allowed is not None:
@@ -1479,7 +1481,7 @@ class Executor:
         if r.status != DONE:
             return r
         now = self._clipboard_after(before, revision)
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())        # the user took the Mac back while it waited
         if now is None:
             return Result(FAILED, a.line(), clipboard.NOTHING_SELECTED, risk=risk.kind if risk else None)
@@ -1500,7 +1502,7 @@ class Executor:
             now = clipboard.get()
             if now != before or clipboard.change_count() != revision:
                 return now
-            if self.stop.is_set() or time.monotonic() >= deadline:
+            if self._is_stopped() or time.monotonic() >= deadline:
                 return None
             time.sleep(CLIPBOARD_POLL_S)
 
@@ -1567,7 +1569,8 @@ class Executor:
                 return done
             # The keyboard is not in the pinned window: a shortcut would select in whichever window
             # of the app has it. The window is brought forward for this one action, or nothing runs.
-            if self._front_is_the_target_app():
+            pinned = command_target.current()
+            if pinned is not None and pinned.in_front(self.reader):
                 return Result(FAILED, a.line(), "this needs the window in front")
             allowed = self._pointer_allowed(a.line())
             if allowed is not None:
@@ -1689,7 +1692,7 @@ class Executor:
         changed = self._verify_target(el, snap, a.line()) or pasteguard.dispatch_refused(self, a, risk, el, snap)
         if changed is not None:
             return changed
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         AS = self.reader.ax.AS
         asked = None
@@ -1701,7 +1704,7 @@ class Executor:
             if lists and self._select_row(el):
                 time.sleep(0.05)
                 asked = lists[0]
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         if asked is not None:
             err = AS.AXUIElementPerformAction(asked, "AXShowMenu")
@@ -1721,7 +1724,7 @@ class Executor:
             allowed = self._pointer_allowed(a.line())
             if allowed is not None:
                 return allowed
-            if self.stop.is_set():
+            if self._is_stopped():
                 return Result(STOPPED, a.line())
             if not self._click(x, y, button="right"):
                 return Result(STOPPED, a.line())
@@ -1732,10 +1735,10 @@ class Executor:
         """Find the menu the app is showing and note it: both forms of `menu` end here."""
         from . import menus
         pid = (snap.app or {}).get("pid") if snap is not None else None
-        lookup = menus.MenuLookup(self.reader, handles, pid, MENU_WAIT_S, MENU_POLL_S, self.stop.is_set, point)
+        lookup = menus.MenuLookup(self.reader, handles, pid, MENU_WAIT_S, MENU_POLL_S, self._is_stopped, point)
         owner = menus.note_open_menu(lookup)
         if owner is None:
-            if self.stop.is_set():
+            if self._is_stopped():
                 return Result(STOPPED, a.line())
             if a.start is not None:
                 # The secondary click at the point is the action: a menu it does not show is not a failure.
@@ -1799,12 +1802,12 @@ class Executor:
             if not isinstance(value, str):
                 return Result(FAILED, a.line(), "this element has no text that can be selected")
             at, n = self._find_text(value, a.text or "")
-            if at >= 0 or time.monotonic() >= deadline or self.stop.is_set():
+            if at >= 0 or time.monotonic() >= deadline or self._is_stopped():
                 break
             time.sleep(0.05)
         if at < 0:
             return Result(FAILED, a.line(), page_detail if el is None else text_selection.absent_detail(value))
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         location, length = text_selection.utf16_range(value, at, n)
         if ax.set_attr(handle, "AXSelectedTextRange", self._text_range(location, length)) != 0:
@@ -1846,13 +1849,13 @@ class Executor:
         read again, and fails saying it was put back only when it really is. A window that cannot
         be moved or resized, or one whose screen cannot be read, fails with the reason.
         """
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         allowed = self._pointer_allowed(a.line())
         if allowed is not None:
             return allowed
         windows = self.windows or _mac_windows(self.reader)
-        outcome = move_window(windows, a.text or "", self.stop.is_set)
+        outcome = move_window(windows, a.text or "", self._is_stopped)
         risk_kind = risk.kind if risk and outcome.status == DONE else None
         return Result(outcome.status, a.line(), outcome.detail, risk=risk_kind)
 
@@ -1863,12 +1866,12 @@ class Executor:
         _fallback, refused = self._focus(a, el, snap, risk, check_secure=False)
         if refused is not None:
             return refused
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         return Result(DONE, a.line())
 
     def _do_key(self, a, el, snap, risk) -> Result:
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         if pasteguard.is_paste_action(a):
             return self._do_paste(a, el, snap, risk)
@@ -1893,7 +1896,7 @@ class Executor:
             return changed
         if (risk or getattr(self._ctx, "drawing_edit", None)) and not self._same_selection(snap, is_erase(a)):
             return Result(STALE, a.line(), "the selection changed before the key")
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         refused = self._copy_refused(a, el, snap)
         if refused is not None:
@@ -1907,7 +1910,7 @@ class Executor:
             self._press(a.text or "")
         except keys.KeyError_ as e:
             return Result(FAILED, a.line(), str(e))
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         if a.target is None:
             command_target.keep_app_as_target()
@@ -1977,7 +1980,7 @@ class Executor:
     def _do_scroll(self, a, el, snap, risk) -> Result:
         """Move the page in front, or bring a known element into view: the agent can only act
         on what is on the screen, so this is how anything further down becomes visible."""
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         if self.scroller is None:
             self.scroller = Scroller()
@@ -1986,8 +1989,8 @@ class Executor:
         if a.target is not None:
             if el is None or el.handle is None:
                 return Result(FAILED, a.line(), f"no live element for #{a.target}")
-            if not self.scroller.reveal(self.reader.ax, el.handle, should_stop=self.stop.is_set):
-                if self.stop.is_set():
+            if not self.scroller.reveal(self.reader.ax, el.handle, should_stop=self._is_stopped):
+                if self._is_stopped():
                     return Result(STOPPED, a.line())
                 return Result(FAILED, a.line(), "the app did not scroll the element into view")
             return Result(DONE, a.line())
@@ -1996,12 +1999,12 @@ class Executor:
         if allowed is not None:
             return allowed
         self._aim_scroll(snap)
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line(), "stopped while scrolling")
         if command_target.is_target_behind(self.reader):
             return Result(FAILED, a.line(), "this needs the window in front")
-        outcome = scroll_page(FrontPage(self.scroller, self.reader, self._press, self.stop.is_set), direction)
-        if self.stop.is_set():
+        outcome = scroll_page(FrontPage(self.scroller, self.reader, self._press, self._is_stopped), direction)
+        if self._is_stopped():
             return Result(STOPPED, a.line(), "stopped while scrolling")
         return Result(outcome.status, a.line(), outcome.detail)
 
@@ -2027,7 +2030,7 @@ class Executor:
         if command_target.is_target_behind(self.reader):
             return
         self._pointer_input().glide_to(zone[0] + zone[2] / 2, zone[1] + zone[3] / 2, 120,
-                                       should_stop=self.stop.is_set)
+                                       should_stop=self._is_stopped)
 
     def _select_row(self, el) -> bool:
         """Make this row the selection of its list, and the only one: what was selected before is
@@ -2053,7 +2056,7 @@ class Executor:
         """Move element A onto element B, or by an offset: press on A, glide with the button
         held, release. The destination is checked like the source, because dropping onto the
         Trash or a send zone is a risk the gate has already asked about (runtime/safety.py)."""
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         if el is None:
             return Result(FAILED, a.line(), f"no element #{a.target} in the snapshot")
@@ -2076,11 +2079,11 @@ class Executor:
             if not self._still_same(target, raw):
                 return Result(STALE, a.line(), f"the {name}element changed since it was read")
         self._reveal(el, snap)                     # A first: what is touched has to be visible
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         if b is not None:
             self._reveal(b, snap)                  # and its destination too
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         for name, target in (("", el), ("destination ", b)):
             if target is None:
@@ -2100,7 +2103,7 @@ class Executor:
                 if changed.status == STALE:
                     changed.detail = f"the {name}element changed during the drag"
                 return changed
-        if self.stop.is_set():                     # stopped while the pointer was on its way
+        if self._is_stopped():                     # stopped while the pointer was on its way
             return Result(STOPPED, a.line())
         x1, y1 = self._grip(el)
         if el.kind in ("row", "cell") and not el.in_web and not el.seen:
@@ -2139,12 +2142,12 @@ class Executor:
             if b is None or not guard.matches(el, b):
                 return Result(STALE, a.line(), "the file source or destination could not be verified")
 
-        if self.stop.is_set():
+        if self._is_stopped():
             return Result(STOPPED, a.line())
         if command_target.is_target_behind(self.reader):
             return Result(FAILED, a.line(), "this needs the window in front")
-        stopped = self._pointer_input().drag(x1, y1, x2, y2, should_stop=self.stop.is_set) is False
-        if stopped or self.stop.is_set():
+        stopped = self._pointer_input().drag(x1, y1, x2, y2, should_stop=self._is_stopped) is False
+        if stopped or self._is_stopped():
             return Result(STOPPED, a.line(), "stopped while dragging")
         return Result(DONE, a.line(), self._drag_effect(el, b), risk=risk.kind if risk else None)
 

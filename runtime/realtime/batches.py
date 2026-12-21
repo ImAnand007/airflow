@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from contextlib import nullcontext
 from dataclasses import dataclass
 
 from ..actions import Action, ParseError, parse_line
@@ -35,11 +34,11 @@ def _is_lease_batch(raw_lines: Sequence[str] | None) -> bool:
 
     actions = []
     for raw in raw_lines:
-        if not isinstance(raw, str) or REFERENCE.search(raw):
+        if not isinstance(raw, str):
             return False
 
         try:
-            action = parse_line(raw)
+            action = parse_line(REFERENCE.sub("#1", raw))
         except ParseError:
             return False
 
@@ -69,8 +68,7 @@ class LineBatch:
             return BatchOutcome(settings.result("failed"), 0)
 
         guided = self._guards.is_guided()
-        scope = focus_integration.lease_batch() if _is_lease_batch(raw_lines) else nullcontext()
-        with scope:
+        with focus_integration.lease_batch(_is_lease_batch(raw_lines)):
             return self._run_lines(raw_lines, guided)
 
     def _run_lines(self, raw_lines: Sequence[str], guided: bool) -> BatchOutcome:
