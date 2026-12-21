@@ -3,10 +3,12 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from ..capabilities import BackgroundOperation
+from ..effects import Effect, TextState, insertion_effect
 from . import refusals, verify
 from .press import ACCEPTED, TARGET_GONE
 from .schema import Delivery, Ports, Request, stopped_delivery
 from .scroll import deliver_wheel, wheel_in_steps
+from .text import read_text_state
 
 UNREADABLE_ROLE = object()
 
@@ -38,19 +40,19 @@ def _send_keys(request: Request, ports: Ports) -> Delivery | None:
     combo = request.combo or ""
     before = None if request.handle is None else verify.signature(ports.accessibility, request.handle)
     if not ports.events.press(combo, request.pid):
-        return Delivery(PidEvents.name, False, "the keys were not sent")
+        return Delivery(PidEvents.name, False, "the keys were not sent", effect=Effect.REJECTED)
     if ports.should_stop():
         return stopped_delivery(PidEvents.name)
     if before is None:
-        return Delivery(PidEvents.name, True, ACCEPTED)
+        return Delivery(PidEvents.name, True, ACCEPTED, effect=Effect.UNCERTAIN)
 
     changed = verify.until(ports, lambda: _signature_changed(ports, request.handle, before))
     if changed:
-        return Delivery(PidEvents.name, True)
+        return Delivery(PidEvents.name, True, effect=Effect.VERIFIED)
     if ports.should_stop():
         return stopped_delivery(PidEvents.name)
 
-    return Delivery(PidEvents.name, True, ACCEPTED, is_final=True)
+    return Delivery(PidEvents.name, True, ACCEPTED, is_final=True, effect=Effect.UNCERTAIN)
 
 
 def _click(request: Request, ports: Ports) -> Delivery | None:
@@ -64,16 +66,16 @@ def _click(request: Request, ports: Ports) -> Delivery | None:
     window_before = verify.window_signature(ports.accessibility, request.target.window)
     x, y = frame[0] + frame[2] / 2, frame[1] + frame[3] / 2
     if not ports.events.click(x, y, request.pid):
-        return Delivery(PidEvents.name, False, "the click was not sent")
+        return Delivery(PidEvents.name, False, "the click was not sent", effect=Effect.REJECTED)
     if ports.should_stop():
         return stopped_delivery(PidEvents.name)
 
     if verify.until(ports, lambda: _clicked(ports, request, before, window_before)):
-        return Delivery(PidEvents.name, True)
+        return Delivery(PidEvents.name, True, effect=Effect.VERIFIED)
     if ports.should_stop():
         return stopped_delivery(PidEvents.name)
 
-    return Delivery(PidEvents.name, True, ACCEPTED, is_final=True)
+    return Delivery(PidEvents.name, True, ACCEPTED, is_final=True, effect=Effect.UNCERTAIN)
 
 
 def _clicked(ports: Ports, request: Request, before: tuple, window_before: tuple) -> bool:
@@ -105,27 +107,39 @@ def _type(request: Request, ports: Ports) -> Delivery | None:
         return None
     if _is_gone(ports.accessibility, request.handle):
         return _gone()
+
+    before = TextState() if request.handle is None else read_text_state(ports.accessibility, request.handle)
+    if request.handle is not None and before.is_stale:
+        return _gone()
     if not ports.events.type_text(text, request.pid):
-        return Delivery(PidEvents.name, False, "the text was not typed")
+        if ports.should_stop():
+            return stopped_delivery(PidEvents.name)
+        return Delivery(PidEvents.name, False, "the text was not typed", effect=Effect.REJECTED)
     if ports.should_stop():
         return stopped_delivery(PidEvents.name)
     if request.handle is None:
-        return Delivery(PidEvents.name, True, ACCEPTED)
+        return Delivery(PidEvents.name, True, ACCEPTED, effect=Effect.UNCERTAIN)
 
-    arrived = verify.until(ports, lambda: _text_arrived(ports, request.handle, text))
-    if arrived:
-        return Delivery(PidEvents.name, True)
+    return _typing_delivery(request, ports, before, text)
+
+
+def _typing_delivery(request: Request, ports: Ports, before: TextState, text: str) -> Delivery:
+    def effect_now() -> Effect:
+        try:
+            return insertion_effect(before, read_text_state(ports.accessibility, request.handle), text)
+        except Exception:  # A failed read-back is uncertainty, never a verified insertion.
+            return Effect.UNCERTAIN
+
+    if verify.until(ports, lambda: effect_now() is Effect.VERIFIED):
+        return Delivery(PidEvents.name, True, effect=Effect.VERIFIED)
     if ports.should_stop():
         return stopped_delivery(PidEvents.name)
 
-    return Delivery(PidEvents.name, True, ACCEPTED, is_final=True)
+    effect = effect_now()
+    if effect is Effect.VERIFIED:
+        return Delivery(PidEvents.name, True, effect=Effect.VERIFIED)
 
-
-def _text_arrived(ports: Ports, handle: object, text: str) -> bool:
-    try:
-        return verify.contains_text(ports.accessibility, handle, text)
-    except Exception:  # A failed read-back is uncertainty, never a verified insertion.
-        return False
+    return Delivery(PidEvents.name, True, ACCEPTED, is_final=True, effect=effect)
 
 
 def _role_of(accessibility, handle: object) -> object:
@@ -155,7 +169,7 @@ def _role_is_missing(accessibility, handle: object) -> bool:
 
 
 def _gone() -> Delivery:
-    return Delivery(PidEvents.name, False, TARGET_GONE, is_final=True, target_gone=True)
+    return Delivery(PidEvents.name, False, TARGET_GONE, is_final=True, target_gone=True, effect=Effect.REJECTED)
 
 
 def _wheel(request: Request, ports: Ports) -> Delivery | None:

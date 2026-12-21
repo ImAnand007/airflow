@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from ..backgroundedit import action_names
+from ..effects import Effect
 from . import verify
 from .schema import Delivery, Ports, Request, stopped_delivery
 
@@ -29,23 +30,25 @@ class Press:
         window_before = verify.window_signature(accessibility, request.target.window)
         error = _perform(accessibility, handle, _chosen_action(accessibility, handle))
         if error is None:
-            return Delivery(self.name, True, ACCEPTED, is_final=True)
+            return Delivery(self.name, True, ACCEPTED, is_final=True, effect=Effect.UNCERTAIN)
         if error == ACTION_UNSUPPORTED:
             return None
         if error == CANNOT_COMPLETE:
-            return Delivery(self.name, True, "sent; the app did not answer in time", is_final=True)
+            return Delivery(self.name, True, "sent; the app did not answer in time", is_final=True,
+                            effect=Effect.UNCERTAIN)
         if error == INVALID_ELEMENT:
-            return Delivery(self.name, False, TARGET_GONE, is_final=True, target_gone=True)
+            return Delivery(self.name, False, TARGET_GONE, is_final=True, target_gone=True,
+                            effect=Effect.REJECTED)
         if error != 0:
-            return Delivery(self.name, False, f"the press failed ({error})")
+            return Delivery(self.name, False, f"the press failed ({error})", effect=Effect.REJECTED)
         if not verify.until(ports, lambda: _changed(accessibility, request, before, window_before),
                             READ_BACK_IN_SECONDS):
             if ports.should_stop():
                 return stopped_delivery(self.name)
             # A second strategy here would press again: a selection made by this press would be undone.
-            return Delivery(self.name, True, ACCEPTED)
+            return Delivery(self.name, True, ACCEPTED, effect=Effect.UNCERTAIN)
 
-        return Delivery(self.name, True)
+        return Delivery(self.name, True, effect=Effect.VERIFIED)
 
 
 def _chosen_action(accessibility, handle) -> str:

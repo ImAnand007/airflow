@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from ..effects import Effect
 from .schema import Delivery
 
 REFUSAL_DETAIL = "the system handles this shortcut; it is never posted to a process"
@@ -28,4 +29,4 @@ def check(combo: str) -> Delivery | None:
     if not combo or not is_system_shortcut(combo):
         return None
 
-    return Delivery(via="refused", ok=False, detail=REFUSAL_DETAIL)
+    return Delivery(via="refused", ok=False, detail=REFUSAL_DETAIL, effect=Effect.REJECTED)
