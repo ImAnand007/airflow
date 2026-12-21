@@ -162,6 +162,8 @@ def _type_step(text: str | None, target: int | None, request_words: list[str],
         if element is not None and element.kind in EDIT_KINDS:
             target_role = element.kind
             target_label = element.label.strip()
+    if not target_role or not target_label:
+        return None
     return RoutineStep(verb="type", ordinal=ordinal, target_role=target_role, target_label=target_label)
 
 

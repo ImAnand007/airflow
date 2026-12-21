@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..actiontext import escape
+from ..actions import ParseError, parse_line
 from ..grounding import words
 from ..snapshot import Element, Snapshot
 from .schema import ELEMENT_VERBS, OPENING_VERBS, Routine, RoutineStep
@@ -42,27 +43,33 @@ def replay(routine: Routine, snapshot: Snapshot, request: str = "") -> Replay:
     return Replay(tuple(lines), len(lines), False)
 
 
-def replay_one(routine: Routine, snapshot: Snapshot, step: RoutineStep, index: int,
-               request: str, completed_lines: list[str]) -> str | None:
+def replay_one(step: RoutineStep, snapshot: Snapshot, request: str) -> str | None:
     """Resolve one step of a routine against the current screen.
 
     Args:
-        routine: The saved routine.
-        snapshot: The current screen.
         step: The step to resolve.
-        index: The position of this step in the routine.
+        snapshot: The current screen.
         request: The words a typed step indexes into.
-        completed_lines: The lines already replayed (unused; for future steps that depend on history).
 
     Returns:
         The action line, or None when the step could not resolve.
     """
-    text = request.strip() or routine.name
-    request_words = words(text).split()
+    request_words = words(request.strip()).split()
     return _line(step, snapshot, request_words)
 
 
 def _line(step: RoutineStep, snapshot: Snapshot, request_words: list[str]) -> str | None:
+    line = _candidate(step, snapshot, request_words)
+    if line is None:
+        return None
+    try:
+        parsed = parse_line(line)
+    except ParseError:
+        return None
+    return line if parsed is not None and parsed.verb == step.verb else None
+
+
+def _candidate(step: RoutineStep, snapshot: Snapshot, request_words: list[str]) -> str | None:
     if step.is_handback():
         return None
     if step.verb == "type":
@@ -78,25 +85,11 @@ def _line(step: RoutineStep, snapshot: Snapshot, request_words: list[str]) -> st
 
 
 def _typed_line(step: RoutineStep, snapshot: Snapshot, request_words: list[str]) -> str | None:
-    if step.ordinal < 1 or step.ordinal > len(request_words):
+    if step.ordinal < 1 or step.ordinal > len(request_words) or not step.target_role or not step.target_label:
         return None
     word = escape(request_words[step.ordinal - 1])
-    target = _resolve(step.target_role, step.target_label, snapshot) if step.target_role else None
-    if target is not None:
-        return f'type #{target.id} "{word}"'
-    focused = _focused_editable(snapshot)
-    if focused is not None:
-        return f'type #{focused.id} "{word}"'
-    return f'type "{word}"'
-
-
-def _focused_editable(snapshot: Snapshot) -> Element | None:
-    """The focused editable element, or None."""
-    edit_kinds = frozenset({"textfield", "textarea", "searchfield"})
-    for element in snapshot.elements:
-        if element.focused and element.enabled and not element.offscreen and element.kind in edit_kinds:
-            return element
-    return None
+    target = _resolve(step.target_role, step.target_label, snapshot)
+    return f'type #{target.id} "{word}"' if target is not None else None
 
 
 def _resolve(role: str, label: str, snapshot: Snapshot) -> Element | None:

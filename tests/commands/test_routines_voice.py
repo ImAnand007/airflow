@@ -1,4 +1,5 @@
 from runtime.fast import BRAIN, READY
+from runtime.binding import Binding
 from runtime.live import LiveCommand
 from runtime.routines import store
 from runtime.routines.schema import Routine, RoutineStep
@@ -27,11 +28,11 @@ def make_live(table=None, actions=(), cloud=None):
     return command, executor, session
 
 
-def save_routine(name, *steps, app="com.apple.Notes"):
-    store.RoutineStore().put(Routine(name=name, app=app, place=app, lang="en", steps=tuple(steps)))
+def save_routine(name, *steps, app="com.apple.Notes", place=None):
+    store.RoutineStore().put(Routine(name=name, app=app, place=place or app, lang="en", steps=tuple(steps)))
 
 
-def test_a_task_saved_by_voice_runs_again_in_the_same_app(tmp_path, monkeypatch):
+def test_an_app_only_recording_does_not_replay_without_a_saved_place(tmp_path, monkeypatch):
     monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
     text = "open notes"
     command, executor, session = make_live({text: [(0, "open", READY, NOTES, "open notes")]})
@@ -47,11 +48,11 @@ def test_a_task_saved_by_voice_runs_again_in_the_same_app(tmp_path, monkeypatch)
     command.start()
     again = command.finish("run notes opener", "en")
 
-    assert executor.ran == [NOTES, NOTES]
-    assert again.finished and again.error == ""
+    assert executor.ran == [NOTES]
+    assert again.finished and "planner" in again.error.lower()
 
 
-def test_a_saved_step_keeps_the_role_and_label_and_no_element_id(tmp_path, monkeypatch):
+def test_a_saved_step_without_its_execution_snapshot_hands_back(tmp_path, monkeypatch):
     monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
     text = "clear the list"
     command, executor, session = make_live({text: [(0, "other", BRAIN, None, text)]}, actions=[action("press #1")])
@@ -62,10 +63,10 @@ def test_a_saved_step_keeps_the_role_and_label_and_no_element_id(tmp_path, monke
 
     routine = store.RoutineStore().get("clear list")
     assert routine is not None
-    assert routine.steps == (RoutineStep("press", "button", "b1"),)
+    assert routine.steps == (RoutineStep("planner"),)
 
 
-def test_a_typed_word_is_stored_as_its_ordinal_and_run_back(tmp_path, monkeypatch):
+def test_typing_without_its_execution_snapshot_is_not_recorded_as_a_target(tmp_path, monkeypatch):
     monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
     text = "search coffee"
     command, executor, session = make_live({text: [(0, "other", BRAIN, None, text)]},
@@ -76,12 +77,12 @@ def test_a_typed_word_is_stored_as_its_ordinal_and_run_back(tmp_path, monkeypatc
     command.finish("save this as search coffee", "en")
 
     routine = store.RoutineStore().get("search coffee")
-    assert routine is not None and routine.steps == (RoutineStep("type", ordinal=2),)
+    assert routine is not None and routine.steps == (RoutineStep("planner"),)
 
     command.start()
     command.finish("run search coffee", "en")
 
-    assert executor.ran == ['type "coffee"']
+    assert executor.ran == []
 
 
 def test_a_risky_task_is_not_saved(tmp_path, monkeypatch):
@@ -136,18 +137,23 @@ def test_running_an_unknown_name_says_so(tmp_path, monkeypatch):
 def test_a_routine_of_another_app_is_left_to_the_planner(tmp_path, monkeypatch):
     monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
     save_routine("notes opener", RoutineStep("open_app", text="Notes"), app="com.apple.Other")
-    command, executor, session = make_live()
+    cloud = Cloud([action("press #1")])
+    command, executor, session = make_live(cloud=cloud)
 
     command.start()
     command.finish("run notes opener", "en")
 
     assert executor.ran == []
-    assert session.calls == [("run notes opener", [])]
+    assert "notes opener" in cloud.calls[0][0]
+    assert "open_app Notes" in cloud.calls[0][0]
 
 
-def test_a_step_that_no_longer_matches_hands_the_rest_to_the_planner(tmp_path, monkeypatch):
+def test_a_step_that_no_longer_matches_hands_the_rest_to_the_planner(tmp_path, monkeypatch, screen):
     monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
-    save_routine("save note", RoutineStep("open_app", text="Notes"), RoutineStep("press", "button", "Save"))
+    save_routine("save note", RoutineStep("open_app", text="Notes"), RoutineStep("press", "button", "Save"),
+                 place="Notes")
+    screen.app["pid"] = 123
+    screen.binding = Binding("window")
     cloud = Cloud([action("press #1")])
     command, executor, session = make_live(cloud=cloud)
 
@@ -171,3 +177,106 @@ def test_the_stop_flag_ends_a_replay_at_once(tmp_path, monkeypatch):
     command.finish("run notes twice", "en")
 
     assert executor.ran == []
+
+
+def test_a_stopped_save_does_not_write_a_routine(tmp_path, monkeypatch):
+    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    text = "open notes"
+    command, executor, session = make_live({text: [(0, "open", READY, NOTES, text)]})
+    command.finish(text, "en")
+    command.start()
+    command.ex.stop.set()
+
+    command.finish("save this as notes opener", "en")
+
+    assert store.RoutineStore().get("notes opener") is None
+
+
+def test_voice_save_preserves_routines_added_after_an_earlier_save(tmp_path, monkeypatch):
+    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    text = "open notes"
+    command, executor, session = make_live({text: [(0, "open", READY, NOTES, text)]})
+    command.finish(text, "en")
+    command.start()
+    command.finish("save this as first", "en")
+    save_routine("external", RoutineStep("open_app", text="Notes"))
+    command.start()
+
+    command.finish("save this as second", "en")
+
+    assert {routine.name for routine in store.RoutineStore().items()} == {"first", "external", "second"}
+
+
+def test_a_planner_marker_hands_back_the_routine_name(tmp_path, monkeypatch):
+    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    save_routine("organize folders", RoutineStep("planner"))
+    cloud = Cloud([action("press #1")])
+    command, executor, session = make_live(cloud=cloud)
+
+    command.finish("run organize folders", "en")
+
+    assert "organize folders" in cloud.calls[0][0]
+    assert "original request was not stored" in cloud.calls[0][0].lower()
+
+
+def test_a_routine_request_reconciles_before_draining_superseded_actions(tmp_path, monkeypatch):
+    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    text = "run saved task"
+    save_routine("saved task", RoutineStep("planner"))
+    cloud = Cloud([action("press #1")])
+    command, executor, session = make_live({text: [(0, "task", BRAIN, None, text)]}, cloud=cloud)
+    command.fired[0] = NOTES
+    command.fired_text[0] = "open notes"
+    ticket = command.revision.ticket(0)
+
+    class QueuedAction:
+        def result(self):
+            if command.revision.is_current(ticket):
+                executor.ran.append(NOTES)
+
+    command._pending.append(QueuedAction())
+    command.finish(text, "en")
+
+    assert executor.ran == []
+
+
+def test_a_routine_does_not_replay_on_a_different_site(tmp_path, monkeypatch, screen):
+    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    routine = Routine("visit", "com.apple.Notes", "https://first.test/", "en",
+                      (RoutineStep("key", text="enter"),))
+    store.RoutineStore().put(routine)
+    screen.app["pid"] = 123
+    screen.binding = Binding("window", page="document", url="https://other.test/")
+    cloud = Cloud([action("press #1")])
+    command, executor, session = make_live(cloud=cloud)
+
+    command.finish("run visit", "en")
+
+    assert executor.ran == []
+    assert "visit" in cloud.calls[0][0]
+
+
+def test_a_routine_stops_if_the_window_changes_between_steps(tmp_path, monkeypatch, screen):
+    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    routine = Routine("visit", "com.apple.Notes", "https://first.test/", "en",
+                      (RoutineStep("key", text="enter"), RoutineStep("key", text="cmd+l")))
+    store.RoutineStore().put(routine)
+    screen.app["pid"] = 123
+    screen.binding = Binding("first window", page="document", url="https://first.test/")
+
+    class ChangingExecutor(FakeExecutor):
+        def run(self, action, snapshot, lang, wait=True):
+            result = super().run(action, snapshot, lang, wait)
+            screen.binding = Binding("another window", page="document", url="https://first.test/")
+            return result
+
+    session, executor = FakeSession(), ChangingExecutor()
+    session.reader = BundledReader()
+    cloud = Cloud([action("press #1")])
+    command = LiveCommand(session, executor, router=FakeRouter({}), log=lambda *_: None,
+                          cloud=cloud, decide=lambda note: None)
+
+    command.finish("run visit", "en")
+
+    assert executor.ran == ["key enter"]
+    assert "visit" in cloud.calls[0][0]

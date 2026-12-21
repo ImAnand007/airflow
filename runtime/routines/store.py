@@ -8,7 +8,7 @@ from datetime import date
 
 from .. import environment, support
 from ..privatelog import is_owned_regular
-from .schema import MAX_STEPS, Routine, RoutineStep, fold_name
+from .schema import MAX_STEPS, PLANNER, Routine, RoutineStep, fold_name
 
 FILE_NAME = "routines.json"
 VERSION = 1
@@ -124,7 +124,7 @@ def _from_dict(entry: object) -> Routine | None:
     steps = entry.get("steps")
     if not isinstance(name, str) or not name.strip() or not isinstance(steps, list):
         return None
-    parsed = [step for step in (_step_from_dict(item) for item in steps[:MAX_STEPS]) if step is not None]
+    parsed = [_step_from_dict(item) or RoutineStep(PLANNER) for item in steps[:MAX_STEPS]]
     return Routine(name=fold_name(name), app=_text(entry.get("app")), place=_text(entry.get("place")),
                    lang=_text(entry.get("lang")), steps=tuple(parsed), made=_text(entry.get("made")),
                    last=_text(entry.get("last")))
