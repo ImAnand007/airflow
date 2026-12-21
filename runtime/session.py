@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from . import axtree, dictated, historyprivacy, longtask, look as looking, me, replanwait, roundpicture, settling, vision
-from . import environment, otherside, preferences, privacy, researchnote
+from . import callrecord, environment, otherside, preferences, privacy, researchnote
 from .noteproof import NoteProof
 from .appnotes import select, store
 
@@ -803,10 +803,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         c = self.brain.last
         if c is None or (rep.brain_calls and rep.brain_calls[-1].get("_id") == id(c)):
             return
-        rep.brain_calls.append({"_id": id(c), "provider": c.provider, "model": c.model,
-                                "route": getattr(c, "route", ""), "ms_first_line": c.ms_first_line,
-                                "ms_total": c.ms_total, "prompt_tokens": c.prompt_tokens,
-                                "completion_tokens": c.completion_tokens, "cost_usd": c.cost_usd, "text": c.text})
+        callrecord.record_call(rep, c)
         if getattr(self.brain, "cloud", False):
             rep.cloud_calls += 1
             rep.cost_usd = round(rep.cost_usd + (c.cost_usd or 0.0), 6)
