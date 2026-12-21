@@ -113,7 +113,8 @@ class WatchingTakeover:
 def a_name_field(reader: FakeReader, actions: tuple[str, ...] = ("AXConfirm", "AXCancel"),
                  handle: object = FIELD, window: str = "win", value: str = "sin título") -> None:
     reader.ax.nodes[f"app{FINDER['pid']}"]["AXFocusedUIElement"] = handle
-    reader.ax.nodes[handle] = {"AXRole": "AXTextField", "AXValue": value, "AXWindow": window, "AXParent": "cell"}
+    reader.ax.nodes[handle] = {"AXRole": "AXTextField", "AXValue": value, "AXWindow": window,
+                               "AXParent": "cell", "AXSelectedText": value}
     reader.ax.nodes["cell"] = {"AXRole": "AXCell", "AXTitle": NAME}
     reader.ax.AS.actions[handle] = list(actions)
 

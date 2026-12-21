@@ -10,8 +10,6 @@ class FakeAS:
         self.nodes = nodes
         self.selection_error = -25205
         self.actions = {}
-        self.performed = []
-        self.problem = 0
         self.raises = False
 
     def AXUIElementCopyActionNames(self, handle, _):
@@ -21,12 +19,6 @@ class FakeAS:
         if name not in self.nodes[handle]:
             return self.selection_error, None
         return 0, self.nodes[handle][name]
-
-    def AXUIElementPerformAction(self, handle, action):
-        if self.raises:
-            raise ValueError("no such action")
-        self.performed.append((handle, action))
-        return self.problem
 
 
 class FakeAX:
@@ -62,23 +54,70 @@ class FakeAX:
         return 0
 
 
-def a_field(ax, value="sin título", selected=None, actions=("AXConfirm", "AXCancel"), **extra):
-    ax.nodes[FIELD] = {"AXRole": "AXTextField", "AXParent": "cell", "AXValue": value, **extra}
-    ax.nodes["cell"] = {"AXRole": "AXCell"}
+def a_field(ax, value="sin título", selected=None, **extra):
+    ax.nodes[FIELD] = {"AXRole": "AXTextField", "AXValue": value, **extra}
     if selected is not None:
         ax.nodes[FIELD]["AXSelectedText"] = selected
-    ax.AS.actions[FIELD] = list(actions)
 
 
 def an_edit(stop=lambda: False, text=NAME):
-    return backgroundedit.NameEdit(FIELD, text, stop)
+    return backgroundedit.TextEdit(FIELD, text, stop)
+
+
+def test_a_plain_text_field_is_an_editor_that_can_be_written():
+    ax = FakeAX()
+    a_field(ax)
+
+    assert backgroundedit.is_text_editor(ax, FIELD) is True
+
+
+def test_a_secure_field_is_never_an_editor():
+    ax = FakeAX()
+    a_field(ax, AXSubrole="AXSecureTextField")
+
+    assert backgroundedit.is_text_editor(ax, FIELD) is False
+
+
+def test_a_control_that_does_not_hold_text_is_not_an_editor():
+    ax = FakeAX()
+    ax.nodes[FIELD] = {"AXRole": "AXTextField"}
+
+    assert backgroundedit.is_text_editor(ax, FIELD) is False
+
+
+def test_a_control_of_another_role_is_not_an_editor():
+    ax = FakeAX()
+    ax.nodes[FIELD] = {"AXRole": "AXButton", "AXValue": "Archivo"}
+
+    assert backgroundedit.is_text_editor(ax, FIELD) is False
+
+
+def test_a_selection_of_the_whole_value_covers_it():
+    ax = FakeAX()
+    a_field(ax, value="informe.txt", selected="informe.txt")
+
+    assert backgroundedit.selection_covers_whole(ax, FIELD) is True
+
+
+def test_a_partial_selection_does_not_cover_the_whole_value():
+    ax = FakeAX()
+    a_field(ax, value="informe.txt", selected="informe")
+
+    assert backgroundedit.selection_covers_whole(ax, FIELD) is False
+
+
+def test_an_unreadable_selection_does_not_cover_the_whole_value():
+    ax = FakeAX()
+    a_field(ax, value="informe.txt")
+
+    assert backgroundedit.selection_covers_whole(ax, FIELD) is False
 
 
 def test_a_name_is_put_in_the_whole_field_and_read_back():
     ax = FakeAX()
     a_field(ax)
 
-    assert backgroundedit.replace_name(ax, an_edit()) is True
+    assert backgroundedit.replace_text(ax, an_edit()) is True
     assert ax.sets == [(FIELD, "AXValue", NAME)] and ax.nodes[FIELD]["AXValue"] == NAME
 
 
@@ -86,58 +125,42 @@ def test_the_selected_part_of_a_name_is_typed_over_and_the_rest_is_kept():
     ax = FakeAX()
     a_field(ax, value="informe.txt", selected="informe")
 
-    assert backgroundedit.replace_name(ax, an_edit()) is True
+    assert backgroundedit.replace_text(ax, an_edit()) is True
     assert ax.sets == [(FIELD, "AXSelectedText", NAME)]
     assert ax.nodes[FIELD]["AXValue"] == NAME + ".txt"
 
 
-def test_a_control_without_the_confirm_action_is_not_edited():
-    ax = FakeAX()
-    a_field(ax, actions=("AXCancel",))
-
-    assert backgroundedit.replace_name(ax, an_edit()) is None
-    assert ax.sets == []
-
-
-def test_a_secure_field_is_never_edited():
+def test_a_secure_field_is_never_written():
     ax = FakeAX()
     a_field(ax, AXSubrole="AXSecureTextField")
 
-    assert backgroundedit.replace_name(ax, an_edit()) is None
+    assert backgroundedit.replace_text(ax, an_edit()) is None
     assert ax.sets == []
 
 
-def test_a_control_that_does_not_hold_text_is_not_a_name_field():
-    ax = FakeAX()
-    ax.nodes[FIELD], ax.AS.actions[FIELD] = {"AXRole": "AXTextField"}, ["AXConfirm"]
-
-    assert backgroundedit.replace_name(ax, an_edit()) is None
-
-
-def test_an_empty_name_is_not_written():
+def test_an_empty_text_is_not_written():
     ax = FakeAX()
     a_field(ax)
 
-    assert backgroundedit.replace_name(ax, an_edit(text="")) is None
+    assert backgroundedit.replace_text(ax, an_edit(text="")) is None
     assert ax.sets == []
 
 
-def test_a_name_that_does_not_read_back_is_cancelled_and_never_written_again():
+def test_a_name_that_does_not_read_back_is_reported_and_never_written_again():
     ax = FakeAX()
     a_field(ax)
     ax.ignored.add("AXValue")
 
-    assert backgroundedit.replace_name(ax, an_edit()) is False
-    assert ax.sets == [(FIELD, "AXValue", NAME)]
-    assert ax.AS.performed == [(FIELD, "AXCancel")] and ax.nodes[FIELD]["AXValue"] == "sin título"
+    assert backgroundedit.replace_text(ax, an_edit()) is False
+    assert ax.sets == [(FIELD, "AXValue", NAME)] and ax.nodes[FIELD]["AXValue"] == "sin título"
 
 
 def test_an_edit_the_user_stopped_before_the_write_touches_nothing():
     ax = FakeAX()
     a_field(ax)
 
-    assert backgroundedit.replace_name(ax, an_edit(stop=lambda: True)) is False
-    assert ax.sets == [] and ax.AS.performed == []
+    assert backgroundedit.replace_text(ax, an_edit(stop=lambda: True)) is False
+    assert ax.sets == []
 
 
 def test_takeover_after_the_write_prevents_further_actions():
@@ -145,9 +168,8 @@ def test_takeover_after_the_write_prevents_further_actions():
     a_field(ax)
     stops = iter([False, True])
 
-    assert backgroundedit.replace_name(ax, an_edit(stop=lambda: next(stops))) is False
+    assert backgroundedit.replace_text(ax, an_edit(stop=lambda: next(stops))) is False
     assert ax.sets == [(FIELD, "AXValue", NAME)]
-    assert ax.AS.performed == []
 
 
 def test_a_control_that_refuses_the_value_is_not_written_twice():
@@ -155,8 +177,8 @@ def test_a_control_that_refuses_the_value_is_not_written_twice():
     a_field(ax)
     ax.refusals["AXValue"] = -25205
 
-    assert backgroundedit.replace_name(ax, an_edit()) is False
-    assert ax.sets == [(FIELD, "AXValue", NAME)] and ax.AS.performed == []
+    assert backgroundedit.replace_text(ax, an_edit()) is False
+    assert ax.sets == [(FIELD, "AXValue", NAME)]
 
 
 def test_an_api_that_cannot_answer_offers_no_action():
@@ -164,81 +186,31 @@ def test_an_api_that_cannot_answer_offers_no_action():
     a_field(ax)
     ax.AS = SimpleNamespace()
 
-    assert backgroundedit.is_inline_editor(ax, FIELD) is False
-    assert backgroundedit.replace_name(ax, an_edit()) is None
-    assert backgroundedit.confirm(ax, FIELD) is False and backgroundedit.cancel(ax, FIELD) is False
+    assert backgroundedit.is_text_editor(ax, FIELD) is True
+    assert backgroundedit.replace_text(ax, an_edit()) is False
 
 
-def test_an_api_that_answers_with_an_error_code_offers_no_action():
-    ax = FakeAX()
-    a_field(ax)
-    ax.AS = SimpleNamespace(AXUIElementCopyActionNames=lambda handle, _: -25205)
-
-    assert backgroundedit.can_confirm(ax, FIELD) is False
-    assert backgroundedit.replace_name(ax, an_edit()) is None
-
-
-def test_confirm_and_cancel_use_the_controls_own_actions():
-    ax = FakeAX()
-    a_field(ax)
-
-    assert backgroundedit.confirm(ax, FIELD) is True
-    assert backgroundedit.cancel(ax, FIELD) is True
-    assert ax.AS.performed == [(FIELD, "AXConfirm"), (FIELD, "AXCancel")]
-
-
-def test_an_action_the_control_does_not_list_is_never_performed():
-    ax = FakeAX()
-    a_field(ax, actions=())
-
-    assert backgroundedit.confirm(ax, FIELD) is False
-    assert ax.AS.performed == []
-
-
-def test_a_confirm_the_api_cannot_perform_is_not_a_commit():
-    ax = FakeAX()
-    a_field(ax)
-    ax.AS.problem = -25204
-
-    assert backgroundedit.confirm(ax, FIELD) is False
-
-
-def test_a_confirm_the_api_raises_for_is_not_a_commit():
-    ax = FakeAX()
-    a_field(ax)
-    ax.AS.raises = True
-
-    assert backgroundedit.confirm(ax, FIELD) is False
-
-
-def test_a_selection_timeout_never_replaces_the_whole_name() -> None:
+def test_a_selection_timeout_never_replaces_the_whole_name():
     accessibility = FakeAX()
     a_field(accessibility, value="report.txt", selected="report")
     accessibility.refusals["AXSelectedText"] = -25204
 
-    assert backgroundedit.replace_name(accessibility, an_edit()) is False
+    assert backgroundedit.replace_text(accessibility, an_edit()) is False
     assert accessibility.sets == [(FIELD, "AXSelectedText", NAME)]
 
 
-def test_an_unreadable_selection_is_not_an_unsupported_selection() -> None:
+def test_an_unreadable_selection_is_not_an_unsupported_selection():
     accessibility = FakeAX()
     a_field(accessibility, value="report.txt")
     accessibility.AS.selection_error = -25204
 
-    assert backgroundedit.replace_name(accessibility, an_edit()) is False
+    assert backgroundedit.replace_text(accessibility, an_edit()) is False
     assert not accessibility.sets
 
 
-def test_a_repeated_selection_preserves_the_extension() -> None:
+def test_a_repeated_selection_preserves_the_extension():
     accessibility = FakeAX()
     a_field(accessibility, value="txt.txt", selected="txt")
 
-    assert backgroundedit.replace_name(accessibility, an_edit()) is True
+    assert backgroundedit.replace_text(accessibility, an_edit()) is True
     assert accessibility.nodes[FIELD]["AXValue"] == NAME + ".txt"
-
-
-def test_a_failed_action_query_does_not_authorize_cached_actions() -> None:
-    accessibility = FakeAX()
-    accessibility.AS = SimpleNamespace(AXUIElementCopyActionNames=lambda handle, output: (-25204, ["AXConfirm"]))
-
-    assert not backgroundedit.can_confirm(accessibility, FIELD)

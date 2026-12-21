@@ -15,7 +15,7 @@ from .background import Events, Ports, Request, as_result, deliver, key_request,
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
 from . import target as command_target, targetwindow, vision
 from .actions import Action
-from .axtree import Element, Snapshot, safety_rules
+from .axtree import Element, Snapshot, quote_field, safety_rules
 from . import canvasedit, drawing, pointwords
 from .consent import focus_matches, selection_matches
 from .controls import CHOICE_ROLES, reports_enabled, reports_focused
@@ -91,6 +91,7 @@ FRONT_WAIT_S, LOAD_WAIT_S = 8.0, 3.0
 CLIPBOARD_WAIT_S = 0.3
 CLIPBOARD_POLL_S = 0.02
 COPY_DETAIL_CHARS = 200     # what the caller is told was copied: enough to name it, not the whole page
+FIELD_DETAIL_CHARS = 80     # what the caller is told a written field now holds: enough to name it
 
 
 def _mac_windows(reader):
@@ -1346,7 +1347,7 @@ class Executor:
         text = self._localised((a.text or "") if typed is None else typed)
         if (delivered := self._deliver_in_target(a.line(), typing_request(self.reader, el, text))) is not None:
             return delivered
-        edited = self._edit_in_its_window(a, el, text)
+        edited = self._replace_live_field(a, el, snap, text)
         if edited is not None:
             return edited
         if a.target is not None and el is not None and not self.dry_run and controlaction.holds_replaceable_value(el):
@@ -1492,10 +1493,7 @@ class Executor:
             time.sleep(CLIPBOARD_POLL_S)
 
     def _bare_text_target(self, a: Action, line: str, snap: Snapshot | None) -> tuple[Element | None, Result | None]:
-        """Where a bare type or paste goes: the name editor, the keyboard's own field, or the window's only one."""
-        if a.verb == "type" and self._live_name_field() is not None:
-            return None, None
-
+        """Where a bare type or paste goes: the keyboard's own field, or the window's only one."""
         target = self._keyboard_element(snap)
         if target is not None:
             refused = self._refuse_text_control(target, line, is_focused=True)
@@ -1509,17 +1507,44 @@ class Executor:
         return None, (Result(FAILED, line, controlaction.name_the_fields(fields)) if fields else None)
 
     def _keyboard_element(self, snap: Snapshot | None) -> Element | None:
-        """The element the keyboard is in, from the app's own focus and the read's flags."""
-        elements = snap.elements if snap is not None else ()
+        """The element the keyboard is in: the app's own focused element, else the read's flags."""
+        elements = list(snap.elements) if snap is not None else []
+        handle = self._live_focused_handle(snap)
+        matched = next((element for element in elements
+                        if element.handle is not None and element.handle == handle), None)
+        if matched is not None:
+            return matched
 
-        return controlaction.keyboard_element(elements, self._live_focused_handle(snap))
+        return self._named_live_element(handle, snap) or controlaction.keyboard_element(elements, None)
+
+    def _named_live_element(self, handle: object | None, snap: Snapshot | None) -> Element | None:
+        """The app's own focused element as a read element, when its role is one that is acted on."""
+        if handle is None:
+            return None
+        from .axtree import Element, is_secure_subrole, short_kind
+        ax = self.reader.ax
+        try:
+            raw = ax.attrs(handle, ["AXRole", "AXTitle", "AXDescription", "AXSubrole", "AXEnabled"]) or {}
+        except Exception:  # noqa: BLE001  an unreadable element cannot be named
+            return None
+        role, sub = str(raw.get("AXRole") or ""), str(raw.get("AXSubrole") or "")
+        kind = short_kind(role, sub)
+        if kind is None:
+            return None
+        label = next((str(raw[key]).strip() for key in ("AXTitle", "AXDescription")
+                      if isinstance(raw.get(key), str) and str(raw[key]).strip()), "")
+        secure = is_secure_subrole(sub)
+        number = max((element.id for element in (snap.elements if snap is not None else ())), default=0) + 1
+        return Element(number, role, "securefield" if secure else kind, label, subrole=sub,
+                       secure=secure, handle=handle, focused=True,
+                       enabled=reports_enabled(raw.get("AXEnabled")))
 
     def _verify_input(self, element: Element | None, snapshot: Snapshot | None, line: str) -> Result | None:
         if element is None:
             changed = self._verify_active_focus(snapshot, line)
             if changed is not None:
                 return changed
-            focused = None if self._live_name_field() is not None else self._keyboard_element(snapshot)
+            focused = self._keyboard_element(snapshot)
             return None if focused is None else self._refuse_text_control(focused, line, is_focused=True)
 
         changed = self._verify_target(element, snapshot, line, require_focus=True)
@@ -1557,26 +1582,20 @@ class Executor:
         matched = next((e for e in snap.elements if e.handle is not None and e.handle == focus), None)
         if matched is not None:
             return replace(snap, elements=[replace(e, focused=e is matched) for e in snap.elements])
-        from .axtree import Element, is_secure_subrole, short_kind
-        ax = self.reader.ax
-        try:
-            raw = ax.attrs(focus, ["AXRole", "AXTitle", "AXDescription", "AXSubrole", "AXEnabled"]) or {}
-            role = str(raw.get("AXRole") or "")
-            sub = str(raw.get("AXSubrole") or "")
-            kind = short_kind(role, sub)
-            label = next((str(raw[key]).strip() for key in ("AXTitle", "AXDescription")
-                          if isinstance(raw.get(key), str) and str(raw[key]).strip()), "")
-            if kind is None or not label:
-                return snap
-            in_page = any(ax.attr_raw(above, "AXRole") == "AXWebArea" for above in self._ancestors(focus, 16)[1:])
-        except Exception:  # noqa: BLE001
+        named = self._named_live_element(focus, snap)
+        if named is None or not named.label:
             return snap
-        secure = is_secure_subrole(sub)
-        number = max((e.id for e in snap.elements), default=0) + 1
-        named = Element(number, role, "securefield" if secure else kind, label, subrole=sub,
-                        secure=secure, handle=focus, focused=True, in_web=in_page,
-                        enabled=reports_enabled(raw.get("AXEnabled")))
+        named.in_web = self._in_a_page(focus)
+
         return replace(snap, elements=[*snap.elements, named])
+
+    def _in_a_page(self, handle) -> bool:
+        """Whether the element sits inside a web area, so its content is a page."""
+        try:
+            return any(self.reader.ax.attr_raw(above, "AXRole") == "AXWebArea"
+                       for above in self._ancestors(handle, FOCUS_ANCESTORS)[1:])
+        except Exception:  # noqa: BLE001  an unreadable tree is not a page
+            return False
 
     def _focused_in_target(self):
         """The element the keyboard is in for the window a command is pinned to, or None."""
@@ -1625,94 +1644,32 @@ class Executor:
             return None
         return Result(DONE, a.line(), "selected in its window")
 
-    def _name_editor(self) -> command_target.Target | None:
-        """The pinned target when its app is known to edit a name field in its own window."""
-        pinned = command_target.current()
-        operation = capabilities.BackgroundOperation.EDIT_NAME_FIELD
-        if pinned is None or not capabilities.can_work_in_background(pinned.bundle_id, operation):
+    def _replace_live_field(self, a: Action, el: Element | None, snap: Snapshot | None, text: str) -> Result | None:
+        """Write the live focused field's own content through accessibility, or None to type it.
+
+        A window that is behind cannot take keys, so its focused field is written here. In front it
+        happens only for an editor that selected its whole value, so the text takes its place.
+        """
+        if a.target is not None or el is None or el.handle is None or el.seen:
+            return None
+        if el.handle != self._live_focused_handle(snap) or self._secure():
+            return None
+        behind = command_target.is_target_behind(self.reader)
+        if not behind and not backgroundedit.selection_covers_whole(self.reader.ax, el.handle):
             return None
 
-        return pinned
-
-    def _live_name_field(self):
-        """The app's own focused element when it is the name field of the pinned editor app."""
-        field = self._focused_in_target() if self._name_editor() is not None else None
-        if field is None or not backgroundedit.is_name_field(self.reader.ax, field):
-            return None
-
-        return field
-
-    def _lost_editor(self, pinned: command_target.Target, field: object) -> bool:
-        if not command_target.is_current(pinned) or not pinned.is_alive(self.reader):
-            return True
-
-        if field is None or self.stop.is_set():
-            return True
-
-        return self._focused_in_target() != field
-
-    def _edit_in_its_window(self, a: Action, el: Element | None, text: str) -> Result | None:
-        pinned = self._name_editor()
-        if pinned is None:
-            return None
-
-        field = self._focused_in_target()
-        if self._lost_editor(pinned, field):
-            return Result(FAILED, a.line(), "the field is not focused in its window")
-        if self._secure() or (el is not None and el.secure):
-            return None
-        if str(self.reader.ax.attr(field, "AXSubrole") or "") in safety_rules().get("secure_subroles", ()):
-            return Result(FAILED, a.line(), "the focused field is secure")
-        if not backgroundedit.is_name_field(self.reader.ax, field):
-            return None
-
-        attributes = self._live_attrs(field)
-        if not reports_enabled(attributes.get("AXEnabled")):
-            return Result(FAILED, a.line(), "the focused field is disabled")
-        if controlaction.reports_read_only(attributes):
-            return Result(FAILED, a.line(), "the focused field is read-only")
-
-        edit = backgroundedit.NameEdit(field, text, lambda: self._secure() or self._lost_editor(pinned, field))
-        edited = backgroundedit.replace_name(self.reader.ax, edit)
+        edit = backgroundedit.TextEdit(el.handle, text,
+                                       lambda: self._secure() or el.handle != self._live_focused_handle(snap))
+        edited = backgroundedit.replace_text(self.reader.ax, edit)
         if self.stop.is_set():
             return Result(STOPPED, a.line())
-        if not edited and not command_target.is_target_behind(self.reader):
-            return None
         if edited is None:
-            return Result(FAILED, a.line(), "the field cannot be named in its window")
+            return Result(FAILED, a.line(), "the focused field is not an editable text field") if behind else None
         if not edited:
-            return Result(FAILED, a.line(), "the field did not take the name from its window")
+            return Result(FAILED, a.line(), "the focused field did not take the text") if behind else None
+        held = backgroundedit.attribute_text(self.reader.ax, el.handle, "AXValue") or text
 
-        return Result(DONE, a.line(), "named in its window")
-
-    def _confirm_in_its_window(self, a: Action) -> Result | None:
-        """Confirm or cancel the name editor the app has focused when the key is dispatched."""
-        combo = (a.text or "").replace(" ", "").lower()
-        if combo not in ("enter", "return", "escape", "esc"):
-            return None
-
-        pinned = self._name_editor()
-        if pinned is None:
-            return None
-
-        field = self._focused_in_target()
-        if self._lost_editor(pinned, field):
-            return None
-        if self._secure() or not backgroundedit.is_name_field(self.reader.ax, field):
-            return None
-
-        cancelling = combo in ("escape", "esc")
-        perform = backgroundedit.cancel if cancelling else backgroundedit.confirm
-        outcome = "cancelled" if cancelling else "confirmed"
-        performed = perform(self.reader.ax, field, lambda: self._secure() or self._lost_editor(pinned, field))
-        if self.stop.is_set():
-            return Result(STOPPED, a.line())
-        if not performed and command_target.is_target_behind(self.reader):
-            return Result(FAILED, a.line(), f"the name was not {outcome} in its window")
-        if not performed:
-            return None
-
-        return Result(DONE, a.line(), f"{outcome} in its window")
+        return Result(DONE, a.line(), f'the focused field now holds "{quote_field(held, FIELD_DETAIL_CHARS)}"')
 
     # ---- an element's own menu (what a secondary click shows) -------------------------------
 
@@ -1934,9 +1891,6 @@ class Executor:
         if snap is not None and getattr(snap, "dialog", "") and combo in (axtree_rules().get("not_while_dialog") or []):
             # Saving again while the save dialog is open left TextEdit waiting for itself, for ever.
             return Result(FAILED, a.line(), "a dialog is open in this window: it has to be answered or closed first")
-        confirmed = self._confirm_in_its_window(a)
-        if confirmed is not None:
-            return confirmed
         if (delivered := self._deliver_in_target(a.line(), key_request(self.reader, a.text or ""))) is not None:
             return delivered
         allowed = self._hardware_input_allowed(a.line())

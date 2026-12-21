@@ -11,7 +11,6 @@ _CAPABILITIES = os.path.join(ROOT, "data", "capabilities.yaml")
 
 class BackgroundOperation(Enum):
     NAVIGATE_WINDOW = "navigate_window"
-    EDIT_NAME_FIELD = "edit_name_field"
     PRESS_CONTROL = "press_control"
     TYPE_TEXT = "type_text"
     SCROLL = "scroll"
