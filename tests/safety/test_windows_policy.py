@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Iterator
 
+import pytest
 import yaml
 
 from runtime import axtree, site_catalog
@@ -12,6 +14,18 @@ from runtime.host import platformdata
 def _read_shipped(name: str) -> dict:
     with open(os.path.join(L.ROOT, "data", name), encoding="utf-8") as stream:
         return yaml.safe_load(stream) or {}
+
+
+def _inject_configuration(platform: str) -> dict:
+    site_catalog.reset_configuration()
+    return site_catalog.config(loader=lambda: site_catalog._read_configuration(platform))
+
+
+@pytest.fixture(autouse=True)
+def _isolated_configuration() -> Iterator[None]:
+    site_catalog.reset_configuration()
+    yield
+    site_catalog.reset_configuration()
 
 
 def test_the_windows_overlay_names_browsers_private_apps_terminals_and_messaging() -> None:
@@ -60,7 +74,7 @@ def test_the_windows_catalogue_lists_executables_lowercase_with_the_exe_suffix()
 
 
 def test_the_windows_catalogue_recognizes_browsers_and_private_apps() -> None:
-    configuration = site_catalog.config(platform="win32")
+    configuration = _inject_configuration("win32")
 
     assert "msedge.exe" in configuration["browser_bundles"]
     assert "whatsapp.exe" in configuration["private_bundles"]
@@ -68,7 +82,7 @@ def test_the_windows_catalogue_recognizes_browsers_and_private_apps() -> None:
 
 
 def test_windows_browsers_are_recognized_but_get_no_browser_scripting() -> None:
-    configuration = site_catalog.config(platform="win32")
+    configuration = _inject_configuration("win32")
 
     assert configuration["browser_scripting"] == {}
     for executable in configuration["browser_bundles"]:
@@ -77,7 +91,7 @@ def test_windows_browsers_are_recognized_but_get_no_browser_scripting() -> None:
 
 def test_the_mac_catalogue_keeps_the_shipped_browser_and_scripting_values() -> None:
     base = _read_shipped("fast.yaml")
-    configuration = site_catalog.config(platform="darwin")
+    configuration = _inject_configuration("darwin")
 
     assert configuration["browser_bundles"] == base["browser_bundles"]
     assert configuration["browser_scripting"] == base["browser_scripting"]
@@ -86,8 +100,11 @@ def test_the_mac_catalogue_keeps_the_shipped_browser_and_scripting_values() -> N
 
 
 def test_the_windows_private_apps_stay_off_the_cloud() -> None:
-    assert site_catalog.is_private_host(None, "whatsapp.exe", platform="win32") is True
-    assert site_catalog.is_private_host(None, "whatsapp.exe", platform="darwin") is False
+    _inject_configuration("win32")
+    assert site_catalog.is_private_host(None, "whatsapp.exe") is True
+
+    _inject_configuration("darwin")
+    assert site_catalog.is_private_host(None, "whatsapp.exe") is False
 
 
 def test_the_windows_safety_rules_cover_terminals_messaging_and_credentials() -> None:
