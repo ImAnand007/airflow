@@ -7,13 +7,12 @@ import time
 from collections.abc import Callable
 from dataclasses import replace
 
-from . import axtree, dictated, historyprivacy, longtask, look as looking, me, replanwait, roundpicture, settling, vision
+from . import axtree, dictated, historyprivacy, longtask, look as looking, me, replanwait, roundpicture, settling, surface, vision
 from . import callrecord, environment, otherside, preferences, privacy
 from .appnotes import select, store
 
 from . import target as command_target
-from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES
-from .privatelog import append_jsonl as append_jsonl
+from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES, append_jsonl as append_jsonl
 from .actions import Action, TREE_CHANGING
 from .answerrequest import AnswerRequest
 from .chain import STALE_CHAIN, can_chain_points, ends_for_closed_window, follows, repeat_key
@@ -43,7 +42,7 @@ from .session_policy import should_read_pixels as should_read_pixels
 from .session_policy import takes_conversation as _takes_conversation
 from .session_types import FrontContext as FrontContext, Report
 from .sessionfront import SessionFront
-from .taskends import Ending, TaskEnds, drop_chain
+from .taskends import Closing, Ending, TaskEnds, close_report, drop_chain
 
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
 SUPERSEDED_LINE = ("skipped", SUPERSEDED)
@@ -152,10 +151,10 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         sees = bool(getattr(self.brain, "sees_content", True))     # told only the names of controls: it is shown no window either
         controls = cloud and not sees
         projection = historyprivacy.PlannerHistory(history, controls=controls)
-        private_history_before = 0
-        previous_was_private = False
+        private_history_before, private_round, previous_was_private = 0, False, False
         asked_to_look = cannot_see = by_sight = asked_to_see = False
         pressed = None                     # the control the last step pressed: a read waits while it is shown as busy
+        shared = None                      # the screen the last planning turn got: the closing answer asks on it
         automatic = isinstance(max_rounds, longtask.AutomaticTurns)
         if hasattr(self.brain, "tier"):
             self.brain.tier = THINKING if automatic else FAST
@@ -170,7 +169,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 replay_picture = self._take_picture
             screen = PictureScreen(self.reader, self._picture_enabled if replay_picture else looking.is_enabled)
             pictures = looking.PictureRequest(screen, PictureBudget(budget.pictures))
-        other_side = otherside.OtherSide(self.reader, self.ex.stop.is_set, budget, pictures)
+        other_side = otherside.OtherSide(self.reader, self.ex.stop.is_set, budget, pictures, self._window_only)
         progress = None
         if traversal:
             progress = Progress(rep, history, traversal.goal)
@@ -272,9 +271,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     conversation.reset()
                 where = self._where(snap, cloud, front) if takes_notes and not blind else ""
                 if is_private_front:
-                    # A task wandered into a place that is the person's own: the planner is told so
-                    # and is given nothing of it.
-                    snap = axtree.Snapshot(app={"name": (snap.app or {}).get("name", ""), "bundle_id": (snap.app or {}).get("bundle_id", "")})
+                    # A task in the person's own place: the planner is told so and given nothing of it.
+                    snap = axtree.Snapshot(app={"name": (snap.app or {}).get("name", ""),
+                                                "bundle_id": (snap.app or {}).get("bundle_id", "")})
                 page_notes = [] if private_round else notes
                 app_given = [] if private_round else select.for_app(app_notes, snap)
                 given = ([where] if where else []) + page_notes + app_given
@@ -373,7 +372,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     plan = iter(self.brain.plan(lang, transcript, snap, told, given))
                 else:
                     plan = iter(self.brain.plan(lang, transcript, snap, told))
-                reply = Reply(self.generation, snap)
+                reply, shared = Reply(self.generation, snap), snap
                 picture_available = picture is not None
                 plan = reply.once(plan)
                 held = []                           # (a line read ahead, the screen read it was checked on)
@@ -431,8 +430,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             other_side.began(progress, picture)
                             budget.advance(rounds + 1, progress.has_new_effect and (not private_round or budget.long))
                         longtask.waited(history, budget.waits)
-                        other_side.pause((budget.poll_wait(otherside.SLICE_SECONDS) or 0.0) if budget.is_waiting_for_other_side() else seconds,
-                                         time.perf_counter() - t_start)
+                        other_side.hold(seconds, time.perf_counter() - t_start)
                         replan = round_wait.idle_wait = True
                         break
                     if action.verb == "wait":                 # the selector thinks the command is unfinished
@@ -494,6 +492,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         rep.repeated = action.line()
                         break
                     heard = self._listen(snap)                # what the app says from here on is about this action
+                    self.ex.point_origin = surface.sent_frame(reply.snapshot, picture, getattr(self.brain, "last", None))
                     res = self.ex.run(action, snap, lang)
                     ran += 1
                     is_browser = cloud and self._is_browser((snap.app or {}).get("bundle_id"))
@@ -566,7 +565,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         if nxt.target is None and nxt.target2 is None:
                             fresh = self._settled(snap, heard, settling.effect_was_read_back(res.detail))
                             self.generation += 1
-                            keeps = follows(snap, fresh, action, opened=getattr(self.ex, "last_opened", None))
+                            keeps = follows(snap, fresh, action, opened=res.target_app, new_tab=res.new_tab)
                         else:
                             self.reader.pump(self.chain_settle_s)
                             fresh = self._once_it_answers(self._read_front(None), pressed)
@@ -625,6 +624,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
 
             self._account(rep)
         finally:
+            self.ex.point_origin = None
             if escalation is not None:
                 escalation.restore()
             if conversation is not None and callable(getattr(self.brain, "new_conversation", None)):
@@ -637,7 +637,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
             record_outcome(progress)
         rep.settle_ms = list(self._settle_seconds)
         rep.picture_ms = roundpicture.timing_ms(pictures)
-        self._write(rep)
+        close_report(Closing(self.brain, rep, projection, private_round, shared, budget, self.ex.stop,
+                             self.revision, ticket, self._account), self._write)
         return rep
 
     def _picture_enabled(self) -> bool:

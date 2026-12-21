@@ -2,7 +2,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from . import ground
+
 if TYPE_CHECKING:
+    from .pictureencoding import Picture
+    from .planner import Call
     from .snapshot import Element, Snapshot
 
 # A page's drawing surface (a whiteboard, a diagram editor, a map) is one big picture with no name:
@@ -49,6 +53,23 @@ def point_inside(frame: list, point: tuple[int, int]) -> tuple[float, float] | N
     if not (0 <= point[0] <= width and 0 <= point[1] <= height):
         return None
     return x + point[0], y + point[1]
+
+
+def pictured_frame(snapshot: Snapshot, picture: Picture | None) -> list[float] | None:
+    """The place of the element a picture shows: the corner the points of that picture are counted from."""
+    element = snapshot.get(picture.element_id) if picture is not None else None
+    if element is None:
+        return None
+
+    return element.frame if ground.is_frame(element.frame) else None
+
+
+def sent_frame(snapshot: Snapshot, picture: Picture | None, call: Call | None) -> list[float] | None:
+    """The corner a reply's points are counted from: the picture's, only when the reply carried it."""
+    if picture is None or call is None or not call.has_picture:
+        return None
+
+    return pictured_frame(snapshot, picture)
 
 
 def points_inside(frame: list, start: tuple[int, int], end: tuple[int, int]) -> tuple[float, float, float, float] | None:

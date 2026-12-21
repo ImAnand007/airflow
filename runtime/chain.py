@@ -20,7 +20,7 @@ STALE_CHAIN = "the destination changed before the next action"
 def repeat_key(action: Action, label: str | None) -> tuple:
     """Identify a line for the repeat guard: its verb, what it touches and what it does there."""
     return (action.verb, label, action.text, action.shape, action.start, action.end, action.dx, action.dy,
-            action.target2)
+            action.target2, action.opens_in_new_tab)
 
 
 def ends_for_closed_window(report: Report) -> bool:
@@ -32,26 +32,68 @@ def ends_for_closed_window(report: Report) -> bool:
     return True
 
 
-def follows(before: Snapshot, fresh: Snapshot, action: Action, opened: str | None = None) -> bool:
+def follows(before: Snapshot, fresh: Snapshot, action: Action, opened: str | None = None,
+            new_tab: bool = False) -> bool:
     """Whether a line that names no element id may run on this fresh read after `action`.
 
     Args:
         before: The screen the line was planned on.
         fresh: The screen read after `action` ran.
         action: The line that ran.
-        opened: The bundle path the executor opened for `action`, when it opened one.
+        opened: The app the executor targeted with `action`, when it recorded one.
+        new_tab: Whether `action` reported a new tab it read back.
 
     Returns:
         True when the fresh screen is still the place `action` was meant to reach.
     """
     if action.verb == "open_app":
         return _opened_app(fresh, action.text, opened)
-    if action.verb == "open_url":
-        return _opened_page(fresh, action.text)
     if action.verb == "open_path":
         return not _same_app(before, fresh)
+    if action.verb == "open_url":
+        return _opened_page(before, fresh, action.text, opened, new_tab)
 
     return _same_app(before, fresh)
+
+
+def _opened_page(before: Snapshot, fresh: Snapshot, text: str | None, opened: str | None,
+                 new_tab: bool) -> bool:
+    """Whether the page a line opened is in front: the target app, then the page or a new tab."""
+    if not _on_the_target_app(before, fresh, opened):
+        return False
+
+    return new_tab or _page_on_the_requested_site(fresh, text)
+
+
+def _page_on_the_requested_site(fresh: Snapshot, text: str | None) -> bool:
+    if fresh.binding is None:
+        return False
+
+    address = (text or "").strip()
+    if not address:
+        return False
+
+    return fresh.binding.url == address or _same_site(fresh.binding.url, address)
+
+
+def _same_site(reported: str, requested: str) -> bool:
+    try:
+        left = hosts.match_key(hosts.canonical_url_host(reported))
+        right = hosts.match_key(hosts.canonical_url_host(requested))
+    except ValueError:
+        return False
+
+    return left == right or left.endswith("." + right) or right.endswith("." + left)
+
+
+def _on_the_target_app(before: Snapshot, fresh: Snapshot, opened: str | None) -> bool:
+    """Whether the fresh screen is the app the action ran in, by the app in front or by what it opened."""
+    if _same_app(before, fresh):
+        return True
+    if not opened or not fresh.app.get("pid"):
+        return False
+
+    return same_app_path(str(fresh.app.get("path") or ""), opened)
 
 
 def _same_app(before: Snapshot, fresh: Snapshot) -> bool:
@@ -74,27 +116,6 @@ def _opened_app(fresh: Snapshot, text: str | None, opened: str | None) -> bool:
         return True
 
     return same_app_path(path, wanted)
-
-
-def _opened_page(fresh: Snapshot, text: str | None) -> bool:
-    if fresh.binding is None:
-        return False
-
-    address = (text or "").strip()
-    if not address:
-        return False
-
-    return fresh.binding.url == address or _same_site(fresh.binding.url, address)
-
-
-def _same_site(reported: str, requested: str) -> bool:
-    try:
-        left = hosts.match_key(hosts.canonical_url_host(reported))
-        right = hosts.match_key(hosts.canonical_url_host(requested))
-    except ValueError:
-        return False
-
-    return left == right or left.endswith("." + right) or right.endswith("." + left)
 
 
 def can_chain_points(before: Snapshot, after: Snapshot, action: Action) -> bool:

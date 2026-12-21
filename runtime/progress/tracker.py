@@ -7,7 +7,8 @@ from typing import TYPE_CHECKING
 from ..actions import Action, TREE_CHANGING
 from ..binding import Binding
 from ..snapshot import Snapshot
-from ..longtask import MAX_REPEATS, MOST_STEPS, is_looping
+from ..longtask import MAX_REPEATS, MOST_STEPS
+from ..loops import is_looping, skips_loop_check
 from ..look import Picture, always
 from ..rows import is_forward_scroll
 from . import edits, readouts
@@ -49,9 +50,7 @@ class Progress:
         self._observed: set[int] = set()
         self._identities = Identities()
         self._readouts: readouts.Readouts | None = None
-        self.has_new_effect = False
-        self.needs_final_scroll = False
-        self.asked_to_act = False
+        self.has_new_effect = self.needs_final_scroll = self.asked_to_act = False
         self._attempts: deque[tuple[int, int]] = deque(maxlen=MOST_STEPS)
         self._feedback = ""
         self._challenged = False
@@ -191,7 +190,7 @@ class Progress:
 
     def can_run(self, action: Action, snapshot: Snapshot | None = None) -> bool:
         """Stop loops and ask which readout matters before repeating an ambiguous press."""
-        if not self.current or action.verb not in CHANGES_SCREEN or action.verb in {"key", "scroll"}:
+        if not self.current or action.verb not in CHANGES_SCREEN or skips_loop_check(action.verb, action.text):
             return True
 
         operation = self._identities.action(action, snapshot)
@@ -202,7 +201,7 @@ class Progress:
                 self.report.answer = readouts.question(self.report.lang)
                 return False
 
-        if is_looping(list(self._attempts), operation, self._fingerprint()):
+        if is_looping(list(self._attempts), operation, self._fingerprint(), action, self.history, self.report):
             return self._halt(action)
         return True
 

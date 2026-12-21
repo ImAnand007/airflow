@@ -6,7 +6,7 @@ from pathlib import Path
 from runtime import longtask
 from runtime.escalation import ESCALATION_MODEL
 from runtime.intelligence.catalog import FAST, THINKING, model_for_tier, read_catalog
-from runtime.intelligence.policy import MENU_ACCOUNTS, MODELS, Policy, tier_model
+from runtime.intelligence.policy import MENU_ACCOUNTS, MODELS, Policy, recommended, tier_model
 from runtime.intelligence.routing import Routing, is_lengthened
 from tests.planning.test_adaptive import DEFAULT_MODEL, REQUEST
 
@@ -24,10 +24,10 @@ def test_a_command_takes_the_accounts_fast_recommendation(tmp_path: Path) -> Non
     assert not route.reasoning
 
 
-def test_a_task_takes_the_accounts_balanced_recommendation_without_reasoning(tmp_path: Path) -> None:
+def test_a_task_takes_the_accounts_fast_recommendation_without_reasoning(tmp_path: Path) -> None:
     route = routing(tmp_path, Policy(primary="key")).choose(REQUEST, None, THINKING)
 
-    assert route.tier == THINKING and route.model == tier_model("key", THINKING)
+    assert route.tier == THINKING and route.model == tier_model("key", FAST)
     assert not route.reasoning
 
 
@@ -41,14 +41,14 @@ def test_an_explicit_model_wins_for_both_tiers(tmp_path: Path) -> None:
         assert not route.reasoning
 
 
-def test_a_priority_command_keeps_its_model_while_a_task_upgrades(tmp_path: Path) -> None:
+def test_a_priority_command_and_a_task_take_the_same_fast_model(tmp_path: Path) -> None:
     routing = Routing(Policy(primary="key", profile="fast"), tmp_path / "usage", MODELS["key"][0])
 
     command = routing.choose(REQUEST, None, FAST)
     task = routing.choose(REQUEST, None, THINKING)
 
-    assert command.model == MODELS["key"][0] and not command.reasoning
-    assert task.model == tier_model("key", THINKING) and not task.reasoning
+    assert command.model == task.model == tier_model("key", FAST) == MODELS["key"][0]
+    assert not command.reasoning and not task.reasoning
 
 
 def test_a_policy_that_asks_for_reasoning_gets_it_on_every_route(tmp_path: Path) -> None:
@@ -83,13 +83,13 @@ def test_every_menu_account_recommends_a_model_for_each_tier() -> None:
         assert tier_model(account, FAST) is not None and tier_model(account, THINKING) is not None
 
 
-def test_the_tiers_come_from_the_fast_and_balanced_recommendation_labels() -> None:
+def test_both_tiers_come_from_the_fast_recommendation_label() -> None:
     catalog = read_catalog()
 
     for account in MENU_ACCOUNTS:
         recommendations = {option.recommendation: option.id for option in catalog[account]}
         assert tier_model(account, FAST) == recommendations["fast"]
-        assert tier_model(account, THINKING) == recommendations["balanced"]
+        assert tier_model(account, THINKING) == recommendations["fast"]
 
 
 def test_an_unknown_tier_has_no_catalog_model() -> None:
@@ -97,7 +97,7 @@ def test_an_unknown_tier_has_no_catalog_model() -> None:
     assert tier_model("key", "other") is None
 
 
-def test_a_recovery_model_weaker_than_the_tier_keeps_the_tier_model_thinking(tmp_path: Path) -> None:
+def test_a_recovery_model_on_the_task_model_is_still_a_recovery_round(tmp_path: Path) -> None:
     policy = Policy(primary="key", recovery_model=MODELS["key"][0])
 
     route = routing(tmp_path, policy).choose(REQUEST, ESCALATION_MODEL, THINKING)
@@ -115,16 +115,17 @@ def test_a_recovery_round_on_the_same_model_asks_it_to_think(tmp_path: Path) -> 
     assert route.reasoning
 
 
-def test_a_recovery_model_the_policy_already_thinks_on_is_not_used_when_weaker(tmp_path: Path) -> None:
-    policy = Policy(primary="key", recovery_model=MODELS["key"][0], reasoning=True)
+def test_a_stuck_task_recovers_on_the_accounts_balanced_recommendation(tmp_path: Path) -> None:
+    route = routing(tmp_path, Policy(primary="key")).choose(REQUEST, ESCALATION_MODEL, THINKING)
 
-    route = routing(tmp_path, policy).choose(REQUEST, ESCALATION_MODEL, THINKING)
-
-    assert route.category != "recovery" and route.model == tier_model("key", THINKING)
+    assert route.category == "recovery" and route.model == ESCALATION_MODEL
+    assert route.model == recommended("key", "balanced") != tier_model("key", THINKING)
+    assert route.reasoning
 
 
 def test_a_text_only_recovery_model_is_not_sent_a_picture(tmp_path: Path) -> None:
-    policy = Policy(primary="key", visual_model="anthropic/claude-sonnet-5")
+    policy = Policy(primary="key", visual_model="anthropic/claude-sonnet-5",
+                    recovery_model="deepseek/deepseek-v4-pro")
 
     route = routing(tmp_path, policy).choose(
         replace(REQUEST, picture="data:image/jpeg;base64,AA"), ESCALATION_MODEL, FAST)

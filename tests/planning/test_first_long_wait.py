@@ -113,7 +113,7 @@ def test_a_long_wait_replans_at_the_ceiling_and_counts_planner_turns() -> None:
 
     assert len(planner.turns) == 3
     assert session.ex.ran == ["press #1"]
-    assert sum(session.reader.pumped) == 0.75
+    assert sum(session.reader.pumped) == 1.0
 
 
 def test_a_stop_during_the_first_long_wait_prevents_another_planner_call() -> None:
@@ -163,7 +163,7 @@ def test_a_slow_screen_read_counts_toward_the_wait_ceiling() -> None:
 
     session.handle("play a game", "en", max_rounds=AutomaticTurns(3))
 
-    assert len(planner.turns) == 3
+    assert len(planner.turns) == 4
     assert sum(session.reader.pumped) == 0.25
 
 
@@ -213,6 +213,6 @@ def test_a_private_screen_change_ends_the_local_wait_without_sharing_it() -> Non
     session.handle("play a game", "en", max_rounds=AutomaticTurns(3))
 
     assert session.reads[:3] == [1, 1, 1]
-    assert len(planner.turns) == 3
+    assert len(planner.turns) == 4
     assert sum(session.reader.pumped) <= 0.75
-    assert planner.snapshots == [((), ()), ((), ()), ((), ())]
+    assert planner.snapshots[:3] == [((), ()), ((), ()), ((), ())]

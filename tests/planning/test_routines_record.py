@@ -62,6 +62,13 @@ def test_a_safe_key_and_an_opening_are_recorded_but_another_key_hands_back():
     assert other is not None and other.steps == (RoutineStep(PLANNER),)
 
 
+def test_an_open_in_a_new_tab_is_recorded_with_the_tab():
+    routine = record.build("open it", finished([('open_url "https://example.com/x" tab', "done")]))
+
+    assert routine is not None
+    assert routine.steps == (RoutineStep("open_url", text="https://example.com/x", opens_in_new_tab=True),)
+
+
 def test_a_secure_field_refuses_the_whole_report():
     secure = Element(1, "AXTextField", "securefield", "Password", secure=True)
 

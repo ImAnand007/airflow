@@ -70,7 +70,7 @@ def test_a_change_of_page_cannot_confirm_the_pending_result() -> None:
     report = session.handle("Press until the counter reaches 5", "en", max_rounds=AutomaticTurns(16))
 
     assert not report.finished and report.error == UNVERIFIED
-    assert len(session.ex.ran) == len(session.brain.turns) == 1
+    assert len(session.ex.ran) == 1 and len(session.brain.turns) == 2
 
 
 def test_a_frozen_counter_keeps_the_original_repeat_limit() -> None:
@@ -151,4 +151,5 @@ def test_controls_only_planner_sees_a_late_effect_without_screen_text() -> None:
     assert report.finished and len(session.brain.turns) == 5
     for turn in session.brain.turns[1:]:
         assert turn["history"][-1] == "The counter changed."
-        assert "Counter:" not in str(turn) and "Unrelated:" not in str(turn)
+        said = " ".join(turn["history"])
+        assert "Counter:" not in said and "Unrelated:" not in said

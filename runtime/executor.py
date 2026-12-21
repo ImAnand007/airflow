@@ -24,8 +24,8 @@ from .finderguard import FinderGuard, FinderScreen
 from .host import input_mode
 from .host.base import DEFAULT_CLICK_SETTLE_SECONDS
 from .host.window_script import browser_scripting_kind as _browser_scripting_kind
-from .host.window_script import is_chromium_loading, navigate_current_tab, run_window_script, window_script
-from .result import DONE, DRY, FAILED, NOOP, REFUSED, Result, STALE, STOPPED
+from .host.window_script import is_chromium_loading, navigate_current_tab, navigate_new_tab, run_window_script, window_script
+from .result import DONE, DRY, FAILED, NOOP, REFUSED, Result, STALE, STOPPED, plain_open_detail
 from .safety import ActionPolicy, Consent, DenyAll, Risk, StopFlag, action_fingerprint, classify, is_erase
 from .safety import question as risk_question
 from .pageedge import FrontPage, scroll_page
@@ -122,6 +122,7 @@ def _reports_focused(value: object) -> bool:
 class Executor:
     review = None
     scroller: Scroller | None = None    # made on the first scroll; a test puts a fake here
+    point_origin: list[float] | None = None   # the picture's corner this turn's points are counted from
 
     def __init__(self, reader, confirmer: ActionPolicy | None = None, stop: StopFlag | None = None,
                  dry_run: bool = False, overlay=None, takeover=None, windows=None,
@@ -186,6 +187,8 @@ class Executor:
                 r.label = " ".join((element.label or "").split())
         if snap is not None and (snap.app or {}).get("name"):
             r.app = str((snap.app or {}).get("name"))
+        if r.ok:
+            r.target_app = getattr(command_target.current(), "path", "")
         if r.ok and getattr(self._ctx, "brought_forward", False):
             r.detail = (r.detail + "; " if r.detail else "") + "brought to the front for this"
         r.ms = round((time.perf_counter() - t0) * 1e3, 1)
@@ -236,8 +239,8 @@ class Executor:
     def _press(self, combo: str) -> bool:
         pid = self._key_process()
         if pid is None:
-            return keys.press(combo)
-        return keys.press(combo, pid=pid)
+            return keys.press(combo, should_stop=self.stop.is_set)
+        return keys.press(combo, should_stop=self.stop.is_set, pid=pid)
 
     def _type_text(self, text: str) -> bool:
         pid = self._key_process()
@@ -340,11 +343,9 @@ class Executor:
                 if not self._still_same(el, raw):
                     return Result(STALE, line, "the element changed since it was read")
         if a.verb in ("type", "paste") and el is None:
-            focused = self._focused_element(snap)
-            if focused is not None:
-                refused = self._refuse_text_control(focused, line, is_focused=True)
-                if refused is not None:
-                    return refused
+            el, refused = self._bare_text_target(line, snap)
+            if refused is not None:
+                return refused
         if a.verb == "type" and el is None and not self.dry_run and self._background_finder() is not None:
             self._ctx.expected_editor = self._expected_editor(snap)
         if a.verb in ("type", "paste"):
@@ -359,7 +360,7 @@ class Executor:
             # Its middle is whatever happens to be drawn there: nothing in it is acted on without a point.
             return Result(FAILED, line, "a surface has no names in it: name a point of it (press #N x y, drag #N x1 y1 x2 y2)")
         if a.start is not None and el is not None and not self.dry_run and snap is not None:
-            pointed = pointrules.judge(a, snap, el, self.reader, read=self.read_point, lang=lang_code)
+            pointed = pointrules.judge(a, snap, el, self.reader, read=self.read_point, lang=lang_code, origin=self.point_origin)
             if pointed.failure:
                 return Result(FAILED, line, pointed.failure)
             if self.confirmer == "direct":
@@ -368,13 +369,13 @@ class Executor:
                 if not el.seen and pointed.risk and pointed.risk.ask == pointrules.UNSEEN:
                     return Result(STALE, line, "the surface could not be verified")
             judged = pointed.snapshot
-        if pointed is None and a.verb == "key" and not self.dry_run:
+        if pointed is None and a.target is None and a.verb in ("key", "type", "paste") and not self.dry_run:
             judged = self._with_the_focus(a, judged)
         refused = self._copy_refused(a, el, judged)
         if refused is not None:
             return refused
         is_paste_action = pasteguard.is_paste_action(a, el, judged)
-        risk = pointed.risk if pointed is not None else classify(a, judged)
+        risk = pointed.risk if pointed is not None else classify(a, judged, el)
         if risk is None and is_erase(a) and judged:
             if not any(e.focused and e.handle is not None for e in judged.elements):
                 risk = classify(a, None)
@@ -443,7 +444,7 @@ class Executor:
             return Result(DRY, line, risk=risk.kind if risk else None)
         try:
             with self.takeover.acting() if self.takeover is not None else nullcontext():
-                destination = judged if a.verb == "key" else snap
+                destination = judged if a.verb in ("key", "type", "paste") else snap
                 changed = self._verify_dispatch(a, destination, risk)
                 if changed is not None:
                     return changed
@@ -511,7 +512,7 @@ class Executor:
     def _point_change_reason(self, action: Action, snapshot: Snapshot, previous: pointrules.Judged, lang: str) -> str | None:
         """Why the point may no longer be acted on, or None when what is there is unchanged."""
         current = pointrules.judge(action, snapshot, snapshot.get(action.target), self.reader,
-                                   read=self.read_point, lang=lang)
+                                   read=self.read_point, lang=lang, origin=self.point_origin)
         if current.failure:
             return current.failure
         if current.found == previous.found and current.risk == previous.risk:
@@ -666,8 +667,9 @@ class Executor:
             return Result(STALE, line, "the element changed during the action")
         if not reports_enabled(raw.get("AXEnabled")):
             return Result(FAILED, line, "element is disabled")
-        if require_focus and (snap.binding or "AXFocused" in raw) and not self._still_focused(el, snap, raw):
-            return Result(STALE, line, "the target lost keyboard focus")
+        if require_focus and (snap.binding or "AXFocused" in raw):
+            if not self._still_focused(el, self._live_focused_handle(snap), raw):
+                return Result(STALE, line, "the target lost keyboard focus")
         sub = str(raw.get("AXSubrole") or "")
         secure_roles = set(safety_rules().get("secure_subroles") or [])
         if sub and sub in secure_roles and not el.secure:
@@ -684,13 +686,14 @@ class Executor:
             return None
         if not self._front_same(snap) or command_target.key_window_changed(self.reader, snap):
             return Result(STALE, line, "the front app or window changed since the screen was read")
-        el = next((e for e in snap.elements if e.focused), None)
+        live = self._live_focused_handle(snap)
+        el = next((element for element in snap.elements if element.focused), None)
         if el is None or el.seen or el.handle is None:
             return None
         raw = self._control_attributes(el)
         if not self._still_same(el, raw):
             return Result(STALE, line, "the focused element changed")
-        if not self._still_focused(el, snap, raw):
+        if not self._still_focused(el, live, raw):
             return Result(STALE, line, "the focused element lost keyboard focus")
         if not reports_enabled(raw.get("AXEnabled")):
             return Result(FAILED, line, "the focused element is disabled")
@@ -702,20 +705,14 @@ class Executor:
             return Result(STALE, line, "the focused element is no longer secure")
         return None
 
-    def _still_focused(self, el, snap: Snapshot | None, raw: dict) -> bool:
-        """Whether the keyboard is still in this control: its own attribute when it reports focus,
-        else the system's focused element for the app, which must be the same one. A control whose
-        focus is neither affirmed nor matched is treated as no longer focused."""
-        if _reports_focused(raw.get("AXFocused")):
-            return True
-        pid = (snap.app or {}).get("pid") if snap is not None else None
-        if not pid:
-            return False
-        try:
-            live = self.reader.ax.attr_raw(self.reader.ax.app_element(int(pid)), "AXFocusedUIElement")
-        except Exception:  # noqa: BLE001  an unreadable focus cannot be presumed still there
-            return False
-        return live == el.handle
+    def _still_focused(self, el, live: object | None, raw: dict) -> bool:
+        """Whether the keyboard is in this control: the app's own focused element when it can be
+        read, else the control's own AXFocused flag. A control whose focus is neither read nor
+        affirmed is treated as no longer focused."""
+        if live is not None:
+            return live == el.handle
+
+        return _reports_focused(raw.get("AXFocused"))
 
     def _hit_verifies(self, el, x: float, y: float, snap: Snapshot | None) -> bool:
         """A hit-test agrees with the snapshot element at (x, y), for an explicit unsupported AX action."""
@@ -808,8 +805,7 @@ class Executor:
         return True
 
     def _do_open_url(self, a, el, snap, risk) -> Result:
-        """Go to a page in the browser, in the tab that is already open. A new window is made
-        only when the browser has none."""
+        """Go to a page in the browser, in the tab already open or in a new one for the `tab` form."""
         url = (a.text or "").strip()
         if not url.lower().startswith(("https://", "http://")):
             return Result(FAILED, a.line(), "only http(s) URLs are opened")
@@ -824,14 +820,15 @@ class Executor:
                 self._wait_launched(browser)
                 if self.stop.is_set():
                     return Result(STOPPED, a.line())
-            if background and self._target_is_browser(browser) and self._window_navigation_supported():
+            load_behind = background and not a.opens_in_new_tab
+            if load_behind and self._target_is_browser(browser) and self._window_navigation_supported():
                 return self._open_in_background(a, browser, url)
             if not background:
-                how = self._navigate(browser, url)
+                how = self._navigate(browser, url, a.opens_in_new_tab)
                 if how:
                     self.last_opened = browser
                     command_target.move(self.reader, browser)
-                    return Result(DONE, a.line(), how)
+                    return Result(DONE, a.line(), how, new_tab=how == "new tab")
         if self.stop.is_set():
             return Result(STOPPED, a.line())
         if background:
@@ -846,7 +843,8 @@ class Executor:
             command_target.move(self.reader, target_app)
         # The browser did not take the address in its open tab (no scripting for it, or the user
         # has not allowed this app to control it): it is said, never hidden.
-        return Result(DONE if r.returncode == 0 else FAILED, a.line(), (r.stderr or "").strip() or "new tab", fallback="new tab")
+        detail, claim = plain_open_detail(a.opens_in_new_tab, (r.stderr or ""))
+        return Result(DONE if r.returncode == 0 else FAILED, a.line(), detail, fallback=claim)
 
     def _target_is_browser(self, browser_path: str) -> bool:
         """Whether the pinned target is the browser the page is asked for."""
@@ -876,14 +874,14 @@ class Executor:
 
         return Result(DONE if r.returncode == 0 else FAILED, action.line(), detail)
 
-    def _navigate(self, browser_path: str, url: str) -> str | None:
-        """Ask the browser to load `url` in its current tab. None when that could not be done
-        (no scripting for this browser, or the user has not allowed it yet)."""
+    def _navigate(self, browser_path: str, url: str, in_new_tab: bool = False) -> str | None:
+        """Ask the browser to load `url` in its current tab, or in a new one. None when it could not."""
         kind = _browser_scripting_kind(browser_path)
         if kind is None:
             return None
 
-        return navigate_current_tab(browser_path, url, kind)
+        ask = navigate_new_tab if in_new_tab else navigate_current_tab
+        return ask(browser_path, url, kind)
 
     def _open_in_background(self, action: Action, browser: str, url: str) -> Result:
         pinned = command_target.current()
@@ -1010,7 +1008,7 @@ class Executor:
         return Result(DONE, a.line())
 
     def _do_save(self, a, el, snap, risk) -> Result:
-        return savepanel.SavePanel(self.reader, self._press, self._type_text, self.stop.is_set).save(a, snap)
+        return savepanel.save(self, a, snap, self._ctx.lang)
 
     def _window_frame(self, snap) -> list | None:
         """[x, y, w, h] of the front window of the snapshot's app, or None when it cannot be known."""
@@ -1099,7 +1097,7 @@ class Executor:
 
     def _do_point(self, a, el, snap, risk) -> Result:
         """A click on a point inside an element: once for press, twice for open, secondary for menu."""
-        x, y = surface.point_inside(el.frame, a.start)
+        x, y = surface.point_inside(self.point_origin or el.frame, a.start)
         allowed = self._pointer_allowed(a.line())
         if allowed is not None:
             return allowed
@@ -1110,8 +1108,7 @@ class Executor:
         if self.stop.is_set():
             return Result(STOPPED, a.line())
         # No glide and no pause after: the click takes the pointer there and what follows reads the screen.
-        clicked = self._click(
-            x, y, count=2 if a.verb == "open" else 1, button="right" if a.verb == "menu" else "left", settle_s=0.0)
+        clicked = self._click(x, y, count=2 if a.verb == "open" else 1, button="right" if a.verb == "menu" else "left", settle_s=0.0)
         if not clicked:
             return Result(STOPPED, a.line())
         return Result(DONE, a.line(), "clicked on the point", fallback="pixel", risk=risk.kind if risk else None)
@@ -1354,9 +1351,8 @@ class Executor:
         edited = self._edit_in_its_window(a, el, text)
         if edited is not None:
             return edited
-        if el is not None and not self.dry_run and el.role in ("AXTextField", "AXSearchField", "AXComboBox") and el.value:
-            # A one-line field that already holds something: what is typed takes its place (a
-            # file name in a save dialog became "Untitlednegrita.rtf" when it was added to it).
+        if a.target is not None and el is not None and not self.dry_run and controlaction.holds_replaceable_value(el):
+            # A named one-line field that already holds something: what is typed takes its place.
             self._press("cmd+a")
             time.sleep(0.03)
         if el is None and self._secure() and (risk is None or risk.kind != "credentials"):
@@ -1497,12 +1493,25 @@ class Executor:
                 return None
             time.sleep(CLIPBOARD_POLL_S)
 
-    @staticmethod
-    def _focused_element(snapshot: Snapshot | None) -> Element | None:
-        if snapshot is None:
-            return None
+    def _bare_text_target(self, line: str, snap: Snapshot | None) -> tuple[Element | None, Result | None]:
+        """Where a bare type or paste goes: the keyboard's own field, or the window's only one."""
+        target = self._keyboard_element(snap)
+        if target is not None:
+            refused = self._refuse_text_control(target, line, is_focused=True)
+            return (controlaction.text_target(target), None) if refused is None else (None, refused)
+        fields = controlaction.editable_text_fields(snap.elements) if snap is not None else []
+        if len(fields) > 1:
+            fields = [field for field in fields if self._refuse_text_control(field, line) is None] or fields
+        if len(fields) == 1:
+            return fields[0], None
 
-        return next((candidate for candidate in snapshot.elements if candidate.focused), None)
+        return None, (Result(FAILED, line, controlaction.name_the_fields(fields)) if fields else None)
+
+    def _keyboard_element(self, snap: Snapshot | None) -> Element | None:
+        """The element the keyboard is in, from the app's own focus and the read's flags."""
+        elements = snap.elements if snap is not None else ()
+
+        return controlaction.keyboard_element(elements, self._live_focused_handle(snap))
 
     def _verify_input(self, element: Element | None, snapshot: Snapshot | None, line: str) -> Result | None:
         if element is None:
@@ -1510,7 +1519,7 @@ class Executor:
             if changed is not None:
                 return changed
 
-            focused = self._focused_element(snapshot)
+            focused = self._keyboard_element(snapshot)
             return None if focused is None else self._refuse_text_control(focused, line, is_focused=True)
 
         changed = self._verify_target(element, snapshot, line, require_focus=True)
@@ -1538,38 +1547,36 @@ class Executor:
         return self._send_shortcut(a, risk)
 
     def _with_the_focus(self, a, snap):
-        """Include a named live focus when judging an activation key."""
+        """Include the element the keys reach, as the read has it or named live."""
         combo = clipboard_shortcuts.normalized_keys(a.text or "")
-        if snap is None or combo not in ("enter", "space"):
+        if snap is None or (a.verb == "key" and combo not in ("enter", "space")):
             return snap
-        if any(e.focused for e in snap.elements):
+        focus = self._live_focused_handle(snap)
+        if focus is None:
             return snap
+        matched = next((e for e in snap.elements if e.handle is not None and e.handle == focus), None)
+        if matched is not None:
+            return replace(snap, elements=[replace(e, focused=e is matched) for e in snap.elements])
         from .axtree import Element, is_secure_subrole, short_kind
         ax = self.reader.ax
         try:
-            pid = int((snap.app or {}).get("pid") or 0)
-            focus = ax.attr_raw(ax.app_element(pid), "AXFocusedUIElement") if pid else None
-            if focus is None:
-                return snap
             raw = ax.attrs(focus, ["AXRole", "AXTitle", "AXDescription", "AXSubrole", "AXEnabled"]) or {}
             role = str(raw.get("AXRole") or "")
             sub = str(raw.get("AXSubrole") or "")
             kind = short_kind(role, sub)
-            if kind is None:
-                return snap
             label = next((str(raw[key]).strip() for key in ("AXTitle", "AXDescription")
                           if isinstance(raw.get(key), str) and str(raw[key]).strip()), "")
-            if not label:
+            if kind is None or not label:
                 return snap
             in_page = any(ax.attr_raw(above, "AXRole") == "AXWebArea" for above in self._ancestors(focus, 16)[1:])
         except Exception:  # noqa: BLE001
             return snap
         secure = is_secure_subrole(sub)
         number = max((e.id for e in snap.elements), default=0) + 1
-        focused = Element(number, role, "securefield" if secure else kind, label, subrole=sub,
-                          secure=secure, handle=focus, focused=True, in_web=in_page,
-                          enabled=reports_enabled(raw.get("AXEnabled")))
-        return replace(snap, elements=[*snap.elements, focused])
+        named = Element(number, role, "securefield" if secure else kind, label, subrole=sub,
+                        secure=secure, handle=focus, focused=True, in_web=in_page,
+                        enabled=reports_enabled(raw.get("AXEnabled")))
+        return replace(snap, elements=[*snap.elements, named])
 
     def _focused_in_target(self):
         """The element that has the keyboard in the window a command is pinned to, None when the
@@ -1731,26 +1738,14 @@ class Executor:
                 break
         return chain
 
-    def _menu_owner(self, chain: list):
-        """The element of `chain` an open menu hangs from, waiting a moment for it to appear."""
-        from . import axtree
-        deadline = time.monotonic() + MENU_WAIT_S
-        while True:
-            for handle in chain:
-                try:
-                    if axtree.open_menu(self.reader.ax, handle) is not None:
-                        return handle
-                except Exception:  # noqa: BLE001
-                    continue
-            if time.monotonic() >= deadline or self.stop.is_set():
-                return None
-            time.sleep(MENU_POLL_S)
-
     def _do_menu(self, a, el, snap, risk) -> Result:
-        """Show the element's menu through accessibility, or by a verified click when it is not a paste."""
+        """Show the element's menu through accessibility or by a verified click, and read the menu it shows."""
+        chain = self._ancestors(el.handle)
         if a.start is not None:
-            return self._do_point(a, el, snap, risk)
-        from . import axtree
+            clicked = self._do_point(a, el, snap, risk)
+            if clicked.status != DONE:
+                return clicked
+            return self._read_open_menu(a, chain, snap, risk, "pixel")
         if el.seen or el.handle is None:
             return Result(FAILED, a.line(), "an element read from the pixels has no menu that can be read")
         if not self._point_at(el, snap):
@@ -1766,7 +1761,6 @@ class Executor:
         if self.stop.is_set():
             return Result(STOPPED, a.line())
         AS = self.reader.ax.AS
-        chain = self._ancestors(el.handle)
         asked, fallback = None, None
         if "AXShowMenu" in self._actions(el.handle):
             asked = el.handle
@@ -1801,18 +1795,26 @@ class Executor:
             if not self._click(x, y, button="right"):
                 return Result(STOPPED, a.line())
             fallback = "pixel"
-        owner = self._menu_owner(chain)
+        return self._read_open_menu(a, chain, snap, risk, fallback)
+
+    def _read_open_menu(self, a, handles, snap, risk, fallback) -> Result:
+        """Find the menu the app is showing and note it: both forms of `menu` end here."""
+        from . import menus
+        pid = (snap.app or {}).get("pid") if snap is not None else None
+        owner = menus.note_open_menu(self.reader, handles, pid, MENU_WAIT_S, MENU_POLL_S, self.stop.is_set)
         if owner is None:
             if self.stop.is_set():
                 return Result(STOPPED, a.line())
+            if a.start is not None:
+                # The secondary click at the point is the action: a menu it does not show is not a failure.
+                return Result(DONE, a.line(), "no readable menu appeared", fallback=fallback, risk=risk.kind if risk else None)
             if fallback:
                 # Something open that cannot be read is closed, so the next action does not land in it.
                 try:
                     self._press("escape")
                 except keys.KeyError_:
                     pass
-            return Result(FAILED, a.line(), "no menu that can be read appeared")
-        axtree.note_context_menu(owner)
+            return Result(FAILED, a.line(), "no menu that can be read appeared; its items are also in the menu bar")
         return Result(DONE, a.line(), "its menu is open", fallback=fallback, risk=risk.kind if risk else None)
 
     # ---- selecting words inside a text ------------------------------------------------------
@@ -1829,17 +1831,11 @@ class Executor:
         from .host import text as host_text
         return host_text.text_range(location, length)
 
-    def _focused_handle(self, snap):
-        el = next((e for e in snap.elements if e.focused and e.handle is not None and not e.seen), None) if snap is not None else None
-        if el is not None:
-            return el.handle, el.secure
+    def _live_focused_handle(self, snap: Snapshot | None) -> object | None:
+        """The app's own focused element, or None when it cannot be read."""
         pid = (snap.app or {}).get("pid") if snap is not None else None
-        if not pid:
-            return None, False
-        try:
-            return self.reader.ax.attr_raw(self.reader.ax.app_element(int(pid)), "AXFocusedUIElement"), False
-        except Exception:  # noqa: BLE001
-            return None, False
+
+        return livecontrol.focused_element(getattr(self.reader, "ax", None), int(pid)) if pid else None
 
     def _do_select_text(self, a, el, snap, risk) -> Result:
         """Select exactly these words in a text: the field or document that has the keyboard, or
@@ -1858,10 +1854,11 @@ class Executor:
                 return refused
             handle = el.handle
         else:
-            handle, secure = self._focused_handle(snap)
+            focused = self._keyboard_element(snap)
+            handle = focused.handle if focused is not None else self._live_focused_handle(snap)
             if handle is None:
                 return Result(FAILED, a.line(), "no text has the keyboard")
-            if secure:
+            if focused is not None and focused.secure:
                 return Result(FAILED, a.line(), "what a secure field holds is never read")
         sub = str(ax.attr(handle, "AXSubrole") or "")
         if sub in set(safety_rules().get("secure_subroles") or []) or self._secure():
@@ -1878,7 +1875,7 @@ class Executor:
                 break
             time.sleep(0.05)
         if at < 0:
-            return Result(FAILED, a.line(), "that text is not in it")
+            return Result(FAILED, a.line(), text_selection.absent_detail(value))
         if self.stop.is_set():
             return Result(STOPPED, a.line())
         location, length = text_selection.utf16_range(value, at, n)
@@ -2163,7 +2160,7 @@ class Executor:
         if b is not None:
             x2, y2 = self._grip(b)
         elif a.start is not None and a.end is not None:
-            points = surface.points_inside(el.frame, a.start, a.end)
+            points = surface.points_inside(self.point_origin or el.frame, a.start, a.end)
             if points is None:
                 return Result(FAILED, a.line(), f"a point is outside the element, which is {round(el.frame[2])} wide and {round(el.frame[3])} high")
             x1, y1, x2, y2 = points

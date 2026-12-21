@@ -166,7 +166,7 @@ def test_a_secondary_point_click_uses_the_right_button() -> None:
 
     result = executor.run(parse_line("menu #1 300 200"), snapshot(button()), "en")
 
-    assert result.status == DONE
+    assert result.status == DONE and result.detail == "no readable menu appeared"
     assert recording.clicks == [(400.0, 300.0, 1, "right", 0.0, executor.stop.is_set)]
 
 

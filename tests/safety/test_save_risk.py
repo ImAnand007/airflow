@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import os
+
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
-from runtime.safety import classify
+from runtime.consent import Risk
+from runtime.safety import classify, question
 
 APP = {"name": "Notes", "bundle_id": "com.apple.Notes", "pid": 1}
 
@@ -17,3 +20,26 @@ def test_saving_a_new_file_in_the_home_folder_is_the_users_own_request():
 
 def test_a_save_with_no_screen_to_read_is_still_the_users_own_request():
     assert classify(parse_line('save "~/Documents/nota.txt"'), None) is None
+
+
+def test_saving_over_a_file_that_exists_is_classified_as_an_overwrite(tmp_path):
+    path = tmp_path / "nota.txt"
+    path.write_text("x")
+
+    risk = classify(parse_line(f'save "{path}"'), screen())
+
+    assert risk is not None and risk.kind == "overwrite"
+    assert risk.what == os.path.realpath(str(path))
+
+
+def test_saving_to_a_path_with_no_file_is_not_an_overwrite(tmp_path):
+    missing = tmp_path / "nuevo.txt"
+
+    assert classify(parse_line(f'save "{missing}"'), screen()) is None
+
+
+def test_the_overwrite_question_names_the_file_in_both_languages():
+    risk = Risk("overwrite", "~/Documents/nota.txt")
+
+    assert "nota.txt" in question(risk, "en")
+    assert "nota.txt" in question(risk, "es")

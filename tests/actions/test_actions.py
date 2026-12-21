@@ -129,6 +129,29 @@ def test_which_new_verbs_change_the_tree():
         assert verb not in TREE_CHANGING
 
 
+def test_an_open_url_in_a_new_tab_round_trips():
+    action = parse_line('open_url "https://example.com/a?b=1" tab')
+
+    assert (action.verb, action.text, action.opens_in_new_tab) == ("open_url", "https://example.com/a?b=1", True)
+    assert action.line() == 'open_url "https://example.com/a?b=1" tab'
+    assert parse_line(action.line()) == action
+
+
+def test_an_open_url_without_the_word_stays_in_the_tab_in_front():
+    action = parse_line('open_url "https://example.com"')
+
+    assert action.opens_in_new_tab is False
+    assert action.line() == 'open_url "https://example.com"'
+
+
+@pytest.mark.parametrize("bad", ["open_url tab", 'open_url "https://example.com" new',
+                                 'open_url "https://example.com" tab extra',
+                                 'open_url "https://example.com" #2', 'open_url "https://example.com" "tab"'])
+def test_a_malformed_open_url_is_rejected(bad):
+    with pytest.raises(ParseError):
+        parse_line(bad)
+
+
 def test_a_save_line_round_trips():
     action = parse_line('save "~/Documents/nota.txt"')
 

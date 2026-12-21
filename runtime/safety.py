@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from dataclasses import replace
 from functools import cache
 from typing import Literal
@@ -7,11 +8,9 @@ from typing import Literal
 from . import lang, pastecontrols
 from .actions import Action
 from .axtree import safety_rules
-from .consent import Approval as Approval
-from .consent import Consent as Consent
-from .consent import Risk, selected_rows
-from .consent import action_fingerprint as action_fingerprint
-from .consent import deletion_state_matches as deletion_state_matches
+from .consent import (Approval as Approval, Consent as Consent, Risk, selected_rows,
+                      action_fingerprint as action_fingerprint,
+                      deletion_state_matches as deletion_state_matches)
 from .droprisk import drop_risk
 from .pastecontrols import is_paste_key as is_paste_key, normalized_keys as normalized_keys
 from .risklabels import is_protected, is_terminal, label_risk, mask_command, matches
@@ -32,21 +31,14 @@ def is_erase(action: Action) -> bool:
 
 @cache
 def _shortcuts() -> dict[str, str]:
-    return {
-        normalized_keys(combo): kind
-        for kind, combos in safety_rules()["risky_keys"].items()
-        for combo in combos
-    }
+    return {normalized_keys(combo): kind
+            for kind, combos in safety_rules()["risky_keys"].items() for combo in combos}
 
 
 def _focused(snapshot: Snapshot | None) -> Element | None:
-    if snapshot is None:
-        return None
+    controls = [element for element in snapshot.elements if element.focused] if snapshot else []
 
-    controls = (element for element in snapshot.elements if element.focused)
-    first = next(controls, None)
-
-    return first if next(controls, None) is None else None
+    return controls[0] if len(controls) == 1 else None
 
 
 def _in_terminal(snapshot: Snapshot | None) -> bool:
@@ -68,10 +60,8 @@ def _in_form(element: Element) -> bool:
 
 
 def _can_edit(element: Element) -> bool:
-    if not element.enabled or element.offscreen or element.seen:
-        return False
-
-    return element.role in _EDIT_ROLES and element.kind in _EDIT_KINDS
+    return (element.enabled and not element.offscreen and not element.seen
+            and element.role in _EDIT_ROLES and element.kind in _EDIT_KINDS)
 
 
 def search_focus_safe(snap: Snapshot | None) -> bool:
@@ -185,10 +175,8 @@ def _paste_activation_risk(combo: str, snapshot: Snapshot | None) -> Risk | None
     if snapshot is None or not pastecontrols.is_paste_activation_key(combo):
         return None
     focused = pastecontrols.focused_paste_element(snapshot)
-    if focused is None:
-        return None
 
-    return _paste_control_risk(focused, snapshot)
+    return _paste_control_risk(focused, snapshot) if focused is not None else None
 
 
 def _key(keys: str, snapshot: Snapshot | None) -> Risk | None:
@@ -222,10 +210,21 @@ def _typing(action: Action, target: Element | None, snapshot: Snapshot | None) -
     return None
 
 
-def _classify(action: Action, snapshot: Snapshot | None) -> Risk | None:
-    target = snapshot.get(action.target) if snapshot and action.target is not None else None
+def _overwrite(action: Action) -> Risk | None:
+    path = os.path.realpath(os.path.expanduser((action.text or "").strip()))
+    if not os.path.exists(path):
+        return None
+
+    return Risk("overwrite", path)
+
+
+def _classify(action: Action, snapshot: Snapshot | None, target: Element | None = None) -> Risk | None:
+    if target is None and snapshot is not None and action.target is not None:
+        target = snapshot.get(action.target)
     if action.verb == "confirm":
         return Risk("model", action.text or "")
+    if action.verb == "save":
+        return _overwrite(action)
     if action.verb == "key":
         return _key(action.text or "", snapshot)
     if action.verb in ("type", "paste"):
@@ -249,9 +248,9 @@ def _classify(action: Action, snapshot: Snapshot | None) -> Risk | None:
     return None
 
 
-def classify(action: Action, snap: Snapshot | None) -> Risk | None:
-    """Classify an effect locally, independently of the planner."""
-    risk = _classify(action, snap)
+def classify(action: Action, snap: Snapshot | None, target: Element | None = None) -> Risk | None:
+    """Classify an effect locally, independently of the planner, on the target the caller resolved."""
+    risk = _classify(action, snap, target)
     if risk is None:
         return None
 

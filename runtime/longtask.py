@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from math import log
 from time import monotonic
@@ -84,14 +84,14 @@ class Budget:
         if self.long:
             return False
         self.long = True
-        self.rounds = max(self.rounds, int(self.limits.get("rounds", LONG_ROUNDS)))
+        self.rounds = max(self.rounds, min(int(self.limits.get("rounds", LONG_ROUNDS)), int(self.longest_s)))
         self.pictures = max(self.rounds, self.pictures)
         return True
 
     def advance(self, turn: int, has_new_effect: bool) -> None:
         """Earn one decision at the boundary after a new observed result."""
         self.planner_turn = turn
-        maximum = int(self.limits.get("rounds", LONG_ROUNDS))
+        maximum = min(int(self.limits.get("rounds", LONG_ROUNDS)), int(self.longest_s))
         if has_new_effect and turn == self.rounds + 1 and turn <= maximum:
             self.rounds = turn
 
@@ -100,7 +100,7 @@ class Budget:
 
         A task waiting for the other side may poll locally until its wait ceiling.
         """
-        maximum = int(self.limits.get("rounds", LONG_ROUNDS))
+        maximum = min(int(self.limits.get("rounds", LONG_ROUNDS)), int(self.longest_s))
         if self.is_waiting_for_other_side():
             return turn <= maximum
 
@@ -241,14 +241,6 @@ def signature(snap: Snapshot | None) -> int:
     )
     app = snap.app or {}
     return hash((app.get("pid"), app.get("bundle_id"), snap.window, snap.dialog, parts, tuple(snap.texts)))
-
-
-def is_looping(ran: Sequence[tuple[str | int, int]], line: str | int, screen: int) -> bool:
-    """Whether a planner about to write this line again is going round in circles: it already ran
-    it three times of its last ten steps on a screen that said the same as this one. The same
-    step on a screen that changed (a counter that went up, the next item of a list, a board after
-    the other side moved) is the task going on, not a loop."""
-    return ran[-RECENT_ACTIONS:].count((line, screen)) >= MAX_REPEATS
 
 
 def shown(history: list[str], keep: int = 80, *, completed: Mapping[int, str] | None = None) -> list[str]:

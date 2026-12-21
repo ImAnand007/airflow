@@ -39,12 +39,14 @@ class Recorder:
     def __init__(self) -> None:
         self.stop = StopFlag()
         self.lines: list[str] = []
+        self.target_app = ""
+        self.new_tab = False
 
     def run(self, action: Action, snapshot: Snapshot, language: str) -> Result:
         """Record the actions that reach the executor."""
         self.lines.append(action.line())
 
-        return Result(DONE, action.line())
+        return Result(DONE, action.line(), target_app=self.target_app, new_tab=self.new_tab)
 
 
 class Failing(Recorder):
@@ -176,8 +178,9 @@ def test_a_line_without_an_element_is_dropped_when_another_app_is_in_front() -> 
 def test_opening_an_app_only_allows_input_in_the_opened_app(path: str, kept: bool) -> None:
     after = Snapshot({"pid": 2, "name": "Notas", "bundle_id": "com.apple.Notes", "path": path},
                      binding=Binding("new"))
-    session = ChainSession(after)
-    session.ex.last_opened = "/Applications/Notes.app"
+    recorder = Recorder()
+    recorder.target_app = "/Applications/Notes.app"
+    session = ChainSession(after, recorder)
     launch = 'open_app "Notes"'
 
     report = session.handle("edit", "en", first_snap=_screen(), first_plan=parse(f"{launch}\nkey cmd+n\ndone"))
@@ -217,6 +220,43 @@ def test_the_chain_stops_when_the_page_lands_on_another_site() -> None:
                             first_plan=parse('open_url "https://example.com/story"\npaste\ndone'))
 
     assert session.ex.lines == ['open_url "https://example.com/story"'] and report.actions[-1]["status"] == STALE
+
+
+def test_a_read_back_new_tab_lets_the_chain_continue_before_the_page_loads() -> None:
+    browser = Snapshot({"pid": 3, "bundle_id": "com.apple.Safari", "name": "Safari",
+                        "path": "/Applications/Safari.app"},
+                       binding=Binding("new", page="blank", url="about:blank"))
+    recorder = Recorder()
+    recorder.new_tab = True
+    session = ChainSession(browser, recorder)
+
+    report = session.handle("open it in a new tab", "en", first_snap=browser,
+                            first_plan=parse('open_url "https://example.com/story" tab\npaste\ndone'))
+
+    assert session.ex.lines == ['open_url "https://example.com/story" tab', "paste"] and not report.stopped
+
+
+def test_the_chain_stops_after_a_page_change_when_another_app_is_in_front() -> None:
+    other = Snapshot({"pid": 2, "bundle_id": "test.other", "name": "Other"}, binding=Binding("other"))
+    session = ChainSession(other)
+
+    report = session.handle("edit", "en", first_snap=_screen(),
+                            first_plan=parse('open_url "https://example.com/story"\npaste\ndone'))
+
+    assert session.ex.lines == ['open_url "https://example.com/story"'] and report.actions[-1]["status"] == STALE
+
+
+def test_a_reply_that_changes_a_tab_and_a_page_runs_whole() -> None:
+    browser = Snapshot({"pid": 3, "bundle_id": "com.apple.Safari", "name": "Safari",
+                        "path": "/Applications/Safari.app"},
+                       binding=Binding("new", page="story", url="https://example.com/story"))
+    session = ChainSession(browser)
+
+    report = session.handle("open it in a tab and close it", "en", first_snap=browser,
+                            first_plan=parse('tab new\nopen_url "https://example.com/story"\ntab close\ndone'))
+
+    assert session.ex.lines == ["tab new", 'open_url "https://example.com/story"', "tab close"]
+    assert not report.stopped and all(entry["status"] == "done" for entry in report.actions)
 
 
 @pytest.mark.parametrize("queued", ["wait", 'answer "noted"'])

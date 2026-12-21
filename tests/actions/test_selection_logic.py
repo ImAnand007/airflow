@@ -1,6 +1,6 @@
 import pytest
 
-from runtime.selection import find_text, is_selection_matching, utf16_range
+from runtime.selection import absent_detail, find_text, is_selection_matching, utf16_range
 
 
 def test_an_exact_match_keeps_its_character_positions():
@@ -74,6 +74,31 @@ def test_unmatched_text_reports_no_span():
 
 def test_a_whitespace_only_query_matches_nothing():
     assert find_text("palabra importante", "   ") == (-1, 0)
+
+
+def test_a_match_covers_the_accent_that_follows_the_letters():
+    value = "El cafe\u0301 suena"
+
+    assert find_text(value, "cafe") == (3, 5)
+    assert find_text(value, "CAFE") == (3, 5)
+    assert value[3:8] == "cafe\u0301"
+
+
+def test_a_match_of_several_words_covers_a_trailing_accent():
+    value = "El cafe\u0301 suena"
+
+    assert find_text(value, "el   cafe") == (0, 8)
+
+
+def test_a_match_covers_a_character_joined_to_the_one_before_it():
+    assert find_text("a\u200db", "a") == (0, 3)
+
+
+def test_a_failed_selection_reports_the_size_of_the_field_and_no_text():
+    detail = absent_detail("Primera línea. La palabra importante.")
+
+    assert "not in it" in detail and "characters" in detail
+    assert "Primera" not in detail and "importante" not in detail
 
 
 def test_a_selection_that_reads_back_the_same_text_matches():

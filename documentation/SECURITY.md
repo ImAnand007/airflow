@@ -31,6 +31,9 @@ tab than requested, and using credentials or tokens the app should not touch.
   A mistaken transcript or plan can cause irreversible changes. The CLI offers `--confirm dialog`
   to ask for each classified risk and `--confirm deny` to refuse it. The executor ignores
   model-authored `confirm` actions. Local rules in `runtime/safety.py` classify effects in all modes.
+  A `save "path"` writes only inside the user's home folder (anything else fails), and saving over
+  an existing file is classified locally as an overwrite before the app's own panel answers its
+  replace prompt.
   A fingerprint binds a risky action to its target, focus and selection. A risky paste also
   captures the clipboard revision from
   `Clipboard.change_count() -> int | None` and is refused when that revision is unavailable. The
@@ -103,11 +106,13 @@ tab than requested, and using credentials or tokens the app should not touch.
   front app's name, the non-private page's address and, with `cloud_sees: content` (the default),
   the window title, up to 220 listed elements with their names (including labels found by local
   OCR), up to 25 visible texts, menu items, non-secure field values, page text from a `read` (up
-  to 12,000 characters as a note for that request) and action history with its arguments and
-  outcomes. The result of a `copy` is never included; on a long task above 80 lines history is
+  to 12,000 characters as a note for that request) and action history with its outcomes and a
+  bounded detail of what each action did, masked like the request (a successful `copy` carries the
+  first 80 characters of what it took). On a long task above 80 lines history is
   bounded to the first 6 and last 74 lines with a marker saying how many earlier actions are not
   shown. With `cloud_sees: controls`, only safe control names, menu items with a shortcut, and
-  history reduced to action verbs with element ids and exact runtime hints are added; window
+  history reduced to action verbs with element ids and exact runtime hints are added (a copy is
+  reported only as `copy`); window
   title, visible text, field values, OCR elements, page text and pictures are not sent, while the
   transcript, language, app name and non-private page address still leave. In `content` mode,
   card-like numbers and sensitive phrases in ordinary window text are not removed, and values not
@@ -153,7 +158,7 @@ tab than requested, and using credentials or tokens the app should not touch.
   fakes; live verification against the services is pending. A normal spoken command never sends
   audio.
 - **Result checks.** With `judge.enabled` (on), a fast model is asked typed yes or no questions
-  about the screen (is the task done, did the last step work, is the plan stale, does a request that
+  about the screen (is the task done, did the last step work, does a request that
   opened results want more than the page) with a time limit
   and a deterministic local fallback; a private planner and a disabled judge are never asked. The
   question carries bounded screen evidence, never credentials, and only the account's fast model

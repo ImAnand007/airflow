@@ -59,7 +59,7 @@ class Pressed:
     def __init__(self):
         self.combos, self.clicks, self.typed = [], [], []
 
-    def press(self, combo):
+    def press(self, combo, should_stop=None):
         self.combos.append(combo)
 
     def click(self, x, y, count=1, should_stop=None, button="left", settle_s=0.04):
@@ -146,7 +146,7 @@ def test_a_stop_while_the_copy_is_being_answered_stops_it(fake_keys, board, monk
     board.text = "antes"
     ex = Executor(FrontReader(), AllowAll())
 
-    def press(combo):                                  # the user takes the Mac back as it copies
+    def press(combo, should_stop=None):                # the user takes the Mac back as it copies
         fake_keys.combos.append(combo)
         ex.stop.set()
 

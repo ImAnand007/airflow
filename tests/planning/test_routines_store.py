@@ -23,6 +23,16 @@ def test_a_routine_round_trips_through_the_file(tmp_path):
     assert saved.made and saved.last
 
 
+def test_a_new_tab_step_round_trips_through_the_file(tmp_path):
+    path = tmp_path / "routines.json"
+    step = RoutineStep("open_url", text="https://example.com/x", opens_in_new_tab=True)
+    store.RoutineStore(str(path)).put(sample(step=step))
+
+    saved = store.RoutineStore(str(path)).get("save it")
+
+    assert saved is not None and saved.steps == (step,)
+
+
 def test_a_put_replaces_the_routine_of_the_same_name(tmp_path):
     path = tmp_path / "routines.json"
     first = store.RoutineStore(str(path))

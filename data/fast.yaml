@@ -110,11 +110,14 @@ scroll_search_pages: 3
 
 # A task of several rounds as one exchange with the planner, to which each round only appends
 # (runtime/conversation.py): what was already sent is served from the provider's cache, and from
-# the second round on only what changed on the screen is sent. On by default for the compatible
-# cloud planners (a planner whose call is handed a `conversation`); an incompatible one is asked
-# one message per round as before, and a text draft is not made on top of the exchange. A sight
-# draft is its own call with the picture and is still made (draft.sight).
-planner_conversation: true
+# the second round on only what changed on the screen is sent. Off as shipped: measured on the
+# 55-task benchmark of 21 Dec 2026, the accumulating exchange grew the prompt by about 2,300 tokens
+# per round (8k to 43k in one task) and cost 60 times more for the same results; the stateless
+# rounds kept a median prompt of 5,000 to 7,600 tokens. On, a compatible cloud planner (one whose
+# call is handed a `conversation`) shares one exchange; an incompatible one is asked one message per
+# round as before, and a text draft is not made on top of the exchange. A sight draft is its own
+# call with the picture and is still made (draft.sight).
+planner_conversation: false
 
 # Planning a task while the person is still speaking (runtime/draft.py): the plan is used at the
 # end of the sentence only when the final words are the same ones it was asked with. quiet_ms: a
@@ -292,14 +295,16 @@ idle_rounds: 3
 # for it to come back, at most this long, before the planner is asked again.
 busy_wait_s: 3.0
 # Long tasks extend the turn count and, with it, the picture allowance (one picture per turn).
-# `pictures` is the least number of pictures a task may take, however few turns it has. The time
-# and cost limits also apply to ordinary tasks. Stop early on user input, refusal, or a stalled
-# task. wait_s controls an ordinary wait and most_waits caps its consecutive waits. A long
-# task, including a task with automatic turns, that waits for the other side does not give up at
-# most_waits: it polls the tree and any allowed picture until the screen changes, wait_ceiling_s
-# passes, a task ceiling is reached or the user stops it. The planner is not called on an
-# unchanged screen before wait_ceiling_s. A local recheck's picture is returned to the allowance,
-# so the planner still has one when the screen changes.
+# `pictures` is the least number of pictures a task may take, however few turns it has. `rounds` is
+# also bounded by `longest_s`: at the fastest a round may go (one a second) the time ceiling allows
+# no more turns than its own seconds. The time and cost limits also apply to ordinary tasks. Stop
+# early on user input, refusal, or a stalled task. wait_s controls an ordinary wait and most_waits
+# caps its consecutive waits. A long task, including a task with automatic turns, that waits for
+# the other side does not give up at most_waits: it pauses the backoff the wait earned, ending it
+# as soon as the screen changes, and then polls the tree and any allowed picture until the screen
+# changes, wait_ceiling_s passes, a task ceiling is reached or the user stops it. The planner is
+# not called on an unchanged screen before wait_ceiling_s. A local recheck's picture is returned
+# to the allowance, so the planner still has one when the screen changes.
 long_task:
   rounds: 300
   pictures: 16
