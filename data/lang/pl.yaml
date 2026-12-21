@@ -226,7 +226,8 @@ activity:
           piosenka, wiersz, opowiadanie, historia, komiks, mural, portret, krajobraz, diagram,
           krzyżówka, sudoku, łamigłówka, puzzle, scenariusz, przemówienie, choreografia, rysunek,
           szkic, esej]
-  nouns: []
+  nouns: [gra, gry, partia, partie, plansza, plansze, płótno, płótna, ruch, ruchy, tura, tury,
+          kreska, kreski, pociągnięcie]
   needs_planner: "To wymaga planera w chmurze: to zadanie złożone z kilku kroków."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an

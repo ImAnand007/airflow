@@ -229,7 +229,8 @@ activity:
           pravljica, strip, risanka, mural, "stenska slika", portret, pokrajina, krajina, diagram,
           shema, graf, križanka, sudoku, sestavljanka, uganka, scenarij, govor, nagovor, rutina,
           program, koreografija]
-  nouns: []
+  nouns: [igra, igre, partija, partije, deska, deske, platno, platna, poteza, poteze, krog,
+          krogi, črta, črte]
   needs_planner: "Za to potrebujem oblačni načrtovalnik: to je naloga z več koraki."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an

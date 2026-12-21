@@ -222,7 +222,8 @@ activity:
           partidă, desen, schiță, pictură, eseu, cântec, poezie, poem, poveste, "bandă desenată",
           comic, mural, portret, peisaj, schemă, diagramă, "cuvinte încrucișate", sudoku, puzzle,
           scenariu, discurs, coregrafie]
-  nouns: []
+  nouns: [joc, jocuri, partidă, partide, tablă, table, pânză, pânze, mutare, mutări, rând,
+          rânduri, trăsătură, linie, linii]
   needs_planner: "Pentru asta am nevoie de planificatorul din cloud: este o sarcină cu mai mulți pași."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for

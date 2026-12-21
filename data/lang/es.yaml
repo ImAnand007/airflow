@@ -75,9 +75,20 @@ activity:
           ganá, ganar, gana, ganale, vencé, vencer, vence, construí, construir, construye, editá,
           editar, edita, limpiá, limpiar, limpia, mejorá, mejorar, mejora, corregí, corregir,
           corrige]
-  nouns: [partida, dibujo, boceto, pintura, ensayo, canción, poema, cuento, historieta, cómic,
-          mural, retrato, paisaje, esquema, diagrama, crucigrama, sudoku, rompecabezas, coreografía,
-          guion, discurso]
+  nouns: [partida, partidas, juego, juegos, jugada, jugadas, movimiento, movimientos, turno, turnos,
+          tablero, tableros, lienzo, lienzos, trazo, trazos, dibujo, boceto, pintura, ensayo,
+          canción, poema, cuento, historieta, cómic, mural, retrato, paisaje, esquema, diagrama,
+          crucigrama, sudoku, rompecabezas, coreografía, guion, discurso]
+  # A bounded cross-app request: look one thing up (or read or copy it) and put it somewhere, or
+  # write one thing a pronoun or pointing word names. It is a task, never an open-ended activity.
+  lookups: [buscá, busca, buscame, buscáme, búscame, buscar, buscarlo, buscarla, googleá, googlea,
+            googlear, averiguá, averigua, averiguar, consultá, consulta, consultar, encontrá,
+            encuentra, encontrar, encontráme, encuéntrame, encontralo, encontrala, leé, lee, leer,
+            leeme, leéme, leelo, leela, leelos, leelas, copiá, copia, copiar, copialo, copiala]
+  puts: [escribí, escribe, escribir, escribime, escribilo, escribila, escribinos, redactá, redacta,
+         redactar, redactalo, redactala, anotá, anota, anotar, anotalo, anotala, apuntá, apunta,
+         apuntar, apuntalo, apuntala, pegá, pega, pegar, pegalo, pegala, pegame, tipeá, tipea,
+         tipear, guardá, guarda, guardar, guardalo, guardala, pasá, pasa, pasar, pasalo, pasala]
   needs_planner: "Para esto necesito el planificador en la nube: es una tarea de varios pasos."
 # Fast path without a model (runtime/fast.py): verbs, connectors and closed-set targets.
 fast:

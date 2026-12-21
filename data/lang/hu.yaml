@@ -242,7 +242,8 @@ activity:
           fejleszteni, korrigálj, korrigálni, esszé, fogalmazás, dal, vers, történet, mese,
           képregény, falfestmény, portré, arckép, táj, tájkép, diagram, ábra, keresztrejtvény,
           sudoku, kirakó, kirakós, rejtvény, forgatókönyv, beszéd, rutin, koreográfia]
-  nouns: []
+  nouns: [játék, játékok, meccs, meccsek, tábla, táblák, vászon, vásznak, lépés, lépések, kör,
+          körök, vonal, vonalak, húzás]
   needs_planner: "Ehhez a felhőtervező kell: ez egy több lépésből álló feladat."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for

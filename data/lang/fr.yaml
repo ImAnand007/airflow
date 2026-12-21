@@ -227,7 +227,8 @@ activity:
           histoire, conte, "bande dessinée", bd, fresque, murale, portrait, paysage, diagramme,
           schéma, "mots croisés", sudoku, puzzle, casse-tête, scénario, script, discours, routine,
           chorégraphie, dessin, croquis]
-  nouns: []
+  nouns: [partie, parties, jeu, jeux, match, matchs, plateau, plateaux, toile, toiles, coup,
+          coups, tour, tours, trait, traits, dessin]
   needs_planner: "Cela nécessite le planificateur cloud : c'est une tâche en plusieurs étapes."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for

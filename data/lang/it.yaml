@@ -229,7 +229,8 @@ activity:
           storia, racconto, fumetto, murale, ritratto, paesaggio, diagramma, schema, cruciverba,
           "parole crociate", sudoku, puzzle, rompicapo, copione, sceneggiatura, discorso, routine,
           coreografia]
-  nouns: []
+  nouns: [partita, partite, gioco, giochi, match, tabellone, tela, tele, mossa, mosse, turno,
+          turni, tratto, tratti, disegno]
   needs_planner: "Questo richiede il pianificatore nel cloud: è un'attività di più passaggi."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for

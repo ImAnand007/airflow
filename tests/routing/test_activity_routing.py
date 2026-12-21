@@ -34,6 +34,77 @@ COMMANDS = [
     ("en", "open Chess"),
 ]
 
+# A request that opens something and then plays, draws or makes in it is an activity too, even
+# when the opening would otherwise look like one command on one control.
+OPEN_ACTIVITIES = [
+    ("es", "abrí el Ajedrez, empezá una partida nueva contra la computadora y hacé al menos tres "
+           "jugadas; decime cuántas jugadas hiciste"),
+    ("es", "abrí chess.com, jugá contra la computadora y hacé al menos tres jugadas; decime cuántas "
+           "jugadas hiciste"),
+    ("es", "abrí la página de tres en línea, jugá contra la computadora y hacé al menos tres "
+           "jugadas; decime cuántas jugadas hiciste"),
+    ("es", "abrí Freeform, creá un tablero nuevo y hacé tres trazos en el lienzo; decime cuántos "
+           "trazos hiciste"),
+    ("es", "abrí Excalidraw y hacé tres trazos en el lienzo; decime cuántos trazos hiciste"),
+    ("es", "abrí el Ajedrez, empezá una partida nueva y hacé tres jugadas"),
+    ("es", "escribí un poema sobre el mar"),
+    ("es", "jugá una partida de ajedrez"),
+    ("es", "dibujá una casa"),
+    ("es", "pintá un paisaje"),
+    ("en", "open Chess, start a new game against the computer and make at least three moves; tell "
+           "me how many moves you made"),
+    ("en", "open chess.com, play against the computer and make at least three moves; tell me how "
+           "many moves you made"),
+    ("en", "open the tic-tac-toe page, play against the computer and make at least three moves; "
+           "tell me how many moves you made"),
+    ("en", "open Freeform, create a new board and make three strokes on the canvas; tell me how "
+           "many strokes you made"),
+    ("en", "open Excalidraw and make three strokes on the canvas; tell me how many strokes you made"),
+    ("en", "write a poem about the sea"),
+    ("en", "play a game of chess"),
+    ("en", "draw a house"),
+    ("en", "paint a landscape"),
+]
+
+# A bounded request that asks for one thing and puts it somewhere is a task, never an activity,
+# and a plain open of one named thing is neither.
+BOUNDED_TASKS = [
+    ("es", "buscá en qué año nació Ada Lovelace y escribilo acá"),
+    ("es", "buscá una receta de pizza y pegala en una nota"),
+    ("es", "andá a Wikipedia, averiguá en qué año nació Ada Lovelace y escribí el año acá donde estás"),
+    ("es", "buscá un poema de Borges"),
+    ("es", "abrí la canción y escuchala"),
+    ("es", "abrí el cuento y leelo"),
+    ("es", "abrí la Calculadora y calculá 27 por 43"),
+    ("es", "abrí la partida guardada"),
+    ("es", "abrí el poema.txt"),
+    ("es", "abrí example.com"),
+    ("es", "apretá jugar"),
+    ("es", "abrí el Ajedrez"),
+    ("en", "find out what year Ada Lovelace was born and write it here"),
+    ("en", "search for a pizza recipe and paste it into a note"),
+    ("en", "look up the capital of France and put it in a note"),
+    ("en", "find the poem and copy it"),
+    ("en", "open the song and play it"),
+    ("en", "open the story and read it"),
+    ("en", "open the saved game"),
+    ("en", "open the game and watch it"),
+    ("en", "read the article and tell me"),
+    ("en", "open the puzzle"),
+    ("en", "click play"),
+    ("en", "open Chess"),
+]
+
+
+@pytest.mark.parametrize(("code", "text"), OPEN_ACTIVITIES)
+def test_an_open_then_activity_request_names_an_activity(code: str, text: str) -> None:
+    assert activity_like(text, code)
+
+
+@pytest.mark.parametrize(("code", "text"), BOUNDED_TASKS)
+def test_a_bounded_lookup_put_or_a_plain_open_is_not_an_activity(code: str, text: str) -> None:
+    assert not activity_like(text, code)
+
 
 @pytest.mark.parametrize(("code", "text"), ACTIVITIES)
 def test_an_open_ended_activity_is_a_task(code: str, text: str) -> None:

@@ -236,7 +236,8 @@ activity:
           pilnveido, spēle, partija, dziesma, dzejolis, stāsts, komikss, murālis, portrets, ainava,
           diagramma, "krustvārdu mīkla", sudoku, mīkla, scenārijs, runa, horeogrāfija, zīmējums,
           melnraksts, eseja]
-  nouns: []
+  nouns: [spēle, spēles, partija, partijas, dēlis, dēļi, audekls, audekli, gājiens, gājieni,
+          kārta, kārtas, līnija, līnijas]
   needs_planner: "Šim vajadzīgs mākoņa plānotājs: tas ir uzdevums ar vairākiem soļiem."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for an

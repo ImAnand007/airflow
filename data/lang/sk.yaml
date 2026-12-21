@@ -225,7 +225,8 @@ activity:
           opraviť, oprav, hra, partia, kresba, náčrt, skica, maľba, esej, pieseň, báseň, príbeh,
           poviedka, komiks, múr, portrét, krajina, schéma, diagram, krížovka, sudoku, hlavolam,
           scenár, prejav, choreografia]
-  nouns: []
+  nouns: [hra, hry, partia, partie, doska, dosky, plátno, plátna, ťah, ťahy, kolo, kolá, čiara,
+          čiary]
   needs_planner: "Toto potrebuje cloudový plánovač: je to úloha na viac krokov."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for

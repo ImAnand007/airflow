@@ -212,7 +212,7 @@ activity:
           kritselda, kritseldama, paranda, parandama, parandan, korrigeeri, korrigeerima, essee,
           laul, luuletus, lugu, jutt, koomiks, seinamaal, portree, maastik, diagramm, ristsõna,
           sudoku, pusle, mõistatus, stsenaarium, kõne, rutiin, koreograafia]
-  nouns: []
+  nouns: [mäng, mängu, matš, laud, lõuend, käik, käigu, kord, joon, joone, tõmme]
   needs_planner: "See vajab pilveplaneerijat: see on mitme sammuga ülesanne."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for

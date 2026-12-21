@@ -236,7 +236,8 @@ activity:
           desenho, esboço, pintura, ensaio, canção, poema, conto, história, quadrinho, mural,
           retrato, paisagem, esquema, diagrama, "palavras cruzadas", sudoku, quebra-cabeça, roteiro,
           discurso, coreografia]
-  nouns: []
+  nouns: [partida, partidas, jogo, jogos, tabuleiro, tabuleiros, tela, telas, jogada, jogadas,
+          vez, vezes, traço, traços, movimento]
   needs_planner: "Isso precisa do planejador na nuvem: é uma tarefa de vários passos."
 
 # Realtime conversation (runtime/realtime/resolver.py): the words a target is described with for
