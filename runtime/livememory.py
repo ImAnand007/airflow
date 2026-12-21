@@ -10,6 +10,7 @@ from .fast import READY, Step
 from .lang import fold
 from .live_results import REPEAT_MAX_AGE_S, _is_repeatable
 from .live_types import LiveReport, _Run
+from .recall import access
 from .recollection import handler as recollection_handler
 from .recollection.pack import load_pack
 from .recollection.words import occurs_in, words as recollection_words
@@ -214,10 +215,13 @@ class LiveMemory:
 
     def _count_use(self, name: str, line: str, language_code: str) -> None:
         """Record one use of a taught name, with the language of its action."""
+        if self.guide.is_active() or not access.trusted() or self.ex.stop.is_set():
+            return
         try:
             language = self.router.language(line, language_code)
-            if not self.ex.stop.is_set():
-                self.memory.note_use(name, language)
+            if self.guide.is_active() or not access.trusted() or self.ex.stop.is_set():
+                return
+            self.memory.note_use(name, language)
         except OSError as error:
             self.notify("error", message=f"the memory could not be saved: {error}")
 
@@ -232,6 +236,11 @@ class LiveMemory:
             return False
         if self.ex.stop.is_set():
             return False
+        if self.guide.is_active() or not access.trusted():
+            refusal = recollection_handler.MemoryOutcome(
+                handled=True, answer=recollection_handler.message(language, "refused"))
+            self._report_recollection(refusal, language, report)
+            return True
         try:
             if self.ex.dry_run:
                 line, status = (f'forget "{name}"' if name is not None else "remember"), "dry_run"
