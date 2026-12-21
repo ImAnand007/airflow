@@ -140,10 +140,16 @@ def _is_dictation(clause: tuple[str, ...], known: _Words) -> bool:
 
 def should_wait(text: str, code: str) -> bool:
     """Keep risk and possible corrections out of speculative routing and drafts."""
-    known = _words(code)
-    words = tuple(_fold(token) for token in _TOKEN.findall(_normalize(text)))
+    return names_risk(text, code) or _words(code).negators.occurs_in(_folded_words(text))
 
-    return not known.danger.isdisjoint(words) or known.negators.occurs_in(words)
+
+def names_risk(text: str, code: str) -> bool:
+    """Whether any word is one of the safety gate: sending, deleting, paying, passwords or the terminal."""
+    return not _words(code).danger.isdisjoint(_folded_words(text))
+
+
+def _folded_words(text: str) -> tuple[str, ...]:
+    return tuple(_fold(token) for token in _TOKEN.findall(_normalize(text)))
 
 
 def partial_reply(code: str) -> str:
