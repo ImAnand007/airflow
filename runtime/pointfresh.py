@@ -96,6 +96,8 @@ def _same_surface_in(before: Element, fresh: Snapshot) -> Element | None:
 def _pixels_unchanged(line: PointLine, taken: Picture | None, surface: Element) -> bool:
     if taken is None:
         return signature(line.planned) == signature(line.fresh)
+    if not is_same_frame(pictured_frame(line.planned, line.picture), pictured_frame(line.fresh, taken)):
+        return False
     if taken.element_id == surface.id:
         return not _changed(line.picture, taken)
 
