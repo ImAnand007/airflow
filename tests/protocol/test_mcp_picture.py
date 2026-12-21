@@ -1,13 +1,14 @@
 import base64
 import threading
+from collections.abc import Iterator
 from types import SimpleNamespace
 
 import pytest
 from PIL import Image
 
 from runtime import host, preferences, surface
+from runtime.actions import Action
 from runtime.axtree import Element, Snapshot
-from runtime.binding import Binding
 from runtime.fast import config
 from runtime.mcp.facade import ServiceFacade
 from runtime.mcp.tools import build_tools
@@ -37,7 +38,7 @@ class SilentExecutor:
         self.dry_run = False
         self.ran: list[str] = []
 
-    def run(self, action, snapshot, language: str, wait: bool = True) -> Result:
+    def run(self, action: Action, snapshot: Snapshot, language: str, wait: bool = True) -> Result:
         self.ran.append(action.line())
         return Result("done", action.line(), detail="ok")
 
@@ -55,7 +56,7 @@ class SilentService:
 
 
 @pytest.fixture(autouse=True)
-def clean_looking(monkeypatch: pytest.MonkeyPatch):
+def clean_looking(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     preferences.reset()
     host.set_host(None)
     monkeypatch.delenv("FREEFALL_LOOK", raising=False)
@@ -107,7 +108,7 @@ def test_a_verified_picture_is_released_through_both_tools(is_act: bool) -> None
 
 @pytest.mark.parametrize("is_act", [False, True])
 def test_without_consent_both_tools_return_no_picture_and_touch_no_pixels(monkeypatch: pytest.MonkeyPatch,
-                                                                            is_act: bool) -> None:
+                                                                         is_act: bool) -> None:
     monkeypatch.setenv("FREEFALL_LOOK", "0")
     pixels = LimitedPixels()
     facade, _ = make_facade(pixels)
