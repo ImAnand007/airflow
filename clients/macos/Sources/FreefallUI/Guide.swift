@@ -192,9 +192,13 @@ import Observation
     package private(set) var listingModels: Set<String> = []
     private var listingRevisions: [String: UInt64] = [:]
 
+    private var isCoreDisconnected: Bool {
+        status.issue != nil || (status.state == .stopped && !status.isReady)
+    }
+
     /// Model ids the core reported for one vendor, hidden while a fresh listing is pending.
     package func models(for vendor: String) -> [String] {
-        guard !listingModels.contains(vendor) else { return [] }
+        guard !listingModels.contains(vendor), !isCoreDisconnected else { return [] }
         return status.modelsByVendor[vendor] ?? []
     }
 
@@ -205,11 +209,15 @@ import Observation
 
     /// Ask the core which models a vendor offers, once per selection while the answer is pending.
     package func listModels(vendor: String) async {
-        guard let session, !listingModels.contains(vendor) else { return }
+        guard let session, !listingModels.contains(vendor), !isCoreDisconnected else { return }
 
         listingModels.insert(vendor)
         listingRevisions[vendor] = status.modelListingRevision(for: vendor)
-        await session.listModels(vendor: vendor)
+        guard await session.listModels(vendor: vendor) else {
+            listingModels.remove(vendor)
+            listingRevisions[vendor] = nil
+            return
+        }
     }
 
     /// Whether the core has yet to answer a model listing for the vendor.

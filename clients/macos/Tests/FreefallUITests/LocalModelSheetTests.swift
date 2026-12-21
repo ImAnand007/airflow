@@ -82,3 +82,46 @@ import Testing
 
     #expect(!guide.isListingModels("ollama"))
 }
+
+@Test(.timeLimit(.minutes(1))) @MainActor
+func listingAfterDisconnectClearsPendingAndHidesStaleModels() async throws {
+    let pipe = MemoryTransport()
+    let session = CoreSession(transport: pipe)
+    await session.connect()
+    var updates = await session.updates().makeAsyncIterator()
+    _ = await updates.next()
+    let guide = await guideForModels(session)
+
+    pipe.receive(Data(#"{"v":1,"type":"models","vendor":"ollama","ids":["stale-model"]}"#.utf8))
+    let listed = try #require(await updates.next())
+    await guide.update(listed, session: session)
+    #expect(guide.models(for: "ollama") == ["stale-model"])
+
+    await pipe.close()
+    let ended = try #require(await updates.next())
+    await guide.update(ended, session: session)
+
+    #expect(guide.models(for: "ollama").isEmpty)
+    await guide.listModels(vendor: "ollama")
+    #expect(!guide.isListingModels("ollama"))
+    let sent = try await pipe.sent.compactMap { try ClientMessage.decode(line: $0) }
+    #expect(!sent.contains(.modelsList(ModelsList(vendor: "ollama"))))
+}
+
+@Test(.timeLimit(.minutes(1))) @MainActor
+func listingAfterAnEndedSessionClearsThePendingRequest() async throws {
+    let pipe = MemoryTransport()
+    let session = CoreSession(transport: pipe)
+    await session.connect()
+    var updates = await session.updates().makeAsyncIterator()
+    _ = await updates.next()
+    let guide = await guideForModels(session)
+
+    await pipe.close()
+    _ = try #require(await updates.next())
+    await guide.listModels(vendor: "ollama")
+
+    #expect(!guide.isListingModels("ollama"))
+    let sent = try await pipe.sent.compactMap { try ClientMessage.decode(line: $0) }
+    #expect(!sent.contains(.modelsList(ModelsList(vendor: "ollama"))))
+}
