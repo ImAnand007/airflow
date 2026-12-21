@@ -57,7 +57,6 @@ class LiveAgent:
         self._revision = 0
         self._references: dict[str, tuple[Found, int]] = {}
         self._reference_count = 0
-        self._observation = deps.observation
         self._bargein_revision: int | None = None
         self.is_closed = False
         self.failures: list[str] = []
@@ -90,17 +89,12 @@ class LiveAgent:
             return
 
         with self._execution.output_turn():
-            interruptions = [event for event in events if self._is_interruption(event)]
-            first = next((index for index, event in enumerate(events)
-                          if self._is_interruption(event)), None)
-            if first is not None:
-                for event in events[:first]:
-                    if event.kind == EventKind.AUDIO:
-                        self._handle(event)
-            for _interruption in interruptions:
-                self._barged_in()
+            interrupted = any(self._is_interruption(event) for event in events)
             for event in events:
-                if self._is_interruption(event) or (first is not None and event.kind == EventKind.AUDIO):
+                if interrupted and self._is_interruption(event):
+                    self._barged_in()
+            for event in events:
+                if interrupted and (self._is_interruption(event) or event.kind == EventKind.AUDIO):
                     continue
                 self._handle(event)
             self._execution.send_picture_if_due()
@@ -156,14 +150,11 @@ class LiveAgent:
             self.failures.append(str(error))
             raise
 
-    def _resolve_fresh_description(self, description: str) -> Found | None:
-        return self._state.resolve_fresh_description(description)
-
     def _fresh_screen(self) -> Snapshot:
         return self._state.fresh_screen()
 
-    def _remember(self, found: Found) -> str:
-        return self._state.remember(found)
+    def _find_fresh(self, description: str) -> str | None:
+        return self._state.find_fresh(description)
 
     def _perform_mark(self, raw: str, action: Action) -> Result | None:
         """Show one annotation line and expire the current screen references."""
@@ -192,6 +183,8 @@ class LiveAgent:
                 return call(self, arguments)
         except (RealtimeError, KeyError, TypeError, ValueError) as error:
             return settings.with_detail("failed", str(error))
+        except Exception:  # noqa: BLE001  unexpected tool failures answer failed without raw detail
+            return settings.result("failed")
 
     def _handle(self, event: RealtimeEvent) -> None:
         if event.kind == EventKind.SPEECH_STARTED:
@@ -258,9 +251,6 @@ class LiveAgent:
 
     def _answer_pending(self, result: str) -> None:
         self._execution.answer_pending(result)
-
-    def _send_picture_if_due(self) -> None:
-        self._execution.send_picture_if_due()
 
 
 def _is_delegate(event: RealtimeEvent) -> bool:

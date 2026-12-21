@@ -101,7 +101,7 @@ class Worker:
             try:
                 work(generation)
             except Exception:  # noqa: BLE001  a failed job must not stop later jobs
-                _log.exception("realtime worker job failed")
+                _log.warning("realtime worker job failed")
             finally:
                 with self._condition:
                     self._running = None

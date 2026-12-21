@@ -4,6 +4,7 @@ from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING
 
 from . import settings
+
 if TYPE_CHECKING:
     from .agent import LiveAgent
     from .execution import LiveExecution
@@ -15,6 +16,19 @@ def run_tool(execution: LiveExecution, agent: LiveAgent, call_id: str, call: Too
              arguments: Mapping[str, object], generation: int) -> None:
     """Run one screen tool call on the worker and deliver its answer and eligible picture."""
     execution.mark_job(generation)
+    try:
+        try:
+            _work_tool(execution, agent, call_id, call, arguments, generation)
+        except Exception:  # noqa: BLE001  an unexpected job failure must answer its pending call
+            _deliver_failure(execution, call_id, generation)
+    finally:
+        if not execution.is_current(generation):
+            agent._state.after_action()
+        execution.clear_job()
+
+
+def _work_tool(execution: LiveExecution, agent: LiveAgent, call_id: str, call: ToolCall,
+               arguments: Mapping[str, object], generation: int) -> None:
     reserved = False
     try:
         with execution.observation_owned():
@@ -28,7 +42,7 @@ def run_tool(execution: LiveExecution, agent: LiveAgent, call_id: str, call: Too
                 return
 
             reserved = execution.reserve_capture(generation)
-            picture = execution.capture_reserved(generation) if reserved else None
+            picture = _capture_picture(execution, generation) if reserved else None
             with execution.turn_lock:
                 if not execution.is_current(generation) or not execution.is_pending(call_id):
                     return
@@ -40,9 +54,24 @@ def run_tool(execution: LiveExecution, agent: LiveAgent, call_id: str, call: Too
     finally:
         if reserved:
             execution.release_capture()
-        if not execution.is_current(generation):
-            agent._state.after_action()
-        execution.clear_job()
+
+
+def _capture_picture(execution: LiveExecution, generation: int) -> bytes | None:
+    try:
+        return execution.capture_reserved(generation)
+    except Exception:  # noqa: BLE001  a failed picture capture must not lose the tool answer
+        return None
+
+
+def _deliver_failure(execution: LiveExecution, call_id: str, generation: int) -> None:
+    if not execution.is_current(generation):
+        return
+    with execution.turn_lock:
+        if not execution.is_current(generation) or not execution.is_pending(call_id):
+            return
+        execution.begin_output_turn()
+        execution.deliver_result(call_id, settings.result("failed"), generation)
+        execution.flush_output_turn()
 
 
 def run_capture(execution: LiveExecution, agent: LiveAgent, generation: int) -> None:

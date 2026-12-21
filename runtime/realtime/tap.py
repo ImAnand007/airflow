@@ -9,6 +9,7 @@ from enum import StrEnum
 from ..audio import MICROPHONE_ERROR_MESSAGE
 from .bargein import is_stop_phrase
 from .enums import EventKind
+from .outbox import Kind, Outbox
 from .resample import level, samples_of_pcm16
 from .schema import RealtimeBackend, RealtimeEvent, SessionSetup
 
@@ -39,7 +40,8 @@ class SessionTap:
         self._emit = emit
         self._language = language
         self._clock = clock
-        self._io_lock = threading.RLock()
+        self._outbox: Outbox | None = None
+        self._turn_local = threading.local()
         self._ending: Reason | None = None
         self._barge_ins = 0
         self._played_level = 0.0
@@ -49,57 +51,76 @@ class SessionTap:
         self.input_rate = backend.input_rate
         self.output_rate = backend.output_rate
 
+    def enable_outbox(self) -> None:
+        """Send provider traffic from one background consumer so blocking sends stay off the loop."""
+        if self._outbox is None:
+            self._outbox = Outbox()
+
     def open(self, setup: SessionSetup) -> None:
         """Connect and configure the session. Raises RealtimeError when it cannot."""
-        with self._io_lock:
-            self._backend.open(setup)
+        self._backend.open(setup)
         self._emit("state", {"value": "listening"})
 
     def send_audio(self, pcm16: bytes) -> None:
         """Send microphone audio on to the session."""
-        with self._io_lock:
-            self._backend.send_audio(pcm16)
+        self._submit(Kind.AUDIO, lambda: self._backend.send_audio(pcm16))
 
     def send_picture(self, jpeg: bytes) -> None:
         """Send the newest screen picture on to the session."""
-        with self._io_lock:
-            self._backend.send_picture(jpeg)
+        self._submit(Kind.PICTURE, lambda: self._backend.send_picture(jpeg))
 
     def send_text(self, text: str) -> None:
         """Send typed text or a runtime note on to the session."""
-        with self._io_lock:
-            self._backend.send_text(text)
+        self._submit(Kind.CONTROL, lambda: self._backend.send_text(text))
 
     def answer_tool(self, call_id: str, result: str) -> None:
         """Return a tool result to the session."""
-        with self._io_lock:
-            self._backend.answer_tool(call_id, result)
+        self._submit(Kind.CONTROL, lambda: self._backend.answer_tool(call_id, result))
 
     def begin_turn(self) -> None:
-        """Forward an optional explicit output turn start to the session."""
+        """Start buffering one logical output turn, or forward its boundary directly."""
         method = getattr(self._backend, "begin_turn", None)
-        if callable(method):
-            with self._io_lock:
+        outbox = self._outbox
+        if outbox is None:
+            if callable(method):
                 method()
+            return
+        turn: list[Callable[[], None]] = []
+        self._turn_local.turn = turn
+        if callable(method):
+            turn.append(method)
 
     def flush_turn(self) -> None:
-        """Forward an optional output turn boundary to the session."""
+        """Send the buffered output turn atomically, or forward its boundary directly."""
         method = getattr(self._backend, "flush_turn", None)
-        if callable(method):
-            with self._io_lock:
+        outbox = self._outbox
+        if outbox is None:
+            if callable(method):
                 method()
+            return
+        turn: list[Callable[[], None]] | None = getattr(self._turn_local, "turn", None)
+        self._turn_local.turn = None
+        if turn is None:
+            if callable(method):
+                outbox.submit(Kind.CONTROL, method)
+            return
+        if callable(method):
+            turn.append(method)
+        outbox.submit_many(Kind.CONTROL, turn)
 
     def cancel_response(self) -> None:
         """The reply in progress was cancelled: it is not playing any more."""
         self._played_level = 0.0
         self._played_until = 0.0
-        with self._io_lock:
+        outbox = self._outbox
+        if outbox is None:
             self._backend.cancel_response()
+            return
+        outbox.cancel(self._backend.cancel_response)
 
     def poll(self, timeout_in_seconds: float) -> list[RealtimeEvent]:
         """The events received so far, reported on as they arrive."""
-        with self._io_lock:
-            events = self._backend.poll(timeout_in_seconds)
+        events = self._backend.poll(timeout_in_seconds)
         self._playing_speech.clear()
         for event in events:
             if event.kind == EventKind.SPEECH_STARTED and self._clock() < self._played_until:
@@ -112,14 +133,16 @@ class SessionTap:
         """Report whether the reply was playing when speech started."""
         return id(event) in self._playing_speech
 
-    def close(self) -> None:
+    def close(self, *, drain: bool = False) -> None:
         """Close the session. Never raises."""
-        with self._io_lock:
-            self._backend.close()
+        outbox = self._outbox
+        if outbox is not None:
+            outbox.close(drain=drain)
+        self._backend.close()
 
     def ended(self, reason: Reason | None) -> None:
         """The conversation is over: go idle, and tell the user what went wrong."""
-        self.close()
+        self.close(drain=reason in (None, Reason.MICROPHONE))
         message = ENDED_MESSAGES.get(reason)
         if message is not None:
             self._emit("error", {"message": message})
@@ -130,6 +153,17 @@ class SessionTap:
         """What the session is doing: why it ended, the barge-ins, how loud the reply is."""
         return SessionState(ending=self._ending, barge_ins=self._barge_ins,
                             played_level=self._played_level_now())
+
+    def _submit(self, kind: Kind, operation: Callable[[], None]) -> None:
+        outbox = self._outbox
+        if outbox is None:
+            operation()
+            return
+        turn: list[Callable[[], None]] | None = getattr(self._turn_local, "turn", None)
+        if turn is not None:
+            turn.append(operation)
+            return
+        outbox.submit(kind, operation)
 
     def _observe(self, event: RealtimeEvent) -> None:
         if event.kind == EventKind.AUDIO:

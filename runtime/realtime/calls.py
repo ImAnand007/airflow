@@ -30,10 +30,10 @@ def _act(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
 
 
 def _find(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
-    found = agent._resolve_fresh_description(str(arguments.get("target") or ""))
-    if found is None:
+    token = agent._find_fresh(str(arguments.get("target") or ""))
+    if token is None:
         return settings.result("not_found")
-    return agent._remember(found)
+    return token
 
 
 def _check(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
@@ -41,6 +41,8 @@ def _check(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
     if not question:
         return settings.result("failed")
     snapshot = agent._fresh_screen()
+    if agent.is_stopped():
+        return settings.result("interrupted")
     evidence = Evidence(text=snapshot.render(Projection()))
     asked = Question(name="screen", kind=QuestionKind.PREDICATE, instructions=question)
     answers = agent._deps.judge.decide([asked], evidence, settings.judge_timeout_seconds())

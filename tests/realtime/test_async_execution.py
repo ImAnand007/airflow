@@ -59,11 +59,11 @@ def test_an_async_completion_opens_and_flushes_its_own_turn_after_answer_and_pic
     runner, agent = runner_for(backend, scene)
     runner._turn()
     assert entered.wait(1.0)
-    assert backend.events == ["begin", "flush"]
+    assert wait_until(lambda: backend.events == ["begin", "flush"])
     release.set()
     assert agent.wait_for_worker(1.0)
+    assert wait_until(lambda: backend.events == ["begin", "flush", "begin", "answer", "picture", "flush"])
 
-    assert backend.events == ["begin", "flush", "begin", "answer", "picture", "flush"]
     assert backend.answers == [("c1", "done")]
 
 

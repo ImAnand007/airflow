@@ -5,6 +5,7 @@ from collections.abc import Iterator, Mapping
 from contextlib import AbstractContextManager, contextmanager
 from typing import TYPE_CHECKING
 
+from ..snapshot import Snapshot
 from .jobs import ToolCall, run_capture, run_tool
 from .lease import ObservationLease
 from .worker import WORKER_JOIN_TIMEOUT_IN_SECONDS, Worker
@@ -12,12 +13,13 @@ from .worker import WORKER_JOIN_TIMEOUT_IN_SECONDS, Worker
 if TYPE_CHECKING:
     from .agent import LiveAgent
 
+
 class LiveExecution:
     def __init__(self, agent: LiveAgent) -> None:
         self._agent = agent
         self.state_lock = threading.RLock()
         self.turn_lock = threading.RLock()
-        self._observation = ObservationLease(agent)
+        self._observation = ObservationLease(agent._deps.observation)
         self._worker: Worker | None = None
         self._pending: list[str] = []
         self._capture_in_flight = False
@@ -178,9 +180,13 @@ class LiveExecution:
             with self.state_lock:
                 self._capture_in_flight = False
 
-    def bind_observation(self, snapshot: object) -> None:
+    def bind_observation(self, snapshot: Snapshot) -> None:
         """Bind a new snapshot to the observation."""
         self._observation.bind(snapshot)
+
+    def observation_changed(self) -> bool:
+        """Whether the observation has changed, or False when there is none."""
+        return self._observation.has_changed()
 
     def clear_observation(self) -> None:
         """Clear the observation now, or defer it while the worker owns it."""

@@ -3,36 +3,41 @@ from __future__ import annotations
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from .agent import LiveAgent
+from ..snapshot import Snapshot
+from .observing import Observation
 
 
 class ObservationLease:
-    def __init__(self, agent: LiveAgent) -> None:
-        self._agent = agent
+    def __init__(self, observation: Observation | None) -> None:
+        self._observation = observation
         self._lock = threading.RLock()
         self._owner_thread: int | None = None
         self._pending_clear = False
         self._closed = False
         self._cleared = False
 
-    def bind(self, snapshot: object) -> None:
+    def bind(self, snapshot: Snapshot) -> None:
         """Bind a snapshot to the observation unless it has been closed."""
         with self._lock:
-            if self._closed:
-                return
-            observation = self._agent._observation
-            if observation is None:
+            if self._closed or self._observation is None:
                 return
             self._cleared = False
+            observation = self._observation
         observation.bind(snapshot)
+
+    def has_changed(self) -> bool:
+        """Whether the observation has changed, or False when there is none left."""
+        with self._lock:
+            observation = self._observation
+            if observation is None:
+                return False
+            return observation.has_changed()
 
     def clear(self) -> None:
         """Clear the observation now, or defer it while the worker owns it."""
         with self._lock:
-            observation = self._agent._observation
+            observation = self._observation
             if observation is None or self._cleared:
                 return
             if self._owner_thread is not None and self._owner_thread != threading.get_ident():
@@ -49,8 +54,7 @@ class ObservationLease:
             if owner is not None and owner != threading.get_ident():
                 self._pending_clear = True
                 return
-            observation = self._agent._observation
-            self._agent._observation = None
+            observation, self._observation = self._observation, None
             if observation is None or self._cleared:
                 return
             observation.clear()
@@ -76,7 +80,7 @@ class ObservationLease:
             self._owner_thread = threading.get_ident()
             pending = self._pending_clear
             self._pending_clear = False
-            observation = self._agent._observation
+            observation = self._observation
             try:
                 if pending and observation is not None and not self._cleared:
                     self._cleared = True
@@ -88,12 +92,12 @@ class ObservationLease:
             yield
         finally:
             with self._lock:
-                observation = self._agent._observation
+                observation = self._observation
                 should_clear = self._pending_clear or self._closed
                 self._pending_clear = False
                 self._owner_thread = None
                 if self._closed:
-                    self._agent._observation = None
+                    self._observation = None
                 if should_clear and observation is not None and not self._cleared:
                     self._cleared = True
                     observation.clear()

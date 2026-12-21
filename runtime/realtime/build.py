@@ -134,7 +134,7 @@ def _backend(setting: str, key: str) -> RealtimeBackend:
 
 
 def _runner(backend: RealtimeBackend, host: Host, parts: ServiceParts) -> ConversationRunner | None:
-    """The runner of a session that is already open, or None when the microphone will not open."""
+    """The runner of an open session, or None when the microphone will not open."""
     try:
         microphone = OpenMicrophone(host.audio.mic())
     except MicrophoneUnavailable:
@@ -155,11 +155,13 @@ def _runner(backend: RealtimeBackend, host: Host, parts: ServiceParts) -> Conver
     tap = SessionTap(backend, parts._emit, parts.default_lang)
     task = _task_runner(parts)
     parts.task = task
+    agent: LiveAgent | None = None
     deps = LiveDeps(
         read_screen=judge.read_screen,
         take_picture=pictures,
         observation=observation,
-        run=_run(parts, fresh_read, observation),
+        run=_run(parts, fresh_read, observation,
+                 lambda: agent is not None and agent.is_stopped()),
         judge=judge,
         show=_show(parts),
         mark=_mark(parts, read_screen),
@@ -169,17 +171,13 @@ def _runner(backend: RealtimeBackend, host: Host, parts: ServiceParts) -> Conver
         stop_flag=parts.stop_flag,
     )
     parts.audio_out = deps.audio_out      # the stop key silences this player the moment it is pressed
+    agent = LiveAgent(tap, deps, language=parts.default_lang)
 
-    return ConversationRunner(tap, LiveAgent(tap, deps, language=parts.default_lang), microphone,
-                              time.monotonic, parts.stop_flag, task)
+    return ConversationRunner(tap, agent, microphone, time.monotonic, parts.stop_flag, task)
 
 
 class OpenMicrophone:
-    """The microphone the conversation listens through, opened for as long as the loop runs.
-
-    The source is the host's microphone (`runtime/audio.py`): its chunks arrive in `q` as 16 kHz
-    mono float32, and a read waits no longer than it is given.
-    """
+    """The microphone the conversation listens through, opened for the life of the loop."""
 
     sample_rate = MICROPHONE_RATE
 
@@ -215,7 +213,8 @@ def _screen_reader(parts: ServiceParts) -> Callable[[], Snapshot]:
 
 
 def _run(parts: ServiceParts, read_screen: Callable[[], Snapshot],
-         observation: LiveObservation | None = None) -> Callable[[Action], Result]:
+         observation: LiveObservation | None = None,
+         is_cancelled: Callable[[], bool] | None = None) -> Callable[[Action], Result]:
     executor = _executor(parts)
 
     def run(action: Action) -> Result:
@@ -224,7 +223,7 @@ def _run(parts: ServiceParts, read_screen: Callable[[], Snapshot],
         try:
             fresh = read_screen()
             current = observation is None or observation.is_current(action, fresh)
-            if parts.stop_flag.is_set():
+            if parts.stop_flag.is_set() or (is_cancelled is not None and is_cancelled()):
                 return Result(STOPPED, action.line())
             if not current:
                 return Result(STALE, action.line(), STALE_READ)

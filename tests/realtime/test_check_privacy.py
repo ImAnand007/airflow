@@ -17,6 +17,7 @@ from runtime.realtime.fake import FakeAudioOut, FakeBackend
 from runtime.realtime.runner import ConversationRunner
 from tests.realtime.test_agent import tool_call
 from tests.realtime.test_build_guide import FakeParts
+from tests.realtime.test_runner_worker import wait_until
 from tests.support.axfakes import CountingAX, FakeReader
 from tests.support.live_fakes import FakeExecutor
 
@@ -66,6 +67,7 @@ def test_public_page_uses_the_cloud_judge(tmp_path: Path) -> None:
     runner, backend, requests, _ = conversation("https://example.org/", tmp_path)
 
     runner._agent.step(0.0)
+    assert wait_until(lambda: len(backend.answers) >= 1)
 
     assert backend.answers == [("c1", "no")]
     assert len(requests) == 1
@@ -76,6 +78,7 @@ def test_disabling_judge_during_conversation_prevents_model_calls(tmp_path: Path
     preferences.save(preferences.Preferences(judge=False, look_always=False), str(tmp_path / "settings.json"))
 
     runner._agent.step(0.0)
+    assert wait_until(lambda: len(backend.answers) >= 1)
 
     assert backend.answers == [("c1", "yes")]
     assert requests == []

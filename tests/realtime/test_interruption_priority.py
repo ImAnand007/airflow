@@ -23,7 +23,7 @@ def test_act_then_heard_stop_in_one_poll_runs_no_action_and_answers_interrupted_
     assert scene.backend.answers == [("c1", "interrupted")]
 
 
-def test_speech_over_playback_preempts_an_earlier_tool_call_in_the_same_poll() -> None:
+def test_speech_over_playback_preempts_an_earlier_tool_call_and_audio_in_the_same_poll() -> None:
     scene = Scene()
     audio = pcm16(np.full(2400, 0.2, dtype=np.float32))
     backend = FakeBackend([
@@ -40,7 +40,7 @@ def test_speech_over_playback_preempts_an_earlier_tool_call_in_the_same_poll() -
     assert backend.answers == [("c1", "interrupted")]
     assert scene.audio.stopped == 1
     assert backend.cancelled == 1
-    assert [played for played, _ in scene.audio.played] == [audio]
+    assert scene.audio.played == []
 
 
 def test_a_newer_stop_revision_is_not_cleared_by_forgetting_a_barge_in() -> None:

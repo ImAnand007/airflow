@@ -23,11 +23,16 @@ def run_conversation(service: Service) -> bool:
         return True
     runner._stop = service
     send_audio = runner._backend.send_audio
+    agent = getattr(runner, "_agent", None)
+    holds_barge_in = getattr(agent, "is_holding_barge_in_stop", None)
 
     def send_if_listening(audio: bytes) -> None:
         with service._lock:
-            if not service.is_set():
-                send_audio(audio)
+            if _is_service_stopping(service):
+                return
+            if service.is_set() and not (callable(holds_barge_in) and holds_barge_in()):
+                return
+            send_audio(audio)
 
     runner._backend.send_audio = send_if_listening
     service._emit("state", {"value": "listening"})
@@ -39,6 +44,12 @@ def run_conversation(service: Service) -> bool:
     service.warnings.append(message)
     _failed(service, selected, message)
     return False
+
+
+def _is_service_stopping(service: Service) -> bool:
+    halt = getattr(service, "_halt", None)
+    stopped = getattr(service, "_stopped", None)
+    return bool((halt is not None and halt.is_set()) or (stopped is not None and stopped.is_set()))
 
 
 def _failed(service: Service, selected: str, message: str) -> None:

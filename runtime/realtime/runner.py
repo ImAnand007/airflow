@@ -90,6 +90,9 @@ class ConversationRunner:
         self._thread: threading.Thread | None = None
         self._last_chunk_at = clock()
         self.reason: Reason | None = None
+        enable_outbox = getattr(self._backend, "enable_outbox", None)
+        if callable(enable_outbox):
+            enable_outbox()
 
     def start(self) -> None:
         """Drive the conversation on a thread of its own, so a stop can be handled while it runs."""
