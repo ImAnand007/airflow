@@ -87,12 +87,12 @@ def navigate_current_tab(browser_path: str, url: str, kind: str,
 
 def navigate_new_tab(browser_path: str, url: str, kind: str,
                      run: ScriptRunner | None = None) -> str | None:
-    """Ask the browser to load `url` in a new tab, or return None when it could not."""
+    """Ask the browser to load `url` in a new tab and read the tab count back, or return None."""
     script = _new_tab_script(browser_path, url, kind)
     if not script:
         return None
     process = _execute(run, script, CURRENT_TAB_TIMEOUT_IN_SECONDS)
-    if process is None or process.returncode != 0:
+    if process is None or process.returncode != 0 or (process.stdout or "").strip() != "ok":
         return None
 
     return "new tab"
@@ -146,12 +146,18 @@ def _new_tab_script(browser_path: str, url: str, kind: str) -> str:
         return ""
     if kind == "safari":
         return (f"tell application {application}\n if (count of windows) = 0 then\n"
-                f" make new document with properties {{URL:{quoted_url}}}\n else\n"
-                f" tell front window to set current tab to (make new tab with properties {{URL:{quoted_url}}})\n"
-                f" end if\n activate\nend tell")
+                f"  make new document with properties {{URL:{quoted_url}}}\n  activate\n  return \"ok\"\n"
+                f" end if\n set front_window to front window\n"
+                f" set before_count to count of tabs of front_window\n"
+                f" tell front_window to set current tab to (make new tab with properties {{URL:{quoted_url}}})\n"
+                f" set after_count to count of tabs of front_window\n activate\n"
+                f" if after_count > before_count then return \"ok\"\n return \"no\"\nend tell")
 
-    return (f"tell application {application}\n if (count of windows) = 0 then\n make new window\n end if\n"
-            f" tell front window to make new tab with properties {{URL:{quoted_url}}}\n activate\nend tell")
+    return (f"tell application {application}\n if (count of windows) = 0 then\n  make new window\n end if\n"
+            f" set front_window to front window\n set before_count to count of tabs of front_window\n"
+            f" tell front_window to make new tab with properties {{URL:{quoted_url}}}\n"
+            f" set after_count to count of tabs of front_window\n activate\n"
+            f" if after_count > before_count then return \"ok\"\n return \"no\"\nend tell")
 
 
 def _execute(run: ScriptRunner | None, script: str,

@@ -96,6 +96,14 @@ def test_key_and_opening_steps_carry_their_value():
     assert result.lines == ("key cmd+l", 'open_app "Notes"') and result.handed_back is False
 
 
+def test_an_opening_step_in_a_new_tab_replays_with_the_tab():
+    step = RoutineStep("open_url", text="https://example.com/x", opens_in_new_tab=True)
+
+    result = replay.replay(routine(step), screen([SAVE]))
+
+    assert result.lines == ('open_url "https://example.com/x" tab',) and result.handed_back is False
+
+
 def test_a_malformed_saved_action_hands_back_without_executing_it():
     result = replay.replay(routine(RoutineStep("key", text='cmd+"broken')), screen([SAVE]))
 

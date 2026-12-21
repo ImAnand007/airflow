@@ -2,16 +2,13 @@
 the agent goes straight to where it ended instead of planning again.
 
 The cloud planner is the slow path. When it walks several screens for a request such as "go to my
-profile" on a site, the page it lands on (or the fixed lines it ran) is worth keeping, so the same
-request in the same place is answered at once. The memory is keyed by (request, place, language,
-app), lives in one JSON file on the Mac, and includes the normalized request. A
-plan that typed, pasted or copied text, named an element or a point, or ended in a failure is
-never kept.
+profile" on a site, the page it lands on (or the fixed lines it ran) is worth keeping. The memory
+is keyed by (request, place, language, app) and lives in one JSON file on the Mac. A plan that
+typed, pasted or copied text, named an element or a point, or ended in a failure is never kept.
 
 `place` is a site's host ("github.com") or an app's bundle id; `request` is folded and stripped of
 the language's fillers and courtesy words at both ends. A plan older than a month, or one whose
-place, app or page no longer matches what is in front, is not used. A request that says the same
-thing with the language's equivalent phrases is the same key; any other difference plans again.
+place, app or page no longer matches what is in front, is not used.
 """
 from __future__ import annotations
 
@@ -394,7 +391,8 @@ class PlanCache:
             return None
         if any(action.verb == "open_url" and _clean_url(action.text or "") is None for action in parsed):
             return None
-        if parsed and all(_is_navigation(a.verb, a.text) for a in parsed) and end_url:
+        ends_on_a_url = bool(parsed and all(_is_navigation(a.verb, a.text) for a in parsed) and end_url)
+        if ends_on_a_url and not any(action.opens_in_new_tab for action in parsed):
             end = _clean_url(end_url)
             start = _clean_url(start_url) if start_url else None
             if end is not None and end != (start or "") and place_of(end, None) == place:

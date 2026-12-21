@@ -25,7 +25,7 @@ from .host import input_mode
 from .host.base import DEFAULT_CLICK_SETTLE_SECONDS
 from .host.window_script import browser_scripting_kind as _browser_scripting_kind
 from .host.window_script import is_chromium_loading, navigate_current_tab, navigate_new_tab, run_window_script, window_script
-from .result import DONE, DRY, FAILED, NOOP, REFUSED, Result, STALE, STOPPED
+from .result import DONE, DRY, FAILED, NOOP, REFUSED, Result, STALE, STOPPED, plain_open_detail
 from .safety import ActionPolicy, Consent, DenyAll, Risk, StopFlag, action_fingerprint, classify, is_erase
 from .safety import question as risk_question
 from .pageedge import FrontPage, scroll_page
@@ -187,6 +187,8 @@ class Executor:
                 r.label = " ".join((element.label or "").split())
         if snap is not None and (snap.app or {}).get("name"):
             r.app = str((snap.app or {}).get("name"))
+        if r.ok:
+            r.target_app = getattr(command_target.current(), "path", "")
         if r.ok and getattr(self._ctx, "brought_forward", False):
             r.detail = (r.detail + "; " if r.detail else "") + "brought to the front for this"
         r.ms = round((time.perf_counter() - t0) * 1e3, 1)
@@ -826,7 +828,7 @@ class Executor:
                 if how:
                     self.last_opened = browser
                     command_target.move(self.reader, browser)
-                    return Result(DONE, a.line(), how)
+                    return Result(DONE, a.line(), how, new_tab=how == "new tab")
         if self.stop.is_set():
             return Result(STOPPED, a.line())
         if background:
@@ -841,7 +843,8 @@ class Executor:
             command_target.move(self.reader, target_app)
         # The browser did not take the address in its open tab (no scripting for it, or the user
         # has not allowed this app to control it): it is said, never hidden.
-        return Result(DONE if r.returncode == 0 else FAILED, a.line(), (r.stderr or "").strip() or "new tab", fallback="new tab")
+        detail, claim = plain_open_detail(a.opens_in_new_tab, (r.stderr or ""))
+        return Result(DONE if r.returncode == 0 else FAILED, a.line(), detail, fallback=claim)
 
     def _target_is_browser(self, browser_path: str) -> bool:
         """Whether the pinned target is the browser the page is asked for."""

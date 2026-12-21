@@ -99,6 +99,15 @@ def test_the_prompt_says_to_act_on_an_open_dialog_first():
     assert "a line aimed behind it is refused" in text
 
 
+def test_the_prompt_says_enter_submits_only_a_single_line_field():
+    from runtime.prompt import system_prompt
+
+    text = system_prompt()
+
+    assert "To submit a single-line search or form field" in text
+    assert "press its submit control" in text
+
+
 def _screen_part(message: str) -> str:
     return message.split("<screen_data>\n", 1)[1].split("\n</screen_data>", 1)[0]
 

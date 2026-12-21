@@ -122,7 +122,8 @@ def _candidate(step: RoutineStep, snapshot: Snapshot, request_words: list[str]) 
     if step.verb == "key":
         return f"key {step.text}" if step.text else None
     if step.verb in OPENING_VERBS:
-        return f'{step.verb} "{escape(step.text)}"' if step.text else None
+        tab = " tab" if step.opens_in_new_tab else ""
+        return f'{step.verb} "{escape(step.text)}"{tab}' if step.text else None
     return None
 
 
