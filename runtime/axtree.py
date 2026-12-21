@@ -73,18 +73,19 @@ CONTEXT_SUB_ITEMS = 12      # of one submenu ("Open With" can list every app)
 WINDOW_UNDER_A_MENU_NODES = 1   # the window node itself: its title and whether it is a dialog
 
 
-def note_context_menu(owner) -> None:
-    """`owner` is the live element an open menu hangs from."""
+def note_context_menu(owner, asked=None) -> None:
+    """`owner` is the live element an open menu hangs from, `asked` the one it was asked of."""
     _CONTEXT["owner"] = owner
+    _CONTEXT["asked"] = asked
 
 
 def forget_context_menu() -> None:
     _CONTEXT.clear()
 
 
-def context_menu_owner() -> object | None:
-    """The live element an open context menu hangs from, or None."""
-    return _CONTEXT.get("owner")
+def context_menu_owners() -> list[object | None]:
+    """The elements a copy on the open menu must validate: the one it was asked of, then the one that shows it."""
+    return [_CONTEXT.get("asked"), _CONTEXT.get("owner")]
 
 
 def is_context_menu_noted() -> bool:

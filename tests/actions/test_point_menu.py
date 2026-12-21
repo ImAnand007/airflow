@@ -37,7 +37,7 @@ def test_a_point_menu_is_noted_when_the_app_holds_it(hands):
 
     assert r.status == DONE and r.detail == "its menu is open" and r.fallback == "pixel"
     assert hands.clicks == [(250.0, 110.0, "right")]
-    assert axtree._CONTEXT == {"owner": "app7"}
+    assert axtree.context_menu_owners() == ["row", "app7"]
 
 
 def test_the_items_of_a_point_opened_menu_are_the_next_turns_lines(hands):
@@ -61,7 +61,7 @@ def test_a_point_menu_is_noted_when_the_keyboard_element_holds_it(hands):
 
     r = Executor(reader, AllowAll(), input_device=hands).run(parse_line("menu #1 10 10"), snap(el), "es")
 
-    assert r.status == DONE and axtree._CONTEXT == {"owner": "list"}
+    assert r.status == DONE and axtree.context_menu_owners() == ["row", "list"]
 
 
 def test_a_point_menu_that_cannot_be_read_is_still_done(hands):
@@ -102,7 +102,7 @@ def test_an_element_menu_the_app_holds_is_read_through_the_same_path(hands):
 
     assert r.status == DONE and r.fallback == "pixel"
     assert hands.clicks == [(120.0, 110.0, "right")]
-    assert axtree._CONTEXT == {"owner": "app7"}
+    assert axtree.context_menu_owners() == ["b", "app7"]
 
 
 def test_an_element_menu_that_cannot_be_read_is_closed_and_points_at_the_menu_bar(hands):

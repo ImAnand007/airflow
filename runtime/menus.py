@@ -34,11 +34,16 @@ def note_open_menu(reader: object, handles: list[object], pid: int | None, wait_
     while True:
         for handle in _hit_candidates(reader, pid, point) + candidates:
             if _holds_open_menu(reader, handle):
-                note_context_menu(handle)
+                note_context_menu(handle, _asked(handles))
                 return handle
         if time.monotonic() >= deadline or should_stop():
             return None
         time.sleep(poll_s)
+
+
+def _asked(handles: list[object]) -> object | None:
+    """The element the menu was asked of: the head of the chain the executor walked."""
+    return handles[0] if handles else None
 
 
 def _menu_candidates(reader: object, handles: list[object], pid: int | None) -> list[object]:

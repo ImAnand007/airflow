@@ -4,12 +4,14 @@ Every test uses fakes: the accessibility tree is a dictionary whose children com
 host hands them over, the pointer and the keys are recorded, and no menu, document or window of
 this machine is touched.
 """
+from types import SimpleNamespace
+
 import pytest
 
-from runtime import axtree
+from runtime import axtree, copyguard, host
 from runtime.actions import parse_line
 from runtime.axtree import Element
-from runtime.executor import DONE, Executor
+from runtime.executor import DONE, FAILED, Executor
 from runtime.safety import AllowAll
 
 from tests.support.menufakes import FakeReader, Hands, menu_under, snap
@@ -24,6 +26,18 @@ def clean_context_menu():
     axtree.forget_context_menu()
 
 
+class FakeGuards:
+    def secure_input_active(self) -> bool:
+        return False
+
+
+@pytest.fixture
+def quiet_host():
+    host.set_host(SimpleNamespace(guards=FakeGuards()))
+    yield
+    host.set_host(None)
+
+
 def row() -> Element:
     return Element(id=1, role="AXRow", kind="row", label="informe.txt", frame=ROW_FRAME, handle="row")
 
@@ -36,7 +50,7 @@ def test_a_point_menu_is_found_through_the_target_window():
 
     r = Executor(FakeReader(nodes), AllowAll(), input_device=Hands()).run(parse_line("menu #1 150 10"), snap(row()), "es")
 
-    assert r.status == DONE and axtree._CONTEXT == {"owner": "win"}
+    assert r.status == DONE and axtree.context_menu_owners() == ["row", "win"]
 
 
 def test_a_point_menu_is_found_through_the_keyboard_elements_holders():
@@ -48,7 +62,7 @@ def test_a_point_menu_is_found_through_the_keyboard_elements_holders():
 
     r = Executor(FakeReader(nodes), AllowAll(), input_device=Hands()).run(parse_line("menu #1 150 10"), snap(row()), "es")
 
-    assert r.status == DONE and axtree._CONTEXT == {"owner": "box"}
+    assert r.status == DONE and axtree.context_menu_owners() == ["row", "box"]
 
 
 def test_a_point_menu_is_found_by_a_hit_test_at_the_click():
@@ -61,7 +75,7 @@ def test_a_point_menu_is_found_by_a_hit_test_at_the_click():
 
     r = Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("menu #1 150 10"), snap(row()), "es")
 
-    assert r.status == DONE and axtree._CONTEXT == {"owner": "m"}
+    assert r.status == DONE and axtree.context_menu_owners() == ["row", "m"]
 
 
 def test_a_press_on_a_choice_control_reads_its_menu_back():
@@ -74,5 +88,22 @@ def test_a_press_on_a_choice_control_reads_its_menu_back():
 
     r = Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("press #1"), snap(el), "es")
 
-    assert r.status == DONE and axtree._CONTEXT == {"owner": "p"}
+    assert r.status == DONE and axtree.context_menu_owners() == ["p", "p"]
     assert [path[0] for path, *_ in axtree._context_items(reader)] == ["PDF", "PNG"]
+
+
+def test_a_copy_on_a_menu_a_window_shows_keeps_the_field_it_was_asked_of(quiet_host):
+    nodes = {"f": {"AXRole": "AXTextField", "AXSubrole": "AXSecureTextField", "AXTitle": "PIN", "AXParent": "win"},
+             "win": {"AXRole": "AXWindow"},
+             "app7": {"AXRole": "AXApplication", "AXFocusedUIElement": "i0"}}
+    menu_under(nodes, "win", ["Copy"])
+    reader = FakeReader(nodes)
+    field = Element(id=1, role="AXTextField", kind="field", label="PIN", subrole="AXSecureTextField",
+                    secure=True, frame=[100.0, 100.0, 200.0, 20.0], handle="f")
+
+    opened = Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("menu #1 150 10"), snap(field), "es")
+    copy_item = Element(id=1, role="AXMenuItem", kind="menuitem", label="Copy", handle="i0", region="context")
+    copied = Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("press #1"), snap(copy_item), "en")
+
+    assert opened.status == DONE and axtree.context_menu_owners() == ["f", "win"]
+    assert (copied.status, copied.detail) == (FAILED, copyguard.COPY_REFUSAL)

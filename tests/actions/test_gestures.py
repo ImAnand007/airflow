@@ -156,7 +156,7 @@ def test_the_menu_is_asked_for_through_accessibility_and_nothing_is_clicked(hand
     assert r.status == DONE and r.fallback is None
     assert reader.ax.AS.performed == [("ta", "AXShowMenu")]
     assert hands.clicks == []
-    assert axtree._CONTEXT == {"owner": "ta"}
+    assert axtree.context_menu_owners() == ["ta", "ta"]
 
 
 def test_a_row_is_selected_and_its_list_shows_the_menu(hands):
@@ -171,7 +171,7 @@ def test_a_row_is_selected_and_its_list_shows_the_menu(hands):
     assert r.status == DONE
     assert ("list", "AXSelectedRows", ["row"]) in reader.ax.sets          # the menu is about this row
     assert reader.ax.AS.performed == [("list", "AXShowMenu")]
-    assert hands.clicks == [] and axtree._CONTEXT == {"owner": "list"}
+    assert hands.clicks == [] and axtree.context_menu_owners() == ["row", "list"]
 
 
 def button(nodes, actions=("AXPress",)):
@@ -195,7 +195,7 @@ def test_without_a_menu_action_it_is_a_secondary_click_where_the_element_still_i
     r = Executor(reader, AllowAll(), input_device=hands).run(parse_line("menu #1"), snap(el), "es")
     assert r.status == DONE and r.fallback == "pixel"
     assert hands.clicks == [(120.0, 110.0, "right")]
-    assert axtree._CONTEXT == {"owner": "win"}
+    assert axtree.context_menu_owners() == ["b", "win"]
 
 
 def test_nothing_is_clicked_when_something_else_is_at_its_place(hands):
