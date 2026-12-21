@@ -17,13 +17,14 @@ from ..snapshot import Snapshot
 from ..stopflag import StopFlag
 from . import lines, tools
 from .agent import LiveAgent, LiveDeps
+from .judge import ScreenJudge
 from .lines import ReferenceError
 from .messages import task_message
 from .pictures import screen_pictures
 from .resolver import Resolver
 from .runner import ConversationRunner, SessionTap
 from .schema import RealtimeBackend, RealtimeError
-from .task import DelegatedTask, TaskOutcome, TaskState, outcome_of
+from .task import DelegatedTask, TaskOutcome, TaskState, run_as_task
 
 if TYPE_CHECKING:
     from ..executor import Executor
@@ -157,14 +158,15 @@ def _runner(backend: RealtimeBackend, host: Host, parts: ServiceParts) -> Conver
         return None
 
     read_screen = _screen_reader(parts)
+    judge = ScreenJudge(read_screen, parts.reader, lambda: _judge(parts))
     tap = SessionTap(backend, parts._emit, parts.default_lang)
     task = _task_runner(parts)
     parts.task = task
     deps = LiveDeps(
-        read_screen=read_screen,
+        read_screen=judge.read_screen,
         take_picture=screen_pictures(host, parts.reader, read_screen),
         run=_run(parts, read_screen),
-        judge=_judge(parts),
+        judge=judge,
         show=_show(parts),
         mark=_mark(parts, read_screen),
         task=task,
@@ -261,7 +263,11 @@ def _executor(parts: ServiceParts) -> Executor:
 def _judge(parts: ServiceParts) -> Judge:
     from ..judge import factory, settings
 
-    return factory.build(settings.current(), parts.live.session.brain)
+    refresher = getattr(parts.live, "refresh_planner", None)
+    if callable(refresher):
+        refresher()
+    cloud = parts.live.cloud
+    return factory.build(settings.current(), cloud.brain if cloud is not None else None)
 
 
 def _show(parts: ServiceParts) -> Callable[[str], None]:
@@ -283,7 +289,7 @@ def _task_runner(parts: ServiceParts) -> DelegatedTask:
             return TaskOutcome(TaskState.FAILED, task_message(parts.default_lang, "needs_planner"))
         if task.should_stop():
             return TaskOutcome(TaskState.STOPPED)
-        return outcome_of(cloud.handle(text, parts.default_lang))
+        return run_as_task(cloud, text, parts.default_lang)
 
     task = DelegatedTask(run, parts.live.ex.stop, parts.default_lang)
     return task

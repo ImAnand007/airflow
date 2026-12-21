@@ -4,12 +4,18 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
+from .. import longtask
+from ..fast import config
+from ..ownplanner import DEFAULT_TASK_ROUNDS
 from ..session_types import Report
 from ..stopflag import StopFlag
 from . import settings
 from .messages import task_message
+
+if TYPE_CHECKING:
+    from ..session import Session
 
 TASK_JOIN_TIMEOUT_IN_SECONDS = 0.25
 
@@ -166,3 +172,10 @@ def outcome_of(report: Report) -> TaskOutcome:
     if not report.finished:
         return TaskOutcome(TaskState.FAILED, task_message(report.lang, "incomplete"))
     return TaskOutcome(TaskState.DONE)
+
+
+def run_as_task(session: Session, text: str, language: str) -> TaskOutcome:
+    """Run a delegated request with the command loop's adaptive task allowance."""
+    turns = longtask.AutomaticTurns(int(config().get("task_rounds", DEFAULT_TASK_ROUNDS)))
+
+    return outcome_of(session.handle(text, language, max_rounds=turns))
