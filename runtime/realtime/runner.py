@@ -117,7 +117,7 @@ class ConversationRunner:
         self._enable_worker()
         try:
             with self._microphone:
-                if not self.retiring():
+                if not self.retiring() and not self._stop.is_set():
                     self._notify_started()
                 while self.reason is None:
                     self._turn()

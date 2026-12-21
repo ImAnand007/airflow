@@ -156,3 +156,26 @@ def test_stopping_while_the_microphone_opens_does_not_report_started(tmp_path: P
     assert not thread.is_alive()
     assert not service.started.is_set()
     assert not [event for event in service.events if event[0] == "conversation_started"]
+
+
+def test_the_stop_key_while_the_microphone_opens_does_not_report_started(tmp_path: Path) -> None:
+    """The stop key during microphone open finishes without reporting a start."""
+    preferences.save(preferences.Preferences(conversation="gemini"), str(tmp_path / "settings.json"))
+    microphone = BlockingMicrophone()
+    service = service_for(microphone)
+    thread = threading.Thread(target=run_conversation, args=(service,), daemon=True)
+    thread.start()
+
+    try:
+        assert microphone.entered.wait(1.0)
+        service.stop_flag.set()
+        microphone.release.set()
+        thread.join(1.0)
+    finally:
+        microphone.release.set()
+        service.stop_flag.set()
+        thread.join(1.0)
+
+    assert not thread.is_alive()
+    assert not service.started.is_set()
+    assert not [event for event in service.events if event[0] == "conversation_started"]
