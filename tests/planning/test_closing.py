@@ -35,18 +35,10 @@ def closing(brain: Closed, report: Report | None = None, projection: PlannerHist
             is_private: bool = False, snapshot: Snapshot | None = None, budget: Budget | None = None,
             stop: StopFlag | None = None, revision: Revision | None = None, ticket: object = None,
             account=None) -> Closing:
-    return Closing(
-        brain=brain,
-        report=report if report is not None else Report(lang="en", transcript="do it", error="boom"),
-        projection=projection if projection is not None else PlannerHistory([], controls=False),
-        is_private=is_private,
-        snapshot=snapshot,
-        budget=budget if budget is not None else Budget(4, 4, long=True),
-        stop=stop if stop is not None else StopFlag(),
-        revision=revision,
-        ticket=ticket,
-        account=account if account is not None else (lambda report: None),
-    )
+    return Closing(brain=brain, report=report or Report(lang="en", transcript="do it", error="boom"),
+                   projection=projection or PlannerHistory([], controls=False), is_private=is_private,
+                   snapshot=snapshot, budget=budget or Budget(4, 4, long=True), stop=stop or StopFlag(),
+                   revision=revision, ticket=ticket, account=account or (lambda report: None))
 
 
 def test_a_task_that_ends_with_an_error_is_closed_with_the_planners_own_words() -> None:
@@ -108,6 +100,19 @@ def test_the_closing_request_is_asked_with_the_projected_history() -> None:
 
     history = brain.turns[0]["history"]
     assert "type #4" in history and not any("secret words" in line for line in history)
+
+
+def test_the_closing_view_keeps_what_a_private_turn_withheld() -> None:
+    history = ["press #1"]
+    projection = PlannerHistory(history, controls=False)
+    projection.append_result('type #3 "the secret words"', None)
+    projection.view(private=True)
+    projection.append_result("press #2", None)
+    brain = Closed()
+
+    closing_answer(closing(brain, projection=projection))
+
+    assert brain.turns[0]["history"] == ["press #2"]
 
 
 def test_the_closing_instruction_is_part_of_the_command_and_not_of_the_history() -> None:
