@@ -34,9 +34,29 @@ enum PlannerPolicy {
         }
     }
 
-    /// The account change a policy save sends to the core, only for supported accounts.
+    /// Clears a disconnected account from the saved policy without touching an unrelated file.
+    static func removeConnection(_ account: Account, at url: URL) throws {
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+
+        let existing = try IntelligencePolicy.read(from: url)
+        guard existing.primary == account || existing.fallback == account else { return }
+
+        var updated = existing
+        if updated.primary == account {
+            updated.select(.none)
+        } else {
+            updated.fallback = .none
+        }
+        guard updated != existing else { return }
+
+        try updated.save(to: url)
+    }
+
+    /// The account change a policy save sends to the core, only for supported or registered accounts.
     static func guideChanges(for active: Account) -> Changes? {
-        guard PlannerAccount.isPolicyAccount(active) else { return nil }
+        guard PlannerAccount.isPolicyAccount(active) || PlannerAccount.isRegisteredVendorAccount(active) else {
+            return nil
+        }
 
         var changes = Changes(\.account, active)
         changes.cloud = active == .none ? .off : .auto
