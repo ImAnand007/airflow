@@ -128,27 +128,31 @@ def test_a_delegated_task_without_a_cloud_planner_fails() -> None:
 
 
 def test_mark_refreshes_the_saved_mode_before_running(tmp_path) -> None:
-    """mark must adopt the saved mode so guide mode refuses mutating actions."""
+    """mark must clear a spoken guide request when the saved mode is act."""
     raw = FakeExecutor()
     parts = FakeParts(gate.wrap(raw))
     mark = _mark(parts, screen)
+    parts.live.guide.set("how do I change the wallpaper", "en")
+    assert parts.live.guide.is_active() is True
+    saved_mode(tmp_path, "act")
 
-    saved_mode(tmp_path, "guide")
-    mark(["press #1"])
+    mark(["draw circle #4"])
 
-    assert raw.ran == []
+    assert parts.live.guide.is_active() is False
+    assert raw.ran == ["draw circle #4"]
 
 
-def test_mark_refuses_mutating_actions_in_guide_mode(tmp_path) -> None:
-    """A mark call containing a press in guide mode must not run it."""
+def test_mark_allows_annotations_when_guide_mode_is_saved(tmp_path) -> None:
+    """mark still draws annotations while guide mode is saved."""
     raw = FakeExecutor()
     parts = FakeParts(gate.wrap(raw))
     mark = _mark(parts, screen)
     saved_mode(tmp_path, "guide")
 
-    mark(["press #1"])
+    result = mark(["draw circle #4"])
 
-    assert raw.ran == []
+    assert result is None
+    assert raw.ran == ["draw circle #4"]
 
 
 def test_a_delegated_task_refreshes_guide_mode_before_running(tmp_path) -> None:

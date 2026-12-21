@@ -61,7 +61,7 @@ def rewrite(raw: str, resolve: Resolve, reference: Resolve) -> str:
     for match in REFERENCE.finditer(raw):
         found = _lookup(match, resolve, reference)
         if found is None:
-            raise ReferenceError(f"could not resolve {match.group(0)}")
+            raise ReferenceError(settings.result("unresolved_reference", reference=match.group(0)))
         out.append(raw[last:match.start()])
         out.append(found.target())
         last = match.end()
