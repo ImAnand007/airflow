@@ -200,6 +200,9 @@ class Server:
                     settings = self._settings.apply(record.changes)
             else:
                 settings = self._settings.apply(record.changes)
+            if settings.idle_release != previous.idle_release:
+                from .mem import apply_idle_release
+                apply_idle_release(self._service, settings.idle_release)
             restart = getattr(self._service, "restart", None)
             if restart is not None and (settings.conversation, settings.activation, settings.hold_key) != (
                     previous.conversation, previous.activation, previous.hold_key):
