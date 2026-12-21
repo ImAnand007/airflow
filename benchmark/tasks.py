@@ -20,7 +20,7 @@ from urllib.parse import urlsplit
 import numpy as np
 import yaml
 
-from benchmark import seen
+from benchmark import cleanup, seen
 from benchmark.background.spec import BackgroundSpec, parse_background
 from benchmark.comparison_capture import count_no_effect_steps, format_cost, total_if_complete
 from runtime import lang as L
@@ -496,8 +496,9 @@ def run_task(task: Task, lang: str, agent: Callable[[str, str], dict], host: obj
 
     `agent(request, lang)` answers with the action lines it carried out (`done_lines`), the answer,
     the steps, the cloud calls and cost, the confirmations, the false activations and an error.
-    `host` carries `run_line`, `state`, `tidy` and `stop`. A `follow` runs after the first and both
-    are reported. A failed stage is a "setup failed"; a slow agent is a "timeout".
+    `host` carries `run_line`, `state`, `tidy` and `stop`; its `tidy` closes the windows and tabs
+    the task left open and returns why when one of them could not be closed. A `follow` runs after
+    the first and both are reported. A failed stage is a "setup failed"; a slow agent is a "timeout".
     """
     started = time.monotonic()
     result: dict[str, object] = {}
@@ -547,7 +548,9 @@ def run_task(task: Task, lang: str, agent: Callable[[str, str], dict], host: obj
         if setup_failed:
             setup_seconds = round(time.monotonic() - started, 3)
         command_target.clear()                      # the next task's start lines run with no target held
-        host.tidy()
+        cleanup_reason = host.tidy()
+        if cleanup_reason:
+            reason = f"{reason}; cleanup: {cleanup_reason}" if reason else f"cleanup: {cleanup_reason}"
 
     return TaskResult(task.id, lang, ok, seconds, steps, cloud_calls,
                       _optional_number(result.get("cost_usd")), reason, task.tags, setup_seconds=setup_seconds,
@@ -739,8 +742,8 @@ class RealHost:
         os.environ["FREEFALL_ME"] = os.path.join(ROOT, "data", "eval", "me.example.yaml")
         me.reload()
         self.baseline = self._running()
-        self.finder_baseline = self._finder_windows()
         self.window = self._own_browser_window()
+        self.window_cleanup = cleanup.WindowCleanup(self.ctx["reader"])
 
     def _own_browser_window(self):
         """The benchmark's own browser window, when the person already has that browser open."""
@@ -814,28 +817,17 @@ class RealHost:
     def stop(self) -> None:
         self.ctx["ex"].stop.set()
 
-    def _finder_windows(self) -> set:
-        import subprocess
-        try:
-            r = subprocess.run(["/usr/bin/osascript", "-e", 'tell application "Finder" to get id of every Finder window'],
-                               capture_output=True, text=True, timeout=6)
-            return {int(x) for x in r.stdout.replace(",", " ").split() if x.strip().isdigit()}
-        except Exception:  # noqa: BLE001
-            return set()
-
-    def tidy(self) -> None:
-        """Leave the Mac as it was: the apps this run opened are closed (asked first; one that does
-        not answer within two seconds is ended, with its saved windows), and so are its Finder windows."""
+    def tidy(self) -> str:
+        """Leave the Mac as it was: the windows and tabs the task opened are closed without saving,
+        the apps this run launched are quit (asked first; one that does not answer within two seconds
+        is ended, with its saved windows), and the scratch folder goes. Says why a window could not be
+        closed, or an empty string."""
         import shutil
-        import subprocess
         reader = self.ctx["reader"]
+        reason = self.window_cleanup.close_opened()
         opened = {b: app for b, app in self._running().items() if b not in self.baseline}
         for bundle, app in opened.items():
             try:
-                if bundle == "com.apple.TextEdit":         # its documents are closed unsaved, so quitting asks nothing
-                    subprocess.run(["/usr/bin/osascript", "-e", 'with timeout of 3 seconds', "-e",
-                                    'tell application id "com.apple.TextEdit" to close every document saving no', "-e", "end timeout"],
-                                   capture_output=True, timeout=5)
                 app.terminate()                             # a polite quit, of an app this benchmark opened
             except Exception:  # noqa: BLE001  tidying never fails a run
                 pass
@@ -849,19 +841,15 @@ class RealHost:
                     shutil.rmtree(os.path.expanduser(f"~/Library/Saved Application State/{bundle}.savedState"), ignore_errors=True)
             except Exception:  # noqa: BLE001
                 pass
-        extra = self._finder_windows() - self.finder_baseline
-        if extra:
-            script = 'tell application "Finder"\n' + "".join(f"try\nclose (Finder window id {i})\nend try\n" for i in sorted(extra)) + "end tell"
-            try:
-                subprocess.run(["/usr/bin/osascript", "-e", script], capture_output=True, timeout=8)
-            except Exception:  # noqa: BLE001
-                pass
         shutil.rmtree(self.sandbox, ignore_errors=True)
         if self.window is not None:
             if leave_full_screen(self.window.bundle_id):   # a task took a video full screen: the next one is not run there
                 reader.pump(1.5)
             self.window.ensure()                           # the next task starts in the benchmark's own window
         reader.pump(0.8)
+        self.window_cleanup.remember()                     # what is open now, the next task may not touch
+
+        return reason
 
 
 def leave_full_screen(bundle_id: str) -> int:
