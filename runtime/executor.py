@@ -340,11 +340,9 @@ class Executor:
                 if not self._still_same(el, raw):
                     return Result(STALE, line, "the element changed since it was read")
         if a.verb in ("type", "paste") and el is None:
-            focused = self._focused_element(snap)
-            if focused is not None:
-                refused = self._refuse_text_control(focused, line, is_focused=True)
-                if refused is not None:
-                    return refused
+            el, refused = self._bare_text_target(line, snap)
+            if refused is not None:
+                return refused
         if a.verb == "type" and el is None and not self.dry_run and self._background_finder() is not None:
             self._ctx.expected_editor = self._expected_editor(snap)
         if a.verb in ("type", "paste"):
@@ -666,8 +664,9 @@ class Executor:
             return Result(STALE, line, "the element changed during the action")
         if not reports_enabled(raw.get("AXEnabled")):
             return Result(FAILED, line, "element is disabled")
-        if require_focus and (snap.binding or "AXFocused" in raw) and not self._still_focused(el, snap, raw):
-            return Result(STALE, line, "the target lost keyboard focus")
+        if require_focus and (snap.binding or "AXFocused" in raw):
+            if not self._still_focused(el, self._live_focused_handle(snap), raw):
+                return Result(STALE, line, "the target lost keyboard focus")
         sub = str(raw.get("AXSubrole") or "")
         secure_roles = set(safety_rules().get("secure_subroles") or [])
         if sub and sub in secure_roles and not el.secure:
@@ -684,13 +683,14 @@ class Executor:
             return None
         if not self._front_same(snap) or command_target.key_window_changed(self.reader, snap):
             return Result(STALE, line, "the front app or window changed since the screen was read")
-        el = next((e for e in snap.elements if e.focused), None)
+        live = self._live_focused_handle(snap)
+        el = controlaction.keyboard_element(snap.elements, live)
         if el is None or el.seen or el.handle is None:
             return None
         raw = self._control_attributes(el)
         if not self._still_same(el, raw):
             return Result(STALE, line, "the focused element changed")
-        if not self._still_focused(el, snap, raw):
+        if not self._still_focused(el, live, raw):
             return Result(STALE, line, "the focused element lost keyboard focus")
         if not reports_enabled(raw.get("AXEnabled")):
             return Result(FAILED, line, "the focused element is disabled")
@@ -702,20 +702,14 @@ class Executor:
             return Result(STALE, line, "the focused element is no longer secure")
         return None
 
-    def _still_focused(self, el, snap: Snapshot | None, raw: dict) -> bool:
-        """Whether the keyboard is still in this control: its own attribute when it reports focus,
-        else the system's focused element for the app, which must be the same one. A control whose
-        focus is neither affirmed nor matched is treated as no longer focused."""
-        if _reports_focused(raw.get("AXFocused")):
-            return True
-        pid = (snap.app or {}).get("pid") if snap is not None else None
-        if not pid:
-            return False
-        try:
-            live = self.reader.ax.attr_raw(self.reader.ax.app_element(int(pid)), "AXFocusedUIElement")
-        except Exception:  # noqa: BLE001  an unreadable focus cannot be presumed still there
-            return False
-        return live == el.handle
+    def _still_focused(self, el, live: object | None, raw: dict) -> bool:
+        """Whether the keyboard is in this control: the app's own focused element when it can be
+        read, else the control's own AXFocused flag. A control whose focus is neither read nor
+        affirmed is treated as no longer focused."""
+        if live is not None:
+            return live == el.handle
+
+        return _reports_focused(raw.get("AXFocused"))
 
     def _hit_verifies(self, el, x: float, y: float, snap: Snapshot | None) -> bool:
         """A hit-test agrees with the snapshot element at (x, y), for an explicit unsupported AX action."""
@@ -1497,12 +1491,23 @@ class Executor:
                 return None
             time.sleep(CLIPBOARD_POLL_S)
 
-    @staticmethod
-    def _focused_element(snapshot: Snapshot | None) -> Element | None:
-        if snapshot is None:
-            return None
+    def _bare_text_target(self, line: str, snap: Snapshot | None) -> tuple[Element | None, Result | None]:
+        """Where a bare type or paste goes: the keyboard's own field, or the window's only one."""
+        target = self._keyboard_element(snap)
+        if target is not None:
+            refused = self._refuse_text_control(target, line, is_focused=True)
+            return (controlaction.text_target(target), None) if refused is None else (None, refused)
+        fields = controlaction.editable_text_fields(snap.elements) if snap is not None else []
+        if len(fields) == 1:
+            return fields[0], None
 
-        return next((candidate for candidate in snapshot.elements if candidate.focused), None)
+        return None, (Result(FAILED, line, controlaction.name_the_fields(fields)) if fields else None)
+
+    def _keyboard_element(self, snap: Snapshot | None) -> Element | None:
+        """The element the keyboard is in, from the app's own focus and the read's flags."""
+        elements = snap.elements if snap is not None else ()
+
+        return controlaction.keyboard_element(elements, self._live_focused_handle(snap))
 
     def _verify_input(self, element: Element | None, snapshot: Snapshot | None, line: str) -> Result | None:
         if element is None:
@@ -1510,7 +1515,7 @@ class Executor:
             if changed is not None:
                 return changed
 
-            focused = self._focused_element(snapshot)
+            focused = self._keyboard_element(snapshot)
             return None if focused is None else self._refuse_text_control(focused, line, is_focused=True)
 
         changed = self._verify_target(element, snapshot, line, require_focus=True)
@@ -1829,17 +1834,11 @@ class Executor:
         from .host import text as host_text
         return host_text.text_range(location, length)
 
-    def _focused_handle(self, snap):
-        el = next((e for e in snap.elements if e.focused and e.handle is not None and not e.seen), None) if snap is not None else None
-        if el is not None:
-            return el.handle, el.secure
+    def _live_focused_handle(self, snap: Snapshot | None) -> object | None:
+        """The app's own focused element, or None when it cannot be read."""
         pid = (snap.app or {}).get("pid") if snap is not None else None
-        if not pid:
-            return None, False
-        try:
-            return self.reader.ax.attr_raw(self.reader.ax.app_element(int(pid)), "AXFocusedUIElement"), False
-        except Exception:  # noqa: BLE001
-            return None, False
+
+        return livecontrol.focused_element(getattr(self.reader, "ax", None), int(pid)) if pid else None
 
     def _do_select_text(self, a, el, snap, risk) -> Result:
         """Select exactly these words in a text: the field or document that has the keyboard, or
@@ -1858,10 +1857,11 @@ class Executor:
                 return refused
             handle = el.handle
         else:
-            handle, secure = self._focused_handle(snap)
+            focused = self._keyboard_element(snap)
+            handle = focused.handle if focused is not None else self._live_focused_handle(snap)
             if handle is None:
                 return Result(FAILED, a.line(), "no text has the keyboard")
-            if secure:
+            if focused is not None and focused.secure:
                 return Result(FAILED, a.line(), "what a secure field holds is never read")
         sub = str(ax.attr(handle, "AXSubrole") or "")
         if sub in set(safety_rules().get("secure_subroles") or []) or self._secure():
@@ -1878,7 +1878,7 @@ class Executor:
                 break
             time.sleep(0.05)
         if at < 0:
-            return Result(FAILED, a.line(), "that text is not in it")
+            return Result(FAILED, a.line(), text_selection.absent_detail(value))
         if self.stop.is_set():
             return Result(STOPPED, a.line())
         location, length = text_selection.utf16_range(value, at, n)

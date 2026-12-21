@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from typing import Protocol
+from typing import Protocol, TypeVar
 
 from . import controls, widget
 
@@ -11,9 +11,11 @@ KNOWN_CONTROL_KINDS = frozenset(controls.ACTIONABLE.values())
 
 
 class ControlView(Protocol):
+    id: int
     role: str
     kind: str
     enabled: bool
+    focused: bool
     marked: bool
     secure: bool
     offscreen: bool
@@ -22,6 +24,9 @@ class ControlView(Protocol):
     value_range: str
     shortcut: str
     handle: object
+
+
+View = TypeVar("View", bound=ControlView)
 
 
 def reports_read_only(attributes: Mapping[str, object]) -> bool:
@@ -71,6 +76,39 @@ def typing_refusal(element: ControlView, attributes: Mapping[str, object] | None
 def is_text_input(element: ControlView) -> bool:
     """Whether the element accepts typed text or a paste."""
     return element.role in controls.TEXT_ROLES or element.kind in TEXT_INPUT_KINDS
+
+
+def is_editable_text(element: ControlView) -> bool:
+    """Whether the element is a plain editable text field a bare type or paste may land in."""
+    return element.handle is not None and element.enabled and not element.secure and is_text_input(element)
+
+
+def text_target(element: View) -> View | None:
+    """The element as an explicit type or paste target, or None when it cannot take text."""
+    return element if element.handle is not None and is_text_input(element) else None
+
+
+def editable_text_fields(elements: Iterable[View]) -> list[View]:
+    """The window's editable text fields, in the order they were read."""
+    return [element for element in elements if is_editable_text(element)]
+
+
+def keyboard_element(elements: Iterable[View], live_handle: object) -> View | None:
+    """The element the keyboard is in: the app's own focused element when the read holds it,
+    preferring a text control; the read's focus flags are the fallback."""
+    items = list(elements)
+    matched = next((element for element in items if element.handle is not None and element.handle == live_handle), None)
+    flagged = [element for element in items if element.focused and element is not matched]
+    candidates = [matched, *flagged] if matched is not None else flagged
+
+    return next((element for element in candidates if is_text_input(element)), None) or next(iter(candidates), None)
+
+
+def name_the_fields(fields: Iterable[ControlView]) -> str:
+    """A failure detail that names the editable fields by id, so the planner can pick one."""
+    choices = ", ".join(f"#{field.id} {field.kind}" for field in fields)
+
+    return f"several editable fields could take the text: name one ({choices})"
 
 
 def control_fingerprints(elements: Iterable[ControlView]) -> tuple[int, int]:
