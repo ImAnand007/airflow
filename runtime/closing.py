@@ -124,6 +124,8 @@ def _ask_phrases(lang: str) -> tuple[str, ...]:
         fast = load(lang).fast
     except (KeyError, OSError, ValueError):
         return ()
+    if not isinstance(fast, dict):
+        return ()
     verbs = fast.get("verbs")
     listed = verbs.get(ASK_INTENT) if isinstance(verbs, dict) else None
     if not isinstance(listed, list) or not listed:
