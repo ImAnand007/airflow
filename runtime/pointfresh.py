@@ -108,10 +108,17 @@ def _region(picture: Picture, action: Action) -> tuple[int, int, int, int]:
     """The pictured box around a line's points, clamped to the picture."""
     xs = [point[0] for point in (action.start, action.end) if point is not None]
     ys = [point[1] for point in (action.start, action.end) if point is not None]
-    left, top = max(0, min(xs) - REGION_REACH_IN_POINTS), max(0, min(ys) - REGION_REACH_IN_POINTS)
-    right, bottom = min(picture.width, max(xs) + REGION_REACH_IN_POINTS), min(picture.height, max(ys) + REGION_REACH_IN_POINTS)
+    left = _within(min(xs) - REGION_REACH_IN_POINTS, picture.width)
+    top = _within(min(ys) - REGION_REACH_IN_POINTS, picture.height)
+    right = _within(max(xs) + REGION_REACH_IN_POINTS, picture.width)
+    bottom = _within(max(ys) + REGION_REACH_IN_POINTS, picture.height)
 
     return left, top, max(left + 1, right), max(top + 1, bottom)
+
+
+def _within(value: float, edge: int) -> int:
+    """A picture coordinate kept inside [0, edge - 1] so a crop never leaves the image."""
+    return max(0, min(int(value), edge - 1))
 
 
 def _changed(before: Picture, after: Picture, box: tuple[int, int, int, int] | None = None) -> bool:

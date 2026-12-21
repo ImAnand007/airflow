@@ -38,3 +38,12 @@ def test_a_point_line_is_dropped_when_the_fresh_picture_shows_a_different_elemen
     kept = kept_after(planned, fresh, pixels, "press #1 300 200")
 
     assert kept is None
+
+
+def test_an_oversized_point_is_clamped_before_the_picture_is_cropped() -> None:
+    planned, fresh = board(), board()
+    pixels = pixels_for(planned)
+
+    kept = kept_after(planned, fresh, pixels, "press #1 999999999999 999999999999")
+
+    assert kept is not None
