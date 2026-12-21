@@ -27,7 +27,6 @@ from .opening import (
     BACKENDS,
     GEMINI,
     GEMINI_KEY,
-    OPENAI,
     OPENAI_KEY,
     BuildRequest,
 )
@@ -126,7 +125,7 @@ def build_session(request: BuildRequest) -> ConversationRunner | None:
         backend = request.make_backend(setting, key)
         backend.open(tools.setup(parts.default_lang))
     except RealtimeError as error:
-        parts.warnings.append(causes.warning_for(error))
+        parts.warnings.append(causes.code_for(error))
         return None
 
     return _runner(backend, host, parts)
