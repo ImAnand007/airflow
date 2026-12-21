@@ -167,6 +167,8 @@ class Scene:
             self._open_panel()
         elif handle == "cancel":
             self._cancel()
+        elif handle == "replace cancel":
+            self._close_replace()
 
     def _save_in_place(self) -> None:
         if self.document:

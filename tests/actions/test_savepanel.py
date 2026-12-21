@@ -111,7 +111,7 @@ def test_a_replace_prompt_for_a_path_that_does_not_exist_is_cancelled():
     result = saved(scene, files)
 
     assert result.status == FAILED and result.detail == message("en", "panel_stuck")
-    assert any("cancel" in handle for handle in scene.element_pressed)
+    assert "replace cancel" in scene.element_pressed and scene.replace_open is False
 
 
 def test_a_panel_already_open_is_used_instead_of_pressing_a_save_command():
