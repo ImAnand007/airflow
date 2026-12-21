@@ -49,15 +49,54 @@ def test_no_known_data_adds_no_line_and_changes_nothing():
     assert "Known about the user" not in with_vault
 
 
-def test_the_prompt_carries_text_with_one_general_paragraph():
+def test_the_prompt_carries_text_by_taking_it_before_leaving_and_pasting_into_a_named_target():
     from runtime.prompt import system_prompt
 
     text = system_prompt()
 
+    assert "take it first, before you leave the place it is in" in text
     assert "go to the destination with open_app or open_url" in text
-    assert "paste where the focus is" in text
-    assert "check on the next screen what arrived" in text
+    assert 'paste #N or type #N "text"' in text
+    assert "never a bare paste with no focus" in text
+    assert "Check on the next screen what arrived" in text
     assert "a new document with key cmd+n" not in text
+
+
+def test_the_prompt_says_here_means_the_origin_it_must_come_back_to():
+    from runtime.prompt import system_prompt
+
+    text = system_prompt()
+
+    assert '"Here", "this" and "there" mean the place named in the origin line' in text
+    assert "come back to the origin with open_app" in text
+    assert "the destination is the origin" in text
+
+
+def test_the_prompt_offers_save_for_a_path_and_calls_the_panel_off_limits():
+    from runtime.prompt import system_prompt
+
+    text = system_prompt()
+
+    assert 'To save the document in front at a path use save "path"' in text
+    assert "never drive its panel by hand" in text
+
+
+def test_the_prompt_says_to_type_a_whole_value_in_one_line():
+    from runtime.prompt import system_prompt
+
+    text = system_prompt()
+
+    assert 'type the whole value in one type #N "text" line' in text
+    assert "not one press per character" in text
+
+
+def test_the_prompt_says_to_act_on_an_open_dialog_first():
+    from runtime.prompt import system_prompt
+
+    text = system_prompt()
+
+    assert "act on the dialog first" in text
+    assert "a line aimed behind it is refused" in text
 
 
 def _screen_part(message: str) -> str:
