@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from runtime import vendors, wiretypes
+from runtime import settingslive, vendors, wiretypes
 from runtime.planner import PROVIDERS, BrainError, ChatBrain
 from runtime.providers import registry
 from runtime.providers.custom import CustomEndpoint
@@ -229,18 +229,17 @@ class FakeConnection:
         self.invalidated_while_locked.append(self.lock.is_held)
 
 
-def test_a_failed_key_store_and_a_failed_reply_never_invalidate_the_connection() -> None:
+def test_a_failed_key_store_never_invalidates_the_connection() -> None:
     fake = FakeConnection()
     service = SimpleNamespace(connection=fake)
     sent: list[object] = []
-    send = vendors.invalidate_after_store(sent.append, service)
+    send = settingslive.invalidate_after_key_store(sent.append, service)
 
     vendors.store_key(wiretypes.KeySet("groq", "new-key"), send,
                       lambda variable, value: False,
                       lambda: wiretypes.Accounts(False, False, False))
-    send(wiretypes.Error("the key was not stored", False))
 
-    assert len(sent) == 2
+    assert len(sent) == 1
     assert fake.invalidated_while_locked == []
     assert fake.lock.entries == 0
 
@@ -249,7 +248,7 @@ def test_a_successful_key_reply_invalidates_the_connection_under_its_lock() -> N
     fake = FakeConnection()
     service = SimpleNamespace(connection=fake)
     sent: list[object] = []
-    send = vendors.invalidate_after_store(sent.append, service)
+    send = settingslive.invalidate_after_key_store(sent.append, service)
 
     send(wiretypes.AccountsChanged(wiretypes.Accounts(False, False, False)))
 

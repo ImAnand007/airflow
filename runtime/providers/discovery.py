@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -20,8 +21,15 @@ TIMEOUT_IN_SECONDS = 3.0
 CACHE_SECONDS = 24 * 60 * 60
 CACHE_FILE = "models.json"
 
-_MEMORY: dict[tuple[str, str], tuple[str, ...]] = {}
-_STALE: set[tuple[str, str]] = set()
+
+@dataclass(frozen=True)
+class _CachedListing:
+    models: tuple[str, ...] = ()
+    is_stale: bool = False
+
+
+_LOCK = threading.RLock()
+_MEMORY: dict[tuple[str, str], _CachedListing] = {}
 
 
 @dataclass(frozen=True)
@@ -51,32 +59,51 @@ def discover(listing: Listing) -> tuple[str, ...]:
         return _fetch(listing)
 
     where = _folder(listing.folder)
-    known = remembered(listing.vendor.account, where)
-    if known:
-        return known
+    with _LOCK:
+        known = remembered(listing.vendor.account, where)
+        if known:
+            return known
 
-    models = _fetch(listing)
-    _remember(listing.vendor.account, models, where)
+        models = _fetch(listing)
+        _remember(listing.vendor.account, models, where)
 
-    return models
+        return models
 
 
 def remembered(account: str, folder: Path | str | None = None) -> tuple[str, ...]:
     """The model ids listed for the account earlier today, from memory or the support folder."""
-    where = _folder(folder)
-    if (account, str(where)) in _STALE or _is_local_account(account):
-        return ()
+    with _LOCK:
+        where = _folder(folder)
+        if _is_local_account(account):
+            return ()
 
-    return _entry_for(account, where)
+        entry = _entry_for(account, where)
+        if entry.is_stale:
+            return ()
+
+        return entry.models
 
 
-def forget(account: str) -> None:
-    """Forget the account's listing so the next request asks the vendor with the current key."""
-    folders = {folder for name, folder in _MEMORY if name == account}
-    folders.add(str(default_folder()))
-    for folder in folders:
-        _STALE.add((account, folder))
-        _MEMORY.pop((account, folder), None)
+def remembered_for_policy(account: str, folder: Path | str | None = None) -> tuple[str, ...]:
+    """The model ids listed for the account today, even if a key change invalidated them."""
+    with _LOCK:
+        if _is_local_account(account):
+            return ()
+
+        return _entry_for(account, _folder(folder)).models
+
+
+def forget(account: str, folder: Path | str | None = None) -> None:
+    """Invalidate the account's listing so the next request asks the vendor with the current key."""
+    with _LOCK:
+        if folder is not None:
+            _mark_stale(account, _folder(folder))
+            return
+
+        folders = {Path(stored) for name, stored in _MEMORY if name == account}
+        folders.add(default_folder())
+        for where in folders:
+            _mark_stale(account, where)
 
 
 def client_for(vendor: Vendor, factory: Callable[..., httpx.Client] = httpx.Client) -> httpx.Client:
@@ -133,12 +160,29 @@ def _stored_key(vendor: Vendor) -> str | None:
     return secrets.get(vendor.key_env)
 
 
-def _entry_for(account: str, folder: Path) -> tuple[str, ...]:
+def _entry_for(account: str, folder: Path) -> _CachedListing:
     key = (account, str(folder))
     if key not in _MEMORY:
         _MEMORY[key] = _read_cache(account, folder)
 
     return _MEMORY[key]
+
+
+def _mark_stale(account: str, folder: Path) -> None:
+    key = (account, str(folder))
+    stored = _MEMORY.get(key)
+    if stored is None:
+        stored = _read_cache(account, folder)
+    if stored.models:
+        _MEMORY[key] = _CachedListing(stored.models, True)
+
+    entries = _kept_entries(folder)
+    entry = entries.get(account)
+    if entry is None or entry.get("stale") is True:
+        return
+
+    entry["stale"] = True
+    _write_entries(folder, entries)
 
 
 def _parse(payload: object) -> tuple[str, ...]:
@@ -153,16 +197,45 @@ def _parse(payload: object) -> tuple[str, ...]:
     return tuple(dict.fromkeys(models))
 
 
-def _read_cache(account: str, folder: Path) -> tuple[str, ...]:
+def _read_cache(account: str, folder: Path) -> _CachedListing:
     entry = _read_entries(folder).get(account)
     if not isinstance(entry, dict):
-        return ()
+        return _CachedListing()
 
     listed_at, models = entry.get("at"), entry.get("models")
     if not _is_fresh(listed_at) or not isinstance(models, list):
-        return ()
+        return _CachedListing()
 
-    return tuple(model for model in models if is_valid_model_id(model))
+    valid = tuple(model for model in models if is_valid_model_id(model))
+
+    return _CachedListing(valid, entry.get("stale") is True)
+
+
+def _kept_entries(folder: Path) -> dict[str, dict[str, object]]:
+    entries: dict[str, dict[str, object]] = {}
+    for name, entry in _read_entries(folder).items():
+        if not isinstance(entry, dict):
+            continue
+        listed_at, models = entry.get("at"), entry.get("models")
+        if not _is_fresh(listed_at) or not isinstance(models, list):
+            continue
+        kept: dict[str, object] = {"at": listed_at, "models": list(models)}
+        if entry.get("stale") is True:
+            kept["stale"] = True
+        entries[name] = kept
+
+    return entries
+
+
+def _write_entries(folder: Path, entries: dict[str, dict[str, object]]) -> None:
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        temporary = folder / (CACHE_FILE + ".tmp")
+        temporary.write_text(json.dumps(entries, ensure_ascii=False, indent=2, sort_keys=True),
+                             encoding="utf-8")
+        os.replace(temporary, folder / CACHE_FILE)
+    except OSError:
+        return
 
 
 def _read_entries(folder: Path) -> dict[str, object]:
@@ -185,18 +258,7 @@ def _is_fresh(listed_at: object) -> bool:
 def _remember(account: str, models: tuple[str, ...], folder: Path | str | None) -> None:
     """Keep the listing for a day; a folder that cannot be written only costs a new request."""
     where = _folder(folder)
-    entries = {name: {"at": entry["at"], "models": list(entry["models"])}
-               for name, entry in _read_entries(where).items()
-               if isinstance(entry, dict) and _is_fresh(entry.get("at"))
-               and isinstance(entry.get("models"), list)}
+    entries = _kept_entries(where)
     entries[account] = {"at": time.time(), "models": list(models)}
-    _MEMORY[(account, str(where))] = models
-    _STALE.discard((account, str(where)))
-    try:
-        where.mkdir(parents=True, exist_ok=True)
-        temporary = where / (CACHE_FILE + ".tmp")
-        temporary.write_text(json.dumps(entries, ensure_ascii=False, indent=2, sort_keys=True),
-                             encoding="utf-8")
-        os.replace(temporary, where / CACHE_FILE)
-    except OSError:
-        return
+    _MEMORY[(account, str(where))] = _CachedListing(models)
+    _write_entries(where, entries)

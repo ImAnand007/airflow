@@ -31,7 +31,7 @@ PROFILES = ("balanced", "fast", "precise")
 def known_models(account: str, folder: Path | str | None = None) -> tuple[str, ...]:
     """Every model the account may be set to: the menu's own, then today's discovered ones."""
     listed = MODELS.get(account, ())
-    discovered = discovery.remembered(account, folder)
+    discovered = discovery.remembered_for_policy(account, folder)
 
     return (*listed, *(model for model in discovered if model not in listed))
 
@@ -156,7 +156,7 @@ def effective_policy(saved: Policy, account: str) -> Policy:
     if saved.primary == account:
         return saved
 
-    return Policy(primary=account, profile=saved.profile, limit_cents=saved.limit_cents,
+    return Policy(primary=account, limit_cents=saved.limit_cents,
                   alert_percent=saved.alert_percent)
 
 

@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from runtime import vendors, wiretypes
+from runtime import settingslive, vendors, wiretypes
 from runtime.intelligence.connection import Connection
 from runtime.intelligence.dispatch import Controls, VisualDispatch
 from runtime.intelligence.policy import FLASH, LITE, MODELS, Policy, read_policy
@@ -263,8 +263,9 @@ def test_gemini_live_rejects_an_incompatible_primary(
 
 
 def test_storing_a_key_invalidates_and_rebuilds_the_connection_on_the_next_refresh(
-    policy_path: Path, tmp_path: Path,
+    policy_path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
     live = FakeLive()
     warnings: list[str] = []
     connection = Connection(live, tmp_path, warnings.append,
@@ -275,7 +276,8 @@ def test_storing_a_key_invalidates_and_rebuilds_the_connection_on_the_next_refre
     service = SimpleNamespace(connection=connection)
 
     sent: list[object] = []
-    vendors.store_key(wiretypes.KeySet("groq", "new-key"), vendors.invalidate_after_store(sent.append, service),
+    vendors.store_key(wiretypes.KeySet("groq", "new-key"),
+                      settingslive.invalidate_after_key_store(sent.append, service),
                       lambda variable, value: True,
                       lambda: wiretypes.Accounts(False, False, False))
     connection.refresh()

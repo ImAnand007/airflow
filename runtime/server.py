@@ -11,7 +11,7 @@ from .command_queue import Command, CommandQueue, signal_stop
 from .historyclear import handle_history_clear
 from .overlaybridge import OverlayBridge
 from .permissionword import permission_word as _permission_word
-from .settingslive import apply_settings
+from .settingslive import apply_settings, invalidate_after_key_store
 from .state_events import StateEvents
 from .transcriptmask import HIDDEN_TEXT, mask_transcript
 from .typed_command import COMMAND_BUSY_MESSAGE as COMMAND_BUSY_MESSAGE
@@ -186,7 +186,7 @@ class Server:
         elif isinstance(record, wire.SettingsSet):
             apply_settings(self, record.changes)
         elif isinstance(record, wire.KeySet):
-            send = vendors.invalidate_after_store(self._send, self._service)
+            send = invalidate_after_key_store(self._send, self._service)
             vendors.store_key(record, send, self._store_key, self._refresh_accounts)
         elif isinstance(record, wire.ModelsList):
             vendors.list_models(record, self._send, self._model_ids)
