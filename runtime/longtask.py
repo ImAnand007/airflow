@@ -157,13 +157,21 @@ class Budget:
 
         self.waits += 1
         self.wait_deadline_s = 0.0
-        seconds = float(self.limits.get("wait_s", WAIT_SECONDS))
+        seconds = min(float(self.limits.get("wait_s", WAIT_SECONDS)), self.no_change_budget_left())
         self.no_change_wait_s += seconds
         return seconds
 
+    def no_change_budget_left(self) -> float:
+        """The time left before a screen that does not change may no longer be waited on."""
+        return max(0.0, float(self.limits.get("wait_budget_s", WAIT_BUDGET_SECONDS)) - self.no_change_wait_s)
+
     def no_change_waits_spent(self) -> bool:
         """Whether a task has spent the time it may give a screen that does not change."""
-        return self.no_change_wait_s >= float(self.limits.get("wait_budget_s", WAIT_BUDGET_SECONDS))
+        return self.no_change_budget_left() <= 0.0
+
+    def observed_change(self) -> None:
+        """A wait that saw the screen change has nothing to count against the no-change budget."""
+        self.no_change_wait_s = 0.0
 
     def reset_waits(self) -> None:
         """Forget the waits before a round that acted."""

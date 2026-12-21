@@ -119,6 +119,7 @@ class OtherSide:
             self.reader.pump(step)
             remaining -= step
             if self.screen_changed():
+                self.budget.observed_change()
                 return
 
     def screen_changed(self) -> bool:

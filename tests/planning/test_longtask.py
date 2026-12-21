@@ -2,14 +2,15 @@ from __future__ import annotations
 
 import pytest
 
-from runtime import longtask
+from runtime import longtask, otherside
 from runtime.actions import parse_line
 from runtime.axtree import Snapshot
 from runtime.executor import DONE, Result
+from runtime.progress.screen import Screen
 from runtime.progress.tracker import STUCK, Progress
 from runtime.session_types import Report
 
-from tests.support.longtask_fakes import BoardSession, Hands, Planner, Selector, board
+from tests.support.longtask_fakes import BoardSession, Hands, Planner, Quiet, Selector, board
 
 
 def test_a_request_goes_no_further_than_its_turns() -> None:
@@ -264,3 +265,24 @@ def test_a_tab_that_became_the_one_showing_changes_what_the_screen_says():
     after.elements[0].selected = True
 
     assert longtask.signature(before) != longtask.signature(after)
+
+
+def test_a_short_wait_is_capped_at_what_a_no_change_screen_may_still_spend() -> None:
+    budget = longtask.Budget(4, 4, limits={"wait_s": 3.0, "wait_budget_s": 4.0})
+
+    assert budget.begin_wait() == 3.0
+    assert budget.begin_wait() == 1.0
+    assert budget.begin_wait() is None
+
+
+def test_a_wait_that_sees_the_screen_change_forgets_the_no_change_debt() -> None:
+    budget = longtask.Budget(4, 4, limits={"wait_s": 0.5, "wait_budget_s": 0.5})
+    changed = board()
+    changed.texts = ["Counter: 1"]
+    other = otherside.OtherSide(Quiet(), lambda: False, budget, read_window=lambda: changed)
+    other.quick_screen = Screen.read(board(), None)
+    assert budget.begin_wait() == 0.5
+
+    other.hold(0.5, 0.0)
+
+    assert not budget.no_change_waits_spent()
