@@ -4,8 +4,6 @@ import os
 import time
 from dataclasses import dataclass, field
 
-import yaml
-
 from vendor.opendive.mac import tree as T
 from vendor.opendive.mac.walk import Limits
 
@@ -542,16 +540,11 @@ def _read_below_the_fold() -> None:
     AX.walk_window = _walk_window
 
 
-_SAFETY: dict | None = None
+def safety_rules(platform: str | None = None) -> dict:
+    """data/safety.yaml with the platform keyed overlay applied, read once."""
+    from .host import platformdata
 
-
-def safety_rules() -> dict:
-    """data/safety.yaml, read once."""
-    global _SAFETY
-    if _SAFETY is None:
-        with open(os.path.join(ROOT, "data", "safety.yaml"), encoding="utf-8") as f:
-            _SAFETY = yaml.safe_load(f) or {}
-    return _SAFETY
+    return platformdata.document(os.path.join(ROOT, "data", "safety.yaml"), "safety", platform)
 
 
 def _front_pid_by_windows() -> int | None:

@@ -19,13 +19,17 @@ _CFG: dict | None = None
 _CONFIGURATION_LOCK = threading.Lock()
 
 
-def config(loader: Callable[[], dict] | None = None) -> dict:
+def config(loader: Callable[[], dict] | None = None, platform: str | None = None) -> dict:
     """data/fast.yaml plus the site catalogue, indexes and search roots, read once.
 
     Args:
         loader: Overrides reading the files, for tests.
+        platform: Overrides the running platform, for a platform's overlay, for tests.
     """
     global _CFG
+    if platform is not None:
+        return _read_configuration(platform) if loader is None else loader()
+
     configuration = _CFG
     if configuration is not None:
         return configuration
@@ -38,9 +42,12 @@ def config(loader: Callable[[], dict] | None = None) -> dict:
         return active
 
 
-def _read_configuration() -> dict:
+def _read_configuration(platform: str | None = None) -> dict:
+    from .host import platformdata
+
     with open(os.path.join(L.ROOT, "data", "fast.yaml"), encoding="utf-8") as f:
         configuration = yaml.safe_load(f) or {}
+    configuration = platformdata.merged(configuration, "fast", platform)
     _prepare_configuration(configuration)
     return configuration
 
@@ -156,9 +163,9 @@ def _domain_match(host: str, table_name: str, configuration: dict | None = None)
     return index.find(host)
 
 
-def is_private_host(host: str | None, bundle_id: str | None) -> bool:
+def is_private_host(host: str | None, bundle_id: str | None, platform: str | None = None) -> bool:
     """Whether a canonical page host or bundle belongs to the built-in private places."""
-    return _is_private_host_with_configuration(host, bundle_id, config())
+    return _is_private_host_with_configuration(host, bundle_id, config(platform=platform))
 
 
 def _is_private_host_with_configuration(
@@ -172,10 +179,10 @@ def _is_private_host_with_configuration(
     return host is not None and configuration["private_host_index"].contains(host)
 
 
-def is_private(url: str | None, bundle_id: str | None) -> bool:
+def is_private(url: str | None, bundle_id: str | None, platform: str | None = None) -> bool:
     """Whether what is in front belongs to the person (a bank, a government site, mail, messages,
     a terminal): its content stays on the Mac even when the cloud model is allowed."""
-    return _is_private_with_configuration(url, bundle_id, config())
+    return _is_private_with_configuration(url, bundle_id, config(platform=platform))
 
 
 def _is_private_with_configuration(
