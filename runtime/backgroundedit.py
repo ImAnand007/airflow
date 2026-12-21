@@ -4,10 +4,8 @@ from typing import Protocol
 
 from .axtree import is_secure_subrole
 
-CONFIRM = "AXConfirm"
-CANCEL = "AXCancel"
 ATTRIBUTE_UNSUPPORTED = -25205
-NAME_CONTAINERS = {"AXCell", "AXRow", "AXIcon", "AXList", "AXOutline", "AXBrowser", "AXGrid"}
+TEXT_EDITOR_ROLES = ("AXTextField", "AXTextArea", "AXSearchField", "AXComboBox")
 TEXT_CONVERTERS = ("string", "absoluteString")
 
 
@@ -32,7 +30,7 @@ class Accessibility(Protocol):
 
 
 @dataclass(frozen=True)
-class NameEdit:
+class TextEdit:
     handle: object
     text: str
     should_stop: Callable[[], bool]
@@ -50,29 +48,24 @@ def action_names(accessibility: Accessibility, handle: object) -> set[str]:
         return set()
 
 
-def can_confirm(accessibility: Accessibility, handle: object) -> bool:
-    """Check whether the editor advertises a commit action."""
-    return CONFIRM in action_names(accessibility, handle)
-
-
-def is_name_field(accessibility: Accessibility, handle: object) -> bool:
-    """Recognize a plain text field inside a Finder item view."""
+def is_text_editor(accessibility: Accessibility, handle: object) -> bool:
+    """Whether the element is a plain editable text field whose value can be written."""
     attributes = accessibility.attrs(handle, ("AXRole", "AXSubrole", "AXEnabled"))
-    if attributes.get("AXRole") != "AXTextField" or attributes.get("AXEnabled") is False:
+    if attributes.get("AXRole") not in TEXT_EDITOR_ROLES or attributes.get("AXEnabled") is False:
+        return False
+    if is_secure_subrole(str(attributes.get("AXSubrole") or "")):
         return False
 
-    subrole = str(attributes.get("AXSubrole") or "")
-    if is_secure_subrole(subrole) or subrole not in ("", "AXUnknown", "AXStandardTextField"):
+    return isinstance(accessibility.attr(handle, "AXValue"), str)
+
+
+def selection_covers_whole(accessibility: Accessibility, handle: object) -> bool:
+    """Whether the field's own selection is its whole value: an editor ready to be replaced."""
+    value = attribute_text(accessibility, handle, "AXValue")
+    if not value:
         return False
 
-    parent = accessibility.attr_raw(handle, "AXParent")
-    return parent is not None and accessibility.attr(parent, "AXRole") in NAME_CONTAINERS
-
-
-def is_inline_editor(accessibility: Accessibility, handle: object) -> bool:
-    """Check for a readable name that can be committed without keys."""
-    return (is_name_field(accessibility, handle) and can_confirm(accessibility, handle)
-            and isinstance(accessibility.attr(handle, "AXValue"), str))
+    return attribute_text(accessibility, handle, "AXSelectedText") == value
 
 
 def attribute_text(accessibility: Accessibility, handle: object, name: str = "AXValue") -> str | None:
@@ -122,9 +115,9 @@ def _selection(accessibility: Accessibility, handle: object) -> str | None:
     return selected if error == 0 and isinstance(selected, str) else ""
 
 
-def replace_name(accessibility: Accessibility, edit: NameEdit) -> bool | None:
-    """Write once and verify the entire name. None means the editor is unsupported."""
-    if not edit.text or not is_inline_editor(accessibility, edit.handle):
+def replace_text(accessibility: Accessibility, edit: TextEdit) -> bool | None:
+    """Write once and verify the whole value. None means the element is not an editor to write."""
+    if not edit.text or not is_text_editor(accessibility, edit.handle):
         return None
 
     before = attribute_text(accessibility, edit.handle, "AXValue")
@@ -148,28 +141,4 @@ def replace_name(accessibility: Accessibility, edit: NameEdit) -> bool | None:
         verified = any(before[:index] + edit.text + before[index + len(selected):] == after
                        for index in range(len(before)) if before.startswith(selected, index))
 
-    if not verified:
-        cancel(accessibility, edit.handle, edit.should_stop)
-
     return verified
-
-
-def confirm(accessibility: Accessibility, handle: object, should_stop: Callable[[], bool] = lambda: False) -> bool:
-    """Commit only a supported edit that is still safe to perform."""
-    return can_confirm(accessibility, handle) and not should_stop() and _perform(accessibility, handle, CONFIRM)
-
-
-def cancel(accessibility: Accessibility, handle: object, should_stop: Callable[[], bool] = lambda: False) -> bool:
-    """Cancel only a supported edit that is still safe to perform."""
-    if CANCEL not in action_names(accessibility, handle) or should_stop():
-        return False
-
-    return _perform(accessibility, handle, CANCEL)
-
-
-def _perform(accessibility: Accessibility, handle: object, action: str) -> bool:
-    try:
-        answer = accessibility.AS.AXUIElementPerformAction(handle, action)
-        return (answer[0] if isinstance(answer, tuple) else answer) == 0
-    except Exception:  # A native failure leaves the outcome unknown. Never retry it as a key.
-        return False

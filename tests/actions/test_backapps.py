@@ -11,7 +11,6 @@ from runtime.safety import AllowAll
 
 FINDER = {"name": "Finder", "bundle_id": "com.apple.finder", "pid": 11,
           "path": "/System/Library/CoreServices/Finder.app"}
-NOTES = {"name": "Notes", "bundle_id": "com.apple.Notes", "pid": 41, "path": "/Applications/Notes.app"}
 MUSIC = {"name": "Music", "bundle_id": "com.apple.Music", "pid": 51, "path": "/System/Applications/Music.app"}
 CHROME = {"name": "Google Chrome", "bundle_id": "com.google.Chrome", "pid": 61,
           "path": "/Applications/Google Chrome.app"}
@@ -181,12 +180,6 @@ def a_name_field(reader: FakeReader, actions: tuple[str, ...] = ("AXConfirm", "A
     reader.ax.AS.actions["field"] = list(actions)
 
 
-def test_finder_is_observed_to_edit_a_name_field_in_its_window() -> None:
-    operation = capabilities.BackgroundOperation.EDIT_NAME_FIELD
-
-    assert capabilities.can_work_in_background("com.apple.finder", operation) is True
-
-
 def test_a_scriptable_browser_is_observed_to_load_a_page_in_its_window() -> None:
     operation = capabilities.BackgroundOperation.NAVIGATE_WINDOW
 
@@ -242,21 +235,7 @@ def test_a_background_browser_without_scripting_opens_a_new_tab_instead() -> Non
     assert ex.opened == [(FIREFOX["path"], "https://example.com")]
 
 
-def test_only_an_observed_app_is_edited_in_its_window() -> None:
-    reader = FakeReader([FINDER, MUSIC], FINDER["pid"])
-    pin(reader, FINDER)
-    reader.ax.front_pid = MUSIC["pid"]
-
-    assert Background(reader)._name_editor() is not None
-
-    other = FakeReader([NOTES, MUSIC], NOTES["pid"])
-    pin(other, NOTES)
-    other.ax.front_pid = MUSIC["pid"]
-
-    assert Background(other)._name_editor() is None
-
-
-def test_a_name_field_without_a_commit_action_is_refused_and_never_typed() -> None:
+def test_a_name_field_without_a_commit_action_is_still_written_behind() -> None:
     reader = FakeReader([FINDER, MUSIC], FINDER["pid"])
     pin(reader, FINDER)
     a_name_field(reader, actions=())
@@ -265,8 +244,8 @@ def test_a_name_field_without_a_commit_action_is_refused_and_never_typed() -> No
 
     result = ex.run(parse_line('type "nueva carpeta"'), Snapshot(app=dict(FINDER)), "en")
 
-    assert result.status == FAILED and result.detail == "the field cannot be named in its window"
-    assert not reader.ax.sets and ex.sent == []
+    assert result.status == DONE
+    assert ("field", "AXValue", "nueva carpeta") in reader.ax.sets and ex.sent == []
 
 
 def test_the_load_wait_stops_as_soon_as_the_browser_takes_the_front() -> None:
