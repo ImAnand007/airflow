@@ -1,16 +1,16 @@
 from __future__ import annotations
 
-import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from . import axtree, lang, savemenu
+from . import axtree, savechecks, savefiles, savemenu
 from .actions import Action
 from .result import DONE, FAILED, Result, STOPPED
 from .savefiles import (FileStore as FileStore, LocalFiles as LocalFiles, SaveTarget as SaveTarget,
                         appended_extension, paths, written_path)
+from .savewords import FALLBACK_LANGUAGE as FALLBACK_LANGUAGE, message as message
 from .snapshot import Element, Snapshot
 
 GO_TO_FOLDER_SHORTCUT = "cmd+shift+g"
@@ -18,25 +18,10 @@ CONFIRM_KEY = "enter"
 SELECT_ALL_KEY = "cmd+a"
 PANEL_WAIT_IN_SECONDS = 4.0
 POLL_IN_SECONDS = 0.1
-TEXT_FIELD_ROLES = ("AXTextField", "AXSearchField", "AXComboBox")
 NAME_FIELD_IDENTIFIER = "saveAsNameTextField"
 CANCEL_SUBROLE = "AXCancelButton"
-FALLBACK_LANGUAGE = "en"
-HOME = "~"
-
-
-def message(language: str, name: str) -> str:
-    """One save failure wording in `language`, falling back to English."""
-    for code in (language, FALLBACK_LANGUAGE):
-        try:
-            block = lang.load(code).fast.get("save")
-        except KeyError:
-            continue
-        text = block.get(name) if isinstance(block, dict) else None
-        if isinstance(text, str) and text:
-            return text
-
-    return name
+DOCUMENT_ATTRIBUTE = "AXDocument"
+IDENTIFIER_ATTRIBUTE = "AXIdentifier"
 
 
 class Actuator(Protocol):
@@ -69,9 +54,9 @@ class SavePanel:
 
     def save(self, action: Action) -> Result:
         """Save the document in front to the action's path through the app's save panel."""
-        target = self._target(action)
-        if isinstance(target, Result):
-            return target
+        target = savefiles.target(self.files, action.text or "")
+        if isinstance(target, str):
+            return self._fail(action, target)
         started = self.now()
         if self.should_stop():
             return Result(STOPPED, action.line())
@@ -124,37 +109,9 @@ class SavePanel:
 
     def _document_path(self, screen: Snapshot) -> str:
         """The file the window in front already has, or "" when the document has none."""
-        value = self._attribute(self._window(screen), "AXDocument")
+        value = self._attribute(self._window(screen), DOCUMENT_ATTRIBUTE)
 
         return value.strip() if isinstance(value, str) else ""
-
-    @staticmethod
-    def _window(screen: Snapshot) -> object | None:
-        return screen.binding.window if screen.binding is not None else None
-
-    def _attribute(self, handle: object, name: str) -> object:
-        if handle is None:
-            return None
-        try:
-            return self.reader.ax.attr(handle, name)
-        except Exception:  # noqa: BLE001  an attribute the app cannot answer is not there
-            return None
-
-    def _target(self, action: Action) -> SaveTarget | Result:
-        raw = (action.text or "").strip()
-        if not raw:
-            return self._fail(action, "no_name")
-        path = os.path.realpath(os.path.expanduser(raw))
-        home = os.path.realpath(os.path.expanduser(HOME))
-        if not path.startswith(home + os.sep):
-            return self._fail(action, "outside_home")
-        folder, name = os.path.split(path)
-        if not name:
-            return self._fail(action, "no_name")
-        if not self.files.is_folder(folder):
-            return self._fail(action, "no_folder")
-
-        return SaveTarget(path, folder, name)
 
     def _go_to_folder(self, field: Element, folder: str) -> str | None:
         reason = self._key(GO_TO_FOLDER_SHORTCUT)
@@ -178,7 +135,7 @@ class SavePanel:
         return self._type(name, field.handle)
 
     def _confirm(self, action: Action, field: Element, target: SaveTarget, started: float) -> Result:
-        shown = self._focused_text(self._panel_snapshot())
+        shown = savechecks.focused_text(self._panel_snapshot())
         is_same_field = shown is not None and shown.handle == field.handle
         extension = appended_extension(shown.value or "", target.name) if is_same_field else ""
         reason = self._key(CONFIRM_KEY, field.handle)
@@ -192,7 +149,7 @@ class SavePanel:
         if not closed:
             self._cancel_panel()
             return self._fail(action, "panel_stuck")
-        path = written_path(self.files, target, extension, started)
+        path = written_path(self.files, paths(target.path, extension), started)
         if path is None:
             return self._fail(action, "not_written")
 
@@ -230,7 +187,7 @@ class SavePanel:
 
     def _field_is(self, field: Element, wished: bool) -> Callable[[Snapshot], bool]:
         def arrived(snapshot: Snapshot) -> bool:
-            focused = self._focused_text(snapshot)
+            focused = savechecks.focused_text(snapshot)
 
             return focused is not None and (focused.handle == field.handle) == wished
 
@@ -250,7 +207,7 @@ class SavePanel:
 
     def _focused_field(self, handle: object = None) -> Element | None:
         """The panel's focused field, only while the keyboard is in it and it is not protected."""
-        field = self._focused_text(self._panel_snapshot())
+        field = savechecks.focused_text(self._panel_snapshot())
         if field is None or (handle is not None and field.handle != handle):
             return None
 
@@ -258,18 +215,24 @@ class SavePanel:
 
     def _name_field(self, snapshot: Snapshot | None) -> Element | None:
         """The panel's name field: the focused field the panel names as its own, else the focused one."""
-        candidates = _focused_fields(snapshot)
+        candidates = savechecks.focused_fields(snapshot)
         for element in candidates:
-            if self._attribute(element.handle, "AXIdentifier") == NAME_FIELD_IDENTIFIER:
+            if self._attribute(element.handle, IDENTIFIER_ATTRIBUTE) == NAME_FIELD_IDENTIFIER:
                 return element
 
         return candidates[0] if candidates else None
 
     @staticmethod
-    def _focused_text(snapshot: Snapshot | None) -> Element | None:
-        candidates = _focused_fields(snapshot)
+    def _window(screen: Snapshot) -> object | None:
+        return screen.binding.window if screen.binding is not None else None
 
-        return candidates[0] if candidates else None
+    def _attribute(self, handle: object, name: str) -> object:
+        if handle is None:
+            return None
+        try:
+            return self.reader.ax.attr(handle, name)
+        except Exception:  # noqa: BLE001  an attribute the app cannot answer is not there
+            return None
 
     def _fail(self, action: Action, name: str) -> Result:
         if self.should_stop():
@@ -286,12 +249,3 @@ class SavePanel:
             self.sleep(POLL_IN_SECONDS)
 
         return None
-
-
-def _focused_fields(snapshot: Snapshot | None) -> list[Element]:
-    """The focused, unprotected text fields of a snapshot, in reading order."""
-    if snapshot is None:
-        return []
-
-    return [element for element in snapshot.elements
-            if element.focused and element.role in TEXT_FIELD_ROLES and not element.secure]
