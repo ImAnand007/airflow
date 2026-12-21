@@ -1953,7 +1953,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
             self.notify("state", value="idle")
             self._drop_drafts()
             return rep
-        if self._recollection(text, lang, rep):
+        if self._standing_rule(text, lang, rep) or self._recollection(text, lang, rep):
             return self._finish_memory_turn(rep)
         held = negation.guard(text, lang)
         text = held.corrected or text

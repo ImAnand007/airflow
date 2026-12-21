@@ -4,29 +4,37 @@ from dataclasses import replace
 
 from ..lang import fold
 from . import clean
-from .schema import MAX_APPS, MAX_NOTES_PER_APP, MAX_NOTE_CHARACTERS, AppNote
-from .schema import group
+from .schema import MAX_APPS, MAX_NOTES_PER_APP, MAX_NOTE_CHARACTERS, AppNote, belongs_to, group
+
+
+class NotesFull(ValueError):
+    pass
 
 
 def add(notes: list[AppNote], note: AppNote) -> list[AppNote]:
     """The notes with `note` kept, cleaned and within the limits.
 
     An empty app or text is refused, an identical note is kept once, and an app already at the
-    note limit or the file already at the app limit raises ValueError.
+    note limit or the file already at the app limit raises NotesFull.
     """
     candidate = _prepared(note)
     if candidate in notes:
         return list(notes)
     if _count_for_app(notes, candidate) >= MAX_NOTES_PER_APP:
-        raise ValueError(f"an app holds at most {MAX_NOTES_PER_APP} notes")
+        raise NotesFull(f"an app holds at most {MAX_NOTES_PER_APP} notes")
     if _count_apps(notes) >= MAX_APPS and not _has_app(notes, candidate):
-        raise ValueError(f"there are at most {MAX_APPS} apps with notes")
+        raise NotesFull(f"there are at most {MAX_APPS} apps with notes")
     return [*notes, candidate]
 
 
 def remove(notes: list[AppNote], app: str) -> list[AppNote]:
     """The notes without those of `app`, named by bundle id or by app name."""
     return [note for note in notes if not _names_app(note, app)]
+
+
+def last(notes: list[AppNote], front: AppNote) -> AppNote | None:
+    """The note kept last for the app of `front`, or None when it has none."""
+    return next((note for note in reversed(notes) if belongs_to(note, front.bundle_id, front.app_name)), None)
 
 
 def bounded(notes: list[AppNote]) -> list[AppNote]:

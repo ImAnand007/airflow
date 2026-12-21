@@ -6,6 +6,7 @@ from functools import lru_cache
 from typing import TYPE_CHECKING
 
 from . import memory, recollection
+from .appnotes import spoken as spoken_rules, voice as rules_voice
 from .executor import DONE
 from .fast import READY, Step
 from .lang import fold
@@ -100,7 +101,7 @@ class LiveMemory:
 
     def _is_memory_speech(self, text: str, language_code: str) -> bool:
         """Whether the words are or may still become a local memory command."""
-        if recollection.is_prefix(text, language_code):
+        if recollection.is_prefix(text, language_code) or spoken_rules.rule(text, language_code) is not None:
             return True
 
         words = _alias_tokens(text)
@@ -108,6 +109,15 @@ class LiveMemory:
             return False
 
         return any(_can_be_alias(words, pattern) for pattern in _alias_patterns(language_code))
+
+    def _standing_rule(self, text: str, language_code: str, report: LiveReport) -> bool:
+        """Keep or forget a rule of the app in front instead of executing the sentence."""
+        answer = rules_voice.respond(self, text, language_code)
+        if answer is None:
+            return False
+
+        self._report_recollection(recollection_handler.MemoryOutcome(handled=True, answer=answer), language_code, report)
+        return True
 
     def _recollection(self, text: str, language_code: str, report: LiveReport, *, after_alias: bool = False) -> bool:
         """Run an explicit memory command locally, except a legacy alias teach that resolves first."""
