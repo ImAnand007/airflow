@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from .linestream import MAX_ERROR_LENGTH, MAX_ERRORS
-from .markup import has_tool_markup
 from .markupscan import MarkupScanner
 
 MARKUP_ERROR = "model tool markup is not an action line"
@@ -11,6 +10,13 @@ def record_error(errors: list[str], message: str) -> None:
     """Append one bounded parse error while the list has room."""
     if len(errors) < MAX_ERRORS:
         errors.append(message[:MAX_ERROR_LENGTH])
+
+
+def has_tool_markup(line: str) -> bool:
+    """Whether a line carries XML, DSML or tool-call markup outside quoted text."""
+    scanner = MarkupScanner()
+    scanner.feed(line, 0, len(line))
+    return scanner.finish_line()
 
 
 class ToolMarkup:
@@ -29,14 +35,9 @@ class ToolMarkup:
         if self._scanner.finish_line():
             self._taint()
 
-    def blocks(self, line: str) -> bool:
-        """Whether to withhold this line, recording the first markup violation."""
-        if self._is_tainted:
-            return True
-        if not has_tool_markup(line):
-            return False
-        self._taint()
-        return True
+    def blocks(self) -> bool:
+        """Whether to withhold lines after markup tainted the reply."""
+        return self._is_tainted
 
     def _taint(self) -> None:
         if self._is_tainted:

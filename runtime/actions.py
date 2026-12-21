@@ -288,7 +288,7 @@ class LineStream:
             self._take(line, out)
 
     def _take(self, line: str, out: list[Action]) -> None:
-        if self._markup.blocks(line):
+        if self._markup.blocks():
             return
         try:
             action = parse_line(line)
