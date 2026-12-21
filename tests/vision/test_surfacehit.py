@@ -42,6 +42,27 @@ class HitReader:
         return Handle(parent) if parent is not None else None
 
 
+class TreeReader(HitReader):
+    """A reader whose hit test answers with one handle and whose tree answers attributes, as a host
+    hands them over: the frame of an element is decoded to a list of numbers by the reader."""
+
+    def __init__(self, hit: Handle | None, nodes: dict[str, dict]) -> None:
+        super().__init__(hit, {})
+        self.nodes = nodes
+
+    def attrs(self, handle: object, names: list[str]) -> dict:
+        node = self.nodes.get(handle.name, {})
+        values = {name: node.get(name) for name in names}
+        parent = values.get("AXParent")
+        values["AXParent"] = Handle(parent) if isinstance(parent, str) else None
+
+        return values
+
+
+def _page(node: dict) -> dict[str, dict]:
+    return {"canvas2": node, "web": {"AXRole": "AXWebArea", "AXParent": "page"}, "page": {"AXRole": "AXGroup"}}
+
+
 def _surface(handle: str = "surface") -> Element:
     return Element(1, "AXImage", "canvas", "", frame=list(FRAME), handle=Handle(handle), seen=True)
 
@@ -100,6 +121,69 @@ def test_a_named_control_over_the_surface_is_judged_by_that_name() -> None:
     judged = _judge(HitReader(Handle("button"), {"button": "page"}), snapshot, "press #1 100 100")
 
     assert judged.risk is not None and judged.risk.what == "Delete"
+
+
+def test_a_second_surface_over_the_same_place_is_the_surface() -> None:
+    nodes = _page({"AXRole": "AXImage", "AXFrame": list(FRAME), "AXParent": "web"})
+
+    judged = _judge(TreeReader(Handle("canvas2"), nodes), _blank())
+
+    assert not judged.failure and judged.risk is None
+
+
+def test_a_small_image_at_the_point_is_not_the_surface() -> None:
+    nodes = _page({"AXRole": "AXImage", "AXFrame": [80.0, 80.0, 120.0, 80.0], "AXParent": "web"})
+
+    judged = _judge(TreeReader(Handle("canvas2"), nodes), _blank(), "press #1 100 100")
+
+    assert judged.risk is not None and judged.risk.ask == pointrules.UNSEEN
+
+
+def test_a_button_over_the_surface_is_not_the_surface() -> None:
+    nodes = _page({"AXRole": "AXButton", "AXFrame": list(FRAME), "AXParent": "web"})
+
+    judged = _judge(TreeReader(Handle("canvas2"), nodes), _blank())
+
+    assert judged.risk is not None and judged.risk.ask == pointrules.UNSEEN
+
+
+def test_a_named_picture_over_the_same_place_is_not_the_surface() -> None:
+    nodes = _page({"AXRole": "AXImage", "AXTitle": "a photo of a boat", "AXFrame": list(FRAME), "AXParent": "web"})
+
+    judged = _judge(TreeReader(Handle("canvas2"), nodes), _blank())
+
+    assert judged.risk is not None and judged.risk.ask == pointrules.UNSEEN
+
+
+def test_a_picture_off_the_page_over_the_same_place_is_not_the_surface() -> None:
+    nodes = {"canvas2": {"AXRole": "AXImage", "AXFrame": list(FRAME), "AXParent": "group"},
+             "group": {"AXRole": "AXGroup", "AXParent": "window"}, "window": {"AXRole": "AXWindow"}}
+
+    judged = _judge(TreeReader(Handle("canvas2"), nodes), _blank())
+
+    assert judged.risk is not None and judged.risk.ask == pointrules.UNSEEN
+
+
+def test_a_picture_covering_only_part_of_the_surface_is_not_the_surface() -> None:
+    nodes = _page({"AXRole": "AXImage", "AXFrame": [0.0, 0.0, 800.0, 400.0], "AXParent": "web"})
+
+    judged = _judge(TreeReader(Handle("canvas2"), nodes), _blank())
+
+    assert judged.risk is not None and judged.risk.ask == pointrules.UNSEEN
+
+
+def test_a_picture_that_does_not_hold_the_point_is_not_the_surface() -> None:
+    nodes = _page({"AXRole": "AXImage", "AXFrame": [400.0, 400.0, 800.0, 600.0], "AXParent": "web"})
+
+    judged = _judge(TreeReader(Handle("canvas2"), nodes), _blank(), "press #1 100 100")
+
+    assert judged.risk is not None and judged.risk.ask == pointrules.UNSEEN
+
+
+def test_a_surface_whose_attributes_cannot_be_read_is_not_the_surface() -> None:
+    judged = _judge(TreeReader(Handle("canvas2"), {}), _blank())
+
+    assert judged.risk is not None and judged.risk.ask == pointrules.UNSEEN
 
 
 def test_the_walk_stops_after_the_named_number_of_ancestors() -> None:
