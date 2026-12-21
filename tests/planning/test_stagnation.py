@@ -6,6 +6,7 @@ import pytest
 
 from runtime.actions import parse_line
 from runtime.longtask import MAX_REPEATS
+from runtime.progress.stagnation import is_requested_repeat
 from runtime.progress.tracker import STUCK, Progress
 from runtime.session_types import Report
 from runtime.snapshot import Element, Snapshot
@@ -97,6 +98,53 @@ def test_requested_repetitions_are_not_stagnation_despite_clock_noise() -> None:
     assert not report.error and report.repeated == ""
     assert not progress.can_run(action, _snapshot(6, clock=6))
     assert report.error == STUCK and report.repeated == "key cmd+n"
+
+
+def test_a_named_count_does_not_exempt_an_unrelated_key_from_stagnation() -> None:
+    report = Report(lang="en", transcript="open five tabs")
+    progress = Progress(report, [], None)
+    action = parse_line("key cmd+s")
+    assert progress.observe(_snapshot(0, clock=0))
+
+    for step in range(1, MAX_REPEATS + 1):
+        snapshot = _snapshot(step, clock=step)
+        assert progress.can_run(action, snapshot)
+        progress.applied(action, snapshot)
+        observed = progress.observe(snapshot)
+
+    assert not observed and report.error == STUCK and report.repeated == "key cmd+s"
+
+
+def test_a_completed_named_count_does_not_exempt_a_later_key_sequence() -> None:
+    action = parse_line("key cmd+n")
+    report = Report(lang="en", transcript="open five tabs")
+    attempts = [(7, screen) for screen in range(5)] + [(8, 9)] + [(7, screen) for screen in range(10, 13)]
+
+    assert not is_requested_repeat(attempts, action, report)
+
+
+def test_a_named_count_does_not_exempt_an_unrelated_key_from_cycles() -> None:
+    action = parse_line("key cmd+s")
+    report = Report(lang="en", transcript="open five tabs")
+    attempts = [(7, screen) for screen in range(3)]
+
+    assert not is_requested_repeat(attempts, action, report)
+
+
+@pytest.mark.parametrize(("before_time", "after_time"), [("0:01:23", "0:01:24"),
+                                                         ("1:02:03", "1:02:04"),
+                                                         ("00:01:23", "00:01:24")])
+def test_media_timestamp_changes_are_still_an_effect(before_time: str, after_time: str) -> None:
+    report = Report(lang="en", transcript="Play the video")
+    progress = Progress(report, [], None)
+    action = parse_line("press #1")
+    before = replace(_snapshot(0), texts=[f"Player {before_time}"])
+    after = replace(_snapshot(0), texts=[f"Player {after_time}"])
+    assert progress.observe(before)
+
+    progress.applied(action, before)
+    assert progress.observe(after)
+    assert progress.has_new_effect and report.no_effect_steps == 0
 
 
 def test_a_named_count_does_not_exempt_a_pressed_button_from_stagnation() -> None:

@@ -61,6 +61,56 @@ def test_a_request_that_named_its_repetitions_is_not_ended_before_they_are_done(
     assert history == []
 
 
+def test_a_named_count_does_not_exempt_an_unrelated_shortcut_from_the_loop_guard() -> None:
+    history: list[str] = []
+    line = parse_line("key cmd+s")
+    request = Report(lang="en", transcript="open five tabs")
+
+    assert loops.is_looping([("key cmd+s", 7)] * 3, "key cmd+s", 7, line, history, request)
+
+    ran = [("key cmd+s", screen) for screen in range(3)]
+    assert not loops.is_looping(ran, "key cmd+s", 3, line, history, request)
+    assert history == [loops.REPEATED.format(line="key cmd+s", n=3)]
+
+    assert not loops.is_looping([("key cmd+s", screen) for screen in range(10, 15)], "key cmd+s", 15,
+                                line, history, request)
+    assert loops.is_looping([("key cmd+s", screen) for screen in range(6)], "key cmd+s", 5,
+                            line, history, request)
+
+
+def test_a_count_of_one_does_not_cut_off_an_unrelated_shortcut_after_one_run() -> None:
+    history: list[str] = []
+    line = parse_line("key cmd+s")
+    request = Report(lang="en", transcript="open one tab")
+
+    assert not loops.is_looping([("key cmd+s", 0)], "key cmd+s", 1, line, history, request)
+    assert history == []
+
+
+def test_a_completed_named_count_is_not_reused_by_a_later_shortcut_sequence() -> None:
+    history: list[str] = []
+    line = parse_line("key cmd+n")
+    request = Report(lang="en", transcript="open five tabs")
+    first = [("key cmd+n", screen) for screen in range(5)] + [("press #1", 9)]
+    ran = first + [("key cmd+n", screen) for screen in range(10, 13)]
+
+    assert not loops.is_looping(ran, "key cmd+n", 13, line, history, request)
+    assert history == [loops.REPEATED.format(line="key cmd+n", n=3)]
+
+    later = first + [("key cmd+n", screen) for screen in range(10, 16)]
+    assert loops.is_looping(later, "key cmd+n", 16, line, history, request)
+
+
+def test_a_named_count_without_a_matching_key_does_not_exempt_a_shortcut() -> None:
+    history: list[str] = []
+    line = parse_line("key cmd+n")
+    request = Report(lang="en", transcript="do it five times")
+    ran = [("key cmd+n", screen) for screen in range(3)]
+
+    assert not loops.is_looping(ran, "key cmd+n", 3, line, history, request)
+    assert history == [loops.REPEATED.format(line="key cmd+n", n=3)]
+
+
 @pytest.mark.parametrize("transcript", ["open report 2026", "open the 2026 report", "open report 5",
                                         "click tab 5", "open 12:00 tab"])
 def test_a_number_in_a_label_is_not_a_requested_repetition(transcript: str) -> None:
