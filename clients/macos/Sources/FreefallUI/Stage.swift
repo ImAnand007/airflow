@@ -53,7 +53,7 @@ struct Stage: View {
         case 3: Example(guide: guide, wiki: false, mail: true)
         case 5:
             VStack(spacing: Design.Space.inset) {
-                Logo(Design.welcomeLogo)
+                CloudLogo(width: Design.welcomeLogo)
                 Text(strings.copy(.lives)).foregroundStyle(palette.muted)
             }
         default:
