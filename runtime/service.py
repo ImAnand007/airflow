@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from . import environment
 from .audio import MicrophoneUnavailable
 from .conversationrun import run_conversation
+from .languageapply import apply_language, request_language
 from .listener_health import (
     ACTIVATION_ERROR_MESSAGE, MICROPHONE_ERROR_MESSAGE, ActivationUnavailable,
     activation_lost, refuse_activation, refuse_microphone, stop_activation)
@@ -38,6 +39,7 @@ class Service:
                  trigger: bool = True, activation=None):
         self.activation_settings = activation     # runtime.activation.Settings; None: what the user saved
         self.lang, self.brain_name, self.on_event, self.stt = lang, brain, on_event, stt
+        self._requested_language = lang
         self.dry_run, self.confirm, self.use_overlay, self.use_trigger = dry_run, confirm, overlay, trigger
         self._thread: threading.Thread | None = None
         self._halt = threading.Event()
@@ -208,9 +210,13 @@ class Service:
         from action import trigger as trigger_model
         return trigger_model.load()
 
-    def _load_speech(self) -> object:
+    def _load_speech(self, language: str | None = None) -> object:
         import transcription as stt
-        return stt.load(self.lang, self.stt)
+        return stt.load(language or self.lang, self.stt)
+
+    def request_language(self, language: str) -> None:
+        """Queue a language for the next listener."""
+        request_language(self, language)
 
     def _selector_is_trained(self) -> bool:
         import action as selector
@@ -415,6 +421,9 @@ class Service:
         from .live import listen
 
         self.build()
+        if self.is_set() or self._closed:
+            return
+        apply_language(self)
         if self.is_set() or self._closed:
             return
         if self._built and not once and source is None and run_conversation(self):

@@ -16,9 +16,12 @@ def apply_settings(server: Server, changes: wire.Changes) -> None:
         settings = _store_settings(server, changes)
         if settings.idle_release != previous.idle_release:
             apply_idle_release(server._service, settings.idle_release)
+        set_language = getattr(server._service, "request_language", None)
+        if settings.language != previous.language and set_language is not None:
+            set_language(settings.language)
         restart = getattr(server._service, "restart", None)
-        if restart is not None and (settings.conversation, settings.activation, settings.hold_key) != (
-                previous.conversation, previous.activation, previous.hold_key):
+        if restart is not None and (settings.conversation, settings.activation, settings.hold_key, settings.language) != (
+                previous.conversation, previous.activation, previous.hold_key, previous.language):
             restart()
         server._send(wire.SettingsChanged(settings))
 

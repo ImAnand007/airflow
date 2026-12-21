@@ -150,3 +150,17 @@ def test_a_conversation_warning_is_not_repeated_on_the_next_start() -> None:
     records = [json.loads(line) for line in output.getvalue().splitlines()]
     assert [record["type"] for record in records] == ["warning", "settings"]
 
+
+def test_a_language_change_restarts_an_injected_listening_service() -> None:
+    service = FakeService()
+    settings = FakeSettings(wire.Settings(language="es"))
+    output = io.StringIO()
+    server = Server(lambda **kwargs: service, [], output, settings=settings)
+    server._service = service
+    service.is_running = True
+
+    server._dispatch(wire.SettingsSet(wire.Changes(language="en")))
+
+    assert settings.read().language == "en"
+    assert service.restarts == 1
+    assert json.loads(output.getvalue())["type"] == "settings"
