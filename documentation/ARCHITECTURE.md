@@ -24,10 +24,20 @@ The contract between every decider and the executor is `runtime/actions.py` (`Ac
 lines). The screen contract is `runtime/snapshot.py` (`Snapshot` and `Element`), re-exported by
 `runtime/axtree.py`, whose accessibility read stays Mac-only. Whatever picks the next action,
 execution and the risk classification stay on the Mac; OS calls use `runtime/host/` or seams below.
+A line can save the document in front to a path (`save "~/Documents/note.txt"`, driven through the
+app's own save-as panel in `runtime/savepanel.py`) or open a page in a new tab
+(`open_url "https://..." tab`); both are ordinary lines the executor carries out.
+
+A request the rules do not fully resolve goes to the planner whole, as one task: a task phrase, an
+activity, or a request of several clauses the rules do not all resolve is planned in one step rather
+than clause by clause, and the place it started (app and window) travels with it so words like
+"here" and "this" have a referent (`runtime/live.py: _plans_whole`, `runtime/request.py: origin_line`).
+A single command the rules can decide still runs by the rules, and a command the local selector
+answers still does not pay for a planner call.
 
 Around the planner loop, three advisory pieces never decide an action on their own:
-`runtime/judging/` asks `runtime/judge/` whether a declared task is finished, whether an early
-finish is certain and whether an unexpected change made the plan stale; `runtime/background/`
+`runtime/judging/` asks `runtime/judge/` whether a declared task is finished and whether an early
+finish is certain; `runtime/background/`
 delivers an action inside a window that is not in front; `runtime/frames/` prepares the picture a
 turn carries. Guide mode (`runtime/guide/`) uses the same planner and refuses every action that
 changes the Mac.
@@ -35,8 +45,9 @@ changes the Mac.
 When the rules resolve a search on their own, its page opens at once while the judge is asked, in
 parallel, whether the request wants more than the page (a choice, a recommendation, a comparison or
 an answer); a yes continues the same request as a cloud task (`runtime/outcome.py`). A turn's tier
-follows the account and the request: a command is planned on the account's fast model and a task on
-its thinking model, on every route including a turn with a picture (`runtime/intelligence/`).
+follows the account and the request: a command and a task are both planned on the account's fast
+model, on every route including a turn with a picture, and the account's balanced model is the
+stuck-task recovery only (`runtime/intelligence/`).
 
 ## Repository layout
 
@@ -45,7 +56,7 @@ its thinking model, on every route including a turn with a picture (`runtime/int
 | `runtime/` | Core agent: live loop, rules, accessibility tree, executor, safety, memory, planner, permissions, vision, capture gating and overlay bridge | Main package. Platform protocols and the macOS adapter are in `runtime/host/`; macOS imports left outside it are listed under Platform boundary. |
 | `runtime/frames/` | The picture a turn carries: change gate, encoder, policy and frame cache | `tools/checks/frames.py` prints its offline timings; `runtime/realtime/pictures.py` uses it. |
 | `runtime/judge/` | Typed questions to a fast model, the native Messages client and the deterministic local judge | Q&A in `data/prompts/judge.yaml`; a model that rejects a picture is asked without one. |
-| `runtime/judging/` | The session's one judge desk: completion, early completion and the replan check, with the thresholds of `data/fast.yaml: judge` | Advisory; it never classifies risk. |
+| `runtime/judging/` | The session's one judge desk: completion and early completion, with the thresholds of `data/fast.yaml: judge` | Advisory; it never classifies risk. |
 | `runtime/providers/` | The vendors of `data/providers.yaml`: registry, `vendor:model` spec, discovery, the generic chat brain and the native Anthropic Messages brain | Request quirks are data; a vendor is one entry in the YAML. |
 | `runtime/background/` | Delivery inside the target process: accessibility action first, then events posted to that process, each with a read-back | Operations are `press`, type, scroll and key combo; system shortcuts are refused. |
 | `runtime/realtime/` | Live conversation: agent with tools, target resolver, barge-in, pacing, Gemini Live and OpenAI Realtime backends | Uses `runtime/host/websocket.py`; pictures come from `runtime/realtime/pictures.py`. |
@@ -89,7 +100,9 @@ adapter. `runtime/host/window_script.py` owns browser-window scripting: it build
 current-tab navigation and Chromium loading checks, runs scripts through `/usr/bin/osascript` with
 an injectable runner and timeout, and resolves the browser scripting kind from `data/fast.yaml`
 with lazy Foundation; `runtime/executor.py` uses it for browser navigation and background tab
-loading. `runtime/host/dialog.py` is the optional macOS confirmation presenter: it passes the question and
+loading. `runtime/host/windowid.py` resolves the window manager's id of an accessibility window
+through the macOS function, loaded on demand, with a fake able to answer for itself; the app's window
+lookup uses it (`runtime/targetwindow.py`). `runtime/host/dialog.py` is the optional macOS confirmation presenter: it passes the question and
 language-pack labels as arguments to a fixed `osascript` script, takes an injectable runner, and
 fails closed unless the exact explicit approval is returned. `runtime/safety.py` holds the
 deterministic risk rules, `Confirmer` protocol and stop flag, with no platform call.
@@ -134,7 +147,7 @@ take injected capture and OCR functions; their default backends are served by
 fail-closed confirmation behavior and the typed host contract.
 
 macOS imports remain lazy inside the platform modules under `runtime/host/` (`mac.py`,
-`recognition.py`, `window_script.py`, `events.py`, `taps.py`, `hold.py`, `carbon.py`, `crop.py`,
+`recognition.py`, `window_script.py`, `windowid.py`, `events.py`, `taps.py`, `hold.py`, `carbon.py`, `crop.py`,
 `pointer.py`, `text.py`, `dialog.py`, `speech.py`, `gemini_socket.py`, `websocket.py`) and, until
 they move behind the host, in the modules that
 still call platform APIs directly: `runtime/axtree.py` and `runtime/executor.py` (accessibility,
@@ -234,7 +247,7 @@ Two modules share the word and have different jobs:
 instructions of `data/prompts/judge.yaml`; `structured.py` asks one OpenAI-compatible JSON
 request, `messages.py` the same questions in the native Anthropic Messages form and `client.py`
 the plain chat request. `local.py` is the deterministic judge: it answers unknown for a predicate
-and no for a replan, and reads risk only from the local safety rules. `chain.py` holds the time
+and no for the outcome question, and reads risk only from the local safety rules. `chain.py` holds the time
 limit: a primary answer that fails or runs late is replaced by the local one, and each fallback is
 counted with its reason (`judge_fallbacks`). `factory.py` builds the judge from the session's
 routed planner on the account's fast model: a planner that sees content is asked with its own
@@ -279,7 +292,10 @@ fakes; live verification against each service is pending.
 ### Background delivery
 
 `runtime/background/` carries out an action inside the window of a command whose target is behind
-another app. `dispatch.py` chooses a strategy per operation: `press.py` uses the control's own
+another app. A command's target is the app it works in (`runtime/target.py`): the window it reads and
+drives is looked up through the app (`runtime/targetwindow.py`, with the exact window number from
+`runtime/host/windowid.py`) and rechecked, so a task that opens a tab or a window keeps working in
+the same app. `dispatch.py` chooses a strategy per operation: `press.py` uses the control's own
 accessibility action (`AXPress`, `AXShowMenu`, `AXPick`, `AXConfirm`, `AXIncrement` and the like),
 `typing.py` inserts at the caret and replaces the whole value when the selection covers it,
 `scroll.py` uses `AXScrollToVisible`, and `keys.py` posts keys, text, a click at a window point or
@@ -381,7 +397,8 @@ README carries the measured table and its conditions.
   fallback keymap, with an injectable `KeyboardLayout` (`use`) and the macOS Carbon adapter in
   `runtime/host/carbon.py`, which loads Carbon through ctypes only when used on darwin.
   `runtime/scroll.py` injects an events object (`Scroller`), defaulting to lazy Quartz wheel
-  events through `runtime/keys.py`.
+  events through `runtime/keys.py`. `runtime/pageedge.py` presses Home or End (or turns the wheel in
+  bounded steps) and reads the page back before believing a scroll reached its edge.
 - `runtime/host/mac.py` (`_MacInput`) adapts these for the `Input` host protocol.
 
 ### Capture and recognition injection
@@ -431,12 +448,24 @@ README carries the measured table and its conditions.
 - `runtime/statusflags.py` rides `checking` (a judge request for the current task is in flight) and
   `guiding` (the command runs under guide behaviour) on the `state` message (`runtime/server.py`).
 - `runtime/usage_log.py` writes `logs/usage.jsonl` only while recording is on (the saved `metrics`
-  choice and the metrics store's own switch) and clears it with its rotations.
+  choice and the metrics store's own switch) and clears it with its rotations. `runtime/callrecord.py`
+  builds the per-call row it writes (provider, model, route, tier, timings, tokens, cost, elements
+  sent and dropped, whether the picture was left out and whether the reply was cut), with no words
+  the person said or saw.
 - `runtime/recent.py` keeps the last requests in the same window in memory, bounded to four
   exchanges for three minutes, and gives them as a note only to a follow-up whose words the rules
   do not resolve (`data/prompts/recent.txt`); a private or changed place clears them.
-- `runtime/pointfresh.py` keeps a point line planned on a picture across a re-read when its surface
-  and pixels did not change.
+- `runtime/pointfresh.py` keeps a point line planned on a picture across a re-read when the pictured
+  region around its points did not change.
+- `runtime/savepanel.py` saves the document in front through the app's own save-as panel: it goes to
+  the folder with `cmd+shift+g`, sets the name, reads both back, answers the replace prompt for a
+  file the request named, and confirms the write. The file store is `runtime/savefiles.py`, the menu
+  entry is `runtime/savemenu.py`, the path must be inside the user's home folder, and a save over an
+  existing file is classified as an overwrite in `runtime/safety.py`.
+- `runtime/aboutsearch.py` builds a known site's own search address for a topic named with an about
+  phrase ("the article about X on Wikipedia"), reusing the playback query rules.
+- `runtime/menus.py` finds and notes the menu a secondary click opens, so the next read lists its
+  items, trying the element, its holder and the app.
 - `runtime/snapshot.py` defines the portable `Snapshot` and `Element` schema, `quote_field` and the
   escaped text/private forms; `runtime/axtree.py` re-exports them and owns the Mac-only AX read.
 - `runtime/site_catalog.py` and `runtime/site_urls.py` own site data and URL building: the
@@ -477,23 +506,35 @@ can stop the task even when turns remain. A cloud task never ends without a reas
 (`runtime/taskends.py`, `runtime/session.py`): a chained line the destination check dropped and a
 reply that ends without `done` get another round, a reply with no action line is told to the
 planner once, a run of `idle_rounds` rounds with no action ends the request, and a line that fails
-or goes stale three times in a row counts as repetition. A task the planner left undone is never
-handed to the local selector (`runtime/live.py`).
+or goes stale three times in a row counts as repetition. A task that ended with an error and no
+answer is closed by one planner `answer` line saying what was done and what was not, with the
+language pack's unfinished wording as the fallback (`runtime/taskends.py: close_report`). A task the
+planner left undone is never handed to the local selector (`runtime/live.py`).
+
+The lines of one reply run in order until one fails, is refused, goes stale or the reply ends, up to
+`data/fast.yaml: chain_lines`. One rule decides whether a later line may run after the screen
+changed (`runtime/chain.py: follows`): a line that names no element id runs while the app in front is
+the one the last line was aimed at (the app or the page it opened), and a line that names an element
+id runs while that id still names the same element in a fresh read (`is_same_element`, or
+`revive_point_line` for a point line). A reply with more lines than the limit stops there and is
+planned again with the lines that ran.
 
 `runtime/snapshot.py` defines the visible part of a screen for both full prompts and deltas.
-`runtime/treediff.py` pairs duplicate labels by occurrence. Execution separately checks identity,
+`runtime/treediff.py` pairs duplicate labels by occurrence (the per-task conversation is
+`runtime/conversation.py`, shipped off). Execution separately checks identity,
 including handles and changed control states. A coordinate action needs fresh planning after
 a screen revision.
 
 In `cloud_sees: content` (the default), a non-private request carries the transcript, app and
 address, window title, elements, visible text, non-secret field values and prior action lines with
-their arguments (except a successful `copy` result); on long tasks above 80 lines, history is
+their outcomes and a bounded detail of what each did (a successful `copy` carries the first words of
+what it took, cut and masked like a failure's); on long tasks above 80 lines, history is
 bounded to the first 6 and last 74 lines with a marker for omitted actions. In
 `cloud_sees: controls`, the element list is reduced to ids, kinds, flags, safe control labels and
 menu items with a shortcut, `read` returns no page text and no picture is sent; prior action
 history is reduced by `runtime/historyprivacy.py` to action verbs with element ids (both ids for a
 drag) and exact runtime hints, dropping arguments, outcomes, drag effects and malformed or
-unrecognized lines. Private apps and sites withhold their content, and leading action lines from
+unrecognized lines, so a copy is reported only as `copy`. Private apps and sites withhold their content, and leading action lines from
 before or during them stay hidden (`runtime/privacy.py`, `runtime/session.py`).
 
 Spoken passwords are masked to `{secret.N}` before any rule, model, report or log sees them
@@ -538,17 +579,21 @@ capture and sending (`runtime/look.py`, `runtime/picturebudget.py`, `runtime/pic
 The picture shows the page's drawing surface or the whole window, one pixel per point, with red
 rulers on the top and left edges that count points from the top-left corner and a faint line every
 50 points. The planner acts on a point with `press #N x y`, `open #N x y`, `menu #N x y` or
-`drag #N x1 y1 x2 y2` (`runtime/look.py`, `runtime/executor.py`). Unless overridden, a picture
+`drag #N x1 y1 x2 y2` (`runtime/look.py`, `runtime/executor.py`). A point is counted from the
+top-left corner of the picture the planner was shown, whatever element #N names, and the executor
+converts it to the screen with that picture's frame (`runtime/executor.py: point_origin`,
+`runtime/surface.py: pictured_frame`); with no picture the point is counted from the element's own
+corner. Unless overridden, a picture
 turn uses the planner's own model: an active escalation does not apply to it, and on OpenRouter
 `FREEFALL_LOOK_MODEL` or `look.model` (or an authorized visual route) can choose another model
 (`runtime/look.py`, `runtime/planner.py`). A vendor marked `vision: unknown` is sent the picture
 once, and if it rejects it the model is remembered as text only for the session
-(`runtime/model_options.py`). A task keeps its own thinking model on a picture turn and a command
-its fast one, because the tier travels with the request (`runtime/intelligence/routing.py`).
+(`runtime/model_options.py`). The tier travels with the request, so a picture turn keeps the model its
+request was planned on (`runtime/intelligence/routing.py`).
 
-A point line planned on a picture survives a re-read when its surface is the same element in the
-same frame and its pixels did not change, so a page that renumbers its elements does not force the
-point to be planned again (`runtime/pointfresh.py`).
+A point line planned on a picture survives a re-read when the surface is the same element in the same
+frame and the pictured region around its points did not change, so a page that renumbers its elements
+does not force the point to be planned again (`runtime/pointfresh.py`).
 
 A turn that can only be seen (one clause about a surface with no names, not a task) receives the
 short instructions in `data/prompts/sight.txt` and, from the tree, only what the picture shows.
