@@ -12,6 +12,7 @@ PRESS_ACTIONS = ("AXPress", "AXShowMenu", "AXPick", "AXConfirm", "AXCancel", "AX
 # this only tells a verified press from an accepted one; the task loop checks the effect itself.
 READ_BACK_IN_SECONDS = 0.15
 ACCEPTED = "accepted by the app; no change was read back"
+TARGET_GONE = "the element is gone"
 
 
 class Press:
@@ -27,12 +28,14 @@ class Press:
         before = verify.signature(accessibility, handle)
         window_before = verify.window_signature(accessibility, request.target.window)
         error = _perform(accessibility, handle, _chosen_action(accessibility, handle))
+        if error is None:
+            return Delivery(self.name, True, ACCEPTED, is_final=True)
         if error == ACTION_UNSUPPORTED:
             return None
         if error == CANNOT_COMPLETE:
-            return Delivery(self.name, True, "sent; the app did not answer in time")
+            return Delivery(self.name, True, "sent; the app did not answer in time", is_final=True)
         if error == INVALID_ELEMENT:
-            return Delivery(self.name, False, "the element is gone", is_final=True, target_gone=True)
+            return Delivery(self.name, False, TARGET_GONE, is_final=True, target_gone=True)
         if error != 0:
             return Delivery(self.name, False, f"the press failed ({error})")
         if not verify.until(ports, lambda: _changed(accessibility, request, before, window_before),
@@ -51,11 +54,11 @@ def _chosen_action(accessibility, handle) -> str:
     return next((name for name in PRESS_ACTIONS if name in advertised), "AXPress")
 
 
-def _perform(accessibility, handle, action: str) -> int:
+def _perform(accessibility, handle, action: str) -> int | None:
     try:
         answer = accessibility.AS.AXUIElementPerformAction(handle, action)
-    except Exception:  # A native failure leaves the outcome unknown; the next strategy is tried.
-        return ACTION_UNSUPPORTED
+    except Exception:  # A raised native call may already have performed the action.
+        return None
 
     return answer[0] if isinstance(answer, tuple) else answer
 

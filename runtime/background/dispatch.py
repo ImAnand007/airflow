@@ -9,7 +9,7 @@ from . import refusals
 from .keys import PidEvents
 from .press import Press
 from .schema import Control, Delivery, Ports, Reader, Request, Strategy
-from .scroll import Paging, Scroll
+from .scroll import PAGE_DID_NOT_MOVE, Paging, Scroll
 from .typing import Typing
 
 STRATEGIES: dict[capabilities.BackgroundOperation, tuple[Strategy, ...]] = {
@@ -99,8 +99,11 @@ def deliver(request: Request, ports: Ports) -> Delivery:
         # to occupy would hit whatever took its place.
         if outcome.target_gone:
             return outcome
-        # A final delivery is the whole answer for this operation: remembering it as unsupported
-        # would make the next attempt skip the strategy and fall back to the pointer.
+        # Paging keys that were read back as not moving the page leave the wheel as the verified
+        # fallback; any other final delivery is the whole answer and runs no further strategy.
+        if outcome.is_final and not (isinstance(strategy, Paging) and outcome.detail == PAGE_DID_NOT_MOVE):
+            return outcome
+        # Remembering a final delivery as unsupported would make the next attempt skip the strategy.
         if not outcome.is_final:
             capabilities.mark_unverified(request.bundle_id, request.operation, strategy.name)
         last = outcome

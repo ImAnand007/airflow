@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from . import verify
-from .press import ACCEPTED
+from .press import ACCEPTED, CANNOT_COMPLETE
 from .schema import Delivery, Ports, Request
 
 
@@ -27,7 +27,10 @@ class Typing:
 
 
 def _insert(accessibility, handle, text: str, ports: Ports) -> Delivery | None:
-    if accessibility.set_attr(handle, "AXSelectedText", text) != 0:
+    error = _write(accessibility, handle, "AXSelectedText", text)
+    if _is_uncertain(error):
+        return Delivery(Typing.name, True, ACCEPTED, is_final=True)
+    if error != 0:
         return None
     if verify.until(ports, lambda: verify.contains_text(accessibility, handle, text)):
         return Delivery(Typing.name, True)
@@ -38,12 +41,26 @@ def _insert(accessibility, handle, text: str, ports: Ports) -> Delivery | None:
 def _replace_whole(accessibility, handle, text: str, ports: Ports) -> Delivery | None:
     if not verify.selection_covers_whole(accessibility, handle):
         return None
-    if accessibility.set_attr(handle, "AXValue", text) != 0:
+    error = _write(accessibility, handle, "AXValue", text)
+    if _is_uncertain(error):
+        return Delivery("ax-value", True, ACCEPTED, is_final=True)
+    if error != 0:
         return None
     if verify.until(ports, lambda: verify.value_is(accessibility, handle, text)):
         return Delivery("ax-value", True)
 
     return Delivery("ax-value", True, ACCEPTED, is_final=True)
+
+
+def _write(accessibility, handle, attribute: str, text: str) -> object:
+    try:
+        return accessibility.set_attr(handle, attribute, text)
+    except Exception:  # A write that raised may already have reached the field.
+        return CANNOT_COMPLETE
+
+
+def _is_uncertain(error: object) -> bool:
+    return error == CANNOT_COMPLETE or not isinstance(error, int)
 
 
 def _focus(accessibility, handle) -> None:
