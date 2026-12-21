@@ -21,6 +21,10 @@ sending a final request without sharing the page. The setting is off by default.
   (see below). Protected fields, card-like numbers and sensitive phrases block local OCR; they no
   longer block a screen capture or a picture while `look.strict` is false (see "Looking at the
   screen"), and they are not filtered out of ordinary window text in `content` mode (see below).
+- A saved document stays on the Mac. A `save "path"` line writes only inside the user's home folder
+  (anything else fails), and saving over an existing file is classified locally as an overwrite
+  before the app's own panel is answered. The path is named by the request, so it is the planner
+  that chose it; the file's contents leave only if a later request reads them.
 - Private apps and sites: banks, government and tax sites, mail, messaging, password managers and
   terminals (`private: true` in `data/sites.yaml`; `private_host_suffixes` and `private_bundles`
   in `data/fast.yaml`), plus any app or site added in settings (`private_apps` and `private_sites`,
@@ -153,8 +157,9 @@ a person looking at the window would need in order to act in it:
   (typed text, opened paths and URLs, questions) as the runtime built them. Planner requests do not
   use the quoted-argument log redaction described below, so these arguments leave unless hidden as
   a matching `me.yaml` value of four or more characters or a recognized spoken password. A
-  successful `copy` result is never included for the cloud path. On a long task, the 80-line window
-  above applies;
+  successful action's detail goes too, cut to 80 characters and hidden the same way: a successful
+  `copy` carries the first words of what it took, and a save reports the path it wrote, which the
+  request named itself. On a long task, the 80-line window above applies;
 - the window's title and, for a page, its address;
 - up to 220 listed elements with their names: buttons, links, fields, rows and cells (a file name, a
   result's title), which row is selected, what a text field holds (never a secure field), and for a

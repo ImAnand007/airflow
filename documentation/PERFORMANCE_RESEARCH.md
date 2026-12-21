@@ -126,9 +126,10 @@ number is stated.
 - **Browser navigation.** Opening a page still forks `/usr/bin/osascript`
   (`runtime/executor.py`), measured earlier at 120-180 ms; an NSAppleScript test took 45 ms.
   In-process navigation remains future work because NSAppleScript requires the main thread.
-- **Planner.** `planner_conversation: true` keeps one conversation per task and appends only
-  new screen and history data from the second round; `runtime/treediff.py` supplies a compact
-  screen diff when it is smaller than the full screen. The connection is warmed while
+- **Planner.** A task ships one stateless message per round (`planner_conversation: false`), so the
+  prompt does not grow with the task; the per-task conversation that appends only new screen and
+  history data is available through `runtime/conversation.py`, with `runtime/treediff.py` supplying
+  a compact screen diff when it is smaller than the full screen. The connection is warmed while
   listening, at most once every five seconds (`runtime/service.py`). Task progress
   checks live in `runtime/progress/tracker.py`.
 - **Model loading and memory.** Models load in parallel when the memory tier allows

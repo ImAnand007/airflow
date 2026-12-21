@@ -61,6 +61,20 @@ destination changes and direct execution. Dialog tests cover the optional review
 | [vision](../tests/vision) | 614 | 38 | Screen text, image boundaries, visible targets and coordinates |
 | [voice](../tests/voice) | 390 | 41 | Audio processing, activation and listening |
 
+## Task benchmark
+
+`data/eval/agent_tasks.yaml` holds the task benchmark: 55 multi-step requests, each with a Spanish
+and an English wording, a `max_seconds` and one or more `tags` (`web`, `search`, `answer`, `files`,
+`cross-app`, `turns`, `draw`, `follow` and so on). `python -m benchmark.tasks --file
+data/eval/agent_tasks.yaml --list` prints them and runs none; `--tags` runs a subset. The runner is
+`benchmark/tasks.py`, and every check reads the state the Mac ends in: the address, the title, the
+front app, visible text, page text, the clipboard, files, the answer, or the lines the agent carried
+out. Each run uses a scratch folder directly in the user's home folder,
+`~/freefall-benchmark-sandbox` (`benchmark/sandbox.py`): created empty and seeded with `alpha.txt`,
+`beta.txt` and `gamma.txt`, then removed, so Finder and TextEdit touch only that folder. Three tasks
+also give `follow`, a second request said after the first ends and checked from the same state.
+[BENCHMARKS.md](BENCHMARKS.md) covers the rest of the harness.
+
 ## macOS client
 
 [clients/macos/Tests](../clients/macos/Tests) contains 400 Swift Testing declarations in 62 files.
