@@ -31,6 +31,7 @@ class Trace:
     items: list[tuple[Performed, ...]] = field(default_factory=list)     # what `again` did over, and each time it did
     values: list[str] = field(default_factory=list)            # the old and new values of those `again` lines
     is_verified: bool = False                                  # everything performed so far was seen to work
+    is_shown: bool = True                                      # everything so far worked or changed its app
     before: Snapshot | None = None                             # the screen the last step ran on, until its effect is read
     taught: set[str] = field(default_factory=set)              # names of the skills that were learned from it
     older: dict[str, Skill] = field(default_factory=dict)      # the other skills it changed, as they were before
@@ -47,7 +48,7 @@ class Trace:
             named, str(app.get("bundle_id") or ""), str(app.get("name") or "")))
         if named is None:
             self.private += [value for value, _ in contents(controls.described(action, snapshot))]
-        self.before, self.is_verified = snapshot, False
+        self.before, self.is_verified, self.is_shown = snapshot, False, False
 
     def saw(self, snapshot: Snapshot) -> None:
         """Take a read as the effect of the last step a planner took."""
@@ -58,10 +59,14 @@ class Trace:
             self.steps[-1] = replace(seen, is_aside=self._is_aside(seen, before, snapshot))
 
     def performed(self, line: Action, outcome: Outcome) -> None:
-        """Keep what a learned line did, and whether it was seen to work."""
+        """Keep what a learned line did, and whether it was seen to work.
+
+        What is seen at the end is the screen of the last line, so an earlier one only has to have changed its own.
+        """
         start = len(self.steps)
         self.steps.extend(outcome.steps)
-        self.is_verified = outcome.is_verified and (not start or self.is_verified)
+        self.is_verified = self.is_shown and outcome.is_verified
+        self.is_shown = self.is_shown and (outcome.is_verified or outcome.is_shown or not outcome.steps)
         if line.verb != "run":
             return
 
@@ -97,7 +102,7 @@ class Trace:
         self.values += line.arguments
         self.items += [item, outcome.steps] if outcome.result.ok else [item]
         self.steps.append(None)
-        self.is_verified = self.is_verified and outcome.is_verified
+        self.is_verified = self.is_shown = self.is_verified and outcome.is_verified
 
 
 def keep(report: Report, trace: Trace, brain: Brain, is_whole: bool) -> None:

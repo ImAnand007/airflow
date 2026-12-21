@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Protocol
 
 from ..actions import Action
 from ..effects import Effect
@@ -12,6 +11,7 @@ from ..safety import classify
 from ..snapshot import Snapshot
 from . import limits
 from .controls import holds, is_flip, is_shown, resolve
+from .ports import Area, Runner
 from .program import Expected, Halted, Program, is_foreseen, program_of, require_success
 from .schema import App, Outcome, Performed, World
 from .seek import Search, may_be_out_of_view
@@ -19,14 +19,6 @@ from .sight import Sight, is_whole
 
 ALREADY_SO = Result(DONE, "", effect=Effect.VERIFIED)      # a step whose control has the wanted state: nothing is sent
 ANOTHER_APP = "another app is in front"
-
-
-class Runner(Protocol):
-    def run(self, action: Action, snap: Snapshot | None, lang_code: str) -> Result: ...
-
-
-class Area(Protocol):
-    def turn(self, direction: str) -> bool: ...
 
 
 @dataclass(frozen=True)
@@ -62,7 +54,7 @@ class Performer:
             result = Result(halted.status, "", account, risk=halted.risk)
 
         result = replace(result, action=action.line(), ms=round((self.clock() - started) * 1e3, 1))
-        return Outcome(result, tuple(attempt.steps), is_verified, is_at_fault)
+        return Outcome(result, tuple(attempt.steps), is_verified, is_at_fault, result.ok and attempt.is_shown)
 
 
 @dataclass
@@ -74,6 +66,11 @@ class _Attempt(Sight):
     result: Result = field(default_factory=lambda: Result(FAILED, ""))
     start: Snapshot | None = None                    # the screen the first step ran on
     has_opened: bool = False                         # the app was not in front and had to be opened
+
+    @property
+    def is_shown(self) -> bool:
+        """Whether a skill with nothing to expect changed the screen of its app with its last step."""
+        return bool(self.program.app) and not self.program.expects and self.front == self.app and self.has_moved
 
     def carry_out(self, program: Program) -> bool:
         """Run every step in order, and say whether their effect was seen."""

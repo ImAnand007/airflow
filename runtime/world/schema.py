@@ -80,3 +80,4 @@ class Outcome:
     steps: tuple[Performed, ...] = ()
     is_verified: bool = False                # what the skill expects was seen, and was not there before
     is_at_fault: bool = False                # the skill itself was wrong, not the call, the user or a slow app
+    is_shown: bool = False                   # a skill that knows nothing to expect changed the screen of its app

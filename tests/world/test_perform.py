@@ -216,6 +216,16 @@ def test_without_expectations_only_the_executor_can_verify():
         assert run_new(mac, 'press button "New"').is_verified is (effect is Effect.VERIFIED)
 
 
+@pytest.mark.parametrize("after", ['button "New"', 'button "Save"'])
+def test_without_expectations_a_skill_tells_whether_it_changed_the_screen(after):
+    mac = Mac(screen('button "New"'))
+    mac.on('press button "New"', (0.1, screen(after)))
+
+    outcome = run_new(mac, 'press button "New"')
+
+    assert outcome.is_shown is (after == 'button "Save"') and not outcome.is_verified
+
+
 def test_a_line_whose_control_is_known_to_come_up_waits_for_it_and_ends_when_its_effect_shows():
     mac = Mac(screen('button "Other"'))
     mac.coming = [(2.0, screen('button "New"'))]
