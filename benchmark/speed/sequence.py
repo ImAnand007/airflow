@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TypedDict
 
 from benchmark.speed.clock import SimulatedClock
@@ -10,6 +10,7 @@ from benchmark.speed.run import SpeedSession
 from benchmark.speed.scenarios import NOTES
 from runtime.actions import Action
 from runtime.binding import Node
+from runtime.effects import Effect
 from runtime.result import DONE, Result
 from vendor.opendive.mac.walk import Limits
 
@@ -17,8 +18,6 @@ FOUR_ACTION_COUNT = 4
 FIRST_LINE_MS = 5.0
 LINE_GAP_MS = 1.0
 APP_DELAY_MS = 1.0
-VERIFIED_DETAIL = "the effect was read back"
-UNVERIFIED_DETAIL = "accepted by the app; no change was read back"
 
 
 @dataclass(frozen=True)
@@ -65,22 +64,17 @@ class WindowStats(TypedDict, total=False):
 class SequenceObservation:
     scenario: str
     verified: bool
-    ax_tree_reads: int
+    window_tree_reads: int
     successful_actions: int
-    local_wait_ms: float
+    settle_wait_in_milliseconds: float
     finished: bool
-
-
-@dataclass
-class EvidenceResult(Result):
-    verified: bool = False
 
 
 class CountingReader(SimulatedReader):
     def __init__(self, app: SimulatedApp, clock: SimulatedClock) -> None:
         super().__init__(app, clock)
         self.window_reads = 0
-        self.pumped_seconds = 0.0
+        self.wait_in_seconds = 0.0
 
     def window(self, pid: int, limits: Limits | None = None) -> tuple[WindowInfo, WindowStats]:
         """Count one window tree read and return the simulated tree."""
@@ -90,7 +84,7 @@ class CountingReader(SimulatedReader):
     def pump(self, seconds: float = 0.05) -> None:
         """Record the simulated local wait and advance the simulated clock."""
         if seconds > 0:
-            self.pumped_seconds += seconds
+            self.wait_in_seconds += seconds
         super().pump(seconds)
 
 
@@ -102,21 +96,9 @@ class EvidenceExecutor(SimulatedExecutor):
         self.results: list[Result] = []
 
     def run(self, action: Action, snap: object, lang: str, wait: bool = True) -> Result:
-        """Run the simulated action and return evidence with verified and detail set."""
+        """Run the simulated action and return a typed receipt."""
         base = super().run(action, snap, lang, wait)
-        result = EvidenceResult(
-            base.status,
-            base.action,
-            VERIFIED_DETAIL if self.verified else UNVERIFIED_DETAIL,
-            fallback=base.fallback,
-            risk=base.risk,
-            ms=base.ms,
-            label=base.label,
-            app=base.app,
-            target_app=base.target_app,
-            new_tab=base.new_tab,
-            verified=self.verified,
-        )
+        result = replace(base, effect=Effect.VERIFIED if self.verified else Effect.UNCERTAIN)
         self.results.append(result)
         return result
 
@@ -158,9 +140,9 @@ def measure_sequence(scenario: SequenceScenario, verified: bool,
     return SequenceObservation(
         scenario=scenario.name,
         verified=verified,
-        ax_tree_reads=reader.window_reads,
+        window_tree_reads=reader.window_reads,
         successful_actions=successful,
-        local_wait_ms=round(reader.pumped_seconds * 1000.0, 1),
+        settle_wait_in_milliseconds=round(reader.wait_in_seconds * 1000.0, 1),
         finished=bool(report.finished and not report.error and not report.stopped),
     )
 
@@ -180,8 +162,8 @@ def format_sequence_report(observations: Sequence[SequenceObservation]) -> str:
               f"{'actions':>9}{'wait_ms':>10}{'finished':>10}")
     rows = [
         f"{observation.scenario:<26}{str(observation.verified):>10}"
-        f"{observation.ax_tree_reads:>10}{observation.successful_actions:>9}"
-        f"{observation.local_wait_ms:>10.1f}{str(observation.finished):>10}"
+        f"{observation.window_tree_reads:>10}{observation.successful_actions:>9}"
+        f"{observation.settle_wait_in_milliseconds:>10.1f}{str(observation.finished):>10}"
         for observation in observations
     ]
     return "\n".join((header, *rows))
