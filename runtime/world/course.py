@@ -119,6 +119,8 @@ class Course:
         if line.verb == "again":
             outcome = self._repeat(line)
         else:
+            if self.trace.before is not None:
+                self.saw(self.performer.look())      # before this line changes the screen
             outcome = self.performer.perform(line, self.world, self.report.lang)
             self.trace.performed(line, outcome)
         self._report(line, outcome)

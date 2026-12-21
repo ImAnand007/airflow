@@ -202,6 +202,16 @@ class MenuDesk(Desk):
         return shown
 
 
+def test_a_named_line_after_an_ordinary_one_leaves_each_step_its_own_effect() -> None:
+    session = DeskSession(Desk(), Planner(['open_app "Notes"', 'press #1\ntype textfield "Name" "Taxes"', 'done']))
+    session.courses = []
+
+    session.handle("make a folder called Taxes in Notes", "en")
+
+    _, opened, typed = session.courses[0].trace.steps
+    assert opened.appeared == ('textfield "Name"', 'button "OK"') and typed.appeared == ()
+
+
 def test_a_command_of_an_app_that_is_not_open_yet_is_in_the_first_plan() -> None:
     store.save(World({NOTES["bundle_id"]: App(NOTES["bundle_id"], "Notes", commands={"File > New Folder": "cmd+n"})}))
 
