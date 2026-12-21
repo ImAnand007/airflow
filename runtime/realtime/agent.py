@@ -5,13 +5,15 @@ from dataclasses import dataclass
 
 from ..actions import Action, ParseError
 from ..judge.enums import QuestionKind
-from ..judge.schema import Answer, Evidence, Judge, Question
+from ..judge.schema import Evidence, Judge, Question
 from ..result import Result
 from ..snapshot import Projection, Snapshot
 from ..stopflag import StopFlag
 from . import lines, settings
+from .arguments import lines_of
 from .bargein import BargeIn, is_stop_phrase
 from .enums import EventKind
+from .messages import task_message
 from .pacing import Pacing
 from .resolver import Found, Resolver
 from .schema import AudioOut, RealtimeBackend, RealtimeEvent, RealtimeError
@@ -37,9 +39,11 @@ class LiveDeps:
 
 
 class LiveAgent:
-    def __init__(self, backend: RealtimeBackend, deps: LiveDeps, resolver: Resolver | None = None) -> None:
+    def __init__(self, backend: RealtimeBackend, deps: LiveDeps, resolver: Resolver | None = None,
+                 language: str = "en") -> None:
         self._backend = backend
         self._deps = deps
+        self._language = language
         self._resolver = resolver if resolver is not None else Resolver(take_picture=deps.take_picture)
         self._pacing = Pacing(settings.picture_minimum_gap_seconds())
         self._bargein = BargeIn(backend, deps.audio_out, deps.stop_flag, self._answer_pending,
@@ -50,6 +54,7 @@ class LiveAgent:
         self._reference_count = 0
         self._pending: list[str] = []
         self._bargein_revision: int | None = None
+        self._interrupt_count = 0
         self.is_closed = False
         self.failures: list[str] = []
 
@@ -67,7 +72,10 @@ class LiveAgent:
             self._handle(terminal)
             return
 
+        interrupt_count = self._interrupt_count
         for event in events:
+            if event.kind == EventKind.AUDIO and self._interrupt_count != interrupt_count:
+                continue
             self._handle(event)
         self._send_picture_if_due()
 
@@ -81,6 +89,7 @@ class LiveAgent:
 
     def _barged_in(self) -> None:
         """The user talked over the reply: cancel it, go silent and stop the long task too."""
+        self._interrupt_count += 1
         self._deps.task.stop()
         revision = self._deps.stop_flag.revision()
         was_stopped = self._deps.stop_flag.is_set()
@@ -134,7 +143,7 @@ class LiveAgent:
             self._backend.answer_tool(event.call_id, settings.result("interrupted"))
             return
         if event.tool in ("act", "mark") and self._deps.task.is_running():
-            result = f"{settings.result('failed')}: task {settings.result('working')}; task stop / wait"
+            result = f"{settings.result('failed')}: {task_message(self._language, 'busy')}"
             self._backend.answer_tool(event.call_id, result)
             return
 
@@ -168,6 +177,8 @@ class LiveAgent:
 
     def _screen(self) -> Snapshot:
         self._consume_screen_change()
+        if self._deps.task.is_running():
+            self._snapshot = None
         if self._snapshot is None:
             self._snapshot = self._deps.read_screen()
             self._revision += 1
@@ -206,7 +217,7 @@ class LiveAgent:
 
 
 def _act(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
-    raw_lines = lines.within_limit(_lines_of(arguments.get("lines")))
+    raw_lines = lines.within_limit(lines_of(arguments.get("lines")))
     if not raw_lines:
         return settings.result("done")
     ran = 0
@@ -242,11 +253,7 @@ def _check(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
     answers = agent._deps.judge.decide([asked], evidence, settings.judge_timeout_seconds())
     if not answers:
         return settings.result("failed")
-    return settings.result("yes") if _is_yes(answers[0]) else settings.result("no")
-
-
-def _is_yes(answer: Answer) -> bool:
-    return (answer.probability or 0.0) >= MINIMUM_YES_PROBABILITY
+    return settings.result("yes" if (answers[0].probability or 0.0) >= MINIMUM_YES_PROBABILITY else "no")
 
 
 def _say(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
@@ -257,7 +264,7 @@ def _say(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
 
 
 def _mark(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
-    agent._deps.mark(_lines_of(arguments.get("lines")))
+    agent._deps.mark(lines_of(arguments.get("lines")))
     return settings.result("done")
 
 
@@ -277,14 +284,6 @@ def _task(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
     if operation == "status":
         return agent._deps.task.status()
     return settings.result("failed")
-
-
-def _lines_of(value: object) -> list[str]:
-    if isinstance(value, str):
-        return [line for line in value.splitlines() if line.strip()]
-    if isinstance(value, (list, tuple)):
-        return [str(line) for line in value if str(line).strip()]
-    return []
 
 
 _HANDLERS: dict[str, Callable[[LiveAgent, Mapping[str, object]], str]] = {

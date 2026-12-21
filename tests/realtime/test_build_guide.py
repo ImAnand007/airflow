@@ -110,7 +110,7 @@ def test_a_delegated_task_runs_on_the_cloud_planner() -> None:
 
     assert task.start("book a table") == "working"
     assert task.wait(2.0)
-    assert task.status() == "done: the table is booked"
+    assert task.status() == "done"
     assert cloud.calls == [("book a table", "en")]
     assert session.calls == []
 

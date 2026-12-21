@@ -9,6 +9,7 @@ from typing import Protocol, runtime_checkable
 from ..session_types import Report
 from ..stopflag import StopFlag
 from . import settings
+from .messages import task_message
 
 TASK_JOIN_TIMEOUT_IN_SECONDS = 0.25
 
@@ -48,9 +49,10 @@ class TaskRunner(Protocol):
 
 
 class DelegatedTask:
-    def __init__(self, run: Callable[[str], TaskOutcome], executor_stop: StopFlag) -> None:
+    def __init__(self, run: Callable[[str], TaskOutcome], executor_stop: StopFlag, language: str = "en") -> None:
         self._run = run
         self._executor_stop = executor_stop
+        self._language = language
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
         self._outcome = TaskOutcome(TaskState.DONE)
@@ -98,7 +100,7 @@ class DelegatedTask:
 
         revision = self._executor_stop.revision()
         was_stopped = self._executor_stop.is_set()
-        owns_stop = self._executor_stop.set_if_current(revision)
+        owns_stop = not was_stopped and self._executor_stop.set_if_current(revision)
         exited = self.wait(TASK_JOIN_TIMEOUT_IN_SECONDS)
         if exited and owns_stop and not was_stopped:
             self._executor_stop.clear_if_current(revision + 1)
@@ -111,6 +113,7 @@ class DelegatedTask:
         Signals an active worker and joins it.
         """
         self.stop()
+        self.wait()
 
     def should_stop(self) -> bool:
         """Whether the task has been asked to stop."""
@@ -131,7 +134,7 @@ class DelegatedTask:
         try:
             outcome = TaskOutcome(TaskState.STOPPED) if self._stopping.is_set() else self._run(text)
         except Exception:  # noqa: BLE001  a task that blows up is reported, not raised
-            outcome = TaskOutcome(TaskState.FAILED, "the task failed")
+            outcome = TaskOutcome(TaskState.FAILED, task_message(self._language, "failed"))
 
         with self._lock:
             self._outcome = TaskOutcome(TaskState.STOPPED) if self._stopping.is_set() else outcome
@@ -157,9 +160,9 @@ def outcome_of(report: Report) -> TaskOutcome:
     if report.stopped:
         return TaskOutcome(TaskState.STOPPED)
     if report.refused:
-        return TaskOutcome(TaskState.FAILED, "an action was refused")
+        return TaskOutcome(TaskState.FAILED, task_message(report.lang, "refused"))
     if report.error:
-        return TaskOutcome(TaskState.FAILED, "the planner did not complete the task")
+        return TaskOutcome(TaskState.FAILED, task_message(report.lang, "incomplete"))
     if not report.finished:
-        return TaskOutcome(TaskState.FAILED, "the planner did not complete the task")
-    return TaskOutcome(TaskState.DONE, report.answer or report.note)
+        return TaskOutcome(TaskState.FAILED, task_message(report.lang, "incomplete"))
+    return TaskOutcome(TaskState.DONE)
