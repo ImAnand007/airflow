@@ -6,6 +6,8 @@ from .press import ACCEPTED, TARGET_GONE
 from .schema import Delivery, Ports, Request, stopped_delivery
 from .scroll import deliver_wheel, wheel_in_steps
 
+UNREADABLE_ROLE = object()
+
 
 class PidEvents:
     name = "pid-events"
@@ -40,7 +42,7 @@ def _send_keys(request: Request, ports: Ports) -> Delivery | None:
     if before is None:
         return Delivery(PidEvents.name, True, ACCEPTED)
 
-    changed = verify.until(ports, lambda: verify.signature(ports.accessibility, request.handle) != before)
+    changed = verify.until(ports, lambda: _signature_changed(ports, request.handle, before))
     if changed:
         return Delivery(PidEvents.name, True)
     if ports.should_stop():
@@ -73,12 +75,26 @@ def _click(request: Request, ports: Ports) -> Delivery | None:
 
 
 def _clicked(ports: Ports, request: Request, before: tuple, window_before: tuple) -> bool:
-    if _is_gone(ports.accessibility, request.handle):
+    if _role_is_missing(ports.accessibility, request.handle):
         return True
-    if verify.window_signature(ports.accessibility, request.target.window) != window_before:
+    if _window_changed(ports, request.target.window, window_before):
         return True
 
-    return verify.signature(ports.accessibility, request.handle) != before
+    return _signature_changed(ports, request.handle, before)
+
+
+def _window_changed(ports: Ports, window: object | None, window_before: tuple) -> bool:
+    try:
+        return verify.window_signature(ports.accessibility, window) != window_before
+    except Exception:  # A failed read-back is uncertainty, never a verified change.
+        return False
+
+
+def _signature_changed(ports: Ports, handle: object, before: tuple) -> bool:
+    try:
+        return verify.signature(ports.accessibility, handle) != before
+    except Exception:  # A failed read-back is uncertainty, never a verified change.
+        return False
 
 
 def _type(request: Request, ports: Ports) -> Delivery | None:
@@ -94,7 +110,7 @@ def _type(request: Request, ports: Ports) -> Delivery | None:
     if request.handle is None:
         return Delivery(PidEvents.name, True, ACCEPTED)
 
-    arrived = verify.until(ports, lambda: verify.contains_text(ports.accessibility, request.handle, text))
+    arrived = verify.until(ports, lambda: _text_arrived(ports, request.handle, text))
     if arrived:
         return Delivery(PidEvents.name, True)
     if ports.should_stop():
@@ -103,13 +119,37 @@ def _type(request: Request, ports: Ports) -> Delivery | None:
     return Delivery(PidEvents.name, True, ACCEPTED, is_final=True)
 
 
+def _text_arrived(ports: Ports, handle: object, text: str) -> bool:
+    try:
+        return verify.contains_text(ports.accessibility, handle, text)
+    except Exception:  # A failed read-back is uncertainty, never a verified insertion.
+        return False
+
+
+def _role_of(accessibility, handle: object) -> object:
+    if handle is None:
+        return UNREADABLE_ROLE
+    try:
+        return accessibility.attr_raw(handle, "AXRole")
+    except Exception:  # A role that cannot be read is not safe to act on.
+        return UNREADABLE_ROLE
+
+
 def _is_gone(accessibility, handle: object) -> bool:
+    """Whether acting on the handle is unsafe: its role is absent or unreadable."""
     if handle is None:
         return False
-    try:
-        return accessibility.attr_raw(handle, "AXRole") is None
-    except Exception:  # A target whose role cannot be read is not safe to act on.
-        return True
+    role = _role_of(accessibility, handle)
+
+    return role is None or role is UNREADABLE_ROLE
+
+
+def _role_is_missing(accessibility, handle: object) -> bool:
+    """Whether the element is observably gone; a failed read is not evidence it vanished."""
+    if handle is None:
+        return False
+
+    return _role_of(accessibility, handle) is None
 
 
 def _gone() -> Delivery:
