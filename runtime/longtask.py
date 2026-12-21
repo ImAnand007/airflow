@@ -30,11 +30,18 @@ WAIT_SECONDS = 1.0
 MOST_WAITS = 30
 WAIT_BACKOFF = 2.0
 WAIT_CEILING_SECONDS = 16.0
+DEFAULT_IDLE_ROUNDS = 3
 
 
 def settings() -> dict:
     from .fast import config
     return config().get("long_task") or {}
+
+
+def idle_wait_limit() -> int:
+    """How many waits in a row may spend their ceiling with nothing new before the task ends."""
+    from .fast import config
+    return int(config().get("idle_rounds") or DEFAULT_IDLE_ROUNDS)
 
 
 @dataclass(frozen=True)
@@ -56,6 +63,11 @@ class Budget:
     wait_remaining_s: float = field(default=0.0, init=False)
     wait_deadline_s: float = field(default=0.0, init=False)
     private_wait_signature: int | None = field(default=None, init=False, repr=False)
+    planner_turn: int = field(default=0, init=False)
+    ceiling_turn: int = field(default=-1, init=False)
+    last_wait_turn: int = field(default=-1, init=False)
+    idle_waits: int = field(default=0, init=False)
+    wait_saw_change: bool = field(default=False, init=False)
 
     def __post_init__(self) -> None:
         limits = self.limits
@@ -78,6 +90,7 @@ class Budget:
 
     def advance(self, turn: int, has_new_effect: bool) -> None:
         """Earn one decision at the boundary after a new observed result."""
+        self.planner_turn = turn
         maximum = int(self.limits.get("rounds", LONG_ROUNDS))
         if has_new_effect and turn == self.rounds + 1 and turn <= maximum:
             self.rounds = turn
@@ -132,22 +145,41 @@ class Budget:
         """Start a planner's wait with task polling when turns are automatic."""
         return self._task_wait() if self.automatic and not self.long else self.wait()
 
-    def _task_wait(self) -> float:
+    def _task_wait(self) -> float | None:
+        """Count a wait that spent its ceiling with nothing new; end the task once they add up."""
+        self.idle_waits = self._waits_that_spent_their_ceiling()
+        if self.idle_waits >= idle_wait_limit():
+            return None
+
+        self.last_wait_turn = self.planner_turn
+        self.wait_saw_change = False
         seconds = self._long_wait_seconds()
         self.waits += 1
         self.wait_remaining_s = max(0.0, float(self.limits.get("wait_ceiling_s", WAIT_CEILING_SECONDS)))
         self.wait_deadline_s = self.clock() + self.wait_remaining_s
         return seconds
 
+    def _waits_that_spent_their_ceiling(self) -> int:
+        """This wait and the ones before it, in a row, that spent their ceiling with nothing new."""
+        spent = self.ceiling_turn == self.planner_turn and self.last_wait_turn + 1 == self.planner_turn
+
+        return self.idle_waits + 1 if spent else 0
+
     def poll_wait(self, slice_seconds: float) -> float | None:
         """Reserve a short screen-poll interval until the long-wait ceiling."""
         remaining = min(self.wait_remaining_s, self.wait_deadline_s - self.clock())
         if remaining <= 0 or slice_seconds <= 0:
+            self._note_ceiling(remaining)
             return None
 
         seconds = min(slice_seconds, remaining)
         self.wait_remaining_s -= seconds
         return seconds
+
+    def _note_ceiling(self, remaining: float) -> None:
+        """Remember that this planner turn's wait spent its ceiling without a change."""
+        if remaining <= 0 and not self.wait_saw_change:
+            self.ceiling_turn = self.planner_turn
 
     def recheck_wait(self, slice_seconds: float) -> float | None:
         """Reserve a polling slice for a long wait or an ordinary recheck delay."""
@@ -160,6 +192,7 @@ class Budget:
         """Detect private changes locally without adding their contents to planner history."""
         current = signature(snapshot)
         if self.is_waiting_for_other_side() and self.private_wait_signature not in (None, current):
+            self.wait_saw_change = True
             self.wait_remaining_s = 0.0
 
         return current
