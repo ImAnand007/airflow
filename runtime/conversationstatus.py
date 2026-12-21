@@ -86,11 +86,11 @@ def handle_started(server: Server, data: Mapping[str, object]) -> None:
 def send_warning(server: Server, data: Mapping[str, object]) -> None:
     """Send the failure warning once, directly or from the service's warning list."""
     message = _event_message(data)
-    if is_dedicated_warning(message) or server._service is None:
-        server._send(wire.Warning(message))
-
     if server._service is not None:
         server._flush_warnings()
+
+    if is_dedicated_warning(message) or server._service is None:
+        server._send(wire.Warning(message))
 
 
 def _event_provider(data: Mapping[str, object]) -> str | None:
