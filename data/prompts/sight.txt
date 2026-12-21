@@ -6,6 +6,7 @@ press #N x y            click the point (x, y) of the picture
 open #N x y             double click it
 menu #N x y             secondary click on it
 drag #N x1 y1 x2 y2     press at the first point, move to the second, release there
+draw arrow #N x y "label"  point at a place without clicking it. For advice, mark the suggested places and answer without acting.
 type "text"             type where the keyboard focus is (click a field first)
 key combo               a key or shortcut: enter, escape, tab, delete, cmd+z ...
 answer "text"           tell the user something, in the user's language, in one short sentence

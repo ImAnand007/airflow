@@ -22,7 +22,7 @@ def match_destination(action: Action, original: Snapshot, fresh: Snapshot, frame
         return True
     if action.verb == "copy" and action.target is None and action.text is not None:
         return original.texts == fresh.texts and _same_values(original, fresh)
-    if action.verb not in {"type", "press", "open"} or action.target is None:
+    if action.verb not in {"type", "press", "open", "draw"} or action.target is None:
         return False
 
     prior = original.get(action.target)
@@ -33,7 +33,7 @@ def match_destination(action: Action, original: Snapshot, fresh: Snapshot, frame
 
 
 def _match_surface(action: Action, original: Snapshot, fresh: Snapshot, frame: Region) -> bool:
-    if action.verb not in {"press", "open", "drag"} or action.target is None:
+    if action.verb not in {"press", "open", "drag", "draw"} or action.target is None:
         return False
     surface = original.get(action.target)
     if not surface or surface.kind != SURFACE_KIND or not _same_values(original, fresh):

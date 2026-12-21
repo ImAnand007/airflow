@@ -352,7 +352,7 @@ class Executor(CursorActions):
         if el is not None and el.kind == surface.SURFACE_KIND and a.start is None and a.verb in (*_ELEMENT_VERBS, "drag"):
             # Its middle is whatever happens to be drawn there: nothing in it is acted on without a point.
             return Result(FAILED, line, "a surface has no names in it: name a point of it (press #N x y, drag #N x1 y1 x2 y2)")
-        if a.start is not None and el is not None and not self.dry_run and snap is not None:
+        if a.verb != "draw" and a.start is not None and el is not None and not self.dry_run and snap is not None:
             pointed = pointrules.judge(a, snap, el, self.reader, read=self.read_point, lang=lang_code, origin=self.point_origin)
             if pointed.failure:
                 return Result(FAILED, line, pointed.failure)
@@ -419,9 +419,9 @@ class Executor(CursorActions):
         if a.verb == "draw":
             if self.overlay is None:
                 return Result(NOOP, line, "no overlay")
-            if el is None or not el.frame:
+            if not (frame := point.mark_frame(a, snap, self.point_origin)):
                 return Result(NOOP, line, "the element has no place on the screen")
-            self.overlay.draw(a.shape, el.frame, a.text or "", ms=_mark_ms("draw_ms"))
+            self.overlay.draw(a.shape, frame, a.text or "", ms=_mark_ms("draw_ms"))
             return Result(DONE, line)
         if a.verb == "note":
             if self.overlay is None:

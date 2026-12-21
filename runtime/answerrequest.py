@@ -1,4 +1,5 @@
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 from functools import cached_property
 
@@ -15,7 +16,7 @@ class AnswerRequest:
     text: str
     code: str
 
-    @property
+    @cached_property
     def advice(self) -> bool:
         """Whether the request asks for a suggestion instead of execution."""
         return matches(phrases(self.code).advice, self.text)
@@ -130,6 +131,9 @@ class AnswerRequest:
         if action.verb in ("open_url", "type", "paste") and references.unresolved(action, snapshot, self._references):
             return False
 
+        if self.advice and action.verb in ("draw", "note"):
+            return True
+
         if bool(self.field_labels) or self.advice or self.inspection:
             return False
 
@@ -141,3 +145,21 @@ class AnswerRequest:
             return not (risk and risk.kind == "send")
 
         return True
+
+    def suggestions(self, plan: Iterator[Action], picture_id: int | None) -> Iterator[Action]:
+        """Present a suggested gesture as marks only on the pictured surface."""
+        if not self.advice or picture_id is None:
+            yield from plan
+            return
+        for action in plan:
+            if action.verb == "long":
+                continue
+            if action.target != picture_id or action.start is None:
+                yield action
+            elif action.verb == "drag" and action.end is not None:
+                yield Action("draw", shape="circle", target=picture_id, start=action.start, text="1")
+                yield Action("draw", shape="arrow", target=picture_id, start=action.end, text="2")
+            elif action.verb == "press":
+                yield Action("draw", shape="arrow", target=picture_id, start=action.start)
+            else:
+                yield action

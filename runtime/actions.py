@@ -53,9 +53,8 @@ _DRAG = re.compile(
 )
 
 
-# A click on a point inside an element, counted from its top-left corner: how something that has
-# no name is pressed, once a picture has shown where it is (runtime/look.py).
-_POINT = re.compile(r"^\s*(?P<verb>press|open|menu)\s+\#(?P<target>\d+)\s+(?P<x>\d+)\s+(?P<y>\d+)\s*$")
+_POINT = re.compile(rf'^(?:(?P<verb>press|open|menu)|draw\s+(?P<shape>{"|".join(DRAW_SHAPES)}))'
+                    r'\s+\#(?P<target>\d+)\s+(?P<x>\d+)\s+(?P<y>\d+)(?:\s+"(?P<label>(?:[^"\\]|\\.)*)")?$')
 
 
 class ParseError(ValueError):
@@ -143,9 +142,10 @@ def parse_line(line: str) -> Action | None:
         return Action("drag", target=target, dx=_parse_number(m["dx"], shown, True),
                       dy=_parse_number(m["dy"], shown, True), raw=raw)
     m = _POINT.match(s)
-    if m is not None:
+    if m is not None and (m["shape"] or m["label"] is None):
         start = (_parse_number(m["x"], shown), _parse_number(m["y"], shown))
-        return Action(m["verb"], target=_parse_number(m["target"], shown), start=start, raw=raw)
+        return Action(m["verb"] or "draw", target=_parse_number(m["target"], shown), start=start, raw=raw,
+                      shape=m["shape"], text=unescape(m["label"]) if m["label"] is not None else None)
     m = _LINE.match(s)
     if not m or m["verb"] not in VERBS:
         raise ParseError(f"not an action line: {shown}")

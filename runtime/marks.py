@@ -259,8 +259,8 @@ def pointing_actions(action: Action, snap: Snapshot | None, shape: str) -> list[
         return [action]
     if action.verb not in _POINT_VERBS or action.target is None:
         return []
-    label = "" if shape == "highlight" else _element_label(snap, action.target)
-    return [Action("draw", target=action.target, shape=shape, text=label or None)]
+    label = "" if shape == "highlight" or action.start is not None else _element_label(snap, action.target)
+    return [Action("draw", target=action.target, shape=shape, start=action.start, text=label or None)]
 
 
 def _element_label(snap: Snapshot | None, element_id: int) -> str:
@@ -290,10 +290,10 @@ class PointingBrain:
 
     def plan(self, lang: str, transcript: str, snap: Snapshot | None, history: list[str],
              notes: list[str] | None = None, conversation: object | None = None,
-             tier: str | None = None) -> Iterator[Action]:
+             tier: str | None = None, picture: str | None = None) -> Iterator[Action]:
         """The brain's plan, with every action it may not take for this request taken out."""
         extra: dict = {name: value for name, value in
-                       (("notes", notes), ("conversation", conversation), ("tier", tier))
+                       (("notes", notes), ("conversation", conversation), ("tier", tier), ("picture", picture))
                        if value is not None and (self._accepts_extra or name in self._accepted)}
         for action in self._brain.plan(lang, transcript, snap, history, **extra):
             yield from pointing_actions(action, snap, self._shape)
