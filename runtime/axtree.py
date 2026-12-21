@@ -594,6 +594,7 @@ class _MainWindowBackend:
         return targetwindow.window_to_read(self, el, win)
 
     def is_browser_app(self, pid) -> bool:
+        """Whether the app with this process id is a browser."""
         return self.is_browser(pid)
 
 
