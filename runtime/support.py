@@ -43,7 +43,7 @@ def _application_support(platform: str, variables: Mapping[str, str]) -> str:
     return MAC_APPLICATION_SUPPORT
 
 
-def _settings_root(platform: str, variables: Mapping[str, str]) -> str:
+def settings_root(platform: str, variables: Mapping[str, str]) -> str:
     """The user's Freefall folder for `platform`."""
     support_folder = _application_support(platform, variables)
 
@@ -82,7 +82,7 @@ def user_file_for(name: str, platform: str, variables: Mapping[str, str]) -> str
     Returns:
         The path of the file, the older `che` one when only it exists under the Mac folder.
     """
-    current = os.path.join(_settings_root(platform, variables), name)
+    current = os.path.join(settings_root(platform, variables), name)
     if platform == WINDOWS_PLATFORM:
         return current
 

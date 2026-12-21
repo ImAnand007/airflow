@@ -93,7 +93,7 @@ def test_the_shared_folder_is_the_windows_root_that_other_callers_use() -> None:
     variables = {"APPDATA": WINDOWS_APPDATA}
 
     assert support._application_support("win32", variables) == WINDOWS_APPDATA
-    assert support._settings_root("win32", variables) == os.path.join(WINDOWS_APPDATA, support.FOLDER_NAME)
+    assert support.settings_root("win32", variables) == os.path.join(WINDOWS_APPDATA, support.FOLDER_NAME)
 
 
 def test_the_mac_application_support_folder_is_unchanged() -> None:
