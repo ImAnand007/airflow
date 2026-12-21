@@ -72,11 +72,11 @@ class RoundState:
     signature_before: int | None = None
 
     def record_action(self, action: Action, watch: tuple[Watch, int] | None,
-                      *, is_browser: bool, requires_proof: bool, snapshot: Snapshot | None = None,
+                      *, is_browser: bool, snapshot: Snapshot | None = None,
                       read_back: bool = False) -> None:
         """Record a host action and whether its app watch may end the settle wait early."""
         self.selection = None
-        if not self.host_action_ran and watch is None and not is_browser and not requires_proof and snapshot:
+        if not self.host_action_ran and watch is None and not is_browser and snapshot:
             self.selection = selection(action, snapshot)
 
         self.host_action_ran = True
@@ -86,7 +86,6 @@ class RoundState:
             self.signature_before = signature(snapshot)
         eligible = (
             watch is not None
-            and not requires_proof
             and not is_browser
             and is_same_app_change(action)
         )
@@ -134,7 +133,7 @@ class ReplanWait:
         self._notice = None
 
     def finish_round(self, reader: ControlReader, state: RoundState, *, cloud: bool,
-                     research_rejected: bool, stopped: Callable[[], bool] | None = None,
+                     stopped: Callable[[], bool] | None = None,
                      read_window: Callable[[], Snapshot] | None = None) -> float:
         """Wait for the next read, skipping or shortening it only when that is safe."""
         self._clear_checks()
@@ -158,7 +157,7 @@ class ReplanWait:
             # again, and an unsettled effect from an earlier action is left for the next read.
             return 0.0
 
-        if (state.read_only_replan or research_rejected) and not self.unsettled_effect:
+        if state.read_only_replan and not self.unsettled_effect:
             return 0.0
 
         reader.pump(self.settle_s)

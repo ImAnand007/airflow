@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from math import isfinite
 from typing import TYPE_CHECKING
 
@@ -10,13 +9,6 @@ from .outcomes import ALLOWED_MODELS, CATEGORIES, Outcome
 if TYPE_CHECKING:
     from ..progress.tracker import Progress
     from ..session_types import Report
-
-
-@dataclass(frozen=True)
-class ResearchResult:
-    report: Report
-    proved: bool
-    exhausted_public_invalid_planner: bool
 
 
 def _attributed_outcome(report: Report, success: bool) -> Outcome | None:
@@ -51,15 +43,3 @@ def verified_outcome(progress: Progress) -> Outcome | None:
         return None
 
     return _attributed_outcome(report, progress.reached and not report.error)
-
-
-def research_outcome(result: ResearchResult) -> Outcome | None:
-    """Attribute only an exact note proof or exhausted public invalid-planner rejections."""
-    report = result.report
-    if result.proved and report.finished and not report.error:
-        return _attributed_outcome(report, True)
-
-    if result.exhausted_public_invalid_planner and report.error and not report.finished:
-        return _attributed_outcome(report, False)
-
-    return None

@@ -98,7 +98,7 @@ def test_a_different_window_or_process_keeps_the_wait(change: str) -> None:
 
 
 @pytest.mark.parametrize("change", ["web", "dialog", "unbound", "page", "secure", "offscreen", "seen", "disabled",
-                                    "button", "chain", "proof", "browser"])
+                                    "button", "chain", "browser"])
 def test_uncertain_actions_do_not_probe_the_control(change: str) -> None:
     reader, state = ToggleReader(), RoundState()
     snapshot = toggle(False)
@@ -119,16 +119,16 @@ def test_uncertain_actions_do_not_probe_the_control(change: str) -> None:
 
     for _ in range(2 if change == "chain" else 1):
         state.record_action(Action("press", target=1), None, is_browser=change == "browser",
-                            requires_proof=change == "proof", snapshot=snapshot)
+                            snapshot=snapshot)
 
-    ReplanWait(0.35, {}).finish_round(reader, state, cloud=True, research_rejected=False, stopped=lambda: False)
+    ReplanWait(0.35, {}).finish_round(reader, state, cloud=True, stopped=lambda: False)
     assert reader.pumps == [0.35] and reader.values == [1, 1]
 
 
 def test_stop_during_the_first_pause_prevents_another_read() -> None:
     reader, state = ToggleReader(), RoundState()
-    state.record_action(Action("press", target=1), None, is_browser=False, requires_proof=False,
+    state.record_action(Action("press", target=1), None, is_browser=False,
                         snapshot=toggle(False))
-    ReplanWait(0.35, {}).finish_round(reader, state, cloud=True, research_rejected=False,
+    ReplanWait(0.35, {}).finish_round(reader, state, cloud=True,
                                      stopped=lambda: bool(reader.pumps))
     assert reader.pumps == [0.08] and reader.values == [1, 1]

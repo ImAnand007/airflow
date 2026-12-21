@@ -10,7 +10,6 @@ from runtime.axtree import Element, Snapshot
 from runtime.conversation import Conversation
 from runtime.escalation import DEFAULT_MODEL, ESCALATION_MODEL
 from runtime.intelligence.policy import Policy
-from runtime.researchnote import matches_request
 from tests.planning.test_adaptive import Gateway, POLICY, TERRA
 
 NO_REASONING = {"enabled": False}
@@ -87,25 +86,6 @@ def test_a_conversation_reset_ends_the_sticky_complex_route(tmp_path: Path) -> N
     assert models(gateway) == [TERRA, DEFAULT_MODEL]
     assert not conversation.uses_complex_route
     assert len(ordinary["messages"]) == 2
-
-
-@pytest.mark.parametrize(("language", "transcript"), [
-    ("en", "Research solar panels to write in the note."),
-    ("es", "Investigá la energía solar para escribir en la nota."),
-])
-def test_recognized_research_note_requests_are_always_complex(
-    tmp_path: Path, language: str, transcript: str
-) -> None:
-    assert matches_request(transcript, language)
-    gateway = Gateway(tmp_path / "usage", POLICY)
-    conversation = Conversation("system")
-    try:
-        body = send(gateway, conversation, transcript, None, language=language)
-    finally:
-        gateway.close()
-
-    assert body["model"] == TERRA
-    assert body["reasoning"] == NO_REASONING
 
 
 def test_a_picture_turn_does_not_keep_the_complex_route(tmp_path: Path) -> None:

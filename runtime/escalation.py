@@ -15,7 +15,6 @@ BUILT_IN_ESCALATION_MODEL = "deepseek/deepseek-v4-pro"
 ESCALATION_MODEL = environment.variable("ESCALATION_MODEL") or BUILT_IN_ESCALATION_MODEL
 DEFAULT_MODEL = PROVIDERS[CLOUD_PROVIDER]["model"]
 INEFFECTIVE_STEPS = 2
-RESEARCH_CORRECTIONS = 2
 
 
 class Escalatable(Protocol):
@@ -85,35 +84,6 @@ class Escalation:
             report.error = ""
             report.repeated = ""
         progress.forget()
-
-    def restore(self) -> None:
-        """Put the planner back on its own model for the next task."""
-        self.brain.restore()
-
-
-class ResearchRecovery:
-    def __init__(self, brain: Escalatable) -> None:
-        self.brain = brain
-        self.consecutive_corrections = 0
-        self.is_used = False
-
-    def record_rejection(self, is_public_correction: bool) -> bool:
-        """Count a rejected planner turn and upgrade after two public corrections in a row."""
-        if not is_public_correction:
-            self.consecutive_corrections = 0
-            return False
-
-        self.consecutive_corrections += 1
-        if self.is_used or self.consecutive_corrections < RESEARCH_CORRECTIONS:
-            return False
-
-        self.is_used = True
-        self.brain.escalate(ESCALATION_MODEL)
-        return True
-
-    def accepted(self) -> None:
-        """Clear the rejection streak after an accepted planner action."""
-        self.consecutive_corrections = 0
 
     def restore(self) -> None:
         """Put the planner back on its own model for the next task."""
