@@ -7,6 +7,7 @@ from .. import ground
 
 Frame = list[float] | tuple[float, float, float, float]
 PixelRegion = tuple[float, float, float, float]
+_GRAPHICS_FAILURES = (AttributeError, ImportError, OSError, RuntimeError, TypeError, ValueError)
 
 
 class Graphics(Protocol):
@@ -101,10 +102,10 @@ def crop_pixels(image: object, box: tuple[int, int, int, int],
 
     left, top, right, bottom = box
     region = (float(left), float(top), float(right - left), float(bottom - top))
-    active = graphics if graphics is not None else _QuartzGraphics()
+    resolved_graphics = graphics if graphics is not None else _QuartzGraphics()
     try:
-        return active.crop_image(image, region)
-    except (AttributeError, ImportError, OSError, RuntimeError, TypeError, ValueError):
+        return resolved_graphics.crop_image(image, region)
+    except _GRAPHICS_FAILURES:
         return None
 
 
@@ -112,7 +113,7 @@ def _is_pixel_box(box: object) -> bool:
     if not isinstance(box, (tuple, list)) or len(box) != 4:
         return False
 
-    if not all(type(value) is int for value in box):
+    if not all(type(coordinate) is int for coordinate in box):
         return False
 
     left, top, right, bottom = box

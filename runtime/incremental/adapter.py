@@ -22,8 +22,6 @@ _FAILURES = (AttributeError, ImportError, IndexError, OSError, RuntimeError, Typ
 
 @dataclass(frozen=True)
 class NativeOcrTools:
-    """The native graphics adapter and reader used by a command's OCR cache."""
-
     graphics: ocrbridge.OcrGraphics = ocrbridge.default_graphics()
     read: TextReader = read_text
 
@@ -35,8 +33,6 @@ class _CroppedNative:
 
 
 class NativeOcrCache:
-    """Incremental OCR cache for one command that reads crops from the original native handle."""
-
     def __init__(self, tools: NativeOcrTools | None = None) -> None:
         self._tools = tools if tools is not None else NativeOcrTools()
         self._engine = IncrementalOcr(self._normalize, self._crop, self._read_native)
@@ -49,7 +45,8 @@ class NativeOcrCache:
         self._source = None
         self._picture = None
 
-    def read(self, snapshot: Snapshot, captured: LocalCapture, configuration: Mapping[str, object]) -> list[Label] | None:
+    def read(self, snapshot: Snapshot, captured: LocalCapture,
+             configuration: Mapping[str, object]) -> list[Label] | None:
         """Read labels for a verified capture, or None when incremental reading is unsupported."""
         picture = self._convert(captured.image)
         if picture is None:
@@ -71,14 +68,9 @@ class NativeOcrCache:
 
     def _convert(self, image: object) -> Image.Image | None:
         try:
-            picture = self._tools.graphics.to_picture(image)
+            return self._tools.graphics.to_picture(image)
         except _FAILURES:
             return None
-
-        if picture is None:
-            return None
-
-        return picture if picture.mode == "RGB" else picture.convert("RGB")
 
     def _normalize(self, image: object) -> Image.Image | None:
         if image is self._source and self._picture is not None:
@@ -98,16 +90,17 @@ class NativeOcrCache:
         if cropped is None:
             return None
 
-        expected = (box[2] - box[0], box[3] - box[1])
+        expected_size = (box[2] - box[0], box[3] - box[1])
         try:
-            has_expected_size = self._tools.graphics.size(cropped) == expected
+            has_expected_size = self._tools.graphics.size(cropped) == expected_size
         except _FAILURES:
             return None
 
-        return _CroppedNative(cropped, expected) if has_expected_size else None
+        return _CroppedNative(cropped, expected_size) if has_expected_size else None
 
-    def _read_native(self, image: object, languages: Sequence[str] | None, min_confidence: float,
-                     max_words_per_line: int, level: str) -> list[Label]:
+    def _read_native(self, image: object, languages: Sequence[str] | None,
+                     min_confidence: float, max_words_per_line: int,
+                     level: str) -> list[Label]:
         native = image.picture if isinstance(image, _CroppedNative) else self._source
         if native is None:
             return []
@@ -137,7 +130,7 @@ def _identity(snapshot: Snapshot, captured: LocalCapture, settings: RecognitionS
     if binding is None or binding.window is None or not ground.is_frame(captured.frame):
         return None
 
-    x, y, width, height = (float(value) for value in captured.frame)
+    x, y, width, height = (float(coordinate) for coordinate in captured.frame)
     document = binding.url if binding.page is not None else ""
     try:
         return Identity(pid=captured.pid, bundle=captured.bundle_id, window=str(captured.number),
