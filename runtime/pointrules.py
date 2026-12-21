@@ -155,12 +155,14 @@ def _at_the_surface(live: Live, place: Evidence, action: Action) -> bool:
         return True
 
     hit = Hit(handle, _attributes(live.bridge, handle, LIVE_ATTRIBUTES), place.point)
+    return matches_layer(live, hit, action.verb == "drag")
+
+
+def matches_layer(live: Live, hit: Hit, dragging: bool) -> bool:
+    """Whether an overlapping layer belongs to the same drawing surface."""
     if _stacked_surface(live, hit):
         return True
-    if action.verb != "drag":
-        return False
-
-    return _passive_over_surface(live, hit)
+    return dragging and _passive_over_surface(live, hit)
 
 
 def _stacked_surface(live: Live, hit: Hit) -> bool:
@@ -281,3 +283,12 @@ def _a_drop(action: Action, snapshot: Snapshot, found: tuple[Evidence, ...]) -> 
 
 def _named(snapshot: Snapshot, element: Element, words: str) -> Snapshot:
     return replace(snapshot, elements=[replace(e, label=words) if e.id == element.id else e for e in snapshot.elements])
+
+
+def change_reason(previous: Judged, current: Judged) -> str | None:
+    """Explain a mismatch between the approved point and the final read."""
+    if current.failure:
+        return current.failure
+    if current.found == previous.found and current.risk == previous.risk:
+        return None
+    return "what is at the point changed before dispatch"

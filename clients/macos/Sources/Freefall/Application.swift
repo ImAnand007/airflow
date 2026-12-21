@@ -147,6 +147,7 @@ import SwiftUI
         let environment = guide.setup.source.coreEnvironment(ProcessInfo.processInfo.environment, home: home)
         do {
             let launch = try CoreLocator.locate(environment: environment, home: home)
+            layer.coreDirectory = launch.directory
             let session = CoreSession(transport: try ProcessTransport(launch, environment: environment))
             self.session = session
             Task { await observe(session) }

@@ -29,6 +29,10 @@ public struct LayerModel: Sendable {
     public let level: Double?
     /// Whether the reply shows steps instead of acting.
     public let isGuiding: Bool
+    /// When the current command started working, for telling its rings from earlier ones.
+    package let commandStartedAt: ContinuousClock.Instant?
+    /// Whether the person chose to see the target cursor and ring.
+    package let showsTargets: Bool
     /// Seconds until automatic refusal, rounded up.
     public let remaining: Int
     /// Earliest time at which to refresh this presentation.
@@ -42,6 +46,8 @@ public struct LayerModel: Sendable {
         }
         isGuiding = status.isGuiding || status.settings?.mode == .guide
             || (status.guidingUntil.map { $0 > now } ?? false)
+        commandStartedAt = status.state == .stopped ? nil : status.startedAt
+        showsTargets = status.settings?.showTargets ?? true
         answer = status.answer.flatMap { $0.until > now ? $0 : nil }
         marks = status.marks.filter { $0.until > now }
         notes = status.notes.filter { $0.until > now }

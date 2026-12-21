@@ -1,3 +1,4 @@
+import AppKit
 import FreefallCore
 import FreefallProtocol
 import FreefallUI
@@ -9,6 +10,13 @@ final class ScreenLayer {
     private var captions: NSPanel?
     private var hosting: NSHostingView<Caption>?
     private var refresh: Task<Void, Never>?
+    private var cursorSettings = CursorMotionSettings.standard
+
+    var coreDirectory: URL? {
+        didSet {
+            cursorSettings = coreDirectory.map { CursorMotionSettings.read(fromCoreDirectory: $0) } ?? .standard
+        }
+    }
 
     func display(_ status: CoreStatus, strings: Strings, session: CoreSession) {
         refresh?.cancel()
@@ -33,16 +41,20 @@ final class ScreenLayer {
         let screens = NSScreen.screens
         let main = NSScreen.main ?? screens.first
         let annotations = Annotation.collect(layer, screens: screens, main: main)
+        let cursor = agentCursorTarget(in: layer, screens: screens.map(\.frame))
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let groups = Dictionary(grouping: annotations) { NSValue(rect: $0.visible) }
         for area in Array(canvases.keys) where groups[area] == nil {
             canvases.removeValue(forKey: area)?.dismiss()
         }
         for (area, marks) in groups {
             let canvas = canvases[area] ?? MarkCanvas(panel: panel(), visible: area.rectValue)
-            canvas.display(marks)
+            let cursorHere = cursor.flatMap { point in
+                screens.contains { $0.frame.contains(point) && $0.visibleFrame == area.rectValue } ? point : nil
+            }
+            canvas.display(marks, cursor: cursorHere, reduceMotion: reduceMotion, cursorSettings: cursorSettings)
             canvases[area] = canvas
         }
-
     }
 
     private func renderBubble(_ status: CoreStatus, layer: LayerModel, strings: Strings, session: CoreSession) {

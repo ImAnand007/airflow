@@ -47,7 +47,7 @@ def element(i, label, handle="h1", frame=(), **kw):
 
 def reader_for(*elements, focus=True):
     """A reader whose live reads still say what the snapshot saw (nothing is stale)."""
-    live = {e.handle: {"AXRole": e.role, "AXTitle": e.label} for e in elements if e.handle}
+    live = {e.handle: {"AXRole": e.role, "AXTitle": e.label, "AXFrame": e.frame} for e in elements if e.handle}
     return FakeReader(live, focus)
 
 

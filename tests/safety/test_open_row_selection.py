@@ -22,7 +22,7 @@ class FakeAX:
     def attrs(self, handle: object, names: Sequence[str]) -> dict[str, object]:
         if handle != self.row.handle:
             return {}
-        node = {"AXRole": self.row.role, "AXTitle": self.row.label, "AXEnabled": True}
+        node = {"AXRole": self.row.role, "AXTitle": self.row.label, "AXFrame": self.row.frame, "AXEnabled": True}
         return {name: node[name] for name in names if name in node}
 
 

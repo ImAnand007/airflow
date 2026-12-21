@@ -438,11 +438,11 @@ def test_a_drag_fails_without_the_window_in_front(enabled, hands, monkeypatch):
 
 def test_a_drag_brings_the_window_forward_when_the_setting_allows_it(enabled, hands):
     reader = FakeReader(other=MUSIC)
-    reader.ax.nodes.update({"a": {"AXRole": "AXRow", "AXTitle": "uno"}, "b": {"AXRole": "AXRow", "AXTitle": "dos"},
+    reader.ax.nodes.update({"a": {"AXRole": "AXRow", "AXTitle": "uno", "AXFrame": [100, 100, 40, 20]},
+                            "b": {"AXRole": "AXRow", "AXTitle": "dos", "AXFrame": [100, 100, 40, 20]},
                             "win": {"AXRole": "AXWindow"}})
     pin(reader)
-    first = element(handle="a", role="AXRow", kind="row", label="uno")
-    second = element(handle="b", role="AXRow", kind="row", label="dos", id=2)
+    first, second = element("a", "AXRow", "row", "uno"), element("b", "AXRow", "row", "dos", id=2)
 
     result = Executor(reader, AllowAll(), input_device=hands).run(parse_line("drag #1 #2"), snapshot(NOTES, first, second), "es")
 
@@ -499,7 +499,7 @@ def test_a_double_click_open_fails_without_the_window_in_front(enabled, hands, m
     assert result.status == FAILED and result.detail == "this needs the window in front" and hands.clicks == []
 
 
-def test_the_glide_and_the_ring_are_skipped_when_the_target_is_not_in_front(enabled, hands):
+def test_the_virtual_cursor_shows_the_target_without_gliding_the_pointer_behind(enabled, hands):
     reader = FakeReader(other=MUSIC)
     reader.ax.nodes.update(live_nodes())
     pin(reader)
@@ -507,7 +507,7 @@ def test_the_glide_and_the_ring_are_skipped_when_the_target_is_not_in_front(enab
 
     result = Executor(reader, AllowAll(), input_device=hands, overlay=overlay).run(parse_line("press #1"), snapshot(NOTES, element()), "es")
 
-    assert result.status == DONE and hands.glides == [] and hands.rings == []
+    assert result.status == DONE and hands.glides == [] and hands.rings == [([100.0, 100.0, 40.0, 20.0], "Archivo")]
 
 
 # ---- opening --------------------------------------------------------------------------------
@@ -821,12 +821,12 @@ def test_the_front_is_given_back_when_the_action_that_needed_it_fails(enabled, h
 
 def test_the_front_is_given_back_when_the_action_that_needed_it_is_stopped(enabled, hands, monkeypatch):
     reader = FakeReader(other=MUSIC)
-    reader.ax.nodes.update({"a": {"AXRole": "AXRow", "AXTitle": "uno"}, "b": {"AXRole": "AXRow", "AXTitle": "dos"},
+    reader.ax.nodes.update({"a": {"AXRole": "AXRow", "AXTitle": "uno", "AXFrame": [100, 100, 40, 20]},
+                            "b": {"AXRole": "AXRow", "AXTitle": "dos", "AXFrame": [100, 100, 40, 20]},
                             "win": {"AXRole": "AXWindow"}})
     pin(reader)
     monkeypatch.setattr(hands, "drag", lambda *a, **k: False)
-    first = element(handle="a", role="AXRow", kind="row", label="uno")
-    second = element(handle="b", role="AXRow", kind="row", label="dos", id=2)
+    first, second = element("a", "AXRow", "row", "uno"), element("b", "AXRow", "row", "dos", id=2)
 
     result = Executor(reader, AllowAll(), input_device=hands).run(parse_line("drag #1 #2"), snapshot(NOTES, first, second), "es")
 

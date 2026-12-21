@@ -12,6 +12,8 @@ class OverlayBridge:
     confirmer's, so they are not repeated here; only the drawing primitives are overlay records.
     """
 
+    has_virtual_cursor = True
+
     def __init__(self, send: Callable[[object], bool | None]) -> None:
         self._send = send
 

@@ -45,7 +45,8 @@ def test_the_offset_form_ends_at_the_centre_plus_the_offset(gesture):
 def test_a_drag_between_two_points_is_counted_from_the_elements_corner(gesture):
     canvas = element(1, "drawing surface 1512 wide 784 high", frame=(0.0, 120.0, 1512.0, 784.0), handle="h1",
                      role="AXImage", kind="canvas", in_web=True)
-    ex = Executor(FakeReader({"h1": {"AXRole": "AXImage"}}), AllowAll(), input_device=gesture,
+    ex = Executor(FakeReader({"h1": {"AXRole": "AXImage", "AXFrame": [0.0, 120.0, 1512.0, 784.0]}}),
+                  AllowAll(), input_device=gesture,
                   read_point=read_safe_point)      # the live picture has no name of its own
 
     r = ex.run(parse_line("drag #1 300 200 520 320"), snap(canvas), "es")

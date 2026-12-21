@@ -189,6 +189,24 @@ def test_a_press_on_a_button_behind_goes_through_accessibility_and_keeps_the_fro
     assert events.posted == []
 
 
+def test_a_background_press_with_overlay_shows_the_cursor_and_never_glides_the_pointer(behind, hands, events):
+    from runtime import wire
+    from runtime.overlaybridge import OverlayBridge
+
+    behind.ax.nodes["b"] = {"AXRole": "AXButton", "AXTitle": "Archivo"}
+    behind.ax.AS.actions["b"] = ["AXPress"]
+    behind.ax.AS.effect = lambda handle, action: behind.ax.nodes["b"].update(AXTitle="Listo")
+    sent = []
+    executor_under_test = Executor(behind, AllowAll(), input_device=hands, overlay=OverlayBridge(sent.append))
+    executor_under_test.pid_events = events
+    result = executor_under_test.run(parse_line("press #1"), snapshot(button()), "en")
+
+    assert result.status == DONE and "via ax-press" in result.detail
+    assert sent == [wire.Overlay("ring", frame=(100.0, 100.0, 40.0, 20.0), label="Archivo", ms=1200.0)]
+    assert hands.clicks == [] and hands.glides == []
+    assert behind.ax.front_pid == MUSIC["pid"]
+
+
 def test_a_press_the_bridge_refuses_is_clicked_for_the_process_and_never_moves_the_pointer(behind, hands, events):
     behind.ax.nodes["b"] = {"AXRole": "AXButton", "AXTitle": "Archivo"}
     behind.ax.AS.actions["b"] = ["AXPress"]

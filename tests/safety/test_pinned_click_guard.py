@@ -84,7 +84,8 @@ def background_reader() -> FakeReader:
 
 def action_case(reader: FakeReader, action_name: str) -> tuple[Action, Snapshot]:
     if action_name == "double_click":
-        reader.ax.nodes.update({"row": {"AXRole": "AXRow", "AXTitle": "informe.pdf"},
+        reader.ax.nodes.update({"row": {"AXRole": "AXRow", "AXTitle": "informe.pdf",
+                                         "AXFrame": [100.0, 100.0, 300.0, 20.0]},
                                 "win": {"AXRole": "AXWindow"}})
         row = element(handle="row", role="AXRow", kind="row", label="informe.pdf",
                       frame=(100.0, 100.0, 300.0, 20.0))

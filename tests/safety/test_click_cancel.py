@@ -99,13 +99,13 @@ def isolated_state() -> Iterator[None]:
 
 def button() -> tuple[Element, dict[str, dict[str, object]]]:
     element = Element(id=1, role="AXButton", kind="button", label="Archivo", frame=BUTTON_FRAME, handle="b")
-    nodes = {"b": {"AXRole": "AXButton", "AXTitle": "Archivo", "AXEnabled": True}}
+    nodes = {"b": {"AXRole": "AXButton", "AXTitle": "Archivo", "AXFrame": BUTTON_FRAME, "AXEnabled": True}}
     return element, nodes
 
 
 def row() -> tuple[Element, dict[str, dict[str, object]]]:
     element = Element(id=1, role="AXRow", kind="row", label="dos.txt", frame=list(ROW_FRAME), handle="row")
-    nodes = {"row": {"AXRole": "AXRow", "AXTitle": "dos.txt", "AXEnabled": True}}
+    nodes = {"row": {"AXRole": "AXRow", "AXTitle": "dos.txt", "AXFrame": ROW_FRAME, "AXEnabled": True}}
     return element, nodes
 
 
