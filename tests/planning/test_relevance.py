@@ -5,7 +5,7 @@ import pytest
 from runtime import relevance
 from runtime.axtree import Element, Snapshot
 from runtime.planner import screen_text, user_message
-from runtime.request import element_counts
+from runtime.request import element_counts, task_screen_text
 from runtime.snapshot import Projection
 
 SURFACE = (0.0, 0.0, 800.0, 600.0)
@@ -191,6 +191,7 @@ def test_element_counts_match_the_lines_sent_after_compression() -> None:
     assert dropped == 0
     assert sent == relevance.count_window_elements(snap, Projection(private=False, values=True).for_snapshot(snap),
                                                     "download the invoice")
+    assert task_screen_text(snap, False, True, None, "download the invoice") == _screen(message)
 
 
 def test_default_selector_serialization_and_projection_are_unchanged() -> None:
@@ -226,3 +227,73 @@ def test_relevance_matching_works_for_both_languages(lang: str, command: str, la
     snap.elements.append(Element(300, "AXButton", "button", label))
 
     assert f'#300 button "{label}"' in _screen(user_message(lang, command, snap, [], values=True))
+
+
+def test_window_and_menu_limits_hold_when_menuitems_or_protected_items_exceed_them() -> None:
+    snap = _large(10)
+    snap.elements += [Element(100 + i, "AXMenuItem", "menuitem", f"Item {i}", region="context")
+                      for i in range(1, 8)]
+    window_projection = Projection(max_elements=3, values=True).for_snapshot(snap)
+    menu_projection = Projection(max_menu=3, values=True).for_snapshot(snap)
+    marked = Snapshot(app={"name": "Docs"}, elements=[
+        Element(i, "AXMenuItem", "menu", f"File > Item {i}", marked=True) for i in range(1, 10)])
+
+    assert [e.id for e in relevance.select_window_elements(snap, window_projection, "item")] == [101, 102, 103]
+    assert [e.id for e in relevance.select_menu_elements(marked, menu_projection, "item")] == [1, 2, 3]
+
+
+def test_window_limit_holds_when_protected_items_exceed_it() -> None:
+    snap = Snapshot(app={"name": "Docs"}, elements=[
+        Element(i, "AXButton", "button", f"Protected {i}", selected=True) for i in range(1, 6)])
+    projection = Projection(max_elements=2, values=True).for_snapshot(snap)
+
+    assert [e.id for e in relevance.select_window_elements(snap, projection, "protected")] == [1, 2]
+
+
+def test_negative_limits_are_unlimited_and_never_trigger_the_large_cut() -> None:
+    snap = Snapshot(app={"name": "Docs"}, texts=["Alpha", "Beta"], elements=[
+        Element(1, "AXButton", "button", "Save"), Element(2, "AXMenuItem", "menu", "File > Save")])
+    projection = Projection(max_elements=-1, max_menu=-1, max_texts=-1, values=True)
+    rendered = relevance.render(snap, projection, "save")
+
+    assert not relevance.is_large(snap, projection)
+    assert '#1 button "Save"' in rendered and "text: Alpha | Beta" in rendered and "#2 menu" in rendered
+
+
+def test_negative_limits_keep_every_element_beyond_the_default_caps() -> None:
+    snap = _large(260)
+    snap.elements += [Element(400 + i, "AXMenuItem", "menu", f"File > Command {i}", shortcut="cmd+k")
+                      for i in range(1, 141)]
+    projection = Projection(max_elements=-1, max_menu=-1, max_texts=-1, values=True).for_snapshot(snap)
+    rendered = relevance.render(snap, projection, "command")
+
+    assert len(relevance.select_window_elements(snap, projection, "command")) == 260
+    assert len(relevance.select_menu_elements(snap, projection, "command")) == 140
+    assert "#540 menu" in rendered and '#260 button "Row 260"' in rendered
+
+
+def test_secure_field_labels_never_join_the_ranking() -> None:
+    elements = [Element(i, "AXButton", "button", f"Private Row {i}") for i in range(1, 240)]
+    elements += [Element(300, "AXStaticText", "statictext", "Private Download invoice", secure=True),
+                 Element(301, "AXButton", "button", "Download invoice")]
+    snap = Snapshot(app={"name": "Docs"}, elements=elements)
+    private_selected = relevance.select_window_elements(
+        snap, Projection(private=True, values=True).for_snapshot(snap), "private download invoice")
+    public_selected = relevance.select_window_elements(
+        snap, Projection(private=False, values=True).for_snapshot(snap), "download invoice")
+
+    assert len(private_selected) == 220 and 300 not in [e.id for e in private_selected]
+    assert 301 in [e.id for e in private_selected]
+    public_ids = [e.id for e in public_selected]
+    assert len(public_selected) == 220 and 300 not in public_ids and 301 in public_ids
+
+
+def test_element_counts_share_the_render_projection_when_values_are_off() -> None:
+    elements = [Element(i, "AXButton", "button", "Like", in_web=True) for i in range(1, 6)]
+    elements += [Element(10 + i, "AXButton", "button", f"Web {i}", in_web=True) for i in range(1, 13)]
+    elements += [Element(100 + i, "AXMenuItem", "menu", f"History > Item {i}") for i in range(1, 61)]
+    snap = Snapshot(app={"name": "Safari"}, elements=elements)
+    screen = _screen(user_message("en", "like the page", snap, [], values=False))
+    sent, dropped = element_counts(snap, False, None, "like the page", values=False)
+
+    assert sent == len(_ids(screen)) - 60 == 14 and dropped == 0

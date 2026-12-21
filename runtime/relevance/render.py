@@ -20,7 +20,9 @@ def is_large(snapshot: Snapshot, projection: Projection) -> bool:
     texts_count = 0 if projection.private else len(snapshot.texts)
     if projection.max_elements >= 0 and windows > projection.max_elements:
         return True
-    if menus > projection.max_menu or texts_count > projection.max_texts:
+    if projection.max_menu >= 0 and menus > projection.max_menu:
+        return True
+    if projection.max_texts >= 0 and texts_count > projection.max_texts:
         return True
     return windows + menus + texts_count > LARGE_VIEW_THRESHOLD
 

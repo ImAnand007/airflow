@@ -37,19 +37,25 @@ def deduplicate_texts(snapshot: Snapshot, projection: Projection) -> list[str]:
 
 
 def select_window_elements(snapshot: Snapshot, projection: Projection, transcript: str = "") -> list[Element]:
-    """Window elements a large planner read keeps, with open-menu items first."""
+    """Window elements a large planner read keeps, within the hard limit, with open-menu items first."""
     eligible = eligible_window_elements(snapshot, projection)
     open_menu = [element for element in eligible if element.kind == "menuitem"]
     rest = [element for element in eligible if element.kind != "menuitem"]
-    capacity = _remaining_capacity(projection.max_elements, len(open_menu))
-    choice = ElementChoice(_is_window_protected, command_words(transcript), capacity)
+    limit = projection.max_elements
+    if limit >= 0 and len(open_menu) >= limit:
+        return open_menu[:limit]
+
+    capacity = _remaining_capacity(limit, len(open_menu))
+    choice = ElementChoice(_is_window_protected, command_words(transcript), capacity,
+                           _can_rank)
     return open_menu + choose_elements(rest, choice)
 
 
 def select_menu_elements(snapshot: Snapshot, projection: Projection, transcript: str = "") -> list[Element]:
-    """Menu-bar items a large planner read keeps, with command matches rescued beyond the limit."""
+    """Menu-bar items a large planner read keeps, within the hard limit, rescuing command matches."""
     candidates = eligible_menu_elements(snapshot, projection)
-    choice = ElementChoice(_is_menu_protected, command_words(transcript), projection.max_menu)
+    choice = ElementChoice(_is_menu_protected, command_words(transcript), projection.max_menu,
+                           _can_rank)
     return choose_elements(candidates, choice)
 
 
@@ -68,6 +74,10 @@ def _remaining_capacity(limit: int, reserved: int) -> int:
     if limit < 0:
         return limit
     return max(0, limit - reserved)
+
+
+def _can_rank(element: Element) -> bool:
+    return not element.secure
 
 
 def _is_editable(element: Element) -> bool:
