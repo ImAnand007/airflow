@@ -151,6 +151,7 @@ class _Pack:
         self.topic_modifiers = {L.fold(word) for word in f.get("topic_modifiers", [])}
         self.search_references = {L.fold(word) for word in f.get("search_references", [])}
         self.reference_joins = {L.fold(word) for word in f.get("reference_joins", [])}
+        self.about_words = _phrases(f.get("about_words"))
         self.media_verbs = _phrases(f.get("media_verbs"))
         known_verbs = {phrase for phrase, _ in self.verbs}
         self.verbs.extend((phrase, "other") for phrase in self.media_verbs if phrase not in known_verbs)

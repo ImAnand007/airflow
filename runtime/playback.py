@@ -17,6 +17,7 @@ TOKEN = re.compile(rf"{L.WORD_PATTERN}(?:['’]{L.WORD_PATTERN})*")
 class PlaybackPack(Protocol):
     code: str
     fillers: list[tuple[str, ...]]
+    about_words: Sequence[tuple[str, ...]]
     contractions: dict[str, tuple[str, ...]]
     video_prefixes: list[tuple[str, ...]]
     search_prefixes: list[tuple[str, ...]]

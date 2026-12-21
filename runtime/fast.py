@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 import yaml
 
-from . import apps, environment, negation, playback, quoted, references, routing, searchgrammar, visible
+from . import aboutsearch, apps, environment, negation, playback, quoted, references, routing, searchgrammar, visible
 from . import lang as L
 from .pack import (
     PackSource,
@@ -663,6 +663,8 @@ class Router:
             return READY, f'open_url "{url}"'
         if not closed:
             return WAIT, None
+        if search := aboutsearch.site_topic_search(p, tok, _SITES):
+            return READY, f'open_url "{search}"'
         if path := application_after_filler(p, tok, idx):
             return READY, _app_line(path)
         return self._approximate(name, idx, sites) if len(name) >= 5 else (BRAIN, None)
