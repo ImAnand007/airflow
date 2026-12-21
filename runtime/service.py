@@ -5,7 +5,7 @@ import threading
 import time
 from typing import TYPE_CHECKING
 
-from . import cursor, environment
+from . import environment
 from .audio import MicrophoneUnavailable
 from .conversationrun import run_conversation
 from .languageapply import apply_language, request_language
@@ -151,8 +151,6 @@ class Service:
                 self._warm_planner()
             return
         self._model_lifecycle.set_active(False)
-        if value == "stopped":
-            cursor.cancel_executor(getattr(getattr(self, "live", None), "ex", None))
         if self._idle_release is not None:
             self._idle_release.touch()
 

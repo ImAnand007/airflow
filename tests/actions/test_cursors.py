@@ -156,7 +156,7 @@ def test_background_typing_emits_the_target_cursor_when_delivery_succeeds() -> N
 
     ring = wire.Overlay("ring", frame=(100.0, 100.0, 200.0, 30.0), label="Nota", ms=1200.0)
     assert result.status == DONE and "via " in result.detail
-    assert sent == [ring, ring]
+    assert sent == [ring]
     assert recording.clicks == [] and recording.glides == []
 
 

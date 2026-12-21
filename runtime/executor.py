@@ -11,7 +11,7 @@ from vendor.opendive.mac import tree as T
 
 from . import apps, capabilities, chain, clipboard, controlaction, copydispatch, copyguard
 from . import fileguard, livefield, savepanel
-from . import clipboard_shortcuts, environment, handback, host, keys, liveapps, point
+from . import clipboard_shortcuts, environment, handback, hitcheck, host, keys, liveapps, point
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
 from . import target as command_target, targetwindow, vision
@@ -723,16 +723,8 @@ class Executor(CursorActions):
         return reports_focused(raw.get("AXFocused"))
 
     def _hit_verifies(self, el, x: float, y: float, snap: Snapshot | None) -> bool:
-        """A hit-test agrees with the snapshot element at (x, y), for an explicit unsupported AX action."""
-        if snap is None or not snap.app.get("pid"):
-            return False
-        try:
-            hit = pointwords.element_at(self.reader, int(snap.app["pid"]), x, y)
-        except Exception:  # noqa: BLE001  a hit test that fails verifies nothing
-            return False
-        if hit is None:
-            return False
-        return el.handle is not None and hit == el.handle
+        """A hit-test agrees with the snapshot element at (x, y)."""
+        return hitcheck.hit_verifies(self.reader, el, x, y, snap)
 
     def _do_open_app(self, a, el, snap, risk) -> Result:
         if self.stop.is_set():
@@ -1040,7 +1032,7 @@ class Executor(CursorActions):
         cx, cy = f[0] + f[2] / 2, f[1] + f[3] / 2
         return not (win[0] <= cx <= win[0] + win[2] and win[1] <= cy <= win[1] + win[3])
 
-    def _reveal(self, el, snap=None) -> None:
+    def _reveal(self, el: Element, snap: Snapshot | None = None) -> None:
         """An element that is scrolled out of view is brought into view first, and its place on
         the screen read again: the user has to see what is touched, and the pointer has to go
         where it now is."""
@@ -1087,7 +1079,7 @@ class Executor(CursorActions):
         if self.stop.is_set():
             return Result(STOPPED, a.line())
         if el.frame:
-            self._agent_cursor.show(el.frame, el.label)
+            self._agent_cursor.show_point(x, y, el.label)
         # No glide and no pause after: the click takes the pointer there and what follows reads the screen.
         clicked = self._click(x, y, count=2 if a.verb == "open" else 1, button="right" if a.verb == "menu" else "left", settle_s=0.0)
         if not clicked:
@@ -1124,7 +1116,12 @@ class Executor(CursorActions):
             return changed
         if self.stop.is_set():
             return Result(STOPPED, a.line())
-        if not self._click(*self._grip(el), count=2):
+        x, y = self._grip(el)
+        if not hitcheck.still_hits_point(self.reader, el, x, y, snap):
+            return Result(STALE, a.line(), "the element moved before the open")
+        if self.stop.is_set():
+            return Result(STOPPED, a.line())
+        if not self._click(x, y, count=2):
             return Result(STOPPED, a.line())
         return Result(DONE, a.line(), "opened", risk=risk.kind if risk else None)
 
@@ -1276,7 +1273,12 @@ class Executor(CursorActions):
                 return fallback, changed
             if self.stop.is_set():
                 return fallback, Result(STOPPED, a.line())
-            if not self._click(el.frame[0] + el.frame[2] / 2, el.frame[1] + el.frame[3] / 2):
+            x, y = el.frame[0] + el.frame[2] / 2, el.frame[1] + el.frame[3] / 2
+            if not hitcheck.still_hits_point(self.reader, el, x, y, snap):
+                return fallback, Result(STALE, a.line(), "the element moved before the focus")
+            if self.stop.is_set():
+                return fallback, Result(STOPPED, a.line())
+            if not self._click(x, y):
                 return fallback, Result(STOPPED, a.line())
             fallback = "pixel"
         elif not ok:
@@ -1344,7 +1346,7 @@ class Executor(CursorActions):
         typed = getattr(self._ctx, "text", None)
         text = self._localised((a.text or "") if typed is None else typed)
         request = None if el is not None and self._password_field(el) else typing_request(self.reader, el, text)
-        if (delivered := self._deliver_in_target(a.line(), request, el)) is not None:
+        if (delivered := self._deliver_in_target(a.line(), request)) is not None:
             return delivered
         edited = livefield.write(self, a, el, snap, text)
         if edited is not None:
@@ -2119,6 +2121,11 @@ class Executor(CursorActions):
             changed = self._verify_target(endpoint, snap, a.line())
             if changed is not None:
                 return changed
+        for name, endpoint, x, y in (("", el, x1, y1), ("destination ", b, x2, y2)):
+            if endpoint is None:
+                continue
+            if not hitcheck.still_hits_point(self.reader, endpoint, x, y, snap):
+                return Result(STALE, a.line(), f"the {name}element moved before the drag")
 
         if a.dx is not None and (snap.binding or risk):
             from . import axtree

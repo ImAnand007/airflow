@@ -138,6 +138,9 @@ def reader_for(*elements: Element) -> FakeReader:
     for element in elements:
         if element.handle is not None:
             nodes[element.handle] = {"AXRole": element.role, "AXTitle": element.label}
+            if element.frame:
+                nodes[element.handle]["AXPosition"] = list(element.frame[:2])
+                nodes[element.handle]["AXSize"] = list(element.frame[2:])
     return FakeReader(nodes)
 
 
@@ -195,17 +198,6 @@ def test_a_stopped_action_emits_no_cursor_and_presses_nothing() -> None:
     assert overlay.rings == [] and executor.reader.ax.AS.performed == []
 
 
-def test_cancelling_the_cursor_keeps_independent_marks_on_the_overlay() -> None:
-    target = button()
-    overlay = RecordingOverlay()
-    executor = Executor(reader_for(target), AllowAll(), input_device=RecordingInput(), overlay=overlay)
-    executor.run(parse_line("press #1"), snapshot(target), "en")
-
-    executor.cancel_cursor()
-
-    assert overlay.cleared == 0 and overlay.rings == [(FRAME, "Board")]
-
-
 def test_native_double_click_with_overlay_keeps_the_physical_glide_and_rechecks() -> None:
     row = Element(id=1, role="AXRow", kind="row", label="file.txt",
                   frame=[100.0, 100.0, 300.0, 20.0], handle="row")
@@ -253,19 +245,31 @@ def test_interrupting_a_native_glide_with_overlay_stops_without_clicking() -> No
     assert recording.clicks == []
 
 
-def test_reduced_motion_skips_the_physical_glide_but_keeps_the_virtual_cursor(monkeypatch) -> None:
-    from runtime.fast import config
+def test_a_point_click_puts_the_cursor_at_the_resolved_point() -> None:
+    target = button()
+    recording = RecordingInput()
+    overlay = RecordingOverlay()
+    executor = Executor(reader_for(target), AllowAll(), input_device=recording, overlay=overlay)
 
-    monkeypatch.setitem(config()["pointer"], "animate", False)
+    result = executor._do_point(parse_line("press #1 100 50"), target, snapshot(target), None)
+
+    assert result.status == DONE
+    ring = overlay.rings[-1][0]
+    assert ring[0] + ring[2] / 2 == pytest.approx(200.0)
+    assert ring[1] + ring[3] / 2 == pytest.approx(150.0)
+
+
+def test_reduced_motion_skips_the_physical_glide_but_keeps_the_virtual_cursor() -> None:
+    from runtime.cursor import Cursor
+
     row = Element(id=1, role="AXRow", kind="row", label="file.txt",
                   frame=[100.0, 100.0, 300.0, 20.0], handle="row")
     recording = RecordingInput()
     overlay = RecordingOverlay()
-    executor = Executor(reader_for(row), AllowAll(), input_device=recording, overlay=overlay)
+    cursor = Cursor(reader_for(row), overlay, lambda: recording, lambda: False,
+                    configuration=lambda: {"animate": False, "ms": 180})
 
-    result = executor.run(parse_line("open #1"), snapshot(row), "en")
-
-    assert result.status == DONE
+    assert cursor.point_at(row.frame, row.label) is True
     assert overlay.rings == [([100.0, 100.0, 300.0, 20.0], "file.txt")]
     assert recording.glides == []
 
@@ -283,17 +287,3 @@ def test_the_production_bridge_receives_the_foreground_cursor_ring() -> None:
 
     assert result.status == DONE
     assert sent == [wire.Overlay("ring", frame=(100.0, 100.0, 600.0, 400.0), label="Board", ms=1200.0)]
-
-
-def test_the_service_cancels_the_executor_cursor_when_it_stops() -> None:
-    from types import SimpleNamespace
-
-    from runtime.service import Service
-
-    cancelled: list[bool] = []
-    service = Service(overlay=False)
-    service.live = SimpleNamespace(ex=SimpleNamespace(cancel_cursor=lambda: cancelled.append(True)))
-
-    service._emit("state", {"value": "stopped"})
-
-    assert cancelled == [True]
