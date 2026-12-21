@@ -69,15 +69,38 @@ def pointer_on_this_mac(name: str, load: Callable[[str], dict[str, object]]) -> 
         return None
 
 
+def torch_placement(torch_module: object) -> tuple[str, object]:
+    """The device and the floating point type the pointer model runs on for this machine.
+
+    Windows asks its device selector (CUDA when torch reports a usable one, else the processor);
+    macOS keeps its graphics processor when it has one.
+
+    Args:
+        torch_module: the imported torch module.
+
+    Returns:
+        The device name and the dtype to load the model with.
+    """
+    if sys.platform == "win32":
+        from .host.windows.device import select_device, select_dtype
+        device = select_device(torch_module)
+
+        return device, select_dtype(torch_module, device)
+
+    if torch_module.backends.mps.is_available():
+        return "mps", torch_module.float16
+
+    return "cpu", torch_module.float32
+
+
 def load_pointer(name: str) -> dict[str, object]:
-    """The pointer model, its processor and torch, loaded from this Mac through transformers.
+    """The pointer model, its processor and torch, loaded from this machine through transformers.
 
     Both loads are local only: a model that is not here is never fetched over the network.
     """
     import torch
     from transformers import AutoModelForImageTextToText, AutoProcessor
-    device = "mps" if torch.backends.mps.is_available() else "cpu"
-    dtype = torch.float16 if device == "mps" else torch.float32
+    device, dtype = torch_placement(torch)
     processor = AutoProcessor.from_pretrained(name, local_files_only=True)
     model = AutoModelForImageTextToText.from_pretrained(name, dtype=dtype, local_files_only=True).to(device).eval()
 
