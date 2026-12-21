@@ -30,6 +30,18 @@ def hit_verifies(reader: object, element: Element, x: float, y: float,
     return _hit_matches(reader, element, hit, x, y, snapshot)
 
 
+def center_check(reader: object) -> Callable[[Element, Snapshot], bool]:
+    """How a caller without a reader asks whether nothing covers the middle of an element of a read."""
+    def is_uncovered(element: Element, snapshot: Snapshot) -> bool:
+        if not ground.is_frame(element.frame):
+            return False
+        left, top, width, height = element.frame
+
+        return hit_verifies(reader, element, left + width / 2, top + height / 2, snapshot)
+
+    return is_uncovered
+
+
 def live_frame(reader: object, element: Element) -> list[float] | None:
     """The element's frame read live, None when it cannot be read."""
     accessibility = getattr(reader, "ax", None)

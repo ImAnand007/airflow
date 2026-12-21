@@ -1,0 +1,124 @@
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pytest
+
+from runtime import hitcheck
+from runtime.actions import Action
+from runtime.binding import Binding
+from runtime.desktopstate.guard import record_revision
+from runtime.perception.turn import VisualTurn
+from runtime.result import Result
+from runtime.screencache import ScreenCache
+from runtime.snapshot import Element, Snapshot
+from tests.actions.test_glides import FakeReader
+from tests.support.editor import TurnScreen, WatchFactory, view
+from tests.support.revisions import Streams
+from tests.support.vision_capture import BOARD, PictureReader, picture_request
+from tests.vision.test_look import Hands, Planner, pixels_for
+from tests.vision.test_visual_dispatch import LocalSession
+
+APP = {"name": "Browser", "bundle_id": "org.example.browser", "pid": 3}
+PAGE = Binding("window", (0,), "page", "https://board.example.org/")
+FIRST, SECOND = Action("press", target=1), Action("press", target=2)
+
+
+def square(number: int, name: str) -> Element:
+    return Element(number, "AXButton", "button", name, frame=[10.0 * number, 5.0, 8.0, 8.0], handle=name, in_web=True)
+
+
+class Board:
+    def __init__(self, uncovered: bool = True) -> None:
+        self.cache = ScreenCache(make_observer=Streams())
+        self.factory = WatchFactory()
+        self.turn = VisualTurn(lambda: False, self.factory, self.cache, lambda element, snapshot: uncovered)
+        self.before = self.read()
+        self.turn.arm(self.before, self.cache)
+        self.turn.begin(TurnScreen(), self.before, view())
+
+    def read(self, **changes: object) -> Snapshot:
+        squares = [square(1, "origin"), replace(square(2, "destination"), **changes)]
+        snapshot = Snapshot(APP, "Board", squares, binding=PAGE)
+        record_revision(snapshot, self.cache.watch(APP["pid"]))
+
+        return snapshot
+
+    def second(self, last: Action | None = FIRST, **changes: object) -> Snapshot | None:
+        """What the second press may run on after the place it goes to was drawn again."""
+        now = self.read()
+        if last is not None:
+            self.turn.after_step(last, self.before, now)
+        self.factory.watches[-1].changed_regions.add((20.0, 5.0, 8.0, 8.0))
+
+        return self.turn.confirmed(SECOND, now, None, lambda: self.read(**changes))
+
+
+def test_a_press_runs_on_the_place_the_press_before_it_lit_up() -> None:
+    assert Board().second() is not None
+
+
+@pytest.mark.parametrize("last", [None, Action("key", text="tab"), Action("scroll", text="down")])
+def test_a_place_redrawn_by_something_else_is_still_refused(last: Action | None) -> None:
+    assert Board().second(last) is None
+
+
+@pytest.mark.parametrize("changes", [
+    {"label": "Delete all"}, {"handle": "another"}, {"enabled": False}, {"selected": True}, {"value": "taken"},
+])
+def test_a_place_that_is_no_longer_the_same_is_refused(changes: dict) -> None:
+    assert Board().second(**changes) is None
+
+
+def test_a_place_with_something_over_it_is_refused() -> None:
+    assert Board(uncovered=False).second() is None
+
+
+def test_the_middle_of_the_element_is_what_is_asked() -> None:
+    element = square(2, "destination")
+    snapshot = Snapshot(APP, "Board", [element], binding=PAGE)
+    reader = FakeReader({"destination": {"AXRole": "AXButton"}, "cover": {"AXRole": "AXButton"}})
+    is_uncovered = hitcheck.center_check(reader)
+
+    reader.ax.hit = "destination"
+    assert is_uncovered(element, snapshot)
+    reader.ax.hit = "cover"
+    assert not is_uncovered(element, snapshot)
+    assert not is_uncovered(replace(element, frame=None), snapshot)
+
+
+class HitReader(PictureReader):
+    cover: str | None = None
+
+    def element_at(self, pid: int, x: float, y: float) -> object | None:
+        """The cover, or the square whose place the point is in."""
+        inside = (square.handle for square in self.snapshot.elements
+                  if square.frame[0] <= x < square.frame[0] + square.frame[2])
+
+        return self.cover or next(inside, None)
+
+
+class LightingHands(Hands):
+    def run(self, action: Action, snapshot: Snapshot, lang: str) -> Result:
+        """Light up the second square when the first one is pressed."""
+        if action.target == 1:
+            self.pixels.image.paste("yellow", (400, 200, 500, 300))
+
+        return super().run(action, snapshot, lang)
+
+
+@pytest.mark.parametrize(("cover", "turns", "ran"), [(None, 1, ["press #1", "press #2"]), ("cover", 2, ["press #1"])])
+def test_two_presses_of_one_reply_take_one_turn(cover: str | None, turns: int, ran: list[str]) -> None:
+    squares = [Element(number, "AXButton", "button", f"Square {number}", handle=f"square {number}", in_web=True,
+                       frame=[100.0 * number, 100.0, 50.0, 50.0]) for number in (1, 2)]
+    window = Snapshot(APP, "Board", squares, binding=BOARD)
+    pixels, reader = pixels_for(window), HitReader(window)
+    reader.cover = cover
+    hands, planner = LightingHands(pixels), Planner(["press #1\npress #2\ndone", "done"])
+    session = LocalSession(planner, hands, reader, log=lambda *_: None, watch_factory=lambda: None, settle_s=0)
+    session.picture_request = picture_request(reader, pixels, lambda: True)
+
+    session.handle("move the piece", "en")
+
+    assert hands.ran == ran
+    assert len(planner.turns) == turns

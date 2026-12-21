@@ -8,7 +8,7 @@ from dataclasses import replace
 
 from . import axtree, chainfollow, clickmark, dictated, historyprivacy, longtask, look as looking, me
 from . import planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
-from . import callrecord, diagnostics, environment, fast, otherside
+from . import callrecord, diagnostics, environment, fast, hitcheck, otherside
 from .appnotes import select
 from .perception.meaning import located
 from .perception.turn import VisualTurn
@@ -177,7 +177,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         wants_early = False
         is_over = lambda: self.ex.stop.is_set() or self._was_superseded(ticket)
         may_run = lambda action: action.verb not in forbid or (permit is not None and permit(action))
-        visual = first_observation or VisualTurn(is_over)
+        visual = first_observation or VisualTurn(is_over, is_uncovered=hitcheck.center_check(self.reader))
         ocr_cache = self._ocr_cache()
         try:
             if not (is_dry_run or single_action or traversal or look or sight or request.field_labels or "press" in forbid):

@@ -13,6 +13,7 @@ from ..snapshot import Element, Snapshot
 from . import editor, submit, targets
 from .meaning import Recheck
 from .regions import INDEPENDENT_VERBS, regions_for
+from .repaint import Repaint
 from .schema import Region, View
 from .views import is_valid_view
 
@@ -39,8 +40,10 @@ class _Bound:
 class VisualTurn:
     def __init__(self, stopped: Callable[[], bool],
                  watch_factory: WatchCreator | None = None,
-                 reads: StructuralReads | None = None) -> None:
+                 reads: StructuralReads | None = None,
+                 is_uncovered: Callable[[Element, Snapshot], bool] | None = None) -> None:
         self._stopped = stopped
+        self._repaint = Repaint(is_uncovered)
         self._watch_factory = watch_factory
         self._reads = reads
         self._structural = StructuralGuard()
@@ -124,11 +127,13 @@ class VisualTurn:
         """The screen the action may run on: this one, or a newer read where it means the same; else None."""
         checked = self._confirmed(action, snapshot, origin, read)
         is_drawn_over = self.reason == "region" and action.target is not None
-        if checked is not None or self.reason in FINAL_REASONS or is_drawn_over:
+        is_own = is_drawn_over and self._repaint.is_own(self._last_verb, action, snapshot)
+        if checked is not None or self.reason in FINAL_REASONS or is_drawn_over != is_own:
             return checked
 
-        return Recheck(self._structural, self._reads, read, self._is_stopped,
-                       self._last_verb).settled(action, snapshot)
+        settled = Recheck(self._structural, self._reads, read, self._is_stopped,
+                          self._last_verb).settled(action, snapshot)
+        return self._repaint.reached(action, snapshot, settled) if is_own else settled
 
     def _confirmed(self, action: Action, snapshot: Snapshot, origin: list[float] | None,
                    read: Callable[[], Snapshot]) -> Snapshot | None:
