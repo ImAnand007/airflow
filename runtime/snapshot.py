@@ -51,6 +51,7 @@ class Element:
     seen: bool = False        # found by reading the pixels (runtime/vision.py), not the accessibility tree
     child_derived: bool = False  # label came from descendant text, not the element's own attributes
     value: str = ""           # what a text field holds (never a secure one)
+    has_lossy_value: bool = False  # a native AXTextArea display value lost raw text
     selected: bool = False    # a row of a list that is the selection
     leaves: str = ""          # a link of a page that goes to another site: that site's host (an ad, a share button)
     href: str = ""            # where a link of a page goes; used on this machine only, never written into a prompt

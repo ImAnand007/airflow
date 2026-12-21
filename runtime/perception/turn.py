@@ -9,9 +9,9 @@ from ..desktopstate.guard import StructuralGuard, StructuralReads, visual_sink
 from ..frames.schema import Thumbnail
 from ..ground import is_finite, is_frame
 from ..picturebudget import PictureContext, take_context
-from ..safety import is_erase
+from ..safety import classify, is_erase
 from ..snapshot import Element, Snapshot
-from . import submit, targets
+from . import editor, submit, targets
 from .regions import INDEPENDENT_VERBS, regions_for
 from .schema import Region, View
 
@@ -59,6 +59,8 @@ class VisualTurn:
         self.arm(fresh)
         self._row = targets.pressed_row(action, previous)
         self._edit_matches = submit.edit_matches(action, previous, fresh)
+        if self._edit_matches is None:
+            self._edit_matches = editor.edit_matches(action, previous, fresh)
 
     def begin(self, screen: PictureScreen, snapshot: Snapshot, initial: View | None) -> None:
         """Arm the guard for one visual turn bound to this snapshot and view."""
@@ -114,12 +116,15 @@ class VisualTurn:
                   read: Callable[[], Snapshot]) -> Snapshot | None:
         """Resolve content noise once locally, without retrying an action or trusting a different target."""
         enter = submit.is_enter(action)
-        if enter and self._edit_matches is False:
+        if self._edit_matches is False and (enter or editor.names_textarea(action, snapshot)):
             self.reason = "query_changed"
             return None
         row = self._row if is_erase(action) else None
         if row is not None and not targets.selected_only(row, snapshot):
             self.reason = "selection"
+            return None
+        if (row is None and editor.names_textarea(action, snapshot)
+                and regions_for(action, snapshot) == ()):
             return None
         if self.is_current(action, snapshot, origin):
             return snapshot
@@ -129,6 +134,9 @@ class VisualTurn:
         if row is not None and "+" in (action.text or ""):
             return None
         field = submit.focused_field(snapshot) if enter else None
+        native = editor.follow_up(action, snapshot) if row is None and field is None else None
+        if native is not None:
+            return self._confirm_native_editor(action, snapshot, read)
         if self.reason == "content" and (action.verb != "key" or row is not None or field is not None):
             fresh = self._refresh(action, snapshot, read)
             if fresh is None:
@@ -177,10 +185,28 @@ class VisualTurn:
             return None
         return fresh
 
+    def _confirm_native_editor(self, action: Action, snapshot: Snapshot,
+                               read: Callable[[], Snapshot]) -> Snapshot | None:
+        target = editor.follow_up(action, snapshot)
+        bound = self._bound
+        region = editor.region_of(target) if target is not None else None
+        if not target or not bound or region is None or self.reason not in ("content", "region"):
+            return None
+        if self._edit_matches is not True or regions_for(action, snapshot) != (region,):
+            return None
+        if submit.is_enter(action):
+            if classify(action, snapshot) is not None:
+                return None
+            return self._confirm_change(action, snapshot, read)
+        if self.reason == "region" and bound.watch.only_caret(region):
+            return self._confirm_editor(action, snapshot, read)
+
+        return self._confirm_change(action, snapshot, read)
+
     def _confirm_change(self, action: Action, snapshot: Snapshot, read: Callable[[], Snapshot]) -> Snapshot | None:
         row = self._row if is_erase(action) else None
         bound = self._bound
-        target = row or submit.focused_field(snapshot)
+        target = row or submit.focused_field(snapshot) or editor.follow_up(action, snapshot)
         if not target or not bound or not is_frame(target.frame):
             return None
         region = tuple(target.frame)

@@ -311,17 +311,18 @@ def _record_single_cell(row: dict, label: str, row_labels: dict[int, str]) -> No
         row_labels[id(cells[0])] = label
 
 
-def _shown_value(node: dict, role: str, is_secure: bool) -> str:
+def _shown_value(node: dict, role: str, is_secure: bool) -> tuple[str, bool]:
     """What a control holds, for the planner: a field's text, a slider's or a stepper's number.
-    A secure field's contents are never read."""
+    A secure field's contents are never read. The flag marks a lossy native textarea value."""
+    native_area = role == "AXTextArea" and not node.get("in_web")
     if is_secure or not has_value(role):
-        return ""
+        return "", native_area
     raw = node.get("value")
     if isinstance(raw, str):
-        return plain(raw)[:VALUE_LIMIT]
+        return plain(raw)[:VALUE_LIMIT], native_area and (raw != plain(raw) or len(plain(raw)) > VALUE_LIMIT)
     if isinstance(raw, (int, float)) and not isinstance(raw, bool):
-        return number_text(raw)
-    return ""
+        return number_text(raw), native_area
+    return "", native_area
 
 
 def _element(node: dict, region: str, read: _WindowRead, is_secure: bool) -> Element | None:
@@ -338,16 +339,15 @@ def _element(node: dict, region: str, read: _WindowRead, is_secure: bool) -> Ele
     if not label and role not in TEXT_ROLES:
         return None                                     # nothing a brain could refer to
     web_link = role == "AXLink" and bool(node.get("in_web"))
-    return Element(
-        id=len(read.elements) + 1, role=role, kind="securefield" if is_secure else kind, label=label,
-        subrole=sub, focused=bool(node.get("focused")), enabled=reports_enabled(node.get("enabled")),
-        secure=is_secure, frame=node.get("frame"), handle=node.get(T.HANDLE), in_web=bool(node.get("in_web")),
-        region=region, offscreen=bool(node.get("offscreen")), child_derived=child_derived,
+    value, lossy = _shown_value(node, role, is_secure)
+    return Element(id=len(read.elements) + 1, role=role, kind="securefield" if is_secure else kind, label=label,
+        subrole=sub, focused=bool(node.get("focused")), enabled=reports_enabled(node.get("enabled")), secure=is_secure,
+        frame=node.get("frame"), handle=node.get(T.HANDLE), in_web=bool(node.get("in_web")), region=region,
+        offscreen=bool(node.get("offscreen")), child_derived=child_derived,
         selected=bool(node.get("selected")) or is_on(role, node.get("value")),
         leaves=_leaves(node.get("url"), read.page_host) if web_link else "",
-        href=str(node.get("url") or "") if web_link and isinstance(node.get("url"), str) else "",
-        value=_shown_value(node, role, is_secure),
-        value_range=widgetstate.value_range(role, node.get("minimum"), node.get("maximum")))
+        href=str(node.get("url") or "") if web_link and isinstance(node.get("url"), str) else "", value=value,
+        has_lossy_value=lossy, value_range=widgetstate.value_range(role, node.get("minimum"), node.get("maximum")))
 
 
 def _context_elements(context: list[tuple], first_id: int) -> list[Element]:
