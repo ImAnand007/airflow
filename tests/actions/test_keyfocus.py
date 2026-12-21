@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import pytest
 
+from runtime import controlaction
 from runtime.actions import parse_line
 from runtime.executor import DONE, FAILED, REFUSED, STALE
 from runtime.safety import AllowAll, DenyAll
@@ -264,3 +265,26 @@ def test_a_key_reaches_the_control_that_holds_the_apps_focused_element() -> None
     result = keys.run(parse_line("key enter"), snapshot(row()), "en")
 
     assert result.status == DONE and keys.pressed == ["enter"]
+
+
+@pytest.mark.parametrize("combo", ["cmd+down", "shift+tab"])
+def test_a_shortcut_with_a_modifier_is_never_a_plain_move(combo: str) -> None:
+    assert controlaction.key_only_dismisses_or_moves(combo) is False
+
+
+@pytest.mark.parametrize("combo", ["escape", "tab", "left", "down"])
+def test_a_bare_dismiss_or_move_key_is_a_plain_move(combo: str) -> None:
+    assert controlaction.key_only_dismisses_or_moves(combo) is True
+
+
+@pytest.mark.parametrize("combo", ["cmd+down", "shift+tab"])
+def test_a_shortcut_that_also_commits_is_refused_for_a_focus_change(combo: str) -> None:
+    reader = LiveReader()
+    reader.ax.focus = "other"
+    reader.ax.says("field", AXRole="AXTextField", AXTitle="Buscar")
+    keys = Keyboard(reader)
+    window = snapshot(field(handle="field", focused=True))
+
+    result = keys.run(parse_line(f"key {combo}"), window, "es")
+
+    assert result.status == STALE and keys.pressed == []

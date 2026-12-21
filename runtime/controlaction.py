@@ -16,10 +16,11 @@ FOCUS_ANCESTOR_LIMIT = 16   # how far up from the focused element the read's own
 
 
 def key_only_dismisses_or_moves(combo: str) -> bool:
-    """Whether a key combo only dismisses or moves and never commits what is on screen."""
-    key = combo.lower().replace(" ", "").rsplit("+", 1)[-1]
+    """Whether a key combo only dismisses or moves and never commits what is on screen. A modifier
+    makes the key do more than move (cmd+down opens what is selected), so only a bare key counts."""
+    keys = combo.lower().replace(" ", "").split("+")
 
-    return key in DISMISS_OR_MOVE_KEYS
+    return len(keys) == 1 and keys[0] in DISMISS_OR_MOVE_KEYS
 
 
 class ControlView(Protocol):
