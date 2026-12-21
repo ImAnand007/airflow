@@ -142,6 +142,21 @@ def test_the_followup_planner_is_told_the_earlier_request() -> None:
     assert cloud.brain.notes[0] == ["page note"]
 
 
+def test_a_followup_that_parses_as_a_task_is_still_told_the_earlier_request() -> None:
+    table = {"open the settings": [(0, "task", BRAIN, None, "open the settings")],
+             "it again please": [(0, "task", BRAIN, None, "it again please")]}
+    cloud = NotingCloud([action("press #4")])
+    lc, ex, session, cloud, rows = live_with(table, cloud=cloud)
+    lc.pre_snap = snapshot()
+    lc.finish("open the settings", "en")
+
+    ask_again(lc, "it again please")
+
+    told = cloud.brain.notes[-1][-1]
+    assert told.startswith("Earlier in this window") and "open the settings" in told
+    assert rows[-1]["followup"] is False
+
+
 def test_the_first_request_of_a_place_is_not_a_followup() -> None:
     lc, ex, session, cloud, rows = live_with(TASK_THEN_FOLLOWUP, [action("press #4")])
     lc.pre_snap = snapshot()

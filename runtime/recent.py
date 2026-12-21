@@ -68,6 +68,7 @@ class Exchange:
 class Use:
     active: bool
     is_task: bool
+    should_attach: bool = False
 
 
 INACTIVE = Use(False, False)
@@ -102,15 +103,15 @@ class Recent:
         if planner is None or not self._kept:
             return INACTIVE
         self._refresh(place_of(snapshot))
-        if intent != UNKNOWN_INTENT or not self._kept:
+        if not self._kept:
             return INACTIVE
-        return Use(True, self._kept[-1][1].is_task)
+        return Use(intent == UNKNOWN_INTENT, self._kept[-1][1].is_task, True)
 
     @contextmanager
     def attached(self, session: object, use: Use) -> Iterator[object]:
         """A planner that is told the kept exchanges as a note while the follow-up is planned."""
         brain = getattr(session, "brain", None)
-        if not use.active or not callable(getattr(brain, "plan", None)):
+        if not use.should_attach or not callable(getattr(brain, "plan", None)):
             yield session
             return
         note = self._note_text(not getattr(brain, "sees_content", True))
