@@ -4,7 +4,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 
 from ..actions import Action, parse_line
-from ..result import FAILED
+from ..result import FAILED, REFUSED, STOPPED, Result
 from ..snapshot import Snapshot
 from .controls import holds, is_shown, sets_state
 from .fields import fill, split_state
@@ -145,3 +145,16 @@ def _control(described: str) -> Action:
 
 def _is_same_control(one: Action, other: Action) -> bool:
     return (one.kind, one.label) == (other.kind, other.label)
+
+
+def require_success(result: Result) -> None:
+    """End the program when a step did not run.
+
+    Raises:
+        Halted: The step failed, was refused or was stopped.
+    """
+    if result.ok:
+        return
+
+    status = result.status if result.status in (REFUSED, STOPPED) else FAILED
+    raise Halted(result.detail or result.status, status, result.risk)

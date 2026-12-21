@@ -7,12 +7,12 @@ from typing import Protocol
 from ..actions import Action
 from ..effects import Effect
 from ..grounding import words
-from ..result import DONE, FAILED, REFUSED, STALE, STOPPED, Result
+from ..result import DONE, FAILED, STALE, Result
 from ..safety import classify
 from ..snapshot import Snapshot
 from . import limits
 from .controls import holds, is_flip, is_shown, resolve
-from .program import Expected, Halted, Program, is_foreseen, program_of
+from .program import Expected, Halted, Program, is_foreseen, program_of, require_success
 from .schema import App, Outcome, Performed, World
 from .seek import Search, may_be_out_of_view
 from .sight import Sight, is_whole
@@ -97,7 +97,7 @@ class _Attempt(Sight):
 
         opening = Action("open_app", text=self.program.app_name)
         self._require_permission((opening, *self.program.steps))
-        _require_success(self.performer.executor.run(opening, None, self.lang))
+        require_success(self.performer.executor.run(opening, None, self.lang))
         self._await_the_app()
         self.has_opened, self.has_moved = True, False
 
@@ -172,7 +172,7 @@ class _Attempt(Sight):
                 self.look_again()
             result = self._try(step)
 
-        _require_success(result)
+        require_success(result)
         is_sent = result is not ALREADY_SO
         self.start = self.start or self.screen
         self.before, self.has_moved, self.result = self.screen if is_sent else None, False, result
@@ -283,11 +283,9 @@ class _Attempt(Sight):
     def _is_plain_screen(self) -> bool:
         """Whether a skill that misses something here is wrong: all of its app is read, still and uncovered."""
         is_covered = bool(self.screen.dialog) or self.screen.context_menu
+        is_its_own = bool(self.program.app) and self.front == self.app
 
-        if not self.program.app or self.front != self.app or is_covered:
-            return False
-
-        return is_whole(self.screen) and not self.is_moving
+        return is_its_own and not is_covered and is_whole(self.screen) and not self.is_moving
 
     def _obstacle(self, step: Action) -> str:
         """Why a step could not run on the last read, without quoting what was on the screen."""
@@ -300,11 +298,3 @@ class _Attempt(Sight):
             return f"its control is disabled, repeated or without the keyboard{over}"
 
         return f"its control is not on the screen{over}"
-
-
-def _require_success(result: Result) -> None:
-    if result.ok:
-        return
-
-    status = result.status if result.status in (REFUSED, STOPPED) else FAILED
-    raise Halted(result.detail or result.status, status, result.risk)

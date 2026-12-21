@@ -241,8 +241,7 @@ class Progress:
         """Reset the loop counters and the effects seen so far, keeping the last unverified one."""
         self._attempts.clear()
         self._challenged = self.saw_effect = False
-        self._no_effect_run = 0
-        self._marked = None
+        self._no_effect_run, self._marked = 0, None
 
     def missed(self, action: Action) -> bool:
         """Count a line that failed or went stale; False when the same line missed three times in a row."""
