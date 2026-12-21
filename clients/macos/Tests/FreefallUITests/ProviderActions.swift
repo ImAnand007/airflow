@@ -58,8 +58,8 @@ private final class FakeProviderModelPreferences: ProviderModelPreferences, @unc
             ("openrouter", .key),
             ("gemini", .gemini),
             ("vercel", .vercel),
-            ("anthropic", .anthropic),
-            ("compatible", .compatible),
+            ("anthropic", Account("anthropic")),
+            ("compatible", Account("compatible")),
         ]
 
         for (name, account) in expected {

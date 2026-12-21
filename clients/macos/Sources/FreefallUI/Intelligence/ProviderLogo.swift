@@ -60,7 +60,7 @@ struct ProviderLogo: View {
     @Environment(\.colorScheme) private var scheme
 
     /// Resolves the artwork for an account, falling back when its file is absent.
-    static func asset(for account: Account, hasImage: (String) -> Bool) -> ProviderLogoAsset {
+    nonisolated static func asset(for account: Account, hasImage: (String) -> Bool) -> ProviderLogoAsset {
         if account.isCompatibleProvider { return .symbol(Metrics.compatibleSymbol) }
         if let name = account.logoName, hasImage(name) { return .image(name) }
 

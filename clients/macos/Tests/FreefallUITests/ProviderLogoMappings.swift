@@ -60,18 +60,18 @@ import Testing
         for vendor in VendorRegistry.all {
             #expect(ProviderDirectory.accountName(of: vendor.name) == vendor.account)
 
-            let decoded = try vendor(named: vendor.name)
+            let decoded = try decodedVendor(named: vendor.name)
             #expect(ProviderDirectory.account(of: decoded) == Account(vendor.account))
         }
 
         #expect(ProviderDirectory.accountName(of: "openrouter:model") == "key")
         #expect(ProviderDirectory.accountName(of: "key") == "key")
 
-        let compatible = try vendor(named: "compatible")
+        let compatible = try decodedVendor(named: "compatible")
         #expect(ProviderDirectory.logoAccount(of: compatible) == Account("compatible"))
     }
 
-    private func vendor(named name: String) throws -> Vendor {
+    private func decodedVendor(named name: String) throws -> Vendor {
         let json = #"{"name":"\#(name)","key_env":null,"local":false,"usable":false}"#
 
         return try JSONDecoder().decode(Vendor.self, from: Data(json.utf8))
