@@ -1501,7 +1501,7 @@ class Executor(CursorActions):
             if refused is None:
                 return controlaction.text_target(target), None
             return None, self._dialog_text_refusal(snap, line) or refused
-        fields = controlaction.editable_text_fields(snap.elements) if snap is not None else []
+        fields = controlaction.fields_for_text(snap.elements) if snap is not None else []
         if len(fields) > 1:
             fields = [field for field in fields if self._refuse_text_control(field, line) is None] or fields
         if len(fields) == 1:

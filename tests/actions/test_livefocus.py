@@ -5,8 +5,8 @@ import pytest
 from runtime import backgroundedit
 from runtime import target as command_target
 from runtime.actions import parse_line
-from runtime.axtree import Snapshot
-from runtime.controlaction import NOT_A_FIELD
+from runtime.axtree import Element, Snapshot
+from runtime.controlaction import NOT_A_FIELD, fields_for_text
 from runtime.executor import DONE, FAILED, REFUSED
 from runtime.result import Result
 from runtime.safety import ActionPolicy, AllowAll, DenyAll
@@ -269,3 +269,11 @@ def test_a_secure_live_field_behind_is_never_written_by_the_pid_bridge() -> None
 
     assert result.status == FAILED and executor.pid_events.typed == []
     assert not [change for change in reader.ax.sets if change[1] in ("AXValue", "AXSelectedText")]
+
+
+@pytest.mark.parametrize("in_page", [True, False])
+def test_the_only_field_around_a_page_does_not_take_a_text_that_names_no_place(in_page: bool) -> None:
+    around = Element(1, "AXTextField", "textfield", "Address", handle=FIELD)
+    control = Element(2, "AXButton", "button", "Letter A", in_web=in_page, handle="letter")
+
+    assert fields_for_text([around, control]) == ([] if in_page else [around])

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from typing import TYPE_CHECKING, Protocol, TypeVar
 
 from . import controls, scope, widget
@@ -141,6 +141,13 @@ def text_target(element: View) -> View | None:
 def editable_text_fields(elements: Iterable[View]) -> list[View]:
     """The window's editable text fields, in the order they were read."""
     return [element for element in elements if is_editable_text(element)]
+
+
+def fields_for_text(elements: Sequence[View]) -> list[View]:
+    """The fields a text with no place of its own may go to: those of the page when there is one, not the address."""
+    has_page = any(element.in_web for element in elements)
+
+    return [field for field in editable_text_fields(elements) if field.in_web or not has_page]
 
 
 def keyboard_element(elements: Iterable[View], live_handle: object) -> View | None:
