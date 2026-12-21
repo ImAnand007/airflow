@@ -28,6 +28,9 @@ class FakeAS:
     def AXUIElementCopyActionNames(self, handle, _) -> tuple[int, list]:
         return 0, list(self.actions.get(handle, []))
 
+    def AXUIElementCopyAttributeValue(self, handle, _name, _output) -> tuple[int, None]:
+        return -25205, None
+
 
 class FakeAX:
     def __init__(self) -> None:

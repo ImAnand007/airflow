@@ -161,7 +161,6 @@ class Executor:
         self._ctx.wait, self._ctx.lang, self._ctx.text = wait, lang_code, None
         self._ctx.brought_forward = False
         self._ctx.handback = None
-        self._ctx.expected_editor = None
         self._ctx.paste_confirmation = None
         self._ctx.drawing_edit = drawing_edit
         acting_token = input_mode.acting_on(self._acted_on(snap))
@@ -337,11 +336,9 @@ class Executor:
                 if not self._still_same(el, raw):
                     return Result(STALE, line, "the element changed since it was read")
         if a.verb in ("type", "paste") and el is None:
-            el, refused = self._bare_text_target(line, snap)
+            el, refused = self._bare_text_target(a, line, snap)
             if refused is not None:
                 return refused
-        if a.verb == "type" and el is None and not self.dry_run and self._name_editor() is not None:
-            self._ctx.expected_editor = self._expected_editor(snap)
         if a.verb in ("type", "paste"):
             refused = self._resolve_text(a, el, line)
             if refused is not None:
@@ -1492,8 +1489,11 @@ class Executor:
                 return None
             time.sleep(CLIPBOARD_POLL_S)
 
-    def _bare_text_target(self, line: str, snap: Snapshot | None) -> tuple[Element | None, Result | None]:
-        """Where a bare type or paste goes: the keyboard's own field, or the window's only one."""
+    def _bare_text_target(self, a: Action, line: str, snap: Snapshot | None) -> tuple[Element | None, Result | None]:
+        """Where a bare type or paste goes: the name editor, the keyboard's own field, or the window's only one."""
+        if a.verb == "type" and self._live_name_field() is not None:
+            return None, None
+
         target = self._keyboard_element(snap)
         if target is not None:
             refused = self._refuse_text_control(target, line, is_focused=True)
@@ -1517,8 +1517,7 @@ class Executor:
             changed = self._verify_active_focus(snapshot, line)
             if changed is not None:
                 return changed
-
-            focused = self._keyboard_element(snapshot)
+            focused = None if self._live_name_field() is not None else self._keyboard_element(snapshot)
             return None if focused is None else self._refuse_text_control(focused, line, is_focused=True)
 
         changed = self._verify_target(element, snapshot, line, require_focus=True)
@@ -1633,30 +1632,30 @@ class Executor:
 
         return pinned
 
+    def _live_name_field(self):
+        """The app's own focused element when it is the name field of the pinned editor app."""
+        field = self._focused_in_target() if self._name_editor() is not None else None
+        if field is None or not backgroundedit.is_name_field(self.reader.ax, field):
+            return None
+
+        return field
+
     def _lost_editor(self, pinned: command_target.Target, field: object) -> bool:
         if not command_target.is_current(pinned) or not pinned.is_alive(self.reader):
             return True
 
-        if field is None or self._focused_in_target() != field or self.stop.is_set():
+        if field is None or self.stop.is_set():
             return True
 
-        return pinned.window is None or not self._belongs_to_window(field, pinned.window)
-
-    def _expected_editor(self, snap: Snapshot | None) -> object | None:
-        """Bind a targetless edit before a prompt or handoff can change focus."""
-        focused = [item for item in snap.elements if item.focused] if snap is not None else []
-        if not focused:
-            return self._focused_in_target()
-        return focused[0].handle if len(focused) == 1 and not focused[0].secure else None
+        return self._focused_in_target() != field
 
     def _edit_in_its_window(self, a: Action, el: Element | None, text: str) -> Result | None:
         pinned = self._name_editor()
         if pinned is None:
             return None
 
-        expected = el.handle if el is not None else self._ctx.expected_editor
         field = self._focused_in_target()
-        if self._lost_editor(pinned, field) or expected != field:
+        if self._lost_editor(pinned, field):
             return Result(FAILED, a.line(), "the field is not focused in its window")
         if self._secure() or (el is not None and el.secure):
             return None
@@ -1684,8 +1683,8 @@ class Executor:
 
         return Result(DONE, a.line(), "named in its window")
 
-    def _confirm_in_its_window(self, a: Action, el: Element | None, snap: Snapshot | None) -> Result | None:
-        """Confirm the name editor the command verified, when it is still the field the app focuses."""
+    def _confirm_in_its_window(self, a: Action) -> Result | None:
+        """Confirm or cancel the name editor the app has focused when the key is dispatched."""
         combo = (a.text or "").replace(" ", "").lower()
         if combo not in ("enter", "return", "escape", "esc"):
             return None
@@ -1694,9 +1693,8 @@ class Executor:
         if pinned is None:
             return None
 
-        expected = el.handle if el is not None else self._expected_editor(snap)
         field = self._focused_in_target()
-        if self._lost_editor(pinned, field) or expected != field:
+        if self._lost_editor(pinned, field):
             return None
         if self._secure() or not backgroundedit.is_name_field(self.reader.ax, field):
             return None
@@ -1936,7 +1934,7 @@ class Executor:
         if snap is not None and getattr(snap, "dialog", "") and combo in (axtree_rules().get("not_while_dialog") or []):
             # Saving again while the save dialog is open left TextEdit waiting for itself, for ever.
             return Result(FAILED, a.line(), "a dialog is open in this window: it has to be answered or closed first")
-        confirmed = self._confirm_in_its_window(a, el, snap)
+        confirmed = self._confirm_in_its_window(a)
         if confirmed is not None:
             return confirmed
         if (delivered := self._deliver_in_target(a.line(), key_request(self.reader, a.text or ""))) is not None:

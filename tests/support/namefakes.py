@@ -2,7 +2,7 @@ from contextlib import AbstractContextManager, nullcontext
 
 from runtime import target as command_target
 from runtime.actions import parse_line
-from runtime.axtree import Snapshot
+from runtime.axtree import Element, Snapshot
 from runtime.executor import Executor
 from runtime.result import Result
 from runtime.safety import AllowAll, DenyAll
@@ -114,12 +114,24 @@ def a_name_field(reader: FakeReader, actions: tuple[str, ...] = ("AXConfirm", "A
                  handle: object = FIELD, window: str = "win", value: str = "sin título") -> None:
     reader.ax.nodes[f"app{FINDER['pid']}"]["AXFocusedUIElement"] = handle
     reader.ax.nodes[handle] = {"AXRole": "AXTextField", "AXValue": value, "AXWindow": window, "AXParent": "cell"}
-    reader.ax.nodes["cell"] = {"AXRole": "AXCell"}
+    reader.ax.nodes["cell"] = {"AXRole": "AXCell", "AXTitle": NAME}
     reader.ax.AS.actions[handle] = list(actions)
 
 
 def page() -> Snapshot:
     return Snapshot(app=dict(FINDER), elements=[])
+
+
+def read() -> Snapshot:
+    """The window as a read has it while an item is being named in place: the outline and its rows,
+    the cell that holds the editor. The editor itself is the app's own focused element, read live,
+    so the read never carries it as an element."""
+    return Snapshot(app=dict(FINDER), elements=[
+        Element(id=1, role="AXOutline", kind="outline", label="Documentos"),
+        Element(id=2, role="AXRow", kind="row", label="Escritorio"),
+        Element(id=3, role="AXRow", kind="row", label=NAME),
+        Element(id=4, role="AXCell", kind="cell", label=NAME, handle="cell", focused=True),
+    ])
 
 
 def type_the_name(reader: FakeReader, executor_type: type[Quiet] = Quiet) -> Result:
