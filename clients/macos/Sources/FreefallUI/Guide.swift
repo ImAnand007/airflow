@@ -190,7 +190,7 @@ import Observation
         await session.set(changes)
     }
 
-    /// Explicit key usages reported locally until the core sends new accounts.
+    /// Explicit vendor usability changes until the core sends new accounts.
     package var usabilityOverrides: [String: Bool] = [:]
     /// Vendors whose model listing the core has not answered yet.
     package var listingModels: Set<String> = []

@@ -107,6 +107,28 @@ private func isUsable(_ guide: Guide, _ vendorName: String) -> Bool {
         #expect(decision == .missingKey(.gemini))
     }
 
+    @Test @MainActor func vendorAvailabilityDisconnectClearsEveryKeyVendorAndKeepsLocalAndCLIExcluded() async throws {
+        let status = try vendorStatus(gemini: true, key: true, vercel: true, openai: true)
+        let (guide, _, _) = await guideWithStatus(status)
+
+        for account in [Account.gemini, .key, .vercel, Account("openai")] {
+            guide.setVendorUsability(false, for: account)
+        }
+        guide.setVendorUsability(false, for: Account("ollama"))
+        guide.setVendorUsability(false, for: .claude)
+        guide.setVendorUsability(false, for: .chatgpt)
+        guide.setVendorUsability(true, for: Account("openai"))
+
+        #expect(!isUsable(guide, "gemini"))
+        #expect(!isUsable(guide, "key"))
+        #expect(!isUsable(guide, "vercel"))
+        #expect(!isUsable(guide, "openai"))
+        #expect(isUsable(guide, "ollama"))
+        #expect(guide.usabilityOverrides[Account("ollama").rawValue] == nil)
+        #expect(guide.usabilityOverrides[Account.claude.rawValue] == nil)
+        #expect(guide.usabilityOverrides[Account.chatgpt.rawValue] == nil)
+    }
+
     @Test @MainActor func vendorAvailabilityExplicitDisconnectBlocksLiveSelection() async throws {
         let status = try vendorStatus(gemini: true, key: true, vercel: true)
         let (guide, _, pipe) = await guideWithStatus(status)
