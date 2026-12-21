@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from ..actions import Action, ParseError
 from ..judge.enums import QuestionKind
 from ..judge.schema import Evidence, Judge, Question
+from ..recall.access import untrusted
 from ..result import Result
 from ..snapshot import Projection, Snapshot
 from ..stopflag import StopFlag
@@ -154,7 +155,8 @@ class LiveAgent:
 
         self._pending.append(event.call_id)
         try:
-            result = handler(self, event.arguments)
+            with untrusted():
+                result = handler(self, event.arguments)
         except (RealtimeError, KeyError, TypeError, ValueError) as error:
             result = f"{settings.result('failed')}: {error}"
 

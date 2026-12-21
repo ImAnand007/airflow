@@ -26,6 +26,7 @@ import yaml
 from . import actions
 from . import environment, support
 from . import lang as L
+from .recall import access
 
 FILE_NAME = "memory.json"
 VERSION = 1
@@ -172,6 +173,7 @@ class Memory:
 
     def learn(self, name: str, lang: str, line: str) -> None:
         """Remember that `name` means `line`. Only a destination verb and a valid line are accepted."""
+        access.require_trusted()
         action = actions.parse_line(line)
         if action is None or action.verb not in OPEN_VERBS:
             raise ValueError(f"memory holds only {', '.join(OPEN_VERBS)} lines: {line!r}")
@@ -185,6 +187,7 @@ class Memory:
 
     def forget(self, name: str, lang: str) -> bool:
         """Drop the alias; True when there was one."""
+        access.require_trusted()
         table = self._data["aliases"].get(lang)
         if not table:
             return False
@@ -205,6 +208,7 @@ class Memory:
 
         An unknown name is ignored, so a stale call never invents an alias.
         """
+        access.require_trusted()
         entry = self._data["aliases"].get(lang, {}).get(L.fold(name).strip())
         if not entry:
             return
@@ -217,6 +221,7 @@ class Memory:
         The words are parsed by `parse_teach` and the target is turned into an action line by the
         injected `resolver`. None when the sentence is not a teaching one or the target is unknown.
         """
+        access.require_trusted()
         parsed = parse_teach(text, lang)
         if parsed is None:
             return None
