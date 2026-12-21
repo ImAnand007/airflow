@@ -267,7 +267,8 @@ skills:
 ```
 
 - A skill is learned only from a task that ended well. What the user said becomes a parameter; a
-  step whose value cannot be tied to the request, or that carries a risk, is not learned.
+  step whose value cannot be tied to the request, or that carries a risk, is not learned. A list done by
+  repeating one item is learned as that item.
 - `requests` keeps the wording of requests that a skill solves alone, with the values taken out.
 - `apps` keeps which controls a step brought up. Rows, cells, links and document text are left out.
 - When an app changed and the planner finished what a skill could not, the skill keeps the new steps in

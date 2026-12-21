@@ -538,7 +538,12 @@ README carries the measured table and its conditions.
   menu; the planner gets the few that match a request that names an app not in front. "That was wrong"
   (`forget.py`, from `runtime/livememory.py: _forget_last`) takes back what the last command taught,
   also when its learning is not written yet, and drops the request that ran for it; a skill that was
-  known before gets a loss instead.
+  known before gets a loss instead. `again "old" "new"` does the last item of the same task once more
+  with other values (`again.py`): the item begins at the first step that uses a value or, when the
+  screen is not ready for that one, at the closest step before it that brought something up, so the way
+  there is not repeated. It runs like a skill, also with learning off and in a delegated live task, and
+  what is learned from such a task is the single item. An item with a risk, one that crosses apps or one
+  whose beginning is not clear goes back to the planner.
 - `runtime/loops.py` and `runtime/progress/` guard repeated steps: a line run three times in the
   last ten steps on the same screen is a loop, and a command shortcut (with Cmd/Ctrl) repeated
   three times on a changing screen is warned once and stops after three more repeats. Scrolling and
