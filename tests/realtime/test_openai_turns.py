@@ -194,7 +194,7 @@ def test_a_picture_is_never_replayed_into_a_later_turn() -> None:
     assert socket.sent == [
         _picture_item(),
         RESPONSE_CANCEL,
-        _tool_output("call-1", "done"),
+        _tool_output("call-1", "interrupted"),
     ]
 
 

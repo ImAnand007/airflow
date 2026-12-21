@@ -71,7 +71,11 @@ class SessionTap:
     def enable_outbox(self, capacity: int = MAXIMUM_PENDING_MESSAGES) -> None:
         """Send provider traffic from one background consumer so blocking sends stay off the loop."""
         if self._outbox is None:
-            self._outbox = Outbox(capacity=capacity, on_failure=self._outbound_failed)
+            outbox = Outbox(capacity=capacity, on_failure=self._outbound_failed)
+            self._outbox = outbox
+            dispatch = getattr(self._backend, "set_dispatch", None)
+            if callable(dispatch):
+                dispatch(lambda operation: outbox.submit(Kind.CONTROL, operation))
 
     def authorize_picture(self, context: PictureContext, number: int, frame: Sequence[float]) -> None:
         """Remember the narrow identity and geometry of the newest frame that may be sent."""
@@ -156,6 +160,9 @@ class SessionTap:
         if outbox is None:
             self._attempt(self._backend.cancel_response)
             return
+        suppress = getattr(self._backend, "suppress_response", None)
+        if callable(suppress):
+            suppress()
         if not outbox.cancel(self._backend.cancel_response) and not outbox.is_closed:
             self._outbound_failed()
 
