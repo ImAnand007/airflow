@@ -63,8 +63,10 @@ tab than requested, and using credentials or tokens the app should not touch.
   whole transcript is hidden. Masking is phrase-based: it does not detect a credential that was
   not announced. In a non-private place, window text is hidden from a cloud prompt only when it
   matches a `me.yaml` value or a spoken secret (described below). Credential controls, card-like
-  numbers and sensitive phrases block local OCR, picture capture and speculative drafts; for
-  local OCR and pictures this includes sensitive words read from the pixels. Card-like numbers
+  numbers and sensitive phrases block local OCR and speculative drafts, and block picture capture
+  only while `look.strict` is true, when the pixels are also read for sensitive words; as shipped
+  `look.strict` is false and those capture-level checks are suspended (see "Looking at the screen").
+  Card-like numbers
   and sensitive phrases in ordinary window text are not removed from cloud text in `content`
   mode.
 - **Explicit egress.** The cloud planner, including a subscription CLI chosen by the user, is
@@ -90,7 +92,8 @@ tab than requested, and using credentials or tokens the app should not touch.
   checks, with no history or notes; it is limited to `max_calls` (3) per utterance. A sight draft
   (`draft.sight`, on in `data/fast.yaml`) sends the partial transcript and one picture only when
   looking is on (on by default), `cloud_sees` is `content`, the planner is vision-capable, the
-  front is not private and the picture is unchanged and from the shared allowance.
+  front is not private and the picture is unchanged and from the shared allowance; no sight draft
+  is made for a request that is a task or an activity.
   Only a plan matching the final request and unchanged read is used, but a draft request is an
   ordinary outbound request: replacing, cancelling or not using it does not retract what was
   sent, and a later final transcript can send another request. A local-selector draft
@@ -146,9 +149,10 @@ tab than requested, and using credentials or tokens the app should not touch.
   plays on the Mac. Both backends are implemented and unit tested with fakes; live verification
   against the services is pending. A normal spoken command never sends audio.
 - **Result checks.** With `judge.enabled` (on), a fast model is asked typed yes or no questions
-  about the screen (is the task done, did the last step work, is the plan stale) with a time limit
+  about the screen (is the task done, did the last step work, is the plan stale, does a request that
+  opened results want more than the page) with a time limit
   and a deterministic local fallback; a private planner and a disabled judge are never asked. The
-  question carries bounded screen evidence, never credentials, and only the judge's own model
+  question carries bounded screen evidence, never credentials, and only the account's fast model
   receives it.
 - **Guide mode.** With `mode: guide`, only the showing lines run (draw, note, erase, read, answer,
   look, wait, done) and every other action line is refused with a reason the planner is told
