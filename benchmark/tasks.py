@@ -501,7 +501,8 @@ def run_task(task: Task, lang: str, agent: Callable[[str, str], dict], host: obj
     """
     started = time.monotonic()
     result: dict[str, object] = {}
-    steps = cloud_calls = 0
+    steps, cloud_calls = 0, 0
+    seconds: float | None = None
     setup_seconds: float | None = None
     ok, reason = False, ""
 
@@ -518,10 +519,13 @@ def run_task(task: Task, lang: str, agent: Callable[[str, str], dict], host: obj
         USER.says_yes = set(task.says_yes)
         setup_seconds = round(time.monotonic() - started, 3)
         result = _agent_call(agent, request, lang, task.max_seconds, host)
+        steps, cloud_calls = int(result.get("steps") or 0), int(result.get("cloud_calls") or 0)
+        seconds = _optional_number(result.get("seconds"))
         if task.follow.get(lang) and not result.get("error"):
             result = _agent_call(agent, _expand(task.follow[lang], opening), lang, task.max_seconds, host)
-        steps = int(result.get("steps") or 0)
-        cloud_calls = int(result.get("cloud_calls") or 0)
+            steps += int(result.get("steps") or 0)
+            cloud_calls += int(result.get("cloud_calls") or 0)
+            seconds = _sum_optional(seconds, _optional_number(result.get("seconds")))
         if result.get("error"):
             reason = str(result["error"])
         else:
@@ -545,7 +549,7 @@ def run_task(task: Task, lang: str, agent: Callable[[str, str], dict], host: obj
         command_target.clear()                      # the next task's start lines run with no target held
         host.tidy()
 
-    return TaskResult(task.id, lang, ok, _optional_number(result.get("seconds")), steps, cloud_calls,
+    return TaskResult(task.id, lang, ok, seconds, steps, cloud_calls,
                       _optional_number(result.get("cost_usd")), reason, task.tags, setup_seconds=setup_seconds,
                       setup_failed=int(setup_failed), confirmations=_optional_int(result.get("confirmations")),
                       false_activations=_optional_int(result.get("false_activations")),
@@ -573,6 +577,13 @@ def _optional_number(measurement: object) -> float | None:
         return None
 
     return float(measurement)
+
+
+def _sum_optional(left: float | None, right: float | None) -> float | None:
+    """Add two reported numbers, keeping whichever side was reported and a real zero."""
+    if left is None or right is None:
+        return right if left is None else left
+    return round(left + right, 3)
 
 
 def _optional_int(value: object) -> int | None:
