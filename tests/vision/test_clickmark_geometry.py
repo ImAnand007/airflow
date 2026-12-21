@@ -13,7 +13,7 @@ from runtime.binding import Binding
 from runtime.fast import config
 from runtime.host import ocrbridge
 from runtime.picturebudget import PictureBudget, take_context
-from runtime.pictureencoding import Picture, capture_scale
+from runtime.pictureencoding import capture_scale
 from runtime.picturescreen import Captured
 
 WINDOW = [40.0, 30.0, 800.0, 600.0]

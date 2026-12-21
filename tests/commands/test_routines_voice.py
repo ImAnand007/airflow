@@ -166,7 +166,7 @@ def test_a_step_that_no_longer_matches_hands_the_rest_to_the_planner(tmp_path, m
     command, executor, session = make_live(cloud=cloud)
 
     command.start()
-    report = command.finish("run save note", "en")
+    command.finish("run save note", "en")
 
     assert executor.ran == [NOTES]
     assert cloud.calls[0][1][0] == NOTES

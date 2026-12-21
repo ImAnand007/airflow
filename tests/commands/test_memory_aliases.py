@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from runtime.fast import READY
 from runtime.live import LiveCommand
 from runtime.recall import store, transaction
 from runtime.recall.schema import fact_for, global_scope
@@ -8,7 +7,6 @@ from tests.support.live_fakes import FakeExecutor, FakeSession, screen as screen
 from tests.support.memory_commands import (
     FORGET,
     LINE,
-    REMEMBER,
     AliasRouter,
     build as build,
     clean_preferences as clean_preferences,

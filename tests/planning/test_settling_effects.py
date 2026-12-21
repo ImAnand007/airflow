@@ -9,7 +9,6 @@ from runtime.actions import Action
 from runtime.effects import Effect
 from runtime.executor import DONE, FAILED, Result
 from runtime.replanwait import ReplanWait, RoundState, is_same_app_change
-from runtime.safety import StopFlag
 from runtime.snapshot import Element, Snapshot
 from tests.support.settling import Reader, Watch, snapshot
 

@@ -5,9 +5,9 @@ import re
 from dataclasses import dataclass, field, replace
 
 from .actionnumber import ParseError, line_excerpt, parse_number
-from .actionpatterns import DRAG, DRAW_SHAPES, LINE, MAX_NUMBER_DIGITS as MAX_NUMBER_DIGITS, NAMED, POINT, PROGRAM, QUOTED
+from .actionpatterns import DRAG, LINE, MAX_NUMBER_DIGITS as MAX_NUMBER_DIGITS, NAMED, POINT, PROGRAM, QUOTED
 from .actiontext import escape, escape_line_breaks, unescape
-from .linestream import MAX_ERROR_LENGTH as MAX_ERROR_LENGTH, MAX_ERRORS, MAX_LINE_LENGTH, LineBuffer
+from .linestream import MAX_ERROR_LENGTH as MAX_ERROR_LENGTH, MAX_ERRORS as MAX_ERRORS, MAX_LINE_LENGTH, LineBuffer
 from .toolmarkup import ToolMarkup, has_tool_markup, record_error
 
 VERBS = ("open_app", "press", "type", "key", "open_url", "open_path", "save", "draw", "note", "erase", "scroll", "drag",

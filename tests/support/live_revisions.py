@@ -13,10 +13,10 @@ from runtime.realtime.judge import ScreenJudge
 from runtime.realtime.perception import LiveObservation
 from runtime.realtime.schema import RealtimeEvent
 from runtime.stopflag import StopFlag
-from tests.realtime.scene import RecordingJudge, Scene
+from tests.realtime.scene import Scene
 from tests.support.live_fakes import FakeExecutor
 from tests.support.perception import FakeScreen
-from tests.support.revisions import WINDOW, Reader, Streams, counting_ax
+from tests.support.revisions import Reader, Streams, counting_ax
 
 
 def tool_call(tool: str, arguments: dict, call_id: str = "c1") -> RealtimeEvent:

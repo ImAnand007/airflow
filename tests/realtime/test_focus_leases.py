@@ -26,7 +26,6 @@ from tests.support.focus_batch import (
     LeasedScreen,
     foreground_setup,
     front_requests,
-    make_reader,
     production_snapshot,
     run_batch,
     snapshot,

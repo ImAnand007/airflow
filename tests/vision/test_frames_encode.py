@@ -6,7 +6,6 @@ import pytest
 from PIL import Image
 
 from runtime.frames.encode import (
-    DEFAULT_THUMBNAIL_LONGEST_EDGE,
     encode_frame,
     grayscale_thumbnail,
     signature_of,

@@ -7,7 +7,7 @@ from runtime.effects import Effect
 from runtime.result import STOPPED
 
 from .background_fakes import (KEY, NOTES, PRESS, SCROLL, FakeAX, FakeAS, FakeEvents, a_button,
-                               a_field, key_request, ports, press_request, scroll_request,
+                               a_field, ports, press_request, scroll_request,
                                typing_request)
 
 CANNOT_COMPLETE = -25204

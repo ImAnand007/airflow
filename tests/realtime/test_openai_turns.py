@@ -5,7 +5,6 @@ import base64
 import pytest
 
 from runtime.realtime.enums import EventKind
-from runtime.realtime.openai import OpenAIRealtime
 from runtime.realtime.schema import RealtimeError, RealtimeEvent
 from tests.support.openai_session import FakeSocket, _event, _opened
 

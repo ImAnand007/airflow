@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping, Sequence
 
-from ..actions import Action, ParseError, parse_line
+from ..actions import Action, parse_line
 from ..fast import config
 from . import settings
 from .arguments import lines_of

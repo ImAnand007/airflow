@@ -4,7 +4,7 @@ from runtime.actions import parse_line
 from runtime.executor import DONE, Executor
 from runtime.safety import AllowAll
 
-from tests.actions.test_tools import board, element, fake_keys, quiet, reader_for, snap
+from tests.actions.test_tools import board as board, element, fake_keys as fake_keys, quiet as quiet, reader_for, snap
 
 
 def test_a_paste_presses_the_shortcut(fake_keys, board, quiet):

@@ -11,13 +11,13 @@ from vendor.opendive.mac import tree as T
 
 from . import apps, capabilities, chain, clipboard, controlaction, copydispatch, copyguard
 from . import fileguard, livefield, savepanel
-from . import clipboard_shortcuts, environment, handback, hitcheck, host, keys, liveapps, point
+from . import clipboard_shortcuts, handback, hitcheck, host, keys, liveapps, point
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
 from . import successor, target as command_target, targetwindow, vision
 from .actions import Action
 from .axtree import Element, Snapshot, safety_rules
-from . import canvasedit, drawing, pointwords
+from . import canvasedit, drawing
 from .consent import focus_matches, selection_matches
 from .controls import CHOICE_ROLES, reports_enabled, reports_focused
 from .cursor import Cursor, CursorActions

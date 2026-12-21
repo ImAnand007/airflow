@@ -8,6 +8,7 @@ from runtime.planner import BrainError, Call
 from runtime.revision import Revision
 from runtime.session_types import Report
 from runtime.safety import StopFlag
+from runtime.snapshot import Snapshot
 from tests.support.closing_fakes import Closed, closing
 from tests.support.longtask_fakes import BoardSession, BusyReader, Hands, Planner
 

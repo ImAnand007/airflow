@@ -5,7 +5,6 @@ from collections.abc import Iterator
 import pytest
 from PIL import Image
 
-import tests.support.axfakes as F
 from runtime import axtree, screencache
 from runtime import target as command_target
 from runtime.actions import Action

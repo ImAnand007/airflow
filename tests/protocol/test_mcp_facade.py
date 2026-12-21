@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 from runtime import target as command_target
 from runtime.actions import parse_line
-from runtime.mcp.enums import Mode, TaskStatus
+from runtime.mcp.enums import TaskStatus
 from runtime.mcp.facade import Facade, ServiceFacade
 from runtime.result import Result
 from tests.support import axfakes as F

@@ -1,14 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import replace
-
 import pytest
 
 from runtime import axtree, pointrules, pointwords
 from runtime.actions import parse_line
 from runtime.executor import Executor
 from runtime.safety import DenyAll
-from runtime.snapshot import Element, Snapshot
+from runtime.snapshot import Snapshot
 from tests.routing.test_routing import Commands
 from tests.support.live_board import BOARD, BOARD_APP, BoardAccessibility
 

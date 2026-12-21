@@ -13,7 +13,6 @@ from .spoken import (
     _open_index,
     _open_verbs,
     _search_verbs,
-    _section,
     phrases,
 )
 

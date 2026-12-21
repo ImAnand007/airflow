@@ -14,7 +14,7 @@ from .perception.meaning import located
 from .perception.turn import VisualTurn
 from . import target as command_target
 from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES, append_jsonl as append_jsonl
-from .actions import Action, TREE_CHANGING
+from .actions import TREE_CHANGING
 from .answerrequest import AnswerRequest
 from .chain import ends_for_closed_window, repeat_key
 from .closing import Closing, close_report, nothing_came
@@ -36,7 +36,7 @@ from .progress.reading import Recognizer, read_goal_text
 from .progress.tracker import Progress, STUCK, UNVERIFIED
 from .progress.traversal import Traversal
 from .recall.delivery import RecallDelivery, RecallTurn
-from .revision import STALE_READ, SUPERSEDED, Reply, Revision, Ticket, is_same_element, is_stale
+from .revision import STALE_READ, SUPERSEDED, Reply, Revision, is_same_element, is_stale
 from .rows import is_forward_scroll
 from .session_policy import load_app_notes, load_waits as _waits, log_fields
 from .session_policy import keep_words as keep_words
@@ -46,7 +46,7 @@ from .session_policy import redact_line as redact_line
 from .session_policy import should_read_pixels as should_read_pixels
 from .session_types import FrontContext as FrontContext, Report
 from .sessionfront import SessionFront
-from .taskends import Ending, TaskEnds, drop_chain
+from .taskends import Ending, TaskEnds
 from .world.hooks import LearnedSession, Opening
 
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")

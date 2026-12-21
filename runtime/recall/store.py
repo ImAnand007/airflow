@@ -12,7 +12,7 @@ from .. import environment, support
 from ..privatelog import is_owned_regular
 from . import access, records
 from .limits import MAX_FACTS, MAX_FILE_BYTES
-from .records import CORRUPT_FILE_ERROR, VERSION
+from .records import CORRUPT_FILE_ERROR, VERSION as VERSION
 from .schema import Fact, fact_for
 
 FILE_NAME = "recall.json"

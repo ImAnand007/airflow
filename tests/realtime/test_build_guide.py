@@ -8,7 +8,6 @@ from runtime import preferences
 from runtime.actions import parse_line
 from runtime.executor import DONE, FAILED
 from runtime.guide import gate
-from runtime.guide.schema import GuideDecision
 from runtime.realtime.build import _adopt_saved_mode, _mark, _run, _task_runner
 from runtime.session_types import Report
 from runtime.snapshot import Element, Snapshot

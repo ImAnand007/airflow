@@ -19,7 +19,7 @@ from runtime.stopflag import StopFlag
 from tests.realtime.scene import Scene, screen
 from tests.realtime.test_agent_observation import ChangedTask
 from tests.realtime.test_build_guide import FakeParts
-from tests.realtime.test_runner_conversation import FakeMicrophone, MovingClock, tool_call
+from tests.realtime.test_runner_conversation import tool_call
 from tests.realtime.test_runner_worker import QueueMicrophone, wait_until
 from tests.support.live_fakes import FakeExecutor
 
@@ -96,7 +96,7 @@ def test_a_screen_change_consumed_by_the_loop_rejects_the_workers_stale_target()
     tap = SessionTap(backend, lambda kind, data: None, "en")
     agent = LiveAgent(tap, replace(scene.deps(), stop_flag=stop, task=task),
                       resolver=BlockingResolver())
-    runner = ConversationRunner(tap, agent, QueueMicrophone(), lambda: 10.0, stop, task)
+    ConversationRunner(tap, agent, QueueMicrophone(), lambda: 10.0, stop, task)
     agent.enable_worker()
     agent.step(0.0)
     assert entered.wait(1.0)
