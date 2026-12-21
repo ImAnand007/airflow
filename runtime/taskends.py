@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from .actions import Action
 from .chain import STALE_CHAIN
 from .executor import DONE, STALE
+from .longtask import NOTHING_CAME
 
 if TYPE_CHECKING:
     from .historyprivacy import PlannerHistory
@@ -216,3 +217,14 @@ def unfinished_reason(lang: str) -> str:
         return DEFAULT_UNFINISHED
 
     return str(answers.get("unfinished") or DEFAULT_UNFINISHED)
+
+
+def nothing_came(lang: str) -> str:
+    """The localized reason a task ended because a wait brought no change."""
+    from .lang import document
+    try:
+        answers = document(lang).get("answers") or {}
+    except (KeyError, OSError, ValueError):
+        return NOTHING_CAME
+
+    return str(answers.get("nothing_changed") or NOTHING_CAME)

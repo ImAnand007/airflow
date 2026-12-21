@@ -7,7 +7,7 @@ from tests.support.longtask_fakes import BoardSession, Planner, board
 
 
 def waiting_budget() -> Budget:
-    return Budget(10, 10, limits={"wait_s": 1.0, "wait_ceiling_s": 0.5}, automatic=True,
+    return Budget(10, 10, long=True, limits={"wait_s": 1.0, "wait_ceiling_s": 0.5}, automatic=True,
                   clock=lambda: 0.0)
 
 

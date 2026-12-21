@@ -27,7 +27,7 @@ class StopAfterSlices(Quiet):
             self.session.ex.stop.set()
 
 
-def test_automatic_task_polls_after_wait_without_a_long_directive() -> None:
+def test_an_automatic_task_without_a_long_directive_waits_short_and_asks_again() -> None:
     planner = Planner(["wait", "wait", "wait"])
     session = WaitingBoard(planner)
     session.reader = StopAfterSlices(session, 5)
@@ -35,7 +35,7 @@ def test_automatic_task_polls_after_wait_without_a_long_directive() -> None:
     report = session.handle("play a game", "en", max_rounds=AutomaticTurns(16))
 
     assert report.stopped
-    assert len(planner.turns) == 1
+    assert len(planner.turns) == 2
     assert session.reader.pumped == [0.25] * 5
 
 
@@ -49,14 +49,14 @@ def test_an_automatic_private_wait_polls_without_capturing_the_window() -> None:
         def _take_picture(self, snapshot: Snapshot) -> look.Picture:
             raise AssertionError("A private window must not be captured")
 
-    planner = Planner(["wait", "wait"])
+    planner = Planner(["wait", "wait", "wait"])
     session = PrivateBoard(planner)
     session.reader = StopAfterSlices(session, 5)
 
     report = session.handle("play a game", "en", max_rounds=AutomaticTurns(16))
 
     assert report.stopped
-    assert len(planner.turns) == 1
+    assert len(planner.turns) == 2
 
 
 class PixelBoard(WaitingBoard):
@@ -110,7 +110,7 @@ def test_picture_rechecks_do_not_spend_the_next_planner_picture() -> None:
                 session.ex.stop.set()
 
     pixels = WindowPixels(7, Image.new("RGB", (600, 400), "white"), [100.0, 100.0, 600.0, 400.0])
-    planner = Planner(["wait", "answer \"moved\""])
+    planner = Planner(["long\nwait", "answer \"moved\"\ndone"])
     session = CanvasBoard(planner)
     session.reader = MovingReader(pixels)
     session.picture_request = picture_request(session.reader, pixels, lambda: True)
