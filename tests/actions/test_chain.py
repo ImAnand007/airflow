@@ -177,3 +177,18 @@ def test_the_line_after_open_url_runs_when_the_action_read_back_a_new_tab() -> N
 
     assert follows(_browser(), fresh, parse_line('open_url "https://example.com/story" tab'),
                    opened=BROWSER, new_tab=True)
+
+
+@pytest.mark.parametrize("next_line", ["wait", 'answer "listo"', "done"])
+def test_a_trailing_line_that_acts_on_nothing_is_never_dropped_by_the_destination_check(next_line: str) -> None:
+    other = Snapshot({"pid": 6, "bundle_id": "com.apple.mail", "name": "Mail", "path": MAIL})
+    opened_url = parse_line('open_url "https://example.com/story"')
+
+    assert follows(_screen(), other, opened_url, next_action=parse_line(next_line), opened=BROWSER)
+
+
+def test_a_trailing_line_that_acts_is_still_dropped_by_the_destination_check() -> None:
+    other = Snapshot({"pid": 6, "bundle_id": "com.apple.mail", "name": "Mail", "path": MAIL})
+    opened_url = parse_line('open_url "https://example.com/story"')
+
+    assert not follows(_screen(), other, opened_url, next_action=parse_line('copy "1815"'), opened=BROWSER)
