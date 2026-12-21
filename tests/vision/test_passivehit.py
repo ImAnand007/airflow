@@ -176,6 +176,39 @@ def test_a_full_cover_layer_with_no_ancestor_in_common_is_not_the_surface() -> N
     assert _is_refused(_judge(reader))
 
 
+def test_a_layer_inside_a_control_is_not_the_surface() -> None:
+    nodes = _tree({"AXRole": "AXStaticText"}, "button")
+    nodes["button"] = {"AXRole": "AXButton", "AXParent": "group"}
+    reader = PassiveReader(Handle("hint"), nodes)
+
+    assert _is_refused(_judge(reader))
+
+
+def test_a_layer_under_a_named_container_is_not_the_surface() -> None:
+    nodes = _tree({"AXRole": "AXGroup"}, "panel")
+    nodes["panel"] = {"AXRole": "AXGroup", "AXTitle": "Toolbar", "AXParent": "group"}
+    reader = PassiveReader(Handle("hint"), nodes)
+
+    assert _is_refused(_judge(reader))
+
+
+def test_a_layer_that_shares_only_the_window_with_the_surface_is_not_the_surface() -> None:
+    nodes = _tree({"AXRole": "AXGroup"}, "chrome")
+    nodes["chrome"] = {"AXRole": "AXGroup", "AXParent": "window"}
+    reader = PassiveReader(Handle("hint"), nodes)
+
+    assert _is_refused(_judge(reader))
+
+
+def test_a_layer_drawn_on_another_page_is_not_the_surface() -> None:
+    nodes = _tree({"AXRole": "AXGroup"}, "other")
+    nodes["other"] = {"AXRole": "AXGroup", "AXParent": "other page"}
+    nodes["other page"] = {"AXRole": "AXWebArea", "AXParent": "window"}
+    reader = PassiveReader(Handle("hint"), nodes)
+
+    assert _is_refused(_judge(reader))
+
+
 def test_a_layer_that_does_not_hold_the_point_is_not_the_surface() -> None:
     nodes = _tree({"AXRole": "AXGroup"}, "group")
     nodes["hint"]["AXFrame"] = [400.0, 400.0, 200.0, 200.0]
@@ -192,12 +225,16 @@ def test_only_a_nameless_plain_role_is_passive() -> None:
     assert not surface.is_passive("AXGroup", "Delete")
 
 
-def test_shares_ancestor_walks_both_branches_to_a_common_parent_within_the_limit() -> None:
+def test_ancestors_of_lists_the_element_and_what_it_is_inside_up_to_the_limit() -> None:
     parents = {f"n{step}": f"n{step + 1}" for step in range(20)}
     parent = _chain(parents)
 
-    assert surface.shares_ancestor(Handle("n0"), Handle("n4"), parent)
-    assert not surface.shares_ancestor(Handle("n0"), Handle("n12"), parent)
+    found = surface.ancestors_of(Handle("n0"), parent)
+
+    assert len(found) == surface.MAX_ANCESTORS
+    assert Handle("n0") in found
+    assert Handle("n7") in found
+    assert Handle("n8") not in found
 
 
 def _chain(parents: dict[str, str]) -> Callable[[object], object | None]:

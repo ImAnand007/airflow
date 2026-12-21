@@ -116,12 +116,13 @@ def _outside(place: ground.Grounded, origin: list[float] | None, element: Elemen
 
 @dataclass(frozen=True)
 class Live:
-    """The live tree around a named surface: the reader, its accessibility bridge, the window's pid
-    and the surface element."""
+    """The live tree around a named surface: the reader, its accessibility bridge, the window's pid,
+    the surface element and the elements it is inside, nearest first."""
     reader: object
     bridge: object
     pid: int
     element: Element
+    ancestors: tuple[object, ...]
 
 
 @dataclass(frozen=True)
@@ -138,9 +139,8 @@ def _hits_surface(reader: object, snapshot: Snapshot, element: Element, found: t
     if not pid or bridge is None or element.handle is None:
         return False
 
-    live = Live(reader, bridge, pid, element)
-
     try:
+        live = Live(reader, bridge, pid, element, surface.ancestors_of(element.handle, _parent_of(bridge)))
         return all(_at_the_surface(live, place) for place in found)
     except (AttributeError, TypeError, ValueError, OSError, RuntimeError):
         return False
@@ -186,7 +186,27 @@ def _passive_over_surface(live: Live, hit: Hit) -> bool:
     if not surface.covers(frame, live.element.frame):
         return False
 
-    return surface.shares_ancestor(hit.handle, live.element.handle, _parent_of(live.bridge))
+    return _plain_under_the_page(live, hit)
+
+
+def _plain_under_the_page(live: Live, hit: Hit) -> bool:
+    """Whether the hit is plain content tied to the surface inside its own page: every element
+    between the hit and the ancestor it shares with the surface is plain, and that ancestor is
+    drawn on a page. A control, a name or another page in between is not the surface's own layer."""
+    node = hit.attributes.get("AXParent")
+    for _ in range(surface.MAX_ANCESTORS):
+        if node is None:
+            return False
+        if node in live.ancestors:
+            return _page_of(live.bridge, node) is not None
+
+        attributes = _attributes(live.bridge, node, LIVE_ATTRIBUTES)
+        if not surface.is_passive(attributes.get("AXRole"), pointwords.name_from(attributes)):
+            return False
+
+        node = attributes.get("AXParent")
+
+    return False
 
 
 def _page_of(bridge: object, handle: object) -> object:
