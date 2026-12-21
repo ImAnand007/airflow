@@ -344,7 +344,7 @@ class Executor:
             el, refused = self._bare_text_target(line, snap)
             if refused is not None:
                 return refused
-        if a.verb == "type" and el is None and not self.dry_run and self._background_finder() is not None:
+        if a.verb == "type" and el is None and not self.dry_run and self._name_editor() is not None:
             self._ctx.expected_editor = self._expected_editor(snap)
         if a.verb in ("type", "paste"):
             refused = self._resolve_text(a, el, line)
@@ -1626,9 +1626,9 @@ class Executor:
             return None
         return Result(DONE, a.line(), "selected in its window")
 
-    def _background_finder(self) -> command_target.Target | None:
+    def _name_editor(self) -> command_target.Target | None:
         pinned = command_target.current()
-        if pinned is None or not self._opens_in_background():
+        if pinned is None:
             return None
 
         operation = capabilities.BackgroundOperation.EDIT_NAME_FIELD
@@ -1641,11 +1641,10 @@ class Executor:
         if not command_target.is_current(pinned) or not pinned.is_alive(self.reader):
             return True
 
-        front = command_target.actual_front(self.reader)
-        if not front or not front.get("pid") or int(front["pid"]) == pinned.pid:
+        if field is None or self._focused_in_target() != field or self.stop.is_set():
             return True
 
-        return field is None or self._focused_in_target() != field or self.stop.is_set()
+        return pinned.window is None or not self._belongs_to_window(field, pinned.window)
 
     def _expected_editor(self, snap: Snapshot | None) -> object | None:
         """Bind a targetless edit before a prompt or handoff can change focus."""
@@ -1655,7 +1654,7 @@ class Executor:
         return focused[0].handle if len(focused) == 1 and not focused[0].secure else None
 
     def _edit_in_its_window(self, a: Action, el: Element | None, text: str) -> Result | None:
-        pinned = self._background_finder()
+        pinned = self._name_editor()
         if pinned is None:
             return None
 
@@ -1692,7 +1691,7 @@ class Executor:
         if combo not in ("enter", "return", "escape", "esc"):
             return None
 
-        pinned = self._background_finder()
+        pinned = self._name_editor()
         if pinned is None:
             return None
 
@@ -1708,8 +1707,10 @@ class Executor:
         performed = perform(self.reader.ax, field, lambda: self._secure() or self._lost_editor(pinned, field))
         if self.stop.is_set():
             return Result(STOPPED, a.line())
-        if not performed:
+        if not performed and command_target.is_target_behind(self.reader):
             return Result(FAILED, a.line(), f"the name was not {outcome} in its window")
+        if not performed:
+            return None
 
         return Result(DONE, a.line(), f"{outcome} in its window")
 
