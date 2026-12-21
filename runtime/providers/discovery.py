@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import threading
 import time
 from collections.abc import Callable
@@ -43,7 +44,7 @@ class Listing:
 
 def default_folder() -> Path:
     """Freefall's own support folder, where a listing is kept for a day."""
-    return Path(os.path.expanduser(support.APPLICATION_SUPPORT)) / support.FOLDER_NAME
+    return Path(support.settings_root(sys.platform, os.environ))
 
 
 def discover(listing: Listing) -> tuple[str, ...]:
@@ -67,8 +68,10 @@ def discover(listing: Listing) -> tuple[str, ...]:
 
     models = _fetch(listing)
     with _LOCK:
-        if _entry_for(account, where) is entry:
-            _remember(account, models, where)
+        if _entry_for(account, where) is not entry:
+            return ()
+
+        _remember(account, models, where)
 
         return models
 

@@ -26,7 +26,7 @@ def test_a_listing_forgotten_during_its_fetch_is_not_remembered(tmp_path: Path) 
 
     listing = listing_for(ForgettingClient(), tmp_path, "first-key")
 
-    assert discovery.discover(listing) == ("first-model",)
+    assert discovery.discover(listing) == ()
     assert discovery.remembered(ACCOUNT, tmp_path) == ()
     assert not (tmp_path / discovery.CACHE_FILE).exists()
 
@@ -41,7 +41,7 @@ def test_a_fetch_does_not_overwrite_or_return_another_keys_listing(tmp_path: Pat
 
     listing = listing_for(ReplacingClient(), tmp_path, "old-key")
 
-    assert discovery.discover(listing) == ("old-model",)
+    assert discovery.discover(listing) == ()
     assert discovery.remembered(ACCOUNT, tmp_path) == ("new-model",)
 
 
@@ -86,5 +86,5 @@ def test_discovering_releases_the_lock_while_the_fetch_is_running(tmp_path: Path
     forgetter.join(timeout=5)
 
     assert completed_during_fetch
-    assert results == [("first-model",)]
+    assert results == [()]
     assert discovery.remembered(ACCOUNT, tmp_path) == ()
