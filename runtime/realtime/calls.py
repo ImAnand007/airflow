@@ -20,7 +20,8 @@ def _act(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
     if not raw_lines:
         return settings.result("done" if raw_lines is not None else "failed")
 
-    guards = BatchGuards(is_stopped=agent.is_stopped, is_guided=agent._deps.is_guided)
+    guards = BatchGuards(is_stopped=agent.is_stopped, is_guided=agent._deps.is_guided,
+                         is_busy=agent._deps.task.is_running)
     outcome = LineBatch(agent._parse, lambda _raw, action: agent.run(action), guards).run(raw_lines)
     if outcome.executed == 0 and outcome.result == settings.result("done"):
         return settings.result("failed")
@@ -56,7 +57,8 @@ def _say(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
 
 
 def _mark(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
-    guards = BatchGuards(is_stopped=agent.is_stopped, is_guided=agent._deps.is_guided)
+    guards = BatchGuards(is_stopped=agent.is_stopped, is_guided=agent._deps.is_guided,
+                         is_busy=agent._deps.task.is_running)
     batch = LineBatch(lambda raw: agent._parse(raw, lambda token: None), agent._perform_mark, guards)
 
     return batch.run(lines.requested_lines(arguments)).result

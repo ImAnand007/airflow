@@ -1,45 +1,25 @@
 from __future__ import annotations
 
 import threading
-import time
 from collections.abc import Callable
-from dataclasses import dataclass
-from enum import StrEnum
 from typing import Protocol, runtime_checkable
 
 import numpy as np
 
-from ..audio import MICROPHONE_ERROR_MESSAGE, MicrophoneUnavailable
+from ..audio import MicrophoneUnavailable
 from .agent import LiveAgent
-from .bargein import is_stop_phrase
-from .enums import EventKind
-from .resample import level, samples_of_pcm16, to_pcm16
-from .schema import RealtimeBackend, RealtimeEvent, SessionSetup
+from .resample import level, to_pcm16
+from .tap import ENDED_MESSAGES as ENDED_MESSAGES
+from .tap import SESSION_FAILED_MESSAGE as SESSION_FAILED_MESSAGE
+from .tap import Reason, SessionState, SessionTap as SessionTap
 from .task import DelegatedTask
 
 MICROPHONE_READ_TIMEOUT_IN_SECONDS = 0.05
 BACKEND_POLL_TIMEOUT_IN_SECONDS = 0.05
 MICROPHONE_STALL_IN_SECONDS = 5.0
+WORKER_DRAIN_TIMEOUT_IN_SECONDS = 0.25
 ECHO_MARGIN_RATIO = 2.0
 AUDIBLE_REPLY_LEVEL = 0.01
-SESSION_FAILED_MESSAGE = "the live conversation failed and was stopped"
-
-
-class Reason(StrEnum):
-    STOPPED = "stopped"
-    CLOSED = "closed"
-    FAILED = "failed"
-    MICROPHONE = "microphone"
-
-
-ENDED_MESSAGES = {Reason.MICROPHONE: MICROPHONE_ERROR_MESSAGE, Reason.FAILED: SESSION_FAILED_MESSAGE}
-
-
-@dataclass(frozen=True)
-class SessionState:
-    ending: Reason | None = None
-    barge_ins: int = 0
-    played_level: float = 0.0
 
 
 @runtime_checkable
@@ -113,6 +93,7 @@ class ConversationRunner:
 
     def start(self) -> None:
         """Drive the conversation on a thread of its own, so a stop can be handled while it runs."""
+        self._enable_worker()
         self._thread = threading.Thread(target=self._drive, name="freefall-conversation", daemon=True)
         self._thread.start()
 
@@ -128,6 +109,7 @@ class ConversationRunner:
 
     def _drive(self) -> None:
         """Listen through the microphone and give the session back whatever happens."""
+        self._enable_worker()
         try:
             with self._microphone:
                 while self.reason is None:
@@ -137,11 +119,24 @@ class ConversationRunner:
         finally:
             self._finish()
 
+    def _enable_worker(self) -> None:
+        enable = getattr(self._agent, "enable_worker", None)
+        if callable(enable):
+            enable()
+
     def _finish(self) -> None:
         try:
-            self._agent.close_observation()
+            close_worker = getattr(self._agent, "close_worker", None)
+            if callable(close_worker):
+                cancel = self.reason in (Reason.STOPPED, Reason.CLOSED, Reason.FAILED)
+                close_worker(cancel=cancel, timeout_in_seconds=WORKER_DRAIN_TIMEOUT_IN_SECONDS)
         finally:
-            self._end_session()
+            try:
+                close_observation = getattr(self._agent, "close_observation", None)
+                if callable(close_observation):
+                    close_observation()
+            finally:
+                self._end_session()
 
     def _end_session(self) -> None:
         try:
@@ -152,6 +147,7 @@ class ConversationRunner:
 
     def _turn(self) -> None:
         """Forward what the microphone heard, let the agent work, and see whether to go on."""
+        self._enable_worker()
         chunk = self._read_chunk()
         state = self._backend.session_state()
         if chunk is not None:
@@ -183,114 +179,10 @@ class ConversationRunner:
         if self._agent.is_closed:
             return Reason.CLOSED
         if self._stop.is_set():
-            return Reason.STOPPED
+            holds = getattr(self._agent, "is_holding_barge_in_stop", None)
+            if not (callable(holds) and holds()):
+                return Reason.STOPPED
         if self._clock() - self._last_chunk_at > MICROPHONE_STALL_IN_SECONDS:
             return Reason.MICROPHONE
 
         return None
-
-
-class SessionTap:
-    def __init__(self, backend: RealtimeBackend, emit: Callable[[str, dict], None], language: str,
-                 clock: Callable[[], float] = time.monotonic) -> None:
-        self._backend = backend
-        self._emit = emit
-        self._language = language
-        self._clock = clock
-        self._ending: Reason | None = None
-        self._barge_ins = 0
-        self._played_level = 0.0
-        self._played_until = 0.0
-        self._playing_speech: set[int] = set()
-        self.name = backend.name
-        self.input_rate = backend.input_rate
-        self.output_rate = backend.output_rate
-
-    def open(self, setup: SessionSetup) -> None:
-        """Connect and configure the session. Raises RealtimeError when it cannot."""
-        self._backend.open(setup)
-        self._emit("state", {"value": "listening"})
-
-    def send_audio(self, pcm16: bytes) -> None:
-        """Send microphone audio on to the session."""
-        self._backend.send_audio(pcm16)
-
-    def send_picture(self, jpeg: bytes) -> None:
-        """Send the newest screen picture on to the session."""
-        self._backend.send_picture(jpeg)
-
-    def send_text(self, text: str) -> None:
-        """Send typed text or a runtime note on to the session."""
-        self._backend.send_text(text)
-
-    def answer_tool(self, call_id: str, result: str) -> None:
-        """Return a tool result to the session."""
-        self._backend.answer_tool(call_id, result)
-
-    def cancel_response(self) -> None:
-        """The reply in progress was cancelled: it is not playing any more."""
-        self._played_level = 0.0
-        self._played_until = 0.0
-        self._backend.cancel_response()
-
-    def poll(self, timeout_in_seconds: float) -> list[RealtimeEvent]:
-        """The events received so far, reported on as they arrive."""
-        events = self._backend.poll(timeout_in_seconds)
-        self._playing_speech.clear()
-        for event in events:
-            if event.kind == EventKind.SPEECH_STARTED and self._clock() < self._played_until:
-                self._playing_speech.add(id(event))
-            self._observe(event)
-
-        return events
-
-    def speech_was_playing(self, event: RealtimeEvent) -> bool:
-        """Report whether the reply was playing when speech started."""
-        return id(event) in self._playing_speech
-
-    def close(self) -> None:
-        """Close the session. Never raises."""
-        self._backend.close()
-
-    def ended(self, reason: Reason | None) -> None:
-        """The conversation is over: go idle, and tell the user what went wrong."""
-        self.close()
-        message = ENDED_MESSAGES.get(reason)
-        if message is not None:
-            self._emit("error", {"message": message})
-
-        self._emit("state", {"value": "idle"})
-
-    def session_state(self) -> SessionState:
-        """What the session is doing: why it ended, the barge-ins, how loud the reply is."""
-        return SessionState(ending=self._ending, barge_ins=self._barge_ins,
-                            played_level=self._played_level_now())
-
-    def _observe(self, event: RealtimeEvent) -> None:
-        if event.kind == EventKind.AUDIO:
-            self._note_reply_audio(event.audio)
-        elif event.kind == EventKind.HEARD and is_stop_phrase(event.text):
-            self._note_barge_in()
-        elif event.kind == EventKind.HEARD and event.text:
-            self._emit("transcript", {"text": event.text, "lang": self._language})
-        elif event.kind == EventKind.SPEECH_STARTED and self.speech_was_playing(event):
-            self._note_barge_in()
-        elif event.kind == EventKind.CLOSED:
-            self._ending = Reason.CLOSED
-        elif event.kind == EventKind.FAILED:
-            self._ending = Reason.FAILED
-
-    def _note_barge_in(self) -> None:
-        self._barge_ins += 1
-        self._played_level = 0.0
-        self._played_until = 0.0
-
-    def _note_reply_audio(self, pcm16_audio: bytes) -> None:
-        if not pcm16_audio:
-            return
-
-        self._played_level = level(samples_of_pcm16(pcm16_audio))
-        self._played_until = max(self._clock(), self._played_until) + len(pcm16_audio) / 2 / self.output_rate
-
-    def _played_level_now(self) -> float:
-        return self._played_level if self._clock() < self._played_until else 0.0

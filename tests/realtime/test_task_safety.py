@@ -231,6 +231,7 @@ def test_a_task_stop_keeps_the_conversation_open_for_the_next_action() -> None:
     runner._turn()
     assert runner.reason is None
     runner._turn()
+    assert agent.wait_for_worker(1.0)
 
     assert backend.answers == [("stop", "stopped"), ("act", "done")]
     assert [action.line() for action in scene.executor.actions] == ["press #1"]
