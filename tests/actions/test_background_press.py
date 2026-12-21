@@ -1,3 +1,4 @@
+from runtime.effects import Effect
 from runtime import capabilities
 from runtime.background import Delivery, deliver
 from runtime.background.press import ACCEPTED
@@ -15,7 +16,7 @@ def test_a_press_is_delivered_through_accessibility_and_read_back():
 
     outcome = deliver(press_request(), ports(ax))
 
-    assert outcome == Delivery("ax-press", True)
+    assert outcome == Delivery("ax-press", True, effect=Effect.VERIFIED)
     assert ax.AS.performed == [("b", "AXPress")]
 
 
@@ -41,7 +42,7 @@ def test_a_press_the_accessibility_bridge_refuses_goes_to_the_process():
 
     outcome = deliver(press_request(), ports(ax, events))
 
-    assert outcome == Delivery("pid-events", True)
+    assert outcome == Delivery("pid-events", True, effect=Effect.VERIFIED)
     assert ax.AS.performed == [("b", "AXPress")]
 
 

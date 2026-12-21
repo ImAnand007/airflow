@@ -6,6 +6,7 @@ from runtime import capabilities
 from runtime.background import Delivery, Request, deliver, target_of
 from runtime.background import refusals
 from runtime.background.press import ACCEPTED
+from runtime.effects import Effect
 
 from .background_fakes import (KEY, NOTES, PRESS, TYPING, FakeAX, FakeEvents, a_button, key_request,
                                ports, press_request, typing_request)
@@ -46,7 +47,7 @@ def test_a_system_shortcut_is_refused_and_never_posted_to_the_process(combo):
 
     outcome = deliver(key_request(combo), ports(FakeAX(), events))
 
-    assert outcome == Delivery("refused", False, refusals.REFUSAL_DETAIL)
+    assert outcome == Delivery("refused", False, refusals.REFUSAL_DETAIL, effect=Effect.REJECTED)
     assert events.keys == []
 
 

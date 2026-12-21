@@ -1,3 +1,4 @@
+from runtime.effects import Effect
 from runtime.background import Delivery, deliver
 
 from .background_fakes import FakeAX, FakeEvents, a_field, ports, typing_request
@@ -9,7 +10,7 @@ def test_text_is_inserted_at_the_caret_through_accessibility():
 
     outcome = deliver(typing_request(), ports(ax))
 
-    assert outcome == Delivery("ax-insert", True)
+    assert outcome == Delivery("ax-insert", True, effect=Effect.VERIFIED)
     assert ("f", "AXSelectedText", "mundo") in ax.sets
     assert ax.nodes["f"]["AXValue"] == "holamundo"
 
@@ -21,7 +22,7 @@ def test_a_field_with_no_settable_caret_takes_the_whole_value_it_selected():
 
     outcome = deliver(typing_request(), ports(ax))
 
-    assert outcome == Delivery("ax-value", True)
+    assert outcome == Delivery("ax-value", True, effect=Effect.VERIFIED)
     assert ax.nodes["f"]["AXValue"] == "mundo"
 
 
@@ -47,5 +48,5 @@ def test_text_falls_to_process_events_when_no_attribute_is_settable():
 
     outcome = deliver(typing_request(), ports(ax, events))
 
-    assert outcome == Delivery("pid-events", True)
+    assert outcome == Delivery("pid-events", True, effect=Effect.VERIFIED)
     assert events.typed == [("mundo", 41)]

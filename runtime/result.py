@@ -26,7 +26,7 @@ class Result:
     @property
     def verified(self) -> bool:
         """Whether the action's effect was positively verified."""
-        return self.effect is Effect.VERIFIED
+        return self.status == DONE and self.effect is Effect.VERIFIED
 
 
 def plain_open_detail(opens_in_new_tab: bool, stderr: str) -> tuple[str, str]:

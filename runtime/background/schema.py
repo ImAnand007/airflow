@@ -78,28 +78,12 @@ class Delivery:
     is_final: bool = False
     target_gone: bool = False
     is_stopped: bool = False
-    effect: Effect | None = None
-
-    def __post_init__(self) -> None:
-        if self.effect is None:
-            object.__setattr__(self, "effect", inferred_effect(self))
+    effect: Effect = Effect.UNCERTAIN
 
     @property
     def verified(self) -> bool:
         """Whether the delivery's effect was positively verified."""
-        return self.effect is Effect.VERIFIED
-
-
-def inferred_effect(delivery: Delivery) -> Effect:
-    """The effect implied by the delivery fields when a producer set no explicit effect."""
-    if delivery.is_stopped:
-        return Effect.STOPPED
-    if not delivery.ok:
-        return Effect.REJECTED
-    if delivery.detail:
-        return Effect.UNCERTAIN
-
-    return Effect.VERIFIED
+        return self.ok and not self.is_stopped and self.effect is Effect.VERIFIED
 
 
 def stopped_delivery(via: str, detail: str = STOPPED_DETAIL) -> Delivery:

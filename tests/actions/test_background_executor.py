@@ -1,5 +1,6 @@
 import pytest
 
+from runtime.effects import Effect
 from runtime import executor
 from runtime import settling
 from runtime import target as command_target
@@ -242,7 +243,7 @@ def test_with_no_bridge_wired_the_press_runs_exactly_as_before(behind, hands):
 
 
 def test_a_delivery_read_back_is_marked_so_the_settle_can_skip_it():
-    read_back = as_result(Delivery("ax-press", True), "press #1")
+    read_back = as_result(Delivery("ax-press", True, effect=Effect.VERIFIED), "press #1")
     accepted = as_result(Delivery("ax-press", True, ACCEPTED), "press #1")
 
     assert read_back.status == DONE and settling.effect_was_read_back(read_back.detail)
