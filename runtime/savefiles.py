@@ -59,6 +59,17 @@ def target(files: FileStore, asked: str) -> SaveTarget | str:
     return SaveTarget(path, folder, name)
 
 
+def own_file(document: object, target: SaveTarget) -> str | None:
+    """The document's own file when it is the file the request named, its extension aside."""
+    if not isinstance(document, str) or not document.strip():
+        return None
+    path = document.strip()
+    if path == target.path or appended_extension(path, target.path):
+        return path
+
+    return None
+
+
 def appended_extension(shown: str, name: str) -> str:
     """The one extension the panel appended to the name, or "" when it kept the name as asked."""
     text = shown.strip()

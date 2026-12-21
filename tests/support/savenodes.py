@@ -14,6 +14,7 @@ class Shape:
     save_as: str = "option"
     name_field: bool = True
     window: bool = True
+    cancel_button: bool = True
 
 
 def nodes(shape: Shape) -> dict:
@@ -34,8 +35,7 @@ def nodes(shape: Shape) -> dict:
         "panel": {"AXRole": "AXSheet", "AXIdentifier": "save-panel", "AXFrame": [200, 100, 400, 300],
                   "AXChildren": ["split"]},
         "split": {"AXRole": "AXSplitGroup", "AXFrame": [200, 100, 400, 300],
-                  "AXChildren": ["name", "where", "save", "cancel"] if shape.name_field
-                  else ["where", "save", "cancel"]},
+                  "AXChildren": _split_children(shape)},
         "name": {"AXRole": "AXTextField", "AXIdentifier": "saveAsNameTextField", "AXTitle": "Save As",
                  "AXValue": "", "AXFocused": False, "AXFrame": [220, 120, 200, 22]},
         "where": {"AXRole": "AXPopUpButton", "AXTitle": "Where", "AXValue": shape.home,
@@ -83,5 +83,17 @@ def _file_items(save_as: str) -> list[str]:
         items += ["duplicate item", "save as item"]
     elif save_as == "plain":
         items.append("save as item")
+    elif save_as == "alternate":
+        items.append("duplicate item")
 
     return items
+
+
+def _split_children(shape: Shape) -> list[str]:
+    """The panel's controls: the name field and the cancel button are optional in a test scene."""
+    children = ["name"] if shape.name_field else []
+    children += ["where", "save"]
+    if shape.cancel_button:
+        children.append("cancel")
+
+    return children

@@ -11,17 +11,17 @@ from .result import DONE, FAILED, Result, STOPPED
 from .savefiles import (FileStore as FileStore, LocalFiles as LocalFiles, SaveTarget as SaveTarget,
                         appended_extension, paths, written_path)
 from .savewords import FALLBACK_LANGUAGE as FALLBACK_LANGUAGE, message as message
+from .savewords import panel_failure as panel_failure
 from .snapshot import Element, Snapshot
 
 GO_TO_FOLDER_SHORTCUT = "cmd+shift+g"
 CONFIRM_KEY = "enter"
 SELECT_ALL_KEY = "cmd+a"
+CANCEL_KEY = "escape"
 PANEL_WAIT_IN_SECONDS = 4.0
 POLL_IN_SECONDS = 0.1
 NAME_FIELD_IDENTIFIER = "saveAsNameTextField"
-CANCEL_SUBROLE = "AXCancelButton"
 DOCUMENT_ATTRIBUTE = "AXDocument"
-NAME_ATTRIBUTE = "AXValue"
 IDENTIFIER_ATTRIBUTE = "AXIdentifier"
 
 
@@ -51,6 +51,7 @@ class SavePanel:
     files: FileStore = field(default_factory=LocalFiles)
     sleep: Callable[[float], None] = time.sleep
     now: Callable[[], float] = time.time
+    wall_clock: Callable[[], float] = time.time
     _opened: bool = field(default=False, init=False, compare=False)
     _field_handle: object = field(default=None, init=False, compare=False)
 
@@ -59,24 +60,43 @@ class SavePanel:
         target = savefiles.target(self.files, action.text or "")
         if isinstance(target, str):
             return self._fail(action, target)
-        started = self.now()
+        started = self.wall_clock()
         if self.should_stop():
             return Result(STOPPED, action.line())
         screen = axtree.capture(self.reader, menus=True)
-        if self._window(screen) is None:
+        window = self._window(screen)
+        if window is None:
             return self._fail(action, "no_document")
+        own_file = savefiles.own_file(self._attribute(window, DOCUMENT_ATTRIBUTE), target)
+        if own_file is not None and not screen.dialog:
+            return self._save_in_place(action, own_file, started)
         panel = self._panel(action, screen)
         if isinstance(panel, Result):
             return panel
         field = self._name_field(panel)
         if field is None:
-            return self._fail(action, "no_name_field")
+            return self._fail_panel(action, "no_name_field")
         self._field_handle = field.handle
         for reason in (self._go_to_folder(field, target.folder), self._set_name(field, target.name)):
             if reason is not None:
-                return self._fail(action, reason)
+                return self._fail_panel(action, reason)
 
         return self._confirm(action, target, started)
+
+    def _save_in_place(self, action: Action, document: str, started: float) -> Result:
+        """Write the document over its own file with the plain save shortcut, no panel."""
+        if self.should_stop() or not self.press(savemenu.SAVE_SHORTCUT):
+            return self._fail(action, "no_panel")
+        self._opened = True
+        deadline = self.now() + PANEL_WAIT_IN_SECONDS
+        path = written_path(self.files, [document], started)
+        while path is None and not self.should_stop() and self.now() < deadline:
+            self.sleep(POLL_IN_SECONDS)
+            path = written_path(self.files, [document], started)
+        if path is None:
+            return self._fail_panel(action, "not_written")
+
+        return Result(DONE, action.line(), path)
 
     def _panel(self, action: Action, screen: Snapshot) -> Snapshot | Result:
         """The panel to fill: the one already open in the window, or the one a save command opens."""
@@ -99,18 +119,21 @@ class SavePanel:
         # An AXDocument the app does not answer is not proof of an untitled document: the save-as
         # entry is used for it, so a document with a file is never written over in place.
         if isinstance(document, str) and not document.strip():
-            if self.should_stop() or not self.press(savemenu.SAVE_SHORTCUT):
-                return self._fail(action, "no_panel")
-            self._opened = True
-            return None
+            return self._open_panel(action, lambda: self.press(savemenu.SAVE_SHORTCUT))
         entry = savemenu.save_entry(screen.elements)
-        if entry is None:
+        if entry is not None:
+            return self._open_panel(action, lambda: savemenu.press(self.reader.ax, entry.handle))
+        shortcut = savemenu.derived_save_as_shortcut(screen.elements)
+        if shortcut is None:
             return self._fail(action, "no_save_as")
-        if self.should_stop():
+
+        return self._open_panel(action, lambda: self.press(shortcut))
+
+    def _open_panel(self, action: Action, opener: Callable[[], bool]) -> Result | None:
+        """Open the panel with a save command, marking it as this action's own."""
+        if self.should_stop() or not opener():
             return self._fail(action, "no_panel")
         self._opened = True
-        if not savemenu.press(self.reader.ax, entry.handle):
-            return self._fail(action, "no_panel")
 
         return None
 
@@ -118,7 +141,7 @@ class SavePanel:
         reason = self._key(GO_TO_FOLDER_SHORTCUT)
         if reason is not None:
             return reason
-        if self._wait_until(self._field_is(field, wished=False)) is None:
+        if self._wait_until(savechecks.field_is_focused(field, wished=False)) is None:
             return "focus_lost"
         reason = self._type(folder)
         if reason is not None:
@@ -127,7 +150,7 @@ class SavePanel:
         return self._key(CONFIRM_KEY)
 
     def _set_name(self, field: Element, name: str) -> str | None:
-        if self._wait_until(self._field_is(field, wished=True)) is None:
+        if self._wait_until(savechecks.field_is_focused(field, wished=True)) is None:
             return "focus_lost"
         reason = self._key(SELECT_ALL_KEY, field.handle)
         if reason is not None:
@@ -137,42 +160,26 @@ class SavePanel:
 
     def _confirm(self, action: Action, target: SaveTarget, started: float) -> Result:
         panel = self._panel_snapshot()
-        shown = self._field_text(panel, self._field_handle) if panel is not None else None
+        shown = savechecks.field_value(self.reader, panel, self._field_handle) if panel is not None else None
         reason = savechecks.refusal(panel, shown, target)
         if reason is not None:
-            return self._fail(action, reason)
+            return self._fail_panel(action, reason)
         extension = appended_extension(shown, target.name)
         reason = self._key(CONFIRM_KEY, self._field_handle)
         if reason is not None:
-            return self._fail(action, reason)
+            return self._fail_panel(action, reason)
         closed = self._wait_until(self._panel_closed) is not None
         replaced = False
         if not closed and self._answer_replace(target):
             replaced = True
             closed = self._wait_until(self._panel_closed) is not None
         if not closed:
-            self._cancel_panel(target)
-            return self._fail(action, "panel_stuck")
+            return self._fail_panel(action, "panel_stuck")
         path = written_path(self.files, paths(target.path, extension), started)
         if path is None:
-            return self._fail(action, "not_written")
+            return self._fail_panel(action, "not_written")
 
         return Result(DONE, action.line(), f"replaced {path}" if replaced else path)
-
-    def _field_text(self, panel: Snapshot, handle: object) -> str | None:
-        """The whole name the panel's own field holds, or None when the panel no longer has it.
-        A snapshot cuts a long value at the host's limit, so a cut one is read whole."""
-        field = next((field for field in panel.elements if field.handle == handle), None)
-        if field is None:
-            return None
-        if len(field.value) < axtree.VALUE_LIMIT:
-            return field.value
-        try:
-            whole = self.reader.ax.attr_raw(handle, NAME_ATTRIBUTE)
-        except Exception:  # noqa: BLE001  a field the app cannot answer keeps what was read
-            return field.value
-
-        return whole if isinstance(whole, str) else field.value
 
     def _answer_replace(self, target: SaveTarget) -> bool:
         """Answer the replace prompt of the file the request named: only while the save panel is
@@ -187,20 +194,14 @@ class SavePanel:
 
         return self.press(CONFIRM_KEY)
 
-    def _cancel_panel(self, target: SaveTarget) -> None:
-        """Press a cancel button of a dialog this action's panel owns, found by walking."""
-        if not self._opened:
-            return
+    def _cancel_panel(self) -> bool:
+        """Close the panel this action opened, by its cancel button or escape, and say whether it went."""
         snapshot = self._dialog()
-        if snapshot is None:
-            return
-        if not self._holds_the_panel(snapshot) and not savechecks.names_file(snapshot, target.name):
-            return
-        for element in snapshot.elements:
-            if element.role == "AXButton" and element.subrole == CANCEL_SUBROLE and element.handle is not None:
-                savemenu.press(self.reader.ax, element.handle)
+        handle = savechecks.cancel_button(snapshot) if snapshot is not None else None
+        if snapshot is not None and (handle is None or not savemenu.press(self.reader.ax, handle)):
+            self.press(CANCEL_KEY)
 
-                return
+        return self._wait_until(self._panel_closed) is not None
 
     def _key(self, combo: str, handle: object = None) -> str | None:
         if self._focused_field(handle) is None or not self.press(combo):
@@ -213,14 +214,6 @@ class SavePanel:
             return "focus_lost"
 
         return None
-
-    def _field_is(self, field: Element, wished: bool) -> Callable[[Snapshot], bool]:
-        def arrived(snapshot: Snapshot) -> bool:
-            focused = savechecks.focused_text(snapshot)
-
-            return focused is not None and (focused.handle == field.handle) == wished
-
-        return arrived
 
     @staticmethod
     def _panel_closed(snapshot: Snapshot) -> bool:
@@ -281,6 +274,16 @@ class SavePanel:
             return Result(STOPPED, action.line())
 
         return Result(FAILED, action.line(), message(self.language, name))
+
+    def _fail_panel(self, action: Action, name: str) -> Result:
+        """Fail after a panel appeared: close the one this action opened and say whether it went."""
+        if self.should_stop():
+            return Result(STOPPED, action.line())
+        if not self._opened:
+            return self._fail(action, name)
+        state = message(self.language, "closed" if self._cancel_panel() else "open")
+
+        return Result(FAILED, action.line(), f"{message(self.language, name)} ({state})")
 
     def _wait_until(self, arrived: Callable[[Snapshot], bool]) -> Snapshot | None:
         deadline = self.now() + PANEL_WAIT_IN_SECONDS

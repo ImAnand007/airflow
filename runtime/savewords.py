@@ -17,3 +17,10 @@ def message(language: str, name: str) -> str:
             return text
 
     return name
+
+
+def panel_failure(language: str, name: str, closed: bool) -> str:
+    """A save failure after a panel appeared, saying whether that panel was closed."""
+    state = message(language, "closed" if closed else "open")
+
+    return f"{message(language, name)} ({state})"

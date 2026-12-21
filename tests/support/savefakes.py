@@ -83,7 +83,8 @@ class Scene:
     def __init__(self, panel=True, closes=True, name_field=True, document=None, extension=None,
                  reject_folder=False, steal_after=None, steal_to="password", stop_after=None,
                  open_panel=False, replace=False, save_as="option", window=True, modal=False,
-                 document_missing=False, steal_window=False, stop_on=None, rewrite=None) -> None:
+                 document_missing=False, steal_window=False, stop_on=None, rewrite=None,
+                 cancel_button=True) -> None:
         self.panel_appears = panel
         self.panel_closes = closes
         self.name_field = name_field
@@ -109,9 +110,9 @@ class Scene:
         self.pressed: list[str] = []
         self.element_pressed: list[str] = []
         self.typed: list[str] = []
-        self.duplicated = 0
         self.nodes = nodes(Shape(home=HOME, document=document or "", document_missing=document_missing,
-                                 save_as=save_as, name_field=name_field, window=window))
+                                 save_as=save_as, name_field=name_field, window=window,
+                                 cancel_button=cancel_button))
         axtree.forget_menus()   # the menus kept for another scene's read share this app and window
         self.ax = MenuAX(self.nodes, on_press=self._element_press, on_ask=self._asked)
         self.clock = Clock()
@@ -123,12 +124,16 @@ class Scene:
 
     def press(self, combo: str) -> bool:
         self.pressed.append(combo)
-        if combo == "cmd+shift+s":
-            self.duplicated += 1
+        if combo == "cmd+shift+alt+s":
+            self._open_panel()
         elif combo == "cmd+s":
             self._save_in_place()
         elif combo == "cmd+shift+g":
             self._open_folder()
+        elif combo == "escape":
+            if self.panel_open:
+                self._close_panel()
+                self._show("window")
         elif combo == "enter":
             self._enter()
 
@@ -153,7 +158,8 @@ class Scene:
 
     def panel(self, files: Files, language: str = "en", stop=None) -> SavePanel:
         return SavePanel(Reader(self.ax), self.press, self.type_text, stop or self.stop,
-                         language=language, files=files, sleep=self.clock.sleep, now=self.clock.now)
+                         language=language, files=files, sleep=self.clock.sleep, now=self.clock.now,
+                         wall_clock=self.clock.now)
 
     def _asked(self, element: str, names: tuple) -> None:
         if self.stop_on is not None and self.stop_on in names:

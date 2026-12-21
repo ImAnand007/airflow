@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 
+from .axtree import VALUE_LIMIT
 from .savefiles import SaveTarget, appended_extension
 from .snapshot import Element, Snapshot
 
 TEXT_FIELD_ROLES = ("AXTextField", "AXSearchField", "AXComboBox")
 PLACE_ROLES = ("AXPopUpButton", "AXMenuButton")
+CANCEL_SUBROLE = "AXCancelButton"
+NAME_ATTRIBUTE = "AXValue"
 
 
 def focused_fields(snapshot: Snapshot | None) -> list[Element]:
@@ -25,9 +29,44 @@ def focused_text(snapshot: Snapshot | None) -> Element | None:
     return fields[0] if fields else None
 
 
+def field_is_focused(field: Element, wished: bool) -> Callable[[Snapshot], bool]:
+    """A predicate for a snapshot whose focused text field is (or is not) this field."""
+    def arrived(snapshot: Snapshot) -> bool:
+        focused = focused_text(snapshot)
+
+        return focused is not None and (focused.handle == field.handle) == wished
+
+    return arrived
+
+
 def holds(snapshot: Snapshot, handle: object) -> bool:
     """Whether a snapshot holds the element with this handle."""
     return handle is not None and any(element.handle == handle for element in snapshot.elements)
+
+
+def cancel_button(snapshot: Snapshot) -> object | None:
+    """The handle of a dialog's own cancel button, found by walking, or None."""
+    for element in snapshot.elements:
+        if element.role == "AXButton" and element.subrole == CANCEL_SUBROLE and element.handle is not None:
+            return element.handle
+
+    return None
+
+
+def field_value(reader: object, panel: Snapshot, handle: object) -> str | None:
+    """The whole name a panel's own field holds, or None when the panel no longer has it. A
+    snapshot cuts a long value at the host's limit, so a cut one is read whole."""
+    field = next((element for element in panel.elements if element.handle == handle), None)
+    if field is None:
+        return None
+    if len(field.value) < VALUE_LIMIT:
+        return field.value
+    try:
+        whole = reader.ax.attr_raw(handle, NAME_ATTRIBUTE)
+    except Exception:  # noqa: BLE001  a field the app cannot answer keeps what was read
+        return field.value
+
+    return whole if isinstance(whole, str) else field.value
 
 
 def names_file(snapshot: Snapshot, name: str) -> bool:

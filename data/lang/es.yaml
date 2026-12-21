@@ -187,6 +187,8 @@ fast:
     focus_lost: "el panel de guardado perdió el teclado: no se escribió nada"
     folder_lost: "el panel de guardado no está en la carpeta pedida: no se escribió nada"
     name_changed: "el panel de guardado cambió el nombre del archivo: no se escribió nada"
+    closed: "el panel se cerró"
+    open: "el panel sigue abierto"
   # Labels of controls and menu commands that copy or cut the selection (runtime/copyguard.py).
   clipboard_labels: [copiar, "copiar texto", "copiar selección", cortar, "cortar texto"]
   # Labels of controls and menu commands that paste the clipboard (runtime/pastecontrols.py).

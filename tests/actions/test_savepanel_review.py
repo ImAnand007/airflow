@@ -9,7 +9,7 @@ from runtime.actions import parse_line
 from runtime.executor import Executor
 from runtime.result import DONE, FAILED, STOPPED
 from runtime.safety import AllowAll
-from runtime.savepanel import LocalFiles, SavePanel, message
+from runtime.savepanel import LocalFiles, SavePanel, message, panel_failure
 from runtime.snapshot import Element, Snapshot
 from tests.support.savefakes import APP, DOCUMENT, FOLDER, ORIGINAL, Files, Reader, Scene, saved
 
@@ -41,9 +41,10 @@ def test_a_protected_field_stops_the_flow_with_the_name_untyped():
 
     result = saved(scene, Files(folders={FOLDER}))
 
-    assert result.status == FAILED and result.detail == message("en", "focus_lost")
+    assert result.status == FAILED and result.detail == panel_failure("en", "focus_lost", True)
     assert scene.typed == [FOLDER]
     assert scene.pressed.count("enter") == 1
+    assert scene.panel_open is False
 
 
 def test_a_focus_that_is_not_a_field_stops_the_flow_with_nothing_typed():
@@ -51,7 +52,7 @@ def test_a_focus_that_is_not_a_field_stops_the_flow_with_nothing_typed():
 
     result = saved(scene, Files(folders={FOLDER}))
 
-    assert result.status == FAILED and result.detail == message("en", "focus_lost")
+    assert result.status == FAILED and result.detail == panel_failure("en", "focus_lost", True)
     assert scene.typed == [FOLDER]
     assert scene.pressed.count("enter") == 1
 
@@ -61,7 +62,7 @@ def test_a_window_that_takes_the_keyboard_midway_is_never_typed_into():
 
     result = saved(scene, Files(folders={FOLDER}))
 
-    assert result.status == FAILED and result.detail == message("en", "focus_lost")
+    assert result.status == FAILED and result.detail == panel_failure("en", "focus_lost", True)
     assert scene.typed == []
     assert scene.nodes["other field"]["AXValue"] == ""
 
@@ -71,8 +72,9 @@ def test_a_folder_the_panel_does_not_take_is_caught_before_the_file_is_written()
 
     result = saved(scene, Files(folders={FOLDER}))
 
-    assert result.status == FAILED and result.detail == message("en", "folder_lost")
+    assert result.status == FAILED and result.detail == panel_failure("en", "folder_lost", True)
     assert scene.pressed.count("enter") == 1
+    assert scene.panel_open is False
 
 
 def test_a_name_the_panel_rewrites_is_caught_before_the_file_is_written():
@@ -81,7 +83,7 @@ def test_a_name_the_panel_rewrites_is_caught_before_the_file_is_written():
 
     result = saved(scene, files)
 
-    assert result.status == FAILED and result.detail == message("en", "name_changed")
+    assert result.status == FAILED and result.detail == panel_failure("en", "name_changed", True)
     assert scene.pressed.count("enter") == 1
 
 
@@ -113,7 +115,7 @@ def test_a_file_at_the_path_the_app_extends_is_not_replaced():
 
     result = saved(scene, files)
 
-    assert result.status == FAILED and result.detail == message("en", "panel_stuck")
+    assert result.status == FAILED and result.detail == panel_failure("en", "panel_stuck", True)
     assert scene.pressed.count("enter") == 2
 
 
@@ -123,7 +125,7 @@ def test_a_dialog_that_does_not_name_the_file_is_never_answered():
 
     result = saved(scene, files)
 
-    assert result.status == FAILED and result.detail == message("en", "panel_stuck")
+    assert result.status == FAILED and result.detail == panel_failure("en", "panel_stuck", False)
     assert scene.modal_default == 0
 
 
@@ -154,10 +156,23 @@ def test_a_written_file_is_judged_by_wall_clock_time(tmp_path):
     path.write_text("x")
 
     assert abs(panel(Files()).now() - time.time()) < 5.0
+    assert abs(panel(Files()).wall_clock() - time.time()) < 5.0
 
     files = LocalFiles()
     assert files.written_since(str(path), time.time() - 1.0) is True
     assert files.written_since(str(path), time.time() + 60.0) is False
+
+
+def test_the_file_write_is_checked_against_the_wall_clock_the_action_began():
+    scene = Scene()
+    scene.clock.time = 5000.0
+    files = Files(folders={FOLDER}, written={DOCUMENT: 1000.0})
+    panel = SavePanel(Reader(scene.ax), scene.press, scene.type_text, scene.stop, files=files,
+                      sleep=scene.clock.sleep, now=scene.clock.now, wall_clock=lambda: 1000.0)
+
+    result = panel.save(parse_line('save "~/Documents/nota.txt"'))
+
+    assert result.status == DONE and result.detail == DOCUMENT
 
 
 def test_a_stop_after_the_panel_leaves_everything_untyped():
