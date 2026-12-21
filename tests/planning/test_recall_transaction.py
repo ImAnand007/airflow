@@ -1,5 +1,6 @@
 import json
 import os
+import stat
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -103,3 +104,21 @@ def test_simultaneous_command_line_and_service_writers_keep_every_fact(tmp_path,
     assert {fact.key for fact in saved} == {
         f"worker {worker} step {step}" for worker in range(workers) for step in range(5)
     }
+
+
+@pytest.mark.skipif(os.name != "posix", reason="file modes are a POSIX idea")
+def test_a_group_or_world_writable_folder_is_refused_for_every_mutation(tmp_path):
+    folder = tmp_path / "writable"
+    folder.mkdir()
+    os.chmod(folder, 0o777)
+    path = str(folder / "recall.json")
+
+    with pytest.raises(OSError):
+        transaction.remember(fact_for(GLOBAL, "note", "hello"), path)
+    with pytest.raises(OSError):
+        transaction.forget(GLOBAL, "note", path)
+    with pytest.raises(OSError):
+        transaction.clear(path=path)
+
+    assert stat.S_IMODE(folder.stat().st_mode) == 0o777
+    assert list(folder.iterdir()) == []

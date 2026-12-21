@@ -22,6 +22,7 @@ UNSAFE_FILE_ERROR = "unsafe recall file"
 UNSAFE_PATH_ERROR = "unsafe recall path"
 TOO_LARGE_ERROR = "recall file is too large"
 _SYSTEM_SYMLINK_PREFIXES = ("/tmp", "/var", "/etc")
+_GROUP_OR_WORLD_WRITE_BITS = stat.S_IWGRP | stat.S_IWOTH
 _READ_FLAGS = (
     os.O_RDONLY
     | getattr(os, "O_NOFOLLOW", 0)
@@ -52,8 +53,8 @@ def default_path() -> str:
 
 def load(path: str | None = None) -> list[Fact]:
     """The stored facts, or [] when the file is missing, raising OSError when unsafe or corrupt."""
-    target = _target(path)
-    _check_folder(os.path.dirname(os.path.abspath(target)))
+    target = resolve_target(path)
+    check_folder(os.path.dirname(os.path.abspath(target)))
     try:
         entry = os.lstat(target)
     except FileNotFoundError:
@@ -66,7 +67,7 @@ def load(path: str | None = None) -> list[Fact]:
 def save(facts: list[Fact], path: str | None = None) -> None:
     """Write the facts in one atomic owner-only file, refusing links and invalid facts."""
     access.require_trusted()
-    target = _target(path)
+    target = resolve_target(path)
     text = _serialized(records.encode(_normalized(facts)))
     _write(target, text)
 
@@ -139,19 +140,37 @@ def _is_system_symlink(path: str) -> bool:
     return resolved == os.path.join("/private", path.lstrip("/"))
 
 
-def _target(path: str | None) -> str:
+def resolve_target(path: str | None) -> str:
+    """Expand the requested recall path and refuse parent segments or unsafe basenames."""
     target = os.path.expanduser(path) if path else default_path()
     if not is_safe_target_path(target):
         raise OSError(UNSAFE_PATH_ERROR)
     return target
 
 
-def _check_folder(folder: str) -> None:
+def check_folder(folder: str) -> None:
+    """Refuse a folder with unsafe ancestors or an existing folder the owner does not control."""
     validate_folder_path(folder)
     try:
         entry = os.lstat(folder)
     except FileNotFoundError:
         return
+    require_owned_directory(entry)
+
+
+def prepare_folder(folder: str) -> None:
+    """Create the recall folder when missing and refuse one the owner does not control."""
+    validate_folder_path(folder)
+    try:
+        entry = os.lstat(folder)
+    except FileNotFoundError:
+        os.makedirs(folder, mode=DIRECTORY_MODE, exist_ok=True)
+        entry = os.lstat(folder)
+    require_owned_directory(entry)
+
+
+def require_owned_directory(entry: os.stat_result) -> None:
+    """Refuse a folder that is not an owner-controlled directory with no group or world write."""
     if not _is_owned_directory(entry):
         raise OSError(UNSAFE_PATH_ERROR)
 
@@ -160,10 +179,15 @@ def _is_owned_directory(entry: os.stat_result) -> bool:
     if not stat.S_ISDIR(entry.st_mode):
         return False
     getuid = getattr(os, "getuid", None)
-    return getuid is None or entry.st_uid == getuid()
+    if getuid is not None and entry.st_uid != getuid():
+        return False
+    if os.name != "posix":
+        return True
+    return entry.st_mode & _GROUP_OR_WORLD_WRITE_BITS == 0
 
 
-def _refuse_unsafe(path: str) -> None:
+def refuse_unsafe_file(path: str) -> None:
+    """Refuse an existing target that is not an owned regular file with one link."""
     try:
         entry = os.lstat(path)
     except FileNotFoundError:
@@ -221,19 +245,23 @@ def _serialized(payload: dict[str, object]) -> str:
 
 def _write(path: str, text: str) -> None:
     folder = os.path.dirname(os.path.abspath(path))
-    validate_folder_path(folder)
-    os.makedirs(folder, mode=DIRECTORY_MODE, exist_ok=True)
-    _check_folder(folder)
-    _refuse_unsafe(path)
+    prepare_folder(folder)
+    refuse_unsafe_file(path)
     descriptor, temporary = tempfile.mkstemp(dir=folder, prefix=".recall-", suffix=".json")
     try:
-        with os.fdopen(descriptor, "w", encoding="utf-8") as file:
-            file.write(text)
-        os.chmod(temporary, FILE_MODE)
+        _fill_temporary(descriptor, temporary, text)
         os.replace(temporary, path)
     except BaseException:
         _discard(temporary)
         raise
+
+
+def _fill_temporary(descriptor: int, temporary: str, text: str) -> None:
+    with os.fdopen(descriptor, "w", encoding="utf-8") as file:
+        file.write(text)
+        file.flush()
+        os.fsync(file.fileno())
+    os.chmod(temporary, FILE_MODE)
 
 
 def _discard(path: str) -> None:
