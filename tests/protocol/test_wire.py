@@ -210,6 +210,14 @@ def test_schema_describes_optional_repetitions_and_omits_voice_output() -> None:
         assert "speak_answers" not in definitions[name]["properties"]
 
 
+def test_schema_declares_the_transient_conversation_failure_flag_only_on_settings() -> None:
+    definitions = SCHEMA["$defs"]
+
+    assert definitions["settings_values"]["properties"]["conversation_failed"] == {"type": "boolean"}
+    assert "conversation_failed" not in definitions["settings_values"].get("required", ())
+    assert "conversation_failed" not in definitions["changes"]["properties"]
+
+
 def test_an_action_carries_its_repetition_count() -> None:
     record = wire.decode('{"v":1,"type":"action","line":"press","status":"done","step":2,"of":3,"count":5}')
 

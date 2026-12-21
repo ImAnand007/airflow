@@ -82,6 +82,7 @@ _SHAPES: dict[str, tuple] = {
                                    ("mode", "enum", False, MODE_VALUES),
                                    ("speak_replies", "boolean", False, ()),
                                    ("conversation", "enum", False, CONVERSATION_VALUES),
+                                   ("conversation_failed", "boolean", False, ()),
                                    *_SHARED_SETTINGS_FIELDS)),
     "accounts": (AccountsChanged, (("accounts", "object", True, ("accounts_values",)),)),
     "accounts_values": (Accounts, (("claude", "boolean", True, ()), ("chatgpt", "boolean", True, ()),

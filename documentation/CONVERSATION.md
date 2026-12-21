@@ -25,6 +25,21 @@ agent on every event, and ends on a stop, a closed or failed backend, or a lost 
 refusal (no key, no microphone, no device, could not open) is kept as a warning and the command
 loop runs instead.
 
+## Failure and retry
+
+A refused start or a failure that ends a live conversation never turns the selected provider off.
+The core keeps `conversation` as saved, shows the warning once, falls back to the command loop,
+and sends a settings record with the optional `conversation_failed: true` field for the provider
+that is selected. The flag is transient: it is not saved, it only appears in `settings` and
+`ready` output, and it is omitted when there is no failure. A failure that names a provider that
+is no longer selected is stale and is ignored. A successful start is reported only after the
+microphone is open.
+
+To retry, the client sends `settings_set` with the same `conversation` value: that explicit
+request restarts the listener and clears the flag. Changing to another provider or `off` also
+clears it, and a successful start (including a manual stop and start) clears it as well. The core
+never retries a failed conversation on its own.
+
 ## The agent and its tools
 
 The live model is given six tools (`data/prompts/realtime.yaml`):
