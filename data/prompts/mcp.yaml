@@ -19,7 +19,8 @@ tools:
   freefall_act:
     description: >-
       Send action lines, exactly as the voice loop writes them, one per entry. Every line goes
-      through the same executor and the same local safety rules as a spoken command.
+      through the same executor and the same local safety rules as a spoken command. The batch
+      stops at the first invalid line or unsuccessful action. Observe again before retrying.
   freefall_judge:
     description: >-
       Ask a yes or no question about what is on screen and get the answer in one or two

@@ -39,8 +39,8 @@ Useful options: `--live` lets the tools act, `--lang <code>` fixes the language 
   ended.
 - `freefall_tasks`: every task the server knows, oldest first.
 - `freefall_act` (`lines`, optional `language`): action lines, exactly as a planner writes them,
-  one per entry. Each line is parsed with `runtime.actions.parse_line` and run through the
-  executor.
+  one per entry. Freefall stops at the first invalid line or unsuccessful action and reports
+  results through that step. Earlier actions remain in effect. Observe again before retrying.
 - `freefall_judge` (`question`, optional `language`): a yes or no question about the screen,
   answered in one or two sentences.
 - `freefall_stop`: stops the task that is running now. It is answered while the task still runs, so

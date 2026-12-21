@@ -169,20 +169,25 @@ def _act(facade: Facade, arguments: dict) -> ToolResult:
     if not isinstance(lines, list) or not lines or not all(isinstance(line, str) for line in lines):
         raise wire.RpcError(wire.INVALID_PARAMS, '"lines" must be a non-empty array of strings')
     language = _optional_language(arguments)
-    outcomes, is_error = [], False
+    outcomes: list[str] = []
+
     for line in lines:
         try:
             action = parse_line(line)
         except ParseError as error:
             outcomes.append(f"invalid: {line} ({error})")
-            is_error = True
-            continue
+
+            return ToolResult((TextBlock("\n".join(outcomes)),), is_error=True)
+
         if action is None:
             continue
+
         outcome = facade.act(action, language)
         outcomes.append(_outcome_line(outcome))
-        is_error = is_error or not outcome.is_ok
-    return ToolResult((TextBlock("\n".join(outcomes) or "no action lines"),), is_error=is_error)
+        if not outcome.is_ok:
+            return ToolResult((TextBlock("\n".join(outcomes)),), is_error=True)
+
+    return ToolResult((TextBlock("\n".join(outcomes) or "no action lines"),))
 
 
 def _judge(facade: Facade, arguments: dict) -> ToolResult:
