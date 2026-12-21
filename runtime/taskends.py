@@ -7,6 +7,7 @@ from . import puthere
 from .actions import Action
 from .chain import STALE_CHAIN
 from .executor import DONE, STALE
+from .switching import already_seen
 
 if TYPE_CHECKING:
     from .replanwait import RoundState
@@ -86,6 +87,8 @@ class TaskEnds:
             return False
         if self.idle_rounds == idle_rounds_limit() - 1 and ending.is_cloud:
             ending.history.append(KEEP_ACTING.format(n=self.idle_rounds))
+        if ending.is_cloud and ending.ran_an_action and (note := already_seen(ending.report.actions)):
+            ending.history.append(note)
 
         return self._reply_goes_on(ending)
 
