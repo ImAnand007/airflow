@@ -83,6 +83,15 @@ def arguments_for(skill: Skill, actions: Sequence[Action | None]) -> tuple[str, 
     return tuple(str(values[placeholder(name)]) for name in skill.parameters) if is_complete else None
 
 
+def names_in(skill: Skill, arguments: Sequence[str], names: Mapping[str, str]) -> dict[str, str] | None:
+    """The parameter of the skill behind each named value, or None unless its arguments are just those values."""
+    places = {names.get(value): name for value, name in zip(arguments, skill.parameters, strict=True)}
+    if places.keys() != set(names.values()):
+        return None
+
+    return {value: places[name] for value, name in names.items()}
+
+
 def is_named_by_content(action: Action) -> bool:
     """Whether the control of a line is named after something of the user and not by its app."""
     return action.kind in CONTENT_KINDS or is_content(action.label)

@@ -13,7 +13,7 @@ from .asking import template_of
 from .detours import is_decided, loses_work, repeats_work, straightened
 from .evidence import expected, is_opposite, narrowed
 from .limits import MAX_STEPS
-from .parameters import arguments_for, contents, generalized, is_named_by_content, named_values, unused
+from .parameters import arguments_for, contents, generalized, is_named_by_content, named_values, names_in, unused
 from .parts import Part, split
 from .privacy import mentions
 from .requests import still_right, with_request
@@ -112,10 +112,10 @@ def _learned(skills: dict[str, Skill], steps: tuple[Performed, ...], values: _Va
     names = named_values(actions, values.said)
     for skill in skills.values():
         arguments = arguments_for(skill, actions) if skill.app == steps[0].app else None
-        if arguments is None or {names.get(value) for value in arguments} != set(names.values()):
+        places = None if arguments is None else names_in(skill, arguments, names)
+        if places is None:
             continue
-        places = {names[value]: name for value, name in zip(arguments, skill.parameters, strict=True)}
-        seen = expected(steps, {value: places[name] for value, name in names.items()}, values.private)
+        seen = expected(steps, places, values.private)
         if not is_opposite(skill.expects, seen):
             came_up = seen if steps[-1].appeared else (*seen, *skill.expects)      # not read is not missing
             skills[skill.name] = _improved(skill, came_up)
