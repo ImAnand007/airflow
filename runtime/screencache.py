@@ -58,6 +58,7 @@ class ScreenCache:
         self._lock = threading.Lock()
         self._watches: dict[int, Watch] = {}
         self._stored: dict[int, StoredRead] = {}
+        self._epoch = 0
 
     @property
     def state(self) -> DesktopState:
@@ -73,27 +74,27 @@ class ScreenCache:
                 if existing.alive:
                     return existing
                 self._stored.pop(pid, None)
-                dead = existing
-            else:
-                dead = None
-
-        if dead is not None:
-            dead.reconnect()
-            return dead
+                existing.reconnect()
+                return existing
+            epoch = self._epoch
 
         made = Watch(pid, make_observer=self._make_observer, clock=self._clock, state=self._state)
         stopped: list[Watch] = []
 
         with self._lock:
-            existing = self._watches.get(pid)
-            if existing is not None:
+            if self._epoch != epoch:
                 stopped.append(made)
-                kept = existing
-                self._touch(pid)
-            else:
-                self._watches[pid] = made
                 kept = made
-                stopped.extend(self._evict_over_limit())
+            else:
+                existing = self._watches.get(pid)
+                if existing is not None:
+                    stopped.append(made)
+                    kept = existing
+                    self._touch(pid)
+                else:
+                    self._watches[pid] = made
+                    kept = made
+                    stopped.extend(self._evict_over_limit())
 
         self._stop_watches(stopped)
 
@@ -178,6 +179,7 @@ class ScreenCache:
     def close(self) -> None:
         """Stop every observer and forget every stored read."""
         with self._lock:
+            self._epoch += 1
             stopped = list(self._watches.values())
             self._watches.clear()
             self._stored.clear()
