@@ -14,7 +14,7 @@ def check_bit_width(bits: int) -> None:
         raise ValueError(f"unsupported bit width {bits}, expected one of {list(SUPPORTED_BITS)}")
 
 
-def unpacked_extent(words: int, bits: int) -> int:
+def count_unpacked_values(words: int, bits: int) -> int:
     """How many values a last dimension of `words` uint32 words holds at `bits`."""
     check_bit_width(bits)
     if words <= 0:
@@ -24,7 +24,7 @@ def unpacked_extent(words: int, bits: int) -> int:
     return words * BITS_PER_WORD // bits
 
 
-def group_count(total: int, group_size: int) -> int:
+def count_groups(total: int, group_size: int) -> int:
     """How many groups of `group_size` values `total` values divide into."""
     if group_size <= 0:
         raise ValueError(f"group size {group_size} must be positive")
@@ -35,8 +35,6 @@ def group_count(total: int, group_size: int) -> int:
 
 @dataclass(frozen=True)
 class Packing:
-    """The bit width and group size a model was packed with."""
-
     bits: int
     group_size: int = DEFAULT_GROUP_SIZE
 
@@ -48,8 +46,6 @@ class Packing:
 
 @dataclass(frozen=True)
 class QuantizedWeight:
-    """A packed uint32 weight next to the scales and biases of its groups."""
-
     packed: torch.Tensor
     scales: torch.Tensor
     biases: torch.Tensor
@@ -61,7 +57,7 @@ def unpack_unsigned(packed: torch.Tensor, bits: int) -> torch.Tensor:
     A value whose bits run past a word boundary takes the rest from the next word.
     """
     words = int(packed.shape[-1])
-    total = unpacked_extent(words, bits)
+    total = count_unpacked_values(words, bits)
     starts = torch.arange(total, dtype=torch.int64) * bits
     word_index = starts // BITS_PER_WORD
     offset = starts % BITS_PER_WORD
@@ -102,8 +98,8 @@ def _checked_layout(weight: QuantizedWeight, packing: Packing) -> tuple[int, int
         raise ValueError(f"a packed weight must be uint32, got {weight.packed.dtype}")
     if not weight.scales.is_floating_point() or not weight.biases.is_floating_point():
         raise ValueError("scales and biases must be floating point")
-    total = unpacked_extent(int(weight.packed.shape[-1]), packing.bits)
-    groups = group_count(total, packing.group_size)
+    total = count_unpacked_values(int(weight.packed.shape[-1]), packing.bits)
+    groups = count_groups(total, packing.group_size)
     expected = tuple(weight.packed.shape[:-1]) + (groups,)
     if tuple(weight.scales.shape) != expected:
         raise ValueError(f"scales shape {tuple(weight.scales.shape)} does not match {expected}")
