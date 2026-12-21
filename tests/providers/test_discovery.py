@@ -31,10 +31,13 @@ def listing_for(vendor_name: str, client: FakeClient, folder: Path, api_key: str
     return discovery.Listing(registry.vendor_for(vendor_name), client, folder, api_key)
 
 
-def write_cache(folder: Path, account: str, models: object, listed_at: object) -> None:
+def write_cache(folder: Path, account: str, models: object, listed_at: object,
+                is_stale: bool = False) -> None:
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / discovery.CACHE_FILE).write_text(
-        json.dumps({account: {"at": listed_at, "models": models}}), encoding="utf-8")
+    entry: dict[str, object] = {"at": listed_at, "models": models}
+    if is_stale:
+        entry["stale"] = True
+    (folder / discovery.CACHE_FILE).write_text(json.dumps({account: entry}), encoding="utf-8")
 
 
 def test_discovery_returns_the_ids_of_a_fake_models_reply(tmp_path: Path) -> None:
@@ -191,7 +194,10 @@ def test_cloud_listing_client_keeps_environment_proxies() -> None:
     assert "trust_env" not in created[0]
 
 
-def test_storing_a_new_remote_key_forgets_the_cached_listing(tmp_path: Path) -> None:
+def test_storing_a_new_remote_key_forgets_the_cached_listing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
     first = FakeClient({"data": [{"id": "old-model"}]})
     discovery.discover(listing_for("groq", first, tmp_path, api_key="first-key"))
     assert discovery.remembered("groq", tmp_path) == ("old-model",)
@@ -201,10 +207,59 @@ def test_storing_a_new_remote_key_forgets_the_cached_listing(tmp_path: Path) -> 
                       lambda variable, value: True, lambda: wiretypes.Accounts(False, False, False))
 
     assert discovery.remembered("groq", tmp_path) == ()
+    assert discovery.remembered_for_policy("groq", tmp_path) == ("old-model",)
+    cached = json.loads((tmp_path / discovery.CACHE_FILE).read_text(encoding="utf-8"))
+    assert cached["groq"]["stale"] is True
     second = FakeClient({"data": [{"id": "new-model"}]})
     assert discovery.discover(listing_for("groq", second, tmp_path, api_key="second-key")) == ("new-model",)
     assert second.calls[0][1] == {"Authorization": "Bearer second-key"}
     assert discovery.remembered("groq", tmp_path) == ("new-model",)
+    cached = json.loads((tmp_path / discovery.CACHE_FILE).read_text(encoding="utf-8"))
+    assert "stale" not in cached["groq"]
+
+
+def test_a_stale_listing_on_disk_is_refetched_as_after_a_restart(tmp_path: Path) -> None:
+    write_cache(tmp_path, ACCOUNT, ["old-model"], time.time(), is_stale=True)
+    client = FakeClient({"data": [{"id": "new-model"}]})
+
+    assert discovery.remembered(ACCOUNT, tmp_path) == ()
+    assert discovery.remembered_for_policy(ACCOUNT, tmp_path) == ("old-model",)
+    assert discovery.discover(listing_for(ACCOUNT, client, tmp_path, api_key="new-key")) == ("new-model",)
+    assert len(client.calls) == 1
+    assert discovery.remembered(ACCOUNT, tmp_path) == ("new-model",)
+    cached = json.loads((tmp_path / discovery.CACHE_FILE).read_text(encoding="utf-8"))
+    assert "stale" not in cached[ACCOUNT]
+
+
+def test_forgetting_a_listing_marks_only_its_models_stale_in_the_cache(tmp_path: Path) -> None:
+    write_cache(tmp_path, ACCOUNT, ["old-model"], time.time())
+
+    discovery.forget(ACCOUNT, tmp_path)
+
+    cached = json.loads((tmp_path / discovery.CACHE_FILE).read_text(encoding="utf-8"))
+    assert cached[ACCOUNT]["models"] == ["old-model"]
+    assert cached[ACCOUNT]["stale"] is True
+    assert set(cached[ACCOUNT]) == {"at", "models", "stale"}
+    assert discovery.remembered(ACCOUNT, tmp_path) == ()
+    assert discovery.remembered_for_policy(ACCOUNT, tmp_path) == ("old-model",)
+
+
+def test_remembering_one_account_keeps_another_accounts_stale_listing(tmp_path: Path) -> None:
+    write_cache(tmp_path, ACCOUNT, ["old-model"], time.time())
+    discovery.forget(ACCOUNT, tmp_path)
+
+    discovery.discover(listing_for("gemini", FakeClient({"data": [{"id": "gemini-model"}]}),
+                                   tmp_path, api_key="fake"))
+
+    cached = json.loads((tmp_path / discovery.CACHE_FILE).read_text(encoding="utf-8"))
+    assert cached[ACCOUNT]["stale"] is True
+    assert cached["gemini"]["models"] == ["gemini-model"]
+
+
+def test_forgetting_an_uncached_listing_creates_no_cache_file(tmp_path: Path) -> None:
+    discovery.forget(ACCOUNT, tmp_path)
+
+    assert not (tmp_path / discovery.CACHE_FILE).exists()
 
 
 def test_a_cloud_cache_entry_never_stores_a_key_or_a_fingerprint_of_it(tmp_path: Path) -> None:

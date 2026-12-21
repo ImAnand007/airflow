@@ -76,6 +76,15 @@ def test_selection_returns_the_discovered_model_of_a_vendor_account(tmp_path: Pa
     assert Policy(primary="groq", model="unknown").selection("groq", tmp_path) is None
 
 
+def test_a_listing_invalidated_by_a_key_change_still_validates_its_policy_model(tmp_path: Path) -> None:
+    write_listing(tmp_path, "groq", ["llama-3.3-70b"])
+    discovery.forget("groq", tmp_path)
+    saved = Policy(primary="groq", model="llama-3.3-70b")
+
+    assert discovery.remembered("groq", tmp_path) == ()
+    assert policy.read_policy(write_policy(tmp_path, saved)) == saved
+
+
 def test_known_models_lists_the_menu_then_the_discovered_ids(tmp_path: Path) -> None:
     write_listing(tmp_path, "gemini", ["gemini-new", policy.MODELS["gemini"][0]])
 
