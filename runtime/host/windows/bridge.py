@@ -84,6 +84,9 @@ class _CtypesLibrary:
             return status, b""
 
         try:
+            if reply.length > MAXIMUM_MESSAGE_BYTES:
+                raise OSError("the native reply is larger than the native message limit")
+
             answer = b"" if reply.length == 0 else ctypes.string_at(reply.data, reply.length)
         finally:
             self._free(ctypes.byref(reply))
@@ -123,12 +126,17 @@ def load_library(path: str) -> Library:
     return _CtypesLibrary(path)
 
 
+def is_within_message_limit(operation_length: int, payload_length: int) -> bool:
+    """Whether the operation and payload together fit the native message limit."""
+    return operation_length + payload_length <= MAXIMUM_MESSAGE_BYTES
+
+
 def encode_request(operation: str, payload: dict[str, object]) -> bytes:
     """Encode `payload` as the UTF-8 JSON object the native library receives."""
     request = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
-    if len(request) > MAXIMUM_MESSAGE_BYTES:
-        raise OSError("the payload is larger than the native message limit")
+    if not is_within_message_limit(len(operation.encode("utf-8")), len(request)):
+        raise OSError("the request is larger than the native message limit")
 
     return request
 
@@ -142,6 +150,10 @@ def decode_reply(status: int, answer: bytes) -> object:
         raise OSError("the native reply is larger than the native message limit")
 
     try:
-        return json.loads(answer)
+        return json.loads(answer, parse_constant=_refuse_non_finite)
     except ValueError as error:
         raise OSError("the native Freefall reply is not valid JSON") from error
+
+
+def _refuse_non_finite(token: str) -> object:
+    raise ValueError(f"the native Freefall reply carries {token}")

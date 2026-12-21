@@ -15,6 +15,13 @@ pub struct Reply {
     length: usize,
 }
 
+struct RawRequest {
+    operation: *const u8,
+    operation_length: usize,
+    payload: *const u8,
+    payload_length: usize,
+}
+
 /// Run one operation and write its answer into `reply`.
 ///
 /// The caller owns a successful answer and must release it with `freefall_reply_free`.
@@ -32,19 +39,30 @@ pub unsafe extern "C" fn freefall_call(
     payload_length: usize,
     reply: *mut Reply,
 ) -> i32 {
-    let request = unsafe { read_request(operation, operation_length, payload, payload_length) };
-
-    let Some((operation, payload)) = request else {
+    if reply.is_null() {
         return STATUS_FAILED;
+    }
+
+    let request = RawRequest {
+        operation,
+        operation_length,
+        payload,
+        payload_length,
     };
 
-    match dispatch(operation, payload) {
-        Ok(answer) => unsafe { store_answer(reply, answer) },
-        Err(_error) => STATUS_REJECTED,
+    unsafe {
+        with_request(request, |operation, payload| {
+            match dispatch(operation, payload) {
+                Ok(answer) => unsafe { store_answer(reply, answer) },
+                Err(_error) => STATUS_REJECTED,
+            }
+        })
     }
 }
 
 /// Release the answer of one successful `freefall_call`.
+///
+/// The reply is cleared before its bytes are dropped, so releasing it again does nothing.
 ///
 /// # Safety
 ///
@@ -57,6 +75,8 @@ pub unsafe extern "C" fn freefall_reply_free(reply: *mut Reply) {
 
     let stored = unsafe { reply.read() };
 
+    unsafe { reply.write(empty_reply()) };
+
     if stored.data.is_null() || stored.length == 0 {
         return;
     }
@@ -65,26 +85,42 @@ pub unsafe extern "C" fn freefall_reply_free(reply: *mut Reply) {
     unsafe { drop(Box::from_raw(slice)) };
 }
 
-unsafe fn read_request<'a>(
-    operation: *const u8,
-    operation_length: usize,
-    payload: *const u8,
-    payload_length: usize,
-) -> Option<(&'a str, &'a [u8])> {
-    let total_length = operation_length.checked_add(payload_length)?;
-
-    if total_length > MAXIMUM_MESSAGE_BYTES {
-        return None;
+fn empty_reply() -> Reply {
+    Reply {
+        data: ptr::null_mut(),
+        length: 0,
     }
-
-    let operation_bytes = unsafe { read_slice(operation, operation_length)? };
-    let payload_bytes = unsafe { read_slice(payload, payload_length)? };
-    let operation = str::from_utf8(operation_bytes).ok()?;
-
-    Some((operation, payload_bytes))
 }
 
-unsafe fn read_slice<'a>(pointer: *const u8, length: usize) -> Option<&'a [u8]> {
+unsafe fn with_request<Run>(request: RawRequest, run: Run) -> i32
+where
+    Run: FnOnce(&str, &[u8]) -> i32,
+{
+    let Some(total_length) = request.operation_length.checked_add(request.payload_length) else {
+        return STATUS_FAILED;
+    };
+
+    if total_length > MAXIMUM_MESSAGE_BYTES {
+        return STATUS_FAILED;
+    }
+
+    let Some(operation_bytes) =
+        (unsafe { borrow_bytes(request.operation, request.operation_length) })
+    else {
+        return STATUS_FAILED;
+    };
+    let Some(payload_bytes) = (unsafe { borrow_bytes(request.payload, request.payload_length) })
+    else {
+        return STATUS_FAILED;
+    };
+    let Ok(operation) = str::from_utf8(operation_bytes) else {
+        return STATUS_FAILED;
+    };
+
+    run(operation, payload_bytes)
+}
+
+unsafe fn borrow_bytes<'borrowed>(pointer: *const u8, length: usize) -> Option<&'borrowed [u8]> {
     if length == 0 {
         return Some(&[]);
     }
@@ -96,8 +132,8 @@ unsafe fn read_slice<'a>(pointer: *const u8, length: usize) -> Option<&'a [u8]> 
     Some(unsafe { slice::from_raw_parts(pointer, length) })
 }
 
-unsafe fn store_answer(reply: *mut Reply, answer: Vec<u8>) -> i32 {
-    if reply.is_null() {
+fn store_answer(reply: *mut Reply, answer: Vec<u8>) -> i32 {
+    if answer.len() > MAXIMUM_MESSAGE_BYTES {
         return STATUS_FAILED;
     }
 
@@ -114,21 +150,30 @@ unsafe fn store_answer(reply: *mut Reply, answer: Vec<u8>) -> i32 {
 mod tests {
     use super::*;
 
-    fn call(operation: &str, payload: &[u8]) -> (i32, Vec<u8>) {
-        let mut reply = Reply {
-            data: ptr::null_mut(),
-            length: 0,
-        };
-
-        let status = unsafe {
+    fn raw_call(operation: &[u8], payload: &[u8], reply: *mut Reply) -> i32 {
+        unsafe {
             freefall_call(
                 operation.as_ptr(),
                 operation.len(),
                 payload.as_ptr(),
                 payload.len(),
-                &mut reply,
+                reply,
             )
-        };
+        }
+    }
+
+    fn status_of(operation: &[u8], payload: &[u8]) -> i32 {
+        let mut reply = empty_reply();
+        let status = raw_call(operation, payload, &mut reply);
+
+        unsafe { freefall_reply_free(&mut reply) };
+
+        status
+    }
+
+    fn call(operation: &[u8], payload: &[u8]) -> (i32, Vec<u8>) {
+        let mut reply = empty_reply();
+        let status = raw_call(operation, payload, &mut reply);
 
         let answer = match status {
             STATUS_OK => unsafe { slice::from_raw_parts(reply.data, reply.length) }.to_vec(),
@@ -142,35 +187,82 @@ mod tests {
 
     #[test]
     fn version_handshake_answers_the_json_integer() {
-        assert_eq!(call("system.version", b"{}"), (STATUS_OK, b"1".to_vec()));
+        assert_eq!(call(b"system.version", b"{}"), (STATUS_OK, b"1".to_vec()));
     }
 
     #[test]
     fn unknown_operation_is_rejected_without_an_answer() {
-        assert_eq!(call("system.halt", b"{}"), (STATUS_REJECTED, Vec::new()));
+        assert_eq!(call(b"system.halt", b"{}"), (STATUS_REJECTED, Vec::new()));
     }
 
     #[test]
     fn payload_that_is_not_an_object_is_rejected() {
         assert_eq!(
-            call("system.version", b"null"),
+            call(b"system.version", b"null"),
             (STATUS_REJECTED, Vec::new())
         );
     }
 
     #[test]
     fn operation_that_is_not_utf8_fails() {
-        let mut reply = Reply {
-            data: ptr::null_mut(),
-            length: 0,
+        assert_eq!(status_of(&[0xff, 0xfe], b"{}"), STATUS_FAILED);
+    }
+
+    #[test]
+    fn a_missing_reply_pointer_is_rejected_before_the_operation_runs() {
+        assert_eq!(
+            raw_call(b"system.halt", b"{}", ptr::null_mut()),
+            STATUS_FAILED
+        );
+    }
+
+    #[test]
+    fn a_request_over_the_message_limit_fails_before_it_is_read() {
+        let mut reply = empty_reply();
+        let operation = b"system.version";
+
+        let status = unsafe {
+            freefall_call(
+                operation.as_ptr(),
+                MAXIMUM_MESSAGE_BYTES + 1,
+                b"{}".as_ptr(),
+                2,
+                &mut reply,
+            )
         };
-        let operation = [0xffu8, 0xfe];
+
+        assert_eq!(status, STATUS_FAILED);
+        assert!(reply.data.is_null());
+    }
+
+    #[test]
+    fn a_combined_length_over_the_limit_fails() {
+        let mut reply = empty_reply();
+        let operation = b"system.version";
 
         let status = unsafe {
             freefall_call(
                 operation.as_ptr(),
                 operation.len(),
                 b"{}".as_ptr(),
+                MAXIMUM_MESSAGE_BYTES,
+                &mut reply,
+            )
+        };
+
+        assert_eq!(status, STATUS_FAILED);
+    }
+
+    #[test]
+    fn a_null_payload_pointer_fails() {
+        let mut reply = empty_reply();
+        let operation = b"system.version";
+
+        let status = unsafe {
+            freefall_call(
+                operation.as_ptr(),
+                operation.len(),
+                ptr::null(),
                 2,
                 &mut reply,
             )
@@ -180,52 +272,15 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_reply_pointer_fails() {
-        let status = unsafe {
-            freefall_call(
-                "system.version".as_ptr(),
-                14,
-                b"{}".as_ptr(),
-                2,
-                ptr::null_mut(),
-            )
-        };
+    fn releasing_a_reply_clears_it_so_it_can_be_released_again() {
+        let mut reply = empty_reply();
+        assert_eq!(raw_call(b"system.version", b"{}", &mut reply), STATUS_OK);
 
-        assert_eq!(status, STATUS_FAILED);
-    }
+        unsafe { freefall_reply_free(&mut reply) };
+        assert!(reply.data.is_null());
+        assert_eq!(reply.length, 0);
 
-    #[test]
-    fn a_request_over_the_message_limit_fails_before_it_is_read() {
-        let operation = b"system.version";
-
-        let status = unsafe {
-            freefall_call(
-                operation.as_ptr(),
-                MAXIMUM_MESSAGE_BYTES + 1,
-                b"{}".as_ptr(),
-                2,
-                ptr::null_mut(),
-            )
-        };
-
-        assert_eq!(status, STATUS_FAILED);
-    }
-
-    #[test]
-    fn a_null_payload_pointer_fails() {
-        let operation = b"system.version";
-
-        let status = unsafe {
-            freefall_call(
-                operation.as_ptr(),
-                operation.len(),
-                ptr::null(),
-                2,
-                ptr::null_mut(),
-            )
-        };
-
-        assert_eq!(status, STATUS_FAILED);
+        unsafe { freefall_reply_free(&mut reply) };
     }
 
     #[test]

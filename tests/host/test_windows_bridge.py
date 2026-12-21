@@ -73,6 +73,33 @@ def test_decode_reply_rejects_a_status_that_is_not_success() -> None:
         bridge.decode_reply(2, b"1")
 
 
+def test_decode_reply_rejects_non_finite_numbers() -> None:
+    for answer in (b"NaN", b"Infinity", b"-Infinity", b'{"value": NaN}'):
+        with pytest.raises(OSError):
+            bridge.decode_reply(bridge.STATUS_OK, answer)
+
+
+def test_decode_reply_rejects_malformed_utf8() -> None:
+    with pytest.raises(OSError):
+        bridge.decode_reply(bridge.STATUS_OK, b"\xff\xfe")
+
+
+def test_decode_reply_rejects_a_reply_over_the_message_limit() -> None:
+    oversized = b"0" * (bridge.MAXIMUM_MESSAGE_BYTES + 1)
+
+    with pytest.raises(OSError):
+        bridge.decode_reply(bridge.STATUS_OK, oversized)
+
+
+def test_message_limit_counts_the_operation_and_the_payload() -> None:
+    limit = bridge.MAXIMUM_MESSAGE_BYTES
+
+    assert bridge.is_within_message_limit(limit, 0)
+    assert bridge.is_within_message_limit(0, limit)
+    assert not bridge.is_within_message_limit(limit, 1)
+    assert not bridge.is_within_message_limit(1, limit)
+
+
 def test_library_path_uses_the_interpreter_folder() -> None:
     folder = os.path.dirname(os.path.abspath(sys.executable))
 
