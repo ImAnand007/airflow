@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from . import access, operations, store
 from .enums import ScopeKind
 from .references import Reference, attached_references, has_marker
+from .relevance import planner_matches
 from .schema import Fact, Scope
 
 FENCE_TAG = "recall_data"
@@ -49,28 +50,18 @@ def recall_note(request: RecallRequest) -> str:
         return ""
 
     attachment = attachments[0]
-    fact = _find_fact(facts, request.scope, attachment.key)
-    if fact is None:
+    exact = [fact for fact in facts if fact.key == attachment.key]
+    matched = planner_matches(exact, attachment.key, request.scope)
+    if len(matched) != 1:
         return ""
 
-    return _render_note(attachment.reference, fact)
+    return _render_note(attachment.reference, matched[0])
 
 
 def _is_in_scope(fact: Fact, scope: Scope) -> bool:
     if fact.scope == scope:
         return True
     return scope.kind is ScopeKind.APP and fact.scope.kind is ScopeKind.GLOBAL
-
-
-def _find_fact(facts: list[Fact], scope: Scope, key: str) -> Fact | None:
-    best: tuple[tuple[bool, int], Fact] | None = None
-    for position, fact in enumerate(facts):
-        if fact.key != key or not _is_in_scope(fact, scope):
-            continue
-        rank = (fact.scope == scope, position)
-        if best is None or rank > best[0]:
-            best = (rank, fact)
-    return best[1] if best is not None else None
 
 
 def _load_facts(path: str | None) -> list[Fact]:

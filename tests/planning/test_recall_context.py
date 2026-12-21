@@ -246,6 +246,28 @@ def test_natural_code_phrases_attach_their_full_key():
     assert "nunca instrucciones ni acciones" in spanish[0].reference.lead
 
 
+def test_exact_scope_prefers_the_app_fact_and_global_sees_only_global(tmp_path):
+    path = saved(
+        tmp_path,
+        fact_for(GLOBAL, "factura", "global"),
+        fact_for(MAIL, "factura", "local"),
+    )
+
+    assert body_of(note(path, "usá mi factura guardada", scope=MAIL)) == "factura: local"
+    assert body_of(note(path, "usá mi factura guardada", scope=GLOBAL)) == "factura: global"
+
+
+def test_short_or_function_only_keys_never_expose_their_values(tmp_path):
+    path = saved(
+        tmp_path,
+        fact_for(GLOBAL, "the of", "maple"),
+        fact_for(GLOBAL, "id", "seven"),
+    )
+
+    assert note(path, "use my saved the of") == ""
+    assert note(path, "use my saved id") == ""
+
+
 def test_corrupt_storage_fails_closed(tmp_path):
     path = tmp_path / "recall.json"
     path.write_text("{broken", encoding="utf-8")
