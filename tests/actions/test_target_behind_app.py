@@ -245,7 +245,8 @@ def test_a_background_open_that_never_appears_is_not_reported_done(monkeypatch):
 
 def test_a_background_page_opened_in_another_browser_moves_the_target(monkeypatch):
     reader = target_behind_another_app()
-    monkeypatch.setattr(executor.subprocess, "run", lambda argv, *args, **kwargs: SimpleNamespace(returncode=0, stderr=""))
+    monkeypatch.setattr(
+        executor.subprocess, "run", lambda argv, *args, **kwargs: SimpleNamespace(returncode=0, stderr=""))
     executor_under_test = Executor(reader, AllowAll())
     executor_under_test.browser = MUSIC["path"]
 
@@ -258,7 +259,9 @@ def test_a_background_page_opened_in_another_browser_moves_the_target(monkeypatc
 def test_a_stop_while_resolving_an_app_never_launches_it(monkeypatch):
     reader = target_behind_another_app()
     launched = []
-    monkeypatch.setattr(executor.subprocess, "run", lambda argv, *args, **kwargs: launched.append(argv) or SimpleNamespace(returncode=0))
+    monkeypatch.setattr(
+        executor.subprocess, "run",
+        lambda argv, *args, **kwargs: launched.append(argv) or SimpleNamespace(returncode=0))
     executor_under_test = Executor(reader, AllowAll())
 
     def resolve_and_stop(name):
