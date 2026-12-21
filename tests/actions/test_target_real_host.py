@@ -29,8 +29,10 @@ class RecordingAX:
         self.errors = dict(errors or {})
         self.last_error = 0
         self.pressed = []
+        self.reads = 0
 
     def attr_raw(self, handle, name):
+        self.reads += 1
         node = self.nodes.get(handle)
         if node is None:
             self.last_error = self.errors.get(handle, -25204)

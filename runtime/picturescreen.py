@@ -94,10 +94,13 @@ class PictureScreen:
         if not binding.matches(self.reader.ax, pid):
             return None
 
-        number = target.window_number(self.reader, binding.window)
         pinned = target.current()
-        if pinned and (pinned.pid != pid or pinned.window != binding.window or pinned.window_number != number):
-            return None
+        if pinned is not None and pinned.pid == pid:
+            window, number = target.window_now(self.reader, pid)
+            if window is None or window != binding.window:
+                return None
+        else:
+            number = target.window_number(self.reader, binding.window)
 
         selected = pixels.window_of(pid)
         if not number or not selected or selected[0] != number:

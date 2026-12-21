@@ -1575,7 +1575,7 @@ class Executor:
         pinned = command_target.current()
         if pinned is None:
             return None
-        window = command_target.refresh_window(self.reader, pinned.pid)
+        window = command_target.ask_window(self.reader, pinned.pid)
         if window is None:
             return None
         try:
