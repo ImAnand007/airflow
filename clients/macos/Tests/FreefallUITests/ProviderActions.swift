@@ -17,7 +17,7 @@ private func makeVendor(
     return try JSONDecoder().decode(Vendor.self, from: Data(json.utf8))
 }
 
-private final class FakeProviderModelPreferences: ProviderModelPreferences, @unchecked Sendable {
+private final class FakeProviderModelPreferences: ProviderModelPreferences {
     private(set) var values: [String: String] = [:]
 
     func string(forKey key: String) -> String? {
@@ -58,8 +58,8 @@ private final class FakeProviderModelPreferences: ProviderModelPreferences, @unc
             ("openrouter", .key),
             ("gemini", .gemini),
             ("vercel", .vercel),
-            ("anthropic", .anthropic),
-            ("compatible", .compatible),
+            ("anthropic", Account("anthropic")),
+            ("compatible", Account("compatible")),
         ]
 
         for (name, account) in expected {
@@ -78,7 +78,7 @@ private final class FakeProviderModelPreferences: ProviderModelPreferences, @unc
         let action = ProviderDecision.vendorRoute(
             vendor, isUsable: true, selectedPlanner: .none, rememberedModel: nil)
 
-        #expect(action == .model(vendor))
+        #expect(action == .models(vendor))
     }
 
     @Test func aUsableKeyWithARememberedValidModelActivatesTheFullAccount() throws {
@@ -97,7 +97,20 @@ private final class FakeProviderModelPreferences: ProviderModelPreferences, @unc
             let action = ProviderDecision.vendorRoute(
                 vendor, isUsable: true, selectedPlanner: .none, rememberedModel: model)
 
-            #expect(action == .model(vendor))
+            #expect(action == .models(vendor))
+        }
+    }
+
+    @Test func aRememberedModelMustPassTheSharedSpecRules() throws {
+        let vendor = try makeVendor("openai")
+
+        #expect(ProviderDecision.rememberedAccount(vendor, model: "gpt-6") == Account("openai:gpt-6"))
+        #expect(ProviderDecision.rememberedAccount(vendor, model: "org/model:free.1")
+            == Account("openai:org/model:free.1"))
+
+        for model in ["gpt..6", "-gpt", ".gpt", "gpt 6", "gpt\n6", "", "gpt-6 ",
+                      "a" + String(repeating: "b", count: 194)] {
+            #expect(ProviderDecision.rememberedAccount(vendor, model: model) == nil)
         }
     }
 
@@ -133,11 +146,11 @@ private final class FakeProviderModelPreferences: ProviderModelPreferences, @unc
 
         for vendor in [usable, unusable] {
             #expect(ProviderDecision.vendorRoute(
-                vendor, isUsable: vendor.usable, selectedPlanner: .none, rememberedModel: nil) == .local(vendor))
+                vendor, isUsable: vendor.usable, selectedPlanner: .none, rememberedModel: nil) == .models(vendor))
         }
         #expect(ProviderDecision.vendorRoute(
             usable, isUsable: true, selectedPlanner: Account("ollama:llama"), rememberedModel: "llama")
-            == .local(usable))
+            == .models(usable))
     }
 
     @Test func localUsabilityShowsNeutralChooseModelNotDetected() throws {
@@ -195,6 +208,23 @@ private final class FakeProviderModelPreferences: ProviderModelPreferences, @unc
         #expect(memory.modelID(for: vendor) == "deepseek/deepseek-v4.1-flash-1214:nitro")
     }
 
+    @Test func storedModelMemoryUsesTheSharedSpecRulesForCharactersAndLength() throws {
+        let preferences = FakeProviderModelPreferences()
+        let memory = ProviderModelMemory(preferences: preferences)
+        let vendor = try makeVendor("openai")
+        let key = ProviderModelMemory.key(forVendor: "openai")
+
+        for model in ["gpt..6", "-gpt", ".gpt", "gpt 6", "a" + String(repeating: "b", count: 194)] {
+            memory.remember(Account("openai:\(model)"))
+        }
+        #expect(preferences.values.isEmpty)
+
+        for stored in ["gpt..6", "-gpt", String(repeating: "b", count: 194)] {
+            preferences.setString(stored, forKey: key)
+            #expect(memory.modelID(for: vendor) == nil)
+        }
+    }
+
     @Test func rememberedOpenRouterModelUsesTheSameAccountAlias() throws {
         let preferences = FakeProviderModelPreferences()
         let memory = ProviderModelMemory(preferences: preferences)
@@ -216,5 +246,14 @@ private final class FakeProviderModelPreferences: ProviderModelPreferences, @unc
         #expect(ProviderDecision.vendorMenu(local, isUsable: true) == [.chooseModel])
         #expect(ProviderDecision.subscriptionMenu(connection: .connected) == [.disconnect])
         #expect(ProviderDecision.subscriptionMenu(connection: .signedOut).isEmpty)
+    }
+
+    @Test func builtInGatewayAccountsDoNotOfferChooseModelInTheMenu() throws {
+        for name in ["key", "gemini", "vercel", "anthropic", "compatible"] {
+            let vendor = try makeVendor(name)
+
+            #expect(ProviderDecision.vendorMenu(vendor, isUsable: true) == [.replaceKey, .disconnect])
+            #expect(ProviderDecision.vendorMenu(vendor, isUsable: false) == [.replaceKey])
+        }
     }
 }

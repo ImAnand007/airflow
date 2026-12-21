@@ -63,18 +63,13 @@ enum LocalModelSpec {
         return known.account == account || known.name == vendor.name
     }
 
-    /// The listed models plus the active model, validated, deduplicated and in source order.
+    /// The listed models, validated, deduplicated and in source order.
     static func choices(listed: [String], activeModel: String?, vendor: Vendor) -> [LocalModelChoice] {
-        var seen = Set<String>()
-        var ids = uniqueValid(listed, vendor: vendor, seen: &seen)
-        if !ids.isEmpty, let activeModel, isValid(vendor: vendor.name, model: activeModel),
-           seen.insert(activeModel).inserted {
-            ids.append(activeModel)
-        }
-        return ids.map { LocalModelChoice(id: $0, isActive: $0 == activeModel) }
+        uniqueValid(listed, vendor: vendor).map { LocalModelChoice(id: $0, isActive: $0 == activeModel) }
     }
 
-    private static func uniqueValid(_ models: [String], vendor: Vendor, seen: inout Set<String>) -> [String] {
+    private static func uniqueValid(_ models: [String], vendor: Vendor) -> [String] {
+        var seen = Set<String>()
         var ids: [String] = []
         for model in models {
             guard isValid(vendor: vendor.name, model: model), seen.insert(model).inserted else { continue }

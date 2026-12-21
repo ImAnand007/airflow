@@ -33,13 +33,9 @@ struct ProvidersContent: View {
             case .key(let vendor):
                 ProviderKeySheet(guide: guide, vendor: vendor, onSent: { keySent(vendor) },
                                  dismiss: { presentation = nil })
-            case .local(let vendor):
-                LocalModelSheet(guide: guide, vendor: vendor,
-                                select: { account in select(account); presentation = nil },
-                                dismiss: { presentation = nil })
             case .models(let vendor):
                 LocalModelSheet(guide: guide, vendor: vendor,
-                                select: { account in select(account); presentation = nil },
+                                select: { account in select(account) },
                                 dismiss: { presentation = nil })
             }
         }
@@ -140,8 +136,7 @@ struct ProvidersContent: View {
         case .activate(let account): select(account)
         case .connection(let account): presentation = .connection(account)
         case .key(let vendor): presentation = .key(vendor)
-        case .model(let vendor): presentation = .models(vendor)
-        case .local(let vendor): presentation = .local(vendor)
+        case .models(let vendor): presentation = .models(vendor)
         }
     }
 
@@ -157,7 +152,7 @@ struct ProvidersContent: View {
 
         if actions.contains(.chooseModel) {
             Button(ProviderState.chooseModel.text(strings)) {
-                presentation = vendor.local ? .local(vendor) : .models(vendor)
+                presentation = .models(vendor)
             }
         }
         if actions.contains(.replaceKey) {
@@ -260,14 +255,12 @@ struct ProvidersContent: View {
 private enum Presentation: Identifiable {
     case connection(Account)
     case key(Vendor)
-    case local(Vendor)
     case models(Vendor)
 
     var id: String {
         switch self {
         case .connection(let account): "connection:\(account.rawValue)"
         case .key(let vendor): "key:\(vendor.name)"
-        case .local(let vendor): "local:\(vendor.name)"
         case .models(let vendor): "models:\(vendor.name)"
         }
     }
@@ -277,11 +270,10 @@ private enum Wording {
     static let apiKeys = Phrase("API keys", "Claves de API")
     static let localServers = Phrase("Run on this Mac, no key", "Corren en esta Mac, sin clave")
     static let footer = Phrase(
-        "Tap a provider to use it or set it up; tap the active one to manage it. Right-click to replace a key, "
-            + "disconnect, or choose a model. Keys stay in the Mac Keychain, never in a file.",
-        "Tocá un proveedor para usarlo o configurarlo; tocá el activo para gestionarlo. Con clic derecho podés "
-            + "reemplazar una clave, desconectar o elegir un modelo. Las claves quedan en el llavero de la Mac "
-            + "y nunca en un archivo."
+        "Tap a provider to use it or set it up. Right-click to manage its key or model. "
+            + "Keys stay in the Mac Keychain.",
+        "Tocá un proveedor para usarlo o configurarlo. Con clic derecho gestionás su clave o modelo. "
+            + "Las claves quedan en el llavero de la Mac."
     )
 }
 
