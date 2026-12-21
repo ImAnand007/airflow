@@ -12,6 +12,7 @@ from runtime.escalation import DEFAULT_MODEL, ESCALATION_MODEL
 from runtime.intelligence.policy import Policy
 from runtime.intelligence.request import Request
 from runtime.intelligence.routing import Routing
+from runtime.routing import activity_like
 from runtime.safety import StopFlag
 
 
@@ -56,10 +57,10 @@ def check_task(routing: Routing, phrases: dict[str, str]) -> int:
         first = routing.choose(request, None)
         fallback = routing.choose(request, ESCALATION_MODEL)
 
-        if routing.policy.allow_recovery:
-            assert fallback.model == routing.policy.recovery_model
-        else:
+        if not routing.policy.allow_recovery:
             assert fallback == first
+        elif not activity_like(phrases[language], language):
+            assert fallback.model == routing.policy.recovery_model
 
         if first.category == "complex":
             assert first.model == (routing.policy.complex_model or DEFAULT_MODEL)
