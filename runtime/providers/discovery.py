@@ -51,10 +51,9 @@ def discover(listing: Listing) -> tuple[str, ...]:
         return _fetch(listing)
 
     where = _folder(listing.folder)
-    if (listing.vendor.account, str(where)) not in _STALE:
-        known = remembered(listing.vendor.account, where)
-        if known:
-            return known
+    known = remembered(listing.vendor.account, where)
+    if known:
+        return known
 
     models = _fetch(listing)
     _remember(listing.vendor.account, models, where)
