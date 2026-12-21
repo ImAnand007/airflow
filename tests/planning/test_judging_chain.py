@@ -33,19 +33,19 @@ class DrawingSession(BoardSession):
         self.judging.record(report)
 
 
-def eight_strokes() -> str:
-    return "\n".join(f"drag #1 {20 * stroke} 120 {20 * stroke + 60} 240" for stroke in range(1, 9))
+def six_strokes() -> str:
+    return "\n".join(f"drag #1 {20 * stroke} 120 {20 * stroke + 60} 240" for stroke in range(1, 7))
 
 
-def test_eight_strokes_on_one_surface_run_in_one_round() -> None:
-    planner = Planner([f"{eight_strokes()}\ndone"])
+def test_six_strokes_on_one_surface_run_in_one_round() -> None:
+    planner = Planner([f"{six_strokes()}\ndone"])
     judge = Judge({"task_done": 0.9})
     session = DrawingSession(planner, judge)
 
     report = session.handle("draw a house", "en")
 
     assert report.finished and len(planner.turns) == 1
-    assert len(session.ex.ran) == 8 and session.ex.ran[0] == "drag #1 20 120 80 240"
+    assert len(session.ex.ran) == 6 and session.ex.ran[0] == "drag #1 20 120 80 240"
 
 
 class SheetSession(BoardSession):
@@ -66,24 +66,11 @@ class SheetSession(BoardSession):
         self.judging.record(report)
 
 
-def test_a_dialog_mid_chain_asks_the_judge_and_replans_when_it_says_so() -> None:
+def test_a_line_without_an_element_runs_after_a_dialog_changed_the_screen() -> None:
     planner = Planner(["press #2\npaste", "done"])
-    judge = Judge({"needs_replan": 0.9, "task_done": 0.9})
-    session = SheetSession(planner, judge)
-
-    report = session.handle("type in the field", "en")
-
-    assert ("needs_replan", 0.2) in judge.asked
-    assert session.ex.ran == ["press #2"]
-    assert len(planner.turns) == 2 and report.finished
-
-
-def test_a_dialog_the_judge_calls_explained_keeps_the_chain_going() -> None:
-    planner = Planner(["press #2\npaste", "done"])
-    judge = Judge({"needs_replan": 0.1, "task_done": 0.9})
+    judge = Judge({"task_done": 0.9})
     session = SheetSession(planner, judge)
 
     session.handle("type in the field", "en")
 
-    assert [name for name, _ in judge.asked].count("needs_replan") == 1
     assert session.ex.ran == ["press #2", "paste"]

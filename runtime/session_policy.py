@@ -6,7 +6,6 @@ from dataclasses import asdict, replace
 
 from . import environment, host, vision
 from .session_types import Report
-from .revision import is_same_one
 
 # Quoted action arguments and detail values are payloads. Also matches escaped quotes so a
 # payload with a quote inside cannot leave its tail in the log.
@@ -34,16 +33,6 @@ def redact_line(line: str) -> str:
 def public_action_line(line: str) -> str:
     """The form of an action line that is safe for default logs and display."""
     return line if keep_words() else redact_line(line)
-
-
-def still_applies(before, after, action) -> bool:
-    """Whether the next line of a reply can still be run after the screen was touched."""
-    if (before.app or {}).get("bundle_id") != (after.app or {}).get("bundle_id") or before.window != after.window:
-        return False
-    if action.target is None:
-        return len(before.elements) == len(after.elements)
-    a, b = before.get(action.target), after.get(action.target)
-    return a is not None and b is not None and is_same_one(a, b)
 
 
 def takes_conversation(brain) -> bool:

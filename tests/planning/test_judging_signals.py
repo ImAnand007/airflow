@@ -4,7 +4,6 @@ from __future__ import annotations
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import replace
 
 import pytest
 
@@ -81,14 +80,6 @@ class SignalledSession(BoardSession):
         self.judging.record(report)
 
 
-class SheetSession(SignalledSession):
-    def _read_front(self, heard: object) -> Snapshot:
-        if self.ex.ran:
-            return replace(drawing(), dialog="sheet", scope="sheet")
-
-        return drawing()
-
-
 class PrivateSession(SignalledSession):
     def __init__(self, brain: Planner, judge: Judge, rounds: int = 3) -> None:
         super().__init__(brain, judge, rounds)
@@ -134,16 +125,6 @@ def test_a_completion_check_that_needs_another_turn_is_told_like_any_other() -> 
 
     session.handle(NO_VISIBLE_GOAL, "en")
 
-    assert session.checking == [True, False]
-
-
-def test_a_replan_check_is_told_when_it_starts_and_when_it_ends() -> None:
-    judge = Judge({"needs_replan": 0.9, "task_done": 0.9})
-    session = SheetSession(Planner(["press #2\npaste"]), judge, rounds=1)
-
-    session.handle("type in the field", "en")
-
-    assert ("needs_replan", 0.2) in judge.asked
     assert session.checking == [True, False]
 
 
