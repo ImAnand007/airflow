@@ -70,7 +70,7 @@ class Watch:
         self._observer = self._new_observer(pid)
         self._tracker.attach(self._observer)
         self._attach_loss(self._observer)
-        self.alive = self._start_observer()
+        self._start_observer()
 
     def _new_observer(self, pid: int) -> Observer:
         return _resolve_make_observer(self._make_observer)(pid)
@@ -210,22 +210,21 @@ class Watch:
                 continue
             before_clock = now
             wait_mark = self._observer.heard if heard_now else mark
-            self._wait_change(wait_mark, wait_s, stopped, sleep)
+            self._wait_change(wait_mark, wait_s, stopped)
+            if not self.alive:
+                continue
             if stopped is not None and _stopped_safely(stopped):
                 continue
             if self._clock() <= before_clock:
                 remaining = max(0.0, deadline - self._clock())
                 if remaining > 0:
-                    sleep(min(SLEEP_STEP_S, wait_s, remaining))
+                    sleep(min(wait_s, remaining))
 
-    def _wait_change(self, mark: int, timeout_s: float, stopped: Callable[[], bool] | None,
-                     sleep: Callable[[float], None]) -> bool:
+    def _wait_change(self, mark: int, timeout_s: float,
+                     stopped: Callable[[], bool] | None) -> bool:
         wait = getattr(self._observer, "wait_change", None)
         try:
-            try:
-                return bool(wait(mark, timeout_s, stopped=stopped, sleep=sleep))
-            except TypeError:
-                return bool(wait(mark, timeout_s, stopped=stopped))
+            return bool(wait(mark, timeout_s, stopped=stopped))
         except Exception:  # noqa: BLE001 - a failed wait falls back to the timed loop
             return False
 

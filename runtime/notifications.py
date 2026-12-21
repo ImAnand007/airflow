@@ -3,7 +3,7 @@ from __future__ import annotations
 import threading
 import time
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING
 
 from .desktopstate.schema import NotificationMetadata, ObservedNotification
@@ -13,7 +13,6 @@ if TYPE_CHECKING:
 
 MAX_PENDING = 128
 STOP_SLICE_S = 0.02
-WAIT_SLICE_S = 0.01
 
 
 NOTIFICATIONS = ("AXLoadComplete", "AXLayoutComplete", "AXFocusedWindowChanged", "AXTitleChanged",
@@ -39,8 +38,14 @@ def _default_make_stream() -> MakeStream:
 class Observer:
     """Accessibility notifications for one process on a daemon run loop."""
 
-    def __init__(self, pid, names=NOTIFICATIONS, describe=None, clock=time.monotonic,
-                 make_stream: MakeStream | None = None):
+    def __init__(
+        self,
+        pid: int,
+        names: Sequence[str] = NOTIFICATIONS,
+        describe: Callable[[object, str], NotificationMetadata] | None = None,
+        clock: Callable[[], float] = time.monotonic,
+        make_stream: MakeStream | None = None,
+    ) -> None:
         self.pid = int(pid)
         self.names = tuple(names)
         self._describe = describe
@@ -85,7 +90,8 @@ class Observer:
                 return
         self._callback(None, element, notification, None)
 
-    def _callback(self, observer, element, notification, refcon):
+    def _callback(self, observer: object, element: object, notification: object,
+                  refcon: object) -> None:
         name = str(notification)
         at = self._clock()
         metadata = self._metadata(element, name)
@@ -154,7 +160,7 @@ class Observer:
             self.alive = True
             return True
 
-    def wait(self, timeout_s) -> str | None:
+    def wait(self, timeout_s: float) -> str | None:
         """The next notification while it arrives within `timeout_s`, else None."""
         timeout_s = max(0.0, timeout_s)
         if not self.alive:
@@ -165,41 +171,39 @@ class Observer:
                 self._cond.wait(timeout_s)
             return self._pending.popleft() if self._pending else None
 
-    def wait_change(self, mark: int, timeout_s: float, stopped=None,
-                    sleep: Callable[[float], None] | None = None) -> bool:
+    def wait_change(
+        self,
+        mark: int,
+        timeout_s: float,
+        stopped: Callable[[], bool] | None = None,
+        sleep: Callable[[float], None] | None = None,
+    ) -> bool:
         """Block on notifications until one arrives after `mark`, timeout or stop.
 
-        When `sleep` is given the wait is spent in small slices through it, so the caller
-        that counts elapsed time sees what was waited instead of blocking outside its clock.
+        The condition variable wakes the caller as soon as a notification arrives. When
+        the wait times out without moving the observer clock, an injected `sleep`
+        reports the elapsed time to the caller.
         """
-        timeout_s = _duration(timeout_s)
-        if sleep is None:
-            return self._wait_native(mark, timeout_s, stopped)
-        deadline = self._clock() + timeout_s
-        while True:
-            with self._cond:
-                if self.heard > mark:
-                    return True
-                if not self.alive:
-                    return False
-            if stopped is not None and _stopped_safely(stopped):
-                return False
-            remaining = deadline - self._clock()
-            if remaining <= 0:
-                return False
-            sleep(min(WAIT_SLICE_S, remaining))
+        duration = _duration(timeout_s)
+        before = self._clock()
+        changed = self._wait_native(mark, duration, stopped)
+        is_stopped = stopped is not None and _stopped_safely(stopped)
+        if sleep is not None and not changed and self.alive and not is_stopped and self._clock() <= before:
+            sleep(duration)
+        return changed
 
-    def _wait_native(self, mark: int, timeout_s: float, stopped=None) -> bool:
+    def _wait_native(self, mark: int, timeout_s: float,
+                     stopped: Callable[[], bool] | None = None) -> bool:
         with self._cond:
             if self.heard > mark:
                 return True
             if not self.alive:
                 return False
-            deadline = self._clock() + timeout_s
+            deadline = time.monotonic() + timeout_s
             while self.heard <= mark and self.alive:
                 if stopped is not None and _stopped_safely(stopped):
                     return False
-                remaining = deadline - self._clock()
+                remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     return False
                 self._cond.wait(remaining if stopped is None else min(remaining, STOP_SLICE_S))
