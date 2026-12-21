@@ -95,7 +95,7 @@ def test_a_fresh_replan_after_a_stale_drop_following_a_success_allows_done() -> 
     report = Report(lang="en", transcript="do it")
     report.actions.append({"line": "press #1", "status": "done", "detail": "", "ms": 0.0, "t": 0.0})
     report.actions.append({"line": "press #2", "status": "stale", "detail": "", "ms": 0.0, "t": 0.0})
-    report.has_fresh_replan = True
+    report.actions_at_fresh_replan = 2
     completion = Completion(None, EvidenceRequest(report))
 
     assert not should_replan(completion, None)
@@ -107,7 +107,7 @@ def test_a_fresh_replan_does_not_clear_a_retried_receipt_that_did_not_succeed(st
     report = Report(lang="en", transcript="do it")
     report.actions.append({"line": "press #1", "status": "done", "detail": "", "ms": 0.0, "t": 0.0})
     report.actions.append({"line": "press #2", "status": status, "detail": "", "ms": 0.0, "t": 0.0})
-    report.has_fresh_replan = True
+    report.actions_at_fresh_replan = 2
     completion = Completion(None, EvidenceRequest(report))
 
     assert not should_replan(completion, None)
@@ -117,7 +117,31 @@ def test_a_fresh_replan_does_not_clear_a_retried_receipt_that_did_not_succeed(st
 def test_a_fresh_replan_after_only_stale_lines_without_success_is_not_success() -> None:
     report = Report(lang="en", transcript="do it")
     report.actions.append({"line": "press #1", "status": "stale", "detail": "", "ms": 0.0, "t": 0.0})
-    report.has_fresh_replan = True
+    report.actions_at_fresh_replan = 1
+    completion = Completion(None, EvidenceRequest(report))
+
+    assert not should_replan(completion, None)
+    assert not report.finished and report.error == UNVERIFIED
+
+
+@pytest.mark.parametrize("status", ["dry_run", "noop"])
+def test_a_stale_drop_does_not_count_dry_or_noop_work_as_concrete_success(status: str) -> None:
+    report = Report(lang="en", transcript="do it")
+    report.actions.append({"line": "press #1", "status": status, "detail": "", "ms": 0.0, "t": 0.0})
+    report.actions.append({"line": "press #2", "status": "stale", "detail": "", "ms": 0.0, "t": 0.0})
+    report.actions_at_fresh_replan = 2
+    completion = Completion(None, EvidenceRequest(report))
+
+    assert not should_replan(completion, None)
+    assert not report.finished and report.error == UNVERIFIED
+
+
+def test_a_stale_line_after_the_latest_fresh_replan_is_not_recovered() -> None:
+    report = Report(lang="en", transcript="do it")
+    report.actions.append({"line": "press #1", "status": "done", "detail": "", "ms": 0.0, "t": 0.0})
+    report.actions.append({"line": "press #2", "status": "stale", "detail": "", "ms": 0.0, "t": 0.0})
+    report.actions_at_fresh_replan = 2
+    report.actions.append({"line": "press #3", "status": "stale", "detail": "", "ms": 0.0, "t": 0.0})
     completion = Completion(None, EvidenceRequest(report))
 
     assert not should_replan(completion, None)
@@ -132,7 +156,8 @@ def test_a_failed_action_after_a_success_is_not_cleared_by_a_fresh_replan() -> N
     report = session.handle("do the thing", "en")
 
     assert session.ex.ran == ["press #1", "press #2"]
-    assert report.has_fresh_replan and not report.finished and report.error == UNVERIFIED
+    assert report.actions_at_fresh_replan == len(report.actions)
+    assert not report.finished and report.error == UNVERIFIED
 
 
 @pytest.mark.parametrize("backend", ["fake", "local"])

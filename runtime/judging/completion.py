@@ -41,12 +41,15 @@ def report_allows_success(report: Report) -> bool:
 
 
 def _has_fresh_stale_recovery(report: Report) -> bool:
-    """Whether only dropped stale lines followed a success before a fresh replan."""
-    if not report.has_fresh_replan or report.actions[-1].get("status") != STALE:
+    """Whether only dropped stale lines followed concrete work before the latest fresh replan."""
+    if report.actions_at_fresh_replan != len(report.actions):
         return False
 
     statuses = [action.get("status") for action in report.actions]
-    successes = [index for index, status in enumerate(statuses) if status in SUCCESS_STATUSES]
+    if not statuses or statuses[-1] != STALE:
+        return False
+
+    successes = [index for index, status in enumerate(statuses) if status == DONE]
     if not successes:
         return False
 
