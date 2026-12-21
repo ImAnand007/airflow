@@ -213,7 +213,7 @@ def test_a_menu_that_cannot_be_read_is_closed_and_the_action_fails(hands):
     reader = FakeReader(nodes)
     reader.ax.hit = "b"
     r = Executor(reader, AllowAll(), input_device=hands).run(parse_line("menu #1"), snap(el), "es")
-    assert r.status == FAILED and "no menu" in r.detail
+    assert r.status == FAILED and "no readable menu" in r.detail
     assert hands.clicks == [(120.0, 110.0, "right")]
     assert hands.presses == ["escape"]                     # whatever opened does not stay open unseen
     assert not axtree._CONTEXT

@@ -93,9 +93,11 @@ def is_context_menu_noted() -> bool:
 
 
 def open_menu(ax, owner):
-    """The menu that is open under `owner`, or None."""
+    """The menu that is open under `owner`, or None. `owner` may be the menu itself."""
     if owner is None:
         return None
+    if ax.attr(owner, "AXRole") == "AXMenu":
+        return owner
     for kid in ax.attr_raw(owner, "AXChildren") or ():
         if ax.attr(kid, "AXRole") == "AXMenu":
             return kid
