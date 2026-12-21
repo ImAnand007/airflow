@@ -83,7 +83,7 @@ class Conversation:
     def ask(self, lang: str, transcript: str, snap: Snapshot | None, history: list[str],
             notes: list[str] | None, private: bool, values: bool,
             vault: "me.Vault | None" = None, cloud: bool = False,
-            pictured: tuple[float, ...] | None = None) -> list[dict]:
+            pictured: tuple[float, ...] | None = None, origin: Snapshot | None = None) -> list[dict]:
         """Append this round's user message and return every message to send.
 
         The first round is the whole request, exactly as the planner was given it before. Later
@@ -91,7 +91,7 @@ class Conversation:
         cache; a message once appended is never edited. Past `most_rounds` the exchange is started
         again from the whole screen and the whole history, so it stays bounded. vault: the user's
         own data, hidden from every round before it leaves the Mac. pictured: the frame of the
-        surface an attached picture shows.
+        surface an attached picture shows. origin: the window the request started in.
         """
         notes = list(notes or [])
         if self.rounds >= self.most_rounds:
@@ -100,7 +100,7 @@ class Conversation:
             self._uses_complex_route = keep_route
         if self.rounds == 0:
             content = user_message(lang, transcript, snap, history, private=private, notes=notes, values=values,
-                                   vault=vault, cloud=cloud, pictured=pictured)
+                                   vault=vault, cloud=cloud, pictured=pictured, origin=origin)
         else:
             content = self._new_round(lang, snap, history, notes, private, values, pictured)
             if vault is not None:

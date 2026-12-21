@@ -110,6 +110,7 @@ class ChatBrain:
         self.log_usage: bool = True
         self.last = Call()
         self.vault = None                # the user's own data and this utterance's secrets, when there are any
+        self.origin: Snapshot | None = None   # the window the request started in (runtime/live.py: pre_snap)
 
     def configure_latency_routing(self, is_enabled: bool) -> None:
         """Apply the saved preference unless FREEFALL_ROUTING is set."""
@@ -201,10 +202,10 @@ class ChatBrain:
         pictured = pictured_frame(snap, picture)
         if conversation is not None and system is None:
             messages = conversation.ask(lang, transcript, snap, history, notes, private=private, values=True,
-                                        vault=vault, cloud=self.cloud, pictured=pictured)
+                                        vault=vault, cloud=self.cloud, pictured=pictured, origin=self.origin)
         else:
             request = user_message(lang, transcript, snap, history, private=private, notes=notes,
-                                   values=True, vault=vault, cloud=self.cloud, pictured=pictured)
+                                   values=True, vault=vault, cloud=self.cloud, pictured=pictured, origin=self.origin)
             messages = [{"role": "system", "content": system if system is not None else system_prompt()},
                         {"role": "user", "content": request}]
         call.elements_sent, call.elements_dropped = element_counts(snap, private, pictured)
