@@ -72,8 +72,13 @@ class LearnedSession:
 
         return self.course.notes(str((snapshot.app or {}).get("bundle_id") or ""))
 
-    def _follow_learned(self, action: Action, plan: Iterator[Action], history: list[str]) -> Action | None:
-        """Perform a line that finds its own control and what follows it, up to a line that is the session's to run."""
+    def _follow_learned(self, action: Action, plan: Iterator[Action], history: list[str],
+                        snapshot: Snapshot) -> Action | None:
+        """Perform a line that finds its own control and what follows it, up to a line that is the session's to run.
+
+        The snapshot is the read after the last step, whose effect would be taken for that of these lines.
+        """
+        self._saw(snapshot)
         if self.course is None:
             history.append(f"{action.line()}   -> {FAILED}: {NOT_HERE}")
             return None

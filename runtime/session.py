@@ -402,7 +402,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         replan = round_wait.idle_wait = True
                         break
                     if action.finds_itself:
-                        left = self._follow_learned(action, plan, history)
+                        left = self._follow_learned(action, plan, history, snap)
                         acted = round_wait.idle_wait = True          # it waited for the screen itself
                         self.generation += 1
                         if left is None:

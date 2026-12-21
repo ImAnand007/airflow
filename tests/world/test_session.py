@@ -194,6 +194,15 @@ def test_done_after_an_ordinary_line_and_a_named_one_ends_the_task() -> None:
     assert [system for _, _, system in planner.requests].count("") == 1
 
 
+def test_what_an_ordinary_line_brought_up_is_known_when_a_named_line_follows_it() -> None:
+    ask("make a folder called Taxes in Notes",
+        ['open_app "Notes"', 'press #1\ntype textfield "Name" "Taxes"\npress button "OK"\ndone', NAMING])
+
+    effects = store.load().apps[NOTES["bundle_id"]].effects
+
+    assert effects == {'press button "New folder"': ('textfield "Name"', 'button "OK"')}
+
+
 class MenuDesk(Desk):
     def screen(self) -> Snapshot:
         shown = super().screen()
