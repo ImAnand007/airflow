@@ -80,6 +80,13 @@ def resolve(action: Action, snapshot: Snapshot) -> Action | None:
     return replace(action, target=element.id, kind="", label="", raw="")
 
 
+def has_text(action: Action, snapshot: Snapshot) -> bool:
+    """Whether the field a line writes in holds a text already."""
+    field = _only(action.kind, action.label, snapshot) if action.kind else _keyboard(snapshot)
+
+    return action.verb in KEYBOARD_VERBS and field is not None and bool(field.value)
+
+
 def is_shown(control: Action, snapshot: Snapshot) -> bool:
     """Whether a read holds a control of the kind and name this line gives."""
     return bool(_matches(control.kind, control.label, snapshot))

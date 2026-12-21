@@ -68,6 +68,7 @@ class Episode:
     ran: tuple[Action, ...] = ()             # the `run` lines that were part of it, in order
     private: tuple[str, ...] = ()            # text typed by the steps that could not be kept
     broken: tuple[int, int] | None = None    # where the steps of the last `run` begin and end, when its skill was wrong
+    values: tuple[str, ...] = ()             # what `again` lines changed, and into what
 
 
 @dataclass(frozen=True)

@@ -8,9 +8,11 @@ from typing import TYPE_CHECKING
 
 from .. import preferences
 from ..guide.gate import GUIDE_MODE
+from ..result import FAILED
 from . import store
 from .course import Course, in_background
 from .perform import Performer
+from .schema import World
 
 if TYPE_CHECKING:
     from ..actions import Action
@@ -18,6 +20,8 @@ if TYPE_CHECKING:
     from ..result import Result
     from ..session_types import Report
     from ..snapshot import Snapshot
+
+NOT_HERE = "a line that finds its own control cannot run in this task; use the ids of the screen"
 
 
 @dataclass(frozen=True)
@@ -39,19 +43,19 @@ class LearnedSession:
     learn_later: Callable[[Callable[[], None]], None] = staticmethod(in_background)
 
     def _open_course(self, opening: Opening) -> None:
-        """Load what is known and carry out a request that is known already."""
-        if self._is_guiding() or not store.is_enabled():
+        """Load what is known and carry out a request that is known already. With learning off, only follow the task."""
+        if self._is_guiding():
             return
 
-        performer = Performer(self.ex, lambda: self._read_front(None), self.reader.pump, self.monotonic, opening.is_over,
-                              opening.may_run)
+        performer = Performer(self.ex, lambda: self._read_front(None), lambda seconds: self.reader.pump(seconds),
+                              self.monotonic, opening.is_over, opening.may_run)
         try:
-            world = store.load()
+            world = store.load() if store.is_enabled() else World()
         except (OSError, ValueError):        # a file that is not safe to read is no reason to fail the command
             return
         self.course = Course(opening.report, opening.history, performer, self.brain, _elapsed(opening.started),
                              self.learn_later, world)
-        if self.course.is_whole:
+        if self.course.is_whole and world != World():
             self.course.begin(self._front_bundle())
 
     def _saw(self, snapshot: Snapshot) -> None:
@@ -66,9 +70,13 @@ class LearnedSession:
 
         return self.course.notes(str((snapshot.app or {}).get("bundle_id") or ""))
 
-    def _follow_learned(self, action: Action, plan: Iterator[Action]) -> Action | None:
+    def _follow_learned(self, action: Action, plan: Iterator[Action], history: list[str]) -> Action | None:
         """Perform a line that finds its own control and what follows it, up to a line that is the session's to run."""
-        return self.course.follow(chain((action,), plan)) if self.course is not None else None
+        if self.course is None:
+            history.append(f"{action.line()}   -> {FAILED}: {NOT_HERE}")
+            return None
+
+        return self.course.follow(chain((action,), plan))
 
     def _keep_step(self, action: Action, snapshot: Snapshot, result: Result) -> None:
         if self.course is not None:
@@ -77,7 +85,7 @@ class LearnedSession:
     def _close_course(self) -> None:
         """Read the effect of a last step nobody has looked at yet, then learn from the task."""
         course, self.course = self.course, None
-        if course is None:
+        if course is None or not store.is_enabled():
             return
         if course.trace.before is not None and course.report.finished:
             in_menus = course.trace.steps[-1] is not None and course.trace.steps[-1].action.kind == "menu"

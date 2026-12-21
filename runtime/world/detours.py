@@ -36,6 +36,11 @@ def straightened(steps: Sequence[Performed]) -> tuple[Performed, ...]:
     return tuple(kept)
 
 
+def commits_twice(steps: Sequence[Performed]) -> bool:
+    """Whether a control or a key that may commit something was used again after other steps: they may do two things."""
+    return any(_is_commit(step.action) for _, _, step in _returns(steps))
+
+
 def repeats_work(steps: Sequence[Performed]) -> bool:
     """Whether a control or a key that may commit something was used again without a new text to commit.
 

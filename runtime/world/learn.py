@@ -43,9 +43,10 @@ def learn(world: World, episode: Episode) -> tuple[World, tuple[Skill, ...]]:
     Returns:
         The new world, and the skills that were not in it before.
     """
-    steps, said = [step for step in episode.steps if step is not None], said_values(episode)
+    steps = [step for step in episode.steps if step is not None]
+    said = said_values(episode).union(episode.values)
     owned = [value for step in steps for value, _ in contents(step.action, said)]
-    values = _Values(said, frozenset([*episode.private, *owned]))
+    values = _Values(said, frozenset([*episode.private, *episode.values, *owned]))
     skills, task = _mended(world, episode, values)
     lines = [_line_for(part, skills, values) for part in split(task, skills)]
 

@@ -18,8 +18,8 @@ def step(line: str, app: tuple[str, str] = FINDER, *appeared: str, state: str = 
 
 
 def episode(request: str, *steps: Performed | None, lang: str = "en", ran: tuple[str, ...] = (),
-            private: tuple[str, ...] = ()) -> Episode:
-    return Episode(request, lang, steps, tuple(parse_line(line) for line in ran), private)
+            private: tuple[str, ...] = (), values: tuple[str, ...] = ()) -> Episode:
+    return Episode(request, lang, steps, tuple(parse_line(line) for line in ran), private, values=values)
 
 
 def folder(name: str, request: str = "", lang: str = "en") -> Episode:

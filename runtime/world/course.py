@@ -8,11 +8,13 @@ from threading import Thread
 from typing import TYPE_CHECKING
 
 from ..actions import Action
-from ..result import DONE, STOPPED, Result
+from ..result import DONE, FAILED, STOPPED, Result
 from . import match
+from .again import repetition
 from .forget import forget
 from .name import choose
 from .perform import Performer
+from .program import Halted
 from .record import Trace, keep
 from .schema import Outcome, Skill, World
 
@@ -114,11 +116,27 @@ class Course:
             return
 
     def _perform(self, line: Action) -> bool:
-        outcome = self.performer.perform(line, self.world, self.report.lang)
-        self.trace.performed(line, outcome)
+        if line.verb == "again":
+            outcome = self._repeat(line)
+        else:
+            outcome = self.performer.perform(line, self.world, self.report.lang)
+            self.trace.performed(line, outcome)
         self._report(line, outcome)
 
         return outcome.result.ok
+
+    def _repeat(self, line: Action) -> Outcome:
+        """Do the last item of this task once more with other values."""
+        screen = self.performer.look()
+        self.saw(screen)
+        try:
+            again = repetition(line, self.trace, screen)
+        except Halted as halted:
+            return Outcome(Result(FAILED, line.line(), halted.reason))
+
+        outcome = self.performer.perform(again.line, again.world, self.report.lang)
+        self.trace.repeated(line, again.item, outcome)
+        return outcome
 
     def _report(self, line: Action, outcome: Outcome) -> None:
         for step in outcome.steps:

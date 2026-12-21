@@ -25,6 +25,8 @@ class Trace:
     scores: dict[str, bool] = field(default_factory=dict)      # skill name -> whether its last run was seen to work
     private: list[str] = field(default_factory=list)           # text typed by steps that could not be kept
     broken: tuple[int, int] | None = None                      # the steps of the last `run`, when its skill was wrong
+    items: list[tuple[Performed, ...]] = field(default_factory=list)     # what `again` did over, and each time it did
+    values: list[str] = field(default_factory=list)            # the old and new values of those `again` lines
     is_verified: bool = False                                  # everything performed so far was seen to work
     before: Snapshot | None = None                             # the screen the last step ran on, until its effect is read
     taught: set[str] = field(default_factory=set)              # names of the skills that were learned from it
@@ -82,6 +84,13 @@ class Trace:
 
         return after
 
+    def repeated(self, line: Action, item: tuple[Performed, ...], outcome: Outcome) -> None:
+        """Keep an item and how it went with other values, behind a gap: what is learned is one item, not the list."""
+        self.values += line.arguments
+        self.items += [item, outcome.steps] if outcome.result.ok else [item]
+        self.steps.append(None)
+        self.is_verified = self.is_verified and outcome.is_verified
+
 
 def keep(report: Report, trace: Trace, brain: Brain, is_whole: bool) -> None:
     """Score the skills that ran and, after a task that ended well, learn what it did.
@@ -99,7 +108,7 @@ def keep(report: Report, trace: Trace, brain: Brain, is_whole: bool) -> None:
         if _ended_well(report):
             request = report.transcript if is_whole and not report.answer else ""
             world, learned = learn(world, Episode(request, report.lang, tuple(trace.steps), tuple(trace.ran),
-                                                  tuple(trace.private), trace.broken))
+                                                  tuple(trace.private), trace.broken, tuple(trace.values)))
 
         return trace.changed(known, world)
 
