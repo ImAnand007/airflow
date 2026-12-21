@@ -44,7 +44,9 @@ tab than requested, and using credentials or tokens the app should not touch.
   rather than posted to a process (`data/fast.yaml: background.system_shortcuts`).
 - **Stop and takeover.** Double Escape and physical mouse or keyboard input stop the current
   command. Cancellation is checked before every effect and before each typing or scroll chunk, and
-  the runtime releases the inputs it holds when it stops. A running service and a real `--text`
+  the runtime releases the inputs it holds when it stops. A delegated live-conversation task sets
+  its own stop and never clears a double Escape it did not set (`runtime/realtime/task.py`). A
+  running service and a real `--text`
   command (without `--dry-run`) install both stop guards and refuse to start if either guard cannot
   be installed or is no longer healthy; `--dry-run` installs no event taps. If a guard event tap
   stops responding, execution stops.
@@ -144,19 +146,25 @@ tab than requested, and using credentials or tokens the app should not touch.
   setting is on (the default) it sends the provider pictures of the front window through the same
   picture gate as above (governed by `look.strict`, so with `strict` false it pictures a private app
   or site too, and there is no session-level private filter on this path), and the short answers
-  its tools return about the screen (a found reference, or a yes or no). The provider's spoken reply
-  plays on the Mac. Both backends are implemented and unit tested with fakes; live verification
-  against the services is pending. A normal spoken command never sends audio.
+  its tools return about the screen (a found reference, or a yes or no). One actor at a time: while
+  a delegated long task runs on a worker thread through the consented cloud planner, `act` and
+  `mark` are refused as busy, and the task's own stop is separate from the conversation's. The
+  provider's spoken reply plays on the Mac. Both backends are implemented and unit tested with
+  fakes; live verification against the services is pending. A normal spoken command never sends
+  audio.
 - **Result checks.** With `judge.enabled` (on), a fast model is asked typed yes or no questions
   about the screen (is the task done, did the last step work, is the plan stale, does a request that
   opened results want more than the page) with a time limit
   and a deterministic local fallback; a private planner and a disabled judge are never asked. The
   question carries bounded screen evidence, never credentials, and only the account's fast model
-  receives it.
+  receives it. The judge that decides whether always-listening speech was addressed is re-resolved
+  when the account or the cloud consent changes (`runtime/addressing.py: ConnectedJudge`).
 - **Guide mode.** With `mode: guide`, only the showing lines run (draw, note, erase, read, answer,
   look, wait, done) and every other action line is refused with a reason the planner is told
-  (`runtime/guide/`), so a guide session cannot change the Mac. The MCP server exposes guide as an
-  action mode that carries out no action.
+  (`runtime/guide/`), so a guide session cannot change the Mac. It is enforced when a command starts
+  and before every action, including an action fired from a partial transcript (`runtime/live.py`,
+  `runtime/guide/gate.py`). The MCP server exposes guide as an action mode that carries out no
+  action.
 - **Other credentials.** The app does not read, copy or open another program's credential files or
   settings. When a subscription planner is selected, it runs the provider's official CLI
   unmodified, as the user would from a terminal, in an empty temporary folder, with tools disabled
