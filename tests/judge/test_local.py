@@ -14,12 +14,6 @@ def test_predicate_questions_are_unknown_locally() -> None:
     assert [answer.probability for answer in answers] == [0.5, 0.5, 0.5, 0.5]
 
 
-def test_needs_replan_is_never_suggested_locally() -> None:
-    answer = LocalJudge().decide([questions.needs_replan()], Evidence(text="the screen changed"), 1.0)[0]
-
-    assert answer.probability == 0.0
-
-
 def test_outcome_is_never_suggested_locally() -> None:
     answer = LocalJudge().decide([questions.outcome()], Evidence(text="find me a place to eat"), 1.0)[0]
 

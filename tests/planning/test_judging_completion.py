@@ -30,8 +30,7 @@ class Judge:
 
 
 def judging_for(judge: Judge) -> Judging:
-    settings = JudgeSettings(timeout_ms=200.0, done_threshold=0.7, early_done_threshold=0.9,
-                             replan_threshold=0.6)
+    settings = JudgeSettings(timeout_ms=200.0, done_threshold=0.7, early_done_threshold=0.9)
 
     return Judging(judge, settings, DONE_WAIT_IN_SECONDS)
 

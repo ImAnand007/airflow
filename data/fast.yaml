@@ -355,11 +355,11 @@ repeat:
 # Checking results with a fast model (runtime/judge). `enabled` false keeps every answer local.
 # `timeout_ms` bounds one request for all questions; past it the local judge answers. `model`
 # empty reuses the planner's own model, and a private planner (cloud_sees: controls) is never
-# asked. The thresholds are for the callers that ask whether the task is done, whether it was
-# done early, and whether the screen makes the plan stale.
+# asked. The thresholds are for the callers that ask whether the task is done and whether it was
+# done early.
 # Measured live on 20 Dec 2026 through OpenRouter, one question pair with a small picture: 0.9 to
 # 1.3 s on deepseek-v4.1-flash and 1.5 to 2.1 s on gemini-3.1-flash-lite. At the earlier 400 ms
-# every early, replan and addressing check timed out and fell back to "unavailable".
+# every early and addressing check timed out and fell back to "unavailable".
 judge:
   enabled: true
   timeout_ms: 1500
@@ -369,7 +369,6 @@ judge:
   # back for one more look; between it and done_threshold the planner's done is accepted.
   not_done_threshold: 0.3
   early_done_threshold: 0.9
-  replan_threshold: 0.6
   # In always listening, an utterance no rule matched is acted on only when a model judge says it
   # was addressed to the agent at or above this probability (runtime/addressing.py). The local
   # fallback answers exactly this probability for an unasked predicate, so its answer, a missing
