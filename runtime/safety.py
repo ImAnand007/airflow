@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 from dataclasses import replace
 from functools import cache
 from typing import Literal
@@ -213,7 +212,7 @@ def _typing(action: Action, target: Element | None, snapshot: Snapshot | None) -
 
 def _overwrite(action: Action) -> Risk | None:
     path = savefiles.resolved(action.text or "")
-    if not os.path.exists(path):
+    if not savefiles.holds_document(path):
         return None
 
     return Risk("overwrite", path)

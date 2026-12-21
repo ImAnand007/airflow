@@ -26,8 +26,8 @@ class LocalFiles:
         return os.path.isdir(path)
 
     def exists(self, path: str) -> bool:
-        """Whether a file is there."""
-        return os.path.exists(path)
+        """Whether a document is there."""
+        return holds_document(path)
 
     def written_since(self, path: str, started: float) -> bool:
         """Whether a file is there and was last written at or after the wall-clock `started`."""
@@ -51,6 +51,11 @@ class SaveTarget:
     path: str
     folder: str
     name: str
+
+
+def holds_document(path: str) -> bool:
+    """Whether a save would replace something: a document may be a folder with an extension, a plain folder is not one."""
+    return os.path.exists(path) and not (os.path.isdir(path) and not os.path.splitext(path)[1])
 
 
 def resolved(asked: str) -> str:

@@ -49,6 +49,15 @@ def test_a_name_alone_is_looked_for_in_the_documents_and_not_where_the_process_r
     assert risk is not None and risk.what == os.path.realpath(tmp_path / "Documents" / "nota.txt")
 
 
+def test_a_folder_with_the_name_of_the_document_is_not_overwritten_and_a_document_that_is_a_folder_is(tmp_path):
+    for name in ("Trip", "Trip.rtfd"):
+        (tmp_path / name).mkdir()
+
+    risks = [classify(parse_line(f'save "{tmp_path / name}"'), screen()) for name in ("Trip", "Trip.rtfd")]
+
+    assert [risk and risk.kind for risk in risks] == [None, "overwrite"]
+
+
 def test_the_overwrite_question_names_the_file_in_both_languages():
     risk = Risk("overwrite", "~/Documents/nota.txt")
 
