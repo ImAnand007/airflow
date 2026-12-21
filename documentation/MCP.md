@@ -50,13 +50,16 @@ picture also needs Screen Recording.
 - `freefall_judge` (`question`, optional `language`): a yes or no question about the screen,
   answered in one or two sentences.
 - `freefall_stop`: stops what is running now. It is answered while a task still runs, so it can
-  interrupt one. See [Targets and cancellation](#targets-and-cancellation).
+  interrupt one. Unknown named arguments are ignored so a stop still reaches the task. See
+  [Targets and cancellation](#targets-and-cancellation).
 - `freefall_set_mode` (`mode`): `act` runs actions, `guide` only describes what would happen,
   `dry-run` checks them against the safety rules without acting.
 
-An unknown method gets `-32601`, malformed parameters `-32602`, a line that is not JSON `-32700`
-and a message over one mebibyte `-32700`. A tool that fails answers with `isError: true` and the
-reason in its text, so the agent can correct itself.
+An unknown method gets `-32601`, malformed parameters `-32602`, a line that is not JSON `-32700`,
+a message that is not a valid JSON-RPC request `-32600` and a message over one mebibyte `-32700`.
+An action that fails, a malformed line and an unknown task answer with `isError: true` and the
+reason in its text, so the agent can correct itself; an unexpected handler error answers with
+`-32603`.
 
 ## Action batches
 
@@ -84,29 +87,39 @@ returned with `isError: true`,
 ## Targets and cancellation
 
 Each observation (`freefall_observe`, or the post-batch observation with `observe_after: true`)
-remembers the screen it returned. Before each `freefall_act` line, the server reads the screen
-fresh and checks the line against that target:
+remembers the screen it returned. In `act` and `dry-run` modes, before each `freefall_act` line
+the server reads the screen fresh and checks the line against that target. In `guide` mode it
+reads no screen, checks nothing and reports every line as `guide`. The checks are:
 
 - A line naming element ids (`#N`) is rejected as `stale` before dispatch when the element changed
   since the last observation: same exact process, window, document and control. A drag checks
-  both ids. A first line sent with no prior observation still runs.
-- A line naming no element id is checked against the previous successful line in the same batch.
-  The fresh screen must still be the place that line reached: the same app for a key or other
-  action, the opened app for `open_app`, and the requested site on a new document for `open_url`
-  with `tab`. Otherwise the line is rejected before dispatch as `stale` because the destination
-  changed before the next action.
+  both ids. A first element line sent with no prior observation and no earlier invalidation still
+  runs. Point lines (`press #N x y`, `open #N x y`, `menu #N x y`, `drag #N x1 y1 x2 y2`) need a
+  fresh pixel check that this server does not perform, so they are always refused as `stale`
+  with detail `a point line needs a fresh pixel check, which this server does not perform`,
+  before or after an observation.
+- A line naming no element id is checked against the previous successful acting line in the same
+  batch, when there is one. The fresh screen must still be the place that line reached: the same
+  app for a key or other action, the opened app for `open_app`, and the requested site on a new
+  document for `open_url` with `tab`. Otherwise the line is rejected before dispatch as `stale`
+  because the destination changed before the next action. A line that changes nothing (`wait`,
+  `answer`, `done`, a `noop`, or any line in `guide` or `dry-run`) does not replace that previous
+  step.
 
-A post-batch observation replaces the remembered screen. Changing mode with
-`freefall_set_mode` or running a task clears it. Without `observe_after`, the previous reference
-remains, so a later line on a changed screen can fail as stale.
+A post-batch observation replaces the remembered screen. A `freefall_set_mode` call (even to the
+same mode), a task or a judge call clears it; using element ids afterward is refused as `stale`
+until the next observation. `freefall_run_task` returns before its task takes the lock, so the
+task clears the observation once it begins. Without `observe_after`, the remembered observation
+remains and earlier actions do not refresh it, so a later element line on a changed screen can
+fail as stale.
 
 `freefall_stop` sets the same stop flag as the double-Escape key and the takeover watcher, and
 answers `stopped` at once on the input thread without waiting for the batch or task lock. It can
 interrupt a running task or judge, and it sets the stop flag the executor checks during a batch.
-A task scheduled before the stop that is still waiting for the lock or is starting does not start
-or finish, and its recorded status becomes `stopped`. Starting a new task after an earlier stop
-clears that older stop when the task begins; a newer stop, including a repeated double Escape, is
-never cleared by an older queued task.
+A task still waiting for the lock never starts and never finishes. A task already starting does
+not finish. Both record status `stopped`. Starting a new task after an earlier stop clears that
+older stop when the task begins; a newer stop, including a repeated double Escape, is never
+cleared by an older queued task.
 
 `freefall_act` holds one lock for the whole batch and its post-batch observation. Observing, tasks
 and judging also serialize on that lock and do not interleave with a batch. `freefall_stop` and
@@ -170,9 +183,8 @@ The shipped setting `look.strict: false` suspends the private app and site check
 content check and the pixel text check; `look.strict: true` restores them. The identity checks
 and the recheck before sending run in both modes. A picture that does not pass is omitted.
 
+MCP callers run untrusted: requests through the server cannot add, edit, forget or clear saved
+facts or taught aliases.
+
 Nothing the agent sends is written anywhere; the server keeps only the short result of each task
 in memory, bounded to the most recent hundred.
-
-A task, a judge call or a mode change invalidates a prior observation. Observe again before
-using element ids. Point actions require a fresh pixel check that the server cannot perform,
-so the server refuses those actions as stale.

@@ -48,6 +48,32 @@ def test_a_completed_task_invalidates_the_visible_observation_until_a_fresh_one(
     assert executor.ran == [f"press #{go}"]
 
 
+def test_a_judge_call_invalidates_the_visible_observation() -> None:
+    facade, executor, _, nodes = make_facade()
+    go = element_id(facade.observe(False).text, "Go")
+    nodes["go"]["AXTitle"] = "Changed"
+
+    facade.judge("is it open", "en")
+    outcome = facade.act(parse_line(f"press #{go}"), "en")
+
+    assert outcome.status == STALE
+    assert outcome.detail == STALE_READ
+    assert executor.ran == []
+
+
+def test_a_set_mode_call_with_the_same_mode_invalidates_the_visible_observation() -> None:
+    facade, executor, _, nodes = make_facade()
+    go = element_id(facade.observe(False).text, "Go")
+    nodes["go"]["AXTitle"] = "Changed"
+
+    facade.set_mode("act")
+    outcome = facade.act(parse_line(f"press #{go}"), "en")
+
+    assert outcome.status == STALE
+    assert outcome.detail == STALE_READ
+    assert executor.ran == []
+
+
 @pytest.mark.parametrize("line", ["wait", "done", 'answer "ok"'])
 def test_a_successful_noop_keeps_the_previous_real_step_for_chain_checks(line: str) -> None:
     facade, executor, _, _ = make_facade()
