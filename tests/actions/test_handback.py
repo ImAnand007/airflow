@@ -92,3 +92,20 @@ def test_the_front_stays_with_the_target_when_the_users_hand_took_over_there():
     handback.give_back(reader, taken, pointer)
 
     assert reader.pid == TARGET and reader.requests == [] and pointer.moves == []
+
+
+def test_a_hand_takeover_is_checked_on_the_injected_clock():
+    now = [20.0]
+
+    def clock() -> float:
+        return now[0]
+
+    reader, pointer = Front(USER), Pointer()
+    taken = handback.remember(reader, TARGET, pointer, clock=clock)
+    reader.pid, pointer.idle_in_seconds = TARGET, 0.1
+    now[0] += 0.2
+
+    assert handback.hand_moved_since(taken, pointer, clock=clock)
+    handback.give_back(reader, taken, pointer, clock=clock)
+
+    assert reader.pid == TARGET and reader.requests == [] and pointer.moves == []
