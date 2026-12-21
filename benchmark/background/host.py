@@ -134,11 +134,12 @@ class RealBackgroundHost:
     def close_target_window(self, target: AppSighting) -> bool:
         """Press the close button of the target's window, as the user would, without activating it."""
         from runtime import target as command_target
+        from runtime import targetwindow
 
         pinned = command_target.current()
         window = pinned.window if pinned is not None and pinned.pid == target.pid else None
         if window is None:
-            window, _ = command_target.window_of(self._reader, target.pid)
+            window, _ = targetwindow.window_of(self._reader, target.pid)
         button = self._reader.ax.attr_raw(window, "AXCloseButton") if window is not None else None
         if button is None:
             return False

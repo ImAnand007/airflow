@@ -36,7 +36,7 @@ def test_safari_is_asked_for_its_current_tab_and_its_windows_name():
 
 
 def test_a_window_with_no_number_of_its_own_is_numbered_by_its_place_when_only_one_is_there():
-    from runtime import target
+    from runtime import liveapps
 
     def window(number, pid, x, y, w, h, layer=0):
         return {"kCGWindowNumber": number, "kCGWindowOwnerPID": pid, "kCGWindowLayer": layer,
@@ -45,10 +45,10 @@ def test_a_window_with_no_number_of_its_own_is_numbered_by_its_place_when_only_o
     here = [window(5, 9, 0, 33, 1200, 800), window(6, 9, 100, 100, 600, 400), window(7, 4, 0, 33, 1200, 800), window(8, 9, 0, 33, 1200, 800, layer=3)]
     tied = here + [window(11, 9, 0, 33, 1200, 800)]
 
-    assert target.the_one_at((0, 33, 1200, 800), 9, here) == 5
-    assert target.the_one_at((0, 33, 1200, 800), 9, tied) is None
-    assert target.the_one_at((0, 33, 1200, 800), 9, tied, True) == 5
-    assert target.the_one_at((1, 1, 1, 1), 9, here) is None
+    assert liveapps.the_one_at((0, 33, 1200, 800), 9, here) == 5
+    assert liveapps.the_one_at((0, 33, 1200, 800), 9, tied) is None
+    assert liveapps.the_one_at((0, 33, 1200, 800), 9, tied, True) == 5
+    assert liveapps.the_one_at((1, 1, 1, 1), 9, here) is None
 
     class Reader:
         class ax:
@@ -56,11 +56,11 @@ def test_a_window_with_no_number_of_its_own_is_numbered_by_its_place_when_only_o
             def pid_of(window):
                 return None
 
-    assert target.number_by_place(Reader(), "not a window") is None
+    assert liveapps.number_by_place(Reader(), "not a window") is None
 
 
 def test_a_windows_frame_is_read_through_the_reader_not_the_platform():
-    from runtime import target
+    from runtime import liveapps
 
     class Reader:
         class ax:
@@ -69,11 +69,11 @@ def test_a_windows_frame_is_read_through_the_reader_not_the_platform():
                 assert set(names) == {"AXPosition", "AXSize"}
                 return {"AXPosition": [10.0, 40.0], "AXSize": [800.0, 600.0]}
 
-    assert target.frame_of(Reader(), "win") == [10.0, 40.0, 800.0, 600.0]
+    assert liveapps.frame_of(Reader(), "win") == [10.0, 40.0, 800.0, 600.0]
 
 
 def test_a_window_number_the_host_resolves_exactly_wins_over_what_the_app_reports():
-    from runtime import target
+    from runtime import targetwindow
 
     class Reader:
         class ax:
@@ -85,11 +85,11 @@ def test_a_window_number_the_host_resolves_exactly_wins_over_what_the_app_report
             def window_id(window):
                 return 31
 
-    assert target.window_number(Reader(), "win") == 31
+    assert targetwindow.window_number(Reader(), "win") == 31
 
 
 def test_a_window_number_the_app_reports_is_used_when_the_host_cannot_resolve_it():
-    from runtime import target
+    from runtime import targetwindow
 
     class Reader:
         class ax:
@@ -101,4 +101,4 @@ def test_a_window_number_the_app_reports_is_used_when_the_host_cannot_resolve_it
             def window_id(window):
                 return None
 
-    assert target.window_number(Reader(), "win") == 99
+    assert targetwindow.window_number(Reader(), "win") == 99

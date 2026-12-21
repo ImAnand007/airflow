@@ -8,7 +8,7 @@ from .actions import Action
 from .snapshot import Snapshot
 from .fast import BRAIN, Router, Step
 from .lang import fold
-from . import target as command_target
+from . import targetwindow
 
 if TYPE_CHECKING:
     from action.trigger import Trigger
@@ -101,7 +101,7 @@ def stands(pre_read: PreRead | None, reader, actions_now: int) -> bool:
         front = reader.front() or {}
         if int(front.get("pid") or 0) != pre_read.pid:
             return False
-        window, number = command_target.window_of(reader, pre_read.pid)
+        window, number = targetwindow.window_of(reader, pre_read.pid)
     except Exception:  # noqa: BLE001  an app that cannot be asked is not the one the draft was made on
         return False
 

@@ -46,7 +46,7 @@ from .guide import gate
 from . import addressing, announcing, browsercommands, canvasedit, contextanswer, longtask, orientation
 from . import draftprivacy, localdraft, look, marks, me, negation, outcome, plancontext, proper, recent, surface, surfacewords
 from . import ownplanner, references, screenwords
-from . import routines, statusflags, target as command_target
+from . import routines, statusflags, target as command_target, targetwindow
 from .voice_preparation import VoicePreparation
 
 _WORDS = re.compile(r"\w+")
@@ -927,7 +927,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
             pid = int(front.get("pid") or 0)
         except Exception:  # noqa: BLE001  an app that cannot be asked shows no window
             return (None, None)
-        return command_target.window_of(self.session.reader, pid) if pid else (None, None)
+        return targetwindow.window_of(self.session.reader, pid) if pid else (None, None)
 
     def _page_quiet(self, capture, heard, timeout: float, min_web: int = 3):
         """The page in front, read once, when the browser itself tells it is there and has stopped

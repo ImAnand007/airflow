@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from . import target as command_target
+from . import targetwindow
 from .background import Ports, verify
 from .background.schema import Accessibility
 from .result import DONE, FAILED, STOPPED
@@ -192,4 +193,4 @@ def _window_in_front(reader: FrontReader) -> object | None:
     """The focused window of the app in front, the one a scroll of the page acts on."""
     front = command_target.actual_front(reader) or {}
 
-    return command_target.window_of(reader, int(front.get("pid") or 0))[0]
+    return targetwindow.window_of(reader, int(front.get("pid") or 0))[0]

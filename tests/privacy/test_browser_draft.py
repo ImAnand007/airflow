@@ -5,7 +5,7 @@ from concurrent.futures import Future
 
 import pytest
 
-from runtime import axtree, draftprivacy, localdraft, look, ocrprivacy, preferences, target
+from runtime import axtree, draftprivacy, localdraft, look, ocrprivacy, preferences, target, targetwindow
 from runtime.actions import Action, parse_line
 from runtime.axtree import Element, Snapshot
 from runtime.binding import Binding
@@ -130,7 +130,7 @@ def prepare_sight(lc: LiveCommand, snapshot: Snapshot) -> look.Picture:
 def escalated_command(reader: FakeReader, snapshot: Snapshot,
                       request: pytest.FixtureRequest) -> tuple[LiveCommand, FakeCloud]:
     lc, cloud = make_live(reader, request)
-    window = target.window_of(reader, int(snapshot.app["pid"]))
+    window = targetwindow.window_of(reader, int(snapshot.app["pid"]))
     lc.pre_snap = snapshot
     lc.pre_read = localdraft.record(snapshot, (FakeWatch(), 4), axtree.actions_count(), (window, window))
     lc.drafter.ask(TEXT, "en", snapshot, lambda: iter([parse_line("press #2")]))

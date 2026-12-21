@@ -8,7 +8,7 @@ from vendor.opendive.mac import tree as T
 from vendor.opendive.mac.walk import Limits
 
 from . import ax_labels, scope, surface
-from . import target as command_target
+from . import target as command_target, targetwindow
 from . import widgetstate
 from .ax_labels import label as _label, plain as plain, shortcut as _shortcut, with_regions as _with_regions
 from .binding import Binding
@@ -583,7 +583,7 @@ class _MainWindowBackend:
             if pinned is not None:
                 try:
                     if self.ax.pid_of(el) == pinned.pid:
-                        window = command_target.refresh_window(self, pinned.pid)
+                        window = targetwindow.refresh_window(self, pinned.pid)
                         if window is not None:
                             return window
                 except Exception:  # noqa: BLE001  an element whose app cannot be asked is read as usual
