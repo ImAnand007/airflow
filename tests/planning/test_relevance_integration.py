@@ -210,6 +210,34 @@ def test_large_round_honors_caps_and_keeps_pinned_focused_and_mandatory_targets(
     assert "Line 25" in screen and "Line 26" not in screen
 
 
+def _large_board_with_repeated_like(first_id: int, extra: list[Element]) -> Snapshot:
+    elements = list(extra)
+    elements += [Element(first_id + i, "AXButton", "button", "Like") for i in range(300)]
+    elements.append(Element(first_id + 300, "AXButton", "button", "Download invoice"))
+    menu_first = first_id + 400
+    elements += [Element(menu_first + i, "AXMenuItem", "menu", f"File > Command {i} " + "x" * 60,
+                         shortcut="cmd+k") for i in range(120)]
+    return Snapshot(app={"name": "Docs", "bundle_id": "com.example.docs"}, window="Board",
+                    elements=elements, texts=[f"Visible line {i} " + "y" * 60 for i in range(25)])
+
+
+def test_a_renumbered_large_screen_delta_closes_with_only_the_relevance_selected_window() -> None:
+    before = _large_board_with_repeated_like(1, [])
+    after = _large_board_with_repeated_like(2, [Element(1, "AXButton", "button", "New")])
+    conversation = Conversation("SYS")
+    conversation.ask("en", "download the invoice", before, [], [], private=False, values=True)
+    conversation.answered("press #1")
+
+    conversation.ask("en", "download the invoice", after, [], [], private=False, values=True)
+
+    content = conversation.messages[-1]["content"]
+    screen = _screen(content)
+    like_lines = [line for line in screen.splitlines() if 'button "Like"' in line]
+    assert "Since the last step" in content
+    assert "renumbered" in screen and "Download invoice" in screen
+    assert len(like_lines) <= 2
+
+
 def test_negative_projection_caps_keep_every_element_and_text() -> None:
     snap = Snapshot(app={"name": "Docs", "bundle_id": "com.example.docs"}, window="Board",
                     elements=[Element(1, "AXButton", "button", "Save"),

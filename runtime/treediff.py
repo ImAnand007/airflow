@@ -42,6 +42,7 @@ class Diff:
     texts_removed: list[str]
     dialog: tuple[str, str]
     projection: Projection
+    selected_window: list[Element] | None = None
 
 
 def identity(element: Element) -> Identity:
@@ -60,6 +61,10 @@ def diff(before: Snapshot, after: Snapshot, private: bool = False, values: bool 
     reader = _projected_readable if select is None else select
     before_elements, before_texts = reader(before, before_projection)
     after_elements, after_texts = reader(after, after_projection)
+    selected_window = None
+    if select is not None:
+        selected_window = [element for element in after_elements
+                           if not after_projection.is_skipped(element)]
     remaining = _indexed(before_elements)
     added = []
     changed = []
@@ -83,6 +88,7 @@ def diff(before: Snapshot, after: Snapshot, private: bool = False, values: bool 
         texts_removed=_text_surplus(after_texts, before_texts),
         dialog=(before.dialog, after.dialog),
         projection=after_projection,
+        selected_window=selected_window,
     )
 
 
@@ -234,5 +240,6 @@ def _closing_lines(d: Diff, after: Snapshot) -> list[str]:
     if not d.renumbered:
         return [_SAME_IDS]
 
-    window_lines = [projected_line(element, d.projection) for element in d.projection.window(after.elements)]
+    window = d.selected_window if d.selected_window is not None else d.projection.window(after.elements)
+    window_lines = [projected_line(element, d.projection) for element in window]
     return [_RENUMBERED, *window_lines]
