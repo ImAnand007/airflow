@@ -269,6 +269,15 @@ keypad:
 # Where "play X" looks for X when no site is in front or named: its search, then the first result.
 play_site: "https://www.youtube.com"
 
+# Routines by voice (runtime/routines/voice.py): "save this as <name>" after a task and "run <name>" in the
+# same app. Off by default: a replay acts on the Mac from a recording, and the independent review of
+# 20 Dec 2026 still found cases where a replayed step can act on something other than what was recorded
+# (a key press whose meaning changed with the focus, screen labels reaching the planner as instructions,
+# no addressing check in always listening). Turn it on only to test it. Saved routines stay listed in
+# Settings > Routines either way.
+routines:
+  voice: false
+
 # How many screens the cloud planner may go through for one request (a task across apps).
 task_rounds: 16
 # Rounds in a row that ran no action (the planner only looked or read, or gave no line at all) end

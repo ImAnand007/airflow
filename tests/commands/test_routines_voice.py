@@ -1,7 +1,10 @@
+import pytest
+
 from runtime.fast import BRAIN, READY
 from runtime.binding import Binding
 from runtime.live import LiveCommand
-from runtime.routines import store
+from runtime.live_types import LiveReport
+from runtime.routines import store, voice
 from runtime.routines.schema import Routine, RoutineStep
 from tests.support.live_fakes import Cloud, FakeExecutor, FakeRouter, FakeSession, action
 from tests.support.live_fakes import screen as screen
@@ -17,6 +20,14 @@ class BundledReader:
 
     def pump(self, seconds):
         return None
+
+
+SHIPPED_SWITCH = voice.is_enabled
+
+
+@pytest.fixture(autouse=True)
+def routines_by_voice(monkeypatch):
+    monkeypatch.setattr(voice, "is_enabled", lambda: True)
 
 
 def make_live(table=None, actions=(), cloud=None):
@@ -280,3 +291,17 @@ def test_a_routine_stops_if_the_window_changes_between_steps(tmp_path, monkeypat
 
     assert executor.ran == ["key enter"]
     assert "visit" in cloud.calls[0][0]
+
+
+
+def test_routines_by_voice_are_off_as_shipped(tmp_path, monkeypatch):
+    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setattr(voice, "is_enabled", SHIPPED_SWITCH)
+    command, executor, _ = make_live()
+
+    turn = voice.turn(command, "guardá esto como prueba", "es", LiveReport())
+
+    assert voice.is_enabled() is False
+    assert turn.report is None and turn.steps is None
+    assert executor.ran == []
+    assert not (tmp_path / "routines.json").exists()

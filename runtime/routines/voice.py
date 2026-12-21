@@ -42,6 +42,13 @@ def _state(command: RoutineCommand) -> Routines:
     return state
 
 
+def is_enabled() -> bool:
+    """Whether saving and running routines by voice is switched on (`data/fast.yaml: routines.voice`)."""
+    from ..fast import config
+
+    return bool((config().get("routines") or {}).get("voice", False))
+
+
 def turn(command: RoutineCommand, text: str, lang: str, rep: LiveReport) -> Turn:
     """Handle a spoken request to save the task just finished, or to run a saved routine.
 
@@ -55,6 +62,9 @@ def turn(command: RoutineCommand, text: str, lang: str, rep: LiveReport) -> Turn
         The answered report, the planner steps for the rest of a routine that no longer matches,
         or an empty turn when the sentence is not for routines.
     """
+    if not is_enabled():
+        return Turn()
+
     save_name = request.save_request(text, lang)
     run_name = None if save_name is not None else request.run_request(text, lang)
     if save_name is None and run_name is None:
