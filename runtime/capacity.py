@@ -8,6 +8,7 @@ GIGABYTE = 1024 ** 3
 SMALL_LIMIT = 8 * GIGABYTE
 MEDIUM_LIMIT = 18 * GIGABYTE
 WINDOWS_PLATFORM = "win32"
+NON_WINDOWS_PLATFORM = ""
 
 
 @dataclass(frozen=True)
@@ -44,17 +45,32 @@ def _read_windows_memory(platform: str, library: Callable[[], object] | None = N
     return memory.physical_memory_in_bytes(load_library())
 
 
+def _memory_platform(module: object | None, platform: str | None) -> str:
+    """The platform the Windows reading may use: the injected one, the real one for the real module."""
+    if platform is not None:
+        return platform
+
+    return sys.platform if module is None else NON_WINDOWS_PLATFORM
+
+
 def _read_physical_memory(
-    module: object = os,
-    platform: str = sys.platform,
+    module: object | None = None,
+    platform: str | None = None,
     library: Callable[[], object] | None = None,
 ) -> int | None:
-    """Physical memory in bytes through `module`'s sysconf, else the Windows reading."""
-    read_sysconf = getattr(module, "sysconf", None)
+    """Physical memory in bytes through the system module, else the Windows reading.
+
+    Args:
+        module: The system module with `sysconf`; `os` when not injected.
+        platform: A `sys.platform` value; the real one only when no module is injected.
+        library: The Windows library loader, so tests can pass a fake.
+    """
+    current = os if module is None else module
+    read_sysconf = getattr(current, "sysconf", None)
     if callable(read_sysconf):
         return _physical_memory_in_bytes(read_sysconf)
 
-    return _read_windows_memory(platform, library)
+    return _read_windows_memory(_memory_platform(module, platform), library)
 
 
 def _choose(read: Callable[[], object]) -> Settings:

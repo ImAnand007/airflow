@@ -80,6 +80,17 @@ def test_another_platform_without_sysconf_reads_nothing() -> None:
     assert capacity._read_physical_memory(SimpleNamespace(), platform="darwin") is None
 
 
+def test_an_injected_module_without_sysconf_never_touches_windows() -> None:
+    def unexpected_load() -> object:
+        raise AssertionError("the Windows library was loaded for an injected module")
+
+    assert capacity._read_physical_memory(SimpleNamespace(), library=unexpected_load) is None
+
+
+def test_an_injected_module_uses_a_non_windows_platform() -> None:
+    assert capacity._memory_platform(SimpleNamespace(), None) != capacity.WINDOWS_PLATFORM
+
+
 def test_importing_capacity_does_not_load_the_windows_memory_module() -> None:
     check = """
 import sys
