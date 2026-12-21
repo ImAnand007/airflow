@@ -125,18 +125,19 @@ class OtherSide:
         """Whether the quick read during a wait differs from the quick read the wait started on."""
         if self.quick_screen is None:
             return False
-        try:
-            after = self.window_screen()
-            return after is not None and bool(self.quick_screen.change(after))
-        except (OSError, RuntimeError, TypeError, ValueError):
-            return False
+
+        after = self.window_screen()
+
+        return after is not None and bool(self.quick_screen.change(after))
 
     def window_screen(self) -> Screen | None:
         """The quick read both sides of a wait compare on: no menus and no picture, once each."""
         if self.read_window is None:
             return None
-
-        return Screen.read(self.read_window(), None)
+        try:
+            return Screen.read(self.read_window(), None)
+        except (OSError, RuntimeError, TypeError, ValueError):
+            return None
 
     def credit_picture(self) -> None:
         """Return a recheck's picture to the allowance the planner's own turns draw on."""
