@@ -23,7 +23,6 @@ class FailureReport(Protocol):
     refused: bool
     actions: list
     answer: str
-    private: bool
 
 
 @dataclass(frozen=True)

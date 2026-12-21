@@ -47,12 +47,6 @@ def test_the_site_in_front_is_where_the_profile_is():
         (READY, 'open_url "https://github.com/Messi"', 0)]
 
 
-def test_a_private_site_never_gets_this_rule():
-    """A profile lookup on a private site fails closed to the brain: it is never sent to a public search."""
-    assert steps("buscame el perfil de Messi en WhatsApp") == [(BRAIN, None, 0)]
-    assert steps("buscame el perfil de Messi", site="https://web.whatsapp.com") == [(BRAIN, None, 0)]
-
-
 def test_no_site_at_all_leaves_it_to_the_normal_search():
     assert steps("buscame el perfil de Lionel Messi") == [
         (READY, 'open_url "https://www.google.com/search?q=perfil+de+Lionel+Messi"', 0)]

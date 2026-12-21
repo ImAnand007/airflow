@@ -183,10 +183,8 @@ def test_the_same_button_is_resolved_again_in_the_same_page(commands: Commands) 
     assert commands.ex.lines == ["press #9", "press #3"]
 
 
-@pytest.mark.parametrize("change", ["page", "window", "tab", "app", "target", "private", "history"])
+@pytest.mark.parametrize("change", ["page", "window", "tab", "app", "target", "history"])
 def test_a_reference_cannot_follow_the_button_elsewhere(commands: Commands, change: str) -> None:
-    if change == "private":
-        commands.page = "https://mail.google.com"
     commands.snapshot.add([button("Plus")])
     commands.finish("click Plus", "en")
     commands.start()

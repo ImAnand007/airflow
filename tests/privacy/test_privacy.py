@@ -251,24 +251,7 @@ def test_only_approved_public_fixtures_are_kept_and_web_rows_are_dropped():
     assert pub.sanitize({"id": "local", "source": {"app": "Notes"}}, snap, rx, set()) is None
 
 
-# ------------------------------------------------------- the user's own list
-def test_an_app_or_site_the_user_added_stays_off_the_cloud(tmp_path, monkeypatch):
-    import runtime.preferences as preferences
-    import runtime.privacy as privacy
-    monkeypatch.setenv("FREEFALL_SETTINGS", str(tmp_path / "settings.json"))
-    preferences.load()
-    try:
-        preferences.add_private("app", "com.tinyspeck.slackmacgap")
-        preferences.add_private("site", "example.com")
-
-        assert privacy.is_private(None, "com.tinyspeck.slackmacgap")
-        assert privacy.is_private("https://www.example.com/a", "com.apple.Safari")
-        assert not privacy.is_private("https://example.org", "com.apple.Safari")
-        assert not privacy.is_private(None, "com.apple.Safari")
-    finally:
-        preferences.reset()
-
-
+# ------------------------------------------------------- the stored app and site form
 def test_a_value_that_is_not_a_bundle_id_or_a_host_is_refused():
     import runtime.privacy as privacy
 

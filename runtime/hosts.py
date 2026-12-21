@@ -84,7 +84,7 @@ def canonical_url_host(url: str) -> str:
 
 
 def match_key(host: str) -> str:
-    """The canonical host used to compare private site entries, without a default www subdomain."""
+    """The canonical host used to compare site entries, without a default www subdomain."""
     return canonical_host(host).removeprefix(_DEFAULT_SUBDOMAIN)
 
 
@@ -117,33 +117,3 @@ class DomainIndex:
 def _host_suffixes(host: str) -> tuple[str, ...]:
     labels = host.split(".")
     return tuple(".".join(labels[index:]) for index in range(len(labels)))
-
-
-def matches_host(host: str, domains: Iterable[str]) -> bool:
-    """Whether a host equals or is a subdomain of any valid domain in the list."""
-    return _matches_match_key(match_key(host), domains)
-
-
-def _matches_match_key(target: str, domains: Iterable[str]) -> bool:
-    for domain in domains:
-        try:
-            suffix = match_key(domain)
-        except ValueError:
-            continue
-        if suffix and (target == suffix or target.endswith("." + suffix)):
-            return True
-    return False
-
-
-def is_private_url(url: str | None, domains: Iterable[str]) -> bool:
-    """Whether a web address belongs to any of the private domains.
-
-    An absent address is not private; a malformed one fails closed as private.
-    """
-    if not url:
-        return False
-    try:
-        host = canonical_url_host(url)
-    except ValueError:
-        return True
-    return _matches_match_key(host.removeprefix(_DEFAULT_SUBDOMAIN), domains)

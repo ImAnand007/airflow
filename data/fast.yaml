@@ -83,28 +83,6 @@ marks:
   draw_ms: 6000
   note_ms: 5000
 
-# What is on these pages and in these apps belongs to the person: it is never sent to the cloud
-# model, whatever the engine setting. The local model still works there. Sites marked
-# `private: true` in data/sites.yaml are added to the hosts.
-private_host_suffixes: ["gob.ar", "gov.ar", "gov", "gob.es", "gob.mx", "gov.uk", "bank", "afip.gob.ar", "arca.gob.ar"]
-private_bundles:
-  - com.apple.mail
-  - com.apple.MobileSMS
-  - com.apple.Passwords
-  - com.apple.keychainaccess
-  - com.1password.1password
-  - com.bitwarden.desktop
-  - net.whatsapp.WhatsApp
-  - ru.keepcoder.Telegram
-  - com.tinyspeck.slackmacgap
-  - com.hnc.Discord
-  - com.microsoft.teams2
-  - com.microsoft.Outlook
-  - com.apple.Terminal
-  - com.googlecode.iterm2
-  - dev.warp.Warp-Stable
-  - com.mitchellh.ghostty
-
 # How many pages down the agent looks for something that is not on screen, when no cloud model may be asked.
 scroll_search_pages: 3
 
@@ -129,8 +107,8 @@ draft:
   enabled: false
   # A sight draft for words that can only be worked on by seeing the screen (runtime/look.py):
   # its own switch, independent of enabled and planner_conversation. It runs only with looking
-  # consent on, a cloud planner that sees content (cloud_sees: content), a non-private front, and
-  # an unchanged verified picture from the shared 16-picture budget. Measured 17 Dec 2026 with the
+  # consent on, a cloud planner that sees content (cloud_sees: content), and an unchanged verified
+  # picture from the shared 16-picture budget. Measured 17 Dec 2026 with the
   # Mac's own synthesiser on the drawn icons page (benchmark/sight_speech.py, 15 sentences each
   # way, in turn):
   # from the end of speech to the click, median 985 ms with it against 1100 ms without; the 9
@@ -146,7 +124,7 @@ draft:
   # (runtime/live.py): the selector is asked on a thread of its own, on the screen read when speech
   # began, and its answer is used where the clause would be asked anyway, only if the words and the
   # screen are unchanged. Its own switch, independent of enabled and planner_conversation, and it
-  # runs only on a non-private front with a live app watch and no earlier action of the utterance.
+  # runs only with a live app watch and no earlier action of the utterance.
   # The listening thread is never held and the end of the sentence never waits:
   # at most `local_most` questions are asked per utterance, one per distinct clause, and only an
   # answer already finished is reused. The latency gain still needs a live measurement.
@@ -329,9 +307,8 @@ long_task:
   wait_budget_s: 8.0
 
 # What a cloud planner is shown of the window in front: "content" (texts and rows too) or
-# "controls" (only the names of buttons, links and fields). Banks, government sites, mail,
-# messages, password managers and terminals are never shown, whatever this says. Only "content"
-# allows a picture of the screen.
+# "controls" (only the names of buttons, links and fields). Only "content" allows a picture of
+# the screen.
 cloud_sees: content
 # Seeing the screen (runtime/look.py). A picture of the window in front is attached to every turn
 # of a cloud planner in content mode (cloud_sees: content): `enabled` turns looking on, and
@@ -339,8 +316,8 @@ cloud_sees: content
 # (a whiteboard, a window that is one picture, a window that says almost nothing about itself),
 # when the planner asks with `look`, or on the turn after a click on a point. The picture is of
 # the page's drawing surface or of the window and goes to the cloud planner. `strict` keeps the
-# privacy gates: with it on, a private app or site, a read with sensitive content or protected
-# fields, and pixels that read as sensitive all block capture and sending; the picture is checked
+# privacy gates: with it on, a read with sensitive content or protected fields and pixels that read
+# as sensitive block capture and sending; the picture is checked
 # again before it is sent. The exact process, window and document are always verified, in both
 # modes, and a secure field's value is never read. The allowance is one picture per turn, shared
 # with sight drafts (data/fast.yaml: long_task.pictures is the least a task may take). A picture
@@ -373,8 +350,8 @@ repeat:
 
 # Checking results with a fast model (runtime/judge). `enabled` false keeps every answer local.
 # `timeout_ms` bounds one request for all questions; past it the local judge answers. `model`
-# empty reuses the planner's own model, and a private planner (cloud_sees: controls) is never
-# asked. The thresholds are for the callers that ask whether the task is done and whether it was
+# empty reuses the planner's own model, and a planner that sees only controls (cloud_sees: controls)
+# is never asked. The thresholds are for the callers that ask whether the task is done and whether it was
 # done early.
 # Measured live on 20 Dec 2026 through OpenRouter, one question pair with a small picture: 0.9 to
 # 1.3 s on deepseek-v4.1-flash and 1.5 to 2.1 s on gemini-3.1-flash-lite. At the earlier 400 ms

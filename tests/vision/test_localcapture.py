@@ -10,7 +10,6 @@ from runtime.binding import Binding
 
 FRAME = [0.0, 0.0, 100.0, 100.0]
 APP = {"pid": 4, "bundle_id": "org.example.board", "name": "Board"}
-MAIL = {"pid": 4, "bundle_id": "com.apple.mail", "name": "Mail"}
 BOX = [0.1, 0.1, 0.4, 0.05]
 FOUND = [("Draw", BOX)]
 POINT = ((50.0, 50.0), (100.0, 100.0))
@@ -202,13 +201,10 @@ def test_malformed_or_missing_pid_never_captures(setup_host, app: object) -> Non
     assert pixels.grab_numbers == [] and pixels.legacy_grabs == 0
 
 
-@pytest.mark.parametrize("case", ["sheet", "context_menu", "private"])
-def test_scoped_and_private_snapshots_are_refused_before_capture(setup_host, case: str) -> None:
+@pytest.mark.parametrize("case", ["sheet", "context_menu"])
+def test_sheet_and_context_menu_snapshots_are_refused_before_capture(setup_host, case: str) -> None:
     reader, pixels = setup_host
     fields: dict[str, object] = {"scope": "sheet"} if case == "sheet" else {"context_menu": True}
-    if case == "private":
-        fields = {"app": dict(MAIL)}
-        reader.front_app = dict(MAIL)
 
     added = augment(snapshot(reader, **fields), reader)
     element = point_at(rich_snapshot(reader, **fields), reader)

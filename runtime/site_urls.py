@@ -26,24 +26,10 @@ def _encoded(query: str, style: str) -> str:
     return urllib.parse.quote_plus(query)
 
 
-def _is_private_search_url(url: str | None) -> bool:
-    """Whether this address is one whose searches must stay off the web."""
-    if not url:
-        return False
-    from . import privacy
-    return privacy.is_private(url, None)
-
-
-def _is_private_search_host(host: str) -> bool:
-    from . import privacy
-
-    return privacy.is_private_site_host(host)
-
-
 def site_search_url(url: str | None, query: str) -> str | None:
     """The search-results URL of the site that `url` belongs to, when we know how it searches."""
     host = _url_host(url)
-    if not host or _is_private_search_host(host):
+    if not host:
         return None
 
     domain = _domain_match(host, "site_search")
@@ -171,10 +157,6 @@ class _Sites:
     def is_search_root(self, url: str) -> bool:
         """Whether this root site has its own search results page."""
         return _is_search_root(url)
-
-    def is_private(self, url: str) -> bool:
-        """Whether this site belongs to the person and must stay local."""
-        return _is_private_search_url(url)
 
     def search_url(self, url: str | None, query: str) -> str | None:
         """The search-results URL of the site that `url` belongs to."""

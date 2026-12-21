@@ -6,9 +6,6 @@
 # is the home page, and `search` is the site's results template when it is known and has
 # been verified to respond.
 #
-# `private: true` marks sites whose content is the person's (banks, government, mail,
-# messaging): what is on those pages is never sent to the cloud model.
-#
 # `search_style` says how {q} is encoded: "plus" (spaces become +, the default), "dashes"
 # (spaces become -) or "percent" (they become %20).
 #
@@ -337,17 +334,14 @@
 
 - id: "whatsapp"
   url: "https://web.whatsapp.com"
-  private: true
   names: {es: ["whatsapp", "whatsapp web", "guasap", "guasap web", "wasap", "wapp"], en: ["whatsapp", "whatsapp web"]}
 
 - id: "telegram"
   url: "https://web.telegram.org"
-  private: true
   names: {es: ["telegram", "telegram web"], en: ["telegram", "telegram web"]}
 
 - id: "discord"
   url: "https://discord.com"
-  private: true
   names: {es: ["discord"], en: ["discord"]}
 
 - id: "pinterest"
@@ -415,7 +409,6 @@
 
 - id: "gmail"
   url: "https://mail.google.com"
-  private: true
   names: {es: ["gmail", "g mail", "google mail", "correo"], en: ["gmail", "g mail", "google mail"]}
 
 - id: "googlecalendar"
@@ -458,7 +451,6 @@
 
 - id: "slack"
   url: "https://app.slack.com"
-  private: true
   names: {es: ["slack"], en: ["slack"]}
 
 - id: "figma"
@@ -515,7 +507,6 @@
 
 - id: "outlook"
   url: "https://outlook.live.com"
-  private: true
   names: {es: ["outlook", "hotmail"], en: ["outlook", "hotmail"]}
 
 - id: "office"
@@ -787,77 +778,62 @@
 # --- Banks and wallets of Argentina (home page only) ------------------------------------
 - id: "mercadopago"
   url: "https://www.mercadopago.com.ar"
-  private: true
   names: {es: ["mercado pago", "mercadopago", "mp"], en: ["mercado pago", "mercadopago"]}
 
 - id: "banconacion"
   url: "https://www.bna.com.ar"
-  private: true
   names: {es: ["banco nacion", "banco de la nacion", "bna"], en: ["banco nacion", "bna"]}
 
 - id: "galicia"
   url: "https://www.galicia.ar"
-  private: true
   names: {es: ["galicia", "banco galicia"], en: ["galicia", "banco galicia"]}
 
 - id: "santander"
   url: "https://www.santander.com.ar"
-  private: true
   names: {es: ["santander", "banco santander"], en: ["santander", "banco santander"]}
 
 - id: "bbva"
   url: "https://www.bbva.com.ar"
-  private: true
   names: {es: ["bbva", "banco bbva"], en: ["bbva", "banco bbva"]}
 
 - id: "brubank"
   url: "https://www.brubank.com"
-  private: true
   names: {es: ["brubank", "bru bank"], en: ["brubank", "bru bank"]}
 
 - id: "uala"
   url: "https://www.uala.com.ar"
-  private: true
   names: {es: ["uala", "ualá"], en: ["uala"]}
 
 - id: "bancoprovincia"
   url: "https://www.bancoprovincia.com.ar"
-  private: true
   names: {es: ["banco provincia", "provincia"], en: ["banco provincia"]}
 
 - id: "bancociudad"
   url: "https://www.bancociudad.com.ar"
-  private: true
   names: {es: ["banco ciudad", "ciudad"], en: ["banco ciudad"]}
 
 - id: "macro"
   url: "https://www.macro.com.ar"
-  private: true
   names: {es: ["banco macro", "macro"], en: ["banco macro", "macro"]}
 
 - id: "naranjax"
   url: "https://www.naranjax.com"
-  private: true
   names: {es: ["naranja x", "naranjax"], en: ["naranja x", "naranjax"]}
 
 - id: "supervielle"
   url: "https://www.supervielle.com.ar"
-  private: true
   names: {es: ["supervielle", "banco supervielle"], en: ["supervielle", "banco supervielle"]}
 
 - id: "itau"
   url: "https://www.itau.com.ar"
-  private: true
   names: {es: ["itau", "banco itau"], en: ["itau", "banco itau"]}
 
 - id: "bancopatagonia"
   url: "https://www.bancopatagonia.com.ar"
-  private: true
   names: {es: ["banco patagonia", "patagonia"], en: ["banco patagonia"]}
 
 - id: "hsbc"
   url: "https://www.hsbc.com.ar"
-  private: true
   names: {es: ["hsbc", "banco hsbc"], en: ["hsbc", "banco hsbc"]}
 
 # --- Travel -----------------------------------------------------------------------------
@@ -1170,17 +1146,14 @@
 # --- Government of Argentina ------------------------------------------------------------
 - id: "arca"
   url: "https://www.arca.gob.ar"
-  private: true
   names: {es: ["arca", "afip"], en: ["arca", "afip"]}
 
 - id: "miargentina"
   url: "https://www.argentina.gob.ar"
-  private: true
   names: {es: ["mi argentina", "miargentina", "gobierno"], en: ["mi argentina", "miargentina"]}
 
 - id: "anses"
   url: "https://www.anses.gob.ar"
-  private: true
   names: {es: ["anses"], en: ["anses"]}
 
 # --- Images, games and others -----------------------------------------------------------

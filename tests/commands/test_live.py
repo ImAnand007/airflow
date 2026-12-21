@@ -346,17 +346,6 @@ def test_a_brain_clause_that_did_nothing_runs_again_with_the_corrected_words():
     assert [c[0] for c in session.calls] == ["press sent", "press send"] and rep.error == ""
 
 
-def test_a_private_page_is_never_sent_to_the_cloud(monkeypatch):
-    lc, session, cloud = with_cloud([], [action("press #5")])
-    monkeypatch.setattr(lc, "_front_url", lambda: "https://serviciosweb.afip.gob.ar/monotributo")
-    lc.finish("add the cheapest to the cart", "en")
-    assert cloud.calls == []
-    lc, session, cloud = with_cloud([], [action("press #5")])
-    monkeypatch.setattr(lc, "_front_url", lambda: "https://www.mercadolibre.com.ar/ofertas")
-    lc.finish("add the cheapest to the cart", "en")
-    assert len(cloud.calls) == 1
-
-
 # ------------------------------------------------------------------ an app that does not describe itself
 def test_the_cloud_is_asked_first_and_when_it_acts_nobody_has_to_look():
     lc, session, cloud = with_cloud([], [action("press #5")])
@@ -722,7 +711,6 @@ def remembering(tmp_path, cloud_actions, text="go to my profile", remembers=True
     plans = PlanCache(path=str(tmp_path / "plans.json"))
     lc = LiveCommand(session, ex, router=router, log=lambda *_: None, cloud=cloud, plans=plans)
     lc._front_url = lambda: urls[1] if cloud.calls else urls[0]       # the page changes once the planner has acted
-    lc._private_front = lambda: False
     return lc, ex, session, cloud, plans
 
 
@@ -768,13 +756,6 @@ def test_a_remembered_plan_that_no_longer_works_is_forgotten_and_the_request_is_
     lc.start()
     lc.finish("go to my profile", "en")
     assert len(cloud.calls) == 2                                     # asked again, as if it had never been remembered
-
-
-def test_nothing_is_remembered_in_a_place_that_is_the_persons_own(tmp_path):
-    lc, ex, session, cloud, plans = remembering(tmp_path, [action("press #7")],
-                                                urls=("https://mail.google.com/", "https://mail.google.com/mail/u/0/#settings"))
-    lc.finish("go to my profile", "en")
-    assert plans.items() == []
 
 
 # ------------------------------------------------------------------ the finer address of the same results replaces the first
@@ -1242,10 +1223,3 @@ def test_a_repetition_never_starts_before_the_sentence_has_ended(monkeypatch):
     lc.q.join()
 
     assert ex.ran == []
-
-
-def test_unknown_front_prevents_a_lesson(monkeypatch) -> None:
-    monkeypatch.setenv("FREEFALL_LESSONS", "1")
-    command, _, _ = make({})
-
-    assert command.finish("", "en").private

@@ -444,16 +444,6 @@ def test_a_final_text_with_one_word_more_or_less_asks_again(monkeypatch, final):
     assert notes[-1]["draft"] is False and notes[-1]["draft_calls"] == 1
 
 
-def test_no_draft_is_made_when_the_front_is_private(monkeypatch):
-    brain = ScriptedBrain(['open_url "https://example.com"'])
-    lc, _, _, _, _ = planned_live(monkeypatch, brain)
-    lc._private_front = lambda: True
-
-    speak(lc)
-
-    assert brain.calls == [] and lc.drafter.calls == 0
-
-
 def test_no_draft_is_made_in_a_dry_run(monkeypatch):
     brain = ScriptedBrain(['open_url "https://example.com"'])
     lc, _, _, _, _ = planned_live(monkeypatch, brain, dry_run=True)

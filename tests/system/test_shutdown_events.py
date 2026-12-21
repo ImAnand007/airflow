@@ -21,7 +21,7 @@ def state_values(records: list[object]) -> list[str]:
 
 def make_server(
     writer: Recording,
-    presence: Callable[[], tuple[bool, str | None]] | None = None,
+    presence: Callable[[], str | None] | None = None,
 ) -> server_module.Server:
     return server_module.Server(
         factory_for(FakeService()),
@@ -30,7 +30,7 @@ def make_server(
         error_writer=io.StringIO(),
         settings=FakeSettings(wire.Settings()),
         permissions=FakePermissions({}),
-        presence=presence if presence is not None else lambda: (False, None),
+        presence=presence if presence is not None else lambda: None,
     )
 
 
@@ -46,11 +46,11 @@ class GatedPresence:
         self.entered = threading.Event()
         self.release = threading.Event()
 
-    def __call__(self) -> tuple[bool, str | None]:
+    def __call__(self) -> str | None:
         if self.is_gated:
             self.entered.set()
             assert self.release.wait(2.0)
-        return False, None
+        return None
 
 
 class ByeGateWriter(Recording):
@@ -81,7 +81,7 @@ class TranscriptGateWriter(Recording):
 
 def test_shutdown_drops_a_service_state_emitted_while_closing() -> None:
     service = EmittingCloseService()
-    with Harness(factory_for(service), presence=lambda: (False, None)) as harness:
+    with Harness(factory_for(service), presence=lambda: None) as harness:
         harness.pipe.feed(START_RECORD)
         harness.records.wait_for(lambda record: record == wire.State("idle"))
         harness.pipe.end()
@@ -153,7 +153,7 @@ def test_shutdown_finishes_while_a_writer_holds_the_send_lock() -> None:
         error_writer=io.StringIO(),
         settings=FakeSettings(wire.Settings()),
         permissions=FakePermissions({}),
-        presence=lambda: (False, None),
+        presence=lambda: None,
     )
     serving = threading.Thread(target=server.serve, daemon=True)
     sending = threading.Thread(

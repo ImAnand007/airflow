@@ -30,22 +30,6 @@ def test_a_partial_the_trigger_does_not_call_whole_is_not_asked_about():
     lc.close()
 
 
-def test_no_draft_in_a_private_app_or_site():
-    text = "press the second button"
-    selector = Selector(["press #2"])
-    lc, ex, session = make({text: [(0, "other", BRAIN, None, text)]}, selector=selector)
-    lc._private_front = lambda: True       # a bank, a government site, mail: it stays on the Mac
-
-    speak(lc, text)
-    assert selector.asked == []
-
-    rep = lc.finish(text, "en")
-
-    assert session.calls == [(text, [])] and session.planned == []
-    assert rep.local_drafted is False
-    lc.close()
-
-
 def test_no_draft_where_the_session_reads_the_window_pixels():
     text = "press the second button"
     selector = Selector(["press #2"])

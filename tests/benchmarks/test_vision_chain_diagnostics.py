@@ -75,7 +75,7 @@ def test_diagnostics_distinguish_empty_known_only_and_added_readings_per_mode_an
         "default": (0, 0, 2),
     }
     for mode, entry in summary.modes.items():
-        assert (entry.privacy_checked, entry.privacy_suppressed) == (4, 4)
+        assert (entry.privacy_checked, entry.privacy_suppressed) == (3, 3)
         for case in entry.scenes.values():
             assert case.readings_without_labels == expected[mode][0]
             assert case.readings_with_labels_without_added_elements == expected[mode][1]
@@ -93,7 +93,7 @@ def test_diagnostics_exclude_warmups_and_privacy_probes() -> None:
     summary = run_benchmark(setup)
 
     for entry in summary.modes.values():
-        assert (entry.privacy_checked, entry.privacy_suppressed) == (4, 4)
+        assert (entry.privacy_checked, entry.privacy_suppressed) == (3, 3)
         case = entry.scenes["2x"]
         assert (case.readings_without_labels, case.readings_with_labels_without_added_elements,
                 case.readings_with_added_elements) == (1, 1, 0)
@@ -108,7 +108,7 @@ def test_denied_looking_counts_each_measured_run_without_labels() -> None:
 
     assert reader.calls == ["accurate", "fast", "ui"]
     for entry in summary.modes.values():
-        assert (entry.privacy_checked, entry.privacy_suppressed) == (4, 4)
+        assert (entry.privacy_checked, entry.privacy_suppressed) == (3, 3)
         case = entry.scenes["2x"]
         assert (case.readings_without_labels, case.readings_with_labels_without_added_elements,
                 case.readings_with_added_elements) == (2, 0, 0)
@@ -126,7 +126,7 @@ def test_cli_prints_diagnostic_counters_with_existing_summary(arguments: list[st
     report = json.loads(capsys.readouterr().out)
     assert report["measured_runs"] == 1
     for mode in report["modes"].values():
-        assert (mode["privacy_checked"], mode["privacy_suppressed"]) == (4, 4)
+        assert (mode["privacy_checked"], mode["privacy_suppressed"]) == (3, 3)
         case = mode["scenes"]["2x"]
         assert case["readings_without_labels"] == 0
         assert case["readings_with_labels_without_added_elements"] == 0

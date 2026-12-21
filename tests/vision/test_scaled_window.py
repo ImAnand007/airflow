@@ -16,7 +16,6 @@ BOX = [0.1, 0.2, 0.4, 0.05]
 PLACED = [140.0, 260.0, 160.0, 15.0]
 FOUND = [("Draw", BOX)]
 APP = {"pid": 4, "bundle_id": "org.example.board", "name": "Board"}
-MAIL = {"pid": 4, "bundle_id": "com.apple.mail", "name": "Mail"}
 SOURCE = object()
 SCALED = object()
 
@@ -248,14 +247,11 @@ def test_a_sensitive_label_read_only_after_scaling_is_never_attached(setup_host)
     assert "password" not in snapshot_.serialize(private=False).lower()
 
 
-@pytest.mark.parametrize("case", ["private", "sensitive", "sheet", "context_menu"])
+@pytest.mark.parametrize("case", ["sensitive", "sheet", "context_menu"])
 def test_guarded_snapshots_never_scale_capture_or_read(setup_host, case: str) -> None:
     reader, pixels = setup_host
     fields: dict[str, object] = {}
-    if case == "private":
-        reader.front_app = dict(MAIL)
-        fields["app"] = dict(MAIL)
-    elif case == "sensitive":
+    if case == "sensitive":
         fields["window"] = "Password settings"
     elif case == "sheet":
         fields["scope"] = "sheet"

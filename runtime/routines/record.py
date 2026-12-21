@@ -6,7 +6,7 @@ from urllib.parse import SplitResult, parse_qsl, quote, urlencode, urlsplit, url
 from .. import safety
 from ..actions import Action, ParseError, parse_line
 from ..lang import fold
-from ..plan_urls import clean_url, is_private_place, is_replayable_url
+from ..plan_urls import clean_url, is_replayable_url
 from ..snapshot import Element, Snapshot
 from .schema import (ELEMENT_VERBS, MAX_LABEL_CHARACTERS, MAX_NAME_CHARACTERS, MAX_STEPS, OPENING_VERBS,
                      PLANNER, SAFE_KEYS, Routine, RoutineStep, fold_name)
@@ -39,13 +39,12 @@ class Finished:
     actions: tuple[SessionAction, ...]
     elements: tuple[Element, ...]
     refused: bool = False
-    private: bool = False
 
 
 def build(name: str, finished: Finished) -> Routine | None:
     """Build the routine for a finished session, or None when it must not be saved.
 
-    A report is refused whole when its confirmation was refused, its front was private, or any
+    A report is refused whole when its confirmation was refused, or any
     acknowledged action is risky as `runtime/safety.py` classifies it. A step that cannot be
     replayed (an unlabelled control, typed text that is not a word of the request and of the
     name, a key outside the safe set) becomes a hand-back step and everything after it is dropped.
@@ -73,7 +72,7 @@ def build(name: str, finished: Finished) -> Routine | None:
 def _is_saveable(name: str, finished: Finished) -> bool:
     if not name or len(name) > MAX_NAME_CHARACTERS:
         return False
-    if finished.refused or finished.private or is_private_place(finished.place, finished.app):
+    if finished.refused:
         return False
     if not any(action.status == DONE for action in finished.actions):
         return False

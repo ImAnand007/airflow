@@ -17,19 +17,19 @@ class StatusFlags:
     """The checking and guiding flags that ride the current state record."""
 
     def __init__(self, events: StateEvents, send: Callable[[object, Callable[[], bool] | None], bool],
-                 presence: Callable[[], tuple[bool, str | None]]) -> None:
+                 background: Callable[[], str | None]) -> None:
         self._events = events
         self._send = send
-        self._presence = presence
+        self._background = background
         self.value = "idle"
         self._checking = False
         self._guiding = False
 
     def build(self, value: str) -> wire.State:
-        """The state record for a value, with its private place, background app and flags."""
-        private, app = self._presence()
+        """The state record for a value, with its background app and flags."""
+        app = self._background()
 
-        return wire.State(value, private=True if private else None,
+        return wire.State(value,
                           background=wire.Background(app) if app else None,
                           checking=True if self._checking else None,
                           guiding=True if self._guiding else None)

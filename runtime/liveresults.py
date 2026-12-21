@@ -3,7 +3,7 @@ from __future__ import annotations
 import time
 
 from .actions import parse_line
-from .draftprivacy import is_browser_bundle
+from .browserread import is_browser_bundle
 from .snapshot import Element, Snapshot
 from .executor import DONE, REFUSED, Result
 from .fast import BRAIN, Step, config, site_fact

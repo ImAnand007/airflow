@@ -1,20 +1,9 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
-from pathlib import Path
-
 import pytest
 
 import runtime.fast as fast
-import runtime.privacy as privacy
-from runtime import hosts, preferences
-
-
-@pytest.fixture(autouse=True)
-def clean_preferences() -> Iterator[None]:
-    preferences.reset()
-    yield
-    preferences.reset()
+from runtime import hosts
 
 
 def test_canonical_host_normalizes_case_dots_and_unicode() -> None:
@@ -66,29 +55,8 @@ def test_domain_index_matches_unicode_domains_by_their_canonical_form() -> None:
     assert index.contains("bucher.example") is False
 
 
-def test_matches_host_skips_invalid_domains_and_keeps_subdomain_boundaries() -> None:
-    assert hosts.matches_host("WWW.Example.COM.", ["not a domain", "example.com"]) is True
-    assert hosts.matches_host("notexample.com", ["example.com"]) is False
-    assert hosts.matches_host("example.com.evil.net", ["example.com"]) is False
-
-
-def test_malformed_urls_fail_closed_as_private() -> None:
-    assert hosts.is_private_url("https://[::1", ()) is True
-    assert privacy.is_private("https://[::1", "com.apple.Safari") is True
-    assert fast.is_private("https://[::1", "com.apple.Safari") is True
-
-
 def test_site_search_url_uses_canonical_userinfo_and_trailing_dot_hosts() -> None:
     assert fast.site_search_url("https://user:pass@WWW.YouTube.COM.:443/watch?v=1", "rock") == (
         "https://www.youtube.com/results?search_query=rock")
     assert fast.site_search_url("https://www.youtube.com.evil.example/", "rock") is None
     assert fast.site_search_url("https://[::1", "rock") is None
-
-
-def test_a_custom_private_site_hides_searches_and_classifies_the_page(tmp_path: Path) -> None:
-    settings_path = str(tmp_path / "settings.json")
-    preferences.add_private("site", "youtube.com", settings_path)
-
-    assert privacy.is_private("https://www.youtube.com/watch?v=1", None) is True
-    assert privacy.matches(None, "https://www.youtube.com/watch?v=1") is True
-    assert fast.site_search_url("https://www.youtube.com/watch?v=1", "rock") is None

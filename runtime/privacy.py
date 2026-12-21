@@ -24,52 +24,6 @@ def normalize(kind: str, value: str) -> str:
     raise ValueError(f"kind must be app or site, not {kind!r}")
 
 
-def matches(bundle_id: str | None, url: str | None) -> bool:
-    """Whether the front app or page is one the user added to the never-to-the-cloud list."""
-    preferences_now = preferences.current()
-    if (bundle_id or "").lower() in preferences_now.private_apps:
-        return True
-    return hosts.is_private_url(url, preferences_now.private_sites)
-
-
-def is_private(url: str | None, bundle_id: str | None) -> bool:
-    """The built-in list of private places plus the user's own apps and sites."""
-    from .fast import is_private_host as is_builtin_private_host
-
-    preferences_now = preferences.current()
-    if (bundle_id or "").lower() in preferences_now.private_apps:
-        return True
-
-    if not url:
-        return is_builtin_private_host(None, bundle_id)
-
-    try:
-        host = hosts.canonical_url_host(url)
-    except ValueError:
-        return True
-
-    if is_builtin_private_host(host, bundle_id):
-        return True
-    if not preferences_now.private_sites:
-        return False
-
-    return hosts.matches_host(host, preferences_now.private_sites)
-
-
-def is_private_site_host(host: str) -> bool:
-    """Whether a canonical page host belongs to the built-in or user private sites."""
-    from .fast import is_private_host as is_builtin_private_host
-
-    if is_builtin_private_host(host, None):
-        return True
-
-    preferences_now = preferences.current()
-    if not preferences_now.private_sites:
-        return False
-
-    return hosts.matches_host(host, preferences_now.private_sites)
-
-
 def has_sensitive_content(snap: Snapshot) -> bool:
     """Check protected controls and visible text in every supported language."""
     from .risklabels import is_protected

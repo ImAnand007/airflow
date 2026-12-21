@@ -43,8 +43,8 @@ class CanvasSession(Session):
                          settle_s=0.0, log=lambda _: None, watch_factory=lambda: None)
         self.picture_request = picture_request(reader, pixels, lambda: executor.consent)
 
-    def _front_context(self, bundle_id: str | None, cloud: bool) -> FrontContext:
-        return FrontContext(BOARD.url, False)
+    def _front_context(self) -> FrontContext:
+        return FrontContext(BOARD.url)
 
     def _where(self, snapshot: Snapshot, cloud: bool, front: FrontContext | None = None) -> str:
         return ""

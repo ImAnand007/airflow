@@ -46,7 +46,7 @@ class Focus:
 
 
 def eligible(screen: Snapshot, text: str) -> bool:
-    """Never carry private or potentially sensitive context to another turn."""
+    """Never carry sensitive context to another turn."""
     return (screen.binding is not None and contextanswer._is_safe_snapshot(screen)
             and not privacy.has_sensitive_content(screen) and not privacy.is_sensitive_text(text)
             and not references.UNSAFE_SOURCE.search(text) and len(text) <= references.MAX_REQUEST_LENGTH)
@@ -57,7 +57,7 @@ def search_topic(report: LiveReport) -> str:
     if len(report.actions) != 1 or report.actions[0]["status"] != "done":
         return ""
     action = parse_line(report.actions[0]["line"])
-    if not action or action.verb != "open_url" or not action.text or privacy.is_private(action.text, None):
+    if not action or action.verb != "open_url" or not action.text:
         return ""
     try:
         query = parse_qsl(urlsplit(action.text).query, max_num_fields=32)

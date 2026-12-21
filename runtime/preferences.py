@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from . import activation
 
@@ -18,7 +18,7 @@ DEFAULT_IDLE_RELEASE = True
 DEFAULT_METRICS = True
 MODES = ("act", "guide")
 CONVERSATIONS = ("off", "gemini", "openai")
-PREFERENCE_FIELDS = ("background", "show_targets", "look", "browser_commands", "mode", "speak_replies",
+PREFERENCE_FIELDS = ("background", "show_targets", "look", "mode", "speak_replies",
                      "conversation", "look_always", "judge", "judge_model", "look_strict",
                      "idle_release", "metrics")
 
@@ -28,7 +28,6 @@ class Preferences:
     background: bool | None = None
     show_targets: bool | None = None
     look: bool | None = None
-    browser_commands: bool | None = None
     mode: str | None = None
     speak_replies: bool | None = None
     conversation: str | None = None
@@ -38,8 +37,6 @@ class Preferences:
     look_strict: bool | None = None
     idle_release: bool | None = None
     metrics: bool | None = None
-    private_apps: tuple[str, ...] = ()
-    private_sites: tuple[str, ...] = ()
     language: str = DEFAULT_LANGUAGE
 
 
@@ -74,28 +71,6 @@ def save(preferences: Preferences, path: str | None = None) -> None:
     _CURRENT = preferences
 
 
-def add_private(kind: str, value: str, path: str | None = None) -> Preferences:
-    """Add one app or site to the user's list, or raise ValueError for a value that is neither."""
-    from . import privacy
-    normalized = privacy.normalize(kind, value)
-    saved = _read(path)
-    entries = saved.private_apps if kind == "app" else saved.private_sites
-    preferences = replace(saved, **{f"private_{kind}s": _with(entries, normalized)})
-    save(preferences, path)
-    return preferences
-
-
-def remove_private(kind: str, value: str, path: str | None = None) -> Preferences:
-    """Drop one app or site from the user's list; removing what is not there changes nothing."""
-    from . import privacy
-    normalized = privacy.normalize(kind, value)
-    saved = _read(path)
-    entries = saved.private_apps if kind == "app" else saved.private_sites
-    preferences = replace(saved, **{f"private_{kind}s": tuple(e for e in entries if e != normalized)})
-    save(preferences, path)
-    return preferences
-
-
 def background_enabled(default: bool) -> bool:
     """Whether commands keep working in their window while another app is in front."""
     value = current().background
@@ -112,11 +87,6 @@ def look(default: bool) -> bool:
     """Whether the planner is given a picture of the surface or window in front."""
     value = current().look
     return default if value is None else value
-
-
-def browser_commands() -> bool:
-    """Whether browser commands may send only a final request while keeping the page hidden."""
-    return current().browser_commands is True
 
 
 def mode() -> str:
@@ -156,7 +126,7 @@ def judge_model(default: str) -> str:
 
 
 def look_strict(default: bool) -> bool:
-    """Whether private apps and sites, sensitive content and sensitive pixels block a picture."""
+    """Whether sensitive content and sensitive pixels block a picture."""
     value = current().look_strict
     return default if value is None else value
 
@@ -186,7 +156,6 @@ def _read(path: str | None) -> Preferences:
         background=_boolean(data.get("background")),
         show_targets=_boolean(data.get("show_targets")),
         look=_boolean(data.get("look")),
-        browser_commands=_boolean(data.get("browser_commands")),
         mode=_choice(data.get(activation.AGENT_MODE_KEY), MODES) or _choice(data.get(LEGACY_MODE_KEY), MODES),
         speak_replies=_boolean(data.get("speak_replies")),
         conversation=_choice(data.get("conversation"), CONVERSATIONS),
@@ -196,8 +165,6 @@ def _read(path: str | None) -> Preferences:
         look_strict=_boolean(data.get("look_strict")),
         idle_release=_boolean(data.get("idle_release")),
         metrics=_boolean(data.get("metrics")),
-        private_apps=_entries(data.get("private_apps"), "app"),
-        private_sites=_entries(data.get("private_sites"), "site"),
     )
 
 
@@ -226,37 +193,15 @@ def _choice(value: object, choices: tuple[str, ...]) -> str | None:
     return value if isinstance(value, str) and value in choices else None
 
 
-def _entries(value: object, kind: str) -> tuple[str, ...]:
-    if not isinstance(value, list):
-        return ()
-    from . import privacy
-    kept: list[str] = []
-    for entry in value:
-        try:
-            normalized = privacy.normalize(kind, str(entry))
-        except ValueError:
-            continue
-        if normalized not in kept:
-            kept.append(normalized)
-    return tuple(kept)
-
-
-def _with(entries: tuple[str, ...], value: str) -> tuple[str, ...]:
-    return entries if value in entries else (*entries, value)
-
-
 def _written(preferences: Preferences) -> dict:
     values = {"language": preferences.language, "background": preferences.background,
               "show_targets": preferences.show_targets, "look": preferences.look,
-              "browser_commands": preferences.browser_commands, activation.AGENT_MODE_KEY: preferences.mode,
+              activation.AGENT_MODE_KEY: preferences.mode,
               "speak_replies": preferences.speak_replies, "conversation": preferences.conversation,
               "look_always": preferences.look_always, "judge": preferences.judge,
               "judge_model": preferences.judge_model, "look_strict": preferences.look_strict,
               "idle_release": preferences.idle_release, "metrics": preferences.metrics}
-    written = {name: value for name, value in values.items() if value is not None}
-    written["private_apps"] = list(preferences.private_apps)
-    written["private_sites"] = list(preferences.private_sites)
-    return written
+    return {name: value for name, value in values.items() if value is not None}
 
 
 def _other_keys(path: str) -> dict:

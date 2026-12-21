@@ -83,9 +83,6 @@ class SightCommand(LiveCommand):
     def _front_url(self):
         return None
 
-    def _private_front(self):
-        return False
-
 
 def make_command(request, brain, table=None):
     default_table = {TEXT: [(0, "other", BRAIN, None, TEXT)], OTHER: [(0, "other", BRAIN, None, OTHER)],

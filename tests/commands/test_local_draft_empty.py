@@ -109,21 +109,6 @@ def test_an_empty_answer_is_dropped_when_the_screen_context_changed(stale):
     lc.close()
 
 
-def test_an_empty_answer_is_dropped_when_the_front_became_private():
-    text = "press the second button"
-    selector = Selector([])
-    lc, ex, session = make(table(text), selector=selector)
-
-    speak(lc, text)
-    lc._private_front = lambda: True
-    rep = lc.finish(text, "en")
-
-    assert len(selector.asked) == 1
-    assert session.planned == [] and session.calls == [(text, [])]
-    assert rep.local_drafted is False
-    lc.close()
-
-
 def test_an_empty_answer_is_dropped_after_the_draft_generation_is_reset():
     text = "press the second button"
     selector = Selector([])

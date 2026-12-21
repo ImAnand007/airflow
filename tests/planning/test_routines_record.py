@@ -79,9 +79,8 @@ def test_a_risky_action_refuses_the_whole_report():
     assert record.build("delete it", finished([("key cmd+delete", "done")])) is None
 
 
-def test_a_refused_private_or_failed_report_is_refused():
+def test_a_refused_or_failed_report_is_refused():
     assert record.build("save it", finished([("press #1", "done")], refused=True)) is None
-    assert record.build("save it", finished([("press #1", "done")], private=True)) is None
     assert record.build("save it", finished([("press #1", "failed")])) is None
 
 

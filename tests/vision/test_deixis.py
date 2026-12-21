@@ -295,7 +295,7 @@ def test_the_decision_note_says_a_word_pointed_and_how_its_time_was_known_but_no
     live.finish("abrí esto", "es")
     live.close()
     assert notes[-1]["route"] == "pointer" and notes[-1]["deixis"] == {"resolved": 1, "time": "exact"}
-    assert set(notes[-1]) == {"intent", "words", "deixis", "time", "route", "did", "front", "private",
+    assert set(notes[-1]) == {"intent", "words", "deixis", "time", "route", "did", "front",
                               "draft", "draft_calls", "local_draft", "lines", "mode"}
     non_time_fields = {key: entry for key, entry in notes[-1].items() if key != "time"}
     assert not any(number in repr(non_time_fields) for number in ("600", "130"))

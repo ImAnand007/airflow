@@ -66,8 +66,8 @@ tab than requested, and using credentials or tokens the app should not touch.
   replace spoken secrets and `{secret.N}` placeholders with `•••`. Masking failure hides the
   transcript, and while a secure field has secure input active (or the probe is unreadable) the
   whole transcript is hidden. Masking is phrase-based: it does not detect a credential that was
-  not announced. In a non-private place, window text is hidden from a cloud prompt only when it
-  matches a `me.yaml` value or a spoken secret (described below). Credential controls, card-like
+  not announced. Window text is hidden from a cloud prompt only when it matches a `me.yaml` value or
+  a spoken secret (described below). Credential controls, card-like
   numbers and sensitive phrases block local OCR and speculative drafts, and block picture capture
   only while `look.strict` is true, when the pixels are also read for sensitive words; as shipped
   `look.strict` is false and those capture-level checks are suspended (see "Looking at the screen").
@@ -78,12 +78,7 @@ tab than requested, and using credentials or tokens the app should not touch.
   exists; with no saved cloud choice, naming an account is consent, while the terminal `auto`
   account needs `OPENROUTER_API_KEY` in Freefall's keychain and the Mac app requires an explicit
   account choice. An account names a vendor from `data/providers.yaml` (or a `vendor:model` spec),
-  validated before use. Private pages and apps (banks, government sites, mail, messaging, password
-  managers, terminals, plus apps and sites added in settings) withhold their content from the
-  turn-based planner even with the cloud planner enabled: the planner receives at most the app name
-  and a notice that the place is private, and leading action lines from before or during that place
-  stay hidden afterwards. (The opt-in live conversation and the `look.strict` false picture gate are
-  separate paths, described under "Looking at the screen" and "A live conversation".) Stored API
+  validated before use. Stored API
   keys live in the login keychain, not in a project file; usage logs keep
   timings, tokens and cost without payloads. Runtime JSONL logs are owner-only and reject symlinks,
   hard links, special files and foreign ownership; trace files are created owner-only with
@@ -92,18 +87,18 @@ tab than requested, and using credentials or tokens the app should not touch.
 - **Partial and draft requests.** With the cloud planner enabled, Freefall can send a request
   while the user is still speaking. A text task draft (`draft.enabled`, off as shipped and
   suppressed while `planner_conversation` is on) sends the current partial transcript and the
-  screen read taken when speech began, after non-private, unchanged-screen and sensitive-content
+  screen read taken when speech began, after unchanged-screen and sensitive-content
   checks, with no history or notes; it is limited to `max_calls` (3) per utterance. A sight draft
   (`draft.sight`, on in `data/fast.yaml`) sends the partial transcript and one picture only when
-  looking is on (on by default), `cloud_sees` is `content`, the planner is vision-capable, the
-  front is not private and the picture is unchanged and from the shared allowance; no sight draft
+  looking is on (on by default), `cloud_sees` is `content`, the planner is vision-capable, and the
+  picture is unchanged and from the shared allowance; no sight draft
   is made for a request that is a task or an activity.
   Only a plan matching the final request and unchanged read is used, but a draft request is an
   ordinary outbound request: replacing, cancelling or not using it does not retract what was
   sent, and a later final transcript can send another request. A local-selector draft
   (`draft.local`) runs on the Mac and sends nothing.
 - **What a cloud request can contain.** The command transcript or draft words, the language, the
-  front app's name, the non-private page's address and, with `cloud_sees: content` (the default),
+  front app's name, the page's address and, with `cloud_sees: content` (the default),
   the window title, up to 220 listed elements with their names (including labels found by local
   OCR), up to 25 visible texts, menu items, non-secure field values, page text from a `read` (up
   to 12,000 characters as a note for that request) and action history with its outcomes and a
@@ -114,7 +109,7 @@ tab than requested, and using credentials or tokens the app should not touch.
   history reduced to action verbs with element ids and exact runtime hints are added (a copy is
   reported only as `copy`); window
   title, visible text, field values, OCR elements, page text and pictures are not sent, while the
-  transcript, language, app name and non-private page address still leave. In `content` mode,
+  transcript, language, app name and page address still leave. In `content` mode,
   card-like numbers and sensitive phrases in ordinary window text are not removed, and values not
   hidden by `me.yaml` or a spoken secret leave as page text.
 - **Value hiding.** Before a cloud request leaves the Mac, values from `me.yaml` of four or more
@@ -137,10 +132,9 @@ tab than requested, and using credentials or tokens the app should not touch.
   cropped to that surface or window, scaled to one pixel per point and marked with rulers and a
   faint grid; it is not blurred or redacted inside, so what is visible in it leaves as shown. The
   exact app, window and document are verified and the picture is rechecked before sending. With
-  `look.strict: true` the capture is also refused for a private page or app, protected fields,
-  sensitive text or card numbers, and the pixels are read for sensitive words; as shipped
-  `look.strict` is false, so those capture-level checks are suspended (a private app or site is
-  still withheld whole by the turn-based planner, and the live picture path is not). A local
+  `look.strict: true` the capture is also refused for protected fields, sensitive text or card
+  numbers, and the pixels are read for sensitive words; as shipped
+  `look.strict` is false, so those capture-level checks are suspended. A local
   planner and `cloud_sees: controls` do not receive a picture. A click or drag on a point is judged
   by the rules on what is at that point, read locally just before acting: every word around the
   point, or the accessibility name for an icon with no text. Ambiguous or out-of-window points are
@@ -149,8 +143,7 @@ tab than requested, and using credentials or tokens the app should not touch.
 - **A live conversation.** With `conversation` set to `gemini` or `openai`, Freefall streams the
   microphone audio to that provider and follows the turn as it happens. While its `look_always`
   setting is on (the default) it sends the provider pictures of the front window through the same
-  picture gate as above (governed by `look.strict`, so with `strict` false it pictures a private app
-  or site too, and there is no session-level private filter on this path), and the short answers
+  picture gate as above (governed by `look.strict`), and the short answers
   its tools return about the screen (a found reference, or a yes or no). One actor at a time: while
   a delegated long task runs on a worker thread through the consented cloud planner, `act` and
   `mark` are refused as busy, and the task's own stop is separate from the conversation's. The
@@ -160,7 +153,8 @@ tab than requested, and using credentials or tokens the app should not touch.
 - **Result checks.** With `judge.enabled` (on), a fast model is asked typed yes or no questions
   about the screen (is the task done, did the last step work, does a request that
   opened results want more than the page) with a time limit
-  and a deterministic local fallback; a private planner and a disabled judge are never asked. The
+  and a deterministic local fallback; a planner that sees only controls and a disabled judge are
+  never asked. The
   question carries bounded screen evidence, never credentials, and only the account's fast model
   receives it. The judge that decides whether always-listening speech was addressed is re-resolved
   when the account or the cloud consent changes (`runtime/addressing.py: ConnectedJudge`).

@@ -165,7 +165,7 @@ class Projection:
                    if not self.is_skipped(element) and self.shows_the_picture(element))
 
     def menu(self, elements: list[Element]) -> list[Element]:
-        """The menu-bar items a planner reads; only ones with a shortcut for a private screen or a page."""
+        """The menu-bar items a planner reads; only ones with a shortcut for a screen whose content is withheld or a page."""
         if self.private or self.menu_shortcuts_only:
             items = [element for element in elements if element.kind == "menu" and element.shortcut]
         else:
@@ -173,7 +173,7 @@ class Projection:
         return items[:self.max_menu]
 
     def texts(self, texts: list[str]) -> list[str]:
-        """The visible texts a planner reads, within the text limit; none when content is private."""
+        """The visible texts a planner reads, within the text limit; none when content is withheld."""
         return [] if self.private else texts[:self.max_texts]
 
 
@@ -232,9 +232,9 @@ class Snapshot:
 
     def serialize(self, max_elements: int = 220, max_menu: int = 120, max_texts: int = 25,
                   private: bool = False, values: bool = False, menu_shortcuts_only: bool = False) -> str:
-        """private=True is the form a cloud brain gets: no visible text of the window, no
-        elements read from the pixels, and rows, cells, links and buttons (file names, note
-        titles, mail subjects, project names: the user's content) listed without their text.
+        """private=True is the form a planner that sees only controls gets: no visible text of the
+        window, no elements read from the pixels, and rows, cells, links and buttons (file names,
+        note titles, mail subjects, project names: the user's content) listed without their text.
         Safe control labels (text fields, checkboxes, menu items with a shortcut) are kept. Of
         the menus, only items with a keyboard shortcut: history, bookmarks, recent files and
         window lists have none."""

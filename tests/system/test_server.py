@@ -315,26 +315,6 @@ def test_the_three_switches_are_saved_and_read_back(tmp_path, monkeypatch):
     assert again.background is True and again.look is True
 
 
-def test_a_private_app_and_site_are_saved_and_answered_and_a_bad_value_is_an_error(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_SETTINGS", str(tmp_path / "settings.json"))
-    store = server_module.SettingsStore()
-    with Harness(lambda **kwargs: FakeService(), settings=store) as harness:
-        harness.pipe.feed({"v": 1, "type": "privacy_add", "kind": "site", "value": "Example.com"})
-        answer = harness.records.wait_for(lambda r: isinstance(r, wire.SettingsChanged))
-        assert answer.settings.private_sites == ("example.com",)
-
-        harness.pipe.feed({"v": 1, "type": "privacy_remove", "kind": "site", "value": "example.com"})
-        answer = harness.records.wait_for(
-            lambda r: isinstance(r, wire.SettingsChanged) and not r.settings.private_sites)
-        assert answer.settings.private_sites == ()
-
-        harness.pipe.feed({"v": 1, "type": "privacy_add", "kind": "app", "value": "not an app"})
-        error = harness.records.wait_for(lambda r: isinstance(r, wire.Error))
-        assert "bundle id" in error.message and error.fatal is False
-
-    assert store.read().private_apps == ()
-
-
 def test_the_history_is_cleared_and_how_many_entries_went_is_answered():
     with Harness(lambda **kwargs: FakeService()) as harness:
         harness.pipe.feed({"v": 1, "type": "start"})
@@ -402,11 +382,11 @@ def test_an_action_carries_its_sentence_its_app_and_its_place_in_the_plan():
     assert (answer.description, answer.app, answer.step, answer.of) == ("Apretando «Enviar»", "Mail", 2, 3)
 
 
-def test_a_state_says_when_the_front_is_private_and_when_work_goes_on_elsewhere():
+def test_a_state_says_when_work_goes_on_elsewhere():
     service = FakeService()
-    with Harness(factory_for(service), presence=lambda: (True, "Google Chrome")) as harness:
+    with Harness(factory_for(service), presence=lambda: "Google Chrome") as harness:
         harness.pipe.feed({"v": 1, "type": "start"})
 
-        answer = harness.records.wait_for(lambda r: isinstance(r, wire.State) and r.private)
+        answer = harness.records.wait_for(lambda r: isinstance(r, wire.State) and r.background)
 
-    assert answer.private is True and answer.background == wire.Background("Google Chrome")
+    assert answer.background == wire.Background("Google Chrome")

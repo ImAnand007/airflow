@@ -176,24 +176,6 @@ def test_a_stop_while_the_selector_answers_drops_the_answer():
     lc.close()
 
 
-def test_a_place_that_became_private_drops_the_answer():
-    text = "press the second button"
-    selector = GatedSelector()
-    lc, ex, session = make(table(text), selector=selector)
-
-    speak_without_waiting(lc, text)
-    assert selector.started.wait(2)
-
-    lc._private_front = lambda: True
-    selector.gate.set()
-    assert lc.local_drafts.settle()
-
-    rep = lc.finish(text, "en")
-
-    assert session.planned == [] and rep.local_drafted is False
-    lc.close()
-
-
 def test_a_negation_while_speaking_drops_the_answer():
     text = "press the second button"
     selector = Selector(["press #2"])

@@ -92,7 +92,7 @@ class ReplanSession(Session):
         watches = None if watch is None else Watches(watch)
         super().__init__(brain, hands, reader, max_rounds=max_rounds, settle_s=settle_s,
                          log=lambda *_: None, watch_factory=lambda: watches)
-        self.app, self.url, self.urls = app, url, []
+        self.app, self.url = app, url
         self.hands = hands
         self.snapshots, self.snapshot_reads, self.on_read = list(snapshots or []), 0, None
         self.monotonic = lambda: reader.seconds
@@ -104,7 +104,7 @@ class ReplanSession(Session):
         return ""
 
     def _front_url(self) -> str | None:
-        return self.urls.pop(0) if self.urls else self.url
+        return self.url
 
     def _read_front(self, heard) -> Snapshot:
         self.snapshot_reads += 1
@@ -162,15 +162,6 @@ def test_a_skipped_settle_still_checks_stop_on_the_next_round():
     session.on_read = lambda: session.ex.stop.set()
     report = session.handle("do the thing", "en")
     assert report.stopped and len(brain.snaps) == 1 and reader.pumps == []
-
-
-def test_a_skipped_settle_still_checks_privacy_on_the_next_round():
-    reader, brain = Reader(), Brain(["read", "done"])
-    session = ReplanSession(brain, Hands(), reader)
-    session.urls = [None, "https://www.afip.gob.ar/account"]
-    report = session.handle("do the thing", "en")
-    assert report.finished and len(brain.snaps) == 2
-    assert brain.snaps[1].elements == [] and reader.pumps == []
 
 
 def test_a_same_app_action_with_a_quiet_watch_skips_the_fixed_wait():

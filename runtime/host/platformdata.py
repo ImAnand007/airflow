@@ -13,7 +13,7 @@ _FILES = {"win32": "windows.yaml"}
 # A platform overlay adds to these keys, so a rule written once stays a rule on every platform;
 # any other key the overlay names replaces the neutral value.
 _ADDITIVE_KEYS = frozenset({
-    "browser_bundles", "private_bundles", "terminal_bundles", "messaging_bundles",
+    "browser_bundles", "terminal_bundles", "messaging_bundles",
     "risky_keys", "secure_subroles",
 })
 

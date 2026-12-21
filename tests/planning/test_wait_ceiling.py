@@ -3,7 +3,7 @@ from __future__ import annotations
 from runtime import longtask
 from runtime.longtask import AutomaticTurns, Budget
 
-from tests.support.longtask_fakes import BoardSession, Planner, board
+from tests.support.longtask_fakes import BoardSession, Planner
 
 
 def waiting_budget() -> Budget:
@@ -40,17 +40,3 @@ def test_waits_that_spend_their_ceiling_with_nothing_new_end_the_task() -> None:
 
     assert spent == longtask.idle_wait_limit()
     assert budget.begin_wait() is None
-
-
-def test_a_wait_that_saw_a_change_is_not_counted() -> None:
-    budget = waiting_budget()
-    budget.advance(1, False)
-    assert budget.begin_wait() is not None
-    budget.advance(2, False)
-    budget.remember_private_wait(0, lambda _: board(), True)
-    changed = board()
-    changed.texts = ["Counter: 1"]
-    budget.private_screen(changed)
-
-    assert budget.poll_wait(0.5) is None
-    assert budget.begin_wait() is not None and budget.idle_waits == 0

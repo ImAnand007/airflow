@@ -28,13 +28,11 @@ def _isolated_configuration() -> Iterator[None]:
     site_catalog.reset_configuration()
 
 
-def test_the_windows_overlay_names_browsers_private_apps_terminals_and_messaging() -> None:
+def test_the_windows_overlay_names_browsers_terminals_and_messaging() -> None:
     fast = platformdata.read_overlay("fast", "win32")
     safety = platformdata.read_overlay("safety", "win32")
 
     assert "chrome.exe" in fast["browser_bundles"]
-    assert "whatsapp.exe" in fast["private_bundles"]
-    assert "signal.exe" in fast["private_bundles"]
     assert "cmd.exe" in safety["terminal_bundles"]
     assert "telegram.exe" in safety["messaging_bundles"]
 
@@ -52,18 +50,18 @@ def test_a_platform_without_an_overlay_keeps_the_base_mapping_untouched() -> Non
 
 
 def test_mutating_a_read_overlay_does_not_change_the_cached_data() -> None:
-    platformdata.read_overlay("fast", "win32")["private_bundles"].append("intruder.exe")
+    platformdata.read_overlay("fast", "win32")["browser_bundles"].append("intruder.exe")
 
-    assert "intruder.exe" not in platformdata.read_overlay("fast", "win32")["private_bundles"]
+    assert "intruder.exe" not in platformdata.read_overlay("fast", "win32")["browser_bundles"]
 
 
 def test_mutating_a_merged_overlay_does_not_change_the_cached_next_one() -> None:
     first = platformdata.merge_with_overlay({}, "fast", "win32")
-    first["private_bundles"].append("intruder.exe")
+    first["browser_bundles"].append("intruder.exe")
 
     second = platformdata.merge_with_overlay({}, "fast", "win32")
 
-    assert "intruder.exe" not in second["private_bundles"]
+    assert "intruder.exe" not in second["browser_bundles"]
 
 
 def test_the_windows_catalogue_lists_executables_lowercase_with_the_exe_suffix() -> None:
@@ -80,11 +78,10 @@ def test_the_windows_catalogue_lists_executables_lowercase_with_the_exe_suffix()
     ]
 
 
-def test_the_windows_catalogue_recognizes_browsers_and_private_apps() -> None:
+def test_the_windows_catalogue_recognizes_browsers() -> None:
     configuration = _inject_configuration("win32")
 
     assert "msedge.exe" in configuration["browser_bundles"]
-    assert "whatsapp.exe" in configuration["private_bundles"]
     assert "com.google.Chrome" in configuration["browser_bundles"]
 
 
@@ -102,16 +99,7 @@ def test_the_mac_catalogue_keeps_the_shipped_browser_and_scripting_values() -> N
 
     assert configuration["browser_bundles"] == base["browser_bundles"]
     assert configuration["browser_scripting"] == base["browser_scripting"]
-    assert configuration["private_bundles"] == {str(entry).lower() for entry in base["private_bundles"]}
     assert "chrome.exe" not in configuration["browser_bundles"]
-
-
-def test_the_windows_private_apps_stay_off_the_cloud() -> None:
-    _inject_configuration("win32")
-    assert site_catalog.is_private_host(None, "whatsapp.exe") is True
-
-    _inject_configuration("darwin")
-    assert site_catalog.is_private_host(None, "whatsapp.exe") is False
 
 
 def test_the_windows_safety_rules_cover_terminals_messaging_and_credentials() -> None:

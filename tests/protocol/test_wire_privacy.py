@@ -22,7 +22,7 @@ def _serve(line: str, settings: object = None) -> tuple[str, str]:
         output,
         error_writer=errors,
         settings=object() if settings is None else settings,
-        presence=lambda: (False, None),
+        presence=lambda: None,
     )
     instance.serve()
     return output.getvalue(), errors.getvalue()
@@ -50,7 +50,7 @@ def test_a_record_with_an_unknown_field_never_leaks_its_content():
 
 
 def test_a_record_with_an_unknown_enum_value_never_logs_its_content():
-    line = f'{{"v":1,"type":"privacy_add","kind":"{SECRET_MARKER}","value":"example.com"}}'
+    line = f'{{"v":1,"type":"state","value":"{SECRET_MARKER}"}}'
 
     output, errors = _serve(line)
 

@@ -25,12 +25,10 @@ MEASURED_RUNS = 20
 WARM_UP_RUNS = 1
 P50_PERCENT = 50.0
 P95_PERCENT = 95.0
-PRIVATE_BUNDLE_ID = "com.apple.mail"
-PRIVATE_APP_NAME = "Mail"
 SENSITIVE_WINDOW = "Password settings"
 SENSITIVE_LABEL = "Password"
 SENSITIVE_BOX = [0.05, 0.05, 0.2, 0.05]
-PRIVACY_CASES = ("permission_denied", "private_app", "sensitive_snapshot", "sensitive_reading")
+PRIVACY_CASES = ("permission_denied", "sensitive_snapshot", "sensitive_reading")
 
 
 @dataclass(frozen=True)
@@ -238,9 +236,7 @@ def _run_augment(snapshot: Snapshot, measurement: _Measurement) -> tuple[tuple[E
 
 def _privacy_snapshot(scene: Scene, case: str) -> Snapshot:
     snapshot = snapshot_for(scene)
-    if case == "private_app":
-        snapshot.app = {**snapshot.app, "name": PRIVATE_APP_NAME, "bundle_id": PRIVATE_BUNDLE_ID}
-    elif case == "sensitive_snapshot":
+    if case == "sensitive_snapshot":
         snapshot.window = SENSITIVE_WINDOW
 
     return snapshot

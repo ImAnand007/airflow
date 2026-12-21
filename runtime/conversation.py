@@ -106,8 +106,8 @@ class Conversation:
             if vault is not None:
                 content = vault.hide(content)
 
-        # A screen that was not shown, or one that belongs to the person, is never the baseline of
-        # the next difference: its elements could otherwise be named in what left out (privacy).
+        # A screen that was not shown, or one whose content is withheld, is never the baseline of
+        # the next difference: its elements could otherwise be named in what left out.
         self._previous_snap = None if private or snap is None or _is_withheld(snap) else snap
         self._history_sent = _count_lines(history)
         self._history_tail = history[-1] if history else ""
@@ -191,8 +191,8 @@ class Conversation:
 
 
 def _is_withheld(snap: Snapshot) -> bool:
-    """An empty screen: session.py passes one for a place that belongs to the person, so nothing
-    of it was shown and the next round cannot be a difference against it."""
+    """An empty screen, so nothing of it was shown and the next round cannot be a difference
+    against it."""
     return not snap.elements and not snap.window and not snap.texts
 
 

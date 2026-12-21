@@ -159,14 +159,6 @@ def test_a_failed_pin_does_not_mark_the_opened_action_failed(assistant: Commands
     assert [action["status"] for action in report.actions] == ["done"]
 
 
-def test_private_place_breaks_references(assistant: Commands) -> None:
-    assistant.finish("buscá RX 9070", "es")
-    assistant.start()
-    assistant.page = "https://mail.google.com/"
-    result = assistant.finish("buscá un video sobre eso", "es")
-    assert result.answer and len(assistant.ex.lines) == 1
-
-
 def test_model_veto_applies_to_the_actual_executor(assistant: Commands) -> None:
     from runtime.executor import Executor
     from tests.routing.test_routing import button

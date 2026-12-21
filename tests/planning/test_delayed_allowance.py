@@ -9,7 +9,6 @@ from tests.support.longtask_fakes import BoardSession, Planner, Quiet
 
 class DelayedSession(BoardSession):
     frozen = False
-    private = False
 
     def _read_front(self, heard: object) -> Snapshot:
         snapshot = super()._read_front(heard)
@@ -20,9 +19,6 @@ class DelayedSession(BoardSession):
         snapshot.binding = Binding(count // 4)
         snapshot.texts = [f"Record {count % 4}"]
         return snapshot
-
-    def _is_private_page(self, url: str | None, bundle_id: str | None) -> bool:
-        return self.private and 0.25 in self.reader.pumped
 
 
 @pytest.mark.parametrize("explicit_wait", [True, False])
@@ -50,17 +46,6 @@ def test_a_frozen_result_gets_one_observation_and_no_extra_round(explicit_wait: 
     assert len(session.ex.ran) == 2
     assert len(session.brain.turns) == 2 + explicit_wait + 1
     assert sum(session.reader.pumped) == 0.25
-
-
-def test_private_window_after_a_delay_cannot_earn_a_new_turn() -> None:
-    session = DelayedSession(Planner(["press #1", "press #1", "press #2"]))
-    session.private = True
-
-    report = session.handle("Control", "en", max_rounds=AutomaticTurns(2))
-
-    assert not report.finished and report.error == UNVERIFIED
-    assert len(session.brain.turns) == 3
-    assert session.reader.pumped.count(0.25) == 1
 
 
 def test_cancel_during_a_delayed_observation_prevents_the_next_action() -> None:

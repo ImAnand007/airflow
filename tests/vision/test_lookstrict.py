@@ -1,4 +1,4 @@
-"""Whether the private-app and sensitive-content gates follow the person's look_strict choice."""
+"""Whether the sensitive-content gate follows the person's look_strict choice."""
 from __future__ import annotations
 
 import pytest

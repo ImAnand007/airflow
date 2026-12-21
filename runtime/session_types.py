@@ -6,7 +6,6 @@ from .result import DONE
 @dataclass(frozen=True)
 class FrontContext:
     url: str | None
-    is_private: bool
 
 
 @dataclass

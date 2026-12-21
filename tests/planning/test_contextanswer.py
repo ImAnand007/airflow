@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import pytest
 
-from runtime.binding import Binding
 from runtime.contextanswer import answer, matches_request
 from runtime.snapshot import Element, Snapshot
 
@@ -158,27 +157,6 @@ def test_answers_are_bounded_deduplicated_and_cleaned() -> None:
     assert "Line 7" not in result
     assert "Button 7" not in result
     assert result.count("Line 0") == 1
-
-
-def test_private_app_fails_closed_in_each_language() -> None:
-    snap = snapshot(app={"name": "Mail", "bundle_id": "com.apple.mail", "pid": 1}, texts=["Inbox subject"])
-
-    english = answer("what's on my screen", "en", snap)
-    spanish = answer("qué hay en mi pantalla", "es", snap)
-
-    assert "Inbox subject" not in english and "Inbox subject" not in spanish
-    assert english != spanish
-    assert english and spanish
-
-
-def test_private_site_fails_closed() -> None:
-    binding = Binding(window=object(), url="https://www.afip.gob.ar/")
-    snap = snapshot(app={"name": "Safari", "bundle_id": "com.apple.Safari", "pid": 2},
-                    binding=binding, texts=["Account balance"])
-
-    result = answer("what's on my screen", "en", snap)
-
-    assert "Account balance" not in result
 
 
 def test_protected_and_sensitive_screens_fail_closed() -> None:
