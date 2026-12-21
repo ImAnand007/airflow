@@ -1,7 +1,5 @@
-from ..sessionfront import CONTROLS_PAGE_NOTE, PRIVATE_PAGE_NOTE
+from ..pagenote import DENIAL_NOTES
 from .memory import Notebook
-
-DENIAL_NOTES = frozenset((CONTROLS_PAGE_NOTE, PRIVATE_PAGE_NOTE))
 
 
 class PageReads:
