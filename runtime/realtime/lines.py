@@ -4,7 +4,7 @@ import re
 from collections.abc import Callable, Sequence
 
 from ..actions import Action, ParseError, parse_line
-from . import settings
+from ..fast import config
 from .resolver import Found
 
 REFERENCE = re.compile(r'@(?:"(?P<description>[^"]*)"|(?P<token>[A-Za-z][A-Za-z0-9_]*))')
@@ -17,8 +17,8 @@ class ReferenceError(ValueError):
 
 
 def within_limit(raw_lines: Sequence[str]) -> list[str]:
-    """The lines one tool call may carry, at most the named number per call."""
-    return list(raw_lines)[:settings.maximum_lines_per_call()]
+    """The lines one tool call may carry, at most the shared chain limit."""
+    return list(raw_lines)[:int(config()["chain_lines"])]
 
 
 def parse(raw: str, resolve: Resolve, reference: Resolve) -> Action | None:
