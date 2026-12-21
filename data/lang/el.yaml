@@ -269,5 +269,8 @@ realtime:
     datefield: [πεδίο ημερομηνίας, επιλογέας ημερομηνίας]
 
 # What a person is told when the core cannot capture the screen (runtime/captureprobe.py).
+# When always listening has no model judge, only the commands the rules recognize run
+# (runtime/addressing.py).
 warnings:
   capture: "Δεν μπορώ να δω την οθόνη: έλεγξε την άδεια Καταγραφής οθόνης στις Ρυθμίσεις Συστήματος. Το macOS δένει την άδεια με αυτή την εφαρμογή, οπότε μια εφαρμογή που ξαναχτίστηκε τη χρειάζεται ξανά."
+  no_judge: "I have no model to tell whether you are talking to me, so only the commands the rules recognize will run."

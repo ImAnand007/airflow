@@ -272,5 +272,8 @@ realtime:
     datefield: [datumsko polje, izbirnik datuma]
 
 # What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+# When always listening has no model judge, only the commands the rules recognize run
+# (runtime/addressing.py).
 warnings:
   capture: "Ne vidim zaslona: preveri dovoljenje za snemanje zaslona v Sistemskih nastavitvah. macOS to dovoljenje veže na to aplikacijo, zato ga mora znova zgrajena aplikacija spet pridobiti."
+  no_judge: "I have no model to tell whether you are talking to me, so only the commands the rules recognize will run."

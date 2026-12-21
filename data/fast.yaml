@@ -366,8 +366,10 @@ judge:
   not_done_threshold: 0.3
   early_done_threshold: 0.9
   replan_threshold: 0.6
-  # In always listening, an utterance no rule matched is acted on only when the judge says it was
-  # addressed to the agent at or above this probability (runtime/addressing.py).
+  # In always listening, an utterance no rule matched is acted on only when a model judge says it
+  # was addressed to the agent at or above this probability (runtime/addressing.py). The local
+  # fallback answers exactly this probability for an unasked predicate, so its answer, a missing
+  # answer, a probability of none and a judge error all mean "not addressed".
   addressed_threshold: 0.5
   # A request whose rules opened a page of results continues as a task on the cloud planner when
   # the judge rates, at or above this probability, that it asks for more than the page: a choice, a

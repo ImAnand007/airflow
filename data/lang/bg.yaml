@@ -258,5 +258,8 @@ realtime:
     datefield: [поле за дата, избор на дата]
 
 # What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+# When always listening has no model judge, only the commands the rules recognize run
+# (runtime/addressing.py).
 warnings:
   capture: "Не виждам екрана: провери разрешението за запис на екрана в Настройки на системата. macOS обвързва разрешението с това приложение, така че пресъздадено приложение се нуждае от него отново."
+  no_judge: "I have no model to tell whether you are talking to me, so only the commands the rules recognize will run."

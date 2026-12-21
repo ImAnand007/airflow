@@ -764,8 +764,11 @@ realtime:
     datefield: [date field, date picker]
 
 # What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+# When always listening has no model judge, only the commands the rules recognize run
+# (runtime/addressing.py).
 warnings:
   capture: "I cannot see the screen: check the Screen Recording permission in System Settings. macOS ties the permission to this app, so a rebuilt app needs it again."
+  no_judge: "I have no model to tell whether you are talking to me, so only the commands the rules recognize will run."
 
 # Named routines (runtime/routines/request.py): the words that save the task just finished under a
 # name ("save this as buy coffee") and the words that run a saved routine again ("run buy coffee").

@@ -11,18 +11,21 @@ TEXT = "the meeting is at four"
 RULE = "key cmd+l"
 BRAIN_TABLE = {TEXT: [(0, "other", BRAIN, None, TEXT)]}
 RULE_TABLE = {TEXT: [(0, "control", READY, RULE, TEXT)]}
+MODEL_BACKEND = "anthropic"
+LOCAL_BACKEND = "local"
 
 
 class FakeJudge:
     name = "fake"
 
-    def __init__(self, probability: float) -> None:
-        self.probability, self.asked, self.evidence = probability, 0, []
+    def __init__(self, probability: float | None, backend: str = MODEL_BACKEND) -> None:
+        self.probability, self.backend = probability, backend
+        self.asked, self.evidence = 0, []
 
     def decide(self, questions, evidence, timeout_in_seconds):
         self.asked += 1
         self.evidence.append(evidence.text)
-        return [Answer(name=questions[0].name, probability=self.probability)]
+        return [Answer(name=questions[0].name, probability=self.probability, backend=self.backend)]
 
 
 def addressing_with(judge) -> Addressing:
@@ -83,8 +86,26 @@ def test_hold_and_wake_do_not_ask_the_judge() -> None:
         assert session.calls == [(TEXT, [])]
 
 
-def test_without_a_judge_the_utterance_is_handled_as_before() -> None:
-    lc, session, _ = make_command(BRAIN_TABLE, judge=None)
+def test_without_a_judge_an_unknown_sentence_is_ignored() -> None:
+    lc, session, notes = make_command(BRAIN_TABLE, judge=None)
+
+    lc.finish(TEXT, "en")
+
+    assert session.calls == []
+    assert any(note.get("reason") == "no judge" for note in notes)
+
+
+def test_a_matched_rule_runs_without_a_judge() -> None:
+    lc, _, notes = make_command(RULE_TABLE, judge=None)
+
+    lc.finish(TEXT, "en")
+
+    assert lc.fired == {0: RULE}
+    assert not any(note.get("ignored") for note in notes)
+
+
+def test_hold_mode_without_a_judge_is_unaffected() -> None:
+    lc, session, _ = make_command(BRAIN_TABLE, judge=None, activation="hold")
 
     lc.finish(TEXT, "en")
 
@@ -102,7 +123,7 @@ def test_the_recent_utterances_are_given_to_the_judge_as_context() -> None:
     assert judge.evidence[1] == "first one\nsecond one"
 
 
-def test_a_judge_that_fails_leaves_the_utterance_alone() -> None:
+def test_a_judge_that_fails_is_not_addressed() -> None:
     class Broken:
         name = "broken"
 
@@ -112,7 +133,62 @@ def test_a_judge_that_fails_leaves_the_utterance_alone() -> None:
 
     addressing = addressing_with(Broken())
 
-    assert addressing.is_addressed("open notes") is True
+    assert addressing.is_addressed("open notes") is False
+
+
+def test_a_judge_that_gives_no_answer_is_not_addressed() -> None:
+    class Silent:
+        name = "silent"
+
+        def decide(self, questions, evidence, timeout_in_seconds):
+            return []
+
+    addressing = addressing_with(Silent())
+
+    assert addressing.is_addressed("open notes") is False
+
+
+def test_a_judge_that_gives_no_probability_is_not_addressed() -> None:
+    addressing = addressing_with(FakeJudge(None))
+
+    assert addressing.is_addressed("open notes") is False
+
+
+def test_a_model_answer_at_the_threshold_is_addressed() -> None:
+    addressing = addressing_with(FakeJudge(0.5, MODEL_BACKEND))
+
+    assert addressing.is_addressed(TEXT) is True
+
+
+def test_a_model_answer_below_the_threshold_is_not_addressed() -> None:
+    addressing = addressing_with(FakeJudge(0.4, MODEL_BACKEND))
+
+    assert addressing.is_addressed(TEXT) is False
+
+
+def test_a_local_answer_above_the_threshold_is_not_addressed() -> None:
+    addressing = addressing_with(FakeJudge(0.9, LOCAL_BACKEND))
+
+    assert addressing.is_addressed(TEXT) is False
+
+
+def test_the_local_judge_at_exactly_the_threshold_is_not_addressed() -> None:
+    from runtime.judge.local import LocalJudge
+
+    addressing = addressing_with(LocalJudge())
+
+    assert addressing.is_addressed(TEXT) is False
+
+
+def test_a_local_only_judge_leaves_an_unknown_sentence_unrun() -> None:
+    from runtime.judge.local import LocalJudge
+
+    lc, session, notes = make_command(BRAIN_TABLE, LocalJudge())
+
+    lc.finish(TEXT, "en")
+
+    assert session.calls == []
+    assert any(note.get("reason") == "the local judge answered" for note in notes)
 
 
 def test_the_threshold_of_the_configured_file_is_read() -> None:
@@ -160,7 +236,7 @@ def test_addressing_uses_the_current_connection_after_invalidation() -> None:
     with connection.lock:
         connection.selected = None
         connection._generation += 1
-    assert not addressing.ignores("third", [], False)
+    assert addressing.ignores("third", [], False)
     with connection.lock:
         connection.selected = first
         connection._generation += 1
