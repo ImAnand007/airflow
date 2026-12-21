@@ -1824,12 +1824,24 @@ class Executor:
         if ax.set_attr(handle, "AXSelectedTextRange", self._text_range(location, length)) != 0:
             return Result(FAILED, a.line(), "this text does not let a part of it be selected")
         now = verify.field_text(ax, handle, "AXSelectedText")
-        chain = self._ancestors(self._live_focused_handle(snap), FOCUS_ANCESTORS) if el is not None else [handle]
+        chain = self._ancestors(self._live_focused_handle(snap), FOCUS_ANCESTORS)
+        if el is None and not chain:
+            chain = [handle]
+        if self._keyboard_is_in_another_text(handle, snap):
+            chain = []
         is_matching = text_selection.is_selection_matching(value, (at, n), now)
-        detail = text_selection.selection_detail(handle, chain, is_matching)
+        detail = text_selection.describe_selection_problem(handle, chain, is_matching)
         if detail:
             return Result(FAILED, a.line(), detail)
         return Result(DONE, a.line(), "selected", fallback=fallback, risk=risk.kind if risk else None)
+
+    def _keyboard_is_in_another_text(self, handle: object, snap: Snapshot | None) -> bool:
+        """Whether the keyboard is in another editable text control than the one selected in."""
+        focused = self._keyboard_element(snap)
+        if focused is None or focused.handle is None or focused.handle == handle:
+            return False
+
+        return controlaction.is_text_input(focused)
 
     def _do_back(self, a, el, snap, risk) -> Result:
         return self._send_shortcut(a, risk)
