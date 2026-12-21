@@ -95,7 +95,7 @@ def test_a_request_that_ran_for_the_task_goes_and_its_older_skill_has_failed() -
 
     course.forget()
 
-    assert record() == (1, 1) and store.load().requests == ()
+    assert record() == (0, 1) and store.load().requests == ()
 
 
 def test_a_replay_told_wrong_before_it_is_scored_ends_the_same() -> None:
@@ -106,7 +106,7 @@ def test_a_replay_told_wrong_before_it_is_scored_ends_the_same() -> None:
     course.forget()
     pending.pop()()
 
-    assert record() == (1, 1) and store.load().requests == ()
+    assert record() == (0, 1) and store.load().requests == ()
 
 
 def test_the_words_a_planner_answered_with_an_older_skill_go_and_other_requests_stay() -> None:
@@ -117,7 +117,7 @@ def test_the_words_a_planner_answered_with_an_older_skill_go_and_other_requests_
 
     course.forget()
 
-    assert store.load().requests == (kept,) and record() == (1, 1)
+    assert store.load().requests == (kept,) and record() == (0, 1)
 
 
 def test_the_same_words_that_another_skill_carries_out_stay() -> None:
@@ -139,11 +139,11 @@ def test_a_skill_already_marked_as_failed_is_not_marked_twice() -> None:
     desk = Desk()
     desk.renamed_button = "Create"
     (course,) = told("make a folder called Trips in Notes", ['answer "I could not"\ndone'], desk=desk)
-    assert record() == (1, 1)
+    assert record() == (0, 1)
 
     course.forget()
 
-    assert record() == (1, 1)
+    assert record() == (0, 1)
 
 
 def test_a_forgotten_request_is_planned_again() -> None:

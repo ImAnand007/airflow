@@ -23,8 +23,11 @@ class Skill:
         return self.losses < 2 or self.wins > 2 * self.losses
 
     def scored(self, worked: bool) -> Skill:
-        """This skill with one more win or loss."""
-        return replace(self, wins=self.wins + worked, losses=self.losses + (not worked))
+        """This skill with one more win, or with one more loss that takes away half of its wins."""
+        if worked:
+            return replace(self, wins=self.wins + 1)
+
+        return replace(self, wins=self.wins // 2, losses=self.losses + 1)
 
 
 @dataclass(frozen=True)

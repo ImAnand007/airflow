@@ -275,7 +275,8 @@ skills:
   place of the ones that failed.
 - "That was wrong" ("eso estuvo mal") right after a command removes the skill and the request it
   taught, and the request it ran from. A skill that was already known stays, marked as failed once.
-- A skill that fails more than it works stops being used. Delete an entry to forget it, or clear the
+- A skill whose own steps fail loses half of its wins each time, so one that broke stops being used
+  after two failures, or a few more when it had worked often. Delete an entry to forget it, or clear the
   history to delete the whole file. `data/fast.yaml: world.enabled` switches learning and replay off,
   and `FREEFALL_WORLD=0` does it for one run.
 - "Learn this app" ("aprendé esta app") visits the tabs and the sidebar of the app in front, and the
