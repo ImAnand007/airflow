@@ -38,8 +38,7 @@ _default_make_observer: MakeObserver | None = None
 def use_observer(make_observer: MakeObserver | None) -> MakeObserver:
     """Select the factory for watches not given one, or restore ready.Observer with None."""
     global _default_make_observer
-    previous = (_resolve_make_observer(_default_make_observer)
-                if _default_make_observer is not None else _default_observer())
+    previous = _resolve_make_observer(None)
     _default_make_observer = make_observer
     return previous
 
@@ -65,6 +64,7 @@ class Watch:
         self._tracker = RevisionTracker(pid, state, clock)
         self._lock = threading.RLock()
         self.alive = False
+        self._offset = 0
         self._lost = False
         self._had_loss = False
         self._observer = self._new_observer(pid)
@@ -124,17 +124,18 @@ class Watch:
 
     def mark(self) -> int:
         """The notification count now, to be taken before an action."""
-        mark = self._observer.heard
-        self._tracker.record_mark(mark)
+        with self._lock:
+            mark = self._offset + self._observer.heard
+            self._tracker.record_mark(mark)
         return mark
 
     def has_reported(self, mark: int) -> bool:
         """Whether this watch had already heard something at `mark`."""
-        return self.alive and mark > 0
+        return self.alive and mark > self._offset
 
     def changed_since(self, mark: int) -> bool:
         """Whether any notification arrived after `mark`."""
-        return self._observer.heard > mark
+        return self._offset + self._observer.heard > mark
 
     def revisions_at(self, mark: int, window: object = None) -> DesktopRevisions:
         """Return the target revisions as they were when `mark` was taken."""
@@ -209,7 +210,7 @@ class Watch:
                 sleep(min(SLEEP_STEP_S, max(0.0, deadline - now)))
                 continue
             before_clock = now
-            wait_mark = self._observer.heard if heard_now else mark
+            wait_mark = self._observer.heard if heard_now else mark - self._offset
             self._wait_change(wait_mark, wait_s, stopped)
             if not self.alive:
                 continue
@@ -242,6 +243,7 @@ class Watch:
             self._tracker.record_connection(False)
             return False
         with self._lock:
+            self._offset += old.heard + 1
             self._observer = observer
             self._tracker.attach(observer)
             self._attach_loss(observer)
@@ -276,6 +278,10 @@ class Watch:
     def delta_since(self, before: StructuralRevision) -> StructuralDelta:
         """Compare a captured token with the current state."""
         return self._tracker.delta_since(before)
+
+    def observe_read(self, snapshot: Snapshot, window: object, mark: int) -> tuple[StructuralRevision, bool]:
+        """Register the read after comparing the pre-read mark in one critical section."""
+        return self.state.observe_read(snapshot, self.pid, window, self.revisions_at(mark, window))
 
     def observe(self, snapshot: Snapshot) -> tuple[RevisionKind, ...]:
         """Record observed structural changes from a snapshot."""

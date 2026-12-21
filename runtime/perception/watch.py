@@ -173,12 +173,10 @@ class Watch:
         if self._has_ended():
             return False
 
+        if not self._record(view):
+            return False
         with self._state_lock:
-            if self._closed:
-                return False
-            self._motion.observe(view)
-
-            return self._motion.is_current(regions)
+            return not self._closed and self._motion.is_current(regions)
 
     def _capture_view(self) -> View | None:
         try:

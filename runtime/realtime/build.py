@@ -142,14 +142,10 @@ def _runner(backend: RealtimeBackend, host: Host, parts: ServiceParts) -> Conver
         backend.close()
         return None
 
-    from .. import axtree
-
-    def fresh_read() -> Snapshot:
-        return axtree.capture(parts.reader, menus=True)
-
+    fresh_read = _screen_reader(parts, fresh=True)
     read_screen = _screen_reader(parts)
     pictures = screen_pictures(host, parts.reader, read_screen)
-    observation = LiveObservation(pictures.screen, parts.stop_flag.is_set)
+    observation = LiveObservation(pictures.screen, parts.stop_flag.is_set, parts.live.session.watches)
     judge = ScreenJudge(fresh_read, parts.reader, lambda: _judge(parts))
     tap = SessionTap(backend, parts._emit, parts.default_lang, picture_permission=pictures.is_still_authorized)
     pictures = replace(pictures, on_capture=observation.on_capture, on_authorize=tap.authorize_picture)
@@ -202,12 +198,14 @@ class OpenMicrophone:
             return None
 
 
-def _screen_reader(parts: ServiceParts) -> Callable[[], Snapshot]:
+def _screen_reader(parts: ServiceParts, *, fresh: bool = False) -> Callable[[], Snapshot]:
     from .. import axtree, reuse
 
     reads = parts.live.session.watches
     if reads is None:
         return lambda: axtree.capture(parts.reader, menus=True)
+    if fresh:
+        return lambda: reuse.capture_fresh(parts.reader, reads, menus=True)
 
     return lambda: reuse.capture(parts.reader, reads, menus=True)
 

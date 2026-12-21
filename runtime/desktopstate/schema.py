@@ -174,7 +174,7 @@ class RevisionSnapshot:
         selected = DesktopRevisions()
         matched = False
         for name, revisions in self.windows:
-            if name == window or (isinstance(name, WindowKey) and name.exact_id == window.exact_id):
+            if name == WindowKey(window.title) or (isinstance(name, WindowKey) and name.exact_id == window.exact_id):
                 selected = selected.added(revisions)
                 matched = True
 

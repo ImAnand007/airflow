@@ -17,14 +17,14 @@ class ObservationLease:
         self._closed = False
         self._cleared = False
 
-    def bind(self, snapshot: Snapshot) -> None:
+    def bind(self, snapshot: Snapshot) -> bool | None:
         """Bind a snapshot to the observation unless it has been closed."""
         with self._lock:
             if self._closed or self._observation is None:
                 return
             self._cleared = False
             observation = self._observation
-        observation.bind(snapshot)
+        return observation.bind(snapshot)
 
     def has_changed(self) -> bool:
         """Whether the observation has changed, or False when there is none left."""

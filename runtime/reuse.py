@@ -8,17 +8,19 @@ from typing import Protocol
 from runtime import axtree
 from runtime import target as command_target
 from runtime.axtree import Element, Snapshot
+from runtime.desktopstate.guard import (
+    REVISION_KEY, ReadMark, StructuralWatch, mark_before_read, record_read, record_revision)
 
 READ_UNDER = "read under"
 REUSED = "reused"
 
 
-class Watch(Protocol):
-    alive: bool
-
-    def mark(self) -> int: ...
-
+class Watch(StructuralWatch, Protocol):
     def has_reported(self, mark: int) -> bool: ...
+
+
+class Reader(Protocol):
+    def front(self) -> dict[str, object] | None: ...
 
 
 class Reads(Protocol):
@@ -54,13 +56,18 @@ def capture(reader, reads: Reads, menus: bool) -> Snapshot:
     app = reader.front() or {}
     pid = app.get("pid")
     if not pid or not is_enabled() or axtree.is_context_menu_noted() or axtree.is_reading_whole_page():
-        return axtree.capture(reader, app=app or None, menus=menus)
+        return _read_uncached(reader, reads, app, menus)
 
     window = _kept(reads, pid)
     if window is None:
         window = _read_and_keep(reader, reads, app)
 
     return _with_menus(reader, window, menus)
+
+
+def capture_fresh(reader: Reader, reads: Reads | None, menus: bool = True) -> Snapshot:
+    """Read the app in front without reusing a kept tree, carrying its pre-read mark."""
+    return _read_uncached(reader, reads, reader.front() or {}, menus)
 
 
 def is_enabled() -> bool:
@@ -84,19 +91,28 @@ def _kept(reads: Reads, pid: int) -> Snapshot | None:
     return served
 
 
+def _read_uncached(reader: Reader, reads: Reads | None, app: dict[str, object], menus: bool) -> Snapshot:
+    read_mark = mark_before_read(reads, app.get("pid"))
+    snapshot = axtree.capture(reader, app=app or None, menus=menus)
+    record_read(snapshot, read_mark)
+
+    return snapshot
+
+
 def _read_and_keep(reader, reads: Reads, app: dict) -> Snapshot:
     watch = reads.watch(app["pid"])
-    mark = watch.mark()
+    read_mark = ReadMark(watch, watch.mark())
     conditions = conditions_now()
     read_at = time.monotonic()
 
     snapshot = axtree.capture(reader, app=app, menus=False)
+    record_revision(snapshot, watch, start_mark=read_mark.mark)
 
     # An app that has never said anything may be one that never does: its silence proves nothing.
-    if watch.has_reported(mark) and _can_be_kept(snapshot):
+    if watch.has_reported(read_mark.mark) and _can_be_kept(snapshot):
         kept = _copy(snapshot)
         kept.stats[READ_UNDER] = conditions
-        reads.store(app["pid"], kept, mark, read_at)
+        reads.store(app["pid"], kept, read_mark.mark, read_at)
 
     return snapshot
 
@@ -109,7 +125,8 @@ def _can_be_kept(snapshot: Snapshot) -> bool:
 def _copy(snapshot: Snapshot) -> Snapshot:
     """A read with elements of its own, so that what one holder adds or changes the other never sees."""
     elements = [_copy_element(element) for element in snapshot.elements]
-    stats = {"window": snapshot.stats.get("window"), READ_UNDER: snapshot.stats.get(READ_UNDER)}
+    stats = {"window": snapshot.stats.get("window"), READ_UNDER: snapshot.stats.get(READ_UNDER),
+             REVISION_KEY: snapshot.stats.get(REVISION_KEY)}
     return dataclasses.replace(snapshot, app=dict(snapshot.app), elements=elements,
                                texts=list(snapshot.texts), stats=stats)
 

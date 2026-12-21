@@ -78,10 +78,12 @@ class WindowBook:
             return []
         key = explicit_key(window, window_id)
         if key is not None:
-            if key in self._items:
-                return [key]
-            matched = self.exact_match(key)
-            return [matched] if matched is not None else []
+            matched = key if key in self._items else self.exact_match(key)
+            targets = [matched] if matched is not None else []
+            unnamed = WindowKey(key.title)
+            if unnamed in self._items:
+                targets.append(unnamed)
+            return targets
         title = requested_title(window, window_id)
         if title is None:
             return []

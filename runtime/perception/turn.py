@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, TypeGuard
 
 from ..actions import Action
+from ..desktopstate.guard import StructuralGuard, StructuralReads, visual_sink
 from ..frames.schema import Thumbnail
 from ..ground import is_finite, is_frame
 from ..picturebudget import PictureContext, take_context
@@ -30,15 +31,24 @@ class _Bound:
 
 class VisualTurn:
     def __init__(self, stopped: Callable[[], bool],
-                 watch_factory: WatchCreator | None = None) -> None:
+                 watch_factory: WatchCreator | None = None,
+                 reads: StructuralReads | None = None) -> None:
         self._stopped = stopped
         self._watch_factory = watch_factory
+        self._reads = reads
+        self._structural = StructuralGuard()
         self._armed = False
         self._bound: _Bound | None = None
 
+    def arm(self, snapshot: Snapshot, reads: StructuralReads | None = None) -> None:
+        """Capture the structural revisions of a fresh read for this turn."""
+        if reads is not None:
+            self._reads = reads
+        self._structural.arm(snapshot, self._reads)
+
     def begin(self, screen: PictureScreen, snapshot: Snapshot, initial: View | None) -> None:
         """Arm the guard for one visual turn bound to this snapshot and view."""
-        self.close()
+        self._close_watch()
         self._armed = True
         if self._is_stopped() or not _is_valid_view(initial):
             return
@@ -53,29 +63,40 @@ class VisualTurn:
     def is_current(self, action: Action, snapshot: Snapshot,
                    origin: list[float] | None = None) -> bool:
         """Return whether the action still matches the evidence bound to the turn."""
-        if not self._armed:
+        if not self._armed and not self._structural.is_engaged:
             return True
         if self._is_stopped():
             return False
+        if not self._armed:
+            if action.verb in INDEPENDENT_VERBS:
+                return regions_for(action, snapshot, origin) is not None
+            return self._structural.is_current()
 
         regions = regions_for(action, snapshot, origin)
         if regions is None:
             return False
         if not regions and action.verb in INDEPENDENT_VERBS:
             return True
-
+        if not self._structural.is_current():
+            return False
         bound = self._bound
         if bound is None or bound.watch.is_lost():
             return False
         if not self._identity_holds(snapshot, bound):
             return False
+        if not bound.watch.is_current(regions):
+            return False
 
-        return bound.watch.is_current(regions)
+        return self._structural.is_current()
 
     def close(self) -> None:
         """Disarm the turn and stop its watch; repeated calls do nothing."""
-        bound = self._bound
         self._armed = False
+        self._close_watch()
+        self._structural.clear()
+
+    def _close_watch(self) -> None:
+        bound = self._bound
         self._bound = None
         if bound is not None:
             bound.watch.close()
@@ -94,7 +115,8 @@ class VisualTurn:
 
         from .capture import Source, start_watch
 
-        return start_watch(screen, Source(context, initial), self._stopped)
+        return start_watch(screen, Source(context, initial), self._stopped,
+                                  on_visual_change=visual_sink(self._reads, context))
 
     def _identity_holds(self, snapshot: Snapshot, bound: _Bound) -> bool:
         if snapshot.dialog != bound.context.dialog:

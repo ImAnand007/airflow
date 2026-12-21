@@ -182,7 +182,8 @@ class LiveExecution:
 
     def bind_observation(self, snapshot: Snapshot) -> None:
         """Bind a new snapshot to the observation."""
-        self._observation.bind(snapshot)
+        if self._observation.bind(snapshot) is False:
+            self._agent._state.expire_references()
 
     def observation_changed(self) -> bool:
         """Whether the observation has changed, or False when there is none."""

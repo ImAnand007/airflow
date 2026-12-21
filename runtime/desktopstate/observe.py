@@ -49,7 +49,7 @@ def structure_of(snapshot: Snapshot) -> SnapshotStructure | None:
     if pid is None:
         return None
 
-    elements = [element for element in snapshot.elements if isinstance(element, Element)]
+    elements = [element for element in snapshot.elements if isinstance(element, Element) and element.kind != "menu"]
     return SnapshotStructure(
         pid=pid,
         window=normalize_window(snapshot.window),

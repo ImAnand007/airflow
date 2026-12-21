@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from . import axtree
+from .desktopstate.guard import record_revision
 from .pagenote import CONTROLS_PAGE_NOTE, page_note
 from .progress.traversal import Traversal
 from .session_types import FrontContext
@@ -41,12 +43,25 @@ class SessionFront:
         """The app in front; while its watch is listening, its last read is given again when
         nothing can have changed since (runtime/reuse.py), at no cost."""
         if isinstance(heard, Traversal):
-            return axtree.capture(self.reader, menus=False, document=heard.goal.document_scroll)
+            return self._read_recorded(
+                lambda: axtree.capture(self.reader, menus=False, document=heard.goal.document_scroll))
         if heard is None:
-            return axtree.capture(self.reader)
+            return self._read_recorded(lambda: axtree.capture(self.reader))
 
         from . import reuse
         return reuse.capture(self.reader, self.watches, menus=True)
+
+    def _window_only(self) -> axtree.Snapshot:
+        return self._read_recorded(
+            lambda: axtree.capture(self.reader, menus=False, max_nodes=600, budget_s=0.4))
+
+    def _read_recorded(self, capture: Callable[[], axtree.Snapshot]) -> axtree.Snapshot:
+        started = self._listen(None, front=True)
+        snapshot = capture()
+        if started is not None:
+            watch, mark = started
+            record_revision(snapshot, watch, start_mark=mark)
+        return snapshot
 
     def _front_url(self) -> str | None:
         """The address of the page in front, or None when the front app is not a browser."""

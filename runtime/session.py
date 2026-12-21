@@ -8,7 +8,7 @@ from dataclasses import replace
 
 from . import axtree, chainfollow, clickmark, dictated, historyprivacy, longtask, look as looking, me
 from . import planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
-from . import callrecord, environment, otherside
+from . import callrecord, environment, fast, otherside
 from .appnotes import select
 from .perception.turn import VisualTurn
 
@@ -19,7 +19,6 @@ from .answerrequest import AnswerRequest
 from .chain import ends_for_closed_window, repeat_key
 from .closing import Closing, close_report, nothing_came
 from .escalation import Escalation, can_escalate
-from . import fast
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
 from .incremental.adapter import NativeOcrCache
 from .intelligence.catalog import FAST, THINKING
@@ -205,13 +204,14 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 if "cannot complete" in str((snap.stats.get("window") or {}).get("error") or ""):
                     # Retry a busy window once instead of consuming the whole task budget.
                     self.reader.pump(0.6)
-                    snap = self._read_front(traversal) if traversal else axtree.capture(self.reader)
+                    snap = self._read_front(traversal)
                     first_picture = None
                     pending_plan = None     # a plan made for a read that did not answer does not run
                     self.generation += 1
                     if "cannot complete" in str((snap.stats.get("window") or {}).get("error") or ""):
                         rep.note = rep.error = "the app in front is not answering"
                         break
+                visual.arm(snap, self.watches)
                 may_show = (window_picture_allowed and takes_picture and pictures is not None
                             and (early and first_picture is not None or pictures.budget.has_room_for(budget.pictures))
                             and pictures.screen.is_enabled())
@@ -523,7 +523,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             pictures=pictures, snapshot=snap, reply=reply, heard=heard, pressed=pressed,
                             ran=ran, chain_limit=chain_limit, result=res, report=rep, history=history,
                             cloud=cloud, started=t0, is_browser=is_browser))
-                        snap = step.snapshot if step.snapshot is not None else snap
+                        if step.snapshot is not None:
+                            snap = step.snapshot
+                            visual.arm(snap, self.watches)
                         self._settle_seconds.extend((step.spent,) if step.spent else ())
                         replan = replan if step.replan is None else step.replan
                         if step.action is None:
@@ -652,10 +654,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         self._settle_seconds.append(spent)
 
         return fresh
-
-    def _window_only(self):
-        """A quick read of the window in front, for knowing whether it is still moving."""
-        return axtree.capture(self.reader, menus=False, max_nodes=600, budget_s=0.4)
 
     def _known_cost(self, report: Report) -> float:
         call = self.brain.last

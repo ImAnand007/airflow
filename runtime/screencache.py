@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from .desktopstate import RevisionKind, StructuralDelta, StructuralRevision
+from .desktopstate.guard import recorded_revision
 from .desktopstate.observe import window_key_for
 from .desktopstate.schema import DesktopRevisions
 from .desktopstate.store import DesktopState
@@ -61,6 +62,7 @@ class ScreenCache:
         self._lock = threading.Lock()
         self._watches: dict[int, Watch] = {}
         self._stored: dict[int, StoredRead] = {}
+        self._epoch = 0
 
     @property
     def state(self) -> DesktopState:
@@ -73,21 +75,30 @@ class ScreenCache:
             existing = self._watches.get(pid)
             if existing is not None:
                 self._touch(pid)
+                if existing.alive:
+                    return existing
+                self._stored.pop(pid, None)
+                existing.reconnect()
                 return existing
+            epoch = self._epoch
 
         made = Watch(pid, make_observer=self._make_observer, clock=self._clock, state=self._state)
         stopped: list[Watch] = []
 
         with self._lock:
-            existing = self._watches.get(pid)
-            if existing is not None:
+            if self._epoch != epoch:
                 stopped.append(made)
-                kept = existing
-                self._touch(pid)
-            else:
-                self._watches[pid] = made
                 kept = made
-                stopped.extend(self._evict_over_limit())
+            else:
+                existing = self._watches.get(pid)
+                if existing is not None:
+                    stopped.append(made)
+                    kept = existing
+                    self._touch(pid)
+                else:
+                    self._watches[pid] = made
+                    kept = made
+                    stopped.extend(self._evict_over_limit())
 
         self._stop_watches(stopped)
 
@@ -101,8 +112,11 @@ class ScreenCache:
         at = self._clock() if read_at is None else read_at
         window = window_key_for(snapshot)
         if watch.is_structured:
-            since = watch.revisions_at(mark, window)
-            baseline_token, event_stale = self._state.observe_read(snapshot, pid, window, since)
+            recorded = recorded_revision(snapshot)
+            if recorded is None:
+                baseline_token, event_stale = watch.observe_read(snapshot, window, mark)
+            else:
+                baseline_token, event_stale = recorded.token, recorded.is_stale
             baseline = baseline_token.revisions
             process_epoch, target_epoch = baseline_token.process_epoch, baseline_token.target_epoch
         else:
@@ -185,6 +199,7 @@ class ScreenCache:
     def close(self) -> None:
         """Stop every observer and forget every stored read."""
         with self._lock:
+            self._epoch += 1
             stopped = list(self._watches.values())
             self._watches.clear()
             self._stored.clear()
