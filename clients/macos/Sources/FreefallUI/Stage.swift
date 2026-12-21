@@ -34,12 +34,9 @@ struct Stage: View {
     }
 
     @ViewBuilder private func speakerView(_ message: Message) -> some View {
-        switch message {
-        case .rest(let hint):
+        if case .rest(let hint) = message {
             RestingPill(hint)
-        case .listening(let text):
-            PracticeListening(text: text, strings: strings, interval: step == 2 ? Design.demoInterval : Design.wordInterval)
-        default:
+        } else {
             practiceBubble(message)
         }
     }
@@ -56,7 +53,7 @@ struct Stage: View {
         case 3: Example(guide: guide, wiki: false, mail: true)
         case 5:
             VStack(spacing: Design.Space.inset) {
-                Logo(Design.welcomeLogo)
+                CloudLogo(width: Design.welcomeLogo)
                 Text(strings.copy(.lives)).foregroundStyle(palette.muted)
             }
         default:
