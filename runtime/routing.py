@@ -44,7 +44,7 @@ def writes_in_a_place(text: str, code: str) -> bool:
     lookup verb or a word naming what was pointed at.
     """
     languages = (code, *(other for other in fallbacks() if other != code))
-    return any(_is_bounded_write(phrases(other), _tokens(text)) for other in languages)
+    return any(_is_bounded_write(text, other) for other in languages)
 
 
 def _activity_in(text: str, code: str) -> bool:
@@ -53,7 +53,7 @@ def _activity_in(text: str, code: str) -> bool:
     spoken = phrases(code)
     if not words or spoken.request(words) is not None:
         return False
-    if words[0] in _search_verbs(code) or _is_bounded_write(spoken, words):
+    if words[0] in _search_verbs(code) or _is_bounded_write(text, code):
         return False
     if _open_verbs(code).intersection(words):
         return _activity_after_opening(text, code)
@@ -64,13 +64,24 @@ def _tokens(text: str) -> tuple[str, ...]:
     return tuple(fold(word) for word in re.findall(r"\w+", text))
 
 
-def _is_bounded_write(spoken: Phrases, words: tuple[str, ...]) -> bool:
-    """Whether a request looks one thing up and puts it somewhere, or writes one thing a
-    pronoun or pointing word names: a bounded task, never an open-ended activity."""
+def _is_bounded_write(text: str, code: str) -> bool:
+    """Whether a request looks one thing up and then puts it somewhere, or writes one thing a
+    pronoun or pointing word names: a bounded task, never an open-ended activity.
+
+    The lookup has to be what the request starts with. A request that starts with an activity
+    and then saves or copies something ("draw a house and save a copy") is that activity, and a
+    word the lookup list shares with a noun is read as a lookup only in that leading place.
+    """
+    words = _tokens(text)
+    spoken = phrases(code)
     if not spoken.activity_puts.intersection(words):
         return False
-    return bool(spoken.activity_lookups.intersection(words)
-                or spoken.activity_references.intersection(words))
+    if spoken.activity_references.intersection(words):
+        return True
+
+    start = _skip_fillers(words, code)
+
+    return start < len(words) and words[start] in spoken.activity_lookups
 
 
 def _activity_after_opening(text: str, code: str) -> bool:
@@ -87,11 +98,12 @@ def _activity_after_opening(text: str, code: str) -> bool:
 def _names_an_activity(spoken: Phrases, clause: str) -> bool:
     """Whether this clause is an activity of its own: it names one, or acts on something new.
 
-    A clause whose activity verb acts on a pronoun or a pointing word is a command on what was
-    just opened ("open the song and play it"), not an activity that starts in it.
+    A clause that looks something up is the command the opening asked for ("open the reader and
+    search for a poem"), and a clause whose activity verb acts on a pronoun or a pointing word is
+    a command on what was just opened ("open the song and play it"), not an activity in it.
     """
     words = _tokens(clause)
-    if not words:
+    if not words or words[0] in spoken.activity_lookups:
         return False
     if spoken.activity_nouns.occurs_in(words):
         return True
@@ -170,7 +182,19 @@ def _carries_activity_verb(text: str, code: str) -> bool:
 
 
 def _has_pause(text: str, start: int, end: int) -> bool:
-    return bool(re.search(r"[.,;!?]", text[start:end]))
+    """Whether these two words are separated by a pause, never by a mark inside a name.
+
+    A dot between two letters belongs to a host name or a file name ("example.poem.com"), so it
+    is not a clause boundary; a mark next to a space or at the edge of the request is one.
+    """
+    for mark in re.finditer(r"[.,;!?]", text[start:end]):
+        index = start + mark.start()
+        before = text[index - 1] if index else ""
+        after = text[index + 1] if index + 1 < len(text) else ""
+        if not (before.isalnum() and after.isalnum()):
+            return True
+
+    return False
 
 
 def _tidy(text: str) -> str:

@@ -8,7 +8,7 @@ from runtime.fast import Router
 from runtime.lang import ROOT
 from runtime.live import LiveCommand
 from runtime.longtask import AutomaticTurns
-from runtime.routing import activity_like, activity_message
+from runtime.routing import activity_like, activity_message, split_open_and_activity
 from tests.support.live_fakes import FakeExecutor, FakeSession, screen as screen
 
 TASK_FILE = os.path.join(ROOT, "data", "eval", "agent_tasks.yaml")
@@ -107,6 +107,55 @@ BOUNDED_TASKS = [
 @pytest.mark.parametrize(("code", "text"), OPEN_ACTIVITIES)
 def test_an_open_then_activity_request_names_an_activity(code: str, text: str) -> None:
     assert activity_like(text, code)
+
+
+# A clause that looks something up is the command the opening asked for, not an activity that
+# starts in the opened app.
+LOOKUP_CLAUSES = [
+    ("es", "abrí el navegador y buscá una partida"),
+    ("en", "open the reader and search for a poem"),
+]
+
+# A dot between two letters belongs to a host name, so it is not a clause boundary.
+HOST_NAMES = [
+    ("es", "abrí ejemplo.poema.com"),
+    ("en", "open example.poem.com"),
+]
+
+# A request that starts an activity and then saves or copies something is still that activity.
+ACTIVITIES_THAT_SAVE = [
+    ("es", "dibujá una casa y guardá una copia"),
+    ("en", "draw a house and save a copy"),
+]
+
+SPLIT_HOST_NAMES = [
+    ("es", "abrí chess.com, jugá contra la computadora y hacé al menos tres jugadas"),
+    ("en", "open chess.com, play against the computer and make at least three moves"),
+]
+
+
+@pytest.mark.parametrize(("code", "text"), LOOKUP_CLAUSES)
+def test_a_lookup_clause_after_an_opening_is_not_an_activity(code: str, text: str) -> None:
+    assert not activity_like(text, code)
+
+
+@pytest.mark.parametrize(("code", "text"), HOST_NAMES)
+def test_a_dot_inside_a_host_name_is_not_a_clause_boundary(code: str, text: str) -> None:
+    assert not activity_like(text, code)
+
+
+@pytest.mark.parametrize(("code", "text"), ACTIVITIES_THAT_SAVE)
+def test_an_activity_that_also_saves_something_is_still_an_activity(code: str, text: str) -> None:
+    assert activity_like(text, code)
+
+
+@pytest.mark.parametrize(("code", "text"), SPLIT_HOST_NAMES)
+def test_a_host_name_travels_whole_into_the_opening_it_belongs_to(code: str, text: str) -> None:
+    parts = split_open_and_activity(text, code)
+
+    assert parts is not None
+    opening, activity = parts
+    assert opening.endswith("chess.com") and not activity.startswith("com")
 
 
 @pytest.mark.parametrize(("code", "text"), BOUNDED_TASKS)
