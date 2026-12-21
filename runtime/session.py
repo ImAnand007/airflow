@@ -229,6 +229,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     rep.seen = (snap, heard) if heard is not None else None
                 first_snap = None
                 self.generation += 1
+                rep.has_fresh_replan = rounds > 1
                 if ends_for_closed_window(rep):
                     break                            # what was read is the user's app, never the planner's to see
                 if "cannot complete" in str((snap.stats.get("window") or {}).get("error") or ""):
