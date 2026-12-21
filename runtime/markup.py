@@ -41,7 +41,7 @@ def _unquoted_text(line: str) -> str:
             continue
         end = _quote_end(line, index)
         if end is None:
-            pieces.append(line[plain_start:index])
+            pieces.append(line[plain_start:])
             return "".join(pieces)
         pieces.append(line[plain_start:index])
         index = end + 1
