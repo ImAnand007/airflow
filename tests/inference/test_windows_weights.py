@@ -37,7 +37,7 @@ def pack_unsigned(values: np.ndarray, bits: int) -> np.ndarray:
     return (stream.reshape(words, 32) * word_bits).sum(axis=1, dtype=np.uint32)
 
 
-def write_model(folder: Path, entries: dict[str, np.ndarray]) -> None:
+def write_model(folder: Path, entries: dict[str, np.ndarray | torch.Tensor]) -> None:
     """Write `entries` as the model.safetensors the loader reads."""
     tensors = {name: value if isinstance(value, torch.Tensor) else torch.as_tensor(value)
                for name, value in entries.items()}
@@ -47,8 +47,6 @@ def write_model(folder: Path, entries: dict[str, np.ndarray]) -> None:
 
 @dataclass
 class FakeWeight:
-    """A quantized weight described by the values it restores to and its per-group scales."""
-
     values: np.ndarray
     bits: int
     group_size: int
