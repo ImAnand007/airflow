@@ -85,9 +85,9 @@ struct Speech: View {
     }
 
     private var animated: some View {
-        let words = SpokenWord.split(text)
-        return WordLines {
-            ForEach(words.suffix(32)) { word in
+        let words = Array(SpokenWord.split(text).suffix(32))
+        return WordLines(words: words.map(\.text)) {
+            ForEach(words) { word in
                 RisingWord(text: word.text, delay: word.delay(after: shown, interval: interval))
             }
         }.figtree(Design.TypeSize.body, .medium).accessibilityElement(children: .combine)
@@ -95,43 +95,60 @@ struct Speech: View {
     }
 }
 
+/// Places the live words exactly where the settled flow puts them: the same face measures each row, so a word
+/// lands on its design start once its entrance ends, instead of drifting on a per-word gap.
 private struct WordLines: Layout {
-    private let gap: CGFloat = Design.wordSpace
+    let words: [String]
+    private let face = FlowFace(size: Design.TypeSize.body, weight: .medium)
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = min(proposal.width ?? Design.maxSpeechWidth, Design.maxSpeechWidth)
-        let rows = lines(subviews, width: width)
+        let rows = rows(subviews, limit: limit(proposal))
         return CGSize(width: rows.map(\.width).max() ?? 0, height: CGFloat(rows.count) * Design.speechLineHeight)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (index, row) in lines(subviews, width: bounds.width).enumerated() {
-            var x = bounds.midX - row.width / 2
+        for (index, row) in rows(subviews, limit: limit(proposal)).enumerated() {
+            let x = bounds.midX - row.width / 2
             let y = bounds.minY + (CGFloat(index) + 0.5) * Design.speechLineHeight
-            for word in row.words {
-                word.place(at: CGPoint(x: x, y: y), anchor: .leading, proposal: .unspecified)
-                x += word.sizeThatFits(.unspecified).width + gap
+            for (column, word) in row.subviews.enumerated() {
+                word.place(at: CGPoint(x: x + row.starts[column], y: y), anchor: .leading, proposal: .unspecified)
             }
         }
     }
 
-    private func lines(_ subviews: Subviews, width: CGFloat) -> [(words: [LayoutSubview], width: CGFloat)] {
-        var rows: [([LayoutSubview], CGFloat)] = []
-        var words: [LayoutSubview] = []
-        var used: CGFloat = 0
-        for word in subviews {
-            let size = word.sizeThatFits(.unspecified).width
-            if !words.isEmpty && used + gap + size > width {
-                rows.append((words, used))
-                words = []
-                used = 0
+    private func limit(_ proposal: ProposedViewSize) -> CGFloat {
+        min(proposal.width ?? Design.maxSpeechWidth, Design.maxSpeechWidth)
+    }
+
+    private func rows(_ subviews: Subviews, limit: CGFloat) -> [Row] {
+        guard !words.isEmpty else { return [] }
+
+        var rows: [Row] = []
+        var start = 0
+        while start < words.count {
+            var end = start + 1
+            var best = face.measure(words[start..<end])
+
+            while end < words.count {
+                let wider = face.measure(words[start..<(end + 1)])
+                if wider.width > limit + Self.slack { break }
+                best = wider
+                end += 1
             }
-            used += (words.isEmpty ? 0 : gap) + size
-            words.append(word)
+            rows.append(Row(subviews: Array(subviews[start..<end]), starts: best.starts, width: best.width))
+            start = end
         }
-        if !words.isEmpty { rows.append((words, used)) }
         return rows
     }
+
+    private struct Row {
+        let subviews: [LayoutSubview]
+        let starts: [CGFloat]
+        let width: CGFloat
+    }
+
+    /// A line that overruns by less than the browser's own layout unit still fits there.
+    private static let slack: CGFloat = 1 / 64
 }
 
 private struct RisingWord: View {
