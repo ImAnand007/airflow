@@ -805,3 +805,71 @@ routines:
   refused: "I cannot save that task."
   missing: "I have no routine called \"{name}\"."
   store_error: "I cannot reach the saved routines right now."
+
+# Explicit user memory commands and replies (runtime/recollection/): remember a named fact, edit it
+# by its key, ask its value, forget a key, or clear all memory. Accents and case do not matter.
+# Explicit user memory commands and replies (runtime/recollection/): remember a named fact, edit it
+# by its key, ask its value, forget a key, or clear all memory. Accents and case do not matter.
+recollection:
+  articles: [the, a, an, of, my, our, your, their, this, that, about]
+  non_keys: [everything, all, everyone, nothing, todo, toda, todos, todas]
+  negations: [not, "no", never, dont, doesnt, didnt, wont, cant, cannot, without, nor, neither,
+              nunca, "jamás", ni, tampoco, sin, nadie]
+  negation_leads: [do, does, did, will, would, can, could, should]
+  # Memory verbs and question words that may not sit inside a key or value, so a hidden command
+  # cannot hide in content ("remember that note is forget project code").
+  markers: [remember, edit, change, update, modify, set, rename, assign, replace, forget, drop,
+            remove, delete, erase, wipe, clear, reset, tell, "what is", "what's", "tell me",
+            "what do you remember", "what is the value", "what do you have stored", recordá,
+            recordar, recuerda, acordate, acordar, acuérdate, recordate, editá, editar, edita,
+            cambiá, cambiar, cambia, actualizá, actualizar, actualiza, modificá, modificar,
+            modifica, corregí, corregir, corrige, definí, definir, define, reemplazá, reemplazar,
+            reemplaza, asigná, asignar, asigna, poné, poner, pone, renombrá, renombrar, renombra,
+            olvidá, olvidar, olvida, olvidate, olvidarse, borrá, borrar, borra, eliminá,
+            eliminar, elimina, sacá, sacar, saca, quitá, quitar, quita, remové, remover, limpiá,
+            limpiar, limpia,
+            vaciá, vaciar, vacia, "qué es", "cuál es", "qué vale", "cuánto vale", decime]
+  # Alias teaching, routine phrases and clause joiners belong to their own grammars, never to
+  # recollection; the joiners keep a multi-command utterance from becoming one memory write.
+  exclusions: [means, mean, "when i say", "when i tell you", "when i ask for", significa,
+               significar, "quiere decir", "cuando digo", "cuando te diga", "cuando te pido",
+               "cuando te pida", "cuando te digo", "save this as", "save this task as",
+               "save it as", "save as", "guardá esto como", "guardar esto como",
+               "guardá esta tarea como", "guardar esta tarea como", "guardalo como",
+               "guardala como", "salvá esto como", "guardá como", "guardar como", run, replay,
+               ejecutá, ejecutar, corré, correr, correla, correlo, "volvé a hacer",
+               "volver a hacer", "hacé de nuevo", "hacer de nuevo", and, then, also, "and then",
+               "y", luego, después, "y luego", también, entonces]
+  remember:
+    openers: ["remember that", "remember the fact that", "remember the fact about",
+              "remember the fact"]
+    joiners: ["is"]
+  edit:
+    openers: [edit the fact, change the fact, update the fact, modify the fact, set the fact,
+              rename the fact, assign the fact, replace the fact, correct the fact]
+    joiners: ["to", "as", "with"]
+  ask:
+    openers: ["what do you remember about", "what is the value of",
+              "what do you have stored for"]
+  forget:
+    prefixes: ["forget the fact about", "forget the fact of", "forget the fact that",
+               "forget the fact", "stop remembering the fact about", "stop remembering the fact of",
+               "stop remembering the fact that", "stop remembering the fact"]
+    suffixes: ["from memory", "from your memory", "from what you remember"]
+  clear:
+    phrases: ["clear all memory", "clear all my memory", "clear all remembered facts",
+              "clear all stored facts", "clear everything you remember",
+              "clear everything you know about me", "forget everything you remember",
+              "forget all remembered facts", "forget all stored facts", "delete all memory",
+              "delete all remembered facts", "erase all memory", "erase all remembered facts",
+              "wipe all memory", "reset all memory"]
+  replies:
+    remembered: "Okay, I will remember {key}."
+    updated: "Okay, I updated {key}."
+    value: "{key} is {value}."
+    missing: "I do not remember {key}."
+    forgotten: "Okay, I forgot {key}."
+    cleared: "Okay, I cleared all remembered facts."
+    invalid: "That memory command is not clear enough."
+    refused: "I cannot change that memory."
+    unavailable: "I cannot reach the saved memories right now."
