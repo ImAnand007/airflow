@@ -73,7 +73,7 @@ stuck-task recovery only (`runtime/intelligence/`).
 | `media/` | First-run onboarding clip source | Rendered clips are copied into the client and site. |
 | `data/` | Versioned data: language packs (`lang/`), sites, apps, app capabilities, safety rules, prompts and splits | Contains no user data. |
 | `training/` | Data generation, training and evaluation for the selector, prefilter and trigger | `training/remote/` runs on rented GPUs. |
-| `benchmark/` | End-to-end benchmark, human voice recording, the background witness and `benchmark/speed/` for the loop's own offline cost | Outputs go to `benchmark/out/` (ignored). |
+| `benchmark/` | End-to-end benchmark, human voice recording, the background witness, `benchmark/speed/` for the loop's own offline cost and `benchmark/learning/` for what learning saves or breaks | Outputs go to `benchmark/out/` (ignored). |
 | `tools/scripts/` | Model installation, local brain and remote pod scripts | |
 | `tools/checks/` | Repository checks and offline measurements: links, demo, commit subjects, frames, sizes and the development launcher | `python3 tools/checks/links.py`, `python3 tools/checks/frames.py`. |
 | `tools/packaging/` | macOS app bundle, native launcher, runtime and core archives, signing, notarization and disk image tools | Other operating systems are not implemented. |

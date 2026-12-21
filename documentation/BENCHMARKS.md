@@ -181,6 +181,31 @@ column is the loop's own waiting between turns (about 350 to 390 ms for the two 
 scenarios). `tests/benchmarks/test_speed_loop.py` keeps every scenario under `OVERHEAD_BOUND_MS`
 (6000) and checks that one seed repeats.
 
+## Offline learning benchmark
+`benchmark/learning/` compares each task without learning and with it (`runtime/world/`). It runs the
+real session loop, learning, store, action parser and safety rules on small fake desktops
+(`benchmark/learning/desk.py`) with a scripted planner that knows how each task is done. No Mac is
+driven, no model or network is used, and what it learns goes to a temporary file.
+
+```sh
+make bench-learn
+.venv/bin/python -m benchmark.learning --turn-ms 1000
+```
+
+Every task runs the first time, repeated, with other words, with another value, after a control was
+renamed or moved, and once more after that change. Each row reports whether the task was done,
+planner turns, steps, and time; `naming` counts the background turns that name a new skill, which
+hold nobody and are not in the time.
+
+**The time is computed, not measured.** Every planner turn takes `--turn-ms` (1000), a read 30 ms and
+an app 150 ms to show a press, on a clock that only simulated waits move. The numbers are the same on
+every run and say nothing about a real model.
+
+The exit code is 1 when learning made a task worse: not done, more planner turns, or slower. The
+first run after a change may be slower by one wait for a control that is gone (3 s), because the
+skill looks for it before the planner takes over. That loss shows as a negative `saved`.
+`tests/benchmarks/test_learning.py` runs it in under a second.
+
 ## Offline context and recognition measurements
 `benchmark/speed/context.py` and `benchmark/speed/recognition.py` report deterministic synthetic
 work counts, not timings. They are checked by fake tests that replace real OCR, apps and executors

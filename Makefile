@@ -4,7 +4,7 @@
 VERSION := $(shell sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)
 export FREEFALL_SETUP_URL ?= https://github.com/galfrevn/airflow/releases/download/v$(VERSION)
 
-.PHONY: help setup demo test doctor dry-run app app-plan dev-app bench stress clean ci lint swift-test site-check dmg-plan dmg offline-dmg-plan offline-dmg verify-offline-dmg
+.PHONY: help setup demo test doctor dry-run app app-plan dev-app bench bench-learn stress clean ci lint swift-test site-check dmg-plan dmg offline-dmg-plan offline-dmg verify-offline-dmg
 
 
 help: ## Show the available targets
@@ -36,6 +36,9 @@ dev-app: ## Build and launch the native Swift dev app against the checkout core
 
 bench: ## Run the text benchmark
 	.venv/bin/python -m benchmark.run --text
+
+bench-learn: ## Compare tasks with and without learning, offline
+	.venv/bin/python -m benchmark.learning
 
 stress: ## Run the offline stress check
 	.venv/bin/python -m tools.checks.stress
