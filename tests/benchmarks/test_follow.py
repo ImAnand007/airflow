@@ -6,6 +6,7 @@ and a fake agent stand in and every step is observed.
 from __future__ import annotations
 
 import os
+import time
 
 import pytest
 
@@ -54,6 +55,9 @@ class FakeHost:
     def tidy(self) -> None:
         self.tidied += 1
 
+    def stop(self) -> None:
+        return None
+
 
 def _sequence_agent(*results: dict):
     def call(request: str, lang: str) -> dict:
@@ -99,7 +103,37 @@ def test_the_follow_up_runs_after_the_first_request_and_the_end_state_is_checked
 
     assert result.ok is True
     assert agent.calls == [("abrí", "es"), ("andá a /tmp/sbox", "es")]
-    assert result.steps == 2
+    assert result.steps == 3                      # the totals of both requests
+
+
+def test_the_follow_up_totals_the_seconds_steps_and_cloud_calls_of_both():
+    host = FakeHost()
+    task = _task(follow={"es": "ahora", "en": "now"}, expect=(("url_contains", "example.com"),))
+    agent = _sequence_agent({"steps": 3, "cloud_calls": 1, "seconds": 2.0, "cost_usd": 0.001, "error": ""},
+                            {"steps": 4, "cloud_calls": 2, "seconds": 3.0, "cost_usd": 0.002, "error": ""})
+
+    result = T.run_task(task, "es", agent, host)
+
+    assert (result.steps, result.cloud_calls, result.seconds) == (7, 3, 5.0)
+
+
+def test_a_timed_out_follow_up_keeps_the_first_requests_numbers():
+    host = FakeHost()
+    task = _task(follow={"es": "ahora", "en": "now"}, max_seconds=0.05, expect=(("url_contains", "example.com"),))
+    first = {"steps": 3, "cloud_calls": 1, "seconds": 2.0, "error": ""}
+
+    def agent(request: str, lang: str) -> dict:
+        agent.calls.append(request)
+        if len(agent.calls) == 1:
+            return first
+        time.sleep(0.5)
+        return {"error": ""}
+    agent.calls: list[str] = []
+
+    result = T.run_task(task, "es", agent, host)
+
+    assert result.reason == "timeout"
+    assert (result.steps, result.cloud_calls, result.seconds) == (3, 1, 2.0)
 
 
 def test_a_follow_up_is_not_run_when_the_first_request_failed():

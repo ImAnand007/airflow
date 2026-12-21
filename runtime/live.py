@@ -46,7 +46,7 @@ from .guide import gate
 from . import addressing, announcing, browsercommands, canvasedit, contextanswer, longtask, orientation
 from . import draftprivacy, localdraft, look, marks, me, negation, outcome, plancontext, proper, recent, surface, surfacewords
 from . import ownplanner, references, screenwords
-from . import pinning, routines, statusflags, target as command_target
+from . import routines, statusflags, target as command_target
 from .voice_preparation import VoicePreparation
 
 _WORDS = re.compile(r"\w+")
@@ -252,7 +252,6 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         self.local_drafted = False
         self._pending = []
         self.queued: dict[int, Future] = {}   # clause index -> the future of the job its rule line was handed as
-        self.pinned_after_opening = False     # what is in front first, then what the command opened
         self.fired: dict[int, str] = {}       # clause index -> action line ("@brain" when the brain handled it)
         self.fired_text: dict[int, str] = {}  # clause index -> the words it was fired on
         self.remembered: dict[int, str] = {}  # clause index -> the taught name it came from
@@ -361,24 +360,6 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         are sent, and where "again" may repeat them, even once one of them moves the screen."""
         if self.sent_bundle_id is None:
             self.sent_bundle_id = self._front_bundle_id()
-
-    def _pin_opened(self, line: str, res) -> None:
-        """Pin the app this command opened; a failed pin never changes the action it followed."""
-        if not command_target.is_enabled() or self.pinned_after_opening:
-            return
-        if not line.startswith(("open_app ", "open_url ", "open_path ")) or not res.ok:
-            return
-        self.pinned_after_opening = True
-        path = getattr(self.ex, "last_opened", None) or ""
-        if line.startswith("open_path "):
-            from . import apps
-            found = apps.resolve("Finder")
-            path = found[0] if found else path
-        reader = getattr(self.session, "reader", None)
-        if reader is None or not path:
-            return
-        if not pinning.opened_window(reader, path):
-            self._decide({"pin": "the app that was opened did not show a window", "mode": self.addressing.mode})
 
     def _hold(self) -> None:
         """From its first action until it ends, the command is the user's to interrupt: a hand on
@@ -1993,6 +1974,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
             return report
         finally:
             self.review.end()
+            if getattr(self.ex, "review", None) is self.review:
+                self.ex.review = None               # the command is over: another caller acts unreviewed
             self._change_context(generation)
 
     def _finish(self, text: str, lang: str, t_end: float | None) -> LiveReport:

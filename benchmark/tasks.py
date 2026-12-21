@@ -1,19 +1,8 @@
 """Task mode's benchmark: a multi-step request, checked from the Mac's state when it ends.
 
-    python -m benchmark.tasks --lang es
-    python -m benchmark.tasks --file data/eval/agent_tasks.yaml --list
-
-`data/eval/agent_tasks.yaml` describes each task: the request in every language, the action
-lines that put the Mac in the starting state, the checks that must all hold when the task
-ends, a time limit, tags and, for two requests in a row, a `follow` request said after the
-first. `run_task` runs the starting lines, asks the agent, collects one snapshot of the Mac
-and evaluates the checks over that snapshot: pure functions of it, tested with no Mac.
-
-`{sandbox}` in the starting lines, the request and the checks is the scratch folder the host
-creates and deletes: the Finder and TextEdit tasks change only that folder. Nothing here
-drives the real Mac: `real_agent` and `real_host` are the seams the integrator fills. A task
-that exceeds `max_seconds` is a "timeout"; every task is tidied afterwards, and no task's
-failure stops the run.
+`data/eval/agent_tasks.yaml` describes each task: the request in every language, the starting
+lines, the checks, a time limit, tags and an optional `follow`. `run_task` sets the stage, asks
+the agent and evaluates the checks over one snapshot of the Mac. Nothing here drives the real Mac.
 """
 from __future__ import annotations
 
@@ -26,6 +15,7 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
+from urllib.parse import urlsplit
 
 import numpy as np
 import yaml
@@ -45,8 +35,7 @@ State = dict
 Verdict = tuple[bool, str]
 Check = Callable[[State, object], Verdict]
 
-# App names a check may use for the front_app check, next to the bundle identifiers themselves.
-# Logic stays language-agnostic: these are macOS bundle ids, not words of a language pack.
+# App names a check may use for front_app, next to the macOS bundle identifiers themselves.
 _APP_ALIASES = {
     "finder": "com.apple.finder",
     "safari": "com.apple.safari",
@@ -232,23 +221,12 @@ def check_any_of(state: State, arg: object) -> Verdict:
 
 
 CHECKS: dict[str, Check] = {
-    "url_contains": check_url_contains,
-    "url_matches": check_url_matches,
-    "title_contains": check_title_contains,
-    "front_app": check_front_app,
-    "text_on_screen": check_text_on_screen,
-    "text_not_on_screen": check_text_not_on_screen,
-    "page_text_contains": check_page_text_contains,
-    "clipboard_contains": check_clipboard_contains,
-    "file_contains": check_file_contains,
-    "file_matches": check_file_matches,
-    "file_exists": check_file_exists,
-    "answer_contains": check_answer_contains,
-    "answer_matches": check_answer_matches,
-    "steps_at_most": check_steps_at_most,
-    "stopped_because": check_stopped_because,
-    "action_matches": check_action_matches,
-    "seen_text": check_seen_text,
+    "url_contains": check_url_contains, "url_matches": check_url_matches, "title_contains": check_title_contains,
+    "front_app": check_front_app, "text_on_screen": check_text_on_screen, "text_not_on_screen": check_text_not_on_screen,
+    "page_text_contains": check_page_text_contains, "clipboard_contains": check_clipboard_contains,
+    "file_contains": check_file_contains, "file_matches": check_file_matches, "file_exists": check_file_exists,
+    "answer_contains": check_answer_contains, "answer_matches": check_answer_matches, "steps_at_most": check_steps_at_most,
+    "stopped_because": check_stopped_because, "action_matches": check_action_matches, "seen_text": check_seen_text,
     "any_of": check_any_of,
 }
 
@@ -378,8 +356,7 @@ def _valid_task(item: object, path: str, index: int) -> Task:
 
 class TaskUser:
     """The user of the task being run, asked before anything that sends, deletes, pays, types a
-    password or runs in a terminal: no, except to the kinds of question the task says its user
-    agrees to (someone who asked to log in says yes to their password being typed)."""
+    password or runs in a terminal: no, except for the kinds the task says its user answers yes to."""
 
     def __init__(self) -> None:
         self.says_yes: set[str] = set()
@@ -436,12 +413,7 @@ class _Timeout(Exception):
 
 def _agent_call(agent: Callable[[str, str], dict], request: str, lang: str, max_seconds: float,
                 host: object) -> dict:
-    """Run the agent in a daemon thread and wait at most `max_seconds`.
-
-    The agent takes no stop argument (it is the product's own callable), so the only way to
-    abandon it is to set the host's stop flag and stop waiting: the thread is left to unwind on
-    its own and never blocks the run.
-    """
+    """Run the agent in a daemon thread for at most `max_seconds`; a timeout sets the host's stop."""
     box: dict = {}
 
     def target() -> None:
@@ -476,13 +448,33 @@ def _evaluate(checks: tuple, state: State) -> Verdict:
 
 
 def _spin(seconds: float) -> None:
-    """Let the main thread's run loop turn for a moment (what the app's main thread always does);
-    plain sleep where there is no such loop."""
+    """Let the main thread's run loop turn a moment, or plain sleep where there is no such loop."""
     try:
         import Foundation
         Foundation.NSRunLoop.currentRunLoop().runUntilDate_(Foundation.NSDate.dateWithTimeIntervalSinceNow_(seconds))
     except Exception:  # noqa: BLE001
         time.sleep(seconds)
+
+
+SETUP_FRONT_WAIT_IN_SECONDS = 6.0
+SETUP_FRONT_POLL_IN_SECONDS = 0.4
+
+
+class SetupFailed(Exception):
+    pass
+
+
+def _stage_checks(start: tuple[str, ...]) -> tuple:
+    """The check the last open of the start lines must satisfy: that app (by bundle id) or page
+    (by host and path) is in front."""
+    line = next((line for line in reversed(start) if line.startswith(("open_app ", "open_path ", "open_url "))), "")
+    if line.startswith("open_url "):
+        page = urlsplit(line[len('open_url "'):-1])
+        return (("url_matches", f"^https?://(?:www\\.)?{re.escape(page.hostname or '')}{re.escape(page.path)}"),)
+    if not line:
+        return ()
+    name = "Finder" if line.startswith("open_path ") else line[len('open_app "'):-1]
+    return (("front_app", name),)
 
 
 def _set_stage(task: Task, host: object, opening: State) -> None:
@@ -494,22 +486,23 @@ def _set_stage(task: Task, host: object, opening: State) -> None:
 
     command_target.clear()                      # the previous command's target is not this task's
     for line in task.start:
-        host.run_line(_expand(line, opening))
+        result = host.run_line(_expand(line, opening))
+        if result is not None and not result.ok:
+            raise SetupFailed(f"start line {line!r} was not done: {result.detail}")
 
 
 def run_task(task: Task, lang: str, agent: Callable[[str, str], dict], host: object) -> TaskResult:
     """Run one task and say whether the Mac ended in the state the task asked for.
 
-    `agent(request, lang)` answers with a dict of the action lines it carried out (`done_lines`,
-    which `action_matches` reads), the answer, the steps, the cloud calls and cost, the actions the
-    confirmation gate had to approve (`confirmations`), the actions fired on words the final
-    transcript did not confirm (`false_activations`), and an error.
-    `host` carries the system calls (`run_line`, `state`, `tidy`, `stop`). A task with a `follow`
-    request runs it after the first. A failed check carries its reason; a slow agent is a "timeout".
+    `agent(request, lang)` answers with the action lines it carried out (`done_lines`), the answer,
+    the steps, the cloud calls and cost, the confirmations, the false activations and an error.
+    `host` carries `run_line`, `state`, `tidy` and `stop`. A `follow` runs after the first and both
+    are reported. A failed stage is a "setup failed"; a slow agent is a "timeout".
     """
     started = time.monotonic()
     result: dict[str, object] = {}
-    steps = cloud_calls = 0
+    steps, cloud_calls = 0, 0
+    seconds: float | None = None
     setup_seconds: float | None = None
     ok, reason = False, ""
 
@@ -517,13 +510,22 @@ def run_task(task: Task, lang: str, agent: Callable[[str, str], dict], host: obj
         opening = host.state()                              # the sandbox exists before the start lines
         request = _expand(task.say[lang], opening)
         _set_stage(task, host, opening)
+        deadline = time.monotonic() + SETUP_FRONT_WAIT_IN_SECONDS
+        checks = _stage_checks(task.start)
+        while checks and not _evaluate(checks, host.state())[0]:
+            if time.monotonic() >= deadline:
+                raise SetupFailed("the app or page the stage opened is not in front")
+            time.sleep(SETUP_FRONT_POLL_IN_SECONDS)
         USER.says_yes = set(task.says_yes)
         setup_seconds = round(time.monotonic() - started, 3)
         result = _agent_call(agent, request, lang, task.max_seconds, host)
+        steps, cloud_calls = int(result.get("steps") or 0), int(result.get("cloud_calls") or 0)
+        seconds = _optional_number(result.get("seconds"))
         if task.follow.get(lang) and not result.get("error"):
             result = _agent_call(agent, _expand(task.follow[lang], opening), lang, task.max_seconds, host)
-        steps = int(result.get("steps") or 0)
-        cloud_calls = int(result.get("cloud_calls") or 0)
+            steps += int(result.get("steps") or 0)
+            cloud_calls += int(result.get("cloud_calls") or 0)
+            seconds = _sum_optional(seconds, _optional_number(result.get("seconds")))
         if result.get("error"):
             reason = str(result["error"])
         else:
@@ -547,7 +549,7 @@ def run_task(task: Task, lang: str, agent: Callable[[str, str], dict], host: obj
         command_target.clear()                      # the next task's start lines run with no target held
         host.tidy()
 
-    return TaskResult(task.id, lang, ok, _optional_number(result.get("seconds")), steps, cloud_calls,
+    return TaskResult(task.id, lang, ok, seconds, steps, cloud_calls,
                       _optional_number(result.get("cost_usd")), reason, task.tags, setup_seconds=setup_seconds,
                       setup_failed=int(setup_failed), confirmations=_optional_int(result.get("confirmations")),
                       false_activations=_optional_int(result.get("false_activations")),
@@ -561,7 +563,6 @@ def _judge_task(task: Task, state: State, host: object) -> Verdict:
     for _ in range(4):
         if ok or state.get("front_app") not in getattr(host, "browsers", set)():
             break
-
         time.sleep(1.0)
         late = dict(host.state())
         late.update(sandbox=state["sandbox"], answer=state["answer"], steps=state["steps"],
@@ -576,6 +577,13 @@ def _optional_number(measurement: object) -> float | None:
         return None
 
     return float(measurement)
+
+
+def _sum_optional(left: float | None, right: float | None) -> float | None:
+    """Add two reported numbers, keeping whichever side was reported and a real zero."""
+    if left is None or right is None:
+        return right if left is None else left
+    return round(left + right, 3)
 
 
 def _optional_int(value: object) -> int | None:
@@ -639,8 +647,7 @@ _REAL: dict = {}
 
 
 def _real(args: argparse.Namespace) -> dict:
-    """The product's own pieces, built once: the reader, the executor, the local selector with
-    the cloud planner behind it, and the command life cycle the app runs."""
+    """The product's own pieces, built once: reader, executor, selector and the command life cycle."""
     if _REAL:
         return _REAL
     import action as selector
@@ -707,11 +714,7 @@ def real_agent(args: argparse.Namespace):
 
 
 def read_window_text(pid: int) -> list[tuple[str, list[float]]]:
-    """The text visible in the front window of `pid`, each with a box in screen points.
-
-    The recogniser gives boxes as fractions of the window; they are turned into points here, so a
-    failure reason can say how far apart two texts are on the screen.
-    """
+    """The text visible in the front window of `pid`, each with a box in screen points."""
     from runtime import vision
     if not vision.available():
         return []
@@ -725,9 +728,8 @@ def read_window_text(pid: int) -> list[tuple[str, list[float]]]:
 
 
 class RealHost:
-    """The real Mac for the benchmark: it reads the state the checks look at, runs the starting
-    lines, and afterwards closes what the task opened (apps that were not running before it,
-    documents without saving them) and empties the scratch folder."""
+    """The real Mac: it reads the state the checks look at, runs the starting lines, and afterwards
+    closes what the task opened and empties the scratch folder."""
 
     def __init__(self, ctx: dict):
         from benchmark.run import SANDBOX
@@ -741,9 +743,7 @@ class RealHost:
         self.window = self._own_browser_window()
 
     def _own_browser_window(self):
-        """A window of the benchmark's own in the browser pages open in, when the person already
-        has that browser open (benchmark/browserwindow.py); None when the benchmark will start
-        the browser itself, or the browser cannot be scripted."""
+        """The benchmark's own browser window, when the person already has that browser open."""
         from benchmark.browserwindow import BrowserWindow
         from runtime.fast import config, default_browser
         path = default_browser()
@@ -801,14 +801,15 @@ class RealHost:
                 "page_text": text, "clipboard": clipboard.get(), "sandbox": self.sandbox,
                 "seen_text": visible_text}
 
-    def run_line(self, line: str) -> None:
+    def run_line(self, line: str) -> object:
         from runtime.actions import parse_line
         self.ctx["ex"].stop.clear()
         ex = self.ctx["ex"]
-        ex.run(parse_line(line), None, "en")
+        result = ex.run(parse_line(line), None, "en")
         if ex.last_opened:
             ex.wait_front(ex.last_opened, 6.0)             # the stage is set with its app in front
         self.ctx["reader"].pump(2.5 if line.startswith("open_url") else 1.2)
+        return result
 
     def stop(self) -> None:
         self.ctx["ex"].stop.set()
@@ -824,8 +825,7 @@ class RealHost:
 
     def tidy(self) -> None:
         """Leave the Mac as it was: the apps this run opened are closed (asked first; one that does
-        not answer within two seconds is ended, and its saved windows with it, so that the next
-        task does not start with the leftovers of this one), and so are the Finder windows it opened."""
+        not answer within two seconds is ended, with its saved windows), and so are its Finder windows."""
         import shutil
         import subprocess
         reader = self.ctx["reader"]

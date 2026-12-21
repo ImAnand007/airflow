@@ -15,9 +15,3 @@ def use_clock(clock: Callable[[], float]) -> None:
     """Set the clock the target's window wait measures with; a test passes a fake."""
     global _clock
     _clock = clock
-
-
-def opened_window(reader, path: str) -> bool:
-    """Make the app an action just opened the command's target; False when it is not running."""
-    from . import target
-    return target.move(reader, path) is not None
