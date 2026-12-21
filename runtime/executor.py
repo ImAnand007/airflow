@@ -1373,6 +1373,7 @@ class Executor:
             return changed
         if self._type_text(text) is False:
             return Result(STOPPED, a.line(), "stopped while typing")
+
         return Result(DONE, a.line(), fallback=fallback, risk=risk.kind if risk else None)
 
     @staticmethod
@@ -1655,7 +1656,7 @@ class Executor:
         if el.handle != self._live_focused_handle(snap) or self._secure():
             return None
         behind = command_target.is_target_behind(self.reader)
-        if not behind and not backgroundedit.selection_covers_whole(self.reader.ax, el.handle):
+        if not behind and not backgroundedit.selection_takes_text(self.reader.ax, el.handle, text):
             return None
 
         edit = backgroundedit.TextEdit(el.handle, text,
