@@ -181,6 +181,66 @@ column is the loop's own waiting between turns (about 350 to 390 ms for the two 
 scenarios). `tests/benchmarks/test_speed_loop.py` keeps every scenario under `OVERHEAD_BOUND_MS`
 (6000) and checks that one seed repeats.
 
+## Offline context and recognition measurements
+`benchmark/speed/context.py` and `benchmark/speed/recognition.py` report deterministic synthetic
+work counts, not timings. They are checked by fake tests that replace real OCR, apps and executors
+with in-memory stand-ins:
+
+```sh
+.venv/bin/python -m pytest -q tests/benchmarks/test_context.py tests/benchmarks/test_recognition.py
+```
+
+Run these targeted tests instead of live benchmarks (`benchmark.tasks`, `benchmark.vision_chain`,
+`runtime --doctor`, local selector smoke or any timed run). The fake tests construct synthetic
+snapshots and Pillow frames with no screen capture, microphone, model, network, real app or paid
+call.
+
+### Context rendering
+`context.py` builds five fixed synthetic snapshots: 300 "Like" buttons, 45 menu items and 30 text
+lines, with one target (`sparse`, `focused`, `selected`, `menu`, `late`). It compares compressed
+`task_screen_text` (private false, values true, transcript query) with uncompressed `screen_text`
+(private false, values true). Each cell is lines, characters, window elements and whether the
+target line is present:
+
+| Variant | Compressed | Uncompressed |
+|---|---|---|
+| `sparse` | 45 lines, 1784 chars, 3 elements, target yes | 262 lines, 6259 chars, 220 elements, target yes |
+| `focused` | 45 lines, 1791 chars, 3 elements, target yes | 262 lines, 6247 chars, 220 elements, target no |
+| `selected` | 45 lines, 1779 chars, 3 elements, target yes | 262 lines, 6247 chars, 220 elements, target no |
+| `menu` | 44 lines, 1763 chars, 2 elements, target yes | 262 lines, 6247 chars, 220 elements, target no |
+| `late` | 45 lines, 1783 chars, 3 elements, target yes | 262 lines, 6247 chars, 220 elements, target no |
+
+The tests require every compressed screen to keep its target line, use fewer than half the lines
+and characters of the uncompressed screen, and repeat identically on a second run. Failover is not
+involved here; the target is included by the compressed rendering in every variant even when the
+uncompressed screen omits it.
+
+### Incremental recognition
+`recognition.py` draws 320x200 (`1x`) or 640x400 (`2x`) marker windows with Pillow and reads them
+with a deterministic `MarkerReader`, not real OCR. Settings are `en-US`, minimum confidence 0.4,
+one word per line, UI level. Counts are `OCR calls/full reads/crop reads/crop attempts/input
+pixels`:
+
+| Variant | Scale | Full | Incremental |
+|---|---|---|---|
+| `identical` | 1x | 3/3/0/0/192000 | 1/1/0/0/64000 |
+| `identical` | 2x | 3/3/0/0/768000 | 1/1/0/0/256000 |
+| `localized` | 1x | 2/2/0/0/128000 | 2/1/1/1/72960 |
+| `localized` | 2x | 2/2/0/0/512000 | 2/1/1/1/270080 |
+| `remote` | 1x | 2/2/0/0/128000 | 2/2/0/0/128000 |
+| `remote` | 2x | 2/2/0/0/512000 | 2/2/0/0/512000 |
+| `scroll` | 1x | 2/2/0/0/128000 | 2/1/1/1/86400 |
+| `scroll` | 2x | 2/2/0/0/512000 | 2/1/1/1/324992 |
+| `seam` | 1x | 2/2/0/0/128000 | 2/2/0/0/128000 |
+| `seam` | 2x | 2/2/0/0/512000 | 2/2/0/0/512000 |
+
+Assumptions and failover: identical frames reuse the cached read; localized and scrolled changes
+read a padded crop; remote changes and labels crossing the crop seam fall back to full reads with
+the same work as full reads; an unknown variant raises `ValueError`. Tests check label parity
+between incremental and full reads, identical normalized labels across scales, and identical
+counts on repeat runs. These counts measure synthetic marker geometry only and promise nothing
+about real-window OCR latency, label accuracy or end-to-end performance.
+
 ## Vision chain
 On macOS, from the repository root:
 
