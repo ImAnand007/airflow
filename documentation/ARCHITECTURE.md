@@ -522,7 +522,11 @@ README carries the measured table and its conditions.
   part of what a skill expects, so one that is already on is not pressed again. A local planner first chooses among
   the skills alone, without reading the screen, because its prompt is the slow part. `store.py` and
   `codec.py` keep `world.yaml`. "Learn this app" (`voice.py`, `explore.py`) visits the tabs of the
-  app in front and records what each one shows; nothing explores on its own. "That was wrong"
+  app in front, the rows of its sidebar and the tabs inside each, records what each tab shows and opens
+  again what was open; nothing explores on its own. `navigation.py` says which places can be visited:
+  a sidebar only when it divides the app, never next to a list or a text, where its rows are the
+  user's. The note for the planner puts the tab that leads to another before it.
+  "That was wrong"
   (`forget.py`, from `runtime/livememory.py: _forget_last`) takes back what the last command taught,
   also when its learning is not written yet, and drops the request that ran for it; a skill that was
   known before gets a loss instead.

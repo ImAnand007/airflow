@@ -66,14 +66,19 @@ def catalog(skills: tuple[Skill, ...], apps: Mapping[str, App]) -> str:
 
 
 def effects_note(app: App, request: str) -> str:
-    """What the lines of an app that share words with the request brought up, the closest first, one per line:
-    `press button "New" -> button "Save"`."""
+    """What the lines of an app that share words with the request brought up, the closest first and after the line
+    that leads to it, one per line: `press button "New" -> button "Save"`."""
     said = _said(request)
     shared = {line: len(said & _names(line, *controls)) for line, controls in app.effects.items()}
     latest_first = [line for line in reversed(app.effects) if shared[line]]
-    closest = sorted(latest_first, key=lambda line: -shared[line])[:MAX_EFFECTS_SHOWN]
+    wanted: dict[str, set[str]] = {}
+    for line in sorted(latest_first, key=lambda line: -shared[line])[:MAX_EFFECTS_SHOWN]:
+        for way in _ways_to(line, app):
+            wanted.setdefault(way, said | _names(line))
+        wanted.setdefault(line, said)
+    entries = [f"{line} -> {', '.join(_closest(app.effects[line], names))}" for line, names in wanted.items()]
 
-    return "\n".join(f"{line} -> {', '.join(_closest(app.effects[line], said))}" for line in closest)
+    return "\n".join(entries[:MAX_EFFECTS_SHOWN])
 
 
 def _can_run(request: Request, skills: Mapping[str, Skill]) -> bool:
@@ -109,6 +114,11 @@ def _needed(lines: tuple[Action, ...], skills: Mapping[str, Skill]) -> tuple[Act
                   and skills[others[0].text or ""].app == opening.text)
 
     return tuple(others) if is_implied else lines
+
+
+def _ways_to(line: str, app: App) -> list[str]:
+    """The first line that brought up the control this one acts on, as a tab of a pane that another tab opens."""
+    return [way for way, brought_up in app.effects.items() if line.removeprefix("press ") in brought_up][:1]
 
 
 def _closest(controls: tuple[str, ...], said: set[str]) -> list[str]:

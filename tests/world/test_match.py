@@ -187,6 +187,16 @@ def test_the_effects_note_is_short_whatever_was_learned() -> None:
     assert shown[0].startswith('press button "Share 49"')
 
 
+def test_the_effects_note_says_first_how_to_get_to_a_tab_inside_another() -> None:
+    app = App(FINDER, "Finder", {'press tab "Display"': ('tab "Colors"', 'button "A"', 'button "B"', 'button "C"',
+                                                         'tab "Layout"'),
+                                 'press tab "Layout"': ('button "Arrange"',)})
+
+    assert effects_note(app, "arrange my screens").splitlines() == [
+        'press tab "Display" -> tab "Layout", tab "Colors", button "A", button "B"',
+        'press tab "Layout" -> button "Arrange"']
+
+
 def test_a_full_world_is_read_in_well_under_the_time_of_a_command() -> None:
     skills = tuple(Skill(f"create thing {number}", FINDER, FOLDER.steps, ("name",), "makes one more thing")
                    for number in range(200))
