@@ -218,8 +218,9 @@ def _overwrite(action: Action) -> Risk | None:
     return Risk("overwrite", path)
 
 
-def _classify(action: Action, snapshot: Snapshot | None) -> Risk | None:
-    target = snapshot.get(action.target) if snapshot and action.target is not None else None
+def _classify(action: Action, snapshot: Snapshot | None, target: Element | None = None) -> Risk | None:
+    if target is None and snapshot is not None and action.target is not None:
+        target = snapshot.get(action.target)
     if action.verb == "confirm":
         return Risk("model", action.text or "")
     if action.verb == "save":
@@ -247,9 +248,9 @@ def _classify(action: Action, snapshot: Snapshot | None) -> Risk | None:
     return None
 
 
-def classify(action: Action, snap: Snapshot | None) -> Risk | None:
-    """Classify an effect locally, independently of the planner."""
-    risk = _classify(action, snap)
+def classify(action: Action, snap: Snapshot | None, target: Element | None = None) -> Risk | None:
+    """Classify an effect locally, independently of the planner, on the target the caller resolved."""
+    risk = _classify(action, snap, target)
     if risk is None:
         return None
 

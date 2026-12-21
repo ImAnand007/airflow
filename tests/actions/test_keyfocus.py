@@ -1,148 +1,214 @@
-"""Where the keyboard is: the app's own focused element, not the first row that reports focus."""
+"""Where the keyboard is and what the keys reach: the app's own focused element, not the read."""
 from __future__ import annotations
 
-from runtime import selection
 from runtime.actions import parse_line
-from runtime.executor import DONE, FAILED, STALE, Executor
-from runtime.safety import AllowAll
+from runtime.executor import DONE, FAILED, REFUSED, STALE
+from runtime.safety import AllowAll, DenyAll
 
-from tests.actions.test_tools import board, element, fake_keys, quiet, reader_for, snap
-
-
-class Handle:
-    """An accessibility handle as the host hands it over: two of them for the same element are
-    equal without being the same object."""
-
-    def __init__(self, name: str) -> None:
-        self.name = name
-
-    def __eq__(self, other: object) -> bool:
-        return isinstance(other, Handle) and other.name == self.name
-
-    def __hash__(self) -> int:
-        return hash(self.name)
+from tests.support.keyfakes import Handle, Keyboard, LiveReader, button, clipboard, field, row, snapshot
 
 
-def focus_app(reader, handle: object) -> None:
-    reader.ax.live["app1"] = {"AXFocusedUIElement": handle}
+class MovingFocus(AllowAll):
+    """Answers yes, but while the question is up the keyboard moves to another control."""
+
+    def __init__(self, reader: LiveReader) -> None:
+        self.reader = reader
+
+    def ask(self, question: str, risk, lang_code: str) -> bool:
+        self.reader.ax.focus = "send"
+        return True
 
 
-def row(identifier: int = 1, handle: str = "row"):
-    return element(identifier, "documento.txt", role="AXRow", kind="row", handle=handle, focused=True)
+def test_a_bare_type_lands_in_the_apps_focused_field_not_a_focused_row():
+    reader = LiveReader()
+    reader.ax.focus = Handle("field")
+    reader.ax.says(Handle("field"), AXRole="AXTextField", AXTitle="Buscar")
+    keys = Keyboard(reader)
+
+    result = keys.run(parse_line('type "hola"'), snapshot(row(), field(handle=Handle("field"))), "es")
+
+    assert result.status == DONE and keys.typed == ["hola"]
 
 
-def field(identifier: int = 2, handle: object = "field", **fields):
-    return element(identifier, "Buscar", handle=handle, **fields)
+def test_a_bare_paste_lands_in_the_apps_focused_field_not_a_focused_row():
+    reader = LiveReader()
+    reader.ax.focus = Handle("field")
+    reader.ax.says(Handle("field"), AXRole="AXTextField", AXTitle="Buscar")
+    keys = Keyboard(reader)
+
+    with clipboard("hola"):
+        result = keys.run(parse_line("paste"), snapshot(row(), field(handle=Handle("field"))), "es")
+
+    assert result.status == DONE and keys.pressed == ["cmd+v"]
 
 
-def test_a_bare_type_lands_in_the_apps_focused_field_not_a_focused_row(fake_keys):
-    flagged = row()
-    reader = reader_for(flagged, field())
-    focus_app(reader, "field")
+def test_a_named_field_the_app_reports_as_focused_is_not_called_lost():
+    reader = LiveReader()
+    reader.ax.focus = "field"
+    reader.ax.says("field", AXRole="AXTextField", AXTitle="Buscar", AXFocused=False)
+    keys = Keyboard(reader)
 
-    result = Executor(reader, AllowAll()).run(parse_line('type "hola"'), snap(flagged, field()), "es")
+    result = keys.run(parse_line('type #1 "hola"'), snapshot(field(handle="field")), "es")
 
-    assert result.status == DONE and fake_keys.typed == ["hola"]
-
-
-def test_a_bare_paste_lands_in_the_apps_focused_field_not_a_focused_row(fake_keys, board):
-    board.text = "hola"
-    flagged = row()
-    reader = reader_for(flagged, field())
-    focus_app(reader, "field")
-
-    result = Executor(reader, AllowAll()).run(parse_line("paste"), snap(flagged, field()), "es")
-
-    assert result.status == DONE and fake_keys.combos == ["cmd+v"]
+    assert result.status == DONE and keys.typed == ["hola"]
 
 
-def test_the_apps_focused_handle_is_matched_by_value_not_by_identity(fake_keys):
-    target = field(handle=Handle("field"))
-    reader = reader_for(target)
-    focus_app(reader, Handle("field"))
+def test_a_named_field_is_lost_when_the_apps_focus_is_elsewhere():
+    reader = LiveReader()
+    reader.ax.focus = "other"
+    reader.ax.says("field", AXRole="AXTextField", AXTitle="Buscar", AXFocused=True)
+    keys = Keyboard(reader)
 
-    result = Executor(reader, AllowAll()).run(parse_line('type "hola"'), snap(target), "es")
-
-    assert result.status == DONE and fake_keys.typed == ["hola"]
-
-
-def test_a_named_field_the_app_reports_as_focused_is_not_called_lost(fake_keys):
-    target = field(handle="field")
-    reader = reader_for(target)
-    focus_app(reader, "field")
-    reader.ax.live["field"] = {"AXRole": "AXTextField", "AXTitle": "Buscar", "AXFocused": False}
-
-    result = Executor(reader, AllowAll()).run(parse_line('type #2 "hola"'), snap(target), "es")
-
-    assert result.status == DONE and fake_keys.typed == ["hola"]
-
-
-def test_a_named_field_is_lost_when_the_apps_focus_is_elsewhere(fake_keys):
-    target = field(handle="field", focused=True)
-    reader = reader_for(target)
-    focus_app(reader, "other")
-    reader.ax.live["field"] = {"AXRole": "AXTextField", "AXTitle": "Buscar", "AXFocused": True}
-
-    result = Executor(reader, AllowAll()).run(parse_line('type #2 "hola"'), snap(target), "es")
+    result = keys.run(parse_line('type #1 "hola"'), snapshot(field(handle="field", focused=True)), "es")
 
     assert result.status == STALE and result.detail == "the target lost keyboard focus"
-    assert fake_keys.typed == []
+    assert keys.typed == []
 
 
-def test_a_bare_type_focuses_the_windows_only_editable_field(fake_keys):
-    target = field()
-    reader = reader_for(target)
+def test_a_bare_type_focuses_the_windows_only_editable_field():
+    reader = LiveReader()
+    reader.ax.says("field", AXRole="AXTextField", AXTitle="Buscar")
+    keys = Keyboard(reader)
 
-    result = Executor(reader, AllowAll()).run(parse_line('type "hola"'), snap(target), "es")
+    result = keys.run(parse_line('type "hola"'), snapshot(field()), "es")
 
-    assert result.status == DONE and reader.ax.focused == [("field", "AXFocused", True)]
-    assert fake_keys.typed == ["hola"]
-
-
-def test_a_bare_paste_focuses_the_windows_only_editable_field(fake_keys, board):
-    board.text = "hola"
-    target = field()
-    reader = reader_for(target)
-
-    result = Executor(reader, AllowAll()).run(parse_line("paste"), snap(target), "es")
-
-    assert result.status == DONE and reader.ax.focused == [("field", "AXFocused", True)]
-    assert fake_keys.combos == ["cmd+v"]
+    assert result.status == DONE and reader.ax.sets == [("field", "AXFocused", True)]
+    assert keys.typed == ["hola"]
 
 
-def test_a_bare_type_with_several_fields_and_no_focus_names_them(fake_keys):
-    first, second = field(1, "one"), field(2, "two")
-    reader = reader_for(first, second)
+def test_a_bare_paste_focuses_the_windows_only_editable_field():
+    reader = LiveReader()
+    reader.ax.says("field", AXRole="AXTextField", AXTitle="Buscar")
+    keys = Keyboard(reader)
 
-    result = Executor(reader, AllowAll()).run(parse_line('type "hola"'), snap(first, second), "es")
+    with clipboard("hola"):
+        result = keys.run(parse_line("paste"), snapshot(field()), "es")
+
+    assert result.status == DONE and reader.ax.sets == [("field", "AXFocused", True)]
+    assert keys.pressed == ["cmd+v"]
+
+
+def test_a_bare_type_with_several_fields_and_no_focus_names_them():
+    reader = LiveReader()
+    reader.ax.says("one", AXRole="AXTextField", AXTitle="Uno")
+    reader.ax.says("two", AXRole="AXTextField", AXTitle="Dos")
+    keys = Keyboard(reader)
+    window = snapshot(field(1, "Uno", "one"), field(2, "Dos", "two"))
+
+    result = keys.run(parse_line('type "hola"'), window, "es")
 
     assert result.status == FAILED
     assert "#1 textfield" in result.detail and "#2 textfield" in result.detail
-    assert fake_keys.typed == []
+    assert keys.typed == []
 
 
-def test_a_secure_field_is_not_the_windows_only_editable_field(fake_keys):
-    secret = field(1, "secret", secure=True)
-    reader = reader_for(secret)
+def test_a_bare_type_takes_the_only_field_that_accepts_edits():
+    reader = LiveReader()
+    reader.ax.says("writable", AXRole="AXTextField", AXTitle="Buscar", AXReadOnly=False)
+    reader.ax.says("frozen", AXRole="AXTextField", AXTitle="Resultado", AXReadOnly=True)
+    keys = Keyboard(reader)
+    window = snapshot(field(1, "Buscar", "writable"), field(2, "Resultado", "frozen"))
 
-    result = Executor(reader, AllowAll()).run(parse_line('type "hola"'), snap(secret), "es")
+    result = keys.run(parse_line('type "hola"'), window, "es")
 
-    assert result.status == DONE and reader.ax.focused == []
-    assert fake_keys.typed == ["hola"]
-
-
-def test_find_text_ignores_case_accents_and_spacing():
-    assert selection.find_text("La canción suena", "cancion") == (3, 7)
-    assert selection.find_text("La canción suena", "CANCION") == (3, 7)
-    assert selection.find_text("La canción suena", "la   cancion") == (0, 10)
+    assert result.status == DONE and keys.typed == ["hola"]
+    assert reader.ax.sets == [("writable", "AXFocused", True)]
 
 
-def test_find_text_maps_a_folded_match_back_to_the_original_text():
-    assert selection.find_text("El ﬁnal", "final") == (3, 4)
-    assert selection.find_text("El ﬁnal", "El ﬁnal") == (0, 7)
+def test_a_secure_field_is_not_the_windows_only_editable_field():
+    reader = LiveReader()
+    reader.ax.says("secret", AXRole="AXTextField", AXTitle="Clave")
+    keys = Keyboard(reader)
+
+    result = keys.run(parse_line('type "hola"'), snapshot(field(handle="secret", secure=True)), "es")
+
+    assert result.status == DONE and reader.ax.sets == []
+    assert keys.typed == ["hola"]
 
 
-def test_absent_detail_names_the_first_words_of_the_field():
-    detail = selection.absent_detail("Primera línea. La segunda tiene una palabra importante.")
+def test_a_bare_type_into_a_credential_field_is_asked_about():
+    reader = LiveReader()
+    reader.ax.says("field", AXRole="AXTextField", AXTitle="Password")
+    keys = Keyboard(reader, DenyAll())
 
-    assert detail.startswith('that text is not in it; the field begins "Primera línea')
+    result = keys.run(parse_line('type "hola"'), snapshot(field(label="Password")), "es")
+
+    assert result.status == REFUSED and result.risk == "credentials"
+    assert keys.typed == []
+
+
+def test_a_bare_type_into_a_field_that_holds_text_inserts_at_the_caret():
+    reader = LiveReader()
+    reader.ax.focus = "field"
+    reader.ax.says("field", AXRole="AXTextField", AXTitle="Buscar")
+    keys = Keyboard(reader)
+    window = snapshot(field(handle="field", focused=True, value="hola"))
+
+    result = keys.run(parse_line('type "mundo"'), window, "es")
+
+    assert result.status == DONE and keys.typed == ["mundo"]
+    assert keys.pressed == []
+
+
+def test_a_named_type_takes_the_place_of_what_the_field_holds():
+    reader = LiveReader()
+    reader.ax.says("field", AXRole="AXTextField", AXTitle="Buscar")
+    keys = Keyboard(reader)
+
+    result = keys.run(parse_line('type #1 "mundo"'), snapshot(field(handle="field", value="hola")), "es")
+
+    assert result.status == DONE and keys.pressed == ["cmd+a"] and keys.typed == ["mundo"]
+
+
+def test_a_bare_type_refuses_the_control_the_app_says_has_the_keyboard():
+    reader = LiveReader()
+    reader.ax.focus = "send"
+    reader.ax.says("stale", AXRole="AXTextField", AXTitle="Buscar")
+    reader.ax.says("send", AXRole="AXButton", AXTitle="Enviar")
+    keys = Keyboard(reader)
+    window = snapshot(field(handle="stale", focused=True), button(2, "Enviar", "send"))
+
+    result = keys.run(parse_line('type "hola"'), window, "es")
+
+    assert result.status == FAILED and result.detail == "the focused element is not an editable text field"
+    assert keys.typed == []
+
+
+def test_enter_on_a_control_that_took_the_keyboard_after_the_read_is_judged_on_that_control():
+    reader = LiveReader()
+    reader.ax.focus = "send"
+    reader.ax.says("opener", AXRole="AXButton", AXTitle="Actions")
+    reader.ax.says("send", AXRole="AXButton", AXTitle="Send")
+    keys = Keyboard(reader, DenyAll())
+    window = snapshot(button(1, "Actions", "opener", focused=True), button(2, "Send", "send"))
+
+    result = keys.run(parse_line("key enter"), window, "en")
+
+    assert result.status == REFUSED and result.risk == "send"
+    assert keys.pressed == []
+
+
+def test_enter_is_not_pressed_when_the_keyboard_moves_while_the_question_is_asked():
+    reader = LiveReader()
+    reader.ax.focus = "opener"
+    reader.ax.says("opener", AXRole="AXButton", AXTitle="Delete account")
+    reader.ax.says("send", AXRole="AXButton", AXTitle="Send")
+    keys = Keyboard(reader, MovingFocus(reader))
+    window = snapshot(button(1, "Delete account", "opener", focused=True), button(2, "Send", "send"))
+
+    result = keys.run(parse_line("key enter"), window, "en")
+
+    assert result.status == STALE and keys.pressed == []
+
+
+def test_a_selection_that_fails_names_no_text_of_the_field():
+    reader = LiveReader()
+    reader.ax.focus = "field"
+    reader.ax.says("field", AXRole="AXTextField", AXTitle="Buscar", AXValue="Primera línea. La palabra importante.")
+    keys = Keyboard(reader)
+
+    result = keys.run(parse_line('select_text "no está"'), snapshot(field(handle="field", focused=True)), "es")
+
+    assert result.status == FAILED
+    assert "not in it" in result.detail and "characters" in result.detail
+    assert "Primera" not in result.detail and "importante" not in result.detail
