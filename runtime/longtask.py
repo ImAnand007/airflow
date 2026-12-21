@@ -10,6 +10,7 @@ from .snapshot import Snapshot
 
 WAITED = "wait   -> waited {n} time(s): nothing new yet"
 LENGTHENED = "long   -> this request may go on for up to {rounds} turns"
+CONTINUING = "long   -> keep working while new effects are verified. Check the requested outcome before done."
 SPENT = "the request reached its time or cost limit"
 TIME_LIMIT = "the request reached its time limit of {seconds} seconds"
 COST_LIMIT = "the request reached its cost limit of {dollars} dollars"
@@ -59,6 +60,7 @@ class Budget:
     limits: dict[str, float] = field(default_factory=settings, kw_only=True)
     clock: Callable[[], float] = field(default=monotonic, kw_only=True, repr=False)
     automatic: bool = field(default=False, kw_only=True)
+    actions_at_progress: int = field(default=0, init=False)
     longest_s: float = field(init=False)
     most_usd: float = field(init=False)
     wait_remaining_s: float = field(default=0.0, init=False)
@@ -89,19 +91,37 @@ class Budget:
         self.pictures = max(self.rounds, self.pictures)
         return True
 
-    def advance(self, turn: int, has_new_effect: bool) -> None:
-        """Earn one decision at the boundary after a new observed result."""
+    @property
+    def continuing(self) -> bool:
+        """Whether new effects renew this task's allowances."""
+        return (self.long or self.automatic) and self.limits.get("continue_on_progress") is True
+
+    def advance(self, turn: int, has_new_effect: bool, *, elapsed: float = 0.0, actions: int = 0) -> None:
+        """Renew only on a new observed effect, never on an attempt, wait or repeated screen."""
         self.planner_turn = turn
+        if self.continuing and has_new_effect and actions > self.actions_at_progress and elapsed < self.longest_s:
+            self.actions_at_progress = actions
+            self.longest_s = elapsed + float(self.limits.get("longest_s", LONGEST_SECONDS))
+            self.rounds = max(self.rounds, turn + int(self.limits.get("rounds", LONG_ROUNDS)))
+            self.pictures = max(self.pictures, self.rounds)
+            return
         maximum = min(int(self.limits.get("rounds", LONG_ROUNDS)), int(self.longest_s))
         if has_new_effect and turn == self.rounds + 1 and turn <= maximum:
             self.rounds = turn
 
-    def can_recheck(self, turn: int) -> bool:
-        """Allow a local delay at an adaptive boundary below the configured ceiling.
+    def extension_note(self) -> str:
+        """Describe the active allowance to the planner."""
+        return CONTINUING if self.continuing else LENGTHENED.format(rounds=self.rounds)
 
-        A task waiting for the other side may poll locally until its wait ceiling.
-        """
+    def reached_step_limit(self, actions: int, limit: int) -> bool:
+        """Keep explicit action limits fixed even when the default allowance renews."""
+        return actions - (self.actions_at_progress if limit == MOST_STEPS else 0) >= limit
+
+    def can_recheck(self, turn: int) -> bool:
+        """Allow a local delay at the boundary or during a wait for the other side."""
         maximum = min(int(self.limits.get("rounds", LONG_ROUNDS)), int(self.longest_s))
+        if self.continuing:
+            maximum = max(maximum, self.rounds + 1)
         if self.is_waiting_for_other_side():
             return turn <= maximum
 
@@ -114,15 +134,12 @@ class Budget:
     def spent_note(self, seconds: float, usd: float) -> str:
         """Name the ceiling that ended the request and its amount, for the report's note."""
         if seconds >= self.longest_s:
-            return TIME_LIMIT.format(seconds=round(self.longest_s))
+            return TIME_LIMIT.format(seconds=round(self.limits.get("longest_s", LONGEST_SECONDS)))
 
         return COST_LIMIT.format(dollars=round(self.most_usd, 2))
 
     def can_wait(self) -> bool:
-        """Check the consecutive wait limit without reserving another wait.
-
-        A long task has no consecutive wait limit; its task ceilings and the stop flag still apply.
-        """
+        """Check the consecutive wait limit without reserving another wait."""
         if self.long:
             return True
 

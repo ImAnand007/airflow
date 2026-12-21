@@ -295,7 +295,10 @@ escalation:
 # only line came back stale has nothing to wait for, so its next wait ends the task at once. A local
 # recheck's picture is returned to the allowance, so the planner still has one when the screen
 # changes.
+# With continue_on_progress, each verified new effect renews the turn, action and time
+# allowances of automatic and long tasks. The cost ceiling covers the entire request.
 long_task:
+  continue_on_progress: true
   rounds: 300
   pictures: 16
   longest_s: 1800

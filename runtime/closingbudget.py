@@ -16,7 +16,7 @@ def closing_hint(budget: Budget, turn: int) -> str | None:
     Returns:
         The fixed closing hint with the remaining turns, or None outside the final rounds.
     """
-    if not (budget.long or budget.automatic):
+    if budget.continuing or not (budget.long or budget.automatic):
         return None
 
     limits = budget.limits

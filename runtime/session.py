@@ -275,7 +275,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 first_picture = None
                 verify_list_end = False
                 if progress and (automatic or budget.long):
-                    budget.advance(rounds, progress.has_new_effect)
+                    budget.advance(rounds, progress.has_new_effect, elapsed=elapsed, actions=len(rep.actions))
                     if automatic and picture is None and replan_wait.confirm(
                         self.reader, progress, snap, self.chain_confirm_s, self.ex.stop.is_set, budget,
                     ):
@@ -380,7 +380,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         break
                     if action.verb == "long":
                         if cloud and (max_rounds is None or automatic) and budget.lengthen():
-                            history.append(longtask.LENGTHENED.format(rounds=budget.rounds))
+                            history.append(budget.extension_note())
                         continue
                     if action.verb == "wait" and not cloud:   # the selector thinks the command is unfinished
                         rep.waited = True
@@ -440,7 +440,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     again = key == previous if action.target is not None else action.line() in history
                     if progress and not progress.can_run(action, snap):
                         break
-                    if (cloud or traversal) and len(rep.actions) >= self.max_steps:
+                    if (cloud or traversal) and budget.reached_step_limit(len(rep.actions), self.max_steps):
                         rep.note = rep.error = longtask.STEP_LIMIT
                         break
                     if not cloud and again and action.verb not in ("key", "scroll"):
@@ -541,7 +541,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 if not traversal:
                     self._account(rep)
                 shared = snap
-                replan = ends.round_ended(Ending(rep, history, round_wait, cloud, got_any, acted)) or replan
+                replan = ends.round_ended(Ending(rep, history, round_wait, cloud, got_any, acted, budget.continuing)) or replan
                 wants_early = acted
                 rescue_left = rep.error == STUCK and escalation is not None and escalation.may_continue()
                 if not rescue_left and (rep.finished or rep.stopped or rep.refused or rep.error or not replan):

@@ -13,6 +13,8 @@ if TYPE_CHECKING:
     from .session_types import Report
 
 DEFAULT_IDLE_ROUNDS = 3
+STALE_REPLAN = ("The last target changed before dispatch. Nothing ran. Inspect this fresh view and "
+                "choose a verified target or a different route. Stop if the destination is uncertain.")
 IDLE = "no action in {n} rounds"
 NO_ACTION = "the planner gave no action"
 NO_ACTION_REPLY = "reply   -> no action line: reply only with action lines, one per line, no prose"
@@ -51,6 +53,7 @@ class Ending:
     is_cloud: bool
     had_a_line: bool
     ran_an_action: bool
+    continuing: bool = False
 
 
 class TaskEnds:
@@ -59,6 +62,7 @@ class TaskEnds:
         self.silent_replies = 0
         self.idle_rounds = 0
         self.asked_to_write = False
+        self.recovered_stale = False
 
     def round_ended(self, ending: Ending) -> bool:
         """Whether the next round asks the planner again, or the request ends here."""
@@ -69,7 +73,14 @@ class TaskEnds:
             return False
 
         self.idle_rounds = self.idle_rounds + 1 if _is_idle(ending) else 0
+        if ending.ran_an_action:
+            self.recovered_stale = False
         if self.idle_rounds >= idle_rounds_limit():
+            if ending.continuing and not self.recovered_stale and _dropped_this_round(ending.report):
+                ending.history.append(STALE_REPLAN)
+                self.recovered_stale = True
+                self.idle_rounds = 0
+                return True
             ending.report.error = IDLE.format(n=self.idle_rounds)
             return False
 
@@ -129,6 +140,11 @@ def _last_line_ran(report: Report) -> bool:
         return True
 
     return report.actions[-1].get("status") == DONE
+
+
+def _dropped_this_round(report: Report) -> bool:
+    start = report.actions_at_fresh_replan
+    return start is not None and start < len(report.actions) and report.actions[-1].get("status") == STALE
 
 
 def _is_idle(ending: Ending) -> bool:

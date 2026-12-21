@@ -33,7 +33,7 @@ class Route:
 
 def is_lengthened(history: list[str]) -> bool:
     """Whether the planner of this run already called the request long (runtime/longtask.py)."""
-    return any(line.startswith(_LENGTHENED_MARK) for line in history)
+    return any(line == longtask.CONTINUING or line.startswith(_LENGTHENED_MARK) for line in history)
 
 
 def _words(text: str) -> str:

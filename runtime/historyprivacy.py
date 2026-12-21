@@ -6,6 +6,7 @@ from collections.abc import Iterable
 from . import longtask, look, puthere
 from .actions import VERBS, Action, ParseError, parse_line
 from .progress import effectmark, tracker
+from .taskends import STALE_REPLAN
 
 _SEPARATOR = "   -> "
 READ_HINT = "read   -> the text is in the notes"
@@ -27,7 +28,7 @@ _PROGRESS_HINTS = frozenset((
     "Controls or their state changed. Inspect the latest controls.",
     "The drawing changed. Inspect the new picture before continuing.",
 ))
-_SAFE_HINTS = frozenset((READ_HINT, puthere.CORRECTIVE, *LOOK_HINTS, *_PROGRESS_HINTS))
+_SAFE_HINTS = frozenset((READ_HINT, STALE_REPLAN, longtask.CONTINUING, puthere.CORRECTIVE, *LOOK_HINTS, *_PROGRESS_HINTS))
 _HINT_TEMPLATES = (longtask.WAITED, longtask.LENGTHENED, longtask.EARLIER, tracker.CYCLE)
 _HINT_ONLY_VERBS = frozenset(("look", "long", "read", "wait"))
 _PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
