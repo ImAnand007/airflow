@@ -23,6 +23,7 @@ class RoutineStep:
     ordinal: int = 0
     target_role: str = ""
     target_label: str = ""
+    opens_in_new_tab: bool = False
 
     def is_handback(self) -> bool:
         """Whether this step gives the rest of the run back to the planner."""

@@ -152,7 +152,7 @@ def _step(action: SessionAction, words: _Words, by_id: dict[int, Element]) -> Ro
     if parsed.verb == "key" and (parsed.text or "") in SAFE_KEYS:
         return RoutineStep(verb="key", text=parsed.text or "")
     if parsed.verb in OPENING_VERBS:
-        return _opening_step(parsed.verb, parsed.text)
+        return _opening_step(parsed)
     return None
 
 
@@ -190,13 +190,13 @@ def _type_step(acted: _Acted, words: _Words, by_id: dict[int, Element]) -> Routi
     return RoutineStep(verb="type", ordinal=ordinal, target_role=kind, target_label=label)
 
 
-def _opening_step(verb: str, text: str | None) -> RoutineStep | None:
-    value = (text or "").strip()
+def _opening_step(parsed: Action) -> RoutineStep | None:
+    value = (parsed.text or "").strip()
     if not value:
         return None
-    if verb == "open_url" and not is_replayable_url(value):
+    if parsed.verb == "open_url" and not is_replayable_url(value):
         return None
-    return RoutineStep(verb=verb, text=value)
+    return RoutineStep(verb=parsed.verb, text=value, opens_in_new_tab=parsed.opens_in_new_tab)
 
 
 def _clean_place(place: str) -> str:
