@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from . import pinning
@@ -52,12 +53,16 @@ class Target:
         window, number = targetwindow.window_now(reader, self.pid)
         return replace(self, window=window, window_number=number)
 
-    def bring_forward(self, reader, timeout: float = 1.0) -> bool:
+    def bring_forward(self, reader, timeout: float = 1.0, *,
+                      can_activate: Callable[[], bool] | None = None) -> bool:
         """Bring its app forward, raising its current window, and say whether it got there."""
-        window = targetwindow.refresh_window(reader, self.pid)
+        window = None if can_activate else targetwindow.refresh_window(reader, self.pid)
         try:
             ax = reader.ax
-            ax.set_attr(ax.app_element(self.pid), "AXFrontmost", True)
+            application = ax.app_element(self.pid)
+            if can_activate is not None and not can_activate():
+                return False
+            ax.set_attr(application, "AXFrontmost", True)
             if window is not None:
                 ax.AS.AXUIElementPerformAction(window, "AXRaise")
                 ax.set_attr(window, "AXMain", True)
@@ -69,7 +74,9 @@ class Target:
         while time.monotonic() < deadline:
             if self.in_front(reader):
                 return True
-            reader.pump(0.05)
+            if can_activate is not None and not can_activate():
+                return False
+            reader.pump(min(0.05, max(0.0, deadline - time.monotonic())))
         return self.in_front(reader)
 
 
