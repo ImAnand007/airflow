@@ -42,3 +42,16 @@ def test_a_row_entering_the_viewport_remains_a_visible_effect() -> None:
     assert progress.has_new_effect
     assert not progress.request_finish()
     assert progress.report.finished
+
+
+def test_an_effect_once_seen_is_not_taken_away_by_a_later_no_op() -> None:
+    progress = _press()
+    assert progress.observe(_snapshot(replace(ROW, offscreen=False)))
+    assert progress.saw_effect
+
+    assert progress.observe(_snapshot(ROW))
+    assert not progress.has_new_effect
+    assert progress.saw_effect                  # the rescue still knows the round did something
+
+    progress.forget()
+    assert not progress.saw_effect
