@@ -1,11 +1,11 @@
 """A request that opens something and then starts an activity splits into an open and a task."""
 import pytest
 
-from runtime.fast import READY, Router
+from runtime.fast import BRAIN, READY, Router, Step
 from runtime.lang import fold
 from runtime.live import LiveCommand
 from runtime.routing import phrases
-from tests.support.live_fakes import FakeExecutor, FakeSession
+from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
 
 APPS = {"ajedrez": "/Applications/Chess.app", "chess": "/Applications/Chess.app"}
 
@@ -84,6 +84,23 @@ def test_an_activity_noun_after_an_open_verb_does_not_split() -> None:
     steps = router.parse("abrí el juego y la partida", "es", final=True)
 
     assert all(step.intent != "task" for step in steps)
+
+
+def test_a_task_with_a_clause_already_run_plans_the_rest_as_one_task() -> None:
+    router = FakeRouter({})
+    router.tasks = True
+    live = LiveCommand(FakeSession(), FakeExecutor(), router=router, log=lambda *_: None, cloud=FakeSession(),
+                       decide=lambda *_: None)
+    steps = [Step(0, "other", BRAIN, None, "do the first thing"),
+             Step(1, "other", BRAIN, None, "do the second thing")]
+    live.fired = {0: "@brain"}
+    try:
+        planned = live._as_task(steps, "do the first thing and then the second", "en")
+    finally:
+        live.close()
+
+    assert [step.intent for step in planned] == ["task"]
+    assert planned[0].index == 1
 
 
 @pytest.mark.parametrize(("code", "verb", "noun"), [("es", "jugá", "partida"), ("en", "play", "puzzle")])

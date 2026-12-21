@@ -3,14 +3,14 @@ from __future__ import annotations
 from typing import Protocol
 
 from . import longtask
-from .fast import config
+from .fast import BRAIN, READY, Step, config
 from .routing import activity_like, activity_message
 
 NEEDS_PLANNER = "this goal needs a planner and a readable, non-private page"
 DEFAULT_TASK_ROUNDS = 16
 
 
-class Step(Protocol):
+class Clause(Protocol):
     intent: str
     text: str
     is_private: bool
@@ -23,7 +23,23 @@ def plans_in_cloud(live: object) -> bool:
     return bool(getattr(brain, "cloud", False))
 
 
-def run_or_refuse(live: object, step: Step, lang: str, started: float, done: list[str]) -> str:
+def as_one_task(steps: list[Step], fired: dict[int, str], text: str) -> list[Step]:
+    """The ready clauses before the first open one, then the clauses left to run as one task step.
+
+    A clause that already ran from a partial transcript is not asked again: the task carries the
+    remaining clauses, and the lines that ran travel in the history the session builds for it.
+    """
+    first = next(index for index, step in enumerate(steps) if step.status != READY)
+    left = [step for step in steps[first:] if step.index not in fired]
+    if not left:
+        return steps
+
+    carried = left[0].text if left[0].intent == "task" else text
+
+    return steps[:first] + [Step(left[0].index, "task", BRAIN, None, carried)]
+
+
+def run_or_refuse(live: object, step: Clause, lang: str, started: float, done: list[str]) -> str:
     """Run a task on the session's own cloud planner, or say why the request cannot be planned.
 
     Returns:
@@ -40,7 +56,7 @@ def run_or_refuse(live: object, step: Step, lang: str, started: float, done: lis
     return ""
 
 
-def _can_run(live: object, step: Step) -> bool:
+def _can_run(live: object, step: Clause) -> bool:
     if step.intent != "task" or step.is_private or not plans_in_cloud(live):
         return False
 

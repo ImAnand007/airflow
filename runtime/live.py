@@ -1981,11 +1981,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         if self.ex.dry_run or not self.router.is_task(steps, text, lang) or any(step.is_private for step in steps) \
                 or (self.cloud is None and not activity_like(text, lang)):
             return steps
-        first = next(i for i, s in enumerate(steps) if s.status != READY)
-        if any(s.index in self.fired and s.status != READY for s in steps[first:]):
-            return steps                                  # part of it was already decided locally: carry on as it was
-        carried = steps[first].text if steps[first].intent == "task" else text
-        return steps[:first] + [Step(steps[first].index, "task", BRAIN, None, carried)]
+
+        return ownplanner.as_one_task(steps, self.fired, text)
 
     def _reconcile(self, steps) -> list[str]:
         """Compare what was acted on with the final transcript. Returns the misfires."""
