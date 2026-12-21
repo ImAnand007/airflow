@@ -25,6 +25,7 @@ __all__ = [
     "activity_message",
     "phrases",
     "split_open_and_activity",
+    "writes_in_a_place",
 ]
 
 
@@ -33,6 +34,17 @@ def activity_like(text: str, code: str) -> bool:
     """Whether the words name an open-ended activity rather than one command on one control."""
     languages = (code, *(other for other in fallbacks() if other != code))
     return any(_activity_in(text, other) for other in languages)
+
+
+@lru_cache(maxsize=256)
+def writes_in_a_place(text: str, code: str) -> bool:
+    """Whether the words ask to write, paste or put something in a place.
+
+    It is the bounded put request the activity rule already knows: a write verb together with a
+    lookup verb or a word naming what was pointed at.
+    """
+    languages = (code, *(other for other in fallbacks() if other != code))
+    return any(_is_bounded_write(phrases(other), _tokens(text)) for other in languages)
 
 
 def _activity_in(text: str, code: str) -> bool:
