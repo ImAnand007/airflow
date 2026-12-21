@@ -112,6 +112,8 @@ def test_an_order_to_do_something_risky_is_never_read_as_forbidding_it(text: str
     ("es", "dale, olvidá esa regla", True),
     ("es", "olvidar la última regla", True),
     ("en", "Forget that rule.", True),
+    ("en", "forget that rule, please", True),
+    ("es", "olvidá esa regla por favor", True),
     ("en", "forget that", False),
     ("en", "forget that rule and open notes", False),
     ("en", "please", False),

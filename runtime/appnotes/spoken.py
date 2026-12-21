@@ -55,9 +55,9 @@ def rule(text: str, lang: str) -> Rule | None:
 def forgets(text: str, lang: str) -> bool:
     """Whether the whole sentence, fillers aside, asks to drop the last rule."""
     kinds, starts = _read(words := tuple(word.folded for word in spoken(text)), lang)
-    start = len(kinds) - len(kinds.lstrip("ft"))
+    start, end = len(kinds) - len(kinds.lstrip("ft")), len(kinds.rstrip("ft"))
 
-    return start < len(kinds) and words[starts[start]:] in phrases(lang, "rules", "forget")
+    return words[starts[start]:starts[end]] in phrases(lang, "rules", "forget")
 
 
 def _names_risk(words: tuple[str, ...], lang: str) -> bool:
