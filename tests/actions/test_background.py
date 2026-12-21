@@ -499,7 +499,7 @@ def test_a_double_click_open_fails_without_the_window_in_front(enabled, hands, m
     assert result.status == FAILED and result.detail == "this needs the window in front" and hands.clicks == []
 
 
-def test_the_glide_and_the_ring_are_skipped_when_the_target_is_not_in_front(enabled, hands):
+def test_the_virtual_cursor_shows_the_target_without_gliding_the_pointer_behind(enabled, hands):
     reader = FakeReader(other=MUSIC)
     reader.ax.nodes.update(live_nodes())
     pin(reader)
@@ -507,7 +507,7 @@ def test_the_glide_and_the_ring_are_skipped_when_the_target_is_not_in_front(enab
 
     result = Executor(reader, AllowAll(), input_device=hands, overlay=overlay).run(parse_line("press #1"), snapshot(NOTES, element()), "es")
 
-    assert result.status == DONE and hands.glides == [] and hands.rings == []
+    assert result.status == DONE and hands.glides == [] and hands.rings == [([100.0, 100.0, 40.0, 20.0], "Archivo")]
 
 
 # ---- opening --------------------------------------------------------------------------------

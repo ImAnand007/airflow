@@ -5,7 +5,7 @@ import threading
 import time
 from typing import TYPE_CHECKING
 
-from . import environment
+from . import cursor, environment
 from .audio import MicrophoneUnavailable
 from .conversationrun import run_conversation
 from .languageapply import apply_language, request_language
@@ -77,12 +77,10 @@ class Service:
                 data = self._masked_transcript(data)
         if kind == "state":
             self._on_state(data.get("value", "idle"))
-        if kind == "answer" and data.get("text"):
-            # What the agent has to tell the user: shown on the overlay.
-            if self.overlay is not None:
-                self.overlay.answer(data["text"])
         if self.overlay is not None:
-            if kind == "state":
+            if kind == "answer" and data.get("text"):
+                self.overlay.answer(data["text"])
+            elif kind == "state":
                 self.overlay.state(data.get("value", "idle"))
             elif kind == "transcript":
                 self.overlay.transcript(data.get("text", ""), data.get("lang", ""))
@@ -153,6 +151,8 @@ class Service:
                 self._warm_planner()
             return
         self._model_lifecycle.set_active(False)
+        if value == "stopped":
+            cursor.cancel_executor(getattr(getattr(self, "live", None), "ex", None))
         if self._idle_release is not None:
             self._idle_release.touch()
 
