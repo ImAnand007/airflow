@@ -1732,7 +1732,7 @@ class Executor:
         return chain
 
     def _do_menu(self, a, el, snap, risk) -> Result:
-        """Show the element's menu through accessibility, or by a verified click when it is not a paste."""
+        """Show the element's menu through accessibility or by a verified click, and read the menu it shows."""
         chain = self._ancestors(el.handle)
         if a.start is not None:
             clicked = self._do_point(a, el, snap, risk)
