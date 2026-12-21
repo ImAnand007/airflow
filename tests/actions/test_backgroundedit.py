@@ -61,7 +61,7 @@ def a_field(ax, value="sin título", selected=None, **extra):
 
 
 def an_edit(stop=lambda: False, text=NAME):
-    return backgroundedit.TextEdit(FIELD, text, stop)
+    return backgroundedit.TextChange(FIELD, text, stop)
 
 
 def test_a_plain_text_field_is_an_editor_that_can_be_written():

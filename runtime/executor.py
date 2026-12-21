@@ -1674,8 +1674,8 @@ class Executor:
         if not behind and not backgroundedit.selection_takes_text(self.reader.ax, el.handle, text):
             return None
 
-        edit = backgroundedit.TextEdit(el.handle, text,
-                                       lambda: self._secure() or el.handle != self._live_focused_handle(snap))
+        edit = backgroundedit.TextChange(el.handle, text,
+                                         lambda: self._secure() or el.handle != self._live_focused_handle(snap))
         edited = backgroundedit.replace_text(self.reader.ax, edit)
         if self.stop.is_set():
             return Result(STOPPED, a.line())
@@ -1918,7 +1918,7 @@ class Executor:
         if not self.dry_run and combo in PLAYER_CONTROLS:
             return self._do_player_key(a, snap, risk, combo)
         if snap is not None and getattr(snap, "dialog", "") and combo in (axtree_rules().get("not_while_dialog") or []):
-            # Saving again while the save dialog is open left TextEdit waiting for itself, for ever.
+            # Saving again while the save dialog is open left the text change waiting for itself, for ever.
             return Result(FAILED, a.line(), "a dialog is open in this window: it has to be answered or closed first")
         if (delivered := self._deliver_in_target(a.line(), key_request(self.reader, a.text or ""))) is not None:
             return delivered

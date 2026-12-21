@@ -91,7 +91,7 @@ def test_an_inline_name_past_the_cut_is_verified_whole() -> None:
     value = "x" * 250 + "report.txt"
     ax = HostAX({"field": {"AXRole": "AXTextField", "AXValue": value,
                            "AXSelectedText": "report.txt"}})
-    edit = backgroundedit.TextEdit("field", "final.txt", lambda: False)
+    edit = backgroundedit.TextChange("field", "final.txt", lambda: False)
 
     assert backgroundedit.replace_text(ax, edit) is True
     assert ax.nodes["field"]["AXValue"] == "x" * 250 + "final.txt"
