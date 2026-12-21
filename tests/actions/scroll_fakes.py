@@ -6,7 +6,7 @@ from runtime.executor import Executor
 from runtime.layout import KEYCODES
 from runtime.pageedge import FrontPage
 from runtime.safety import AllowAll
-from runtime.scroll import PAGE_FRACTION, Scroller
+from runtime.scroll import Scroller
 
 APP = {"name": "Safari", "bundle_id": "com.apple.Safari", "pid": 71, "path": "/Applications/Safari.app"}
 SCREEN_HEIGHT = 1000.0
@@ -157,7 +157,7 @@ class CountingScroller(Scroller):
         self.edge_turns += 1
         return super().edge(direction, should_stop=should_stop)
 
-    def page(self, direction: str, fraction: float = PAGE_FRACTION,
+    def page(self, direction: str, fraction: float | None = None,
              should_stop: Callable[[], bool] | None = None) -> bool:
         self.page_turns += 1
         return super().page(direction, fraction, should_stop)

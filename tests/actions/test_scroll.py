@@ -114,7 +114,7 @@ class FakeEvents:
 def test_a_page_down_is_less_than_a_screen_in_small_steps():
     ev = FakeEvents(height=1000.0)
     Scroller(ev).page("down")
-    assert sum(ev.wheels) == -800.0                       # up is positive, so down is negative
+    assert sum(ev.wheels) == -450.0                       # up is positive, so down is negative
     assert len(ev.wheels) > 1
     assert all(abs(dy) <= 400 for dy in ev.wheels)        # no single delta an app would clamp
 
@@ -216,7 +216,7 @@ def test_a_stop_stops_the_wheel_where_it_is():
 def test_a_page_that_finishes_says_so():
     ev = FakeEvents(height=1000.0)
     assert Scroller(ev).page("down", should_stop=lambda: False) is True
-    assert sum(ev.wheels) == -800.0
+    assert sum(ev.wheels) == -450.0
 
 
 def test_a_stop_before_the_wheel_moves_nothing():
@@ -258,7 +258,7 @@ class FakeScroller:
         self.revealed = revealed
         self.calls: list[tuple] = []
 
-    def page(self, direction, fraction=0.8, should_stop=None):
+    def page(self, direction, fraction=0.45, should_stop=None):
         self.calls.append(("page", direction))
 
     def edge(self, direction, should_stop=None):
