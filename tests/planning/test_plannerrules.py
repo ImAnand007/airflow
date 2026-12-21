@@ -39,3 +39,30 @@ def test_a_line_that_failed_twice_is_not_sent_a_third_time() -> None:
 
     assert "fails twice with the same result, do not send it a third time" in text
     assert "the menu bar, the keyboard, another control" in text
+
+
+def test_seeking_a_named_section_prefers_a_jump_or_find_before_incremental_steps() -> None:
+    text = _text()
+
+    assert "Named section like comments" in text
+    assert "prefer a visible jump or in-page find if available" in text
+    assert "one incremental step per read in one direction" in text
+    assert "never scroll top/bottom as a small fix" in text
+    assert "oscillate or repeat a strategy" in text
+
+
+def test_adding_a_title_above_a_multiline_body_preserves_the_body() -> None:
+    text = _text()
+
+    assert "Multiline editor, add title above body" in text
+    assert "verify focus, caret to start (e.g. key cmd+up)" in text
+    assert "type title, key enter" in text
+    assert "verify separation and preserved body before done" in text
+
+
+def test_replacing_a_heading_selects_only_the_heading() -> None:
+    assert "Replace heading: select only it, never select all for a part" in _text()
+
+
+def test_planner_instructions_do_not_teach_literal_backslash_n_as_newline() -> None:
+    assert "\\n" not in _text()
