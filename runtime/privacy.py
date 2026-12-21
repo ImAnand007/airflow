@@ -10,6 +10,7 @@ from . import hosts, lang, preferences
 from .snapshot import Snapshot
 
 _BUNDLE = re.compile(r"^[a-z0-9-]+(?:\.[a-z0-9-]+)+$")
+_LOOPBACK_NAME = "localhost"
 
 
 def normalize(kind: str, value: str) -> str:
@@ -80,6 +81,6 @@ def _normalized_site(text: str) -> str:
         host = hosts.canonical_host(text)
     except ValueError as error:
         raise ValueError("a site is a host name such as example.com") from error
-    if "." not in host:
+    if "." not in host and host != _LOOPBACK_NAME:
         raise ValueError("a site is a host name such as example.com")
     return host
