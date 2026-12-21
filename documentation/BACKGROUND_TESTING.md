@@ -205,9 +205,10 @@ the action or falls back to the same action without the background, never tries 
 | any other app | these two operations | unknown | abstain |
 | any app | press, type, scroll, key combo | tried, then read back | `runtime/background/` |
 
-- **Edit a name field.** Only Finder is observed: the field advertises `AXConfirm`, the value is
-  read back, and a mismatch is cancelled. A field that does not advertise the commit action is
-  never typed into and never sent keys (`runtime/executor.py`, `_edit_in_its_window`).
+- **Write the focused field.** The field the keyboard is in is read for its value and selection and
+  written once through accessibility, then read back; a mismatch is reported and nothing is typed
+  again. A secure field is never written, and the field must belong to the command's own window
+  (`runtime/livefield.py`, `runtime/backgroundedit.py`). Measured so far on Finder.
 - **Load a page in its own window.** Only a browser whose scripting is in `browser_scripting` is
   observed. Any other browser (Firefox, or one added later) is unknown: the page is opened in a
   new tab with `open -g`, without the front, instead of being scripted
