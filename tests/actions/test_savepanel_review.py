@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import os
 import time
+from types import SimpleNamespace
+
+import pytest
 
 import tests.support.axfakes as F
-from runtime import savechecks
+from runtime import savechecks, savedialog
 from runtime.actions import parse_line
 from runtime.executor import Executor
 from runtime.result import DONE, FAILED, STOPPED
@@ -212,3 +215,13 @@ def test_only_a_real_extension_of_the_name_counts_as_the_file(tmp_path):
 
     assert LocalFiles().extended(str(tmp_path / "note.txt")) == [str(tmp_path / "note.txt.rtf")]
     assert LocalFiles().extended(str(tmp_path / "missing" / "note.txt")) == []
+
+
+@pytest.mark.parametrize(("identifier", "dialog", "is_panel"), [
+    ("saveAsNameTextField", "sheet", True), ("search", "sheet", False), ("saveAsNameTextField", "", False),
+])
+def test_only_the_panel_that_saves_a_file_is_told_as_one(identifier: str, dialog: str, is_panel: bool):
+    reader = SimpleNamespace(ax=SimpleNamespace(attr=lambda handle, name: identifier))
+    field = Element(1, "AXTextField", "textfield", "", focused=True, handle="field")
+
+    assert savedialog.is_save_panel(reader, Snapshot(app=dict(APP), dialog=dialog, elements=[field])) is is_panel

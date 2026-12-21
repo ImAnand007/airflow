@@ -79,6 +79,12 @@ def name_field(reader: object, snapshot: Snapshot | None) -> Element | None:
     return fields[0] if fields else None
 
 
+def is_save_panel(reader: object, snapshot: Snapshot) -> bool:
+    """Whether the dialog of a read is the system's own panel to save a file."""
+    return bool(snapshot.dialog) and _named_field(
+        reader, savechecks.focused_fields(snapshot), panel_field_identifier(NAME_FIELD)) is not None
+
+
 def _named_field(reader: object, fields: Sequence[Element], identifier: str) -> Element | None:
     """The field of these that carries the identifier, or None when there is none."""
     if not identifier:

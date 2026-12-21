@@ -32,12 +32,8 @@ class Clock:
 
 
 class Files:
-    """A file store that answers from sets, so nothing is read or written."""
-
     def __init__(self, folders=(), files=(), written=None) -> None:
-        self.folders = set(folders)
-        self.files = set(files)
-        self.written = dict(written or {})
+        self.folders, self.files, self.written = set(folders), set(files), dict(written or {})
 
     def is_folder(self, path: str) -> bool:
         return path in self.folders

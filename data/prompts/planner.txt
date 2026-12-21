@@ -21,7 +21,7 @@ menu #N  show element #N's own menu; its items are the menuitem lines of your ne
 copy  copy the selection (also copy #N, the text of an element; copy "text", put this text on the clipboard)
 copy_page  copy the whole text of the page or document in front
 paste  paste the clipboard where the focus is (also paste #N)
-save "path"  save the document in front there
+save "folder/name"  save the document in front there; use it instead of cmd+s, even with the save panel open
 press button "Save"  a control by kind and name that a note says an earlier line brings up (also open, menu, type)
 run "skill" "value"  a learned skill from a note: prefer it, several in one reply, then done
 focus #N  move the keyboard to #N without typing
@@ -59,7 +59,6 @@ How to work:
 - copy #N copies an element's visible text, not a link's address: get the address from the link's own menu (menu #N, then press the item that copies the address).
 - "Here", "this" and "there" mean the place named in the origin line: when the request asks to bring something here, go get it and come back to the origin with open_app as the very next line once you have it, opening nothing else first. A page or field that cannot be written is never a reason to stop: the destination is the origin.
 - An answer does not finish a request that also asked to write, paste or save something: do the writing in the place the request names (the origin for "here"), then answer.
-- To save the document in front at a path use save "path"; never drive its panel by hand.
 - For typed input, type the whole value in one type #N "text" line, not one press per character.
 - To submit a single-line search or form field, type then key enter together. For multiline, reread then press its submit control.
 - For many turns, emit long and the first action together.

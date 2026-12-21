@@ -4,7 +4,7 @@ import os
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from . import axtree
+from . import axtree, savedialog
 from .desktopstate.guard import record_revision
 from .pagenote import CONTROLS_PAGE_NOTE, page_note
 from .progress.traversal import Traversal
@@ -107,6 +107,8 @@ class SessionFront:
             said += f"\nOn this system a date is typed into a date field as digits in this order: {order} (never a month's name)."
         if snap.dialog:
             said += "\nA dialog is open in this window and waits for an answer: work in it (its fields and buttons are in the list) or close it with key escape."
+        if savedialog.is_save_panel(self.reader, snap):
+            said += "\nThis dialog saves the document: answer it with one save \"folder/name\" line, which fills it and says which file was written."
         if getattr(snap, "context_menu", False):
             said += "\nA context menu is open: its items are the menuitem lines. Press the one you want, or close it with key escape before anything else."
         return said
