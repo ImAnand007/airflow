@@ -9,8 +9,10 @@ from typing import ContextManager, Protocol, runtime_checkable
 
 from .. import target
 from ..actions import Action
+from ..result import STALE
 from .cancellation import Cancellation, CancellationMark
 from .enums import Mode, TaskStatus
+from .identity import Identity
 from .tasks import TaskRecord, TaskTable
 
 
@@ -81,12 +83,17 @@ class ServiceFacade:
         self._lock = threading.RLock()
         self._mode = Mode(mode)
         self._cancellation = Cancellation()
+        self._identity = Identity()
 
     @contextmanager
     def serialize(self) -> Iterator[None]:
         """Hold the lock across a whole action batch and its observation."""
         with self._lock:
-            yield
+            self._identity.begin_batch()
+            try:
+                yield
+            finally:
+                self._identity.end_batch()
 
     def observe(self, include_picture: bool) -> Observation:
         """Read the app in front into its serialized form, with a picture when asked for one."""
@@ -95,6 +102,7 @@ class ServiceFacade:
             reader = live.session.reader
             snapshot = _read_screen(reader)
             picture = self._picture(reader, snapshot) if include_picture else None
+            self._identity.remember(snapshot)
             return Observation(text=snapshot.serialize(values=True), picture=picture)
 
     def run_task(self, text: str, language: str) -> str:
@@ -133,7 +141,12 @@ class ServiceFacade:
                 return ActionResult(line=action.line(), status="guide", detail="guide mode did nothing")
             live = self._ensure_live()
             snapshot = _read_screen(live.session.reader)
+            stale = self._identity.check(action, snapshot)
+            if stale is not None:
+                return ActionResult(line=action.line(), status=STALE, detail=stale.detail, is_ok=False)
             result = live.ex.run(action, snapshot, language or self._default_language())
+            if result.ok and not getattr(live.ex, "dry_run", False):
+                self._identity.record(action, snapshot, result)
             return ActionResult(line=action.line(), status=result.status, detail=result.detail, is_ok=result.ok)
 
     def judge(self, question: str, language: str) -> str:
@@ -148,6 +161,7 @@ class ServiceFacade:
         """Switch between acting, guiding and dry runs; an unknown mode is rejected."""
         with self._lock:
             self._mode = Mode(mode)
+            self._identity.clear()
             self._apply_mode()
 
     def _command(self, text: str, language: str) -> _Command:
@@ -155,6 +169,7 @@ class ServiceFacade:
 
     def _run_command(self, command: _Command) -> str:
         with self._lock:
+            self._identity.clear()
             live = self._ensure_live()
             if not self._cancellation.begin(command.mark, live.ex.stop):
                 return ""
