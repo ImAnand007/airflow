@@ -127,3 +127,24 @@ def is_selection_matching(value: str, span: tuple[int, int], selected: object) -
     expected = " ".join(value[start:start + length].split())
 
     return " ".join(selected.split()) == expected
+
+
+def selection_detail(handle: object | None, focused_chain: list, is_matching: bool) -> str:
+    """What is wrong with the selection just made, empty when the next key acts on it.
+
+    Args:
+        handle: The text the words were selected in.
+        focused_chain: The app's own focused element and the elements it is inside, empty when
+            the app did not say where its focus is.
+        is_matching: Whether the selection reads back as the words that were asked for.
+
+    Returns:
+        The reason to fail with, or an empty string when the selection is ready.
+    """
+    if handle is None or handle not in focused_chain:
+        return "the keyboard is not in that text, so the next key would act elsewhere"
+
+    if not is_matching:
+        return "the selection did not take"
+
+    return ""

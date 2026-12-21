@@ -405,7 +405,7 @@ def test_words_that_are_not_there_fail_and_select_nothing(hands):
 
 
 def test_a_named_field_gets_the_keyboard_first(hands):
-    nodes, _ = text_area()
+    nodes, _ = text_area({"app7": {"AXRole": "AXApplication", "AXFocusedUIElement": "ta"}})
     nodes["ta"]["AXTitle"] = "Cuerpo"
     el = Element(id=4, role="AXTextArea", kind="textarea", label="Cuerpo", frame=[1.0, 1.0, 50.0, 50.0], handle="ta")
     reader = FakeReader(nodes)
