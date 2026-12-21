@@ -194,8 +194,10 @@ class Service:
             self._last_warm = now
         threading.Thread(target=brain.warm, name="freefall-warm-planner", daemon=True).start()
 
-    def _capture_warning(self, message: str) -> None:
-        """Tell the client that the screen cannot really be captured."""
+    def _warn(self, message: str) -> None:
+        """Tell the client a warning it has not been told yet."""
+        if not message or message in self.warnings:
+            return
         self.warnings.append(message)
         self._emit("warning", {"message": message})
 
@@ -351,7 +353,7 @@ class Service:
                 self._teardown()
                 raise
             if not self.dry_run:
-                self.capture = captureprobe.start_watch(self.reader, self.default_lang, self._capture_warning)
+                self.capture = captureprobe.start_watch(self.reader, self.default_lang, self._warn)
 
     def _fetch_models(self) -> None:
         """Fetch missing models when a download address is configured."""
@@ -553,6 +555,7 @@ class Service:
         addressing = getattr(getattr(self, "live", None), "addressing", None)
         if addressing is not None:
             addressing.mode = chosen.mode
+            self._warn(addressing.no_judge_warning(self.default_lang))
         takeover = Service._guards.takeover if Service._guards else None
         if takeover is not None:
             takeover.ignore_keycodes = {act.keycode} if act.keycode is not None else set()
