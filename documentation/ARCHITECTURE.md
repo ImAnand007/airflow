@@ -207,6 +207,11 @@ when both site entries have the same address.
   pixels are not read and the frame is allowed, because the send is still bound to the exact
   window and checked again. `grab` combines capture, safe-text and consent checks before returning
   a frame.
+- `runtime/desktopstate/` keeps bounded revisions for focus, window identity, geometry, content,
+  dialogs and visual changes. The accessibility observer feeds the same watches used by the read
+  cache. A change followed by a reversal still advances its revision. Losing an observer removes
+  its authority to validate earlier reads. A host without a working observer uses fresh reads.
+  Visual changes alone leave the accessibility cache intact.
 - `runtime/perception/` checks visual actions locally. A picture-backed planner turn, a visual
   draft or a live conversation with an eligible window starts a watch. Its clock targets one
   sample every 200 ms (5 FPS) and skips missed deadlines. The watch keeps a grayscale baseline
@@ -339,10 +344,31 @@ stopped result and runs no fallback (`background/dispatch.py`). `refusals.py` re
 the system owns, from
 `data/fast.yaml: background.system_shortcuts`. `runtime/executor.py` tries this delivery first for
 a press, type, scroll or key when the target is behind, and falls back to the ordinary rules (bring
-the window forward for that action, or fail) when nothing verifies. `background.enabled` and
+the window forward or fail) only when the previous attempt allows another strategy. `background.enabled` and
 `background.bring_forward` are on by default. The strategies are implemented and unit tested with
 fake ports, and `runtime/service.py` and `runtime/__main__.py` set `Executor.pid_events`, so a
 running command takes this path. Live measurement on the Mac is pending.
+
+Delivery evidence travels in `Result.effect` and `Delivery.effect`. A positive receipt requires a
+successful operation and an observed effect. A write compares the field before and after delivery
+using the text, selection and caret where available. A match on existing text alone proves
+nothing. A partial write stops the sequence. A write that may already have landed ends the
+delivery attempt, even if the app has yet to report its effect.
+
+For a verified change in the same window, the next compatible action can skip the settle delay.
+It still needs a fresh target check. The fallback waits for a change and confirms it after a quiet
+interval, checking for stop between reads. Navigation, switches and dialogs require conservative
+checks. The planner still verifies completion.
+
+`runtime/focus/` lets compatible actions in one local batch borrow the front for a pinned
+process and exact window. A borrow ends at batch exit, after 250 ms idle or after two seconds
+total. Dispatch and release share a lock. A synchronous host call can delay release until the
+call returns. Stop, user takeover or uncertain window identity prevents further use and
+suppresses restoration. The lease never spans a planner round trip.
+
+The macOS client animates a virtual cursor between targets on the same display using the
+existing overlay. Reduce Motion snaps it into place. Background delivery leaves the physical
+pointer alone. Native mouse gestures retain their own target and cancellation checks.
 
 ### Live conversation and spoken output
 
@@ -367,6 +393,14 @@ stops playback and sets the stop flag when the person speaks or says a stop phra
 speaks Gemini Live over `runtime/host/gemini_socket.py`; `openai.py` speaks OpenAI Realtime over
 `runtime/host/websocket.py`. The Gemini model is named in `data/realtime.yaml` (`gemini-live-1`),
 and the OpenAI model ships as `gpt-realtime` in `data/realtimeopenai.yaml`.
+
+The runner keeps polling while a bounded serial worker handles screen tools. A stop in a poll
+takes priority over that poll's tool calls. Cancellation invalidates queued work and prevents
+late results from being sent. Only the stop revision owned by the interruption may be cleared.
+
+The OpenAI backend groups tool outputs and an eligible image into one continuation. It waits
+for the active response to finish and for the tool results before requesting the next response.
+Cancellation discards pending continuations. Screen capture and upload limits stay independent.
 
 `task.py` hands a delegated long task to the cloud planner on a worker thread, so the conversation
 keeps talking while it runs. One actor at a time: `act` and `mark` are refused as busy while a task

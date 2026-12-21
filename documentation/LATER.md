@@ -114,9 +114,8 @@ pointer visibly going to what is touched. Not a set of disconnected shortcuts.
   thread.
 - **Tasks that leave nothing on the Mac.** The local selector decides one step; it does not plan.
   A local planner is a model choice and a training run.
-- **Pointer gesture.** The pointer glides visibly before a press, typing, drag or menu command
-  (`data/fast.yaml: pointer.ms`, 180 ms by default). It is intentional so the user sees what is
-  about to be touched; a shorter glide is a setting.
+- **Pointer gesture.** Measure the macOS overlay and physical fallback on real displays, including
+  multiple monitors and Reduce Motion. Synthetic tests cover dispatch and cursor positioning.
 - **Memory.** 4.9 GB at start on the M3 Pro, 7.3 GB with the third hearing; the 16 GB and 8 GB
   tiers still need measurement. See [MEMORY.md](MEMORY.md).
 - **Mercado Libre benchmark task.** Mercado Libre sends some automated visits to an
