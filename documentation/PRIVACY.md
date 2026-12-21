@@ -342,7 +342,9 @@ and `models/`. Local stores that hold anything derived from requests are:
 - `world.yaml` (`runtime/world/`, on by default): what Freefall learned from the tasks it finished, on
   this Mac, owner-only and readable. It holds app names, the names of controls, key combos and the
   wording of requests with the values you said taken out. Typed text, document text, addresses, file
-  names, rows and secure fields are not written to it. Words of a request that Freefall could not
+  names and secure fields are not written to it. The name of a row or link a task went through can be
+  kept in a request, when it does not look like a file, an amount, a date or personal data; the name
+  of a person in such a row can therefore remain. Words of a request that Freefall could not
   tell apart as a value can remain in that wording. When a skill is learned, its steps are sent once
   to the planner account you already use, to give it a readable name; with a local planner nothing
   leaves. The skills that match a request go to that same planner with it. Clear the history to

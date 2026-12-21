@@ -514,10 +514,12 @@ README carries the measured table and its conditions.
   it keeps the steps that ran, offers the learned skills to the planner as notes and runs the ones it
   names; `hooks.py` ties it to `runtime/session.py`. After a task that ended well, `learn.py` turns
   the steps in each app into a skill, with the values the user said as parameters, and keeps the
-  request when it can be solved again without a planner; `name.py` asks the planner in use for a
+  request when it can be solved again without a planner (`requests.py` drops one that ran and was not
+  enough); `detours.py` leaves out the ways round and `privacy.py` what must not be written. `name.py` asks the planner in use for a
   readable name in the background. `match.py` finds the skills for a request and `perform.py` runs
   them: each step waits for its control on a fresh read (`controls.py`, by kind and label), stops at
-  the first difference and hands the rest back to the planner. A local planner first chooses among
+  the first difference and hands the rest back to the planner. The state of a switch or a checkbox is
+  part of what a skill expects, so one that is already on is not pressed again. A local planner first chooses among
   the skills alone, without reading the screen, because its prompt is the slow part. `store.py` and
   `codec.py` keep `world.yaml`. "Learn this app" (`voice.py`, `explore.py`) visits the tabs of the
   app in front and records what each one shows; nothing explores on its own.
