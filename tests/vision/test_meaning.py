@@ -16,6 +16,7 @@ ROW = Element(2, "AXRow", "row", "alpha", handle="alpha", frame=[0, 0, 100, 20],
 SAVE = Element(3, "AXButton", "button", "Apply", handle="apply", frame=[0, 120, 40, 20])
 FIELD = Element(4, "AXTextField", "textfield", "", handle="field", frame=[0, 0, 100, 20], focused=True, value="alpha")
 NEW_FOLDER, TYPE, PRESS = Action("key", text="cmd+shift+n"), Action("type", text="beta"), Action("press", target=3)
+SAVE_AS = Action("save", text="~/Documents/note.txt")
 
 
 class Guard:
@@ -45,7 +46,7 @@ def settled(action: Action, reads: list[Snapshot], *, before: Snapshot | None = 
     return recheck.settled(action, before or screen())
 
 
-@pytest.mark.parametrize("action", [NEW_FOLDER, TYPE, PRESS])
+@pytest.mark.parametrize("action", [NEW_FOLDER, TYPE, PRESS, SAVE_AS])
 def test_an_action_runs_on_a_newer_read_where_it_means_the_same(action: Action) -> None:
     fresh = screen(texts=["12 items"])
 
@@ -70,7 +71,7 @@ def test_a_control_that_is_no_longer_the_same_is_not_pressed(changed: Element) -
     {"dialog": "sheet"}, {"context_menu": True}, {"scope": "sheet"}, {"binding": Binding("other")}, {"binding": None},
     {"app": {**APP, "pid": 8}}, {"stats": {"error": "no front app"}},
 ])
-@pytest.mark.parametrize("action", [NEW_FOLDER, PRESS])
+@pytest.mark.parametrize("action", [NEW_FOLDER, PRESS, SAVE_AS])
 def test_another_place_ends_the_action(action: Action, changes: dict) -> None:
     assert settled(action, [screen(**changes)]) is None
 

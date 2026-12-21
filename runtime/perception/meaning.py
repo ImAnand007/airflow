@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from ..desktopstate.guard import StructuralGuard, StructuralReads
 
 MAX_READS = 4
-KEYBOARD_VERBS = frozenset({"key", "type"})
+KEYBOARD_VERBS = frozenset({"key", "type", "save"})
 CONTROL_VERBS = frozenset({"press", "open", "menu", "focus", "type"})
 READ_ERRORS = (AttributeError, OSError, RuntimeError, TypeError, ValueError)
 
