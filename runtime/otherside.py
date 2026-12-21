@@ -36,12 +36,14 @@ class OtherSide:
     pictures: PictureRequest | None = None
     read_window: Callable[[], Snapshot] | None = None
     waiting_screen: Screen | None = field(default=None, repr=False)
+    quick_screen: Screen | None = field(default=None, repr=False)
     rechecks: int = 0
     picture_gate: ChangeGate | None = field(default=None, repr=False)
 
     def began(self, progress: Held, picture: Picture | None) -> None:
         """Remember the screen a wait started on, and expect the effect to arrive late."""
         self.waiting_screen = progress.current
+        self.quick_screen = self.window_screen()
         self.picture_gate = ChangeGate(policy_for()) if picture is not None else None
         self.picture_changed(picture)
         progress.expect_delayed_effect()
@@ -120,13 +122,21 @@ class OtherSide:
                 return
 
     def screen_changed(self) -> bool:
-        """Whether the window read during a wait differs from the screen the wait started on."""
-        if self.read_window is None or self.waiting_screen is None:
+        """Whether the quick read during a wait differs from the quick read the wait started on."""
+        if self.quick_screen is None:
             return False
         try:
-            return bool(self.waiting_screen.change(Screen.read(self.read_window(), None)))
+            after = self.window_screen()
+            return after is not None and bool(self.quick_screen.change(after))
         except (OSError, RuntimeError, TypeError, ValueError):
             return False
+
+    def window_screen(self) -> Screen | None:
+        """The quick read both sides of a wait compare on: no menus and no picture, once each."""
+        if self.read_window is None:
+            return None
+
+        return Screen.read(self.read_window(), None)
 
     def credit_picture(self) -> None:
         """Return a recheck's picture to the allowance the planner's own turns draw on."""
