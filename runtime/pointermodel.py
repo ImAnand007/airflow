@@ -114,7 +114,8 @@ def load_pointer(name: str) -> dict[str, object]:
     from transformers import AutoModelForImageTextToText, AutoProcessor
     device, dtype = torch_placement(torch)
     processor = AutoProcessor.from_pretrained(name, local_files_only=True)
-    model = AutoModelForImageTextToText.from_pretrained(name, dtype=dtype, local_files_only=True).to(device).eval()
+    model = AutoModelForImageTextToText.from_pretrained(name, dtype=dtype, local_files_only=True).eval()
+    device = place_on_device(torch, model, device)
 
     return {"name": name, "processor": processor, "model": model, "device": device, "torch": torch}
 
