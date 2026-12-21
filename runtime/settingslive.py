@@ -1,12 +1,54 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from collections.abc import Callable
+from typing import TYPE_CHECKING, ContextManager, Protocol, runtime_checkable
 
 from . import conversationstatus, wire
 from .mem import apply_idle_release
 
 if TYPE_CHECKING:
     from .server import Server
+
+
+@runtime_checkable
+class InvalidatableConnection(Protocol):
+    lock: ContextManager[object]
+
+    def invalidate(self) -> None:
+        """Retire results bound to this connection."""
+
+
+@runtime_checkable
+class ConnectionOwner(Protocol):
+    connection: InvalidatableConnection | None
+
+
+def _connection_of(service: object) -> InvalidatableConnection | None:
+    if not isinstance(service, ConnectionOwner):
+        return None
+
+    return service.connection
+
+
+def _invalidate_connection(service: object) -> None:
+    connection = _connection_of(service)
+    if connection is None:
+        return
+
+    with connection.lock:
+        connection.invalidate()
+
+
+def invalidate_after_key_store(send: Callable[[object], object],
+                               service: object) -> Callable[[object], object]:
+    """Retire the running connection under its lock before a successful key store reply is sent."""
+    def reply(answer: object) -> object:
+        if isinstance(answer, wire.AccountsChanged):
+            _invalidate_connection(service)
+
+        return send(answer)
+
+    return reply
 
 
 def apply_settings(server: Server, changes: wire.Changes) -> None:
@@ -46,7 +88,7 @@ def _update_conversation_status(server: Server, changes: wire.Changes,
 
 
 def _store_settings(server: Server, changes: wire.Changes) -> wire.Settings:
-    connection = getattr(server._service, "connection", None)
+    connection = _connection_of(server._service)
     if connection is None or (changes.cloud is None and changes.account is None):
         return server._settings.apply(changes)
     with connection.lock:

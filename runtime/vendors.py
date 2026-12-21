@@ -59,18 +59,6 @@ def store_key(record: wiretypes.KeySet, send: Callable[[object], object],
     send(wiretypes.AccountsChanged(refresh()))
 
 
-def invalidate_after_store(send: Callable[[object], object], service: object) -> Callable[[object], object]:
-    """Retire the running connection under its lock before a successful key store reply is sent."""
-    def reply(answer: object) -> object:
-        connection = getattr(service, "connection", None)
-        if connection is not None and isinstance(answer, wiretypes.AccountsChanged):
-            with connection.lock:
-                connection.invalidate()
-        return send(answer)
-
-    return reply
-
-
 def list_models(record: wiretypes.ModelsList, send: Callable[[object], object],
                 source: Callable[[str], tuple[str, ...]] | None = None,
                 client: httpx.Client | None = None, folder: Path | None = None) -> None:
@@ -80,13 +68,6 @@ def list_models(record: wiretypes.ModelsList, send: Callable[[object], object],
     else:
         ids = model_ids(record.vendor, client=client, folder=folder)
     send(wiretypes.Models(record.vendor, tuple(ids)))
-
-
-def key_environment(vendor: str) -> str | None:
-    """The environment variable a vendor's key is stored under, or None for a vendor without one."""
-    found = registry.vendor_for(vendor)
-
-    return found.key_env if found is not None else None
 
 
 def model_ids(vendor: str, client: httpx.Client | None = None,
