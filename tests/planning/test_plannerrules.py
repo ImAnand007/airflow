@@ -39,3 +39,34 @@ def test_a_line_that_failed_twice_is_not_sent_a_third_time() -> None:
 
     assert "fails twice with the same result, do not send it a third time" in text
     assert "the menu bar, the keyboard, another control" in text
+
+
+def test_seeking_a_named_section_prefers_a_jump_or_find_before_incremental_steps() -> None:
+    text = _text()
+
+    assert "For comments or another section" in text
+    assert "prefer a visible jump or in-page find" in text
+    assert "Else scroll one step per read while progressing" in text
+    assert "Avoid reversals and top/bottom jumps for small fixes" in text
+
+
+def test_adding_a_title_above_existing_text_preserves_the_body() -> None:
+    text = _text()
+
+    assert "For a title above existing text" in text
+    assert "verify focus and caret at start before typing" in text
+    assert "Use Enter only for a known line break, never to send" in text
+    assert "Check title and body on separate lines" in text
+    assert "keep old body, even one line styled as a title" in text
+
+
+def test_replacing_a_heading_selects_only_the_heading() -> None:
+    assert "Replace only a selected heading" in _text()
+
+
+def test_the_planner_prompt_fits_its_size_budget() -> None:
+    assert len(_text().encode("utf-8")) <= 8192
+
+
+def test_planner_instructions_do_not_teach_literal_backslash_n_as_newline() -> None:
+    assert "\\n" not in _text()
