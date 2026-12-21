@@ -5,6 +5,7 @@ import threading
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
+from .. import target
 from ..actions import Action
 from .enums import Mode, TaskStatus
 from .tasks import TaskRecord, TaskTable
@@ -89,6 +90,8 @@ class ServiceFacade:
         except Exception as error:  # noqa: BLE001  a task's failure is its status, not a crash
             self._tasks.finish(identifier, TaskStatus.FAILED, type(error).__name__)
             return
+        finally:
+            target.clear()
 
         status = TaskStatus.STOPPED if self._is_stopped() else TaskStatus.DONE
         self._tasks.finish(identifier, status, answer)
