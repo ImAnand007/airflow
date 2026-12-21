@@ -49,6 +49,7 @@ class FocusDependencies:
 class FocusPolicy:
     total_limit_in_seconds: float = TOTAL_BORROW_LIMIT_IN_SECONDS
     idle_limit_in_seconds: float = IDLE_BORROW_LIMIT_IN_SECONDS
+    expected_front_pid: int | None = None
 
 
 @dataclass(frozen=True)

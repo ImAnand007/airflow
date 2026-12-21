@@ -19,7 +19,7 @@ from ..snapshot import Snapshot
 from ..stopflag import StopFlag
 from . import lines, tools
 from .agent import LiveAgent, LiveDeps
-from .batches import run_mark
+from .batches import ensure_target, run_mark
 from .judge import ScreenJudge
 from .messages import task_message
 from .perception import LiveObservation
@@ -227,6 +227,7 @@ def _run(parts: ServiceParts, read_screen: Callable[[], Snapshot],
                 return Result(STALE, action.line(), STALE_READ)
 
             _adopt_saved_mode(parts)
+            ensure_target(parts.reader)
             return executor.run(action, fresh, parts.default_lang)
         finally:
             parts._emit("state", {"value": "listening"})

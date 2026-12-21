@@ -3,11 +3,14 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from ..actions import Action, ParseError
+from ..actions import Action, ParseError, parse_line
+from ..focus import integration as focus_integration
 from ..guide import policy
 from ..result import FAILED, Result
 from . import settings
-from .lines import ReferenceError, is_annotation, line_limit, within_limit
+from .lines import REFERENCE, ReferenceError, is_annotation, line_limit, within_limit
+
+_TARGET_CHANGING = frozenset({"open_app", "open_url", "open_path", "save"})
 
 Parse = Callable[[str], Action | None]
 Perform = Callable[[str, Action], Result | None]
@@ -26,6 +29,38 @@ class BatchOutcome:
     executed: int
 
 
+@dataclass(frozen=True)
+class _PreparedLine:
+    action: Action | None = None
+    needs_resolution: bool = False
+    is_failed: bool = False
+
+
+def _prepare_line(parse: Parse, raw: str) -> _PreparedLine:
+    if not isinstance(raw, str):
+        return _PreparedLine(is_failed=True)
+    try:
+        if REFERENCE.search(raw):
+            # Validate syntax now, but resolve live references only at dispatch.
+            syntax = parse_line(REFERENCE.sub("#1", raw))
+            return _PreparedLine(syntax, needs_resolution=True)
+        return _PreparedLine(parse(raw))
+    except (ReferenceError, ParseError):
+        return _PreparedLine(is_failed=True)
+
+
+def _is_lease_batch(prepared: Sequence[_PreparedLine]) -> bool:
+    if any(line.is_failed for line in prepared):
+        return False
+    actions = [line.action for line in prepared if line.action is not None]
+    return len(actions) >= 2 and all(action.verb not in _TARGET_CHANGING for action in actions)
+
+
+def ensure_target(reader: object) -> None:
+    """Pin the app in front before a live action when no target is pinned yet."""
+    focus_integration.ensure_target(reader)
+
+
 class LineBatch:
     def __init__(self, parse: Parse, perform: Perform, guards: BatchGuards) -> None:
         self._parse = parse
@@ -37,19 +72,31 @@ class LineBatch:
         if raw_lines is None or len(raw_lines) > line_limit():
             return BatchOutcome(settings.result("failed"), 0)
 
+        if self._guards.is_stopped():
+            return BatchOutcome(settings.result("interrupted"), 0)
+        prepared = [_prepare_line(self._parse, raw) for raw in raw_lines]
         guided = self._guards.is_guided()
-        executed = 0
+        with focus_integration.lease_batch(_is_lease_batch(prepared)):
+            return self._run_lines(raw_lines, guided, prepared)
 
-        for raw in within_limit(raw_lines):
+    def _run_lines(self, raw_lines: Sequence[str], guided: bool,
+                   prepared: list[_PreparedLine]) -> BatchOutcome:
+        executed = 0
+        for index, raw in enumerate(within_limit(raw_lines)):
             fault = self._fault_before(guided)
             if fault is not None:
                 return BatchOutcome(fault, executed)
 
-            try:
-                action = self._parse(raw)
-            except (ReferenceError, ParseError):
+            line = prepared[index]
+            if line.is_failed:
                 return BatchOutcome(settings.result("failed"), executed)
-
+            if line.needs_resolution:
+                try:
+                    action = self._parse(raw)
+                except (ReferenceError, ParseError):
+                    return BatchOutcome(settings.result("failed"), executed)
+            else:
+                action = line.action
             if action is None:
                 continue
 

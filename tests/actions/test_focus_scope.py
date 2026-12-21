@@ -157,3 +157,16 @@ def test_closing_the_scope_before_a_model_wait_releases_focus_immediately() -> N
     assert front_requests(reader) == [(f"app{NOTES['pid']}", "AXFrontmost", True),
                                       (f"app{MUSIC['pid']}", "AXFrontmost", True)]
     assert hands.moves == [(300.0, 200.0)]
+
+
+def test_borrow_refuses_a_different_handback_owner_at_acquisition() -> None:
+    from runtime.focus.schema import FocusDependencies, FocusPolicy
+    from runtime.focus.scope import FocusScope
+
+    reader, target = pinned_reader()
+    clock = FakeClock()
+    dependencies = FocusDependencies(reader, Hands(), clock, ManualScheduler(clock), lambda: False, lambda: False)
+    policy = FocusPolicy(expected_front_pid=int(MUSIC["pid"]) + 1)
+    with FocusScope(dependencies, policy) as scope, scope.using(target) as decision:
+        assert decision.refusal == FocusRefusal.USER_TAKEOVER
+    assert front_requests(reader) == []

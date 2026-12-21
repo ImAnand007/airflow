@@ -129,6 +129,11 @@ class FocusScope(BorrowLifecycle):
         if taken is None:
             return self._refused(FocusRefusal.NO_HANDBACK)
 
+        expected = self._policy.expected_front_pid
+        if expected is not None and taken.user_pid != expected:
+            self._abandon_locked()
+            return self._refused(FocusRefusal.USER_TAKEOVER)
+
         return self._activate_locked(target, taken)
 
     def _activate_locked(self, target: Target, taken: Handback) -> FocusDecision:
