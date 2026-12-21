@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from runtime import longtask, taskends
+from runtime import closing, longtask
+from runtime.closing import DEFAULT_UNFINISHED
 from runtime.executor import DONE, STALE, Result
 from runtime.longtask import AutomaticTurns, Budget
-from runtime.taskends import DEFAULT_UNFINISHED
 
 from tests.support.longtask_fakes import BoardSession, Hands, Planner
 
@@ -69,5 +69,5 @@ def test_a_round_that_ran_an_action_starts_the_no_change_budget_again() -> None:
 
 
 def test_the_reason_a_wait_brought_nothing_is_localized() -> None:
-    assert taskends.nothing_came("en") == longtask.NOTHING_CAME
-    assert taskends.nothing_came("es") == "no cambió nada mientras esperaba"
+    assert closing.nothing_came("en") == longtask.NOTHING_CAME
+    assert closing.nothing_came("es") == "no cambió nada mientras esperaba"

@@ -5,16 +5,15 @@ from dataclasses import replace
 import pytest
 
 from runtime.axtree import Snapshot
-from runtime.longtask import AutomaticTurns, Budget
-from runtime.session_types import Report
-from runtime.taskends import (
+from runtime.closing import (
     DEFAULT_UNFINISHED,
     DEFAULT_UNTOLD,
-    NO_ACTION,
-    NO_ACTION_REPLY,
     asks_to_be_told,
     closing_answer,
 )
+from runtime.longtask import AutomaticTurns, Budget
+from runtime.session_types import Report
+from runtime.taskends import NO_ACTION, NO_ACTION_REPLY
 from tests.planning.test_closing import Closed, closing
 from tests.support.longtask_fakes import BoardSession, Planner, board
 

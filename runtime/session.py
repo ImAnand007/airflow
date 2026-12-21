@@ -16,6 +16,7 @@ from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES, append_jsonl as append_j
 from .actions import Action, TREE_CHANGING
 from .answerrequest import AnswerRequest
 from .chain import STALE_CHAIN, can_chain_points, ends_for_closed_window, follows, repeat_key
+from .closing import Closing, close_report, nothing_came
 from .escalation import Escalation, can_escalate
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
 from .intelligence.catalog import FAST, THINKING
@@ -42,7 +43,7 @@ from .session_policy import should_read_pixels as should_read_pixels
 from .session_policy import takes_conversation as _takes_conversation
 from .session_types import FrontContext as FrontContext, Report
 from .sessionfront import SessionFront
-from .taskends import Closing, Ending, TaskEnds, close_report, drop_chain, nothing_came
+from .taskends import Ending, TaskEnds, drop_chain
 
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
 SUPERSEDED_LINE = ("skipped", SUPERSEDED)
