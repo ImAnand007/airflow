@@ -13,7 +13,6 @@ if TYPE_CHECKING:
 
 DEFAULT_IDLE_ROUNDS = 3
 IDLE = "no action in {n} rounds"
-NEVER_DROPPED = frozenset(("wait", "read", "answer", "done"))
 NO_ACTION = "the planner gave no action"
 NO_ACTION_REPLY = "reply   -> no action line: reply only with action lines, one per line, no prose"
 
@@ -22,11 +21,6 @@ def idle_rounds_limit() -> int:
     """How many rounds in a row may run no action before the request ends (data/fast.yaml)."""
     from .fast import config
     return int(config().get("idle_rounds") or DEFAULT_IDLE_ROUNDS)
-
-
-def exempt(action: Action) -> bool:
-    """Whether a queued line of the same reply is never dropped by the destination check."""
-    return action.verb in NEVER_DROPPED
 
 
 def drop_chain(history: list[str], queued: Action, can_ask_again: bool) -> tuple[bool, bool]:

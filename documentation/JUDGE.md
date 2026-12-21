@@ -12,15 +12,14 @@ The judge asks one of a fixed set of questions (`runtime/judge/questions.py`, in
 | --- | --- |
 | `task_done` | Whether the whole task the person asked for is finished. |
 | `step_done` | Whether the last step had the effect it was meant to have. |
-| `needs_replan` | Whether what is on screen makes the current plan stale. |
 | `addressed` | Whether a sentence is spoken to the agent. |
 | `intent_complete` | Whether what the person asked for has been carried out. |
 | `outcome` | Whether a request that opened a page of results wants more than the page: a choice, a recommendation, a comparison or an answer. |
 | `risk` | A risk level for a described step. |
 | `target` | Which of several options a step should act on. |
 
-The session loop uses `task_done` for the completion check and the early completion check, and
-`needs_replan` for the replan check. The always-listening path asks `addressed` to decide whether an
+The session loop uses `task_done` for the completion check and the early completion check. The
+always-listening path asks `addressed` to decide whether an
 unmatched sentence was spoken to the agent (`runtime/addressing.py`), and the rules ask `outcome`
 while a search opens its page, so a request for more than the page continues as a cloud task
 (`runtime/outcome.py`). The other questions are built and tested but not asked by the session loop.
@@ -51,7 +50,6 @@ a relaunch (`runtime/judging/desk.py`).
   counts `judge_objections` and `judge_overruled`.
 - `judge.early_done_threshold` (0.9): at or above it the task is taken as finished while the
   planner works on the next round.
-- `judge.replan_threshold` (0.6): at or above it an unexpected change asks for a new plan.
 - `judge.addressed_threshold` (0.5): at or above it an unmatched sentence is taken as spoken to the
   agent in always-listening mode.
 - `judge.outcome_threshold` (0.5): at or above it a request that opened a page of results continues
@@ -64,8 +62,6 @@ a relaunch (`runtime/judging/desk.py`).
   the task gets another turn with a note that the screen does not show it completed.
 - **Early completion** (`runtime/judging/early.py`): after a round that acted, the question runs on
   its own thread while the planner works on the next round; a yes ends the task early.
-- **Replan check** (`runtime/judging/staleness.py`): when the screen changes in a way the plan does
-  not explain, the judge is asked whether a new plan is needed.
 - **Outcome** (`runtime/outcome.py`): a search the rules resolved opens its page at once, and in
   parallel the judge is asked whether the request wants more than the page; at or above the
   threshold the request continues as a cloud task.

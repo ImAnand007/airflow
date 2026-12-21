@@ -50,7 +50,6 @@ class Judging:
         self.done_threshold = settings.done_threshold
         self.not_done_threshold = settings.not_done_threshold
         self.early_done_threshold = settings.early_done_threshold
-        self.replan_threshold = settings.replan_threshold
         self.counters = Counters()
         self._fallbacks_from_earlier_judges = 0
         self._in_flight = 0

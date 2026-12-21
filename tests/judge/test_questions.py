@@ -20,7 +20,7 @@ def _shipped_instructions() -> dict[str, str]:
 
 def test_the_data_file_holds_one_instruction_per_question_name() -> None:
     assert set(_shipped_instructions()) == {
-        questions.NAME_TASK_DONE, questions.NAME_STEP_DONE, questions.NAME_NEEDS_REPLAN,
+        questions.NAME_TASK_DONE, questions.NAME_STEP_DONE,
         questions.NAME_ADDRESSED, questions.NAME_INTENT_COMPLETE, questions.NAME_OUTCOME,
         questions.NAME_RISK, questions.NAME_TARGET,
     }
@@ -31,7 +31,6 @@ def test_every_predicate_builder_takes_its_wording_from_the_data_file() -> None:
     built = {
         questions.NAME_TASK_DONE: questions.task_done(),
         questions.NAME_STEP_DONE: questions.step_done(),
-        questions.NAME_NEEDS_REPLAN: questions.needs_replan(),
         questions.NAME_ADDRESSED: questions.addressed(),
         questions.NAME_INTENT_COMPLETE: questions.intent_complete(),
         questions.NAME_OUTCOME: questions.outcome(),

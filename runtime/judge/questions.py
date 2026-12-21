@@ -12,7 +12,6 @@ from .schema import JudgeError, Question
 
 NAME_TASK_DONE = "task_done"
 NAME_STEP_DONE = "step_done"
-NAME_NEEDS_REPLAN = "needs_replan"
 NAME_ADDRESSED = "addressed"
 NAME_INTENT_COMPLETE = "intent_complete"
 NAME_OUTCOME = "outcome"
@@ -53,11 +52,6 @@ def task_done() -> Question:
 def step_done() -> Question:
     """Ask whether the last step had the effect it was meant to have."""
     return _predicate(NAME_STEP_DONE)
-
-
-def needs_replan() -> Question:
-    """Ask whether what is on screen makes the current plan stale."""
-    return _predicate(NAME_NEEDS_REPLAN)
 
 
 def addressed() -> Question:

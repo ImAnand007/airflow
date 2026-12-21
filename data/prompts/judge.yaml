@@ -6,9 +6,6 @@ task_done: >-
 step_done: >-
   Decide whether the last step had the effect it was meant to have. Answer with a probability
   between 0 and 1: 1 means the effect is visible, 0 means it clearly did not happen.
-needs_replan: >-
-  Decide whether what is now on screen makes the current plan stale, so a new plan is needed.
-  Answer with a probability between 0 and 1.
 addressed: >-
   Decide whether this sentence is spoken to the agent rather than to another person in the room.
   Answer with a probability between 0 and 1.

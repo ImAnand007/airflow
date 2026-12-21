@@ -23,7 +23,7 @@ def test_an_absent_block_gives_the_defaults() -> None:
 
 def test_the_block_values_are_read_and_typed() -> None:
     block = {"enabled": False, "timeout_ms": 250, "done_timeout_ms": 3000, "done_threshold": 0.6,
-             "not_done_threshold": 0.2, "early_done_threshold": 0.8, "replan_threshold": 0.4,
+             "not_done_threshold": 0.2, "early_done_threshold": 0.8,
              "addressed_threshold": 0.3, "outcome_threshold": 0.2, "model": "fast"}
 
     assert load(block) == JudgeSettings(
@@ -33,7 +33,6 @@ def test_the_block_values_are_read_and_typed() -> None:
         done_threshold=0.6,
         not_done_threshold=0.2,
         early_done_threshold=0.8,
-        replan_threshold=0.4,
         addressed_threshold=0.3,
         outcome_threshold=0.2,
         model="fast",
@@ -96,7 +95,6 @@ def test_build_takes_the_done_timeout_from_the_settings() -> None:
     {"done_threshold": 1.5},
     {"not_done_threshold": -0.1},
     {"early_done_threshold": -0.1},
-    {"replan_threshold": "high"},
     {"addressed_threshold": 1.5},
     {"addressed_threshold": -0.1},
     {"outcome_threshold": 1.5},

@@ -3,12 +3,12 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from .enums import QuestionKind
-from .questions import MINIMUM_RISK_LEVELS, NAME_NEEDS_REPLAN, NAME_OUTCOME
+from .questions import MINIMUM_RISK_LEVELS, NAME_OUTCOME
 from .schema import Answer, Evidence, Question
 
 UNKNOWN_PROBABILITY = 0.5
 NO_PROBABILITY = 0.0
-NO_PROBABILITY_NAMES = (NAME_NEEDS_REPLAN, NAME_OUTCOME)
+NO_PROBABILITY_NAMES = (NAME_OUTCOME,)
 NO_RISK_LEVEL = 0.0
 RISK_CONTEXT_KEYS = ("trash_names", "installation_folders", "search_labels", "checkout_words",
                      "commit_labels", "password_labels", "terminal_words")

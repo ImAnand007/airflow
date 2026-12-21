@@ -7,6 +7,7 @@ from runtime.axtree import Element, Snapshot
 from runtime.binding import Binding
 from runtime.chain import STALE_CHAIN
 from runtime.executor import DONE, STALE, Result
+from runtime.fast import config
 from runtime.safety import StopFlag
 from runtime.session import Report, Session
 
@@ -140,13 +141,16 @@ def test_a_failed_line_stops_the_reply() -> None:
     assert session.ex.lines == ["key cmd+a", "press #2"]
 
 
-def test_a_reply_runs_at_most_the_named_number_of_lines() -> None:
+def test_a_reply_runs_the_named_number_of_lines_and_tells_the_planner_the_rest_was_not_run() -> None:
+    limit = int(config()["chain_lines"])
     session = ChainSession(_screen())
-    reply = "\n".join(f'type "{index}"' for index in range(1, 9))
+    reply = "\n".join(f'type "{index}"' for index in range(1, limit + 3))
 
     session.handle("type it", "en", first_snap=_screen(), first_plan=parse(reply))
 
-    assert len(session.ex.lines) == 6
+    assert len(session.ex.lines) == limit
+    assert f'type "{limit}"' in session.brain.turns[0]
+    assert f'type "{limit + 1}"' not in session.brain.turns[0]
 
 
 def test_a_line_without_an_element_runs_when_the_same_app_is_in_front() -> None:

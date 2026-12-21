@@ -241,17 +241,16 @@ routed planner on the account's fast model: a planner that sees content is asked
 endpoint, `judge.model` may name another model on that endpoint or another vendor as
 `vendor:model`, the request follows the planner's own option rules (temperature, reasoning and
 reply budget), and a private or local planner stays entirely local. `settings.py` validates the
-`judge` block of `data/fast.yaml` (enabled, `timeout_ms` per question, the done, early-done, replan,
+`judge` block of `data/fast.yaml` (enabled, `timeout_ms` per question, the done, early-done,
 addressed and outcome thresholds, the model), and a change of the saved settings rebuilds the judge
 without a relaunch (`desk.py`).
 
 `runtime/judging/` is the session's one desk. `core.py` builds the judge once and counts its calls
 and milliseconds; `completion.py` asks `task_done` when a declared finish has no goal that can
 verify it; `early.py` asks the same question on its own thread while the planner works, and only an
-answer in time above the early threshold counts; `staleness.py` asks `needs_replan` after an
-unexpected change. The evidence is the request, the last ten action lines, the screen as text and
-the picture of the turn. A judge answer can add a turn or keep a task open; it never authorizes an
-action and never enters `runtime/safety.py`.
+answer in time above the early threshold counts. The evidence is the request, the last ten action
+lines, the screen as text and the picture of the turn. A judge answer can add a turn or keep a task
+open; it never authorizes an action and never enters `runtime/safety.py`.
 
 ### Providers
 

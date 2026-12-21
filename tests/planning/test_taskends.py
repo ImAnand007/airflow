@@ -17,7 +17,6 @@ from runtime.taskends import (
     Ending,
     TaskEnds,
     drop_chain,
-    exempt,
     idle_rounds_limit,
 )
 from tests.support.longtask_fakes import BoardSession, Planner
@@ -31,13 +30,6 @@ def ending(report: Report, history: list[str] | None = None, round_wait: RoundSt
            is_cloud: bool = True, had_a_line: bool = True, ran_an_action: bool = True) -> Ending:
     return Ending(report, history if history is not None else [], round_wait or RoundState(),
                   is_cloud, had_a_line, ran_an_action)
-
-
-def test_a_line_that_names_no_element_is_never_dropped() -> None:
-    assert all(exempt(parse_line(line)) for line in ("wait", "read", 'answer "ok"', "done"))
-    assert not exempt(parse_line("paste"))
-    assert not exempt(parse_line('type "text"'))
-    assert not exempt(parse_line("key return"))
 
 
 def test_a_dropped_line_is_told_to_a_planner_that_can_be_asked_again() -> None:
