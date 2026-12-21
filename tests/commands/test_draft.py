@@ -138,7 +138,7 @@ def test_the_same_text_is_not_asked_twice():
     drafter = Drafter()
     assert drafter.ask("open notes", "en", SNAP, plan)
     assert not drafter.ask("Open  notes.", "en", SNAP, plan)
-    assert calls == [1] and drafter.calls == 1
+    assert wait_until(lambda: calls == [1]) and drafter.calls == 1
 
     gate.set()
 
@@ -541,7 +541,7 @@ def test_no_more_than_the_configured_number_of_draft_calls_is_made(monkeypatch):
     speak(lc, text=first)
     speak(lc, text=second)
 
-    assert brain.calls == [first] and lc.drafter.calls == 1
+    assert wait_until(lambda: brain.calls == [first]) and lc.drafter.calls == 1
 
 
 def test_a_reader_waiting_for_more_lines_ends_when_the_draft_is_abandoned():
