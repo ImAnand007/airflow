@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import functools
 import threading
+import time
 from concurrent.futures import Future
 from typing import TYPE_CHECKING
 
@@ -12,10 +13,22 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from contextlib import AbstractContextManager
 
+    import numpy as np
+    from transcription.base import Update
+
     from .holdbuffer import HoldBuffer
     from .hush import SpeechBackend, SpeechStream
     from .live import LiveCommand, LiveReport
     from .snapshot import Snapshot
+
+
+def feed_command(stream: SpeechStream, chunk: np.ndarray, captured_at: float | None) -> list[Update] | None:
+    """Feed every sample, allowing a held command to skip obsolete partial results."""
+    timed_feed = getattr(stream, "feed_captured", None)
+    if captured_at is None or not callable(timed_feed):
+        return stream.feed(chunk)
+
+    return timed_feed(chunk, time.monotonic() - captured_at)
 
 
 def finish_stream(stream: SpeechStream, decoding: AbstractContextManager, error: str) -> tuple[object | None, str]:

@@ -9,7 +9,7 @@ from .hearing import check_destination, rehear
 from .measurement.local import SpeechTiming
 from . import negation, replay_audio, screenwords
 from .partial_confidence import partial_confidence
-from .utterance import RunningCommand, finish_stream, level_meter as _level_meter, prefer_screen_words
+from .utterance import RunningCommand, feed_command, finish_stream, level_meter as _level_meter, prefer_screen_words
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -252,20 +252,20 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
                     prefer_screen_words(stream, live.pre_snap, screen_limits)
                 with decoding:
                     while pre:
-                        stream.feed(pre.popleft())
+                        feed_command(stream, pre.popleft(), captured_at if hold else None)
             voiced = ep.speech_end_time or voiced
             replay.append(chunk)
             fresh = False
             try:
                 with decoding:
-                    updates = stream.feed(chunk)
+                    updates = feed_command(stream, chunk, captured_at if hold else None)
             except Exception as exc:  # noqa: BLE001  a broken decode ends the utterance instead of the listener
                 stream_error = f"{type(exc).__name__}: {exc}"
                 updates, ev = (), "end"
                 ep.reset()
-            for u in updates:
+            for u in updates or ():
                 last, fresh = u, True
-            if last is not None and ev != "end":
+            if updates is not None and last is not None and ev != "end":
                 lang = last.lang or default_lang
                 text = meant(last.text, lang)
                 if (last.text or "").strip():

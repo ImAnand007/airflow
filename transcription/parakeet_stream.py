@@ -52,7 +52,7 @@ class _Stream:
         """Skip partial results when the entire bounded utterance fits the model window."""
         self._final_only = 0 < maximum_samples <= self.b.max_samples
 
-    def feed(self, chunk) -> list[Update]:
+    def feed(self, chunk: np.ndarray, *, partial: bool = True) -> list[Update]:
         chunk = np.asarray(chunk, dtype=np.float32).reshape(-1)
         updates: list[Update] = []
         offset = 0
@@ -72,7 +72,8 @@ class _Stream:
             self.total += piece_size
             offset += piece_size
 
-            if not self._final_only and self.total - self.decoded_at >= self.b.hop and len(self.audio) >= SR // 4:
+            due = self.total - self.decoded_at >= self.b.hop and len(self.audio) >= SR // 4
+            if partial and not self._final_only and due:
                 updates.append(self._decode())
 
         return updates
@@ -173,12 +174,20 @@ class _ScreenStream(_Stream):
         padded = np.pad(self.audio, (0, samples))
         self._preview = self.total + samples, self.b.decode(padded, self.screen)
 
-    def feed(self, chunk) -> list[Update]:
+    def feed_captured(self, chunk: np.ndarray, age_in_seconds: float) -> list[Update] | None:
+        """Skip stale previews when a newer decode is already due, preserving the rolling prefix."""
+        if age_in_seconds < self.b.hop / SR:
+            return self.feed(chunk)
+
+        self.feed(chunk, partial=False)
+        return None
+
+    def feed(self, chunk: np.ndarray, *, partial: bool = True) -> list[Update]:
         try:
             if self._preview and (self.total + np.size(chunk) != self._preview[0] or np.any(chunk)):
                 self._preview = None
 
-            return super().feed(chunk)
+            return super().feed(chunk, partial=partial)
         except Exception:
             self.screen = None
             raise
