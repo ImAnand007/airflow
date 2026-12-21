@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import threading
 
+import pytest
+
 from runtime import wire
 from tests.support.server_fakes import FakeService, FakeSettings, factory_for
 from tests.support.server_harness import Harness
@@ -96,3 +98,14 @@ def test_setting_acknowledgment_waits_until_the_old_listener_is_signaled() -> No
         finally:
             service.release.set()
         harness.records.wait_for(lambda record: isinstance(record, wire.SettingsChanged))
+
+
+@pytest.mark.parametrize("changes", [{"activation": "always"}, {"hold_key": "f5"}])
+def test_activation_changes_restart_the_listening_service(changes: dict[str, str]) -> None:
+    service = FakeService()
+    with Harness(factory_for(service)) as harness:
+        start_listening(harness)
+        harness.pipe.feed({"v": 1, "type": "settings_set", "changes": changes})
+        harness.records.wait_for(lambda record: isinstance(record, wire.SettingsChanged))
+
+    assert service.restarts == 1
