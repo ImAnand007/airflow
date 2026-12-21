@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -87,11 +87,7 @@ class SavePanel:
         if self.should_stop() or not self.press(savemenu.SAVE_SHORTCUT):
             return self._fail(action, "no_panel")
         self._opened = True
-        deadline = self.now() + PANEL_WAIT_IN_SECONDS
-        path = written_path(self.files, [document], started)
-        while path is None and not self.should_stop() and self.now() < deadline:
-            self.sleep(POLL_IN_SECONDS)
-            path = written_path(self.files, [document], started)
+        path = self._await_written([document], started)
         if path is None:
             return self._fail_panel(action, "not_written")
 
@@ -183,11 +179,20 @@ class SavePanel:
             closed = self._wait_until(self._panel_closed) is not None
         if not closed:
             return self._fail_panel(action, "panel_stuck")
-        path = written_path(self.files, paths(target.path, extension), started)
+        path = self._await_written(paths(target.path, extension), started)
         if path is None:
             return self._fail_panel(action, "not_written")
 
         return Result(DONE, action.line(), f"replaced {path}" if replaced else path)
+
+    def _await_written(self, candidates: Sequence[str], started: float) -> str | None:
+        deadline = self.now() + PANEL_WAIT_IN_SECONDS
+        path = written_path(self.files, candidates, started)
+        while path is None and not self.should_stop() and self.now() < deadline:
+            self.sleep(POLL_IN_SECONDS)
+            path = written_path(self.files, candidates, started)
+
+        return path
 
     def _answer_replace(self, target: SaveTarget) -> bool:
         """Answer the replace prompt of the file the request named: only while the save panel is
