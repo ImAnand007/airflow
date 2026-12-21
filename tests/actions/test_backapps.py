@@ -247,13 +247,13 @@ def test_only_an_observed_app_is_edited_in_its_window() -> None:
     pin(reader, FINDER)
     reader.ax.front_pid = MUSIC["pid"]
 
-    assert Background(reader)._background_finder() is not None
+    assert Background(reader)._name_editor() is not None
 
     other = FakeReader([NOTES, MUSIC], NOTES["pid"])
     pin(other, NOTES)
     other.ax.front_pid = MUSIC["pid"]
 
-    assert Background(other)._background_finder() is None
+    assert Background(other)._name_editor() is None
 
 
 def test_a_name_field_without_a_commit_action_is_refused_and_never_typed() -> None:

@@ -346,7 +346,7 @@ class Executor:
             el, refused = self._bare_text_target(line, snap)
             if refused is not None:
                 return refused
-        if a.verb == "type" and el is None and not self.dry_run and self._background_finder() is not None:
+        if a.verb == "type" and el is None and not self.dry_run and self._name_editor() is not None:
             self._ctx.expected_editor = self._expected_editor(snap)
         if a.verb in ("type", "paste"):
             refused = self._resolve_text(a, el, line)
@@ -557,7 +557,8 @@ class Executor:
 
         if action.target is None and action.verb in ("key", "type", "paste", "select", "copy", "select_text",
                                                      "back", "forward", "tab"):
-            changed = self._verify_active_focus(snapshot, line)
+            moves_focus = action.verb == "key" and controlaction.key_only_dismisses_or_moves(action.text or "")
+            changed = self._verify_active_focus(snapshot, line, check_focus=not moves_focus)
             if changed is not None:
                 return changed
         if action.verb in _ELEMENT_VERBS and snapshot is not None:
@@ -678,14 +679,16 @@ class Executor:
             return Result(STALE, line, "the target is no longer a secure field")
         return None
 
-    def _verify_active_focus(self, snap: Snapshot | None, line: str) -> Result | None:
-        """Check the focused control of a targetless action is still the live focused one."""
+    def _verify_active_focus(self, snap: Snapshot | None, line: str, check_focus: bool = True) -> Result | None:
+        """Check a targetless action's focused control, unless a key only dismisses or moves."""
         if self.stop.is_set():
             return Result(STOPPED, line)
         if snap is None:
             return None
         if not self._front_same(snap) or command_target.key_window_changed(self.reader, snap):
             return Result(STALE, line, "the front app or window changed since the screen was read")
+        if not check_focus:
+            return None
         live = self._live_focused_handle(snap)
         el = next((element for element in snap.elements if element.focused), None)
         if el is None or el.seen or el.handle is None:
@@ -1629,9 +1632,9 @@ class Executor:
             return None
         return Result(DONE, a.line(), "selected in its window")
 
-    def _background_finder(self) -> command_target.Target | None:
+    def _name_editor(self) -> command_target.Target | None:
         pinned = command_target.current()
-        if pinned is None or not self._opens_in_background():
+        if pinned is None:
             return None
 
         operation = capabilities.BackgroundOperation.EDIT_NAME_FIELD
@@ -1644,11 +1647,10 @@ class Executor:
         if not command_target.is_current(pinned) or not pinned.is_alive(self.reader):
             return True
 
-        front = command_target.actual_front(self.reader)
-        if not front or not front.get("pid") or int(front["pid"]) == pinned.pid:
+        if field is None or self._focused_in_target() != field or self.stop.is_set():
             return True
 
-        return field is None or self._focused_in_target() != field or self.stop.is_set()
+        return pinned.window is None or not self._belongs_to_window(field, pinned.window)
 
     def _expected_editor(self, snap: Snapshot | None) -> object | None:
         """Bind a targetless edit before a prompt or handoff can change focus."""
@@ -1658,7 +1660,7 @@ class Executor:
         return focused[0].handle if len(focused) == 1 and not focused[0].secure else None
 
     def _edit_in_its_window(self, a: Action, el: Element | None, text: str) -> Result | None:
-        pinned = self._background_finder()
+        pinned = self._name_editor()
         if pinned is None:
             return None
 
@@ -1695,7 +1697,7 @@ class Executor:
         if combo not in ("enter", "return", "escape", "esc"):
             return None
 
-        pinned = self._background_finder()
+        pinned = self._name_editor()
         if pinned is None:
             return None
 
@@ -1711,8 +1713,10 @@ class Executor:
         performed = perform(self.reader.ax, field, lambda: self._secure() or self._lost_editor(pinned, field))
         if self.stop.is_set():
             return Result(STOPPED, a.line())
-        if not performed:
+        if not performed and command_target.is_target_behind(self.reader):
             return Result(FAILED, a.line(), f"the name was not {outcome} in its window")
+        if not performed:
+            return None
 
         return Result(DONE, a.line(), f"{outcome} in its window")
 
@@ -1946,7 +1950,9 @@ class Executor:
         allowed = self._hardware_input_allowed(a.line())
         if allowed is not None:
             return allowed
-        changed = self._verify_active_focus(snap, a.line()) or pasteguard.dispatch_refused(self, a, risk, el, snap)
+        moves_focus = a.target is None and controlaction.key_only_dismisses_or_moves(a.text or "")
+        changed = (self._verify_active_focus(snap, a.line(), check_focus=not moves_focus)
+                   or pasteguard.dispatch_refused(self, a, risk, el, snap))
         if changed is not None:
             return changed
         if (risk or getattr(self._ctx, "drawing_edit", None)) and not self._same_selection(snap, is_erase(a)):
