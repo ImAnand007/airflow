@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from runtime import longtask, model_options
+from runtime import longtask
 from runtime.escalation import ESCALATION_MODEL
 from runtime.intelligence.catalog import FAST, THINKING
 from runtime.intelligence.policy import Policy, tier_model
@@ -36,20 +36,18 @@ def test_a_command_sends_the_fast_recommendation_with_reasoning_off(tmp_path: Pa
     assert body["reasoning"] == {"enabled": False}
 
 
-def test_a_task_sends_the_balanced_recommendation_without_turning_reasoning_on(tmp_path: Path) -> None:
+def test_a_task_sends_the_fast_recommendation_with_reasoning_off(tmp_path: Path) -> None:
     gateway = Gateway(tmp_path / "usage", PLAIN)
     try:
         body = sent(gateway, THINKING)
     finally:
         gateway.close()
 
-    model = tier_model("key", THINKING)
-    assert body["model"] == model
-    assert body["reasoning"] == {"effort": "low"}
-    assert model_options.rejects_disabled_reasoning("openrouter", model)
+    assert body["model"] == tier_model("key", THINKING) == DEFAULT_MODEL
+    assert body["reasoning"] == {"enabled": False}
 
 
-def test_a_promoted_command_switches_to_the_thinking_tier(tmp_path: Path) -> None:
+def test_a_promoted_command_keeps_the_fast_model(tmp_path: Path) -> None:
     gateway = Gateway(tmp_path / "usage", PLAIN)
     try:
         first = sent(gateway, FAST)
@@ -57,8 +55,8 @@ def test_a_promoted_command_switches_to_the_thinking_tier(tmp_path: Path) -> Non
     finally:
         gateway.close()
 
-    assert first["model"] == DEFAULT_MODEL
-    assert promoted["model"] == tier_model("key", THINKING)
+    assert first["model"] == promoted["model"] == DEFAULT_MODEL
+    assert tier_model("key", THINKING) == DEFAULT_MODEL
 
 
 def test_the_promotion_does_not_leak_into_the_next_command(tmp_path: Path) -> None:
@@ -133,7 +131,7 @@ def test_a_connected_account_without_a_saved_primary_plans_on_its_tier(tmp_path:
     finally:
         gateway.close()
 
-    assert json.loads(gateway.requests[-1].content)["model"] == "gemini-helium"
+    assert json.loads(gateway.requests[-1].content)["model"] == "gemini-3.5-flash-lite"
 
 
 def test_a_connected_account_keeps_its_tier_model_on_a_picture_turn(tmp_path: Path) -> None:
@@ -145,7 +143,7 @@ def test_a_connected_account_keeps_its_tier_model_on_a_picture_turn(tmp_path: Pa
         gateway.close()
 
     body = json.loads(gateway.requests[-1].content)
-    assert body["model"] == "gemini-helium"
+    assert body["model"] == "gemini-3.5-flash-lite"
     assert isinstance(body["messages"][-1]["content"], list)
 
 

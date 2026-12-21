@@ -190,12 +190,12 @@ def test_escalation_is_allowed_when_thinking_is_the_only_upgrade(tmp_path: Path)
     gateway.close()
 
 
-def test_escalation_is_refused_when_the_upgrade_is_weaker_and_reasoning_is_already_on(
+def test_escalation_is_allowed_when_reasoning_is_already_on_and_the_recovery_is_stronger(
         tmp_path: Path) -> None:
     gateway = Gateway(tmp_path / "usage", replace(POLICY, reasoning=True))
     gateway.dispatch.tier = THINKING
 
-    assert not can_escalate(gateway.dispatch)
+    assert can_escalate(gateway.dispatch)
     gateway.close()
 
 

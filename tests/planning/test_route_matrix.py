@@ -15,21 +15,21 @@ COMPLEX = "drag the selected row"
 PICTURE = "data:image/jpeg;base64,AAAA"
 
 KEY_FAST = "deepseek/deepseek-v4.1-flash-1214:nitro"
-KEY_THINKING = "anthropic/claude-sonnet-5.5"
+KEY_TASK = KEY_FAST
 KEY_PRECISE = "openai/gpt-6.3-astra"
 KEY_VISUAL = "anthropic/claude-sonnet-5"
 KEY_COMPLEX = "openai/gpt-6.1-terra"
 VERCEL_FAST = "deepseek/deepseek-v4.1-flash-1214-fast"
-VERCEL_THINKING = "anthropic/claude-sonnet-5.5"
+VERCEL_TASK = VERCEL_FAST
 GEMINI_FAST = "gemini-3.5-flash-lite"
-GEMINI_THINKING = "gemini-helium"
+GEMINI_TASK = GEMINI_FAST
 CLAUDE_FAST = "claude-haiku-5-5"
-CLAUDE_THINKING = "claude-sonnet-5-5"
+CLAUDE_TASK = CLAUDE_FAST
 CLAUDE_PRECISE = "claude-opus-5-5"
 CHATGPT_FAST = "gpt-6.1-terra"
-CHATGPT_THINKING = "gpt-6.2-sol"
+CHATGPT_TASK = CHATGPT_FAST
 ACCOUNT_MODEL = {"key": KEY_FAST, "vercel": VERCEL_FAST, "gemini": GEMINI_FAST,
-                 "claude": CLAUDE_THINKING, "chatgpt": CHATGPT_FAST}
+                 "claude": CLAUDE_TASK, "chatgpt": CHATGPT_FAST}
 
 
 @dataclass(frozen=True)
@@ -47,22 +47,22 @@ class Row:
 
 ROWS = [
     Row("key", FAST, KEY_FAST),
-    Row("key", THINKING, KEY_THINKING),
+    Row("key", THINKING, KEY_TASK),
     Row("key", FAST, KEY_PRECISE, profile="precise"),
     Row("key", THINKING, KEY_PRECISE, profile="precise"),
     Row("key", FAST, KEY_FAST, profile="fast"),
-    Row("key", THINKING, KEY_THINKING, profile="fast"),
+    Row("key", THINKING, KEY_TASK, profile="fast"),
     Row("vercel", FAST, VERCEL_FAST),
-    Row("vercel", THINKING, VERCEL_THINKING),
+    Row("vercel", THINKING, VERCEL_TASK),
     Row("gemini", FAST, GEMINI_FAST),
-    Row("gemini", THINKING, GEMINI_THINKING),
+    Row("gemini", THINKING, GEMINI_TASK),
     Row("claude", FAST, CLAUDE_FAST),
-    Row("claude", THINKING, CLAUDE_THINKING),
+    Row("claude", THINKING, CLAUDE_TASK),
     Row("claude", FAST, CLAUDE_PRECISE, profile="precise"),
     Row("chatgpt", FAST, CHATGPT_FAST),
-    Row("chatgpt", THINKING, CHATGPT_THINKING),
+    Row("chatgpt", THINKING, CHATGPT_TASK),
     Row("key", FAST, KEY_FAST, picture=PICTURE),
-    Row("key", THINKING, KEY_THINKING, picture=PICTURE),
+    Row("key", THINKING, KEY_TASK, picture=PICTURE),
     Row("key", FAST, KEY_VISUAL, picture=PICTURE, visual=KEY_VISUAL),
     Row("key", THINKING, KEY_VISUAL, picture=PICTURE, visual=KEY_VISUAL),
     Row("key", FAST, KEY_COMPLEX, transcript=COMPLEX, complex=KEY_COMPLEX),
@@ -97,11 +97,11 @@ def test_a_connected_account_is_used_when_the_saved_primary_is_unset(tmp_path: P
     routing = Routing(Policy(primary="none"), tmp_path / "usage", GEMINI_FAST, "gemini")
     request = Request("en", PLAIN, None, [], None, tier=THINKING)
 
-    assert routing.choose(request, None, THINKING).model == GEMINI_THINKING
+    assert routing.choose(request, None, THINKING).model == GEMINI_TASK
 
 
 def test_the_saved_primary_is_the_fallback_account_when_none_is_named(tmp_path: Path) -> None:
     routing = Routing(Policy(primary="gemini"), tmp_path / "usage", GEMINI_FAST)
     request = Request("en", PLAIN, None, [], None, tier=THINKING)
 
-    assert routing.choose(request, None, THINKING).model == GEMINI_THINKING
+    assert routing.choose(request, None, THINKING).model == GEMINI_TASK

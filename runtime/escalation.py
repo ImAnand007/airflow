@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol
 
 from . import environment
+from .intelligence.catalog import read_catalog, recommended_model
 from .planner import PROVIDERS
 from .progress.tracker import STUCK
 
@@ -11,9 +12,11 @@ if TYPE_CHECKING:
 
 CLOUD_PROVIDER = "openrouter"
 CLOUD_ACCOUNT = "key"
-BUILT_IN_ESCALATION_MODEL = "deepseek/deepseek-v4-pro"
-ESCALATION_MODEL = environment.variable("ESCALATION_MODEL") or BUILT_IN_ESCALATION_MODEL
 DEFAULT_MODEL = PROVIDERS[CLOUD_PROVIDER]["model"]
+# A stuck task upgrades to the account's balanced recommendation, the model the catalog ranks above
+# the fast one every task otherwise runs on.
+BUILT_IN_ESCALATION_MODEL = recommended_model(read_catalog(), CLOUD_ACCOUNT, "balanced") or DEFAULT_MODEL
+ESCALATION_MODEL = environment.variable("ESCALATION_MODEL") or BUILT_IN_ESCALATION_MODEL
 INEFFECTIVE_STEPS = 2
 
 
