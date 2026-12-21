@@ -1,6 +1,7 @@
 import time
 from types import SimpleNamespace
 
+from runtime import target as command_target
 from runtime.actions import parse_line
 from runtime.mcp.enums import Mode, TaskStatus
 from runtime.mcp.facade import Facade, ServiceFacade
@@ -149,4 +150,23 @@ def test_stop_sets_the_executor_stop_flag_without_the_lock() -> None:
 
 def _stopping_report(live: FakeLive) -> object:
     live.ex.stop.set()
+    return SimpleNamespace(answer="", error="")
+
+
+def test_a_task_releases_the_target_when_it_ends() -> None:
+    facade, live = make_facade()
+    live.finish = lambda text, language: _installing_report(live.session.reader)
+
+    try:
+        identifier = facade.run_task("open the notes", "en")
+
+        assert wait_for_status(facade, identifier) == TaskStatus.DONE
+        assert command_target.current() is None
+    finally:
+        command_target.clear()
+
+
+def _installing_report(reader: object) -> object:
+    command_target.pin_window(reader)
+    assert command_target.current() is not None
     return SimpleNamespace(answer="", error="")

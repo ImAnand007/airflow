@@ -9,6 +9,7 @@ import time
 
 import pytest
 
+from runtime import pinning
 from runtime import target as command_target
 from runtime import targetwindow
 from runtime.executor import Executor
@@ -99,6 +100,23 @@ def test_an_app_opened_with_no_window_is_bound_by_path_without_waiting_for_one()
 
     assert pinned_app is not None and pinned_app.pid == MUSIC["pid"] and pinned_app.window is None
     assert time.monotonic() - started < 1.0
+
+
+def test_a_windowless_target_is_looked_up_again_when_its_grace_ends():
+    ticks = [0.0]
+    pinning.use_clock(lambda: ticks[0])
+    try:
+        reader = wrapped({"app51": {}}, front=MUSIC, running=[MUSIC])
+        pinned_app = command_target.pin(reader)
+        assert pinned_app.window is None
+
+        reader.ax.ax.nodes["app51"]["AXFocusedWindow"] = "win"
+        reader.ax.ax.nodes["win"] = {"AXRole": "AXWindow", "AXWindowNumber": 77}
+        ticks[0] = 100.0
+
+        assert pinned_app.is_alive(reader) is True
+    finally:
+        pinning.use_clock(time.monotonic)
 
 
 def test_a_display_name_that_differs_from_the_bundle_name_still_matches():

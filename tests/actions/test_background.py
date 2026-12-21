@@ -1019,7 +1019,7 @@ def another_window_of_the_target_app_in_front(reader):
     reader.ax.nodes["other"] = {"AXRole": "AXWindow", "AXWindowNumber": 78}
 
 
-def test_select_all_with_the_target_app_in_front_goes_to_the_session_stream(enabled, hands, monkeypatch):
+def test_select_all_is_stale_when_another_window_of_the_target_app_is_focused(enabled, hands, monkeypatch):
     pressed = []
     monkeypatch.setattr(keys, "press", lambda combo, *a, **k: pressed.append(combo))
     reader = FakeReader(other=MUSIC)
@@ -1028,22 +1028,20 @@ def test_select_all_with_the_target_app_in_front_goes_to_the_session_stream(enab
 
     result = Executor(reader, AllowAll(), input_device=hands).run(parse_line("select all"), snapshot(NOTES), "en")
 
-    assert result.status == DONE and pressed == ["cmd+a"]
+    assert result.status == STALE and pressed == []
     assert not [change for change in reader.ax.sets if change[1] == "AXFrontmost"]
 
 
-def test_copy_with_the_target_app_in_front_goes_to_the_session_stream(enabled, hands, monkeypatch):
+def test_copy_is_stale_when_another_window_of_the_target_app_is_focused(enabled, hands, monkeypatch):
     pressed = []
     monkeypatch.setattr(keys, "press", lambda combo, *a, **k: pressed.append(combo))
-    copies = iter(["", "copiado"])
-    monkeypatch.setattr(executor.clipboard, "get", lambda *a: next(copies, "copiado"))
     reader = FakeReader(other=MUSIC)
     pin(reader)
     another_window_of_the_target_app_in_front(reader)
 
     result = Executor(reader, AllowAll(), input_device=hands).run(parse_line("copy"), snapshot(NOTES), "en")
 
-    assert result.status == DONE and pressed == ["cmd+c"]
+    assert result.status == STALE and pressed == []
     assert not [change for change in reader.ax.sets if change[1] == "AXFrontmost"]
 
 

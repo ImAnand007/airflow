@@ -82,8 +82,8 @@ MENU_ANCESTORS = 6          # how far up from the element the open menu is looke
 WINDOW_ANCESTORS = 16       # how far up from an element its enclosing window is looked for
 # How long words that were just typed are given to show up in the text they were typed into.
 TEXT_ARRIVES_S = 0.8
-# Seconds an opened app is given to reach the front, to be running behind, and to finish loading.
-FRONT_WAIT_S, APP_WAIT_S, LOAD_WAIT_S = 8.0, 3.0, 3.0
+# Seconds an opened app is given to reach the front, and to finish loading.
+FRONT_WAIT_S, LOAD_WAIT_S = 8.0, 3.0
 
 # A plain `copy` is an asynchronous request to the app: the pasteboard changes a moment later.
 CLIPBOARD_WAIT_S = 0.3
@@ -230,9 +230,7 @@ class Executor:
     def _key_process(self) -> int | None:
         """The process keys go to: the target's when its app is behind another one, else None for
         the session stream, which is whatever has the keyboard."""
-        if not command_target.is_target_behind(self.reader):
-            return None
-        pinned = command_target.current()
+        pinned = command_target.current() if command_target.is_target_behind(self.reader) else None
         return None if pinned is None else pinned.pid
 
     def _press(self, combo: str) -> bool:
@@ -285,10 +283,7 @@ class Executor:
     def _front_is_the_target_app(self) -> bool:
         """Whether the target app is already in front in another window, which cannot be given back."""
         pinned = command_target.current()
-        if pinned is None:
-            return False
-        front = command_target.actual_front(self.reader)
-        return bool(front) and int(front.get("pid") or 0) == pinned.pid
+        return pinned is not None and pinned.in_front(self.reader)
 
     _background_pointer: handback.Pointer = keys
     pid_events: Events | None = None            # the pid-routed events bridge; tests put a fake here
@@ -559,7 +554,8 @@ class Executor:
         if not self._front_same(snapshot):
             return Result(STALE, line, "the destination changed before dispatch")
 
-        if action.target is None and action.verb in ("key", "type", "paste", "select", "copy", "select_text"):
+        if action.target is None and action.verb in ("key", "type", "paste", "select", "copy", "select_text",
+                                                     "back", "forward", "tab"):
             changed = self._verify_active_focus(snapshot, line)
             if changed is not None:
                 return changed
@@ -686,8 +682,8 @@ class Executor:
             return Result(STOPPED, line)
         if snap is None:
             return None
-        if not self._front_same(snap):
-            return Result(STALE, line, "the front app changed since the screen was read")
+        if not self._front_same(snap) or command_target.key_window_changed(self.reader, snap):
+            return Result(STALE, line, "the front app or window changed since the screen was read")
         el = next((e for e in snap.elements if e.focused), None)
         if el is None or el.seen or el.handle is None:
             return None
@@ -748,6 +744,8 @@ class Executor:
             self.last_opened = path
             return Result(DONE, a.line(), f"{path.rsplit('/', 1)[-1][:-4]} (already open)")
         argv = ["/usr/bin/open", "-g", "-a", path] if background else ["/usr/bin/open", "-a", path]
+        if self.stop.is_set():
+            return Result(STOPPED, a.line())
         r = subprocess.run(argv, capture_output=True, text=True, timeout=30)
         if r.returncode != 0:
             return Result(FAILED, a.line(), (r.stderr or "").strip())
@@ -758,9 +756,9 @@ class Executor:
         if not getattr(self._ctx, "wait", True):
             return Result(DONE, a.line(), f"{name} ({how})")   # the main thread waits and moves the target
         if background:
-            deadline = time.monotonic() + APP_WAIT_S
-            while not self.stop.is_set() and time.monotonic() < deadline and command_target.move(self.reader, path) is None:
-                self.reader.pump(0.05)
+            moved = command_target.move_within(self.reader, path, self.stop.is_set)
+            if moved is None:
+                return Result(STOPPED if self.stop.is_set() else FAILED, a.line(), f"{name} did not appear")
             return Result(DONE, a.line(), f"{name} ({how})")
         if self.wait_front(path, FRONT_WAIT_S):
             self.reader.pump(0.25)
@@ -872,6 +870,8 @@ class Executor:
 
         r = subprocess.run(argv, capture_output=True, text=True, timeout=30)
         self.last_opened = browser or self.last_opened
+        if r.returncode == 0 and browser:
+            command_target.move(self.reader, browser)
         detail = (r.stderr or "").strip() or "opened without the front"
 
         return Result(DONE if r.returncode == 0 else FAILED, action.line(), detail)

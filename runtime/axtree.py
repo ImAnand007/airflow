@@ -591,15 +591,11 @@ class _MainWindowBackend:
         win = self.ax.attr_raw(el, name)
         if name != "AXFocusedWindow" or win is None:
             return win
-        try:
-            if self.ax.attr(win, "AXSubrole") != "AXUnknown" or not self.is_browser(self.ax.pid_of(el)):
-                return win
-            main = self.ax.attr_raw(el, "AXMainWindow")
-            if main is not None and self.ax.attr(main, "AXSubrole") == "AXStandardWindow":
-                return main
-        except Exception:  # noqa: BLE001
-            pass
-        return win
+        return targetwindow.window_to_read(self, el, win)
+
+    def is_browser_app(self, pid) -> bool:
+        """Whether the app with this process id is a browser."""
+        return self.is_browser(pid)
 
 
 def make_reader():

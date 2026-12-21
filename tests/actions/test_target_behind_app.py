@@ -7,15 +7,20 @@ command go on working behind the user's app.
 """
 from __future__ import annotations
 
+import itertools
 import time
+from types import SimpleNamespace
 
 import pytest
 
+from runtime import executor
+from runtime import pinning
+from runtime import preferences
 from runtime import target as command_target
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot, _MainWindowBackend
 from runtime.binding import Binding
-from runtime.executor import DONE, Executor
+from runtime.executor import DONE, FAILED, STOPPED, Executor
 from runtime.fast import config
 from runtime.picturebudget import take_context
 from runtime.picturescreen import Captured, PictureScreen
@@ -135,8 +140,14 @@ def clean_target():
 
 
 @pytest.fixture(autouse=True)
+def clean_preferences():
+    preferences.reset()
+    yield
+    preferences.reset()
+
+
+@pytest.fixture(autouse=True)
 def enabled(monkeypatch):
-    monkeypatch.setattr(command_target, "is_enabled", lambda: True)
     monkeypatch.setitem(config(), "look", {"enabled": True, "always": True, "strict": False})
     monkeypatch.setitem(config(), "background", {"enabled": True, "bring_forward": True})
 
@@ -205,3 +216,72 @@ def test_nothing_waits_before_the_read_that_the_first_plan_is_made_on():
 
     assert time.monotonic() - started < READ_IN_SECONDS
     assert reader.pumped == 0
+
+
+def test_with_background_off_an_open_never_pins(monkeypatch):
+    monkeypatch.setitem(config(), "background", {"enabled": False, "bring_forward": False})
+    reader = Reader()
+
+    assert command_target.move(reader, NOTES["path"]) is None
+    assert command_target.current() is None
+
+
+def test_a_background_open_that_never_appears_is_not_reported_done(monkeypatch):
+    reader = target_behind_another_app()
+    monkeypatch.setattr(executor.apps, "resolve", lambda name: ("/Applications/Ghost.app", "exact"))
+    monkeypatch.setattr(executor.apps, "is_browser", lambda path: False)
+    monkeypatch.setattr(executor.subprocess, "run", lambda argv, *args, **kwargs: SimpleNamespace(returncode=0))
+    ticks = itertools.count()
+    pinning.use_clock(lambda: float(next(ticks)) * 100.0)
+    try:
+        result = Executor(reader, AllowAll()).run(
+            parse_line('open_app "Ghost"'), Snapshot(app=dict(NOTES)), "en")
+    finally:
+        pinning.use_clock(time.monotonic)
+
+    assert result.status == FAILED and result.detail == "Ghost did not appear"
+    assert command_target.current() is not None and command_target.current().pid == NOTES["pid"]
+
+
+def test_a_background_page_opened_in_another_browser_moves_the_target(monkeypatch):
+    reader = target_behind_another_app()
+    monkeypatch.setattr(
+        executor.subprocess, "run", lambda argv, *args, **kwargs: SimpleNamespace(returncode=0, stderr=""))
+    executor_under_test = Executor(reader, AllowAll())
+    executor_under_test.browser = MUSIC["path"]
+
+    result = executor_under_test.run(parse_line('open_url "https://example.com"'), Snapshot(app=dict(NOTES)), "en")
+
+    assert result.status == DONE
+    assert command_target.current() is not None and command_target.current().pid == MUSIC["pid"]
+
+
+def test_a_stop_while_resolving_an_app_never_launches_it(monkeypatch):
+    reader = target_behind_another_app()
+    launched = []
+    monkeypatch.setattr(
+        executor.subprocess, "run",
+        lambda argv, *args, **kwargs: launched.append(argv) or SimpleNamespace(returncode=0))
+    executor_under_test = Executor(reader, AllowAll())
+
+    def resolve_and_stop(name):
+        executor_under_test.stop.set()
+        return ("/Applications/Ghost.app", "exact")
+
+    monkeypatch.setattr(executor.apps, "resolve", resolve_and_stop)
+
+    result = executor_under_test.run(parse_line('open_app "Ghost"'), Snapshot(app=dict(NOTES)), "en")
+
+    assert result.status == STOPPED and launched == []
+
+
+def test_a_shortcut_goes_to_the_session_stream_when_the_app_focuses_the_pinned_window(monkeypatch):
+    reader = Reader()
+    reader.user_app = dict(NOTES)
+    assert command_target.pin_window(reader, app_path=NOTES["path"]) is not None
+    pressed = []
+    monkeypatch.setattr(executor.keys, "press", lambda combo, *args, **kwargs: pressed.append(combo))
+
+    result = Executor(reader, AllowAll()).run(parse_line("select all"), Snapshot(app=dict(NOTES)), "en")
+
+    assert result.status == DONE and pressed == ["cmd+a"]

@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 
 from . import pinning
 from . import targetwindow
-from .liveapps import app_exited, running_app, window_is_live
+from .liveapps import app_exited, backend_of, running_app, window_is_live
 
 WINDOW_CLOSED = "its window was closed"
 DEFAULT_WINDOW_GRACE_IN_SECONDS = 0.8
@@ -33,7 +33,10 @@ class Target:
         """Whether the app is still the command's target: its window answers, another of its
         windows does, or it was opened without one and is still within the wait for one."""
         if self.window is None:
-            return _within_grace() and not app_exited(reader, self.pid)
+            if _within_grace():
+                return not app_exited(reader, self.pid)
+            window, _ = targetwindow.window_of(reader, self.pid)
+            return window is not None and window_is_live(reader, window)
         if window_is_live(reader, self.window):
             return True
         other, _ = targetwindow.window_of(reader, self.pid)
@@ -179,7 +182,11 @@ def keep_window(pid: int, window: object, number: int | None) -> None:
 
 
 def move(reader, path: str) -> Target | None:
-    """Make the running app at `path` the target; a move that finds no app keeps the previous one."""
+    """Make the running app at `path` the target; a move that finds no app keeps the previous one.
+    With background work off nothing is pinned, so reads follow the app actually in front."""
+    if not is_enabled():
+        clear()
+        return None
     record = running_app(reader, path)
     if not record or not record.get("pid"):
         return None
@@ -201,6 +208,19 @@ def pin_window(reader, app_path: str | None = None, timeout: float | None = None
     if not record or not record.get("pid"):
         return None
     return _bind(reader, record)
+
+
+def move_within(reader, path: str, should_stop) -> Target | None:
+    """Make the running app at `path` the target once it runs, within the wait for one: None when
+    it does not start, which leaves the previous target in place."""
+    deadline = pinning.now() + DEFAULT_APP_WAIT_IN_SECONDS
+    while True:
+        moved = move(reader, path)
+        if moved is not None:
+            return moved
+        if should_stop() or pinning.now() >= deadline:
+            return None
+        reader.pump(0.05)
 
 
 def _wait_for_app(reader, path: str, timeout: float | None) -> dict | None:
@@ -237,3 +257,27 @@ def _within_grace() -> bool:
 def _grace_in_seconds() -> float:
     from .fast import config
     return float((config().get("background") or {}).get("window_grace_s", DEFAULT_WINDOW_GRACE_IN_SECONDS))
+
+
+def key_window_changed(reader, snapshot) -> bool:
+    """Whether a key sent to the app in front would land in another window than the one a command
+    read: its app is in front, and the window it focuses now is not the window the read was on."""
+    pinned = current()
+    if pinned is None or not pinned.in_front(reader):
+        return False
+    binding = getattr(snapshot, "binding", None)
+    window = getattr(binding, "window", None) if binding is not None else None
+    verified = pinned.window if window is None else window
+    if verified is None:
+        return False
+    focused = _focused_window(reader, pinned.pid)
+    return focused is not None and focused != verified
+
+
+def _focused_window(reader, pid: int):
+    """The window an app itself says has the keyboard, read past the pinned-window wrapper."""
+    try:
+        ax = backend_of(reader)
+        return ax.attr_raw(ax.app_element(pid), "AXFocusedWindow")
+    except Exception:  # noqa: BLE001  an app that cannot be asked names no window
+        return None
