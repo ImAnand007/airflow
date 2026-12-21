@@ -12,7 +12,7 @@
   "runtime/plancache.py": 446,
   "runtime/server.py": 548,
   "runtime/service.py": 652,
-  "runtime/session.py": 744,
+  "runtime/session.py": 743,
   "tests/accessibility/test_screencache.py": 538,
   "tests/actions/test_background.py": 1287,
   "tests/actions/test_drag.py": 307,
