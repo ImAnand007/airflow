@@ -4,18 +4,10 @@ from functools import cached_property
 
 from . import references, safety
 from .actions import Action
-from .answerevidence import check_answer, repair
 from .answerlanguage import matches, phrases, settings
 from .snapshot import Snapshot
 from .lang import fold
 from .risklabels import is_protected, is_terminal
-
-
-@dataclass(frozen=True)
-class TurnEvidence:
-    reads: list[str]
-    picture: bool
-    requested: bool
 
 
 @dataclass(frozen=True)
@@ -81,7 +73,7 @@ class AnswerRequest:
 
         for field, labels in language.fields.items():
             if match["field"] in labels:
-                return frozenset(label for pack in settings()[1].values() for label in pack.fields.get(field, ()))
+                return frozenset(label for pack in settings().values() for label in pack.fields.get(field, ()))
 
         return frozenset()
 
@@ -123,11 +115,11 @@ class AnswerRequest:
             if target.subrole == "AXSearchField" or target.kind == "searchfield":
                 return False
             if matches(phrases(self.code).comment, self.text):
-                return any(re.fullmatch(f"{pack.comment}|{pack.reveal}", label) for pack in settings()[1].values())
+                return any(re.fullmatch(f"{pack.comment}|{pack.reveal}", label) for pack in settings().values())
             return True
 
         return action.verb == 'press' and target.role == 'AXButton' and any(
-            re.fullmatch(pack.reveal, label) for pack in settings()[1].values()
+            re.fullmatch(pack.reveal, label) for pack in settings().values()
         )
 
     def allows(self, action: Action, snapshot: Snapshot) -> bool:
@@ -149,36 +141,3 @@ class AnswerRequest:
             return not (risk and risk.kind == "send")
 
         return True
-
-    def answer(self, text: str, snapshot: Snapshot, evidence: TurnEvidence) -> str:
-        """Validate screen answers without constraining general knowledge questions."""
-        language = phrases(self.code)
-        if self.field_labels:
-            return self.field_answer(snapshot, evidence.reads) or language.no_evidence
-
-        if not (self.advice or self.draft or self.inspection or evidence.requested or matches(language.screen, self.text)):
-            return text.strip()
-
-        if matches(language.public, self.text) and any(character.isdigit() for character in text):
-            if not matches(language.public, text):
-                return language.no_evidence
-
-        check = check_answer(text, snapshot, evidence.reads, evidence.picture, self.code,
-                             single_word_is_advice=self.advice)
-        if not check.any_evidence and self.advice:
-            return language.no_evidence
-
-        if check.all_facts_backed:
-            return check.answer
-
-        supported = [claim for claim in check.claims if claim.has_evidence and claim.is_fact]
-        if not supported:
-            return check.suggestion
-
-        rejected = [claim.text for claim in check.claims if not claim.has_evidence]
-        if len(rejected) == 1 and len(supported) + 1 == len(check.claims):
-            corrected = repair(check.answer, rejected[0], self.code)
-            if corrected != check.answer:
-                return corrected
-
-        return language.repaired + ' '.join(claim.text for claim in supported)

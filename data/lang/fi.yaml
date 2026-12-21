@@ -40,11 +40,7 @@ readout_question: "Mitä arvoa pitäisi muuttaa ja mikä on tavoitearvo?"
 answers:
   fact_markers: ['on', ovat, oli, olivat, näyttää, sanoo, lukee, esittää, sisältää, maksaa, voitti,
     voittaa, hävisi, häviää, mittaa, painaa, siellä on, siinä on]
-  advice_markers: [voit, voisit, sinun pitäisi, saatat, kokeile, harkitse, ehkä, mahdollisesti,
-    suosittelen, ehdotan, saatat haluta, siitä voi olla apua, yksi vaihtoehto]
   no_evidence: 'näyttö ei näytä sitä, mitä väitettiin: se on ehkä luettava tai katsottava ensin'
-  repaired: 'Korjataan: '
-  no_answer: En osaa sanoa
 wake: [hei freefall]
 fast:
   hearing_question: "Voitko toistaa nimen?"

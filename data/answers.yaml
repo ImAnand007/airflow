@@ -1,6 +1,3 @@
-policy:
-  picture_is_evidence: true
-  require_evidence_for_facts: true
 languages:
   en:
     lookup: >-
@@ -10,18 +7,9 @@ languages:
       organization: [work, company, current company, employer, current employer, organization]
       location: [location, city, current location]
       account: [account name, username, user name]
-    ignore: the an there are is was were has have it its on at in you your this that shows says of to see
     advice: >-
       suggest|recommend|suggestions?|advice|what should i|which .*should i|what would you|give me
       a hint|what word|which word|best move|what move|what .*should i (?:play|try|guess)|recommendations?
-    screen: >-
-      screen|visible|here|this page|page title|headline|window|tab|button|display|what do you see|how
-      much is it|my repos(?:itories)?|public repos(?:itories)?|my profile|my account|this game|these|how
-      many repos(?:itories)? do i have|my inbox|this row|the price|this document|what does it
-      say|(?:current|active)
-      (?:document|file|note|page|workspace)|this (?:file|note|workspace)|(?:the|this) open
-      (?:document|file|note)|currently open (?:document|file|note|page)|my workspace
-    public: 'public'
     draft: 'draft|compose|write|type|leave|prepare|add|edit|fill|update|change'
     inspect: 'read|show|check|review'
     inspection: 'I stopped before making any changes.'
@@ -39,16 +27,7 @@ languages:
       organization: [trabajo, laburo, empresa, empresa actual, empleador, empleador actual, organizacion]
       location: [ubicacion, ciudad, ubicacion actual]
       account: [nombre de cuenta, usuario, nombre de usuario]
-    ignore: el la los las un una unos unas hay son es esta estan tiene tenes tienes en de del se ve veo dice muestra tu tus que
     advice: 'sugeri(?:me|r|s)?|sugiere(?:me|s)?|recomenda(?:me|r|s)?|recomienda(?:me|s)?|sugerencias?|consejos?|que deberia|que me conviene|que jugada|que palabra|cual palabra|dame una pista|mejor jugada'
-    screen: >-
-      pantalla|visible|aca|aqui|esta pagina|titulo de la pagina|ventana|pestana|boton|que ves|cuanto
-      sale|mis repos(?:itorios)?|repos(?:itorios)? publicos|mi perfil|mi cuenta|esta partida|cuantos
-      repos(?:itorios)? tengo|el precio|este documento|que
-      dice|(?:documento|archivo|nota|pagina|espacio de
-      trabajo) (?:actual|activo|activa|abierto|abierta|visible)|(?:este|esta)
-      (?:archivo|nota|espacio de trabajo)|mi espacio de trabajo
-    public: 'publicos?'
     draft: 'borrador|redacta|redactar|escribi|escribime|escribir|escribe|deja|dejar|prepara|preparar|agrega|agregar|edita|editar|cambia|cambiar'
     inspect: 'lee|leer|mostrame|mostrar|revisa|revisar'
     inspection: 'Me detuve antes de hacer cambios.'

@@ -176,7 +176,7 @@ def test_a_single_answer_terminates_after_proof_checks() -> None:
     report = session.handle("What is visible here?", "en", first_snap=snapshot)
 
     assert report.finished
-    assert "$20" in report.answer and "99" not in report.answer
+    assert report.answer == "The price is $20. Stock is 99."
     assert session.ex.lines == []
     assert len(planner.snapshots) == 1
 

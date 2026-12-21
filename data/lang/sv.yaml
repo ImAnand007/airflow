@@ -39,11 +39,7 @@ readout_question: "Vilket värde ska ändras och vad ska det bli?"
 answers:
   fact_markers: [är, var, varit, har, hade, visar, säger, står, innehåller, kostar, vann, vinner,
     förlorade, förlorar, mäter, väger, det finns]
-  advice_markers: [du kan, du skulle kunna, du borde, du kanske, prova, överväg, kanske, jag föreslår,
-    jag rekommenderar, du kan vilja, det kan hjälpa, ett alternativ]
   no_evidence: 'skärmen visar inte det som påstods: den kan behöva läsas eller tittas på först'
-  repaired: 'Rättar: '
-  no_answer: Jag kunde inte säga
 wake: [hej freefall]
 fast:
   hearing_question: "Kan du upprepa namnet?"

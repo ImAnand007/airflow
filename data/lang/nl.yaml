@@ -41,12 +41,8 @@ readout_question: "Welke waarde moet veranderen en wat moet de nieuwe waarde zij
 answers:
   fact_markers: [is, zijn, was, waren, heeft, hebben, had, toont, zegt, leest, geeft weer, bevat,
     kost, won, wint, verloor, verliest, meet, weegt, er zijn, er is]
-  advice_markers: [je kunt, je zou kunnen, je zou moeten, je zou, probeer, overweeg, misschien,
-    wellicht, ik stel voor, ik raad aan, je wilt misschien, het kan helpen, een optie]
   no_evidence: 'het scherm toont niet wat werd beweerd: het moet misschien eerst worden gelezen
     of bekeken'
-  repaired: 'Correctie: '
-  no_answer: Dat kan ik niet zeggen
 wake: [hey freefall]
 fast:
   hearing_question: "Kun je de naam herhalen?"

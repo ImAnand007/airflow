@@ -1,9 +1,8 @@
 from collections.abc import Iterator
 
 from runtime.actions import Action
-from runtime.answerevidence import check_answer
 from runtime.answerlanguage import phrases
-from runtime.answerrequest import AnswerRequest, TurnEvidence
+from runtime.answerrequest import AnswerRequest
 from runtime.axtree import Element, Snapshot
 from runtime.live import LiveCommand
 from runtime.safety import StopFlag, classify
@@ -49,39 +48,7 @@ class MemorySession(Session):
         return 'Page text: 42 public repositories', ['42 public repositories']
 
 
-def _ask(question: str, answer: str, snapshot: Snapshot) -> str:
-    session = MemorySession(FakePlanner(Action('answer', text=answer)), FakeExecutor(), None)
-
-    return session.handle(question, 'en', first_snap=snapshot).answer
-
-
-def test_session_repairs_only_the_unsupported_row() -> None:
-    snapshot = Snapshot(app={}, texts=['Price: $20', 'Stock: 5'])
-
-    answer = _ask('What is visible here?', 'The price is $20. Stock is 99.', snapshot)
-
-    assert '$20' in answer and '99' not in answer
-
-
-def test_general_questions_do_not_require_screen_evidence() -> None:
-    answer = 'The country has 50 states.'
-
-    assert _ask('How many states are in the US?', answer, Snapshot(app={})) == answer
-    assert _ask('What does the screen say?', answer, Snapshot(app={})) == phrases('en').no_evidence
-
-
-def test_public_repository_count_needs_matching_scope_and_source() -> None:
-    question = 'How many public repositories do I have?'
-    snapshot = Snapshot(app={}, texts=['Repositories: 42', 'Public', 'Stars: 8'])
-
-    for answer in ('42', '42 repositories', '42 public repositories', '8 public repositories'):
-        assert _ask(question, answer, snapshot) == phrases('en').no_evidence
-
-    check = check_answer('8 public repositories', snapshot, ['Public repositories: 8'], False, 'en')
-    assert check.claims[0].evidence_source == 'read'
-
-
-def test_session_checks_the_read_result_on_the_next_round() -> None:
+def test_session_answers_with_the_read_result_on_the_next_round() -> None:
     planner = FakePlanner(Action('answer', text='42 public repositories'))
     session = MemorySession(planner, FakeExecutor(), FakeReader())
 
@@ -89,42 +56,6 @@ def test_session_checks_the_read_result_on_the_next_round() -> None:
                             first_plan=iter([Action('read')]))
 
     assert report.answer == '42 public repositories'
-
-
-def test_each_number_needs_support_even_in_a_long_or_qualified_claim() -> None:
-    snapshot = Snapshot(app={}, texts=['3 items', 'Stars: 999'])
-    for prefix in ('', 'I suggest ', 'Details ' * 55):
-        check = check_answer(prefix + 'There are 3 items costing $999.', snapshot, None, False, 'en')
-
-        assert not check.all_facts_backed
-
-
-def test_numeric_evidence_keeps_its_label_even_when_a_picture_is_available() -> None:
-    snapshot = Snapshot(app={}, texts=['Stars: 128', 'Forks: 54'])
-
-    assert not check_answer('Stars: 54', snapshot, None, True, 'en').all_facts_backed
-    assert check_answer('Stars: 128', snapshot, None, True, 'en').claims[0].evidence_source == 'snapshot'
-
-
-def test_tile_feedback_is_bound_to_the_visible_letter_and_language() -> None:
-    snapshot = Snapshot(app={}, elements=[Element(1, 'AXTextField', 'textfield', 'B', value='verde'),
-                                          Element(2, 'AXButton', 'button', 'B amarilla', offscreen=True)],
-                        texts=['C amarilla'])
-    request = AnswerRequest('Sugerime una palabra para Wordle', 'es')
-    evidence = TurnEvidence([], False, False)
-    answer = 'B está verde. Probá otra palabra.'
-
-    assert request.answer(answer, snapshot, evidence) == answer
-    assert request.answer('B está amarilla.', snapshot, evidence) == phrases('es').no_evidence
-
-
-def test_screen_advice_needs_evidence_on_this_turn() -> None:
-    request = AnswerRequest('Suggest a chess move', 'en')
-    snapshot = Snapshot(app={})
-    answer = 'Try moving the knight.'
-
-    assert request.answer(answer, snapshot, TurnEvidence([], False, True)) == phrases('en').no_evidence
-    assert request.answer(answer, snapshot, TurnEvidence([], True, True)) == answer
 
 
 def test_live_suggestion_bypasses_fast_actions_and_reaches_the_answer_session() -> None:

@@ -46,12 +46,8 @@ readout_question: "Melyik értéket módosítsam, és mennyire?"
 answers:
   fact_markers: [van, vannak, volt, voltak, mutatja, mondja, olvassa, megjeleníti, tartalmazza,
     kerül, megnyerte, nyer, elvesztette, elveszíti, méri, súlya van, van itt, vannak itt]
-  advice_markers: [tudsz, tudnál, kellene, érdemes, próbáld, fontold meg, talán, esetleg, javaslom,
-    ajánlom, érdemes lehet, segíthet, egy lehetőség]
   no_evidence: 'a képernyő nem mutatja azt, amit állítottak: lehet, hogy előbb el kell olvasni vagy
     rá kell nézni'
-  repaired: 'Javítás: '
-  no_answer: Nem tudom megmondani
 wake: [hé freefall, helló freefall]
 fast:
   hearing_question: "Megismételnéd a nevet?"

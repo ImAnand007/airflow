@@ -42,11 +42,7 @@ readout_question: "Którą wartość mam zmienić i na jaką?"
 answers:
   fact_markers: [jest, są, był, była, było, ma, mają, pokazuje, mówi, wyświetla, zawiera, kosztuje,
     wygrał, wygrywa, przegrał, przegrywa, mierzy, waży, jest tam, są tam]
-  advice_markers: [możesz, mógłbyś, powinieneś, warto, spróbuj, rozważ, być może, proponuję, zalecam,
-    może pomóc, jedna opcja]
   no_evidence: 'ekran nie pokazuje tego, o czym mowa: najpierw trzeba to odczytać albo zobaczyć'
-  repaired: 'Poprawiam: '
-  no_answer: Nie umiem powiedzieć
 wake: [hej freefall]
 fast:
   hearing_question: "Czy możesz powtórzyć nazwę?"

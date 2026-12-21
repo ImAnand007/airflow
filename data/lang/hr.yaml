@@ -43,11 +43,7 @@ readout_question: "Koju vrijednost treba promijeniti i na koliko?"
 answers:
   fact_markers: [je, su, bio, bila, bilo, ima, imaju, pokazuje, prikazuje, kaže, piše, sadrži, košta,
     pobijedio, pobjeđuje, izgubio, gubi, mjeri, teži, ima težinu, postoji, ima ih]
-  advice_markers: [možeš, mogao bi, mogla bi, trebao bi, probaj, razmisli, možda, predlažem, preporučam,
-    moglo bi pomoći, jedna opcija]
   no_evidence: 'zaslon ne pokazuje ono što je tvrđeno: možda ga prvo treba pročitati ili pogledati'
-  repaired: 'Ispravljam: '
-  no_answer: Ne mogu reći
 wake: [hej freefall]
 fast:
   hearing_question: "Možeš li ponoviti naziv?"

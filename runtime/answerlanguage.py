@@ -9,19 +9,10 @@ from .lang import ROOT, available, document, fold
 
 
 @dataclass(frozen=True)
-class Policy:
-    picture_is_evidence: bool = True
-    require_evidence_for_facts: bool = True
-
-
-@dataclass(frozen=True)
 class Phrases:
     lookup: str
     fields: dict[str, list[str]]
-    ignore: str
     advice: str
-    screen: str
-    public: str
     draft: str
     inspect: str
     inspection: str
@@ -32,31 +23,26 @@ class Phrases:
     no_submission: str
     explicit: str
     blocked: str
-    advice_markers: tuple[str, ...]
     no_evidence: str
-    repaired: str
-    no_answer: str
 
 
 @cache
-def settings() -> tuple[Policy, dict[str, Phrases]]:
-    """Load only packaged answer rules and their localized responses."""
+def settings() -> dict[str, Phrases]:
+    """Load the packaged answer rules and their localized responses."""
     rules = yaml.safe_load(Path(ROOT, 'data', 'answers.yaml').read_text(encoding='utf-8'))
     languages = {}
     defaults = next(iter(rules['languages'].values()))
     for code in available():
         patterns = rules['languages'].get(code, defaults)
         pack = document(code)['answers']
-        markers = tuple(fold(marker) for marker in pack['advice_markers'])
-        languages[code] = Phrases(**patterns, advice_markers=markers, no_evidence=pack['no_evidence'],
-                                  repaired=pack['repaired'], no_answer=pack['no_answer'])
+        languages[code] = Phrases(**patterns, no_evidence=pack['no_evidence'])
 
-    return Policy(**rules['policy']), languages
+    return languages
 
 
 def phrases(code: str) -> Phrases:
     """Resolve the requested language from the bundled packs."""
-    languages = settings()[1]
+    languages = settings()
 
     return languages.get(code) or next(iter(languages.values()))
 

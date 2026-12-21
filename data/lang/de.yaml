@@ -45,12 +45,8 @@ readout_question: "Welcher Wert soll sich ändern und welchen Zielwert möchtest
 answers:
   fact_markers: [ist, sind, war, waren, hat, haben, hatte, zeigt, sagt, liest, enthält, kostet,
     gewann, gewinnt, verlor, verliert, misst, wiegt, es gibt, es ist]
-  advice_markers: [du kannst, du könntest, du solltest, du magst, versuche, erwäge, eventuell, vielleicht,
-    ich schlage vor, ich empfehle, du möchtest vielleicht, es könnte helfen, eine option]
   no_evidence: 'der bildschirm zeigt nicht, was behauptet wurde: er muss vielleicht zuerst gelesen
     oder angesehen werden'
-  repaired: 'Korrektur: '
-  no_answer: Das kann ich nicht sagen
 wake: [hey freefall]
 fast:
   hearing_question: "Kannst du den Namen wiederholen?"

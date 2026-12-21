@@ -39,11 +39,7 @@ readout_question: "Millist väärtust tuleks muuta ja milline peaks olema tulemu
 answers:
   fact_markers: ['on', olid, oli, näitab, ütleb, loeb, kuvab, sisaldab, maksab, võitis, võidab,
     kaotas, kaotab, mõõdab, kaalub, seal on, neid on]
-  advice_markers: [sa saad, sa võiksid, sa peaksid, võib-olla, proovi, kaalu, võibolla, ma soovitan,
-    ma soovitan sul, see võib aidata, üks võimalus]
   no_evidence: 'ekraan ei näita seda, mida väideti: selle võib olla vaja esmalt lugeda või vaadata'
-  repaired: 'Parandan: '
-  no_answer: Ma ei oska öelda
 wake: [hei freefall, hey freefall]
 fast:
   hearing_question: "Kas saaksid nime korrata?"
