@@ -8,12 +8,12 @@ from vendor.opendive.mac import tree as T
 from vendor.opendive.mac.walk import Limits
 
 from . import ax_labels, controlaction, keyboardfield, placed, scope, surface
-from . import target as command_target, targetwindow
-from . import widgetstate
+from . import target as command_target, targetwindow, widgetstate
 from .ax_labels import label as _label, plain as plain, shortcut as _shortcut, with_regions as _with_regions
 from .binding import Binding
 from .controls import (ACTIONABLE as ACTIONABLE, SELECTABLE_ROLES, TEXT_ROLES, has_value, is_on,
                        kind_for, number_text, reports_enabled, reports_selected, short_kind as short_kind)
+from .relevance.grid import place_cells
 from .snapshot import Element as Element, Snapshot as Snapshot, VALUE_LIMIT as VALUE_LIMIT, quote_field as quote_field
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -252,9 +252,8 @@ def _window_read(tree: dict, max_offscreen: int, document: bool = False) -> _Win
     for node, region, protected, content in _with_regions(tree, secure_roles()):
         role = node.get("role", "")
         _note_page_and_dialog(read, node)
-        # What is scrolled out of view (the rest of a sidebar, the links below the fold) is still
-        # something the user can ask for. The walk does not read below such a node, so only the
-        # ones that carry their own name are kept, up to `max_offscreen`, marked as out of view.
+        # The user can still ask for what is out of view (the links below the fold). The walk does not read
+        # below such a node, so only the ones that carry their own name are kept, up to `max_offscreen`.
         hidden = bool(node.get("offscreen"))
         if hidden and (role == "AXStaticText" or read.hidden_count >= max_offscreen):
             continue
@@ -279,11 +278,12 @@ def _window_read(tree: dict, max_offscreen: int, document: bool = False) -> _Win
         read.hidden_count += hidden
     if read.surface is not None and not surface.fills_its_page(read.surface.frame, read.page_area):
         read.surface = None                  # a picture on a page, however large: the page is worked on by its names
-    if read.surface is not None:
-        # First, so that its id stays the same while the tools around it come and go.
-        read.elements.insert(0, read.surface)
-        for index, element in enumerate(read.elements):
-            element.id = index + 1
+    if read.surface is None:
+        place_cells(read.elements, tree)
+        return read
+    read.elements.insert(0, read.surface)      # first: its id stays the same while the tools around it come and go
+    for index, element in enumerate(read.elements):
+        element.id = index + 1
     return read
 
 

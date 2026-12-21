@@ -11,7 +11,7 @@ Identity = tuple[str, str, str, bool]
 Selection = Callable[[Snapshot, Projection], tuple[list[Element], list[str]]]
 
 _STATE_FIELDS = ("enabled", "focused", "marked", "selected", "offscreen", "shortcut")
-_VALUE_FIELDS = ("value", "value_range", "leaves")
+_VALUE_FIELDS = ("value", "value_range", "leaves", "place")
 
 _BOOLEAN_NOTES = {
     "enabled": ("enabled", "disabled"),
@@ -220,6 +220,8 @@ def _field_note(field: str, before: Element) -> str:
         return f"range {quote_field(before.value_range)}" if before.value_range else "no range"
     if field == "leaves":
         return f"-> {quote_field(before.leaves)}" if before.leaves else "no link target"
+    if field == "place":
+        return f"at x {before.place[0]} y {before.place[1]}" if before.place else "no place"
 
     when_true, when_false = _BOOLEAN_NOTES[field]
     return when_true if getattr(before, field) else when_false

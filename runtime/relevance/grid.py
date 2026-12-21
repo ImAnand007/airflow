@@ -5,6 +5,7 @@ from collections.abc import Iterable
 
 from vendor.opendive.mac.tree import has_area
 
+from ..placed import WINDOW_ROLE
 from ..snapshot import Element
 
 FEWEST_LINES = 3                # rows, and columns, that make a grid
@@ -24,6 +25,22 @@ def cells(elements: Iterable[Element]) -> frozenset[int]:
             by_size[round(element.frame[2]), round(element.frame[3])].append(element)
 
     return frozenset(cell.id for size, group in by_size.items() if _is_grid(size, group) for cell in group)
+
+
+def place_cells(elements: list[Element], window: dict) -> None:
+    """Give each cell of a grid its place when cells share a name, by the rulers of the window's picture."""
+    frame = window.get("frame")
+    if window.get("role") != WINDOW_ROLE or not has_area(frame):
+        return
+
+    grid = cells(elements)
+    found = [element for element in elements if element.id in grid]
+    if len({cell.label for cell in found}) == len(found):
+        return
+
+    for cell in found:
+        left, top, width, height = cell.frame
+        cell.place = round(left + width / 2 - frame[0]), round(top + height / 2 - frame[1])
 
 
 def _is_grid(size: tuple[int, int], group: list[Element]) -> bool:

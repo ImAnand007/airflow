@@ -61,6 +61,7 @@ class Element:
     leaves: str = ""          # a link of a page that goes to another site: that site's host (an ad, a share button)
     href: str = ""            # where a link of a page goes; used on this machine only, never written into a prompt
     value_range: str = ""     # the numeric range a slider or a stepper moves in, for the planner
+    place: tuple[int, int] | None = field(default=None, compare=False)   # the middle of a cell of a grid, by the rulers
 
     def line(self, values: bool = False) -> str:
         """values: the fuller form a planner reads (what a field holds, which row is selected).
@@ -77,6 +78,8 @@ class Element:
             s += f" {quote_field(self.shortcut)}"
         if self.marked:
             s += " checked"
+        if values and self.place:
+            s += f" at x {self.place[0]} y {self.place[1]}"
         if values and self.leaves:
             s += f" -> {quote_field(self.leaves)}"
         if values and self.kind in ("row", "cell"):
