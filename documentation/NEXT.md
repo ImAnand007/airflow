@@ -92,8 +92,8 @@ issues and the automated checks that cover them.
 
 ## Release blockers and measurement caveats
 
-- **Privacy copy**: the shipped default is `cloud_sees: content`, so for a non-private place the
-  planner is shown the window title, rows, nonsecure field values and up to 25 visible texts, not
+- **Privacy copy**: the shipped default is `cloud_sees: content`, so the planner is shown the
+  window title, rows, nonsecure field values and up to 25 visible texts, not
   only control names. README and landing copy should match [PRIVACY.md](PRIVACY.md).
 - **Tasks adjusted to measure what the product can do**: reviewers should judge these choices.
   Three background browser tasks accept one step to the front (`needs_front`) because Chrome brings

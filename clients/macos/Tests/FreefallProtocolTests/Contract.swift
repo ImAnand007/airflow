@@ -93,15 +93,15 @@ private func examples(_ group: String) throws -> [Data] {
     #expect(throws: ProtocolError.self) { try framer.append(Data(repeating: 32, count: 1_048_576)) }
 }
 
-@Test func stateKeepsPrivacyAndBackground() throws {
-    let line = #"{"v":1,"type":"state","value":"acting","private":true,"background":{"app":"Google Chrome"}}"#
+@Test func stateKeepsBackground() throws {
+    let line = #"{"v":1,"type":"state","value":"acting","background":{"app":"Google Chrome"}}"#
     let event = try #require(try CoreMessage.decode(line: Data(line.utf8)))
     let encoded = try encode(event)
     let fields = try #require(JSONSerialization.jsonObject(with: encoded) as? NSDictionary)
     let original = try #require(JSONSerialization.jsonObject(with: Data(line.utf8)) as? NSDictionary)
 
     #expect(fields == original)
-    #expect(event == .state(Activity(.acting, private: true, background: Background(app: "Google Chrome"))))
+    #expect(event == .state(Activity(.acting, background: Background(app: "Google Chrome"))))
 }
 
 @Test func anOlderCoreKeepsTheShippedSettingsDefaults() throws {
@@ -110,8 +110,6 @@ private func examples(_ group: String) throws -> [Data] {
     guard case .settings(let settings) = event else { return }
     #expect(settings.background && settings.showTargets)
     #expect(settings.look)
-    #expect(settings.browserCommands == false)
-    #expect(settings.privateApps.isEmpty && settings.privateSites.isEmpty)
 }
 
 @Test func lookDefaultsOnAndRidesAChange() throws {
@@ -128,25 +126,6 @@ private func examples(_ group: String) throws -> [Data] {
     let change = try encode(ClientMessage.settingsSet(Changes(\.look, true)))
     let fields = try #require(JSONSerialization.jsonObject(with: change) as? [String: Any])
     #expect((fields["changes"] as? [String: Any])?["look"] as? Bool == true)
-}
-
-@Test func browserCommandsDecodeFromTheWireAndRideAChange() throws {
-    let off = #"{"v":1,"type":"settings","settings":{"language":"es","activation":"hold","hold_key":"right_option","cloud":"auto","account":"key"}}"#
-    let absent = try #require(try CoreMessage.decode(line: Data(off.utf8)))
-    guard case .settings(let defaults) = absent else { Issue.record("Expected legacy settings"); return }
-    #expect(defaults.browserCommands == false)
-
-    let on = #"{"v":1,"type":"settings","settings":{"language":"es","activation":"hold","hold_key":"right_option","cloud":"auto","account":"key","browser_commands":true}}"#
-    let present = try #require(try CoreMessage.decode(line: Data(on.utf8)))
-    guard case .settings(let enabled) = present else { Issue.record("Expected updated settings"); return }
-    #expect(enabled.browserCommands == true)
-
-    let encodedSettings = try JSONSerialization.jsonObject(with: JSONEncoder().encode(enabled)) as? [String: Any]
-    #expect(encodedSettings?["browser_commands"] as? Bool == true)
-
-    let change = try encode(ClientMessage.settingsSet(Changes(\.browserCommands, true)))
-    let fields = try #require(JSONSerialization.jsonObject(with: change) as? [String: Any])
-    #expect((fields["changes"] as? [String: Any])?["browser_commands"] as? Bool == true)
 }
 
 @Test func anActionKeepsWhatThePanelShows() throws {

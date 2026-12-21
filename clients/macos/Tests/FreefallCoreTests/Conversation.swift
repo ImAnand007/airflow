@@ -246,12 +246,12 @@ private func readyLine() throws -> Data {
     #expect(await updates.next() == nil)
 }
 
-@Test func statusKeepsPrivateBackgroundLevelAndClearedHistory() throws {
+@Test func statusKeepsBackgroundLevelAndClearedHistory() throws {
     var status = CoreStatus()
     let now = ContinuousClock.now
-    let state = #"{"v":1,"type":"state","value":"acting","private":true,"background":{"app":"Google Chrome"}}"#
+    let state = #"{"v":1,"type":"state","value":"acting","background":{"app":"Google Chrome"}}"#
     status.apply(try #require(try CoreMessage.decode(line: Data(state.utf8))), at: now)
-    #expect(status.isPrivate && status.backgroundApp == "Google Chrome")
+    #expect(status.backgroundApp == "Google Chrome")
 
     status.apply(.level(Level(value: 0.42)), at: now)
     #expect(status.level == 0.42)
@@ -261,7 +261,7 @@ private func readyLine() throws -> Data {
     #expect(status.historyCleared?.entries == 7)
 
     status.apply(.state(.acting), at: now)
-    #expect(!status.isPrivate && status.backgroundApp == nil)
+    #expect(status.backgroundApp == nil)
 }
 
 @Test func anAccountsRecordRefreshesTheStoredVendorList() throws {
@@ -345,15 +345,11 @@ private func readyLine() throws -> Data {
     let pipe = MemoryTransport()
     let session = CoreSession(transport: pipe)
     await session.connect()
-    await session.addPrivate(PrivacyEntry(kind: .site, value: "example.com"))
-    await session.removePrivate(PrivacyEntry(kind: .app, value: "com.example.app"))
     await session.clearHistory()
     await session.reloadProfile()
     let commands = try await pipe.sent.compactMap { try ClientMessage.decode(line: $0) }
 
     #expect(commands == [.hello(Hello(client: "freefall-macos", version: "0.2.0")),
-                         .privacyAdd(PrivacyEntry(kind: .site, value: "example.com")),
-                         .privacyRemove(PrivacyEntry(kind: .app, value: "com.example.app")),
                          .historyClear, .profileReload])
 }
 

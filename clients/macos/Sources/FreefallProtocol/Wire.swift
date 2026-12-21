@@ -42,7 +42,6 @@ public protocol Message: Sendable, Equatable, Codable {
 
 enum Field: String, CodingKey {
     case v, type, changes, settings, accounts, message, value, op, ms, background
-    case isPrivate = "private"
 }
 
 private enum Unknown: Error { case type }

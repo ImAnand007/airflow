@@ -15,17 +15,15 @@ package enum Copy: Hashable {
     case blank, encyclopedia, recipient, send, sent, sorting, count, stopped, lives
     case sendMail, sendMailDetail, trySend, skipped
     case paused, downloading, fetching, verified, last, repeatOrder, stopHint, tour, closeHint, general, planner, privacy, profile, models, usage, about
-    case privacyHint, change, holdHint
+    case change, holdHint
     case claude, chatGPT, key, local
-    case accountHint, keyHint, localHint, banks, government, mail, messages, passwords, terminal
+    case accountHint, keyHint, localHint
     case name, email, username, phone, current, updates, version, aboutHint, fileError, finished, download
     case launchAtLogin, background, showTargets, look, backgroundHint, showTargetsHint
-    case browserCommands, browserCommandsHint
     case mode, modeAct, modeGuide
     case speakReplies, speakRepliesHint, lookAlways
-    case addPrivate, privateApp, privateSite, add, remove, privateHint, privatePlaceholder
-    case history, historyHint, clearHistory, clearingHistory, clearHistoryFailed, cleared(Int), nothingCleared
-    case privatePage, staleAction, continuesIn(String)
+    case add, history, historyHint, clearHistory, clearingHistory, clearHistoryFailed, cleared(Int), nothingCleared
+    case staleAction, continuesIn(String)
     case stepOf(Int, Int), lookedAt(String)
     case liveConversation, stopConversation, dismiss, openScreenRecording
     case notes, notesEmpty, noteAppPlaceholder, noteTextPlaceholder, addNote, removeNote
@@ -41,18 +39,17 @@ package enum Copy: Hashable {
          .blank, .encyclopedia, .recipient, .send, .sent, .sorting, .count,
          .sendMail, .sendMailDetail, .trySend, .skipped,
          .stopped, .lives, .paused, .downloading, .fetching, .verified, .last, .repeatOrder, .stopHint, .tour, .closeHint, .general,
-         .planner, .privacy, .profile, .models, .usage, .about, .privacyHint,
+         .planner, .privacy, .profile, .models, .usage, .about,
          .change, .holdHint, .claude, .chatGPT, .key, .local,
          .accountHint, .keyHint, .localHint,
-         .banks, .government, .mail, .messages, .passwords, .terminal, .name, .email, .username,
+         .name, .email, .username,
          .phone, .current, .updates, .version, .aboutHint, .fileError, .finished, .download,
          .launchAtLogin, .background, .showTargets, .look, .backgroundHint, .showTargetsHint,
-         .browserCommands, .browserCommandsHint,
          .mode, .modeAct, .modeGuide,
          .speakReplies, .speakRepliesHint, .lookAlways,
-         .addPrivate, .privateApp, .privateSite, .add, .remove, .privateHint, .privatePlaceholder,
+         .add,
          .history, .historyHint, .clearHistory, .clearingHistory, .clearHistoryFailed, .cleared(0),
-         .nothingCleared, .privatePage, .staleAction, .continuesIn(""),
+         .nothingCleared, .staleAction, .continuesIn(""),
          .stepOf(1, 2), .lookedAt("Figma"), .lookedAt(""),
          .liveConversation, .stopConversation, .dismiss, .openScreenRecording,
          .notes, .notesEmpty, .noteAppPlaceholder, .noteTextPlaceholder, .addNote, .removeNote,

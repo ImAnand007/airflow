@@ -79,9 +79,6 @@ extension Copy {
         case .profile: ("Your details", "Tus datos")
         case .models: ("Models", "Modelos")
         case .about: ("About", "Acerca de")
-        case .privacyHint:
-            ("Private apps, sites and request history stay on this Mac, whatever planner you choose.",
-             "Las apps y los sitios privados, y el historial de órdenes, quedan en esta Mac, elijas el planificador que elijas.")
         case .change: ("Change", "Cambiar")
         case .holdHint: ("Hold it while you speak.", "Mantenela apretada mientras hablás.")
         case .claude: ("Your Claude account", "Tu cuenta de Claude")
@@ -91,12 +88,6 @@ extension Copy {
         case .accountHint: ("Uses your plan or available credits.", "Usa tu plan o tus créditos disponibles.")
         case .keyHint: ("OpenRouter API key. Stored in Keychain.", "Clave de API de OpenRouter. Queda en el llavero.")
         case .localHint: ("Plans on this Mac. No long tasks.", "Planifica en esta Mac. Sin tareas largas.")
-        case .banks: ("Banks", "Bancos")
-        case .government: ("Government", "Gobierno")
-        case .mail: ("Mail", "Mail")
-        case .messages: ("Messages", "Mensajes")
-        case .passwords: ("Passwords", "Contraseñas")
-        case .terminal: ("Terminal", "Terminal")
         case .name: ("Name", "Nombre")
         case .email: ("Email", "Correo")
         case .username: ("Username", "Usuario")
@@ -118,25 +109,13 @@ extension Copy {
             ("I keep working in my window while you use another.", "Sigo en mi ventana mientras usás otra.")
         case .showTargetsHint:
             ("An orange ring over the element, before I act.", "Un borde naranja sobre el elemento, antes de actuar.")
-        case .browserCommands: ("Browser commands", "Comandos del navegador")
-        case .browserCommandsHint:
-            ("When the browser address cannot be read, allow cloud planning to process the command. That page stays hidden from the planner, and blocked sites stay blocked.",
-             "Cuando no se puede leer la dirección del navegador, permití que el planificador en la nube procese la orden. Esa página sigue oculta para el planificador y los sitios bloqueados siguen bloqueados.")
         case .mode: ("Mode", "Modo")
         case .modeAct: ("Act", "Actuar")
         case .modeGuide: ("Guide", "Guiar")
         case .speakReplies: ("Speak replies", "Decir las respuestas")
         case .speakRepliesHint: ("Read answers out loud.", "Lee las respuestas en voz alta.")
         case .lookAlways: ("Always show the screen to the model", "Mostrar siempre la pantalla al modelo")
-        case .addPrivate: ("Add an app or a site", "Agregar una app o un sitio")
-        case .privateApp: ("App", "App")
-        case .privateSite: ("Site", "Sitio")
         case .add: ("Add", "Agregar")
-        case .remove: ("Remove", "Quitar")
-        case .privateHint:
-            ("A bundle id or a host name. Their content stays on this Mac.",
-             "Un bundle id o un nombre de host. Su contenido se queda en esta Mac.")
-        case .privatePlaceholder: ("com.example.app or example.com", "com.example.app o example.com")
         case .history: ("Request history", "Historial de órdenes")
         case .historyHint:
             ("Kept on this Mac to repeat what you already did. Replay is optional.", "Se guarda en esta Mac para repetir lo que ya hiciste. Repetir es opcional.")
@@ -150,7 +129,6 @@ extension Copy {
         case .nothingCleared: ("Nothing to clear", "No había nada para borrar")
         case .staleAction:
             ("I couldn't verify the target. Please try again.", "No pude verificar el destino. Probá de nuevo.")
-        case .privatePage: ("This page is private. I only resolve it here.", "Esta página es privada. La resuelvo solo acá.")
         case .continuesIn(let app): ("Still in \(app)", "Sigue en \(app)")
         case .stepOf(let step, let total): ("\(step) of \(total)", "\(step) de \(total)")
         case .lookedAt(let app):

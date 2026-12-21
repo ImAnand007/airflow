@@ -8,7 +8,7 @@ extension Gallery {
     /// The state the design draws on the account settings page.
     static func accountSample() throws -> Guide {
         let guide = try sample()
-        let ready = #"{"v":1,"type":"ready","core_version":"1","settings":{"language":"es","activation":"hold","hold_key":"right_option","cloud":"auto","account":"key","background":false,"show_targets":true,"look":false,"private_apps":[],"private_sites":[]},"languages":["es","en"],"accounts":{"claude":true,"chatgpt":false,"key":true}}"#
+        let ready = #"{"v":1,"type":"ready","core_version":"1","settings":{"language":"es","activation":"hold","hold_key":"right_option","cloud":"auto","account":"key","background":false,"show_targets":true,"look":false},"languages":["es","en"],"accounts":{"claude":true,"chatgpt":false,"key":true}}"#
         guide.status.apply(try decode(ready))
         AccountPage.sample = state()
         return guide

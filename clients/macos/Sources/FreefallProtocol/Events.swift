@@ -84,21 +84,18 @@ public struct Background: Codable, Equatable, Sendable {
 public struct Activity: Codable, Equatable, Sendable {
     /// Current activity.
     public let value: CoreState
-    /// What is in front is on the never-to-the-cloud list.
-    public let isPrivate: Bool?
     /// The command works on a window that is not in front.
     public let background: Background?
     /// A fast model is checking whether the current task is done.
     public let checking: Bool?
     /// The current command runs under guide behaviour, whatever the saved mode.
     public let guiding: Bool?
-    enum CodingKeys: String, CodingKey { case value, background, checking, guiding, isPrivate = "private" }
+    enum CodingKeys: String, CodingKey { case value, background, checking, guiding }
 
     /// Captures an activity and its optional presence.
-    public init(_ value: CoreState, private isPrivate: Bool? = nil, background: Background? = nil,
+    public init(_ value: CoreState, background: Background? = nil,
                 checking: Bool? = nil, guiding: Bool? = nil) {
         self.value = value
-        self.isPrivate = isPrivate
         self.background = background
         self.checking = checking
         self.guiding = guiding

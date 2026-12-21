@@ -20,9 +20,6 @@ extension Message {
         }
         if let error = status.error, let until = status.errorUntil, until > now { return .failure(error.message) }
         if let answer = status.answer, answer.until > now { return .answer(answer.content.text) }
-        if status.isPrivate, [.listening, .thinking].contains(status.state) {
-            return .privacy(strings.copy(.privatePage))
-        }
         if status.isChecking, status.working {
             return .checking(strings(Text.checking))
         }

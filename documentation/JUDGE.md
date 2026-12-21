@@ -31,7 +31,7 @@ planner on the account's fast model, so a question is answered by the model a co
 `judge.model` may name another model as a `vendor:model` spec. The judge's request follows the same
 option rules as the planner (`runtime/judge/client.py`): it omits a temperature the model rejects,
 sends reasoning the way that model takes it, and asks for a reply budget the model's reasoning
-fits in. A planner that does not see content (a private planner, `cloud_sees: controls`) is never
+fits in. A planner that does not see content (`cloud_sees: controls`) is never
 asked, and a disabled judge stays entirely local. When the model does not answer in time or fails,
 the local judge answers with a fixed rule (`runtime/judge/local.py`); a local answer is treated as
 no answer, never as a verdict, and each fallback is counted with its reason (`judge_fallbacks`). A

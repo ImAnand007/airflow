@@ -41,28 +41,6 @@ public struct Reply: Codable, Sendable, Equatable {
     }
 }
 
-/// Whether an entry in the private list is an app or a site.
-public enum PrivacyKind: String, Codable, Sendable, CaseIterable {
-    /// A bundle id, such as com.example.app.
-    case app
-    /// A host name, such as example.com.
-    case site
-}
-
-/// One app or site the person never sends to the cloud.
-public struct PrivacyEntry: Codable, Sendable, Equatable {
-    /// Which kind of value this is.
-    public let kind: PrivacyKind
-    /// Bundle id or host name.
-    public let value: String
-
-    /// Adds or removes one entry.
-    public init(kind: PrivacyKind, value: String) {
-        self.kind = kind
-        self.value = value
-    }
-}
-
 /// One vendor's API key handed to the core.
 public struct KeySet: Codable, Sendable, Equatable {
     /// Vendor name.
@@ -100,10 +78,6 @@ public enum ClientMessage: Message {
     case keySet(KeySet)
     /// Ask for one vendor's model ids.
     case modelsList(ModelsList)
-    /// Keep one app or site off the cloud.
-    case privacyAdd(PrivacyEntry)
-    /// Drop one of the person's own entries.
-    case privacyRemove(PrivacyEntry)
     /// Forget what was learnt from past requests.
     case historyClear
     /// Read the person's data file again.
@@ -126,8 +100,6 @@ public enum ClientMessage: Message {
         case .settingsSet: "settings_set"
         case .keySet: "key_set"
         case .modelsList: "models_list"
-        case .privacyAdd: "privacy_add"
-        case .privacyRemove: "privacy_remove"
         case .historyClear: "history_clear"
         case .profileReload: "profile_reload"
         case .confirmReply: "confirm_reply"
@@ -152,8 +124,6 @@ public enum ClientMessage: Message {
             self = .settingsSet(changes)
         case "key_set": self = .keySet(try KeySet(from: decoder))
         case "models_list": self = .modelsList(try ModelsList(from: decoder))
-        case "privacy_add": self = .privacyAdd(try PrivacyEntry(from: decoder))
-        case "privacy_remove": self = .privacyRemove(try PrivacyEntry(from: decoder))
         case "history_clear": self = .historyClear
         case "profile_reload": self = .profileReload
         case "confirm_reply": self = .confirmReply(try Reply(from: decoder))
@@ -172,7 +142,6 @@ public enum ClientMessage: Message {
         case .settingsSet(let changes): try fields.encode(changes, forKey: .changes)
         case .keySet(let key): try key.encode(to: encoder)
         case .modelsList(let request): try request.encode(to: encoder)
-        case .privacyAdd(let entry), .privacyRemove(let entry): try entry.encode(to: encoder)
         case .confirmReply(let reply): try reply.encode(to: encoder)
         case .start, .stop, .cancel, .historyClear, .profileReload, .permissionsCheck, .quit: break
         }

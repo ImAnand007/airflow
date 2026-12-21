@@ -58,13 +58,3 @@ private func snapshot(_ records: [String], at now: ContinuousClock.Instant = .no
 
     #expect(Message.live(status, strings: Strings(language: "en"), now: now) == .answer("ok"))
 }
-
-@Test func thePrivatePageNoticeOutranksTheCheckingBubble() throws {
-    let status = try snapshot([
-        #""type":"state","value":"listening","private":true,"checking":true"#,
-        #""type":"transcript","text":"entrá al banco","lang":"es","final":false"#,
-    ])
-    let strings = Strings(language: "es")
-
-    #expect(Message.live(status, strings: strings) == .privacy(strings.copy(.privatePage)))
-}
