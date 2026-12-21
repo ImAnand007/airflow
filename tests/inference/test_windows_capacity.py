@@ -61,6 +61,25 @@ def test_a_platform_that_is_not_windows_never_loads_the_library() -> None:
     assert capacity._read_windows_memory("darwin", unexpected_load) is None
 
 
+def test_a_windows_platform_without_sysconf_reads_the_windows_physical_memory() -> None:
+    library = lambda: kernel32_reporting(24 * capacity.GIGABYTE)
+
+    total = capacity._read_physical_memory(SimpleNamespace(), platform="win32", library=library)
+
+    assert total == 24 * capacity.GIGABYTE
+
+
+def test_a_windows_platform_without_sysconf_chooses_the_settings_tier() -> None:
+    library = lambda: kernel32_reporting(8 * capacity.GIGABYTE)
+    read = lambda: capacity._read_physical_memory(SimpleNamespace(), platform="win32", library=library)
+
+    assert capacity.settings(read) == capacity._SMALL
+
+
+def test_another_platform_without_sysconf_reads_nothing() -> None:
+    assert capacity._read_physical_memory(SimpleNamespace(), platform="darwin") is None
+
+
 def test_importing_capacity_does_not_load_the_windows_memory_module() -> None:
     check = """
 import sys
