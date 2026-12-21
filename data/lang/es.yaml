@@ -954,6 +954,7 @@ rules:
              "de acá en adelante", "de acá en más"]
   never: [nunca, "nunca más", jamás]
   corrections: ["no"]
+  once: [ahora, "esta vez"]                  # a preference that says one of these also asks for something now
   places: [acá, aquí, "en esta app", "en esta aplicación"]
   # After these the adverb begins a title or the name of an option: "no, poné siempre me quedará".
   titled: [reproducir, reproducí, reproduce, buscar, buscá, escribir, escribí, escribe, poner, poné, pon,

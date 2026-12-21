@@ -13,6 +13,8 @@ from runtime.appnotes import spoken
     ("es", "nunca me la abras en otra ventana", "nunca me la abras en otra ventana"),
     ("es", "no uses nunca el modo oscuro", "no uses nunca el modo oscuro"),
     ("es", "no, ponelo siempre en negrita", "ponelo siempre en negrita"),
+    ("es", "No. Ahora siempre usá la vista de lista.", "siempre usá la vista de lista"),
+    ("es", "siempre guardalo en Descargas de ahora en más", "siempre guardalo en Descargas de ahora en más"),
     ("es", "de ahora en adelante no uses el modo oscuro", "de ahora en adelante no uses el modo oscuro"),
     ("es", "dale, a partir de ahora abrí los links en una pestaña nueva",
      "a partir de ahora abrí los links en una pestaña nueva"),
@@ -50,6 +52,18 @@ def test_a_general_preference_is_kept_in_the_words_of_the_user(lang: str, text: 
     ("fr", "toujours enregistrer ici"),
 ])
 def test_a_command_a_remark_or_a_title_is_not_a_rule(lang: str, text: str) -> None:
+    assert spoken.rule(text, lang) is None
+
+
+@pytest.mark.parametrize(("lang", "text"), [
+    ("es", "siempre guardalo en Descargas y ahora abrí Notas"),
+    ("es", "siempre guardalo en Descargas, pero esta vez en Documentos"),
+    ("es", "No, siempre guardalo en Descargas. Abrí Notas."),
+    ("en", "always save it in Downloads and now open Notes"),
+    ("en", "always save it in Downloads but this time in Documents"),
+    ("en", "Never use dark mode. Open Notes."),
+])
+def test_a_preference_with_something_to_do_now_is_a_command(lang: str, text: str) -> None:
     assert spoken.rule(text, lang) is None
 
 

@@ -830,6 +830,7 @@ rules:
   never: [never, "don't ever", "do not ever"]
   dont: ["don't", dont, "do not"]
   corrections: ["no", nope, "i want you to", "you should", "you must"]
+  once: [now, "this time"]                   # a preference that says one of these also asks for something now
   places: [here, "in this app", "in this application"]
   # A closed list, so a remark ("it never works") is not a rule. Verbs that ask, warn or confirm stay out:
   # a rule cannot change when Freefall asks. `forbidding` holds the risky ones, which a rule may only forbid.

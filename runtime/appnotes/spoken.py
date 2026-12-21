@@ -10,19 +10,21 @@ from ..world.phrasing import phrases, spoken
 OTHER = "w"
 # The letter each kind of word is read as, the first kind that fits, and the list of data/lang that holds it.
 KINDS = (("s", "rules", "from_now"), ("a", "rules", "always"), ("v", "rules", "never"), ("n", "rules", "dont"),
-         ("k", "rules", "corrections"), ("p", "rules", "places"), ("f", "fast", "fillers"),
-         ("x", "rules", "forbidding"), ("d", "rules", "asking"), ("i", "rules", "verbs"), ("c", "rules", "clitics"))
+         ("t", "rules", "once"), ("k", "rules", "corrections"), ("p", "rules", "places"),
+         ("f", "fast", "fillers"), ("x", "rules", "forbidding"), ("d", "rules", "asking"), ("i", "rules", "verbs"),
+         ("c", "rules", "clitics"))
 VERBS = "di"
 _OPENING = r"(?:[ps][fk]*)*"
 _FORBIDDEN = r"(?:nc*[xi]|kc*x)"             # "don't use"; "no" is also the word that opens a correction
-_RULE = re.compile(rf"""[fk]*?(?P<rule>(?:
+_RULE = re.compile(rf"""[fkt]*?(?P<rule>(?:
     {_OPENING}[as][fps]*[di]                 # always save, from now on save
     | {_OPENING}v[fp]*c*[xi]                 # never use
     | {_OPENING}s[fp]*{_FORBIDDEN}           # from now on don't use
     | (?P<verb_first>(?:[ps]f*)*{_FORBIDDEN}v  # "no uses nunca"
         | (?:(?:[ps][fk]*)+|(?<=k)f*)[di]a)  # "acá usá siempre", but not "play always on my mind"
-    )(?P<object>.+))""", re.VERBOSE)
+    )(?P<object>[^t]+))""", re.VERBOSE)
 _CLOSING = " \t\n.,;:!"
+_SENTENCE_END = re.compile(r"[.;!]\s")
 
 
 @dataclass(frozen=True)
@@ -43,6 +45,8 @@ def rule(text: str, lang: str) -> Rule | None:
         return None                          # "no, play always on my mind": the adverb begins a title or an option
 
     first, beyond = (words[starts[found.start(part)]].start for part in ("rule", "object"))
+    if _SENTENCE_END.search(text[beyond:].strip(_CLOSING)):
+        return None                          # what follows the preference is something else to do
 
     return Rule(text[first:].strip(_CLOSING), negation.names_risk(text[beyond:], lang))
 
@@ -50,7 +54,7 @@ def rule(text: str, lang: str) -> Rule | None:
 def forgets(text: str, lang: str) -> bool:
     """Whether the whole sentence, fillers aside, asks to drop the last rule."""
     kinds, starts = _read(words := tuple(word.folded for word in spoken(text)), lang)
-    start = len(kinds) - len(kinds.lstrip("f"))
+    start = len(kinds) - len(kinds.lstrip("ft"))
 
     return start < len(kinds) and words[starts[start]:] in phrases(lang, "rules", "forget")
 
