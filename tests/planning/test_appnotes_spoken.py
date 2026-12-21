@@ -34,6 +34,7 @@ def test_a_general_preference_is_kept_in_the_words_of_the_user(lang: str, text: 
     ("es", "guardalo en Descargas"),
     ("es", "no, guardalo en Descargas"),
     ("es", "siempre hace lo mismo"),
+    ("es", "siempre anda lento"),
     ("es", "nunca funciona esto"),
     ("es", "poné siempre me quedarás"),
     ("es", "escribí siempre te espero acá"),

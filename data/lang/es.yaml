@@ -968,7 +968,7 @@ rules:
   asking: [usá, abrí, abre, cerrá, cierra, guardá, poné, pon, dejá, mostrá, muestra, ocultá, ordená, nombrá, firmá,
            escribí, escribe, empezá, empieza, reproducí, reproduce, buscá,
            seleccioná, elegí, elige, activá, desactivá, cambiá, mové, mueve, copiá, pegá, creá, agregá, exportá,
-           importá, imprimí, imprime, descargá, bajá, andá, entrá, leé, contestá, respondeme, hablame, agrupá,
+           importá, imprimí, imprime, descargá, bajá, entrá, leé, contestá, respondeme, hablame, agrupá,
            "hacé clic", "hacer clic"]
   forbidding: [uses, abras, cierres, guardes, pongas, dejes, muestres, ocultes, ordenes, nombres, firmes,
                escribas, empieces, reproduzcas, busques, selecciones, elijas, actives, desactives, cambies,
