@@ -99,7 +99,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         self.proper_limits = proper.configured_limits()
         self.pre_heard = (None, 0)            # (the front app's watch and count, Freefall's actions) before pre_snap was read
         self.pre_read = None                  # the same, with the window pre_snap was read in (runtime/localdraft.py)
-        self._final_request = False
+        self._final_request, self.routine_notes = False, ()
         self.site = None                      # URL of the page in front when the command started
         self.last_site = None                 # (URL, when) of the last page this session opened
         self.last_run: _Run | None = None     # what the last request that finished did
@@ -246,7 +246,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         self._start_pictures()
         self.hearing_question = ""
         self._heard_request = False
-        self.draft_used, self.draft_calls, self._last_partial = False, 0, ""
+        self.draft_used, self.draft_calls, self._last_partial, self.routine_notes = False, 0, "", ()
         self.draft_ticket: Ticket | None = None
         self.local_drafts.reset()
         self.local_drafted = False
@@ -1021,7 +1021,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         if self.ex.stop.is_set():
             return
         snap = self.pre_snap if not (had_fast or self.brain_reports) and self._pre_read_usable() else None
-        done = [line for line, status, *_ in self.results if status == DONE] + [x for r in self.brain_reports for x in r.executed]
+        done = [line for line, status, *_ in self.results if status == DONE] + [x for r in self.brain_reports for x in r.executed] + list(self.routine_notes)
         t0 = self.t_ref if self.t_ref is not None else time.perf_counter()
         if step.intent in ("goal", "task") and self.cloud is None and not researchnote.matches_request(step.text, lang):
             goal = direct_scroll_goal(step.text, lang) if step.intent == "goal" else None
@@ -2109,10 +2109,10 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
             for number, a in enumerate(r.actions, start=1):
                 t_abs = round(a["t"] + shift, 1)
                 rep.actions.append({"line": a["line"], "status": a["status"], "detail": a["detail"],
-                                    "risk": a.get("risk"), "source": "brain",
+                                    "risk": a.get("risk"), "source": "brain", "kind": a.get("kind") or "",
                                     "description": line_description(a["line"], rep.lang, a.get("label") or ""),
                                     "app": a.get("app") or None, "step": number if total else None, "of": total,
-                                    "t": t_abs, "t_done": round(t_abs + a["ms"], 1)})
+                                    "t": t_abs, "t_done": round(t_abs + a["ms"], 1), "label": a.get("label") or ""})
             rep.brain_calls += r.brain_calls
             rep.cloud_calls += r.cloud_calls
             rep.cost_usd = round(rep.cost_usd + r.cost_usd, 6)

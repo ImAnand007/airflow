@@ -100,3 +100,32 @@ def test_a_malformed_saved_action_hands_back_without_executing_it():
     result = replay.replay(routine(RoutineStep("key", text='cmd+"broken')), screen([SAVE]))
 
     assert result.lines == () and result.handed_back
+
+
+def test_a_typed_step_keeps_the_accent_of_the_word_as_said():
+    field = Element(8, "AXTextField", "textfield", "Search")
+    step = RoutineStep("type", ordinal=2, target_role="textfield", target_label="Search")
+
+    result = replay.replay(routine(step, name="buy cafe"), screen([field]), request="buy café")
+
+    assert result.lines == ('type #8 "café"',) and result.handed_back is False
+
+
+def test_a_step_that_keeps_its_control_and_carries_no_risk_verifies():
+    assert replay.verify(RoutineStep("press", "button", "Save"), screen([SAVE]), "press #5") is True
+
+
+def test_a_step_whose_target_is_not_the_recorded_control_does_not_verify():
+    other = Element(7, "AXButton", "button", "Cancel")
+
+    assert replay.verify(RoutineStep("press", "button", "Save"), screen([other]), "press #7") is False
+
+
+def test_a_key_step_that_became_risky_does_not_verify():
+    chat = Snapshot(app={"name": "Chat", "bundle_id": "com.apple.MobileSMS"}, elements=[SAVE])
+
+    assert replay.verify(RoutineStep("key", text="enter"), chat, "key enter") is False
+
+
+def test_a_key_step_that_stays_safe_verifies():
+    assert replay.verify(RoutineStep("key", text="enter"), screen([SAVE]), "key enter") is True

@@ -3,7 +3,6 @@ import pytest
 from runtime.fast import BRAIN, READY
 from runtime.binding import Binding
 from runtime.live import LiveCommand
-from runtime.live_types import LiveReport
 from runtime.routines import store, voice
 from runtime.routines.schema import Routine, RoutineStep
 from tests.support.live_fakes import Cloud, FakeExecutor, FakeRouter, FakeSession, action
@@ -43,33 +42,15 @@ def save_routine(name, *steps, app="com.apple.Notes", place=None):
     store.RoutineStore().put(Routine(name=name, app=app, place=place or app, lang="en", steps=tuple(steps)))
 
 
-def test_an_app_only_recording_does_not_replay_without_a_saved_place(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
-    text = "open notes"
-    command, executor, session = make_live({text: [(0, "open", READY, NOTES, "open notes")]})
-
-    command.finish(text, "en")
-    command.start()
-    saved = command.finish("save this as notes opener", "en")
-
-    assert saved.answer == 'Done, I saved this task as "notes opener".'
-    routine = store.RoutineStore().get("notes opener")
-    assert routine is not None and routine.steps == (RoutineStep("open_app", text="Notes"),)
-
-    command.start()
-    again = command.finish("run notes opener", "en")
-
-    assert executor.ran == [NOTES]
-    assert again.finished and "planner" in again.error.lower()
-
-
 def test_a_saved_step_without_its_execution_snapshot_hands_back(tmp_path, monkeypatch):
     monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
     text = "clear the list"
     command, executor, session = make_live({text: [(0, "other", BRAIN, None, text)]}, actions=[action("press #1")])
+    command.site = "https://example.test/"
 
     command.finish(text, "en")
     command.start()
+    command.site = "https://example.test/"
     command.finish("save this as clear list", "en")
 
     routine = store.RoutineStore().get("clear list")
@@ -82,9 +63,11 @@ def test_typing_without_its_execution_snapshot_is_not_recorded_as_a_target(tmp_p
     text = "search coffee"
     command, executor, session = make_live({text: [(0, "other", BRAIN, None, text)]},
                                            actions=[action('type #2 "coffee"')])
+    command.site = "https://example.test/"
 
     command.finish(text, "en")
     command.start()
+    command.site = "https://example.test/"
     command.finish("save this as search coffee", "en")
 
     routine = store.RoutineStore().get("search coffee")
@@ -125,9 +108,11 @@ def test_saving_in_spanish_confirms_in_spanish(tmp_path, monkeypatch):
     monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
     text = "abrí notas"
     command, executor, session = make_live({text: [(0, "open", READY, NOTES, "abrí notas")]})
+    command.site = "https://example.test/"
 
     command.finish(text, "es")
     command.start()
+    command.site = "https://example.test/"
     report = command.finish("guardá esto como abrir notas", "es")
 
     assert report.answer == 'Listo, guardé esta tarea como "abrir notas".'
@@ -156,7 +141,7 @@ def test_a_routine_of_another_app_is_left_to_the_planner(tmp_path, monkeypatch):
 
     assert executor.ran == []
     assert "notes opener" in cloud.calls[0][0]
-    assert "open_app Notes" in cloud.calls[0][0]
+    assert "open_app Notes" in " ".join(cloud.calls[0][1])
 
 
 def test_a_step_that_no_longer_matches_hands_the_rest_to_the_planner(tmp_path, monkeypatch, screen):
@@ -172,9 +157,10 @@ def test_a_step_that_no_longer_matches_hands_the_rest_to_the_planner(tmp_path, m
     report = command.finish("run save note", "en")
 
     assert executor.ran == [NOTES]
-    assert cloud.calls[0][1] == [NOTES]
-    assert "step" in cloud.calls[0][0].lower()
-    assert "press button save" in cloud.calls[0][0].lower()
+    assert cloud.calls[0][1][0] == NOTES
+    assert "press button save" in " ".join(cloud.calls[0][1]).lower()
+    assert "press button save" not in cloud.calls[0][0].lower()
+    assert "save note" in cloud.calls[0][0]
     assert session.calls == []
 
 
@@ -207,11 +193,14 @@ def test_voice_save_preserves_routines_added_after_an_earlier_save(tmp_path, mon
     monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
     text = "open notes"
     command, executor, session = make_live({text: [(0, "open", READY, NOTES, text)]})
+    command.site = "https://example.test/"
     command.finish(text, "en")
     command.start()
+    command.site = "https://example.test/"
     command.finish("save this as first", "en")
     save_routine("external", RoutineStep("open_app", text="Notes"))
     command.start()
+    command.site = "https://example.test/"
 
     command.finish("save this as second", "en")
 
@@ -227,7 +216,7 @@ def test_a_planner_marker_hands_back_the_routine_name(tmp_path, monkeypatch):
     command.finish("run organize folders", "en")
 
     assert "organize folders" in cloud.calls[0][0]
-    assert "original request was not stored" in cloud.calls[0][0].lower()
+    assert "stopped at step" in " ".join(cloud.calls[0][1])
 
 
 def test_a_routine_request_reconciles_before_draining_superseded_actions(tmp_path, monkeypatch):

@@ -1,0 +1,6 @@
+# Planner-facing English for a routine that stopped mid-replay (runtime/routines/voice.py).
+# The user never reads this; the language packs hold every sentence the user is told.
+# handback_task: the fixed sentence added to the user's own words as the command.
+# handback_note: what was recorded and where the routine stopped, given as untrusted history.
+handback_task: "A saved routine stopped before it finished. Complete the request from the screen in front."
+handback_note: "A saved routine stopped at step '{failed}'. Steps after it: {remaining}"

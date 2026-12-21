@@ -21,11 +21,14 @@ def test_voice_save_does_not_restore_a_routine_removed_elsewhere(tmp_path, monke
     monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
     text = "open notes"
     command, executor, session = make_live({text: [(0, "open", READY, NOTES, text)]})
+    command.site = "https://example.test/"
     command.finish(text, "en")
     command.start()
+    command.site = "https://example.test/"
     command.finish("save this as first", "en")
     assert store.RoutineStore().remove("first")
     command.start()
+    command.site = "https://example.test/"
 
     command.finish("save this as second", "en")
 
