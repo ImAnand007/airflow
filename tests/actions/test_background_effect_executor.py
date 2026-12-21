@@ -1,6 +1,8 @@
+from types import SimpleNamespace
+
 import pytest
 
-from runtime import executor
+from runtime import host, preferences
 from runtime import target as command_target
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
@@ -109,11 +111,20 @@ def clean_target():
     command_target.clear()
 
 
+class Guards:
+    def secure_input_active(self):
+        return False
+
+
 @pytest.fixture(autouse=True)
-def quiet(monkeypatch):
-    monkeypatch.setattr(command_target, "is_enabled", lambda: True)
-    monkeypatch.setattr(Executor, "_secure", staticmethod(lambda: False))
-    monkeypatch.setattr(executor.time, "sleep", lambda seconds: None)
+def quiet(tmp_path):
+    preferences.save(preferences.Preferences(background=True), str(tmp_path / "settings.json"))
+    host.set_host(SimpleNamespace(guards=Guards()))
+    try:
+        yield
+    finally:
+        host.set_host(None)
+        preferences.reset()
 
 
 def test_a_type_whose_field_already_holds_the_text_is_not_verified_by_the_executor():

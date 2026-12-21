@@ -28,6 +28,8 @@ class Press:
         accessibility = ports.accessibility
         before = verify.signature(accessibility, handle)
         window_before = verify.window_signature(accessibility, request.target.window)
+        if ports.should_stop():
+            return stopped_delivery(self.name)
         error = _perform(accessibility, handle, _chosen_action(accessibility, handle))
         if error is None:
             return Delivery(self.name, True, ACCEPTED, is_final=True, effect=Effect.UNCERTAIN)

@@ -26,19 +26,33 @@ class TextState:
         return self.value is not None and not self.is_stale
 
 
+@dataclass(frozen=True)
+class _Place:
+    value: str
+    length: int
+    start: int | None
+    selected: str | None
+
+
 def insertion_effect(before: TextState, after: TextState, text: str) -> Effect:
     """Classify an insertion against the text state read before the write."""
     if not before.is_readable or not after.is_readable or not text:
         return Effect.UNCERTAIN
 
-    expected = inserted_values(before, text)
-    if not expected:
-        return Effect.UNCHANGED if after.value == before.value else Effect.UNCERTAIN
-    if after.value in expected:
+    after_value = after.value
+    if after_value is None or before.value is None:
+        return Effect.UNCERTAIN
+    place = _place_of(before)
+    if place is None:
+        return Effect.UNCHANGED if _is_unchanged(before, after) else Effect.UNCERTAIN
+    if after_value == before.value:
+        if _is_unchanged(before, after):
+            return Effect.UNCHANGED
+
+        return Effect.VERIFIED if _insertion_matches(place, after, text) else Effect.UNCERTAIN
+    if _insertion_matches(place, after, text):
         return Effect.VERIFIED
-    if after.value == before.value:
-        return Effect.UNCHANGED
-    if _is_partial_insertion(before, after.value or "", text):
+    if _partial_insertion_matches(place, after_value, text):
         return Effect.PARTIAL
 
     return Effect.UNCERTAIN
@@ -48,67 +62,135 @@ def replacement_effect(before: TextState, after: TextState, text: str) -> Effect
     """Classify a whole-value replacement against the text state read before the write."""
     if not before.is_readable or not after.is_readable:
         return Effect.UNCERTAIN
-    if after.value == text:
-        return Effect.VERIFIED
-    if after.value == before.value:
+    after_value = after.value
+    if after_value is None:
+        return Effect.UNCERTAIN
+    if after_value == text:
+        return Effect.UNCHANGED if _is_unchanged(before, after) else Effect.VERIFIED
+    if after_value == before.value:
         return Effect.UNCHANGED
-    if after.value and text.startswith(after.value):
+    if after_value and text.startswith(after_value):
         return Effect.PARTIAL
 
     return Effect.UNCERTAIN
 
 
-def inserted_values(before: TextState, text: str) -> set[str]:
-    """The whole values that inserting text at the selection or caret can produce."""
-    value = before.value
-    if value is None:
-        return set()
-
-    spans = replacement_spans(before)
-    if spans is None:
-        return {value[:index] + text + value[index:] for index in range(len(value) + 1)}
-
-    return {value[:start] + text + value[end:] for start, end in spans}
-
-
-def replacement_spans(state: TextState) -> list[tuple[int, int]] | None:
-    """The selected spans in the value, or None when the place is unknown."""
+def _place_of(state: TextState) -> _Place | None:
     value = state.value
     if value is None:
-        return []
-
+        return None
     if state.selection is not None:
         start, length = state.selection
-        if not (0 <= start <= len(value) and 0 <= length <= len(value) - start):
-            return []
-        selected = value[start:start + length]
-        if state.selected is not None and state.selected != selected:
-            return []
+        if start < 0 or length < 0 or start + length > len(value):
+            return None
+        if state.selected is not None and state.selected != value[start:start + length]:
+            return None
+        return _Place(value, length, start, None)
+    if state.selected:
+        return _Place(value, len(state.selected), None, state.selected)
 
-        return [(start, start + length)]
-
-    if not state.selected:
-        return None
-
-    return [(at, at + len(state.selected)) for at in _occurrences(value, state.selected)]
+    return _Place(value, 0, None, None)
 
 
-def _occurrences(value: str, selected: str) -> list[int]:
-    starts: list[int] = []
-    at = value.find(selected)
-    while at >= 0:
-        starts.append(at)
-        at = value.find(selected, at + 1)
+def _insertion_matches(place: _Place, after: TextState, inserted: str) -> bool:
+    after_value = after.value
+    if after_value is None:
+        return False
+    is_consistent, caret = _after_caret(after)
+    if not is_consistent:
+        return False
+
+    return _matches(place, after_value, inserted, caret)
+
+
+def _after_caret(state: TextState) -> tuple[bool, tuple[int, int] | None]:
+    value = state.value
+    if state.selection is None or value is None:
+        return True, None
+    start, length = state.selection
+    if start < 0 or length < 0 or start + length > len(value):
+        return False, None
+
+    return True, (start, length)
+
+
+def _partial_insertion_matches(place: _Place, after_value: str, text: str) -> bool:
+    added = len(after_value) - len(place.value) + place.length
+    if added <= 0 or added >= len(text):
+        return False
+
+    return _matches(place, after_value, text[:added], None)
+
+
+def _matches(place: _Place, after_value: str, inserted: str,
+             caret: tuple[int, int] | None) -> bool:
+    value = place.value
+    if len(after_value) != len(value) - place.length + len(inserted):
+        return False
+    prefix = _common_prefix(value, after_value)
+    suffix = _common_suffix(value, after_value)
+    lower = max(0, len(value) - place.length - suffix)
+    upper = min(prefix, len(value) - place.length)
+    if lower > upper:
+        return False
+    if place.start is not None:
+        return lower <= place.start <= upper and _caret_holds(place.start, inserted, caret)
+    if caret is None:
+        return _has_occurrence(place, lower, upper)
+    starts = _caret_starts(caret, len(inserted))
+    return any(lower <= start <= upper and _has_occurrence(place, start, start)
+               for start in starts)
+
+
+def _caret_holds(start: int, inserted: str, caret: tuple[int, int] | None) -> bool:
+    if caret is None:
+        return True
+    position, length = caret
+    if length == 0:
+        return position == start + len(inserted)
+
+    return position == start and length == len(inserted)
+
+
+def _caret_starts(caret: tuple[int, int], inserted_length: int) -> set[int]:
+    position, length = caret
+    starts: set[int] = set()
+    if length == 0:
+        starts.add(position - inserted_length)
+    if length == inserted_length:
+        starts.add(position)
 
     return starts
 
 
-def _is_partial_insertion(before: TextState, after: str, text: str) -> bool:
-    if before.value is None or not after:
+def _has_occurrence(place: _Place, lower: int, upper: int) -> bool:
+    if lower > upper:
         return False
+    if place.selected is None:
+        return place.length == 0
+    found = place.value.find(place.selected, lower, upper + len(place.selected))
 
-    for length in range(1, len(text)):
-        if after in inserted_values(before, text[:length]):
-            return True
+    return lower <= found <= upper
 
-    return False
+
+def _is_unchanged(before: TextState, after: TextState) -> bool:
+    return (after.value == before.value and after.selection == before.selection
+            and after.selected == before.selected)
+
+
+def _common_prefix(left: str, right: str) -> int:
+    limit = min(len(left), len(right))
+    at = 0
+    while at < limit and left[at] == right[at]:
+        at += 1
+
+    return at
+
+
+def _common_suffix(left: str, right: str) -> int:
+    limit = min(len(left), len(right))
+    at = 0
+    while at < limit and left[-1 - at] == right[-1 - at]:
+        at += 1
+
+    return at

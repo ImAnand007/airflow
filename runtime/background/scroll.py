@@ -5,7 +5,7 @@ from collections.abc import Callable
 from ..effects import Effect
 from ..scroll import WHEEL_STEP_PX, direction_delta
 from . import verify
-from .schema import Delivery, Ports, Request, stopped_delivery
+from .schema import Accessibility, Delivery, Ports, Request, stopped_delivery
 
 SCROLL_TO_VISIBLE = "AXScrollToVisible"
 PLACE_ATTRIBUTES = ("AXPosition", "AXSize")
@@ -33,12 +33,18 @@ class Scroll:
 
         accessibility = ports.accessibility
         before = _place(accessibility, handle)
+        if ports.should_stop():
+            return stopped_delivery(self.name)
         error = _perform(accessibility, handle)
         if error != 0:
             return None
-        if not verify.until(ports, lambda: _place(accessibility, handle) != before):
+        if before is None:
+            return Delivery(self.name, False, SCROLL_UNCONFIRMED, is_final=True, effect=Effect.UNCERTAIN)
+        if not verify.until(ports, lambda: _moved(accessibility, handle, before)):
             if ports.should_stop():
                 return stopped_delivery(self.name)
+            if _place(accessibility, handle) is None:
+                return Delivery(self.name, False, SCROLL_UNCONFIRMED, is_final=True, effect=Effect.UNCERTAIN)
             return Delivery(self.name, False, "the element did not move into view", effect=Effect.UNCHANGED)
 
         return Delivery(self.name, True, "scrolled into view", effect=Effect.VERIFIED)
@@ -141,13 +147,24 @@ def _settled_page(ports: Ports, request: Request, before: verify.Page) -> verify
     return verify.page_position(ports.accessibility, window)
 
 
-def _place(accessibility, handle) -> tuple:
-    attributes = accessibility.attrs(handle, PLACE_ATTRIBUTES) or {}
+def _moved(accessibility: Accessibility, handle: object, before: tuple) -> bool:
+    after = _place(accessibility, handle)
+
+    return after is not None and after != before
+
+
+def _place(accessibility: Accessibility, handle: object) -> tuple[tuple[str, str], ...] | None:
+    try:
+        attributes = accessibility.attrs(handle, PLACE_ATTRIBUTES) or {}
+    except Exception:  # A place that cannot be read is not one a scroll can be verified from.
+        return None
+    if any(attributes.get(name) is None for name in PLACE_ATTRIBUTES):
+        return None
 
     return tuple((name, str(attributes.get(name))) for name in PLACE_ATTRIBUTES)
 
 
-def _perform(accessibility, handle) -> int:
+def _perform(accessibility: Accessibility, handle: object) -> int:
     try:
         answer = accessibility.AS.AXUIElementPerformAction(handle, SCROLL_TO_VISIBLE)
     except Exception:  # An app that refuses the action leaves the page for the wheel strategy.

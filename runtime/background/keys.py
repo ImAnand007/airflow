@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from ..capabilities import BackgroundOperation
 from ..effects import Effect, TextState, insertion_effect
@@ -11,6 +12,12 @@ from .scroll import deliver_wheel, wheel_in_steps
 from .text import read_text_state
 
 UNREADABLE_ROLE = object()
+
+
+@dataclass(frozen=True)
+class TypingReadBack:
+    handle: object | None
+    before: TextState
 
 
 class PidEvents:
@@ -39,6 +46,8 @@ def _send_keys(request: Request, ports: Ports) -> Delivery | None:
 
     combo = request.combo or ""
     before = None if request.handle is None else verify.signature(ports.accessibility, request.handle)
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
     if not ports.events.press(combo, request.pid):
         return Delivery(PidEvents.name, False, "the keys were not sent", effect=Effect.REJECTED)
     if ports.should_stop():
@@ -64,6 +73,8 @@ def _click(request: Request, ports: Ports) -> Delivery | None:
 
     before = verify.signature(ports.accessibility, request.handle)
     window_before = verify.window_signature(ports.accessibility, request.target.window)
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
     x, y = frame[0] + frame[2] / 2, frame[1] + frame[3] / 2
     if not ports.events.click(x, y, request.pid):
         return Delivery(PidEvents.name, False, "the click was not sent", effect=Effect.REJECTED)
@@ -107,39 +118,43 @@ def _type(request: Request, ports: Ports) -> Delivery | None:
         return None
     if _is_gone(ports.accessibility, request.handle):
         return _gone()
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
 
     before = TextState() if request.handle is None else read_text_state(ports.accessibility, request.handle)
     if request.handle is not None and before.is_stale:
         return _gone()
-    if not ports.events.type_text(text, request.pid):
-        if ports.should_stop():
-            return stopped_delivery(PidEvents.name)
-        return Delivery(PidEvents.name, False, "the text was not typed", effect=Effect.REJECTED)
     if ports.should_stop():
         return stopped_delivery(PidEvents.name)
+
+    try:
+        posted = ports.events.type_text(text, request.pid)
+    except Exception:  # A posting call that raised may already have partially typed the text.
+        posted = False
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
+    if not posted:
+        return _failed_pid_typing(ports, request, TypingReadBack(request.handle, before))
     if request.handle is None:
         return Delivery(PidEvents.name, True, ACCEPTED, effect=Effect.UNCERTAIN)
 
-    return _typing_delivery(request, ports, before, text)
+    read_back = verify.TextReadBack(ports.accessibility, request.handle,
+                                    lambda after: insertion_effect(before, after, text))
+    return verify.deliver_text(ports, read_back, PidEvents.name)
 
 
-def _typing_delivery(request: Request, ports: Ports, before: TextState, text: str) -> Delivery:
-    def effect_now() -> Effect:
-        try:
-            return insertion_effect(before, read_text_state(ports.accessibility, request.handle), text)
-        except Exception:  # A failed read-back is uncertainty, never a verified insertion.
-            return Effect.UNCERTAIN
+def _failed_pid_typing(ports: Ports, request: Request, state: TypingReadBack) -> Delivery:
+    if state.handle is None:
+        return Delivery(PidEvents.name, True, ACCEPTED, is_final=True, effect=Effect.UNCERTAIN)
 
-    if verify.until(ports, lambda: effect_now() is Effect.VERIFIED):
-        return Delivery(PidEvents.name, True, effect=Effect.VERIFIED)
-    if ports.should_stop():
-        return stopped_delivery(PidEvents.name)
-
-    effect = effect_now()
+    text = request.text or ""
+    read_back = verify.TextReadBack(ports.accessibility, state.handle,
+                                    lambda after: insertion_effect(state.before, after, text))
+    effect = read_back.current_effect()
     if effect is Effect.VERIFIED:
-        return Delivery(PidEvents.name, True, effect=Effect.VERIFIED)
+        return Delivery(PidEvents.name, True, effect=effect)
 
-    return Delivery(PidEvents.name, True, ACCEPTED, is_final=True, effect=effect)
+    return Delivery(PidEvents.name, False, "the text was not typed", is_final=True, effect=effect)
 
 
 def _role_of(accessibility, handle: object) -> object:

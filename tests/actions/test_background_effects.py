@@ -40,6 +40,8 @@ class RangeAX(FakeAX):
         head = units[:location * 2].decode("utf-16-le")
         tail = units[(location + length) * 2:].decode("utf-16-le")
         node["AXValue"] = head + str(value) + tail
+        node["AXSelectedTextRange"] = (location + len(str(value).encode("utf-16-le")) // 2, 0)
+        node["AXSelectedText"] = ""
         return 0
 
 
@@ -81,25 +83,28 @@ def test_an_already_present_text_typed_through_events_is_never_verified():
     assert not as_result(outcome, 'type "mundo"').verified
 
 
-def test_replacing_a_selection_with_the_same_text_is_verified():
+def test_replacing_a_selection_with_the_same_text_and_no_change_is_not_verified():
     ax = FakeAX()
     a_field(ax, value="mundo", selected="mundo")
 
     outcome = deliver(typing_request(), ports(ax))
 
-    assert outcome.effect is Effect.VERIFIED
+    assert outcome.ok and outcome.is_final and outcome.detail == ACCEPTED
+    assert outcome.effect is Effect.UNCHANGED
     result = as_result(outcome, 'type "mundo"')
-    assert result is not None and result.verified and result.effect is Effect.VERIFIED
+    assert result is not None and result.status == DONE and not result.verified
+    assert result.effect is Effect.UNCHANGED
 
 
-def test_replacing_the_whole_value_with_the_same_text_is_verified():
+def test_replacing_the_whole_value_with_the_same_text_and_no_change_is_not_verified():
     ax = FakeAX()
     a_field(ax, value="mundo", selected="mundo")
     ax.refusals["AXSelectedText"] = -25205
 
     outcome = deliver(typing_request(), ports(ax))
 
-    assert outcome.via == "ax-value" and outcome.effect is Effect.VERIFIED
+    assert outcome.via == "ax-value" and outcome.effect is Effect.UNCHANGED
+    assert outcome.detail == ACCEPTED and not as_result(outcome, 'type "mundo"').verified
 
 
 def test_typing_at_a_utf16_caret_after_an_emoji_is_verified():
@@ -182,7 +187,7 @@ def test_a_stale_target_is_rejected_before_accessibility_writes_the_text():
     assert ax.sets == [] and events.typed == []
 
 
-def test_a_rejected_pid_typing_is_rejected_and_not_verified():
+def test_a_pid_typing_that_reports_no_send_is_terminal_and_not_verified():
     ax = FakeAX()
     a_field(ax, value="hola", selected="")
     ax.refusals["AXSelectedText"] = -25205
@@ -190,7 +195,7 @@ def test_a_rejected_pid_typing_is_rejected_and_not_verified():
 
     outcome = deliver(typing_request(), ports(ax, events))
 
-    assert not outcome.ok and outcome.effect is Effect.REJECTED and not outcome.is_final
+    assert not outcome.ok and outcome.is_final and not outcome.verified
     assert events.typed == [("mundo", NOTES.pid)]
 
 
