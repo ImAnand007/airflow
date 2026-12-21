@@ -63,6 +63,9 @@ class Request:
         return self.target.bundle_id
 
 
+STOPPED_DETAIL = "stopped"
+
+
 @dataclass(frozen=True)
 class Delivery:
     via: str
@@ -70,6 +73,12 @@ class Delivery:
     detail: str = ""
     is_final: bool = False
     target_gone: bool = False
+    is_stopped: bool = False
+
+
+def stopped_delivery(via: str, detail: str = STOPPED_DETAIL) -> Delivery:
+    """The delivery for a strategy interrupted by the user's stop."""
+    return Delivery(via, False, detail, is_final=True, is_stopped=True)
 
 
 @dataclass(frozen=True)

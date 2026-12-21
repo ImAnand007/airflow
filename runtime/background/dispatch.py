@@ -3,13 +3,13 @@ from __future__ import annotations
 from .. import capabilities
 from .. import target as command_target
 from .. import targetwindow
-from ..result import DONE, FAILED, Result
+from ..result import DONE, FAILED, STOPPED, Result
 from ..settling import READ_BACK_MARK
 from . import refusals
 from .keys import PidEvents
 from .press import Press
-from .schema import Control, Delivery, Ports, Reader, Request, Strategy
-from .scroll import Paging, Scroll
+from .schema import Control, Delivery, Ports, Reader, Request, Strategy, stopped_delivery
+from .scroll import PAGE_DID_NOT_MOVE, Paging, Scroll
 from .typing import Typing
 
 STRATEGIES: dict[capabilities.BackgroundOperation, tuple[Strategy, ...]] = {
@@ -82,6 +82,8 @@ def key_request(reader: Reader, combo: str | None) -> Request | None:
 
 def deliver(request: Request, ports: Ports) -> Delivery:
     """Deliver inside the target process, trying the strategies that work for the operation once."""
+    if ports.should_stop():
+        return stopped_delivery("none")
     refusal = refusals.check(request.combo or "")
     if refusal is not None:
         return refusal
@@ -91,6 +93,10 @@ def deliver(request: Request, ports: Ports) -> Delivery:
         if capabilities.was_unverified(request.bundle_id, request.operation, strategy.name):
             continue
         outcome = strategy.attempt(request, ports)
+        if outcome is not None and outcome.is_stopped:
+            return outcome
+        if ports.should_stop():
+            return stopped_delivery(outcome.via if outcome is not None else strategy.name)
         if outcome is None:
             continue
         if outcome.ok:
@@ -99,8 +105,11 @@ def deliver(request: Request, ports: Ports) -> Delivery:
         # to occupy would hit whatever took its place.
         if outcome.target_gone:
             return outcome
-        # A final delivery is the whole answer for this operation: remembering it as unsupported
-        # would make the next attempt skip the strategy and fall back to the pointer.
+        # Paging keys that were read back as not moving the page leave the wheel as the verified
+        # fallback; any other final delivery is the whole answer and runs no further strategy.
+        if outcome.is_final and not (isinstance(strategy, Paging) and outcome.detail == PAGE_DID_NOT_MOVE):
+            return outcome
+        # Remembering a final delivery as unsupported would make the next attempt skip the strategy.
         if not outcome.is_final:
             capabilities.mark_unverified(request.bundle_id, request.operation, strategy.name)
         last = outcome
@@ -110,6 +119,8 @@ def deliver(request: Request, ports: Ports) -> Delivery:
 
 def as_result(delivery: Delivery, line: str) -> Result | None:
     """The result for a delivery, or None when nothing worked so the caller falls back."""
+    if delivery.is_stopped:
+        return Result(STOPPED, line, delivery.detail)
     if delivery.is_final:
         return Result(DONE if delivery.ok else FAILED, line, delivery.detail)
 

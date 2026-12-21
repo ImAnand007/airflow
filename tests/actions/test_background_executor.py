@@ -7,8 +7,8 @@ from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
 from runtime.background import Delivery, as_result
 from runtime.background.press import ACCEPTED
-from runtime.executor import DONE, FAILED, Executor
-from runtime.safety import AllowAll
+from runtime.executor import DONE, FAILED, STOPPED, Executor
+from runtime.safety import AllowAll, StopFlag
 
 NOTES = {"name": "Notes", "bundle_id": "com.apple.Notes", "pid": 41, "path": "/Applications/Notes.app"}
 MUSIC = {"name": "Music", "bundle_id": "com.apple.Music", "pid": 51, "path": "/System/Applications/Music.app"}
@@ -247,3 +247,34 @@ def test_a_delivery_read_back_is_marked_so_the_settle_can_skip_it():
 
     assert read_back.status == DONE and settling.effect_was_read_back(read_back.detail)
     assert accepted.status == DONE and not settling.effect_was_read_back(accepted.detail)
+
+
+class StoppingReader(FakeReader):
+    def __init__(self, stop):
+        super().__init__()
+        self.stop = stop
+
+    def pump(self, seconds):
+        self.stop.set()
+
+
+def test_a_stop_during_paging_readback_stops_without_turning_the_wheel(hands):
+    stop = StopFlag()
+    reader = StoppingReader(stop)
+    reader.ax.nodes["win"] = {"AXRole": "AXWindow", "AXWindowNumber": 77, "AXChildren": ["area"]}
+    reader.ax.nodes["area"] = {"AXRole": "AXScrollArea", "AXChildren": [],
+                               "AXVerticalScrollBar": "bar"}
+    reader.ax.nodes["bar"] = {"AXRole": "AXScrollBar", "AXValue": 0.5, "AXMinValue": 0.0,
+                              "AXMaxValue": 1.0}
+    reader.ax.nodes[f"app{NOTES['pid']}"] = {"AXFocusedWindow": "win", "AXMainWindow": "win"}
+    assert command_target.pin(reader) is not None
+    reader.ax.front_pid = MUSIC["pid"]
+    events = FakeEvents()
+    ex = Executor(reader, AllowAll(), stop, input_device=hands)
+    ex.pid_events = events
+
+    result = ex.run(parse_line("scroll down"), snapshot(), "en")
+
+    assert result.status == STOPPED
+    assert events.keys == [("pagedown", NOTES["pid"])] and events.posted == []
+    assert hands.clicks == [] and hands.glides == []

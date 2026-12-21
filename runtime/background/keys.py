@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from ..capabilities import BackgroundOperation
 from . import refusals, verify
-from .press import ACCEPTED
-from .schema import Delivery, Ports, Request
+from .press import ACCEPTED, TARGET_GONE
+from .schema import Delivery, Ports, Request, stopped_delivery
 from .scroll import deliver_wheel, wheel_in_steps
 
 
@@ -32,15 +32,19 @@ def _send_keys(request: Request, ports: Ports) -> Delivery | None:
         return refusal
 
     combo = request.combo or ""
+    before = None if request.handle is None else verify.signature(ports.accessibility, request.handle)
     if not ports.events.press(combo, request.pid):
         return Delivery(PidEvents.name, False, "the keys were not sent")
-    if request.handle is None:
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
+    if before is None:
         return Delivery(PidEvents.name, True, ACCEPTED)
 
-    before = verify.signature(ports.accessibility, request.handle)
     changed = verify.until(ports, lambda: verify.signature(ports.accessibility, request.handle) != before)
     if changed:
         return Delivery(PidEvents.name, True)
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
 
     return Delivery(PidEvents.name, True, ACCEPTED, is_final=True)
 
@@ -49,21 +53,27 @@ def _click(request: Request, ports: Ports) -> Delivery | None:
     frame = request.frame
     if frame is None or frame[2] <= 0 or frame[3] <= 0:
         return None
+    if _is_gone(ports.accessibility, request.handle):
+        return _gone()
 
     before = verify.signature(ports.accessibility, request.handle)
     window_before = verify.window_signature(ports.accessibility, request.target.window)
     x, y = frame[0] + frame[2] / 2, frame[1] + frame[3] / 2
     if not ports.events.click(x, y, request.pid):
         return Delivery(PidEvents.name, False, "the click was not sent")
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
 
     if verify.until(ports, lambda: _clicked(ports, request, before, window_before)):
         return Delivery(PidEvents.name, True)
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
 
     return Delivery(PidEvents.name, True, ACCEPTED, is_final=True)
 
 
 def _clicked(ports: Ports, request: Request, before: tuple, window_before: tuple) -> bool:
-    if request.handle is not None and ports.accessibility.attr_raw(request.handle, "AXRole") is None:
+    if _is_gone(ports.accessibility, request.handle):
         return True
     if verify.window_signature(ports.accessibility, request.target.window) != window_before:
         return True
@@ -75,16 +85,35 @@ def _type(request: Request, ports: Ports) -> Delivery | None:
     text = request.text or ""
     if not text:
         return None
+    if _is_gone(ports.accessibility, request.handle):
+        return _gone()
     if not ports.events.type_text(text, request.pid):
         return Delivery(PidEvents.name, False, "the text was not typed")
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
     if request.handle is None:
         return Delivery(PidEvents.name, True, ACCEPTED)
 
     arrived = verify.until(ports, lambda: verify.contains_text(ports.accessibility, request.handle, text))
     if arrived:
         return Delivery(PidEvents.name, True)
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
 
     return Delivery(PidEvents.name, True, ACCEPTED, is_final=True)
+
+
+def _is_gone(accessibility, handle: object) -> bool:
+    if handle is None:
+        return False
+    try:
+        return accessibility.attr_raw(handle, "AXRole") is None
+    except Exception:  # A target whose role cannot be read is not safe to act on.
+        return True
+
+
+def _gone() -> Delivery:
+    return Delivery(PidEvents.name, False, TARGET_GONE, is_final=True, target_gone=True)
 
 
 def _wheel(request: Request, ports: Ports) -> Delivery | None:
