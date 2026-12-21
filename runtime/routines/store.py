@@ -139,7 +139,9 @@ def _step_from_dict(entry: object) -> RoutineStep | None:
     ordinal = entry.get("ordinal")
     return RoutineStep(verb=verb, role=_text(entry.get("role")), label=_text(entry.get("label")),
                        text=_text(entry.get("text")),
-                       ordinal=ordinal if isinstance(ordinal, int) and not isinstance(ordinal, bool) else 0)
+                       ordinal=ordinal if isinstance(ordinal, int) and not isinstance(ordinal, bool) else 0,
+                       target_role=_text(entry.get("target_role")),
+                       target_label=_text(entry.get("target_label")))
 
 
 def _text(value: object) -> str:
@@ -148,7 +150,8 @@ def _text(value: object) -> str:
 
 def _as_dict(routine: Routine) -> dict:
     steps = [{"verb": step.verb, "role": step.role, "label": step.label, "text": step.text,
-              "ordinal": step.ordinal} for step in routine.steps]
+              "ordinal": step.ordinal, "target_role": step.target_role,
+              "target_label": step.target_label} for step in routine.steps]
     return {"name": routine.name, "app": routine.app, "place": routine.place, "lang": routine.lang,
             "made": routine.made, "last": routine.last, "steps": steps}
 

@@ -21,10 +21,23 @@ class RoutineStep:
     label: str = ""
     text: str = ""
     ordinal: int = 0
+    target_role: str = ""
+    target_label: str = ""
 
     def is_handback(self) -> bool:
         """Whether this step gives the rest of the run back to the planner."""
         return self.verb == PLANNER
+
+    def describe(self) -> str:
+        """One short sentence that names the control and the verb, for the planner."""
+        if self.verb == "type":
+            field = f"{self.target_role} {self.target_label}".strip()
+            return f"type into {field}" if field else "type"
+        if self.verb in ELEMENT_VERBS:
+            return f"{self.verb} {self.role} {self.label}".strip()
+        if self.verb in ("key", "open_app", "open_url"):
+            return f"{self.verb} {self.text}".strip()
+        return str(self.verb)
 
 
 @dataclass(frozen=True)
