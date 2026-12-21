@@ -74,6 +74,11 @@ class Progress:
         return self._last is not None or self.goal is not None or self._delayed
 
     @property
+    def has_pending_edits(self) -> bool:
+        """Whether a native edit still awaits its readback."""
+        return bool(self._pending_edits)
+
+    @property
     def needs_fresh_read(self) -> bool:
         """A delayed observation cannot rely on the cached unchanged screen."""
         return self._delayed

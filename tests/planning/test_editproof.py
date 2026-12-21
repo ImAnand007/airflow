@@ -73,3 +73,13 @@ def test_a_failed_edit_can_be_repaired() -> None:
     progress.request_finish()
 
     assert progress.report.finished
+
+def test_pending_edits_are_public_until_read_back() -> None:
+    progress = _progress()
+    progress.applied(EDIT, _snapshot(FIELD, OTHER))
+
+    assert progress.has_pending_edits
+
+    progress.observe(_snapshot(replace(FIELD, value="Revised"), OTHER))
+
+    assert not progress.has_pending_edits
