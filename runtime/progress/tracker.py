@@ -209,10 +209,8 @@ class Progress:
                 self.report.answer = readouts.question(self.report.lang)
                 return False
 
-        attempts = list(self._attempts)
-        requested = is_requested_repeat(attempts, operation, self.report)
-        if not requested and is_looping(attempts, operation, self._fingerprint(), action, self.history,
-                                        self.report):
+        if is_looping(list(self._attempts), operation, self._fingerprint(), action, self.history,
+                      self.report):
             return self._halt(action)
         return True
 
@@ -256,7 +254,7 @@ class Progress:
 
     def _check_cycle(self, action: Action) -> bool:
         attempts = list(self._attempts)
-        requested = bool(attempts) and is_requested_repeat(attempts, attempts[-1][0], self.report)
+        requested = is_requested_repeat(attempts, action, self.report)
         repeated_without_effect = bool((self._pending_edits or self._gesture)
                                        and self._no_effect_run >= MAX_REPEATS)
         cycle = repeated_cycle(attempts, self._fingerprint(), repeated_without_effect)

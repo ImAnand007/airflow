@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from dataclasses import replace
 
+from ..actions import Action
 from ..loops import _asked_repetitions
 from ..longtask import MAX_REPEATS
 from ..session_types import Report
@@ -12,14 +13,14 @@ from .goals import parse_goal
 
 TIME_TOKEN = "<time>"
 TIME_PATTERN = re.compile(
-    r"(?<!\d)\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d+)?(?:\s*[ap]\.?m\.?)?(?!\d)",
+    r"(?<!\d)\d{1,2}:\d{2}:\d{2}(?:[.,]\d+)?(?:\s*[ap]\.?m\.?)?(?!\d)",
     re.IGNORECASE,
 )
 EDITABLE_KINDS = frozenset({"textfield", "textarea", "searchfield", "combobox", "datefield"})
 
 
 def calm(snapshot: Snapshot) -> Snapshot:
-    """Replace clock and timer readings so incidental seconds do not pose as screen changes."""
+    """Replace clock readings with seconds so incidental ticks do not pose as screen changes."""
     texts = [_calm_text(text) for text in snapshot.texts]
     elements = [_calm_element(element) for element in snapshot.elements]
     if texts == snapshot.texts and all(adjusted is original for adjusted, original in zip(elements, snapshot.elements)):
@@ -41,15 +42,23 @@ def _calm_element(element: Element) -> Element:
     return replace(element, label=label, value=value)
 
 
-def is_requested_repeat(attempts: list[tuple[int, int]], operation: int, report: Report) -> bool:
-    """Whether the request named enough repetitions to allow this identical repeated action."""
+def is_requested_repeat(attempts: list[tuple[int, int]], action: Action, report: Report) -> bool:
+    """Whether a repeated key is still inside an explicitly requested repetition count."""
+    if action.verb != "key" or not attempts:
+        return False
     if parse_goal(report.transcript, report.lang) is not None:
         return False
+
     asked = _asked_repetitions(report)
-    if asked < MAX_REPEATS:
+    if asked <= 0:
         return False
 
-    return MAX_REPEATS <= _trailing_repeats(attempts, operation) <= asked
+    operation = attempts[-1][0]
+    recent = attempts[-MAX_REPEATS:]
+    if any(prior != operation for prior, _ in recent):
+        return False
+
+    return _trailing_repeats(attempts, operation) <= asked
 
 
 def _trailing_repeats(attempts: list[tuple[int, int]], operation: int) -> int:

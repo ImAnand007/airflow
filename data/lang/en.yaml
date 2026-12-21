@@ -338,6 +338,9 @@ fast:
     seventy: 70
     eighty: 80
     ninety: 90
+  # Units a number must precede to name an explicit repetition count ("five tabs", "5 times").
+  repeat_count_units: [tab, tabs, time, times, window, windows, page, pages, item, items, file, files,
+                       document, documents, note, notes, step, steps]
   search_articles: [the, a, an, my]
   indefinite_articles: [a, an]
   search_prefixes: ["game about", "game called", "comics about", "music by", "about"]

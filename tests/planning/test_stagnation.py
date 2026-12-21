@@ -92,8 +92,70 @@ def test_requested_repetitions_are_not_stagnation_despite_clock_noise() -> None:
         assert progress.can_run(action, snapshot)
         progress.applied(action, snapshot)
         assert progress.observe(snapshot)
+        assert not any("cycle" in entry for entry in history)
 
     assert not report.error and report.repeated == ""
+    assert not progress.can_run(action, _snapshot(6, clock=6))
+    assert report.error == STUCK and report.repeated == "key cmd+n"
+
+
+def test_a_named_count_does_not_exempt_a_pressed_button_from_stagnation() -> None:
+    report = Report(lang="en", transcript="open five tabs")
+    progress = Progress(report, [], None)
+    action = parse_line("press #1")
+    assert progress.observe(_snapshot(0, clock=0))
+
+    for step in range(1, MAX_REPEATS + 1):
+        snapshot = _snapshot(step, clock=step)
+        assert progress.can_run(action, snapshot)
+        progress.applied(action, snapshot)
+        observed = progress.observe(snapshot)
+
+    assert not observed and report.error == STUCK and report.repeated == "press #1"
+
+
+@pytest.mark.parametrize("transcript", ["open report 2026", "open the 2026 report"])
+@pytest.mark.parametrize("line", ["press #1", "key cmd+n", "drag #1 10 10 20 20"])
+def test_a_number_in_the_request_does_not_disarm_the_loop_guard(line: str, transcript: str) -> None:
+    report = Report(lang="en", transcript=transcript)
+    progress = Progress(report, [], None)
+    action = parse_line(line)
+    assert progress.observe(_snapshot(0, clock=0))
+
+    for step in range(1, MAX_REPEATS + 1):
+        snapshot = _snapshot(step, clock=step)
+        assert progress.can_run(action, snapshot)
+        progress.applied(action, snapshot)
+        observed = progress.observe(snapshot)
+
+    assert not observed and report.error == STUCK and report.repeated == line
+
+
+def test_a_changed_schedule_time_in_text_is_still_an_effect() -> None:
+    report = Report(lang="en", transcript="Update the schedule")
+    progress = Progress(report, [], None)
+    action = parse_line("press #1")
+    before = replace(_snapshot(0), texts=["Standup 12:00"])
+    after = replace(_snapshot(0), texts=["Standup 13:00"])
+    assert progress.observe(before)
+
+    progress.applied(action, before)
+    assert progress.observe(after)
+    assert progress.has_new_effect and report.no_effect_steps == 0
+
+
+def test_a_changed_schedule_time_in_a_label_is_still_an_effect() -> None:
+    report = Report(lang="en", transcript="Update the schedule")
+    progress = Progress(report, [], None)
+    action = parse_line("press #1")
+    row = Element(1, "AXRow", "row", "Standup 12:00", handle="row")
+    before = Snapshot({"pid": 9}, elements=[row], texts=["Schedule"])
+    after = Snapshot({"pid": 9}, elements=[replace(row, label="Standup 13:00")], texts=["Schedule"])
+    assert progress.observe(before)
+
+    progress.applied(action, before)
+    assert progress.observe(after)
+    assert progress.has_new_effect and report.no_effect_steps == 0
 
 
 def test_pagination_is_not_stagnation_despite_clock_noise() -> None:

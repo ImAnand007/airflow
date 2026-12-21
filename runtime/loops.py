@@ -47,21 +47,33 @@ def _repeats(ran: Sequence[tuple[str | int, int]], line: str | int) -> int:
     return next((count for count, (step, _) in enumerate(reversed(ran)) if step != line), len(ran))
 
 
+def _count_number(token: str, words: dict[str, int]) -> int | None:
+    if DIGITS.fullmatch(token):
+        return int(token)
+
+    return words.get(token)
+
+
 def _asked_repetitions(request: Report | None) -> int:
-    """How many repetitions the request named, 0 when it named no count."""
+    """How many repetitions the request explicitly named before a unit, 0 when it named none."""
     if request is None:
         return 0
 
     try:
-        words = load(request.lang).fast.get("identifier_numbers") or {}
+        fast = load(request.lang).fast
     except (KeyError, OSError, ValueError):
-        words = {}
+        return 0
 
-    numbers = [int(digits) for digits in DIGITS.findall(request.transcript)]
-    numbers += [number for word in WORDS.findall(fold(request.transcript))
-                if (number := words.get(word)) is not None]
+    words = fast.get("identifier_numbers") or {}
+    units = {fold(str(unit)) for unit in fast.get("repeat_count_units") or ()}
+    if not units:
+        return 0
 
-    return max(numbers) if numbers else 0
+    tokens = WORDS.findall(fold(request.transcript))
+    counts = [number for token, following in zip(tokens, tokens[1:])
+              if following in units and (number := _count_number(token, words)) is not None]
+
+    return max(counts, default=0)
 
 
 def _warned_at(history: Sequence[str], shown: str) -> int:
@@ -73,6 +85,20 @@ def _warned_at(history: Sequence[str], shown: str) -> int:
     return 0
 
 
+def _named_count_ended(ran: Sequence[tuple[str | int, int]], line: str | int,
+                       action: Action | None, request: Report | None) -> bool | None:
+    if action is None or action.verb != "key" or request is None:
+        return None
+    if parse_goal(request.transcript, request.lang) is not None:
+        return None
+
+    asked = _asked_repetitions(request)
+    if not asked:
+        return None
+
+    return _repeats(ran, line) >= asked
+
+
 def is_looping(ran: Sequence[tuple[str | int, int]], line: str | int, screen: int,
                action: Action | None = None, history: list[str] | None = None,
                request: Report | None = None) -> bool:
@@ -80,16 +106,18 @@ def is_looping(ran: Sequence[tuple[str | int, int]], line: str | int, screen: in
 
     It ran it three times of its last ten steps on a screen that said the same as this one, or it
     ran one command shortcut three times in a row again after a warning, on a screen that kept
-    changing, for a request that named no more repetitions than that. The planner is told once,
-    a later sequence is warned again, and a repeat the request named is not a loop.
+    changing. An explicitly requested key repeat is allowed up to its named count and stops on
+    the next one. A named repeating goal keeps its own completion check.
     """
+    if (count_ended := _named_count_ended(ran, line, action, request)) is not None:
+        return count_ended
     if ran[-RECENT_ACTIONS:].count((line, screen)) >= MAX_REPEATS:
         return True
     if history is None or action is None or action.verb != "key":
         return False
 
     repeats = _repeats(ran, line)
-    if repeats < MAX_REPEATS or repeats <= _asked_repetitions(request):
+    if repeats < MAX_REPEATS:
         return False
     if request is not None and parse_goal(request.transcript, request.lang) is not None:
         return False
