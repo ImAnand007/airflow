@@ -17,6 +17,7 @@ Perform = Callable[[str, Action], Result | None]
 class BatchGuards:
     is_stopped: Callable[[], bool]
     is_guided: Callable[[], bool]
+    is_busy: Callable[[], bool] | None = None
 
 
 @dataclass(frozen=True)
@@ -73,12 +74,16 @@ class LineBatch:
             return settings.result("interrupted")
         if self._guards.is_guided() != guided:
             return settings.result("failed")
+        if self._guards.is_busy is not None and self._guards.is_busy():
+            return settings.result("failed")
         return None
 
     def _fault_after(self, result: Result | None, guided: bool) -> str | None:
         if self._guards.is_stopped():
             return settings.result("interrupted")
         if self._guards.is_guided() != guided:
+            return settings.result("failed")
+        if self._guards.is_busy is not None and self._guards.is_busy():
             return settings.result("failed")
         if result is not None and not result.ok:
             return settings.with_detail("failed", result.detail or result.status)

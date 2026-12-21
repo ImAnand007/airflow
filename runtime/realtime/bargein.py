@@ -32,7 +32,7 @@ class BargeIn:
             self._interrupt()
 
     def _interrupt(self) -> None:
-        self._backend.cancel_response()
         self._audio_out.stop()
         self._stop_flag.set()
+        self._backend.cancel_response()
         self._answer_pending(self._interrupted)

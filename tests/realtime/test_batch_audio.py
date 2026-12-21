@@ -28,4 +28,4 @@ def test_interruption_drops_later_audio_in_the_same_batch(interruption: Realtime
     agent.step(0.0)
 
     assert scene.audio.stopped == 1
-    assert scene.audio.played == [(audio, 24000), (b"new reply!", 24000)]
+    assert scene.audio.played == [(b"new reply!", 24000)]

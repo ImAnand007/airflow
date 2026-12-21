@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 
 
 class StopFlag:
@@ -8,6 +10,7 @@ class StopFlag:
         self._event = threading.Event()
         self._revision = 0
         self._lock = threading.Lock()
+        self._local = threading.local()
 
     def revision(self) -> int:
         """Return the current cancellation generation."""
@@ -42,7 +45,20 @@ class StopFlag:
             self._event.clear()
             return True
 
+    @contextmanager
+    def cancel_when(self, cancelled: Callable[[], bool]) -> Iterator[None]:
+        """Include a worker's cancellation without affecting other threads or the stop revision."""
+        previous = getattr(self._local, "cancelled", None)
+        self._local.cancelled = cancelled if previous is None else lambda: previous() or cancelled()
+        try:
+            yield
+        finally:
+            self._local.cancelled = previous
+
     def is_set(self) -> bool:
         """Check whether cancellation is pending."""
+        cancelled = getattr(self._local, "cancelled", None)
+        if cancelled is not None and cancelled():
+            return True
         with self._lock:
             return self._event.is_set()

@@ -17,6 +17,7 @@ from runtime.stopflag import StopFlag
 from tests.realtime.scene import Scene
 from tests.realtime.test_build_guide import FakeCloud, FakeParts
 from tests.realtime.test_runner_conversation import FakeMicrophone, MovingClock, reply_audio
+from tests.realtime.test_runner_worker import wait_until
 from tests.support.live_fakes import FakeExecutor
 
 
@@ -231,6 +232,8 @@ def test_a_task_stop_keeps_the_conversation_open_for_the_next_action() -> None:
     runner._turn()
     assert runner.reason is None
     runner._turn()
+    assert agent.wait_for_worker(1.0)
+    assert wait_until(lambda: len(backend.answers) >= 2)
 
     assert backend.answers == [("stop", "stopped"), ("act", "done")]
     assert [action.line() for action in scene.executor.actions] == ["press #1"]
