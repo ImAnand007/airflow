@@ -132,6 +132,7 @@ def wait_for_status(facade: ServiceFacade, identifier: str) -> str:
 def test_a_task_stopped_while_queued_behind_a_batch_never_starts(stop_factory: Callable[[], object]) -> None:
     stop = stop_factory()
     facade, live = make_facade(stop)
+    facade.observe(False)
     outcomes: list[dict] = []
 
     def run_batch() -> None:

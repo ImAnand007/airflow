@@ -89,7 +89,8 @@ fresh and checks the line against that target:
 
 - A line naming element ids (`#N`) is rejected as `stale` before dispatch when the element changed
   since the last observation: same exact process, window, document and control. A drag checks
-  both ids. A first line sent with no prior observation still runs.
+  both ids. In live mode, a line naming element ids before any observation is rejected as `stale`
+  until the first observation; without `--live` or in `dry-run`, it still runs.
 - A line naming no element id is checked against the previous successful line in the same batch.
   The fresh screen must still be the place that line reached: the same app for a key or other
   action, the opened app for `open_app`, and the requested site on a new document for `open_url`
