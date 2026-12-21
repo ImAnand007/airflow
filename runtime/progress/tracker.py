@@ -201,7 +201,7 @@ class Progress:
                 self.report.answer = readouts.question(self.report.lang)
                 return False
 
-        if is_looping(list(self._attempts), operation, self._fingerprint(), action, self.history, self.goal):
+        if is_looping(list(self._attempts), operation, self._fingerprint(), action, self.history, self.report):
             return self._halt(action)
         return True
 
