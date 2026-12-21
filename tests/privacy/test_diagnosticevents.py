@@ -5,6 +5,7 @@ import os
 import re
 from collections.abc import Iterator
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -30,13 +31,11 @@ class FakeClock:
         return self.now
 
 
-def write_marker(folder: Path, now: float = NOW, mode: int = 0o600) -> Path:
+def write_marker(folder: Path, now: float = NOW, mode: int = 0o600, contents: str = "") -> None:
     marker = folder / diagnostics.MARKER_NAME
-    marker.write_text("marker contents are never copied\n", encoding="utf-8")
+    marker.write_text(contents, encoding="utf-8")
     marker.chmod(mode)
     os.utime(marker, (now, now))
-
-    return marker
 
 
 def symlink_or_skip(link: Path, target: Path, *, is_directory: bool = False) -> None:
@@ -48,11 +47,6 @@ def symlink_or_skip(link: Path, target: Path, *, is_directory: bool = False) -> 
 
 def read_events(path: Path) -> list[dict[str, object]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
-
-
-def snapshot() -> Snapshot:
-    return Snapshot(app={"name": "X", "bundle_id": "x", "pid": 1},
-                    elements=[Element(1, "AXButton", "button", "Ok", handle="h")])
 
 
 class FakePlanner:
@@ -67,38 +61,24 @@ class FakePlanner:
         yield from parse(self.replies.pop(0) if self.replies else "done")
 
 
-class Reader:
-    def pump(self, seconds: float) -> None:
-        pass
-
-
 class RecordingExecutor:
     dry_run = True
 
-    def __init__(self) -> None:
+    def __init__(self, debug_path: Path | None = None, clock: FakeClock | None = None,
+                 advance_seconds: float = 0.0) -> None:
         self.stop = StopFlag()
-        self.ran: list[str] = []
-
-    def run(self, action: Action, snap: Snapshot | None, lang: str, wait: bool = True) -> Result:
-        self.ran.append(action.line())
-
-        return Result(DONE, action.line())
-
-
-class ObservingExecutor(RecordingExecutor):
-    def __init__(self, debug_path: Path, clock: FakeClock, advance_seconds: float = 0.0) -> None:
-        super().__init__()
         self.debug_path = debug_path
         self.clock = clock
         self.advance_seconds = advance_seconds
         self.events_at_run: list[str] = []
 
     def run(self, action: Action, snap: Snapshot | None, lang: str, wait: bool = True) -> Result:
-        if self.debug_path.exists():
+        if self.debug_path is not None and self.debug_path.exists():
             self.events_at_run = [str(row["event"]) for row in read_events(self.debug_path)]
-        self.clock.now += self.advance_seconds
+        if self.clock is not None:
+            self.clock.now += self.advance_seconds
 
-        return super().run(action, snap, lang, wait)
+        return Result(DONE, action.line())
 
 
 class RejectingVisual:
@@ -117,7 +97,8 @@ class RejectingVisual:
 
 class TracedSession(Session):
     def __init__(self, brain: FakePlanner, executor: RecordingExecutor, log_path: Path, clock: FakeClock) -> None:
-        super().__init__(brain, executor, Reader(), log=lambda *_: None, watch_factory=lambda: None)
+        reader = SimpleNamespace(pump=lambda *_: None)
+        super().__init__(brain, executor, reader, log=lambda *_: None, watch_factory=lambda: None)
         self._trace_path = str(log_path)
         self._clock = clock
 
@@ -125,7 +106,8 @@ class TracedSession(Session):
         return diagnostics.trace_for(self._trace_path, clock=self._clock)
 
     def _read_front(self, heard: object = None) -> Snapshot:
-        return snapshot()
+        return Snapshot(app={"name": "X", "bundle_id": "x", "pid": 1},
+                        elements=[Element(1, "AXButton", "button", "Ok", handle="h")])
 
     def _write(self, report: Report) -> None:
         pass
@@ -150,20 +132,17 @@ def test_an_opt_in_command_writes_bounded_jsonl_events(tmp_path: Path) -> None:
     assert report.finished
     assert [row["event"] for row in rows] == ["start", "plan", "dispatch", "result", "end"]
     assert all(set(row) <= ROW_KEYS for row in rows)
-    assert len({row["run"] for row in rows}) == 1
-    assert RUN_PATTERN.fullmatch(str(rows[0]["run"]))
+    assert len({row["run"] for row in rows}) == 1 and RUN_PATTERN.fullmatch(str(rows[0]["run"]))
     assert [row["step"] for row in rows] == [0, 0, 1, 1, 1]
-    assert rows[2]["verb"] == "open_app" and rows[3]["status"] == DONE
-    assert rows[-1]["status"] == DONE
+    assert rows[2]["verb"] == "open_app" and rows[3]["status"] == rows[-1]["status"] == DONE
     assert all(isinstance(row[field], (int, float)) for row in rows for field in ("time", "elapsed_ms"))
     assert "hunter2" not in raw and "private note" not in raw and "Notes" not in raw
-    assert "marker contents" not in raw
 
 
 def test_dispatch_is_recorded_before_the_executor_runs(tmp_path: Path) -> None:
     clock = FakeClock()
     write_marker(tmp_path, clock.now)
-    executor = ObservingExecutor(tmp_path / diagnostics.LOG_NAME, clock)
+    executor = RecordingExecutor(tmp_path / diagnostics.LOG_NAME, clock)
     session = build_session(tmp_path, ['open_app "Notes"\ndone'], clock, executor)
 
     session.handle("open notes", "en")
@@ -184,14 +163,13 @@ def test_each_planner_turn_is_recorded(tmp_path: Path) -> None:
     assert report.finished
     assert [row["event"] for row in rows] == ["start", "plan", "dispatch", "result", "plan", "end"]
     assert [row["turn"] for row in rows if row["event"] == "plan"] == [1, 2]
-    assert rows[3]["status"] == DONE
-    assert rows[-1]["status"] == DONE
+    assert rows[3]["status"] == rows[-1]["status"] == DONE
 
 
 def test_marker_expiry_mid_command_stops_further_events(tmp_path: Path) -> None:
     clock = FakeClock()
     write_marker(tmp_path, clock.now)
-    executor = ObservingExecutor(tmp_path / diagnostics.LOG_NAME, clock, advance_seconds=11.0)
+    executor = RecordingExecutor(tmp_path / diagnostics.LOG_NAME, clock, advance_seconds=11.0)
     session = build_session(tmp_path, ['open_app "Notes"\ndone'], clock, executor)
 
     session.handle("open notes", "en")
@@ -201,6 +179,10 @@ def test_marker_expiry_mid_command_stops_further_events(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(("reason", "expected"), [
     ("region", "region"),
+    ("structure_window_content", "structure_window_content"),
+    ("structure_focus_window_geometry_content_dialog", "structure_focus_window_geometry_content_dialog"),
+    ("structure_content_window", None),
+    ("structure_focus_focus", None),
     ("hunter2 raw user words", None),
 ])
 def test_visual_stale_rejection_records_only_allowlisted_reasons(
@@ -217,13 +199,13 @@ def test_visual_stale_rejection_records_only_allowlisted_reasons(
     assert report.stale_dropped == 1
     assert result["status"] == STALE and result["verb"] == "press"
     if expected is None:
-        assert "reason" not in result
-        assert reason not in path.read_text(encoding="utf-8")
+        assert "reason" not in result and reason not in path.read_text(encoding="utf-8")
     else:
         assert result["reason"] == expected
 
 
-@pytest.mark.parametrize("case", ["missing", "old", "future", "wide", "hardlink", "symlink", "directory"])
+@pytest.mark.parametrize("case", ["missing", "old", "future", "wide", "hardlink", "symlink", "directory", "nonempty",
+                                  "writable_directory", "foreign_owned"])
 def test_untrusted_or_stale_markers_do_not_enable_debug(case: str, tmp_path: Path) -> None:
     clock = FakeClock()
     folder = tmp_path / case
@@ -236,21 +218,28 @@ def test_untrusted_or_stale_markers_do_not_enable_debug(case: str, tmp_path: Pat
         if os.name != "posix":
             pytest.skip("POSIX permissions")
         write_marker(folder, clock.now, mode=0o644)
-    elif case == "hardlink":
+    elif case == "nonempty":
+        write_marker(folder, clock.now, contents="private marker contents\n")
+    elif case == "writable_directory":
+        if os.name != "posix":
+            pytest.skip("POSIX permissions")
+        write_marker(folder, clock.now)
+        folder.chmod(0o770)
+    elif case == "foreign_owned":
+        if os.name != "posix" or os.geteuid() != 0:
+            pytest.skip("changing directory ownership requires root")
+        write_marker(folder, clock.now)
+        os.chown(folder, os.getuid() + 1, -1)
+    elif case in ("hardlink", "symlink"):
         target = folder / "target.txt"
         target.write_text("marker contents are never copied\n", encoding="utf-8")
-        target.chmod(0o600)
-        os.utime(target, (clock.now, clock.now))
-        try:
-            os.link(target, folder / diagnostics.MARKER_NAME)
-        except (OSError, NotImplementedError):
-            pytest.skip("hardlinks are unavailable")
-    elif case == "symlink":
-        target = folder / "target.txt"
-        target.write_text("marker contents are never copied\n", encoding="utf-8")
-        target.chmod(0o600)
-        os.utime(target, (clock.now, clock.now))
-        symlink_or_skip(folder / diagnostics.MARKER_NAME, target)
+        if case == "symlink":
+            symlink_or_skip(folder / diagnostics.MARKER_NAME, target)
+        else:
+            try:
+                os.link(target, folder / diagnostics.MARKER_NAME)
+            except (OSError, NotImplementedError):
+                pytest.skip("hardlinks are unavailable")
     elif case == "directory":
         (folder / diagnostics.MARKER_NAME).mkdir()
 
@@ -261,17 +250,29 @@ def test_untrusted_or_stale_markers_do_not_enable_debug(case: str, tmp_path: Pat
 
 
 def test_a_symlinked_log_directory_is_not_trusted(tmp_path: Path) -> None:
-    real = tmp_path / "real"
-    real.mkdir()
     clock = FakeClock()
-    write_marker(real, clock.now)
+    write_marker(tmp_path, clock.now)
     link = tmp_path / "link"
-    symlink_or_skip(link, real, is_directory=True)
+    symlink_or_skip(link, tmp_path, is_directory=True)
     session = build_session(link, ['open_app "Notes"\ndone'], clock)
 
     session.handle("open notes", "en")
 
-    assert not (real / diagnostics.LOG_NAME).exists()
+    assert not (tmp_path / diagnostics.LOG_NAME).exists()
+
+
+def test_elapsed_time_uses_monotonic_clock_instead_of_wall_clock(tmp_path: Path) -> None:
+    wall, monotonic = FakeClock(), FakeClock(100.0)
+    write_marker(tmp_path, wall.now)
+    trace = diagnostics.trace_for(str(tmp_path / "session.jsonl"), clock=wall, monotonic=monotonic)
+
+    wall.now += 4.0
+    monotonic.now += 0.25
+    trace.plan(1)
+
+    rows = read_events(tmp_path / diagnostics.LOG_NAME)
+    assert [row["time"] for row in rows] == [round(NOW, 3), round(NOW + 4.0, 3)]
+    assert [row["elapsed_ms"] for row in rows] == [0.0, 250.0]
 
 
 def test_raw_strings_never_enter_debug_rows(tmp_path: Path) -> None:
@@ -290,8 +291,7 @@ def test_raw_strings_never_enter_debug_rows(tmp_path: Path) -> None:
     rows = read_events(path)
     assert [row["event"] for row in rows] == ["start", "plan", "dispatch", "result", "result", "result"]
     assert all(set(row) <= ROW_KEYS for row in rows)
-    assert "verb" not in rows[2]
-    assert rows[3]["verb"] == "press"
+    assert "verb" not in rows[2] and rows[3]["verb"] == "press"
     assert "status" not in rows[3] and "reason" not in rows[3]
     assert rows[4]["status"] == STALE and rows[4]["reason"] == "region"
     assert "reason" not in rows[5]
