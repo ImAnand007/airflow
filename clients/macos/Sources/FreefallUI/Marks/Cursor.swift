@@ -28,11 +28,12 @@ package struct CursorMotion: Equatable, Sendable {
     }
 }
 
-/// The newest live ring's target on screen, which the virtual cursor follows.
+/// The newest live ring from this command on screen, which the virtual cursor follows.
 package func agentCursorTarget(in layer: LayerModel, screens: [CGRect]) -> CGPoint? {
-    guard layer.isWorking, layer.showsTargets else { return nil }
+    guard layer.isWorking, layer.showsTargets, let startedAt = layer.commandStartedAt else { return nil }
     let rings = layer.marks.compactMap { mark -> Ring? in
-        guard case .ring(let ring) = mark.content else { return nil }
+        guard case .ring(let ring) = mark.content,
+              mark.until - .milliseconds(Int64(ring.milliseconds)) >= startedAt else { return nil }
         return ring
     }
     guard let ring = rings.last, let target = placement(ring.frame, screens: screens) else { return nil }

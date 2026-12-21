@@ -17,11 +17,15 @@ class Pointer(Protocol):
 
 
 class Overlay(Protocol):
+    has_virtual_cursor: bool
+
     def ring(self, frame: Sequence[float], label: str = "", ms: int = 1200) -> object:
         """Show a target ring over the screen."""
 
-    def clear(self) -> object:
-        """Remove every mark and cursor from the overlay."""
+
+def overlay_has_virtual_cursor(overlay: object | None) -> bool:
+    """Whether the overlay draws the agent cursor itself; a ring-only overlay does not."""
+    return bool(getattr(overlay, "has_virtual_cursor", False))
 
 
 class Cursor:
@@ -45,7 +49,7 @@ class Cursor:
         return not self._should_stop()
 
     def point_at(self, frame: Sequence[float] | None, label: str) -> bool:
-        """Show the target and glide the physical pointer only when no overlay exists."""
+        """Show the target and glide the pointer when the overlay has no virtual cursor."""
         self._physical_moved = False
         if self._should_stop():
             return False
@@ -54,7 +58,9 @@ class Cursor:
         if not is_usable_frame(frame):
             return not self._should_stop()
         self._emit(frame, label)
-        if self.overlay is not None or command_target.is_target_behind(self.reader):
+        if command_target.is_target_behind(self.reader):
+            return not self._should_stop()
+        if overlay_has_virtual_cursor(self.overlay):
             return not self._should_stop()
         return self._glide(frame)
 
@@ -71,10 +77,8 @@ class Cursor:
         return self._glide(frame)
 
     def cancel(self) -> None:
-        """Cancel the visible cursor and clear the overlay after a stop or end."""
+        """Reset the cursor after a stop or end while independent marks keep their expiry."""
         self._physical_moved = False
-        if self.overlay is not None:
-            self.overlay.clear()
 
     def _emit(self, frame: Sequence[float], label: str) -> None:
         if self.overlay is not None:
@@ -83,14 +87,30 @@ class Cursor:
     def _glide(self, frame: Sequence[float]) -> bool:
         from .fast import config
 
-        cfg = config().get("pointer") or {}
-        if not cfg.get("animate", True) or environment.variable("POINTER") == "0":
+        configuration = config().get("pointer") or {}
+        if not configuration.get("animate", True) or environment.variable("POINTER") == "0":
             return not self._should_stop()
         self._physical_moved = True
         done = self._pointer().glide_to(
             frame[0] + frame[2] / 2, frame[1] + frame[3] / 2,
-            int(cfg.get("ms", DEFAULT_POINTER_MS)), should_stop=self._should_stop)
+            int(configuration.get("ms", DEFAULT_POINTER_MS)), should_stop=self._should_stop)
         return bool(done) and not self._should_stop()
+
+
+class CursorActions:
+    _agent_cursor: Cursor
+
+    def cancel_cursor(self) -> None:
+        """Cancel the visible agent cursor after a stop or end."""
+        self._agent_cursor.cancel()
+
+    def _point_at(self, el, snap=None) -> bool:
+        """Show the target cursor without blocking; glide the pointer only without a virtual cursor."""
+        self._reveal(el, snap)
+        return self._agent_cursor.point_at(el.frame, el.label)
+
+    def _pointer_to(self, el) -> bool:
+        return self._agent_cursor.ensure_physical(el.frame)
 
 
 def cancel_executor(executor: object) -> None:

@@ -10,11 +10,15 @@ private let acting = #""type":"state","value":"thinking""#
 private let firstRing = #""type":"overlay","op":"ring","frame":[100,100,80,30],"label":"one","ms":1200"#
 private let secondRing = #""type":"overlay","op":"ring","frame":[300,200,100,40],"label":"two","ms":1200"#
 
+private func message(_ record: String) throws -> CoreMessage {
+    let line = Data("{\"v\":1,\(record)}".utf8)
+    return try #require(try CoreMessage.decode(line: line))
+}
+
 private func snapshot(_ records: [String], at now: ContinuousClock.Instant = .now) throws -> CoreStatus {
     var status = CoreStatus()
     for record in records {
-        let line = Data("{\"v\":1,\(record)}".utf8)
-        status.apply(try #require(try CoreMessage.decode(line: line)), at: now)
+        status.apply(try message(record), at: now)
     }
     return status
 }
@@ -56,6 +60,23 @@ private func snapshot(_ records: [String], at now: ContinuousClock.Instant = .no
     let status = try snapshot([settings, acting, firstRing], at: now)
 
     #expect(agentCursorTarget(in: LayerModel(status, at: now), screens: screens) == nil)
+}
+
+@Test func aRingFromThePreviousCommandDoesNotReappearOnTheNextCommand() throws {
+    let now = ContinuousClock.now
+    var status = CoreStatus()
+    status.apply(try message(acting), at: now)
+    status.apply(try message(firstRing), at: now)
+    status.apply(try message(#""type":"state","value":"stopped""#), at: now + .milliseconds(100))
+    #expect(agentCursorTarget(in: LayerModel(status, at: now + .milliseconds(100)), screens: screens) == nil)
+
+    status.apply(try message(acting), at: now + .milliseconds(200))
+    #expect(agentCursorTarget(in: LayerModel(status, at: now + .milliseconds(200)), screens: screens) == nil)
+
+    status.apply(try message(secondRing), at: now + .milliseconds(300))
+    let target = try #require(agentCursorTarget(in: LayerModel(status, at: now + .milliseconds(300)),
+                                                screens: screens))
+    #expect(target == CGPoint(x: 350, y: 580))
 }
 
 @Test func retargetingGlidesFromTheCurrentPointUnlessMotionIsReduced() {

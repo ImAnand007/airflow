@@ -89,6 +89,7 @@ final class MarkCanvas {
         guard target != cursorTarget else { return }
         let previous = cursorTarget
         cursorTarget = target
+        let current = previous == nil ? nil : (cursorGlyph.presentation()?.position ?? cursorGlyph.position)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         cursorGlyph.removeAnimation(forKey: "cursor-move")
@@ -98,15 +99,14 @@ final class MarkCanvas {
             CATransaction.commit()
             return
         }
-        let current = previous == nil ? nil : (cursorGlyph.presentation()?.position ?? cursorGlyph.position)
         cursorGlyph.isHidden = false
         cursorGlyph.opacity = 1
         if let motion = CursorMotion.retarget(current: current, to: target, reduceMotion: reduceMotion,
                                               duration: cursorDuration) {
             cursorGlyph.position = motion.to
             let animation = CABasicAnimation(keyPath: "position")
-            animation.fromValue = NSValue(cgPoint: motion.from)
-            animation.toValue = NSValue(cgPoint: motion.to)
+            animation.fromValue = NSValue(point: motion.from)
+            animation.toValue = NSValue(point: motion.to)
             animation.duration = motion.duration
             animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             cursorGlyph.add(animation, forKey: "cursor-move")

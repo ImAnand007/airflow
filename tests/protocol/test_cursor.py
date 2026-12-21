@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from desktop.overlay.client import NullOverlay, Overlay
 from runtime import wire
+from runtime.cursor import overlay_has_virtual_cursor
 from runtime.overlaybridge import OverlayBridge
 
 
@@ -26,3 +28,9 @@ def test_a_later_ring_replaces_the_target_without_an_extra_wire_field() -> None:
         wire.Overlay("ring", frame=(10.0, 20.0, 30.0, 40.0), label="uno", ms=1200.0),
         wire.Overlay("ring", frame=(50.0, 60.0, 70.0, 80.0), label="dos", ms=1200.0),
     ]
+
+
+def test_only_the_client_bridge_advertises_the_virtual_cursor() -> None:
+    assert overlay_has_virtual_cursor(OverlayBridge(lambda record: True)) is True
+    assert overlay_has_virtual_cursor(Overlay()) is False
+    assert overlay_has_virtual_cursor(NullOverlay()) is False

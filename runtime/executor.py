@@ -20,7 +20,7 @@ from .axtree import Element, Snapshot, safety_rules
 from . import canvasedit, drawing, pointwords
 from .consent import focus_matches, selection_matches
 from .controls import CHOICE_ROLES, reports_enabled, reports_focused
-from .cursor import Cursor
+from .cursor import Cursor, CursorActions
 from .droprisk import grip, offset_matches
 from .host import input_mode
 from .host.base import DEFAULT_CLICK_SETTLE_SECONDS
@@ -114,7 +114,7 @@ def _missing_detail(missing: me.Missing) -> str:
     return f"nothing is known for {{{missing.name}}}: add it to me.yaml"
 
 
-class Executor:
+class Executor(CursorActions):
     review = None
     scroller: Scroller | None = None    # made on the first scroll; a test puts a fake here
     point_origin: list[float] | None = None   # the picture's corner this turn's points are counted from
@@ -135,7 +135,7 @@ class Executor:
         self.windows = windows           # runtime.windows.Windows: the double a test gives it, or the Mac's
         self.consent = Consent()         # one yes, for one exact action, spent once
         self._ctx = threading.local()    # per call: the fast path's thread and the main one both run actions
-        self._agent_cursor: Cursor | None = None
+        self._agent_cursor = Cursor(self.reader, self.overlay, self._pointer_input, self.stop.is_set)
         self.browser: str | None = None  # the browser this command opened: open_url goes there
         self.last_opened: str | None = None
         self.vault = None                # the user's own data and this utterance's secrets, when there are any
@@ -290,21 +290,8 @@ class Executor:
         if request is None or self.pid_events is None or not command_target.is_target_behind(self.reader):
             return None
         if el is not None and el.frame:
-            self._cursor_tool().show(el.frame, el.label)
+            self._agent_cursor.show(el.frame, el.label)
         return as_result(deliver(request, Ports(self.reader.ax, self.reader, self.pid_events, self.stop.is_set)), line)
-
-    def cancel_cursor(self) -> None:
-        """Cancel the visible agent cursor after a stop or end."""
-        if self._agent_cursor is not None:
-            self._agent_cursor.cancel()
-
-    def _cursor_tool(self) -> Cursor:
-        if self._agent_cursor is None:
-            self._agent_cursor = Cursor(self.reader, self.overlay, self._pointer_input, self.stop.is_set)
-        return self._agent_cursor
-
-    def _pointer_to(self, el) -> bool:
-        return self._cursor_tool().ensure_physical(el.frame) if self.overlay is not None else not self.stop.is_set()
 
     def _give_front_back(self) -> None:
         """After an action that brought the target forward, whatever its outcome: the user's app
@@ -1071,11 +1058,6 @@ class Executor:
         el.frame = [round(x, 1) for x in frame] if frame else None
         el.offscreen = False
 
-    def _point_at(self, el, snap=None) -> bool:
-        """Show the target cursor without blocking; glide the pointer only as a no-overlay fallback."""
-        self._reveal(el, snap)
-        return self._cursor_tool().point_at(el.frame, el.label)
-
     def _do_copy_page(self, a, el, snap, risk) -> Result:
         """The whole text of the page or document in front, onto the clipboard: read on this Mac
         and never sent anywhere, so it is exact, quick and private."""
@@ -1105,7 +1087,7 @@ class Executor:
         if self.stop.is_set():
             return Result(STOPPED, a.line())
         if el.frame:
-            self._cursor_tool().show(el.frame, el.label)
+            self._agent_cursor.show(el.frame, el.label)
         # No glide and no pause after: the click takes the pointer there and what follows reads the screen.
         clicked = self._click(x, y, count=2 if a.verb == "open" else 1, button="right" if a.verb == "menu" else "left", settle_s=0.0)
         if not clicked:
@@ -1128,6 +1110,8 @@ class Executor:
             return allowed
         if self.stop.is_set():
             return Result(STOPPED, a.line())
+        if not self._pointer_to(el):
+            return Result(STOPPED, a.line())
         changed = self._verify_target(el, snap, a.line()) or pasteguard.dispatch_refused(self, a, risk, el, snap)
         if changed is not None:
             return changed
@@ -1140,7 +1124,7 @@ class Executor:
             return changed
         if self.stop.is_set():
             return Result(STOPPED, a.line())
-        if not self._pointer_to(el) or not self._click(*self._grip(el), count=2):
+        if not self._click(*self._grip(el), count=2):
             return Result(STOPPED, a.line())
         return Result(DONE, a.line(), "opened", risk=risk.kind if risk else None)
 
@@ -1157,6 +1141,8 @@ class Executor:
         if not self._point_at(el, snap):                # stopped before or while the pointer was on its way
             return Result(STOPPED, a.line())
         if self.stop.is_set():
+            return Result(STOPPED, a.line())
+        if el.seen and not self._pointer_to(el):
             return Result(STOPPED, a.line())
         refused = self._copy_refused(a, el, snap)
         if refused is not None:
@@ -1192,7 +1178,7 @@ class Executor:
                 return changed
             if self.stop.is_set():
                 return Result(STOPPED, a.line())
-            if not (self._pointer_to(el) and self._click(el.frame[0] + el.frame[2] / 2, el.frame[1] + el.frame[3] / 2)):
+            if not self._click(el.frame[0] + el.frame[2] / 2, el.frame[1] + el.frame[3] / 2):
                 return Result(STOPPED, a.line())
             return Result(DONE, a.line(), "seen on the screen", fallback="pixel", risk=risk.kind if risk else None)
         if self.stop.is_set():
@@ -1229,13 +1215,13 @@ class Executor:
             allowed = self._pointer_allowed(a.line())
             if allowed is not None:
                 return allowed
-            changed = self._verify_target(el, snap, a.line())
+            if not self._pointer_to(el):
+                return Result(STOPPED, a.line())
+            changed = self._verify_dispatch(a, snap, risk)
             if changed is not None:
                 return changed
             if self._hit_verifies(el, x, y, snap):
                 if self.stop.is_set():
-                    return Result(STOPPED, a.line())
-                if not self._pointer_to(el):
                     return Result(STOPPED, a.line())
                 if self._click_verified(x, y) is False or self.stop.is_set():
                     return Result(STOPPED, a.line())
@@ -1278,14 +1264,19 @@ class Executor:
             allowed = self._pointer_allowed(a.line())
             if allowed is not None:
                 return fallback, allowed
+            if not self._pointer_to(el):
+                return fallback, Result(STOPPED, a.line())
             if self.stop.is_set():
                 return fallback, Result(STOPPED, a.line())
+            changed = self._verify_dispatch(a, snap, risk) or pasteguard.dispatch_refused(self, a, risk, el, snap)
+            if changed is not None:
+                return fallback, changed
             changed = self._seen_dispatch_changed(a, snap, a.line())
             if changed is not None:
                 return fallback, changed
             if self.stop.is_set():
                 return fallback, Result(STOPPED, a.line())
-            if not (self._pointer_to(el) and self._click(el.frame[0] + el.frame[2] / 2, el.frame[1] + el.frame[3] / 2)):
+            if not self._click(el.frame[0] + el.frame[2] / 2, el.frame[1] + el.frame[3] / 2):
                 return fallback, Result(STOPPED, a.line())
             fallback = "pixel"
         elif not ok:
@@ -1353,7 +1344,7 @@ class Executor:
         typed = getattr(self._ctx, "text", None)
         text = self._localised((a.text or "") if typed is None else typed)
         request = None if el is not None and self._password_field(el) else typing_request(self.reader, el, text)
-        if (delivered := self._deliver_in_target(a.line(), request)) is not None:
+        if (delivered := self._deliver_in_target(a.line(), request, el)) is not None:
             return delivered
         edited = livefield.write(self, a, el, snap, text)
         if edited is not None:
@@ -1716,14 +1707,17 @@ class Executor:
             if not (el.frame and el.frame[2] > 0 and el.frame[3] > 0):
                 return Result(FAILED, a.line(), "the element has no menu and no place to click")
             x, y = self._grip(el)
-            if not self._hit_verifies(el, x, y, snap):
-                return Result(FAILED, a.line(), "the element has no menu action and is not what is at its place; nothing was clicked")
             allowed = self._pointer_allowed(a.line())
             if allowed is not None:
                 return allowed
-            if self.stop.is_set():
+            if not self._pointer_to(el):
                 return Result(STOPPED, a.line())
-            if not self._pointer_to(el) or not self._click(x, y, button="right"):
+            if not self._hit_verifies(el, x, y, snap):
+                return Result(FAILED, a.line(), "the element has no menu action and is not what is at its place; nothing was clicked")
+            changed = self._verify_dispatch(a, snap, risk)
+            if changed is not None:
+                return changed
+            if not self._click(x, y, button="right"):
                 return Result(STOPPED, a.line())
             return self._read_open_menu(a, chain, snap, risk, "pixel", (x, y))
         return self._read_open_menu(a, chain, snap, risk, None)
@@ -1981,7 +1975,7 @@ class Executor:
             return Result(STOPPED, a.line())
         if self.scroller is None:
             self.scroller = Scroller()
-        if (delivered := self._deliver_in_target(a.line(), scroll_request(self.reader, el, a.text or ""))) is not None:
+        if (delivered := self._deliver_in_target(a.line(), scroll_request(self.reader, el, a.text or ""), el)) is not None:
             return delivered
         if a.target is not None:
             if el is None or el.handle is None:
@@ -2119,6 +2113,8 @@ class Executor:
         allowed = self._pointer_allowed(a.line())
         if allowed is not None:
             return allowed
+        if not self._pointer_to(el):
+            return Result(STOPPED, a.line(), "stopped while moving to the target")
         for endpoint in (el, b):
             changed = self._verify_target(endpoint, snap, a.line())
             if changed is not None:
@@ -2143,8 +2139,6 @@ class Executor:
             return Result(STOPPED, a.line())
         if command_target.is_target_behind(self.reader):
             return Result(FAILED, a.line(), "this needs the window in front")
-        if not self._pointer_to(el):
-            return Result(STOPPED, a.line(), "stopped while moving to the target")
         stopped = self._pointer_input().drag(x1, y1, x2, y2, should_stop=self.stop.is_set) is False
         if stopped or self.stop.is_set():
             return Result(STOPPED, a.line(), "stopped while dragging")

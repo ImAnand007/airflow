@@ -94,6 +94,8 @@ class RecordingInput:
 
 
 class RecordingOverlay:
+    has_virtual_cursor = True
+
     def __init__(self) -> None:
         self.rings: list[tuple[list[float], str]] = []
         self.cleared = 0
@@ -193,7 +195,7 @@ def test_a_stopped_action_emits_no_cursor_and_presses_nothing() -> None:
     assert overlay.rings == [] and executor.reader.ax.AS.performed == []
 
 
-def test_cancelling_the_cursor_clears_what_the_overlay_shows() -> None:
+def test_cancelling_the_cursor_keeps_independent_marks_on_the_overlay() -> None:
     target = button()
     overlay = RecordingOverlay()
     executor = Executor(reader_for(target), AllowAll(), input_device=RecordingInput(), overlay=overlay)
@@ -201,7 +203,7 @@ def test_cancelling_the_cursor_clears_what_the_overlay_shows() -> None:
 
     executor.cancel_cursor()
 
-    assert overlay.cleared == 1
+    assert overlay.cleared == 0 and overlay.rings == [(FRAME, "Board")]
 
 
 def test_native_double_click_with_overlay_keeps_the_physical_glide_and_rechecks() -> None:
