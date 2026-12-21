@@ -39,7 +39,15 @@ mic -> runtime/realtime/ (live conversation: Gemini Live or OpenAI Realtime)
 
 ## Rules
 
-1. **Never drive the real Mac.** Do not launch apps, open URLs, run `open`, `osascript`, `python -m runtime`, `python -m benchmark.run`, `python -m training.*` or anything that posts keyboard or mouse events, shows a window, records audio, downloads a model or calls a paid API. The user is working on this machine. Code that touches macOS must take its system calls through an injectable object (`runtime/host/mac.py` behind the `runtime/host/` protocols) so tests use a fake.
+1. **Never drive the real Mac.** Do not launch apps, open URLs, run `open`, `osascript`,
+   `python -m runtime`, `python -m benchmark.run` or anything that posts keyboard or mouse
+   events, shows a window, records audio or calls a paid API. The user is working on this machine.
+   Code that touches macOS must take its system calls through an injectable object
+   (`runtime/host/mac.py` behind the `runtime/host/` protocols) so tests use a fake.
+   **Ask before downloading a model or running training**, including `python -m training.*`,
+   unless the user already authorized that scope. State which model, data and compute the
+   experiment will use. Wait for approval before starting. Approval for a download or training
+   does not grant permission to control the desktop, send private data or incur charges.
 2. **Tests use fakes only**, never the screen, microphone, network or installed apps. Run only
    the affected tests with `.venv/bin/python -m pytest -q <test paths>`. Include callers and shared
    contracts when behavior crosses modules. Run the full suite only in integration or on explicit
