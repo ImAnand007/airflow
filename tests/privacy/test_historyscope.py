@@ -153,10 +153,10 @@ def test_controls_cloud_history_keeps_only_exact_generated_hints() -> None:
         tracker.NO_EFFECT,
         tracker.UNKNOWN,
         tracker.REJECTED,
-        "The window or dialog changed.",
         "The requested effect is unverified. Inspect the result before declaring success.",
         f"look   -> {look.ATTACHED}",
         "read   -> the text is in the notes",
+        "The window or dialog changed.",
     ]
     unsafe_lookalikes = [
         "wait   -> waited 2 time(s): nothing new yet SECRET",

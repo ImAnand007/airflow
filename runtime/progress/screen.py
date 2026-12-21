@@ -10,13 +10,14 @@ from ..longtask import signature
 from ..look import Picture
 from ..picturepreview import THUMBNAIL, grayscale
 from . import gestures
+from .messages import CONTROLS_CHANGED, DRAWING_CHANGED, MENUS_CHANGED, NUMBERS_CHANGED
+from .messages import TEXT_CHANGED, TITLE_CHANGED, WINDOW_CHANGED
 from .traces import Gesture
 
 BRIGHTNESS_CHANGE = 16
 MINIMUM_REGION_PIXELS = 6
 LONG_LINE_SHARE = 0.015
 MAX_EXTENSION_LENGTH = 8
-DRAWING_CHANGED = "The drawing changed. Inspect the new picture before continuing."
 
 
 def _previews(snapshot: Snapshot, picture: Picture | None) -> tuple[bytes | None, gestures.Sample | None]:
@@ -140,27 +141,27 @@ class Screen:
     def change(self, after: Screen, gesture: Gesture | None = None) -> str:
         """Summarize the difference without revealing field values, labels or hidden content."""
         if self.window != after.window:
-            return "The window or dialog changed."
+            return WINDOW_CHANGED
         if self.window_handle is not None and after.window_handle is not None:
             if self.window_handle != after.window_handle:
-                return "The window or dialog changed."
+                return WINDOW_CHANGED
             if (self.document_title is not None and after.document_title is not None
                     and self.document_title[1] == after.document_title[1]
                     and self.document_title[0] != after.document_title[0]):
-                return "The window title changed. Inspect the latest window."
+                return TITLE_CHANGED
         if gesture and self.detail and self.menus == after.menus and self.numbers == after.numbers:
             if not after.detail:
                 return ""
             if self.controls == after.controls:
                 return DRAWING_CHANGED if self.detail.changed(after.detail, gesture) else ""
         if self.texts != after.texts:
-            return "Visible text changed. Check the latest text for the result or a rejection."
+            return TEXT_CHANGED
         if self.menus != after.menus:
-            return "A menu item changed state. Inspect the latest controls."
+            return MENUS_CHANGED
         if self.numbers != after.numbers:
-            return "A slider or stepper changed. Check its new value before continuing."
+            return NUMBERS_CHANGED
         if self.tree != after.tree:
-            return "Controls or their state changed. Inspect the latest controls."
+            return CONTROLS_CHANGED
         if self.pixels and after.pixels and visibly_different(self.pixels, after.pixels):
             return DRAWING_CHANGED
 

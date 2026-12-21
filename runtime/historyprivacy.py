@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from . import longtask, look, puthere
 from .actions import VERBS, Action, ParseError, parse_line
 from .progress import effectmark, tracker
-from .progress.messages import GOAL_PENDING
+from .progress.messages import CHANGES, GOAL_PENDING
 from .switching import ALREADY_SEEN
 from .taskends import KEEP_ACTING, STALE_REPLAN
 
@@ -23,14 +23,7 @@ _PROGRESS_HINTS = frozenset((
     tracker.REJECTED,
     _UNVERIFIED_EFFECT,
     "Nothing has been done yet. Run the action the request needs, or answer why it cannot be done.",
-    "A new document window appeared.",
-    "The window or dialog changed.",
-    "The window title changed. Inspect the latest window.",
-    "Visible text changed. Check the latest text for the result or a rejection.",
-    "A menu item changed state. Inspect the latest controls.",
-    "A slider or stepper changed. Check its new value before continuing.",
-    "Controls or their state changed. Inspect the latest controls.",
-    "The drawing changed. Inspect the new picture before continuing.",
+    *CHANGES,
 ))
 _SAFE_HINTS = frozenset((READ_HINT, STALE_REPLAN, longtask.CONTINUING, puthere.CORRECTIVE, *LOOK_HINTS, *_PROGRESS_HINTS))
 _HINT_TEMPLATES = (longtask.WAITED, longtask.LENGTHENED, longtask.EARLIER, tracker.CYCLE, KEEP_ACTING,

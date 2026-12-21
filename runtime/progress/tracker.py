@@ -17,7 +17,7 @@ from .effectmark import mark_no_effect, unmark_no_effect
 from .fingerprint import screen_fingerprint
 from .goals import Goal, Outcome, is_rejected
 from .identity import Identities, readback_origin
-from .messages import ALREADY_IN_FRONT, CHANGES_SCREEN, COUNTER_CHANGED, GOAL_PENDING, NO_EFFECT
+from .messages import ALREADY_IN_FRONT, CHANGES_SCREEN, COUNTER_CHANGED, DOCUMENT_APPEARED, GOAL_PENDING, NO_EFFECT
 from .messages import REJECTED, STUCK, UNKNOWN, UNOBSERVABLE, UNVERIFIED
 from .screen import Screen
 from .stagnation import calm, is_requested_repeat
@@ -121,7 +121,7 @@ class Progress:
                 self.current = replace(after, pixels=before.pixels, appearance=before.appearance)
             if (not change and action and action.verb == "key" and action.text in ("cmd+n", "command+n")
                     and before.window_handle is not None and not before.named_native_window and after.named_native_window):
-                change = "A new document window appeared."
+                change = DOCUMENT_APPEARED
             if previous_counter is not None and self._counter is not None:
                 change = COUNTER_CHANGED if previous_counter != self._counter else ""
             if self._pending_edits or (change and self._readouts and self._readouts.target_unchanged(snapshot)):

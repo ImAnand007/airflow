@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from . import axtree, chainfollow, clickmark, dictated, historyprivacy, longtask, look as looking, me
-from . import planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
+from . import briefing, planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
 from . import callrecord, diagnostics, environment, fast, hitcheck, otherside
 from .appnotes import select
 from .perception.meaning import located
@@ -173,7 +173,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         escalation = Escalation(self.brain) if progress is not None and can_escalate(self.brain) else None
         ends, rounds = TaskEnds(), 0
         replan_wait = replanwait.ReplanWait(self.settle_s, _waits() if cloud else {}, clock=self.monotonic)
-        conversation = self._conversation(cloud)
+        conversation, brief = self._conversation(cloud), briefing.Briefing()
         wants_early = False
         is_over = lambda: self.ex.stop.is_set() or self._was_superseded(ticket)
         may_run = lambda action: action.verb not in forbid or (permit is not None and permit(action))
@@ -335,8 +335,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         visual.begin(pictures.screen, snap, picture.observation)
                 debug.plan(rounds, planning=not drafted and traversal is None)
                 plan, pending_plan = plandispatch.open_plan(plandispatch.PlanCall(
-                    planner=self.brain, lang=lang, transcript=transcript, snapshot=snap,
-                    told=told, given=given, picture=planner_picture, short_prompt=short_prompt,
+                    planner=self.brain, lang=lang, transcript=transcript,
+                    snapshot=brief.screen(snap, progress) if takes_notes else snap, picture=planner_picture,
+                    told=told if conversation else briefing.told(told), given=given, short_prompt=short_prompt,
                     conversation=conversation, traversal=traversal, pending_plan=pending_plan, takes_notes=takes_notes))
                 reply = Reply(self.generation, snap)
                 picture_available = picture is not None

@@ -11,7 +11,8 @@ from .frames.gate import ChangeGate
 from .frames.policy import policy_for
 from .longtask import Budget, is_wait
 from .look import Picture, PictureRequest
-from .progress.screen import DRAWING_CHANGED, Screen
+from .progress.messages import DRAWING_CHANGED
+from .progress.screen import Screen
 from .snapshot import Snapshot
 
 SLICE_SECONDS = 0.25

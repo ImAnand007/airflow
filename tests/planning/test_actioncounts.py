@@ -17,10 +17,10 @@ def test_a_planner_can_account_for_completed_presses_past_the_history_limit(cont
     assert report.finished
 
     history = planner.turns[-1]["history"]
-    assert len(history) == 81
+    receipt = next(line for line in history if "press=50" in line)
+    assert len(history) == 42
     assert history.count("press #1") == 40
-    assert "press=50" in history[6]
-    assert "verify" in history[6].lower()
+    assert "verify" in receipt.lower()
 
 
 @pytest.mark.parametrize("controls", [True, False])
