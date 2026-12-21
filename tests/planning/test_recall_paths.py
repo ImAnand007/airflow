@@ -1,8 +1,10 @@
 import json
+import ntpath
 import os
 import shutil
 import sys
 import tempfile
+from pathlib import Path
 
 import pytest
 
@@ -10,6 +12,13 @@ from runtime.recall import store, transaction
 from runtime.recall.schema import Fact, fact_for, global_scope
 
 GLOBAL = global_scope()
+
+
+def make_directory_link(link: Path, target: Path) -> None:
+    try:
+        link.symlink_to(target, target_is_directory=True)
+    except OSError as error:
+        pytest.skip(f"symbolic links are not permitted: {error}")
 
 
 def assert_every_recall_entry_refuses(path: str) -> None:
@@ -31,7 +40,7 @@ def test_every_recall_entry_refuses_an_ancestor_symlink_redirect(tmp_path):
     nested = outside / "nested"
     nested.mkdir(parents=True)
     linked = tmp_path / "linked"
-    linked.symlink_to(outside, target_is_directory=True)
+    make_directory_link(linked, outside)
     target = str(linked / "nested" / "recall.json")
 
     assert_every_recall_entry_refuses(target)
@@ -50,7 +59,7 @@ def test_every_recall_entry_refuses_a_link_parent_traversal(tmp_path):
     victim.write_text(json.dumps({"version": store.VERSION, "facts": []}), encoding="utf-8")
     os.chmod(victim, 0o600)
     jump = tmp_path / "jump"
-    jump.symlink_to(two, target_is_directory=True)
+    make_directory_link(jump, two)
     target = os.path.join(str(tmp_path), "jump", "..", "victim", "recall.json")
 
     assert_every_recall_entry_refuses(target)
@@ -92,11 +101,41 @@ def test_a_failed_unlink_still_unlocks_and_closes_the_lock_handle(tmp_path):
     assert not lock.exists()
 
 
-@pytest.mark.skipif(os.name != "nt", reason="Windows closes before unlinking the lock")
-def test_windows_releases_and_removes_the_lock_file(tmp_path):
+@pytest.mark.parametrize(
+    "path",
+    [
+        r"C:..\recall.json",
+        r"C:..",
+        r"C:..\..\recall.json",
+        r"C:recall.json",
+        r"C:\Users\..\recall.json",
+        r"C:/Users/../recall.json",
+    ],
+)
+def test_windows_drive_relative_and_parent_paths_are_refused(path):
+    assert not store.is_safe_target_path(path, ntpath)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        r"C:\Users\example\recall.json",
+        r"C:/Users/example/recall.json",
+        r"\\server\share\recall.json",
+    ],
+)
+def test_windows_absolute_paths_without_parent_segments_are_safe(path):
+    assert store.is_safe_target_path(path, ntpath)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows keeps a stable lock file")
+def test_windows_releases_and_keeps_the_stable_lock_file(tmp_path):
     path = str(tmp_path / "recall.json")
+    lock = tmp_path / "recall.json.lock"
 
     transaction.remember(fact_for(GLOBAL, "note", "hello"), path)
     assert transaction.forget(GLOBAL, "note", path) is True
+    assert lock.exists()
 
-    assert not (tmp_path / "recall.json.lock").exists()
+    transaction.remember(fact_for(GLOBAL, "note", "again"), path)
+    assert store.load(path) == [Fact(GLOBAL, "note", "again")]
