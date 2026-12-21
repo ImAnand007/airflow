@@ -13,8 +13,7 @@ from runtime.intelligence.policy import Policy
 from runtime.researchnote import matches_request
 from tests.planning.test_adaptive import Gateway, POLICY, TERRA
 
-COMPLEX_REASONING = {"effort": "low"}
-PLAIN_REASONING = {"enabled": False}
+NO_REASONING = {"enabled": False}
 SAME_MODEL_POLICY = replace(
     POLICY, complex_model=DEFAULT_MODEL, visual_model=DEFAULT_MODEL, recovery_model=DEFAULT_MODEL
 )
@@ -50,7 +49,8 @@ def test_a_hard_control_keeps_the_complex_route_and_cache_prefix_when_it_disappe
         gateway.close()
 
     assert models(gateway) == [TERRA, TERRA]
-    assert first["reasoning"] == second["reasoning"] == COMPLEX_REASONING
+    assert first["reasoning"] == second["reasoning"] == NO_REASONING
+    assert conversation.uses_complex_route
     assert second["messages"][:len(first["messages"])] == first["messages"]
     assert conversation.rounds == 2
 
@@ -66,8 +66,8 @@ def test_an_ordinary_route_can_upgrade_to_complex_and_restart_the_exchange(tmp_p
         gateway.close()
 
     assert models(gateway) == [DEFAULT_MODEL, TERRA, TERRA]
-    assert ordinary["reasoning"] == PLAIN_REASONING
-    assert complex_turn["reasoning"] == continued["reasoning"] == COMPLEX_REASONING
+    assert ordinary["reasoning"] == complex_turn["reasoning"] == continued["reasoning"] == NO_REASONING
+    assert conversation.uses_complex_route
     assert len(complex_turn["messages"]) == 2
     assert "press Blue" not in str(complex_turn["messages"])
     assert continued["messages"][:len(complex_turn["messages"])] == complex_turn["messages"]
@@ -85,7 +85,7 @@ def test_a_conversation_reset_ends_the_sticky_complex_route(tmp_path: Path) -> N
         gateway.close()
 
     assert models(gateway) == [TERRA, DEFAULT_MODEL]
-    assert ordinary["reasoning"] == PLAIN_REASONING
+    assert not conversation.uses_complex_route
     assert len(ordinary["messages"]) == 2
 
 
@@ -105,21 +105,23 @@ def test_recognized_research_note_requests_are_always_complex(
         gateway.close()
 
     assert body["model"] == TERRA
-    assert body["reasoning"] == COMPLEX_REASONING
+    assert body["reasoning"] == NO_REASONING
 
 
 def test_a_picture_turn_does_not_keep_the_complex_route(tmp_path: Path) -> None:
     gateway = Gateway(tmp_path / "usage", SAME_MODEL_POLICY)
     conversation = Conversation("system")
     try:
-        first = send(gateway, conversation, "press Red", HARD)
-        picture = send(gateway, conversation, "press Blue", None, picture="fake")
-        ordinary = send(gateway, conversation, "press Blue", PLAIN)
+        send(gateway, conversation, "press Red", HARD)
+        kept = conversation.uses_complex_route
+        send(gateway, conversation, "press Blue", None, picture="fake")
+        pictured = conversation.uses_complex_route
+        send(gateway, conversation, "press Blue", PLAIN)
     finally:
         gateway.close()
 
-    assert first["reasoning"] == picture["reasoning"] == COMPLEX_REASONING
-    assert ordinary["reasoning"] == PLAIN_REASONING
+    assert kept and not pictured
+    assert not conversation.uses_complex_route
     assert models(gateway) == [DEFAULT_MODEL, DEFAULT_MODEL, DEFAULT_MODEL]
 
 
@@ -127,22 +129,24 @@ def test_a_recovery_turn_does_not_keep_the_complex_route(tmp_path: Path) -> None
     gateway = Gateway(tmp_path / "usage", SAME_MODEL_POLICY)
     conversation = Conversation("system")
     try:
-        first = send(gateway, conversation, "press Red", HARD)
+        send(gateway, conversation, "press Red", HARD)
+        kept = conversation.uses_complex_route
         gateway.dispatch.escalate(ESCALATION_MODEL)
-        recovery = send(gateway, conversation, "press Blue", PLAIN)
+        send(gateway, conversation, "press Blue", PLAIN)
+        recovered = conversation.uses_complex_route
         gateway.dispatch.restore()
-        ordinary = send(gateway, conversation, "press Blue", PLAIN)
+        send(gateway, conversation, "press Blue", PLAIN)
     finally:
         gateway.close()
 
-    assert first["reasoning"] == recovery["reasoning"] == COMPLEX_REASONING
-    assert ordinary["reasoning"] == PLAIN_REASONING
+    assert kept and not recovered
+    assert not conversation.uses_complex_route
     assert models(gateway) == [DEFAULT_MODEL, DEFAULT_MODEL, DEFAULT_MODEL]
 
 
 @pytest.mark.parametrize("changed_policy", [
     replace(SAME_MODEL_POLICY, model=DEFAULT_MODEL),
-    replace(SAME_MODEL_POLICY, complex_model="", reasoning=False),
+    replace(SAME_MODEL_POLICY, complex_model=""),
 ])
 def test_a_manual_or_non_eligible_turn_does_not_keep_the_complex_route(
     tmp_path: Path, changed_policy: Policy
@@ -150,16 +154,18 @@ def test_a_manual_or_non_eligible_turn_does_not_keep_the_complex_route(
     gateway = Gateway(tmp_path / "usage", SAME_MODEL_POLICY)
     conversation = Conversation("system")
     try:
-        first = send(gateway, conversation, "press Red", HARD)
+        send(gateway, conversation, "press Red", HARD)
+        kept = conversation.uses_complex_route
         gateway.dispatch.controls = replace(gateway.dispatch.controls, policy=changed_policy)
-        changed = send(gateway, conversation, "press Blue", PLAIN)
+        send(gateway, conversation, "press Blue", PLAIN)
+        changed = conversation.uses_complex_route
         gateway.dispatch.controls = replace(gateway.dispatch.controls, policy=SAME_MODEL_POLICY)
-        ordinary = send(gateway, conversation, "press Blue", PLAIN)
+        send(gateway, conversation, "press Blue", PLAIN)
     finally:
         gateway.close()
 
-    assert first["reasoning"] == COMPLEX_REASONING
-    assert changed["reasoning"] == ordinary["reasoning"] == PLAIN_REASONING
+    assert kept and not changed
+    assert not conversation.uses_complex_route
     assert models(gateway) == [DEFAULT_MODEL, DEFAULT_MODEL, DEFAULT_MODEL]
 
 
@@ -167,13 +173,15 @@ def test_a_priority_profile_still_keeps_the_complex_route(tmp_path: Path) -> Non
     gateway = Gateway(tmp_path / "usage", SAME_MODEL_POLICY)
     conversation = Conversation("system")
     try:
-        first = send(gateway, conversation, "press Red", HARD)
+        send(gateway, conversation, "press Red", HARD)
+        kept = conversation.uses_complex_route
         gateway.dispatch.controls = replace(
             gateway.dispatch.controls, policy=replace(SAME_MODEL_POLICY, profile="fast")
         )
-        changed = send(gateway, conversation, "press Blue", PLAIN)
+        send(gateway, conversation, "press Blue", PLAIN)
+        changed = conversation.uses_complex_route
     finally:
         gateway.close()
 
-    assert first["reasoning"] == changed["reasoning"] == COMPLEX_REASONING
+    assert kept and changed
     assert models(gateway) == [DEFAULT_MODEL, DEFAULT_MODEL]

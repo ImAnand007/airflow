@@ -208,6 +208,11 @@ class VisualDispatch(Dispatch):
 
         return routing.own_model(self.tier or FAST)
 
+    @property
+    def reasoning(self) -> bool:
+        """Whether this planner's turns already ask the model to think."""
+        return self.controls.policy.reasoning
+
     def record_outcome(self, progress: Progress) -> None:
         """Exclude cancelled requests and unverified planner claims from learning."""
         if not self.controls.policy.adaptive or not self.controls.current():

@@ -23,7 +23,7 @@ from runtime.planner import ChatBrain
 
 TERRA = "openai/gpt-6.1-terra"
 SONNET = "anthropic/claude-sonnet-5"
-POLICY = Policy(primary="key", complex_model=TERRA, visual_model=SONNET, recovery_model=SONNET, reasoning=True)
+POLICY = Policy(primary="key", complex_model=TERRA, visual_model=SONNET, recovery_model=SONNET)
 REQUEST = Request("es", "poné el deslizador en 20", None, [], None)
 
 
@@ -57,7 +57,7 @@ def test_complex_requests_use_the_configured_model(tmp_path: Path, language: str
         replace(REQUEST, language=language, transcript=command), None
     )
 
-    assert route.category == "complex" and route.model == TERRA and route.reasoning
+    assert route.category == "complex" and route.model == TERRA and not route.reasoning
 
 
 def test_an_unrelated_slider_on_screen_does_not_change_the_route(tmp_path: Path) -> None:
@@ -130,8 +130,8 @@ def test_recovery_starts_a_new_exchange_and_does_not_leak_to_the_next_task(tmp_p
 
     bodies = [json.loads(request.content) for request in gateway.requests]
     assert [body["model"] for body in bodies] == [TERRA, SONNET, DEFAULT_MODEL]
-    assert bodies[0]["reasoning"] == bodies[1]["reasoning"] == {"effort": "low"}
-    assert bodies[2]["reasoning"] == {"enabled": False}
+    assert bodies[0]["reasoning"] == bodies[2]["reasoning"] == {"enabled": False}
+    assert bodies[1]["reasoning"] == {"effort": "low"}
     assert REQUEST.transcript not in str(bodies[1]["messages"])
 
 
@@ -182,8 +182,17 @@ def test_automatic_flash_without_the_speed_suffix_can_still_recover(tmp_path: Pa
     gateway.close()
 
 
-def test_escalation_is_refused_when_the_upgrade_is_weaker_than_the_model_in_use(tmp_path: Path) -> None:
+def test_escalation_is_allowed_when_thinking_is_the_only_upgrade(tmp_path: Path) -> None:
     gateway = Gateway(tmp_path / "usage", POLICY)
+    gateway.dispatch.tier = THINKING
+
+    assert can_escalate(gateway.dispatch)
+    gateway.close()
+
+
+def test_escalation_is_refused_when_the_upgrade_is_weaker_and_reasoning_is_already_on(
+        tmp_path: Path) -> None:
+    gateway = Gateway(tmp_path / "usage", replace(POLICY, reasoning=True))
     gateway.dispatch.tier = THINKING
 
     assert not can_escalate(gateway.dispatch)

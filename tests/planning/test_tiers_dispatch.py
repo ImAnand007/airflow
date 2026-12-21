@@ -3,7 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from runtime import longtask
+from runtime import longtask, model_options
+from runtime.escalation import ESCALATION_MODEL
 from runtime.intelligence.catalog import FAST, THINKING
 from runtime.intelligence.policy import Policy, tier_model
 from tests.planning.test_adaptive import DEFAULT_MODEL, Gateway
@@ -11,6 +12,8 @@ from tests.planning.test_flash_models import Gateway as WireGateway
 
 PLAIN = Policy(primary="key")
 PINNED = Policy(primary="key", model="google/gemini-3.5-flash")
+THINKING_POLICY = Policy(primary="key", reasoning=True)
+SAME_MODEL_RECOVERY = Policy(primary="key", recovery_model=DEFAULT_MODEL)
 LENGTHENED = [longtask.LENGTHENED.format(rounds=40)]
 
 
@@ -33,15 +36,17 @@ def test_a_command_sends_the_fast_recommendation_with_reasoning_off(tmp_path: Pa
     assert body["reasoning"] == {"enabled": False}
 
 
-def test_a_task_sends_the_balanced_recommendation_at_low_effort(tmp_path: Path) -> None:
+def test_a_task_sends_the_balanced_recommendation_without_turning_reasoning_on(tmp_path: Path) -> None:
     gateway = Gateway(tmp_path / "usage", PLAIN)
     try:
         body = sent(gateway, THINKING)
     finally:
         gateway.close()
 
-    assert body["model"] == tier_model("key", THINKING)
+    model = tier_model("key", THINKING)
+    assert body["model"] == model
     assert body["reasoning"] == {"effort": "low"}
+    assert model_options.rejects_disabled_reasoning("openrouter", model)
 
 
 def test_a_promoted_command_switches_to_the_thinking_tier(tmp_path: Path) -> None:
@@ -71,11 +76,39 @@ def test_an_explicit_model_wins_for_a_task(tmp_path: Path) -> None:
     gateway = Gateway(tmp_path / "usage", PINNED)
     try:
         body = sent(gateway, THINKING)
+        limit = gateway.dispatch.primary.max_tokens
     finally:
         gateway.close()
 
     assert body["model"] == PINNED.model
-    assert body["reasoning"] == {"effort": "low"}
+    assert body["reasoning"] == {"enabled": False}
+    assert body["max_tokens"] == limit
+
+
+def test_asking_for_reasoning_sends_low_effort_on_a_command_and_a_task(tmp_path: Path) -> None:
+    gateway = Gateway(tmp_path / "usage", THINKING_POLICY)
+    try:
+        command = sent(gateway, FAST)
+        task = sent(gateway, THINKING)
+    finally:
+        gateway.close()
+
+    assert command["reasoning"] == task["reasoning"] == {"effort": "low"}
+
+
+def test_a_recovery_round_asks_the_same_model_to_think(tmp_path: Path) -> None:
+    gateway = Gateway(tmp_path / "usage", SAME_MODEL_RECOVERY)
+    try:
+        ordinary = sent(gateway, FAST)
+        gateway.dispatch.escalate(ESCALATION_MODEL)
+        recovered = sent(gateway, FAST)
+    finally:
+        gateway.close()
+
+    assert ordinary["model"] == recovered["model"] == DEFAULT_MODEL
+    assert ordinary["reasoning"] == {"enabled": False}
+    assert recovered["reasoning"] == {"effort": "low"}
+    assert recovered["max_tokens"] > ordinary["max_tokens"]
 
 
 def test_the_session_report_route_names_the_tier(tmp_path: Path) -> None:

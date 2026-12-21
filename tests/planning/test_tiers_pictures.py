@@ -21,7 +21,7 @@ def test_a_task_with_a_picture_keeps_the_thinking_model(tmp_path: Path) -> None:
     route = routing(tmp_path, AUTOMATIC).choose(PICTURED, None, THINKING)
 
     assert route.model == tier_model("key", THINKING) != DEFAULT_MODEL
-    assert route.model in VISUAL_MODELS and route.reasoning and route.tier == THINKING
+    assert route.model in VISUAL_MODELS and not route.reasoning and route.tier == THINKING
 
 
 def test_a_command_with_a_picture_stays_on_the_primary_model(tmp_path: Path) -> None:
