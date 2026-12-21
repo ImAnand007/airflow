@@ -821,6 +821,32 @@ world:
   learned: "Done, I know this app now."
   nothing: "I found nothing to learn in this app."
 
+# Standing rules for the app in front (runtime/appnotes/spoken.py): what makes a sentence a general
+# preference ("no, always save it in Downloads", "never use dark mode here") and not one more command.
+rules:
+  always: [always]
+  from_now: ["from now on", "from here on", "going forward"]
+  never: [never, "don't ever", "do not ever"]
+  dont: ["don't", dont, "do not"]
+  corrections: ["no", nope, "i want you to", "you should", "you must"]
+  places: [here, "in this app", "in this application"]
+  # A closed list, so a remark ("it never works") is not a rule. Verbs that ask, warn or confirm stay out:
+  # a rule cannot change when Freefall asks. `forbidding` holds the risky ones, which a rule may only forbid.
+  verbs: [use, open, close, save, put, keep, show, hide, sort, name, sign, write, start, play, search,
+          select, choose, pick, set, change, turn, switch, move, copy, paste, create, make, add, export, import,
+          print, download, go, scroll, zoom, read, answer, leave, group]
+  forbidding: [delete, remove, erase, discard, send, post, publish, submit, share, reply, buy, purchase, pay,
+               subscribe, install, touch]
+  forget: ["forget that rule", "forget this rule", "forget the rule", "forget the last rule", "delete that rule",
+           "remove that rule", "drop that rule", "undo that rule"]
+  replies:
+    kept: "Okay, from now on in {app}: \"{rule}\". To take it back, say \"forget that rule\"."
+    forgotten: "Okay, I forgot this rule of {app}: \"{rule}\"."
+    nothing: "I have no rules for {app}."
+    full: "I cannot hold more rules. Remove one in Settings, or say \"forget that rule\"."
+    refused: "I cannot keep that as a rule."
+    unavailable: "I cannot reach the saved rules right now."
+
 # Explicit user memory commands and replies (runtime/recollection/): remember a named fact, edit it
 # by its key, ask its value, forget a key, or clear all memory. Accents and case do not matter.
 recollection:

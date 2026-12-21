@@ -944,6 +944,47 @@ world:
   learned: "Listo, ya conozco esta app."
   nothing: "No encontré nada para aprender en esta app."
 
+# Standing rules for the app in front (runtime/appnotes/spoken.py): what makes a sentence a general
+# preference ("no, siempre guardalo en Descargas", "acá usá siempre la pestaña Compacto") and not one
+# more command. The voseo and the infinitive are both listed; accents do not matter.
+rules:
+  always: [siempre]
+  from_now: ["de ahora en adelante", "de ahora en más", "a partir de ahora", "desde ahora",
+             "de acá en adelante", "de acá en más"]
+  never: [nunca, "nunca más", jamás]
+  corrections: ["no"]
+  places: [acá, aquí, "en esta app", "en esta aplicación"]
+  # A closed list, so a remark ("siempre hace lo mismo") is not a rule. Verbs that ask, warn or confirm stay
+  # out: a rule cannot change when Freefall asks. `asking` are orders, `forbidding` what follows "nunca",
+  # and it holds the risky verbs, which a rule may only forbid.
+  verbs: [usar, abrir, cerrar, guardar, poner, dejar, mostrar, ocultar, ordenar, nombrar, firmar, escribir,
+          empezar, reproducir, buscar, seleccionar, elegir, activar, desactivar, cambiar, mover, copiar, pegar,
+          crear, agregar, exportar, importar, imprimir, descargar, bajar, ir, entrar, leer, contestar, agrupar]
+  asking: [usá, abrí, abre, cerrá, cierra, guardá, poné, pon, dejá, mostrá, muestra, ocultá, ordená, nombrá, firmá,
+           escribí, escribe, empezá, empieza, reproducí, reproduce, buscá,
+           seleccioná, elegí, elige, activá, desactivá, cambiá, mové, mueve, copiá, pegá, creá, agregá, exportá,
+           importá, imprimí, imprime, descargá, bajá, andá, entrá, leé, contestá, respondeme, hablame, agrupá,
+           "hacé clic", "hacer clic"]
+  forbidding: [uses, abras, cierres, guardes, pongas, dejes, muestres, ocultes, ordenes, nombres, firmes,
+               escribas, empieces, reproduzcas, busques, selecciones, elijas, actives, desactives, cambies,
+               muevas, copies, pegues, agregues, exportes, importes, imprimas, descargues, bajes, vayas, entres,
+               leas, contestes, agrupes, toques, "hagas clic", borres, borrar, elimines, eliminar, descartes,
+               mandes, mandar, envíes, enviar, publiques, publicar, compartas, compartir, respondas, responder,
+               compres, comprar, pagues, pagar, instales, instalar]
+  clitics: [melos, melas, melo, mela, me, los, las, les, lo, la, le, nos]
+  forget: ["olvidá esa regla", "olvidar esa regla", "olvida esa regla", "olvidate de esa regla",
+           "olvidá esta regla", "olvidar esta regla", "olvidá la regla", "olvidar la regla",
+           "olvidá la última regla", "olvidar la última regla", "borrá esa regla", "borrar esa regla",
+           "sacá esa regla", "sacar esa regla", "quitá esa regla", "quitar esa regla", "eliminá esa regla",
+           "eliminar esa regla"]
+  replies:
+    kept: "Listo, de ahora en más en {app}: \"{rule}\". Para sacarla decí \"olvidá esa regla\"."
+    forgotten: "Listo, olvidé esta regla de {app}: \"{rule}\"."
+    nothing: "No tengo reglas para {app}."
+    full: "No puedo guardar más reglas. Sacá alguna en Ajustes o decí \"olvidá esa regla\"."
+    refused: "No puedo guardar eso como regla."
+    unavailable: "No puedo acceder a las reglas guardadas en este momento."
+
 # Explicit user memory commands and replies (runtime/recollection/): remember a named fact, edit it
 # by its key, ask its value, forget a key, or clear all memory. The voseo and the infinitive are
 # both listed because the speech model writes either one; accents and case do not matter.

@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from itertools import accumulate
+
+from .. import negation
+from ..world.phrasing import phrases, spoken
+
+OTHER = "w"
+# The letter each kind of word is read as, the first kind that fits, and the list of data/lang that holds it.
+KINDS = (("s", "rules", "from_now"), ("a", "rules", "always"), ("v", "rules", "never"), ("n", "rules", "dont"),
+         ("k", "rules", "corrections"), ("p", "rules", "places"), ("f", "fast", "fillers"),
+         ("x", "rules", "forbidding"), ("d", "rules", "asking"), ("i", "rules", "verbs"), ("c", "rules", "clitics"))
+VERBS = "di"
+_OPENING = r"(?:[ps][fk]*)*"
+_FORBIDDEN = r"(?:nc*[xi]|kc*x)"             # "don't use"; "no" is also the word that opens a correction
+_RULE = re.compile(rf"""[fk]*?(?P<rule>(?:
+    {_OPENING}[as][fps]*[di]                 # always save, from now on save
+    | {_OPENING}v[fp]*c*[xi]                 # never use
+    | {_OPENING}s[fp]*{_FORBIDDEN}           # from now on don't use
+    | (?:[ps]f*)*{_FORBIDDEN}v               # "no uses nunca"
+    | (?:(?:[ps][fk]*)+|(?<=k)f*)[di]a       # "acá usá siempre", but not "play always on my mind"
+    )(?P<object>.+))""", re.VERBOSE)
+_CLOSING = " \t\n.,;:!"
+
+
+@dataclass(frozen=True)
+class Rule:
+    text: str
+    is_risky: bool                           # it names something the safety gate asks about, beyond what it forbids
+
+
+def rule(text: str, lang: str) -> Rule | None:
+    """The standing preference a whole sentence states, in the user's own words, or None for any other sentence."""
+    words = spoken(text)
+    kinds, starts = _read(tuple(word.folded for word in words), lang)
+    found = _RULE.fullmatch(kinds) if "?" not in text else None
+    if found is None:
+        return None
+
+    first, beyond = (words[starts[found.start(part)]].start for part in ("rule", "object"))
+
+    return Rule(text[first:].strip(_CLOSING), negation.names_risk(text[beyond:], lang))
+
+
+def forgets(text: str, lang: str) -> bool:
+    """Whether the whole sentence, fillers aside, asks to drop the last rule."""
+    kinds, starts = _read(words := tuple(word.folded for word in spoken(text)), lang)
+    start = len(kinds) - len(kinds.lstrip("f"))
+
+    return start < len(kinds) and words[starts[start]:] in phrases(lang, "rules", "forget")
+
+
+def _read(words: tuple[str, ...], lang: str) -> tuple[str, list[int]]:
+    """One letter for each phrase of the sentence, and the word each one starts at."""
+    kinds, widths, place = "", [], 0
+    while place < len(words):
+        kind, width = _kind(words, place, lang)
+        kinds, place = kinds + kind, place + width
+        widths.append(width)
+
+    return kinds, list(accumulate(widths, initial=0))
+
+
+def _kind(words: tuple[str, ...], place: int, lang: str) -> tuple[str, int]:
+    for kind, block, listed in KINDS:
+        if width := phrases(lang, block, listed).width_at(words, place):
+            return kind, width
+
+    return _verb_with_clitic(words[place], lang), 1
+
+
+def _verb_with_clitic(word: str, lang: str) -> str:
+    """The kind of the verb in a word that carries its object: "guardalo" is read as "guardá"."""
+    stems = (word.removesuffix(clitic) for (clitic,) in phrases(lang, "rules", "clitics") if word.endswith(clitic))
+    kinds = (_kind((stem,), 0, lang)[0] for stem in stems if stem)
+
+    return next((kind for kind in kinds if kind in VERBS), OTHER)
