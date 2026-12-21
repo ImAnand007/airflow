@@ -72,7 +72,8 @@ def pinned_reader(record: dict = NOTES, other: dict = MUSIC, window: str = "win"
     reader.by_pid[int(record["pid"])] = record
     reader.ax.nodes[f"app{record['pid']}"] = {
         "AXRole": "AXApplication", "AXFocusedWindow": window, "AXMainWindow": window}
-    reader.ax.nodes[window] = {"AXRole": "AXWindow", "AXWindowNumber": number}
+    reader.ax.nodes[window] = {"AXRole": "AXWindow", "AXSubrole": "AXStandardWindow",
+                               "AXWindowNumber": number}
     return reader, foreground_target(record, window, number)
 
 
@@ -86,3 +87,26 @@ def make_scope(reader: FakeReader, hands: Hands, clock: FakeClock, scheduler: Ma
 
 def front_requests(reader: FakeReader) -> list[tuple[object, str, object]]:
     return [change for change in reader.ax.sets if change[1] == "AXFrontmost"]
+
+
+class SwitchingHands(Hands):
+    def __init__(self, switch: Callable[[], None]) -> None:
+        super().__init__()
+        self.switch = switch
+
+    def pointer_position(self) -> tuple[float, float]:
+        self.switch()
+        return super().pointer_position()
+
+
+class SlowTarget:
+    def __init__(self, target: Target, clock: FakeClock) -> None:
+        self.pid = target.pid
+        self.window = target.window
+        self.window_number = target.window_number
+        self.clock = clock
+
+    def bring_forward(self, reader: FakeReader, timeout: float = 1.0) -> bool:
+        reader.ax.set_attr(reader.ax.app_element(self.pid), "AXFrontmost", True)
+        self.clock.advance(2.05)
+        return True

@@ -9,11 +9,12 @@ from .. import handback
 from ..handback import Handback
 from ..target import Target
 from .enums import FocusRefusal
+from .lifecycle import BorrowLifecycle
 from .schema import ActiveBorrow, FocusDecision, FocusDependencies, FocusPolicy
 from .window import is_in_front, window_refusal
 
 
-class FocusScope:
+class FocusScope(BorrowLifecycle):
     def __init__(self, dependencies: FocusDependencies, policy: FocusPolicy = FocusPolicy()) -> None:
         """Borrow the front for adjacent operations on one exact window, then give it back safely."""
         self._dependencies = dependencies
@@ -23,8 +24,15 @@ class FocusScope:
         self._total_deadline_in_seconds: float | None = None
         self._closed = False
         self._expired = False
+        self._held_actions = 0
         self._timer_handle: object | None = None
         self._timer_generation = 0
+
+    @property
+    def is_active(self) -> bool:
+        """Whether a borrow is held now."""
+        with self._lock:
+            return self._active is not None
 
     def __enter__(self) -> FocusScope:
         return self
@@ -36,13 +44,15 @@ class FocusScope:
     def using(self, target: Target) -> Iterator[FocusDecision]:
         """Validate or borrow the front for one action, holding the dispatch lock across the body."""
         with self._lock:
-            decision = self._allow_locked(target, self._dependencies.clock())
+            decision = self._allow_locked(target)
             if not decision.is_allowed:
                 yield decision
                 return
+            self._held_actions += 1
             try:
                 yield decision
             finally:
+                self._held_actions -= 1
                 self._finish_activity_locked()
 
     def close(self) -> None:
@@ -50,9 +60,9 @@ class FocusScope:
         with self._lock:
             self._closed = True
             self._total_deadline_in_seconds = None
-            self._release_active_locked(allow_handback=True, should_close=True)
+            self._release_active_locked(should_close=True)
 
-    def _allow_locked(self, target: Target, now: float) -> FocusDecision:
+    def _allow_locked(self, target: Target) -> FocusDecision:
         if self._expired:
             return self._refused(FocusRefusal.EXPIRED)
 
@@ -60,26 +70,55 @@ class FocusScope:
         if safety is not None:
             return self._refused(safety)
 
-        if self._total_deadline_in_seconds is not None and now >= self._total_deadline_in_seconds:
-            self._expire_total_locked()
-            return self._refused(FocusRefusal.EXPIRED)
-
         if self._closed:
             return self._refused(FocusRefusal.CLOSED)
 
+        deadline = self._deadline_refusal_locked()
+        if deadline is not None:
+            return self._refused(deadline)
+
         if self._active is not None:
-            refusal = self._validate_active_locked(self._active)
+            decision = self._reuse_or_switch_locked(self._active, target)
+            if decision is not None:
+                return decision
+
+        return self._acquire_locked(target)
+
+    def _reuse_or_switch_locked(self, active: ActiveBorrow, target: Target) -> FocusDecision | None:
+        refusal = self._validate_active_locked(active)
+        if refusal is not None:
+            return self._refused(refusal)
+
+        current = self._active
+        if current is None:
+            return None
+
+        same_target = self._same_target(current.target, target)
+        if not same_target and self._held_actions > 0:
+            return self._refused(FocusRefusal.WINDOW_CHANGED)
+
+        now = self._dependencies.clock()
+        if self._past_total_limit_locked(now):
+            self._expire_total_locked()
+            return self._refused(FocusRefusal.EXPIRED)
+
+        is_idle = now >= current.last_activity_in_seconds + self._policy.idle_limit_in_seconds
+        if same_target and (self._held_actions > 0 or not is_idle):
+            refusal = self._active_boundary_refusal_locked(current)
             if refusal is not None:
                 return self._refused(refusal)
-            if self._same_target(self._active.target, target):
-                self._active = replace(self._active, last_activity_in_seconds=now)
-                self._schedule_timer_locked(now)
-                return FocusDecision(is_allowed=True, is_reused=True)
-            self._release_active_locked(allow_handback=True, should_close=False)
+            updated_now = self._dependencies.clock()
+            if self._past_total_limit_locked(updated_now):
+                self._expire_total_locked()
+                return self._refused(FocusRefusal.EXPIRED)
+            self._active = replace(current, last_activity_in_seconds=updated_now)
+            self._schedule_timer_locked(updated_now)
+            return FocusDecision(is_allowed=True, is_reused=True)
 
-        return self._acquire_locked(target, now)
+        self._release_active_locked(should_close=False)
+        return None
 
-    def _acquire_locked(self, target: Target, now: float) -> FocusDecision:
+    def _acquire_locked(self, target: Target) -> FocusDecision:
         refusal = window_refusal(self._dependencies.reader, target)
         if refusal is not None:
             return self._refused(refusal)
@@ -89,38 +128,58 @@ class FocusScope:
         if taken is None:
             return self._refused(FocusRefusal.NO_HANDBACK)
 
-        safety = self._safety_refusal_locked()
-        if safety is not None:
-            return self._refused(safety)
+        return self._activate_locked(target, taken)
 
-        if not target.bring_forward(self._dependencies.reader):
-            return self._activation_failed_locked(taken)
-
-        safety = self._safety_refusal_locked()
-        if safety is not None:
-            return self._refused(safety)
-
-        return self._confirm_borrow_locked(target, taken)
-
-    def _activation_failed_locked(self, taken: Handback) -> FocusDecision:
-        if is_in_front(self._dependencies.reader, int(taken.target_pid)):
-            self._give_back_locked(taken)
-        return self._refused(FocusRefusal.ACTIVATION_FAILED)
-
-    def _confirm_borrow_locked(self, target: Target, taken: Handback) -> FocusDecision:
-        if not is_in_front(self._dependencies.reader, int(target.pid)):
-            return self._refused(FocusRefusal.ACTIVATION_FAILED)
+    def _activate_locked(self, target: Target, taken: Handback) -> FocusDecision:
+        if self._total_deadline_in_seconds is None:
+            self._total_deadline_in_seconds = self._dependencies.clock() + self._policy.total_limit_in_seconds
 
         refusal = window_refusal(self._dependencies.reader, target)
         if refusal is not None:
-            self._give_back_locked(taken)
+            return self._refused(refusal)
+
+        refusal = self._pre_activation_guard_locked(taken)
+        if refusal is not None:
+            return self._refused(refusal)
+
+        deadline = self._deadline_refusal_locked()
+        if deadline is not None:
+            return self._refused(deadline)
+
+        if not target.bring_forward(self._dependencies.reader):
+            return self._activation_failed_locked(target, taken)
+
+        return self._confirm_borrow_locked(target, taken)
+
+    def _pre_activation_guard_locked(self, taken: Handback) -> FocusRefusal | None:
+        safety = self._safety_refusal_locked()
+        if safety is not None:
+            return safety
+        if handback.hand_moved_since(taken, self._dependencies.pointer, clock=self._dependencies.clock):
+            self._abandon_locked()
+            return FocusRefusal.USER_TAKEOVER
+        if not is_in_front(self._dependencies.reader, int(taken.user_pid)):
+            self._abandon_locked()
+            return FocusRefusal.THIRD_APP
+        return None
+
+    def _activation_failed_locked(self, target: Target, taken: Handback) -> FocusDecision:
+        self._give_back_locked(target, taken)
+        return self._refused(FocusRefusal.ACTIVATION_FAILED)
+
+    def _confirm_borrow_locked(self, target: Target, taken: Handback) -> FocusDecision:
+        refusal = window_refusal(self._dependencies.reader, target)
+        if refusal is not None:
+            self._abandon_locked()
+            return self._refused(refusal)
+
+        refusal = self._confirmation_guard_locked(target, taken)
+        if refusal is not None:
             return self._refused(refusal)
 
         now = self._dependencies.clock()
-        if self._total_deadline_in_seconds is None:
-            self._total_deadline_in_seconds = now + self._policy.total_limit_in_seconds
-        if now >= self._total_deadline_in_seconds:
-            self._give_back_locked(taken)
+        if self._past_total_limit_locked(now):
+            self._give_back_locked(target, taken)
             self._expire_total_locked()
             return self._refused(FocusRefusal.EXPIRED)
 
@@ -128,139 +187,36 @@ class FocusScope:
         self._schedule_timer_locked(now)
         return FocusDecision(is_allowed=True)
 
-    def _validate_active_locked(self, active: ActiveBorrow) -> FocusRefusal | None:
-        if handback.hand_moved_since(active.handback, self._dependencies.pointer, clock=self._dependencies.clock):
+    def _confirmation_guard_locked(self, target: Target, taken: Handback) -> FocusRefusal | None:
+        safety = self._safety_refusal_locked()
+        if safety is not None:
+            return safety
+        if handback.hand_moved_since(taken, self._dependencies.pointer, clock=self._dependencies.clock):
             self._abandon_locked()
             return FocusRefusal.USER_TAKEOVER
-
-        if not is_in_front(self._dependencies.reader, int(active.target.pid)):
-            if is_in_front(self._dependencies.reader, int(active.handback.user_pid)):
-                self._release_active_locked(allow_handback=True, should_close=True)
-                return FocusRefusal.FOCUS_LOST
+        if not is_in_front(self._dependencies.reader, int(target.pid)):
             self._abandon_locked()
-            return FocusRefusal.THIRD_APP
-
-        refusal = window_refusal(self._dependencies.reader, active.target)
-        if refusal is not None:
-            self._release_active_locked(allow_handback=True, should_close=True)
-            return refusal
+            return FocusRefusal.ACTIVATION_FAILED
         return None
 
     def _finish_activity_locked(self) -> None:
         active = self._active
         if active is None:
             return
-
-        safety = self._safety_refusal_locked()
-        if safety is not None:
-            return
-
-        now = self._dependencies.clock()
         if self._validate_active_locked(active) is not None:
             return
 
-        if self._total_deadline_in_seconds is not None and now >= self._total_deadline_in_seconds:
+        current = self._active
+        if current is None:
+            return
+
+        now = self._dependencies.clock()
+        if self._past_total_limit_locked(now):
             self._expire_total_locked()
             return
 
-        self._active = replace(active, last_activity_in_seconds=now)
+        self._active = replace(current, last_activity_in_seconds=now)
         self._schedule_timer_locked(now)
-
-    def _safety_refusal_locked(self) -> FocusRefusal | None:
-        if self._dependencies.should_stop():
-            self._abandon_locked()
-            return FocusRefusal.STOPPED
-        if self._dependencies.is_input_uncertain():
-            self._abandon_locked()
-            return FocusRefusal.INPUT_UNCERTAIN
-        return None
-
-    def _schedule_timer_locked(self, now: float) -> None:
-        self._cancel_timer_locked()
-        if self._active is None:
-            return
-
-        due = self._active.last_activity_in_seconds + self._policy.idle_limit_in_seconds
-        if self._total_deadline_in_seconds is not None:
-            due = min(due, self._total_deadline_in_seconds)
-
-        generation = self._timer_generation
-        self._timer_handle = self._dependencies.scheduler.schedule(
-            max(0.0, due - now), lambda: self._on_timer(generation))
-
-    def _cancel_timer_locked(self) -> None:
-        self._timer_generation += 1
-        if self._timer_handle is not None:
-            self._dependencies.scheduler.cancel(self._timer_handle)
-            self._timer_handle = None
-
-    def _on_timer(self, generation: int) -> None:
-        with self._lock:
-            if generation != self._timer_generation or self._active is None:
-                return
-            self._timer_handle = None
-            self._expire_if_due_locked(self._dependencies.clock())
-
-    def _expire_if_due_locked(self, now: float) -> None:
-        active = self._active
-        if active is None:
-            return
-
-        safety = self._safety_refusal_locked()
-        if safety is not None:
-            return
-
-        if handback.hand_moved_since(active.handback, self._dependencies.pointer, clock=self._dependencies.clock):
-            self._abandon_locked()
-            return
-
-        if not is_in_front(self._dependencies.reader, int(active.target.pid)):
-            if is_in_front(self._dependencies.reader, int(active.handback.user_pid)):
-                self._release_active_locked(allow_handback=True, should_close=True)
-            else:
-                self._abandon_locked()
-            return
-
-        total_expired = self._total_deadline_in_seconds is not None and now >= self._total_deadline_in_seconds
-        idle_expired = now >= active.last_activity_in_seconds + self._policy.idle_limit_in_seconds
-        if not total_expired and not idle_expired:
-            self._schedule_timer_locked(now)
-            return
-
-        if total_expired:
-            self._expire_total_locked()
-            return
-        self._release_active_locked(allow_handback=True, should_close=False)
-
-    def _expire_total_locked(self) -> None:
-        self._release_active_locked(allow_handback=True, should_close=True)
-        self._expired = True
-        self._closed = True
-        self._total_deadline_in_seconds = None
-
-    def _release_active_locked(self, allow_handback: bool, should_close: bool) -> None:
-        active = self._active
-        self._active = None
-        self._cancel_timer_locked()
-        if should_close:
-            self._closed = True
-            self._total_deadline_in_seconds = None
-        if active is not None and allow_handback:
-            self._give_back_locked(active.handback)
-
-    def _give_back_locked(self, taken: Handback) -> None:
-        if self._dependencies.should_stop() or self._dependencies.is_input_uncertain():
-            return
-        if handback.hand_moved_since(taken, self._dependencies.pointer, clock=self._dependencies.clock):
-            return
-        handback.give_back(self._dependencies.reader, taken, self._dependencies.pointer,
-                           clock=self._dependencies.clock)
-
-    def _abandon_locked(self) -> None:
-        self._active = None
-        self._cancel_timer_locked()
-        self._closed = True
-        self._total_deadline_in_seconds = None
 
     @staticmethod
     def _same_target(active: Target, requested: Target) -> bool:

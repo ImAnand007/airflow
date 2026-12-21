@@ -1,5 +1,5 @@
 from .enums import FocusRefusal
-from .schema import FocusDecision, FocusDependencies, FocusPolicy
+from .schema import FocusDecision, FocusDependencies, FocusPolicy, FrontApplication
 from .scope import FocusScope
 from .timer import ThreadingScheduler
 
@@ -8,6 +8,7 @@ __all__ = [
     "FocusDependencies",
     "FocusPolicy",
     "FocusRefusal",
+    "FrontApplication",
     "FocusScope",
     "ThreadingScheduler",
 ]
