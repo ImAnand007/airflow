@@ -42,7 +42,7 @@ from .session_policy import should_read_pixels as should_read_pixels
 from .session_policy import takes_conversation as _takes_conversation
 from .session_types import FrontContext as FrontContext, Report
 from .sessionfront import SessionFront
-from .taskends import Closing, Ending, TaskEnds, close_report, drop_chain
+from .taskends import Closing, Ending, TaskEnds, close_report, drop_chain, nothing_came
 
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
 SUPERSEDED_LINE = ("skipped", SUPERSEDED)
@@ -422,7 +422,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     if action.verb == "wait" and cloud:
                         seconds = budget.begin_wait()
                         if seconds is None:
-                            rep.note = rep.error = longtask.NOTHING_CAME
+                            rep.note = rep.error = nothing_came(lang)
                             break
                         budget.remember_private_wait(private_signature, self._read_front, acted)
                         if progress and (automatic or budget.long):
@@ -469,7 +469,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     if is_stale(action, bound, self.generation) and not is_same_element(reply.snapshot, snap, action):
                         revived = revive_point_line(PointLine(action, reply.snapshot, snap, picture, pictures))
                         if revived is None:
-                            rep.stale_dropped += 1
+                            rep.stale_dropped, budget.dropped_stale = rep.stale_dropped + 1, True
                             rep.not_run(action.line(), STALE_LINE, round((time.perf_counter() - t0) * 1e3, 1))
                             history.append(f"{action.line()}   -> {STALE}: {STALE_READ}")
                             replan = not progress or progress.missed(action)
@@ -528,7 +528,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         break
                     if not res.ok:
                         history.append(f"{res.action}   -> {res.status}: {res.detail}")
-                        replan = not progress or progress.missed(action)
+                        budget.dropped_stale, replan = res.status == STALE, not progress or progress.missed(action)
                         break
                     copy_line = f"{res.action}   -> {res.status}" if action.verb == "copy" and not cloud else ""
                     shown = not cloud or getattr(self.brain, "sees_content", True)       # a file's name is content
@@ -540,7 +540,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     replan = replan or single_action
                     if action.verb in TREE_CHANGING or action.verb in ('type', 'focus'):
                         picture_available = False
-                    budget.waits = 0
+                    budget.reset_waits()
                     pressed = touched.handle if action.verb == "press" and touched is not None and action.start is None else None
                     if progress:
                         progress.applied(action, snap, entry=len(history) - 1)

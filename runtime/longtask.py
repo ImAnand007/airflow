@@ -30,6 +30,7 @@ WAIT_SECONDS = 1.0
 MOST_WAITS = 30
 WAIT_BACKOFF = 2.0
 WAIT_CEILING_SECONDS = 16.0
+WAIT_BUDGET_SECONDS = 4.0
 DEFAULT_IDLE_ROUNDS = 3
 
 
@@ -68,6 +69,8 @@ class Budget:
     last_wait_turn: int = field(default=-1, init=False)
     idle_waits: int = field(default=0, init=False)
     wait_saw_change: bool = field(default=False, init=False)
+    no_change_wait_s: float = field(default=0.0, init=False)
+    dropped_stale: bool = field(default=False, init=False)
 
     def __post_init__(self) -> None:
         limits = self.limits
@@ -142,8 +145,30 @@ class Budget:
         return float(self.limits.get("wait_s", WAIT_SECONDS)) if allowed else None
 
     def begin_wait(self) -> float | None:
-        """Start a planner's wait with task polling when turns are automatic."""
-        return self._task_wait() if self.automatic and not self.long else self.wait()
+        """Start a planner's wait: the long backoff for an open-ended task, a short bounded one otherwise."""
+        if self.dropped_stale or self.no_change_waits_spent():
+            return None
+
+        return self._task_wait() if self.long else self._short_wait()
+
+    def _short_wait(self) -> float | None:
+        """Count a short fixed wait against the consecutive limit and what a no-change screen may spend."""
+        if not self.can_wait():
+            return None
+
+        self.waits += 1
+        self.wait_deadline_s = 0.0
+        seconds = float(self.limits.get("wait_s", WAIT_SECONDS))
+        self.no_change_wait_s += seconds
+        return seconds
+
+    def no_change_waits_spent(self) -> bool:
+        """Whether a task has spent the time it may give a screen that does not change."""
+        return self.no_change_wait_s >= float(self.limits.get("wait_budget_s", WAIT_BUDGET_SECONDS))
+
+    def reset_waits(self) -> None:
+        """Forget the waits before a round that acted, and the stale round that came before it."""
+        self.waits, self.no_change_wait_s, self.dropped_stale = 0, 0.0, False
 
     def _task_wait(self) -> float | None:
         """Count a wait that spent its ceiling with nothing new; end the task once they add up."""
