@@ -154,7 +154,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         if hasattr(self.brain, "tier"):
             self.brain.tier = THINKING if automatic else FAST
         budget = self._budget((max_rounds.initial if automatic else max_rounds) if max_rounds is not None else self.max_rounds)
-        budget.automatic = automatic
+        budget.automatic = automatic and cloud
         chain_limit = int(fast.config()["chain_lines"])
         pictures = self.picture_request
         replay_picture = None
