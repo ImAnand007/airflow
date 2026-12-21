@@ -238,8 +238,8 @@ class Executor:
     def _press(self, combo: str) -> bool:
         pid = self._key_process()
         if pid is None:
-            return keys.press(combo)
-        return keys.press(combo, pid=pid)
+            return keys.press(combo, should_stop=self.stop.is_set)
+        return keys.press(combo, should_stop=self.stop.is_set, pid=pid)
 
     def _type_text(self, text: str) -> bool:
         pid = self._key_process()
@@ -1010,7 +1010,7 @@ class Executor:
         return Result(DONE, a.line())
 
     def _do_save(self, a, el, snap, risk) -> Result:
-        return savepanel.SavePanel(self.reader, self._press, self._type_text, self.stop.is_set).save(a, snap)
+        return savepanel.save(self, a, snap, self._ctx.lang)
 
     def _window_frame(self, snap) -> list | None:
         """[x, y, w, h] of the front window of the snapshot's app, or None when it cannot be known."""
