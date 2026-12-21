@@ -198,3 +198,17 @@ def test_a_failure_comes_back_in_the_persons_language():
 
     assert result.detail == message("es", "outside_home")
     assert result.detail != message("en", "outside_home")
+
+
+def test_an_extension_the_app_adds_without_showing_it_is_found_and_reported():
+    result = saved(Scene(), Files(folders={FOLDER}, written={f"{DOCUMENT}.rtf": 2000.0}))
+
+    assert result.status == DONE and result.detail == f"{DOCUMENT}.rtf"
+
+
+def test_only_a_real_extension_of_the_name_counts_as_the_file(tmp_path):
+    for name in ("note.txt", "note.txt.rtf", "note.txt.sb-1a2b-x9", "note.txt.old.rtf", "notes.txt"):
+        (tmp_path / name).write_text("text")
+
+    assert LocalFiles().extended(str(tmp_path / "note.txt")) == [str(tmp_path / "note.txt.rtf")]
+    assert LocalFiles().extended(str(tmp_path / "missing" / "note.txt")) == []

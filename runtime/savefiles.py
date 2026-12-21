@@ -16,6 +16,8 @@ class FileStore(Protocol):
 
     def written_since(self, path: str, started: float) -> bool: ...
 
+    def extended(self, path: str) -> list[str]: ...
+
 
 class LocalFiles:
     def is_folder(self, path: str) -> bool:
@@ -32,6 +34,15 @@ class LocalFiles:
             return os.path.getmtime(path) >= started
         except OSError:
             return False
+
+    def extended(self, path: str) -> list[str]:
+        """The files there named like this one with one more extension, which an app may add without showing it."""
+        folder, name = os.path.split(path)
+        try:
+            return [os.path.join(folder, found) for found in sorted(os.listdir(folder))
+                    if appended_extension(found, name)[1:].isalnum()]
+        except OSError:
+            return []
 
 
 @dataclass(frozen=True)
@@ -87,7 +98,7 @@ def paths(path: str, extension: str) -> list[str]:
 
 def written_path(files: FileStore, candidates: Sequence[str], started: float) -> str | None:
     """The first of the paths the app wrote since the action began, or None when none was."""
-    for path in candidates:
+    for path in (*candidates, *files.extended(candidates[0])):
         if files.written_since(path, started):
             return path
 

@@ -48,6 +48,9 @@ class Files:
     def written_since(self, path: str, started: float) -> bool:
         return self.written.get(path, 0.0) >= started
 
+    def extended(self, path: str) -> list[str]:
+        return [found for found in self.written if found.startswith(f"{path}.")]
+
 
 class MenuAX(F.CountingAX):
     """A counting backend that also answers the one accessibility action the save flow uses."""
