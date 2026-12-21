@@ -285,5 +285,8 @@ realtime:
     datefield: [dátummező, dátumválasztó]
 
 # What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+# When always listening has no model judge, only the commands the rules recognize run
+# (runtime/addressing.py).
 warnings:
   capture: "Nem látom a képernyőt: ellenőrizd a képernyőfelvétel engedélyét a Rendszerbeállításokban. A macOS az engedélyt ehhez az alkalmazáshoz köti, ezért egy újraépített alkalmazásnak újra meg kell adni."
+  no_judge: "I have no model to tell whether you are talking to me, so only the commands the rules recognize will run."

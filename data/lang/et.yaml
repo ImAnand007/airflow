@@ -255,5 +255,8 @@ realtime:
     datefield: [kuupäevaväli, kuupäevavalija]
 
 # What a person is told when the core cannot capture the screen (runtime/captureprobe.py).
+# When always listening has no model judge, only the commands the rules recognize run
+# (runtime/addressing.py).
 warnings:
   capture: "Ma ei näe ekraani: kontrolli ekraani salvestamise luba süsteemiseadetes. macOS seob loa selle rakendusega, seega uuesti ehitatud rakendus vajab seda jälle."
+  no_judge: "I have no model to tell whether you are talking to me, so only the commands the rules recognize will run."

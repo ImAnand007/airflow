@@ -873,8 +873,11 @@ realtime:
     datefield: [campo de fecha, selector de fecha]
 
 # What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+# When always listening has no model judge, only the commands the rules recognize run
+# (runtime/addressing.py).
 warnings:
   capture: "No puedo ver la pantalla: revisá el permiso de Grabación de Pantalla en Ajustes del Sistema. macOS ata el permiso a esta app, así que una app reconstruida lo necesita de nuevo."
+  no_judge: "No tengo un modelo para saber si me hablás, así que solo voy a ejecutar los comandos que reconocen las reglas."
 
 # Named routines (runtime/routines/request.py): the words that save the task just finished under a
 # name ("guardá esto como comprar café") and the words that run a saved routine again ("ejecutá

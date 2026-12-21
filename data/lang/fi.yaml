@@ -259,5 +259,8 @@ realtime:
     datefield: [päivämääräkenttä, päivämäärävalitsin]
 
 # What a person is told when the core cannot capture the screen (runtime/captureprobe.py).
+# When always listening has no model judge, only the commands the rules recognize run
+# (runtime/addressing.py).
 warnings:
   capture: "En näe näyttöä: tarkista näytön tallennuksen lupa järjestelmäasetuksista. macOS sitoo luvan tähän sovellukseen, joten uudelleen rakennettu sovellus tarvitsee sen uudelleen."
+  no_judge: "I have no model to tell whether you are talking to me, so only the commands the rules recognize will run."

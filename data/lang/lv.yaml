@@ -279,5 +279,8 @@ realtime:
     datefield: [datuma lauks, datuma izvēlne]
 
 # What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+# When always listening has no model judge, only the commands the rules recognize run
+# (runtime/addressing.py).
 warnings:
   capture: "Es neredzu ekrānu: pārbaudi Ekrāna ierakstīšanas atļauju Sistēmas iestatījumos. macOS piesaista atļauju šai lietotnei, tāpēc pārkompilētai lietotnei tā vajadzīga no jauna."
+  no_judge: "I have no model to tell whether you are talking to me, so only the commands the rules recognize will run."

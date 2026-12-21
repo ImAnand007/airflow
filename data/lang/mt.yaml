@@ -269,5 +269,8 @@ realtime:
     datefield: [qasam tad-data, picker tad-data]
 
 # What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+# When always listening has no model judge, only the commands the rules recognize run
+# (runtime/addressing.py).
 warnings:
   capture: "Ma nistax nara l-iskrin: iċċekkja l-permess tar-Reġistrazzjoni tal-Iskrin fis-Settings tas-Sistema. macOS jorbot il-permess ma' din l-app, għalhekk app mibnija mill-ġdid teħtieġu mill-ġdid."
+  no_judge: "I have no model to tell whether you are talking to me, so only the commands the rules recognize will run."

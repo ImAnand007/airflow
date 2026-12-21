@@ -254,5 +254,8 @@ realtime:
     datefield: [datofelt, datovælger]
 
 # What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+# When always listening has no model judge, only the commands the rules recognize run
+# (runtime/addressing.py).
 warnings:
   capture: "Jeg kan ikke se skærmen: tjek tilladelsen til skærmoptagelse i Systemindstillinger. macOS binder tilladelsen til denne app, så en genopbygget app har brug for den igen."
+  no_judge: "I have no model to tell whether you are talking to me, so only the commands the rules recognize will run."

@@ -366,11 +366,22 @@ judge:
   not_done_threshold: 0.3
   early_done_threshold: 0.9
   replan_threshold: 0.6
-  # In always listening, an utterance no rule matched is acted on only when the judge says it was
-  # addressed to the agent at or above this probability (runtime/addressing.py).
+  # In always listening, an utterance no rule matched is acted on only when a model judge says it
+  # was addressed to the agent at or above this probability (runtime/addressing.py). The local
+  # fallback answers exactly this probability for an unasked predicate, so its answer, a missing
+  # answer, a probability of none and a judge error all mean "not addressed".
   addressed_threshold: 0.5
   # A request whose rules opened a page of results continues as a task on the cloud planner when
   # the judge rates, at or above this probability, that it asks for more than the page: a choice, a
   # recommendation, a comparison or an answer (runtime/outcome.py).
   outcome_threshold: 0.5
   model: ""
+
+# A sentence in always listening that no judge could attribute to the agent: no model judge is
+# available (no cloud account, a local-only fallback, a timeout, an error or no answer at all)
+# (runtime/addressing.py: unattributed_action). `ignore` (as shipped) leaves it alone, so nothing
+# said near the Mac runs unless a model judged it addressed: the fail-closed default. `act` treats
+# it as addressed, the way the agent behaved before the addressing check, at the risk that anything
+# said near the Mac can act; turn it on only on a Mac that a single person uses.
+listening:
+  unattributed: ignore

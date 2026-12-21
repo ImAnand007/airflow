@@ -272,5 +272,8 @@ realtime:
     datefield: [campo data, campo di data, selettore di data]
 
 # What a person is told when the core cannot really capture the screen (runtime/captureprobe.py).
+# When always listening has no model judge, only the commands the rules recognize run
+# (runtime/addressing.py).
 warnings:
   capture: "Non riesco a vedere lo schermo: controlla il permesso di Registrazione schermo nelle Impostazioni di Sistema. macOS lega il permesso a questa app, quindi un'app ricostruita deve ottenerlo di nuovo."
+  no_judge: "I have no model to tell whether you are talking to me, so only the commands the rules recognize will run."
