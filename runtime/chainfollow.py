@@ -90,7 +90,7 @@ def follow_chain(host: ChainHost, state: ChainState) -> ChainStep:
     if next_action is None or state.action.verb == "menu" or state.ran >= state.chain_limit or host.ex.dry_run:
         return ChainStep(replan=True)
 
-    if _chains_a_cloud_scroll(state, next_action):
+    if _is_cloud_directional_scroll_chain(state, next_action):
         return ChainStep(replan=True)
 
     fresh, spent = _read_after_action(host, state, next_action)
@@ -101,7 +101,7 @@ def follow_chain(host: ChainHost, state: ChainState) -> ChainStep:
     return _dropped(state, next_action, spent)
 
 
-def _chains_a_cloud_scroll(state: ChainState, next_action: Action) -> bool:
+def _is_cloud_directional_scroll_chain(state: ChainState, next_action: Action) -> bool:
     return (state.cloud and _is_directional_scroll(state.action)
             and _is_directional_scroll(next_action))
 
