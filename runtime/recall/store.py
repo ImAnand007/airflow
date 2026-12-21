@@ -4,6 +4,7 @@ import errno
 import json
 import os
 import stat
+import sys
 import tempfile
 
 from .. import environment, support
@@ -19,6 +20,7 @@ DIRECTORY_MODE = 0o700
 UNSAFE_FILE_ERROR = "unsafe recall file"
 UNSAFE_PATH_ERROR = "unsafe recall path"
 TOO_LARGE_ERROR = "recall file is too large"
+_SYSTEM_SYMLINK_PREFIXES = ("/tmp", "/var", "/etc")
 _READ_FLAGS = (
     os.O_RDONLY
     | getattr(os, "O_NOFOLLOW", 0)
@@ -51,19 +53,78 @@ def save(facts: list[Fact], path: str | None = None) -> None:
     """Write the facts in one atomic owner-only file, refusing links and invalid facts."""
     target = _target(path)
     text = _serialized(records.encode(_normalized(facts)))
-    _refuse_unsafe(target)
     _write(target, text)
+
+
+def is_safe_target_path(path: str) -> bool:
+    """Whether a path names a file without parent segments or unsafe basenames."""
+    name = os.path.basename(path)
+    if not name or name in (".", ".."):
+        return False
+    return ".." not in _split_segments(path)
+
+
+def validate_folder_path(folder: str) -> None:
+    """Refuse parent segments, non-directory ancestors and redirecting symlinks."""
+    if not os.path.isabs(folder) or ".." in _split_segments(folder):
+        raise OSError(UNSAFE_PATH_ERROR)
+    for prefix in _path_prefixes(folder):
+        _validate_ancestor(prefix)
+
+
+def _split_segments(path: str) -> list[str]:
+    normalized = path
+    if os.altsep:
+        normalized = normalized.replace(os.altsep, os.sep)
+    return normalized.split(os.sep)
+
+
+def _path_prefixes(path: str) -> list[str]:
+    drive, tail = os.path.splitdrive(path)
+    separators = _split_segments(tail)
+    prefixes: list[str] = []
+    current = drive + os.sep
+    for part in separators:
+        if not part:
+            continue
+        current = os.path.join(current, part)
+        prefixes.append(current)
+    return prefixes
+
+
+def _validate_ancestor(prefix: str) -> None:
+    try:
+        entry = os.lstat(prefix)
+    except FileNotFoundError:
+        return
+    if stat.S_ISLNK(entry.st_mode):
+        if not _is_system_symlink(prefix):
+            raise OSError(UNSAFE_PATH_ERROR)
+        return
+    if not stat.S_ISDIR(entry.st_mode):
+        raise OSError(UNSAFE_PATH_ERROR)
+
+
+def _is_system_symlink(path: str) -> bool:
+    if sys.platform != "darwin" or path not in _SYSTEM_SYMLINK_PREFIXES:
+        return False
+    try:
+        destination = os.readlink(path)
+    except OSError:
+        return False
+    resolved = os.path.normpath(os.path.join(os.path.dirname(path), destination))
+    return resolved == os.path.join("/private", path.lstrip("/"))
 
 
 def _target(path: str | None) -> str:
     target = os.path.expanduser(path) if path else default_path()
-    name = os.path.basename(target)
-    if not name or name in (".", ".."):
+    if not is_safe_target_path(target):
         raise OSError(UNSAFE_PATH_ERROR)
     return target
 
 
 def _check_folder(folder: str) -> None:
+    validate_folder_path(folder)
     try:
         entry = os.lstat(folder)
     except FileNotFoundError:
@@ -137,8 +198,10 @@ def _serialized(payload: dict[str, object]) -> str:
 
 def _write(path: str, text: str) -> None:
     folder = os.path.dirname(os.path.abspath(path))
+    validate_folder_path(folder)
     os.makedirs(folder, mode=DIRECTORY_MODE, exist_ok=True)
     _check_folder(folder)
+    _refuse_unsafe(path)
     descriptor, temporary = tempfile.mkstemp(dir=folder, prefix=".recall-", suffix=".json")
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as file:
