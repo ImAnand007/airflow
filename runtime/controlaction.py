@@ -8,6 +8,14 @@ from . import controls, widget
 TEXT_INPUT_KINDS = frozenset({"textfield", "textarea", "searchfield", "combobox", "datefield"})
 MENU_KINDS = frozenset({"menu", "menuitem"})
 KNOWN_CONTROL_KINDS = frozenset(controls.ACTIONABLE.values())
+DISMISS_OR_MOVE_KEYS = frozenset({"escape", "esc", "tab", "left", "right", "up", "down"})
+
+
+def key_only_dismisses_or_moves(combo: str) -> bool:
+    """Whether a key combo only dismisses or moves and never commits what is on screen."""
+    key = combo.lower().replace(" ", "").rsplit("+", 1)[-1]
+
+    return key in DISMISS_OR_MOVE_KEYS
 
 
 class ControlView(Protocol):
