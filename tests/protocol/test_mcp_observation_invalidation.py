@@ -65,7 +65,8 @@ def test_a_failed_fresh_observation_invalidates_the_previous_observation_on_an_u
 
 def test_stop_after_a_batch_invalidates_the_post_batch_observation_on_an_unchanged_tree() -> None:
     facade, _, executor = make_control_facade()
-    result = call_act(facade, ["press #1"], observe_after=True)
+    first = element_id(facade.observe(False).text, "Go")
+    result = call_act(facade, [f"press #{first}"], observe_after=True)
     go = element_id(result["content"][1]["text"], "Go")
     facade.stop()
 
@@ -73,7 +74,7 @@ def test_stop_after_a_batch_invalidates_the_post_batch_observation_on_an_unchang
 
     assert outcome.status == STALE
     assert outcome.detail == STALE_READ
-    assert executor.ran == ["press #1"]
+    assert executor.ran == [f"press #{first}"]
 
 
 @pytest.mark.parametrize("invalidation", ["stop", "failed observation"])

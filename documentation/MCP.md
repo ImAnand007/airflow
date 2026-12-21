@@ -106,8 +106,8 @@ reads no screen, checks nothing and reports every line as `guide`. The checks ar
   `answer`, `done`, a `noop`, or any line in `guide` or `dry-run`) does not replace that previous
   step.
 
-A post-batch observation replaces the remembered screen. A `freefall_set_mode` call (even to the
-same mode), a task or a judge call clears it; using element ids afterward is refused as `stale`
+A post-batch observation replaces the remembered screen. A failed observation, a stop, a mode
+change (even to the same mode), a task or a judge call clears it. Element ids remain stale
 until the next observation. `freefall_run_task` returns before its task takes the lock, so the
 task clears the observation once it begins. Without `observe_after`, the remembered observation
 remains and earlier actions do not refresh it, so a later element line on a changed screen can
