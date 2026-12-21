@@ -1802,7 +1802,8 @@ class Executor:
         """Find the menu the app is showing and note it: both forms of `menu` end here."""
         from . import menus
         pid = (snap.app or {}).get("pid") if snap is not None else None
-        owner = menus.note_open_menu(self.reader, handles, pid, MENU_WAIT_S, MENU_POLL_S, self.stop.is_set, point)
+        lookup = menus.MenuLookup(self.reader, handles, pid, MENU_WAIT_S, MENU_POLL_S, self.stop.is_set, point)
+        owner = menus.note_open_menu(lookup)
         if owner is None:
             if self.stop.is_set():
                 return Result(STOPPED, a.line())

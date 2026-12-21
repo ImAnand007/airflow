@@ -1,49 +1,76 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Protocol
 
 from .axtree import note_context_menu, open_menu
 
 MENU_ANCESTORS = 6      # how far up from an element the menu's holder is looked for
 
 
-def note_open_menu(reader: object, handles: list[object], pid: int | None, wait_s: float,
-                   poll_s: float, should_stop: Callable[[], bool],
-                   point: tuple[float, float] | None = None) -> object | None:
+class MenuAX(Protocol):
+    def attr(self, handle: object, name: str) -> object:
+        """One attribute of an element, as the host decodes it."""
+        ...
+
+    def attr_raw(self, handle: object, name: str) -> object:
+        """One attribute of an element, as the host returns it."""
+        ...
+
+    def attrs(self, handle: object, names: Sequence[str]) -> Mapping[str, object]:
+        """Several attributes of an element in one read."""
+        ...
+
+    def app_element(self, pid: int) -> object:
+        """The application element of a process."""
+        ...
+
+
+class MenuReader(Protocol):
+    ax: MenuAX
+
+
+@dataclass(frozen=True)
+class MenuLookup:
+    reader: MenuReader
+    handles: list[object]
+    pid: int | None
+    wait_s: float
+    poll_s: float
+    should_stop: Callable[[], bool]
+    point: tuple[float, float] | None = None
+
+
+def note_open_menu(lookup: MenuLookup) -> object | None:
     """Find the menu the app is showing and note it, so the next read lists its items.
 
     The menu a secondary click shows hangs from wherever the app puts it, so the element, its
     holders, the keyboard's element and its holders, the target window, the app and a hit test at
-    the click point are all tried.
+    the click point are all tried, and a holder the app moves to while the menu opens is looked at
+    again.
 
     Args:
-        reader: The host reader whose accessibility tree is read.
-        handles: The element the menu was asked of, then what holds it, nearest first.
-        pid: The front app's process id.
-        wait_s: How long to wait for the menu to appear.
-        poll_s: How long between reads while waiting.
-        should_stop: Whether the user cancelled.
-        point: Where the click was made, for a hit test, or None.
+        lookup: The reader, the element the menu was asked of, and where else to look for it.
 
     Returns:
         The element the open menu hangs from, or None when none can be read.
     """
-    deadline = time.monotonic() + wait_s
+    deadline = time.monotonic() + lookup.wait_s
     while True:
-        if (handle := _note_the_open_menu(reader, handles, pid, point)) is not None:
+        if (handle := _note_the_open_menu(lookup)) is not None:
             return handle
-        if time.monotonic() >= deadline or should_stop():
+        if time.monotonic() >= deadline or lookup.should_stop():
             return None
-        time.sleep(poll_s)
+        time.sleep(lookup.poll_s)
 
 
-def _note_the_open_menu(reader: object, handles: list[object], pid: int | None,
-                        point: tuple[float, float] | None) -> object | None:
+def _note_the_open_menu(lookup: MenuLookup) -> object | None:
     """Note the menu a candidate shows; the app may move it while it opens, so look again each time."""
-    for handle in _hit_candidates(reader, pid, point) + _menu_candidates(reader, handles, pid):
-        if _holds_open_menu(reader, handle):
-            note_context_menu(handle, _asked(handles))
+    for handle in _hit_candidates(lookup) + _menu_candidates(lookup):
+        if _holds_open_menu(lookup.reader, handle):
+            note_context_menu(handle, _asked(lookup.handles))
             return handle
 
     return None
@@ -54,22 +81,22 @@ def _asked(handles: list[object]) -> object | None:
     return handles[0] if handles else None
 
 
-def _menu_candidates(reader: object, handles: list[object], pid: int | None) -> list[object]:
+def _menu_candidates(lookup: MenuLookup) -> list[object]:
     """Where the app may hang the menu it just showed: the element and its holders, the keyboard's
     element and its holders, the target window and the app."""
-    candidates = [handle for handle in handles if handle is not None]
-    if not pid:
+    candidates = [handle for handle in lookup.handles if handle is not None]
+    if not lookup.pid:
         return candidates
 
-    app = reader.ax.app_element(int(pid))
-    focused = reader.ax.attr_raw(app, "AXFocusedUIElement")
-    candidates += [focused, app, _window(reader, app)]
-    candidates += _holders(reader, focused)
+    app = lookup.reader.ax.app_element(int(lookup.pid))
+    focused = lookup.reader.ax.attr_raw(app, "AXFocusedUIElement")
+    candidates += [focused, app, _window(lookup.reader, app)]
+    candidates += _holders(lookup.reader, focused)
 
     return _present(candidates)
 
 
-def _window(reader: object, app: object) -> object | None:
+def _window(reader: MenuReader, app: object) -> object | None:
     window = reader.ax.attr_raw(app, "AXFocusedWindow")
     if window is not None:
         return window
@@ -77,19 +104,19 @@ def _window(reader: object, app: object) -> object | None:
     return next(iter(windows), None)
 
 
-def _hit_candidates(reader: object, pid: int | None, point: tuple[float, float] | None) -> list[object]:
+def _hit_candidates(lookup: MenuLookup) -> list[object]:
     """What accessibility finds at the click point and what holds it, nearest first."""
-    if point is None or not pid:
+    if lookup.point is None or not lookup.pid:
         return []
     from . import pointwords
     try:
-        hit = pointwords.element_at(reader, int(pid), point[0], point[1])
+        hit = pointwords.element_at(lookup.reader, int(lookup.pid), lookup.point[0], lookup.point[1])
     except Exception:  # noqa: BLE001  a hit test that fails finds nothing
         return []
-    return _present(_holders(reader, hit))
+    return _present(_holders(lookup.reader, hit))
 
 
-def _holders(reader: object, handle: object) -> list[object]:
+def _holders(reader: MenuReader, handle: object) -> list[object]:
     """The element and the elements it is inside, nearest first, up to MENU_ANCESTORS."""
     out, current = [], handle
     while current is not None and len(out) <= MENU_ANCESTORS:
@@ -105,7 +132,7 @@ def _present(handles: list[object]) -> list[object]:
     return [handle for handle in handles if handle is not None]
 
 
-def _holds_open_menu(reader: object, handle: object) -> bool:
+def _holds_open_menu(reader: MenuReader, handle: object) -> bool:
     try:
         menu = open_menu(reader.ax, handle)
         return menu is not None and _lists_items(reader.ax, menu)
@@ -113,7 +140,7 @@ def _holds_open_menu(reader: object, handle: object) -> bool:
         return False
 
 
-def _lists_items(ax: object, menu: object) -> bool:
+def _lists_items(ax: MenuAX, menu: object) -> bool:
     """Whether the menu lists an item that can be read and chosen; a menu still filling is not open yet."""
     for item in ax.attr_raw(menu, "AXChildren") or ():
         raw = ax.attrs(item, ("AXRole", "AXTitle")) or {}
