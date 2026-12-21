@@ -6,7 +6,8 @@ import time
 from collections.abc import Callable
 from dataclasses import replace
 
-from . import axtree, chainfollow, dictated, historyprivacy, longtask, look as looking, me, plandispatch, planhints
+from . import axtree, chainfollow, clickmark, dictated, historyprivacy, longtask, look as looking, me
+from . import plandispatch, planhints
 from . import replanwait, roundpicture, settling, surface, vision
 from . import callrecord, environment, otherside, preferences, privacy
 from .appnotes import select, store
@@ -275,6 +276,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     navigated = False
                 is_private_front = front is not None and front.is_private
                 private_round = cloud and is_private_front
+                if is_private_front and pictures is not None:
+                    pictures.remember_click(None, None, None)
                 private_signature = budget.private_screen(snap) if private_round else None
                 if conversation is not None and (private_round or previous_was_private):
                     conversation.reset()
@@ -349,6 +352,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 if picture is not None and replay_picture is None and not pictures.ok_to_send(snap, picture):
                     picture = None
                     rep.record_picture_failure(looking.NOT_SENT)
+                    pictures.remember_click(None, None, None)
                 if picture is not None:
                     if self.ex.stop.is_set() or ticket is not None and not self.revision.is_current(ticket):
                         rep.note, rep.stopped = looking.NOT_TAKEN, True
@@ -369,9 +373,12 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 told = [] if blind else projection.view(hidden_before=private_history_before, private=private_round,
                                                         windowed=budget.long or automatic)
                 drafted = pending_plan is not None
+                planner_picture = picture
+                if picture is not None and replay_picture is None and pictures is not None:
+                    planner_picture = pictures.for_planner(snap, picture)
                 plan, pending_plan = plandispatch.open_plan(plandispatch.PlanCall(
                     planner=self.brain, lang=lang, transcript=transcript, snapshot=snap,
-                    told=told, given=given, picture=picture, short_prompt=short_prompt,
+                    told=told, given=given, picture=planner_picture, short_prompt=short_prompt,
                     conversation=conversation, traversal=traversal,
                     pending_plan=pending_plan, takes_notes=takes_notes))
                 reply, shared = Reply(self.generation, snap), snap
@@ -501,6 +508,12 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     heard = self._listen(snap)                # what the app says from here on is about this action
                     self.ex.point_origin = surface.sent_frame(reply.snapshot, picture, getattr(self.brain, "last", None))
                     res = self.ex.run(action, snap, lang)
+                    if (pictures is not None and picture is not None
+                            and replay_picture is None and not is_private_front):
+                        click = clickmark.for_action(action) if res.status == DONE and not self.ex.dry_run else None
+                        pictures.remember_click(snap, picture, click)
+                    elif pictures is not None:
+                        pictures.remember_click(None, None, None)
                     ran += 1
                     is_browser = cloud and self._is_browser((snap.app or {}).get("bundle_id"))
                     direct = res.status == DONE and not (self.ex.dry_run or res.fallback or res.risk)
@@ -600,6 +613,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
             self.ex.point_origin = None
             reads.clear()
             ocr_cache.clear()
+            if pictures is not None:
+                pictures.remember_click(None, None, None)
             if escalation is not None:
                 escalation.restore()
             if conversation is not None and callable(getattr(self.brain, "new_conversation", None)):

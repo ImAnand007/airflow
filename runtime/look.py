@@ -119,7 +119,7 @@ class PictureRequest:
             self._pending.clear()
             self._cached = self._click = None
 
-    def remember_click(self, snapshot: Snapshot, picture: Picture,
+    def remember_click(self, snapshot: Snapshot | None, picture: Picture | None,
                        click: clickmark.PointClick | None) -> bool:
         """Remember the latest successful point click to mark on the next planner picture, or clear it."""
         mark = clickmark.for_picture(snapshot, picture, click)
