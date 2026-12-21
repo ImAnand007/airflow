@@ -148,6 +148,24 @@ def test_a_failure_for_a_previous_provider_is_ignored() -> None:
     assert "conversation_failed" not in records[0]["settings"]
 
 
+def test_a_stale_failure_warning_is_discarded_without_dropping_unrelated_warnings() -> None:
+    """A failure for a previous provider drops its warning but keeps other warnings."""
+    service = FakeService()
+    store = FakeSettings(wire.Settings(conversation="openai"))
+    with Harness(factory_for(service), settings=store) as harness:
+        start_listening(harness)
+        service.warnings.append("unavailable")
+        service.warnings.append("the trained selector is not installed")
+        service.emit("conversation_failed", {"conversation": "gemini", "message": "unavailable"})
+        service.emit("warning", {"message": "the trained selector is not installed"})
+        warning = harness.records.wait_for(lambda record: isinstance(record, wire.Warning))
+
+    assert warning.message == "the trained selector is not installed"
+    assert service.warnings == ["the trained selector is not installed"]
+    assert not any(isinstance(record, wire.SettingsChanged) and record.settings.conversation_failed
+                   for record in harness.records.records())
+
+
 def test_a_failure_while_the_conversation_is_off_is_ignored() -> None:
     """A failure while the conversation is off emits no warning or settings."""
     output = io.StringIO()
@@ -190,8 +208,8 @@ def test_ready_reports_the_transient_failure_flag() -> None:
     assert records[0]["settings"]["conversation_failed"] is True
 
 
-def test_ready_reads_settings_under_the_lock_and_releases_it_before_io() -> None:
-    """Ready takes one locked settings snapshot and runs its other I/O unlocked."""
+def test_ready_holds_the_settings_lock_while_it_reads() -> None:
+    """Ready keeps other threads out of the settings lock until its read finishes."""
     output = io.StringIO()
     reading = threading.Event()
     release = threading.Event()
@@ -204,22 +222,8 @@ def test_ready_reads_settings_under_the_lock_and_releases_it_before_io() -> None
             return super().read()
 
     settings = BlockingSettings(wire.Settings(conversation="gemini"))
-    server: Server
-
-    def accounts_source() -> wire.Accounts:
-        acquired = threading.Event()
-
-        def acquire() -> None:
-            with server._settings_lock:
-                acquired.set()
-
-        thread = threading.Thread(target=acquire)
-        thread.start()
-        assert acquired.wait(0.5)
-        return wire.Accounts(False, False, False)
-
     server = Server(lambda **kwargs: None, [], output, settings=settings,
-                    languages=("en",), accounts_source=accounts_source)
+                    languages=("en",), accounts=wire.Accounts(False, False, False))
     reader = threading.Thread(target=lambda: server._dispatch(wire.Hello("test", "0")))
     reader.start()
     assert reading.wait(1.0)
@@ -240,3 +244,28 @@ def test_ready_reads_settings_under_the_lock_and_releases_it_before_io() -> None
     records = decode_records(output)
     assert records[0]["type"] == "ready"
     assert not reader.is_alive()
+
+
+def test_ready_releases_the_settings_lock_before_collecting_accounts() -> None:
+    """Ready calls the accounts source without holding the settings lock."""
+    output = io.StringIO()
+    acquired = threading.Event()
+    server: Server
+
+    def accounts_source() -> wire.Accounts:
+        def acquire() -> None:
+            with server._settings_lock:
+                acquired.set()
+
+        thread = threading.Thread(target=acquire)
+        thread.start()
+        assert acquired.wait(0.5)
+        return wire.Accounts(False, False, False)
+
+    server = Server(lambda **kwargs: None, [], output,
+                    settings=FakeSettings(wire.Settings(conversation="gemini")),
+                    languages=("en",), accounts_source=accounts_source)
+
+    server._dispatch(wire.Hello("test", "0"))
+
+    assert decode_records(output)[0]["type"] == "ready"

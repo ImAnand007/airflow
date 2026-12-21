@@ -52,10 +52,33 @@ def handle_failure(server: Server, data: Mapping[str, object]) -> None:
     with server._settings_lock:
         settings = server._settings.read()
         if not server._conversation_status.mark_failed(_event_provider(data), settings):
+            discard_stale_warning(server, data, settings)
             return
 
         send_warning(server, data)
         server._send(wire.SettingsChanged(present(settings, server._conversation_status)))
+
+
+def discard_stale_warning(server: Server, data: Mapping[str, object], settings: wire.Settings) -> None:
+    """Drop the warning a previous provider's failure left for a later flush."""
+    provider = _event_provider(data)
+    message = _event_message(data)
+    if provider is None or provider == "off" or provider == settings.conversation or not message:
+        return
+
+    service = server._service
+    if service is None:
+        return
+
+    warnings = getattr(service, "warnings", None)
+    if not isinstance(warnings, list):
+        return
+
+    with server._warnings_lock:
+        for index in range(len(warnings) - 1, server._warned - 1, -1):
+            if warnings[index] == message:
+                del warnings[index]
+                return
 
 
 def handle_started(server: Server, data: Mapping[str, object]) -> None:
