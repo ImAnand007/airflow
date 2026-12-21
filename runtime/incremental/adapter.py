@@ -124,7 +124,7 @@ def _settings(configuration: Mapping[str, object]) -> RecognitionSettings:
         min_confidence = DEFAULT_MIN_CONFIDENCE
 
     try:
-        return RecognitionSettings(languages=normalized_languages, min_confidence=float(min_confidence),
+        return RecognitionSettings(languages=normalized_languages, min_confidence=min_confidence,
                                    max_words_per_line=1, level=UI_LEVEL)
     except ValueError:
         return RecognitionSettings(languages=None, min_confidence=DEFAULT_MIN_CONFIDENCE,
