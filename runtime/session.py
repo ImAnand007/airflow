@@ -507,7 +507,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     res = self.ex.run(action, snap, lang)
                     if (pictures is not None and picture is not None
                             and replay_picture is None and not is_private_front):
-                        click = clickmark.for_action(action) if res.status == DONE and not is_dry_run else None
+                        clicked = res.status == DONE and not is_dry_run and not res.fallback
+                        click = clickmark.for_action(action) if clicked else None
                         pictures.remember_click(snap, picture, click)
                     elif pictures is not None:
                         pictures.remember_click(None, None, None)

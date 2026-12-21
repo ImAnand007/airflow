@@ -113,6 +113,7 @@ class MarkPlanner:
 
 class MarkExecutor:
     dry_run = False
+    fallback: str | None = None
 
     def __init__(self, world: World, outcomes: list[str] | None = None) -> None:
         self.world = world
@@ -127,7 +128,7 @@ class MarkExecutor:
         if self.after:
             self.after.pop(0)()
 
-        return Result(status, action.line())
+        return Result(status, action.line(), fallback=self.fallback)
 
 
 class MarkSession(Session):
@@ -228,9 +229,11 @@ def test_a_successful_point_action_marks_only_the_next_planner_copy() -> None:
     assert events.index(("planner_copy", id(second))) < events.index(("plan", 1))
 
 
-def test_a_failed_point_action_does_not_leave_a_mark() -> None:
+@pytest.mark.parametrize(("status", "fallback"), [(FAILED, None), (DONE, "alternate action")])
+def test_only_direct_point_actions_leave_a_mark(status: str, fallback: str | None) -> None:
     world = World()
-    session = MarkSession(world, ["press #1 300 200", "done"], outcomes=[FAILED])
+    session = MarkSession(world, ["press #1 300 200", "done"], outcomes=[status])
+    session.ex.fallback = fallback
 
     session.handle("draw a box", "en")
 
