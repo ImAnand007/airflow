@@ -75,8 +75,9 @@ class Trace:
                            for earlier in self.steps[:-1])
 
         is_closed = after.is_windowless or bool(before.dialog) and not after.dialog
+        is_same_app = (after.app or {}).get("bundle_id") == step.app
         # A sheet is read alone: once it closes, all of the window under it looks new.
-        led_nowhere = before.scope == SHEET or not step.appeared
+        led_nowhere = is_same_app and (before.scope == SHEET or not step.appeared)
 
         return is_answer and is_first and is_closed and led_nowhere
 

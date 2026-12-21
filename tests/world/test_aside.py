@@ -10,7 +10,7 @@ from runtime.snapshot import NO_WINDOW, Element, Snapshot
 from runtime.world.learn import learn
 from runtime.world.record import Trace
 from runtime.world.schema import World
-from tests.world.episodes import NOTES, episode, lines, step
+from tests.world.episodes import FINDER, NOTES, episode, lines, step
 
 APP = {"bundle_id": NOTES[0], "name": NOTES[1]}
 CANCEL = Element(1, "AXButton", "button", "Cancel", handle="cancel")
@@ -36,7 +36,8 @@ def _pressed(before: Snapshot, after: Snapshot, *earlier: object) -> bool:
     (CHOOSER, EMPTY, (step("key cmd+o", NOTES),), False),
     (CHOOSER, EMPTY, (None,), False),
     (CHOOSER, EDITOR, (), False),
-], ids=["chooser", "opened app", "sheet", "sheet read alone", "its own dialog", "gap", "led somewhere"])
+    (Snapshot(APP, "", [CANCEL], dialog="dialog"), Snapshot({"bundle_id": FINDER[0]}, "Files", []), (), False),
+], ids=["chooser", "opened app", "sheet", "sheet read alone", "its own dialog", "gap", "led somewhere", "led to another app"])
 def test_only_closing_what_was_open_before_the_task_is_aside(before: Snapshot, after: Snapshot,
                                                             earlier: tuple[object, ...], is_aside: bool) -> None:
     assert _pressed(before, after, *earlier) is is_aside
