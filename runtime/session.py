@@ -20,7 +20,7 @@ from .escalation import Escalation, can_escalate
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
 from .incremental.adapter import NativeOcrCache
 from .intelligence.catalog import FAST, THINKING
-from .judging.completion import Completion
+from .judging.completion import Completion, report_allows_success
 from .judging.evidence import EvidenceRequest
 from .judging.hooks import JudgedSession, early_for
 from .judging.progress import JudgingProgress
@@ -402,7 +402,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         break
                     if action.verb == "done":
                         if progress is None and not cloud:
-                            rep.finished = True
+                            rep.finished = report_allows_success(rep)
+                            if not rep.finished and not rep.error:
+                                rep.error = UNVERIFIED
                             break
                         replan = self.judging.complete(Completion(
                             progress, EvidenceRequest(rep, snap, picture), private_round, automatic))

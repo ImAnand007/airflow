@@ -1,7 +1,10 @@
+import pytest
+
 from runtime.actions import parse
 from runtime.axtree import Element, Snapshot
 from runtime.executor import Executor
 from runtime.planner import Call
+from runtime.progress.tracker import UNVERIFIED
 from runtime.safety import AllowAll
 from runtime.session import Session
 import runtime.session as S
@@ -436,21 +439,49 @@ def test_a_read_that_finds_the_window_closed_is_never_given_to_the_planner(monke
     assert rep.stopped and rep.error == "its window was closed"
 
 
-def test_a_session_with_no_target_pinned_replans_after_a_failure_as_before(monkeypatch):
-    from runtime.executor import FAILED, Result
+@pytest.mark.parametrize("status", ["failed", "stale"])
+def test_a_local_done_after_a_final_action_that_did_not_run_is_not_success(monkeypatch, status):
+    from runtime.executor import Result
 
-    class Fails(Presses):
+    class DidNotRun(Presses):
         def run(self, action, snap, lang, wait=True):
             self.ran.append(action.line())
-            return Result(FAILED, action.line(), "the element is gone")
+            return Result(status, action.line(), "the element is gone")
 
     read = users_app_reads(monkeypatch)
     brain = Brain(["press #1", "done"])
 
-    rep = Session(brain, Fails(), Reader(), log=lambda *_: None,
+    rep = Session(brain, DidNotRun(), Reader(), log=lambda *_: None,
                   watch_factory=lambda: None).handle("press ok", "en")
 
-    assert len(brain.calls) == 2 and len(read) == 2 and rep.finished and not rep.error
+    assert len(brain.calls) == 2 and len(read) == 2
+    assert not rep.finished and rep.error == UNVERIFIED
+
+
+def test_a_local_done_after_a_recovered_action_is_success(monkeypatch):
+    from runtime.executor import DONE, FAILED, Result
+
+    class Recovers(Presses):
+        def run(self, action, snap, lang, wait=True):
+            self.ran.append(action.line())
+            status = FAILED if len(self.ran) == 1 else DONE
+            return Result(status, action.line())
+
+    users_app_reads(monkeypatch)
+    brain = Brain(["press #1", "copy\ndone"])
+
+    rep = Session(brain, Recovers(), Reader(), log=lambda *_: None,
+                  watch_factory=lambda: None).handle("copy the text", "en")
+
+    assert len(brain.calls) == 2 and rep.finished and not rep.error
+
+
+def test_a_local_done_with_no_actions_is_finished(monkeypatch):
+    local, brain = session(monkeypatch, ["done"])
+
+    rep = local.handle("do nothing", "en")
+
+    assert rep.finished and not rep.actions and not rep.error and len(brain.calls) == 1
 
 
 def test_a_report_that_carries_the_screen_it_read_is_still_written(monkeypatch, tmp_path):
