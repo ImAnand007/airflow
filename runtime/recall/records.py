@@ -14,8 +14,9 @@ _REQUIRED_ENTRY_KEYS = frozenset({"scope", "key", "value"})
 
 
 def encode(facts: list[Fact]) -> dict[str, object]:
-    """The versioned JSON document for already validated facts."""
-    return {"version": VERSION, "facts": [_as_dict(fact) for fact in facts]}
+    """The versioned JSON document for facts cleaned and guarded at write."""
+    prepared = [fact_for(fact.scope, fact.key, fact.value) for fact in facts]
+    return {"version": VERSION, "facts": [_as_dict(fact) for fact in prepared]}
 
 
 def parse(text: str) -> list[Fact]:
@@ -65,7 +66,7 @@ def _from_dict(entry: object) -> Fact:
 
 def _scope_from_dict(kind: object, app: object) -> Scope:
     if kind == ScopeKind.GLOBAL.value:
-        if app not in ("", None):
+        if not isinstance(app, str) or app:
             raise OSError(CORRUPT_FILE_ERROR)
         return global_scope()
     if kind != ScopeKind.APP.value or not isinstance(app, str):
