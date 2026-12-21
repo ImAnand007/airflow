@@ -2,8 +2,7 @@ from __future__ import annotations
 
 import base64
 import time
-from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 from . import clickmark, picturepreview, pixels, rulers
@@ -14,15 +13,6 @@ if TYPE_CHECKING:
     from PIL import Image
 
 JPEG_QUALITY = 70
-ClickPreparer = Callable[[object, list[float], Element, float], "Picture"]
-
-
-@dataclass(frozen=True)
-class PictureFrame:
-    whole: object
-    window_frame: list[float]
-    shown: Element
-    started: float
 
 
 @dataclass(frozen=True)
@@ -55,21 +45,38 @@ def marked(part: Image.Image) -> Image.Image:
     return part
 
 
-def render_picture(whole: object, window_frame: list[float], shown: Element, started: float,
-                   click: clickmark.ClickMark | None = None) -> Picture:
+def render_picture(whole: object, window_frame: list[float], shown: Element, started: float) -> Picture:
     """Render and encode the part of a capture that shows an element."""
     part = marked(part_of_image(whole, window_frame, shown))
     geometry = clickmark.geometry_of(shown.frame, window_frame, capture_scale(whole, window_frame))
-    spot = clickmark.mark_spot(click, geometry, part.size)
-    return _encode_picture(part, shown, started, spot, geometry)
+    return _encode_picture(part, shown, started, geometry)
 
 
-def render_with(prepare: ClickPreparer, frame: PictureFrame, click: clickmark.ClickMark | None) -> Picture:
-    """Render through an injected preparer, passing a click only to the real renderer."""
-    if click is not None and prepare is render_picture:
-        return render_picture(frame.whole, frame.window_frame, frame.shown, frame.started, click)
+def marked_copy(picture: Picture, spot: tuple[int, int]) -> Picture:
+    """Encode a planner copy with a ring at a point, leaving the local original unmarked."""
+    image = _decode_picture(picture)
+    if image is None:
+        return picture
 
-    return prepare(frame.whole, frame.window_frame, frame.shown, frame.started)
+    clickmark.draw_ring(image, spot)
+    data_url = encode_jpeg_data_url(image)
+    preview = replace(picture.preview, source=data_url) if picture.preview is not None else None
+
+    return Picture(data_url, picture.element_id, picture.width, picture.height, picture.ms, preview,
+                   picture.geometry, True)
+
+
+def _decode_picture(picture: Picture) -> Image.Image | None:
+    from io import BytesIO
+
+    from PIL import Image
+
+    try:
+        encoded = base64.b64decode(picture.data_url.partition(",")[2], validate=True)
+        with Image.open(BytesIO(encoded)) as image:
+            return image.convert("RGB")
+    except (OSError, ValueError):
+        return None
 
 
 def capture_scale(whole: object, window_frame: list[float]) -> float | None:
@@ -114,17 +121,8 @@ def encode_jpeg_data_url(part: Image.Image) -> str:
 
 
 def _encode_picture(part: Image.Image, shown: Element, started: float,
-                    spot: tuple[int, int] | None = None,
                     geometry: clickmark.PictureGeometry | None = None) -> Picture:
-    if spot is None:
-        data_url = encode_jpeg_data_url(part)
-        preview = picturepreview.prepare(part, data_url)
-        elapsed = round((time.perf_counter() - started) * 1e3, 1)
-        return Picture(data_url, shown.id, part.width, part.height, elapsed, preview, geometry)
-
-    drawn = part.copy()
-    clickmark.draw_ring(drawn, spot)
-    data_url = encode_jpeg_data_url(drawn)
+    data_url = encode_jpeg_data_url(part)
     preview = picturepreview.prepare(part, data_url)
     elapsed = round((time.perf_counter() - started) * 1e3, 1)
-    return Picture(data_url, shown.id, part.width, part.height, elapsed, preview, geometry, True)
+    return Picture(data_url, shown.id, part.width, part.height, elapsed, preview, geometry)

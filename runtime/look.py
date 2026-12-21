@@ -13,8 +13,8 @@ from .lookidentity import (BUDGET_SPENT, IDENTITY_CHANGED, NOT_CAPTURED, NOT_PER
                            Phases, TakeTiming, _render, _shown, holds)
 from .picturebudget import (PictureBudget, PictureContext, always as always, capture_context,
                             is_enabled as is_enabled, still_matches, take_context)
-from .pictureencoding import JPEG_QUALITY as JPEG_QUALITY, Picture as Picture, marked as marked
-from .pictureencoding import PictureFrame as _PictureFrame, render_picture as _picture, render_with as _render_with
+from .pictureencoding import (JPEG_QUALITY as JPEG_QUALITY, Picture as Picture, marked as marked,
+                              marked_copy as _marked_copy, render_picture as _picture)
 from .picturescreen import CapturedScreen, Screen
 
 # A picture of the window in front goes with every turn of a picture-capable planner; its names
@@ -121,12 +121,26 @@ class PictureRequest:
 
     def remember_click(self, snapshot: Snapshot, picture: Picture,
                        click: clickmark.PointClick | None) -> bool:
-        """Remember the latest successful point click to mark on the next picture, or clear it."""
+        """Remember the latest successful point click to mark on the next planner picture, or clear it."""
         mark = clickmark.for_picture(snapshot, picture, click)
         with self._lock:
             self._click = mark
 
         return mark is not None
+
+    def for_planner(self, snapshot: Snapshot, picture: Picture) -> Picture:
+        """Return the planner copy of a picture, consuming a pending click mark on that copy only."""
+        with self._lock:
+            click, self._click = self._click, None
+        if click is None or not clickmark.identity_matches(click, take_context(snapshot)):
+            return picture
+
+        geometry = picture.geometry
+        spot = clickmark.mark_spot(click, geometry, (picture.width, picture.height)) if geometry is not None else None
+        if spot is None:
+            return picture
+
+        return _marked_copy(picture, spot)
 
     def take_reusing(self, snapshot: Snapshot, heard: tuple | None = None) -> Picture | None:
         """Take a picture for this round, or the last one when the app has reported no change."""
@@ -171,7 +185,7 @@ class PictureRequest:
 
         return allowed
 
-    def _take_captured(self, snapshot: Snapshot, context: PictureContext, click: clickmark.ClickMark | None,
+    def _take_captured(self, snapshot: Snapshot, context: PictureContext,
                        changed: Callable[[], bool] | None) -> tuple[Picture, Element | None] | None:
         screen = self.screen
         started = time.perf_counter()
@@ -186,8 +200,7 @@ class PictureRequest:
 
         def encode() -> Picture:
             encode_started = time.perf_counter()
-            frame = _PictureFrame(captured.image, captured.frame, shown, started)
-            picture = _render_with(self.prepare, frame, click)
+            picture = self.prepare(captured.image, captured.frame, shown, started)
             self._phases.encode_seconds += time.perf_counter() - encode_started
 
             return picture
@@ -201,7 +214,7 @@ class PictureRequest:
 
         return prepared, shown if is_added else None
 
-    def _take_grabbed(self, snapshot: Snapshot, context: PictureContext, click: clickmark.ClickMark | None,
+    def _take_grabbed(self, snapshot: Snapshot, context: PictureContext,
                       changed: Callable[[], bool] | None) -> tuple[Picture, Element | None] | None:
         def grab(pid: int) -> tuple[object, list[float] | None]:
             if pid != context.pid:
@@ -213,17 +226,7 @@ class PictureRequest:
 
             return (image, frame) if image is not None and self._matches(context, changed) else (None, None)
 
-        started = time.perf_counter()
-        image, frame = grab(context.pid)
-        if image is None or not frame:
-            return None
-
-        shown, is_added = _shown(snapshot, frame)
-        encode_started = time.perf_counter()
-        picture = _picture(image, frame, shown, started, click)
-        self._phases.encode_seconds += time.perf_counter() - encode_started
-
-        return picture, shown if is_added else None
+        return _render(snapshot, context, grab, self._phases)
 
     def take(self, snapshot: Snapshot, changed: Callable[[], bool] | None = None) -> Picture | None:
         """Reserve before grabbing and release only pictures that pass both fresh reads."""
@@ -245,9 +248,6 @@ class PictureRequest:
                 return None
 
             context = take_context(snapshot)
-            with self._lock:
-                click, self._click = self._click, None
-            click = click if click is not None and clickmark.identity_matches(click, context) else None
             if context is None or not self._matches(context, changed):
                 self.failure = IDENTITY_CHANGED
                 return None
@@ -257,9 +257,9 @@ class PictureRequest:
                 return None
 
             if isinstance(self.screen, CapturedScreen):
-                taken = self._take_captured(snapshot, context, click, changed)
+                taken = self._take_captured(snapshot, context, changed)
             else:
-                taken = self._take_grabbed(snapshot, context, click, changed)
+                taken = self._take_grabbed(snapshot, context, changed)
 
             if taken is None or not self._is_allowed(changed):
                 return None

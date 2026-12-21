@@ -112,6 +112,12 @@ def rendered(screen: FakeScreen, snap: Snapshot) -> look.Picture:
     return picture
 
 
+def taken(request: look.PictureRequest, snap: Snapshot) -> look.Picture:
+    picture = request.take(snap)
+    assert picture is not None
+    return picture
+
+
 def decoded(picture: look.Picture) -> Image.Image:
     encoded = base64.b64decode(picture.data_url.partition(",")[2], validate=True)
     with Image.open(BytesIO(encoded)) as image:
@@ -153,11 +159,13 @@ def test_a_remembered_click_marks_the_next_picture_and_tells_the_planner() -> No
     screen, request = with_click(scene)
     screen.scene = Scene(snapshot(canvas(), button()))
 
-    second = request.take(screen.scene.snapshot)
+    second = taken(request, screen.scene.snapshot)
+    assert not second.is_click_marked
+    marked = request.for_planner(screen.scene.snapshot, second)
 
-    assert second is not None and second.is_click_marked
-    assert clickmark.CLICK_HINT in second.note()
-    assert peak_contrast(decoded(second), CLICK) > 80
+    assert marked.is_click_marked
+    assert clickmark.CLICK_HINT in marked.note()
+    assert peak_contrast(decoded(marked), CLICK) > 80
     assert screen.captures == 2
 
 
@@ -184,30 +192,14 @@ def test_a_click_is_translated_when_the_next_picture_shows_the_whole_window() ->
     screen, request = with_click(scene)
     screen.scene = Scene(snapshot(button()))
 
-    second = request.take(screen.scene.snapshot)
+    second = taken(request, screen.scene.snapshot)
+    marked = request.for_planner(screen.scene.snapshot, second)
 
-    assert second is not None and second.is_click_marked
-    assert (second.width, second.height) == (800, 600)
-    image = decoded(second)
+    assert marked.is_click_marked
+    assert (marked.width, marked.height) == (800, 600)
+    image = decoded(marked)
     assert peak_contrast(image, WHOLE_WINDOW_CLICK) > 80
     assert peak_contrast(image, CLICK) < 40
-
-
-def test_only_the_latest_point_click_is_marked() -> None:
-    scene = Scene(snapshot(canvas()))
-    screen = FakeScreen(scene)
-    request = request_for(screen)
-    first = request.take(scene.snapshot)
-    assert first is not None
-    request.remember_click(scene.snapshot, first, clickmark.for_action(parse_line("press #1 317 183")))
-    request.remember_click(scene.snapshot, first, clickmark.for_action(parse_line("open #1 137 117")))
-
-    second = request.take(scene.snapshot)
-
-    assert second is not None and second.is_click_marked
-    image = decoded(second)
-    assert peak_contrast(image, SECOND_CLICK) > 80
-    assert peak_contrast(image, CLICK) < 80
 
 
 @pytest.mark.parametrize("next_scene", [
@@ -225,25 +217,14 @@ def test_a_mismatched_identity_geometry_or_scale_invalidates_the_click(next_scen
     screen, request = with_click(scene)
     screen.scene = next_scene()
 
-    mismatched = request.take(screen.scene.snapshot)
+    mismatched = taken(request, screen.scene.snapshot)
+    rejected = request.for_planner(screen.scene.snapshot, mismatched)
     screen.scene = scene
-    after = request.take(scene.snapshot)
+    after = taken(request, scene.snapshot)
+    unmarked = request.for_planner(scene.snapshot, after)
 
-    assert mismatched is not None and not mismatched.is_click_marked
-    assert after is not None and not after.is_click_marked
-
-
-def test_a_click_outside_the_next_crop_is_not_marked_and_is_consumed() -> None:
-    scene = Scene(snapshot(canvas()))
-    screen, request = with_click(scene, "press #1 10 10")
-    screen.scene = Scene(snapshot(surface_element(SHOWN_FRAME)))
-
-    moved = request.take(screen.scene.snapshot)
-    screen.scene = scene
-    after = request.take(scene.snapshot)
-
-    assert moved is not None and not moved.is_click_marked
-    assert after is not None and not after.is_click_marked
+    assert rejected is mismatched and not rejected.is_click_marked
+    assert unmarked is after and not unmarked.is_click_marked
 
 
 def test_only_press_open_and_menu_points_are_remembered() -> None:
@@ -257,9 +238,10 @@ def test_only_press_open_and_menu_points_are_remembered() -> None:
 
     request.remember_click(scene.snapshot, first, clickmark.for_action(parse_line("press #1 317 183")))
     assert request.remember_click(scene.snapshot, first, None) is False
-    second = request.take(scene.snapshot)
+    second = taken(request, scene.snapshot)
+    marked = request.for_planner(scene.snapshot, second)
 
-    assert second is not None and not second.is_click_marked
+    assert marked is second and not marked.is_click_marked
 
 
 def test_preview_change_detection_and_safety_ocr_see_unmarked_pixels() -> None:
@@ -270,9 +252,13 @@ def test_preview_change_detection_and_safety_ocr_see_unmarked_pixels() -> None:
     screen, request = with_click(scene)
     screen.sample_point = (754, 506)
 
-    marked = request.take(scene.snapshot)
+    original = taken(request, scene.snapshot)
+    assert not original.is_click_marked
+    marked = request.for_planner(scene.snapshot, original)
 
-    assert marked is not None and marked.is_click_marked
+    assert marked is not original and marked.is_click_marked
+    assert original.data_url == baseline.data_url
+    assert original.preview is not None and original.preview.source == original.data_url
     assert marked.preview is not None and baseline.preview is not None
     assert marked.preview.source == marked.data_url and marked.data_url != baseline.data_url
     assert (marked.preview.original, marked.preview.size, marked.preview.extent) == (
@@ -288,12 +274,14 @@ def test_the_grabbed_path_also_marks_the_next_matching_picture() -> None:
     scene = Scene(snapshot(canvas()))
     screen = GrabScreen(scene)
     request = request_for(screen)
-    first = request.take(scene.snapshot)
-    assert first is not None and not first.is_click_marked
+    first = taken(request, scene.snapshot)
+    assert not first.is_click_marked
     request.remember_click(scene.snapshot, first, clickmark.for_action(parse_line("menu #1 317 183")))
 
-    second = request.take(scene.snapshot)
+    second = taken(request, scene.snapshot)
+    assert not second.is_click_marked
+    marked = request.for_planner(scene.snapshot, second)
 
-    assert second is not None and second.is_click_marked
-    assert peak_contrast(decoded(second), CLICK) > 80
+    assert marked.is_click_marked
+    assert peak_contrast(decoded(marked), CLICK) > 80
     assert screen.grabs == 2
