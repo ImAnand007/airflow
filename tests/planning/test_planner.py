@@ -108,6 +108,35 @@ def test_the_prompt_says_enter_submits_only_a_single_line_field():
     assert "press its submit control" in text
 
 
+def test_the_prompt_copies_an_element_text_and_gets_a_link_address_from_its_own_menu():
+    from runtime.prompt import system_prompt
+
+    text = system_prompt()
+
+    assert "copy #N copies an element's visible text, not a link's address" in text
+    assert "get the address from the link's own menu" in text
+    assert "press the item that copies the address" in text
+
+
+def test_the_prompt_moves_something_by_drag_or_two_presses_and_never_repeats_the_pair():
+    from runtime.prompt import system_prompt
+
+    text = system_prompt()
+
+    assert "To move something on a board or a canvas" in text
+    assert "press it then the destination" in text
+    assert "never repeat the pair a third time" in text
+
+
+def test_the_prompt_returns_to_the_origin_as_the_next_line_once_it_has_what_it_came_for():
+    from runtime.prompt import system_prompt
+
+    text = system_prompt()
+
+    assert "come back to the origin with open_app as the very next line once you have it" in text
+    assert "opening nothing else first" in text
+
+
 def _screen_part(message: str) -> str:
     return message.split("<screen_data>\n", 1)[1].split("\n</screen_data>", 1)[0]
 
