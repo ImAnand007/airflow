@@ -17,6 +17,7 @@ from .record import Trace
 from .schema import App, Performed, Skill, World
 
 NAME = "again"
+NOT_READY = "the screen is not where the last item began; nothing ran"
 
 
 @dataclass(frozen=True)
@@ -76,6 +77,8 @@ def _last_item(change: _Change, trace: Trace, screen: Snapshot) -> tuple[Perform
     item = next((item for item in reversed(trace.items) if _uses_all(item, change)), None)
     if item is None:
         raise Halted("no steps of this task that can run again used every old value; nothing ran")
+    if not _can_begin(_marked(item[0], change), change, screen):
+        raise Halted(NOT_READY)
 
     return item
 
@@ -92,7 +95,7 @@ def _beginning(steps: Sequence[Performed], change: _Change, screen: Snapshot) ->
         if leads_on and _can_begin(_marked(steps[place], change), change, screen):
             return place
 
-    raise Halted("the screen is not where the last item began; nothing ran")
+    raise Halted(NOT_READY)
 
 
 def _can_begin(step: Performed, change: _Change, screen: Snapshot) -> bool:

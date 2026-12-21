@@ -6,7 +6,7 @@ import pytest
 
 from runtime.actions import parse_line
 from runtime.effects import Effect
-from runtime.result import DONE, Result
+from runtime.result import DONE, FAILED, Result
 from runtime.snapshot import Snapshot
 from runtime.world.again import Repetition, repetition
 from runtime.world.learn import learn
@@ -118,6 +118,15 @@ def test_each_repetition_is_an_item_of_its_own_and_the_first_one_may_still_be_na
 
     assert repetition(parse_line('again "Eggs" "Bread"'), trace, LIST).item == eggs
     assert repetition(parse_line('again "Milk" "Bread"'), trace, LIST).item == SHEET
+
+
+def test_an_item_repeated_before_is_not_written_over_the_text_a_failed_one_left() -> None:
+    note = (step('type textarea "Message" "Milk"'), step('key enter on textarea "Message"', FINDER, 'row "Milk"'))
+    trace = Trace(steps=[*note])
+    trace.repeated(parse_line('again "Milk" "Eggs"'), note, Outcome(Result(FAILED, "")))
+
+    with pytest.raises(Halted, match="not where the last item began"):
+        repetition(parse_line('again "Milk" "Bread"'), trace, screen(field('textarea "Message"', value="Eggs")))
 
 
 def run_again(mac: Mac, line: str, steps: tuple[Performed, ...]) -> Outcome:
