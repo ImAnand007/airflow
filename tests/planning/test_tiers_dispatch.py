@@ -7,15 +7,17 @@ from runtime import longtask
 from runtime.intelligence.catalog import FAST, THINKING
 from runtime.intelligence.policy import Policy, tier_model
 from tests.planning.test_adaptive import DEFAULT_MODEL, Gateway
+from tests.planning.test_flash_models import Gateway as WireGateway
 
 PLAIN = Policy(primary="key")
 PINNED = Policy(primary="key", model="google/gemini-3.5-flash")
 LENGTHENED = [longtask.LENGTHENED.format(rounds=40)]
 
 
-def sent(gateway: Gateway, tier: str | None = None, history: list[str] | None = None) -> dict[str, object]:
+def sent(gateway: Gateway, tier: str | None = None, history: list[str] | None = None,
+         transcript: str = "do the thing") -> dict[str, object]:
     gateway.dispatch.tier = tier
-    list(gateway.dispatch.plan("en", "do the thing", None, list(history or [])))
+    list(gateway.dispatch.plan("en", transcript, None, list(history or [])))
 
     return json.loads(gateway.requests[-1].content)
 
@@ -88,3 +90,38 @@ def test_the_session_report_route_names_the_tier(tmp_path: Path) -> None:
 
     assert command.route == FAST and command.model == DEFAULT_MODEL
     assert task.route == THINKING and task.model == tier_model("key", THINKING)
+
+
+def test_a_connected_account_without_a_saved_primary_plans_on_its_tier(tmp_path: Path) -> None:
+    gateway = WireGateway("gemini", "gemini-3.1-flash-lite", Policy(), tmp_path / "usage.sqlite3")
+    try:
+        gateway.dispatch.tier = THINKING
+        list(gateway.dispatch.plan("en", "do the thing", None, []))
+    finally:
+        gateway.close()
+
+    assert json.loads(gateway.requests[-1].content)["model"] == "gemini-helium"
+
+
+def test_a_request_tier_overrides_the_shared_default(tmp_path: Path) -> None:
+    gateway = Gateway(tmp_path / "usage", PLAIN)
+    try:
+        gateway.dispatch.tier = THINKING
+        list(gateway.dispatch.plan("en", "do the thing", None, [], tier=FAST))
+    finally:
+        gateway.close()
+
+    assert json.loads(gateway.requests[-1].content)["model"] == DEFAULT_MODEL
+
+
+def test_a_request_captures_the_shared_tier_when_it_is_planned(tmp_path: Path) -> None:
+    gateway = Gateway(tmp_path / "usage", PLAIN)
+    try:
+        gateway.dispatch.tier = THINKING
+        pending = gateway.dispatch.plan("en", "do the thing", None, [])
+        gateway.dispatch.tier = FAST
+        list(pending)
+    finally:
+        gateway.close()
+
+    assert json.loads(gateway.requests[-1].content)["model"] == tier_model("key", THINKING)

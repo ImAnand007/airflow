@@ -13,7 +13,7 @@ from runtime import wire
 from runtime.escalation import can_escalate
 from runtime.intelligence.budget import Allowance
 from runtime.intelligence.dispatch import Controls, VisualDispatch
-from runtime.intelligence.policy import FLASH, Policy, read_policy
+from runtime.intelligence.policy import Policy, read_policy, recommended
 from runtime.measurement import Measurement
 from runtime.metrics import Store
 from runtime.planner import BrainError, ChatBrain
@@ -27,7 +27,7 @@ def test_only_the_exact_consented_pair_can_use_a_backup(tmp_path: Path) -> None:
     assert read_policy(path) == policy
     assert policy.backup("vercel") == "key"
     assert policy.backup("auto") is None
-    assert policy.selection("vercel") == "google/" + FLASH
+    assert policy.selection("vercel") == recommended("vercel", "precise")
     assert policy.selection("key") is None
 
 
@@ -58,17 +58,19 @@ def test_monthly_limit_survives_cleared_or_disabled_history(tmp_path: Path) -> N
 
 
 class Gateway:
-    def __init__(self, name: str, status: int = 200):
-        self.brain = ChatBrain(name, api_key="fake")
+    def __init__(self, name: str, status: int = 200, model: str | None = None):
+        self.brain = ChatBrain(name, model=model, api_key="fake")
         self.brain.http.close()
         self.brain.http = httpx.Client(transport=httpx.MockTransport(self.respond))
         self.status = status
         self.calls = 0
         self.partial = False
+        self.requests: list[httpx.Request] = []
 
     def respond(self, request: httpx.Request) -> httpx.Response:
         """Return usage in the last chunk, after the terminal action."""
         self.calls += 1
+        self.requests.append(request)
         text = 'data: {"choices":[{"delta":{"content":"done\\n"}}]}\n'
         usage = 'data: {"usage":{"prompt_tokens":100,"completion_tokens":20}}\n'
         if self.partial:

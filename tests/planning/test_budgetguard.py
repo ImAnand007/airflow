@@ -13,51 +13,63 @@ from runtime.intelligence.dispatch import Controls, VisualDispatch
 from runtime.intelligence.policy import Policy
 from runtime.measurement import Measurement
 from runtime.metrics import Store
-from runtime.planner import BrainError
 
 from tests.planning.test_intelligence import Gateway
 
 
-def test_a_request_with_a_picture_never_retries_on_the_backup(tmp_path: Path) -> None:
+def test_a_request_with_a_picture_retries_on_a_backup_that_reads_pictures(tmp_path: Path) -> None:
     path = tmp_path / "usage.sqlite3"
     measurement = Measurement(Store(path))
     backup = Gateway("vercel")
     controls = Controls(Policy(), Allowance(path), measurement, lambda: True, lambda: backup.brain)
     dispatch = VisualDispatch(Gateway("openrouter", 429).brain, controls)
 
-    with pytest.raises(BrainError):
-        list(dispatch.plan("en", "request", None, [], picture="data:image/jpeg;base64,AAAA"))
+    assert list(dispatch.plan("en", "request", None, [], picture="data:image/jpeg;base64,AAAA"))[0].verb == "done"
 
     measurement.close()
-    assert backup.calls == 0
+    assert backup.calls == 1
 
 
-def test_a_request_with_a_system_prompt_never_retries_on_the_backup(tmp_path: Path) -> None:
+def test_a_request_with_a_system_prompt_retries_on_the_backup(tmp_path: Path) -> None:
     path = tmp_path / "usage.sqlite3"
     measurement = Measurement(Store(path))
     backup = Gateway("vercel")
     controls = Controls(Policy(), Allowance(path), measurement, lambda: True, lambda: backup.brain)
     dispatch = VisualDispatch(Gateway("openrouter", 429).brain, controls)
 
-    with pytest.raises(BrainError):
-        list(dispatch.plan("en", "request", None, [], system="short instructions"))
+    assert list(dispatch.plan("en", "request", None, [], system="short instructions"))[0].verb == "done"
 
     measurement.close()
-    assert backup.calls == 0
+    assert backup.calls == 1
 
 
-def test_a_conversation_never_retries_on_the_backup(tmp_path: Path) -> None:
+def test_a_conversation_retries_on_the_backup_as_a_new_exchange(tmp_path: Path) -> None:
     path = tmp_path / "usage.sqlite3"
     measurement = Measurement(Store(path))
     backup = Gateway("vercel")
     controls = Controls(Policy(), Allowance(path), measurement, lambda: True, lambda: backup.brain)
     dispatch = VisualDispatch(Gateway("openrouter", 429).brain, controls)
+    conversation = Conversation("instructions")
 
-    with pytest.raises(BrainError):
-        list(dispatch.plan("en", "request", None, [], conversation=Conversation("instructions")))
+    assert list(dispatch.plan("en", "request", None, [], conversation=conversation))[0].verb == "done"
 
     measurement.close()
-    assert backup.calls == 0
+    assert backup.calls == 1
+    assert conversation.rounds == 1
+
+
+def test_a_backup_that_cannot_read_pictures_is_sent_the_request_without_one(tmp_path: Path) -> None:
+    path = tmp_path / "usage.sqlite3"
+    measurement = Measurement(Store(path))
+    backup = Gateway("openrouter", model="deepseek/deepseek-v4-pro")
+    controls = Controls(Policy(), Allowance(path), measurement, lambda: True, lambda: backup.brain)
+    dispatch = VisualDispatch(Gateway("openrouter", 429).brain, controls)
+
+    assert list(dispatch.plan("en", "request", None, [], picture="data:image/jpeg;base64,AAAA"))[0].verb == "done"
+
+    measurement.close()
+    assert backup.calls == 1
+    assert "image_url" not in backup.requests[0].content.decode()
 
 
 def test_a_quota_failure_leaves_the_limit_available_to_the_backup(tmp_path: Path) -> None:

@@ -21,6 +21,7 @@ from runtime.intelligence.policy import (
     VISUAL_MODELS,
     Policy,
     read_policy,
+    recommended,
     supports_picture,
 )
 from runtime.intelligence.pricing import charge
@@ -94,11 +95,10 @@ def test_new_models_are_valid_for_every_openrouter_role(tmp_path: Path, field: s
     assert read_policy(path) == policy
 
 
-def test_default_profiles_keep_their_models_for_every_provider() -> None:
-    expected_precise = {"key": "google/" + FLASH, "vercel": "google/" + FLASH, "gemini": FLASH}
+def test_default_profiles_pick_the_catalog_recommendation_of_their_name() -> None:
     for account in ("key", "vercel", "gemini"):
-        assert Policy(primary=account, profile="fast").selection(account) == MODELS[account][0]
-        assert Policy(primary=account, profile="precise").selection(account) == expected_precise[account]
+        assert Policy(primary=account, profile="fast").selection(account) == recommended(account, "fast")
+        assert Policy(primary=account, profile="precise").selection(account) == recommended(account, "precise")
         assert Policy(primary=account, profile="balanced").selection(account) is None
 
 

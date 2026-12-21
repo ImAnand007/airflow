@@ -25,6 +25,7 @@ class Request:
     conversation: Conversation | None = None
     picture: str | None = None
     system: str | None = None
+    tier: str | None = None
 
     def stream(self, brain: Brain) -> Iterator[Action]:
         """Pass only the capabilities supported by this planner."""

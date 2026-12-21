@@ -4,6 +4,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from runtime import longtask
+from runtime.escalation import ESCALATION_MODEL
 from runtime.intelligence.catalog import FAST, THINKING, model_for_tier, read_catalog
 from runtime.intelligence.policy import MENU_ACCOUNTS, MODELS, Policy, tier_model
 from runtime.intelligence.routing import Routing, is_lengthened
@@ -87,3 +88,31 @@ def test_the_tiers_come_from_the_fast_and_balanced_recommendation_labels() -> No
 def test_an_unknown_tier_has_no_catalog_model() -> None:
     assert model_for_tier(read_catalog(), "key", "balanced") is None
     assert tier_model("key", "other") is None
+
+
+def test_a_recovery_model_weaker_than_the_tier_is_not_used(tmp_path: Path) -> None:
+    policy = Policy(primary="key", recovery_model=MODELS["key"][0])
+
+    route = routing(tmp_path, policy).choose(REQUEST, ESCALATION_MODEL, THINKING)
+
+    assert route.category != "recovery"
+    assert route.model == tier_model("key", THINKING)
+
+
+def test_a_text_only_recovery_model_is_not_sent_a_picture(tmp_path: Path) -> None:
+    policy = Policy(primary="key", visual_model="anthropic/claude-sonnet-5")
+
+    route = routing(tmp_path, policy).choose(
+        replace(REQUEST, picture="data:image/jpeg;base64,AA"), ESCALATION_MODEL, FAST)
+
+    assert route.category == "visual" and route.model == policy.visual_model
+
+
+def test_a_recovery_model_that_reads_pictures_applies_on_a_picture_turn(tmp_path: Path) -> None:
+    policy = Policy(primary="key", visual_model="anthropic/claude-sonnet-5",
+                    recovery_model="openai/gpt-6.1-terra")
+
+    route = routing(tmp_path, policy).choose(
+        replace(REQUEST, picture="data:image/jpeg;base64,AA"), ESCALATION_MODEL, FAST)
+
+    assert route.category == "recovery" and route.model == policy.recovery_model

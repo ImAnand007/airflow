@@ -2,7 +2,7 @@ import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
 
-from runtime.intelligence.policy import MODELS, Policy
+from runtime.intelligence.policy import MODELS, Policy, recommended
 from runtime.intelligence.ranking import preferred
 
 _LITE = MODELS["gemini"][0]
@@ -241,8 +241,8 @@ def test_preferred_never_overrides_an_explicit_model_or_fast_profile(tmp_path: P
     _write_history(path, samples)
 
     assert preferred(path, "gemini", Policy(primary="gemini", model=_LITE)) == _LITE
-    assert preferred(path, "gemini", Policy(primary="gemini", profile="fast")) == _LITE
-    assert preferred(path, "gemini", Policy(primary="gemini", profile="precise")) == MODELS["gemini"][-1]
+    assert preferred(path, "gemini", Policy(primary="gemini", profile="fast")) == recommended("gemini", "fast")
+    assert preferred(path, "gemini", Policy(primary="gemini", profile="precise")) == recommended("gemini", "precise")
 
 
 def test_preferred_returns_none_when_collection_is_paused(tmp_path: Path) -> None:

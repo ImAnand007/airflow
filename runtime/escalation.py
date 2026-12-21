@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from .progress.tracker import Progress
 
 CLOUD_PROVIDER = "openrouter"
+CLOUD_ACCOUNT = "key"
 BUILT_IN_ESCALATION_MODEL = "deepseek/deepseek-v4-pro"
 ESCALATION_MODEL = environment.variable("ESCALATION_MODEL") or BUILT_IN_ESCALATION_MODEL
 DEFAULT_MODEL = PROVIDERS[CLOUD_PROVIDER]["model"]
@@ -32,16 +33,27 @@ class Escalatable(Protocol):
 def can_escalate(brain: Escalatable) -> bool:
     """Whether this planner may be moved to the escalation model once.
 
-    Only the consented OpenRouter planner, on its own shipped model, and never one that already
-    runs the stronger one or a model the owner chose. A local or custom planner keeps what it was
-    given; every value is checked against the shipped configuration.
+    Only the consented OpenRouter planner, never one that already runs the stronger model or a
+    model the owner chose, and only when the upgrade target is no weaker than the model in use.
+    A local or custom planner keeps what it was given; every value is checked against the shipped
+    configuration.
     """
     if not getattr(brain, "cloud", False) or getattr(brain, "provider", "") != CLOUD_PROVIDER:
         return False
-    model = getattr(brain, "recovery_base", getattr(brain, "model", ""))
-    if model != DEFAULT_MODEL or ESCALATION_MODEL == DEFAULT_MODEL:
+    if not (callable(getattr(brain, "escalate", None)) and callable(getattr(brain, "restore", None))):
         return False
-    return callable(getattr(brain, "escalate", None)) and callable(getattr(brain, "restore", None))
+    model = getattr(brain, "recovery_base", getattr(brain, "model", ""))
+    if ESCALATION_MODEL == DEFAULT_MODEL or model == ESCALATION_MODEL:
+        return False
+
+    return model == DEFAULT_MODEL or _is_stronger(ESCALATION_MODEL, model)
+
+
+def _is_stronger(candidate: str, current: str) -> bool:
+    """Whether the upgrade target is stronger than the model this planner is using."""
+    from .intelligence.policy import strength
+
+    return strength(CLOUD_ACCOUNT, candidate) > strength(CLOUD_ACCOUNT, current)
 
 
 class Escalation:
