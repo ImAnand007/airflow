@@ -79,33 +79,33 @@ def test_a_pointer_action_with_an_unknown_front_app_does_not_take_the_front(back
     assert hands.clicks == [] and front_requests(reader) == []
 
 
-def test_a_pointer_action_in_another_window_of_the_same_app_does_not_take_the_front(background, hands) -> None:
+def test_a_pointer_action_with_the_target_app_in_front_in_another_window_acts_without_a_front_request(background, hands) -> None:
     reader = FakeReader(other=MUSIC)
     pin(reader, NOTES)
     a_live_button(reader)
     reader.ax.AS.press_error = executor.AX_ACTION_UNSUPPORTED
+    reader.ax.hit = "b"
     reader.ax.front_pid = NOTES["pid"]
     reader.ax.nodes[f"app{NOTES['pid']}"] = {"AXFocusedWindow": "other", "AXMainWindow": "other"}
     reader.ax.nodes["other"] = {"AXRole": "AXWindow", "AXWindowNumber": 78}
 
     result = Quiet(reader, hands).run(parse_line("press #1"), snapshot(NOTES, a_button()), "en")
 
-    assert result.status == FAILED and result.detail == "this needs the window in front"
-    assert hands.clicks == [] and front_requests(reader) == []
+    assert result.status == DONE and hands.clicks == [(120.0, 110.0)] and front_requests(reader) == []
 
 
-def test_a_pointer_action_with_the_browsers_focused_window_missing_does_not_take_the_front(background, hands) -> None:
+def test_a_pointer_action_with_the_target_app_in_front_and_no_window_does_not_request_the_front(background, hands) -> None:
     reader = FakeReader(other=MUSIC)
     pin(reader, CHROME)
     a_live_button(reader)
     reader.ax.AS.press_error = executor.AX_ACTION_UNSUPPORTED
+    reader.ax.hit = "b"
     reader.ax.front_pid = CHROME["pid"]
     reader.ax.nodes[f"app{CHROME['pid']}"] = {}
 
     result = Quiet(reader, hands).run(parse_line("press #1"), snapshot(CHROME, a_button()), "en")
 
-    assert result.status == FAILED and result.detail == "this needs the window in front"
-    assert hands.clicks == [] and front_requests(reader) == []
+    assert result.status == DONE and hands.clicks == [(120.0, 110.0)] and front_requests(reader) == []
 
 
 def test_the_users_app_gets_the_front_back_after_each_action_that_needs_it(background, hands) -> None:

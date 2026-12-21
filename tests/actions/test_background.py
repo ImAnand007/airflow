@@ -368,20 +368,12 @@ def test_a_window_closed_while_reading_is_unpinned_and_the_command_is_told(enabl
     assert result.status == FAILED and result.detail == "its window was closed"
 
 
-def test_another_window_of_the_same_app_in_front_leaves_the_pinned_window_behind(enabled):
+def test_the_target_app_in_front_in_another_window_is_not_behind(enabled):
     reader = FakeReader(other=MUSIC)
     pin(reader)
     reader.ax.front_pid = NOTES["pid"]
     reader.ax.nodes[f"app{NOTES['pid']}"] = {"AXFocusedWindow": "other", "AXMainWindow": "other"}
     reader.ax.nodes["other"] = {"AXRole": "AXWindow", "AXWindowNumber": 78}
-
-    assert command_target.is_target_behind(reader)
-
-
-def test_the_pinned_window_itself_in_front_is_not_behind(enabled):
-    reader = FakeReader(other=MUSIC)
-    pin(reader)
-    reader.ax.front_pid = NOTES["pid"]
 
     assert not command_target.is_target_behind(reader)
 
@@ -542,6 +534,28 @@ def test_opening_an_app_does_not_activate_it(enabled, monkeypatch):
 
     assert result.status == DONE
     assert commands.calls == [["/usr/bin/open", "-g", "-a", "/Applications/Maps.app"]]
+
+
+def test_opening_an_app_moves_the_command_target_to_it(enabled, monkeypatch):
+    reader = FakeReader(other=MUSIC, running=[FINDER, NOTES])
+    reader.ax.nodes[f"app{FINDER['pid']}"] = {"AXFocusedWindow": "finder"}
+    reader.ax.nodes["finder"] = {"AXRole": "AXWindow"}
+    reader.ax.nodes[f"app{NOTES['pid']}"] = {"AXFocusedWindow": "notes"}
+    reader.ax.nodes["notes"] = {"AXRole": "AXWindow", "AXWindowNumber": 9}
+    pin(reader, FINDER)
+    monkeypatch.setattr(executor.apps, "resolve", lambda name: (NOTES["path"], "exact"))
+    monkeypatch.setattr(executor.apps, "is_browser", lambda path: False)
+
+    def opens(argv, **kwargs):
+        reader.ax.front_pid = NOTES["pid"]                        # the app comes to the front
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(executor.subprocess, "run", opens)
+
+    result = Executor(reader, AllowAll()).run(parse_line('open_app "Notes"'), snapshot(FINDER), "en")
+
+    assert result.status == DONE and command_target.current().pid == NOTES["pid"]
+    assert reader.front()["pid"] == NOTES["pid"]                  # the next read is the new app
 
 
 def test_opening_with_it_off_takes_the_screen_as_before(monkeypatch):
@@ -729,22 +743,13 @@ def test_nothing_runs_after_the_opened_app_showed_no_window(enabled):
     lc.close()
 
 
-def test_a_command_pins_what_is_in_front_and_then_what_it_opens(enabled):
+def test_a_command_starts_pinned_to_the_app_in_front(enabled):
     reader = FakeReader(other=MUSIC, front=FINDER, running=[FINDER, NOTES])
     reader.ax.nodes[f"app{FINDER['pid']}"] = {"AXFocusedWindow": "finder"}
     reader.ax.nodes["finder"] = {"AXRole": "AXWindow"}
-    reader.ax.nodes[f"app{NOTES['pid']}"] = {"AXFocusedWindow": "notes"}
-    reader.ax.nodes["notes"] = {"AXRole": "AXWindow"}
-    lc = LiveCommand(FakeSession(reader), FakeExecutor(),
-                     router=FakeRouter({"open notes": [(0, "open", READY, 'open_app "Notes"', "open notes")]}),
-                     log=lambda *_: None)
+    lc = LiveCommand(FakeSession(reader), FakeExecutor(), router=FakeRouter({}), log=lambda *_: None)
 
     assert command_target.current().pid == FINDER["pid"]
-    lc._submit('open_app "Notes"', "en")
-    lc.q.join()
-    lc._drain()
-
-    assert command_target.current().pid == NOTES["pid"]
     lc._release()
     assert command_target.current() is None
     lc.close()
@@ -1008,45 +1013,38 @@ def test_select_all_in_another_window_gives_the_front_back_after_bringing_it_for
 
 
 def another_window_of_the_target_app_in_front(reader):
-    """The target's app is in front, but with another of its windows: the target window is behind."""
+    """The target's app is in front, with another of its windows focused: the command follows it."""
     reader.ax.front_pid = NOTES["pid"]
     reader.ax.nodes[f"app{NOTES['pid']}"] = {"AXFocusedWindow": "other", "AXMainWindow": "other"}
     reader.ax.nodes["other"] = {"AXRole": "AXWindow", "AXWindowNumber": 78}
 
 
-def raise_the_pinned_window(reader):
-    """What bring_forward would do: make the target window the app's front one."""
-    reader.ax.nodes[f"app{NOTES['pid']}"]["AXFocusedWindow"] = "win"
-    reader.ax.front_pid = NOTES["pid"]
-    return True
-
-
-def test_select_all_in_another_window_of_the_same_app_does_not_leave_it_in_front(enabled, hands, monkeypatch):
+def test_select_all_with_the_target_app_in_front_goes_to_the_session_stream(enabled, hands, monkeypatch):
     pressed = []
     monkeypatch.setattr(keys, "press", lambda combo, *a, **k: pressed.append(combo))
-    monkeypatch.setattr(command_target.Target, "bring_forward", lambda self, reader, timeout=1.0: raise_the_pinned_window(reader))
     reader = FakeReader(other=MUSIC)
     pin(reader)
     another_window_of_the_target_app_in_front(reader)
 
     result = Executor(reader, AllowAll(), input_device=hands).run(parse_line("select all"), snapshot(NOTES), "en")
 
-    assert result.status == FAILED and result.detail == "this needs the window in front"
-    assert pressed == [] and reader.ax.nodes[f"app{NOTES['pid']}"]["AXFocusedWindow"] == "other"
+    assert result.status == DONE and pressed == ["cmd+a"]
+    assert not [change for change in reader.ax.sets if change[1] == "AXFrontmost"]
 
 
-def test_copy_in_another_window_of_the_same_app_does_not_leave_it_in_front(enabled, hands, monkeypatch):
+def test_copy_with_the_target_app_in_front_goes_to_the_session_stream(enabled, hands, monkeypatch):
     pressed = []
     monkeypatch.setattr(keys, "press", lambda combo, *a, **k: pressed.append(combo))
-    monkeypatch.setattr(command_target.Target, "bring_forward", lambda self, reader, timeout=1.0: raise_the_pinned_window(reader))
+    copies = iter(["", "copiado"])
+    monkeypatch.setattr(executor.clipboard, "get", lambda *a: next(copies, "copiado"))
     reader = FakeReader(other=MUSIC)
     pin(reader)
     another_window_of_the_target_app_in_front(reader)
 
     result = Executor(reader, AllowAll(), input_device=hands).run(parse_line("copy"), snapshot(NOTES), "en")
 
-    assert result.status == FAILED and result.detail == "this needs the window in front"
-    assert pressed == [] and reader.ax.nodes[f"app{NOTES['pid']}"]["AXFocusedWindow"] == "other"
+    assert result.status == DONE and pressed == ["cmd+c"]
+    assert not [change for change in reader.ax.sets if change[1] == "AXFrontmost"]
 
 
 def test_the_app_a_command_already_works_in_behind_is_not_opened_again(enabled, monkeypatch):

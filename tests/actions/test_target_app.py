@@ -1,0 +1,110 @@
+"""The target is the app a command works in: what it does when the app is in front, when another
+of its windows is, and when it has no window yet.
+
+Every test uses the real host types through the helpers of `test_target_real_host`.
+"""
+from __future__ import annotations
+
+import time
+
+import pytest
+
+from runtime import target as command_target
+from runtime.executor import Executor
+from runtime.safety import AllowAll
+
+from .test_target_real_host import MUSIC, NOTES, pinned, wrapped
+
+
+@pytest.fixture(autouse=True)
+def clean_target():
+    command_target.clear()
+    yield
+    command_target.clear()
+
+
+@pytest.fixture(autouse=True)
+def enabled(monkeypatch):
+    monkeypatch.setattr(command_target, "is_enabled", lambda: True)
+
+
+def test_a_target_is_behind_when_another_app_is_in_front():
+    reader = wrapped({"app41": {"AXFocusedWindow": "win"}, "win": {"AXRole": "AXWindow", "AXWindowNumber": 77}})
+    pinned(reader)
+    reader._front = dict(MUSIC)
+
+    assert command_target.is_target_behind(reader) is True
+
+
+def test_a_target_is_not_behind_when_its_app_is_in_front_in_another_window():
+    reader = wrapped({"app41": {"AXFocusedWindow": "win"}, "win": {"AXRole": "AXWindow", "AXWindowNumber": 77},
+                      "other": {"AXRole": "AXWindow", "AXWindowNumber": 78}})
+    pinned(reader)
+    reader.ax.ax.nodes["app41"]["AXFocusedWindow"] = "other"
+
+    assert command_target.is_target_behind(reader) is False
+
+
+def test_a_target_is_not_behind_when_the_app_really_focuses_its_window():
+    reader = wrapped({"app41": {"AXFocusedWindow": "win"}, "win": {"AXRole": "AXWindow", "AXWindowNumber": 77}})
+    pinned(reader)
+
+    assert command_target.is_target_behind(reader) is False
+
+
+def test_a_window_that_closed_while_the_app_has_another_is_followed():
+    reader = wrapped({"app41": {"AXFocusedWindow": "win", "AXMainWindow": "win"},
+                      "win": {"AXRole": "AXWindow", "AXWindowNumber": 77}})
+    pinned(reader)
+    reader.ax.ax.nodes["app41"]["AXFocusedWindow"] = "other"
+    reader.ax.ax.nodes["app41"]["AXMainWindow"] = "other"
+    reader.ax.ax.nodes["other"] = {"AXRole": "AXWindow", "AXWindowNumber": 78}
+    del reader.ax.ax.nodes["win"]
+
+    assert command_target.current().is_alive(reader) is True
+    assert command_target.refresh_window(reader, NOTES["pid"]) == "other"
+    assert command_target.current().window == "other" and not command_target.window_closed()
+
+
+def test_an_app_with_no_window_stays_the_target_without_waiting_for_one():
+    reader = wrapped({"app51": {}}, front=MUSIC, running=[MUSIC])
+    started = time.monotonic()
+
+    pinned_app = command_target.pin(reader)
+
+    assert pinned_app is not None and pinned_app.pid == MUSIC["pid"] and pinned_app.window is None
+    assert time.monotonic() - started < 1.0
+    assert pinned_app.is_alive(reader) is True
+
+
+def test_an_app_opened_with_no_window_is_bound_by_path_without_waiting_for_one():
+    reader = wrapped({"app51": {}}, front=MUSIC, running=[MUSIC])
+    started = time.monotonic()
+
+    pinned_app = command_target.pin(reader, app_path=MUSIC["path"])
+
+    assert pinned_app is not None and pinned_app.pid == MUSIC["pid"] and pinned_app.window is None
+    assert time.monotonic() - started < 1.0
+
+
+def test_a_display_name_that_differs_from_the_bundle_name_still_matches():
+    reader = wrapped(front={"name": "Musica", "bundle_id": "com.apple.Music", "pid": 51,
+                            "path": "/System/Applications/Music.app"})
+    executor = Executor(reader, AllowAll())
+
+    assert executor.wait_front("/System/Applications/Music.app", timeout=0.0) is True
+
+
+def test_a_key_goes_to_the_session_stream_when_the_target_app_is_in_front():
+    reader = wrapped({"app41": {"AXFocusedWindow": "win"}, "win": {"AXRole": "AXWindow", "AXWindowNumber": 77}})
+    pinned(reader)
+
+    assert Executor(reader, AllowAll())._key_process() is None
+
+
+def test_a_key_goes_to_the_target_process_when_its_app_is_behind():
+    reader = wrapped({"app41": {"AXFocusedWindow": "win"}, "win": {"AXRole": "AXWindow", "AXWindowNumber": 77}})
+    pinned(reader)
+    reader._front = dict(MUSIC)
+
+    assert Executor(reader, AllowAll())._key_process() == NOTES["pid"]

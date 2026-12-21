@@ -66,9 +66,10 @@ class RecordingAX:
 class ScreenReader:
     """A reader over a backend, with the app the system has in front."""
 
-    def __init__(self, ax, front) -> None:
+    def __init__(self, ax, front, running=None) -> None:
         self.ax = ax
         self._front = front
+        self._running = list(running or [front])
 
     def actual_front(self):
         return dict(self._front)
@@ -76,14 +77,17 @@ class ScreenReader:
     def front(self):
         return command_target.pinned_front(self) or self.actual_front()
 
+    def running_apps(self):
+        return [dict(record) for record in self._running]
+
     def pump(self, seconds) -> None:
         return None
 
 
-def wrapped(nodes=None, errors=None, front=NOTES) -> ScreenReader:
+def wrapped(nodes=None, errors=None, front=NOTES, running=None) -> ScreenReader:
     """A reader whose backend is behind `_MainWindowBackend`, as production is."""
     backend = RecordingAX(nodes, errors)
-    return ScreenReader(_MainWindowBackend(backend, lambda pid: False), front)
+    return ScreenReader(_MainWindowBackend(backend, lambda pid: False), front, running)
 
 
 def pinned(reader, number=77) -> None:
@@ -136,24 +140,6 @@ def liveapps_search(owner_pids, listed):
             return list(listed)
 
     return Reader()
-
-
-# ---- the pinned window against the app's real focus -------------------------------------------
-
-def test_a_target_is_behind_when_the_app_really_focuses_another_window():
-    reader = wrapped({"app41": {"AXFocusedWindow": "win"}, "win": {"AXRole": "AXWindow", "AXWindowNumber": 77},
-                      "other": {"AXRole": "AXWindow", "AXWindowNumber": 78}})
-    pinned(reader)
-    reader.ax.ax.nodes["app41"]["AXFocusedWindow"] = "other"
-
-    assert command_target.is_target_behind(reader) is True
-
-
-def test_a_target_is_in_front_when_the_app_really_focuses_its_window():
-    reader = wrapped({"app41": {"AXFocusedWindow": "win"}, "win": {"AXRole": "AXWindow", "AXWindowNumber": 77}})
-    pinned(reader)
-
-    assert command_target.is_target_behind(reader) is False
 
 
 # ---- a busy app that does not answer -----------------------------------------------------------

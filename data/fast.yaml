@@ -212,9 +212,10 @@ input:
 background:
   enabled: true
   bring_forward: true
-  # Seconds to wait for an app a command just opened to show its window before the target stays
-  # where it was (runtime/pinning.py, runtime/target.py).
-  pin_wait_s: 8.0
+  # Seconds an app a command opened is given to show its window before the command stops saying
+  # its window was closed. A target that never showed one stays the target for this long
+  # (runtime/target.py).
+  window_grace_s: 0.8
   # Shortcuts the system acts on instead of the app: never posted to a process, so a command that
   # asks for one is refused and the planner replans (runtime/background/refusals.py).
   system_shortcuts:

@@ -20,10 +20,14 @@ STRATEGIES: dict[capabilities.BackgroundOperation, tuple[Strategy, ...]] = {
 
 
 def target_of(reader: Reader) -> command_target.Target | None:
-    """The process an action acts on: the pinned target, else the app the system has in front."""
+    """The process an action acts on: the pinned target when it is behind another app, else the app
+    in front for the session stream, or None when there is nothing to address."""
     pinned = command_target.current()
-    if pinned is not None and pinned.is_alive(reader):
-        return pinned
+    if pinned is not None:
+        if not pinned.is_alive(reader) or not command_target.is_target_behind(reader):
+            return None
+
+        return pinned.with_window(reader)
 
     front = command_target.actual_front(reader)
     if not front or not front.get("pid"):

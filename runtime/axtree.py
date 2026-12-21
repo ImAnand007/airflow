@@ -569,7 +569,7 @@ class _MainWindowBackend:
     """The reader's backend, with two differences: in a browser, a bubble that takes the keyboard
     (Chrome's "sign in to this site with Google", seen live on 17 Dec 2026: a window of unknown
     kind with two buttons) is not the window to read. The page is in the app's main window. And
-    while a command has a target pinned, its window is the one to read, in front or not."""
+    while a command has a target pinned, its app's window is the one to read, in front or not."""
 
     def __init__(self, ax, is_browser) -> None:
         self.ax, self.is_browser = ax, is_browser
@@ -580,10 +580,12 @@ class _MainWindowBackend:
     def attr_raw(self, el, name):
         if name == "AXFocusedWindow":
             pinned = command_target.current()
-            if pinned is not None and pinned.window is not None:
+            if pinned is not None:
                 try:
                     if self.ax.pid_of(el) == pinned.pid:
-                        return pinned.window
+                        window = command_target.refresh_window(self, pinned.pid)
+                        if window is not None:
+                            return window
                 except Exception:  # noqa: BLE001  an element whose app cannot be asked is read as usual
                     pass
         win = self.ax.attr_raw(el, name)
