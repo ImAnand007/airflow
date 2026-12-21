@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from runtime.escalation import ESCALATION_MODEL
 from runtime.intelligence.catalog import FAST, THINKING
 from runtime.intelligence.native import native_model
 from runtime.intelligence.policy import MENU_ACCOUNTS, Policy, recommended, tier_model
@@ -79,3 +80,29 @@ def test_a_pinned_model_wins_for_an_activity(tmp_path: Path) -> None:
     route = Routing(policy, tmp_path / "usage", pinned).choose(request(ACTIVITY), None, THINKING)
 
     assert route.model == pinned and not route.reasoning
+
+
+# An activity already plans on the account's balanced recommendation with low reasoning, so the
+# stuck-task rescue has nothing to add unless it is stronger than that model.
+def test_an_activity_never_downgrades_to_a_weaker_recovery_model(tmp_path: Path) -> None:
+    policy = Policy(primary="key", recovery_model=tier_model("key", FAST))
+
+    route = routing(tmp_path, policy).choose(request(ACTIVITY), ESCALATION_MODEL, THINKING)
+
+    assert route.model == recommended("key", "balanced")
+    assert route.category != "recovery"
+
+
+def test_an_activity_does_not_enter_the_rescue_on_its_own_model(tmp_path: Path) -> None:
+    route = routing(tmp_path, Policy(primary="key")).choose(request(ACTIVITY), ESCALATION_MODEL, THINKING)
+
+    assert route.model == recommended("key", "balanced")
+    assert route.category == ""
+
+
+def test_an_activity_takes_a_stronger_recovery_model(tmp_path: Path) -> None:
+    stronger = recommended("key", "precise")
+
+    route = routing(tmp_path, Policy(primary="key")).choose(request(ACTIVITY), stronger, THINKING)
+
+    assert route.model == stronger and route.category == "recovery"

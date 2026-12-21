@@ -138,7 +138,7 @@ def test_recovery_starts_a_new_exchange_and_does_not_leak_to_the_next_task(tmp_p
 def test_a_picture_turn_follows_escalation_to_a_model_that_reads_pictures(tmp_path: Path) -> None:
     gateway = Gateway(tmp_path / "usage", replace(POLICY, recovery_model=TERRA))
     gateway.dispatch.escalate(ESCALATION_MODEL)
-    list(gateway.dispatch.plan("en", "draw", None, [], picture="fake"))
+    list(gateway.dispatch.plan("en", "fix the layout", None, [], picture="fake"))
     gateway.close()
 
     assert json.loads(gateway.requests[0].content)["model"] == TERRA

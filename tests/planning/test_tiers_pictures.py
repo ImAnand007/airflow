@@ -3,14 +3,19 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
+import json
+import pytest
+
 from runtime.intelligence.catalog import FAST, THINKING
 from runtime.intelligence.policy import VISUAL_MODELS, Policy, tier_model
 from runtime.intelligence.routing import Routing
-from tests.planning.test_adaptive import DEFAULT_MODEL, REQUEST
+from tests.planning.test_adaptive import DEFAULT_MODEL, REQUEST, Gateway
 
 PICTURE = "data:image/jpeg;base64,AAAA"
 AUTOMATIC = Policy(primary="key", profile="balanced")
 PICTURED = replace(REQUEST, picture=PICTURE)
+LOOK_MODEL = "google/gemini-4-neon"
+ACTIVITY = "play chess"
 
 
 def routing(tmp_path: Path, policy: Policy) -> Routing:
@@ -44,3 +49,16 @@ def test_the_picture_model_the_user_chose_wins_for_a_task(tmp_path: Path) -> Non
     route = routing(tmp_path, replace(AUTOMATIC, visual_model=chosen)).choose(PICTURED, None, THINKING)
 
     assert route.model == chosen
+
+
+def test_a_configured_picture_model_wins_on_a_pictured_activity(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FREEFALL_LOOK_MODEL", LOOK_MODEL)
+    gateway = Gateway(tmp_path / "usage", Policy(primary="key"))
+    try:
+        gateway.dispatch.tier = THINKING
+        list(gateway.dispatch.plan("en", ACTIVITY, None, [], picture=PICTURE))
+    finally:
+        gateway.close()
+
+    assert json.loads(gateway.requests[-1].content)["model"] == LOOK_MODEL
