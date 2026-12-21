@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from runtime import hitcheck
 from runtime.actions import parse_line
 from runtime.axtree import Element
@@ -35,12 +37,13 @@ def test_a_hit_on_a_child_element_verifies_its_row_target() -> None:
     assert hitcheck.still_hits_point(reader, row, 250.0, 110.0, snapshot(row)) is True
 
 
-def test_opening_a_row_whose_hit_is_its_child_text_clicks_it() -> None:
+@pytest.mark.parametrize("role", ["AXStaticText", "AXTextField"])
+def test_opening_a_row_whose_hit_is_its_child_text_clicks_it(role: str) -> None:
     row = row_element()
     reader = FakeReader({
         "row": {"AXRole": "AXRow", "AXTitle": "file.txt", "AXParent": "outline",
                 "AXPosition": [100.0, 100.0], "AXSize": [300.0, 20.0]},
-        "text": {"AXRole": "AXStaticText", "AXValue": "file.txt", "AXParent": "row"},
+        "text": {"AXRole": role, "AXValue": "file.txt", "AXParent": "row"},
         "outline": {"AXRole": "AXOutline"},
     })
     reader.ax.hit = "text"

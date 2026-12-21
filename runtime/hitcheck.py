@@ -8,6 +8,8 @@ from .snapshot import Element, Snapshot
 FRAME_TOLERANCE_IN_POINTS = 0.5
 FRAME_ATTRIBUTE_NAMES = ["AXFrame", "AXPosition", "AXSize"]
 HIT_ATTRIBUTE_NAMES = list(pointrules.LIVE_ATTRIBUTES)
+CONTENT_ROLES = (*surface.PASSIVE_ROLES, "AXCell")
+ROW_CONTENT_ROLES = (*CONTENT_ROLES, "AXTextField")       # native lists write the name of a row in a field
 
 
 def hit_test(reader: object, x: float, y: float, snapshot: Snapshot | None) -> object | None:
@@ -79,7 +81,8 @@ def _hit_matches(reader: object, element: Element, hit: object | None, x: float,
 
     parent = _parent_of(reader)
     if surface.reaches(hit, handle, parent):
-        return _passive_descendant(reader, hit, handle)
+        roles = ROW_CONTENT_ROLES if element.kind in ("row", "cell") else CONTENT_ROLES
+        return _passive_descendant(reader, hit, handle, roles)
     if element.kind != surface.SURFACE_KIND:
         return False
     if surface.reaches(handle, hit, parent):
@@ -90,13 +93,13 @@ def _hit_matches(reader: object, element: Element, hit: object | None, x: float,
     return pointrules.matches_layer(live, found, dragging=True)
 
 
-def _passive_descendant(reader: object, hit: object, target: object) -> bool:
+def _passive_descendant(reader: object, hit: object, target: object, roles: tuple[str, ...]) -> bool:
     current = hit
     for _ in range(surface.MAX_ANCESTORS):
         if current == target:
             return True
         attributes = _attributes(reader, current)
-        if attributes.get("AXRole") not in (*surface.PASSIVE_ROLES, "AXCell"):
+        if attributes.get("AXRole") not in roles:
             return False
         current = attributes.get("AXParent")
         if current is None:
