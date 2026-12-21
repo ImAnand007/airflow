@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from . import operations, store
+from . import operations, store, transaction
 from .schema import Scope, app_scope, fact_for, global_scope
 
 
@@ -47,22 +47,16 @@ def _list(app: str | None) -> int:
 
 
 def _update(key: str, value: str, app: str | None) -> int:
-    prepared = fact_for(_scope(app), key, value)
-    store.save(operations.remember(store.load(), prepared))
+    transaction.remember(fact_for(_scope(app), key, value))
     return 0
 
 
 def _forget(key: str, app: str | None) -> int:
-    facts = store.load()
-    kept = operations.forget(facts, _scope(app), key)
-    if len(kept) == len(facts):
-        return 1
-    store.save(kept)
-    return 0
+    return 0 if transaction.forget(_scope(app), key) else 1
 
 
 def _clear() -> int:
-    store.save(operations.clear(store.load()))
+    transaction.clear()
     return 0
 
 
