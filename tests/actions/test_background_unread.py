@@ -4,7 +4,7 @@ from runtime.background.press import ACCEPTED
 from runtime.background.scroll import wheel_in_steps
 from runtime.capabilities import BackgroundOperation
 from runtime.result import DONE, FAILED
-from runtime.scroll import Scroller, direction_delta
+from runtime.scroll import Scroller, WHEEL_STEP_PX, direction_delta
 
 from .background_fakes import (NOTES, FakeAX, FakeEvents, a_button, a_field, key_request, ports,
                                press_request, typing_request)
@@ -12,7 +12,6 @@ from .background_fakes import (NOTES, FakeAX, FakeEvents, a_button, a_field, key
 ACTION_UNSUPPORTED = -25206
 INVALID_ELEMENT = -25202
 LONG_TURN = 24000.0
-POINTER_STEP = 400.0
 
 
 class StubbornField(FakeAX):
@@ -123,4 +122,4 @@ def test_a_long_process_wheel_turn_goes_out_in_small_steps():
 
     assert sum(steps) == -LONG_TURN
     assert len(steps) > 1
-    assert all(abs(step) <= POINTER_STEP for step in steps)
+    assert all(abs(step) <= WHEEL_STEP_PX for step in steps)

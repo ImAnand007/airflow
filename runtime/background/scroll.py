@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from ..scroll import _STEP_PX, direction_delta
+from ..scroll import WHEEL_STEP_PX, direction_delta
 from . import verify
 from .schema import Delivery, Ports, Request
 
@@ -80,7 +80,7 @@ def wheel_in_steps(post: Callable[[float], None], dy: float) -> None:
     remaining = int(round(abs(dy)))
     sign = 1 if dy >= 0 else -1
     while remaining > 0:
-        step = min(remaining, _STEP_PX)
+        step = min(remaining, WHEEL_STEP_PX)
         post(sign * step)
         remaining -= step
 
