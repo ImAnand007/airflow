@@ -187,29 +187,19 @@ def parse_line(line: str) -> Action | None:
     elif verb == "paste":
         if text is not None:
             raise ParseError(f"paste takes no text: {shown}")
-    elif verb == "open":
-        # `open #N`: what a double click does to an item of a list (a file, a folder, a song).
-        if target is None or text is not None:
-            raise ParseError(f"open needs #N: {shown}")
     elif verb == "copy_page":
         if target is not None or text is not None:
             raise ParseError(f"copy_page takes nothing: {shown}")
-    elif verb == "focus":
+    elif verb in ("open", "focus", "menu", "press"):
+        # `open #N` is what a double click does to an item of a list; `menu #N` shows its own menu,
+        # whose items are the menuitem lines of the next screen.
         if target is None or text is not None:
-            raise ParseError(f"focus needs #N: {shown}")
-    elif verb == "menu":
-        # `menu #N`: what a secondary click does, the element's own menu. Its items are in the
-        # next screen.
-        if target is None or text is not None:
-            raise ParseError(f"menu needs #N: {shown}")
+            raise ParseError(f"{verb} needs #N: {shown}")
     elif verb == "select_text":
         # `select_text "words"`: select exactly those words in the text that has the keyboard,
         # or in #N. What comes next (a key, a type, a copy) acts on them.
         if not text:
             raise ParseError(f"select_text needs a quoted text: {shown}")
-    elif verb == "press":
-        if target is None or text is not None:
-            raise ParseError(f"press needs #N: {shown}")
     elif verb == "type":
         if text is None:
             raise ParseError(f"type needs a quoted text: {shown}")
