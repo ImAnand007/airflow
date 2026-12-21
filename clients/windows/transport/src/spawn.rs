@@ -73,7 +73,9 @@ fn build_command(interpreter: &Path, core: &Path) -> Command {
     command.current_dir(core);
     command.stdin(Stdio::piped());
     command.stdout(Stdio::piped());
-    command.stderr(Stdio::inherit());
+    // A windowed client has no console to inherit, and the core duplicates descriptor 2 onto
+    // descriptor 1 when it starts, so descriptor 2 must always be a valid, discarded stream.
+    command.stderr(Stdio::null());
     scrub_environment(&mut command);
     command.creation_flags(CREATE_NO_WINDOW);
     command
