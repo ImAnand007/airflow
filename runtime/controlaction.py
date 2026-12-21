@@ -13,6 +13,8 @@ MENU_KINDS = frozenset({"menu", "menuitem"})
 KNOWN_CONTROL_KINDS = frozenset(controls.ACTIONABLE.values())
 DISMISS_OR_MOVE_KEYS = frozenset({"escape", "esc", "tab", "left", "right", "up", "down"})
 FOCUS_ANCESTOR_LIMIT = 16   # how far up from the focused element the read's own element is looked for
+DIALOG_TAKES_NO_TEXT = "a {what}{name} is open and takes no text here: answer or dismiss it first"
+DIALOG_NAME_WORDS = 6       # how much of a dialog's first words name it when its window has no title
 
 
 def key_only_dismisses_or_moves(combo: str) -> bool:
@@ -94,6 +96,30 @@ def is_text_input(element: ControlView) -> bool:
 def is_editable_text(element: ControlView) -> bool:
     """Whether the element is a plain editable text field a bare type or paste may land in."""
     return element.handle is not None and element.enabled and not element.secure and is_text_input(element)
+
+
+def dialog_refusal(kind: str, window: str, texts: Iterable[str]) -> str | None:
+    """The failure for a bare type or paste when the dialog in front holds no field to take it.
+
+    Args:
+        kind: The dialog a read marked the window with ("sheet" or "dialog"), or "" for none.
+        window: The title a read gives the window that carries the dialog.
+        texts: The visible static text, to name a dialog the read gives no title for.
+    """
+    if not kind:
+        return None
+    return DIALOG_TAKES_NO_TEXT.format(what=kind, name=_dialog_name(window, texts))
+
+
+def _dialog_name(window: str, texts: Iterable[str]) -> str:
+    """A dialog's title for a failure, or the first words of its own text when it has none."""
+    title = str(window or "").strip()
+    if title:
+        return f' "{title}"'
+    first = next((str(text).strip() for text in texts if str(text).strip()), "")
+    if not first:
+        return ""
+    return f' starting "{" ".join(first.split()[:DIALOG_NAME_WORDS])}"'
 
 
 def holds_replaceable_value(element: ControlView) -> bool:

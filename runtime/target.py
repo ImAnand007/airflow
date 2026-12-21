@@ -77,6 +77,7 @@ _LOCK = threading.RLock()
 _PINNED: Target | None = None
 _READER: object | None = None
 _CLOSED = False
+_CLOSED_APP: Target | None = None
 _WINDOWLESS_SINCE: float | None = None
 
 
@@ -92,11 +93,24 @@ def window_closed() -> bool:
         return _CLOSED
 
 
+def closed_app() -> Target | None:
+    """The app whose window closed, kept so a key with no element can still be addressed to it."""
+    with _LOCK:
+        return _CLOSED_APP
+
+
+def forget_closed() -> None:
+    """The command's window is gone but its app still takes the command's keys: drop the stop."""
+    global _CLOSED, _CLOSED_APP
+    with _LOCK:
+        _CLOSED, _CLOSED_APP = False, None
+
+
 def clear() -> None:
     """Forget the target: the command it belonged to is over."""
-    global _PINNED, _READER, _CLOSED, _WINDOWLESS_SINCE
+    global _PINNED, _READER, _CLOSED, _CLOSED_APP, _WINDOWLESS_SINCE
     with _LOCK:
-        _PINNED, _READER, _CLOSED, _WINDOWLESS_SINCE = None, None, False, None
+        _PINNED, _READER, _CLOSED, _CLOSED_APP, _WINDOWLESS_SINCE = None, None, False, None, None
 
 
 def is_enabled() -> bool:
@@ -163,9 +177,9 @@ def pinned_front(reader) -> dict | None:
 
 def mark_closed() -> None:
     """Unpin a target whose window is gone, remembering why the command has to stop."""
-    global _PINNED, _READER, _CLOSED
+    global _PINNED, _READER, _CLOSED, _CLOSED_APP
     with _LOCK:
-        _PINNED, _READER = None, None
+        _CLOSED_APP, _PINNED, _READER = _PINNED, None, None
         _CLOSED = True
 
 
@@ -240,9 +254,10 @@ def _bind(reader, record) -> Target:
     pinned = Target(pid=int(record["pid"]), bundle_id=str(record.get("bundle_id") or ""),
                     path=str(record.get("path") or ""), name=str(record.get("name") or ""),
                     window=window, window_number=number)
-    global _PINNED, _READER, _CLOSED, _WINDOWLESS_SINCE
+    global _PINNED, _READER, _CLOSED, _CLOSED_APP, _WINDOWLESS_SINCE
     with _LOCK:
         _PINNED, _READER, _CLOSED = pinned, reader, False
+        _CLOSED_APP = None
         _WINDOWLESS_SINCE = None if window is not None else pinning.now()
     return pinned
 
