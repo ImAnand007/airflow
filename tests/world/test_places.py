@@ -91,6 +91,28 @@ def test_a_request_across_apps_is_known_when_one_value_is_part_of_another() -> N
     assert [line.arguments for line in found if line.verb == "run"] == [("Salta",), ("Viaje a Salta",), ("Teclado",)]
 
 
+@pytest.mark.parametrize("said, is_known", [("TextEdit", True), ("Editor de Texto", True), ("Pages", False)])
+def test_an_app_is_said_by_the_name_the_system_shows_or_by_its_own(said: str, is_known: bool) -> None:
+    editor = ("com.apple.TextEdit", "Editor de Texto")
+    task = episode(f"en {said} escribí Compras y guardá", step("key cmd+n", editor),
+                   step('type "Compras"', editor), step('press button "Guardar"', editor, 'button "Listo"'), lang="es")
+
+    assert bool(learn(World(), task)[0].requests) == is_known
+
+
+@pytest.mark.parametrize("request_text, value, ask", [
+    ("armá el viaje a Lima en Notes", "Viaje a Lima", "armá el viaje a {text} en Notes"),
+    ("anotá pagar deuda de Ana en Notes", "pagar deuda de Ana", None),              # quoted: the words are private
+    ("creá una nota llamada viaje a Lima en Notes", "Viaje a Lima", None),
+    ("armá el viaje a lima en Notes", "Viaje a lima", None),                        # which word is the name?
+    ("armá el informe anual de ventas de Lima en Notes", "Informe anual de ventas de Lima", None),
+])
+def test_only_the_name_in_a_phrase_of_the_sentence_is_a_value(request_text: str, value: str, ask: str | None) -> None:
+    task = episode(request_text, step("key cmd+n", NOTES), step(f'type "{value}"', NOTES), lang="es")
+
+    assert [request.ask for request in learn(World(), task)[0].requests] == ([ask] if ask else [])
+
+
 def test_a_longer_value_nobody_said_leaves_no_request() -> None:
     trip = episode("make a folder named Lima and a note", step('type "Lima"'), step("key enter", FINDER, 'row "Lima"'),
                    step('open_app "Notes"', NOTES), step('type "Secret plan for Lima"', NOTES))

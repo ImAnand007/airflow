@@ -12,6 +12,7 @@ from .schema import Episode, Performed
 
 # "play {text}" would take any sentence that starts with its verb, whatever it asks to play.
 MIN_NAMING_WORDS = 2
+MAX_PHRASE_WORDS = 2                         # before the name in a phrase: "trip to"
 
 
 def is_said(value: str, request: str) -> bool:
@@ -19,12 +20,38 @@ def is_said(value: str, request: str) -> bool:
     return bool(places([word.folded for word in spoken(value)], [word.folded for word in spoken(request)]))
 
 
+def name_in(value: str, request: str, lang: str) -> str:
+    """The name in a value that is a phrase of the sentence: "Lima" of "Trip to Lima" in "plan the trip to Lima".
+
+    Only after an article or a determiner. The words of a text that is only quoted are the user's, and are not kept.
+    """
+    sentence, words = spoken(request), spoken(value)
+    found = places([word.folded for word in words], [word.folded for word in sentence])
+    if len(found) != 1 or not found[0]:
+        return value
+
+    is_phrase = sentence[found[0] - 1].folded in listed(lang, "articles", "determiners", "indefinite_articles")
+    first = next((place for place in range(len(words)) if sentence[found[0] + place].text[0].isupper()), 0)
+    is_name = all(word.text[0].isupper() for word in sentence[found[0] + first:found[0] + len(words)])
+
+    return value[words[first].start:words[-1].end] if is_phrase and is_name and first <= MAX_PHRASE_WORDS else value
+
+
+def with_names(holes: Mapping[str, str], request: str, lang: str) -> dict[str, str]:
+    """The holes with the name in each value as one of its own, under the same name as the value."""
+    named: dict[str, str] = {}
+    for value, name in holes.items():
+        named[value] = named.setdefault(name_in(value, request, lang), named.get(value, name))
+
+    return named
+
+
 def worded(value: str, holes: Mapping[str, str]) -> str | None:
-    """A value as the request says it, "Trip to {name}" when a shorter value is part of it.
+    """A value as the request says it, "Trip to {name}" when only a name in it has the hole.
 
     Args:
         value: One of the values with a hole.
-        holes: The name of the hole of each value.
+        holes: The name of the hole of each value and of the name in it.
 
     Returns:
         The value with the hole in it, or None when the words around the hole would not stay as they are.
@@ -47,7 +74,7 @@ def with_holes(request: str, holes: Mapping[str, str]) -> str | None:
     texts = [word.text for word in spoken(request)]
     folded = [word.folded for word in spoken(request)]
     for value, name in holes.items():
-        if _core(value, holes) and is_said(value, request):
+        if _core(value, holes):
             continue                         # "the trip to Lima" is said by its hole for "Lima"
         said = [word.folded for word in spoken(value)]
         found = places(said, folded)
@@ -75,7 +102,7 @@ def said_values(episode: Episode) -> frozenset[str]:
     names = {label: kind for label, kind in _pressed(steps, episode.request) if _is_value(label, episode)}
     others = named_values(actions)
     holes = {fold(value): name for value, name in {**others, **names}.items() if is_said(value, episode.request)}
-    ask = with_holes(episode.request, holes)
+    ask = with_holes(episode.request, with_names(holes, episode.request, episode.lang))
 
     return repeated.union(names) if ask is not None and says_enough(ask, episode.lang) else repeated
 
@@ -94,12 +121,9 @@ def listed(lang: str, *names: str) -> set[str]:
     return {fold(str(word)) for name in names for word in fast.get(name) or ()}
 
 
-def _core(value: str, values: Iterable[str]) -> str | None:
-    """The shortest of the values that is one part of this one, None for a value that stands by itself."""
-    whole = [word.folded for word in spoken(value)]
-    parts = [part for part in values if 0 < len(spoken(part)) < len(whole) and is_said(part, value)]
-
-    return min(parts, key=len, default=None)
+def _core(value: str, holes: Mapping[str, str]) -> str | None:
+    """The name in this value that has its hole, None for a value that is one itself."""
+    return next((name for name in holes if holes[name] == holes[value] and len(name) < len(value)), None)
 
 
 def _repeated(actions: Iterable[Action]) -> frozenset[str]:
