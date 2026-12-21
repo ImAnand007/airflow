@@ -493,7 +493,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         rep.repeated = action.line()
                         break
                     heard = self._listen(snap)                # what the app says from here on is about this action
-                    self.ex.point_origin = surface.sent_frame(snap, picture, getattr(self.brain, "last", None))
+                    self.ex.point_origin = surface.sent_frame(reply.snapshot, picture, getattr(self.brain, "last", None))
                     res = self.ex.run(action, snap, lang)
                     ran += 1
                     is_browser = cloud and self._is_browser((snap.app or {}).get("bundle_id"))
