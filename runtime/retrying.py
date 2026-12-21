@@ -12,6 +12,8 @@ from .errors import BrainError
 if TYPE_CHECKING:
     from .planner import Call
 
+LINES_ONLY = "Your reply ran out of room before its first action line. Reply now with the action lines only."
+
 
 @dataclass(frozen=True)
 class Attempt:
@@ -61,9 +63,13 @@ def next_attempt(call: Call, attempt: Attempt, refused: Refused) -> Attempt:
     raise refusal_error(refused.response, call.provider)
 
 
-def retry_with_room(cut: ReplyCut, body: dict[str, object], attempt: Attempt) -> bool:
-    """Whether one more attempt is allowed and would actually have more room than this one."""
+def after_cut(cut: ReplyCut, body: dict[str, object], attempt: Attempt) -> Attempt | None:
+    """The one attempt a reply cut before any line allows: with more room, or else asked to leave the thought out."""
     if not cut.truncated or attempt.maximum_tokens is not None:
-        return False
+        return None
 
-    return int(body["max_tokens"]) < model_options.MAX_TOKENS_WITH_REASONING
+    roomy = replace(attempt, maximum_tokens=model_options.MAX_TOKENS_WITH_REASONING)
+    if int(body["max_tokens"]) < model_options.MAX_TOKENS_WITH_REASONING:
+        return roomy
+
+    return replace(roomy, messages=[*attempt.messages, {"role": "user", "content": LINES_ONLY}])

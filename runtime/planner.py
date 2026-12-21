@@ -3,7 +3,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Iterator
 from contextvars import ContextVar
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 import httpx
@@ -223,10 +223,10 @@ class ChatBrain:
                     yield action
                 return
             except ReplyCut as cut:
-                if not retrying.retry_with_room(cut, body, attempt):
+                another = retrying.after_cut(cut, body, attempt)
+                if another is None:
                     raise BrainError(f"{self.provider}: {CUT_REPLY}") from None
-                call.text = ""
-                attempt = replace(attempt, maximum_tokens=model_options.MAX_TOKENS_WITH_REASONING)
+                call.text, attempt = "", another
             except retrying.Refused as refused:
                 attempt = retrying.next_attempt(call, attempt, refused)
             finally:

@@ -11,6 +11,7 @@ from runtime.completions import CUT_REPLY
 from runtime.conversation import Conversation
 from runtime.errors import BrainError, Interrupted
 from runtime.planner import system_prompt
+from runtime.retrying import LINES_ONLY
 from tests.providers.test_reasoning_retry import MODEL, PICTURE, STREAM, FakeEndpoint, a_brain
 
 CUT_BEFORE_A_LINE = 'data: {"choices":[{"delta":{"content":""},"finish_reason":"length"}]}\n\ndata: [DONE]\n\n'
@@ -144,16 +145,16 @@ def test_a_reply_the_model_did_not_finish_running_out_of_room_is_not_retried(tex
     assert len(endpoint.bodies) == 1
 
 
-def test_a_turn_that_already_had_the_reasoning_room_is_not_retried() -> None:
+def test_a_turn_that_already_had_the_reasoning_room_is_asked_once_for_the_lines_alone() -> None:
     endpoint = FakeEndpoint([httpx.Response(200, text=CUT_BEFORE_A_LINE), httpx.Response(200, text=STREAM)])
     brain = a_brain(endpoint, MODEL)
     brain.limited_reasoning = True
 
-    with pytest.raises(BrainError, match=CUT_REPLY):
-        list(brain.plan("en", "press ok", None, []))
+    lines = [action.line() for action in brain.plan("en", "press ok", None, [])]
 
-    assert len(endpoint.bodies) == 1
-    assert endpoint.bodies[0]["max_tokens"] == model_options.MAX_TOKENS_WITH_REASONING
+    first, second = (body["messages"] for body in endpoint.bodies)
+    assert lines == ["done"]
+    assert second == [*first, {"role": "user", "content": LINES_ONLY}]
 
 
 def test_a_refusal_fallback_never_reopens_the_room_retry() -> None:
