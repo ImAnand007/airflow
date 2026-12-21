@@ -240,7 +240,6 @@ class OpenAIRealtime:
 
             received += 1
             decoded = openaiwire.decode(raw)
-            self._responses.observe(decoded)
             events.extend(self._received(decoded))
             remaining = 0.0
 
@@ -248,7 +247,7 @@ class OpenAIRealtime:
 
     def _received(self, decoded: openaiwire.Decoded) -> list[RealtimeEvent]:
         events = []
-        for event in decoded.events:
+        for event in self._responses.ready(decoded):
             if self._responses.cancelled and event.kind == EventKind.TOOL_CALL:
                 self.answer_tool(event.call_id, tool_settings.result("interrupted"))
             elif self._responses.accept(event):

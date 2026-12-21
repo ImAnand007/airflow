@@ -4,6 +4,8 @@ from .enums import EventKind
 from .openaiwire import Decoded
 from .schema import RealtimeEvent
 
+MAXIMUM_TOOLS_PER_RESPONSE = 64
+
 
 class Responses:
     def __init__(self) -> None:
@@ -13,6 +15,8 @@ class Responses:
         self._awaiting_start = False
         self._active = False
         self._pending: set[str] = set()
+        self._cancelling = False
+        self._tools: list[RealtimeEvent] = []
 
     def begin(self) -> None:
         """Group outputs until the caller finishes handling one poll."""
@@ -24,6 +28,7 @@ class Responses:
 
     def cancel(self) -> None:
         """Suppress continuations until a new server response or user message."""
+        self._cancelling = True
         self.cancelled = True
         self._requested = False
         self._pending.clear()
@@ -34,17 +39,38 @@ class Responses:
 
     def observe(self, decoded: Decoded) -> None:
         """Track generation on the server independently of local batches."""
+        if decoded.cancel_idle:
+            self._cancelling = self._active = self._awaiting_start = False
         if decoded.overlap:
             self._requested = not self.cancelled
             self._awaiting_start = False
             self._active = True
         if decoded.is_response_created:
-            if not self._awaiting_start and not self._active:
+            if not self._cancelling and not self._awaiting_start and not self._active:
                 self.cancelled = False
             self._active = True
             self._awaiting_start = False
         if decoded.is_response_done:
-            self._active = self._awaiting_start = False
+            self._cancelling = self._active = self._awaiting_start = False
+            if decoded.ended_early:
+                self.cancelled = True
+                self._requested = False
+
+    def ready(self, decoded: Decoded) -> tuple[RealtimeEvent, ...]:
+        """Release arguments only once an active response completed successfully."""
+        self.observe(decoded)
+        if decoded.is_tool and self._active:
+            if len(self._tools) >= MAXIMUM_TOOLS_PER_RESPONSE:
+                return (RealtimeEvent(EventKind.FAILED),)
+            self._tools.extend(decoded.events)
+            return ()
+        if decoded.is_response_done:
+            calls, self._tools = self._tools, []
+            if not self.cancelled:
+                return (*calls, *decoded.events)
+        if decoded.is_tool and self.cancelled:
+            return tuple(event for event in decoded.events if event.kind == EventKind.TOOL_CALL)
+        return decoded.events
 
     def accept(self, event: RealtimeEvent) -> bool:
         """Keep active calls pending until their asynchronous tools answer."""

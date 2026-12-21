@@ -67,6 +67,7 @@ SERVER_VAD = "server_vad"
 MALFORMED_EVENT_MESSAGE = "openai realtime: malformed event"
 MALFORMED_CALL_MESSAGE = "openai realtime: malformed tool call"
 SERVER_ERROR_MESSAGE = "openai realtime: the server reported an error"
+OVERLAP_CODE = "conversation_already_has_active_response"
 NO_ACTIVE_CANCEL_CODE = "response_cancel_not_active"
 NO_ACTIVE_CANCEL_PHRASE = "no active response found"
 MAXIMUM_ERROR_LENGTH = 400
@@ -78,6 +79,9 @@ class Decoded:
     is_response_created: bool = False
     is_response_done: bool = False
     overlap: bool = False
+    ended_early: bool = False
+    cancel_idle: bool = False
+    is_tool: bool = False
 
 
 def client_event(event_type: str, **fields: object) -> dict[str, object]:
@@ -102,16 +106,20 @@ def decode(raw: object) -> Decoded:
         return Decoded(())
 
     error = event.get(ERROR_KEY)
-    if name in FAILED and isinstance(error, Mapping) and error.get(CODE_KEY) == "conversation_already_has_active_response":
+    if name in FAILED and isinstance(error, Mapping) and error.get(CODE_KEY) == OVERLAP_CODE:
         return Decoded((), overlap=True)
 
+    if name in FAILED and _is_no_active_cancel(error):
+        return Decoded((), cancel_idle=True)
+    response = event.get("response")
+    ended_early = isinstance(response, Mapping) and response.get("status") != "completed"
     is_created = name == RESPONSE_CREATED
     is_done = name == RESPONSE_DONE
     for aliases, translator in _TRANSLATORS:
         if name in aliases:
             translated = translator(event)
             events = () if translated is None else (translated,)
-            return Decoded(events, is_created, is_done)
+            return Decoded(events, is_created, is_done, ended_early=is_done and ended_early, is_tool=name in TOOL_CALL)
 
     return Decoded((), is_created, is_done)
 
@@ -178,9 +186,6 @@ def _turn_done(event: Mapping[str, object]) -> RealtimeEvent | None:
 
 
 def _failed(event: Mapping[str, object]) -> RealtimeEvent | None:
-    if _is_no_active_cancel(event.get(ERROR_KEY)):
-        return None
-
     return RealtimeEvent(EventKind.FAILED, text=_error_text(event))
 
 

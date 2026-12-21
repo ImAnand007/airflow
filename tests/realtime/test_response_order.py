@@ -62,3 +62,23 @@ def test_explicit_error_code_takes_precedence_over_cancel_message() -> None:
     backend, socket, _ = _opened()
     socket.pending.append(_event("error", error={"code": "invalid_value", "message": "no active response found"}))
     assert [event.kind for event in backend.poll(0.0)] == [EventKind.FAILED]
+
+
+def test_cancelling_before_created_discards_late_audio_and_partial_arguments() -> None:
+    backend, socket, _ = _opened()
+    backend.cancel_response()
+    socket.pending.extend([_event("response.created"), _event("response.audio.delta", delta="AAE="),
+                           _event("response.function_call_arguments.done", call_id="call", name="act", arguments="{"),
+                           _event("response.done", response={"status": "cancelled"})])
+    assert [event.kind for event in backend.poll(0.0)] == [EventKind.TURN_DONE]
+
+
+def test_ready_arguments_are_held_until_the_server_finishes_successfully() -> None:
+    backend, socket, _ = _opened()
+    socket.pending.extend([_event("response.created"), _tool()])
+    assert backend.poll(0.0) == []
+    socket.pending.append(_event("response.done", response={"status": "incomplete"}))
+    assert [event.kind for event in backend.poll(0.0)] == [EventKind.TURN_DONE]
+    socket.pending.extend([_event("response.created"), _tool(),
+                           _event("response.done", response={"status": "completed"})])
+    assert [event.kind for event in backend.poll(0.0)] == [EventKind.TOOL_CALL, EventKind.TURN_DONE]
