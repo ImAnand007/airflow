@@ -7,7 +7,7 @@ from ..lookidentity import WINDOW_ROLE
 from ..revision import is_same_element, is_same_one, is_same_window
 from ..snapshot import Element, Snapshot
 from ..surface import SURFACE_KIND
-from . import submit
+from . import editor, submit
 from .schema import Region
 
 
@@ -15,6 +15,9 @@ def match_destination(action: Action, original: Snapshot, fresh: Snapshot, frame
     """Match a semantic action to an exact live destination after a content notification."""
     if action.target2 is not None or not _same_context(original, fresh):
         return False
+    native = editor.matches(action, original, fresh)
+    if native is not None:
+        return native
     if action.start is not None:
         return _match_surface(action, original, fresh, frame)
     if submit.is_enter(action):
@@ -78,7 +81,9 @@ def _same_context(original: Snapshot, fresh: Snapshot) -> bool:
 
 
 def focused_editor(action: Action, snapshot: Snapshot) -> bool:
-    """Allow caret recognition only on a single explicitly named native editor."""
+    """Allow caret and follow-up rechecks only on the expected native editor."""
+    if editor.follow_up(action, snapshot) is not None:
+        return True
     if action.verb != "type" or action.target is None or action.start is not None:
         return False
     element = snapshot.get(action.target)
