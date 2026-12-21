@@ -82,6 +82,21 @@ def test_turning_the_judge_on_builds_one_for_the_next_question() -> None:
     assert ask(built) is None
 
 
+def test_a_judge_built_after_a_settings_change_keeps_the_checking_listener() -> None:
+    reader = Reader(JudgeSettings(enabled=False))
+    desk = Desk(object(), settings=reader)
+    told: list[bool] = []
+    desk.on_checking = told.append
+    assert desk.judge() is None
+
+    reader.settings = JudgeSettings(enabled=True)
+    built = desk.judge()
+
+    assert built is not None
+    ask(built)
+    assert told == [True, False]
+
+
 def test_a_model_change_rebuilds_the_judge() -> None:
     reader = Reader(JudgeSettings(enabled=True, model=MODEL_A))
     desk = Desk(object(), settings=reader)
