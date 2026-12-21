@@ -1430,9 +1430,8 @@ class Executor:
         return Result(DONE, a.line(), risk=risk.kind if risk else None)
 
     def _do_copy(self, a, el, snap, risk) -> Result:
-        """Put text on the clipboard: the label of #N, a quoted text, or, for plain `copy`, what
-        the app copies with the system shortcut. That last one is read back, because the caller
-        needs to tell the brain what is now on the clipboard."""
+        """Put text on the clipboard: #N's label, a quoted text, or, for plain `copy`, what the app
+        copies with the shortcut. A bare copy is read back: the caller tells the brain what is there."""
         if self.stop.is_set():
             return Result(STOPPED, a.line())
         if a.text is not None:
@@ -1473,14 +1472,15 @@ class Executor:
         if self.stop.is_set():
             return Result(STOPPED, a.line())        # the user took the Mac back while it waited
         if now is None:
-            return Result(FAILED, a.line(), "nothing was selected", risk=risk.kind if risk else None)
-        return Result(DONE, a.line(), now[:COPY_DETAIL_CHARS], risk=risk.kind if risk else None)
+            return Result(DONE, a.line(), clipboard.NOTHING_SELECTED, risk=risk.kind if risk else None)
+        return Result(DONE, a.line(), clipboard.summarize(now, COPY_DETAIL_CHARS),
+                      risk=risk.kind if risk else None)
 
     @staticmethod
     def _put(line: str, text: str) -> Result:
         if not clipboard.set(text):
             return Result(FAILED, line, "could not write to the clipboard")
-        return Result(DONE, line, text[:COPY_DETAIL_CHARS])
+        return Result(DONE, line, clipboard.summarize(text, COPY_DETAIL_CHARS))
 
     def _clipboard_after(self, before: str) -> str | None:
         """Wait for the app to answer the copy: the new text, or None when nothing changed."""
