@@ -11,7 +11,7 @@ from .limits import MAX_APP_CHARACTERS, MAX_KEY_CHARACTERS, MAX_VALUE_CHARACTERS
 
 @dataclass(frozen=True)
 class Scope:
-    """Where a fact applies: one named app, or the user's global memory."""
+    """Where a fact applies: one app or the user's global memory."""
 
     kind: ScopeKind
     app: str = ""
@@ -23,6 +23,8 @@ class Scope:
             return
         if self.kind is not ScopeKind.APP:
             raise ValueError("a scope kind must be app or global")
+        if not isinstance(self.app, str):
+            raise ValueError("an app scope is a bundle id such as com.example.app")
         if len(self.app) > MAX_APP_CHARACTERS:
             raise ValueError(f"an app scope holds at most {MAX_APP_CHARACTERS} characters")
         try:
@@ -35,8 +37,6 @@ class Scope:
 
 @dataclass(frozen=True)
 class Fact:
-    """One user-directed fact kept under a key in one explicit scope."""
-
     scope: Scope
     key: str
     value: str
@@ -54,10 +54,7 @@ def app_scope(app: str) -> Scope:
     """The scope of one app bundle id, normalized and validated."""
     if not isinstance(app, str):
         raise ValueError("an app scope is a bundle id such as com.example.app")
-    if len(app.strip()) > MAX_APP_CHARACTERS:
-        raise ValueError(f"an app scope holds at most {MAX_APP_CHARACTERS} characters")
-    normalized = privacy.normalize("app", app)
-    return Scope(ScopeKind.APP, normalized)
+    return Scope(ScopeKind.APP, privacy.normalize("app", app))
 
 
 def fact_for(scope: Scope, key: str, value: str) -> Fact:
@@ -75,8 +72,9 @@ def fact_for(scope: Scope, key: str, value: str) -> Fact:
     normalized = clean.normalize_key(key_line)
     if not normalized:
         raise ValueError("a fact needs a key")
+    if len(normalized) > MAX_KEY_CHARACTERS:
+        raise ValueError(f"a key holds at most {MAX_KEY_CHARACTERS} characters")
     if not value_line:
         raise ValueError("a fact needs a value")
-    refuse_sensitive("key", key_line)
-    refuse_sensitive("value", value_line)
+    refuse_sensitive("fact", f"{key_line} {value_line}")
     return Fact(scope=scope, key=normalized, value=value_line)
