@@ -211,11 +211,12 @@ class ChatBrain:
 
         yield from self._stream(call, _Attempt(messages, lang), conversation)
 
-    def _stream(self, call: Call, attempt: _Attempt, conversation: Conversation | None) -> Iterator[Action]:
+    def _stream(self, call: Call, attempt: _Attempt, conversation: Conversation | None,
+                maximum_tokens: int | None = None) -> Iterator[Action]:
         limited_reasoning = self.limited_reasoning or attempt.reasoning_error is not None
         body = model_options.chat_body(model_options.ChatRequest(
             provider=self.provider, model=call.model, messages=attempt.messages, temperature=self.temperature,
-            max_tokens=self.max_tokens, limited_reasoning=limited_reasoning,
+            max_tokens=maximum_tokens or self.max_tokens, limited_reasoning=limited_reasoning,
             is_latency_routed=self.is_latency_routed), self.reasoning_memory)
         call.effective_route = model_options.effective_route(self.provider, body)
         headers = {"Content-Type": "application/json"}
@@ -244,7 +245,11 @@ class ChatBrain:
                         delivered.append(action.line())
                     yield action
         except ReplyCut:
-            raise BrainError(f"{self.provider}: {CUT_REPLY}") from None
+            if maximum_tokens is not None:
+                raise BrainError(f"{self.provider}: {CUT_REPLY}") from None
+            retried = True
+            call.text = ""
+            yield from self._stream(call, attempt, None, model_options.MAX_TOKENS_WITH_REASONING)
         except StreamFailure as failure:
             raise BrainError(f"{self.provider} stream failed", failure.status_code) from None
         except httpx.HTTPError as error:

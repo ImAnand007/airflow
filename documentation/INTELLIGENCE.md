@@ -55,7 +55,8 @@ makes no request, and the shipped menu is used when the vendor cannot be reached
 rejects temperature is sent without it, and a model that rejects a request that disables reasoning
 is sent with reasoning at low effort and remembered for the session once the retry is accepted
 (`data/providers.yaml` quirks), so a request does not fail on an option the model does not take.
-A reply cut at its token limit before any action line is an error, not a silent success.
+A reply cut at its token limit before any action line is retried once with the larger token room the
+reasoning path uses, then it is an error, not a silent success.
 **Automatic** preserves the provider defaults independently of recommendation labels. With a
 key-based account, it also unlocks
 **Priority**. **Balanced** can use recorded successful calls to prefer a faster model in the same
