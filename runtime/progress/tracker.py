@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 
 COUNTER_CHANGED = "The counter changed."
 NO_EFFECT = "Nothing changed on the screen. Check for a rejection or a pending operation before continuing."
+ALREADY_IN_FRONT = "The app or page the line opened is already in front."
 UNKNOWN = "The result is not visible. Do not repeat an action whose effect is uncertain."
 CYCLE = "The last {width} action(s) repeated {count} times in a cycle. Choose another approach."
 REJECTED = "The input was rejected. Check the current screen before trying a different action."
@@ -41,8 +42,7 @@ class Progress:
         self._gesture: Gesture | None = None
         self._origin: Screen | None = None
         self._counter: int | None = None
-        self._delayed = False
-        self._can_confirm = False
+        self._delayed = self._can_confirm = False
         self._confirmation: tuple[int, Binding] | None = None
         self._counter_origin: tuple[int, Binding] | None = None
         self._pending_edits: list[edits.ControlEdit] = []
@@ -51,6 +51,7 @@ class Progress:
         self._readouts: readouts.Readouts | None = None
         self.has_new_effect = False
         self.needs_final_scroll = False
+        self.asked_to_act = False
         self._attempts: deque[tuple[int, int]] = deque(maxlen=MOST_STEPS)
         self._feedback = ""
         self._challenged = False
@@ -126,6 +127,8 @@ class Progress:
                 change = ""
             if not action and change and self._feedback == NO_EFFECT:
                 self.report.no_effect_steps -= 1
+            if not change and action is not None and action.verb in ("open_app", "open_url"):
+                change = ALREADY_IN_FRONT
             if action or change:
                 self._observe_change(before, change, snapshot)
 
@@ -168,9 +171,7 @@ class Progress:
             self.history.append(change)
             return
         elif before.pixels and not self.current.pixels and (self._gesture is not None or not always()):
-            # A gesture on a surface can only be judged by seeing it. With a picture on every
-            # round, any other line run inside one reply is observed without a new picture by
-            # design: that is no evidence, not a failure to verify.
+            # A gesture can only be judged by seeing it: without a new picture this is no evidence.
             self.report.error = UNVERIFIED
             return
         elif before.observable or before.pixels:
