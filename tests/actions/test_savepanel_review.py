@@ -2,15 +2,17 @@ from __future__ import annotations
 
 import os
 import time
+from collections.abc import Iterator
 from types import SimpleNamespace
 
 import pytest
 
 import tests.support.axfakes as F
-from runtime import savechecks, savedialog
+from runtime import host, savechecks, savedialog
 from runtime.actions import parse_line
 from runtime.binding import Binding
 from runtime.executor import Executor
+from runtime.host.mac import MacHost
 from runtime.result import DONE, FAILED, STOPPED
 from runtime.safety import AllowAll
 from runtime.savepanel import LocalFiles, SavePanel, message, panel_failure
@@ -23,7 +25,15 @@ def panel(files: Files, language: str = "en") -> SavePanel:
                      language=language, files=files)
 
 
-def test_the_name_field_is_the_one_the_panel_names_however_the_fields_are_ordered():
+@pytest.fixture
+def mac_panel() -> Iterator[None]:
+    """The names the macOS adapter gives the panel's fields, whatever platform the tests run on."""
+    host.set_host(MacHost())
+    yield
+    host.set_host(None)
+
+
+def test_the_name_field_is_the_one_the_panel_names_however_the_fields_are_ordered(mac_panel):
     scene = Scene()
     search = Element(1, "AXTextField", "textfield", "Search", focused=True, handle="search")
     name = Element(2, "AXTextField", "textfield", "Save As", focused=True, handle="name")
@@ -221,7 +231,7 @@ def test_only_a_real_extension_of_the_name_counts_as_the_file(tmp_path):
 @pytest.mark.parametrize(("identifier", "dialog", "is_panel"), [
     ("saveAsNameTextField", "sheet", True), ("search", "sheet", False), ("saveAsNameTextField", "", False),
 ])
-def test_only_the_panel_that_saves_a_file_is_told_as_one(identifier: str, dialog: str, is_panel: bool):
+def test_only_the_panel_that_saves_a_file_is_told_as_one(mac_panel, identifier: str, dialog: str, is_panel: bool):
     reader = SimpleNamespace(ax=SimpleNamespace(attr=lambda handle, name: identifier))
     field = Element(1, "AXTextField", "textfield", "", focused=True, handle="field")
 
@@ -231,7 +241,8 @@ def test_only_the_panel_that_saves_a_file_is_told_as_one(identifier: str, dialog
 @pytest.mark.parametrize(("identifier", "dialog", "is_chooser"), [
     ("open-panel", "dialog", True), ("save-panel", "dialog", False), ("open-panel", "", False),
 ])
-def test_only_the_panel_that_opens_a_file_is_told_as_a_chooser(identifier: str, dialog: str, is_chooser: bool):
+def test_only_the_panel_that_opens_a_file_is_told_as_a_chooser(mac_panel, identifier: str, dialog: str,
+                                                                 is_chooser: bool):
     reader = SimpleNamespace(ax=SimpleNamespace(attr=lambda handle, name: identifier))
     snapshot = Snapshot(app=dict(APP), dialog=dialog, binding=Binding("panel"))
 
