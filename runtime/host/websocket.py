@@ -9,9 +9,9 @@ from functools import cache
 from .failure import native_failure
 from .messages import (
     INVALID_MESSAGE,
-    INVALID_UTF8,
+    INVALID_UTF8 as INVALID_UTF8,
     MAXIMUM_MESSAGE_BYTES,
-    MESSAGE_TOO_LARGE,
+    MESSAGE_TOO_LARGE as MESSAGE_TOO_LARGE,
     check_text,
     decode_binary,
 )
