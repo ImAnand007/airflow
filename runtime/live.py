@@ -134,7 +134,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         if self._closed:
             return
         self._closed = True
-        self.review.clear()
+        self._release_review()
         self._change_context()
         self._preparation.close()
         self._close_sight()
@@ -158,7 +158,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         from . import environment
         from .plancache import clear_stored_plans
 
-        self.review.clear()
+        self._release_review()
         self.activity.clear()
         self._button_document = None
         self._last_player_size = None
@@ -190,6 +190,15 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
             except Exception:  # noqa: BLE001  a job's failure is kept in its results, not raised here
                 pass
 
+    def _release_review(self, keep_history: bool = False) -> None:
+        """Release the review and the executor's reference to it: another caller acts unreviewed."""
+        if keep_history:
+            self.review.end()
+        else:
+            self.review.clear()
+        if getattr(self.ex, "review", None) is self.review:
+            self.ex.review = None
+
     def cancel(self) -> None:
         """Close an utterance that produced no command: unstarted work is cancelled, running work
         is awaited, and inputs are released before the next command resets command-local state."""
@@ -203,7 +212,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         for future in list(self._pending):
             future.cancel()
         self._drain()
-        self.review.clear()
+        self._release_review()
         self._release()
         self._change_context(generation)
         if self.measurement is not None:
@@ -315,14 +324,6 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         if getattr(self, "_closed", False):
             return
         self._sight.set_ahead(ahead)
-
-    @property
-    def _pre_sight_claimed(self) -> bool:
-        return self._sight.is_claimed
-
-    @property
-    def _pre_sight_expired(self) -> bool:
-        return self._sight.is_expired
 
     def _hand_vault(self) -> None:
         """Keep the utterance's vault and its origin with the executor that types and the brains
@@ -474,11 +475,6 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
             self.pre_names = names
             self.pre_sight = sight
 
-    def _grounded_names(self) -> tuple[str, ...]:
-        """The names the window shows that read as one thing: what a mis-heard word is put back
-        from (runtime/screenwords.py, runtime/proper.py)."""
-        return self._grounded_names_of(self.pre_snap)
-
     @staticmethod
     def _is_single_action(brain) -> bool:
         """Whether a planner takes one task at a time and no speech-time draft or picture."""
@@ -520,12 +516,6 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
 
         threading.Thread(target=take, name="see-ahead", daemon=True).start()
         return taken, heard
-
-    def _claim_pre_sight(self, snapshot: Snapshot, picture: look.Picture | None) -> bool:
-        """Consume the prepared picture's ticket once for one planner call."""
-        if getattr(self, "_closed", False):
-            return False
-        return self._sight.claim(snapshot, picture)
 
     def _is_sight_live(self, sight: SightClaim) -> bool:
         """Whether this sight state still belongs to the command and is open."""
@@ -1973,9 +1963,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
                 self.measurement.finish(report, self.ex.stop.is_set())
             return report
         finally:
-            self.review.end()
-            if getattr(self.ex, "review", None) is self.review:
-                self.ex.review = None               # the command is over: another caller acts unreviewed
+            self._release_review(keep_history=True)
             self._change_context(generation)
 
     def _finish(self, text: str, lang: str, t_end: float | None) -> LiveReport:

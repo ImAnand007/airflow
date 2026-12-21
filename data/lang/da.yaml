@@ -38,8 +38,6 @@ langid_words: [og, en, et, af, til, i, på, for, med, er, det, min, mig, dig, å
   find, vis, send, ny, note, noter, mappe, skift, gå, indstillinger, kalender]
 readout_question: "Hvilken værdi skal ændres, og hvad skal den være?"
 answers:
-  fact_markers: [er, var, har, havde, viser, siger, står, læser, indeholder, koster, vandt, vinder,
-    tabte, taber, måler, vejer, der er, der findes]
   no_evidence: 'skærmen viser ikke det, der blev påstået: den skal måske læses eller ses først'
 wake: [hey freefall]
 fast:

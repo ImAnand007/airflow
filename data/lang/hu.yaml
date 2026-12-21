@@ -44,8 +44,6 @@ langid_words: [a, az, egy, és, hogy, meg, ban, ben, ra, re, val, vel, van, ez, 
   beállítások, naptár]
 readout_question: "Melyik értéket módosítsam, és mennyire?"
 answers:
-  fact_markers: [van, vannak, volt, voltak, mutatja, mondja, olvassa, megjeleníti, tartalmazza,
-    kerül, megnyerte, nyer, elvesztette, elveszíti, méri, súlya van, van itt, vannak itt]
   no_evidence: 'a képernyő nem mutatja azt, amit állítottak: lehet, hogy előbb el kell olvasni vagy
     rá kell nézni'
 wake: [hé freefall, helló freefall]

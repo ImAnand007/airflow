@@ -164,7 +164,7 @@ def test_direct_sight_draft_plan_does_not_claim_or_call_a_single_action_planner(
     prepare_sight(command, snapshot, watch)
 
     assert list(command._draft_plan(SIGHT_TEXT, "en", snapshot, by_sight=True)) == []
-    assert command._pre_sight_claimed is False and brain.calls == []
+    assert command._sight.is_claimed is False and brain.calls == []
 
 
 @pytest.mark.parametrize("change", ["mutated", "replaced"])

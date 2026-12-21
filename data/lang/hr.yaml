@@ -41,8 +41,6 @@ langid_words: [i, u, na, za, s, je, to, moj, me, ti, od, do, otvori, pusti, tra�
   pokaži, pošalji, novi, bilješka, bilješke, mapa, prebaci, idi, postavke, kalendar]
 readout_question: "Koju vrijednost treba promijeniti i na koliko?"
 answers:
-  fact_markers: [je, su, bio, bila, bilo, ima, imaju, pokazuje, prikazuje, kaže, piše, sadrži, košta,
-    pobijedio, pobjeđuje, izgubio, gubi, mjeri, teži, ima težinu, postoji, ima ih]
   no_evidence: 'zaslon ne pokazuje ono što je tvrđeno: možda ga prvo treba pročitati ili pogledati'
 wake: [hej freefall]
 fast:

@@ -43,8 +43,6 @@ langid_words: [o, a, um, uma, de, para, e, 'no', na, em, por, com, é, isto, meu
   ir, configurações, calendário]
 readout_question: "Qual valor devo alterar e qual deve ser o valor final?"
 answers:
-  fact_markers: [é, são, era, eram, tem, têm, tinha, mostra, diz, lê, exibe, contém, custa, ganhou,
-    ganha, perdeu, perde, mede, pesa, há, existem]
   no_evidence: 'a tela não mostra o que foi afirmado: talvez seja preciso ler ou olhar primeiro'
 wake: [ei freefall, hey freefall]
 fast:

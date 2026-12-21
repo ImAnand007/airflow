@@ -202,7 +202,7 @@ def command() -> Iterator[LiveCommand]:
 def test_the_window_name_is_put_back_before_the_search_is_made(command: LiveCommand) -> None:
     command.start()
     command.pre_snap = Snapshot(app={"name": "Chrome"}, window="Bariloche - Wikipedia")
-    command.pre_names = command._grounded_names()
+    command.pre_names = command._grounded_names_of(command.pre_snap)
 
     report = command.finish("buscá vuelos a Baliroche", "es")
 
@@ -213,7 +213,7 @@ def test_the_window_name_is_put_back_before_the_search_is_made(command: LiveComm
 def test_a_window_that_shows_no_name_changes_nothing(command: LiveCommand) -> None:
     command.start()
     command.pre_snap = Snapshot(app={"name": "Chrome"}, window="Nueva pestaña")
-    command.pre_names = command._grounded_names()
+    command.pre_names = command._grounded_names_of(command.pre_snap)
 
     report = command.finish("buscá vuelos a Baliroche", "es")
 

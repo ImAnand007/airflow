@@ -40,8 +40,6 @@ langid_words: [le, la, les, un, une, de, du, à, et, dans, sur, pour, avec, est,
   nouvelle, note, notes, dossier, bascule, va, réglages, calendrier]
 readout_question: "Quelle valeur faut-il modifier et quelle valeur faut-il atteindre ?"
 answers:
-  fact_markers: [est, sont, était, étaient, a, ont, avait, affiche, dit, indique, contient, coûte,
-    a gagné, gagne, a perdu, perd, mesure, pèse, il y a]
   no_evidence: 'l''écran ne montre pas ce qui a été affirmé : il faut peut-être d''abord le lire
     ou le regarder'
 wake: [hey freefall]

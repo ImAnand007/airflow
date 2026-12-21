@@ -38,8 +38,6 @@ langid_words: [il, wieħed, wieħed, ta', lil, u, fi, fuq, għal, ma', hu, dan, 
   kalendarju]
 readout_question: "Liema valur għandu jinbidel u kemm għandu jkun?"
 answers:
-  fact_markers: [hu, huma, kien, kienu, għandu, għandhom, kellu, juri, jgħid, jaqra, juri, fih,
-    jiswa, rebaħ, jirbaħ, tilef, jitlief, ikejjel, jiżen, hemm, hemm]
   no_evidence: 'l-iskrin ma jurix dak li ġie allegat: jista'' jkun jeħtieġ li jinqara jew jinħares
     lejh l-ewwel'
 wake: [ej freefall]
