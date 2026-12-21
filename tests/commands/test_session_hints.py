@@ -136,3 +136,26 @@ def test_private_round_gets_no_progress_or_closing_hint(monkeypatch):
     assert not any(NOT_A_COMPLETION_CLAIM in note for note in private_notes)
     assert not any("closing ->" in note for note in private_notes)
     assert not any("hunter2" in note for note in private_notes)
+
+
+def test_public_turn_after_private_boundary_keeps_only_closing_hint(monkeypatch):
+    holder: dict[str, HintSession] = {}
+
+    def on_plan(_turn: int) -> None:
+        holder["session"].private = False
+
+    session, brain = hint_session(
+        monkeypatch,
+        ['long\ntype #1 "hunter2"\nfocus #1\nlook', "done"],
+        on_plan=on_plan,
+    )
+    holder["session"] = session
+    session.private = True
+
+    session.handle("do the private steps then finish", "en")
+
+    assert len(brain.recorded_notes) == 2
+    public_notes = brain.recorded_notes[1]
+    assert not any(NOT_A_COMPLETION_CLAIM in note for note in public_notes)
+    closing = [note for note in public_notes if note.startswith("closing ->")]
+    assert closing == [closingbudget.CLOSING_HINT.format(turns=3)]

@@ -6,12 +6,13 @@ from .session_types import Report
 from .taskprogress import prompt_line
 
 
-def planner_notes(budget: Budget, report: Report, turn: int) -> list[str]:
+def planner_notes(budget: Budget, report: Report | None, turn: int) -> list[str]:
     """Return bounded optional hints for a long or multi-step planner turn.
 
     Args:
         budget: Task budget whose ceiling the closing hint reads.
-        report: Task report whose executor receipts feed the progress line.
+        report: Task report whose executor receipts feed the progress line, or None when
+            receipts must be withheld after a private turn.
         turn: Actual planner turn number for this call.
 
     Returns:
@@ -19,7 +20,7 @@ def planner_notes(budget: Budget, report: Report, turn: int) -> list[str]:
     """
     notes: list[str] = []
 
-    progress = prompt_line(report)
+    progress = prompt_line(report) if report is not None else ""
     if progress:
         notes.append(progress)
 
