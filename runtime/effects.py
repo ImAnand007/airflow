@@ -66,7 +66,9 @@ def replacement_effect(before: TextState, after: TextState, text: str) -> Effect
     if after_value is None:
         return Effect.UNCERTAIN
     if after_value == text:
-        return Effect.UNCHANGED if _is_unchanged(before, after) else Effect.VERIFIED
+        if before.value != text:
+            return Effect.VERIFIED
+        return insertion_effect(before, after, text)
     if after_value == before.value:
         return Effect.UNCHANGED
     if after_value and text.startswith(after_value):
@@ -134,48 +136,34 @@ def _matches(place: _Place, after_value: str, inserted: str,
     if lower > upper:
         return False
     if place.start is not None:
-        return lower <= place.start <= upper and _caret_holds(place.start, inserted, caret)
-    if caret is None:
-        return _has_occurrence(place, lower, upper)
-    starts = _caret_starts(caret, len(inserted))
-    return any(lower <= start <= upper and _has_occurrence(place, start, start)
-               for start in starts)
-
-
-def _caret_holds(start: int, inserted: str, caret: tuple[int, int] | None) -> bool:
-    if caret is None:
-        return True
-    position, length = caret
-    if length == 0:
-        return position == start + len(inserted)
-
-    return position == start and length == len(inserted)
-
-
-def _caret_starts(caret: tuple[int, int], inserted_length: int) -> set[int]:
-    position, length = caret
-    starts: set[int] = set()
-    if length == 0:
-        starts.add(position - inserted_length)
-    if length == inserted_length:
-        starts.add(position)
-
-    return starts
-
-
-def _has_occurrence(place: _Place, lower: int, upper: int) -> bool:
+        lower = max(lower, place.start)
+        upper = min(upper, place.start)
+    if caret is not None:
+        position, length = caret
+        if length not in (0, len(inserted)):
+            return False
+        start = position if length else position - len(inserted)
+        lower = max(lower, start)
+        upper = min(upper, start)
     if lower > upper:
         return False
-    if place.selected is None:
-        return place.length == 0
-    found = place.value.find(place.selected, lower, upper + len(place.selected))
 
-    return lower <= found <= upper
+    start = after_value.find(inserted, lower, upper + len(inserted))
+    if start < 0:
+        return False
+    if place.selected is None or value.startswith(place.selected, start):
+        return True
+
+    selected_at = value.find(place.selected, lower, upper + place.length)
+    return selected_at >= 0 and after_value.startswith(inserted, selected_at)
 
 
 def _is_unchanged(before: TextState, after: TextState) -> bool:
-    return (after.value == before.value and after.selection == before.selection
-            and after.selected == before.selected)
+    if after.value != before.value:
+        return False
+    if after.selection is not None and before.selection is not None:
+        return before.selection == after.selection
+    return after.selected is None or before.selected is None or before.selected == after.selected
 
 
 def _common_prefix(left: str, right: str) -> int:

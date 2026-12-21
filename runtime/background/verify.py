@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from ..backgroundedit import attribute_text as field_text
 from ..effects import Effect, TextState
-from .schema import Accessibility, Delivery, Ports, stopped_delivery
+from .schema import ACCEPTED, Accessibility, Delivery, Ports, stopped_delivery
 from .text import read_text_state
 
 DEFAULT_TIMEOUT_IN_SECONDS = 1.0
@@ -108,7 +108,6 @@ class TextReadBack:
 
 def deliver_text(ports: Ports, read_back: TextReadBack, via: str) -> Delivery:
     """Wait for a text write to show and return the delivery with its effect read back."""
-    from .press import ACCEPTED  # press imports this module at load time.
     if until(ports, lambda: read_back.current_effect() is Effect.VERIFIED):
         return Delivery(via, True, effect=Effect.VERIFIED)
     if ports.should_stop():
@@ -117,6 +116,8 @@ def deliver_text(ports: Ports, read_back: TextReadBack, via: str) -> Delivery:
     if effect is Effect.VERIFIED:
         return Delivery(via, True, effect=Effect.VERIFIED)
 
+    if effect is Effect.PARTIAL:
+        return Delivery(via, False, "partial text insertion", is_final=True, effect=effect)
     return Delivery(via, True, ACCEPTED, is_final=True, effect=effect)
 
 

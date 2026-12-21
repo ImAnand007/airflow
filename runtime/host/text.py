@@ -81,26 +81,11 @@ def _range_numbers(raw: object) -> tuple[int, int] | None:
 
 
 def _described_numbers(value: object) -> tuple[int, int] | None:
-    described = _description(value)
-    if described is not None:
-        fields = _range_fields(described)
-        if fields is not None:
-            return fields
+    fields = _range_fields(str(value))
+    if fields is not None:
+        return fields
 
     return _validated(_member(value, "location"), _member(value, "length"))
-
-
-def _description(value: object) -> str | None:
-    text = str(value)
-    if _range_fields(text) is not None:
-        return text
-    try:
-        import CoreFoundation
-        complete = CoreFoundation.CFCopyDescription(value)
-    except Exception:  # Outside macOS or for a plain value there is no Core Foundation description.
-        return text if "{" in text else None
-
-    return str(complete) if complete is not None else None
 
 
 def _range_fields(text: str) -> tuple[int, int] | None:

@@ -127,7 +127,7 @@ def test_partial_text_typed_through_events_is_partial_and_never_verified():
 
     outcome = deliver(typing_request(), ports(ax, events))
 
-    assert outcome.ok and outcome.is_final and outcome.detail == ACCEPTED
+    assert not outcome.ok and outcome.is_final and "partial" in outcome.detail
     assert outcome.effect is Effect.PARTIAL and not as_result(outcome, "type").verified
     assert events.typed == [("mundo", NOTES.pid)]
 

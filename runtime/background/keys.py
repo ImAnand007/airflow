@@ -145,7 +145,7 @@ def _type(request: Request, ports: Ports) -> Delivery | None:
 
 def _failed_pid_typing(ports: Ports, request: Request, state: TypingReadBack) -> Delivery:
     if state.handle is None:
-        return Delivery(PidEvents.name, True, ACCEPTED, is_final=True, effect=Effect.UNCERTAIN)
+        return Delivery(PidEvents.name, False, "text delivery failed", is_final=True, effect=Effect.UNCERTAIN)
 
     text = request.text or ""
     read_back = verify.TextReadBack(ports.accessibility, state.handle,

@@ -4,7 +4,7 @@ from runtime.background.scroll import SCROLL_UNCONFIRMED
 from runtime.capabilities import mark_unverified
 from runtime.effects import Effect
 
-from .background_fakes import (NOTES, SCROLL, TYPING, FakeAX, FakeEvents, a_button, a_field,
+from .background_fakes import (NOTES, SCROLL, TYPING, FakeAS, FakeAX, FakeEvents, a_button, a_field,
                                ports, press_request, typing_request)
 
 
@@ -207,3 +207,38 @@ def test_a_scroll_whose_place_cannot_be_read_before_the_action_is_not_verified()
     outcome = deliver(request, ports(ax, FakeEvents()))
 
     assert not outcome.ok and not outcome.verified and outcome.effect is Effect.UNCERTAIN
+
+
+class StopOnActionNames(FakeAS):
+    stopped = False
+
+    def AXUIElementCopyActionNames(self, handle: object, output: object) -> tuple[int, list[str]]:
+        self.stopped = True
+        return 0, ["AXPress"]
+
+
+def test_stop_during_action_lookup_prevents_press() -> None:
+    ax = FakeAX()
+    ax.AS = StopOnActionNames(ax.nodes)
+    a_button(ax)
+    outcome = deliver(press_request(), ports(ax, stop=lambda: ax.AS.stopped))
+    assert outcome.is_stopped
+    assert not ax.AS.performed
+
+
+def test_failed_targetless_post_cannot_continue_or_retry() -> None:
+    ax = FakeAX()
+    events = FailingEvents(ax)
+    outcome = deliver(Request(target=NOTES, operation=TYPING, text="abc"), ports(ax, events))
+    assert not outcome.ok and outcome.is_final and outcome.effect == Effect.UNCERTAIN
+    assert events.typed == [("abc", NOTES.pid)]
+
+
+def test_undecodable_selection_does_not_mean_the_control_is_gone() -> None:
+    from runtime.background.text import read_text_state
+
+    ax = FailingSelectedTextAX()
+    a_field(ax, value="previous", selected="")
+    ax.fail_selected = True
+    state = read_text_state(ax, "f")
+    assert not state.is_stale and not state.is_readable

@@ -127,3 +127,18 @@ def test_a_malformed_utf16_boundary_is_not_a_selection(range_value):
     ax.nodes["f"]["AXSelectedTextRange"] = range_value
 
     assert read_text_state(ax, "f").selection is None
+
+
+@pytest.mark.parametrize("selection", [None, (1, 0)])
+@pytest.mark.parametrize("observed", ["aXYb", "aXb"])
+def test_same_length_unrelated_edit_is_neither_verified_nor_partial(
+        selection: tuple[int, int] | None, observed: str) -> None:
+    before = TextState(value="ab", selection=selection)
+    assert insertion_effect(before, TextState(value=observed), "uv") is Effect.UNCERTAIN
+
+
+def test_losing_the_selection_alone_is_not_proof_of_replacement() -> None:
+    before = TextState(value="ab", selected="ab", selection=(0, 2))
+    after = TextState(value="ab")
+    assert insertion_effect(before, after, "ab") is not Effect.VERIFIED
+    assert replacement_effect(before, after, "ab") is not Effect.VERIFIED

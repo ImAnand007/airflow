@@ -10,6 +10,9 @@ from ..effects import Effect
 from ..target import Target
 
 
+ACCEPTED = "accepted by the app; no change was read back"
+
+
 class Events(Protocol):
     def press(self, combo: str, pid: int) -> bool:
         """Press a key combo for one process; True when it was posted."""

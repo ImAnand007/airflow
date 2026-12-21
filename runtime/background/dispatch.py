@@ -5,7 +5,6 @@ from .. import target as command_target
 from .. import targetwindow
 from ..effects import Effect
 from ..result import DONE, FAILED, STOPPED, Result
-from ..settling import READ_BACK_MARK
 from . import refusals
 from .keys import PidEvents
 from .press import Press
@@ -130,7 +129,7 @@ def as_result(delivery: Delivery, line: str) -> Result | None:
     if delivery.ok and delivery.detail:
         return Result(DONE, line, f"via {delivery.via}", effect=effect)
     if delivery.ok and delivery.verified:
-        return Result(DONE, line, f"via {delivery.via} ({READ_BACK_MARK})", effect=effect)
+        return Result(DONE, line, f"via {delivery.via} (read back)", effect=effect)
     if delivery.ok:
         return Result(DONE, line, f"via {delivery.via}", effect=effect)
     if delivery.via == "refused":

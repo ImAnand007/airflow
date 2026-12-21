@@ -19,7 +19,7 @@ def read_text_state(accessibility: Accessibility, handle: object) -> TextState:
         selection = _text_selection(value, raw_range, getattr(accessibility, "AS", None))
         is_stale = not _has_role(accessibility, handle)
     except Exception:  # Text that cannot be read whole cannot be verified.
-        return TextState(is_stale=True)
+        return TextState(is_stale=not _has_role(accessibility, handle))
 
     return TextState(value=value, selected=selected, selection=selection, is_stale=is_stale)
 

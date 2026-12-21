@@ -3,6 +3,7 @@ from __future__ import annotations
 from ..backgroundedit import action_names
 from ..effects import Effect
 from . import verify
+from .schema import ACCEPTED as ACCEPTED
 from .schema import Delivery, Ports, Request, stopped_delivery
 
 CANNOT_COMPLETE = -25204
@@ -12,7 +13,6 @@ PRESS_ACTIONS = ("AXPress", "AXShowMenu", "AXPick", "AXConfirm", "AXCancel", "AX
 # How long a press waits for a change it can read back. The app already accepted the action, so
 # this only tells a verified press from an accepted one; the task loop checks the effect itself.
 READ_BACK_IN_SECONDS = 0.15
-ACCEPTED = "accepted by the app; no change was read back"
 TARGET_GONE = "the element is gone"
 
 
@@ -30,7 +30,10 @@ class Press:
         window_before = verify.window_signature(accessibility, request.target.window)
         if ports.should_stop():
             return stopped_delivery(self.name)
-        error = _perform(accessibility, handle, _chosen_action(accessibility, handle))
+        chosen = _chosen_action(accessibility, handle)
+        if ports.should_stop():
+            return stopped_delivery(self.name)
+        error = _perform(accessibility, handle, chosen)
         if error is None:
             return Delivery(self.name, True, ACCEPTED, is_final=True, effect=Effect.UNCERTAIN)
         if error == ACTION_UNSUPPORTED:
