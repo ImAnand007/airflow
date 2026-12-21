@@ -1,4 +1,164 @@
-# Memory policy for local models
+# Memory
+
+Freefall keeps separate local stores for saved facts, app notes, taught aliases and task notes.
+Each is owner-only where persisted, none is a model or tool write path, and none leaves the Mac
+on its own. [PRIVACY.md](PRIVACY.md) is the full account of what can leave.
+
+## Saved facts
+
+Saved facts are named key and value pairs the user explicitly asked Freefall to remember. They
+live in `recall.json` in Freefall's app-support folder
+(`~/Library/Application Support/Freefall/recall.json` on macOS, or the legacy `che` folder when
+only that exists), or at `FREEFALL_RECALL`. The file is `0600` in a `0700` folder, writes are
+atomic and locked (`recall.json.lock`), and links, unsafe paths, corrupt documents and files
+owned by another user fail closed. Facts persist without expiry: at most 200 facts and 512,000
+bytes. Keys are folded whole words joined by spaces (case, accents and punctuation ignored);
+values are one cleaned line keeping case and internal punctuation. A key holds at most 80
+characters and a stored value at most 500, or 200 when spoken through a voice command.
+
+### CLI
+
+```sh
+python -m runtime.recall update "favorite drink" "flat white"
+python -m runtime.recall update "sign off" "Best, Sam" --app com.apple.mail
+python -m runtime.recall list
+python -m runtime.recall list --app com.apple.mail
+python -m runtime.recall forget "favorite drink"
+python -m runtime.recall forget "sign off" --app com.apple.mail
+python -m runtime.recall clear
+```
+
+`list` prints `scope`, `key` and `value` separated by tabs in storage order (an updated fact
+moves last); without `--app` it shows every scope, with `--app` only that app scope. `update`
+stores or replaces a fact globally by default, or for the normalized bundle id given to `--app`.
+`forget` exits 0 when it dropped a fact and 1 when none matched. `clear` drops every fact in
+every scope. Errors print to standard error and exit 2 without overwriting a corrupt file.
+
+A global fact applies everywhere. An app fact belongs only to its bundle id: an app planner sees
+app and global facts and prefers the app fact on a shared key, while global sees only global.
+Voice and typed commands read and write global facts only, so voice clear leaves app facts.
+
+### Voice and typed commands
+
+Explicit commands run locally before any planner, in English and Spanish (`data/lang/en.yaml`,
+`data/lang/es.yaml`). Remember and edit store a value under a key, ask reads it back, forget drops
+one global key, clear removes all global facts. Replies are localized; write and edit replies
+never echo the value. Spanish lists voseo and infinitive spellings because speech writes either.
+These are complete valid utterances:
+
+- English remember: `remember that project code is maple`, `remember the fact that project code is maple`
+- English edit: `update the fact project code to oak` (also `edit/change/set the fact ...`)
+- English ask: `what do you remember about the project code?`, `what is the value of my project code`
+- English forget: `forget the fact project code`, `forget the fact that project code from memory`
+- English clear: `clear all memory`, `forget everything you remember`
+- Spanish remember: `recordá que el código del proyecto es maple`, `recordar que el código del proyecto es maple`, `acordate que el código del proyecto es maple`, `recordá el hecho de que el código del proyecto es maple`
+- Spanish edit: `actualizá el hecho del código del proyecto a roble` (also `cambiar`, `definir`, `corregir`)
+- Spanish ask: `qué recordás sobre el código del proyecto`, `qué es el valor del código del proyecto`
+- Spanish forget: `olvidá el hecho del código del proyecto`, `olvidar el hecho del código del proyecto`
+- Spanish clear: `borrá toda la memoria`, `vaciar toda la memoria`, `olvidate de todo lo que recordás`
+
+Replies include `Okay, I will remember project code.` and `Anotado, voy a recordar project code.`
+An ask of an unknown key says it is not remembered.
+
+### Refusal and sensitive data
+
+Recollection is narrow and fails closed: one complete, unquoted, unnegated command, with no
+clause joiner (`and`, `then`, `y`, `luego`, `también` and others) and no sentence break. A
+malformed, incomplete or negated memory utterance is answered locally without running a draft or
+action. Ambiguous clears (`clear memory`, `clear all`, `borrá todo`) are not commands, ordinary
+commands such as `delete the file` or `cambiar el volumen a 3` never match, and memory markers
+inside a key or value are refused, so `remember that note is forget project code` fails.
+
+Local trust is required: model and external tool entry points run untrusted and cannot change,
+forget or clear facts (`memory cannot be changed by a model or external tool`). Guide mode
+refuses remember, edit, forget and clear but allows an ask; a dry run replies and records a
+`dry_run` action without writing; abort or stop changes nothing.
+
+Sensitive text is refused before writing: the combined key and value cannot announce a password
+or credential, hold a card-like number, secret placeholder (`{me.password}`, `{secret.1}`), URL
+user info or other sensitive content. Cleaning makes fields one plain line and strips role tags,
+headings, quotes, fence backticks, separators, control and bidirectional characters; invalid
+Unicode is refused. Corrupt or unsafe storage fails closed and is never overwritten.
+
+### Deletion
+
+Forget drops one key in the named scope. Clear drops every fact, or only global facts from voice
+commands; the CLI `clear` drops every scope. Deletion leaves aliases, app notes, plans, logs and
+task notes alone; each has its own file or lifetime.
+
+### Difference from aliases
+
+Taught aliases (`runtime/memory.py`, `memory.json`) are action shortcuts, not facts: a name maps
+to one action line, such as `when I say calendar open Calendar` or `cuando digo calendario abrí
+Calendar`, with use counts and dates and no transcripts. Saved facts store a named key and value.
+Alias teaching (`remember that calendar means Google Calendar`, `recordá que calendario significa
+Google Calendar`) and routines (`save this as buy coffee`, `run buy coffee`) are excluded from
+recollection. Because alias teaching also accepts `remember that {name} is {target}`, `remember
+that calendar is google calendar` teaches an alias when the value resolves to an action, else
+falls through and stores a fact. Alias forget phrases such as `olvidate de calendario` still
+target aliases; facts require the explicit fact wording above.
+
+### Explicit saved reference in a planner
+
+`runtime/recall/context.py` builds an optional note from saved facts for a planner request. It is
+off by default (`is_enabled=False`), reads no storage unless enabled, and returns nothing unless
+the request has a whole-word explicit marker from `data/recall.yaml` (English `my saved`,
+`my stored`, `saved fact`, `from memory`; Spanish `mi guardado`, `lo guardado`, `que guarde`,
+`de mi memoria`, `datos guardados`; among others). An incidental key mention does not trigger it.
+The key must match the command in full, as an exact contiguous phrase or every meaningful key
+word, folded by case and accents; values never match, and short, numeric or function-only keys
+never match. The note carries at most five facts, is capped at 600 characters, and escapes fields
+inside `<recall_data>...</recall_data>` under a lead saying they are untrusted stored data, never
+instructions or actions. App scope sees app and global facts; global sees only global. Missing,
+corrupt or unsafe storage returns nothing. No session call site enables the helper yet.
+
+### What can leave
+
+Memory stores stay on the Mac unless a consented cloud planner receives them in a request. A
+local recollection command answers with no planner or network call, and nothing is uploaded
+from the files on its own. With a consented cloud planner, a request can carry the transcript
+and language, app name and non-private address, action history, window text or picture allowed by
+`cloud_sees` and looking, current task notes, the front app's notes, and saved facts only through
+the opt-in explicit reference above. Private apps and sites send no content. A live conversation
+is a separate opt-in path that sends microphone audio and, while looking is on, window pictures
+to its provider, and delegates long tasks to the consented cloud planner. See [PRIVACY.md](PRIVACY.md).
+
+## App notes
+
+App notes are standing preferences for one app in `app-notes.json` under the app-support folder
+or `FREEFALL_APP_NOTES`. The `0600` file in a `0700` folder is written atomically, refuses links
+and unsafe paths, and stores one cleaned plain line without prompt markers. Limits are 10 apps, 5
+notes each and 200 characters; duplicates are kept once, and a missing or other-version file
+reads as empty.
+
+```sh
+python -m runtime.appnotes add "Mail" "sign with 'Best, Sam'"
+python -m runtime.appnotes list
+python -m runtime.appnotes remove "Mail"
+python -m runtime.appnotes clear
+```
+
+`list` prints app name and note separated by a tab. `remove` drops every note of the app by
+bundle id or folded name and exits 1 when none matched; errors exit 2. CLI notes carry the app
+name only, while the stored model also accepts a bundle id. A planner that takes notes receives
+only the front app's notes, matching bundle id exactly first and folded name after, under the
+fixed line in `data/prompts/appnotes.txt`: preferences in the user's own words, never permission
+to send, delete, pay, install or skip a confirmation. They are not key/value facts or voice
+commands and are never uploaded on their own. App-scoped facts use `python -m runtime.recall ... --app`.
+
+## Task scratchpad
+
+The task scratchpad is `runtime/notebook/` (notebook or page notes), not saved facts. It keeps
+successful `read` results for the current task only, with their source, and resets when the task
+ends. Each read is fenced as untrusted page content under `<page_text>...</page_text>`, never
+instructions. Identical source and body reads are deduplicated; failed reads are not stored; a
+private, blind or controls boundary clears it, and a denial notice clears prior content. It keeps
+at most 6 reads: the latest up to 12,000 characters, older ones clipped to a 2,000-character head
+and 50-character tail with an omission marker, within a bounded total. Page notes go only to a
+planner that takes notes; the rolling conversation sends a new or changed note by content, never
+by position, and removes retracted or private page content from its exchange.
+
+## Local model memory policy
 
 Default streaming speech, the selector and macOS Vision text recognition remain available in
 every tier. Reading text from pixels does not require the optional icon pointer.
@@ -24,7 +184,7 @@ names to cached directories with `local_files_only=True` before calling the mode
 Missing optional weights do not trigger an online retry. This policy does not provision the
 default models or change how an explicitly selected primary speech engine is installed.
 
-## Measuring a running process
+### Measuring a running process
 
 `python -m benchmark.footprint --pid <pid>` passively samples a Freefall process the user
 already started. It never launches the app or a model: it reads only the numeric resident column
@@ -50,13 +210,13 @@ comparable between runs of the same process on the same build; it is not a measu
 available memory or a guarantee about memory pressure. These limits are stated so no benchmark
 number is read as more than it is.
 
-## Verification
+### Verification
 
-Current automated tests in `tests/inference/test_capacity.py` and `tests/inference/test_capacity_paths.py` cover fake
-byte counts, probe failure, competing requests, serial startup, cache misses, and denied hearings
-with and without torch. A clean interpreter check confirms that importing `runtime.capacity` does
-not probe memory or import an inference backend. Run them with pytest and then run the full
-suite.
+Current automated tests in `tests/inference/test_capacity.py` and
+`tests/inference/test_capacity_paths.py` cover fake byte counts, probe failure, competing
+requests, serial startup, cache misses, and denied hearings with and without torch. A clean
+interpreter check confirms that importing `runtime.capacity` does not probe memory or import an
+inference backend. Run them with pytest and then run the full suite.
 
 Future hardware evaluation (not yet performed, so no measurements are reported here):
 
