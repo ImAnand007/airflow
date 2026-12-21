@@ -37,7 +37,7 @@ def handle(text: str, language: str, conditions: MemoryConditions, *, path: str 
     """Run one explicit recollection utterance against the global facts, without a planner."""
     command = grammar.parse(text, language)
     if command is None:
-        if not grammar.is_prefix(text, language):
+        if not grammar.is_explicit_memory(text, language):
             return MemoryOutcome()
         if conditions.is_stopped:
             return MemoryOutcome(handled=True)
