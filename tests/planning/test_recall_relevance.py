@@ -1,13 +1,14 @@
 from runtime.recall import operations
 from runtime.recall.limits import MAX_RECALL_FACTS
-from runtime.recall.schema import app_scope, fact_for, global_scope
+from runtime.recall.relevance import planner_matches
+from runtime.recall.schema import Fact, Scope, app_scope, fact_for, global_scope
 
 GLOBAL = global_scope()
 MAIL = app_scope("com.apple.mail")
 SAFARI = app_scope("com.apple.safari")
 
 
-def stored(facts, scope, key, value):
+def stored(facts: list[Fact], scope: Scope, key: str, value: str) -> list[Fact]:
     return operations.remember(facts, fact_for(scope, key, value))
 
 
@@ -57,6 +58,15 @@ def test_recall_ranks_key_matches_before_value_matches_and_newer_first():
     assert [fact.key for fact in recalled] == ["project alpha", "meeting", "status"]
 
 
+def test_recall_ranks_a_key_match_above_many_value_matches():
+    facts = stored([], GLOBAL, "project alpha", "notes")
+    facts = stored(facts, GLOBAL, "other", "project alpha status review")
+
+    recalled = operations.recall(facts, "project alpha status review", GLOBAL)
+
+    assert [fact.key for fact in recalled] == ["project alpha", "other"]
+
+
 def test_recall_does_not_leak_an_app_fact_to_another_app_or_to_global():
     facts = stored([], MAIL, "sign off", "Best, Sam")
 
@@ -73,7 +83,7 @@ def test_recall_does_not_leak_a_global_fact_into_an_app_scope():
 
 
 def test_recall_is_bounded_to_the_newest_matching_facts():
-    facts = []
+    facts: list[Fact] = []
     for index in range(MAX_RECALL_FACTS + 3):
         facts = stored(facts, GLOBAL, f"project {index}", f"value {index}")
 
@@ -81,3 +91,22 @@ def test_recall_is_bounded_to_the_newest_matching_facts():
 
     assert len(recalled) == MAX_RECALL_FACTS
     assert [fact.key for fact in recalled] == [f"project {index}" for index in range(MAX_RECALL_FACTS + 2, 2, -1)]
+
+
+def test_planner_matches_ignore_values():
+    facts = stored([], GLOBAL, "favorite color", "project blue")
+
+    assert planner_matches(facts, "project blue", GLOBAL) == []
+    assert planner_matches(facts, "blue", GLOBAL) == []
+
+
+def test_planner_matches_ignore_short_or_numeric_keys():
+    facts = [Fact(GLOBAL, "id", "seven"), Fact(GLOBAL, "42", "answer"), Fact(GLOBAL, "go", "now")]
+
+    assert planner_matches(facts, "id 42 go", GLOBAL) == []
+
+
+def test_planner_matches_ignore_keys_made_only_of_function_words():
+    facts = [Fact(GLOBAL, "the of", "value")]
+
+    assert planner_matches(facts, "the of", GLOBAL) == []
