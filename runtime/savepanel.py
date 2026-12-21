@@ -9,6 +9,7 @@ from typing import Protocol
 from . import axtree, lang
 from .actions import Action
 from .result import DONE, FAILED, Result, STOPPED
+from .savefiles import FileStore as FileStore, LocalFiles as LocalFiles
 from .snapshot import Element, Snapshot
 
 # Save As, or the duplicate the platform offers: never the plain Save, which writes the open
@@ -23,31 +24,6 @@ TEXT_FIELD_ROLES = ("AXTextField", "AXSearchField", "AXComboBox")
 FOLDER_POPUP_ROLE = "AXPopUpButton"
 FALLBACK_LANGUAGE = "en"
 HOME = "~"
-
-
-class FileStore(Protocol):
-    def is_folder(self, path: str) -> bool: ...
-
-    def exists(self, path: str) -> bool: ...
-
-    def written_since(self, path: str, started: float) -> bool: ...
-
-
-class LocalFiles:
-    def is_folder(self, path: str) -> bool:
-        """Whether a folder is there."""
-        return os.path.isdir(path)
-
-    def exists(self, path: str) -> bool:
-        """Whether a file is there."""
-        return os.path.exists(path)
-
-    def written_since(self, path: str, started: float) -> bool:
-        """Whether a file is there and was last written at or after the wall-clock `started`."""
-        try:
-            return os.path.getmtime(path) >= started
-        except OSError:
-            return False
 
 
 @dataclass(frozen=True)
