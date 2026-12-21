@@ -299,17 +299,39 @@ class Executor:
             handback.give_back(self.reader, taken, self._background_pointer)
 
     # ---------------------------------------------------------------- internals
+    def _window_gone_refusal(self, a: Action, line: str) -> Result | None:
+        """The refusal when the command's window is gone, except a key the app itself can still take.
+
+        A `key` with no element is addressed to the target app, and pressing the app's own shortcut
+        is how a new window is made: it is sent while the app is in front. A line that names an
+        element of the closed window is still refused.
+        """
+        pinned = command_target.current()
+        if pinned is not None and pinned.is_alive(self.reader):
+            return None
+        if pinned is None and not command_target.window_closed():
+            return None
+        gone = pinned if pinned is not None else command_target.closed_app()
+        if gone is not None and self._key_reaches_the_app(a, gone):
+            return None
+        if pinned is not None:
+            command_target.mark_closed()
+        return Result(FAILED, line, command_target.WINDOW_CLOSED)
+
+    def _key_reaches_the_app(self, a: Action, app: command_target.Target) -> bool:
+        """Whether a key with no element is still sent to the target app: it is alive and in front."""
+        if a.verb != "key" or a.target is not None or liveapps.app_exited(self.reader, app.pid):
+            return False
+        return app.in_front(self.reader)
+
     def _run(self, a: Action, snap: Snapshot | None, lang_code: str) -> Result:
         line = a.line()
         self.consent.clear()                         # no answer survives into another action
         if self.stop.is_set():
             return Result(STOPPED, line)
-        if command_target.window_closed():
-            return Result(FAILED, line, command_target.WINDOW_CLOSED)
-        pinned = command_target.current()
-        if pinned is not None and not pinned.is_alive(self.reader):
-            command_target.mark_closed()
-            return Result(FAILED, line, command_target.WINDOW_CLOSED)
+        gone = self._window_gone_refusal(a, line)
+        if gone is not None:
+            return gone
         if self.review is not None and a.verb not in ("read", "look", "done", "wait", "answer", "confirm"):
             if not self.review.allows(a, snap):
                 return Result(FAILED, line, "the proposed action does not match the request or current screen")
@@ -1912,6 +1934,9 @@ class Executor:
             self._press(a.text or "")
         except keys.KeyError_ as e:
             return Result(FAILED, a.line(), str(e))
+        if a.target is None:
+            # The app took its own key: its window being gone is no longer a reason to stop.
+            command_target.forget_closed()
         return Result(DONE, a.line(), risk=risk.kind if risk else None)
 
     def _do_player_key(self, a, snap, risk, combo: str) -> Result:
