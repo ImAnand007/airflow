@@ -18,6 +18,7 @@ from .answerrequest import AnswerRequest
 from .chain import ends_for_closed_window, repeat_key
 from .escalation import Escalation, can_escalate
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
+from .incremental.adapter import NativeOcrCache
 from .intelligence.catalog import FAST, THINKING
 from .judging.completion import Completion
 from .judging.evidence import EvidenceRequest
@@ -87,6 +88,7 @@ def _app_notes() -> list:
 class Session(SessionFront, JudgedSession, JudgingProgress):
     recognize: Recognizer = staticmethod(recognize_lines)
     monotonic = staticmethod(time.monotonic)
+    screen_available: Callable[[], bool] = staticmethod(vision.available)
     chain_settle_s = 0.08    # what an action is given to start showing its effect
     chain_poll_s = 0.08      # between two reads of a screen that is still moving
     chain_confirm_s = 0.15   # before believing that an action changed nothing
@@ -182,6 +184,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         replan_wait = replanwait.ReplanWait(self.settle_s, _waits() if cloud else {}, clock=self.monotonic)
         conversation = self._conversation(cloud and not blind)
         wants_early = False
+        ocr_cache = self._ocr_cache()
         try:
             while rounds < budget.rounds or (progress and progress.awaiting_effect):
                 rounds += 1
@@ -244,7 +247,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 if not traversal and not blind and not shown_instead and should_read_pixels(snap, look, self.ex.dry_run):
                     # A planner that is about to be shown the window needs no list of the words in it:
                     # reading them took 294 ms for a whole window, and the picture says more.
-                    vision.augment(snap, reader=self.reader)
+                    self._augment_vision(snap, ocr_cache)
+                else:
+                    ocr_cache.clear()
                 if self.ex.stop.is_set():
                     rep.stopped = True
                     break
@@ -582,6 +587,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         finally:
             self.ex.point_origin = None
             reads.clear()
+            ocr_cache.clear()
             if escalation is not None:
                 escalation.restore()
             if conversation is not None and callable(getattr(self.brain, "new_conversation", None)):
@@ -600,6 +606,15 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
 
     def _picture_enabled(self) -> bool:
         return looking.is_enabled()
+
+    def _ocr_cache(self) -> NativeOcrCache:
+        """Build the incremental OCR cache for one task."""
+        return NativeOcrCache()
+
+    def _augment_vision(self, snapshot: axtree.Snapshot, incremental: NativeOcrCache) -> int:
+        """Read the window's pixels through the task's incremental OCR cache."""
+        return vision.augment(snapshot, reader=self.reader, allowed=self.screen_available,
+                              incremental=incremental)
 
     def _budget(self, rounds: int) -> longtask.Budget:
         return longtask.Budget(rounds, self.max_pictures)
