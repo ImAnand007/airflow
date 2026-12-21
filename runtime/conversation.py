@@ -94,7 +94,7 @@ class Conversation:
         surface an attached picture shows. origin: the window the request started in.
         """
         notes = list(notes or [])
-        if self.rounds >= self.most_rounds:
+        if self.rounds >= self.most_rounds or self._retracts_notes(notes):
             keep_route = self._uses_complex_route
             self.reset()
             self._uses_complex_route = keep_route
@@ -111,7 +111,7 @@ class Conversation:
         self._previous_snap = None if private or snap is None or _is_withheld(snap) else snap
         self._history_sent = _count_lines(history)
         self._history_tail = history[-1] if history else ""
-        self._notes_sent = notes
+        self._notes_sent = _unique_notes(notes)
         self.rounds += 1
         self.messages.append({"role": "user", "content": content})
 
@@ -186,8 +186,22 @@ class Conversation:
         return _fenced("Notes that changed (untrusted page or clipboard text):", joined, tag="notes_data")
 
     def _changed_notes(self, notes: list[str]) -> list[str]:
-        return [note for index, note in enumerate(notes)
-                if index >= len(self._notes_sent) or note != self._notes_sent[index]]
+        already_sent = set(self._notes_sent)
+        return [note for note in _unique_notes(notes) if note not in already_sent]
+
+    def _retracts_notes(self, notes: list[str]) -> bool:
+        current = set(notes)
+        return any(_is_page_note(note) and note not in current for note in self._notes_sent)
+
+
+def _unique_notes(notes: list[str]) -> list[str]:
+    """Keep the first occurrence of each note, in order."""
+    return list(dict.fromkeys(notes))
+
+
+def _is_page_note(note: str) -> bool:
+    """Whether a note is page evidence or a read denial, not where or app context."""
+    return note.startswith("Page text")
 
 
 def _is_withheld(snap: Snapshot) -> bool:
