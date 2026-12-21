@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from ..capabilities import BackgroundOperation
 from . import refusals, verify
 from .press import ACCEPTED, TARGET_GONE
@@ -164,30 +166,44 @@ def _wheel(request: Request, ports: Ports) -> Delivery | None:
 
 
 class PidBridge:
+    def __init__(self, should_stop: Callable[[], bool] | None = None) -> None:
+        """Create the bridge with the stop its deliveries must honor."""
+        self._should_stop = should_stop
+
+    def _is_stopped(self) -> bool:
+        return self._should_stop is not None and self._should_stop()
+
     def press(self, combo: str, pid: int) -> bool:
         """Press a key combo for one process only, never the session stream."""
         from .. import keys
         if keys.is_hardware_app():
             return False
 
-        return keys.press(combo, pid=pid) is not False
+        return keys.press(combo, should_stop=self._should_stop, pid=pid) is not False
 
     def type_text(self, text: str, pid: int) -> bool:
         """Type text for one process only."""
         from .. import keys
-        return keys.type_text(text, pid=pid) is not False
+        return keys.type_text(text, should_stop=self._should_stop, pid=pid) is not False
 
     def click(self, x: float, y: float, pid: int, count: int = 1, button: str = "left") -> bool:
         """Click at a window point for one process only, never the session stream."""
+        if self._is_stopped():
+            return False
         from ..host import events
         clicks = count if count > 1 else None
         events.send_mouse(events.MouseEvent("down", x, y, button, clicks), pid)
+        if self._is_stopped():
+            events.send_mouse(events.MouseEvent("up", x, y, button, clicks), pid)
+            return False
         events.send_mouse(events.MouseEvent("up", x, y, button, clicks), pid)
 
         return True
 
     def wheel(self, dy: float, pid: int) -> bool:
         """Turn the wheel for one process only, in small steps, never the session stream."""
+        if self._is_stopped():
+            return False
         import Quartz
         from ..host import events
         create = Quartz.CGEventCreateScrollWheelEvent
@@ -195,9 +211,7 @@ class PidBridge:
         def post(step: float) -> None:
             events.post(create(None, Quartz.kCGScrollEventUnitPixel, 1, step), pid)
 
-        wheel_in_steps(post, dy)
-
-        return True
+        return wheel_in_steps(post, dy, self._should_stop)
 
     def screen_height(self) -> float:
         """The height of the main screen in points, for the distance of a scroll."""
