@@ -4,8 +4,9 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping, Sequence
 from typing import Protocol
 
-from . import environment, privacy
+from . import environment, hitcheck, privacy
 from . import target as command_target
+from .result import Result, STALE, STOPPED
 from .snapshot import Element, Snapshot
 
 LABEL_LIMIT = 40
@@ -81,6 +82,10 @@ class Cursor:
             return not self._should_stop()
         return self._glide(frame)
 
+    def is_stopped(self) -> bool:
+        """Whether the action has been stopped."""
+        return self._should_stop()
+
     def ensure_physical(self, frame: Sequence[float] | None) -> bool:
         """Move the physical pointer when a native gesture still needs it."""
         if self._should_stop():
@@ -117,6 +122,23 @@ class CursorActions(ABC):
     @abstractmethod
     def _reveal(self, element: Element, snapshot: Snapshot | None = None) -> None:
         """Bring a target into view and refresh its frame."""
+
+    @abstractmethod
+    def _front_same(self, snapshot: Snapshot | None) -> bool:
+        """Whether the screen a read was taken from is still the destination."""
+
+    def _hit_verifies(self, element: Element, x: float, y: float, snapshot: Snapshot | None) -> bool:
+        """A hit-test agrees with the snapshot element at (x, y)."""
+        return hitcheck.hit_verifies(self._agent_cursor.reader, element, x, y, snapshot)
+
+    def _point_destination_refused(self, snapshot: Snapshot | None, line: str) -> Result | None:
+        """The stop or stale result after placing the point cursor, None when dispatch may go on."""
+        if self._agent_cursor.is_stopped():
+            return Result(STOPPED, line)
+        if not self._front_same(snapshot):
+            return Result(STALE, line, "the window or tab changed before the click")
+
+        return None
 
     def _point_at(self, element: Element, snapshot: Snapshot | None = None) -> bool:
         """Show the target cursor without blocking; glide the pointer only without a virtual cursor."""

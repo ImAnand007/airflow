@@ -102,3 +102,19 @@ def test_a_double_click_checks_the_live_hit_after_the_glide() -> None:
 
     assert result.status == STALE
     assert recording.clicks == []
+
+
+def test_a_point_click_does_not_click_when_the_front_app_changes_during_the_ring() -> None:
+    target = Element(id=1, role="AXButton", kind="button", label="Board",
+                     frame=[100.0, 100.0, 40.0, 20.0], handle="board")
+    reader = FakeReader({"board": {"AXRole": "AXButton", "AXTitle": "Board",
+                                   "AXPosition": [100.0, 100.0], "AXSize": [40.0, 20.0]}})
+    recording = RecordingInput()
+    overlay = VirtualOverlay()
+    executor = Executor(reader, AllowAll(), input_device=recording, overlay=overlay)
+    overlay.on_ring = lambda: reader.app.update({"pid": 8, "bundle_id": "com.example.other"})
+
+    result = executor._do_point(parse_line("press #1 10 10"), target, snapshot(target), None)
+
+    assert result.status == STALE
+    assert recording.clicks == []

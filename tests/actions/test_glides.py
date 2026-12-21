@@ -107,9 +107,12 @@ class VirtualOverlay:
     def __init__(self) -> None:
         self.rings: list[tuple[list[float], str]] = []
         self.cleared = 0
+        self.on_ring: Callable[[], None] | None = None
 
     def ring(self, frame: list[float], label: str = "") -> None:
         self.rings.append((list(frame), label))
+        if self.on_ring is not None:
+            self.on_ring()
 
     def clear(self) -> None:
         self.cleared += 1

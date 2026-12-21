@@ -286,11 +286,11 @@ class Executor(CursorActions):
     _background_pointer: handback.Pointer = keys
     pid_events: Events | None = None            # the pid-routed events bridge; tests put a fake here
 
-    def _deliver_in_target(self, line: str, request: Request | None, el=None) -> Result | None:
+    def _deliver_in_target(self, line: str, request: Request | None, element: Element | None = None) -> Result | None:
         if request is None or self.pid_events is None or not command_target.is_target_behind(self.reader):
             return None
-        if el is not None and el.frame:
-            self._agent_cursor.show(el.frame, el.label)
+        if element is not None and element.frame:
+            self._agent_cursor.show(element.frame, element.label)
         return as_result(deliver(request, Ports(self.reader.ax, self.reader, self.pid_events, self.stop.is_set)), line)
 
     def _give_front_back(self) -> None:
@@ -722,10 +722,6 @@ class Executor(CursorActions):
 
         return reports_focused(raw.get("AXFocused"))
 
-    def _hit_verifies(self, el, x: float, y: float, snap: Snapshot | None) -> bool:
-        """A hit-test agrees with the snapshot element at (x, y)."""
-        return hitcheck.hit_verifies(self.reader, el, x, y, snap)
-
     def _do_open_app(self, a, el, snap, risk) -> Result:
         if self.stop.is_set():
             return Result(STOPPED, a.line())
@@ -1080,6 +1076,8 @@ class Executor(CursorActions):
             return Result(STOPPED, a.line())
         if el.frame:
             self._agent_cursor.show_point(x, y, el.label)
+            if (refused := self._point_destination_refused(snap, a.line())) is not None:
+                return refused
         # No glide and no pause after: the click takes the pointer there and what follows reads the screen.
         clicked = self._click(x, y, count=2 if a.verb == "open" else 1, button="right" if a.verb == "menu" else "left", settle_s=0.0)
         if not clicked:
@@ -1714,11 +1712,11 @@ class Executor(CursorActions):
                 return allowed
             if not self._pointer_to(el):
                 return Result(STOPPED, a.line())
-            if not self._hit_verifies(el, x, y, snap):
-                return Result(FAILED, a.line(), "the element has no menu action and is not what is at its place; nothing was clicked")
             changed = self._verify_dispatch(a, snap, risk)
             if changed is not None:
                 return changed
+            if not self._hit_verifies(el, x, y, snap):
+                return Result(FAILED, a.line(), "the element has no menu action and is not what is at its place; nothing was clicked")
             if not self._click(x, y, button="right"):
                 return Result(STOPPED, a.line())
             return self._read_open_menu(a, chain, snap, risk, "pixel", (x, y))
@@ -2121,11 +2119,6 @@ class Executor(CursorActions):
             changed = self._verify_target(endpoint, snap, a.line())
             if changed is not None:
                 return changed
-        for name, endpoint, x, y in (("", el, x1, y1), ("destination ", b, x2, y2)):
-            if endpoint is None:
-                continue
-            if not hitcheck.still_hits_point(self.reader, endpoint, x, y, snap):
-                return Result(STALE, a.line(), f"the {name}element moved before the drag")
 
         if a.dx is not None and (snap.binding or risk):
             from . import axtree
@@ -2146,6 +2139,13 @@ class Executor(CursorActions):
             return Result(STOPPED, a.line())
         if command_target.is_target_behind(self.reader):
             return Result(FAILED, a.line(), "this needs the window in front")
+        for name, endpoint, x, y in (("", el, x1, y1), ("destination ", b, x2, y2)):
+            if endpoint is None:
+                continue
+            if not hitcheck.still_hits_point(self.reader, endpoint, x, y, snap):
+                return Result(STALE, a.line(), f"the {name}element moved before the drag")
+        if self.stop.is_set():
+            return Result(STOPPED, a.line())
         stopped = self._pointer_input().drag(x1, y1, x2, y2, should_stop=self.stop.is_set) is False
         if stopped or self.stop.is_set():
             return Result(STOPPED, a.line(), "stopped while dragging")
