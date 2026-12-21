@@ -79,6 +79,18 @@ def test_typing_without_its_execution_snapshot_is_not_recorded_as_a_target(tmp_p
     assert executor.ran == []
 
 
+def test_a_routine_called_clear_everything_is_not_consumed_as_memory(tmp_path, monkeypatch, screen):
+    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    save_routine("clear everything", RoutineStep("open_app", text="Notes"), place="Notes")
+    screen.app["pid"] = 123
+    screen.binding = Binding("window")
+    command, executor, session = make_live()
+
+    command.finish("run clear everything", "en")
+
+    assert executor.ran == [NOTES]
+
+
 def test_a_risky_task_is_not_saved(tmp_path, monkeypatch):
     monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
     text = "clear everything"

@@ -62,12 +62,16 @@ def test_edit_forget_and_clear_change_only_global_facts(build, recall_file) -> N
     assert store.load(recall_file) == [app_fact]
 
 
-def test_an_ordinary_command_is_never_hijacked_by_memory(build, recall_file) -> None:
-    live, executor = build({"open notes": [(0, "open", READY, NOTES, "open notes")]})
+@pytest.mark.parametrize(("text", "line"), [
+    ("open notes", NOTES),
+    ("clear everything", "key cmd+delete"),
+])
+def test_an_ordinary_command_is_never_hijacked_by_memory(build, recall_file, text: str, line: str) -> None:
+    live, executor = build({text: [(0, "open", READY, line, text)]})
 
-    live.finish("open notes", "en")
+    live.finish(text, "en")
 
-    assert executor.ran == [NOTES]
+    assert executor.ran == [line]
     assert store.load(recall_file) == []
 
 

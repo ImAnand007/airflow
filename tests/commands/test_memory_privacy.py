@@ -71,7 +71,11 @@ class RecordingMeasurement:
         return None
 
 
-def test_a_legacy_alias_turn_stays_out_of_recent_usage_and_repeat() -> None:
+@pytest.mark.parametrize(("text", "language"), [
+    (TEACH, "es"),
+    ("when i say calendario open google calendar", "en"),
+])
+def test_a_legacy_alias_turn_stays_out_of_recent_usage_and_repeat(text: str, language: str) -> None:
     notes = []
     session = FakeSession()
     live = LiveCommand(session, FakeExecutor(), router=AliasRouter(), log=lambda *_: None,
@@ -81,7 +85,7 @@ def test_a_legacy_alias_turn_stays_out_of_recent_usage_and_repeat() -> None:
     live.recent, live.measurement = recent, measurement
     live.last_run = object()
 
-    report = live.finish(TEACH, "es")
+    report = live.finish(text, language)
 
     assert report.private is True
     assert notes == [] and recent.records == [] and not measurement.finished
@@ -191,4 +195,22 @@ def test_a_recollection_turn_keeps_its_local_answer_and_never_calls_the_planner(
 
     assert report.answer and report.private is True
     assert cloud.calls == [] and live.last_run is None
+    live.close()
+
+
+@pytest.mark.parametrize(("language", "text"), [
+    ("en", "remember that project name is"),
+    ("es", "recordá que el código del proyecto es"),
+])
+def test_a_malformed_memory_turn_stays_local_and_private(language: str, text: str) -> None:
+    cloud, executor = FakeSession(), FakeExecutor()
+    live = LiveCommand(FakeSession(), executor, router=FakeRouter({}), log=lambda *_: None,
+                       decide=lambda note: None)
+    live.cloud = cloud
+    live.start()
+
+    report = live.finish(text, language)
+
+    assert report.answer and report.private is True and report.actions == []
+    assert cloud.calls == [] and executor.ran == [] and live.last_run is None
     live.close()
