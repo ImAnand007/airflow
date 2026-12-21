@@ -40,13 +40,24 @@ def still_right(requests: tuple[Request, ...], episode: Episode,
     done = [line for line in lines if line is None or line.verb == "run"]
 
     def is_outgrown(request: Request) -> bool:
-        if request.lang != episode.lang or ran.isdisjoint(line.text for line in _runs(request)):
+        if ran.isdisjoint(line.text for line in _runs(request)):
             return False
-        values = captured(request.ask, episode.request, episode.lang)
 
-        return values is not None and [fill(line, values) for line in _runs(request)] != done
+        return _said_again(request, episode) not in (None, done)
 
     return tuple(request for request in requests if not is_outgrown(request))
+
+
+def is_alone(line: Action, requests: tuple[Request, ...], episode: Episode) -> bool:
+    """Whether this sentence is a known request that one `run` line carries out."""
+    return any(_said_again(request, episode) == [replace(line, raw="")] for request in requests)
+
+
+def _said_again(request: Request, episode: Episode) -> list[Action] | None:
+    """The `run` lines of a request with the values of this sentence, or None when it says something else."""
+    values = captured(request.ask, episode.request, episode.lang) if request.lang == episode.lang else None
+
+    return None if values is None else [fill(line, values) for line in _runs(request)]
 
 
 def _runs(request: Request) -> list[Action]:

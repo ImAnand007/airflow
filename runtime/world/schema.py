@@ -66,6 +66,7 @@ class Episode:
     steps: tuple[Performed | None, ...]      # None where a step cannot be found again: nothing is learned across it
     ran: tuple[Action, ...] = ()             # the `run` lines that were part of it, in order
     private: tuple[str, ...] = ()            # text typed by the steps that could not be kept
+    broken: tuple[int, int] | None = None    # where the steps of the last `run` begin and end, when its skill was wrong
 
 
 @dataclass(frozen=True)

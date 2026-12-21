@@ -24,6 +24,7 @@ class Trace:
     ran: list[Action] = field(default_factory=list)
     scores: dict[str, bool] = field(default_factory=dict)      # skill name -> whether its last run was seen to work
     private: list[str] = field(default_factory=list)           # text typed by steps that could not be kept
+    broken: tuple[int, int] | None = None                      # the steps of the last `run`, when its skill was wrong
     is_verified: bool = False                                  # everything performed so far was seen to work
     before: Snapshot | None = None                             # the screen the last step ran on, until its effect is read
     taught: set[str] = field(default_factory=set)              # names of the skills that were learned from it
@@ -52,13 +53,14 @@ class Trace:
 
     def performed(self, line: Action, outcome: Outcome) -> None:
         """Keep what a learned line did, and whether it was seen to work."""
-        is_first = not self.steps
+        start = len(self.steps)
         self.steps.extend(outcome.steps)
-        self.is_verified = outcome.is_verified and (is_first or self.is_verified)
+        self.is_verified = outcome.is_verified and (not start or self.is_verified)
         if line.verb != "run":
             return
 
         self.ran.append(line)
+        self.broken = (start, len(self.steps)) if outcome.is_at_fault else None
         if outcome.is_verified or outcome.is_at_fault:
             self.scores[line.text or ""] = outcome.is_verified
 
@@ -86,7 +88,7 @@ def keep(report: Report, trace: Trace, brain: Brain, is_whole: bool) -> None:
         if _ended_well(report):
             request = report.transcript if is_whole and not report.answer else ""
             world, learned = learn(world, Episode(request, report.lang, tuple(trace.steps), tuple(trace.ran),
-                                                  tuple(trace.private)))
+                                                  tuple(trace.private), trace.broken))
 
         return trace.changed(known, world)
 

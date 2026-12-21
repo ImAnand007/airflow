@@ -16,6 +16,7 @@ from .limits import MAX_STEPS
 from .parameters import arguments_for, contents, generalized, is_named_by_content, named_values, names_in, unused
 from .parts import Part, split
 from .privacy import mentions
+from .repair import repaired
 from .requests import still_right, with_request
 from .said import said_values
 from .schema import App, Episode, Performed, Skill, World
@@ -45,8 +46,8 @@ def learn(world: World, episode: Episode) -> tuple[World, tuple[Skill, ...]]:
     steps, said = [step for step in episode.steps if step is not None], said_values(episode)
     owned = [value for step in steps for value, _ in contents(step.action, said)]
     values = _Values(said, frozenset([*episode.private, *owned]))
-    skills = dict(world.skills)
-    lines = [_line_for(part, skills, values) for part in split(episode, world.skills)]
+    skills, task = _mended(world, episode, values)
+    lines = [_line_for(part, skills, values) for part in split(task, skills)]
 
     is_unclear = repeats_work(steps) or loses_work(steps, episode.request)
     request = None if is_unclear else template_of(episode, lines, skills)
@@ -58,6 +59,19 @@ def learn(world: World, episode: Episode) -> tuple[World, tuple[Skill, ...]]:
     usable = [step for step in steps if _is_usable(step, values)]
 
     return World(_with_effects(world.apps, usable, values), skills, requests), created
+
+
+def _mended(world: World, episode: Episode, values: _Values) -> tuple[dict[str, Skill], Episode]:
+    """The skills with the one that failed repaired, and the task as that skill does it from now on."""
+    steps = tuple(step if step is not None and _is_usable(step, values) else None for step in episode.steps)
+    repair = repaired(world, replace(episode, steps=steps, private=tuple(values.private)), values.said)
+    if repair is None:
+        return dict(world.skills), episode
+
+    start = episode.broken[0]
+    done = (*episode.steps[:start], *repair.steps, *episode.steps[start + repair.taken:])
+
+    return {**world.skills, repair.skill.name: repair.skill}, replace(episode, steps=done)
 
 
 def _line_for(part: Part, skills: dict[str, Skill], values: _Values) -> Action | None:

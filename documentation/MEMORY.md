@@ -270,6 +270,8 @@ skills:
   step whose value cannot be tied to the request, or that carries a risk, is not learned.
 - `requests` keeps the wording of requests that a skill solves alone, with the values taken out.
 - `apps` keeps which controls a step brought up. Rows, cells, links and document text are left out.
+- When an app changed and the planner finished what a skill could not, the skill keeps the new steps in
+  place of the ones that failed.
 - "That was wrong" ("eso estuvo mal") right after a command removes the skill and the request it
   taught, and the request it ran from. A skill that was already known stays, marked as failed once.
 - A skill that fails more than it works stops being used. Delete an entry to forget it, or clear the

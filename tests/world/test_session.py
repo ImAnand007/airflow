@@ -161,6 +161,32 @@ def test_a_changed_app_hands_the_task_back_to_the_planner() -> None:
 
     assert report.finished and desk.rows == ["Trips"]
     assert len(planner.requests) >= 3
+    assert store.load().skills["create folder"].steps[0].line() == 'press button "Create"'
+
+
+def test_a_skill_the_planner_had_to_finish_is_whole_again_the_next_time() -> None:
+    learned()
+    desk = Desk()
+    desk.confirm = "Create"
+    ask("make a folder called Trips in Notes", ["press #3", "done"], desk=desk)
+    assert desk.rows == ["Trips"]
+
+    report, desk, planner = ask("make a folder called Work in Notes", [], desk=desk)
+
+    assert report.finished and desk.rows == ["Trips", "Work"]
+    assert planner.requests == [] and list(store.load().skills) == ["create folder"]
+
+
+def test_a_task_that_did_not_end_well_repairs_nothing() -> None:
+    learned()
+    before = store.load().skills["create folder"].steps
+    desk = Desk()
+    desk.confirm = "Create"
+
+    report, _, _ = ask("make a folder called Trips in Notes", ["press #3"], desk=desk)
+
+    assert desk.rows == ["Trips"] and not report.finished
+    assert store.load().skills["create folder"].steps == before
     assert store.load().skills["create folder"].losses == 1
 
 
