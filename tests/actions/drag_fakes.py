@@ -61,7 +61,11 @@ def element(i, label, frame=(100.0, 100.0, 40.0, 20.0), handle=None, **kw):
 
 
 def live(*elements):
-    return {e.handle: {"AXRole": e.role, "AXTitle": e.label} for e in elements if e.handle}
+    return {
+        e.handle: {"AXRole": e.role, "AXTitle": e.label,
+                   **({"AXFrame": list(e.frame)} if e.frame else {})}
+        for e in elements if e.handle
+    }
 
 
 def reader_for(*elements):

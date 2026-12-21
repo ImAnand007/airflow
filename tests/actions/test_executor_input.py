@@ -140,7 +140,7 @@ def snapshot(*elements: Element) -> Snapshot:
 
 def reader_for(*elements: Element) -> FakeReader:
     nodes = {
-        element.handle: {"AXRole": element.role, "AXTitle": element.label}
+        element.handle: {"AXRole": element.role, "AXTitle": element.label, "AXFrame": element.frame}
         for element in elements if element.handle is not None
     }
     return FakeReader(nodes)
