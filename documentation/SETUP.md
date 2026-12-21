@@ -39,8 +39,9 @@ captured), available language packs, provider environment variables and the defa
 does not check trained model packs.
 
 Onboarding requires three permissions: Microphone, Accessibility and Input Monitoring (mandatory
-for the safety shortcuts, the hold-to-talk key and double Escape). The menu presents any missing
-one of the three and opens the matching System Settings pane. Screen Recording is what makes
+for the safety shortcuts, the hold-to-talk key and double Escape). The first-run guide lists them
+with Screen Recording as a fourth, optional one. The menu presents any missing one of the three and
+opens the matching System Settings pane. Screen Recording is what makes
 looking work: looking is on by default (`data/fast.yaml: look.enabled`), so grant it when you want
 the planner to see the window. Without it no picture is taken, the capture self-test warns, and the
 agent works from control names alone; macOS asks for the permission the first time a window is
@@ -188,15 +189,19 @@ Current runtime flags:
 ### Live conversation
 
 The saved `conversation` preference (`off`, the default, or `gemini` or `openai`) replaces the
-command loop with a continuous audio conversation. It has no menu control yet: a client sets it
-with `settings_set`, or it is written in the settings file. Store the backend's key in Freefall's
-keychain entry (`GEMINI_API_KEY` for Gemini Live, `OPENAI_API_KEY` for OpenAI Realtime) and allow
-the microphone; without a key or the microphone the core leaves a warning and runs the ordinary
-loop. While it runs, the microphone audio and the pictures it takes go to that provider; this is a
-separate connection from the planner, chosen by the `conversation` setting and its key. The Gemini
-model is named in `data/realtime.yaml`; the OpenAI model is empty in `data/realtimeopenai.yaml`
-until it is set. Both backends are implemented and unit tested over fake sockets; live
-verification against the services is pending.
+command loop with a continuous audio conversation. The Mac client sets it in **Settings > Live
+conversation**; a client can also set it with `settings_set`, or it is written in the settings file.
+Store the backend's key in Freefall's keychain entry (`GEMINI_API_KEY` for Gemini Live,
+`OPENAI_API_KEY` for OpenAI Realtime) and allow the microphone; without a key or the microphone the
+core leaves a warning and runs the ordinary loop. Changing `conversation` while listening restarts
+the listening path at once (`runtime/settingslive.py`, `runtime/service.py: restart`). While it
+runs, the microphone audio and the pictures it takes go to that provider; this is a separate
+connection from the planner, chosen by the `conversation` setting and its key. The Gemini model is
+named in `data/realtime.yaml` (`gemini-live-1`); the OpenAI model ships as `gpt-realtime` in
+`data/realtimeopenai.yaml`. A long task the conversation delegates runs on a worker thread through
+the cloud planner while the conversation keeps talking, and its result returns without the plan's
+answer text. Both backends are implemented and unit tested over fake sockets; live verification
+against the services is pending.
 
 ### App notes
 
@@ -272,8 +277,8 @@ with `FREEFALL_SETUP_URL` and `CHE_SETUP_URL` omitted, so setup asset downloads 
 not set either variable to an empty string, since an empty value is treated as an invalid address
 rather than as unset. `clients/macos/scripts/build-app.sh` assembles and ad hoc
 signs `clients/macos/build/Freefall.app` from the client sources. `swift build` and `swift test`
-build and test the client; `swift run FreefallSnapshots` renders UI snapshots without a screen or
-core.
+build and test the client; `swift run FreefallSnapshots settings-general` renders the UI snapshots
+without a screen or core, one plate per surface, taking a name prefix as its first argument.
 
 ## Local checks and tool prerequisites
 
@@ -319,7 +324,7 @@ Consent is resolved in this order (`runtime/cloud.py`):
 
 To enable cloud planning explicitly:
 
-- **Mac app:** open **Settings > Intelligence**, choose a provider from `data/providers.yaml`
+- **Mac app:** open **Settings > Providers**, choose a provider from `data/providers.yaml`
   (OpenRouter, Gemini, Vercel AI Gateway, Anthropic, OpenAI, DeepSeek, Groq, xAI, Mistral,
   Together, Fireworks, Cerebras, NVIDIA, Hugging Face, a local server such as Ollama, LM Studio or
   vLLM, a server compatible with the OpenAI API, or Claude or ChatGPT through the installed
@@ -350,6 +355,13 @@ To enable cloud planning explicitly:
 Subscription accounts run the installed, already signed-in `claude` or `codex` program unmodified;
 Freefall never reads or copies their credential files and leaves sign-in to those programs.
 Subscription planners receive text only, never a screen picture.
+
+Saved settings apply while the core runs: speak replies, look always, idle release, language, hold
+key, activation and conversation take effect without a relaunch (`runtime/settingslive.py`), and a
+change to conversation, activation, hold key or language restarts the listener at once
+(`runtime/service.py: restart`). A change to the account or the cloud consent re-resolves the judge
+that decides whether always-listening speech was addressed (`runtime/addressing.py:
+ConnectedJudge`).
 
 When cloud planning is enabled, non-private requests can include the transcript, app and window
 metadata, control labels, visible text, non-secure field values and prior action lines. For long
