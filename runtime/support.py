@@ -3,9 +3,10 @@ import os
 import sys
 from collections.abc import Mapping
 
-APPLICATION_SUPPORT = os.path.join("~", "Library", "Application Support")
+DARWIN_PLATFORM = "darwin"
 FOLDER_NAME = "Freefall"
 LEGACY_FOLDER_NAME = "che"
+MAC_APPLICATION_SUPPORT = os.path.join("~", "Library", "Application Support")
 WINDOWS_APPDATA_VARIABLE = "APPDATA"
 WINDOWS_HOME_FOLDER = os.path.join("~", "AppData", "Roaming")
 WINDOWS_PLATFORM = "win32"
@@ -35,16 +36,26 @@ def _windows_root(variables: Mapping[str, str]) -> str:
     return os.path.expanduser(WINDOWS_HOME_FOLDER)
 
 
+def _application_support(platform: str, variables: Mapping[str, str]) -> str:
+    """The folder that holds the user's application folders for `platform`."""
+    if platform == WINDOWS_PLATFORM:
+        return _windows_root(variables)
+
+    return MAC_APPLICATION_SUPPORT
+
+
 def _settings_root(platform: str, variables: Mapping[str, str]) -> str:
     """The user's Freefall folder for `platform`."""
-    if platform == WINDOWS_PLATFORM:
-        return os.path.join(_windows_root(variables), FOLDER_NAME)
+    support_folder = _application_support(platform, variables)
 
-    return os.path.expanduser(os.path.join(APPLICATION_SUPPORT, FOLDER_NAME))
+    return os.path.expanduser(os.path.join(support_folder, FOLDER_NAME))
 
 
 def _legacy_file(name: str) -> str:
-    return os.path.expanduser(os.path.join(APPLICATION_SUPPORT, LEGACY_FOLDER_NAME, name))
+    return os.path.expanduser(os.path.join(MAC_APPLICATION_SUPPORT, LEGACY_FOLDER_NAME, name))
+
+
+APPLICATION_SUPPORT = _application_support(sys.platform, os.environ)
 
 
 def user_file(name: str) -> str:
@@ -52,7 +63,8 @@ def user_file(name: str) -> str:
 
     It is in Freefall's folder: on Windows `%APPDATA%\Freefall`, under the Mac application
     support folder elsewhere. A file found only in the older `che` folder stays there and keeps
-    being used there: nothing is moved, copied or deleted. Windows never reads that old folder.
+    being used there on the Mac: nothing is moved, copied or deleted. Other platforms never read
+    that old folder.
 
     Args:
         name: The file's name inside the folder, such as `"settings.json"`.
@@ -72,7 +84,7 @@ def user_file_for(name: str, platform: str, variables: Mapping[str, str]) -> str
         The path of the file, the older `che` one when only it exists under the Mac folder.
     """
     current = os.path.join(_settings_root(platform, variables), name)
-    if platform == WINDOWS_PLATFORM:
+    if platform != DARWIN_PLATFORM:
         return current
 
     legacy = _legacy_file(name)

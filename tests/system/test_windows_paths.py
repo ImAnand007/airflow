@@ -72,6 +72,31 @@ def test_the_mac_layout_uses_the_application_support_folder(tmp_path, monkeypatc
     assert support.user_file_for(NAME, "darwin", {}) == mac_file(str(tmp_path), support.FOLDER_NAME)
 
 
+def test_other_platforms_never_read_the_older_mac_folder(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    legacy = mac_file(str(tmp_path), support.LEGACY_FOLDER_NAME)
+    os.makedirs(os.path.dirname(legacy), exist_ok=True)
+    with open(legacy, "w", encoding="utf-8") as file:
+        file.write("old")
+
+    assert support.user_file_for(NAME, "linux", {}) == mac_file(str(tmp_path), support.FOLDER_NAME)
+
+
+def test_the_shared_application_support_folder_follows_the_running_platform() -> None:
+    assert support.APPLICATION_SUPPORT == support._application_support(sys.platform, os.environ)
+
+
+def test_the_shared_folder_is_the_windows_root_that_other_callers_use() -> None:
+    variables = {"APPDATA": WINDOWS_APPDATA}
+
+    assert support._application_support("win32", variables) == WINDOWS_APPDATA
+    assert support._settings_root("win32", variables) == os.path.join(WINDOWS_APPDATA, support.FOLDER_NAME)
+
+
+def test_the_mac_application_support_folder_is_unchanged() -> None:
+    assert support._application_support("darwin", {}) == os.path.join("~", "Library", "Application Support")
+
+
 def test_a_file_only_in_the_older_folder_is_used_under_the_mac_layout(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
     legacy = mac_file(str(tmp_path), support.LEGACY_FOLDER_NAME)
