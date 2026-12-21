@@ -17,8 +17,8 @@ from .effectmark import mark_no_effect, unmark_no_effect
 from .fingerprint import screen_fingerprint
 from .goals import Goal, Outcome, is_rejected
 from .identity import Identities, readback_origin
-from .messages import ALREADY_IN_FRONT, CHANGES_SCREEN, COUNTER_CHANGED, GOAL_PENDING
-from .messages import NO_EFFECT, REJECTED, STUCK, UNKNOWN, UNOBSERVABLE, UNVERIFIED
+from .messages import ALREADY_IN_FRONT, CHANGES_SCREEN, COUNTER_CHANGED, GOAL_PENDING, NO_EFFECT
+from .messages import REJECTED, STUCK, UNKNOWN, UNOBSERVABLE, UNVERIFIED
 from .screen import Screen
 from .stagnation import calm, is_requested_repeat
 from .traces import Gesture
@@ -54,8 +54,7 @@ class Progress:
         self.cycle_steps = 0
         self.judge_objection_standing = False
         self._no_effect_run = 0
-        self._missed_line = ""
-        self._missed_run = 0
+        self._missed_line, self._missed_run = "", 0
 
     @property
     def ineffective_run(self) -> int:

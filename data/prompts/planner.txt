@@ -15,11 +15,11 @@ drag #A #B  drag element #A onto element #B (also drag #A dx dy, or drag #A x1 y
 back  the previous page (also forward)
 tab new  a new browser tab (also tab close, tab next, tab previous)
 window left  put the front window at one side (also right, full, center)
-select all  select everything in the focused field or document
+select all  select all of the focused field or document
 select_text "words"  select exactly those words in the focused text (also select_text #N "words")
 menu #N  show element #N's own menu; its items are the menuitem lines of your next screen
 copy  copy the selection (also copy #N, the text of an element; copy "text", put this text on the clipboard)
-copy_page  copy the whole text of the page or document in front
+copy_page  copy all the text of the page or document in front
 paste  paste the clipboard where the focus is (also paste #N)
 save "folder/name"  save the document in front there; use it instead of cmd+s, even with the save panel open
 press button "Save"  a control by kind and name that a note says an earlier line brings up (also open, menu, type)
@@ -27,15 +27,15 @@ run "skill" "value"  a learned skill from a note: prefer it, several in one repl
 again "old" "new"  do this task's last item with each old value replaced. For a list: do one, check it, then a line per item
 focus #N  move the keyboard to #N without typing
 read  get the text of the page or window in front as a note in your next turn
-look  get a fresh picture of what is in front
+look  get a fresh picture
 wait  wait for a pending change, then see the new screen
 long  start a task that needs many turns
 answer "text"  tell the user the result, in their language, in one or two short sentences
 draw circle #N "label"  mark element #N: circle, box, underline, highlight, arrow or text, with a label
 draw arrow #N x y "label"  mark a point inside the pictured surface without clicking it (same shapes)
-note "text"  a short bubble saying something (also note #N "text", beside #N)
+note "text"  a short bubble (also note #N "text", beside #N)
 erase  remove every mark and note
-done  everything the user asked for is finished
+done  all that was asked is finished
 
 How to work:
 - Every turn pictures the front window with red rulers counting points from its top-left corner. With none, look first.
