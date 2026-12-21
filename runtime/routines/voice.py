@@ -1,14 +1,19 @@
 from __future__ import annotations
 
+import os
+import re
 import time
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
+from functools import cache
+
+import yaml
 
 from .. import axtree
 from ..actions import parse_line
 from ..describe import line_description
-from ..executor import DONE, FAILED, REFUSED, STALE, Result
+from ..executor import FAILED, REFUSED, STALE, Result
 from ..fast import BRAIN, Step
-from ..lang import document
+from ..lang import WORD_PATTERN, document
 from ..live_results import _safe_error_message
 from ..live_types import LiveReport, _ActionResult
 from ..snapshot import Snapshot
@@ -17,6 +22,8 @@ from .collaborator import RoutineCommand
 from .store import RoutineStore
 
 NAME = "{name}"
+PROMPT_FILE = os.path.join(axtree.ROOT, "data", "prompts", "routines.yaml")
+_WORD = re.compile(WORD_PATTERN)
 
 
 @dataclass(frozen=True)
@@ -69,6 +76,8 @@ def turn(command: RoutineCommand, text: str, lang: str, rep: LiveReport) -> Turn
     run_name = None if save_name is not None else request.run_request(text, lang)
     if save_name is None and run_name is None:
         return Turn()
+    if command.addressing.ignores(text, (), False):
+        return Turn(report=command._local_answer(rep, ""))
 
     command._drain()
     if command.halted or command.ex.stop.is_set():
@@ -84,15 +93,16 @@ def remember(command: RoutineCommand, rep: LiveReport, text: str, lang: str) -> 
     """Keep the task this command finished, so a later save has something to record."""
     actions = tuple(
         record.SessionAction(str(entry.get("line", "")), str(entry.get("status", "")),
-                             entry.get("risk"))
+                             entry.get("risk"), str(entry.get("kind", "")), str(entry.get("label", "")))
         for entry in rep.actions
         if entry.get("line") and entry.get("status") and entry.get("source") != "memory"
     )
     app = getattr(command, "sent_bundle_id", "") or ""
-    place = getattr(command, "site", None) or app
+    snapshot = getattr(command, "pre_snap", None)
+    routine_place = getattr(command, "site", None) or (snapshot.window if snapshot is not None else "") or app
     _state(command).finished = record.Finished(
         request=text, lang=lang, app=app,
-        place=place, actions=actions, elements=(),
+        place=routine_place, actions=actions, elements=(),
         refused=bool(rep.refused),
     )
 
@@ -111,10 +121,14 @@ def _save(command: RoutineCommand, state: Routines, name: str, lang: str, rep: L
     finished = state.finished
     if finished is None or not any(action.status == record.DONE for action in finished.actions):
         return Turn(report=command._local_answer(rep, message(lang, "nothing")))
+    if not place.is_valid(finished.app, finished.place):
+        return Turn(report=command._local_answer(rep, message(lang, "refused")))
 
     routine = record.build(name, finished)
     if routine is None:
         return Turn(report=command._local_answer(rep, message(lang, "refused")))
+    if command.ex.stop.is_set() or command.halted:
+        return Turn(report=command._local_answer(rep, ""))
 
     try:
         state.store().put(routine)
@@ -145,8 +159,8 @@ def _run(command: RoutineCommand, state: Routines, name: str, text: str, lang: s
     steps = _replay_stepwise(command, routine, text, lang)
 
     if steps is not None and steps.handed_back and not command.halted and not command.ex.stop.is_set():
-        description = _unresolved_description(routine, steps.completed)
-        return Turn(steps=(Step(0, "task", BRAIN, None, description or text),))
+        _note_stopped_routine(command, routine, steps.completed)
+        return Turn(steps=(Step(0, "task", BRAIN, None, _handback_task(text)),))
 
     return Turn(report=_answered(command, rep))
 
@@ -154,7 +168,7 @@ def _run(command: RoutineCommand, state: Routines, name: str, text: str, lang: s
 def _replay_stepwise(command: RoutineCommand, routine: record.Routine,
                      text: str, lang: str) -> replay.Replay | None:
     """Replay a routine one step at a time, each against a fresh snapshot."""
-    request_text = routine.name
+    request_text = _name_as_said(routine, text)
     completed_lines: list[str] = []
     binding = None
     process = None
@@ -172,7 +186,7 @@ def _replay_stepwise(command: RoutineCommand, routine: record.Routine,
 
         replayed = replay.replay_one(step, snapshot, request_text)
 
-        if replayed is None:
+        if replayed is None or not replay.verify(step, snapshot, replayed):
             return replay.Replay(tuple(completed_lines), index, True)
 
         _carry_out(command, (replayed,), snapshot, lang)
@@ -187,6 +201,13 @@ def _replay_stepwise(command: RoutineCommand, routine: record.Routine,
         completed_lines.append(replayed)
 
     return replay.Replay(tuple(completed_lines), len(routine.steps), False)
+
+
+def _name_as_said(routine: record.Routine, text: str) -> str:
+    """The routine's name as the user just said it, so a typed step keeps its accents."""
+    count = len(routine.name.split())
+    said = _WORD.findall(text)
+    return " ".join(said[-count:]) if count and len(said) >= count else routine.name
 
 
 def _last_result(command: RoutineCommand) -> _ActionResult | None:
@@ -212,19 +233,32 @@ def _carry_out(command: RoutineCommand, lines: tuple[str, ...], snapshot: Snapsh
             command.refused, command.halted = True, "the user said no"
 
 
-def _unresolved_description(routine: record.Routine, completed: int) -> str:
-    """Tell the planner what step could not run and what remains."""
+def _note_stopped_routine(command: RoutineCommand, routine: record.Routine, completed: int) -> None:
+    """Give the planner what was recorded as untrusted history, never as the command."""
+    note = _stopped_note(routine, completed)
+    if note:
+        command.routine_notes = (note,)
+
+
+def _stopped_note(routine: record.Routine, completed: int) -> str:
+    """What the routine recorded and where it stopped, for the planner's untrusted history."""
     steps = routine.steps
     if completed >= len(steps):
-        return routine.name
+        return ""
     failed = steps[completed]
-    remaining = steps[completed + 1:]
-    parts: list[str] = [f"Routine '{routine.name}': step '{failed.describe()}' did not match the screen.",
-                        "The original request was not stored."]
-    if remaining:
-        names = " → ".join(step.describe() for step in remaining)
-        parts.append(f"Remaining: {names}.")
-    return " ".join(parts)
+    remaining = ", ".join(step.describe() for step in steps[completed + 1:]) or "none"
+    return _prompt("handback_note").format(name=routine.name, failed=failed.describe(), remaining=remaining)
+
+
+def _handback_task(text: str) -> str:
+    """The hand-back command: only the user's own words and one fixed planner sentence."""
+    return f"{text.strip()}\n{_prompt('handback_task')}"
+
+
+@cache
+def _prompt(key: str) -> str:
+    with open(PROMPT_FILE, encoding="utf-8") as file:
+        return str((yaml.safe_load(file) or {}).get(key) or "")
 
 
 def _announce(command: RoutineCommand, line: str, result: Result, lang: str) -> None:

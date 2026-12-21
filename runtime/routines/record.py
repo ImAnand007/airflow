@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from urllib.parse import SplitResult, parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
 from .. import safety
-from ..actions import ParseError, parse_line
+from ..actions import Action, ParseError, parse_line
 from ..lang import fold
 from ..plan_urls import clean_url, is_private_place, is_replayable_url
 from ..snapshot import Element, Snapshot
@@ -26,6 +26,8 @@ class SessionAction:
     line: str
     status: str
     risk: str | None = None
+    kind: str = ""
+    label: str = ""
 
 
 @dataclass(frozen=True)
@@ -105,10 +107,21 @@ def _snapshot(finished: Finished) -> Snapshot:
     return Snapshot(app={"name": "", "bundle_id": finished.app}, elements=list(finished.elements))
 
 
+@dataclass(frozen=True)
+class _Words:
+    request: list[str]
+    name: list[str]
+
+
+@dataclass(frozen=True)
+class _Acted:
+    parsed: Action
+    session: SessionAction
+
+
 def _steps(name: str, finished: Finished) -> list[RoutineStep]:
     by_id = {element.id: element for element in finished.elements}
-    request_words = [fold(word) for word in finished.request.split()]
-    name_words = name.split()
+    words = _Words([fold(word) for word in finished.request.split()], name.split())
     steps: list[RoutineStep] = []
     for action in finished.actions:
         if action.status in IGNORED_STATUSES:
@@ -116,7 +129,7 @@ def _steps(name: str, finished: Finished) -> list[RoutineStep]:
         if len(steps) >= MAX_STEPS - 1:
             steps.append(RoutineStep(verb=PLANNER))
             break
-        step = _step(action.line, request_words, name_words, by_id)
+        step = _step(action, words, by_id)
         if step is None:
             steps.append(RoutineStep(verb=PLANNER))
             break
@@ -124,51 +137,57 @@ def _steps(name: str, finished: Finished) -> list[RoutineStep]:
     return steps
 
 
-def _step(line: str, request_words: list[str], name_words: list[str],
-          by_id: dict[int, Element]) -> RoutineStep | None:
+def _step(action: SessionAction, words: _Words, by_id: dict[int, Element]) -> RoutineStep | None:
     try:
-        action = parse_line(line)
+        parsed = parse_line(action.line)
     except ParseError:
         return None
-    if action is None:
+    if parsed is None:
         return None
-    if action.verb in ELEMENT_VERBS:
-        return _element_step(action.verb, action.target, by_id)
-    if action.verb == "type":
-        return _type_step(action.text, action.target, request_words, name_words, by_id)
-    if action.verb == "key" and (action.text or "") in SAFE_KEYS:
-        return RoutineStep(verb="key", text=action.text or "")
-    if action.verb in OPENING_VERBS:
-        return _opening_step(action.verb, action.text)
+    acted = _Acted(parsed, action)
+    if parsed.verb in ELEMENT_VERBS:
+        return _element_step(acted, by_id)
+    if parsed.verb == "type":
+        return _type_step(acted, words, by_id)
+    if parsed.verb == "key" and (parsed.text or "") in SAFE_KEYS:
+        return RoutineStep(verb="key", text=parsed.text or "")
+    if parsed.verb in OPENING_VERBS:
+        return _opening_step(parsed.verb, parsed.text)
     return None
 
 
-def _element_step(verb: str, target: int | None, by_id: dict[int, Element]) -> RoutineStep | None:
-    element = by_id.get(target) if target is not None else None
-    if element is None or element.secure or element.kind in SECURE_KINDS:
+def _acted_on(acted: _Acted, by_id: dict[int, Element]) -> tuple[str, str, bool]:
+    """The element an action acted on: the kind and label the report kept, else the read snapshot."""
+    if acted.session.kind:
+        return acted.session.kind, acted.session.label, acted.session.kind in SECURE_KINDS
+    element = by_id.get(acted.parsed.target) if acted.parsed.target is not None else None
+    if element is None:
+        return "", "", False
+    return element.kind, element.label, element.secure or element.kind in SECURE_KINDS
+
+
+def _element_step(acted: _Acted, by_id: dict[int, Element]) -> RoutineStep | None:
+    kind, label, secure = _acted_on(acted, by_id)
+    if secure or not kind:
         return None
-    label = element.label.strip()
+    label = label.strip()
     if not label or len(label) > MAX_LABEL_CHARACTERS:
         return None
-    return RoutineStep(verb=verb, role=element.kind, label=label)
+    return RoutineStep(verb=acted.parsed.verb, role=kind, label=label)
 
 
-def _type_step(text: str | None, target: int | None, request_words: list[str],
-               name_words: list[str], by_id: dict[int, Element]) -> RoutineStep | None:
-    word = fold(text or "")
-    if not word or word not in request_words or word not in name_words:
+def _type_step(acted: _Acted, words: _Words, by_id: dict[int, Element]) -> RoutineStep | None:
+    word = fold(acted.parsed.text or "")
+    if not word or word not in words.request or word not in words.name:
         return None
-    ordinal = name_words.index(word) + 1
-    target_role = ""
-    target_label = ""
-    if target is not None:
-        element = by_id.get(target)
-        if element is not None and element.kind in EDIT_KINDS:
-            target_role = element.kind
-            target_label = element.label.strip()
-    if not target_role or not target_label:
+    ordinal = words.name.index(word) + 1
+    kind, label, secure = _acted_on(acted, by_id)
+    if secure or kind not in EDIT_KINDS:
         return None
-    return RoutineStep(verb="type", ordinal=ordinal, target_role=target_role, target_label=target_label)
+    label = label.strip()
+    if not label:
+        return None
+    return RoutineStep(verb="type", ordinal=ordinal, target_role=kind, target_label=label)
 
 
 def _opening_step(verb: str, text: str | None) -> RoutineStep | None:

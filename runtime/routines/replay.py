@@ -1,12 +1,17 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
+from .. import safety
 from ..actiontext import escape
-from ..actions import ParseError, parse_line
+from ..actions import Action, ParseError, parse_line
 from ..grounding import words
+from ..lang import WORD_PATTERN
 from ..snapshot import Element, Snapshot
 from .schema import ELEMENT_VERBS, OPENING_VERBS, Routine, RoutineStep
+
+_REQUEST_WORD = re.compile(WORD_PATTERN)
 
 
 @dataclass(frozen=True)
@@ -33,7 +38,7 @@ def replay(routine: Routine, snapshot: Snapshot, request: str = "") -> Replay:
         The action lines, how many steps completed, and whether the planner takes over.
     """
     text = request.strip() or routine.name
-    request_words = words(text).split()
+    request_words = _request_words(text)
     lines: list[str] = []
     for step in routine.steps:
         line = _line(step, snapshot, request_words)
@@ -54,8 +59,45 @@ def replay_one(step: RoutineStep, snapshot: Snapshot, request: str) -> str | Non
     Returns:
         The action line, or None when the step could not resolve.
     """
-    request_words = words(request.strip()).split()
-    return _line(step, snapshot, request_words)
+    return _line(step, snapshot, _request_words(request.strip()))
+
+
+def verify(step: RoutineStep, snapshot: Snapshot, line: str) -> bool:
+    """Whether a resolved step may run on this screen, right before it is dispatched.
+
+    A recorded step was saved only while it carried no local risk, so a risk on this screen is
+    one it did not have when it was recorded, and the step does not run.
+
+    Args:
+        step: The step as it was recorded.
+        snapshot: The screen the step would run on.
+        line: The action line that resolved for this screen.
+
+    Returns:
+        True only when the line acts on the recorded control and carries no local risk.
+    """
+    try:
+        action = parse_line(line)
+    except ParseError:
+        return False
+    if action is None:
+        return False
+    if step.verb != "key" and step.verb not in OPENING_VERBS and not _target_is_recorded(step, snapshot, action):
+        return False
+    return safety.classify(action, snapshot) is None
+
+
+def _target_is_recorded(step: RoutineStep, snapshot: Snapshot, action: Action) -> bool:
+    element = snapshot.get(action.target) if action.target is not None else None
+    if element is None:
+        return False
+    role, label = (step.target_role, step.target_label) if step.verb == "type" else (step.role, step.label)
+    return bool(role) and bool(label) and element.kind == role and words(element.label) == words(label)
+
+
+def _request_words(text: str) -> list[str]:
+    """The words of a request as said, accents kept, so a typed step types them back."""
+    return _REQUEST_WORD.findall(text)
 
 
 def _line(step: RoutineStep, snapshot: Snapshot, request_words: list[str]) -> str | None:
