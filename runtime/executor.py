@@ -166,7 +166,6 @@ class Executor(CursorActions):
         self._ctx.wait, self._ctx.lang, self._ctx.text = wait, lang_code, None
         self._ctx.brought_forward, self._ctx.handback, self._ctx.paste_confirmation = False, None, None
         self._ctx.verb, self._ctx.drawing_edit = action.verb, drawing_edit
-        successor.expect(action, snap, self._is_stopped)
         acting_token = input_mode.acting_on(self._acted_on(snap))
         t0 = time.perf_counter()
         try:
@@ -312,6 +311,7 @@ class Executor(CursorActions):
         stop = targetwindow.window_gone_stop(self.reader, self._app_key(a))
         if stop is not None:
             return Result(FAILED, line, stop)
+        successor.expect(a, snap, self._is_stopped)
         if self.review is not None and a.verb not in ("read", "look", "done", "wait", "answer", "confirm"):
             if not self.review.allows(a, snap):
                 return Result(FAILED, line, "the proposed action does not match the request or current screen")

@@ -119,6 +119,7 @@ def clear() -> None:
     global _PINNED, _READER, _CLOSED, _CLOSED_APP, _WINDOWLESS_SINCE
     with _LOCK:
         _PINNED, _READER, _CLOSED, _CLOSED_APP, _WINDOWLESS_SINCE = None, None, False, None, None
+        successor.forget()
 
 
 def is_enabled() -> bool:
@@ -177,7 +178,10 @@ def pinned_front(reader) -> dict | None:
     pinned = current()
     if pinned is None:
         return None
-    if pinned.is_alive(reader) or successor.is_shown(reader, pinned):
+    if pinned.is_alive(reader):
+        successor.found()
+        return pinned.application()
+    if successor.goes_on(reader, pinned):
         return pinned.application()
     mark_closed()
     return None

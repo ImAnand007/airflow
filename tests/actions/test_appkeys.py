@@ -199,7 +199,7 @@ def test_an_element_line_is_refused_again_after_the_recovery_key_unpinned_by_a_r
     assert result.status == DONE and not command_target.window_closed()
     refused = keys.run(parse_line("press #1"), windowless("", "", elements=[button()]), "en")
 
-    assert refused.status == FAILED and refused.detail == command_target.WINDOW_CLOSED
+    assert not refused.ok and keys.pressed == ["cmd+n"]
 
 
 class StopsWhilePressing(Quiet):
