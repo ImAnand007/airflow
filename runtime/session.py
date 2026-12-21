@@ -42,11 +42,11 @@ from .rows import is_forward_scroll
 from .session_policy import load_app_notes, load_waits as _waits, log_fields
 from .session_policy import keep_words as keep_words, public_action_line as public_action_line
 from .session_policy import recognize_lines as recognize_lines
-from .session_policy import redact_line as redact_line
-from .session_policy import should_read_pixels as should_read_pixels
+from .session_policy import redact_line as redact_line, should_read_pixels as should_read_pixels
 from .session_types import FrontContext as FrontContext, Report
 from .sessionfront import SessionFront
 from .taskends import Ending, TaskEnds
+from .turnwaits import TurnWaits
 from .world.hooks import LearnedSession, Opening
 
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
@@ -173,7 +173,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         escalation = Escalation(self.brain) if progress is not None and can_escalate(self.brain) else None
         ends, rounds = TaskEnds(), 0
         replan_wait = replanwait.ReplanWait(self.settle_s, _waits() if cloud else {}, clock=self.monotonic)
-        conversation, brief = self._conversation(cloud), briefing.Briefing()
+        conversation, brief, turns = self._conversation(cloud), briefing.Briefing(), TurnWaits(self._window_only)
         wants_early = False
         is_over = lambda: self.ex.stop.is_set() or self._was_superseded(ticket)
         may_run = lambda action: action.verb not in forbid or (permit is not None and permit(action))
@@ -341,7 +341,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     conversation=conversation, traversal=traversal, pending_plan=pending_plan, takes_notes=takes_notes))
                 reply = Reply(self.generation, snap)
                 picture_available = picture is not None
-                plan = request.suggestions(reply.once(plan), planner_picture.element_id if planner_picture else None)
+                plan = request.suggestions(reply.once(turns.lines(plan, snap)), planner_picture.element_id if planner_picture else None)
                 held = []                           # (a line read ahead, the screen read it was checked on)
                 while True:
                     action, bound = held.pop() if held else (next(plan, None), reply.generation)
