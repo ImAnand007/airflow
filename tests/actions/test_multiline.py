@@ -230,7 +230,8 @@ def test_the_chain_stops_after_a_page_change_when_another_app_is_in_front() -> N
 
 
 def test_a_reply_that_changes_a_tab_and_a_page_runs_whole() -> None:
-    browser = Snapshot({"pid": 3, "bundle_id": "com.apple.Safari", "name": "Safari", "path": "/Applications/Safari.app"},
+    browser = Snapshot({"pid": 3, "bundle_id": "com.apple.Safari", "name": "Safari",
+                        "path": "/Applications/Safari.app"},
                        binding=Binding("new", page="tab", url="about:blank"))
     session = ChainSession(browser)
     session.ex.last_opened = "/Applications/Safari.app"

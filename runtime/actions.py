@@ -20,6 +20,8 @@ DRAW_SHAPES = ("circle", "box", "underline", "highlight", "arrow", "text")
 # The verbs that take a bare word instead of a quoted argument, and the words they take.
 SELECT_WORDS = ("all",)
 TAB_WORDS = ("new", "close", "next", "previous")
+# The word after an address in `open_url "https://..." tab`: open it in a new tab.
+NEW_TAB_WORD = "tab"
 # Where the front window is put: the halves of its screen, all of it, or centred.
 WINDOW_WORDS = ("left", "right", "full", "center")
 MAX_NUMBER_DIGITS = 12
@@ -71,6 +73,7 @@ class Action:
     dy: int | None = None          # drag only: signed vertical offset, when there is no #B
     start: tuple[int, int] | None = None   # the point inside A a drag begins at, or a click is made on, from A's top-left corner
     end: tuple[int, int] | None = None     # drag only: the point inside A it ends at
+    opens_in_new_tab: bool = False         # open_url only: a new tab instead of the tab in front
     # Where the line stands in the reply that streamed it; a reply sent again restarts at 0.
     position: int | None = field(default=None, compare=False, repr=False)
 
@@ -100,6 +103,8 @@ class Action:
                 parts.append(escape_line_breaks(self.text))
             else:
                 parts.append(f'"{escape(self.text)}"')
+        if self.opens_in_new_tab:
+            parts.append(NEW_TAB_WORD)
         return " ".join(parts)
 
 
@@ -173,9 +178,14 @@ def parse_line(line: str) -> Action | None:
         if target is not None or text is not None or shape is not None or word not in words:
             raise ParseError(f"{verb} takes one of {', '.join(words)}: {shown}")
         return Action(verb, text=word, raw=raw)
+    if verb == "open_url":
+        word = (bare or "").strip().lower()
+        if not text or target is not None or shape is not None or word not in ("", NEW_TAB_WORD):
+            raise ParseError(f'open_url needs one quoted address, then optionally "{NEW_TAB_WORD}": {shown}')
+        return Action("open_url", text=text, opens_in_new_tab=word == NEW_TAB_WORD, raw=raw)
     if bare is not None:
         raise ParseError(f"unexpected text in {shown}")
-    if verb in ("open_app", "open_url", "open_path", "save", "confirm", "answer"):
+    if verb in ("open_app", "open_path", "save", "confirm", "answer"):
         if not text or target is not None:
             raise ParseError(f"{verb} needs one quoted argument: {shown}")
     elif verb == "copy":

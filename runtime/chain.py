@@ -22,7 +22,7 @@ PAGE_CHANGING = ("open_url", "tab", "back", "forward")
 def repeat_key(action: Action, label: str | None) -> tuple:
     """Identify a line for the repeat guard: its verb, what it touches and what it does there."""
     return (action.verb, label, action.text, action.shape, action.start, action.end, action.dx, action.dy,
-            action.target2)
+            action.target2, action.opens_in_new_tab)
 
 
 def ends_for_closed_window(report: Report) -> bool:
