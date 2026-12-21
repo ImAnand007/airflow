@@ -150,9 +150,10 @@ def _runner(backend: RealtimeBackend, host: Host, parts: ServiceParts) -> Conver
     read_screen = _screen_reader(parts)
     pictures = screen_pictures(host, parts.reader, read_screen)
     observation = LiveObservation(pictures.screen, parts.stop_flag.is_set)
-    pictures = replace(pictures, on_capture=observation.on_capture)
     judge = ScreenJudge(fresh_read, parts.reader, lambda: _judge(parts))
-    tap = SessionTap(backend, parts._emit, parts.default_lang)
+    tap = SessionTap(backend, parts._emit, parts.default_lang, picture_permission=pictures.is_still_authorized)
+    tap.enable_outbox()
+    pictures = replace(pictures, on_capture=observation.on_capture, on_authorize=tap.authorize_picture)
     task = _task_runner(parts)
     parts.task = task
     agent: LiveAgent | None = None
