@@ -12,6 +12,7 @@ if TYPE_CHECKING:
 
 PixelBox = tuple[int, int, int, int]
 SUPPORTED_LEVELS = (UI_LEVEL, FAST_LEVEL, ACCURATE_LEVEL)
+NORMALIZED_BOUNDS_SLACK = 1e-6
 
 
 class Pixels(Protocol):
@@ -26,11 +27,37 @@ class Crop(Protocol):
         ...
 
 
-def _is_finite_number(value: object) -> bool:
+def _finite_float(value: object) -> float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return False
+        return None
 
-    return math.isfinite(value)
+    try:
+        number = float(value)
+    except OverflowError:
+        return None
+
+    return number if math.isfinite(number) else None
+
+
+def _validated_box(box: object) -> list[float] | None:
+    if not isinstance(box, (tuple, list)) or len(box) != 4:
+        return None
+
+    coordinates: list[float] = []
+    for value in box:
+        number = _finite_float(value)
+        if number is None:
+            return None
+        coordinates.append(number)
+
+    left, top, width, height = coordinates
+    if (width <= 0 or height <= 0
+            or left < -NORMALIZED_BOUNDS_SLACK or top < -NORMALIZED_BOUNDS_SLACK
+            or left + width > 1.0 + NORMALIZED_BOUNDS_SLACK
+            or top + height > 1.0 + NORMALIZED_BOUNDS_SLACK):
+        return None
+
+    return coordinates
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,7 +74,8 @@ class RecognitionSettings:
             if not all(isinstance(language, str) and language.strip() for language in self.languages):
                 raise ValueError("languages must contain non-empty language codes")
 
-        if not _is_finite_number(self.min_confidence) or not 0.0 <= self.min_confidence <= 1.0:
+        confidence = _finite_float(self.min_confidence)
+        if confidence is None or not 0.0 <= confidence <= 1.0:
             raise ValueError("min_confidence must be between 0 and 1")
 
         if type(self.max_words_per_line) is not int or self.max_words_per_line < 1:
@@ -78,7 +106,8 @@ class Identity:
             raise ValueError("window and document must be strings")
 
         frame = self.frame
-        if not isinstance(frame, tuple) or len(frame) != 4 or not all(_is_finite_number(value) for value in frame):
+        if (not isinstance(frame, tuple) or len(frame) != 4
+                or any(_finite_float(value) is None for value in frame)):
             raise ValueError("frame must be a tuple of four finite numbers")
 
         if frame[2] <= 0 or frame[3] <= 0:
@@ -104,17 +133,18 @@ def validated_labels(labels: object) -> list[Label] | None:
             return None
 
         text, box = label
-        if not isinstance(text, str) or not isinstance(box, (tuple, list)) or len(box) != 4:
+        if not isinstance(text, str):
             return None
 
-        if not all(_is_finite_number(value) for value in box) or box[2] <= 0 or box[3] <= 0:
+        coordinates = _validated_box(box)
+        if coordinates is None:
             return None
 
-        validated.append((text, [float(value) for value in box]))
+        validated.append((text, coordinates))
 
     return validated
 
 
 def copy_labels(labels: Sequence[Label]) -> list[Label]:
     """Copy labels and boxes so callers cannot mutate cached readings."""
-    return [(text, [float(value) for value in box]) for text, box in labels]
+    return [(text, list(box)) for text, box in labels]

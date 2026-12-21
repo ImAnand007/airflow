@@ -57,19 +57,19 @@ class IncrementalOcr:
         return self._partial_read(identity, normalized, changed)
 
     def _full_read(self, identity: Identity, image: Image.Image) -> list[Label]:
-        found = self._read_configured(image, identity)
-        labels = validated_labels(found)
-        if labels is None:
+        found_labels = self._read_configured(image, identity)
+        accepted_labels = validated_labels(found_labels)
+        if accepted_labels is None:
             self.clear()
             return []
 
-        if ocrprivacy.has_sensitive_labels(labels):
+        if ocrprivacy.has_sensitive_labels(accepted_labels):
             self.clear()
-            return labels
+            return accepted_labels
 
-        self._remember(identity, image, labels)
+        self._remember(identity, image, accepted_labels)
 
-        return copy_labels(labels)
+        return copy_labels(accepted_labels)
 
     def _partial_read(self, identity: Identity, image: Image.Image, changed: PixelBox) -> list[Label]:
         crop_box = padded_crop_box(changed, image.size)
@@ -82,23 +82,29 @@ class IncrementalOcr:
         if cropped is None or cropped.size != expected_size:
             return self._full_read(identity, image)
 
-        fresh = validated_labels(self._read_configured(cropped, identity))
-        if fresh is None:
+        fresh_labels = validated_labels(self._read_configured(cropped, identity))
+        if fresh_labels is None:
             return self._full_read(identity, image)
 
-        mapped = [map_crop_label(label, crop_box, image.size) for label in fresh]
-        if any(touches_interior_crop_edge(box, crop_box, crop_norm, image.size) for _, box in mapped):
+        mapped_labels = validated_labels(
+            [map_crop_label(label, crop_box, image.size) for label in fresh_labels])
+        if mapped_labels is None:
             return self._full_read(identity, image)
 
-        unaffected = [label for label in self._labels if not boxes_intersect(label[1], crop_norm)]
-        merged = unaffected + mapped
-        if ocrprivacy.has_sensitive_labels(merged):
+        if any(touches_interior_crop_edge(box, crop_box, crop_norm, image.size)
+               for _, box in mapped_labels):
+            return self._full_read(identity, image)
+
+        unaffected_labels = [label for label in self._labels
+                             if not boxes_intersect(label[1], crop_norm)]
+        merged_labels = unaffected_labels + mapped_labels
+        if ocrprivacy.has_sensitive_labels(merged_labels):
             self.clear()
-            return copy_labels(merged)
+            return copy_labels(merged_labels)
 
-        self._remember(identity, image, merged)
+        self._remember(identity, image, merged_labels)
 
-        return copy_labels(merged)
+        return copy_labels(merged_labels)
 
     def _crosses_crop_boundary(self, crop_norm: NormalizedBox) -> bool:
         for _, box in self._labels:
