@@ -13,6 +13,9 @@ if not __package__:
 
 from tools.packaging.release import ROOT, release_version
 from tools.packaging.windows import core, dependencies, layout, prefix, verify
+from tools.packaging.windows.errors import SUBPROCESS_ERRORS
+
+STAGING_ERRORS = (ValueError, RuntimeError, *SUBPROCESS_ERRORS)
 
 
 @dataclass(frozen=True)
@@ -42,7 +45,7 @@ def stage_payload(request: StageRequest,
     interpreter = prefix.managed_prefix(request.python)
     layout.require_empty_output(request.out)
 
-    os.makedirs(request.out)
+    os.makedirs(request.out, exist_ok=True)
     python_destination = layout.python_folder(request.out)
     prefix.copy_prefix(interpreter, python_destination)
     prefix.place_native(request.native, python_destination)
@@ -71,7 +74,7 @@ def main(argv: Sequence[str] | None = None,
 
     try:
         stage_payload(request, run=run)
-    except (OSError, ValueError, RuntimeError) as error:
+    except STAGING_ERRORS as error:
         print(f"the payload could not be staged: {error}", file=sys.stderr)
         return 1
 

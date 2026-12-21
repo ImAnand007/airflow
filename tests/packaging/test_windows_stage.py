@@ -22,17 +22,17 @@ def symlink(target, link):
 
 class FakeRun:
     def __init__(self, ready=True, handshake="1\n", imports=(), export="numpy==1\n",
-                 export_code=0, install_code=0):
+                 export_code=0, install_code=0, raise_error=None):
         self.calls, self.requirements = [], None
-        self.ready, self.handshake = ready, handshake
-        self.imports = imports
-        self.export, self.export_code = export, export_code
-        self.install_code = install_code
+        self.ready, self.handshake, self.imports = ready, handshake, imports
+        self.export, self.export_code, self.install_code = export, export_code, install_code
+        self.raise_error = raise_error
 
     def __call__(self, argv, **kwargs):
         self.calls.append((list(argv), kwargs))
-        joined = " ".join(map(str, argv))
 
+        if self.raise_error is not None:
+            raise self.raise_error
         if argv[:2] == ["uv", "export"]:
             return subprocess.CompletedProcess(argv, self.export_code, self.export, "boom")
         if argv[:3] == ["uv", "pip", "install"]:
@@ -41,8 +41,8 @@ class FakeRun:
         if "runtime.server" in argv:
             ready = '{"v":1,"type":"ready"}\n' if self.ready else ""
             return subprocess.CompletedProcess(argv, 0, ready, "")
-        if "Bridge" in joined:
-            return subprocess.CompletedProcess(argv, 0, self.handshake, "")
+        if "Bridge" in " ".join(map(str, argv)):
+            return subprocess.CompletedProcess(argv, 0, self.handshake, "boom")
         return subprocess.CompletedProcess(argv, 0, "\n".join(self.imports), "")
 
 
@@ -68,6 +68,7 @@ def interpreter(tmp_path):
     prefix = tmp_path / "uv" / "cpython-3.12.15-windows-x86_64-none"
     write(prefix / "python.exe", "MZ")
     write(prefix / "python312.dll", "dll")
+    write(prefix / "python3.dll", "dll")
     write(prefix / "BUILD", "20261009")
     write(prefix / "Lib" / "site-packages" / ".keep", "")
     write(prefix / "DLLs" / "x.pyd", "pyd")
@@ -91,11 +92,14 @@ def staged(checkout, interpreter, native, tmp_path, run=None):
     return out
 
 
-def test_staging_copies_the_interpreter_and_the_native_library(checkout, interpreter, native, tmp_path):
+def test_staging_places_the_interpreter_its_native_and_its_sidecars(checkout, interpreter, native, tmp_path):
     out = staged(checkout, interpreter, native, tmp_path)
 
     assert (out / "python" / "python.exe").read_text() == "MZ"
     assert (out / "python" / "freefall_native.dll").read_bytes() == b"native"
+    assert (out / "python" / "python312.dll").is_file()
+    assert (out / "python" / "DLLs" / "x.pyd").is_file()
+    assert sorted(os.listdir(out)) == ["LICENSE", "NOTICE", "core", "python"]
 
 
 def test_staging_places_the_core_packages_data_and_version(checkout, interpreter, native, tmp_path):
@@ -104,6 +108,8 @@ def test_staging_places_the_core_packages_data_and_version(checkout, interpreter
     assert (out / "core" / "runtime" / "server.py").is_file()
     assert sorted(os.listdir(out / "core" / "data")) == ["fast.yaml", "lang", "prompts"]
     assert (out / "core" / "VERSION").read_text() == "0.2.0\n"
+    assert (out / "core" / "vendor" / "third_party" / "thing.py").read_text() == "unchanged"
+    assert not list((out / "core").rglob("*.pyc"))
 
 
 def test_staging_copies_the_release_files_to_the_payload_root(checkout, interpreter, native, tmp_path):
@@ -113,27 +119,24 @@ def test_staging_copies_the_release_files_to_the_payload_root(checkout, interpre
     assert (out / "NOTICE").read_text() == "Freefall"
 
 
-def test_staging_leaves_vendor_unchanged(checkout, interpreter, native, tmp_path):
-    out = staged(checkout, interpreter, native, tmp_path)
-
-    assert (out / "core" / "vendor" / "third_party" / "thing.py").read_text() == "unchanged"
-
-
-def test_staging_excludes_generated_bytecode(checkout, interpreter, native, tmp_path):
-    out = staged(checkout, interpreter, native, tmp_path)
-
-    assert not list((out / "core").rglob("*.pyc"))
-
-
-def test_staging_installs_binary_windows_dependencies(checkout, interpreter, native, tmp_path):
+def test_staging_installs_binary_windows_cpu_wheels(checkout, interpreter, native, tmp_path):
     fake = FakeRun()
     out = staged(checkout, interpreter, native, tmp_path, run=fake)
     install = next(argv for argv, _ in fake.calls if argv[:3] == ["uv", "pip", "install"])
-    export = next(argv for argv, _ in fake.calls if argv[:2] == ["uv", "export"])
 
     assert str(out / "python" / "Lib" / "site-packages") in install
     assert "x86_64-pc-windows-msvc" in install and ":all:" in install and "--require-hashes" in install
-    assert "--frozen" in export and "--no-dev" in export and "--no-emit-project" in export
+    assert install[install.index("--python-version") + 1] == "3.12"
+
+
+def test_staging_exports_the_frozen_full_dependency_group(checkout, interpreter, native, tmp_path):
+    fake = FakeRun()
+
+    staged(checkout, interpreter, native, tmp_path, run=fake)
+    export = next(argv for argv, _ in fake.calls if argv[:2] == ["uv", "export"])
+
+    assert export[2:6] == ["--frozen", "--no-dev", "--no-emit-project", "--group"]
+    assert export[export.index("--group") + 1] == "full"
 
 
 def test_staging_installs_the_exported_requirements(checkout, interpreter, native, tmp_path):
@@ -144,22 +147,34 @@ def test_staging_installs_the_exported_requirements(checkout, interpreter, nativ
     assert fake.requirements == "numpy==1\nhttpx==2\n"
 
 
-def test_staging_refuses_a_relative_interpreter(checkout, native, tmp_path):
-    bad = stage.StageRequest("python.exe", str(native), str(tmp_path / "payload"), str(checkout), "0.2.0")
+def test_staging_fills_an_existing_empty_output_folder(checkout, interpreter, native, tmp_path):
+    out = tmp_path / "payload"
+    out.mkdir()
 
-    with pytest.raises(ValueError):
-        stage.stage_payload(bad, run=FakeRun())
+    stage.stage_payload(request(checkout, interpreter, native, out), run=FakeRun())
+
+    assert (out / "core" / "VERSION").is_file()
 
 
-def test_staging_refuses_a_system_interpreter_without_the_build_marker(checkout, tmp_path):
+def test_staging_refuses_an_unsafe_interpreter_prefix(checkout, interpreter, native, tmp_path):
+    relative = stage.StageRequest("python.exe", str(native), str(tmp_path / "payload"), str(checkout), "0.2.0")
     system = tmp_path / "Python312" / "python.exe"
     write(system, "MZ")
     write(tmp_path / "Python312" / "python312.dll", "dll")
-    bad = stage.StageRequest(str(system), str(tmp_path / "freefall_native.dll"),
-                             str(tmp_path / "payload"), str(checkout), "0.2.0")
+    outside = stage.StageRequest(str(system), str(native), str(tmp_path / "payload"), str(checkout), "0.2.0")
+    write(interpreter.parent / "pyvenv.cfg", "home = C:\\Python312")
+    virtual = request(checkout, interpreter, native, tmp_path / "payload")
+    real = tmp_path / "real"
+    write(real / "python.exe", "MZ")
+    write(real / "python312.dll", "dll")
+    write(real / "BUILD", "20261009")
+    symlink(real, tmp_path / "linked")
+    linked = stage.StageRequest(str(tmp_path / "linked" / "python.exe"), str(native),
+                                str(tmp_path / "payload"), str(checkout), "0.2.0")
 
-    with pytest.raises(ValueError):
-        stage.stage_payload(bad, run=FakeRun())
+    for bad in (relative, outside, virtual, linked):
+        with pytest.raises(ValueError):
+            stage.stage_payload(bad, run=FakeRun())
 
 
 def test_staging_refuses_a_symbolic_link_inside_the_prefix(checkout, interpreter, native, tmp_path):
@@ -169,22 +184,18 @@ def test_staging_refuses_a_symbolic_link_inside_the_prefix(checkout, interpreter
         stage.stage_payload(request(checkout, interpreter, native, tmp_path / "payload"), run=FakeRun())
 
 
-def test_staging_refuses_a_non_empty_output_folder_without_deleting_it(checkout, interpreter, native, tmp_path):
-    out = tmp_path / "payload"
-    write(out / "keep.txt", "keep")
-
-    with pytest.raises(ValueError):
-        stage.stage_payload(request(checkout, interpreter, native, out), run=FakeRun())
-
-    assert (out / "keep.txt").read_text() == "keep"
-
-
-def test_staging_refuses_a_linked_output_folder(checkout, interpreter, native, tmp_path):
+def test_staging_refuses_an_unsafe_output_folder(checkout, interpreter, native, tmp_path):
+    occupied = tmp_path / "occupied"
+    write(occupied / "keep.txt", "keep")
     (tmp_path / "real").mkdir()
-    symlink(tmp_path / "real", tmp_path / "payload")
+    symlink(tmp_path / "real", tmp_path / "linked")
 
     with pytest.raises(ValueError):
-        stage.stage_payload(request(checkout, interpreter, native, tmp_path / "payload"), run=FakeRun())
+        stage.stage_payload(request(checkout, interpreter, native, occupied), run=FakeRun())
+    with pytest.raises(ValueError):
+        stage.stage_payload(request(checkout, interpreter, native, tmp_path / "linked"), run=FakeRun())
+
+    assert (occupied / "keep.txt").read_text() == "keep"
 
 
 @pytest.mark.parametrize("name", ["libnative.dll", None])
@@ -198,59 +209,56 @@ def test_staging_refuses_a_bad_native_library(checkout, interpreter, tmp_path, n
         stage.stage_payload(bad, run=FakeRun())
 
 
-def test_a_failed_export_stops_staging(checkout, interpreter, native, tmp_path):
+def test_staging_reports_failed_dependency_commands(checkout, interpreter, native, tmp_path):
+    first = request(checkout, interpreter, native, tmp_path / "one")
+    second = request(checkout, interpreter, native, tmp_path / "two")
+    third = request(checkout, interpreter, native, tmp_path / "three")
+
+    with pytest.raises(RuntimeError) as failure:
+        stage.stage_payload(first, run=FakeRun(export_code=1))
     with pytest.raises(RuntimeError):
-        stage.stage_payload(request(checkout, interpreter, native, tmp_path / "payload"), run=FakeRun(export_code=1))
-
-
-def test_a_failed_install_stops_staging(checkout, interpreter, native, tmp_path):
+        stage.stage_payload(second, run=FakeRun(install_code=1))
     with pytest.raises(RuntimeError):
-        stage.stage_payload(request(checkout, interpreter, native, tmp_path / "payload"), run=FakeRun(install_code=1))
+        stage.stage_payload(third, run=FakeRun(raise_error=subprocess.TimeoutExpired("uv", 1)))
+
+    assert "boom" not in str(failure.value)
 
 
-def test_verification_reports_a_missing_interpreter(tmp_path):
-    problems = verify.verify_payload(str(tmp_path / "payload"), run=FakeRun())
+def test_verification_requires_a_complete_payload(checkout, interpreter, native, tmp_path):
+    missing = verify.verify_payload(str(tmp_path / "nothing"), run=FakeRun())
+    complete = verify.verify_payload(str(staged(checkout, interpreter, native, tmp_path)), run=FakeRun())
 
-    assert any("python.exe" in problem for problem in problems)
-
-
-def test_verification_passes_for_a_complete_payload(checkout, interpreter, native, tmp_path):
-    assert verify.verify_payload(str(staged(checkout, interpreter, native, tmp_path)), run=FakeRun()) == []
+    assert any("python.exe" in problem for problem in missing)
+    assert complete == []
 
 
-def test_verification_reports_a_core_that_does_not_answer_ready(checkout, interpreter, native, tmp_path):
+def test_verification_reports_each_broken_check(checkout, interpreter, native, tmp_path):
     out = staged(checkout, interpreter, native, tmp_path)
 
-    problems = verify.verify_payload(str(out), run=FakeRun(ready=False))
+    not_ready = verify.verify_payload(str(out), run=FakeRun(ready=False))
+    broken = verify.verify_payload(str(out), run=FakeRun(imports=["yaml: ModuleNotFoundError: no"]))
+    handshake = verify.verify_payload(str(out), run=FakeRun(handshake="2\n"))
+    cannot_start = verify.verify_payload(str(out), run=FakeRun(raise_error=subprocess.TimeoutExpired("python.exe", 1)))
 
-    assert any("ready" in problem for problem in problems)
-
-
-def test_verification_reports_a_module_that_does_not_import(checkout, interpreter, native, tmp_path):
-    out = staged(checkout, interpreter, native, tmp_path)
-
-    problems = verify.verify_payload(str(out), run=FakeRun(imports=["yaml: ModuleNotFoundError: no"]))
-
-    assert any("yaml: ModuleNotFoundError" in problem for problem in problems)
-
-
-def test_verification_reports_a_wrong_handshake(checkout, interpreter, native, tmp_path):
-    out = staged(checkout, interpreter, native, tmp_path)
-
-    problems = verify.verify_payload(str(out), run=FakeRun(handshake="2\n"))
-
-    assert any("handshake" in problem for problem in problems)
+    assert any("ready" in problem for problem in not_ready)
+    assert any("yaml: ModuleNotFoundError" in problem for problem in broken)
+    assert any("handshake" in problem for problem in handshake)
+    assert all("boom" not in problem for problem in handshake)
+    assert cannot_start
 
 
-def test_verification_runs_the_staged_interpreter_with_the_core_folder(checkout, interpreter, native, tmp_path):
+def test_verification_inspects_the_staged_interpreter_calls(checkout, interpreter, native, tmp_path):
     out = staged(checkout, interpreter, native, tmp_path)
     fake = FakeRun()
 
     verify.verify_payload(str(out), run=fake)
-
     argv, kwargs = next((argv, kwargs) for argv, kwargs in fake.calls if "runtime.server" in argv)
+    imports = next(argv for argv, _ in fake.calls if "importlib" in " ".join(map(str, argv)))
+
     assert argv[0] == str(out / "python" / "python.exe")
     assert kwargs["cwd"] == str(out / "core")
+    for name in ("tokenizers", "torch", "torchvision", "transformers", "websockets"):
+        assert name in imports
 
 
 def test_main_stages_the_payload(checkout, interpreter, native, tmp_path):
@@ -271,23 +279,18 @@ def test_main_refuses_a_non_empty_output_folder(checkout, interpreter, native, t
                       run=FakeRun(), root=str(checkout)) == 1
 
 
-def test_main_verifies_when_asked(checkout, interpreter, native, tmp_path, capsys):
-    out = tmp_path / "payload"
+def test_main_reports_the_verification_outcome(checkout, interpreter, native, tmp_path, capsys):
+    good = tmp_path / "good"
+    bad = tmp_path / "bad"
 
-    code = stage.main(["--python", str(interpreter), "--native", str(native), "--out", str(out), "--verify"],
-                      run=FakeRun(), root=str(checkout))
+    ok = stage.main(["--python", str(interpreter), "--native", str(native), "--out", str(good), "--verify"],
+                    run=FakeRun(), root=str(checkout))
+    verified = capsys.readouterr().out
+    failed = stage.main(["--python", str(interpreter), "--native", str(native), "--out", str(bad), "--verify"],
+                        run=FakeRun(handshake="2\n"), root=str(checkout))
 
-    assert code == 0
-    assert "verified" in capsys.readouterr().out
-
-
-def test_main_fails_when_verification_finds_a_problem(checkout, interpreter, native, tmp_path):
-    out = tmp_path / "payload"
-
-    code = stage.main(["--python", str(interpreter), "--native", str(native), "--out", str(out), "--verify"],
-                      run=FakeRun(handshake="2\n"), root=str(checkout))
-
-    assert code == 1
+    assert ok == 0 and "verified" in verified
+    assert failed == 1
 
 
 def test_verify_main_accepts_a_complete_payload(checkout, interpreter, native, tmp_path):

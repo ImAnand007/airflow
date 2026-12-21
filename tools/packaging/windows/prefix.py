@@ -8,6 +8,7 @@ from tools.packaging.windows.links import copy_tree_without_links, is_link_or_re
 
 BUILD_MARKER = "BUILD"
 PYTHON_LIBRARY = "python312.dll"
+VENV_MARKER = "pyvenv.cfg"
 
 
 def managed_prefix(python_executable: str) -> str:
@@ -32,6 +33,10 @@ def managed_prefix(python_executable: str) -> str:
         raise ValueError("--python must not be a symbolic link or reparse point")
 
     prefix = os.path.dirname(python_executable)
+    if is_link_or_reparse_point(prefix):
+        raise ValueError("--python must not live under a symbolic link or reparse point")
+
+    _require_absent(prefix, VENV_MARKER)
     _require_marker(prefix, BUILD_MARKER)
     _require_marker(prefix, PYTHON_LIBRARY)
     return prefix
@@ -41,6 +46,11 @@ def _require_marker(prefix: str, name: str) -> None:
     marker = os.path.join(prefix, name)
     if not os.path.isfile(marker) or is_link_or_reparse_point(marker):
         raise ValueError(f"--python is not a uv-managed standalone CPython 3.12 prefix: no {name}")
+
+
+def _require_absent(prefix: str, name: str) -> None:
+    if os.path.exists(os.path.join(prefix, name)):
+        raise ValueError(f"--python is a virtual environment, not a uv-managed standalone prefix: {name}")
 
 
 def copy_prefix(prefix: str, destination: str) -> None:

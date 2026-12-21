@@ -5,7 +5,9 @@ import subprocess
 import tempfile
 from collections.abc import Callable
 
-EXPORT_FILTERS = ("--frozen", "--no-dev", "--no-emit-project")
+from tools.packaging.windows.errors import SUBPROCESS_ERRORS
+
+EXPORT_FILTERS = ("--frozen", "--no-dev", "--no-emit-project", "--group", "full")
 EXPORT_OPTIONS = ("--no-header", "--no-annotate", "--format", "requirements-txt")
 INSTALL_PLATFORM = "x86_64-pc-windows-msvc"
 TARGET_PYTHON_VERSION = "3.12"
@@ -20,11 +22,13 @@ INSTALL_FLAGS = (
     ":all:",
 )
 REQUIREMENTS_FILE = "windows-requirements.txt"
+EXPORT_FAILED = "the requirements could not be exported"
+INSTALL_FAILED = "the packages could not be installed"
 
 
 def export_requirements(root: str,
                         run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> str:
-    """The frozen hashed production requirements for the Windows target.
+    """The frozen hashed production requirements, including the full group, for Windows.
 
     Args:
         root: Repository root holding `uv.lock`.
@@ -34,20 +38,24 @@ def export_requirements(root: str,
         The requirements text from `uv export`.
 
     Raises:
-        RuntimeError: `uv export` failed.
+        RuntimeError: `uv export` failed or could not be launched.
     """
     command = ["uv", "export", *EXPORT_FILTERS, *EXPORT_OPTIONS]
-    completed = run(command, capture_output=True, text=True, cwd=root)
+
+    try:
+        completed = run(command, capture_output=True, text=True, cwd=root)
+    except SUBPROCESS_ERRORS as error:
+        raise RuntimeError(EXPORT_FAILED) from error
 
     if completed.returncode != 0:
-        raise RuntimeError(f"the requirements could not be exported:\n{completed.stderr[-1200:]}")
+        raise RuntimeError(EXPORT_FAILED)
 
     return completed.stdout
 
 
 def install_packages(root: str, site_packages: str,
                      run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> None:
-    """Install the frozen hashed production requirements as Windows wheels.
+    """Install the frozen hashed requirements as Windows CPU wheels.
 
     Args:
         root: Repository root holding `uv.lock`.
@@ -55,7 +63,7 @@ def install_packages(root: str, site_packages: str,
         run: Process launcher, replaced by a fake in tests.
 
     Raises:
-        RuntimeError: `uv pip install` failed.
+        RuntimeError: `uv pip install` failed or could not be launched.
     """
     requirements = export_requirements(root, run=run)
 
@@ -65,7 +73,11 @@ def install_packages(root: str, site_packages: str,
             file.write(requirements)
 
         command = ["uv", "pip", "install", "--target", site_packages, *INSTALL_FLAGS, "-r", request]
-        completed = run(command, capture_output=True, text=True)
+
+        try:
+            completed = run(command, capture_output=True, text=True)
+        except SUBPROCESS_ERRORS as error:
+            raise RuntimeError(INSTALL_FAILED) from error
 
     if completed.returncode != 0:
-        raise RuntimeError(f"the packages could not be installed:\n{completed.stderr[-1200:]}")
+        raise RuntimeError(INSTALL_FAILED)

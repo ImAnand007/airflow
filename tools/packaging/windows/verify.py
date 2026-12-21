@@ -8,6 +8,7 @@ from collections.abc import Callable, Sequence
 
 from tools.packaging.build_core import check_core
 from tools.packaging.windows import layout
+from tools.packaging.windows.errors import SUBPROCESS_ERRORS
 
 PRODUCT_IMPORTS = (
     "runtime",
@@ -22,6 +23,11 @@ PRODUCT_IMPORTS = (
     "httpx",
     "yaml",
     "PIL",
+    "tokenizers",
+    "torch",
+    "torchvision",
+    "transformers",
+    "websockets",
 )
 REQUIRED_FILES = (
     (layout.PYTHON_FOLDER, layout.INTERPRETER_NAME),
@@ -40,6 +46,9 @@ IMPORT_SCRIPT = ("import importlib, sys\n"
 HANDSHAKE_SCRIPT = ("from runtime.host.windows.bridge import Bridge\n"
                     "print(Bridge().call('system.version', {}))\n")
 HANDSHAKE_VERSION = "1"
+IMPORTS_FAILED = "the staged interpreter could not import the product's modules"
+HANDSHAKE_FAILED = "the handshake check could not run the staged interpreter"
+STARTUP_FAILED = "the core check could not run the staged interpreter"
 
 
 def missing_files(payload: str) -> list[str]:
@@ -66,12 +75,16 @@ def check_imports(core: str, python: str,
     Returns:
         One line per module that failed to import.
     """
-    completed = run([python, "-B", "-c", IMPORT_SCRIPT, *PRODUCT_IMPORTS],
-                    capture_output=True, text=True, timeout=600, cwd=core)
+    try:
+        completed = run([python, "-B", "-c", IMPORT_SCRIPT, *PRODUCT_IMPORTS],
+                        capture_output=True, text=True, timeout=600, cwd=core)
+    except SUBPROCESS_ERRORS:
+        return [IMPORTS_FAILED]
+
     failures = [line for line in completed.stdout.splitlines() if line.strip()]
 
     if completed.returncode != 0:
-        failures.append(completed.stderr.strip()[-600:])
+        failures.append("the import check did not finish")
 
     return failures
 
@@ -86,24 +99,41 @@ def check_handshake(core: str, python: str,
         run: Process launcher, replaced by a fake in tests.
 
     Returns:
-        Whether the handshake answered 1, and the interpreter's output.
+        Whether the handshake answered 1, and the interpreter's answer.
     """
-    completed = run([python, "-B", "-c", HANDSHAKE_SCRIPT],
-                    capture_output=True, text=True, timeout=600, cwd=core)
-    answer = completed.stdout.strip()
+    try:
+        completed = run([python, "-B", "-c", HANDSHAKE_SCRIPT],
+                        capture_output=True, text=True, timeout=600, cwd=core)
+    except SUBPROCESS_ERRORS:
+        return False, HANDSHAKE_FAILED
 
     if completed.returncode != 0:
-        return False, completed.stderr.strip()[-2000:]
+        return False, "the handshake check did not finish"
 
+    answer = completed.stdout.strip()
     return answer == HANDSHAKE_VERSION, answer[-2000:]
+
+
+def check_startup(core: str, python: str,
+                  run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> list[str]:
+    """Whether the staged core answers `ready` to the startup hello."""
+    try:
+        ok, _ = check_core(python, core, run=run)
+    except SUBPROCESS_ERRORS:
+        return [STARTUP_FAILED]
+
+    if not ok:
+        return ["the core does not answer ready to hello"]
+
+    return []
 
 
 def verify_payload(payload: str,
                    run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> list[str]:
     """Every problem that keeps the staged payload from running, empty when it is sound.
 
-    The checks import and hand-shake only: they never drive the desktop, open a window or call a
-    paid API, so they are safe to run unattended.
+    The checks import, start and hand-shake only: they never drive the desktop, open a window or
+    call a paid API, so they are safe to run unattended.
     """
     problems = [f"the payload is missing {name}" for name in missing_files(payload)]
 
@@ -116,10 +146,7 @@ def verify_payload(payload: str,
     python = os.path.join(payload, layout.PYTHON_FOLDER, layout.INTERPRETER_NAME)
     core = layout.core_folder(payload)
 
-    ok, output = check_core(python, core, run=run)
-    if not ok:
-        problems.append(f"the core does not answer ready to hello: {output}")
-
+    problems.extend(check_startup(core, python, run=run))
     problems.extend(check_imports(core, python, run=run))
 
     ok, output = check_handshake(core, python, run=run)
