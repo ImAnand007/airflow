@@ -2,11 +2,10 @@
 from __future__ import annotations
 
 import re
-import sys
-from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cache
 
+from runtime.host.locale import SystemLanguages, system_language_tags
 from runtime.lang import available, document, fold, risk_words
 from runtime.negation import language_terms
 from runtime.phrases import PhraseIndex
@@ -52,29 +51,6 @@ def _index(code: str) -> _WordIndex:
                       commands, openings)
 
 
-SystemLanguages = Callable[[], list[str]]
-
-
-def _system_language_tags() -> list[str]:
-    """The user's preferred system languages, in order, from the platform.
-
-    macOS reads `NSLocale`; Windows reads the user preferred UI languages; every other platform
-    has no source and returns nothing.
-    """
-    if sys.platform == "win32":
-        from runtime.host.windows import locale
-        return locale.user_preferred_languages()
-
-    if sys.platform != "darwin":
-        return []
-
-    try:
-        from Foundation import NSLocale
-        return [str(tag) for tag in NSLocale.preferredLanguages()]
-    except Exception:
-        return []
-
-
 def preferred(candidates: list[str], languages: SystemLanguages | None = None) -> str:
     """The first of the user's system languages that has a pack (a Spanish-speaking user's short
     command is far more likely Spanish than whatever sorts first).
@@ -83,7 +59,7 @@ def preferred(candidates: list[str], languages: SystemLanguages | None = None) -
         candidates: The installed language codes to choose from.
         languages: Reads the system languages, injected in tests; the platform source when omitted.
     """
-    for tag in (languages or _system_language_tags)():
+    for tag in (languages or system_language_tags)():
         code = str(tag).split("-")[0].lower()
         if code in candidates:
             return code
