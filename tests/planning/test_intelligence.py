@@ -10,13 +10,14 @@ import httpx
 import pytest
 
 from runtime import wire
+from runtime.actions import parse
 from runtime.escalation import can_escalate
 from runtime.intelligence.budget import Allowance
-from runtime.intelligence.dispatch import Controls, VisualDispatch
+from runtime.intelligence.dispatch import Controls, Dispatch, VisualDispatch
 from runtime.intelligence.policy import Policy, read_policy, recommended
 from runtime.measurement import Measurement
 from runtime.metrics import Store
-from runtime.planner import BrainError, ChatBrain
+from runtime.planner import BrainError, Call, ChatBrain
 
 
 def test_only_the_exact_consented_pair_can_use_a_backup(tmp_path: Path) -> None:
@@ -77,6 +78,35 @@ class Gateway:
             text = 'data: {"choices":[{"delta":{"content":"wait\\n"}}]}\n'
             usage = 'data: {"error":{"code":429}}\n'
         return httpx.Response(self.status, text=text + usage + "data: [DONE]\n")
+
+
+class UsageBrain:
+    cloud = True
+    sees_content = True
+
+    def __init__(self, seen: list[bool]) -> None:
+        self.seen = seen
+        self.log_usage = True
+        self.last = Call()
+
+    def plan(self, lang, transcript, snap, history, notes=None):
+        """Record whether this brain would still write its own usage row."""
+        self.seen.append(self.log_usage)
+        self.last = Call(provider="claude", model="native-model")
+        yield from parse("done")
+
+
+def test_a_brain_that_keeps_its_own_usage_log_is_turned_off_by_the_dispatch(tmp_path: Path) -> None:
+    path = tmp_path / "usage.sqlite3"
+    measurement = Measurement(Store(path))
+    seen: list[bool] = []
+    controls = Controls(Policy(), Allowance(path), measurement, lambda: True)
+    dispatch = Dispatch(UsageBrain(seen), controls)
+
+    assert list(dispatch.plan("en", "request", None, []))[0].verb == "done"
+
+    measurement.close()
+    assert seen == [False]
 
 
 def test_final_usage_is_counted_even_if_session_stops_at_done(tmp_path: Path) -> None:

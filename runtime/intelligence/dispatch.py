@@ -125,8 +125,9 @@ class Dispatch:
         brain = copy(provider)
         brain.vault = self.vault
         has_guard = hasattr(brain, "guard")
-        if isinstance(brain, ChatBrain):
+        if hasattr(brain, "log_usage"):
             brain.log_usage = False
+        if isinstance(brain, ChatBrain):
             if provider is self.primary:
                 self._route(brain, request)
             if request.picture:
