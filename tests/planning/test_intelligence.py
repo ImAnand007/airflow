@@ -83,7 +83,8 @@ def test_final_usage_is_counted_even_if_session_stops_at_done(tmp_path: Path) ->
     path = tmp_path / "usage.sqlite3"
     measurement = Measurement(Store(path))
     controls = Controls(Policy(), Allowance(path), measurement, lambda: True)
-    dispatch = VisualDispatch(Gateway("gemini").brain, controls)
+    gateway = Gateway("gemini")
+    dispatch = VisualDispatch(gateway.brain, controls)
     stream = dispatch.plan("en", "private request", None, [], picture="private image")
     assert next(stream).verb == "done"
     stream.close()
@@ -92,7 +93,8 @@ def test_final_usage_is_counted_even_if_session_stops_at_done(tmp_path: Path) ->
     with sqlite3.connect(path) as database:
         row = database.execute("SELECT provider, input_tokens, output_tokens, images, outcome FROM events").fetchone()
     assert row == ("gemini", 100, 20, 1, "ok")
-    assert Store(path).month_cost() == pytest.approx(0.000055)
+    assert json.loads(gateway.requests[-1].content)["model"] == "gemini-3.5-flash-lite"
+    assert Store(path).month_cost() == pytest.approx(0.00008)
     assert b"private" not in path.read_bytes()
 
 
