@@ -367,13 +367,13 @@ class Executor:
                 if not el.seen and pointed.risk and pointed.risk.ask == pointrules.UNSEEN:
                     return Result(STALE, line, "the surface could not be verified")
             judged = pointed.snapshot
-        if pointed is None and a.verb == "key" and not self.dry_run:
+        if pointed is None and a.target is None and a.verb in ("key", "type", "paste") and not self.dry_run:
             judged = self._with_the_focus(a, judged)
         refused = self._copy_refused(a, el, judged)
         if refused is not None:
             return refused
         is_paste_action = pasteguard.is_paste_action(a, el, judged)
-        risk = pointed.risk if pointed is not None else classify(a, judged)
+        risk = pointed.risk if pointed is not None else classify(a, judged, el)
         if risk is None and is_erase(a) and judged:
             if not any(e.focused and e.handle is not None for e in judged.elements):
                 risk = classify(a, None)
@@ -442,7 +442,7 @@ class Executor:
             return Result(DRY, line, risk=risk.kind if risk else None)
         try:
             with self.takeover.acting() if self.takeover is not None else nullcontext():
-                destination = judged if a.verb == "key" else snap
+                destination = judged if a.verb in ("key", "type", "paste") else snap
                 changed = self._verify_dispatch(a, destination, risk)
                 if changed is not None:
                     return changed
@@ -685,7 +685,7 @@ class Executor:
         if not self._front_same(snap) or command_target.key_window_changed(self.reader, snap):
             return Result(STALE, line, "the front app or window changed since the screen was read")
         live = self._live_focused_handle(snap)
-        el = controlaction.keyboard_element(snap.elements, live)
+        el = next((element for element in snap.elements if element.focused), None)
         if el is None or el.seen or el.handle is None:
             return None
         raw = self._control_attributes(el)
@@ -1348,9 +1348,8 @@ class Executor:
         edited = self._edit_in_its_window(a, el, text)
         if edited is not None:
             return edited
-        if el is not None and not self.dry_run and el.role in ("AXTextField", "AXSearchField", "AXComboBox") and el.value:
-            # A one-line field that already holds something: what is typed takes its place (a
-            # file name in a save dialog became "Untitlednegrita.rtf" when it was added to it).
+        if a.target is not None and el is not None and not self.dry_run and controlaction.holds_replaceable_value(el):
+            # A named one-line field that already holds something: what is typed takes its place.
             self._press("cmd+a")
             time.sleep(0.03)
         if el is None and self._secure() and (risk is None or risk.kind != "credentials"):
@@ -1498,6 +1497,8 @@ class Executor:
             refused = self._refuse_text_control(target, line, is_focused=True)
             return (controlaction.text_target(target), None) if refused is None else (None, refused)
         fields = controlaction.editable_text_fields(snap.elements) if snap is not None else []
+        if len(fields) > 1:
+            fields = [field for field in fields if self._refuse_text_control(field, line) is None] or fields
         if len(fields) == 1:
             return fields[0], None
 
@@ -1543,38 +1544,36 @@ class Executor:
         return self._send_shortcut(a, risk)
 
     def _with_the_focus(self, a, snap):
-        """Include a named live focus when judging an activation key."""
+        """Include the element the keys reach, as the read has it or named live."""
         combo = clipboard_shortcuts.normalized_keys(a.text or "")
-        if snap is None or combo not in ("enter", "space"):
+        if snap is None or (a.verb == "key" and combo not in ("enter", "space")):
             return snap
-        if any(e.focused for e in snap.elements):
+        focus = self._live_focused_handle(snap)
+        if focus is None:
             return snap
+        matched = next((e for e in snap.elements if e.handle is not None and e.handle == focus), None)
+        if matched is not None:
+            return replace(snap, elements=[replace(e, focused=e is matched) for e in snap.elements])
         from .axtree import Element, is_secure_subrole, short_kind
         ax = self.reader.ax
         try:
-            pid = int((snap.app or {}).get("pid") or 0)
-            focus = ax.attr_raw(ax.app_element(pid), "AXFocusedUIElement") if pid else None
-            if focus is None:
-                return snap
             raw = ax.attrs(focus, ["AXRole", "AXTitle", "AXDescription", "AXSubrole", "AXEnabled"]) or {}
             role = str(raw.get("AXRole") or "")
             sub = str(raw.get("AXSubrole") or "")
             kind = short_kind(role, sub)
-            if kind is None:
-                return snap
             label = next((str(raw[key]).strip() for key in ("AXTitle", "AXDescription")
                           if isinstance(raw.get(key), str) and str(raw[key]).strip()), "")
-            if not label:
+            if kind is None or not label:
                 return snap
             in_page = any(ax.attr_raw(above, "AXRole") == "AXWebArea" for above in self._ancestors(focus, 16)[1:])
         except Exception:  # noqa: BLE001
             return snap
         secure = is_secure_subrole(sub)
         number = max((e.id for e in snap.elements), default=0) + 1
-        focused = Element(number, role, "securefield" if secure else kind, label, subrole=sub,
-                          secure=secure, handle=focus, focused=True, in_web=in_page,
-                          enabled=reports_enabled(raw.get("AXEnabled")))
-        return replace(snap, elements=[*snap.elements, focused])
+        named = Element(number, role, "securefield" if secure else kind, label, subrole=sub,
+                        secure=secure, handle=focus, focused=True, in_web=in_page,
+                        enabled=reports_enabled(raw.get("AXEnabled")))
+        return replace(snap, elements=[*snap.elements, named])
 
     def _focused_in_target(self):
         """The element that has the keyboard in the window a command is pinned to, None when the

@@ -83,6 +83,11 @@ def is_editable_text(element: ControlView) -> bool:
     return element.handle is not None and element.enabled and not element.secure and is_text_input(element)
 
 
+def holds_replaceable_value(element: ControlView) -> bool:
+    """Whether a one-line field already holds a value that typed text takes the place of."""
+    return bool(element.value) and element.role in ("AXTextField", "AXSearchField", "AXComboBox")
+
+
 def text_target(element: View) -> View | None:
     """The element as an explicit type or paste target, or None when it cannot take text."""
     return element if element.handle is not None and is_text_input(element) else None
@@ -95,13 +100,15 @@ def editable_text_fields(elements: Iterable[View]) -> list[View]:
 
 def keyboard_element(elements: Iterable[View], live_handle: object) -> View | None:
     """The element the keyboard is in: the app's own focused element when the read holds it,
-    preferring a text control; the read's focus flags are the fallback."""
+    else the read's own focus flags, a text control first."""
     items = list(elements)
     matched = next((element for element in items if element.handle is not None and element.handle == live_handle), None)
-    flagged = [element for element in items if element.focused and element is not matched]
-    candidates = [matched, *flagged] if matched is not None else flagged
+    if matched is not None:
+        return matched
 
-    return next((element for element in candidates if is_text_input(element)), None) or next(iter(candidates), None)
+    flagged = [element for element in items if element.focused]
+
+    return next((element for element in flagged if is_text_input(element)), None) or next(iter(flagged), None)
 
 
 def name_the_fields(fields: Iterable[ControlView]) -> str:
