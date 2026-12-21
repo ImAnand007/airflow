@@ -16,7 +16,7 @@ from .safety import Risk, classify
 UNSEEN = "unseen"                    # the pack's question for a place that could not be read
 CLICK_REACH_IN_POINTS = 8.0          # a drag that ends this close to where it began is a click
 # What the live tree is asked about an element at a point, and about each step up from it.
-LIVE_ATTRIBUTES = ("AXRole", "AXTitle", "AXDescription", "AXHelp", "AXFrame", "AXParent")
+LIVE_ATTRIBUTES = ("AXRole", "AXTitle", "AXDescription", "AXHelp", "AXValue", "AXFrame", "AXParent")
 
 
 ReadPoint = Callable[[object, int | None, float, float], pointwords.Under]

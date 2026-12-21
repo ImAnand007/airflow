@@ -140,3 +140,33 @@ def test_a_word_under_the_point_is_read_from_the_region_around_it_at_screen_scal
 
     assert pointwords.words_at(0, 200.0, 100.0, window=(image, frame), read=read) == "Enviar"
     assert fake_quartz.regions == [(160.0, 116.0, 480.0, 168.0)]
+
+
+class NamedText:
+    """A reader whose hit test answers with one text element and the attributes it carries."""
+
+    def __init__(self, attributes: dict) -> None:
+        self.ax = self
+        self.attributes = attributes
+
+    def element_at(self, pid: int, x: float, y: float) -> str:
+        return "text"
+
+    def attrs(self, handle: object, names: list[str]) -> dict:
+        return {name: self.attributes.get(name) for name in names}
+
+
+def test_a_text_element_is_named_by_the_value_it_holds():
+    assert pointwords.name_from({"AXRole": "AXStaticText", "AXValue": "Delete"}) == "Delete"
+    assert pointwords.name_from({"AXRole": "AXStaticText", "AXTitle": "Send", "AXValue": "Delete"}) == "Send | Delete"
+
+
+def test_a_value_that_is_not_a_text_element_names_nothing():
+    assert pointwords.name_from({"AXRole": "AXGroup", "AXValue": "Delete"}) == ""
+    assert pointwords.name_from({"AXRole": "AXImage", "AXValue": "a photo"}) == ""
+
+
+def test_the_name_at_a_point_reads_the_value_of_a_text_element():
+    reader = NamedText({"AXRole": "AXStaticText", "AXValue": "Delete"})
+
+    assert pointwords.name_at(reader, 7, POINT[0], POINT[1]) == "Delete"

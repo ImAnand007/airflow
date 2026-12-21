@@ -162,6 +162,13 @@ def test_a_named_full_cover_group_is_not_the_surface() -> None:
     assert _is_refused(_judge(reader))
 
 
+def test_a_layer_that_holds_readable_text_is_not_the_surface() -> None:
+    text = {"AXRole": "AXStaticText", "AXValue": "Delete"}
+    reader = PassiveReader(Handle("hint"), _tree(text, "group"))
+
+    assert _is_refused(_judge(reader))
+
+
 def test_a_button_over_the_surface_is_not_the_surface() -> None:
     reader = PassiveReader(Handle("hint"), _tree({"AXRole": "AXButton"}, "group"))
 
