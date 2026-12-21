@@ -314,7 +314,7 @@ macOS facts. They should be keyed by platform, with the neutral parts staying at
 
 | File | macOS-specific values | How to key it |
 |---|---|---|
-| `data/fast.yaml` | `browser_bundles`, `browser_scripting`, `private_bundles` (macOS bundle ids); `browser_apps` (app names) | Move the bundle ids and the scripting kinds under `platforms.darwin`; add `platforms.win32` (exe names, no scripting) and `platforms.linux` (`.desktop` ids). `browser_apps` is the neutral fallback |
+| `data/fast.yaml` | `browser_bundles`, `browser_scripting` (macOS bundle ids); `browser_apps` (app names) | Move the bundle ids and the scripting kinds under `platforms.darwin`; add `platforms.win32` (exe names, no scripting) and `platforms.linux` (`.desktop` ids). `browser_apps` is the neutral fallback |
 | `data/activation.yaml` | `keys.<name>.keycode` (macOS virtual keycode) and `keys.<name>.mask` (a `CGEventFlags` bit) | Key the keycode and the mask by platform (`keycode: {darwin: 61, win32: ..., linux: ...}`); the mask is macOS-only (Windows uses `VK_*`/`MOD_*`, Linux keysyms/XKB masks) |
 | `data/safety.yaml` | `terminal_bundles`, `messaging_bundles` (macOS bundle ids); `ax_flags` (AX attribute names); `secure_subroles` (AX subroles); `risky_keys` (`cmd+...`) | Bundles become per-platform app identifiers (bundle id / exe name / `.desktop` id); `ax_flags` and `secure_subroles` become per-platform attribute names (UIA properties, AT-SPI roles); `risky_keys` become per-platform shortcut names (`cmd` -> `ctrl`) |
 | `data/lang/<code>.yaml` | `recipes.do` holds action lines with `key cmd+n` | Resolve the shortcut token per platform (`cmd` -> `ctrl`), or have the recipe name an intent that the platform maps |

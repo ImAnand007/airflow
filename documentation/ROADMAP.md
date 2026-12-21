@@ -17,7 +17,7 @@ are planning dates rather than release commitments. See the [baseline](NEXT.md),
    recorded with its conditions.
 5. Keep the safety gate in `runtime/safety.py` authoritative: sending, deleting, paying, password
    fields and terminal actions are confirmed by runtime rules, never by a model. Keep local
-   defaults fail closed, avoid telemetry, and keep private apps and sites on the Mac.
+   defaults fail closed, avoid telemetry, and keep audio on the Mac.
 
 ## Measured baseline
 

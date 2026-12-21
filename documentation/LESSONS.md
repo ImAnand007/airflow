@@ -13,8 +13,7 @@ controls decide:
   `python -m tools.lessons off`.
 
 With neither set, lessons are off and the agent records nothing. When lessons are on, a failed
-command records a lesson automatically, except in a private app or site, while secure input is
-active, or where the front place cannot be verified as non-private.
+command records a lesson automatically, except while secure input is active.
 
 ## What a lesson holds
 
