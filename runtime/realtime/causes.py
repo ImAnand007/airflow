@@ -14,11 +14,6 @@ _CATEGORY_CODES = {
 }
 
 
-def warning_for(error: BaseException) -> str:
-    """Return the stable safe wire code for a startup failure."""
-    return code_for(error)
-
-
 def code_for(error: BaseException) -> str:
     """Map a typed transport or runtime error to its stable wire code."""
     if isinstance(error, RealtimeError):

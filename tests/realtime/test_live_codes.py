@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Callable
-
 import pytest
 
 from runtime.audio import MicrophoneUnavailable
@@ -153,7 +151,9 @@ def test_a_blank_key_rejected_by_the_socket_reports_live_key() -> None:
 
 @pytest.mark.parametrize("status, expected", [
     (401, "live.auth"),
+    (402, "live.quota"),
     (403, "live.auth"),
+    (408, "live.timeout"),
     (429, "live.quota"),
     (400, "live.setup"),
     (404, "live.setup"),

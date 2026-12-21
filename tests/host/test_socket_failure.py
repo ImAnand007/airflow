@@ -132,7 +132,9 @@ def _failing_send(status: int | None, error: object) -> SocketFailure:
 
 @pytest.mark.parametrize("status, category", [
     (401, AUTH_FAILURE),
+    (402, QUOTA_FAILURE),
     (403, AUTH_FAILURE),
+    (408, TIMEOUT_FAILURE),
     (429, QUOTA_FAILURE),
     (400, SETUP_FAILURE),
     (404, SETUP_FAILURE),
