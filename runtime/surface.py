@@ -14,6 +14,11 @@ if TYPE_CHECKING:
 # nothing in it can be pressed, but shapes are made by dragging from one point to another inside it.
 SURFACE_KIND = "canvas"
 SURFACE_ROLES = ("AXImage",)
+# Content laid over a surface does not block a drag across it when it is a plain container or
+# static content with no name and no press-like action: a group, a text or a picture.
+PASSIVE_ROLES = ("AXGroup", "AXStaticText", "AXImage")
+PRESS_LIKE_ACTIONS = frozenset({"AXPress", "AXConfirm", "AXOpen", "AXPick", "AXShowMenu",
+                                "AXIncrement", "AXDecrement"})
 # What a page is inside: a picture is a surface only when it is drawn on a page and not on a window.
 WEB_AREA_ROLE = "AXWebArea"
 # Smaller than this it is a picture on a page, not something to draw on.
@@ -27,6 +32,14 @@ def is_surface(node: dict, label: str) -> bool:
     if label or node.get("role") not in SURFACE_ROLES or not node.get("in_web") or node.get("offscreen"):
         return False
     return bool(frame) and frame[2] >= MINIMUM_WIDTH_IN_POINTS and frame[3] >= MINIMUM_HEIGHT_IN_POINTS
+
+
+def is_passive(role: object, actions: frozenset[str], name: str) -> bool:
+    """Whether what a point hits is plain content laid over a surface and not a control on it."""
+    if not isinstance(role, str) or role not in PASSIVE_ROLES or name:
+        return False
+
+    return not actions & PRESS_LIKE_ACTIONS
 
 
 # A surface is what the page is, not something on it: it takes at least this share of the page.
@@ -148,3 +161,36 @@ def holds(hit: object, handle: object, parent: Callable[[object], object | None]
         return False
 
     return reaches(hit, handle, parent) or reaches(handle, hit, parent)
+
+
+def shares_ancestor(one: object, other: object, parent: Callable[[object], object | None],
+                    limit: int = MAX_ANCESTORS) -> bool:
+    """Whether two elements are cousins under one ancestor within `limit` steps of each other.
+
+    A page lays content over its surface as a sibling under the group that wraps both, so neither
+    ancestor chain reaches the other; the shared ancestor is what ties the content to the surface.
+    """
+    known = _ancestor_set(other, parent, limit)
+    node: object | None = one
+    for _ in range(limit):
+        if node is None:
+            return False
+        if node in known:
+            return True
+
+        node = parent(node)
+
+    return False
+
+
+def _ancestor_set(start: object, parent: Callable[[object], object | None], limit: int) -> set[object]:
+    """The element and the at most `limit` elements it is inside, as a set of handles."""
+    found: set[object] = set()
+    node: object | None = start
+    for _ in range(limit):
+        if node is None:
+            break
+        found.add(node)
+        node = parent(node)
+
+    return found
