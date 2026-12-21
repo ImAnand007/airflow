@@ -10,7 +10,9 @@ shows a fraction of it. Three moves cover what people ask for:
 The wheel is posted in pixel units and in small steps: a single huge delta is clamped (or
 dropped) by most apps, so a jump to the bottom would stop half way. Keyboard combos
 (Page Down, Home, End) would be simpler but they go to whatever has the focus, which is
-often a field the user is typing in.
+often a field the user is typing in. Going to an end of the page in front is decided by
+runtime/pageedge.py, which presses Home or End first and reads the page back; `edge()` here
+is its wheel fallback, and what a window that is not in front uses.
 
 Everything macOS goes through `events`, an object with `wheel(dy)` (positive scrolls up)
 and `screen_height()`. It is built on first use, so importing this module never loads
