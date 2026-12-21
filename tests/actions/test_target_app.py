@@ -215,3 +215,28 @@ def test_a_replacement_the_app_lists_only_in_ax_windows_is_followed():
 
     assert targetwindow.refresh_window(reader, NOTES["pid"]) == "other"
     assert command_target.current().window == "other"
+
+
+def test_a_delivery_keeps_the_window_the_command_was_verified_on():
+    reader = wrapped({"app41": {"AXFocusedWindow": "win", "AXMainWindow": "win"},
+                      "win": {"AXRole": "AXWindow", "AXWindowNumber": 77},
+                      "other": {"AXRole": "AXWindow", "AXWindowNumber": 78}})
+    pinned(reader)
+    reader.ax.ax.nodes["app41"]["AXFocusedWindow"] = "other"
+    reader.ax.ax.nodes["app41"]["AXMainWindow"] = "other"
+
+    assert targetwindow.pinned_window(reader, NOTES["pid"]) == "win"
+    assert targetwindow.refresh_window(reader, NOTES["pid"]) == "other"
+
+
+def test_a_delivery_stops_when_the_window_it_was_verified_on_is_gone():
+    reader = wrapped({"app41": {"AXFocusedWindow": "win", "AXMainWindow": "win"},
+                      "win": {"AXRole": "AXWindow", "AXWindowNumber": 77},
+                      "other": {"AXRole": "AXWindow", "AXWindowNumber": 78}})
+    pinned(reader)
+    reader.ax.ax.nodes["app41"]["AXFocusedWindow"] = "other"
+    reader.ax.ax.nodes["app41"]["AXMainWindow"] = "other"
+    del reader.ax.ax.nodes["win"]
+    reader.ax.ax.errors["win"] = -25202
+
+    assert targetwindow.pinned_window(reader, NOTES["pid"]) is None
