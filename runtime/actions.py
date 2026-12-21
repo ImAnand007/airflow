@@ -5,17 +5,17 @@ import re
 from dataclasses import dataclass, field, replace
 
 from .actionnumber import ParseError, line_excerpt, parse_number
-from .actionpatterns import DRAG, DRAW_SHAPES, LINE, MAX_NUMBER_DIGITS as MAX_NUMBER_DIGITS, NAMED, POINT, QUOTED, RUN
+from .actionpatterns import DRAG, DRAW_SHAPES, LINE, MAX_NUMBER_DIGITS as MAX_NUMBER_DIGITS, NAMED, POINT, PROGRAM, QUOTED
 from .actiontext import escape, escape_line_breaks, unescape
 from .linestream import MAX_ERROR_LENGTH as MAX_ERROR_LENGTH, MAX_ERRORS, MAX_LINE_LENGTH, LineBuffer
 from .toolmarkup import ToolMarkup, has_tool_markup, record_error
 
 VERBS = ("open_app", "press", "type", "key", "open_url", "open_path", "save", "draw", "note", "erase", "scroll", "drag",
          "copy", "copy_page", "paste", "select", "back", "forward", "tab", "focus", "read", "answer", "open",
-         "confirm", "done", "wait", "menu", "select_text", "window", "look", "long", "run")
+         "confirm", "done", "wait", "menu", "select_text", "window", "look", "long", "run", "again")
 # Verbs after which the element ids of the snapshot can no longer be trusted.
 TREE_CHANGING = ("open_app", "press", "key", "open_url", "open_path", "save", "scroll", "drag",
-                 "paste", "back", "forward", "tab", "open", "menu", "window", "run")
+                 "paste", "back", "forward", "tab", "open", "menu", "window", "run", "again")
 # `scroll` takes one of these words, or a #N target (bring that element into view).
 DIRECTIONS = ("down", "up", "top", "bottom")
 # The verbs that take a bare word instead of a quoted argument, and the words they take.
@@ -40,7 +40,7 @@ class Action:
     opens_in_new_tab: bool = False         # open_url only: a new tab instead of the tab in front
     kind: str = ""                         # with `label`: a control named by kind and label, found when the line runs
     label: str = ""
-    arguments: tuple[str, ...] = ()        # run only: the values of the skill named by `text`
+    arguments: tuple[str, ...] = ()        # the values of the skill `run` names in `text`, or the old and new ones of `again`
     # Where the line stands in the reply that streamed it; a reply sent again restarts at 0.
     position: int | None = field(default=None, compare=False, repr=False)
 
@@ -51,7 +51,7 @@ class Action:
     @property
     def finds_itself(self) -> bool:
         """Whether the line locates and checks its own target when it runs (runtime/world/perform.py)."""
-        return self.verb == "run" or bool(self.kind)
+        return self.verb in ("run", "again") or bool(self.kind)
 
     def _named_line(self) -> str:
         head = f"key {self.text} on" if self.verb == "key" else self.verb
@@ -63,8 +63,9 @@ class Action:
         """The action as the line that parses back into it."""
         if self.kind:
             return self._named_line()
-        if self.verb == "run":
-            return " ".join(["run", *(f'"{escape(part)}"' for part in (self.text or "", *self.arguments))])
+        if self.verb in ("run", "again"):
+            quoted = self.arguments if self.text is None else (self.text, *self.arguments)
+            return " ".join([self.verb, *(f'"{escape(part)}"' for part in quoted)])
         parts = [self.verb]
         if self.shape:
             parts.append(self.shape)
@@ -92,11 +93,15 @@ class Action:
 
 
 def _parse_named(line: str, raw: str, shown: str) -> Action | None:
-    """A line that names its control by kind and label, or a `run` of a skill; None for any other line."""
-    run = RUN.match(line)
-    if run is not None:
-        name, *arguments = (unescape(part) for part in QUOTED.findall(run[1]))
-        return Action("run", text=name, arguments=tuple(arguments), raw=raw)
+    """A line that names its control by kind and label, or that stands for several steps; None for any other line."""
+    program = PROGRAM.match(line)
+    if program is not None:
+        quoted = tuple(unescape(part) for part in QUOTED.findall(program[2]))
+        if program[1] == "run":
+            return Action("run", text=quoted[0], arguments=quoted[1:], raw=raw)
+        if len(quoted) % 2 or not all(map(str.strip, quoted)):
+            raise ParseError(f"again needs pairs of quoted values, each old one and its new one: {shown}")
+        return Action("again", arguments=quoted, raw=raw)
 
     named = NAMED.match(line)
     if named is None:
@@ -213,9 +218,9 @@ def parse_line(line: str) -> Action | None:
         # A bubble on its own, or beside an element: `note "text"` / `note #N "text"`.
         if not text:
             raise ParseError(f"note needs a quoted text: {shown}")
-    elif verb == "run":
-        # `run "skill" "value" ...` is read above; anything reaching here is malformed.
-        raise ParseError(f"run needs a quoted skill name, then quoted values: {shown}")
+    elif verb in ("run", "again"):
+        # The valid shapes are read above; anything reaching here is malformed.
+        raise ParseError(f"{verb} needs quoted values and nothing else: {shown}")
     elif verb == "drag":
         # The two valid shapes are read above; anything reaching here is malformed.
         raise ParseError(f"drag needs #A #B, #A dx dy or #A x1 y1 x2 y2: {shown}")

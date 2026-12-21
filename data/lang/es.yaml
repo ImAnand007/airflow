@@ -183,6 +183,7 @@ fast:
     select_text: "Seleccionando texto"
     window: "Acomodando la ventana"
     run: "Haciendo «{name}»"
+    again: "Haciendo lo mismo con el siguiente"
   # Lo que la acción de guardar le dice a la persona cuando no puede guardar el documento
   # (runtime/savepanel.py).
   save:

@@ -45,6 +45,7 @@ def test_every_verb_has_a_sentence_in_both_languages(code):
             "select_text": 'select_text "hola"',
             "window": "window left",
             "run": 'run "nueva nota"',
+            "again": 'again "leche" "pan"',
         }[verb]
         action = parse_line(line)
 

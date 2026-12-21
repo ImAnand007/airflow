@@ -39,5 +39,6 @@ POINT = re.compile(rf'^(?:(?P<verb>press|open|menu)|draw\s+(?P<shape>{"|".join(D
 NAMED = re.compile(r"""^(?:(?P<verb>press|open|menu|focus|type|paste)|key\s+(?P<combo>\S+)\s+on)
         \s+(?P<kind>[a-z]+)\s+"(?P<label>(?:[^"\\]|\\.)*)"
         (?:\s+"(?P<text>(?:[^"\\]|\\.)*)")?\s*$""", re.X)
-RUN = re.compile(r'^run((?:\s+"(?:[^"\\]|\\.)*")+)\s*$')
+# The lines that stand for several steps: a skill with its values, or the last item of the task with other values.
+PROGRAM = re.compile(r'^(run|again)((?:\s+"(?:[^"\\]|\\.)*")+)\s*$')
 QUOTED = re.compile(r'"((?:[^"\\]|\\.)*)"')

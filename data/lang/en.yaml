@@ -155,6 +155,7 @@ fast:
     select_text: "Selecting text"
     window: "Arranging the window"
     run: "Doing \"{name}\""
+    again: "Doing the same with the next one"
   # What the save action tells the person when it cannot save the document (runtime/savepanel.py).
   save:
     no_document: "there is no document to save"
