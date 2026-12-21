@@ -25,6 +25,7 @@ class FakeAX:
     def __init__(self):
         self.nodes = {}
         self.sets = []
+        self.reads = []
         self.ignored = set()
         self.refusals = {}
         self.AS = FakeAS(self.nodes)
@@ -34,6 +35,7 @@ class FakeAX:
         return {name: node[name] for name in names if name in node}
 
     def attr(self, handle, name):
+        self.reads.append(name)
         return self.nodes.get(handle, {}).get(name)
 
     attr_raw = attr
@@ -96,29 +98,46 @@ def test_a_selection_of_the_whole_value_takes_the_whole_text():
     ax = FakeAX()
     a_field(ax, value="informe.txt", selected="informe.txt")
 
-    assert backgroundedit.selection_takes_text(ax, FIELD, "revisado.txt") is True
+    assert backgroundedit.can_selection_take_text(ax, FIELD, "revisado.txt") is True
 
 
 def test_a_pre_selected_start_the_text_completes_takes_the_whole_value():
     ax = FakeAX()
     a_field(ax, value="informe.txt", selected="informe")
 
-    assert backgroundedit.selection_takes_text(ax, FIELD, "revisado") is False
-    assert backgroundedit.selection_takes_text(ax, FIELD, "revisado.txt") is True
+    assert backgroundedit.can_selection_take_text(ax, FIELD, "revisado") is False
+    assert backgroundedit.can_selection_take_text(ax, FIELD, "revisado.txt") is True
 
 
 def test_a_selection_inside_the_value_stands_for_its_own_part():
     ax = FakeAX()
     a_field(ax, value="borrador-informe.txt", selected="informe")
 
-    assert backgroundedit.selection_takes_text(ax, FIELD, "revisado.txt") is False
+    assert backgroundedit.can_selection_take_text(ax, FIELD, "revisado.txt") is False
 
 
 def test_a_field_that_names_no_selection_takes_no_whole_value():
     ax = FakeAX()
     a_field(ax, value="informe.txt")
 
-    assert backgroundedit.selection_takes_text(ax, FIELD, "revisado.txt") is False
+    assert backgroundedit.can_selection_take_text(ax, FIELD, "revisado.txt") is False
+
+
+def test_a_secure_field_is_not_probed_for_its_value():
+    ax = FakeAX()
+    a_field(ax, value="secreto", selected="secreto", AXSubrole="AXSecureTextField")
+    ax.reads.clear()
+
+    assert backgroundedit.can_selection_take_text(ax, FIELD, "revisado") is False
+    assert "AXValue" not in ax.reads and "AXSelectedText" not in ax.reads
+
+
+def test_a_selection_that_could_be_elsewhere_takes_no_whole_value():
+    ax = FakeAX()
+    a_field(ax, value="abc abc", selected="abc")
+
+    assert backgroundedit.has_text_carrying_the_tail("abc abc", "abc", "xyz abc") is False
+    assert backgroundedit.can_selection_take_text(ax, FIELD, "xyz abc") is False
 
 
 def test_a_name_is_put_in_the_whole_field_and_read_back():
@@ -154,6 +173,14 @@ def test_a_selection_inside_the_value_is_replaced_even_when_the_text_carries_the
     assert backgroundedit.replace_text(ax, an_edit(text="revisado.txt")) is True
     assert ax.sets == [(FIELD, "AXSelectedText", "revisado.txt")]
     assert ax.nodes[FIELD]["AXValue"] == "borrador-revisado.txt.txt"
+
+
+def test_a_selected_text_that_appears_twice_is_replaced_where_it_sits():
+    ax = FakeAX()
+    a_field(ax, value="abc abc", selected="abc")
+
+    assert backgroundedit.replace_text(ax, an_edit(text="xyz abc")) is True
+    assert ax.sets == [(FIELD, "AXSelectedText", "xyz abc")]
 
 
 def test_a_secure_field_is_never_written():

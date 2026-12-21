@@ -1,12 +1,5 @@
-"""`select_text #N`: the words are selected only where the next key will act on them.
-
-Every test uses fakes: the accessibility tree is a dictionary whose raw reads hand over the
-types a real host hands over, the app answers which of its elements has its keyboard, and no
-document, window or key of this machine is touched.
-"""
 import pytest
 
-from runtime import keys
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
 from runtime.executor import DONE, FAILED, Executor
@@ -17,13 +10,13 @@ APPLICATION = "app7"
 WINDOW = "win"
 VIEW = "view"
 INSIDE = "inside"
+INNER = "inner"
+ELSEWHERE = "elsewhere"
 WORDS = "palabra importante"
 DOCUMENT = "Primera línea. La segunda tiene una palabra importante."
 
 
 class HostArray:
-    """An array as a host hands it over: it can be walked and counted, and it is not a list."""
-
     def __init__(self, items: list) -> None:
         self._items = items
 
@@ -34,36 +27,37 @@ class HostArray:
         return len(self._items)
 
 
-class HostValue:
-    """A frame as a host hands it over raw: opaque, read only through `attr`."""
+class OpaqueFrame:
+    pass
 
 
-class HostElement(str):
-    """An element as a host hands it over: another one for the same element is equal, not the same."""
+class ValueEqualHandle(str):
+    pass
 
 
 class FakeApp:
-    """A tree by handle, and the element the app itself says has its keyboard."""
-
     def __init__(self, focused: str | None) -> None:
-        self.nodes: dict = {
+        self.nodes: dict[object, dict[str, object]] = {
             APPLICATION: {"AXRole": "AXApplication", "AXFocusedUIElement": focused},
             WINDOW: {"AXRole": "AXWindow"},
             INSIDE: {"AXRole": "AXTextField", "AXParent": VIEW},
+            INNER: {"AXRole": "AXStaticText", "AXParent": VIEW},
+            ELSEWHERE: {"AXRole": "AXTextField", "AXParent": WINDOW, "AXValue": "otra cosa"},
             VIEW: {"AXRole": "AXTextArea", "AXParent": WINDOW, "AXValue": DOCUMENT},
         }
         self.sets: list = []
         self.focus_follows_the_set = True
         self.drops_the_range = False
+        self.on_range_set = None
 
     def attr_raw(self, handle, name):
         value = self.nodes.get(handle, {}).get(name)
         if name in ("AXChildren", "AXSelectedRows", "AXWindows") and value is not None:
             return HostArray(value)
         if name in ("AXFrame", "AXPosition") and value is not None:
-            return HostValue()
+            return OpaqueFrame()
         if name in ("AXFocusedUIElement", "AXParent") and value is not None:
-            return HostElement(value)
+            return ValueEqualHandle(value)
 
         return value
 
@@ -79,6 +73,8 @@ class FakeApp:
         node = self.nodes.setdefault(handle, {})
         if name == "AXSelectedTextRange":
             node["AXSelectedText"] = "" if self.drops_the_range else _range_text(node["AXValue"], value)
+            if self.on_range_set is not None:
+                self.on_range_set()
             return 0
         node[name] = value
         if name == "AXFocused" and value and self.focus_follows_the_set:
@@ -122,6 +118,16 @@ class Hands:
         return True
 
 
+class Selecting(Executor):
+    @staticmethod
+    def _secure() -> bool:
+        return False
+
+    @staticmethod
+    def _text_range(location: int, length: int) -> tuple[int, int]:
+        return location, length
+
+
 def snapshot() -> Snapshot:
     element = Element(id=1, role="AXTextArea", kind="textarea", label="",
                       frame=[100.0, 100.0, 400.0, 200.0], handle=VIEW)
@@ -130,20 +136,12 @@ def snapshot() -> Snapshot:
 
 
 @pytest.fixture
-def hands(monkeypatch):
-    input_device = Hands()
-    monkeypatch.setattr(keys, "press", input_device.press)
-    monkeypatch.setattr("runtime.executor.time.sleep", lambda seconds: None)
-    monkeypatch.setattr("runtime.executor.TEXT_ARRIVES_S", 0.0)
-    monkeypatch.setattr(Executor, "_secure", staticmethod(lambda: False))
-    monkeypatch.setattr(Executor, "_text_range", staticmethod(lambda location, length: (location, length)))
-
-    return input_device
+def hands() -> Hands:
+    return Hands()
 
 
-def select_words(app: FakeApp, hands: Hands) -> Result:
-    return Executor(FakeReader(app), AllowAll(), input_device=hands).run(
-        parse_line(f'select_text #1 "{WORDS}"'), snapshot(), "es")
+def select_words(app: FakeApp, hands: Hands, line: str = f'select_text #1 "{WORDS}"') -> Result:
+    return Selecting(FakeReader(app), AllowAll(), input_device=hands).run(parse_line(line), snapshot(), "es")
 
 
 def test_a_view_without_the_keyboard_is_focused_and_the_words_are_selected(hands):
@@ -163,12 +161,20 @@ def test_a_view_that_already_has_the_keyboard_is_selected_the_same_way(hands):
     assert result.status == DONE and app.nodes[VIEW]["AXSelectedText"] == WORDS
 
 
-def test_a_keyboard_in_a_control_inside_the_view_is_still_that_view(hands):
-    app = FakeApp(focused=INSIDE)
+def test_a_keyboard_in_a_plain_child_of_the_view_is_still_that_view(hands):
+    app = FakeApp(focused=INNER)
     app.focus_follows_the_set = False
     result = select_words(app, hands)
 
     assert result.status == DONE and app.nodes[VIEW]["AXSelectedText"] == WORDS
+
+
+def test_a_keyboard_in_an_editable_control_inside_the_view_is_not_that_view(hands):
+    app = FakeApp(focused=INSIDE)
+    app.focus_follows_the_set = False
+    result = select_words(app, hands)
+
+    assert result.status == FAILED and "keyboard" in result.detail
 
 
 def test_a_keyboard_that_did_not_end_in_the_view_is_not_reported_as_selected(hands):
@@ -194,3 +200,12 @@ def test_a_range_that_is_lost_after_the_view_is_focused_is_not_reported_as_selec
     result = select_words(app, hands)
 
     assert result.status == FAILED and "did not take" in result.detail
+
+
+def test_a_targetless_selection_is_not_reported_when_the_keyboard_moved(hands):
+    app = FakeApp(focused=VIEW)
+    app.on_range_set = lambda: app.nodes[APPLICATION].__setitem__("AXFocusedUIElement", ELSEWHERE)
+
+    result = select_words(app, hands, f'select_text "{WORDS}"')
+
+    assert result.status == FAILED and "keyboard" in result.detail

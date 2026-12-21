@@ -9,13 +9,13 @@ from dataclasses import replace
 
 from vendor.opendive.mac import tree as T
 
-from . import apps, backgroundedit, capabilities, chain, clipboard, controlaction, copydispatch, copyguard, savepanel
+from . import apps, capabilities, chain, clipboard, controlaction, copydispatch, copyguard, livefield, savepanel
 from . import clipboard_shortcuts, environment, handback, host, keys, liveapps
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
 from . import target as command_target, targetwindow, vision
 from .actions import Action
-from .axtree import Element, Snapshot, quote_field, safety_rules
+from .axtree import Element, Snapshot, safety_rules
 from . import canvasedit, drawing, pointwords
 from .consent import focus_matches, selection_matches
 from .controls import CHOICE_ROLES, reports_enabled, reports_focused
@@ -91,7 +91,6 @@ FRONT_WAIT_S, LOAD_WAIT_S = 8.0, 3.0
 CLIPBOARD_WAIT_S = 0.3
 CLIPBOARD_POLL_S = 0.02
 COPY_DETAIL_CHARS = 200     # what the caller is told was copied: enough to name it, not the whole page
-FIELD_DETAIL_CHARS = 80     # what the caller is told a written field now holds: enough to name it
 
 
 def _mac_windows(reader):
@@ -1286,7 +1285,8 @@ class Executor:
                 return fallback, refused
         if self.stop.is_set():
             return fallback, Result(STOPPED, a.line())
-        ok = el.handle is not None and self.reader.ax.set_attr(el.handle, "AXFocused", True) == 0
+        live = self._live_focused_handle(snap)
+        ok = el.handle is not None and (el.handle == live or self.reader.ax.set_attr(el.handle, "AXFocused", True) == 0)
         if not ok and el.frame and el.frame[2] > 0:
             if self.stop.is_set():
                 return fallback, Result(STOPPED, a.line())
@@ -1367,9 +1367,10 @@ class Executor:
             return allowed
         typed = getattr(self._ctx, "text", None)
         text = self._localised((a.text or "") if typed is None else typed)
-        if (delivered := self._deliver_in_target(a.line(), typing_request(self.reader, el, text))) is not None:
+        request = None if el is not None and self._password_field(el) else typing_request(self.reader, el, text)
+        if (delivered := self._deliver_in_target(a.line(), request)) is not None:
             return delivered
-        edited = self._replace_live_field(a, el, snap, text)
+        edited = livefield.write(self, a, el, snap, text)
         if edited is not None:
             return edited
         if a.target is not None and el is not None and not self.dry_run and controlaction.holds_replaceable_value(el):
@@ -1396,7 +1397,7 @@ class Executor:
         if self._type_text(text) is False:
             return Result(STOPPED, a.line(), "stopped while typing")
 
-        return Result(DONE, a.line(), self._typed_field_detail(a, el, risk), fallback=fallback,
+        return Result(DONE, a.line(), livefield.text_detail(self, a, el, snap, risk), fallback=fallback,
                       risk=risk.kind if risk else None)
 
     @staticmethod
@@ -1488,11 +1489,11 @@ class Executor:
         refused = self._copy_refused(a, None, snap)
         if refused is not None:
             return refused
-        before = clipboard.get()
+        before, revision = clipboard.get(), clipboard.change_count()
         r = self._send_shortcut(a, risk)
         if r.status != DONE:
             return r
-        now = self._clipboard_after(before)
+        now = self._clipboard_after(before, revision)
         if self.stop.is_set():
             return Result(STOPPED, a.line())        # the user took the Mac back while it waited
         if now is None:
@@ -1506,12 +1507,13 @@ class Executor:
             return Result(FAILED, line, "could not write to the clipboard")
         return Result(DONE, line, clipboard.summarize(text, COPY_DETAIL_CHARS))
 
-    def _clipboard_after(self, before: str) -> str | None:
-        """Wait for the app to answer the copy: the new text, or None when nothing changed."""
+    def _clipboard_after(self, before: str, revision: int | None) -> str | None:
+        """Wait for the app to answer the copy: the text now on the clipboard, or None when the
+        pasteboard did not change. The revision catches a copy of the text that was already there."""
         deadline = time.monotonic() + CLIPBOARD_WAIT_S
         while True:
             now = clipboard.get()
-            if now != before:
+            if now != before or clipboard.change_count() != revision:
                 return now
             if self.stop.is_set() or time.monotonic() >= deadline:
                 return None
@@ -1659,44 +1661,6 @@ class Executor:
         except Exception:  # noqa: BLE001
             return None
         return Result(DONE, a.line(), "selected in its window")
-
-    def _replace_live_field(self, a: Action, el: Element | None, snap: Snapshot | None, text: str) -> Result | None:
-        """Write the live focused field's own content through accessibility, or None to type it.
-
-        A window that is behind cannot take keys, so its focused field is written here. In front it
-        happens only for an editor that selected its whole value, so the text takes its place.
-        """
-        if a.target is not None or el is None or el.handle is None or el.seen:
-            return None
-        if el.handle != self._live_focused_handle(snap) or self._secure():
-            return None
-        behind = command_target.is_target_behind(self.reader)
-        if not behind and not backgroundedit.selection_takes_text(self.reader.ax, el.handle, text):
-            return None
-
-        edit = backgroundedit.TextEdit(el.handle, text,
-                                       lambda: self._secure() or el.handle != self._live_focused_handle(snap))
-        edited = backgroundedit.replace_text(self.reader.ax, edit)
-        if self.stop.is_set():
-            return Result(STOPPED, a.line())
-        if edited is None:
-            return Result(FAILED, a.line(), "the focused field is not an editable text field") if behind else None
-        if not edited:
-            return Result(FAILED, a.line(), "the focused field did not take the text") if behind else None
-        held = backgroundedit.attribute_text(self.reader.ax, el.handle, "AXValue") or text
-
-        return Result(DONE, a.line(), f'the focused field now holds "{quote_field(held, FIELD_DETAIL_CHARS)}"')
-
-    def _typed_field_detail(self, a: Action, el: Element | None, risk: Risk | None) -> str:
-        """What a bare type left in the live field, so a value that came out wrong is visible."""
-        if a.target is not None or el is None or el.handle is None or not controlaction.is_text_input(el):
-            return ""
-        if el.secure or self._secure() or (risk is not None and risk.kind == "credentials"):
-            return ""
-
-        held = backgroundedit.attribute_text(self.reader.ax, el.handle, "AXValue")
-
-        return "" if held is None else f'the focused field now holds "{quote_field(held, FIELD_DETAIL_CHARS)}"'
 
     # ---- an element's own menu (what a secondary click shows) -------------------------------
 
@@ -1861,12 +1825,24 @@ class Executor:
         if ax.set_attr(handle, "AXSelectedTextRange", self._text_range(location, length)) != 0:
             return Result(FAILED, a.line(), "this text does not let a part of it be selected")
         now = verify.field_text(ax, handle, "AXSelectedText")
-        chain = self._ancestors(self._live_focused_handle(snap), FOCUS_ANCESTORS) if el is not None else [handle]
+        chain = self._ancestors(self._live_focused_handle(snap), FOCUS_ANCESTORS)
+        if el is None and not chain:
+            chain = [handle]
+        if self._keyboard_is_in_another_text(handle, snap):
+            chain = []
         is_matching = text_selection.is_selection_matching(value, (at, n), now)
-        detail = text_selection.selection_detail(handle, chain, is_matching)
+        detail = text_selection.describe_selection_problem(handle, chain, is_matching)
         if detail:
             return Result(FAILED, a.line(), detail)
         return Result(DONE, a.line(), "selected", fallback=fallback, risk=risk.kind if risk else None)
+
+    def _keyboard_is_in_another_text(self, handle: object, snap: Snapshot | None) -> bool:
+        """Whether the keyboard is in another editable text control than the one selected in."""
+        focused = self._keyboard_element(snap)
+        if focused is None or focused.handle is None or focused.handle == handle:
+            return False
+
+        return controlaction.is_text_input(focused)
 
     def _do_back(self, a, el, snap, risk) -> Result:
         return self._send_shortcut(a, risk)

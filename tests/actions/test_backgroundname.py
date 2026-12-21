@@ -3,11 +3,25 @@ import pytest
 from runtime import target as command_target
 from runtime.actions import parse_line
 from runtime.axtree import Snapshot
-from runtime.executor import DONE, FAILED, REFUSED
-from runtime.safety import AllowAll, DenyAll
+from runtime.executor import DONE, FAILED, REFUSED, STOPPED
+from runtime.safety import AllowAll, DenyAll, StopFlag
 
-from tests.support.namefakes import (FIELD, FINDER, MUSIC, NAME, FakeReader, Quiet, QuietAndSecure,
+from tests.support.namefakes import (FIELD, FINDER, MUSIC, NAME, FakeAX, FakeReader, Quiet, QuietAndSecure,
                                      WatchingTakeover, a_name_field, page, type_the_name)
+
+
+class StoppingAfterAValueRead(FakeAX):
+    """A backend that reports the user stopped as soon as the field's value is read."""
+
+    def __init__(self, stop: StopFlag) -> None:
+        super().__init__()
+        self.stop = stop
+
+    def attr_raw(self, handle: object, name: str) -> object:
+        if name == "AXValue":
+            self.stop.set()
+
+        return super().attr_raw(handle, name)
 
 
 @pytest.fixture(autouse=True)
@@ -89,13 +103,33 @@ def test_a_field_that_does_not_read_back_is_not_typed_again(pinned, sent):
     assert sent == [] and (FIELD, "AXValue", NAME) in pinned.ax.sets
 
 
-def test_the_apps_focused_field_is_written_whatever_window_it_names(pinned, sent):
+def test_the_apps_focused_field_in_another_window_is_not_written(pinned, sent):
     a_name_field(pinned, handle="other", window="other")
 
     result = type_the_name(pinned)
 
-    assert result.status == DONE and sent == []
-    assert ("other", "AXValue", NAME) in pinned.ax.sets
+    assert result.status == DONE and sent == [("type", NAME)]
+    assert not [change for change in pinned.ax.sets if change[1] in ("AXValue", "AXSelectedText")]
+
+
+def test_a_stop_during_the_reads_never_writes_the_field(sent):
+    stop = StopFlag()
+    reader = FakeReader()
+    reader.sent = sent
+    reader.ax = StoppingAfterAValueRead(stop)
+    reader.ax.front_pid = FINDER["pid"]
+    reader.ax.nodes[f"app{FINDER['pid']}"] = {"AXFocusedWindow": "win", "AXMainWindow": "win"}
+    reader.ax.nodes["win"] = {"AXRole": "AXWindow", "AXWindowNumber": 77}
+    assert command_target.pin_window(reader) is not None
+    reader.ax.front_pid = MUSIC["pid"]
+    a_name_field(reader)
+    executor = Quiet(reader, AllowAll())
+    executor.stop = stop
+
+    result = executor.run(parse_line(f'type "{NAME}"'), page(), "es")
+
+    assert result.status == STOPPED and sent == []
+    assert not [change for change in reader.ax.sets if change[1] in ("AXValue", "AXSelectedText")]
 
 
 def test_enter_goes_through_the_normal_key_path(pinned, sent):

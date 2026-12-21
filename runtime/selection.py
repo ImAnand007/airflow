@@ -129,7 +129,7 @@ def is_selection_matching(value: str, span: tuple[int, int], selected: object) -
     return " ".join(selected.split()) == expected
 
 
-def selection_detail(handle: object | None, focused_chain: list, is_matching: bool) -> str:
+def describe_selection_problem(handle: object | None, focused_chain: list[object], is_matching: bool) -> str:
     """What is wrong with the selection just made, empty when the next key acts on it.
 
     Args:
