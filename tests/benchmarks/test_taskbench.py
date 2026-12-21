@@ -308,7 +308,7 @@ def _agent(**result):
 
 
 def test_a_passing_task_runs_the_start_lines_asks_the_agent_and_tidies():
-    host = FakeHost({**STATE, "sandbox": "/tmp/sbox", "url": "https://example.com"})
+    host = FakeHost({**STATE, "sandbox": "/tmp/sbox", "url": "https://example.com", "front_app": "com.apple.finder"})
     task = _task(say={"es": "hola", "en": "hi"}, start=['open_path "{sandbox}"'],
                  expect=(("url_contains", "example.com"),))
     agent = _agent(answer="hi", steps=3, cloud_calls=1, cost_usd=0.002, error="")
