@@ -23,6 +23,7 @@ from .judging.completion import Completion
 from .judging.evidence import EvidenceRequest
 from .judging.hooks import JudgedSession, early_for
 from .judging.progress import JudgingProgress
+from .notebook import PageReads
 from .picturebudget import PictureBudget
 from .picturescreen import PictureScreen
 from .planner import BrainError, ChatBrain
@@ -142,7 +143,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         request = AnswerRequest(transcript, lang)
         history = list(history or [])
         previous = None                    # what the last action run here did on what it touched
-        notes: list[str] = []              # what the brain asked to know: the text of a page, what a copy took
+        reads = PageReads()
         takes_notes = "notes" in inspect.signature(self.brain.plan).parameters
         app_notes = _app_notes() if takes_notes and not blind and not self.ex.dry_run else []
         pending_plan = first_plan
@@ -274,7 +275,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     # A task in the person's own place: the planner is told so and given nothing of it.
                     snap = axtree.Snapshot(app={"name": (snap.app or {}).get("name", ""),
                                                 "bundle_id": (snap.app or {}).get("bundle_id", "")})
-                page_notes = [] if private_round else notes
+                page_notes = reads.turn_notes(is_private=private_round, is_blind=blind, controls=controls)
                 app_given = [] if private_round else select.for_app(app_notes, snap)
                 given = ([where] if where else []) + page_notes + app_given
                 wants_picture = (may_show and pending_plan is None and bool(snap.elements)
@@ -444,7 +445,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             replan = progress.request_finish() if progress else False
                             rep.finished = not replan and not rep.error
                             break
-                        if cloud and not picture_available and not notes and not asked_to_see:
+                        if cloud and not picture_available and not reads.has_evidence and not asked_to_see:
                             asked_to_see = replan = True
                             history.append(ANSWER_SIGHT_HINT)
                             break
@@ -460,8 +461,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         replan = True
                         break
                     if action.verb == "read":
-                        note, _ = self._read(cloud)
-                        notes[:] = [note]
+                        note, rows = self._read(cloud)
+                        reads.remember(note, rows)
                         history.append(historyprivacy.READ_HINT)
                         round_wait.read_only_replan = True
                         replan = True
@@ -622,6 +623,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
             self._account(rep)
         finally:
             self.ex.point_origin = None
+            reads.clear()
             if escalation is not None:
                 escalation.restore()
             if conversation is not None and callable(getattr(self.brain, "new_conversation", None)):
