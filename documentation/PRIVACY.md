@@ -206,7 +206,8 @@ verified, and a picture is checked again against a fresh read before it is sent.
 While `look.strict` is false as shipped, the capture-level privacy gates are suspended: a read that
 holds protected fields, card-like numbers or sensitive phrases no longer blocks the capture, and the
 pixels are not read to look for sensitive words before sending. So an unredacted picture of such a
-window can leave. A private app or site is still withheld whole by the turn-based planner: it
+window can leave, and a window whose read was cut short is still pictured. A private app or site is
+still withheld whole by the turn-based planner: it
 receives no text and no picture of that place. Setting `look.strict: true` restores the private,
 sensitive-content and pixel checks. A click or drag on a picture point has no control name to judge
 by, so the safety rules judge the words read on this Mac at that point (for a drag, at the
@@ -217,7 +218,8 @@ out-of-window points and rechecks the destination before acting.
 one such picture and the current partial transcript while you are still speaking, before the final
 command is known. It requires cloud planning enabled by consent, looking on, `cloud_sees: content`,
 a non-private front, a vision-capable API or gateway planner, and an unchanged picture from the
-shared allowance; subscription CLI planners remain text-only. The picture is sent unredacted. A
+shared allowance; subscription CLI planners remain text-only, and no sight draft is made for a
+request that is a task or an activity. The picture is sent unredacted. A
 draft request is an ordinary outbound request: cancelling, replacing or not using the command later
 does not retract what was already sent, and the final transcript can send another request. Secret
 masking is phrase-based, so it cannot cover a value spoken before you identify its type, including
@@ -294,7 +296,9 @@ transcripts, generated text, action details, target labels or quoted action argu
 - Retention is bounded by size: `session.jsonl`, `decisions.jsonl` and `usage.jsonl` rotate to
   `.1`, `.2`, ... when a file exceeds `FREEFALL_LOG_MAX_BYTES` (default 2,000,000 bytes), keeping
   `FREEFALL_LOG_BACKUPS` backups (default 3). Cloud call records in session logs add
-  provider/model, route, timings, tokens and cost only.
+  provider/model, route, tier, timings, tokens (cached tokens included), cost, elements sent and
+  dropped, whether the picture was left out and whether the reply was cut, and no words
+  (`runtime/callrecord.py`, `runtime/usage_log.py`).
 
 Models, weights, adapters and preferences live locally under `~/Library/Application Support/Freefall/`
 and `models/`. Local stores that hold anything derived from requests are:

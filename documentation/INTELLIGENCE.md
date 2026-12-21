@@ -52,9 +52,12 @@ connections receive text only.
 The app and runtime share `data/model_menu.json`, and the picker can ask the vendor for its own
 model list. A listing is kept for a day in Freefall's support folder, so opening the menu again
 makes no request, and the shipped menu is used when the vendor cannot be reached. A model that
-rejects temperature or reasoning is sent without that field (`data/providers.yaml` quirks), so a
-request does not fail on an option the model does not take. **Automatic** preserves the provider
-defaults independently of recommendation labels. With a key-based account, it also unlocks
+rejects temperature is sent without it, and a model that rejects a request that disables reasoning
+is sent with reasoning at low effort and remembered for the session once the retry is accepted
+(`data/providers.yaml` quirks), so a request does not fail on an option the model does not take.
+A reply cut at its token limit before any action line is an error, not a silent success.
+**Automatic** preserves the provider defaults independently of recommendation labels. With a
+key-based account, it also unlocks
 **Priority**. **Balanced** can use recorded successful calls to prefer a faster model in the same
 family when its observed average cost is no higher. It compares time to the first complete action
 line over at least five successful text calls per model. If there are no such timings in the
@@ -65,16 +68,18 @@ Local estimates use the date of the call. The published rates for
 [Gemini 3.8 Flash](https://aistudio.google.com/docs/models/gemini-3.8-flash#pricing) change on
 January 1, 2027.
 
-An optional backup account can send a request once when the primary returns a quota or rate limit
-error before any action has run. The backup is given a fresh exchange, and the picture only when it
-reads pictures; a retry that would expose additional window content is still refused.
+An optional backup account can send a request once when the primary returns HTTP 402 (quota) or
+429 (rate limit) before any action has run. The backup is given a fresh exchange, and the picture
+only when it reads pictures; a retry that would expose additional window content is still refused.
 
 ## Route by kind and account
 
 Every account with recommendations in `data/model_menu.json` plans a task on its balanced
-recommendation and a command on its fast one, whatever the vendor. A model the user pinned wins
-every route. A connected account is used even when no primary was saved, so the tier follows the
-account that is actually planning. The tier travels with each request, so a draft made while the
+recommendation and a command on its fast one, whatever the vendor, and a turn with a picture keeps
+its tier too. A connected account is used even when no primary was saved, so the tier follows the
+account that is actually planning. An explicit choice wins in a fixed order: a pinned model first,
+then a stuck-task recovery, then the picture model, then the complex route, and otherwise the
+tier's own. The tier travels with each request, so a draft made while the
 user is still speaking keeps its own kind. Claude's short catalog names (`haiku`, `sonnet`, `opus`)
 are resolved to real model ids through `data/model_names.yaml`.
 

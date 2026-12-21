@@ -140,15 +140,18 @@ that operation in order:
   whole value when the selection covers it, and a scroll uses `AXScrollToVisible`.
 - **Then events to that process.** Keys and text are posted to the target pid, and a click or a
   wheel turn goes to the target window, never to the session stream (`runtime/background/keys.py`,
-  `PidBridge`). A key is posted to a process only when the system will deliver it there: while the
-  app in front takes its input at the hardware level, no process-targeted key is posted, and the
+  `PidBridge`). The process wheel is turned in small steps (`runtime/background/scroll.py:
+  wheel_in_steps`). A key is posted to a process only when the system will deliver it there: while
+  the app in front takes its input at the hardware level, no process-targeted key is posted, and the
   action brings the target's window forward or fails instead.
 - **Read back.** Every strategy that has a control reads it or its window after the delivery
   (`runtime/background/verify.py`). A press must change a state attribute or the window, a typed
-  text must arrive, an inserted element must move. A key or a text with no target control cannot be
-  read back and is only reported as sent. A strategy that does not verify is remembered for the
-  session and not tried again (`runtime/capabilities.py`), and the executor falls back to the
-  ordinary rules: bring the target's window forward for that action or fail it.
+  text must arrive, an inserted element must move. A press on an element that is gone ends there,
+  because a click at the frame it used to occupy would hit whatever took its place. A key or a text
+  with no target control cannot be read back and is only reported as sent. A strategy that does not
+  verify is remembered for the session and not tried again (`runtime/capabilities.py`), and the
+  executor falls back to the ordinary rules: bring the target's window forward for that action or
+  fail it.
 
 ### Scrolling a page that is not in front
 

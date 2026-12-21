@@ -31,6 +31,12 @@ delivers an action inside a window that is not in front; `runtime/frames/` prepa
 turn carries. Guide mode (`runtime/guide/`) uses the same planner and refuses every action that
 changes the Mac.
 
+When the rules resolve a search on their own, its page opens at once while the judge is asked, in
+parallel, whether the request wants more than the page (a choice, a recommendation, a comparison or
+an answer); a yes continues the same request as a cloud task (`runtime/outcome.py`). A turn's tier
+follows the account and the request: a command is planned on the account's fast model and a task on
+its thinking model, on every route including a turn with a picture (`runtime/intelligence/`).
+
 ## Repository layout
 
 | Folder | What it is | Notes |
@@ -228,12 +234,15 @@ instructions of `data/prompts/judge.yaml`; `structured.py` asks one OpenAI-compa
 request, `messages.py` the same questions in the native Anthropic Messages form and `client.py`
 the plain chat request. `local.py` is the deterministic judge: it answers unknown for a predicate
 and no for a replan, and reads risk only from the local safety rules. `chain.py` holds the time
-limit: a primary answer that fails or runs late is replaced by the local one. `factory.py` builds
-the judge from the session's planner: a planner that sees content is asked with its own endpoint
-and model, `judge.model` may name another model on that endpoint or another vendor as
-`vendor:model`, and a private or local planner stays entirely local. `settings.py` validates the
-`judge` block of `data/fast.yaml` (enabled, `timeout_ms` per question, the done, early-done and
-replan thresholds, the model).
+limit: a primary answer that fails or runs late is replaced by the local one, and each fallback is
+counted with its reason (`judge_fallbacks`). `factory.py` builds the judge from the session's
+routed planner on the account's fast model: a planner that sees content is asked with its own
+endpoint, `judge.model` may name another model on that endpoint or another vendor as
+`vendor:model`, the request follows the planner's own option rules (temperature, reasoning and
+reply budget), and a private or local planner stays entirely local. `settings.py` validates the
+`judge` block of `data/fast.yaml` (enabled, `timeout_ms` per question, the done, early-done, replan,
+addressed and outcome thresholds, the model), and a change of the saved settings rebuilds the judge
+without a relaunch (`desk.py`).
 
 `runtime/judging/` is the session's one desk. `core.py` builds the judge once and counts its calls
 and milliseconds; `completion.py` asks `task_done` when a declared finish has no goal that can
@@ -249,9 +258,13 @@ action and never enters `runtime/safety.py`.
 person chooses (`openrouter` is the existing `key` account), the base URL, the key variable,
 whether the endpoint is cloud or loopback, the default model, the wire (`chat` for OpenAI-compatible
 chat completions, `anthropic` for the native Messages API), the models path and whether the vendor
-reads pictures (`true`, `false` or `unknown`). A second block gives request quirks by model prefix:
-a model that rejects temperature or disabled reasoning is sent without them, and a reasoning model
-gets a minimum reply budget. Adding a vendor is one entry and no code.
+reads pictures (`true`, `false` or `unknown`). A second block gives request quirks by model prefix,
+resolved by the longest matching prefix: a model that rejects temperature is sent without it, a
+model that rejects a request that disables reasoning is sent with a low effort and remembered for
+the session once the retry is accepted, and a reasoning model gets a minimum reply budget, because
+its reasoning counts against the reply's token limit (`runtime/model_options.py`). A reply cut at
+its limit before any action line is an error rather than a silent success (`runtime/completions.py`).
+Adding a vendor is one entry and no code.
 
 `runtime/providers/registry.py` reads that file once. `spec.py` parses `vendor` or `vendor:model`;
 `generic.py: ChatProvider` builds a chat brain or the native Anthropic one; `anthropic.py` streams
@@ -273,7 +286,9 @@ accessibility action (`AXPress`, `AXShowMenu`, `AXPick`, `AXConfirm`, `AXIncreme
 a wheel turn to the target process only. Every strategy that has a control reads it or its window
 back (`verify.py`); a key or a text with no target control is reported as sent but cannot be read
 back. A strategy that does not verify is remembered by `capabilities.py` and not tried again in the
-session. `refusals.py` refuses the shortcuts the system owns, from
+session. A press whose element is gone ends there instead of clicking at the frame it used to
+occupy, and the process wheel is turned in small steps. `refusals.py` refuses the shortcuts the
+system owns, from
 `data/fast.yaml: background.system_shortcuts`. `runtime/executor.py` tries this delivery first for
 a press, type, scroll or key when the target is behind, and falls back to the ordinary rules (bring
 the window forward for that action, or fail) when nothing verifies. `background.enabled` and
@@ -313,8 +328,9 @@ live verification against the services is pending.
 language pack; `policy.py` allows only the verbs that show something (`data/guide.yaml`) and
 returns the refusal for any other; `steps.py` numbers the draw lines. `data/prompts/guide.txt`
 instructs the planner to answer, point, note, read or wait, never to act. The `mode` setting
-(`act` or `guide`) is saved and travels over the protocol; the modules are implemented and unit
-tested, and wiring the saved mode into the command loop is pending.
+(`act` or `guide`) is saved and travels over the protocol; the command loop enforces it, so with
+`guide` saved only the showing lines run even while the words ask for an action (`runtime/guide/`,
+`preferences.mode()` in the gate).
 
 `runtime/appnotes/` keeps the person's standing preferences for one app, in the user's own words:
 `python -m runtime.appnotes add|list|remove|clear` writes `app-notes.json` under the support
@@ -387,6 +403,11 @@ README carries the measured table and its conditions.
   words (`activity_like`) and routes it as a task with an automatic turn allowance
   (`runtime/live.py`, `runtime/longtask.py: AutomaticTurns`); without a planner it says what the
   activity needs (`activity_message`).
+- `runtime/recent.py` keeps the last requests in the same window in memory, bounded to four
+  exchanges for three minutes, and gives them as a note only to a follow-up whose words the rules
+  do not resolve (`data/prompts/recent.txt`); a private or changed place clears them.
+- `runtime/pointfresh.py` keeps a point line planned on a picture across a re-read when its surface
+  and pixels did not change.
 - `runtime/snapshot.py` defines the portable `Snapshot` and `Element` schema, `quote_field` and the
   escaped text/private forms; `runtime/axtree.py` re-exports them and owns the Mac-only AX read.
 - `runtime/site_catalog.py` and `runtime/site_urls.py` own site data and URL building: the
@@ -420,7 +441,12 @@ For multi-step requests routed as tasks, `runtime/live.py` passes an automatic t
 to the session. At the initial boundary, an observed new effect can earn one more decision.
 An explicit numeric limit takes precedence over the planner's `long` directive. Elapsed time,
 spend and action limits apply throughout. A repeated action cycle or missing field readback
-can stop the task even when turns remain.
+can stop the task even when turns remain. A cloud task never ends without a reason
+(`runtime/taskends.py`, `runtime/session.py`): a chained line the destination check dropped and a
+reply that ends without `done` get another round, a reply with no action line is told to the
+planner once, a run of `idle_rounds` rounds with no action ends the request, and a line that fails
+or goes stale three times in a row counts as repetition. A task the planner left undone is never
+handed to the local selector (`runtime/live.py`).
 
 `runtime/snapshot.py` defines the visible part of a screen for both full prompts and deltas.
 `runtime/treediff.py` pairs duplicate labels by occurrence. Execution separately checks identity,
@@ -448,7 +474,8 @@ ordinary window text is not filtered for card-like numbers or sensitive phrases.
 ## Looking at the screen: one picture per turn
 
 Looking is on by default (`data/fast.yaml: look.enabled`) and a picture is taken on every turn
-(`look.always`); a saved choice in the app wins for whether looking is on, and `FREEFALL_LOOK`
+(`look.always`); a saved choice in the app wins for whether looking is on, the every-turn picture
+also requires that consent (`runtime/picturebudget.py: is_enabled`, `always`), and `FREEFALL_LOOK`
 decides it for one run (`runtime/look.py`, `runtime/preferences.py`). With `cloud_sees: content`,
 every turn of a cloud planner whose `plan` accepts a picture carries one picture of the window in
 front: any vendor of `data/providers.yaml` whose model reads images, and the native Anthropic
@@ -470,10 +497,11 @@ conversation pictures whatever window is in front as it changes, and any caller 
 gate gets the same (`freefall_observe` with `include_picture` pictures one for its client). The
 spoken command loop still withholds a private place from the planner, because it replaces the
 element list with the app name before a picture is taken. Setting `look.strict: true` restores
-every one of those gates. In both modes the capture is bound to the exact process, window and
-document and checked again before it is sent; a changed foreground app, window or document rejects
-it, consent is checked again, and revoking consent blocks capture and sending (`runtime/look.py`,
-`runtime/picturebudget.py`, `runtime/picturescreen.py`).
+every one of those gates. A window whose read was cut short is still pictured unless `look.strict`
+is on, because a large page is exactly where the element list falls short. In both modes the capture
+is bound to the exact process, window and document and checked again before it is sent; a changed
+foreground app, window or document rejects it, consent is checked again, and revoking consent blocks
+capture and sending (`runtime/look.py`, `runtime/picturebudget.py`, `runtime/picturescreen.py`).
 
 The picture shows the page's drawing surface or the whole window, one pixel per point, with red
 rulers on the top and left edges that count points from the top-left corner and a faint line every
@@ -483,13 +511,19 @@ turn uses the planner's own model: an active escalation does not apply to it, an
 `FREEFALL_LOOK_MODEL` or `look.model` (or an authorized visual route) can choose another model
 (`runtime/look.py`, `runtime/planner.py`). A vendor marked `vision: unknown` is sent the picture
 once, and if it rejects it the model is remembered as text only for the session
-(`runtime/model_options.py`).
+(`runtime/model_options.py`). A task keeps its own thinking model on a picture turn and a command
+its fast one, because the tier travels with the request (`runtime/intelligence/routing.py`).
+
+A point line planned on a picture survives a re-read when its surface is the same element in the
+same frame and its pixels did not change, so a page that renumbers its elements does not force the
+point to be planned again (`runtime/pointfresh.py`).
 
 A turn that can only be seen (one clause about a surface with no names, not a task) receives the
 short instructions in `data/prompts/sight.txt` and, from the tree, only what the picture shows.
-Any other turn with a picture receives the planner's full instructions (`runtime/session.py`,
-`runtime/planner.py`). A click or drag on a point has no control name to judge it by, so the safety
-rules judge it with what is read on this Mac at that point (`runtime/pointrules.py`, using
+Any other turn with a picture receives the planner's full instructions and the element list
+(`runtime/session.py`, `runtime/planner.py`). A click or drag on a point has no control name to
+judge it by, so the safety rules judge it with what is read on this Mac at that point
+(`runtime/pointrules.py`, using
 `runtime/pointwords.py` and `runtime/surfacewords.py`): a fresh capture of the window is read in a
 region of 240 x 84 points around the point at the accurate recognition level, using every text
 found or the accessibility name when there are no words; a drag is judged at its destination (and a

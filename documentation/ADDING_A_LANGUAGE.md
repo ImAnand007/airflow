@@ -19,7 +19,7 @@ Adding a language requires no code changes: it is a set of data files plus train
      language can differ from the spoken one; `account` labels are treated as `credentials`.
    - `fast`: `conjunctions`, `fillers`, `articles`, `verbs` (`open`, `search`, `ask`, `play`,
      `other`), `folder_words`, `folders`, `aliases`, `ordinals`, `result_words`, `templates.row`,
-     `teacher_styles`, `bare_scroll_words`, `scroll_ways`, and the other fields read by the fast
+     `teacher_styles`, `scroll_ways`, `scroll_patterns`, and the other fields read by the fast
      path. Spanish includes Rioplatense forms (voseo: "abrí", "bajá", "mostrame") and the
      infinitive ("abrir"), which is how the speech model often writes voseo.
    - `langid_words`: frequent words used to tell the language of a transcript; the detector also
@@ -28,7 +28,9 @@ Adding a language requires no code changes: it is a set of data files plus train
      aside, stop a running long task.
 2. **Scroll phrases.** Add the language's ways of asking for a scroll to `data/scroll.yaml` under
    `<code>`, with `down`, `up`, `top` and `bottom` lists. The router matches a whole clause
-   against them after dropping the pack's fillers and articles.
+   against them after dropping the pack's fillers and articles. A clause that moves the viewport
+   but names no direction is matched by the pack's `scroll_patterns` and goes the way
+   `data/fast.yaml: scroll.default_direction` says, with no model.
 3. **Memory phrases.** Add the language's `teach` and `forget` phrases to `data/memory.yaml`
    under `<code>`, with the `{name}` and `{target}` placeholders.
 4. **Eval set.** Write `data/eval/<set>.<code>.jsonl` (same fields as the existing sets), add

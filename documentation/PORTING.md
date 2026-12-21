@@ -94,6 +94,15 @@ that still has to move behind the interface before that is true.
   never leaks native units into the engine.
 - **Reads do not raise.** A failed accessibility read, capture or OCR call returns `None` or an
   empty result. A watcher whose tap or hook cannot be installed returns `False` from `start`.
+- **Host values arrive in the host's own types.** An attribute read comes back as the platform's
+  object, not an already converted Python string: the engine takes the raw attribute and converts
+  it, so a long text is read whole past the host's cut of the converted read (`MAX_TEXT`, 200, in
+  the vendored reader; `runtime/backgroundedit.py: attribute_text`), and a document address is read
+  from a URL object through `absoluteString` (`runtime/binding.py`). The children of a node or a
+  window list arrive as the host's own array type, walkable and countable but not necessarily a
+  Python list (`runtime/background/verify.py: _children`, `runtime/target.py: window_of`,
+  `runtime/liveapps.py`). `tests/actions/test_background_host_types.py` holds
+  the fakes that model these types, and a new host's fakes should follow it.
 - **Clipboard contract.** `Clipboard.get` returns the text as `str`, or `None` when there is no
   text or it cannot be read. `Clipboard.set` returns `True` only when the text was written and
   `False` when the pasteboard is unavailable or rejects it. `Clipboard.change_count` returns a
