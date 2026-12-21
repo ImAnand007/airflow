@@ -732,8 +732,8 @@ class RealHost:
     closes what the task opened and empties the scratch folder."""
 
     def __init__(self, ctx: dict):
-        from benchmark.run import SANDBOX
-        self.ctx, self.sandbox = ctx, SANDBOX
+        from benchmark.sandbox import create_sandbox
+        self.ctx, self.sandbox = ctx, create_sandbox()
         # The tasks that fill a form do it with an invented person, never with the owner's own data.
         from runtime import me
         os.environ["FREEFALL_ME"] = os.path.join(ROOT, "data", "eval", "me.example.yaml")
