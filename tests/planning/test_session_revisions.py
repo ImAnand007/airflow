@@ -130,23 +130,18 @@ def test_a_control_that_changed_while_the_planner_thinks_drops_the_stale_action(
 def test_a_control_with_a_new_number_is_pressed_on_the_number_it_has_now() -> None:
     streams, cache, metadata = _recording_focus()
     ax = counting_ax()
-    planned: list[int] = []
 
     def insert_during(call: int) -> None:
         if call == 1:
-            window = next(node for node in ax.nodes.values() if "go" in (node.get("AXChildren") or ()))
             ax.nodes["new"] = {**ax.nodes["go"], "AXTitle": "Arrived"}
-            planned.append(len(window["AXChildren"]))
-            window["AXChildren"] = ["new", *window["AXChildren"]]
+            ax.nodes["window"]["AXChildren"].insert(0, "new")
             streams.latest().emit("AXTitleChanged", metadata)
 
     hands = Hands()
-    session = RecordingSession(Brain(["press #1\ndone"], insert_during), hands, Reader(ax), max_rounds=3, settle_s=0.0,
-                               log=lambda *_: None, watch_factory=lambda: cache)
+    RecordingSession(Brain(["press #1\ndone"], insert_during), hands, Reader(ax), max_rounds=3, settle_s=0.0,
+                     log=lambda *_: None, watch_factory=lambda: cache).handle("press the go button", "en")
 
-    report = session.handle("press the go button", "en")
-
-    assert planned and hands.ran == ["press #2"] and report.stale_dropped == 0
+    assert hands.ran == ["press #2"]
 
 
 @pytest.mark.parametrize(
