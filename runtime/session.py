@@ -234,7 +234,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 elif first_snap is not None:
                     snap, rep.seen = first_snap, None     # read by someone else, some time ago: not vouched for
                 else:
-                    fresh_read = traversal or (progress and progress.needs_fresh_read)
+                    fresh_read = traversal or budget.is_waiting_for_other_side() or (progress and progress.needs_fresh_read)
                     heard = None if fresh_read else self._listen(None, front=True)
                     snap = self._once_it_answers(self._read_front(traversal or heard), pressed)
                     pressed = None
@@ -286,6 +286,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     navigated = False
                 is_private_front = front is not None and front.is_private
                 private_round = cloud and is_private_front
+                private_signature = budget.private_screen(snap) if private_round else None
                 research_touched_private |= bool(research and private_round)
                 if conversation is not None and (private_round or previous_was_private):
                     conversation.reset()
@@ -305,7 +306,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 given = ([where] if where else []) + ([hint] if hint else []) + page_notes + app_given
                 wants_picture = (may_show and pending_plan is None and bool(snap.elements)
                                  and (looking.always() or asked_to_look or by_sight or looking.is_needed(snap)))
-                heard_front = None if blind else self._listen(None, front=True)
+                heard_front = None if blind or budget.is_waiting_for_other_side() else self._listen(None, front=True)
                 ahead = roundpicture.start(pictures, snap, wants_picture and heard_front is None
                                            and replay_picture is None and first_picture is None)
                 picture = None
@@ -332,18 +333,18 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     escalation.apply(progress)
                 first_picture = None
                 verify_list_end = False
-                if automatic and progress and not private_round:
+                if progress and (not private_round or budget.long) and (automatic or budget.long):
                     budget.advance(rounds, progress.has_new_effect)
-                    if picture is None and replan_wait.confirm(
+                    if automatic and not private_round and picture is None and replan_wait.confirm(
                         self.reader, progress, snap, self.chain_confirm_s, self.ex.stop.is_set, budget,
                     ):
                         rounds -= 1
                         continue
-                    if budget.can_recheck(rounds) and progress.needs_final_scroll:
+                    if automatic and not private_round and budget.can_recheck(rounds) and progress.needs_final_scroll:
                         verify_list_end = True
                         budget.rounds = rounds
                     elif budget.can_recheck(rounds) and other_side.should_recheck(progress):
-                        if other_side.recheck(budget.wait(), time.perf_counter() - t_start):
+                        if other_side.recheck(budget.recheck_wait(otherside.SLICE_SECONDS), time.perf_counter() - t_start):
                             rounds -= 1
                             continue
                 if rounds > budget.rounds:
@@ -469,15 +470,14 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         if seconds is None:
                             rep.note = rep.error = longtask.NOTHING_CAME
                             break
-                        if automatic and progress and not private_round:
+                        budget.remember_private_wait(private_signature, self._read_front, acted)
+                        if progress and (not private_round or budget.long) and (automatic or budget.long):
                             other_side.began(progress)
                             budget.advance(rounds + 1, progress.has_new_effect)
                         longtask.waited(history, budget.waits)
-                        other_side.pause(seconds, time.perf_counter() - t_start)
-                        if budget.long:
-                            rounds -= 1
-                        round_wait.idle_wait = True
-                        replan = True
+                        other_side.pause((budget.poll_wait(otherside.SLICE_SECONDS) or 0.0) if budget.long else seconds,
+                                         time.perf_counter() - t_start)
+                        replan = round_wait.idle_wait = True
                         break
                     if action.verb == "wait":                 # the selector thinks the command is unfinished
                         rep.waited = True

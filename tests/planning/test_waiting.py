@@ -68,7 +68,7 @@ def test_a_long_task_keeps_waiting_for_a_slow_opponent() -> None:
     report = session.handle("play a game", "en")
 
     assert report.stopped and not report.error and not report.finished
-    assert len(planner.turns) > 2
+    assert len(planner.turns) == 2
 
 
 def test_a_long_task_does_not_ask_the_planner_again_while_the_screen_is_unchanged() -> None:
