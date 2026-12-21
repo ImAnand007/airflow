@@ -49,9 +49,7 @@ class Progress:
         self._observed: set[int] = set()
         self._identities = Identities()
         self._readouts: readouts.Readouts | None = None
-        self.has_new_effect = False
-        self.needs_final_scroll = False
-        self.asked_to_act = False
+        self.has_new_effect = self.needs_final_scroll = self.asked_to_act = False
         self._attempts: deque[tuple[int, int]] = deque(maxlen=MOST_STEPS)
         self._feedback = ""
         self._challenged = False
