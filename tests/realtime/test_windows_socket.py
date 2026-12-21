@@ -4,6 +4,7 @@ import ssl
 import subprocess
 import sys
 import threading
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -84,14 +85,13 @@ def test_the_platform_opener_selects_the_windows_transport() -> None:
 
 
 def test_importing_the_windows_socket_loads_no_websockets_client() -> None:
-    code = ("import sys; import runtime.host.windows.socket; "
-            "assert 'websockets' not in sys.modules, 'websockets'")
+    code = "import sys; import runtime.host.windows.socket; assert 'websockets' not in sys.modules, 'websockets'"
     result = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True)
 
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-@pytest.mark.parametrize("url", ["ws://example.test/realtime", "http://example.test", "", 7])
+@pytest.mark.parametrize("url", ["ws://example.test/realtime", "http://example.test", "wss://[bad", "", 7])
 def test_open_requires_a_secure_wss_url(url: object) -> None:
     calls: list = []
 
@@ -116,27 +116,44 @@ def test_open_uses_strict_tls_without_proxy_or_cookies() -> None:
 
     context = kwargs["ssl"]
     assert isinstance(context, ssl.SSLContext)
-    assert context.check_hostname is True
-    assert context.verify_mode == ssl.CERT_REQUIRED
-    assert context.minimum_version == ssl.TLSVersion.TLSv1_2
+    assert (context.check_hostname, context.verify_mode, context.minimum_version) == (
+        True, ssl.CERT_REQUIRED, ssl.TLSVersion.TLSv1_2)
 
 
-def test_the_connector_refuses_to_follow_a_redirect() -> None:
-    error = OSError("redirect")
-    strict = windows_socket._no_redirect_connector(type("Base", (), {}))
+def test_open_refuses_to_follow_a_redirect() -> None:
+    connector_types: list[type] = []
 
-    assert strict().process_redirect(error) is error
+    class Connector:
+        def __init__(self, url: str, **kwargs: object) -> None:
+            connector_types.append(type(self))
+
+        def connect(self) -> FakeConnection:
+            return FakeConnection()
+
+    windows_socket.open_with_connector(Connector, URL, HEADERS)
+    redirect = OSError("redirect")
+
+    assert connector_types[0](URL).process_redirect(redirect) is redirect
 
 
-def test_open_wraps_a_connection_failure_without_leaking_the_key() -> None:
-    failure = OSError(f"boom {HEADERS['Authorization']} {URL}")
-
+def _assert_open_fails_closed(open_callable: Callable[[], object]) -> None:
     with pytest.raises(OSError) as raised:
-        _open(error=failure)
+        open_callable()
 
     assert str(raised.value) == websocket.OPEN_FAILED
     assert raised.value.__cause__ is None
     assert KEY not in str(raised.value)
+
+
+def test_open_wraps_a_failure_without_leaking_the_key() -> None:
+    failure = OSError(f"boom {HEADERS['Authorization']} {URL}")
+
+    class Connector:
+        def __init__(self, url: str, **kwargs: object) -> None:
+            raise failure
+
+    _assert_open_fails_closed(lambda: _open(error=failure))
+    _assert_open_fails_closed(lambda: windows_socket.open_with_connector(Connector, URL, HEADERS))
 
 
 def test_send_writes_text_through_the_connection() -> None:
@@ -174,15 +191,22 @@ def test_send_raises_timeout_when_the_connection_stalls() -> None:
     connection.release.set()
 
 
-def test_send_wraps_a_connection_failure_without_leaking_secrets() -> None:
+@pytest.mark.parametrize(("field", "operation", "message"), [
+    ("send_error", lambda socket: socket.send("hola", 1.0), websocket.SEND_FAILED),
+    ("receive_error", lambda socket: socket.receive(1.0), websocket.RECEIVE_FAILED),
+    ("close_error", lambda socket: socket.close(), websocket.CLOSE_FAILED),
+])
+def test_a_connection_failure_is_wrapped_without_leaking_secrets(
+    field: str, operation: Callable[[windows_socket.Socket], None], message: str,
+) -> None:
     connection = FakeConnection()
-    connection.send_error = OSError(f"boom {KEY}")
+    setattr(connection, field, OSError(f"boom {KEY}"))
     socket, _, _ = _open(connection)
 
     with pytest.raises(OSError) as raised:
-        socket.send("hola", 1.0)
+        operation(socket)
 
-    assert str(raised.value) == websocket.SEND_FAILED
+    assert str(raised.value) == message
 
 
 def test_send_after_close_is_refused() -> None:
@@ -244,17 +268,6 @@ def test_receive_timeout_keeps_the_pending_message_for_the_next_poll() -> None:
     assert connection.calls == 2
 
 
-def test_receive_wraps_a_connection_failure_without_leaking_secrets() -> None:
-    connection = FakeConnection()
-    connection.receive_error = OSError(f"boom {KEY}")
-    socket, _, _ = _open(connection)
-
-    with pytest.raises(OSError) as raised:
-        socket.receive(1.0)
-
-    assert str(raised.value) == websocket.RECEIVE_FAILED
-
-
 def test_close_is_idempotent_and_closes_the_connection_once() -> None:
     socket, connection, _ = _open()
 
@@ -262,17 +275,6 @@ def test_close_is_idempotent_and_closes_the_connection_once() -> None:
     socket.close()
 
     assert connection.closed == 1
-
-
-def test_close_wraps_a_connection_failure_without_leaking_secrets() -> None:
-    connection = FakeConnection()
-    connection.close_error = OSError(f"boom {KEY}")
-    socket, _, _ = _open(connection)
-
-    with pytest.raises(OSError) as raised:
-        socket.close()
-
-    assert str(raised.value) == websocket.CLOSE_FAILED
 
 
 def test_close_unblocks_a_pending_receive() -> None:
@@ -295,5 +297,4 @@ def test_close_unblocks_a_pending_receive() -> None:
     waiter.join(2.0)
 
     assert not waiter.is_alive()
-    assert isinstance(errors[0], OSError)
     assert str(errors[0]) == websocket.CLOSED

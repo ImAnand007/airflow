@@ -118,7 +118,12 @@ def _decode(message: object) -> str:
 
 
 def _require_secure_url(url: object) -> None:
-    if not isinstance(url, str) or urlsplit(url).scheme != "wss":
+    try:
+        is_secure = isinstance(url, str) and urlsplit(url).scheme == "wss"
+    except ValueError:
+        is_secure = False
+
+    if not is_secure:
         raise OSError(INSECURE_URL)
 
 
@@ -150,18 +155,17 @@ def open_with_connector(connector_class: type, url: str, headers: Mapping[str, s
     """Open a WebSocket over a websockets connector class, used by the opener and tests."""
     _require_secure_url(url)
 
-    connector = _no_redirect_connector(connector_class)(
-        url,
-        ssl=_strict_tls_context(),
-        additional_headers=dict(headers),
-        proxy=None,
-        max_size=MAXIMUM_MESSAGE_BYTES,
-        open_timeout=OPEN_TIMEOUT_SECONDS,
-        close_timeout=CLOSE_TIMEOUT_SECONDS,
-        logger=_silent_logger(),
-    )
-
     try:
+        connector = _no_redirect_connector(connector_class)(
+            url,
+            ssl=_strict_tls_context(),
+            additional_headers=dict(headers),
+            proxy=None,
+            max_size=MAXIMUM_MESSAGE_BYTES,
+            open_timeout=OPEN_TIMEOUT_SECONDS,
+            close_timeout=CLOSE_TIMEOUT_SECONDS,
+            logger=_silent_logger(),
+        )
         connection = connector.connect()
     except Exception:  # noqa: BLE001  native errors can carry the key or URL
         raise OSError(OPEN_FAILED) from None
