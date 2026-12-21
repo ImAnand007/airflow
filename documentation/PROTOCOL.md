@@ -85,8 +85,8 @@ changes, and it is separate from `look` and `data/fast.yaml: look.always`, which
 loop. `settings` also carries `private_apps` and `private_sites`: the person's
 own entries only, never the built-in list.
 
-`judge` is saved and on by default: it says whether a fast model checks that a task ended as asked,
-whether it finished early and whether the screen makes the plan stale (`runtime/judge/`); off means
+`judge` is saved and on by default: it says whether a fast model checks that a task ended as asked
+and whether it finished early (`runtime/judge/`); off means
 every such question is answered by the deterministic local fallback. `judge_model` is the model
 that check uses, a single line with no control characters; it is empty by default and an empty value
 reuses the planner's own model. The judge stays advisory: it never classifies risk or changes the
