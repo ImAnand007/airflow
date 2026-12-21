@@ -40,8 +40,8 @@ def activity_like(text: str, code: str) -> bool:
 def writes_in_a_place(text: str, code: str) -> bool:
     """Whether the words ask to write, paste or put something in a place.
 
-    It is the bounded put request the activity rule already knows: a write verb together with a
-    lookup verb or a word naming what was pointed at.
+    It is the bounded put request the activity rule already knows: a lookup the request starts
+    with and a write verb, or a write verb acting on what a pronoun or pointing word names.
     """
     languages = (code, *(other for other in fallbacks() if other != code))
     return any(_is_bounded_write(text, other) for other in languages)
