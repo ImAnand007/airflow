@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from runtime.scroll import EDGE_SCREENS, page_distance, Scroller
+from runtime.scroll import EDGE_SCREENS, direction_delta, page_distance, Scroller
 
 
 class FakeEvents:
@@ -66,6 +66,13 @@ def test_an_explicit_fraction_override_is_not_capped_on_a_tall_display() -> None
     scroller.page("up", fraction=0.25)
 
     assert down == -1000.0 and sum(events.wheels) == 500.0
+
+
+def test_direction_delta_shares_the_capped_stride_with_the_background_wheel_fallback() -> None:
+    assert direction_delta("down", 2000.0) == -page_distance(2000.0) == -480.0
+    assert direction_delta("up", 2000.0) == page_distance(2000.0) == 480.0
+    assert direction_delta("bottom", 2000.0) == -EDGE_SCREENS * 2000.0
+    assert direction_delta("top", 2000.0) == EDGE_SCREENS * 2000.0
 
 
 def test_edges_keep_the_full_jump_to_the_top_or_bottom() -> None:

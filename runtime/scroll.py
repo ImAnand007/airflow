@@ -35,7 +35,7 @@ WHEEL_STEP_PX = 400
 # One ordinary screenful: less than half the screen so seeking a section does not skip it.
 PAGE_FRACTION = 0.45
 # A tall display does not need a longer ordinary stride than this.
-PAGE_MAX_PX = 480.0
+MAXIMUM_PAGE_PIXELS = 480.0
 # How far "to the bottom" goes: enough for any page we are likely to meet, in one turn.
 EDGE_SCREENS = 24
 # A positive wheel1 delta moves the view towards the top of the page, so going down is negative.
@@ -47,7 +47,7 @@ def page_distance(screen_height: float, fraction: float | None = None) -> float:
     if fraction is not None:
         return max(1.0, screen_height * fraction)
 
-    return max(1.0, min(screen_height * PAGE_FRACTION, PAGE_MAX_PX))
+    return max(1.0, min(screen_height * PAGE_FRACTION, MAXIMUM_PAGE_PIXELS))
 
 
 def edge_distance(screen_height: float) -> float:
