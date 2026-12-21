@@ -547,7 +547,7 @@ def test_what_an_unrecognised_sentence_opens_must_have_been_named(monkeypatch):
 
 
 # ------------------------------------------------------------------ a task is planned whole
-def test_a_task_runs_its_ready_start_and_hands_the_whole_request_to_the_planner():
+def test_a_task_the_rules_do_not_finish_is_planned_whole_with_nothing_fired_first():
     text = "open notes and copy the title and paste it in a new note"
     table = {text: [(0, "open", READY, NOTES, "open notes"), (1, "other", BRAIN, None, "copy the title"), (2, "other", BRAIN, None, "paste it in a new note")]}
     ex, session, cloud = FakeExecutor(), FakeSession([]), Cloud([action("press #5")])
@@ -555,9 +555,9 @@ def test_a_task_runs_its_ready_start_and_hands_the_whole_request_to_the_planner(
     router.tasks = True
     lc = LiveCommand(session, ex, router=router, log=lambda *_: None, cloud=cloud)
     lc.finish(text, "en")
-    assert ex.ran[0] == NOTES                                  # what the rules resolve still starts at once
+    assert ex.ran == []                                        # no clause of it runs on its own
     assert session.calls == []                                 # the selector is not asked to guess a step of a plan
-    assert cloud.calls == [(text, [NOTES])]                    # the planner gets the whole request and what was done
+    assert cloud.calls == [(text, [])]                         # the planner gets the whole request, in the user's words
 
 
 # ------------------------------------------------------------------ the queue's completion futures

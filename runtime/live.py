@@ -245,7 +245,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
                 brain.measurement = self.measurement
         self._start_pictures()
         self.hearing_question = ""
-        self._heard_request = False
+        self._heard_request = self._final_request = False
         self.draft_used, self.draft_calls, self._last_partial, self.routine_notes = False, 0, "", ()
         self.draft_ticket: Ticket | None = None
         self.local_drafts.reset()
@@ -322,21 +322,18 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         return self._sight.is_claimed
 
     @property
-    def _pre_sight_reusable(self) -> bool:
-        return self._sight.is_reusable
-
-    @property
     def _pre_sight_expired(self) -> bool:
         return self._sight.is_expired
 
     def _hand_vault(self) -> None:
-        """Keep the utterance's vault with the executor that types and the brains that plan: no
-        value the user owns leaves the Mac without a placeholder."""
+        """Keep the utterance's vault and its origin with the executor that types and the brains
+        that plan: no value the user owns leaves the Mac without a placeholder."""
         self.ex.vault = self.vault
         brains = (getattr(self.session, "brain", None), getattr(getattr(self, "cloud", None), "brain", None))
         for brain in brains:
             if brain is not None and hasattr(brain, "__dict__"):
                 brain.vault = self.vault
+                brain.origin = self.pre_snap
 
     def _masked(self, text: str, lang: str) -> str:
         """Replace every password said out loud with a placeholder, keeping the number the same
@@ -709,9 +706,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         return result
 
     def _run_repeating(self, job: _Job, t0: float) -> None:
-        """A line said with "until I tell you to stop": run again and again through the same gate,
-        while `listen` hears for a spoken stop. The report and the client get the first run and,
-        once it ends, how many more there were and why they ended."""
+        """A line said with "until I tell you to stop": run again through the same gate while
+        `listen` hears for a stop; the report gets the first run and how many more there were."""
         action = parse_line(job.line)
 
         def run_once() -> Result:
@@ -792,9 +788,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
                 self._hold()
                 self._recipe(s, lang, read_each_line=s.intent == "repeat")
             elif s.status == READY and final and self._superseded(s, steps):
-                # "search X and sort by price": the address of the sorted results follows at
-                # once and contains this one. Only the last is gone to (two navigations a tenth
-                # of a second apart race, and the shop answered with its home page).
+                # "search X and sort by price": the sorted results' finer address follows at once,
+                # containing this one; only the last is gone to (two navigations race).
                 self.fired[s.index], self.fired_text[s.index] = s.line, s.text
             elif s.status == READY:
                 if s.line in _PLAYER_SIZE_LINES and self.fired.get(s.index - 1) == s.line:
@@ -846,9 +841,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
 
     def _opened_app_in_front(self) -> bool:
         """Whether the app the request opened is the one in front, so a `window` clause moves that
-        app's window. False when there is nothing to move it on: an earlier step failed, the app
-        last opened is not the one the open asked for, or it never came to the front. A request
-        that opened nothing moves the window that was in front when the request started."""
+        app's window; False when an earlier step failed, it is another app, or it stayed behind."""
         if self.submitted == 0 or self.ex.dry_run:
             return True
         self._drain()
@@ -898,8 +891,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         cur = None
         while not self.ex.stop.is_set():
             cur = self._page(self._front_url())
-            # Going "up" (from a page of a site to its home) the old address starts with the new
-            # one: the page that was there is not the page that was asked for, so it has to change.
+            # Going "up" the old address starts with the new one: the page there is not the one asked for.
             still_old = bool(cur) and cur != target and any(o and cur == o for o in old)
             if cur and not still_old and (cur.startswith(target) or not any(
                     o and (cur == o or cur.startswith(o + "/") or cur.startswith(o + "?")) for o in old)):
@@ -1101,9 +1093,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         if settled:
             pass    # the planner answered, or it is a task: one press by the local selector is never a task's answer
         elif self._nothing_done(r) and step.intent != "none" and not self.ex.dry_run:
-            # Nobody with a name for it answered: look at the window itself. First the text in
-            # its pixels, then a vision model for a control that is only an icon, then further
-            # down the page. All of it on this Mac.
+            # Nobody with a name for it answered: read the window's own pixels, then a vision model
+            # for a control that is only an icon, then further down the page. All on this Mac.
             again = self.session.handle(step.text, lang, t0, history=done + r.executed, forbid=forbid, look=True)
             r = self._merged(r, again, t0)
             route += "+look"
@@ -1619,8 +1610,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         self._note_sent_app()
         acts = any(not line.startswith("answer ") for line in step.recipe)
         if acts and self.submitted > 0 and not self.ex.dry_run and step.intent == "math":
-            # Keys for the app an earlier clause opened ("open the calculator and add ..."):
-            # they wait until it is in front, or they would go to whatever was there before.
+            # Keys for the app an earlier clause opened wait until it is in front, or they go to the wrong place.
             if self.ex.last_opened and not self.ex.wait_front(self.ex.last_opened, timeout=6.0):
                 self.halted = "the app that was opened did not come to the front"
                 return
@@ -1716,8 +1706,9 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
 
         steps = self.router.parse(text, lang, final=False, quiet_ms=quiet_ms, site=self.site)
         partial = localdraft.PartialTranscript(steps, text, lang, fresh, self.prev)
-        self._fire(steps, lang, quiet_ms >= config().get("soft_close_ms", 160),
-                   last_conf >= config().get("min_word_confidence", 0.85), fresh)
+        if not self._plans_whole(steps, text, lang):
+            self._fire(steps, lang, quiet_ms >= config().get("soft_close_ms", 160),
+                       last_conf >= config().get("min_word_confidence", 0.85), fresh)
         self.local_drafts.consider(partial)
         self._maybe_draft(text, lang, quiet_ms)
 
@@ -1756,17 +1747,15 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         self._last_partial = current
         if not settled or not self._can_draft():
             return
-        # A conversation carries a text task whole (runtime/session.py: `_conversation`), so a
-        # separate draft of it would only be a second first call; a draft by sight is its own call
-        # with the picture taken when speech began, and stays.
+        # A conversation carries a text task whole (runtime/session.py), so a separate draft would
+        # be a second first call; a draft by sight keeps its own call with the speech-onset picture.
         settings = self._draft_settings()
         if config().get("planner_conversation") and not settings.get("sight"):
             return
         steps = self.router.parse(text, lang, final=True, site=self.site)
         if not steps or steps[0].control or steps[0].status == READY or self._point_shape(steps[0], lang) is not None:
             return
-        # Words that do not even start like a command are usually a sentence still being misheard:
-        # asking for those spent the three calls an utterance has before its real words arrived.
+        # Words that do not even start like a command are usually a sentence still being misheard.
         tasks = self.router.is_task(steps, text, lang)
         by_sight = len(steps) == 1 and steps[0].intent != "none" and self._only_by_sight(steps[0], self.pre_snap)
         drafts_by_sight = bool(by_sight and settings.get("sight") and not tasks and not activity_like(text, lang))
@@ -1958,17 +1947,28 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         yield from brain.plan(lang, text, look.alone(snap, picture), [], [picture.note()],
                               picture=picture.data_url, system=prompt)
 
-    def _as_task(self, steps: list, text: str, lang: str) -> list:
-        """When the request is a task (runtime/fast.py: is_task) and a planner can be asked, what
-        the rules resolve at its start still runs at once, and the rest becomes one planner step."""
-        if steps and steps[0].intent == "goal" and (self.ex.dry_run or self._private_front()):
-            self.halted = "this goal needs a planner and a readable, non-private page"
-            return steps
-        if self.ex.dry_run or not self.router.is_task(steps, text, lang) or any(step.is_private for step in steps) \
-                or (self.cloud is None and not activity_like(text, lang)):
-            return steps
+    def _plans_whole(self, steps: list, text: str, lang: str) -> bool:
+        """Whether the rules do not resolve the whole request, so the planner must plan it whole."""
+        if self.cloud is None or self.ex.dry_run or any(step.is_private for step in steps):
+            return False
 
-        return ownplanner.as_one_task(steps, self.fired, text)
+        activity = not any(step.control for step in steps) and activity_like(text, lang)
+        return (self.router.is_task(steps, text, lang) or activity
+                or (len(steps) > 1 and not all(step.status == READY for step in steps)))
+
+    def _as_task(self, steps: list, text: str, lang: str) -> list:
+        """A request the rules do not fully resolve goes to the cloud planner whole, as one task."""
+        if steps and steps[0].intent == "goal" and (self.ex.dry_run or self._private_front()):
+            self.halted = ownplanner.NEEDS_PLANNER
+            return steps
+        if not self._plans_whole(steps, text, lang) and not (
+                self.cloud is None and not self.ex.dry_run and not any(s.is_private for s in steps)
+                and activity_like(text, lang) and self.router.is_task(steps, text, lang)):
+            return steps
+        if self.fired:
+            return ownplanner.as_one_task(steps, self.fired, text)
+
+        return [Step(steps[0].index, "task", BRAIN, None, text)]
 
     def _reconcile(self, steps) -> list[str]:
         """Compare what was acted on with the final transcript. Returns the misfires."""

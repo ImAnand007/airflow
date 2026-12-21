@@ -60,13 +60,13 @@ def test_an_open_joined_to_an_activity_is_one_open_step_and_one_task(code: str, 
 
 
 @pytest.mark.parametrize(("code", "text", "activity"), COMPOUND)
-def test_the_task_keeps_the_activity_text_across_a_planner(code: str, text: str, activity: str) -> None:
+def test_the_whole_compound_request_is_planned_as_one_task(code: str, text: str, activity: str) -> None:
     steps = _router().parse(text, code, final=True)
 
     planned = _as_task(steps, text, code, cloud=FakeSession())
 
-    assert [step.intent for step in planned] == ["open", "task"]
-    assert planned[0].status == READY and planned[1].text == activity
+    assert [step.intent for step in planned] == ["task"]
+    assert planned[0].status == BRAIN and planned[0].text == text
 
 
 @pytest.mark.parametrize(("code", "text"), UNCHANGED)

@@ -35,7 +35,7 @@ def _router() -> Router:
 
 
 @pytest.mark.parametrize(("code", "text", "activity"), COMPOUND)
-def test_the_app_opens_at_once_and_the_activity_is_one_task(code: str, text: str, activity: str) -> None:
+def test_the_whole_compound_request_is_one_task(code: str, text: str, activity: str) -> None:
     cloud, notes, executor = RecordingCloud(), [], FakeExecutor()
     live = LiveCommand(FakeSession(), executor, router=_router(), log=lambda *_: None, cloud=cloud, decide=notes.append)
     try:
@@ -43,8 +43,8 @@ def test_the_app_opens_at_once_and_the_activity_is_one_task(code: str, text: str
     finally:
         live.close()
 
-    assert executor.ran == ['open_app "Chess"']
-    assert cloud.calls == [(activity, ['open_app "Chess"'])]
+    assert executor.ran == []                          # the open is not run on its own: the planner gets it all
+    assert cloud.calls == [(text, [])]
     assert isinstance(cloud.turns[-1], AutomaticTurns) and cloud.turns[-1].initial == 16
     assert notes[-1]["intent"] == "task" and notes[-1]["route"] == "cloud"
 
