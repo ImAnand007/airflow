@@ -301,8 +301,9 @@ class Server:
         self._say_jobs.put(record.text, record.lang or detector(record.text))
 
     def _permissions_check(self) -> None:
-        from . import permissions
-        source = self._permissions if self._permissions is not None else permissions
+        source = self._permissions
+        if source is None:
+            from . import permissions as source
         state = source.status()
         self._send(wire.Permissions(
             accessibility=_permission_word(state.get("accessibility")),
