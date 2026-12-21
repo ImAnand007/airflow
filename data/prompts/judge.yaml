@@ -2,6 +2,7 @@
 # `risk` is formatted with {levels} and {top}; `target` is formatted with {options}.
 task_done: >-
   Decide whether the whole task the person asked for is finished, judging only from the evidence.
+  The screen shows only the last app: for work done in another one, its actions that ran are the evidence.
   Answer with a probability between 0 and 1: 1 means clearly finished, 0 means clearly not.
 step_done: >-
   Decide whether the last step had the effect it was meant to have. Answer with a probability

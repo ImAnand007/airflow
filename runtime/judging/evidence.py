@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from ..session_types import Report
     from ..snapshot import Snapshot
 
-RECENT_ACTIONS = 10
+RECENT_ACTIONS = 20
 
 
 @dataclass(frozen=True)
