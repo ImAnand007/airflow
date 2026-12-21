@@ -33,7 +33,10 @@ class Target:
         """Whether the app is still the command's target: its window answers, another of its
         windows does, or it was opened without one and is still within the wait for one."""
         if self.window is None:
-            return _within_grace() and not app_exited(reader, self.pid)
+            if _within_grace():
+                return not app_exited(reader, self.pid)
+            window, _ = targetwindow.window_of(reader, self.pid)
+            return window is not None and window_is_live(reader, window)
         if window_is_live(reader, self.window):
             return True
         other, _ = targetwindow.window_of(reader, self.pid)
