@@ -16,6 +16,7 @@ class Responses:
         self._active = False
         self._pending: set[str] = set()
         self._cancelling = False
+        self._resume_after_cancel = False
         self._tools: list[RealtimeEvent] = []
 
     def begin(self) -> None:
@@ -28,19 +29,24 @@ class Responses:
 
     def cancel(self) -> None:
         """Suppress continuations until a new server response or user message."""
+        self._resume_after_cancel = False
         self._cancelling = True
         self.cancelled = True
         self._requested = False
         self._pending.clear()
+        self._tools.clear()
 
     def user_message(self) -> None:
         """Resume on an explicit user message."""
+        self._resume_after_cancel = self._cancelling and (self._active or self._awaiting_start)
         self.cancelled = False
 
     def observe(self, decoded: Decoded) -> None:
         """Track generation on the server independently of local batches."""
-        if decoded.cancel_idle:
-            self._cancelling = self._active = self._awaiting_start = False
+        if decoded.cancel_idle and self._cancelling:
+            self._cancelling = False
+            if self.cancelled:
+                self._awaiting_start = False
         if decoded.overlap:
             self._requested = not self.cancelled
             self._awaiting_start = False
@@ -52,12 +58,14 @@ class Responses:
             self._awaiting_start = False
         if decoded.is_response_done:
             self._cancelling = self._active = self._awaiting_start = False
-            if decoded.ended_early:
+            if not decoded.completed and not self._resume_after_cancel:
                 self.cancelled = True
                 self._requested = False
+            self._resume_after_cancel = False
 
     def ready(self, decoded: Decoded) -> tuple[RealtimeEvent, ...]:
         """Release arguments only once an active response completed successfully."""
+        interrupted = self._cancelling
         self.observe(decoded)
         if decoded.is_tool and self._active:
             if len(self._tools) >= MAXIMUM_TOOLS_PER_RESPONSE:
@@ -66,7 +74,7 @@ class Responses:
             return ()
         if decoded.is_response_done:
             calls, self._tools = self._tools, []
-            if not self.cancelled:
+            if decoded.completed and not interrupted and not self.cancelled:
                 return (*calls, *decoded.events)
         if decoded.is_tool and self.cancelled:
             return tuple(event for event in decoded.events if event.kind == EventKind.TOOL_CALL)

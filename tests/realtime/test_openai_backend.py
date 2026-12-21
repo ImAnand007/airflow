@@ -168,7 +168,7 @@ def test_poll_maps_speech_transcription_and_turn_end() -> None:
     socket.pending.append(_event("input_audio_buffer.speech_started"))
     socket.pending.append(_event("conversation.item.input_audio_transcription.completed", transcript="hola"))
     socket.pending.append(_event("response.audio_transcript.done", transcript="listo"))
-    socket.pending.append(_event("response.done"))
+    socket.pending.append(_event("response.done", response={"status": "completed"}))
 
     events = backend.poll(0.0)
 
@@ -276,12 +276,12 @@ def test_a_new_server_response_after_cancellation_can_answer_a_tool() -> None:
     socket.pending.append(_event("response.created"))
     backend.poll(0.0)
     backend.cancel_response()
-    socket.pending.append(_event("response.done"))
+    socket.pending.append(_event("response.done", response={"status": "completed"}))
     backend.poll(0.0)
     socket.pending.append(_event("response.created"))
     backend.poll(0.0)
     backend.answer_tool("call-1", "done")
-    socket.pending.append(_event("response.done"))
+    socket.pending.append(_event("response.done", response={"status": "completed"}))
     backend.poll(0.0)
 
     assert socket.sent == [

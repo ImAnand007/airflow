@@ -79,7 +79,7 @@ class Decoded:
     is_response_created: bool = False
     is_response_done: bool = False
     overlap: bool = False
-    ended_early: bool = False
+    completed: bool = False
     cancel_idle: bool = False
     is_tool: bool = False
 
@@ -112,14 +112,16 @@ def decode(raw: object) -> Decoded:
     if name in FAILED and _is_no_active_cancel(error):
         return Decoded((), cancel_idle=True)
     response = event.get("response")
-    ended_early = isinstance(response, Mapping) and response.get("status") != "completed"
+    status = response.get("status") if isinstance(response, Mapping) else None
+    if name == RESPONSE_DONE and status == "failed":
+        return Decoded((RealtimeEvent(EventKind.FAILED, text=SERVER_ERROR_MESSAGE),), is_response_done=True)
     is_created = name == RESPONSE_CREATED
     is_done = name == RESPONSE_DONE
     for aliases, translator in _TRANSLATORS:
         if name in aliases:
             translated = translator(event)
             events = () if translated is None else (translated,)
-            return Decoded(events, is_created, is_done, ended_early=is_done and ended_early, is_tool=name in TOOL_CALL)
+            return Decoded(events, is_created, is_done, completed=status == "completed", is_tool=name in TOOL_CALL)
 
     return Decoded((), is_created, is_done)
 

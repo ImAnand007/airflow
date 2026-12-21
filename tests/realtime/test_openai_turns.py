@@ -138,7 +138,7 @@ def test_separate_normal_turns_each_get_one_response_after_their_items() -> None
     backend.flush_turn()
     socket.pending.append(_event("response.created"))
     backend.poll(0.0)
-    socket.pending.append(_event("response.done"))
+    socket.pending.append(_event("response.done", response={"status": "completed"}))
     backend.poll(0.0)
     backend.begin_turn()
     backend.send_picture(PICTURE)
@@ -207,7 +207,7 @@ def test_a_server_response_defers_continuation_until_response_done_across_polls(
     backend.answer_tool("call-2", "second")
     assert _types(socket) == ["conversation.item.create", "conversation.item.create"]
 
-    socket.pending.append(_event("response.done"))
+    socket.pending.append(_event("response.done", response={"status": "completed"}))
     assert backend.poll(0.0) == [RealtimeEvent(EventKind.TURN_DONE)]
     assert socket.sent[-1] == RESPONSE_CREATE
     assert _types(socket).count("response.create") == 1
@@ -224,7 +224,7 @@ def test_a_local_response_request_defers_continuation_until_created_and_done() -
     backend.poll(0.0)
     assert _types(socket).count("response.create") == 1
 
-    socket.pending.append(_event("response.done"))
+    socket.pending.append(_event("response.done", response={"status": "completed"}))
     backend.poll(0.0)
     assert _types(socket) == ["conversation.item.create", "response.create",
                               "conversation.item.create", "response.create"]
@@ -239,7 +239,7 @@ def test_cancelling_an_active_response_drops_its_deferred_continuation() -> None
 
     assert socket.sent == [_picture_item(), RESPONSE_CANCEL]
 
-    socket.pending.append(_event("response.done"))
+    socket.pending.append(_event("response.done", response={"status": "completed"}))
     backend.poll(0.0)
     backend.answer_tool("call-1", "interrupted")
     assert _types(socket) == ["conversation.item.create", "response.cancel",
@@ -256,7 +256,7 @@ def test_cancelling_a_local_request_sends_cancel_and_suppresses_continuation() -
     assert _types(socket) == ["conversation.item.create", "response.create",
                               "conversation.item.create", "response.cancel"]
 
-    socket.pending.append(_event("response.done"))
+    socket.pending.append(_event("response.done", response={"status": "completed"}))
     backend.poll(0.0)
     assert _types(socket).count("response.create") == 1
 
@@ -278,7 +278,7 @@ def test_closing_during_an_active_response_clears_the_deferred_continuation() ->
     backend.close()
     socket.sent.clear()
 
-    socket.pending.append(_event("response.done"))
+    socket.pending.append(_event("response.done", response={"status": "completed"}))
     assert backend.poll(0.0) == []
     assert socket.sent == []
 
