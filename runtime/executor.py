@@ -1791,10 +1791,9 @@ class Executor:
         return livecontrol.focused_element(getattr(self.reader, "ax", None), int(pid)) if pid else None
 
     def _do_select_text(self, a, el, snap, risk) -> Result:
-        """Select exactly these words in a text: the field or document that has the keyboard, or
-        #N. Done through accessibility (no pointer, no keys), and checked: the action is done
-        only when the selection reads back as those words. What a secure field holds is never
-        read."""
+        """Select exactly these words in the text that has the keyboard, or in #N. Done through
+        accessibility (no pointer, no keys), and checked: it is done only when the app says the
+        keyboard ended in that text and the words read back selected. A secure field is never read."""
         ax = self.reader.ax
         fallback = None
         if el is not None:
@@ -1835,8 +1834,11 @@ class Executor:
         if ax.set_attr(handle, "AXSelectedTextRange", self._text_range(location, length)) != 0:
             return Result(FAILED, a.line(), "this text does not let a part of it be selected")
         now = verify.field_text(ax, handle, "AXSelectedText")
-        if not text_selection.is_selection_matching(value, (at, n), now):
-            return Result(FAILED, a.line(), "the selection did not take")
+        chain = self._ancestors(self._live_focused_handle(snap), FOCUS_ANCESTORS) if el is not None else [handle]
+        is_matching = text_selection.is_selection_matching(value, (at, n), now)
+        detail = text_selection.selection_detail(handle, chain, is_matching)
+        if detail:
+            return Result(FAILED, a.line(), detail)
         return Result(DONE, a.line(), "selected", fallback=fallback, risk=risk.kind if risk else None)
 
     def _do_back(self, a, el, snap, risk) -> Result:
