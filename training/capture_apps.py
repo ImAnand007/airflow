@@ -158,10 +158,9 @@ def explore(reader, name: str, path: str, n: int, log) -> int:
 
 def capture_web(reader, limit: int, log) -> int:
     from runtime.executor import Executor
-    from runtime.fast import is_private
     from runtime.safety import DenyAll, StopFlag
     with open(os.path.join(ROOT, "data", "sites.yaml"), encoding="utf-8") as f:
-        sites = [s for s in yaml.safe_load(f) or [] if not s.get("private") and not is_private(s["url"], None)]
+        sites = [s for s in yaml.safe_load(f) or [] if not s.get("private")]
     have = {m["id"] for m, _ in screens.all_screens()}
     todo = [s for s in sites if f"web-{s['id']}" not in have and f"site-{s['id']}" not in have][:limit]
     safari = "/Applications/Safari.app"
