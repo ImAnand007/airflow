@@ -3,6 +3,9 @@ import queue
 import threading
 import time
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+
 from runtime.mcp.enums import Mode, TaskStatus
 from runtime.mcp.facade import ActionResult, Observation
 from runtime.mcp.tasks import TaskTable
@@ -105,3 +108,8 @@ class FakeFacade:
 
     def set_mode(self, mode: str) -> None:
         self.mode = Mode(mode)
+
+    @contextmanager
+    def serialize(self) -> Iterator[None]:
+        """Stand in for the service lock without serializing tests that do not ask for it."""
+        yield
