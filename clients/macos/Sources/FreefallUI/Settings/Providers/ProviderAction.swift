@@ -5,8 +5,7 @@ enum ProviderAction: Equatable {
     case activate(Account)
     case connection(Account)
     case key(Vendor)
-    case model(Vendor)
-    case local(Vendor)
+    case models(Vendor)
 }
 
 enum ProviderMenuAction: Equatable {
@@ -70,7 +69,7 @@ enum ProviderDecision {
         selectedPlanner: Account,
         rememberedModel: String?
     ) -> ProviderAction {
-        if vendor.local { return .local(vendor) }
+        if vendor.local { return .models(vendor) }
 
         let account = ProviderDirectory.account(of: vendor)
         if isActive(account, selectedPlanner: selectedPlanner) {
@@ -80,7 +79,7 @@ enum ProviderDecision {
         if let remembered = rememberedAccount(vendor, model: rememberedModel) { return .activate(remembered) }
         if hasDefaultModel(vendor) { return .activate(account) }
 
-        return .model(vendor)
+        return .models(vendor)
     }
 
     /// How managing one vendor opens its setup sheet.
@@ -98,18 +97,9 @@ enum ProviderDecision {
 
     /// The full account string for a remembered model id of one vendor.
     static func rememberedAccount(_ vendor: Vendor, model: String?) -> Account? {
-        guard let model, isValidModelID(model) else { return nil }
+        guard let model else { return nil }
 
-        return Account("\(vendor.name):\(model)")
-    }
-
-    /// Whether a stored or chosen model id is safe to send as an account spec.
-    static func isValidModelID(_ model: String) -> Bool {
-        guard !model.isEmpty, model == model.trimmingCharacters(in: .whitespacesAndNewlines) else { return false }
-
-        return !model.unicodeScalars.contains { scalar in
-            scalar.properties.generalCategory == .control
-        }
+        return LocalModelSpec.account(vendor: vendor.name, model: model)
     }
 
     /// The management actions offered in a subscription context menu.
@@ -122,7 +112,7 @@ enum ProviderDecision {
         if vendor.local { return [.chooseModel] }
 
         var actions: [ProviderMenuAction] = []
-        if isUsable { actions.append(.chooseModel) }
+        if isUsable && !hasDefaultModel(vendor) { actions.append(.chooseModel) }
         actions.append(.replaceKey)
         if isUsable { actions.append(.disconnect) }
 
@@ -135,12 +125,12 @@ enum ProviderDecision {
     }
 }
 
-protocol ProviderModelPreferences: Sendable {
+protocol ProviderModelPreferences {
     func string(forKey key: String) -> String?
     func setString(_ value: String?, forKey key: String)
 }
 
-final class UserDefaultsProviderModelPreferences: ProviderModelPreferences, @unchecked Sendable {
+final class UserDefaultsProviderModelPreferences: ProviderModelPreferences {
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -162,7 +152,7 @@ final class UserDefaultsProviderModelPreferences: ProviderModelPreferences, @unc
 }
 
 /// Remembers the last explicitly selected model id of each remote vendor.
-struct ProviderModelMemory: Sendable {
+struct ProviderModelMemory {
     private let preferences: any ProviderModelPreferences
 
     init(preferences: any ProviderModelPreferences = UserDefaultsProviderModelPreferences()) {
@@ -185,7 +175,7 @@ struct ProviderModelMemory: Sendable {
     func modelID(for vendor: Vendor) -> String? {
         guard let known = VendorRegistry.vendor(named: vendor.name), !known.isLocal,
               let stored = preferences.string(forKey: Self.key(forVendor: vendor.name)),
-              ProviderDecision.isValidModelID(stored) else { return nil }
+              LocalModelSpec.isValid(vendor: vendor.name, model: stored) else { return nil }
 
         return stored
     }
@@ -197,7 +187,7 @@ struct ProviderModelMemory: Sendable {
         let vendorName = String(parts[0])
         let model = String(parts[1])
         guard let known = VendorRegistry.vendor(named: vendorName), !known.isLocal,
-              ProviderDecision.isValidModelID(model) else { return nil }
+              LocalModelSpec.account(vendor: vendorName, model: model) != nil else { return nil }
 
         return (known.account, model)
     }

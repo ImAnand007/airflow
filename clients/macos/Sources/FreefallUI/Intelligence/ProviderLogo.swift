@@ -68,22 +68,25 @@ struct ProviderLogo: View {
     }
 
     var body: some View {
-        artwork
+        let logo = loadedImage
+        let resolved = ProviderLogo.asset(for: account) { _ in logo != nil }
+
+        artwork(resolved, logo: logo)
             .frame(width: size, height: size)
             .accessibilityHidden(true)
     }
 
-    private var asset: ProviderLogoAsset {
-        ProviderLogo.asset(for: account) { name in
-            NSImage(contentsOf: directory.appending(path: "\(name).png")) != nil
-        }
+    private var loadedImage: NSImage? {
+        guard let name = account.logoName else { return nil }
+
+        return NSImage(contentsOf: directory.appending(path: "\(name).png"))
     }
 
     @ViewBuilder
-    private var artwork: some View {
+    private func artwork(_ asset: ProviderLogoAsset, logo: NSImage?) -> some View {
         switch asset {
         case .image(let name):
-            if let logo = NSImage(contentsOf: directory.appending(path: "\(name).png")) {
+            if let logo {
                 logoImage(logo, name: name)
             } else {
                 monogram(account.providerInitial)

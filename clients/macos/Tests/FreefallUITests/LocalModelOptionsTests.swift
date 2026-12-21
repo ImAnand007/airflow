@@ -31,11 +31,17 @@ private let remoteVendor = Vendor(name: "groq", keyEnv: "GROQ_API_KEY", local: f
     #expect(choices.map(\.isActive) == [false, true])
 }
 
-@Test func localModelSheetChoicesAddAValidActiveModelMissingFromTheListing() {
+@Test func localModelSheetChoicesExcludeAnActiveModelTheServerDidNotList() {
     let choices = LocalModelSpec.choices(listed: ["llama-3"], activeModel: "qwen3", vendor: localVendor)
 
-    #expect(choices.map(\.id) == ["llama-3", "qwen3"])
-    #expect(choices.last?.isActive == true)
+    #expect(choices.map(\.id) == ["llama-3"])
+    #expect(choices.allSatisfy { !$0.isActive })
+}
+
+@Test func localModelSheetEmptyListingHidesTheActiveModelFromTheChoices() {
+    #expect(LocalModelSpec.choices(listed: [], activeModel: "qwen3", vendor: localVendor).isEmpty)
+    #expect(LocalModelSpec.state(isListing: false, listed: [], activeModel: "qwen3", vendor: remoteVendor)
+        == .empty(isLocal: false))
 }
 
 @Test func localModelSheetStateShowsLoadingAndActionableEmptyForLocalAndRemote() {
