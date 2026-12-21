@@ -252,13 +252,13 @@ class PicturePlanner(RecordingPlanner):
 
 
 @pytest.mark.parametrize("texts", [[], ["64"]])
-def test_a_picture_turn_checks_canvas_numbers_locally_before_the_next_action(texts: list[str]) -> None:
+def test_a_picture_goal_is_checked_when_the_reply_ends(texts: list[str]) -> None:
     replay = CanvasReplay([texts], [])
     replay.brain = PicturePlanner(["key left\nkey down"])
 
     report = replay.handle("Play until there is a 128 tile", "en")
 
-    assert report.finished and replay.ex.lines == ["key left"]
+    assert report.finished and replay.ex.lines == ["key left", "key down"]
     assert report.pictures == 1
 
 

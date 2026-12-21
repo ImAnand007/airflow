@@ -16,7 +16,7 @@ from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES
 from .privatelog import append_jsonl as append_jsonl
 from .actions import Action, TREE_CHANGING
 from .answerrequest import AnswerRequest, TurnEvidence
-from .chain import STALE_CHAIN, can_chain, can_chain_points, ends_for_closed_window, repeat_key
+from .chain import STALE_CHAIN, can_chain_points, ends_for_closed_window, follows, repeat_key
 from .escalation import Escalation, can_escalate
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
 from .intelligence.catalog import FAST, THINKING
@@ -24,7 +24,6 @@ from .judging.completion import Completion
 from .judging.evidence import EvidenceRequest
 from .judging.hooks import JudgedSession, early_for
 from .judging.progress import JudgingProgress
-from .judging.staleness import Change
 from .picturebudget import PictureBudget
 from .picturescreen import PictureScreen
 from .planner import BrainError, ChatBrain
@@ -41,16 +40,17 @@ from .session_policy import public_action_line as public_action_line
 from .session_policy import recognize_lines as recognize_lines
 from .session_policy import redact_line as redact_line
 from .session_policy import should_read_pixels as should_read_pixels
-from .session_policy import still_applies as still_applies
 from .session_policy import takes_conversation as _takes_conversation
 from .session_types import FrontContext as FrontContext, Report
 from .sessionfront import SessionFront
-from .taskends import Ending, TaskEnds, drop_chain, exempt
+from .taskends import Ending, TaskEnds, drop_chain
 
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
 SUPERSEDED_LINE = ("skipped", SUPERSEDED)
 STALE_LINE = (STALE, STALE_READ)
 UNMASKED_SECRET_ERROR = "the request carried an unmasked secret"
+DEFAULT_CHAIN_LINES = 6
+DETAIL_CHARS = 120
 
 
 def _waits() -> dict:
@@ -87,7 +87,6 @@ def _app_notes() -> list:
 class Session(SessionFront, JudgedSession, JudgingProgress):
     recognize: Recognizer = staticmethod(recognize_lines)
     monotonic = staticmethod(time.monotonic)
-    max_chain = 12           # lines of one reply run in a row on a screen that stays the same
     chain_settle_s = 0.08    # what an action is given to start showing its effect
     chain_poll_s = 0.08      # between two reads of a screen that is still moving
     chain_confirm_s = 0.15   # before believing that an action changed nothing
@@ -164,6 +163,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
             self.brain.tier = THINKING if automatic else FAST
         budget = self._budget((max_rounds.initial if automatic else max_rounds) if max_rounds is not None else self.max_rounds)
         budget.automatic = automatic
+        from .fast import config
+        chain_limit = int(config().get("chain_lines") or DEFAULT_CHAIN_LINES)
         pictures = self.picture_request
         replay_picture = None
         if cloud and takes_picture and sees and not self.ex.dry_run and pictures is None:
@@ -258,7 +259,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
 
                 replan = False
                 got_any = False
-                chained = 0
+                ran = 0
                 front = (self._front_context((snap.app or {}).get("bundle_id"), cloud)
                          if not blind and (cloud or takes_notes) else None)
                 if browser_command and navigated and not blind:
@@ -382,6 +383,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     action, bound = held.pop() if held else (next(plan, None), reply.generation)
                     if action is None:
                         break
+                    if ran >= chain_limit:
+                        replan = True
+                        break
                     if self.ex.stop.is_set():
                         rep.stopped = True
                         break
@@ -492,6 +496,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         break
                     heard = self._listen(snap)                # what the app says from here on is about this action
                     res = self.ex.run(action, snap, lang)
+                    ran += 1
                     is_browser = cloud and self._is_browser((snap.app or {}).get("bundle_id"))
                     direct = res.status == DONE and not (self.ex.dry_run or res.fallback or res.risk)
                     round_wait.record_action(action, heard if cloud else None, is_browser=is_browser,
@@ -530,7 +535,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         break
                     copy_line = f"{res.action}   -> {res.status}" if action.verb == "copy" and not cloud else ""
                     shown = not cloud or getattr(self.brain, "sees_content", True)       # a file's name is content
-                    effect = res.detail[:120] if action.verb == "drag" and res.detail and shown else ""
+                    effect = res.detail[:DETAIL_CHARS] if action.verb != "copy" and res.detail and shown else ""
                     entry = copy_line or res.action + (f"   -> {effect}" if effect else "")
                     completed = action.verb if res.status == DONE and not self.ex.dry_run else None
                     projection.append_result(entry, completed)
@@ -548,9 +553,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         navigated = replan = True
                         self.generation += 1
                         break
-                    if progress and progress.goal is not None:
-                        replan = True
-                        break
                     if action.verb in TREE_CHANGING or (progress and action.verb in ("type", "focus")):
                         self.generation += 1
                         nxt = next(plan, None)
@@ -560,48 +562,42 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             else:
                                 rep.finished = True
                             break
-                        if nxt is not None and chained < self.max_chain and not self.ex.dry_run:
-                            free = nxt.target is None and nxt.target2 is None
-                            if free:
-                                fresh = self._settled(snap, heard, settling.effect_was_read_back(res.detail))
-                                self.generation += 1
-                                opened = getattr(self.ex, "last_opened", None) if action.verb == "open_app" else None
-                                transition = replace(action, text=opened) if opened else action
-                                if not can_chain(snap, fresh, transition):
-                                    change = Change(EvidenceRequest(rep, fresh, picture), snap)
-                                    verdict = False if exempt(nxt) else self.judging.replan(change, private_round)
-                                    if verdict is False:
-                                        snap, chained = fresh, chained + 1
-                                        if progress and not progress.observe(snap):
-                                            break
-                                        held.append((nxt, self.generation))
-                                        continue
-                                    elapsed = round((time.perf_counter() - t0) * 1e3, 1)
-                                    rep.not_run(nxt.line(), (STALE, STALE_CHAIN), elapsed)
-                                    rep.stopped, replan = drop_chain(history, nxt, cloud or verdict is True)
-                                    break
-                                snap, chained = fresh, chained + 1
-                                if progress and not progress.observe(snap):
-                                    break
-                                held.append((nxt, self.generation))
-                                continue
+                        if nxt is None or ran >= chain_limit or self.ex.dry_run:
+                            replan = True
+                            break
+                        if nxt.target is None and nxt.target2 is None:
+                            fresh = self._settled(snap, heard, settling.effect_was_read_back(res.detail))
+                            self.generation += 1
+                            keeps = follows(snap, fresh, action)
+                        else:
                             self.reader.pump(self.chain_settle_s)
                             fresh = self._once_it_answers(self._read_front(None), pressed)
                             self.generation += 1
-                            if action.verb in ("type", "focus") and not is_same_element(reply.snapshot, fresh, nxt):
-                                snap = fresh
-                                held.append((nxt, reply.generation))
-                                continue
-                            if still_applies(snap, fresh, nxt) and (
-                                    is_same_element(reply.snapshot, fresh, nxt) or can_chain_points(snap, fresh, nxt)
-                                    or self.judging.replan(
-                                        Change(EvidenceRequest(rep, fresh, picture), snap), private_round) is False):
-                                if progress and not progress.observe(fresh):
-                                    break
-                                snap, chained = fresh, chained + 1
-                                held.append((nxt, self.generation))
-                                continue
-                        replan = True
+                            if nxt.start is not None and picture is not None:
+                                revived = revive_point_line(PointLine(nxt, reply.snapshot, fresh, picture, pictures))
+                                keeps = revived is not None
+                                if revived is not None:
+                                    nxt, rep.stale_kept = revived, rep.stale_kept + 1
+                            else:
+                                keeps = (is_same_element(reply.snapshot, fresh, nxt)
+                                         or can_chain_points(snap, fresh, nxt))
+                        if keeps:
+                            snap = fresh
+                            waits_for_picture = bool(progress and progress.goal and progress.goal.readings
+                                                     and progress.goal.inspect(snap) == Outcome.UNKNOWN)
+                            if progress and not waits_for_picture and not progress.observe(snap):
+                                break
+                            held.append((nxt, self.generation))
+                            continue
+                        elapsed = round((time.perf_counter() - t0) * 1e3, 1)
+                        if nxt.target is None and nxt.target2 is None:
+                            rep.not_run(nxt.line(), (STALE, STALE_CHAIN), elapsed)
+                            rep.stopped, replan = drop_chain(history, nxt, cloud)
+                        else:
+                            rep.stale_dropped += 1
+                            rep.not_run(nxt.line(), STALE_LINE, elapsed)
+                            history.append(f"{nxt.line()}   -> {STALE}: {STALE_READ}")
+                            replan = not progress or progress.missed(nxt)
                         break
                 plan.close()
                 rep.sent_again += len(reply.sent_again)
