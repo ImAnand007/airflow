@@ -4,7 +4,7 @@ from __future__ import annotations
 import subprocess
 import threading
 import time
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 from dataclasses import replace
 
 from vendor.opendive.mac import tree as T
@@ -21,6 +21,8 @@ from . import canvasedit, drawing, pointwords
 from .consent import focus_matches, selection_matches
 from .controls import CHOICE_ROLES, reports_enabled, reports_focused
 from .droprisk import grip, offset_matches
+from .focus import integration as focus_integration
+from .focus.schema import FocusDependencies
 from .host import input_mode
 from .host.base import DEFAULT_CLICK_SETTLE_SECONDS
 from .host.window_script import browser_scripting_kind as _browser_scripting_kind
@@ -163,6 +165,8 @@ class Executor:
         self._ctx.handback = None
         self._ctx.paste_confirmation = None
         self._ctx.drawing_edit = drawing_edit
+        previous_focus = getattr(self._ctx, "focus_stack", None)
+        self._ctx.focus_stack = ExitStack()
         acting_token = input_mode.acting_on(self._acted_on(snap))
         t0 = time.perf_counter()
         try:
@@ -173,7 +177,11 @@ class Executor:
             try:
                 self._give_front_back()
             finally:
-                input_mode.restore(acting_token)
+                try:
+                    self._ctx.focus_stack.close()
+                finally:
+                    self._ctx.focus_stack = previous_focus
+                    input_mode.restore(acting_token)
         if snap is not None and action.target is not None:
             element = snap.get(action.target)
             if element is not None:
@@ -247,28 +255,11 @@ class Executor:
 
     def _pointer_allowed(self, line: str) -> Result | None:
         """None when the pointer may act, or the result to give back when it may not."""
-        if self.stop.is_set():
-            return Result(STOPPED, line)
-        if not command_target.is_target_behind(self.reader):
-            return None
-        if not command_target.brings_window_forward():
-            return Result(FAILED, line, "this needs the window in front")
-        pinned = command_target.current()
-        if pinned is None:
-            return Result(FAILED, line, "the window could not be brought to the front")
-        if self._front_is_the_target_app():
-            return Result(FAILED, line, "this needs the window in front")
-        taken = handback.remember(self.reader, pinned.pid, self._background_pointer)
-        if taken is None:
-            return Result(FAILED, line, "the window could not be brought to the front")
-        self._ctx.handback = taken
-        if self.stop.is_set():
-            self._ctx.handback = None
-            return Result(STOPPED, line)
-        if not pinned.bring_forward(self.reader):
-            return Result(FAILED, line, "the window could not be brought to the front")
-        self._ctx.brought_forward = True
-        return None
+        return focus_integration.allow_pointer(self, line)
+
+    def _focus_dependencies(self) -> FocusDependencies:
+        """The production dependencies for a batch focus lease."""
+        return focus_integration.production_dependencies(self)
 
     def _hardware_input_allowed(self, line: str) -> Result | None:
         """None when keys may be posted, or the result when hardware input needs the target in front."""
@@ -305,6 +296,9 @@ class Executor:
 
     def _run(self, a: Action, snap: Snapshot | None, lang_code: str) -> Result:
         line = a.line()
+        refused = focus_integration.revalidate_at_start(self, a, line)
+        if refused is not None:
+            return refused
         self.consent.clear()                         # no answer survives into another action
         if self.stop.is_set():
             return Result(STOPPED, line)
@@ -451,6 +445,9 @@ class Executor:
                     return Result(STOPPED, line)
 
                 refused = pasteguard.dispatch_preflight(self, pasteguard.PasteRequest(a, el, destination, risk))
+                if refused is not None:
+                    return refused
+                refused = focus_integration.lock_dispatch(self, a, line)
                 return refused if refused is not None else getattr(self, "_do_" + a.verb)(a, el, destination, risk)
         except Exception as e:  # noqa: BLE001  one failing action must not kill the session
             return Result(FAILED, line, f"{type(e).__name__}: {e}")

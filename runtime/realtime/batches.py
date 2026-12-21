@@ -1,13 +1,17 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from contextlib import nullcontext
 from dataclasses import dataclass
 
-from ..actions import Action, ParseError
+from ..actions import Action, ParseError, parse_line
+from ..focus import integration as focus_integration
 from ..guide import policy
 from ..result import FAILED, Result
 from . import settings
-from .lines import ReferenceError, is_annotation, line_limit, within_limit
+from .lines import REFERENCE, ReferenceError, is_annotation, line_limit, within_limit
+
+_TARGET_CHANGING = frozenset({"open_app", "open_url", "open_path", "save"})
 
 Parse = Callable[[str], Action | None]
 Perform = Callable[[str, Action], Result | None]
@@ -25,6 +29,34 @@ class BatchOutcome:
     executed: int
 
 
+def _is_lease_batch(raw_lines: Sequence[str] | None) -> bool:
+    if not isinstance(raw_lines, Sequence) or isinstance(raw_lines, (str, bytes)) or len(raw_lines) > line_limit():
+        return False
+
+    actions = []
+    for raw in raw_lines:
+        if not isinstance(raw, str) or REFERENCE.search(raw):
+            return False
+
+        try:
+            action = parse_line(raw)
+        except ParseError:
+            return False
+
+        if action is None:
+            continue
+        if action.verb in _TARGET_CHANGING:
+            return False
+        actions.append(action)
+
+    return len(actions) >= 2
+
+
+def ensure_target(reader: object) -> None:
+    """Pin the app in front before a live action when no target is pinned yet."""
+    focus_integration.ensure_target(reader)
+
+
 class LineBatch:
     def __init__(self, parse: Parse, perform: Perform, guards: BatchGuards) -> None:
         self._parse = parse
@@ -37,8 +69,12 @@ class LineBatch:
             return BatchOutcome(settings.result("failed"), 0)
 
         guided = self._guards.is_guided()
-        executed = 0
+        scope = focus_integration.lease_batch() if _is_lease_batch(raw_lines) else nullcontext()
+        with scope:
+            return self._run_lines(raw_lines, guided)
 
+    def _run_lines(self, raw_lines: Sequence[str], guided: bool) -> BatchOutcome:
+        executed = 0
         for raw in within_limit(raw_lines):
             fault = self._fault_before(guided)
             if fault is not None:
