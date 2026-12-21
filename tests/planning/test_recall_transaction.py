@@ -29,11 +29,13 @@ def test_clear_drops_one_scope_or_every_fact(tmp_path):
     transaction.remember(fact_for(GLOBAL, "favorite drink", "flat white"), path)
     transaction.remember(fact_for(MAIL, "sign off", "Best, Sam"), path)
 
-    transaction.clear(MAIL, path)
+    assert transaction.clear(MAIL, path) is True
     assert store.load(path) == [Fact(GLOBAL, "favorite drink", "flat white")]
+    assert transaction.clear(MAIL, path) is False
 
-    transaction.clear(path=path)
+    assert transaction.clear(path=path) is True
     assert store.load(path) == []
+    assert transaction.clear(path=path) is False
 
 
 def test_the_command_line_uses_the_transaction_lock_and_leaves_no_lock_file(tmp_path, monkeypatch):

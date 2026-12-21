@@ -53,12 +53,17 @@ def forget(scope: Scope, key: str, path: str | None = None) -> bool:
         return True
 
 
-def clear(scope: Scope | None = None, path: str | None = None) -> None:
-    """Drop every fact, or every fact of one scope, under an exclusive lock."""
+def clear(scope: Scope | None = None, path: str | None = None) -> bool:
+    """Drop every fact, or every fact of one scope, under a lock, and say whether one was dropped."""
     access.require_trusted()
     target = _target(path)
     with _exclusive(target):
-        store.save(operations.clear(store.load(target), scope), target)
+        facts = store.load(target)
+        kept = operations.clear(facts, scope)
+        if len(kept) == len(facts):
+            return False
+        store.save(kept, target)
+        return True
 
 
 def _target(path: str | None) -> str:
