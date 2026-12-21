@@ -133,6 +133,7 @@ def test_a_named_count_does_not_exempt_an_unrelated_key_from_cycles() -> None:
 
 @pytest.mark.parametrize(("before_time", "after_time"), [("0:01:23", "0:01:24"),
                                                          ("1:02:03", "1:02:04"),
+                                                         ("9:05:03", "9:05:04"),
                                                          ("00:01:23", "00:01:24")])
 def test_media_timestamp_changes_are_still_an_effect(before_time: str, after_time: str) -> None:
     report = Report(lang="en", transcript="Play the video")
@@ -145,6 +146,22 @@ def test_media_timestamp_changes_are_still_an_effect(before_time: str, after_tim
     progress.applied(action, before)
     assert progress.observe(after)
     assert progress.has_new_effect and report.no_effect_steps == 0
+
+
+@pytest.mark.parametrize(("before_time", "after_time"), [("9:05:03 AM", "9:05:04 AM"),
+                                                         ("9:05:03 p.m.", "9:05:04 p.m."),
+                                                         ("9:05 AM", "9:06 AM")])
+def test_single_digit_hour_wall_clock_ticks_are_not_an_effect(before_time: str, after_time: str) -> None:
+    report = Report(lang="en", transcript="Try")
+    progress = Progress(report, [], None)
+    action = parse_line("press #1")
+    before = replace(_snapshot(0), texts=[f"Clock {before_time}"])
+    after = replace(_snapshot(0), texts=[f"Clock {after_time}"])
+    assert progress.observe(before)
+
+    progress.applied(action, before)
+    progress.observe(after)
+    assert not progress.has_new_effect and report.no_effect_steps == 1
 
 
 def test_a_named_count_does_not_exempt_a_pressed_button_from_stagnation() -> None:

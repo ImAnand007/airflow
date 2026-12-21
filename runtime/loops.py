@@ -105,10 +105,23 @@ def _warned_at(history: Sequence[str], shown: str) -> int:
     return 0
 
 
+def _completed_named_run(ran: Sequence[tuple[str | int, int]], line: str | int, asked: int) -> bool:
+    trailing = _repeats(ran, line)
+    count = 0
+    for step, _ in ran[:len(ran) - trailing]:
+        count = count + 1 if step == line else 0
+        if count >= asked:
+            return True
+
+    return False
+
+
 def _named_count_ended(ran: Sequence[tuple[str | int, int]], line: str | int,
                        action: Action | None, request: Report | None) -> bool | None:
     asked = requested_key_repetitions(action, request)
     if asked <= 0:
+        return None
+    if _completed_named_run(ran, line, asked):
         return None
 
     repeats = _repeats(ran, line)

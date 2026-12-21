@@ -12,7 +12,10 @@ from ..widget import is_stateful
 
 TIME_TOKEN = "<time>"
 TIME_PATTERN = re.compile(
-    r"(?<![\d:])(?:0[1-9]|1\d|2[0-3]):[0-5]\d:[0-5]\d(?:[.,]\d+)?(?:\s*[ap]\.?m\.?)?(?![\d:])",
+    r"(?<![\d:])(?:"
+    r"(?:0[1-9]|1\d|2[0-3]):[0-5]\d:[0-5]\d(?:[.,]\d+)?(?:\s*[ap]\.?m\.?)?"
+    r"|(?:1[0-2]|[1-9]):[0-5]\d(?::[0-5]\d(?:[.,]\d+)?)?\s*[ap]\.?m\.?"
+    r")(?![\d:])",
     re.IGNORECASE,
 )
 EDITABLE_KINDS = frozenset({"textfield", "textarea", "searchfield", "combobox", "datefield"})
