@@ -156,7 +156,7 @@ def effective_policy(saved: Policy, account: str) -> Policy:
     if saved.primary == account:
         return saved
 
-    return Policy(primary=account, profile=saved.profile, limit_cents=saved.limit_cents,
+    return Policy(primary=account, limit_cents=saved.limit_cents,
                   alert_percent=saved.alert_percent)
 
 

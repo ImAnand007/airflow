@@ -97,6 +97,15 @@ def test_effective_policy_drops_stale_pins_and_routing_but_keeps_budget_limits()
     assert effective == Policy(primary=account, limit_cents=100, alert_percent=75)
 
 
+def test_effective_policy_resets_the_profile_when_the_primary_changes() -> None:
+    saved = Policy(primary="gemini", profile="precise", limit_cents=100, alert_percent=75)
+
+    effective = policy.effective_policy(saved, "key")
+
+    assert effective == Policy(primary="key", limit_cents=100, alert_percent=75)
+    assert effective.profile == "balanced"
+
+
 def test_effective_policy_keeps_choices_saved_for_the_same_primary() -> None:
     saved = Policy(primary="gemini", model=policy.MODELS["gemini"][-1], limit_cents=100)
 
