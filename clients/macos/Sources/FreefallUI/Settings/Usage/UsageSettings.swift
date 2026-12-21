@@ -11,7 +11,6 @@ struct UsageSettings: View {
     @State private var confirming = false
     @State private var exporting = false
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.snapshot) private var snapshot
     private var strings: Strings { guide.strings }
     private var palette: Palette { Palette(scheme) }
     private var readings: UsageReadings {
@@ -19,7 +18,7 @@ struct UsageSettings: View {
     }
 
     private var sampleSummary: UsageSummary? {
-        snapshot ? UsageSample.numbers?.summary : nil
+        UsageSample.numbers?.summary
     }
 
     var body: some View {
@@ -63,7 +62,7 @@ struct UsageSettings: View {
     private var metrics: Bool { guide.status.settings?.metrics ?? true }
 
     private func load() async {
-        guard !snapshot else { return }
+        guard UsageSample.numbers == nil else { return }
         let selection = period
         let next = try? await database.read(selection)
         guard selection == period else { return }

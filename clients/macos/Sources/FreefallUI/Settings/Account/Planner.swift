@@ -36,7 +36,6 @@ struct Planner: View {
     let guide: Guide
     var storage: any UsageStorage = UsageDatabase()
     var sample: AccountSample?
-    @Environment(\.snapshot) private var snapshot
     @State private var policy: IntelligencePolicy
     @State private var states: [Account: ConnectionState]
     @State private var connections = AccountConnections(validatesOnSave: true)
@@ -159,7 +158,7 @@ struct Planner: View {
     }
 
     private func load() async {
-        guard !snapshot else { return }
+        guard sample == nil else { return }
 
         do {
             policy = try IntelligencePolicy.read(from: IntelligencePolicy.location)
@@ -175,7 +174,7 @@ struct Planner: View {
     }
 
     private func readFirstLine() async {
-        guard !snapshot else { return }
+        guard sample == nil else { return }
 
         usage.firstLineMilliseconds = await AccountUsage.firstLine(account: active, model: policy.model,
                                                                    storage: storage)
