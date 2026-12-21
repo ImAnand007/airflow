@@ -20,8 +20,9 @@ def apply_settings(server: Server, changes: wire.Changes) -> None:
         if settings.language != previous.language and set_language is not None:
             set_language(settings.language)
         restart = getattr(server._service, "restart", None)
-        if restart is not None and (settings.conversation, settings.activation, settings.hold_key, settings.language) != (
-                previous.conversation, previous.activation, previous.hold_key, previous.language):
+        current_listener = (settings.conversation, settings.activation, settings.hold_key, settings.language)
+        previous_listener = (previous.conversation, previous.activation, previous.hold_key, previous.language)
+        if restart is not None and current_listener != previous_listener:
             restart()
         server._send(wire.SettingsChanged(settings))
 

@@ -145,8 +145,11 @@ def test_addressing_uses_the_current_connection_after_invalidation() -> None:
             self._generation += 1
 
     connection = Connection()
-    addressing = addressing_with(connected_judge(connection, lambda planner: planner,
-                                                 lambda: (connection.selected is not None, str(id(connection.selected)))))
+
+    def selection() -> tuple[bool, str]:
+        return connection.selected is not None, str(id(connection.selected))
+
+    addressing = addressing_with(connected_judge(connection, lambda planner: planner, selection))
     addressing.mode = "always"
 
     assert addressing.ignores("first", [], False)
