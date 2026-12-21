@@ -1,4 +1,3 @@
-"""The fakes a drag test needs: an accessibility layer, a reader and a pointer that records."""
 from __future__ import annotations
 
 from collections.abc import Callable

@@ -8,8 +8,8 @@ def site_topic_search(
 ) -> str | None:
     """The search address of a known site when a clause names a topic with an about phrase.
 
-    "open the Wikipedia article about X" and "open the article about X on Wikipedia" both give
-    the site's own search for X, the way "search X on Wikipedia" already does.
+    "open the <site> article about X" and "open the article about X on <site>" both give that
+    site's own search for X, the way "search X on <site>" already does.
     """
     context = playback.PlaybackContext(pack, catalogue)
     folded = [playback.bare(token) for token in tokens]

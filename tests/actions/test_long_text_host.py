@@ -253,7 +253,7 @@ def test_a_long_valid_address_still_allows_a_picture(monkeypatch: pytest.MonkeyP
 
 
 class DragScreen:
-    """A Finder list whose selected rows the host hands over as its own array."""
+    """A file list whose selected rows the host hands over as its own array."""
 
     def __init__(self, selected: list, wrap: bool) -> None:
         self.selected = HostArray(selected) if wrap else list(selected)

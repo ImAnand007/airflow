@@ -69,7 +69,7 @@ def _prepare_configuration(cfg: dict) -> None:
         for name in _SITE_HOST_TABLES
     }
     cfg["browser_apps"] = {L.fold(str(n)) for n in (cfg.get("browser_apps") or [])}
-    # The host of every known site, so a dictated domain ("youtube punto com") finds its URL.
+    # The host of every known site, so a dictated domain ("example punto com") finds its URL.
     site_hosts: dict[str, str] = {}
     for url in cfg["sites"].values():
         host = _url_host(url)

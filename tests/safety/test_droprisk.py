@@ -17,6 +17,7 @@ def _window(destination: str) -> Snapshot:
 @pytest.mark.parametrize("label", ["Applications", "Aplicaciones", "/Applications", "Alias de Aplicaciones"])
 def test_an_installation_names_both_ends_in_the_confirmation(label: str) -> None:
     risk = classify(Action("drag", target=1, target2=2), _window(label))
+
     assert risk is not None and risk.kind == "install"
     for pack in lang.all_packs():
         question = pack.question(risk.kind, risk.what)

@@ -241,4 +241,3 @@ def test_a_drag_onto_the_trash_is_asked_about_first(gesture):
     r = ex.run(parse_line("drag #1 #2"), snap(a, b), "es")
     assert (r.status, r.risk) == (REFUSED, "delete")
     assert gesture.drags == []
-

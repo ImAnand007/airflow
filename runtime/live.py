@@ -58,7 +58,7 @@ _SEEN_AHEAD_WAIT_IN_SECONDS = 0.3
 
 
 def _app_name(path: str) -> str:
-    """The app name of a bundle path ("/Applications/Safari.app" becomes "Safari")."""
+    """The app name of a bundle path ("/Applications/Example.app" becomes "Example")."""
     name = path.rsplit("/", 1)[-1]
     return name[:-4] if name.endswith(".app") else name
 

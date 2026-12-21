@@ -420,7 +420,7 @@ class Router:
 
     @staticmethod
     def _domain_site(p: _Pack, tok: list[str]) -> str | None:
-        """A site URL when the words spell its domain ("youtube punto com" -> youtube)."""
+        """A site URL when the words spell its domain ("example punto com" -> example)."""
         for i in range(len(tok) - 2):
             if tok[i + 1] in p.spoken_dots:
                 url = config()["host_sites"].get(tok[i] + "." + tok[i + 2])
