@@ -56,3 +56,33 @@ def test_an_area_at_its_end_is_not_asked(value: float, direction: str) -> None:
 def test_an_area_that_refuses_the_action_did_not_move() -> None:
     assert not ScrollArea(Actions(-25206), "sidebar").turn("down")
     assert ScrollArea(Actions(), "files").turn("down")
+
+
+class LongList(Actions):
+    """A list that shows 100 points at a time, refuses the page action and obeys its scroll bar."""
+
+    def __init__(self, length: float, **bar: float) -> None:
+        super().__init__(-25205, **bar)
+        self.nodes["sidebar"] |= {"AXFrame": [0, 0, 90, 100], "AXContents": ["outline"]}
+        self.nodes["outline"] |= {"AXFrame": [0, 0, 90, 100], "AXChildren": ["general", "sound"]}
+        self.nodes["general"] |= {"AXFrame": [0, 0, 90, 20]}
+        self.nodes["sound"] |= {"AXFrame": [0, length - 20, 90, 20]}
+
+    def set_attr(self, element: str, name: str, value: object) -> int:
+        self.nodes[element][name] = value
+        return 0
+
+
+@pytest.mark.parametrize(("length", "start", "direction", "end"), [
+    (500, 0.0, "down", 0.25), (500, 0.5, "up", 0.25), (500, 0.9, "down", 1.0), (150, 0.0, "down", 1.0),
+])
+def test_a_list_that_refuses_the_action_moves_one_page_by_its_scroll_bar(
+        length: float, start: float, direction: str, end: float) -> None:
+    window = LongList(length, AXValue=start)
+
+    assert ScrollArea(window, "sidebar").turn(direction)
+    assert window.nodes["bar"]["AXValue"] == end
+
+
+def test_a_list_that_shows_all_of_itself_does_not_move() -> None:
+    assert not ScrollArea(LongList(100), "sidebar").turn("down")
