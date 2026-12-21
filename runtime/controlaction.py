@@ -15,6 +15,7 @@ KNOWN_CONTROL_KINDS = frozenset(controls.ACTIONABLE.values())
 DISMISS_OR_MOVE_KEYS = frozenset({"escape", "esc", "tab", "left", "right", "up", "down"})
 FOCUS_ANCESTOR_LIMIT = 16   # how far up from the focused element the read's own element is looked for
 DIALOG_TAKES_NO_TEXT = "a {what}{name} is open and takes no text here: answer or dismiss it first"
+NO_WINDOW_FOR_TEXT = "the app in front has no window to type in: open one first, then type"
 DIALOG_NAME_WORDS = 6       # how much of a dialog's first words name it when its window has no title
 
 

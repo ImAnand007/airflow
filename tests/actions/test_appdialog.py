@@ -10,7 +10,9 @@ import pytest
 from runtime import target as command_target
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
+from runtime.controlaction import NO_WINDOW_FOR_TEXT
 from runtime.executor import DONE, FAILED
+from runtime.snapshot import NO_WINDOW
 
 from .test_appkeys import APP, Quiet, button, windowless
 from .test_target_real_host import wrapped
@@ -88,3 +90,14 @@ def test_a_bare_type_with_no_dialog_keeps_the_generic_sentence():
     result = keys.run(parse_line('type "hola"'), window, "en")
 
     assert result.status == FAILED and result.detail == "the focused element is not an editable text field"
+
+
+@pytest.mark.parametrize("line", ['type "hola"', "paste"])
+def test_text_is_never_sent_to_an_app_without_a_window(line: str) -> None:
+    keys = Quiet(wrapped(front=APP, running=[APP]))
+    empty = Snapshot(app=dict(APP), stats={"window": {"error": f"{NO_WINDOW} in this app"}})
+
+    result = keys.run(parse_line(line), empty, "en")
+
+    assert result.status == FAILED and result.detail == NO_WINDOW_FOR_TEXT
+    assert keys.typed == []

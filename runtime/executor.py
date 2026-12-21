@@ -1515,8 +1515,8 @@ class Executor(CursorActions):
         """Why a bare type or paste cannot land when the dialog in front holds no field for it."""
         if snap is None or controlaction.editable_text_fields(snap.elements):
             return None
-        detail = controlaction.dialog_refusal(snap.dialog, snap.window, snap.texts)
-
+        detail = (controlaction.NO_WINDOW_FOR_TEXT if snap.is_windowless
+                  else controlaction.dialog_refusal(snap.dialog, snap.window, snap.texts))
         return None if detail is None else Result(FAILED, line, detail)
 
     def _keyboard_element(self, snap: Snapshot | None) -> Element | None:
