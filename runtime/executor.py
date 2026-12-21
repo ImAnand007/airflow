@@ -743,6 +743,8 @@ class Executor:
             self.last_opened = path
             return Result(DONE, a.line(), f"{path.rsplit('/', 1)[-1][:-4]} (already open)")
         argv = ["/usr/bin/open", "-g", "-a", path] if background else ["/usr/bin/open", "-a", path]
+        if self.stop.is_set():
+            return Result(STOPPED, a.line())
         r = subprocess.run(argv, capture_output=True, text=True, timeout=30)
         if r.returncode != 0:
             return Result(FAILED, a.line(), (r.stderr or "").strip())

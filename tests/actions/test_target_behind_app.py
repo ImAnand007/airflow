@@ -20,7 +20,7 @@ from runtime import target as command_target
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot, _MainWindowBackend
 from runtime.binding import Binding
-from runtime.executor import DONE, FAILED, Executor
+from runtime.executor import DONE, FAILED, STOPPED, Executor
 from runtime.fast import config
 from runtime.picturebudget import take_context
 from runtime.picturescreen import Captured, PictureScreen
@@ -253,3 +253,20 @@ def test_a_background_page_opened_in_another_browser_moves_the_target(monkeypatc
 
     assert result.status == DONE
     assert command_target.current() is not None and command_target.current().pid == MUSIC["pid"]
+
+
+def test_a_stop_while_resolving_an_app_never_launches_it(monkeypatch):
+    reader = target_behind_another_app()
+    launched = []
+    monkeypatch.setattr(executor.subprocess, "run", lambda argv, *args, **kwargs: launched.append(argv) or SimpleNamespace(returncode=0))
+    executor_under_test = Executor(reader, AllowAll())
+
+    def resolve_and_stop(name):
+        executor_under_test.stop.set()
+        return ("/Applications/Ghost.app", "exact")
+
+    monkeypatch.setattr(executor.apps, "resolve", resolve_and_stop)
+
+    result = executor_under_test.run(parse_line('open_app "Ghost"'), Snapshot(app=dict(NOTES)), "en")
+
+    assert result.status == STOPPED and launched == []
