@@ -34,6 +34,7 @@ def test_the_windows_overlay_names_browsers_private_apps_terminals_and_messaging
 
     assert "chrome.exe" in fast["browser_bundles"]
     assert "whatsapp.exe" in fast["private_bundles"]
+    assert "signal.exe" in fast["private_bundles"]
     assert "cmd.exe" in safety["terminal_bundles"]
     assert "telegram.exe" in safety["messaging_bundles"]
 
@@ -66,11 +67,17 @@ def test_mutating_a_merged_overlay_does_not_change_the_cached_next_one() -> None
 
 
 def test_the_windows_catalogue_lists_executables_lowercase_with_the_exe_suffix() -> None:
-    executables = platformdata.read_overlay("fast", "win32")["browser_bundles"]
+    browsers = platformdata.read_overlay("fast", "win32")["browser_bundles"]
 
-    assert executables
-    assert all(name == os.path.basename(name) and name.endswith(".exe") and name == name.lower()
-               for name in executables)
+    assert browsers == [
+        "chrome.exe",
+        "msedge.exe",
+        "firefox.exe",
+        "brave.exe",
+        "arc.exe",
+        "opera.exe",
+        "vivaldi.exe",
+    ]
 
 
 def test_the_windows_catalogue_recognizes_browsers_and_private_apps() -> None:
