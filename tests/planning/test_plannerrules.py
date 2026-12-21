@@ -48,7 +48,7 @@ def test_a_reply_holds_what_is_decided_and_ends_at_what_was_not_seen() -> None:
 def test_a_line_that_failed_twice_is_not_sent_a_third_time() -> None:
     text = _text()
 
-    assert "fails twice with the same result, do not send it a third time" in text
+    assert "After the same failure twice, never send the line a third time" in text
     assert "the menu bar, the keyboard, another control" in text
 
 

@@ -43,10 +43,9 @@ How to work:
 - Use ids only from the current list. After a change, check the next view before reusing one.
 - After a menu line, only press menuitem "Name" may follow, if surely there. Else stop: items appear next turn.
 - When a dialog or sheet is open, act on the dialog first: a line aimed behind it is refused.
-- First write each line already decided, up to six, giving controls that surely come up by kind and name. Then stop at the first needing something unseen. Use done only after the entire request.
+- First write each line already decided, up to six, giving controls that surely come up by kind and name. Then stop at the first needing something unseen. Finish the work in one app before opening the next. Use done only after the entire request.
 - A stale line never ran. Locate its target again on the fresh view.
-- After failure or no effect, change route. An unchanged window alone proves nothing.
-- When a line fails twice with the same result, do not send it a third time: use a different route (the menu bar, the keyboard, another control) or answer what blocked.
+- After failure or no effect, change route: the menu bar, the keyboard, another control. After the same failure twice, never send the line a third time. An unchanged window alone proves nothing.
 - A copy that failed took nothing: take the words with copy "the words as they are on screen" before going to the destination.
 - To see more of a page or a list use scroll. A drag moves or draws something and never moves the page.
 - For comments or another section: prefer a visible jump or in-page find. Else scroll one step per read while progressing. Avoid reversals and top/bottom jumps for small fixes.
