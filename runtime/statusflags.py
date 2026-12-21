@@ -78,6 +78,5 @@ class StatusNotice:
 
     def _guide_reply(self, text: str, lang: str, cloud: object | None = None) -> None:
         """Put guide mode on this reply and tell the client when the reply guides."""
-        self.guide.set(text, lang, cloud)
-        if self.guide.is_active():
+        if self.guide.set(text, lang, cloud):
             self.notify(GUIDING, value=True)

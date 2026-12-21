@@ -31,8 +31,10 @@ class Gate:
 
     def run(self, action: Action, snap, lang_code: str, wait: bool = True, **kwargs) -> Result:
         """Run the action, or tell the planner why guide mode refuses it so it shows instead."""
+        from .. import preferences
+
         decision = policy.allows(action)
-        if self.active and not decision.allowed:
+        if (self.active or preferences.mode() == GUIDE_MODE) and not decision.allowed:
             return Result(FAILED, action.line(), decision.reason)
         return self._executor.run(action, snap, lang_code, wait, **kwargs)
 
@@ -53,26 +55,24 @@ def wrap(executor):
 
 class Guide:
     def __init__(self, executor) -> None:
-        from .. import preferences
-
         self.executor = wrap(executor)
-        self.active = preferences.mode() == GUIDE_MODE
-        self.executor.active = self.active
+        self.executor.active = False
 
     def is_active(self) -> bool:
         """Whether the guide prompt is being put on the planners right now."""
-        return self.active
-
-    def set(self, text: str, lang: str, cloud: object | None = None) -> None:
-        """Guide mode is on when the person saved it, or the words ask to be shown how to do something."""
         from .. import preferences
+
+        return self.executor.active or preferences.mode() == GUIDE_MODE
+
+    def set(self, text: str, lang: str, cloud: object | None = None) -> bool:
+        """Guide mode is on when the person saved it, or the words ask to be shown how to do something."""
         from . import request as guide_request
 
         asked = bool(text.strip()) and guide_request.is_guide_request(text, lang)
-        self.active = preferences.mode() == GUIDE_MODE or asked
-        self.executor.active = self.active
+        self.executor.active = asked
         if cloud is not None:
             self.watch(cloud, "brain")
+        return self.is_active()
 
     def watch(self, holder: object, attribute: str) -> None:
         """Wrap the planner at `holder.attribute` so the guide prompt is its system message."""
