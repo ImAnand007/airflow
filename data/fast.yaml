@@ -290,11 +290,11 @@ busy_wait_s: 3.0
 # `pictures` is the least number of pictures a task may take, however few turns it has. The time
 # and cost limits also apply to ordinary tasks. Stop early on user input, refusal, or a stalled
 # task. wait_s controls an ordinary wait and most_waits caps its consecutive waits. A long
-# task that is waiting for the other side (a game, a drawing handed to someone else) does not give
-# up at most_waits: it polls in short slices until the screen changes, wait_ceiling_s passes, a
-# task ceiling is reached or the user stops it. The planner is not called on an unchanged screen
-# before wait_ceiling_s. A local recheck's picture is returned to the allowance, so the planner
-# still has one when the screen changes.
+# task, including a task with automatic turns, that waits for the other side does not give up at
+# most_waits: it polls the tree and any allowed picture until the screen changes, wait_ceiling_s
+# passes, a task ceiling is reached or the user stops it. The planner is not called on an
+# unchanged screen before wait_ceiling_s. A local recheck's picture is returned to the allowance,
+# so the planner still has one when the screen changes.
 long_task:
   rounds: 300
   pictures: 16

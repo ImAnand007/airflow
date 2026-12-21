@@ -50,6 +50,7 @@ class Budget:
     waits: int = 0
     limits: dict[str, float] = field(default_factory=settings, kw_only=True)
     clock: Callable[[], float] = field(default=monotonic, kw_only=True, repr=False)
+    automatic: bool = field(default=False, kw_only=True)
     longest_s: float = field(init=False)
     most_usd: float = field(init=False)
     wait_remaining_s: float = field(default=0.0, init=False)
@@ -84,10 +85,10 @@ class Budget:
     def can_recheck(self, turn: int) -> bool:
         """Allow a local delay at an adaptive boundary below the configured ceiling.
 
-        A long task waiting for the other side may poll locally until its wait ceiling.
+        A task waiting for the other side may poll locally until its wait ceiling.
         """
         maximum = int(self.limits.get("rounds", LONG_ROUNDS))
-        if self.long and self.waits:
+        if self.is_waiting_for_other_side():
             return turn <= maximum
 
         return turn == self.rounds + 1 and turn <= maximum and not self.waits
@@ -114,21 +115,29 @@ class Budget:
         return self.waits < int(self.limits.get("most_waits", MOST_WAITS))
 
     def is_waiting_for_other_side(self) -> bool:
-        """Whether a long task has already given the other side time to answer."""
-        return self.long and self.waits > 0
+        """Whether a task has already given the other side time to answer."""
+        return (self.long or self.automatic) and self.waits > 0 and self.wait_deadline_s > 0
 
     def wait(self) -> float | None:
         """Count one more wait: the seconds to wait, or None when an ordinary task has waited enough."""
         if self.long:
-            seconds = self._long_wait_seconds()
-            self.waits += 1
-            self.wait_remaining_s = max(0.0, float(self.limits.get("wait_ceiling_s", WAIT_CEILING_SECONDS)))
-            self.wait_deadline_s = self.clock() + self.wait_remaining_s
-            return seconds
+            return self._task_wait()
 
         allowed = self.can_wait()
         self.waits += 1
+        self.wait_deadline_s = 0.0
         return float(self.limits.get("wait_s", WAIT_SECONDS)) if allowed else None
+
+    def begin_wait(self) -> float | None:
+        """Start a planner's wait with task polling when turns are automatic."""
+        return self._task_wait() if self.automatic and not self.long else self.wait()
+
+    def _task_wait(self) -> float:
+        seconds = self._long_wait_seconds()
+        self.waits += 1
+        self.wait_remaining_s = max(0.0, float(self.limits.get("wait_ceiling_s", WAIT_CEILING_SECONDS)))
+        self.wait_deadline_s = self.clock() + self.wait_remaining_s
+        return seconds
 
     def poll_wait(self, slice_seconds: float) -> float | None:
         """Reserve a short screen-poll interval until the long-wait ceiling."""

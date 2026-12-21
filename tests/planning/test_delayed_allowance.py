@@ -1,7 +1,7 @@
 import pytest
 
 from runtime.binding import Binding
-from runtime.longtask import AutomaticTurns, COST_LIMIT
+from runtime.longtask import AutomaticTurns, COST_LIMIT, WAIT_CEILING_SECONDS
 from runtime.progress.tracker import UNVERIFIED
 from runtime.snapshot import Snapshot
 from tests.support.longtask_fakes import BoardSession, Planner, Quiet
@@ -49,7 +49,7 @@ def test_a_frozen_result_gets_one_observation_and_no_extra_planner_call(explicit
     assert not report.finished and report.error == UNVERIFIED
     assert len(session.ex.ran) == 2
     assert len(session.brain.turns) == 2 + explicit_wait
-    assert session.reader.pumped.count(0.25) == 1
+    assert sum(session.reader.pumped) == (WAIT_CEILING_SECONDS if explicit_wait else 0.25)
 
 
 def test_private_window_after_a_delay_cannot_earn_a_new_turn() -> None:
@@ -97,7 +97,7 @@ def test_one_wait_does_not_consume_the_decision_earned_by_a_verified_change() ->
 
     assert report.finished and not report.error
     assert session.ex.ran == ["press #1", "press #2"]
-    assert session.reader.pumped.count(0.25) == 1
+    assert sum(session.reader.pumped) == WAIT_CEILING_SECONDS
 
 
 def test_a_second_wait_earns_no_more_decisions() -> None:
