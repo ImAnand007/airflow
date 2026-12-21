@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -181,8 +182,11 @@ def _serve(line: str, **kwargs: object) -> tuple[str, str]:
     return output.getvalue(), errors.getvalue()
 
 
-def test_key_set_stores_the_key_and_answers_with_fresh_accounts(tmp_path, monkeypatch):
-    monkeypatch.setenv("HOME", str(tmp_path))
+def test_key_set_stores_the_key_and_answers_with_fresh_accounts(tmp_path: Path,
+                                                               monkeypatch: pytest.MonkeyPatch) -> None:
+    for variable in ("HOME", "USERPROFILE", "APPDATA"):
+        monkeypatch.setenv(variable, str(tmp_path))
+
     stored = _FakeStore()
 
     output, errors = _serve(json.dumps({"v": 1, "type": "key_set", "vendor": "key", "value": SECRET_MARKER}),

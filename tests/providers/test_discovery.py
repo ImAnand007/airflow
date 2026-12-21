@@ -194,17 +194,15 @@ def test_cloud_listing_client_keeps_environment_proxies() -> None:
     assert "trust_env" not in created[0]
 
 
-def test_storing_a_new_remote_key_forgets_the_cached_listing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setenv("HOME", str(tmp_path))
+def test_storing_a_new_remote_key_forgets_the_cached_listing(tmp_path: Path) -> None:
     first = FakeClient({"data": [{"id": "old-model"}]})
     discovery.discover(listing_for("groq", first, tmp_path, api_key="first-key"))
     assert discovery.remembered("groq", tmp_path) == ("old-model",)
 
     sent: list[object] = []
     vendors.store_key(wiretypes.KeySet("groq", "second-key"), sent.append,
-                      lambda variable, value: True, lambda: wiretypes.Accounts(False, False, False))
+                      lambda variable, value: True, lambda: wiretypes.Accounts(False, False, False),
+                      folder=tmp_path)
 
     assert discovery.remembered("groq", tmp_path) == ()
     assert discovery.remembered_for_policy("groq", tmp_path) == ("old-model",)
