@@ -1489,11 +1489,11 @@ class Executor:
         refused = self._copy_refused(a, None, snap)
         if refused is not None:
             return refused
-        before = clipboard.get()
+        before, revision = clipboard.get(), clipboard.change_count()
         r = self._send_shortcut(a, risk)
         if r.status != DONE:
             return r
-        now = self._clipboard_after(before)
+        now = self._clipboard_after(before, revision)
         if self.stop.is_set():
             return Result(STOPPED, a.line())        # the user took the Mac back while it waited
         if now is None:
@@ -1507,12 +1507,13 @@ class Executor:
             return Result(FAILED, line, "could not write to the clipboard")
         return Result(DONE, line, clipboard.summarize(text, COPY_DETAIL_CHARS))
 
-    def _clipboard_after(self, before: str) -> str | None:
-        """Wait for the app to answer the copy: the new text, or None when nothing changed."""
+    def _clipboard_after(self, before: str, revision: int | None) -> str | None:
+        """Wait for the app to answer the copy: the text now on the clipboard, or None when the
+        pasteboard did not change. The revision catches a copy of the text that was already there."""
         deadline = time.monotonic() + CLIPBOARD_WAIT_S
         while True:
             now = clipboard.get()
-            if now != before:
+            if now != before or clipboard.change_count() != revision:
                 return now
             if self.stop.is_set() or time.monotonic() >= deadline:
                 return None

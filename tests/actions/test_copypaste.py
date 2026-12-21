@@ -19,14 +19,10 @@ APP = {"name": "Notes", "bundle_id": "com.apple.Notes", "pid": 1}
 class FakeClipboard:
     def __init__(self) -> None:
         self.text = ""
-        self.answers: list[str] = []
+        self.copies: list[str] = []
         self.revision = 0
 
     def get(self) -> str:
-        if self.answers:
-            self.text = self.answers.pop(0)
-            self.revision += 1
-
         return self.text
 
     def set(self, text: str) -> bool:
@@ -36,6 +32,13 @@ class FakeClipboard:
 
     def change_count(self) -> int:
         return self.revision
+
+    def copy(self) -> None:
+        """What the app puts on the pasteboard when its copy shortcut is pressed."""
+        if not self.copies:
+            return
+        self.text = self.copies.pop(0)
+        self.revision += 1
 
 
 class FakeGuards:
@@ -82,6 +85,7 @@ class PressingExecutor(Executor):
 
     def _press(self, combo: str) -> bool:
         self.presses.append(combo)
+        host.current().clipboard.copy()
         return True
 
 
@@ -106,12 +110,22 @@ def board() -> Iterator[FakeClipboard]:
 
 
 def test_a_copy_with_a_selection_reports_the_length_and_the_first_words(board: FakeClipboard) -> None:
-    board.text, board.answers = "before", ["before", "hola mundo"]
+    board.text, board.copies = "before", ["hola mundo"]
     executor = PressingExecutor(FakeReader())
 
     result = executor.run(parse_line("copy"), screen(), "en")
 
     assert (result.status, result.detail) == (DONE, '10 characters on the clipboard: "hola mundo"')
+    assert executor.presses == ["cmd+c"]
+
+
+def test_a_copy_of_text_already_on_the_clipboard_still_reports_it(board: FakeClipboard) -> None:
+    board.text, board.copies = "hola", ["hola"]
+    executor = PressingExecutor(FakeReader())
+
+    result = executor.run(parse_line("copy"), screen(), "en")
+
+    assert (result.status, result.detail) == (DONE, '4 characters on the clipboard: "hola"')
     assert executor.presses == ["cmd+c"]
 
 
