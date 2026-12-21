@@ -228,7 +228,7 @@ def _filler_index(code: str) -> PhraseIndex:
 
 
 def split_open_and_activity(text: str, code: str) -> tuple[str, str] | None:
-    """Split a request that opens something and then starts an activity ("abrí Ajedrez y jugá").
+    """Split a request that opens something and then starts an activity (an app is opened, then something is done in it).
 
     Args:
         text: The whole request as it was spoken.
