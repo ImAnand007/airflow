@@ -7,24 +7,12 @@ from __future__ import annotations
 
 import threading
 import time
-from collections.abc import Iterator
-from contextlib import contextmanager
 from types import SimpleNamespace
 
 import pytest
 
-from runtime import capacity
 from runtime.service import PLANNER_WARM_INTERVAL_IN_SECONDS, Service
-
-
-@contextmanager
-def capacity_policy(gigabytes: int) -> Iterator[None]:
-    previous = capacity._current
-    capacity._current = capacity.settings(lambda: gigabytes * capacity.GIGABYTE)
-    try:
-        yield
-    finally:
-        capacity._current = previous
+from tests.support.machine import capacity_policy
 
 
 class FakeBrain:

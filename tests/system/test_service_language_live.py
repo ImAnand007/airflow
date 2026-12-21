@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from runtime import wire
 from runtime.server import Server
 from runtime.service import Service
+from tests.support.machine import capacity_policy
 from tests.support.server_fakes import FakeSettings
 
 
@@ -33,7 +34,8 @@ def test_a_saved_language_change_reaches_the_next_listener() -> None:
     server._service = service
 
     server._dispatch(wire.SettingsSet(wire.Changes(language="en")))
-    service._listen(None, True)
+    with capacity_policy(32):
+        service._listen(None, True)
 
     assert service.backend == "en"
     assert service.default_lang == "en"
