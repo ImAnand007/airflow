@@ -41,7 +41,7 @@ class Report:
     early_done: bool = False                          # the judge finished the task before the next reply ran
     stale_kept: int = 0                               # lines kept on a fresh read because their picture did not change
     stale_dropped: int = 0                            # lines of the same check that were stale and replanned
-    has_fresh_replan: bool = False                    # current turn planned on a fresh read after an earlier round
+    actions_at_fresh_replan: int | None = None        # actions recorded when the current turn planned on a fresh read
     seen: tuple | None = None                         # last screen read, its app's watch and count, for the next caller
 
     @property
