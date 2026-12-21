@@ -263,9 +263,8 @@ def test_gemini_live_rejects_an_incompatible_primary(
 
 
 def test_storing_a_key_invalidates_and_rebuilds_the_connection_on_the_next_refresh(
-    policy_path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    policy_path: Path, tmp_path: Path,
 ) -> None:
-    monkeypatch.setenv("HOME", str(tmp_path))
     live = FakeLive()
     warnings: list[str] = []
     connection = Connection(live, tmp_path, warnings.append,
@@ -279,7 +278,8 @@ def test_storing_a_key_invalidates_and_rebuilds_the_connection_on_the_next_refre
     vendors.store_key(wiretypes.KeySet("groq", "new-key"),
                       settingslive.invalidate_after_key_store(sent.append, service),
                       lambda variable, value: True,
-                      lambda: wiretypes.Accounts(False, False, False))
+                      lambda: wiretypes.Accounts(False, False, False),
+                      folder=tmp_path)
     connection.refresh()
 
     assert warnings == []
