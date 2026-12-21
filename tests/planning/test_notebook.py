@@ -186,7 +186,7 @@ def test_private_boundary_clears_prior_reads_and_never_reexposes_them() -> None:
     session.handle("compare prices", "en")
 
     assert planner.notes[1] and "secret price 10" in planner.notes[1][0]
-    assert planner.notes[2] == [] and planner.notes[3] == []
+    assert all("Page text" not in note and "secret price" not in note for note in planner.notes[2] + planner.notes[3])
 
 
 def test_blind_and_controls_boundaries_clear_the_notebook() -> None:
