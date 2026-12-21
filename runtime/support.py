@@ -3,7 +3,6 @@ import os
 import sys
 from collections.abc import Mapping
 
-DARWIN_PLATFORM = "darwin"
 FOLDER_NAME = "Freefall"
 LEGACY_FOLDER_NAME = "che"
 MAC_APPLICATION_SUPPORT = os.path.join("~", "Library", "Application Support")
@@ -62,8 +61,8 @@ def user_file(name: str) -> str:
     r"""Where the user's file `name` is read and written.
 
     It is in Freefall's folder: on Windows `%APPDATA%\Freefall`, under the Mac application
-    support folder elsewhere. A file found only in the older `che` folder stays there and keeps
-    being used there on the Mac: nothing is moved, copied or deleted. Other platforms never read
+    support folder elsewhere. Outside Windows a file found only in the older `che` folder stays
+    there and keeps being used there: nothing is moved, copied or deleted. Windows never reads
     that old folder.
 
     Args:
@@ -84,7 +83,7 @@ def user_file_for(name: str, platform: str, variables: Mapping[str, str]) -> str
         The path of the file, the older `che` one when only it exists under the Mac folder.
     """
     current = os.path.join(_settings_root(platform, variables), name)
-    if platform != DARWIN_PLATFORM:
+    if platform == WINDOWS_PLATFORM:
         return current
 
     legacy = _legacy_file(name)

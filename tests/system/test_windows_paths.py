@@ -58,6 +58,7 @@ def test_a_missing_appdata_root_falls_back_to_the_windows_home(tmp_path, monkeyp
 
 def test_windows_never_reads_the_older_mac_folder(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     legacy = mac_file(str(tmp_path), support.LEGACY_FOLDER_NAME)
     os.makedirs(os.path.dirname(legacy), exist_ok=True)
     with open(legacy, "w", encoding="utf-8") as file:
@@ -68,18 +69,20 @@ def test_windows_never_reads_the_older_mac_folder(tmp_path, monkeypatch) -> None
 
 def test_the_mac_layout_uses_the_application_support_folder(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
 
     assert support.user_file_for(NAME, "darwin", {}) == mac_file(str(tmp_path), support.FOLDER_NAME)
 
 
-def test_other_platforms_never_read_the_older_mac_folder(tmp_path, monkeypatch) -> None:
+def test_a_platform_that_is_not_windows_keeps_a_file_only_in_the_older_folder(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     legacy = mac_file(str(tmp_path), support.LEGACY_FOLDER_NAME)
     os.makedirs(os.path.dirname(legacy), exist_ok=True)
     with open(legacy, "w", encoding="utf-8") as file:
         file.write("old")
 
-    assert support.user_file_for(NAME, "linux", {}) == mac_file(str(tmp_path), support.FOLDER_NAME)
+    assert support.user_file_for(NAME, "linux", {}) == legacy
 
 
 def test_the_shared_application_support_folder_follows_the_running_platform() -> None:
@@ -99,6 +102,7 @@ def test_the_mac_application_support_folder_is_unchanged() -> None:
 
 def test_a_file_only_in_the_older_folder_is_used_under_the_mac_layout(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     legacy = mac_file(str(tmp_path), support.LEGACY_FOLDER_NAME)
     os.makedirs(os.path.dirname(legacy), exist_ok=True)
     with open(legacy, "w", encoding="utf-8") as file:
