@@ -1,0 +1,90 @@
+en:
+  mail:
+    app: "Mailbox"
+    search: "Search mail"
+    compose: "Compose"
+    heading: "Inbox"
+    folders: ["Inbox", "Sent", "Drafts", "Archive"]
+    rows:
+      - ["Budget review", "Please check the updated figures."]
+      - ["Team update", "Standup moved to Tuesday."]
+      - ["Travel notes", "Flight details for the trip."]
+    open_text: "Open"
+  files:
+    app: "Files"
+    tabs: ["Recent", "Shared", "Starred"]
+    files: ["Project brief", "Design notes", "Launch checklist", "Budget sheet"]
+    archive: "Archive"
+    heading: "Project brief"
+    lines: ["Owner: Product team", "Status: In review", "Updated today"]
+    share: "Share"
+    save: "Save"
+  tasks:
+    app: "Tasks"
+    groups: ["Today", "Upcoming", "Done"]
+    heading: "Today"
+    add: "Add task"
+    filter: "Filter"
+    tasks: ["Review design", "Send invoice", "Book room", "Update notes"]
+    details: "Select a task to see details."
+    complete: "Complete"
+  dialog_save:
+    title: "Save changes?"
+    message: "Your draft has unsaved edits."
+    primary: "Save"
+    secondary: "Cancel"
+  dialog_delete:
+    title: "Delete this file?"
+    message: "It will be removed from all folders."
+    primary: "Delete"
+    secondary: "Keep"
+  dialog_export:
+    title: "Export report?"
+    message: "Choose a format for the finished file."
+    primary: "Export"
+    secondary: "Back"
+es:
+  mail:
+    app: "Correo"
+    search: "Buscar correo"
+    compose: "Redactar"
+    heading: "Recibidos"
+    folders: ["Recibidos", "Enviados", "Borradores", "Archivo"]
+    rows:
+      - ["Revisión de presupuesto", "Revisa las cifras actualizadas."]
+      - ["Novedades del equipo", "La reunión pasó al martes."]
+      - ["Notas de viaje", "Detalles del vuelo."]
+    open_text: "Abrir"
+  files:
+    app: "Archivos"
+    tabs: ["Recientes", "Compartidos", "Destacados"]
+    files: ["Resumen del proyecto", "Notas de diseño", "Lista de lanzamiento", "Planilla de gastos"]
+    archive: "Archivo"
+    heading: "Resumen del proyecto"
+    lines: ["Responsable: Equipo de producto", "Estado: En revisión", "Actualizado hoy"]
+    share: "Compartir"
+    save: "Guardar"
+  tasks:
+    app: "Tareas"
+    groups: ["Hoy", "Próximas", "Hechas"]
+    heading: "Hoy"
+    add: "Agregar tarea"
+    filter: "Filtrar"
+    tasks: ["Revisar diseño", "Enviar factura", "Reservar sala", "Actualizar notas"]
+    details: "Elegí una tarea para ver detalles."
+    complete: "Completar"
+  dialog_save:
+    title: "¿Guardar cambios?"
+    message: "Tu borrador tiene cambios sin guardar."
+    primary: "Guardar"
+    secondary: "Cancelar"
+  dialog_delete:
+    title: "¿Eliminar este archivo?"
+    message: "Se quitará de todas las carpetas."
+    primary: "Eliminar"
+    secondary: "Conservar"
+  dialog_export:
+    title: "¿Exportar informe?"
+    message: "Elegí un formato para el archivo final."
+    primary: "Exportar"
+    secondary: "Volver"
