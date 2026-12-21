@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from . import axtree, savechecks, savefiles, savemenu
+from . import axtree, savedialog, savechecks, savefiles, savemenu
 from .actions import Action
 from .result import DONE, FAILED, Result, STOPPED
 from .savefiles import (FileStore as FileStore, LocalFiles as LocalFiles, SaveTarget as SaveTarget,
@@ -22,7 +22,6 @@ PANEL_WAIT_IN_SECONDS = 4.0
 POLL_IN_SECONDS = 0.1
 NAME_FIELD_IDENTIFIER = "saveAsNameTextField"
 DOCUMENT_ATTRIBUTE = "AXDocument"
-IDENTIFIER_ATTRIBUTE = "AXIdentifier"
 
 
 class Actuator(Protocol):
@@ -141,13 +140,22 @@ class SavePanel:
         reason = self._key(GO_TO_FOLDER_SHORTCUT)
         if reason is not None:
             return reason
-        if self._wait_until(savechecks.field_is_focused(field, wished=False)) is None:
+        if self._wait_until(self._folder_field_ready) is None:
             return "focus_lost"
         reason = self._type(folder)
         if reason is not None:
             return reason
+        reason = self._key(CONFIRM_KEY)
+        if reason is not None:
+            return reason
+        if self._wait_until(savechecks.field_is_focused(field, wished=True)) is None:
+            return "focus_lost"
 
-        return self._key(CONFIRM_KEY)
+        return None
+
+    def _folder_field_ready(self, snapshot: Snapshot) -> bool:
+        """Whether a sheet the save panel opened for the folder now holds the keyboard in a field."""
+        return savedialog.folder_field(self.reader, snapshot, self._field_handle) is not None
 
     def _set_name(self, field: Element, name: str) -> str | None:
         if self._wait_until(savechecks.field_is_focused(field, wished=True)) is None:
@@ -186,7 +194,7 @@ class SavePanel:
         gone and the prompt names that file."""
         if self.should_stop() or not self.files.exists(target.path):
             return False
-        prompt = self._dialog()
+        prompt = savedialog.dialog(self.reader, self.should_stop)
         if prompt is None:
             return False
         if self._holds_the_panel(prompt) or not savechecks.names_file(prompt, target.name):
@@ -196,12 +204,23 @@ class SavePanel:
 
     def _cancel_panel(self) -> bool:
         """Close the panel this action opened, by its cancel button or escape, and say whether it went."""
-        snapshot = self._dialog()
+        self._close_sheets_over_the_panel()
+        snapshot = savedialog.dialog(self.reader, self.should_stop)
         handle = savechecks.cancel_button(snapshot) if snapshot is not None else None
         if snapshot is not None and (handle is None or not savemenu.press(self.reader.ax, handle)):
             self.press(CANCEL_KEY)
 
         return self._wait_until(self._panel_closed) is not None
+
+    def _close_sheets_over_the_panel(self) -> None:
+        """Close any sheet the panel this action opened put over it, so its own cancel can be pressed."""
+        for _ in range(savedialog.DIALOG_DEPTH_LIMIT):
+            snapshot = savedialog.dialog(self.reader, self.should_stop)
+            if savedialog.folder_field(self.reader, snapshot, self._field_handle) is None:
+                return
+            handle = savedialog.close_button(snapshot)
+            if handle is None or not savemenu.press(self.reader.ax, handle):
+                self.press(CANCEL_KEY)
 
     def _key(self, combo: str, handle: object = None) -> str | None:
         if self._focused_field(handle) is None or not self.press(combo):
@@ -219,18 +238,10 @@ class SavePanel:
     def _panel_closed(snapshot: Snapshot) -> bool:
         return not snapshot.dialog
 
-    def _dialog(self) -> Snapshot | None:
-        """The dialog in front as it is now, or None when there is none or the stop was asked for."""
-        if self.should_stop():
-            return None
-        snapshot = axtree.capture(self.reader, menus=False)
-
-        return snapshot if snapshot.dialog else None
-
     def _panel_snapshot(self) -> Snapshot | None:
         """The panel as it is now, or None when it is gone, it is not the panel this action filled,
         or the stop was asked for."""
-        snapshot = self._dialog()
+        snapshot = savedialog.dialog(self.reader, self.should_stop)
         if snapshot is None or not self._holds_the_panel(snapshot):
             return None
 
@@ -241,33 +252,21 @@ class SavePanel:
         return savechecks.holds(snapshot, self._field_handle)
 
     def _focused_field(self, handle: object = None) -> Element | None:
-        """The panel's focused field, only while the keyboard is in it and it is not protected."""
-        field = savechecks.focused_text(self._panel_snapshot())
-        if field is None or (handle is not None and field.handle != handle):
-            return None
-
-        return field
+        """The focused field of the panel this action filled, or of a sheet it opened, only while
+        the keyboard is in it and it is not protected."""
+        dialog = savedialog.dialog(self.reader, self.should_stop)
+        return savedialog.focused_field(self.reader, dialog, self._field_handle, handle)
 
     def _name_field(self, snapshot: Snapshot | None) -> Element | None:
         """The panel's name field: the focused field the panel names as its own, else the focused one."""
-        candidates = savechecks.focused_fields(snapshot)
-        for element in candidates:
-            if self._attribute(element.handle, IDENTIFIER_ATTRIBUTE) == NAME_FIELD_IDENTIFIER:
-                return element
-
-        return candidates[0] if candidates else None
+        return savedialog.name_field(self.reader, snapshot, NAME_FIELD_IDENTIFIER)
 
     @staticmethod
     def _window(screen: Snapshot) -> object | None:
         return screen.binding.window if screen.binding is not None else None
 
     def _attribute(self, handle: object, name: str) -> object:
-        if handle is None:
-            return None
-        try:
-            return self.reader.ax.attr(handle, name)
-        except Exception:  # noqa: BLE001  an attribute the app cannot answer is not there
-            return None
+        return savedialog.attribute(self.reader, handle, name)
 
     def _fail(self, action: Action, name: str) -> Result:
         if self.should_stop():

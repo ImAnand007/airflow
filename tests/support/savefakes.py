@@ -84,7 +84,7 @@ class Scene:
                  reject_folder=False, steal_after=None, steal_to="password", stop_after=None,
                  open_panel=False, replace=False, save_as="option", window=True, modal=False,
                  document_missing=False, steal_window=False, stop_on=None, rewrite=None,
-                 cancel_button=True) -> None:
+                 cancel_button=True, folder_stuck=False) -> None:
         self.panel_appears = panel
         self.panel_closes = closes
         self.name_field = name_field
@@ -100,6 +100,7 @@ class Scene:
         self.modal = modal
         self.steal_window = steal_window
         self.stop_on = stop_on
+        self.folder_stuck = folder_stuck
         self.stopped = False
         self.panel_open = False
         self.folder_open = False
@@ -111,8 +112,7 @@ class Scene:
         self.element_pressed: list[str] = []
         self.typed: list[str] = []
         self.nodes = nodes(Shape(home=HOME, document=document or "", document_missing=document_missing,
-                                 save_as=save_as, name_field=name_field, window=window,
-                                 cancel_button=cancel_button))
+                                 save_as=save_as, name_field=name_field, window=window, cancel_button=cancel_button))
         axtree.forget_menus()   # the menus kept for another scene's read share this app and window
         self.ax = MenuAX(self.nodes, on_press=self._element_press, on_ask=self._asked)
         self.clock = Clock()
@@ -151,10 +151,8 @@ class Scene:
         """What a field holds after the app typed into it: the app may extend or change the name."""
         if focused != "name":
             return text
-        if self.rewrite is not None:
-            return self.rewrite
 
-        return text + self.extension if self.extension else text
+        return self.rewrite if self.rewrite is not None else text + (self.extension or "")
 
     def panel(self, files: Files, language: str = "en", stop=None) -> SavePanel:
         return SavePanel(Reader(self.ax), self.press, self.type_text, stop or self.stop,
@@ -171,6 +169,8 @@ class Scene:
         self.element_pressed.append(str(handle))
         if handle == "save as item":
             self._open_panel()
+        elif handle == "close folder":
+            self._close_folder()
         elif handle == "cancel":
             self._cancel()
         elif handle == "replace cancel":
@@ -204,15 +204,16 @@ class Scene:
         self.folder_open = True
         self.nodes["panel"]["AXChildren"].append("folder")
         self._focus("path")
+        self._show("folder")
 
     def _steal_window(self) -> None:
-        """Another window of the app takes the keyboard while the folder step runs."""
         self._focus("other field")
         self._show("other window")
 
     def _enter(self) -> None:
         if self.folder_open:
-            self._close_folder()
+            if not self.folder_stuck:
+                self._close_folder()
             return
         if self.replace_open:
             self._close_replace()
@@ -236,6 +237,7 @@ class Scene:
         if not self.reject_folder:
             self.nodes["where"]["AXValue"] = self.nodes["path"]["AXValue"]
         self._settle_after_folder()
+        self._show("window")
 
     def _settle_after_folder(self) -> None:
         if self.steal_after != "folder":
