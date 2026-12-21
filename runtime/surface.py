@@ -23,6 +23,26 @@ WEB_AREA_ROLE = "AXWebArea"
 # Smaller than this it is a picture on a page, not something to draw on.
 MINIMUM_WIDTH_IN_POINTS = 480
 MINIMUM_HEIGHT_IN_POINTS = 320
+# Page landmarks that are navigation or site chrome, not the page body.
+PAGE_CHROME_REGIONS = frozenset({"banner", "navigation", "sidebar", "search", "contentinfo", "complementary"})
+
+
+def is_web_document(snapshot: Snapshot) -> bool:
+    """Whether the snapshot shows a web document, with or without readable page content."""
+    binding = snapshot.binding
+    if binding is not None and (binding.page is not None or binding.url):
+        return True
+    if any(element.in_web for element in snapshot.elements):
+        return True
+
+    from .draftprivacy import is_browser_bundle
+
+    return is_browser_bundle((snapshot.app or {}).get("bundle_id"))
+
+
+def is_page_content(element: Element) -> bool:
+    """Whether a page element is content in the page body rather than browser or site chrome."""
+    return bool(element.in_web and element.region not in PAGE_CHROME_REGIONS)
 
 
 def is_surface(node: dict, label: str) -> bool:
