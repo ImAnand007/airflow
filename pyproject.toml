@@ -24,6 +24,8 @@ dependencies = [
     "pyobjc-framework-Quartz>=11.0; sys_platform == 'darwin'",
     "pyobjc-framework-ApplicationServices>=11.0; sys_platform == 'darwin'",
     "pyobjc-framework-Vision>=11.0; sys_platform == 'darwin'",
+    # Windows-only: the live conversation websocket transport in runtime/host/windows/.
+    "websockets>=17.4,<18; sys_platform == 'win32'",
 ]
 
 [dependency-groups]

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -40,7 +41,7 @@ class Socket:
 
     def send(self, text: str, timeout: float) -> None:
         """Send UTF-8 text, raising TimeoutError or OSError on failure."""
-        _check_text(text)
+        check_text(text)
 
         try:
             message = self._make_text_message(text)
@@ -182,7 +183,8 @@ class Socket:
             raise OSError(error_message)
 
 
-def _check_text(text: object) -> str:
+def check_text(text: object) -> str:
+    """Return the text when it is a string within the message cap, else fail closed."""
     if not isinstance(text, str):
         raise OSError(INVALID_MESSAGE)
 
@@ -210,12 +212,13 @@ def _decode_message(message: object) -> str:
         raise OSError(INVALID_MESSAGE) from None
 
     if message_type == MESSAGE_TYPE_STRING:
-        return _check_text(text)
+        return check_text(text)
 
-    return _decode_binary(binary)
+    return decode_binary(binary)
 
 
-def _decode_binary(data: object) -> str:
+def decode_binary(data: object) -> str:
+    """Return strict UTF-8 text from a binary message, else fail closed."""
     if data is None:
         raise OSError(INVALID_MESSAGE)
 
@@ -276,10 +279,22 @@ def open_with_foundation(foundation: object, url: str, headers: Mapping[str, str
     return Socket(task, session, make_text_message)
 
 
+def _opener(platform: str) -> Callable[[str, Mapping[str, str]], Socket]:
+    """Return the transport opener for the platform, loading it only for that platform."""
+    if platform == "win32":
+        from .windows.socket import open_socket
+        return open_socket
+
+    def open_over_foundation(url: str, headers: Mapping[str, str]) -> Socket:
+        try:
+            import Foundation
+            return open_with_foundation(Foundation, url, headers)
+        except Exception:  # noqa: BLE001  native errors can carry the key or URL
+            raise OSError(OPEN_FAILED) from None
+
+    return open_over_foundation
+
+
 def open_socket(url: str, headers: Mapping[str, str]) -> Socket:
-    """Open a WebSocket over the system task without loading the framework until called."""
-    try:
-        import Foundation
-        return open_with_foundation(Foundation, url, headers)
-    except Exception:  # noqa: BLE001  native errors can carry the key or URL
-        raise OSError(OPEN_FAILED) from None
+    """Open a WebSocket over the platform client without loading it until called."""
+    return _opener(sys.platform)(url, headers)
