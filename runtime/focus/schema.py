@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Protocol
+from typing import NotRequired, Protocol, TypedDict
 
 from ..handback import Handback, Pointer
 from ..target import Target
@@ -10,10 +10,17 @@ from .enums import FocusRefusal
 from .limits import IDLE_BORROW_LIMIT_IN_SECONDS, TOTAL_BORROW_LIMIT_IN_SECONDS
 
 
+class FrontApplication(TypedDict):
+    pid: int
+    name: NotRequired[str]
+    bundle_id: NotRequired[str]
+    path: NotRequired[str]
+
+
 class FocusReader(Protocol):
     ax: object
 
-    def actual_front(self) -> dict | None:
+    def actual_front(self) -> FrontApplication | None:
         """The app the system has in front, or None when it cannot be read."""
 
     def pump(self, seconds: float) -> None:

@@ -1,0 +1,120 @@
+from __future__ import annotations
+
+from .. import handback
+from ..handback import Handback
+from .enums import FocusRefusal
+from .schema import ActiveBorrow, FocusDependencies, FocusPolicy
+from .window import is_in_front
+
+
+class BorrowLifecycle:
+    _dependencies: FocusDependencies
+    _policy: FocusPolicy
+    _active: ActiveBorrow | None
+    _total_deadline_in_seconds: float | None
+    _closed: bool
+    _expired: bool
+    _timer_handle: object | None
+    _timer_generation: int
+
+    def _safety_refusal_locked(self) -> FocusRefusal | None:
+        if self._dependencies.should_stop():
+            self._abandon_locked()
+            return FocusRefusal.STOPPED
+        if self._dependencies.is_input_uncertain():
+            self._abandon_locked()
+            return FocusRefusal.INPUT_UNCERTAIN
+        return None
+
+    def _past_total_limit_locked(self, now: float) -> bool:
+        return self._total_deadline_in_seconds is not None and now >= self._total_deadline_in_seconds
+
+    def _schedule_timer_locked(self, now: float) -> None:
+        self._cancel_timer_locked()
+        if self._active is None:
+            return
+
+        due = self._active.last_activity_in_seconds + self._policy.idle_limit_in_seconds
+        if self._total_deadline_in_seconds is not None:
+            due = min(due, self._total_deadline_in_seconds)
+
+        generation = self._timer_generation
+        self._timer_handle = self._dependencies.scheduler.schedule(
+            max(0.0, due - now), lambda: self._on_timer(generation))
+
+    def _cancel_timer_locked(self) -> None:
+        self._timer_generation += 1
+        if self._timer_handle is not None:
+            self._dependencies.scheduler.cancel(self._timer_handle)
+            self._timer_handle = None
+
+    def _on_timer(self, generation: int) -> None:
+        with self._lock:
+            if generation != self._timer_generation or self._active is None:
+                return
+            self._timer_handle = None
+            self._expire_if_due_locked()
+
+    def _expire_if_due_locked(self) -> None:
+        active = self._active
+        if active is None:
+            return
+
+        safety = self._safety_refusal_locked()
+        if safety is not None:
+            return
+
+        if handback.hand_moved_since(active.handback, self._dependencies.pointer, clock=self._dependencies.clock):
+            self._abandon_locked()
+            return
+
+        if not is_in_front(self._dependencies.reader, int(active.target.pid)):
+            if is_in_front(self._dependencies.reader, int(active.handback.user_pid)):
+                self._release_active_locked(allow_handback=True, should_close=True)
+            else:
+                self._abandon_locked()
+            return
+
+        now = self._dependencies.clock()
+        total_expired = self._past_total_limit_locked(now)
+        idle_expired = now >= active.last_activity_in_seconds + self._policy.idle_limit_in_seconds
+        if not total_expired and not idle_expired:
+            self._schedule_timer_locked(now)
+            return
+
+        if total_expired:
+            self._expire_total_locked()
+            return
+        self._release_active_locked(allow_handback=True, should_close=False)
+
+    def _expire_total_locked(self) -> None:
+        self._release_active_locked(allow_handback=True, should_close=True)
+        self._expired = True
+        self._closed = True
+        self._total_deadline_in_seconds = None
+
+    def _release_active_locked(self, allow_handback: bool, should_close: bool) -> None:
+        active = self._active
+        self._active = None
+        self._cancel_timer_locked()
+        if should_close:
+            self._closed = True
+            self._total_deadline_in_seconds = None
+        if active is not None and allow_handback:
+            self._give_back_locked(active.handback)
+
+    def _give_back_locked(self, taken: Handback) -> None:
+        if self._dependencies.should_stop() or self._dependencies.is_input_uncertain():
+            return
+        if handback.hand_moved_since(taken, self._dependencies.pointer, clock=self._dependencies.clock):
+            return
+        handback.give_back(self._dependencies.reader, taken, self._dependencies.pointer,
+                           clock=self._dependencies.clock,
+                           should_stop=self._dependencies.should_stop,
+                           is_input_uncertain=self._dependencies.is_input_uncertain)
+
+    def _abandon_locked(self) -> None:
+        self._active = None
+        self._cancel_timer_locked()
+        self._closed = True
+        self._total_deadline_in_seconds = None
