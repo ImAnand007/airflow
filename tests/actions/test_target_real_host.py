@@ -15,7 +15,7 @@ from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot, _MainWindowBackend
 from runtime.executor import DONE, FAILED, Executor
 from runtime.safety import AllowAll
-from tests.actions.test_background_host_types import HostArray, HostValue
+from tests.support.hostfakes import HostArray, HostValue
 
 NOTES = {"name": "Notes", "bundle_id": "com.apple.Notes", "pid": 41, "path": "/Applications/Notes.app"}
 MUSIC = {"name": "Music", "bundle_id": "com.apple.Music", "pid": 51, "path": "/System/Applications/Music.app"}
@@ -40,7 +40,7 @@ class RecordingAX:
             return None
         self.last_error = 0
         value = node.get(name)
-        if name == "AXChildren" and value is not None:
+        if name in ("AXChildren", "AXWindows") and value is not None:
             return HostArray(value)
         if name == "AXFrame" and value is not None:
             return HostValue()

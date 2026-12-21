@@ -12,6 +12,7 @@ import pytest
 from runtime import pinning
 from runtime import target as command_target
 from runtime import targetwindow
+from runtime.axtree import Snapshot
 from runtime.executor import Executor
 from runtime.safety import AllowAll
 
@@ -188,3 +189,54 @@ def test_a_key_goes_to_the_target_process_when_its_app_is_behind():
     reader._front = dict(MUSIC)
 
     assert Executor(reader, AllowAll())._key_process() == NOTES["pid"]
+
+
+def test_a_key_is_refused_when_a_browser_bubble_took_the_keyboard():
+    reader = wrapped({"app41": {"AXFocusedWindow": "bubble", "AXMainWindow": "main"},
+                      "bubble": {"AXRole": "AXWindow", "AXSubrole": "AXUnknown"},
+                      "main": {"AXRole": "AXWindow", "AXSubrole": "AXStandardWindow", "AXWindowNumber": 3}})
+    reader.app_by_pid = lambda pid: {"bundle_id": "com.google.Chrome", "pid": pid}
+    pinned(reader, number=3)
+
+    assert command_target.key_window_changed(reader, Snapshot(app=dict(NOTES))) is True
+
+
+def test_a_replacement_the_app_lists_only_in_ax_windows_is_followed():
+    reader = wrapped({"app41": {"AXFocusedWindow": "win", "AXMainWindow": "win", "AXWindows": ["win"]},
+                      "win": {"AXRole": "AXWindow", "AXWindowNumber": 77},
+                      "other": {"AXRole": "AXWindow", "AXWindowNumber": 78}})
+    pinned(reader)
+
+    for name in ("AXFocusedWindow", "AXMainWindow"):
+        del reader.ax.ax.nodes["app41"][name]
+    reader.ax.ax.nodes["app41"]["AXWindows"] = ["other"]
+    del reader.ax.ax.nodes["win"]
+    reader.ax.ax.errors["win"] = -25202
+
+    assert targetwindow.refresh_window(reader, NOTES["pid"]) == "other"
+    assert command_target.current().window == "other"
+
+
+def test_a_delivery_keeps_the_window_the_command_was_verified_on():
+    reader = wrapped({"app41": {"AXFocusedWindow": "win", "AXMainWindow": "win"},
+                      "win": {"AXRole": "AXWindow", "AXWindowNumber": 77},
+                      "other": {"AXRole": "AXWindow", "AXWindowNumber": 78}})
+    pinned(reader)
+    reader.ax.ax.nodes["app41"]["AXFocusedWindow"] = "other"
+    reader.ax.ax.nodes["app41"]["AXMainWindow"] = "other"
+
+    assert targetwindow.pinned_window(reader, NOTES["pid"]) == "win"
+    assert targetwindow.refresh_window(reader, NOTES["pid"]) == "other"
+
+
+def test_a_delivery_stops_when_the_window_it_was_verified_on_is_gone():
+    reader = wrapped({"app41": {"AXFocusedWindow": "win", "AXMainWindow": "win"},
+                      "win": {"AXRole": "AXWindow", "AXWindowNumber": 77},
+                      "other": {"AXRole": "AXWindow", "AXWindowNumber": 78}})
+    pinned(reader)
+    reader.ax.ax.nodes["app41"]["AXFocusedWindow"] = "other"
+    reader.ax.ax.nodes["app41"]["AXMainWindow"] = "other"
+    del reader.ax.ax.nodes["win"]
+    reader.ax.ax.errors["win"] = -25202
+
+    assert targetwindow.pinned_window(reader, NOTES["pid"]) is None

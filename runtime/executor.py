@@ -940,7 +940,7 @@ class Executor:
         browser's windows are in the same place. When that does not name one window, nothing is
         loaded: another window could be the person's."""
         kind = self._scripting_kind(pinned.path)
-        window = targetwindow.refresh_window(self.reader, pinned.pid)
+        window = targetwindow.pinned_window(self.reader, pinned.pid)
         number = targetwindow.window_number(self.reader, window) if window is not None else None
         frame = vision.window_numbered(number) if number is not None else None
         if not frame and window is not None:

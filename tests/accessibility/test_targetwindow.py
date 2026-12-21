@@ -8,10 +8,11 @@ from __future__ import annotations
 import pytest
 
 import tests.support.axfakes as F
+from runtime import preferences
 from runtime import target as command_target
 from runtime.axtree import _MainWindowBackend, capture
 from runtime import targetwindow
-from tests.actions.test_background_host_types import HostArray, HostValue
+from tests.support.hostfakes import HostArray, HostValue
 
 
 class HostCountingAX(F.CountingAX):
@@ -38,8 +39,11 @@ def clean_target():
 
 
 @pytest.fixture(autouse=True)
-def enabled(monkeypatch):
-    monkeypatch.setattr(command_target, "is_enabled", lambda: True)
+def background_work_enabled():
+    """The shipped settings keep a target pinned while another app is in front."""
+    preferences.reset()
+    yield
+    preferences.reset()
 
 
 def two_windows() -> dict[str, dict]:
