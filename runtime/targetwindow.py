@@ -106,7 +106,8 @@ def ask_window(reader: WindowReader, pid: int) -> object | None:
 
 def refresh_window(reader: WindowReader, pid: int) -> object | None:
     """The window the app reports as focused now, for a read: the one it names now, else the window
-    remembered at binding time, so a read follows the app's own window and never a stale one."""
+    remembered at binding time, else the first it lists, so a read follows the app's own window and
+    never a stale one."""
     from . import target
 
     window = _ask_named_window(reader, pid)
@@ -114,12 +115,26 @@ def refresh_window(reader: WindowReader, pid: int) -> object | None:
         target.keep_window(pid, window, window_number(reader, window))
         return window
 
+    window = pinned_window(reader, pid)
+    if window is not None:
+        return window
+
+    window = _ask_first_window(reader, pid)
+    if window is not None:
+        target.keep_window(pid, window, window_number(reader, window))
+
+    return window
+
+
+def pinned_window(reader: WindowReader, pid: int) -> object | None:
+    """The window a delivery still belongs to: the one a command was verified on while that
+    answers, and nothing when it stopped, so a delivery never lands in another window."""
+    from . import target
+
     pinned = target.current()
     if pinned is None or pinned.pid != int(pid) or pinned.window is None:
         return None
-    if window_is_live(reader, pinned.window):
-        return pinned.window
-    return None
+    return pinned.window if window_is_live(reader, pinned.window) else None
 
 
 def window_now(reader: WindowReader, pid: int) -> tuple[object | None, int | None]:

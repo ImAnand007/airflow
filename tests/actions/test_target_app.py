@@ -188,3 +188,19 @@ def test_a_key_goes_to_the_target_process_when_its_app_is_behind():
     reader._front = dict(MUSIC)
 
     assert Executor(reader, AllowAll())._key_process() == NOTES["pid"]
+
+
+def test_a_replacement_the_app_lists_only_in_ax_windows_is_followed():
+    reader = wrapped({"app41": {"AXFocusedWindow": "win", "AXMainWindow": "win", "AXWindows": ["win"]},
+                      "win": {"AXRole": "AXWindow", "AXWindowNumber": 77},
+                      "other": {"AXRole": "AXWindow", "AXWindowNumber": 78}})
+    pinned(reader)
+
+    for name in ("AXFocusedWindow", "AXMainWindow"):
+        del reader.ax.ax.nodes["app41"][name]
+    reader.ax.ax.nodes["app41"]["AXWindows"] = ["other"]
+    del reader.ax.ax.nodes["win"]
+    reader.ax.ax.errors["win"] = -25202
+
+    assert targetwindow.refresh_window(reader, NOTES["pid"]) == "other"
+    assert command_target.current().window == "other"
