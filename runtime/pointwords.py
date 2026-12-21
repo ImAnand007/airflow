@@ -17,6 +17,9 @@ WORDS_NEAR_IN_POINTS = 14.0
 WORDS_RECOGNITION_LEVEL = "accurate"
 
 NAMING_ATTRIBUTES = ("AXTitle", "AXDescription", "AXHelp")
+# The reader labels a text element by the value it holds, so that value names it too.
+VALUE_ATTRIBUTE = "AXValue"
+VALUE_NAMED_ROLES = ("AXStaticText",)
 
 
 _warming = False
@@ -58,7 +61,7 @@ def name_at(reader, pid: int, x: float, y: float) -> str:
         element = element_at(reader, pid, x, y)
         if element is None:
             return ""
-        raw = reader.ax.attrs(element, ["AXRole", *NAMING_ATTRIBUTES]) or {}
+        raw = reader.ax.attrs(element, ["AXRole", *NAMING_ATTRIBUTES, VALUE_ATTRIBUTE]) or {}
     except Exception:  # noqa: BLE001
         return ""
     return name_from(raw)
@@ -66,7 +69,9 @@ def name_at(reader, pid: int, x: float, y: float) -> str:
 
 def name_from(attributes: dict) -> str:
     """The name accessibility gives an element through its attributes, "" when it has none."""
-    names = (str(attributes.get(key) or "").strip() for key in NAMING_ATTRIBUTES)
+    names = [str(attributes.get(key) or "").strip() for key in NAMING_ATTRIBUTES]
+    if attributes.get("AXRole") in VALUE_NAMED_ROLES:
+        names.append(str(attributes.get(VALUE_ATTRIBUTE) or "").strip())
 
     return " | ".join(text for text in names if text)
 

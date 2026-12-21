@@ -7,6 +7,9 @@ from runtime.actions import parse_line
 from runtime.snapshot import Element, Snapshot
 
 FRAME = [0.0, 0.0, 800.0, 600.0]
+# A surface narrow enough that a picture under the size a surface has can still cover it.
+NARROW_FRAME = [0.0, 0.0, 520.0, 340.0]
+NARROW_PICTURE = [0.0, 0.0, 479.0, 340.0]
 DRAG = "drag #1 100 100 200 200"
 SURFACE_HANDLE = "surface"
 
@@ -24,10 +27,6 @@ class HostArray:
         return len(self._items)
 
 
-class HostValue:
-    """A frame as a host hands it over raw: an opaque value, read only through `attr`."""
-
-
 class Handle:
     """A live accessibility handle as the host gives it: two refs to one element compare equal."""
 
@@ -43,7 +42,7 @@ class Handle:
 
 class PassiveReader:
     """A reader whose hit test answers with one handle, and whose tree reads as a host hands it
-    over: the frame decoded, the parent a handle, the children a host array. The action seam is
+    over: the parent a handle, the frame decoded, the children a host array. The action seam is
     present and counts its reads, so a test can show that nothing judges a layer by its actions."""
 
     def __init__(self, hit: Handle | None, nodes: dict[str, dict],
@@ -59,15 +58,11 @@ class PassiveReader:
         return self.hit
 
     def attr_raw(self, handle: object, name: str) -> object:
-        node = self.nodes.get(handle.name, {})
-        if name == "AXParent":
-            parent = node.get("AXParent")
-            return Handle(parent) if isinstance(parent, str) else None
-        if name == "AXChildren":
-            return HostArray(node.get("AXChildren") or [])
-        if name == "AXFrame":
-            return HostValue() if node.get("AXFrame") is not None else None
-        return None
+        if name != "AXParent":
+            return None
+        parent = self.nodes.get(handle.name, {}).get("AXParent")
+
+        return Handle(parent) if isinstance(parent, str) else None
 
     def attrs(self, handle: object, names: list[str]) -> dict:
         node = self.nodes.get(handle.name, {})
@@ -81,24 +76,25 @@ class PassiveReader:
         return 0, HostArray((self.actions or {}).get(handle.name, []))
 
 
-def _surface() -> Element:
-    return Element(1, "AXImage", "canvas", "", frame=list(FRAME), handle=Handle(SURFACE_HANDLE), seen=True)
+def _surface(frame: list | None = None, seen: bool = True) -> Element:
+    return Element(1, "AXImage", "canvas", "", frame=list(frame or FRAME), handle=Handle(SURFACE_HANDLE), seen=seen)
 
 
-def _blank() -> Snapshot:
-    return Snapshot(app={"pid": 7}, elements=[_surface()])
+def _blank(frame: list | None = None, seen: bool = True) -> Snapshot:
+    return Snapshot(app={"pid": 7}, elements=[_surface(frame, seen)])
 
 
-def _tree(node: dict, parent: str) -> dict[str, dict]:
+def _tree(node: dict, parent: str, frame: list | None = None) -> dict[str, dict]:
     """The surface under its page and content a page drew over it as a cousin under `parent`."""
+    surface_frame = list(frame or FRAME)
     nodes = {
-        SURFACE_HANDLE: {"AXRole": "AXImage", "AXFrame": list(FRAME), "AXParent": "inner"},
+        SURFACE_HANDLE: {"AXRole": "AXImage", "AXFrame": surface_frame, "AXParent": "inner"},
         "inner": {"AXRole": "AXGroup", "AXParent": "group"},
         "group": {"AXRole": "AXGroup", "AXParent": "web"},
         "web": {"AXRole": "AXWebArea", "AXParent": "window"},
         "window": {"AXRole": "AXWindow"},
     }
-    nodes["hint"] = {**node, "AXFrame": list(FRAME), "AXParent": parent}
+    nodes["hint"] = {**node, "AXFrame": list(node.get("AXFrame") or surface_frame), "AXParent": parent}
     return nodes
 
 
@@ -108,8 +104,9 @@ def _corridor(steps: int) -> dict[str, dict]:
             for step in range(1, steps + 1)}
 
 
-def _judge(reader: PassiveReader, line: str = DRAG) -> pointrules.Judged:
-    screen = _blank()
+def _judge(reader: PassiveReader, line: str = DRAG, seen: bool = True,
+           frame: list | None = None) -> pointrules.Judged:
+    screen = _blank(frame, seen)
     return pointrules.judge(parse_line(line), screen, screen.get(1), reader, read=lambda *_: pointwords.Under())
 
 
@@ -133,10 +130,12 @@ def test_a_full_cover_nameless_text_is_the_surface() -> None:
     assert _is_accepted(_judge(reader))
 
 
-def test_a_full_cover_nameless_picture_is_the_surface() -> None:
-    reader = PassiveReader(Handle("hint"), _tree({"AXRole": "AXImage"}, "group"))
+def test_a_nameless_picture_laid_over_the_surface_is_the_surface() -> None:
+    """The picture is under the size a surface has, so only the layer rule can accept it."""
+    nodes = _tree({"AXRole": "AXImage", "AXFrame": list(NARROW_PICTURE)}, "group", frame=NARROW_FRAME)
+    reader = PassiveReader(Handle("hint"), nodes)
 
-    assert _is_accepted(_judge(reader))
+    assert _is_accepted(_judge(reader, frame=NARROW_FRAME))
 
 
 def test_a_full_cover_group_that_advertises_a_press_is_still_the_surface() -> None:
@@ -147,7 +146,15 @@ def test_a_full_cover_group_that_advertises_a_press_is_still_the_surface() -> No
     assert reader.action_reads == 0
 
 
+def test_a_layer_over_the_surface_is_not_the_surface_for_a_click() -> None:
+    """Only a drag crosses plain content over a surface: a click keeps the refusal."""
+    reader = PassiveReader(Handle("hint"), _tree({"AXRole": "AXGroup"}, "group"))
+
+    assert _is_refused(_judge(reader, "press #1 100 100", seen=False))
+
+
 def test_a_nameless_group_smaller_than_the_surface_is_not_the_surface() -> None:
+    """A layer that does not cover the surface could take the gesture itself, so it is refused."""
     nodes = _tree({"AXRole": "AXGroup"}, "group")
     nodes["hint"]["AXFrame"] = [0.0, 0.0, 400.0, 300.0]
     reader = PassiveReader(Handle("hint"), nodes)
@@ -162,6 +169,13 @@ def test_a_named_full_cover_group_is_not_the_surface() -> None:
     assert _is_refused(_judge(reader))
 
 
+def test_a_layer_that_holds_readable_text_is_not_the_surface() -> None:
+    text = {"AXRole": "AXStaticText", "AXValue": "Delete"}
+    reader = PassiveReader(Handle("hint"), _tree(text, "group"))
+
+    assert _is_refused(_judge(reader))
+
+
 def test_a_button_over_the_surface_is_not_the_surface() -> None:
     reader = PassiveReader(Handle("hint"), _tree({"AXRole": "AXButton"}, "group"))
 
@@ -171,6 +185,39 @@ def test_a_button_over_the_surface_is_not_the_surface() -> None:
 def test_a_full_cover_layer_with_no_ancestor_in_common_is_not_the_surface() -> None:
     nodes = _tree({"AXRole": "AXGroup"}, "u1")
     nodes.update(_corridor(8))
+    reader = PassiveReader(Handle("hint"), nodes)
+
+    assert _is_refused(_judge(reader))
+
+
+def test_a_layer_inside_a_control_is_not_the_surface() -> None:
+    nodes = _tree({"AXRole": "AXStaticText"}, "button")
+    nodes["button"] = {"AXRole": "AXButton", "AXParent": "group"}
+    reader = PassiveReader(Handle("hint"), nodes)
+
+    assert _is_refused(_judge(reader))
+
+
+def test_a_layer_under_a_named_container_is_not_the_surface() -> None:
+    nodes = _tree({"AXRole": "AXGroup"}, "panel")
+    nodes["panel"] = {"AXRole": "AXGroup", "AXTitle": "Toolbar", "AXParent": "group"}
+    reader = PassiveReader(Handle("hint"), nodes)
+
+    assert _is_refused(_judge(reader))
+
+
+def test_a_layer_that_shares_only_the_window_with_the_surface_is_not_the_surface() -> None:
+    nodes = _tree({"AXRole": "AXGroup"}, "chrome")
+    nodes["chrome"] = {"AXRole": "AXGroup", "AXParent": "window"}
+    reader = PassiveReader(Handle("hint"), nodes)
+
+    assert _is_refused(_judge(reader))
+
+
+def test_a_layer_drawn_on_another_page_is_not_the_surface() -> None:
+    nodes = _tree({"AXRole": "AXGroup"}, "other")
+    nodes["other"] = {"AXRole": "AXGroup", "AXParent": "other page"}
+    nodes["other page"] = {"AXRole": "AXWebArea", "AXParent": "window"}
     reader = PassiveReader(Handle("hint"), nodes)
 
     assert _is_refused(_judge(reader))
@@ -192,12 +239,16 @@ def test_only_a_nameless_plain_role_is_passive() -> None:
     assert not surface.is_passive("AXGroup", "Delete")
 
 
-def test_shares_ancestor_walks_both_branches_to_a_common_parent_within_the_limit() -> None:
+def test_ancestors_of_lists_the_element_and_what_it_is_inside_up_to_the_limit() -> None:
     parents = {f"n{step}": f"n{step + 1}" for step in range(20)}
     parent = _chain(parents)
 
-    assert surface.shares_ancestor(Handle("n0"), Handle("n4"), parent)
-    assert not surface.shares_ancestor(Handle("n0"), Handle("n12"), parent)
+    found = surface.ancestors_of(Handle("n0"), parent)
+
+    assert len(found) == surface.MAX_ANCESTORS
+    assert Handle("n0") in found
+    assert Handle("n7") in found
+    assert Handle("n8") not in found
 
 
 def _chain(parents: dict[str, str]) -> Callable[[object], object | None]:

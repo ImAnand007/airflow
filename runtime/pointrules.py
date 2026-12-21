@@ -16,8 +16,7 @@ from .safety import Risk, classify
 UNSEEN = "unseen"                    # the pack's question for a place that could not be read
 CLICK_REACH_IN_POINTS = 8.0          # a drag that ends this close to where it began is a click
 # What the live tree is asked about an element at a point, and about each step up from it.
-HIT_ATTRIBUTES = ("AXRole", "AXTitle", "AXDescription", "AXHelp", "AXFrame", "AXParent")
-STEP_ATTRIBUTES = ("AXRole", "AXParent")
+LIVE_ATTRIBUTES = ("AXRole", "AXTitle", "AXDescription", "AXHelp", "AXValue", "AXFrame", "AXParent")
 
 
 ReadPoint = Callable[[object, int | None, float, float], pointwords.Under]
@@ -91,7 +90,7 @@ def judge(action: Action, snapshot: Snapshot, element: Element, reader: object,
     judged = _classify(action, snapshot, found)
     if judged.risk or element.kind != surface.SURFACE_KIND or found[-1].label:
         return judged
-    if _hits_surface(reader, snapshot, element, found):
+    if _hits_surface(reader, snapshot, element, found, action):
         return judged
 
     return replace(judged, risk=Risk("send", "", ask=UNSEEN))
@@ -115,74 +114,118 @@ def _outside(place: ground.Grounded, origin: list[float] | None, element: Elemen
     return f"{ground.explain('outside_the_element', lang)} (element at {left} {top}, {size})"
 
 
-def _hits_surface(reader: object, snapshot: Snapshot, element: Element, found: tuple[Evidence, ...]) -> bool:
+@dataclass(frozen=True)
+class Live:
+    """The live tree around a named surface: the reader, its accessibility bridge, the window's pid,
+    the surface element and the elements it is inside, nearest first."""
+    reader: object
+    bridge: object
+    pid: int
+    element: Element
+    ancestors: tuple[object, ...]
+
+
+@dataclass(frozen=True)
+class Hit:
+    """What the live tree answers at a point: the handle, the attributes read for it and the point."""
+    handle: object
+    attributes: dict
+    point: tuple[float, float]
+
+
+def _hits_surface(reader: object, snapshot: Snapshot, element: Element, found: tuple[Evidence, ...],
+                  action: Action) -> bool:
     pid = (snapshot.app or {}).get("pid")
     bridge = getattr(reader, "ax", None)
     if not pid or bridge is None or element.handle is None:
         return False
 
     try:
-        return all(_at_the_surface(reader, bridge, pid, element, place) for place in found)
+        live = Live(reader, bridge, pid, element, surface.ancestors_of(element.handle, _parent_of(bridge)))
+        return all(_at_the_surface(live, place, action) for place in found)
     except (AttributeError, TypeError, ValueError, OSError, RuntimeError):
         return False
 
 
-def _at_the_surface(reader: object, bridge: object, pid: int, element: Element, place: Evidence) -> bool:
+def _at_the_surface(live: Live, place: Evidence, action: Action) -> bool:
     """Whether what the live tree has at a point is the named surface, another one laid over it, or
-    content laid over it that is not a control."""
-    hit = pointwords.element_at(reader, pid, *place.point)
-    if surface.holds(hit, element.handle, _parent_of(bridge)):
+    plain content a drag crosses."""
+    handle = pointwords.element_at(live.reader, live.pid, *place.point)
+    if surface.holds(handle, live.element.handle, _parent_of(live.bridge)):
         return True
 
-    raw = _attributes(bridge, hit, HIT_ATTRIBUTES)
-    if _stacked_surface(bridge, element, place.point, raw):
+    hit = Hit(handle, _attributes(live.bridge, handle, LIVE_ATTRIBUTES), place.point)
+    if _stacked_surface(live, hit):
         return True
+    if action.verb != "drag":
+        return False
 
-    return _passive_over_surface(bridge, hit, element, place.point, raw)
+    return _passive_over_surface(live, hit)
 
 
-def _stacked_surface(bridge: object, element: Element, point: tuple[float, float], raw: dict) -> bool:
+def _stacked_surface(live: Live, hit: Hit) -> bool:
     """Whether the hit is another drawing surface a page laid over the same place as the named one."""
-    frame = raw.get("AXFrame")
-    if not ground.is_frame(frame) or not ground.inside(frame, point):
+    frame = hit.attributes.get("AXFrame")
+    if not ground.is_frame(frame) or not ground.inside(frame, hit.point):
         return False
-    node = {"role": raw.get("AXRole"), "frame": frame, "in_web": _inside_a_page(bridge, raw.get("AXParent"))}
-    if not surface.is_surface(node, str(raw.get("AXTitle") or "").strip()):
+    node = {"role": hit.attributes.get("AXRole"), "frame": frame,
+            "in_web": _page_of(live.bridge, hit.attributes.get("AXParent")) is not None}
+    if not surface.is_surface(node, str(hit.attributes.get("AXTitle") or "").strip()):
         return False
 
-    return surface.covers(frame, element.frame)
+    return surface.covers(frame, live.element.frame)
 
 
-def _passive_over_surface(bridge: object, hit: object, element: Element, point: tuple[float, float],
-                          raw: dict) -> bool:
+def _passive_over_surface(live: Live, hit: Hit) -> bool:
     """Whether the hit is a layer of the surface and not a control on it: a nameless plain container
     or static content that covers the surface, under an ancestor it shares with the surface."""
-    frame = raw.get("AXFrame")
-    if not ground.is_frame(frame) or not ground.inside(frame, point):
+    frame = hit.attributes.get("AXFrame")
+    if not ground.is_frame(frame) or not ground.inside(frame, hit.point):
         return False
-    if not ground.is_frame(element.frame) or not ground.inside(element.frame, point):
+    if not ground.is_frame(live.element.frame) or not ground.inside(live.element.frame, hit.point):
         return False
-    if not surface.is_passive(raw.get("AXRole"), pointwords.name_from(raw)):
+    if not surface.is_passive(hit.attributes.get("AXRole"), pointwords.name_from(hit.attributes)):
         return False
-    if not surface.covers(frame, element.frame):
+    if not surface.covers(frame, live.element.frame):
         return False
 
-    return surface.shares_ancestor(hit, element.handle, _parent_of(bridge))
+    return _plain_under_the_page(live, hit)
 
 
-def _inside_a_page(bridge: object, handle: object) -> bool:
-    """Whether a live element is inside a page, read up from it: what makes a picture a surface."""
-    node = handle
+def _plain_under_the_page(live: Live, hit: Hit) -> bool:
+    """Whether the hit is plain content tied to the surface inside its own page: every element
+    between the hit and the ancestor it shares with the surface is plain, and that ancestor is
+    drawn on a page. A control, a name or another page in between is not the surface's own layer."""
+    node = hit.attributes.get("AXParent")
     for _ in range(surface.MAX_ANCESTORS):
         if node is None:
             return False
-        raw = _attributes(bridge, node, STEP_ATTRIBUTES)
-        if raw.get("AXRole") == surface.WEB_AREA_ROLE:
-            return True
+        if node in live.ancestors:
+            return _page_of(live.bridge, node) is not None
 
-        node = raw.get("AXParent")
+        attributes = _attributes(live.bridge, node, LIVE_ATTRIBUTES)
+        if not surface.is_passive(attributes.get("AXRole"), pointwords.name_from(attributes)):
+            return False
+
+        node = attributes.get("AXParent")
 
     return False
+
+
+def _page_of(bridge: object, handle: object) -> object:
+    """The page an element is drawn on, read up from it, None when no page is above it."""
+    node = handle
+    for _ in range(surface.MAX_ANCESTORS):
+        if node is None:
+            return None
+
+        attributes = _attributes(bridge, node, LIVE_ATTRIBUTES)
+        if attributes.get("AXRole") == surface.WEB_AREA_ROLE:
+            return node
+
+        node = attributes.get("AXParent")
+
+    return None
 
 
 def _attributes(bridge: object, handle: object, names: tuple[str, ...]) -> dict:

@@ -159,34 +159,15 @@ def holds(hit: object, handle: object, parent: Callable[[object], object | None]
     return reaches(hit, handle, parent) or reaches(handle, hit, parent)
 
 
-def shares_ancestor(one: object, other: object, parent: Callable[[object], object | None],
-                    limit: int = MAX_ANCESTORS) -> bool:
-    """Whether two elements are cousins under one ancestor within `limit` steps of each other.
-
-    A page lays content over its surface as a sibling under the group that wraps both, so neither
-    ancestor chain reaches the other; the shared ancestor is what ties the content to the surface.
-    """
-    known = _ancestor_set(other, parent, limit)
-    node: object | None = one
-    for _ in range(limit):
-        if node is None:
-            return False
-        if node in known:
-            return True
-
-        node = parent(node)
-
-    return False
-
-
-def _ancestor_set(start: object, parent: Callable[[object], object | None], limit: int) -> set[object]:
-    """The element and the at most `limit` elements it is inside, as a set of handles."""
-    found: set[object] = set()
+def ancestors_of(start: object, parent: Callable[[object], object | None],
+                 limit: int = MAX_ANCESTORS) -> tuple[object, ...]:
+    """The element and the at most `limit` elements it is inside, nearest first."""
+    found: list[object] = []
     node: object | None = start
     for _ in range(limit):
         if node is None:
             break
-        found.add(node)
+        found.append(node)
         node = parent(node)
 
-    return found
+    return tuple(found)
