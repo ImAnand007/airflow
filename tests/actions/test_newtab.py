@@ -4,8 +4,7 @@ from runtime.executor import DONE, Executor, Result
 from runtime.safety import AllowAll
 
 
-BROWSER = {"name": "Google Chrome", "bundle_id": "com.google.Chrome", "pid": 61,
-           "path": "/Applications/Google Chrome.app"}
+BROWSER = {"name": "Browser", "bundle_id": "test.browser", "pid": 61, "path": "/Applications/Browser.app"}
 
 
 class Reader:
