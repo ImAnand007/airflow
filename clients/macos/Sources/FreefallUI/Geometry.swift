@@ -18,6 +18,12 @@ private enum Metrics {
     static let arrowHead: CGFloat = 10
     static let arrowWing: CGFloat = 6
     static let minimumBubbleWidth: CGFloat = 40
+    /// Where the design draws the curved pointer from the target's near bottom corner.
+    static let arrowTipOutset: CGFloat = 10
+    static let arrowTipDrop: CGFloat = 18
+    /// Where the design draws the label from the arrow's tail point.
+    static let labelGap: CGFloat = 13.5
+    static let labelRise: CGFloat = 2
 }
 
 /// Geometry in global, bottom-left AppKit coordinates.
@@ -39,6 +45,8 @@ public struct MarkGeometry {
 
 /// Positions annotations inside one display's usable area.
 public struct MarkLayout {
+    /// Room the design keeps between a control and the outer edge of its ring.
+    package static let ringMargin: CGFloat = Metrics.ringMargin
     private let area: CGRect
     private let gap = Metrics.noteGap
 
@@ -85,7 +93,9 @@ public struct MarkLayout {
               label.width + reach < area.width / 2 else { return nil }
 
         let left = frame.midX > area.midX
-        let tip = CGPoint(x: left ? frame.minX : frame.maxX, y: frame.minY)
+        let corner = CGPoint(x: left ? frame.minX : frame.maxX, y: frame.minY)
+        let tip = CGPoint(x: corner.x + (left ? -Metrics.arrowTipOutset : Metrics.arrowTipOutset),
+                          y: corner.y - Metrics.arrowTipDrop)
         func location(_ point: CGPoint) -> CGPoint {
             CGPoint(x: tip.x + (left ? 1 : -1) * (point.x - Design.arrowTip.x),
                     y: tip.y - (point.y - Design.arrowTip.y))
@@ -98,7 +108,9 @@ public struct MarkLayout {
         path.move(to: location(Design.arrowWings.0))
         path.addLines(between: [location(Design.arrowWings.0), tip, location(Design.arrowWings.1)])
         guard area.contains(path.boundingBoxOfPath) else { return nil }
-        let origin = CGPoint(x: left ? tail.x - label.width : tail.x, y: tail.y - label.height)
+        let lead = left ? Metrics.labelGap : -Metrics.labelGap
+        let origin = CGPoint(x: tail.x + lead - (left ? label.width : 0),
+                             y: tail.y + Metrics.labelRise - label.height)
         return MarkGeometry(path: path, bubble: label == .zero ? nil : fit(CGRect(origin: origin, size: label)))
     }
 
