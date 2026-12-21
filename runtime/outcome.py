@@ -57,11 +57,11 @@ def _start(live: LiveCommand, steps: Sequence[Step], text: str) -> Future[float 
 
 
 def _opens_results(steps: Sequence[Step]) -> bool:
-    """Whether the rules resolved the whole request into one line that opens a page of results."""
-    if len(steps) != 1:
+    """Whether the rules resolved the request into a last line that opens a page of results."""
+    if not steps:
         return False
 
-    step = steps[0]
+    step = steps[-1]
 
     return step.intent == "search" and step.status == READY and (step.line or "").startswith('open_url "')
 

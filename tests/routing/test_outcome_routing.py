@@ -22,6 +22,11 @@ DONE_ENTRY = LINE + "   -> done"
 TABLE = {SEARCH: [(0, "search", READY, LINE, SEARCH)]}
 TURNS = AutomaticTurns(16)
 
+OPEN = "open the site and find something"
+OPEN_FIRST = 'open_url "https://example.com/"'
+MULTI_TABLE = {OPEN: [(0, "open", READY, OPEN_FIRST, "open the site"),
+                      (1, "search", READY, LINE, "find something")]}
+
 
 @pytest.fixture(autouse=True)
 def clean_preferences() -> Iterator[None]:
@@ -167,6 +172,20 @@ def test_on_a_private_place_the_judge_is_not_asked(screen) -> None:
     assert executor.ran == [LINE]
     assert judge.asked == []
     assert cloud.calls == []
+
+
+def test_a_request_whose_last_line_opens_results_continues_as_a_task(screen) -> None:
+    judge = Judge(0.9)
+    cloud = RecordingCloud(judge)
+    live, executor, local, notes = _live(cloud, table=MULTI_TABLE)
+    try:
+        live.finish(OPEN, "en")
+    finally:
+        live.close()
+
+    assert executor.ran == [OPEN_FIRST, LINE]
+    assert judge.asked == [(NAME_OUTCOME, OPEN)]
+    assert notes[-1]["outcome"] is True
 
 
 def test_a_request_that_is_not_a_single_search_is_left_alone(screen) -> None:
