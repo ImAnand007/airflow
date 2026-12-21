@@ -233,10 +233,7 @@ class DesktopState:
     def _visual_key(self, process: Process | None, window: object,
                     window_id: object | None) -> WindowKey | None:
         existing = process.windows.items if process is not None else ()
-        key = self._visual.key_for(window, window_id, existing)
-        if process is not None and key is not None:
-            return process.windows.rekey(key)
-        return key
+        return self._visual.key_for(window, window_id, existing)
 
     def _update_dialog(self, pid: int, notification: str,
                        metadata: NotificationMetadata | None) -> None:

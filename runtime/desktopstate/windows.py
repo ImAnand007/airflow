@@ -37,7 +37,7 @@ def explicit_key(window: object, window_id: object | None) -> WindowKey | None:
     """Return the exact key a state request names, or None when it names only a title."""
     if isinstance(window, WindowKey):
         if window_id is None:
-            return window
+            return window if window.exact_id is not None else None
         return window_key(window.title, window_id)
     if window_id is None:
         return None
@@ -78,7 +78,10 @@ class WindowBook:
             return []
         key = explicit_key(window, window_id)
         if key is not None:
-            return [key] if key in self._items else []
+            if key in self._items:
+                return [key]
+            matched = self.exact_match(key)
+            return [matched] if matched is not None else []
         title = requested_title(window, window_id)
         if title is None:
             return []

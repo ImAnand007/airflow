@@ -155,13 +155,9 @@ class RevisionSnapshot:
         """Return process revisions plus the revisions of one window."""
         if window is None:
             return self.process
-        if isinstance(window, WindowKey):
-            for name, revisions in self.windows:
-                if name == window:
-                    return self.process.added(revisions)
-            return self.process
-
-        title = normalize_window(window)
+        if isinstance(window, WindowKey) and window.exact_id is not None:
+            return self._combined_exact(window)
+        title = window.title if isinstance(window, WindowKey) else normalize_window(window)
         if title is None:
             return self.process
         selected = DesktopRevisions()
@@ -169,6 +165,16 @@ class RevisionSnapshot:
         for name, revisions in self.windows:
             name_title = name.title if isinstance(name, WindowKey) else normalize_window(name)
             if name_title == title:
+                selected = selected.added(revisions)
+                matched = True
+
+        return self.process.added(selected) if matched else self.process
+
+    def _combined_exact(self, window: WindowKey) -> DesktopRevisions:
+        selected = DesktopRevisions()
+        matched = False
+        for name, revisions in self.windows:
+            if name == window or (isinstance(name, WindowKey) and name.exact_id == window.exact_id):
                 selected = selected.added(revisions)
                 matched = True
 

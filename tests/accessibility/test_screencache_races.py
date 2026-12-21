@@ -6,6 +6,7 @@ import pytest
 
 from runtime import ready, screencache
 from runtime.axtree import Snapshot
+from runtime.binding import Binding
 from runtime.desktopstate import (
     DesktopEvent,
     DesktopState,
@@ -105,6 +106,43 @@ def test_event_arriving_before_the_baseline_capture_never_enters_the_baseline() 
     thread.join(1.0)
 
     assert emitted == [1]
+    assert cache.fresh(1) is None
+
+
+def windowed_snapshot(window: str = "Notes", handle: str = "w1") -> Snapshot:
+    made = snapshot(window)
+    made.binding = Binding(window=handle)
+    return made
+
+
+def test_content_event_with_a_raw_title_during_a_read_is_never_reused() -> None:
+    clock = Clock()
+    observers = StructuredObservers(clock)
+    cache = screencache.ScreenCache(make_observer=observers, clock=clock)
+    watch = cache.watch(1)
+    clean = windowed_snapshot()
+    cache.store(1, clean)
+    mark = watch.mark()
+
+    observers.latest().emit(
+        "AXValueChanged", NotificationMetadata(window="Notes - raw", window_id="w1")
+    )
+    cache.store(1, clean, mark)
+
+    assert cache.fresh(1) is None
+
+
+def test_title_only_cached_snapshot_is_invalidated_by_an_event_with_an_exact_id() -> None:
+    clock = Clock()
+    observers = StructuredObservers(clock)
+    cache = screencache.ScreenCache(make_observer=observers, clock=clock)
+    snap = snapshot("Notes")
+    cache.store(1, snap)
+
+    observers.latest().emit(
+        "AXValueChanged", NotificationMetadata(window="Notes", window_id="w1")
+    )
+
     assert cache.fresh(1) is None
 
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 from runtime.axtree import Element, Snapshot
 from runtime.binding import Binding
 from runtime.desktopstate import DesktopState, NotificationMetadata, RevisionKind
+from runtime.desktopstate.schema import WindowKey
 
 
 def snapshot(window: str = "Notes", label: str = "Done", frame: list[float] | None = None,
@@ -74,6 +75,46 @@ def test_visual_event_for_an_unseen_process_does_not_add_an_entry() -> None:
 
     assert state.occupancy == (1, 1)
     assert state.revisions(2, "Animation").visual == 1
+
+
+def test_content_event_with_a_raw_title_during_a_read_marks_the_read_stale() -> None:
+    state = DesktopState()
+    clean = windowed("Notes", "w1")
+    state.observe_snapshot(clean)
+    since = state.revisions(1, WindowKey("Notes", "w1"))
+
+    state.record_notification(
+        1, "AXValueChanged", NotificationMetadata(window="Notes - raw", window_id="w1")
+    )
+    _, stale = state.observe_read(clean, 1, WindowKey("Notes", "w1"), since)
+
+    assert stale is True
+
+
+def test_visual_event_with_a_different_title_spelling_keeps_the_structural_token_valid() -> None:
+    state = DesktopState()
+    state.observe_snapshot(windowed("Notes", "w1"))
+    before = state.capture_structural(1, "Notes", window_id="w1")
+
+    event = state.record_notification(
+        1, "AXValueChanged",
+        NotificationMetadata(role="AXProgressIndicator", window="Notes - raw", window_id="w1"),
+    )
+
+    assert event is not None and event.kind is RevisionKind.VISUAL
+    assert before.still_matches(state)
+    assert state.visual_revision(1, "Notes", window_id="w1") == 1
+
+
+def test_record_visual_with_a_different_title_spelling_keeps_the_structural_token_valid() -> None:
+    state = DesktopState()
+    state.observe_snapshot(windowed("Notes", "w1"))
+    before = state.capture_structural(1, "Notes", window_id="w1")
+
+    state.record_visual(1, "Notes - raw", window_id="w1")
+
+    assert before.still_matches(state)
+    assert state.visual_revision(1, "Notes", window_id="w1") == 1
 
 
 def test_destroyed_ordinary_control_while_a_dialog_is_open_stays_a_content_change() -> None:

@@ -7,6 +7,16 @@ from .schema import WindowKey
 from .windows import explicit_key, requested_title
 
 
+def resolve_key(key: WindowKey, structural_keys: Sequence[WindowKey]) -> WindowKey:
+    """Return the tracked structural key for the same window, when unambiguous."""
+    if key in structural_keys:
+        return key
+    if key.exact_id is None:
+        return key
+    matches = [name for name in structural_keys if name.exact_id == key.exact_id]
+    return matches[0] if len(matches) == 1 else key
+
+
 class VisualCounts:
     def __init__(self, maximum_entries: int) -> None:
         self._maximum = max(1, maximum_entries)
@@ -52,7 +62,7 @@ class VisualCounts:
             return self.process_total(pid)
         exact = explicit_key(window, window_id)
         if exact is not None:
-            return self.exact_total(pid, exact)
+            return self.exact_total(pid, resolve_key(exact, structural_keys))
         title = requested_title(window, window_id)
         if title is None:
             return self.process_total(pid)
@@ -65,7 +75,7 @@ class VisualCounts:
             return None
         exact = explicit_key(window, window_id)
         if exact is not None:
-            return exact
+            return resolve_key(exact, structural_keys)
         title = requested_title(window, window_id)
         if title is None:
             return None
