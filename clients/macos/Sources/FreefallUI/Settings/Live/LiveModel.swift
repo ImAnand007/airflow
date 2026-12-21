@@ -60,8 +60,7 @@ func chooseLiveConversation(_ guide: Guide, _ conversation: Conversation) async 
     guard case .select(let selected) = decision else { return decision }
 
     if let warning = guide.status.warning, LiveWarnings.isLiveWarning(warning) {
-        guide.dismissWarning()
-        await Task.yield()
+        await guide.dismissWarningAndWait()
     }
 
     await guide.select(Changes(\.conversation, selected))
@@ -74,8 +73,7 @@ func retryLiveConversation(_ guide: Guide) async -> LiveRetryPlan? {
     guard let plan = liveRetryPlan(for: guide.status) else { return nil }
 
     if plan.dismissWarning {
-        guide.dismissWarning()
-        await Task.yield()
+        await guide.dismissWarningAndWait()
     }
 
     await guide.select(plan.changes)

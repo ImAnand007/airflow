@@ -7,7 +7,6 @@ struct ProvidersContent: View {
     @Environment(\.colorScheme) private var scheme
     @State private var connections = AccountConnections(validatesOnSave: true)
     @State private var states: [String: ConnectionState] = [:]
-    @State private var keyUsability: [String: Bool] = [:]
     @State private var presentation: Presentation?
     @State private var failure: IntelligenceLabel?
     private let modelMemory = ProviderModelMemory()
@@ -114,13 +113,7 @@ struct ProvidersContent: View {
     }
 
     private func isUsable(_ vendor: Vendor) -> Bool {
-        if vendor.local { return vendor.usable }
-
-        let account = ProviderDirectory.account(of: vendor)
-        if let overridden = keyUsability[account.rawValue] { return overridden }
-        if account.requiresKey && ProviderDecision.isConnected(connectionState(account)) { return true }
-
-        return vendor.usable
+        vendor.usable
     }
 
     private func click(_ account: Account) {
@@ -178,11 +171,10 @@ struct ProvidersContent: View {
                         cancel: {
             let summary = connections.summary(account.rawValue)
             states[account.rawValue] = summary
-            updateKeyUsability(account, state: summary, explicit: false)
             presentation = nil
         }, complete: { state, use in
             states[account.rawValue] = state
-            updateKeyUsability(account, state: state, explicit: true)
+            updateKeyUsability(account, state: state)
             if use { select(account) } else if isSelected(account) { deselect() }
             presentation = nil
         })
@@ -190,21 +182,15 @@ struct ProvidersContent: View {
 
     private func keySent(_ vendor: Vendor) {
         let account = ProviderDirectory.account(of: vendor)
-        keyUsability[account.rawValue] = nil
+        guide.clearVendorUsability(for: account)
         load()
     }
 
-    private func updateKeyUsability(_ account: Account, state: ConnectionState, explicit: Bool) {
+    private func updateKeyUsability(_ account: Account, state: ConnectionState) {
         guard account.requiresKey else { return }
 
         let isStored = ProviderDecision.isConnected(state) || state == .unverified
-        if isStored {
-            keyUsability[account.rawValue] = true
-        } else if explicit {
-            keyUsability[account.rawValue] = false
-        } else {
-            keyUsability[account.rawValue] = nil
-        }
+        guide.setVendorUsability(isStored, for: account)
     }
 
     private func disconnect(_ account: Account) {
@@ -220,7 +206,7 @@ struct ProvidersContent: View {
                 return
             }
             states[account.rawValue] = connections.summary(account.rawValue)
-            if account.requiresKey { keyUsability[account.rawValue] = false }
+            if account.requiresKey { guide.setVendorUsability(false, for: account) }
             if isSelected(account) { deselect() }
         }
     }
@@ -246,7 +232,6 @@ struct ProvidersContent: View {
     }
 
     private func accountsChanged() {
-        keyUsability.removeAll()
         load()
     }
 

@@ -146,6 +146,11 @@ import Observation
         Task { await session?.dismissWarning() }
     }
 
+    /// Clear the notice and wait until the session has dropped it.
+    package func dismissWarningAndWait() async {
+        await session?.dismissWarning()
+    }
+
     /// Open the Screen Recording switch a capture warning asks for.
     package func openScreenRecordingSettings() {
         grantScreenRecording?()
@@ -185,8 +190,30 @@ import Observation
         await session.set(changes)
     }
 
-    /// Every planner vendor the core reports.
-    package var vendors: [Vendor] { status.capabilities?.accounts.vendors ?? [] }
+    private var usabilityOverrides: [String: Bool] = [:]
+
+    /// Every planner vendor the core reports, with explicit local key changes applied.
+    package var vendors: [Vendor] {
+        let reported = status.capabilities?.accounts.vendors ?? []
+        guard !usabilityOverrides.isEmpty else { return reported }
+
+        return reported.map { vendor in
+            let account = VendorRegistry.vendor(named: vendor.name)?.account ?? vendor.name
+            guard let usability = usabilityOverrides[account] else { return vendor }
+            return vendor.withUsability(usability)
+        }
+    }
+
+    /// Applies an explicit key save or disconnect until the core sends new accounts.
+    package func setVendorUsability(_ isUsable: Bool, for account: Account) {
+        guard account.requiresKey else { return }
+        usabilityOverrides[account.rawValue] = isUsable
+    }
+
+    /// Drops one explicit key override so the core's accounts answer stands again.
+    package func clearVendorUsability(for account: Account) {
+        usabilityOverrides[account.rawValue] = nil
+    }
 
     /// Vendors whose model listing the core has not answered yet.
     package private(set) var listingModels: Set<String> = []
@@ -247,15 +274,20 @@ import Observation
 
     /// Send a queued choice once when the core accepts commands.
     public func update(_ status: CoreStatus, session: CoreSession) async {
+        let previousAccounts = self.status.capabilities?.accounts
         if self.session !== session {
             checkedPermissions = false
             clearPendingListings()
+            usabilityOverrides.removeAll()
         }
         self.status = status
         self.session = session
         connected = status.isReady
         account = status.settings?.account ?? .auto
         finishAnsweredListings(status)
+        if status.capabilities?.accounts != previousAccounts {
+            usabilityOverrides.removeAll()
+        }
         if status.issue != nil || (status.state == .stopped && !status.isReady) {
             clearPendingListings()
         }
