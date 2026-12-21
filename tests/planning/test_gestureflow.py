@@ -18,9 +18,11 @@ class Paint(Recorder):
         self.pixels = pixels
         self.outcome = outcome
         self.consent = True
+        self.grabs_at_dispatch = 0
 
     def run(self, action: Action, snapshot: Snapshot, language: str) -> Result:
         """Paint a change into the injected two-pixel-per-point window."""
+        self.grabs_at_dispatch = self.pixels.grabs
         self.lines.append(action.line())
         if self.outcome == "revoke":
             self.consent = False
@@ -63,9 +65,11 @@ def test_gesture_completion_uses_fresh_authorized_evidence(line: str, same_turn:
     assert session.ex.lines == [line]
     assert report.finished == (outcome == "target")
     assert report.finished or report.error or report.stopped
+    assert session.ex.grabs_at_dispatch >= 2
     if outcome in {"revoke", "stop"}:
-        assert session.ex.pixels.grabs == 1
+        assert session.ex.pixels.grabs == session.ex.grabs_at_dispatch
+        assert report.pictures == 1
         assert len(session.brain.histories) == 1
     if outcome == "target":
-        assert session.ex.pixels.grabs == 2
+        assert session.ex.pixels.grabs > session.ex.grabs_at_dispatch
         assert report.pictures == (1 if same_turn else 2)
