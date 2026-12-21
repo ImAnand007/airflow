@@ -1,0 +1,92 @@
+from __future__ import annotations
+
+from runtime.axtree import Element, Snapshot
+from runtime.binding import Binding
+from runtime.desktopstate import DesktopState, NotificationMetadata, RevisionKind
+
+
+def snapshot(window: str = "Notes", label: str = "Done", frame: list[float] | None = None,
+             selected: bool = False, focused: bool = False, dialog: str = "", pid: int = 1) -> Snapshot:
+    element = Element(
+        id=1,
+        role="AXButton",
+        kind="button",
+        label=label,
+        frame=list(frame or [10.0, 20.0, 80.0, 30.0]),
+        selected=selected,
+        focused=focused,
+    )
+    return Snapshot(app={"pid": pid, "bundle_id": "org.example.app"}, window=window, elements=[element], dialog=dialog)
+
+
+def windowed(window: str, handle: str, label: str = "Done") -> Snapshot:
+    made = snapshot(window=window, label=label)
+    made.binding = Binding(window=handle)
+    return made
+
+
+def test_same_title_windows_with_exact_ids_keep_independent_observations() -> None:
+    state = DesktopState()
+    first = windowed("Same", "w1", label="A")
+    second = windowed("Same", "w2", label="B")
+
+    assert state.observe_snapshot(first) == ()
+    assert state.observe_snapshot(second) == (RevisionKind.WINDOW,)
+    assert state.observe_snapshot(second) == ()
+
+
+def test_same_title_windows_with_exact_ids_keep_independent_content_revisions() -> None:
+    state = DesktopState()
+    state.observe_snapshot(windowed("Same", "w1"))
+    state.observe_snapshot(windowed("Same", "w2"))
+
+    state.record_notification(
+        1, "AXValueChanged", NotificationMetadata(window="Same", window_id="w1")
+    )
+
+    assert state.revisions(1, "Same", window_id="w1").content == 1
+    assert state.revisions(1, "Same", window_id="w2").content == 0
+
+
+def test_visual_event_for_an_unseen_window_does_not_create_or_evict_targets() -> None:
+    state = DesktopState(max_windows_per_process=1)
+    state.observe_snapshot(snapshot(window="Notes"))
+    occupancy = state.occupancy
+    notes = state.capture_structural(1, "Notes")
+    unseen = state.capture_structural(1, "Unseen")
+
+    state.record_notification(
+        1, "AXValueChanged", NotificationMetadata(role="AXProgressIndicator", window="Unseen")
+    )
+
+    assert state.occupancy == occupancy
+    assert notes.still_matches(state)
+    assert unseen.still_matches(state)
+    assert state.revisions(1, "Unseen").visual == 1
+    assert state.revisions(1, "Notes").visual == 0
+
+
+def test_visual_event_for_an_unseen_process_does_not_add_an_entry() -> None:
+    state = DesktopState()
+    state.observe_snapshot(snapshot(window="Notes"))
+
+    state.record_visual(2, "Animation")
+
+    assert state.occupancy == (1, 1)
+    assert state.revisions(2, "Animation").visual == 1
+
+
+def test_destroyed_ordinary_control_while_a_dialog_is_open_stays_a_content_change() -> None:
+    state = DesktopState()
+    state.observe_snapshot(snapshot(window="Notes"))
+    state.record_notification(1, "AXSheetCreated", NotificationMetadata(window="Notes"))
+    dialog = state.revisions(1, "Notes").dialog
+
+    state.record_notification(
+        1, "AXUIElementDestroyed", NotificationMetadata(role="AXButton", window="Notes")
+    )
+
+    assert state.revisions(1, "Notes").dialog == dialog
+    assert state.revisions(1, "Notes").content == 1
+    assert state.revisions(1, "Other").dialog == dialog
+    assert state.revisions(1, "Other").content == 0

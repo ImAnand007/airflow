@@ -6,7 +6,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from .desktopstate import RevisionKind, StructuralDelta, StructuralRevision
-from .desktopstate.schema import DesktopRevisions, normalize_window
+from .desktopstate.observe import window_key_for
+from .desktopstate.schema import DesktopRevisions
 from .desktopstate.store import DesktopState
 from .desktopstate.watching import (
     DEAF,
@@ -43,6 +44,8 @@ class StoredRead:
     mark: int
     baseline: DesktopRevisions | None = None
     stale: bool = False
+    process_epoch: int = 0
+    target_epoch: int = 0
 
 
 class ScreenCache:
@@ -96,16 +99,24 @@ class ScreenCache:
         watch = self.watch(pid)
         mark = watch.mark() if mark is None else mark
         at = self._clock() if read_at is None else read_at
-        window = normalize_window(snapshot.window)
-        event_stale = watch.structural_changed_since(mark, window) if watch.is_structured else False
-        self._state.observe_snapshot(snapshot)
-        baseline = watch.current_revisions(window) if watch.is_structured else None
+        window = window_key_for(snapshot)
+        if watch.is_structured:
+            since = watch.revisions_at(mark, window)
+            baseline_token, event_stale = self._state.observe_read(snapshot, pid, window, since)
+            baseline = baseline_token.revisions
+            process_epoch, target_epoch = baseline_token.process_epoch, baseline_token.target_epoch
+        else:
+            event_stale = False
+            self._state.observe_snapshot(snapshot)
+            baseline, process_epoch, target_epoch = None, 0, 0
 
         with self._lock:
             if self._watches.get(pid) is not watch:
                 return
             self._touch(pid)
-            self._stored[pid] = StoredRead(snapshot, at, mark, baseline, event_stale)
+            self._stored[pid] = StoredRead(
+                snapshot, at, mark, baseline, event_stale, process_epoch, target_epoch
+            )
 
     def fresh(self, pid: int, window: str | None = None) -> Snapshot | None:
         """The stored read of this app, or None when it may already be out of date."""
@@ -126,21 +137,25 @@ class ScreenCache:
         return stored.snapshot
 
     def _is_structurally_current(self, pid: int, watch: Watch, stored: StoredRead) -> bool:
-        window = normalize_window(stored.snapshot.window)
+        window = window_key_for(stored.snapshot)
         if not watch.is_structured:
             return not watch.changed_since(stored.mark)
         if stored.baseline is None:
             return not watch.structural_changed_since(stored.mark, window)
-        current = self._state.revisions(pid, window)
-        return current.structural() == stored.baseline.structural()
+        current = self._state.capture_structural(pid, window)
+        if (current.process_epoch, current.target_epoch) != (stored.process_epoch, stored.target_epoch):
+            return False
+        return current.revisions.structural() == stored.baseline.structural()
 
-    def revisions(self, pid: int, window: str | None = None) -> DesktopRevisions:
+    def revisions(self, pid: int, window: object = None,
+                  window_id: object | None = None) -> DesktopRevisions:
         """Return current revisions for an app and window."""
-        return self._state.revisions(pid, window)
+        return self._state.revisions(pid, window, window_id)
 
-    def capture_structural(self, pid: int, window: str | None = None) -> StructuralRevision:
+    def capture_structural(self, pid: int, window: object = None,
+                           window_id: object | None = None) -> StructuralRevision:
         """Capture a structural revision token at an action boundary."""
-        return self._state.capture_structural(pid, window)
+        return self._state.capture_structural(pid, window, window_id)
 
     def compare_structural(self, before: StructuralRevision, after: StructuralRevision) -> StructuralDelta:
         """Compare two structural revision tokens."""
@@ -154,9 +169,10 @@ class ScreenCache:
         """Record observed structural changes from a snapshot."""
         return self._state.observe_snapshot(snapshot)
 
-    def record_visual(self, pid: int, window: str | None = None, at: float = 0.0) -> DesktopRevisions:
+    def record_visual(self, pid: int, window: object = None, at: float = 0.0,
+                      window_id: object | None = None) -> DesktopRevisions:
         """Record a visual-only change for an app and window."""
-        return self._state.record_visual(pid, window, at=at)
+        return self._state.record_visual(pid, window, at=at, window_id=window_id)
 
     def forget(self, pid: int | None = None) -> None:
         """Drop one app's stored read, or every stored read."""

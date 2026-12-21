@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 import time
 from collections.abc import Callable
 from typing import Protocol
@@ -62,10 +63,36 @@ class Watch:
         self._clock = clock
         self._make_observer = make_observer
         self._tracker = RevisionTracker(pid, state, clock)
-        self._observer = _resolve_make_observer(make_observer)(pid)
-        self._tracker.attach(self._observer)
+        self._lock = threading.RLock()
+        self.alive = False
+        self._lost = False
         self._had_loss = False
+        self._observer = self._new_observer(pid)
+        self._tracker.attach(self._observer)
+        self._attach_loss(self._observer)
         self.alive = self._start_observer()
+
+    def _new_observer(self, pid: int) -> Observer:
+        return _resolve_make_observer(self._make_observer)(pid)
+
+    def _attach_loss(self, observer: Observer) -> None:
+        register = getattr(observer, "on_loss", None)
+        if not callable(register):
+            return
+        try:
+            register(lambda: self._observe_loss(observer))
+        except Exception:  # noqa: BLE001 - attaching crosses an injected observer boundary
+            return
+
+    def _observe_loss(self, observer: Observer) -> None:
+        with self._lock:
+            if observer is not self._observer:
+                return
+            self._lost = True
+            if not self.alive:
+                return
+            self.alive = False
+            self._tracker.record_connection(False)
 
     @property
     def state(self) -> DesktopState:
@@ -78,18 +105,22 @@ class Watch:
         return self._tracker.structured
 
     def _start_observer(self) -> bool:
+        observer = self._observer
         try:
-            started = bool(self._observer.start())
+            started = bool(observer.start())
         except Exception:  # noqa: BLE001 - a watch that cannot listen is deaf, not an error
             started = False
-        if started:
-            if self._had_loss:
-                self._tracker.record_connection(True)
-                self._had_loss = False
-            return True
-        self._had_loss = True
-        self._tracker.record_connection(False)
-        return False
+        with self._lock:
+            if started and not self._lost:
+                if self._had_loss:
+                    self._tracker.record_connection(True)
+                    self._had_loss = False
+                self.alive = True
+                return True
+            self.alive = False
+            self._had_loss = True
+            self._tracker.record_connection(False)
+            return False
 
     def mark(self) -> int:
         """The notification count now, to be taken before an action."""
@@ -105,13 +136,17 @@ class Watch:
         """Whether any notification arrived after `mark`."""
         return self._observer.heard > mark
 
-    def structural_changed_since(self, mark: int, window: str | None = None) -> bool:
+    def revisions_at(self, mark: int, window: object = None) -> DesktopRevisions:
+        """Return the target revisions as they were when `mark` was taken."""
+        return self._tracker.revisions_at(mark, window)
+
+    def structural_changed_since(self, mark: int, window: object = None) -> bool:
         """Whether structural notifications for this target arrived after `mark`."""
         if self.is_structured:
             return self._tracker.structural_changed_since(mark, window)
         return self.changed_since(mark)
 
-    def current_revisions(self, window: str | None = None) -> DesktopRevisions:
+    def current_revisions(self, window: object = None) -> DesktopRevisions:
         """Return the current target revisions."""
         return self._tracker.revisions(window)
 
@@ -133,6 +168,8 @@ class Watch:
         start = self._clock()
         deadline = start + max(0.0, timeout_s)
         while True:
+            if not self.alive:
+                return DEAF
             now = self._clock()
             heard_now = self.changed_since(mark)
             if heard_now and now - self._observer.last_at >= quiet_s:
@@ -153,6 +190,8 @@ class Watch:
         start = self._clock()
         deadline = start + max(0.0, timeout_s)
         while True:
+            if not self.alive:
+                return DEAF
             now = self._clock()
             heard_now = self.changed_since(mark)
             if heard_now and now - self._observer.last_at >= quiet_s:
@@ -171,7 +210,7 @@ class Watch:
                 continue
             before_clock = now
             wait_mark = self._observer.heard if heard_now else mark
-            self._wait_change(wait_mark, wait_s, stopped)
+            self._wait_change(wait_mark, wait_s, stopped, sleep)
             if stopped is not None and _stopped_safely(stopped):
                 continue
             if self._clock() <= before_clock:
@@ -179,45 +218,57 @@ class Watch:
                 if remaining > 0:
                     sleep(min(SLEEP_STEP_S, wait_s, remaining))
 
-    def _wait_change(self, mark: int, timeout_s: float, stopped: Callable[[], bool] | None) -> bool:
+    def _wait_change(self, mark: int, timeout_s: float, stopped: Callable[[], bool] | None,
+                     sleep: Callable[[float], None]) -> bool:
         wait = getattr(self._observer, "wait_change", None)
         try:
-            return bool(wait(mark, timeout_s, stopped=stopped))
+            try:
+                return bool(wait(mark, timeout_s, stopped=stopped, sleep=sleep))
+            except TypeError:
+                return bool(wait(mark, timeout_s, stopped=stopped))
         except Exception:  # noqa: BLE001 - a failed wait falls back to the timed loop
             return False
 
     def reconnect(self) -> bool:
         """Replace the observer after a loss and report whether listening resumed."""
-        if self.alive:
-            self._tracker.record_connection(False)
-        self.alive = False
-        self._observer.stop()
+        with self._lock:
+            if self.alive:
+                self._tracker.record_connection(False)
+            self.alive = False
+            old = self._observer
+        old.stop()
         try:
-            observer = _resolve_make_observer(self._make_observer)(self.pid)
+            observer = self._new_observer(self.pid)
         except Exception:  # noqa: BLE001 - a factory that cannot build an observer is still deaf
             self._tracker.record_connection(False)
             return False
-        self._observer = observer
-        self._tracker.attach(self._observer)
-        self._had_loss = True
-        self.alive = self._start_observer()
-        return self.alive
+        with self._lock:
+            self._observer = observer
+            self._tracker.attach(observer)
+            self._attach_loss(observer)
+            self._lost = False
+            self._had_loss = True
+        return self._start_observer()
 
     def stop(self) -> None:
         """Stop listening to this app; safe to call more than once."""
-        was_alive = self.alive
-        self.alive = False
-        if was_alive:
-            self._tracker.record_connection(False)
-        self._observer.stop()
+        with self._lock:
+            was_alive = self.alive
+            self.alive = False
+            self._lost = True
+            if was_alive:
+                self._tracker.record_connection(False)
+            observer = self._observer
+        observer.stop()
 
-    def revisions(self, window: str | None = None) -> DesktopRevisions:
+    def revisions(self, window: object = None, window_id: object | None = None) -> DesktopRevisions:
         """Return current revisions for this process and window."""
-        return self._tracker.revisions(window)
+        return self._tracker.revisions(window, window_id)
 
-    def capture_structural(self, window: str | None = None) -> StructuralRevision:
+    def capture_structural(self, window: object = None,
+                           window_id: object | None = None) -> StructuralRevision:
         """Capture a structural revision token for this app and window."""
-        return self._tracker.capture_structural(window)
+        return self._tracker.capture_structural(window, window_id)
 
     def compare_structural(self, before: StructuralRevision, after: StructuralRevision) -> StructuralDelta:
         """Compare two structural tokens."""
@@ -231,9 +282,10 @@ class Watch:
         """Record observed structural changes from a snapshot."""
         return self._tracker.observe_snapshot(snapshot)
 
-    def record_visual(self, window: str | None = None, at: float = 0.0) -> DesktopRevisions:
+    def record_visual(self, window: object = None, at: float = 0.0,
+                      window_id: object | None = None) -> DesktopRevisions:
         """Record a visual-only change without invalidating structural evidence."""
-        return self._tracker.record_visual(window, at=at)
+        return self._tracker.record_visual(window, at=at, window_id=window_id)
 
 
 def _stopped_safely(stopped: Callable[[], bool]) -> bool:

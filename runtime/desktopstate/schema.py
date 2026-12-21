@@ -19,11 +19,43 @@ def normalize_window(window: object) -> str | None:
     return stripped or None
 
 
+def normalize_window_id(window_id: object) -> object | None:
+    """Return a hashable exact window identifier, or None when it is unusable."""
+    if window_id is None or isinstance(window_id, bool):
+        return None
+    if isinstance(window_id, str):
+        stripped = window_id.strip()
+        return stripped or None
+    if isinstance(window_id, int):
+        return window_id if window_id > 0 else None
+    try:
+        hash(window_id)
+    except TypeError:
+        return None
+    return window_id
+
+
+@dataclass(frozen=True, slots=True)
+class WindowKey:
+    title: str | None
+    exact_id: object | None = None
+
+
+def window_key(window: object, window_id: object | None = None) -> WindowKey | None:
+    """Return the identity of a window from its title and optional exact identifier."""
+    title = normalize_window(window)
+    exact = normalize_window_id(window_id)
+    if title is None and exact is None:
+        return None
+    return WindowKey(title, exact)
+
+
 @dataclass(frozen=True, slots=True)
 class NotificationMetadata:
     role: str = ""
     subrole: str = ""
     window: str | None = None
+    window_id: object | None = None
 
     def __post_init__(self) -> None:
         role = self.role if isinstance(self.role, str) else ""
@@ -31,6 +63,7 @@ class NotificationMetadata:
         object.__setattr__(self, "role", role.strip())
         object.__setattr__(self, "subrole", subrole.strip())
         object.__setattr__(self, "window", normalize_window(self.window))
+        object.__setattr__(self, "window_id", normalize_window_id(self.window_id))
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,6 +87,7 @@ class DesktopEvent:
     window: str | None = None
     at: float = 0.0
     notification: str = ""
+    window_id: object | None = None
 
     def __post_init__(self) -> None:
         if isinstance(self.pid, bool) or not isinstance(self.pid, int) or self.pid <= 0:
@@ -72,6 +106,7 @@ class DesktopEvent:
             raise ValueError("notification must be a string")
 
         object.__setattr__(self, "window", normalize_window(self.window))
+        object.__setattr__(self, "window_id", normalize_window_id(self.window_id))
         object.__setattr__(self, "at", float(self.at))
 
 
@@ -114,18 +149,30 @@ class DesktopRevisions:
 @dataclass(frozen=True, slots=True)
 class RevisionSnapshot:
     process: DesktopRevisions
-    windows: tuple[tuple[str, DesktopRevisions], ...] = ()
+    windows: tuple[tuple[WindowKey | str, DesktopRevisions], ...] = ()
 
-    def combined(self, window: str | None) -> DesktopRevisions:
+    def combined(self, window: object) -> DesktopRevisions:
         """Return process revisions plus the revisions of one window."""
         if window is None:
             return self.process
+        if isinstance(window, WindowKey):
+            for name, revisions in self.windows:
+                if name == window:
+                    return self.process.added(revisions)
+            return self.process
 
+        title = normalize_window(window)
+        if title is None:
+            return self.process
+        selected = DesktopRevisions()
+        matched = False
         for name, revisions in self.windows:
-            if name == window:
-                return self.process.added(revisions)
+            name_title = name.title if isinstance(name, WindowKey) else normalize_window(name)
+            if name_title == title:
+                selected = selected.added(revisions)
+                matched = True
 
-        return self.process
+        return self.process.added(selected) if matched else self.process
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,6 +182,7 @@ class StructuralRevision:
     revisions: DesktopRevisions
     process_epoch: int = 0
     target_epoch: int = 0
+    window_key: WindowKey | None = None
 
     def still_matches(self, state: DesktopState) -> bool:
         """Whether the state still has this target and structural revisions."""

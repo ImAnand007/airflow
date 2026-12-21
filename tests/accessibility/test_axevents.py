@@ -45,7 +45,23 @@ def test_description_reads_the_window_of_a_child_from_the_injected_reader() -> N
 
     metadata = axevents.describe_element("child", "AXValueChanged", reader)
 
-    assert metadata == NotificationMetadata(role="AXButton", subrole="", window="Notes")
+    assert metadata == NotificationMetadata(
+        role="AXButton", subrole="", window="Notes", window_id="window"
+    )
+
+
+def test_description_keeps_the_exact_window_id_for_same_title_windows() -> None:
+    def reader(element: object, names: tuple[str, ...]) -> dict:
+        if element == "child":
+            return {"AXRole": "AXButton", "AXSubrole": "", "AXTitle": "Done", "AXWindow": "window-a"}
+        if element == "window-a":
+            return {"AXRole": "AXWindow", "AXSubrole": "", "AXTitle": "Same"}
+        raise RuntimeError("unknown element")
+
+    metadata = axevents.describe_element("child", "AXValueChanged", reader)
+
+    assert metadata.window == "Same"
+    assert metadata.window_id == "window-a"
 
 
 def test_missing_element_needs_no_platform_read() -> None:

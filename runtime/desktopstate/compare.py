@@ -14,7 +14,8 @@ def compare_structural(before: StructuralRevision, after: StructuralRevision) ->
     """Compare two structural captures of the same target and epochs."""
     if (before.pid != after.pid or before.window != after.window
             or before.process_epoch != after.process_epoch
-            or before.target_epoch != after.target_epoch):
+            or before.target_epoch != after.target_epoch
+            or before.window_key != after.window_key):
         return StructuralDelta(tuple(STRUCTURAL_KINDS))
 
     return StructuralDelta(structural_changes(before.revisions, after.revisions))

@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .enums import STRUCTURAL_KINDS, RevisionKind
-from .schema import normalize_window
+from .schema import normalize_window, normalize_window_id
 
 DIALOG_ROLES = frozenset({"AXSheet", "AXDialog"})
 DIALOG_SUBROLES = frozenset({"AXDialog", "AXSystemDialog", "AXSheet"})
@@ -40,19 +40,6 @@ GEOMETRY_NAMES = frozenset({
     "AXPositionChanged",
     "AXSizeChanged",
 })
-CONTENT_NAMES = frozenset({
-    "AXLoadComplete",
-    "AXLayoutComplete",
-    "AXLayoutChanged",
-    "AXValueChanged",
-    "AXCreated",
-    "AXUIElementDestroyed",
-    "AXSelectedChildrenChanged",
-    "AXSelectedRowsChanged",
-    "AXSelectedColumnsChanged",
-    "AXSelectedTextChanged",
-    "AXSelectionChanged",
-})
 PROCESS_SCOPED_NAMES = frozenset({
     "AXFocusedWindowChanged",
     "AXMainWindowChanged",
@@ -69,6 +56,7 @@ PROCESS_SCOPED_KINDS = frozenset({RevisionKind.WINDOW, RevisionKind.DIALOG})
 class Classification:
     kind: RevisionKind
     window: str | None = None
+    window_id: object | None = None
 
 
 def classify_notification(notification: str, metadata: object | None = None) -> RevisionKind:
@@ -82,12 +70,14 @@ def classify_observation(notification: str, metadata: object | None = None) -> C
     role = _metadata_text(metadata, "role")
     subrole = _metadata_text(metadata, "subrole")
     window = normalize_window(getattr(metadata, "window", None))
+    window_id = normalize_window_id(getattr(metadata, "window_id", None))
     is_dialog = role in DIALOG_ROLES or subrole in DIALOG_SUBROLES
     kind = _kind_for(name, role, is_dialog)
     process_scoped = kind in PROCESS_SCOPED_KINDS or name in PROCESS_SCOPED_NAMES
     target_window = None if process_scoped else window
+    target_id = None if process_scoped else window_id
 
-    return Classification(kind, target_window)
+    return Classification(kind, target_window, target_id)
 
 
 def _kind_for(name: str, role: str, is_dialog: bool) -> RevisionKind:
@@ -111,8 +101,6 @@ def _kind_for(name: str, role: str, is_dialog: bool) -> RevisionKind:
         return RevisionKind.WINDOW
     if role in VISUAL_ROLES:
         return RevisionKind.VISUAL
-    if name in CONTENT_NAMES:
-        return RevisionKind.CONTENT
 
     return RevisionKind.CONTENT
 

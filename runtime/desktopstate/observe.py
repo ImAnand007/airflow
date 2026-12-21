@@ -4,12 +4,12 @@ import hashlib
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
 
-from ..snapshot import Snapshot
+from ..binding import Binding
+from ..snapshot import Element, Snapshot
 from .classify import structural_order
 from .enums import RevisionKind
-from .schema import normalize_window
+from .schema import WindowKey, normalize_window, window_key
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,11 +21,12 @@ class SnapshotStructure:
     geometry: tuple[tuple[float, float, float, float] | None, ...]
     selection: bytes
     content: bytes
+    window_key: WindowKey | None = None
 
     def changed_kinds(self, previous: SnapshotStructure) -> tuple[RevisionKind, ...]:
         """Return the structural kinds that differ from a previous observation."""
         changed: set[RevisionKind] = set()
-        if self.window != previous.window:
+        if self.window != previous.window or self.window_key != previous.window_key:
             changed.add(RevisionKind.WINDOW)
         if self.dialog != previous.dialog:
             changed.add(RevisionKind.DIALOG)
@@ -48,7 +49,7 @@ def structure_of(snapshot: Snapshot) -> SnapshotStructure | None:
     if pid is None:
         return None
 
-    elements = [element for element in snapshot.elements if element is not None]
+    elements = [element for element in snapshot.elements if isinstance(element, Element)]
     return SnapshotStructure(
         pid=pid,
         window=normalize_window(snapshot.window),
@@ -57,7 +58,15 @@ def structure_of(snapshot: Snapshot) -> SnapshotStructure | None:
         geometry=_geometry_of(elements),
         selection=_selection_of(elements),
         content=_content_of(snapshot, elements),
+        window_key=window_key_for(snapshot),
     )
+
+
+def window_key_for(snapshot: Snapshot) -> WindowKey | None:
+    """Return the exact window identity carried by a snapshot, falling back to its title."""
+    binding = snapshot.binding
+    exact = binding.window if isinstance(binding, Binding) else None
+    return window_key(snapshot.window, exact)
 
 
 def _pid_of(snapshot: Snapshot) -> int | None:
@@ -74,26 +83,26 @@ def _dialog_of(snapshot: Snapshot) -> str:
     return "sheet" if snapshot.scope == "sheet" else ""
 
 
-def _focus_of(elements: Sequence[Any]) -> bytes:
+def _focus_of(elements: Sequence[Element]) -> bytes:
     rows = tuple(
-        (index, _text(getattr(element, "kind", "")), _text(getattr(element, "label", "")))
+        (index, _text(element.kind), _text(element.label))
         for index, element in enumerate(elements)
-        if bool(getattr(element, "focused", False))
+        if element.focused
     )
     return _digest(rows)
 
 
-def _selection_of(elements: Sequence[Any]) -> bytes:
+def _selection_of(elements: Sequence[Element]) -> bytes:
     rows = tuple(
-        (index, _text(getattr(element, "kind", "")), _text(getattr(element, "label", "")))
+        (index, _text(element.kind), _text(element.label))
         for index, element in enumerate(elements)
-        if bool(getattr(element, "selected", False))
+        if element.selected
     )
     return _digest(rows)
 
 
-def _geometry_of(elements: Sequence[Any]) -> tuple[tuple[float, float, float, float] | None, ...]:
-    return tuple(_frame_tuple(getattr(element, "frame", None)) for element in elements)
+def _geometry_of(elements: Sequence[Element]) -> tuple[tuple[float, float, float, float] | None, ...]:
+    return tuple(_frame_tuple(element.frame) for element in elements)
 
 
 def _frame_tuple(frame: object) -> tuple[float, float, float, float] | None:
@@ -106,18 +115,18 @@ def _frame_tuple(frame: object) -> tuple[float, float, float, float] | None:
     return tuple(float(value) for value in frame)
 
 
-def _content_of(snapshot: Snapshot, elements: Sequence[Any]) -> bytes:
+def _content_of(snapshot: Snapshot, elements: Sequence[Element]) -> bytes:
     texts = tuple(_text(text) for text in snapshot.texts) if isinstance(snapshot.texts, (list, tuple)) else ()
     rows = tuple(
         (
-            _text(getattr(element, "kind", "")),
-            _text(getattr(element, "label", "")),
-            _text(getattr(element, "role", "")),
-            _text(getattr(element, "value", "")),
-            bool(getattr(element, "enabled", True)),
-            bool(getattr(element, "selected", False)),
-            bool(getattr(element, "in_web", False)),
-            bool(getattr(element, "secure", False)),
+            _text(element.kind),
+            _text(element.label),
+            _text(element.role),
+            _text(element.value),
+            bool(element.enabled),
+            bool(element.selected),
+            bool(element.in_web),
+            bool(element.secure),
         )
         for element in elements
     )

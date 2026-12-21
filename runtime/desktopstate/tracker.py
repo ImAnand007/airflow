@@ -11,7 +11,6 @@ from .schema import (
     RevisionSnapshot,
     StructuralDelta,
     StructuralRevision,
-    normalize_window,
 )
 from .store import DesktopState
 
@@ -63,15 +62,15 @@ class RevisionTracker:
         while len(self._marks) > self._maximum_marks:
             self._marks.popitem(last=False)
 
-    def revisions_at(self, mark: int, window: str | None = None) -> DesktopRevisions:
+    def revisions_at(self, mark: int, window: object = None) -> DesktopRevisions:
         """Return the target revisions as they were when `mark` was taken."""
         snapshot = self._marks.get(mark)
         if snapshot is None:
             return DesktopRevisions()
         self._marks.move_to_end(mark)
-        return snapshot.combined(normalize_window(window))
+        return snapshot.combined(window)
 
-    def structural_changed_since(self, mark: int, window: str | None = None) -> bool:
+    def structural_changed_since(self, mark: int, window: object = None) -> bool:
         """Whether structural revisions for this target changed after `mark`."""
         before = self.revisions_at(mark, window)
         after = self.state.revisions(self.pid, window)
@@ -85,13 +84,14 @@ class RevisionTracker:
         """Record observed structural changes from a fresh snapshot."""
         return self.state.observe_snapshot(snapshot)
 
-    def revisions(self, window: str | None = None) -> DesktopRevisions:
+    def revisions(self, window: object = None, window_id: object | None = None) -> DesktopRevisions:
         """Return the current revisions for this process and window."""
-        return self.state.revisions(self.pid, window)
+        return self.state.revisions(self.pid, window, window_id)
 
-    def capture_structural(self, window: str | None = None) -> StructuralRevision:
+    def capture_structural(self, window: object = None,
+                           window_id: object | None = None) -> StructuralRevision:
         """Capture a structural revision token for this process and window."""
-        return self.state.capture_structural(self.pid, window)
+        return self.state.capture_structural(self.pid, window, window_id)
 
     def compare_structural(self, before: StructuralRevision, after: StructuralRevision) -> StructuralDelta:
         """Compare two structural revision tokens."""
@@ -101,6 +101,7 @@ class RevisionTracker:
         """Compare a captured token with the current state."""
         return self.state.delta_since(before)
 
-    def record_visual(self, window: str | None = None, at: float = 0.0) -> DesktopRevisions:
+    def record_visual(self, window: object = None, at: float = 0.0,
+                      window_id: object | None = None) -> DesktopRevisions:
         """Record a visual-only change for this process and window."""
-        return self.state.record_visual(self.pid, window, at=at)
+        return self.state.record_visual(self.pid, window, at=at, window_id=window_id)

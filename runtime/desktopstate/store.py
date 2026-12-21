@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import threading
 from collections import OrderedDict
-from dataclasses import dataclass, field
 
 from ..snapshot import Snapshot
 from .classify import Classification, classify_observation
@@ -16,31 +15,16 @@ from .schema import (
     RevisionSnapshot,
     StructuralDelta,
     StructuralRevision,
-    normalize_window,
+    WindowKey,
+    window_key,
 )
+from .tokens import CaptureRequest, capture_token
+from .visuals import VisualCounts
+from .windows import Process, WindowBook, explicit_key, requested_title
 
 DEFAULT_MAXIMUM_PROCESSES = 16
 DEFAULT_MAXIMUM_WINDOWS_PER_PROCESS = 16
 ZERO_REVISIONS = DesktopRevisions()
-
-
-@dataclass
-class _WindowTarget:
-    epoch: int
-    revisions: DesktopRevisions = field(default_factory=DesktopRevisions)
-    observation: SnapshotStructure | None = None
-
-
-@dataclass
-class _Process:
-    pid: int
-    epoch: int
-    revisions: DesktopRevisions = field(default_factory=DesktopRevisions)
-    windows: OrderedDict[str, _WindowTarget] = field(default_factory=OrderedDict)
-    next_window_epoch: int = 1
-    observation: SnapshotStructure | None = None
-    last_window: str | None = None
-    dialog_open: bool = False
 
 
 class DesktopState:
@@ -53,7 +37,8 @@ class DesktopState:
             raise ValueError("state bounds must be positive integers")
         self._max_processes = max_processes
         self._max_windows = max_windows_per_process
-        self._processes: OrderedDict[int, _Process] = OrderedDict()
+        self._processes: OrderedDict[int, Process] = OrderedDict()
+        self._visual = VisualCounts(max_processes * (max_windows_per_process + 1))
         self._next_process_epoch = 1
         self._generation = 1
         self._lock = threading.RLock()
@@ -65,40 +50,47 @@ class DesktopState:
             windows = sum(len(process.windows) for process in self._processes.values())
             return len(self._processes), windows
 
-    def revisions(self, pid: int, window: str | None = None) -> DesktopRevisions:
+    def revisions(self, pid: int, window: object = None,
+                  window_id: object | None = None) -> DesktopRevisions:
         """Return the process and window revisions added together."""
         if not _positive_int(pid):
             return ZERO_REVISIONS
-        key = normalize_window(window)
         with self._lock:
             process = self._processes.get(pid)
-            if process is None:
-                return ZERO_REVISIONS
-            self._processes.move_to_end(pid)
-            if key is None:
-                return process.revisions
-            target = process.windows.get(key)
-            if target is None:
-                return process.revisions
-            process.windows.move_to_end(key)
-            return process.revisions.added(target.revisions)
+            structural = process.revisions if process is not None else ZERO_REVISIONS
+            keys: list[WindowKey] = []
+            if process is not None:
+                self._processes.move_to_end(pid)
+                keys = process.windows.matching_keys(window, window_id)
+                for key in keys:
+                    process.windows.items.move_to_end(key)
+                    structural = structural.added(process.windows.items[key].revisions)
+            visual = self._visual.count_for(pid, window, window_id, keys)
+            return structural.bumped(RevisionKind.VISUAL, visual)
 
-    def visual_revision(self, pid: int, window: str | None = None) -> int:
+    def visual_revision(self, pid: int, window: object = None,
+                        window_id: object | None = None) -> int:
         """Return only the visual counter for a process or window."""
-        return self.revisions(pid, window).visual
+        return self.revisions(pid, window, window_id).visual
 
     def record(self, event: DesktopEvent) -> DesktopRevisions:
         """Record one classified event and return the target revisions after it."""
         if not isinstance(event, DesktopEvent):
             raise ValueError("event must be a DesktopEvent")
         with self._lock:
+            if event.kind is RevisionKind.VISUAL:
+                process = self._processes.get(event.pid)
+                key = self._visual_key(process, event.window, event.window_id)
+                self._visual.bump(event.pid, key)
+                return self.revisions(event.pid, key)
             process = self._process_for(event.pid, create=True)
-            if event.window is None:
+            key = process.windows.canonical(window_key(event.window, event.window_id))
+            if key is None:
                 process.revisions = process.revisions.bumped(event.kind)
-                return process.revisions
-            target = self._window_for(process, event.window, create=True)
+                return self.revisions(event.pid)
+            target = process.windows.target(key, create=True)
             target.revisions = target.revisions.bumped(event.kind)
-            return process.revisions.added(target.revisions)
+            return self.revisions(event.pid, key)
 
     def record_notification(
         self,
@@ -114,18 +106,28 @@ class DesktopState:
             return None
         classification = classify_observation(notification, metadata)
         if classification.kind is RevisionKind.DIALOG:
-            self._note_dialog(pid, notification)
-        elif notification == "AXUIElementDestroyed" and self._dialog_is_open(pid):
-            classification = Classification(RevisionKind.DIALOG, None)
+            self._update_dialog(pid, notification, metadata)
+        elif self._dialog_closes(pid, notification, metadata):
+            classification = Classification(RevisionKind.DIALOG)
+            self._update_dialog(pid, notification, metadata)
         event = _event_from_classification(pid, notification, classification, at)
         if event is None:
             return None
         self.record(event)
         return event
 
-    def record_visual(self, pid: int, window: str | None = None, at: float = 0.0) -> DesktopRevisions:
+    def record_visual(self, pid: int, window: object = None, at: float = 0.0,
+                      window_id: object | None = None) -> DesktopRevisions:
         """Record a visual-only change without touching structural revisions."""
-        return self.record(DesktopEvent(pid, RevisionKind.VISUAL, window=window, at=at))
+        if not _positive_int(pid):
+            raise ValueError("pid must be a positive integer")
+        if window is not None and not isinstance(window, (str, WindowKey)):
+            raise ValueError("window must be text, a window key or None")
+        with self._lock:
+            process = self._processes.get(pid)
+            key = self._visual_key(process, window, window_id)
+            self._visual.bump(pid, key)
+            return self.revisions(pid, window, window_id)
 
     def record_connection(self, pid: int, connected: bool) -> DesktopRevisions:
         """Record observer loss or reconnect, invalidating every structural revision."""
@@ -135,7 +137,7 @@ class DesktopState:
             process = self._process_for(pid, create=True)
             for kind in STRUCTURAL_KINDS:
                 process.revisions = process.revisions.bumped(kind)
-            return process.revisions
+            return self.revisions(pid)
 
     def observe_snapshot(self, snapshot: Snapshot) -> tuple[RevisionKind, ...]:
         """Compare a fresh snapshot's structure with the last observed one and bump changes."""
@@ -145,34 +147,45 @@ class DesktopState:
         with self._lock:
             process = self._process_for(structure.pid, create=True)
             changed: set[RevisionKind] = set()
-            if process.last_window is not None and process.last_window != structure.window:
+            key = process.windows.rekey(structure.window_key)
+            if process.last_window is not None and process.last_window != key:
                 process.revisions = process.revisions.bumped(RevisionKind.WINDOW)
                 changed.add(RevisionKind.WINDOW)
-            process.last_window = structure.window
-            previous = self._previous_observation(process, structure.window)
+            process.last_window = key
+            previous = process.windows.previous_observation(key, process.observation)
             if previous is not None:
                 kinds = structure.changed_kinds(previous)
-                changed.update(self._apply_observed(process, structure.window, kinds))
-            self._store_observation(process, structure.window, structure)
+                if RevisionKind.WINDOW in changed:
+                    kinds = tuple(kind for kind in kinds if kind is not RevisionKind.WINDOW)
+                changed.update(self._apply_observed(process, key, kinds))
+            self._store_observation(process, key, structure)
             return tuple(kind for kind in STRUCTURAL_KINDS if kind in changed)
 
-    def capture_structural(self, pid: int, window: str | None = None) -> StructuralRevision:
+    def observe_read(self, snapshot: Snapshot, pid: int, window: object,
+                     since: DesktopRevisions) -> tuple[StructuralRevision, bool]:
+        """Observe a read atomically and return its baseline token and whether it was stale."""
+        with self._lock:
+            before = self.revisions(pid, window)
+            stale = before.structural() != since.structural()
+            self.observe_snapshot(snapshot)
+            return self.capture_structural(pid, window), stale
+
+    def capture_structural(self, pid: int, window: object = None,
+                           window_id: object | None = None) -> StructuralRevision:
         """Capture the structural revision token for one process and window."""
-        key = normalize_window(window)
+        title = requested_title(window, window_id)
+        exact = explicit_key(window, window_id)
         if not _positive_int(pid):
-            return StructuralRevision(-1, key, ZERO_REVISIONS, -self._generation, 0)
+            return StructuralRevision(-1, title, ZERO_REVISIONS, -self._generation, 0, exact)
         with self._lock:
             process = self._processes.get(pid)
             if process is None:
-                return StructuralRevision(pid, key, ZERO_REVISIONS, -self._generation, 0)
+                return StructuralRevision(pid, title, ZERO_REVISIONS, -self._generation, 0, exact)
             process_epoch = process.epoch
-            if key is None:
-                return StructuralRevision(pid, key, process.revisions, process_epoch, 0)
-            target = process.windows.get(key)
-            if target is None:
-                return StructuralRevision(pid, key, process.revisions, process_epoch, 0)
-            revisions = process.revisions.added(target.revisions)
-            return StructuralRevision(pid, key, revisions, process_epoch, target.epoch)
+            if window is None and window_id is None:
+                return StructuralRevision(pid, None, self.revisions(pid), process_epoch, 0)
+            request = CaptureRequest(title, window, window_id, exact)
+            return capture_token(self, process, request)
 
     def compare_structural(self, before: StructuralRevision, after: StructuralRevision) -> StructuralDelta:
         """Compare two structural revision tokens."""
@@ -180,7 +193,8 @@ class DesktopState:
 
     def delta_since(self, before: StructuralRevision) -> StructuralDelta:
         """Compare a captured token with the current state of the same target."""
-        return compare_structural(before, self.capture_structural(before.pid, before.window))
+        window = before.window_key if before.window_key is not None else before.window
+        return compare_structural(before, self.capture_structural(before.pid, window))
 
     def revision_snapshot(self, pid: int) -> RevisionSnapshot:
         """Return process and per-window revisions for a marker taken before a read."""
@@ -188,12 +202,12 @@ class DesktopState:
             process = self._processes.get(pid)
             if process is None:
                 return RevisionSnapshot(ZERO_REVISIONS)
-            windows = tuple((name, target.revisions) for name, target in process.windows.items())
-            return RevisionSnapshot(process.revisions, windows)
+            return RevisionSnapshot(process.revisions, process.windows.snapshot())
 
     def forget(self, pid: int | None = None) -> None:
         """Forget one process or all processes while keeping old captures stale."""
         with self._lock:
+            self._visual.forget(pid)
             if pid is None:
                 self._processes.clear()
                 self._generation += 1
@@ -201,7 +215,7 @@ class DesktopState:
             if self._processes.pop(pid, None) is not None:
                 self._generation += 1
 
-    def _process_for(self, pid: int, *, create: bool) -> _Process | None:
+    def _process_for(self, pid: int, *, create: bool) -> Process | None:
         process = self._processes.get(pid)
         if process is not None:
             self._processes.move_to_end(pid)
@@ -211,63 +225,47 @@ class DesktopState:
         while len(self._processes) >= self._max_processes:
             self._processes.popitem(last=False)
             self._generation += 1
-        process = _Process(pid=pid, epoch=self._next_process_epoch)
+        process = Process(pid=pid, epoch=self._next_process_epoch, windows=WindowBook(self._max_windows))
         self._next_process_epoch += 1
         self._processes[pid] = process
         return process
 
-    def _window_for(self, process: _Process, window: str, *, create: bool) -> _WindowTarget | None:
-        target = process.windows.get(window)
-        if target is not None:
-            process.windows.move_to_end(window)
-            return target
-        if not create:
-            return None
-        while len(process.windows) >= self._max_windows:
-            process.windows.popitem(last=False)
-        target = _WindowTarget(epoch=process.next_window_epoch)
-        process.next_window_epoch += 1
-        process.windows[window] = target
-        return target
+    def _visual_key(self, process: Process | None, window: object,
+                    window_id: object | None) -> WindowKey | None:
+        existing = process.windows.items if process is not None else ()
+        key = self._visual.key_for(window, window_id, existing)
+        if process is not None and key is not None:
+            return process.windows.rekey(key)
+        return key
 
-    def _note_dialog(self, pid: int, notification: str) -> None:
-        closed = notification in ("AXSheetClosed", "AXDialogClosed", "AXUIElementDestroyed")
+    def _update_dialog(self, pid: int, notification: str,
+                       metadata: NotificationMetadata | None) -> None:
         with self._lock:
             process = self._process_for(pid, create=True)
             if process is not None:
-                process.dialog_open = not closed
+                process.dialogs.apply(notification, metadata)
 
-    def _dialog_is_open(self, pid: int) -> bool:
+    def _dialog_closes(self, pid: int, notification: str,
+                       metadata: NotificationMetadata | None) -> bool:
         with self._lock:
             process = self._processes.get(pid)
-            return bool(process is not None and process.dialog_open)
+            return process is not None and process.dialogs.closes_on_destroyed(notification, metadata)
 
-    def _previous_observation(self, process: _Process, window: str | None) -> SnapshotStructure | None:
-        if window is None:
-            return process.observation
-        target = self._window_for(process, window, create=False)
-        return None if target is None else target.observation
-
-    def _store_observation(self, process: _Process, window: str | None, structure: SnapshotStructure) -> None:
-        if window is None:
+    def _store_observation(self, process: Process, key: WindowKey | None,
+                           structure: SnapshotStructure) -> None:
+        if key is None:
             process.observation = structure
             return
-        target = self._window_for(process, window, create=True)
-        if target is not None:
-            target.observation = structure
+        process.windows.store_observation(key, structure)
 
-    def _apply_observed(
-        self,
-        process: _Process,
-        window: str | None,
-        kinds: tuple[RevisionKind, ...],
-    ) -> tuple[RevisionKind, ...]:
+    def _apply_observed(self, process: Process, key: WindowKey | None,
+                        kinds: tuple[RevisionKind, ...]) -> tuple[RevisionKind, ...]:
         applied: list[RevisionKind] = []
         for kind in kinds:
-            if kind in (RevisionKind.WINDOW, RevisionKind.DIALOG) or window is None:
+            if kind in (RevisionKind.WINDOW, RevisionKind.DIALOG) or key is None:
                 process.revisions = process.revisions.bumped(kind)
             else:
-                target = self._window_for(process, window, create=True)
+                target = process.windows.target(key, create=True)
                 if target is not None:
                     target.revisions = target.revisions.bumped(kind)
             applied.append(kind)
@@ -287,6 +285,7 @@ def _event_from_classification(
             window=classification.window,
             at=at,
             notification=notification,
+            window_id=classification.window_id,
         )
     except ValueError:
         return None

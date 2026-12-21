@@ -10,13 +10,16 @@ DIALOG_ROLES = frozenset({"AXSheet", "AXDialog"})
 DIALOG_SUBROLES = frozenset({"AXDialog", "AXSystemDialog", "AXSheet"})
 
 
-def metadata_from_attributes(values: Mapping[str, object]) -> NotificationMetadata:
+def metadata_from_attributes(
+    values: Mapping[str, object], window_id: object | None = None
+) -> NotificationMetadata:
     """Build minimal notification metadata from raw accessibility attributes."""
     role = _text(values.get("AXRole"))
     subrole = _text(values.get("AXSubrole"))
     window = _window_title(values, role, subrole)
+    exact = window_id if window_id is not None else values.get("AXWindowNumber")
 
-    return NotificationMetadata(role=role, subrole=subrole, window=window)
+    return NotificationMetadata(role=role, subrole=subrole, window=window, window_id=exact)
 
 
 def describe_element(
@@ -31,8 +34,8 @@ def describe_element(
     read = reader if reader is not None else _read_application_services_attributes
     values = _read_values(read, element, ROLE_ATTRIBUTES)
     metadata = metadata_from_attributes(values)
-    if metadata.window is not None or _names_a_window(metadata):
-        return metadata
+    if _names_a_window(metadata):
+        return replace(metadata, window_id=element)
 
     return _with_parent_window(metadata, values, read)
 
@@ -63,7 +66,7 @@ def _with_parent_window(
 
     window_values = _read_values(read, window_element, ("AXTitle",))
     title = _text(window_values.get("AXTitle"))
-    return replace(metadata, window=title or None)
+    return replace(metadata, window=title or None, window_id=window_element)
 
 
 def _read_values(
