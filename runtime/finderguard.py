@@ -2,11 +2,10 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from . import surface
 from .snapshot import Element
 from .deixis.ontop import HitTester
 from .droprisk import grip
-
-_ANCESTORS = 8
 
 
 class Services(Protocol):
@@ -57,15 +56,8 @@ class FinderGuard:
             return False
 
         hit = self.screen.element_at(self.pid, *grip(element))
-        for _ in range(_ANCESTORS):
-            if hit is None:
-                return False
-            if hit == element.handle:
-                return True
 
-            hit = self.screen.attr_raw(hit, "AXParent")
-
-        return False
+        return surface.reaches(hit, element.handle, lambda handle: self.screen.attr_raw(handle, "AXParent"))
 
     def _only_source(self, source: Element) -> bool:
         if source.kind not in ("row", "cell"):
@@ -76,7 +68,7 @@ class FinderGuard:
             return False
 
         parent = row
-        for _ in range(_ANCESTORS):
+        for _ in range(surface.MAX_ANCESTORS):
             parent = self.screen.attr_raw(parent, "AXParent")
             if parent is None:
                 return False

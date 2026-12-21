@@ -9,7 +9,8 @@ from typing import Protocol
 from . import axtree, lang, savemenu
 from .actions import Action
 from .result import DONE, FAILED, Result, STOPPED
-from .savefiles import FileStore as FileStore, LocalFiles as LocalFiles
+from .savefiles import (FileStore as FileStore, LocalFiles as LocalFiles, SaveTarget as SaveTarget,
+                        appended_extension, paths, written_path)
 from .snapshot import Element, Snapshot
 
 GO_TO_FOLDER_SHORTCUT = "cmd+shift+g"
@@ -18,17 +19,10 @@ SELECT_ALL_KEY = "cmd+a"
 PANEL_WAIT_IN_SECONDS = 4.0
 POLL_IN_SECONDS = 0.1
 TEXT_FIELD_ROLES = ("AXTextField", "AXSearchField", "AXComboBox")
-FOLDER_POPUP_ROLE = "AXPopUpButton"
+NAME_FIELD_IDENTIFIER = "saveAsNameTextField"
+CANCEL_SUBROLE = "AXCancelButton"
 FALLBACK_LANGUAGE = "en"
 HOME = "~"
-
-
-@dataclass(frozen=True)
-class SaveTarget:
-    path: str
-    folder: str
-    name: str
-    exists: bool = False
 
 
 def message(language: str, name: str) -> str:
@@ -54,10 +48,11 @@ class Actuator(Protocol):
     def _type_text(self, text: str) -> bool: ...
 
 
-def save(actuator: Actuator, action: Action, snapshot: Snapshot | None, language: str) -> Result:
-    """Save the document in front to the action's path through the system's save-as panel."""
+def save(actuator: Actuator, action: Action, language: str) -> Result:
+    """Save the document in front to the action's path through the app's save panel."""
     panel = SavePanel(actuator.reader, actuator._press, actuator._type_text, actuator.stop.is_set, language)
-    return panel.save(action, snapshot)
+
+    return panel.save(action)
 
 
 @dataclass
@@ -70,57 +65,80 @@ class SavePanel:
     files: FileStore = field(default_factory=LocalFiles)
     sleep: Callable[[float], None] = time.sleep
     now: Callable[[], float] = time.time
-    _window: tuple[object, str] | None = field(default=None, init=False, repr=False, compare=False)
+    _opened: bool = field(default=False, init=False, compare=False)
 
-    def save(self, action: Action, snapshot: Snapshot | None = None) -> Result:
-        """Save the document in front to the action's path through the system's save-as panel."""
+    def save(self, action: Action) -> Result:
+        """Save the document in front to the action's path through the app's save panel."""
         target = self._target(action)
         if isinstance(target, Result):
             return target
-        if snapshot is not None and not snapshot.elements:
-            return self._fail(action, "no_document")
-        if snapshot is not None and snapshot.window:
-            self._window = ((snapshot.app or {}).get("pid"), snapshot.window)
         started = self.now()
-        panel = self._panel(action, snapshot)
+        if self.should_stop():
+            return Result(STOPPED, action.line())
+        screen = axtree.capture(self.reader, menus=True)
+        if self._window(screen) is None:
+            return self._fail(action, "no_document")
+        panel = self._panel(action, screen)
         if isinstance(panel, Result):
             return panel
-        field = self._in_field(panel)
+        field = self._name_field(panel)
         if field is None:
             return self._fail(action, "no_name_field")
-        for reason in (self._go_to_folder(field, target.folder), self._set_name(field, target.name),
-                       self._read_back(field, target)):
+        for reason in (self._go_to_folder(field, target.folder), self._set_name(field, target.name)):
             if reason is not None:
                 return self._fail(action, reason)
 
         return self._confirm(action, field, target, started)
 
-    def _panel(self, action: Action, snapshot: Snapshot | None) -> Snapshot | Result:
-        """The panel to fill: the one already open in the target window, or the one the save opens."""
-        if snapshot is not None and snapshot.dialog:
-            if self._in_field(snapshot) is not None:
-                return snapshot
+    def _panel(self, action: Action, screen: Snapshot) -> Snapshot | Result:
+        """The panel to fill: the one already open in the window, or the one a save command opens."""
+        if screen.dialog:
+            if self._name_field(screen) is not None:
+                return screen
             return self._fail(action, "dialog_open")
-        if self.should_stop() or not self.press(savemenu.SAVE_AS_SHORTCUT):
-            return self._fail(action, "no_panel")
-        panel = self._wait_until(self._panel_appeared)
-        if panel is not None:
-            return panel
-
-        return self._open_by_menu(action, snapshot)
-
-    def _open_by_menu(self, action: Action, snapshot: Snapshot | None) -> Snapshot | Result:
-        """The panel the app's own save menu entry opens, when the shortcut did not open one."""
-        entry = savemenu.save_entry(snapshot.elements if snapshot is not None else ())
-        if entry is None:
-            return self._fail(action, "no_panel")
-        if not savemenu.press(self.reader.ax, entry.handle):
-            return self._fail(action, "no_panel_menu")
-        panel = self._wait_until(self._panel_appeared)
+        reason = self._open(action, screen)
+        if reason is not None:
+            return reason
+        panel = self._wait_until(lambda snapshot: bool(snapshot.dialog))
         if panel is None:
-            return self._fail(action, "no_panel_menu")
+            return self._fail(action, "no_panel")
 
         return panel
+
+    def _open(self, action: Action, screen: Snapshot) -> Result | None:
+        """Open the save panel: the plain save when the document has no file, else the save-as entry."""
+        if self._document_path(screen):
+            entry = savemenu.save_entry(screen.elements)
+            if entry is None:
+                return self._fail(action, "no_save_as")
+            self._opened = True
+            if not savemenu.press(self.reader.ax, entry.handle):
+                return self._fail(action, "no_panel")
+
+            return None
+        if self.should_stop() or not self.press(savemenu.SAVE_SHORTCUT):
+            return self._fail(action, "no_panel")
+        self._opened = True
+
+        return None
+
+    def _document_path(self, screen: Snapshot) -> str:
+        """The file the window in front already has, or "" when the document has none."""
+        value = self._attribute(self._window(screen), "AXDocument")
+
+        return value.strip() if isinstance(value, str) else ""
+
+    @staticmethod
+    def _window(screen: Snapshot) -> object | None:
+        return screen.binding.window if screen.binding is not None else None
+
+    def _attribute(self, handle: object, name: str) -> object:
+        if handle is None:
+            return None
+        try:
+            return self.reader.ax.attr(handle, name)
+        except Exception:  # noqa: BLE001  an attribute the app cannot answer is not there
+            return None
 
     def _target(self, action: Action) -> SaveTarget | Result:
         raw = (action.text or "").strip()
@@ -136,7 +154,7 @@ class SavePanel:
         if not self.files.is_folder(folder):
             return self._fail(action, "no_folder")
 
-        return SaveTarget(path, folder, name, exists=self.files.exists(path))
+        return SaveTarget(path, folder, name)
 
     def _go_to_folder(self, field: Element, folder: str) -> str | None:
         reason = self._key(GO_TO_FOLDER_SHORTCUT)
@@ -159,38 +177,44 @@ class SavePanel:
 
         return self._type(name, field.handle)
 
-    def _read_back(self, field: Element, target: SaveTarget) -> str | None:
-        snapshot = self._panel_snapshot()
-        focused = self._in_field(snapshot)
-        if focused is None or focused.handle != field.handle:
-            return "focus_lost"
-        if not self._shows_folder(snapshot, target.folder):
-            return "mismatch"
-        if not _name_matches(focused.value, target.name):
-            return "mismatch"
-
-        return None
-
     def _confirm(self, action: Action, field: Element, target: SaveTarget, started: float) -> Result:
+        shown = self._focused_text(self._panel_snapshot())
+        is_same_field = shown is not None and shown.handle == field.handle
+        extension = appended_extension(shown.value or "", target.name) if is_same_field else ""
         reason = self._key(CONFIRM_KEY, field.handle)
         if reason is not None:
             return self._fail(action, reason)
-        replaced = self._wait_until(self._panel_closed) is None
-        if replaced and not self._answer_replace(target):
+        closed = self._wait_until(self._panel_closed) is not None
+        replaced = False
+        if not closed and self._answer_replace(target, extension):
+            replaced = True
+            closed = self._wait_until(self._panel_closed) is not None
+        if not closed:
+            self._cancel_panel()
             return self._fail(action, "panel_stuck")
-        if replaced and self._wait_until(self._panel_closed) is None:
-            return self._fail(action, "panel_stuck")
-        if not self.files.written_since(target.path, started):
+        path = written_path(self.files, target, extension, started)
+        if path is None:
             return self._fail(action, "not_written")
 
-        return Result(DONE, action.line(), f"replaced {target.path}" if replaced else target.path)
+        return Result(DONE, action.line(), f"replaced {path}" if replaced else path)
 
-    def _answer_replace(self, target: SaveTarget) -> bool:
-        """Answer the panel's replace prompt with its default button, for the path the request named."""
-        if self.should_stop() or not self.files.exists(target.path):
+    def _answer_replace(self, target: SaveTarget, extension: str) -> bool:
+        """Answer the panel's replace prompt, for a file that is there at one of the paths asked."""
+        if self.should_stop() or not any(self.files.exists(path) for path in paths(target.path, extension)):
             return False
 
         return self.press(CONFIRM_KEY)
+
+    def _cancel_panel(self) -> None:
+        """Press a panel's own cancel button, found by walking, but only one this action opened."""
+        if not self._opened:
+            return
+        snapshot = self._panel_snapshot()
+        for element in snapshot.elements if snapshot is not None else ():
+            if element.role == "AXButton" and element.subrole == CANCEL_SUBROLE and element.handle is not None:
+                savemenu.press(self.reader.ax, element.handle)
+
+                return
 
     def _key(self, combo: str, handle: object = None) -> str | None:
         if self._focused_field(handle) is None or not self.press(combo):
@@ -206,48 +230,46 @@ class SavePanel:
 
     def _field_is(self, field: Element, wished: bool) -> Callable[[Snapshot], bool]:
         def arrived(snapshot: Snapshot) -> bool:
-            focused = self._in_field(snapshot)
-            if focused is None:
-                return False
+            focused = self._focused_text(snapshot)
 
-            return (focused.handle == field.handle) == wished
+            return focused is not None and (focused.handle == field.handle) == wished
 
         return arrived
 
-    def _panel_appeared(self, snapshot: Snapshot) -> bool:
-        if not snapshot.dialog:
-            return False
-        if self._window is None:
-            return True
-        pid, title = self._window
-
-        return (snapshot.app or {}).get("pid") == pid and snapshot.window == title
+    @staticmethod
+    def _panel_closed(snapshot: Snapshot) -> bool:
+        return not snapshot.dialog
 
     def _panel_snapshot(self) -> Snapshot | None:
-        """The target window's dialog as it is now, or None when it is gone or not the panel."""
+        """The panel as it is now, or None when it is gone or the stop was asked for."""
         if self.should_stop():
             return None
         snapshot = axtree.capture(self.reader, menus=False)
-        if not self._panel_appeared(snapshot):
-            return None
 
-        return snapshot
+        return snapshot if snapshot.dialog else None
 
     def _focused_field(self, handle: object = None) -> Element | None:
         """The panel's focused field, only while the keyboard is in it and it is not protected."""
-        field = self._in_field(self._panel_snapshot())
+        field = self._focused_text(self._panel_snapshot())
         if field is None or (handle is not None and field.handle != handle):
             return None
 
         return field
 
-    @staticmethod
-    def _in_field(snapshot: Snapshot | None) -> Element | None:
-        for element in snapshot.elements if snapshot is not None else ():
-            if element.focused and element.role in TEXT_FIELD_ROLES and not element.secure:
+    def _name_field(self, snapshot: Snapshot | None) -> Element | None:
+        """The panel's name field: the focused field the panel names as its own, else the focused one."""
+        candidates = _focused_fields(snapshot)
+        for element in candidates:
+            if self._attribute(element.handle, "AXIdentifier") == NAME_FIELD_IDENTIFIER:
                 return element
 
-        return None
+        return candidates[0] if candidates else None
+
+    @staticmethod
+    def _focused_text(snapshot: Snapshot | None) -> Element | None:
+        candidates = _focused_fields(snapshot)
+
+        return candidates[0] if candidates else None
 
     def _fail(self, action: Action, name: str) -> Result:
         if self.should_stop():
@@ -265,32 +287,11 @@ class SavePanel:
 
         return None
 
-    @staticmethod
-    def _panel_closed(snapshot: Snapshot) -> bool:
-        return not snapshot.dialog
 
-    @staticmethod
-    def _shows_folder(snapshot: Snapshot, folder: str) -> bool:
-        """Whether any folder control of the panel shows the folder asked for."""
-        values = [(element.value or element.label).strip()
-                  for element in snapshot.elements if element.role == FOLDER_POPUP_ROLE]
+def _focused_fields(snapshot: Snapshot | None) -> list[Element]:
+    """The focused, unprotected text fields of a snapshot, in reading order."""
+    if snapshot is None:
+        return []
 
-        return any(_folder_matches(value, folder) for value in values)
-
-
-def _folder_matches(shown: str, folder: str) -> bool:
-    """Whether the folder the panel shows is the one asked for; a panel may show only its name."""
-    text = shown.strip()
-    if not text:
-        return False
-    if os.path.realpath(os.path.expanduser(text)) == os.path.realpath(folder):
-        return True
-
-    return os.path.basename(os.path.normpath(text)) == os.path.basename(os.path.normpath(folder))
-
-
-def _name_matches(shown: str, name: str) -> bool:
-    """Whether the name the panel shows is the one asked for; a panel may hide the extension."""
-    text = shown.strip()
-
-    return bool(text) and (text == name or text == os.path.splitext(name)[0])
+    return [element for element in snapshot.elements
+            if element.focused and element.role in TEXT_FIELD_ROLES and not element.secure]

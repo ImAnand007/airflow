@@ -297,13 +297,10 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             and not pictures.ok_to_send(snap, picture)):
                         rep.finished = False
                         rep.error = UNVERIFIED
-                    if escalation is not None and escalation.should_escalate(progress):
-                        escalation.apply(progress)
-                    else:
+                    if escalation is None or not escalation.advance(progress):
                         break
-                elif escalation is not None and escalation.should_escalate(progress):
-                    # The second step in a row that changed nothing: the upgrade gets the next turn
-                    escalation.apply(progress)
+                elif escalation is not None and not escalation.advance(progress) and rep.error:
+                    break
                 first_picture = None
                 verify_list_end = False
                 if progress and (not private_round or budget.long or budget.is_waiting_for_other_side()) and (automatic or budget.long):
@@ -552,7 +549,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         break
                     if action.verb in TREE_CHANGING or (progress and action.verb in ("type", "focus")):
                         self.generation += 1
-                        nxt = next(plan, None)
+                        nxt = None if action.verb == "menu" else next(plan, None)
                         if nxt is not None and nxt.verb == "done":
                             if progress:
                                 replan = self._verify_completion(progress, snap, pressed, pictures)
@@ -600,9 +597,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 rep.sent_again += len(reply.sent_again)
                 if not traversal:
                     self._account(rep)
-                if escalation is not None and escalation.should_escalate(progress):
-                    escalation.apply(progress)
-                    replan = True
                 replan = ends.round_ended(Ending(rep, history, round_wait, cloud, got_any, acted)) or replan
                 if private_round:
                     private_history_before = len(history)

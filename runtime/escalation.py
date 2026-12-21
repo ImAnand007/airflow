@@ -18,6 +18,16 @@ DEFAULT_MODEL = PROVIDERS[CLOUD_PROVIDER]["model"]
 BUILT_IN_ESCALATION_MODEL = recommended_model(read_catalog(), CLOUD_ACCOUNT, "balanced") or DEFAULT_MODEL
 ESCALATION_MODEL = environment.variable("ESCALATION_MODEL") or BUILT_IN_ESCALATION_MODEL
 INEFFECTIVE_STEPS = 2
+# A rescue is a bounded attempt, not the task's new model: a task that stays stuck past these rounds
+# ends there instead of paying for the stronger model for the rest of its turns.
+RESCUE_ROUNDS = 2
+
+
+def rescue_rounds() -> int:
+    """How many rounds the stuck-task rescue may run (data/fast.yaml: escalation.rounds)."""
+    from .fast import config
+
+    return int((config().get("escalation") or {}).get("rounds") or RESCUE_ROUNDS)
 
 
 class Escalatable(Protocol):
@@ -33,7 +43,7 @@ class Escalatable(Protocol):
 
 
 def can_escalate(brain: Escalatable) -> bool:
-    """Whether this planner may be moved to the escalation model once.
+    """Whether this planner may be moved to the escalation model.
 
     Only the consented OpenRouter planner, never one the owner chose, and only when the upgrade
     changes something: a stronger model, or the same model asked to think when its turns were
@@ -62,32 +72,74 @@ def _is_stronger(candidate: str, current: str) -> bool:
 
 
 class Escalation:
-    def __init__(self, brain: Escalatable) -> None:
+    def __init__(self, brain: Escalatable, rounds: int | None = None) -> None:
+        """Keep the planner and the rescue's round limit, from the data file unless one is given."""
         self.brain = brain
-        self.is_used = False
+        self.round_limit = rescue_rounds() if rounds is None else rounds
+        self.has_run = False
+        self.is_active = False
+        self.rounds_run = 0
 
-    def should_escalate(self, progress: Progress) -> bool:
-        """Whether a detected loop or two ineffective steps in a row ask for the one upgrade.
+    def advance(self, progress: Progress) -> bool:
+        """Decide the rescue for this round: enter it, keep it going, hand the task back or give up.
 
-        A task that already ended, or that failed for any other reason, is never reopened.
+        Returns:
+            True when the rescue plans this round, False when the task goes on with its own model
+            or ends as stuck because the rescue ran its rounds without an effect.
         """
-        report = progress.report
-        if self.is_used or report.finished or report.stopped or report.refused:
+        if not self._may_take_over(progress):
             return False
+
+        self._enter_or_continue(progress)
+
+        return True
+
+    def _may_take_over(self, progress: Progress) -> bool:
+        report = progress.report
+        if report.finished or report.stopped or report.refused:
+            return False
+        if not self.is_active:
+            return not self.has_run and self._is_needed(progress)
+        if progress.has_new_effect:
+            self._hand_back()
+            return False
+        if self.rounds_run >= self.round_limit:
+            self._give_up(progress)
+            return False
+
+        return True
+
+    @staticmethod
+    def _is_needed(progress: Progress) -> bool:
+        report = progress.report
         if report.error:
             return report.error == STUCK
+
         return progress.ineffective_run >= INEFFECTIVE_STEPS
 
-    def apply(self, progress: Progress) -> None:
-        """Move the planner and let the task go on: only the loop it broke out of is cleared."""
-        self.is_used = True
-        self.brain.escalate(ESCALATION_MODEL)
+    def _enter_or_continue(self, progress: Progress) -> None:
+        if self.is_active:
+            self.rounds_run += 1
+        else:
+            self.is_active, self.has_run, self.rounds_run = True, True, 1
+            self.brain.escalate(ESCALATION_MODEL)
         report = progress.report
         if report.error == STUCK:
             report.error = ""
             report.repeated = ""
         progress.forget()
 
+    def _hand_back(self) -> None:
+        """A round of the rescue changed the screen: the task goes on with its own model."""
+        self.is_active = False
+        self.brain.restore()
+
+    @staticmethod
+    def _give_up(progress: Progress) -> None:
+        """The rescue ran its rounds without an effect: the task ends as stuck."""
+        progress.report.error = STUCK
+
     def restore(self) -> None:
         """Put the planner back on its own model for the next task."""
+        self.is_active = False
         self.brain.restore()

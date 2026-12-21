@@ -18,7 +18,7 @@ from .actions import Action
 from .axtree import Element, Snapshot, safety_rules
 from . import canvasedit, drawing, pointwords
 from .consent import focus_matches, selection_matches
-from .controls import reports_enabled
+from .controls import CHOICE_ROLES, reports_enabled
 from .droprisk import grip, offset_matches
 from .finderguard import FinderGuard, FinderScreen
 from .host import input_mode
@@ -79,6 +79,7 @@ _ELEMENT_VERBS = ("press", "type", "paste", "focus", "open", "menu", "select_tex
 MENU_WAIT_S = 0.8
 MENU_POLL_S = 0.05
 MENU_ANCESTORS = 6          # how far up from the element the open menu is looked for
+MENU_NONE_AT_POINT = "no readable menu appeared at that point; the same items may be in the menu bar"
 WINDOW_ANCESTORS = 16       # how far up from an element its enclosing window is looked for
 # How long words that were just typed are given to show up in the text they were typed into.
 TEXT_ARRIVES_S = 0.8
@@ -346,7 +347,7 @@ class Executor:
             el, refused = self._bare_text_target(line, snap)
             if refused is not None:
                 return refused
-        if a.verb == "type" and el is None and not self.dry_run and self._background_finder() is not None:
+        if a.verb == "type" and el is None and not self.dry_run and self._name_editor() is not None:
             self._ctx.expected_editor = self._expected_editor(snap)
         if a.verb in ("type", "paste"):
             refused = self._resolve_text(a, el, line)
@@ -557,7 +558,8 @@ class Executor:
 
         if action.target is None and action.verb in ("key", "type", "paste", "select", "copy", "select_text",
                                                      "back", "forward", "tab"):
-            changed = self._verify_active_focus(snapshot, line)
+            moves_focus = action.verb == "key" and controlaction.key_only_dismisses_or_moves(action.text or "")
+            changed = self._verify_active_focus(snapshot, line, check_focus=not moves_focus)
             if changed is not None:
                 return changed
         if action.verb in _ELEMENT_VERBS and snapshot is not None:
@@ -678,14 +680,16 @@ class Executor:
             return Result(STALE, line, "the target is no longer a secure field")
         return None
 
-    def _verify_active_focus(self, snap: Snapshot | None, line: str) -> Result | None:
-        """Check the focused control of a targetless action is still the live focused one."""
+    def _verify_active_focus(self, snap: Snapshot | None, line: str, check_focus: bool = True) -> Result | None:
+        """Check a targetless action's focused control, unless a key only dismisses or moves."""
         if self.stop.is_set():
             return Result(STOPPED, line)
         if snap is None:
             return None
         if not self._front_same(snap) or command_target.key_window_changed(self.reader, snap):
             return Result(STALE, line, "the front app or window changed since the screen was read")
+        if not check_focus:
+            return None
         live = self._live_focused_handle(snap)
         el = next((element for element in snap.elements if element.focused), None)
         if el is None or el.seen or el.handle is None:
@@ -1008,7 +1012,7 @@ class Executor:
         return Result(DONE, a.line())
 
     def _do_save(self, a, el, snap, risk) -> Result:
-        return savepanel.save(self, a, snap, self._ctx.lang)
+        return savepanel.save(self, a, self._ctx.lang)
 
     def _window_frame(self, snap) -> list | None:
         """[x, y, w, h] of the front window of the snapshot's app, or None when it cannot be known."""
@@ -1207,6 +1211,8 @@ class Executor:
         err = AS.AXUIElementPerformAction(el.handle, "AXPress")
         err = err[0] if isinstance(err, tuple) else err
         if err == 0:
+            if el.role in CHOICE_ROLES:
+                self._read_open_menu(a, self._ancestors(el.handle), snap, risk, None)
             return Result(DONE, a.line(), risk=risk.kind if risk else None)
         if err == AX_CANNOT_COMPLETE:
             # The app did not answer in time, which is what a press that opens a sheet or starts a
@@ -1629,9 +1635,9 @@ class Executor:
             return None
         return Result(DONE, a.line(), "selected in its window")
 
-    def _background_finder(self) -> command_target.Target | None:
+    def _name_editor(self) -> command_target.Target | None:
         pinned = command_target.current()
-        if pinned is None or not self._opens_in_background():
+        if pinned is None:
             return None
 
         operation = capabilities.BackgroundOperation.EDIT_NAME_FIELD
@@ -1644,11 +1650,10 @@ class Executor:
         if not command_target.is_current(pinned) or not pinned.is_alive(self.reader):
             return True
 
-        front = command_target.actual_front(self.reader)
-        if not front or not front.get("pid") or int(front["pid"]) == pinned.pid:
+        if field is None or self._focused_in_target() != field or self.stop.is_set():
             return True
 
-        return field is None or self._focused_in_target() != field or self.stop.is_set()
+        return pinned.window is None or not self._belongs_to_window(field, pinned.window)
 
     def _expected_editor(self, snap: Snapshot | None) -> object | None:
         """Bind a targetless edit before a prompt or handoff can change focus."""
@@ -1658,7 +1663,7 @@ class Executor:
         return focused[0].handle if len(focused) == 1 and not focused[0].secure else None
 
     def _edit_in_its_window(self, a: Action, el: Element | None, text: str) -> Result | None:
-        pinned = self._background_finder()
+        pinned = self._name_editor()
         if pinned is None:
             return None
 
@@ -1695,7 +1700,7 @@ class Executor:
         if combo not in ("enter", "return", "escape", "esc"):
             return None
 
-        pinned = self._background_finder()
+        pinned = self._name_editor()
         if pinned is None:
             return None
 
@@ -1711,8 +1716,10 @@ class Executor:
         performed = perform(self.reader.ax, field, lambda: self._secure() or self._lost_editor(pinned, field))
         if self.stop.is_set():
             return Result(STOPPED, a.line())
-        if not performed:
+        if not performed and command_target.is_target_behind(self.reader):
             return Result(FAILED, a.line(), f"the name was not {outcome} in its window")
+        if not performed:
+            return None
 
         return Result(DONE, a.line(), f"{outcome} in its window")
 
@@ -1745,7 +1752,7 @@ class Executor:
             clicked = self._do_point(a, el, snap, risk)
             if clicked.status != DONE:
                 return clicked
-            return self._read_open_menu(a, chain, snap, risk, "pixel")
+            return self._read_open_menu(a, chain, snap, risk, "pixel", surface.point_inside(el.frame, a.start))
         if el.seen or el.handle is None:
             return Result(FAILED, a.line(), "an element read from the pixels has no menu that can be read")
         if not self._point_at(el, snap):
@@ -1797,11 +1804,11 @@ class Executor:
             fallback = "pixel"
         return self._read_open_menu(a, chain, snap, risk, fallback)
 
-    def _read_open_menu(self, a, handles, snap, risk, fallback) -> Result:
+    def _read_open_menu(self, a, handles, snap, risk, fallback, point=None) -> Result:
         """Find the menu the app is showing and note it: both forms of `menu` end here."""
         from . import menus
         pid = (snap.app or {}).get("pid") if snap is not None else None
-        owner = menus.note_open_menu(self.reader, handles, pid, MENU_WAIT_S, MENU_POLL_S, self.stop.is_set)
+        owner = menus.note_open_menu(self.reader, handles, pid, MENU_WAIT_S, MENU_POLL_S, self.stop.is_set, point)
         if owner is None:
             if self.stop.is_set():
                 return Result(STOPPED, a.line())
@@ -1814,7 +1821,7 @@ class Executor:
                     self._press("escape")
                 except keys.KeyError_:
                     pass
-            return Result(FAILED, a.line(), "no menu that can be read appeared; its items are also in the menu bar")
+            return Result(FAILED, a.line(), MENU_NONE_AT_POINT)
         return Result(DONE, a.line(), "its menu is open", fallback=fallback, risk=risk.kind if risk else None)
 
     # ---- selecting words inside a text ------------------------------------------------------
@@ -1946,7 +1953,9 @@ class Executor:
         allowed = self._hardware_input_allowed(a.line())
         if allowed is not None:
             return allowed
-        changed = self._verify_active_focus(snap, a.line()) or pasteguard.dispatch_refused(self, a, risk, el, snap)
+        moves_focus = a.target is None and controlaction.key_only_dismisses_or_moves(a.text or "")
+        changed = (self._verify_active_focus(snap, a.line(), check_focus=not moves_focus)
+                   or pasteguard.dispatch_refused(self, a, risk, el, snap))
         if changed is not None:
             return changed
         if (risk or getattr(self._ctx, "drawing_edit", None)) and not self._same_selection(snap, is_erase(a)):

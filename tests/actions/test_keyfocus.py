@@ -1,6 +1,8 @@
 """Where the keyboard is and what the keys reach: the app's own focused element, not the read."""
 from __future__ import annotations
 
+import pytest
+
 from runtime.actions import parse_line
 from runtime.executor import DONE, FAILED, REFUSED, STALE
 from runtime.safety import AllowAll, DenyAll
@@ -197,6 +199,44 @@ def test_enter_is_not_pressed_when_the_keyboard_moves_while_the_question_is_aske
     window = snapshot(button(1, "Delete account", "opener", focused=True), button(2, "Send", "send"))
 
     result = keys.run(parse_line("key enter"), window, "en")
+
+    assert result.status == STALE and keys.pressed == []
+
+
+@pytest.mark.parametrize("combo", ["escape", "tab", "left", "down"])
+def test_a_key_that_only_dismisses_or_moves_is_not_refused_for_a_focus_change(combo):
+    reader = LiveReader()
+    reader.ax.focus = "other"
+    reader.ax.says("field", AXRole="AXTextField", AXTitle="Buscar")
+    keys = Keyboard(reader)
+    window = snapshot(field(handle="field", focused=True))
+
+    result = keys.run(parse_line(f"key {combo}"), window, "es")
+
+    assert result.status == DONE and keys.pressed == [combo]
+
+
+@pytest.mark.parametrize("combo", ["enter", "space", "cmd+s"])
+def test_a_key_that_can_commit_is_still_refused_for_a_focus_change(combo):
+    reader = LiveReader()
+    reader.ax.focus = "other"
+    reader.ax.says("field", AXRole="AXTextField", AXTitle="Buscar")
+    keys = Keyboard(reader)
+    window = snapshot(field(handle="field", focused=True))
+
+    result = keys.run(parse_line(f"key {combo}"), window, "es")
+
+    assert result.status == STALE and keys.pressed == []
+
+
+def test_a_dismiss_key_still_fails_when_the_front_app_changed():
+    reader = LiveReader()
+    reader.ax.focus = "other"
+    keys = Keyboard(reader)
+    window = snapshot(field(handle="field", focused=True))
+
+    reader.front = lambda: {"name": "Otro", "bundle_id": "com.apple.otro", "pid": 99}
+    result = keys.run(parse_line("key escape"), window, "es")
 
     assert result.status == STALE and keys.pressed == []
 
