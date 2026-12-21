@@ -6,14 +6,12 @@ from runtime.executor import Executor
 from runtime.result import DONE, FAILED, STOPPED
 from runtime.safety import AllowAll
 from runtime.savepanel import message
-from runtime.snapshot import Element, Snapshot
-from tests.support.savefakes import (APP, DOCUMENT, FOLDER, ORIGINAL, Files, RaceFiles, Reader, Scene,
-                                     document_window, panel_window, saved, window_with_menus)
+from tests.support.savefakes import DOCUMENT, FOLDER, ORIGINAL, Files, Reader, Scene, saved
 
-PANEL_KEYS = ["cmd+shift+s", "cmd+shift+g", "enter", "cmd+a", "enter"]
+NEW_DOCUMENT_KEYS = ["cmd+s", "cmd+shift+g", "enter", "cmd+a", "enter"]
 
 
-def test_a_document_is_saved_through_the_panel_to_the_given_path():
+def test_a_new_document_is_saved_through_the_panel_to_the_given_path():
     scene = Scene()
     files = Files(folders={FOLDER}, written={DOCUMENT: 2000.0})
 
@@ -21,17 +19,40 @@ def test_a_document_is_saved_through_the_panel_to_the_given_path():
 
     assert result.status == DONE and result.detail == DOCUMENT
     assert scene.typed == [FOLDER, "nota.txt"]
-    assert scene.pressed == PANEL_KEYS
+    assert scene.pressed == NEW_DOCUMENT_KEYS
 
 
-def test_an_already_named_document_is_saved_as_and_the_original_is_not_written():
-    scene = Scene(original=ORIGINAL)
+def test_a_document_that_already_has_a_file_is_saved_as_from_the_menu_entry():
+    scene = Scene(document=ORIGINAL)
     files = Files(folders={FOLDER}, written={DOCUMENT: 2000.0})
 
     result = saved(scene, files)
 
     assert result.status == DONE and result.detail == DOCUMENT
-    assert scene.in_place == []
+    assert scene.element_pressed == ["save as item"]
+    assert scene.duplicated == 0 and scene.in_place == []
+    assert "cmd+shift+s" not in scene.pressed and "cmd+s" not in scene.pressed
+
+
+def test_an_app_without_the_option_variant_uses_its_save_as_entry():
+    scene = Scene(document=ORIGINAL, save_as="plain")
+    files = Files(folders={FOLDER}, written={DOCUMENT: 2000.0})
+
+    result = saved(scene, files)
+
+    assert result.status == DONE and result.detail == DOCUMENT
+    assert scene.element_pressed == ["save as item"]
+
+
+def test_an_extension_the_app_appends_to_the_name_is_accepted_and_reported():
+    scene = Scene(extension=".rtf")
+    written = DOCUMENT + ".rtf"
+    files = Files(folders={FOLDER}, written={written: 2000.0})
+
+    result = saved(scene, files)
+
+    assert result.status == DONE and result.detail == written
+    assert scene.typed[-1] == "nota.txt"
 
 
 def test_the_name_field_is_emptied_before_the_file_name_is_typed():
@@ -40,7 +61,7 @@ def test_the_name_field_is_emptied_before_the_file_name_is_typed():
 
     saved(scene, files)
 
-    assert scene.pressed[:3] == ["cmd+shift+s", "cmd+shift+g", "enter"]
+    assert scene.pressed[:3] == ["cmd+s", "cmd+shift+g", "enter"]
     assert "cmd+a" in scene.pressed
 
 
@@ -72,52 +93,33 @@ def test_an_existing_file_at_the_named_path_is_replaced():
     assert scene.pressed[-1] == "enter"
 
 
-def test_a_file_that_appears_while_the_panel_is_open_is_replaced():
-    scene = Scene(replace=True)
-    files = RaceFiles(DOCUMENT, folders={FOLDER}, written={DOCUMENT: 2000.0})
-
-    result = saved(scene, files)
-
-    assert result.status == DONE and result.detail == f"replaced {DOCUMENT}"
-
-
-def test_a_replace_prompt_for_a_path_that_does_not_exist_is_not_answered():
+def test_a_replace_prompt_for_a_path_that_does_not_exist_is_cancelled():
     scene = Scene(replace=True)
     files = Files(folders={FOLDER})
 
     result = saved(scene, files)
 
     assert result.status == FAILED and result.detail == message("en", "panel_stuck")
-    assert scene.pressed.count("enter") == 2
+    assert any("cancel" in handle for handle in scene.element_pressed)
 
 
-def test_a_panel_already_open_is_used_instead_of_failing():
+def test_a_panel_already_open_is_used_instead_of_pressing_a_save_command():
     scene = Scene(open_panel=True)
     files = Files(folders={FOLDER}, written={DOCUMENT: 2000.0})
 
-    result = scene.panel(files).save(parse_line('save "~/Documents/nota.txt"'), panel_window())
+    result = saved(scene, files)
 
     assert result.status == DONE and result.detail == DOCUMENT
-    assert "cmd+shift+s" not in scene.pressed
+    assert "cmd+s" not in scene.pressed and "cmd+shift+s" not in scene.pressed
 
 
-def test_a_panel_the_shortcut_does_not_open_is_opened_from_the_apps_save_menu():
-    scene = Scene(shortcut_opens=False)
-    files = Files(folders={FOLDER}, written={DOCUMENT: 2000.0})
+def test_a_document_with_a_file_and_no_save_as_entry_fails_saying_so():
+    scene = Scene(document=ORIGINAL, save_as="none")
 
-    result = scene.panel(files).save(parse_line('save "~/Documents/nota.txt"'), window_with_menus(scene))
+    result = saved(scene, Files(folders={FOLDER}))
 
-    assert result.status == DONE and result.detail == DOCUMENT
-    assert "cmd+shift+s" in scene.pressed
-
-
-def test_a_panel_that_neither_the_shortcut_nor_the_menu_opens_says_what_was_tried():
-    scene = Scene(panel=False)
-
-    result = scene.panel(Files(folders={FOLDER})).save(parse_line('save "~/Documents/nota.txt"'),
-                                                       window_with_menus(scene))
-
-    assert result.status == FAILED and result.detail == message("en", "no_panel_menu")
+    assert result.status == FAILED and result.detail == message("en", "no_save_as")
+    assert scene.pressed == [] and scene.element_pressed == []
 
 
 def test_a_path_outside_the_home_folder_is_refused_with_the_path_policy_wording():
@@ -147,41 +149,37 @@ def test_a_file_that_was_not_written_fails_with_what_blocked():
     assert "nota.txt" in scene.typed
 
 
-def test_a_panel_that_does_not_close_fails_with_what_blocked():
+def test_a_panel_that_does_not_close_is_cancelled_and_fails():
     scene = Scene(closes=False)
 
     result = saved(scene, Files(folders={FOLDER}))
 
     assert result.status == FAILED and result.detail == message("en", "panel_stuck")
-    assert scene.pressed[-1] == "enter"
+    assert scene.pressed[-1] == "enter" and any("cancel" in handle for handle in scene.element_pressed)
+
+
+def test_a_stuck_panel_this_action_did_not_open_is_left_alone():
+    scene = Scene(open_panel=True, closes=False)
+
+    result = saved(scene, Files(folders={FOLDER}))
+
+    assert result.status == FAILED and result.detail == message("en", "panel_stuck")
+    assert scene.element_pressed == []
 
 
 def test_no_document_in_front_fails_before_the_panel_is_asked_for():
-    scene = Scene()
+    scene = Scene(window=False)
 
-    result = scene.panel(Files(folders={FOLDER})).save(parse_line('save "~/Documents/nota.txt"'),
-                                                       Snapshot(app=dict(APP)))
+    result = scene.panel(Files(folders={FOLDER})).save(parse_line('save "~/Documents/nota.txt"'))
 
     assert result.status == FAILED and result.detail == message("en", "no_document")
-    assert scene.pressed == []
-
-
-def test_a_dialog_already_open_fails_before_the_shortcut_is_sent():
-    scene = Scene()
-
-    result = scene.panel(Files(folders={FOLDER})).save(
-        parse_line('save "~/Documents/nota.txt"'),
-        Snapshot(app=dict(APP), dialog="sheet", elements=[Element(1, "AXButton", "button", "Save")]))
-
-    assert result.status == FAILED and result.detail == message("en", "dialog_open")
     assert scene.pressed == []
 
 
 def test_a_stopped_action_reports_stopped():
     scene = Scene(panel=False)
 
-    result = scene.panel(Files(folders={FOLDER}), stop=lambda: True).save(
-        parse_line('save "~/Documents/nota.txt"'), document_window())
+    result = scene.panel(Files(folders={FOLDER}), stop=lambda: True).save(parse_line('save "~/Documents/nota.txt"'))
 
     assert result.status == STOPPED
 
@@ -189,6 +187,6 @@ def test_a_stopped_action_reports_stopped():
 def test_the_executor_dispatches_a_save_line_to_the_panel():
     reader = Reader(F.CountingAX(Scene().nodes))
 
-    result = Executor(reader, AllowAll()).run(parse_line('save "/etc/nota.txt"'), document_window(), "en")
+    result = Executor(reader, AllowAll()).run(parse_line('save "/etc/nota.txt"'), None, "en")
 
     assert result.status == FAILED and result.detail == message("en", "outside_home")

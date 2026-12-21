@@ -155,14 +155,12 @@ fast:
     outside_home: "only folders in the home folder"
     no_name: "no file name was given"
     no_folder: "the folder does not exist"
-    file_exists: "the file exists"
     no_panel: "the save panel did not appear"
-    no_panel_menu: "the save panel did not appear, from the shortcut or the app's save menu entry"
+    no_save_as: "this app offers no way to save as a new file"
     no_name_field: "the save panel has no name field"
     panel_stuck: "the save panel did not close"
     not_written: "the file was not written"
     focus_lost: "the save panel lost the keyboard: nothing was typed"
-    mismatch: "the panel does not show the folder and name asked for"
   # Labels of controls and menu commands that copy or cut the selection (runtime/copyguard.py).
   clipboard_labels: [copy, "copy text", "copy selection", cut, "cut text"]
   # Labels of controls and menu commands that paste the clipboard (runtime/pastecontrols.py).

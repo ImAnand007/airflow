@@ -8,7 +8,7 @@ from runtime.executor import Executor
 from runtime.result import FAILED, STOPPED
 from runtime.safety import AllowAll
 from runtime.savepanel import LocalFiles, SavePanel, message
-from tests.support.savefakes import FOLDER, Files, Reader, Scene, document_window, saved
+from tests.support.savefakes import FOLDER, Files, Reader, Scene, saved
 
 
 def panel(files: Files, language: str = "en") -> SavePanel:
@@ -36,22 +36,12 @@ def test_a_focus_that_is_not_a_field_stops_the_flow_with_nothing_typed():
     assert scene.pressed.count("enter") == 1
 
 
-def test_a_rewritten_name_is_not_confirmed():
-    scene = Scene(rewrite_name="nota 2.txt")
-
-    result = saved(scene, Files(folders={FOLDER}))
-
-    assert result.status == FAILED and result.detail == message("en", "mismatch")
-    assert scene.pressed.count("enter") == 1
-
-
-def test_a_rejected_folder_is_not_confirmed():
+def test_a_folder_the_panel_does_not_take_is_caught_by_the_file_not_writing():
     scene = Scene(reject_folder=True)
 
     result = saved(scene, Files(folders={FOLDER}))
 
-    assert result.status == FAILED and result.detail == message("en", "mismatch")
-    assert scene.pressed.count("enter") == 1
+    assert result.status == FAILED and result.detail == message("en", "not_written")
 
 
 def test_a_written_file_is_judged_by_wall_clock_time(tmp_path):
@@ -83,7 +73,8 @@ def test_the_key_sender_presses_nothing_once_stopped():
 
 def test_a_failure_comes_back_in_the_persons_language():
     scene = Scene()
-    result = scene.panel(Files(), language="es").save(parse_line('save "/etc/nota.txt"'), document_window())
+
+    result = scene.panel(Files(), language="es").save(parse_line('save "/etc/nota.txt"'))
 
     assert result.detail == message("es", "outside_home")
     assert result.detail != message("en", "outside_home")

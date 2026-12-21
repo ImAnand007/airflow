@@ -179,14 +179,12 @@ fast:
     outside_home: "solo carpetas dentro de tu carpeta personal"
     no_name: "no se indicó ningún nombre de archivo"
     no_folder: "la carpeta no existe"
-    file_exists: "el archivo ya existe"
     no_panel: "no apareció el panel de guardado"
-    no_panel_menu: "no apareció el panel de guardado, ni con el atajo ni con la opción de guardar del menú de la app"
+    no_save_as: "esta app no ofrece una forma de guardar como un archivo nuevo"
     no_name_field: "el panel de guardado no tiene un campo de nombre"
     panel_stuck: "el panel de guardado no se cerró"
     not_written: "el archivo no se escribió"
     focus_lost: "el panel de guardado perdió el teclado: no se escribió nada"
-    mismatch: "el panel no muestra la carpeta y el nombre que se pidieron"
   # Labels of controls and menu commands that copy or cut the selection (runtime/copyguard.py).
   clipboard_labels: [copiar, "copiar texto", "copiar selección", cortar, "cortar texto"]
   # Labels of controls and menu commands that paste the clipboard (runtime/pastecontrols.py).
