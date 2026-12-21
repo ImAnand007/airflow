@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import pytest
+
+from runtime.longtask import AutomaticTurns
 from runtime.progress.goals import parse_goal
-from runtime.progress.tracker import Progress
+from runtime.progress.tracker import UNVERIFIED, Progress
 from runtime.replanwait import RoundState
 from runtime.session_types import Report
 from runtime.snapshot import Snapshot
 from runtime.taskends import KEEP_ACTING, Ending, TaskEnds, idle_rounds_limit
+from tests.support.progress_fakes import Replay
 
 REQUEST = "keep playing until there is a 256 tile"
 
@@ -37,3 +41,19 @@ def test_a_planner_is_told_to_act_before_its_last_round_without_an_action() -> N
     assert KEEP_ACTING.format(n=limit - 1) in _ends_after_idle_rounds(limit - 1)
     assert not any("No action ran" in line for line in _ends_after_idle_rounds(limit - 2))
     assert not any("No action ran" in line for line in _ends_after_idle_rounds(limit - 1, is_cloud=False))
+
+
+@pytest.mark.parametrize("line", ['note "ready"', "draw circle #1", 'copy "ready"'])
+def test_a_planner_that_declares_a_missing_goal_done_after_harmless_lines_is_stopped(line: str) -> None:
+    session = Replay([["64"], ["128"]], ["key left", *[f"{line}\ndone"] * 40])
+
+    report = session.handle(REQUEST, "en", max_rounds=AutomaticTurns(12))
+
+    assert report.error == UNVERIFIED
+    assert len(session.brain.histories) <= 6
+
+
+def test_each_new_step_lets_the_planner_be_told_again_that_the_goal_is_missing() -> None:
+    session = Replay([[str(number)] for number in range(3, 11)] + [["256"]], ["key left\ndone"] * 9)
+
+    assert session.handle(REQUEST, "en", max_rounds=AutomaticTurns(12)).finished
