@@ -108,7 +108,6 @@ class Phrases:
 
 @dataclass(frozen=True)
 class RoutingWords:
-    """The routing words of one language, validated as they leave the file."""
     polite: tuple[tuple[str, ...], ...]
     press: tuple[tuple[str, ...], ...]
     press_with_button: tuple[tuple[str, ...], ...]
@@ -124,7 +123,6 @@ class RoutingWords:
 
 @dataclass(frozen=True)
 class ActivityWords:
-    """The activity words of one language, validated as they leave the file."""
     words: PhraseIndex
     verbs: PhraseIndex
     nouns: PhraseIndex
