@@ -1,0 +1,43 @@
+from __future__ import annotations
+
+import re
+
+# The shapes a mark is drawn with; a client draws one it does not know as a box.
+DRAW_SHAPES = ("circle", "box", "underline", "highlight", "arrow", "text")
+MAX_NUMBER_DIGITS = 12
+
+NUMBER = re.compile(r"(?P<sign>[+-]?)(?P<digits>[0-9]+)")
+LINE = re.compile(
+    rf"""^\s*(?P<verb>[a-z_]+)
+        (?:\s+(?P<shape>{"|".join(DRAW_SHAPES)}))?
+        (?:\s+\#(?P<target>\d+))?
+        (?:\s+"(?P<text>(?:[^"\\]|\\.)*)")?
+        (?:\s+(?P<bare>[^\s"#][^"#]*?))?
+        \s*$""",
+    re.X,
+)
+
+# `drag` has its own shape because every form is exact and a malformed drag must be rejected,
+# never half-read: `drag #A #B`, `drag #A dx dy` or `drag #A x1 y1 x2 y2`.
+DRAG = re.compile(
+    r"""^\s*(?P<verb>drag)
+        \s+\#(?P<target>\d+)
+        (?:
+            \s+\#(?P<target2>\d+)
+          | \s+(?P<x1>\d+)\s+(?P<y1>\d+)\s+(?P<x2>\d+)\s+(?P<y2>\d+)
+          | \s+(?P<dx>[+-]?\d+)\s+(?P<dy>[+-]?\d+)
+        )
+        \s*$""",
+    re.X,
+)
+
+POINT = re.compile(rf'^(?:(?P<verb>press|open|menu)|draw\s+(?P<shape>{"|".join(DRAW_SHAPES)}))'
+                    r'\s+\#(?P<target>\d+)\s+(?P<x>\d+)\s+(?P<y>\d+)(?:\s+"(?P<label>(?:[^"\\]|\\.)*)")?$')
+
+# A control by its kind and label instead of an id of the current screen (`press button "Save"`): it is
+# found when the line runs, so it may be on a screen that is not open yet (runtime/world/).
+NAMED = re.compile(r"""^(?:(?P<verb>press|open|menu|focus|type|paste)|key\s+(?P<combo>\S+)\s+on)
+        \s+(?P<kind>[a-z]+)\s+"(?P<label>(?:[^"\\]|\\.)*)"
+        (?:\s+"(?P<text>(?:[^"\\]|\\.)*)")?\s*$""", re.X)
+RUN = re.compile(r'^run((?:\s+"(?:[^"\\]|\\.)*")+)\s*$')
+QUOTED = re.compile(r'"((?:[^"\\]|\\.)*)"')

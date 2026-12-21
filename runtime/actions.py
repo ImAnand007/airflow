@@ -4,20 +4,20 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field, replace
 
+from .actionnumber import ParseError, line_excerpt, parse_number
+from .actionpatterns import DRAG, DRAW_SHAPES, LINE, MAX_NUMBER_DIGITS as MAX_NUMBER_DIGITS, NAMED, POINT, QUOTED, RUN
 from .actiontext import escape, escape_line_breaks, unescape
-from .linestream import MAX_ERROR_LENGTH, MAX_ERRORS, MAX_LINE_LENGTH, LineBuffer
+from .linestream import MAX_ERROR_LENGTH as MAX_ERROR_LENGTH, MAX_ERRORS, MAX_LINE_LENGTH, LineBuffer
 from .toolmarkup import ToolMarkup, has_tool_markup, record_error
 
 VERBS = ("open_app", "press", "type", "key", "open_url", "open_path", "save", "draw", "note", "erase", "scroll", "drag",
          "copy", "copy_page", "paste", "select", "back", "forward", "tab", "focus", "read", "answer", "open",
-         "confirm", "done", "wait", "menu", "select_text", "window", "look", "long")
+         "confirm", "done", "wait", "menu", "select_text", "window", "look", "long", "run")
 # Verbs after which the element ids of the snapshot can no longer be trusted.
 TREE_CHANGING = ("open_app", "press", "key", "open_url", "open_path", "save", "scroll", "drag",
-                 "paste", "back", "forward", "tab", "open", "menu", "window")
+                 "paste", "back", "forward", "tab", "open", "menu", "window", "run")
 # `scroll` takes one of these words, or a #N target (bring that element into view).
 DIRECTIONS = ("down", "up", "top", "bottom")
-# The shapes a mark is drawn with; a client draws one it does not know as a box.
-DRAW_SHAPES = ("circle", "box", "underline", "highlight", "arrow", "text")
 # The verbs that take a bare word instead of a quoted argument, and the words they take.
 SELECT_WORDS = ("all",)
 TAB_WORDS = ("new", "close", "next", "previous")
@@ -25,42 +25,6 @@ TAB_WORDS = ("new", "close", "next", "previous")
 NEW_TAB_WORD = "tab"
 # Where the front window is put: the halves of its screen, all of it, or centred.
 WINDOW_WORDS = ("left", "right", "full", "center")
-MAX_NUMBER_DIGITS = 12
-
-_NUMBER = re.compile(r"(?P<sign>[+-]?)(?P<digits>[0-9]+)")
-_LINE = re.compile(
-    rf"""^\s*(?P<verb>[a-z_]+)
-        (?:\s+(?P<shape>{"|".join(DRAW_SHAPES)}))?
-        (?:\s+\#(?P<target>\d+))?
-        (?:\s+"(?P<text>(?:[^"\\]|\\.)*)")?
-        (?:\s+(?P<bare>[^\s"#][^"#]*?))?
-        \s*$""",
-    re.X,
-)
-
-# `drag` has its own shape because every form is exact and a malformed drag must be rejected,
-# never half-read: `drag #A #B`, `drag #A dx dy` or `drag #A x1 y1 x2 y2`.
-_DRAG = re.compile(
-    r"""^\s*(?P<verb>drag)
-        \s+\#(?P<target>\d+)
-        (?:
-            \s+\#(?P<target2>\d+)
-          | \s+(?P<x1>\d+)\s+(?P<y1>\d+)\s+(?P<x2>\d+)\s+(?P<y2>\d+)
-          | \s+(?P<dx>[+-]?\d+)\s+(?P<dy>[+-]?\d+)
-        )
-        \s*$""",
-    re.X,
-)
-
-
-_POINT = re.compile(rf'^(?:(?P<verb>press|open|menu)|draw\s+(?P<shape>{"|".join(DRAW_SHAPES)}))'
-                    r'\s+\#(?P<target>\d+)\s+(?P<x>\d+)\s+(?P<y>\d+)(?:\s+"(?P<label>(?:[^"\\]|\\.)*)")?$')
-
-
-class ParseError(ValueError):
-    pass
-
-
 @dataclass(frozen=True)
 class Action:
     verb: str
@@ -74,6 +38,9 @@ class Action:
     start: tuple[int, int] | None = None   # the point inside A a drag begins at, or a click is made on, from A's top-left corner
     end: tuple[int, int] | None = None     # drag only: the point inside A it ends at
     opens_in_new_tab: bool = False         # open_url only: a new tab instead of the tab in front
+    kind: str = ""                         # with `label`: a control named by kind and label, found when the line runs
+    label: str = ""
+    arguments: tuple[str, ...] = ()        # run only: the values of the skill named by `text`
     # Where the line stands in the reply that streamed it; a reply sent again restarts at 0.
     position: int | None = field(default=None, compare=False, repr=False)
 
@@ -81,7 +48,23 @@ class Action:
         """This action as the line at `position` of the reply it came in."""
         return replace(self, position=position)
 
+    @property
+    def finds_itself(self) -> bool:
+        """Whether the line locates and checks its own target when it runs (runtime/world/perform.py)."""
+        return self.verb == "run" or bool(self.kind)
+
+    def _named_line(self) -> str:
+        head = f"key {self.text} on" if self.verb == "key" else self.verb
+        said = [self.text] if self.verb == "type" else []
+
+        return " ".join([head, self.kind, *(f'"{escape(part or "")}"' for part in (self.label, *said))])
+
     def line(self) -> str:
+        """The action as the line that parses back into it."""
+        if self.kind:
+            return self._named_line()
+        if self.verb == "run":
+            return " ".join(["run", *(f'"{escape(part)}"' for part in (self.text or "", *self.arguments))])
         parts = [self.verb]
         if self.shape:
             parts.append(self.shape)
@@ -108,16 +91,22 @@ class Action:
         return " ".join(parts)
 
 
-def _line_excerpt(raw: str) -> str:
-    limit = MAX_ERROR_LENGTH // 10
-    return repr(raw) if len(raw) <= limit else repr(raw[:limit]) + "..."
+def _parse_named(line: str, raw: str, shown: str) -> Action | None:
+    """A line that names its control by kind and label, or a `run` of a skill; None for any other line."""
+    run = RUN.match(line)
+    if run is not None:
+        name, *arguments = (unescape(part) for part in QUOTED.findall(run[1]))
+        return Action("run", text=name, arguments=tuple(arguments), raw=raw)
 
+    named = NAMED.match(line)
+    if named is None:
+        return None
+    verb, label = named["verb"] or "key", unescape(named["label"]).strip()
+    if not label or (named["text"] is not None) != (verb == "type"):
+        raise ParseError(f"a named control needs a label, and a text only for type: {shown}")
+    text = unescape(named["text"]) if verb == "type" else (named["combo"] or "").lower() or None
 
-def _parse_number(text: str, shown: str, allow_sign: bool = False) -> int:
-    match = _NUMBER.fullmatch(text)
-    if match is None or (match["sign"] and not allow_sign) or len(match["digits"]) > MAX_NUMBER_DIGITS:
-        raise ParseError(f"number exceeds {MAX_NUMBER_DIGITS} digits or is malformed: {shown}")
-    return int(text)
+    return Action(verb, text=text, kind=named["kind"], label=label, raw=raw)
 
 
 def parse_line(line: str) -> Action | None:
@@ -125,32 +114,35 @@ def parse_line(line: str) -> Action | None:
     raw = line.rstrip("\n")
     if len(raw) > MAX_LINE_LENGTH:
         raise ParseError(f"action line too long: exceeds {MAX_LINE_LENGTH} characters")
-    shown = _line_excerpt(raw)
+    shown = line_excerpt(raw)
     s = raw.strip()
     if not s or s.startswith(("#", "```", "//")):
         return None
     s = re.sub(r"^(?:[-*]|\d+[.)])\s+", "", s)          # a model that numbers or bullets its lines
-    m = _DRAG.match(s)
+    named = _parse_named(s, raw, shown)
+    if named is not None:
+        return named
+    m = DRAG.match(s)
     if m is not None:
-        target = _parse_number(m["target"], shown)
+        target = parse_number(m["target"], shown)
         if m["target2"] is not None:
-            return Action("drag", target=target, target2=_parse_number(m["target2"], shown), raw=raw)
+            return Action("drag", target=target, target2=parse_number(m["target2"], shown), raw=raw)
         if m["x1"] is not None:
-            start = (_parse_number(m["x1"], shown), _parse_number(m["y1"], shown))
-            end = (_parse_number(m["x2"], shown), _parse_number(m["y2"], shown))
+            start = (parse_number(m["x1"], shown), parse_number(m["y1"], shown))
+            end = (parse_number(m["x2"], shown), parse_number(m["y2"], shown))
             return Action("drag", target=target, start=start, end=end, raw=raw)
-        return Action("drag", target=target, dx=_parse_number(m["dx"], shown, True),
-                      dy=_parse_number(m["dy"], shown, True), raw=raw)
-    m = _POINT.match(s)
+        return Action("drag", target=target, dx=parse_number(m["dx"], shown, True),
+                      dy=parse_number(m["dy"], shown, True), raw=raw)
+    m = POINT.match(s)
     if m is not None and (m["shape"] or m["label"] is None):
-        start = (_parse_number(m["x"], shown), _parse_number(m["y"], shown))
-        return Action(m["verb"] or "draw", target=_parse_number(m["target"], shown), start=start, raw=raw,
+        start = (parse_number(m["x"], shown), parse_number(m["y"], shown))
+        return Action(m["verb"] or "draw", target=parse_number(m["target"], shown), start=start, raw=raw,
                       shape=m["shape"], text=unescape(m["label"]) if m["label"] is not None else None)
-    m = _LINE.match(s)
+    m = LINE.match(s)
     if not m or m["verb"] not in VERBS:
         raise ParseError(f"not an action line: {shown}")
     verb = m["verb"]
-    target = _parse_number(m["target"], shown) if m["target"] is not None else None
+    target = parse_number(m["target"], shown) if m["target"] is not None else None
     text = unescape(m["text"]) if m["text"] is not None else None
     bare = (m["bare"] or "").strip() or None
     shape = m["shape"]
@@ -221,6 +213,9 @@ def parse_line(line: str) -> Action | None:
         # A bubble on its own, or beside an element: `note "text"` / `note #N "text"`.
         if not text:
             raise ParseError(f"note needs a quoted text: {shown}")
+    elif verb == "run":
+        # `run "skill" "value" ...` is read above; anything reaching here is malformed.
+        raise ParseError(f"run needs a quoted skill name, then quoted values: {shown}")
     elif verb == "drag":
         # The two valid shapes are read above; anything reaching here is malformed.
         raise ParseError(f"drag needs #A #B, #A dx dy or #A x1 y1 x2 y2: {shown}")
