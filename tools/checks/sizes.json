@@ -5,7 +5,7 @@
   "desktop/overlay/app.py": 382,
   "desktop/overlay/protocol.py": 342,
   "runtime/axtree.py": 655,
-  "runtime/executor.py": 2223,
+  "runtime/executor.py": 2206,
   "runtime/fast.py": 1139,
   "runtime/host/mac.py": 306,
   "runtime/live.py": 2290,
