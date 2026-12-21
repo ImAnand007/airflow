@@ -510,6 +510,17 @@ README carries the measured table and its conditions.
   `voice.is_enabled`), and a replay is fail closed: a step it cannot tie to the recorded place and
   control hands the rest back to the planner (`voice.py: _replay_stepwise`). Saved routines are
   listed in the client's Settings > Routines.
+- `runtime/world/` is what Freefall learns about the apps it uses. `course.py` follows one request:
+  it keeps the steps that ran, offers the learned skills to the planner as notes and runs the ones it
+  names; `hooks.py` ties it to `runtime/session.py`. After a task that ended well, `learn.py` turns
+  the steps in each app into a skill, with the values the user said as parameters, and keeps the
+  request when it can be solved again without a planner; `name.py` asks the planner in use for a
+  readable name in the background. `match.py` finds the skills for a request and `perform.py` runs
+  them: each step waits for its control on a fresh read (`controls.py`, by kind and label), stops at
+  the first difference and hands the rest back to the planner. A local planner first chooses among
+  the skills alone, without reading the screen, because its prompt is the slow part. `store.py` and
+  `codec.py` keep `world.yaml`. "Learn this app" (`voice.py`, `explore.py`) visits the tabs of the
+  app in front and records what each one shows; nothing explores on its own.
 - `runtime/loops.py` and `runtime/progress/` guard repeated steps: a line run three times in the
   last ten steps on the same screen is a loop, and a command shortcut (with Cmd/Ctrl) repeated
   three times on a changing screen is warned once and stops after three more repeats. Scrolling and

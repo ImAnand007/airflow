@@ -7,6 +7,20 @@ All notable changes to Freefall are documented in this file. The format is based
 
 ## [Unreleased]
 
+### Learned skills and a steadier loop (2026-12-21)
+
+- **Freefall learns from what it finishes.** A task that ended well leaves a program made of its
+  steps, with the values you said as parameters. The same request runs again with no planner turn,
+  and a different one that needs the same steps takes one. It works in any app and with any planner,
+  cloud or local, and `world.yaml` can be read and edited. See [MEMORY.md](MEMORY.md).
+- **"Learn this app"** visits the tabs of the app in front and records what each one shows.
+- **Fewer discarded steps.** A step planned before the screen changed runs when a new read shows the
+  same control or keyboard focus, and is still dropped when it does not.
+- **Inline editors are visible.** The text field that has the keyboard is read even when its window
+  does not list it.
+- **A window that replaces another is followed**, so a chooser that opens a document no longer ends
+  the command.
+
 ### Looking on every turn, frames, judge and providers (2026-12-20)
 
 - **Looking is on as shipped.** `data/fast.yaml` sets `look.enabled: true` and `look.always: true`,

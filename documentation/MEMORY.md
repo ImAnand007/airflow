@@ -1,6 +1,7 @@
 # Memory
 
-Freefall keeps separate local stores for saved facts, app notes, taught aliases and task notes.
+Freefall keeps separate local stores for saved facts, app notes, taught aliases, task notes and
+learned skills.
 Each is owner-only where persisted, none is a model or tool write path, and none leaves the Mac
 on its own. [PRIVACY.md](PRIVACY.md) is the full account of what can leave.
 
@@ -239,3 +240,30 @@ Future hardware evaluation (not yet performed, so no measurements are reported h
 3. Compare peak and idle process physical footprint, system memory pressure and swap changes
    against the same workload on the prior build. Record hardware, versions, trial counts and
    variation, without storing audio, screenshots or transcripts.
+
+## Learned skills
+
+What Freefall learns from the tasks it finishes lives in `world.yaml` in the app-support folder (or
+at `FREEFALL_WORLD_FILE`), owner-only. It is made to be read and edited:
+
+```yaml
+skills:
+  create folder:
+    app: com.example.files
+    does: makes a folder in the open window
+    parameters: [name]
+    steps:
+      - key cmd+shift+n
+      - type "{name}"
+      - key enter
+    expects: ['row "{name}"']
+```
+
+- A skill is learned only from a task that ended well. What the user said becomes a parameter; a
+  step whose value cannot be tied to the request, or that carries a risk, is not learned.
+- `requests` keeps the wording of requests that a skill solves alone, with the values taken out.
+- `apps` keeps which controls a step brought up. Rows, cells, links and document text are left out.
+- A skill that fails more than it works stops being used. Delete an entry to forget it, or clear the
+  history to delete the whole file. `data/fast.yaml: world.enabled` switches learning and replay off,
+  and `FREEFALL_WORLD=0` does it for one run.
+- "Learn this app" ("aprendé esta app") visits the tabs of the app in front, only when asked.

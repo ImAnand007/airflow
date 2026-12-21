@@ -339,6 +339,14 @@ and `models/`. Local stores that hold anything derived from requests are:
   policy preferences. See [INTELLIGENCE.md](INTELLIGENCE.md).
 - Optional local lessons (`lessons.json`, off by default) keep only a failure code, language and
   date, up to 200 entries, to build synthetic regression tasks. See [LESSONS.md](LESSONS.md).
+- `world.yaml` (`runtime/world/`, on by default): what Freefall learned from the tasks it finished, on
+  this Mac, owner-only and readable. It holds app names, the names of controls, key combos and the
+  wording of requests with the values you said taken out. Typed text, document text, addresses, file
+  names, rows and secure fields are not written to it. Words of a request that Freefall could not
+  tell apart as a value can remain in that wording. When a skill is learned, its steps are sent once
+  to the planner account you already use, to give it a readable name; with a local planner nothing
+  leaves. The skills that match a request go to that same planner with it. Clear the history to
+  delete the file, or set `world.enabled: false` in `data/fast.yaml`. See [MEMORY.md](MEMORY.md).
 - `app-notes.json` (`runtime/appnotes/`): short notes the user writes about an app (at most 10
   apps, 5 notes each, 200 characters), owner-only, given to the planner when that app is in front.
   They are read locally and are never uploaded on their own.
