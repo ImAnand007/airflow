@@ -4,6 +4,7 @@ Every test uses fakes: the accessibility tree is a dictionary whose children com
 host hands them over, the pointer and the keys are recorded, and no menu, document or window of
 this machine is touched.
 """
+from collections.abc import Iterator
 from types import SimpleNamespace
 
 import pytest
@@ -54,7 +55,7 @@ class ClickOpensTheMenu(Hands):
 
 
 @pytest.fixture(autouse=True)
-def clean_context_menu():
+def clean_context_menu() -> Iterator[None]:
     axtree.forget_context_menu()
     yield
     axtree.forget_context_menu()
@@ -66,7 +67,7 @@ class FakeGuards:
 
 
 @pytest.fixture
-def quiet_host():
+def quiet_host() -> Iterator[None]:
     host.set_host(SimpleNamespace(guards=FakeGuards()))
     yield
     host.set_host(None)
@@ -193,7 +194,7 @@ def test_a_menu_that_lists_nothing_yet_is_looked_at_until_it_does():
     assert [path[0] for path, *_ in axtree._context_items(reader)] == ["Cortar"]
 
 
-def test_a_copy_on_a_menu_a_window_shows_keeps_the_field_it_was_asked_of(quiet_host):
+def test_a_copy_on_a_window_menu_still_checks_the_field_it_was_asked_of(quiet_host):
     nodes = {"f": {"AXRole": "AXTextField", "AXSubrole": "AXSecureTextField", "AXTitle": "PIN", "AXParent": "win"},
              "win": {"AXRole": "AXWindow"},
              "app7": {"AXRole": "AXApplication", "AXFocusedUIElement": "i0"}}
