@@ -13,7 +13,7 @@ from .controls import CONTENT_KINDS
 from .parameters import TEXT_NAMES, unused
 from .phrasing import NUMBER, captured, hole_for, phrases, spoken, template
 from .privacy import PERSONAL, is_content, mentions
-from .said import is_said, listed, says_enough, with_holes
+from .said import is_said, listed, says_enough, with_holes, worded
 from .schema import Episode, Request, Skill
 
 MAX_PLACE_WORDS = 4                          # of a place in an app: "Privacy & Security", not the title of a message
@@ -34,11 +34,11 @@ def template_of(episode: Episode, lines: list[Action | None], skills: Mapping[st
     places = _places(episode, values)
     holes = _holes(lines, skills, places)
     ask = with_holes(episode.request, holes)
-    if ask is None or not _is_reusable(ask, episode):
+    said = {value: worded(value, holes) for value in holes}
+    if ask is None or None in said.values() or not _is_reusable(ask, episode):
         return None
 
-    filled = (replace(line, arguments=tuple("{" + holes[value] + "}" if value in holes else value
-                                            for value in line.arguments)) for line in lines)
+    filled = (replace(line, arguments=tuple(said.get(value, value) for value in line.arguments)) for line in lines)
     return Request(ask, episode.lang, tuple(filled), wins=0 if places & values else 1)
 
 

@@ -75,3 +75,24 @@ def test_a_shorter_way_that_was_never_confirmed_does_not_stand_in_the_way_of_ano
         world, _ = learn(world, long)
 
     assert known(world, "show the serial number", "en", FINDER[0])[0].arguments == ("General",)
+
+
+def test_a_request_across_apps_is_known_when_one_value_is_part_of_another() -> None:
+    settings = ("com.example.settings", "Settings")
+    trip = episode("armá el viaje a Lima: carpeta en Finder, nota en Notes y Settings en Sonido",
+                   step("key cmd+shift+n"), step('type "Lima"'), step("key enter", FINDER, 'row "Lima"'),
+                   step('open_app "Notes"', NOTES), step("key cmd+n", NOTES),
+                   step('type "Viaje a Lima"', NOTES, 'cell "Viaje a Lima"'), step('open_app "Settings"', settings),
+                   step('press row "Sonido"', settings, 'cell "Sonido"'), lang="es")
+
+    world, _ = learn(World(), trip)
+    found = known(world, "armá el viaje a Salta: carpeta en Finder, nota en Notes y Settings en Teclado", "es", FINDER[0])
+
+    assert [line.arguments for line in found if line.verb == "run"] == [("Salta",), ("Viaje a Salta",), ("Teclado",)]
+
+
+def test_a_longer_value_nobody_said_leaves_no_request() -> None:
+    trip = episode("make a folder named Lima and a note", step('type "Lima"'), step("key enter", FINDER, 'row "Lima"'),
+                   step('open_app "Notes"', NOTES), step('type "Secret plan for Lima"', NOTES))
+
+    assert learn(World(), trip)[0].requests == ()

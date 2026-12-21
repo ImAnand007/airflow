@@ -19,6 +19,24 @@ def is_said(value: str, request: str) -> bool:
     return bool(places([word.folded for word in spoken(value)], [word.folded for word in spoken(request)]))
 
 
+def worded(value: str, holes: Mapping[str, str]) -> str | None:
+    """A value as the request says it, "Trip to {name}" when a shorter value is part of it.
+
+    Args:
+        value: One of the values with a hole.
+        holes: The name of the hole of each value.
+
+    Returns:
+        The value with the hole in it, or None when the words around the hole would not stay as they are.
+    """
+    core = _core(value, holes)
+    if core is None:
+        return "{" + holes[value] + "}"
+
+    is_plain = " ".join(word.text for word in spoken(value)) == value
+    return with_holes(value, {core: holes[core]}) if is_plain else None
+
+
 def with_holes(request: str, holes: Mapping[str, str]) -> str | None:
     """The request with a hole in place of each value, or None unless each was said once, word for word.
 
@@ -29,6 +47,8 @@ def with_holes(request: str, holes: Mapping[str, str]) -> str | None:
     texts = [word.text for word in spoken(request)]
     folded = [word.folded for word in spoken(request)]
     for value, name in holes.items():
+        if _core(value, holes) and is_said(value, request):
+            continue                         # "the trip to Lima" is said by its hole for "Lima"
         said = [word.folded for word in spoken(value)]
         found = places(said, folded)
         is_word_for_word = " ".join(said) == fold(" ".join(value.split()))
@@ -72,6 +92,14 @@ def listed(lang: str, *names: str) -> set[str]:
     fast = document(lang)["fast"]
 
     return {fold(str(word)) for name in names for word in fast.get(name) or ()}
+
+
+def _core(value: str, values: Iterable[str]) -> str | None:
+    """The shortest of the values that is one part of this one, None for a value that stands by itself."""
+    whole = [word.folded for word in spoken(value)]
+    parts = [part for part in values if 0 < len(spoken(part)) < len(whole) and is_said(part, value)]
+
+    return min(parts, key=len, default=None)
 
 
 def _repeated(actions: Iterable[Action]) -> frozenset[str]:
